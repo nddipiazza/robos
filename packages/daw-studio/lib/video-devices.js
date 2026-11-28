@@ -1382,13 +1382,15 @@ function remuxWebCaptureToMp4(rawFile, finalFile, mimeType = '') {
       execFile('ffmpeg', [
         '-nostdin', '-y', '-v', 'error',
         '-i', rawFile,
+        '-map', '0:v:0',
+        '-vsync', 'vfr',
         '-c:v', 'libx264',
         '-preset', 'veryfast',
         '-crf', '20',
         '-maxrate', '8M',
         '-bufsize', '16M',
         '-pix_fmt', 'yuv420p',
-        '-r', '30',
+        '-g', '15',
         '-an',
         '-movflags', '+faststart',
         finalFile,
@@ -1407,8 +1409,8 @@ function remuxWebCaptureToMp4(rawFile, finalFile, mimeType = '') {
 
     execFile('ffmpeg', [
       '-nostdin', '-y', '-v', 'error',
-      '-fflags', '+genpts',
       '-i', rawFile,
+      '-map', '0:v:0',
       '-c:v', 'copy',
       '-an',
       '-movflags', '+faststart',

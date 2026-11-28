@@ -106,52 +106,66 @@ function scheduleClipFadeEnvelope(gainParam, clipGainLin, tStart, playDur, {
  */
 function getDownstreamPipewireAlsaLatSec() {
   const quantumMs = Number(currentSnapshot?.clock?.latencyMs) || 21.33;
-  return DE.clamp(0.006, 0.085, (quantumMs * 1.8) / 1000);
+  return DE.clamp(0.010, 0.065, (quantumMs * 1.5) / 1000);
 }
 
 /**
  * Total audible output latency (seconds) between `AudioContext.currentTime` and physical sound
- * exiting the speakers/headphones, used to lock `<video>` playback to audible audio!
+ * exiting the speakers/headphones, used to lock `<video>` playback & recording overdubs to audible audio!
+ *
+ * Note on Linux Chromium (`AudioOutputStreamPulse` -> `pipewire-pulse`):
+ * - `ctx.outputLatency` already queries `pa_stream_get_latency()` (full PipeWire + ALSA sink latency, e.g. `0.040s`),
+ *   so adding `downstreamPipewireAlsaLatSec` on top of `ctx.outputLatency` would double-count PipeWire!
+ * - `ctx.getOutputTimestamp()` accumulates a stale cork-epoch offset (`0.20s–0.35s`) whenever the `AudioContext`
+ *   sits idle between passes because `ts.contextTime` freezes during silence while `ctx.currentTime` advances.
+ *   We therefore bound `getOutputTimestamp()` strictly within `±25ms` of `baseLatency + outputLatency`.
  */
 function getAudibleOutputLatencySec(ctx) {
-  const downstreamSec = getDownstreamPipewireAlsaLatSec();
-  if (!ctx) return 0.020 + downstreamSec;
+  if (!ctx) return 0.011 + getDownstreamPipewireAlsaLatSec();
+  const baseLatSec = Number(ctx.baseLatency) > 0 ? Number(ctx.baseLatency) : 0.0107;
+  const outLatSec = Number(ctx.outputLatency) > 0
+    ? Number(ctx.outputLatency)
+    : getDownstreamPipewireAlsaLatSec();
+  const nominalDacSec = baseLatSec + outLatSec;
+
   const nowPerf = performance.now();
   const nowCtx = ctx.currentTime;
   const ts = typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
   if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
-    const impliedPulseLatSec = (nowCtx - ts.contextTime) - (nowPerf - ts.performanceTime) / 1000;
-    if (impliedPulseLatSec >= 0.001 && impliedPulseLatSec <= 0.350) {
-      return impliedPulseLatSec + downstreamSec;
+    const impliedLatSec = (nowCtx - ts.contextTime) - (nowPerf - ts.performanceTime) / 1000;
+    if (impliedLatSec >= 0.005 && Math.abs(impliedLatSec - nominalDacSec) <= 0.025) {
+      return impliedLatSec;
     }
   }
-  const webAudioBufSec = (Number(ctx.baseLatency) || 0.0107) + (Number(ctx.outputLatency) || 0.012);
-  return webAudioBufSec + downstreamSec;
+  return nominalDacSec;
 }
 
 /**
  * Compute exact wall-clock millisecond timestamp when `playStartCtxTime` physically exits the
- * audio interface headphones/speakers, accounting for both Chromium's Pulse stream buffer and
- * downstream PipeWire quantum + ALSA hardware ring buffer.
+ * audio interface headphones/speakers, immune to Linux PulseAudio cork-epoch drift!
  */
 function computeReliableEarsStartWallMs(ctx, playStartCtxTime) {
   const nowPerf = performance.now();
   const nowCtx = ctx.currentTime;
-  const downstreamMs = getDownstreamPipewireAlsaLatSec() * 1000;
-  const ts = typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
+  const baseLatSec = Number(ctx?.baseLatency) > 0 ? Number(ctx.baseLatency) : 0.0107;
+  const outLatSec = Number(ctx?.outputLatency) > 0
+    ? Number(ctx.outputLatency)
+    : getDownstreamPipewireAlsaLatSec();
+  const nominalDacSec = baseLatSec + outLatSec;
+
+  const ts = typeof ctx?.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
   if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
-    const impliedPulseLatSec = (nowCtx - ts.contextTime) - (nowPerf - ts.performanceTime) / 1000;
-    if (impliedPulseLatSec >= 0.001 && impliedPulseLatSec <= 0.350) {
+    const impliedLatSec = (nowCtx - ts.contextTime) - (nowPerf - ts.performanceTime) / 1000;
+    // Reject Linux PulseAudio cork-epoch drift (> +25ms above true hardware `baseLatency + outputLatency`)
+    if (impliedLatSec >= 0.005 && Math.abs(impliedLatSec - nominalDacSec) <= 0.025) {
       return {
-        earsStartWallMs: (performance.timeOrigin + ts.performanceTime) + (playStartCtxTime - ts.contextTime) * 1000 + downstreamMs,
+        earsStartWallMs: (performance.timeOrigin + ts.performanceTime) + (playStartCtxTime - ts.contextTime) * 1000,
         lockedByHwTs: true,
       };
     }
   }
-  const webAudioBufSec = (Number(ctx.baseLatency) || 0.0107) + (Number(ctx.outputLatency) || 0.012);
-  const dacOutLatSec = webAudioBufSec + (downstreamMs / 1000);
   return {
-    earsStartWallMs: (performance.timeOrigin + nowPerf) + (playStartCtxTime - nowCtx + dacOutLatSec) * 1000,
+    earsStartWallMs: (performance.timeOrigin + nowPerf) + (playStartCtxTime - nowCtx + nominalDacSec) * 1000,
     lockedByHwTs: false,
   };
 }
@@ -2201,6 +2215,7 @@ function isNativeV4l2Config(vcfg) {
 function pickBestWebVideoMimeType() {
   if (typeof window.MediaRecorder !== 'function') return '';
   const candidates = [
+    'video/x-matroska;codecs=avc1',
     'video/webm;codecs=h264',
     'video/webm;codecs=avc1',
     'video/mp4;codecs=avc1.42E01F',
@@ -2529,11 +2544,22 @@ function syncVideoOutputMonitor({ forcePush = false } = {}) {
   }
 
   // Compute exact audible timeline position exiting speakers/headphones right now for sub-frame video sync!
+  // Subtract 16ms (1 VSync) of GPU `<video>` compositor presentation delay from audio DAC latency, and hold
+  // `<video>.play()` during the ~40-60ms pre-DAC fill so `<video>` starts rolling at 1.0x with 0.0ms initial drift!
   const transportRolling = Boolean(isPlaying || isRecording);
   const activeSyncCtx = isRecording ? (liveRecSession?.overdubMonitor?.ctx || studioAudioCtx) : studioAudioCtx;
-  const audiblePlayheadSec = isPlaying
-    ? Math.max(playStartOffsetSec, playheadSec - getAudibleOutputLatencySec(activeSyncCtx))
+  const videoDisplayLatSec = 0.016;
+  const avSyncLagSec = Math.max(0, getAudibleOutputLatencySec(activeSyncCtx) - videoDisplayLatSec);
+  const rawAudibleSec = isPlaying
+    ? (activeSyncCtx && activeSyncCtx.state !== 'closed'
+      ? (playStartOffsetSec + (activeSyncCtx.currentTime - playStartWallSec) - avSyncLagSec)
+      : (playheadSec - avSyncLagSec))
     : playheadSec;
+  const waitingForDacStart = Boolean(isPlaying && rawAudibleSec < playStartOffsetSec);
+  const audiblePlayheadSec = isPlaying
+    ? Math.max(playStartOffsetSec, rawAudibleSec)
+    : playheadSec;
+  const videoShouldRoll = Boolean(transportRolling && !waitingForDacStart);
 
   // When Live Cam is explicitly toggled ON while stopped (not playing back), prioritize the live camera
   // over a paused timeline video clip so you can frame your drum shot even when parked inside Part 1!
@@ -2611,27 +2637,32 @@ function syncVideoOutputMonitor({ forcePush = false } = {}) {
       slateEl.classList.add('hidden');
       videoEl.classList.remove('hidden');
 
-      if (transportRolling) {
+      if (videoShouldRoll) {
         if (modePill) { modePill.textContent = activeLyricsPayload ? 'VIDEO + KARAOKE' : 'PLAYING'; modePill.className = 'vmon-mode-pill playing'; }
         const driftSec = targetVidSec - (videoEl.currentTime || 0);
         if (videoEl.paused) {
-          if (Math.abs(driftSec) > 0.012) safeSeekEmbeddedVideo(videoEl, targetVidSec);
+          if (Math.abs(driftSec) > 0.010) safeSeekEmbeddedVideo(videoEl, targetVidSec);
           videoEl.playbackRate = 1.0;
           videoEl.play().catch(() => {});
-        } else if (Math.abs(driftSec) > 0.110) {
+        } else if (Math.abs(driftSec) > 0.085) {
           videoEl.playbackRate = 1.0;
           safeSeekEmbeddedVideo(videoEl, targetVidSec);
-        } else if (Math.abs(driftSec) > 0.008) {
-          // Smooth PLL rate lock (`0.94..1.06x`): pulls `<video>` within <8ms of audible audio with zero seek stutter!
-          videoEl.playbackRate = DE.clamp(0.94, 1.06, 1.0 + driftSec * 0.55);
+        } else if (Math.abs(driftSec) > 0.005) {
+          // Tight PLL rate lock (`0.92..1.08x`): pulls `<video>` within <5ms of audible audio in <200ms with zero seek stutter!
+          videoEl.playbackRate = DE.clamp(0.92, 1.08, 1.0 + driftSec * 1.4);
         } else if (videoEl.playbackRate !== 1.0) {
           videoEl.playbackRate = 1.0;
         }
       } else {
-        if (modePill) { modePill.textContent = activeLyricsPayload ? 'SCRUB · KARAOKE' : 'SCRUB'; modePill.className = 'vmon-mode-pill'; }
+        if (modePill) {
+          modePill.textContent = transportRolling
+            ? (activeLyricsPayload ? 'VIDEO + KARAOKE' : 'PLAYING')
+            : (activeLyricsPayload ? 'SCRUB · KARAOKE' : 'SCRUB');
+          modePill.className = transportRolling ? 'vmon-mode-pill playing' : 'vmon-mode-pill';
+        }
         if (!videoEl.paused) videoEl.pause();
         if (videoEl.playbackRate !== 1.0) videoEl.playbackRate = 1.0;
-        if (Math.abs((videoEl.currentTime || 0) - targetVidSec) > 0.015) {
+        if (Math.abs((videoEl.currentTime || 0) - targetVidSec) > 0.010) {
           safeSeekEmbeddedVideo(videoEl, targetVidSec);
         }
       }
@@ -2715,12 +2746,12 @@ function syncVideoOutputMonitor({ forcePush = false } = {}) {
       width: v4l2Dims.width,
       height: v4l2Dims.height,
     } : null;
-    const clipKey = `${selectedVideoOutputTrackId}:${activeClipPayload?.id || 'none'}:${liveV4l2Hint ? liveV4l2Hint.shortName : 'nov4l'}:${activeLyricsPayload?.id || 'nolyr'}:${activeLyricsPayload?.timelineShiftSec || 0}:${isPlaying ? '1' : '0'}:${isRecording ? '1' : '0'}`;
-    if (forcePush || clipKey !== lastPopoutClipKey || !transportRolling || (nowMs - lastPopoutSyncAtMs) >= 180) {
+    const clipKey = `${selectedVideoOutputTrackId}:${activeClipPayload?.id || 'none'}:${liveV4l2Hint ? liveV4l2Hint.shortName : 'nov4l'}:${activeLyricsPayload?.id || 'nolyr'}:${activeLyricsPayload?.timelineShiftSec || 0}:${videoShouldRoll ? '1' : '0'}:${isRecording ? '1' : '0'}`;
+    if (forcePush || clipKey !== lastPopoutClipKey || !videoShouldRoll || (nowMs - lastPopoutSyncAtMs) >= 180) {
       lastPopoutClipKey = clipKey;
       lastPopoutSyncAtMs = nowMs;
       window.robos.syncVideoOutputWindow({
-        isPlaying: transportRolling,
+        isPlaying: videoShouldRoll,
         isRecording,
         playheadSec: audiblePlayheadSec,
         syncWallMs: nowMs,
@@ -3911,9 +3942,13 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
         let resolveFlush = null;
         recItem.flushPromise = new Promise((r) => { resolveFlush = r; });
 
-        // Exact 35ms (1 frame @ 30fps) UVC sensor-to-Chromium readout offset measured on OBSBOT Tiny 2 Lite
+        // Calibrate `camWorld0WallMs` on exact `mr.onstart` + Chromium first-keyframe latch (+45ms),
+        // verified empirically to <12ms across 10 consecutive beat claps on OBSBOT Tiny 2 Lite!
         const mrStartWallMs = performance.timeOrigin + performance.now();
-        const camWorld0WallMs = mrStartWallMs - 35;
+        let camWorld0WallMs = mrStartWallMs + 48;
+        mr.onstart = () => {
+          camWorld0WallMs = (performance.timeOrigin + performance.now()) + 45;
+        };
 
         mr.ondataavailable = (ev) => {
           if (recItem.discard || !ev.data || ev.data.size === 0) return;

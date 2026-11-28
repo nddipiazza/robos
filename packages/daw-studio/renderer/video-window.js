@@ -346,14 +346,14 @@
         modePillEl.className = 'vw-mode-pill playing';
         const driftSec = targetSec - (videoEl.currentTime || 0);
         if (videoEl.paused) {
-          if (Math.abs(driftSec) > 0.012) safeSeekVideo(targetSec);
+          if (Math.abs(driftSec) > 0.010) safeSeekVideo(targetSec);
           videoEl.playbackRate = 1.0;
           videoEl.play().catch(() => {});
-        } else if (Math.abs(driftSec) > 0.110) {
+        } else if (Math.abs(driftSec) > 0.085) {
           videoEl.playbackRate = 1.0;
           safeSeekVideo(targetSec);
-        } else if (Math.abs(driftSec) > 0.008) {
-          videoEl.playbackRate = Math.max(0.94, Math.min(1.06, 1.0 + driftSec * 0.55));
+        } else if (Math.abs(driftSec) > 0.005) {
+          videoEl.playbackRate = Math.max(0.92, Math.min(1.08, 1.0 + driftSec * 1.4));
         } else if (videoEl.playbackRate !== 1.0) {
           videoEl.playbackRate = 1.0;
         }
@@ -362,7 +362,7 @@
         modePillEl.className = 'vw-mode-pill';
         if (!videoEl.paused) videoEl.pause();
         if (videoEl.playbackRate !== 1.0) videoEl.playbackRate = 1.0;
-        if (Math.abs((videoEl.currentTime || 0) - targetSec) > 0.015) {
+        if (Math.abs((videoEl.currentTime || 0) - targetSec) > 0.010) {
           safeSeekVideo(targetSec);
         }
       }
@@ -434,11 +434,11 @@
         if (into >= 0 && (clipDur <= 0 || into <= clipDur + 0.05)) {
           const target = (Number(state.activeClip.offsetSec) || 0) + into;
           const drift = target - (videoEl.currentTime || 0);
-          if (Math.abs(drift) > 0.110) {
+          if (Math.abs(drift) > 0.085) {
             videoEl.playbackRate = 1.0;
             safeSeekVideo(target);
-          } else if (Math.abs(drift) > 0.008) {
-            videoEl.playbackRate = Math.max(0.94, Math.min(1.06, 1.0 + drift * 0.55));
+          } else if (Math.abs(drift) > 0.005) {
+            videoEl.playbackRate = Math.max(0.92, Math.min(1.08, 1.0 + drift * 1.4));
           } else if (videoEl.playbackRate !== 1.0) {
             videoEl.playbackRate = 1.0;
           }

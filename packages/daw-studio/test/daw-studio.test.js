@@ -3163,6 +3163,9 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
       assert.ok(!appSrc.includes('embedded-video-live-img'), 'Must not reference nonexistent #embedded-video-live-img');
       assert.ok(appSrc.includes('acquireNativeV4l2Stream'));
       assert.ok(appSrc.includes('desiredEmbeddedMetadataSeekSec'));
+      assert.ok(appSrc.includes('waitingForDacStart'), 'Must hold <video>.play() during pre-DAC fill for 0ms initial sync');
+      assert.ok(appSrc.includes('nominalDacSec'), 'Must bound getOutputTimestamp() against PulseAudio cork-epoch drift');
+      assert.ok(appSrc.includes('mr.onstart'), 'Must calibrate camWorld0WallMs on MediaRecorder.onstart');
       assert.ok(appSrc.includes('ingestLiveRecordingVideoThumbFromDataUrl'));
       assert.ok(appSrc.includes('getAudibleOutputLatencySec'));
       assert.ok(!/\baudioCtx\b/.test(appSrc), 'Must use studioAudioCtx (never undeclared audioCtx) in renderer/app.js');
