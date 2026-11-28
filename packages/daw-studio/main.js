@@ -642,10 +642,13 @@ ipcMain.handle('daw:read-audio-file', async (_e, payload) => {
     if (!fs.existsSync(resolved)) {
       return { ok: false, error: `Audio file missing: ${resolved}` };
     }
-    const buf = fs.readFileSync(resolved);
+    const buf = await fs.promises.readFile(resolved);
+    // Avoid freezing IPC with multi-hundred-MB base64 strings on full-length songs; transfer raw binary Uint8Array!
+    const includeLegacyBase64 = buf.length <= 4 * 1024 * 1024;
     return {
       ok: true,
-      base64: buf.toString('base64'),
+      bytes: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength),
+      ...(includeLegacyBase64 ? { base64: buf.toString('base64') } : {}),
       byteLength: buf.length,
       ext,
     };
@@ -1198,16 +1201,20 @@ ipcMain.handle('daw:import-audio-files', async (_e, payload) => {
         continue;
       }
 
-      const wavBuf = fs.readFileSync(destPath);
+      const wavBuf = await fs.promises.readFile(destPath);
       // High-density peak buckets for full-length songs & video audio stems
       const estSeconds = Math.max(1, wavBuf.length / ((importRes.sampleRate || 48000) * (importRes.channels || 2) * 3));
       const numBuckets = Math.min(1200, Math.max(240, Math.round(estSeconds * 8)));
       const peakInfo = computeWaveformPeaks(wavBuf, numBuckets);
-      const transients = detectDrumTransients(wavBuf, { thresholdDb: -28, minIntervalMs: 65 });
 
       let destTrack = (filePaths.length === 1 && targetTrackId)
         ? proj.tracks.find(t => t.id === targetTrackId)
         : null;
+      // Only run sample-by-sample drum transient scan on short clips (<16MB) or tracks with Sound Replacement enabled
+      const wantTransients = Boolean(destTrack?.soundReplacement?.enabled || wavBuf.length <= 16 * 1024 * 1024);
+      const transients = wantTransients
+        ? detectDrumTransients(wavBuf, { thresholdDb: -28, minIntervalMs: 65 })
+        : [];
       if (!destTrack) {
         destTrack = buildTrackFromWizard({
           profileId: 'acoustic-inst',

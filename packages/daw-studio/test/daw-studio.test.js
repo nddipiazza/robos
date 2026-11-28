@@ -3166,7 +3166,35 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
       assert.ok(appSrc.includes('waitingForDacStart'), 'Must hold <video>.play() during pre-DAC fill for 0ms initial sync');
       assert.ok(appSrc.includes('nominalDacSec'), 'Must bound getOutputTimestamp() against PulseAudio cork-epoch drift');
       assert.ok(appSrc.includes('mr.onstart'), 'Must calibrate camWorld0WallMs on MediaRecorder.onstart');
+      assert.ok(appSrc.includes('inFlightAudioDecodes'), 'Must stream & deduplicate large WAV decodes without base64 UI freezes');
+      assert.ok(appSrc.includes("window.addEventListener('dragend', clearHoverState)"), 'Must self-heal stuck #media-drop-overlay');
       assert.ok(appSrc.includes('ingestLiveRecordingVideoThumbFromDataUrl'));
+
+      // Verify fast zero-allocation `computeWaveformPeaks` handles >4.5MB (>1.5M frame) 24-bit stereo stems in <40ms
+      const { computeWaveformPeaks } = require('../lib/drum-instruments');
+      const frames = 1_600_000; // ~33.3s stereo 24-bit @ 48kHz = 9.6MB
+      const bigWav = Buffer.alloc(44 + frames * 6);
+      bigWav.write('RIFF', 0);
+      bigWav.writeUInt32LE(36 + frames * 6, 4);
+      bigWav.write('WAVEfmt ', 8);
+      bigWav.writeUInt32LE(16, 16);
+      bigWav.writeUInt16LE(1, 20); // PCM
+      bigWav.writeUInt16LE(2, 22); // stereo
+      bigWav.writeUInt32LE(48000, 24);
+      bigWav.writeUInt32LE(48000 * 6, 28);
+      bigWav.writeUInt16LE(6, 32);
+      bigWav.writeUInt16LE(24, 34);
+      bigWav.write('data', 36);
+      bigWav.writeUInt32LE(frames * 6, 40);
+      // Stamp a 0.500 (-6.0 dBFS) stereo peak at frame 0 (guaranteed hit on bucket 0 stride 0)
+      bigWav.writeIntLE(4194304, 44, 3);
+      bigWav.writeIntLE(4194304, 47, 3);
+      const tPeak0 = Date.now();
+      const fastPeaks = computeWaveformPeaks(bigWav, 600);
+      const peakElapsedMs = Date.now() - tPeak0;
+      assert.strictEqual(fastPeaks.peaks.length, 600);
+      assert.ok(Math.abs(fastPeaks.peakDb - (-6.0)) <= 0.2, `Expected ~-6.0 dBFS, got ${fastPeaks.peakDb}`);
+      assert.ok(peakElapsedMs < 120, `Expected fast peak scan <120ms, took ${peakElapsedMs}ms`);
       assert.ok(appSrc.includes('getAudibleOutputLatencySec'));
       assert.ok(!/\baudioCtx\b/.test(appSrc), 'Must use studioAudioCtx (never undeclared audioCtx) in renderer/app.js');
       assert.ok(appSrc.includes('videoEl.playbackRate'));

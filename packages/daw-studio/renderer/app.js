@@ -949,18 +949,56 @@ function base64ToArrayBuffer(b64) {
   return bytes.buffer;
 }
 
+const inFlightAudioDecodes = new Map();
+
 async function loadDecodedAudio(filePath, bypassCache = false) {
   if (!filePath) return null;
   if (!bypassCache && decodedBufferCache.has(filePath)) {
     return decodedBufferCache.get(filePath);
   }
-  const res = await window.robos.readAudioFile({ filePath });
-  if (!res?.ok || !res.base64) return null;
-  const ctx = ensureStudioAudioCtx();
-  const ab = base64ToArrayBuffer(res.base64);
-  const decoded = await ctx.decodeAudioData(ab);
-  decodedBufferCache.set(filePath, decoded);
-  return decoded;
+  if (!bypassCache && inFlightAudioDecodes.has(filePath)) {
+    return inFlightAudioDecodes.get(filePath);
+  }
+
+  const decodePromise = (async () => {
+    const ctx = ensureStudioAudioCtx();
+    let ab = null;
+
+    // 1. Fast zero-freeze C++ streaming read via `fetch(file://...)` (avoids 200MB base64 IPC + JS `atob` loop!)
+    if (typeof window.fetch === 'function' && filePath.startsWith('/')) {
+      try {
+        const resp = await fetch(toLocalMediaUrl(filePath));
+        if (resp.ok) {
+          ab = await resp.arrayBuffer();
+        }
+      } catch {}
+    }
+
+    // 2. Binary Structured-Clone IPC fallback (`res.bytes`) or legacy `res.base64`
+    if (!ab || ab.byteLength === 0) {
+      const res = await window.robos.readAudioFile({ filePath });
+      if (!res?.ok) return null;
+      if (res.bytes && res.bytes.byteLength > 0) {
+        ab = res.bytes.buffer.slice(res.bytes.byteOffset, res.bytes.byteOffset + res.bytes.byteLength);
+      } else if (res.base64) {
+        ab = base64ToArrayBuffer(res.base64);
+      }
+    }
+    if (!ab || ab.byteLength === 0) return null;
+
+    const decoded = await ctx.decodeAudioData(ab);
+    decodedBufferCache.set(filePath, decoded);
+    return decoded;
+  })();
+
+  inFlightAudioDecodes.set(filePath, decodePromise);
+  try {
+    return await decodePromise;
+  } finally {
+    if (inFlightAudioDecodes.get(filePath) === decodePromise) {
+      inFlightAudioDecodes.delete(filePath);
+    }
+  }
 }
 
 function resolveDrumSamplePath(kitId, pieceId, velocity = 0.75) {
@@ -7807,20 +7845,34 @@ async function importAudioWavFiles({ startSec = playheadSec, targetTrackId = nul
     }
   }
 
-  if (Array.isArray(filePaths) && filePaths.length > 0) {
-    showStatus(`Importing & decoding ${filePaths.length} media file(s) at ${formatTimecode(startSec)}...`);
-  }
+  const runImport = async (job) => {
+    if (Array.isArray(filePaths) && filePaths.length > 0) {
+      const firstBase = String(filePaths[0]).split('/').pop() || 'media';
+      job?.update?.({ detail: `Extracting 24-bit WAV from ${firstBase}...` });
+      showStatus(`Importing & decoding ${filePaths.length} media file(s) at ${formatTimecode(startSec)}...`);
+    }
+    const res = await window.robos.importAudioFiles({
+      startSec,
+      targetTrackId: chosenTrackId,
+      filePaths,
+    });
+    if (res?.canceled) {
+      job?.cancel?.('Import canceled');
+      return res;
+    }
+    if (!res?.ok || !res.project) {
+      job?.fail?.(res?.error || 'Media import failed');
+      showStatus(`Media import failed: ${res?.error || 'Unknown error'}`, true);
+      return res;
+    }
+    job?.complete?.({ detail: `Imported ${(res.importedClipIds || []).length} clip(s)` });
+    return res;
+  };
 
-  const res = await window.robos.importAudioFiles({
-    startSec,
-    targetTrackId: chosenTrackId,
-    filePaths,
-  });
-  if (res?.canceled) return;
-  if (!res?.ok || !res.project) {
-    showStatus(`Media import failed: ${res?.error || 'Unknown error'}`, true);
-    return;
-  }
+  const res = (Array.isArray(filePaths) && filePaths.length > 0)
+    ? await runDawJob({ title: 'Import Media Track', category: 'IMPORT' }, runImport)
+    : await runImport(null);
+  if (!res || res.canceled || !res.ok || !res.project) return;
   if (prevSnap) historyStack.pushSnapshot(prevSnap, 'Import Audio / Video Media');
   currentProject = res.project;
   for (const t of (currentProject.tracks || [])) {
@@ -7974,28 +8026,51 @@ function setupMediaDragAndDrop() {
     }
   });
 
+  // Note: Chromium/GTK often clears `ev.dataTransfer.types` on `dragleave`, so NEVER gate `dragleave` on `hasExternalFiles`!
   window.addEventListener('dragleave', (ev) => {
-    if (!hasExternalFiles(ev.dataTransfer)) return;
     dragDepth = Math.max(0, dragDepth - 1);
-    if (dragDepth === 0 || (ev.clientX <= 0 && ev.clientY <= 0)) {
+    const leftWindow = !ev.relatedTarget
+      || !document.documentElement.contains(ev.relatedTarget)
+      || ev.clientX <= 0
+      || ev.clientY <= 0
+      || ev.clientX >= window.innerWidth
+      || ev.clientY >= window.innerHeight;
+    if (dragDepth === 0 || leftWindow) {
       clearHoverState();
     }
   });
 
+  // Self-healing guards: native OS file drags never fire `mousemove`/`pointerdown`; if any fire, clear stuck overlay immediately!
+  window.addEventListener('dragend', clearHoverState);
+  window.addEventListener('blur', clearHoverState);
+  window.addEventListener('pointerdown', () => {
+    if (overlay && !overlay.classList.contains('hidden')) clearHoverState();
+  }, true);
+  window.addEventListener('mousemove', () => {
+    if (overlay && !overlay.classList.contains('hidden')) clearHoverState();
+  }, { passive: true });
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && overlay && !overlay.classList.contains('hidden')) {
+      clearHoverState();
+    }
+  }, true);
+
   window.addEventListener('drop', async (ev) => {
-    if (!hasExternalFiles(ev.dataTransfer)) return;
+    const isFileDrop = hasExternalFiles(ev.dataTransfer);
+    const dropCtx = isFileDrop ? resolveMediaDropContext(ev) : null;
+    const paths = isFileDrop ? extractDroppedFilePaths(ev.dataTransfer) : [];
+    // Always clear the drop overlay BEFORE any async IPC or validation!
+    clearHoverState();
+    if (!isFileDrop) return;
     ev.preventDefault();
     ev.stopPropagation();
-    const { eligibleTrack, dropStartSec } = resolveMediaDropContext(ev);
-    const paths = extractDroppedFilePaths(ev.dataTransfer);
-    clearHoverState();
     if (!paths.length) {
       showStatus('Could not read file path(s) from drop — use Import (Ctrl+Shift+I) to browse.', true);
       return;
     }
     await importAudioWavFiles({
-      startSec: dropStartSec,
-      targetTrackId: paths.length === 1 && eligibleTrack ? eligibleTrack.id : null,
+      startSec: dropCtx.dropStartSec,
+      targetTrackId: paths.length === 1 && dropCtx.eligibleTrack ? dropCtx.eligibleTrack.id : null,
       filePaths: paths,
     });
   });
