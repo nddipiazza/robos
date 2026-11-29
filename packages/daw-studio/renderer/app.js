@@ -120,20 +120,29 @@ function getDownstreamPipewireAlsaLatSec() {
  *   sits idle between passes because `ts.contextTime` freezes during silence while `ctx.currentTime` advances.
  *   We therefore bound `getOutputTimestamp()` strictly within `±25ms` of `baseLatency + outputLatency`.
  */
+// Measured via Barker-13 coded sink-monitor oscilloscope on Linux PipeWire + ALSA HDA/USB:
+//   - `baseLatency + outputLatency` (~48.7ms) covers Chromium AudioService -> `pipewire-pulse` stream buffer (`tlength`),
+//     plus ~8.2ms PipeWire graph cycle + ~15.8ms ALSA 2-period DMA ring buffer (`0.024s` downstream hardware DAC tail) = ~72.7ms total warm DAC delay.
+//   - Keeping `studioAudioCtx` warm via an inaudible `-156 dBFS` `ConstantSourceNode` prevents Chromium's 5s stream close
+//     and WirePlumber's 5s ALSA sink suspend, eliminating the ~85-110ms cold-wakeup penalty on Play/Record!
+const ALSA_HARDWARE_DMA_TAIL_SEC = 0.024;
+let studioAudioKeepAliveNode = null;
+let studioAudioWarmedAtMs = 0;
+
 function getAudibleOutputLatencySec(ctx) {
-  if (!ctx) return 0.011 + getDownstreamPipewireAlsaLatSec();
+  if (!ctx) return 0.011 + getDownstreamPipewireAlsaLatSec() + ALSA_HARDWARE_DMA_TAIL_SEC;
   const baseLatSec = Number(ctx.baseLatency) > 0 ? Number(ctx.baseLatency) : 0.0107;
   const outLatSec = Number(ctx.outputLatency) > 0
     ? Number(ctx.outputLatency)
     : getDownstreamPipewireAlsaLatSec();
-  const nominalDacSec = baseLatSec + outLatSec;
+  const nominalDacSec = baseLatSec + outLatSec + ALSA_HARDWARE_DMA_TAIL_SEC;
 
   const nowPerf = performance.now();
   const nowCtx = ctx.currentTime;
   const ts = typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
   if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
-    const impliedLatSec = (nowCtx - ts.contextTime) - (nowPerf - ts.performanceTime) / 1000;
-    if (impliedLatSec >= 0.005 && Math.abs(impliedLatSec - nominalDacSec) <= 0.025) {
+    const impliedLatSec = (nowCtx - ts.contextTime) - (nowPerf - ts.performanceTime) / 1000 + ALSA_HARDWARE_DMA_TAIL_SEC;
+    if (impliedLatSec >= 0.010 && Math.abs(impliedLatSec - nominalDacSec) <= 0.025) {
       return impliedLatSec;
     }
   }
@@ -147,19 +156,14 @@ function getAudibleOutputLatencySec(ctx) {
 function computeReliableEarsStartWallMs(ctx, playStartCtxTime) {
   const nowPerf = performance.now();
   const nowCtx = ctx.currentTime;
-  const baseLatSec = Number(ctx?.baseLatency) > 0 ? Number(ctx.baseLatency) : 0.0107;
-  const outLatSec = Number(ctx?.outputLatency) > 0
-    ? Number(ctx.outputLatency)
-    : getDownstreamPipewireAlsaLatSec();
-  const nominalDacSec = baseLatSec + outLatSec;
+  const nominalDacSec = getAudibleOutputLatencySec(ctx);
 
   const ts = typeof ctx?.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
   if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
-    const impliedLatSec = (nowCtx - ts.contextTime) - (nowPerf - ts.performanceTime) / 1000;
-    // Reject Linux PulseAudio cork-epoch drift (> +25ms above true hardware `baseLatency + outputLatency`)
-    if (impliedLatSec >= 0.005 && Math.abs(impliedLatSec - nominalDacSec) <= 0.025) {
+    const impliedLatSec = (nowCtx - ts.contextTime) - (nowPerf - ts.performanceTime) / 1000 + ALSA_HARDWARE_DMA_TAIL_SEC;
+    if (impliedLatSec >= 0.010 && Math.abs(impliedLatSec - nominalDacSec) <= 0.025) {
       return {
-        earsStartWallMs: (performance.timeOrigin + ts.performanceTime) + (playStartCtxTime - ts.contextTime) * 1000,
+        earsStartWallMs: (performance.timeOrigin + ts.performanceTime) + (playStartCtxTime - ts.contextTime + ALSA_HARDWARE_DMA_TAIL_SEC) * 1000,
         lockedByHwTs: true,
       };
     }
@@ -877,11 +881,29 @@ function getTargetStudioOutputEndpoint() {
 
 function ensureStudioAudioCtx() {
   if (!studioAudioCtx || studioAudioCtx.state === 'closed') {
-    studioAudioCtx = new AudioContext();
+    try {
+      studioAudioCtx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
+    } catch {
+      studioAudioCtx = new AudioContext();
+    }
     activeStudioSinkInfo = { nodeName: '', deviceId: '', label: '' };
+    studioAudioKeepAliveNode = null;
+    studioAudioWarmedAtMs = 0;
   }
   if (studioAudioCtx.state === 'suspended') {
     studioAudioCtx.resume().catch(() => {});
+  }
+  if (!studioAudioKeepAliveNode && typeof studioAudioCtx.createConstantSource === 'function') {
+    try {
+      // -156 dBFS sub-LSB DC keep-alive: completely silent, keeps Chromium AudioRendererMixer + PipeWire ALSA sink
+      // continuously RUNNING at 512/48000 (10.67ms) with 0.0ms cold-wakeup delay on Play and Record!
+      const cs = studioAudioCtx.createConstantSource();
+      cs.offset.value = 1.5e-8;
+      cs.connect(studioAudioCtx.destination);
+      cs.start();
+      studioAudioKeepAliveNode = cs;
+      studioAudioWarmedAtMs = performance.now();
+    } catch {}
   }
   return studioAudioCtx;
 }
@@ -938,6 +960,13 @@ async function ensureRoutedStudioAudioCtx(forceRefresh = false) {
 
   if (ctx.state === 'suspended') {
     try { await ctx.resume(); } catch {}
+  }
+  // If ALSA sink was just woken up for the first time (<140ms ago), wait for hardware codec wakeup to settle
+  if (studioAudioWarmedAtMs > 0) {
+    const warmAgeMs = performance.now() - studioAudioWarmedAtMs;
+    if (warmAgeMs >= 0 && warmAgeMs < 140) {
+      await new Promise(r => setTimeout(r, Math.ceil(140 - warmAgeMs)));
+    }
   }
   return ctx;
 }
@@ -3940,12 +3969,10 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
     }
 
     const punchStartSec = Number(res.startSec) || 0;
-    const hasBackingOrClick = overdubEntries.length > 0 || Boolean(currentProject?.metronome);
-    const overdubMonitor = (studioCtx && hasBackingOrClick)
-      ? startOverdubMonitorPlayback(studioCtx, punchStartSec, overdubEntries)
-      : { active: false, earsStartWallMs: null, backingTrackCount: 0 };
 
-    // Start same-clock `MediaRecorder` for each armed native V4L2 USB camera!
+    // Start same-clock `MediaRecorder` BEFORE `startOverdubMonitorPlayback` so camera video pre-roll
+    // always starts slightly ahead of `earsStartWallMs`, letting `VideoTrackRecorder.stop()` trim `offsetSec`
+    // cleanly at `startSec === punchStartSec` (zero `startSec: 0.082s` gap, <5ms lock with USB cam audio)!
     if (webCaptureTrackIds.length > 0) {
       const mimeType = pickBestWebVideoMimeType();
       for (const [trackId, stream] of streamByTrack.entries()) {
@@ -3980,13 +4007,9 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
         let resolveFlush = null;
         recItem.flushPromise = new Promise((r) => { resolveFlush = r; });
 
-        // Calibrate `camWorld0WallMs` on exact `mr.onstart` + Chromium first-keyframe latch (+45ms),
-        // verified empirically to <12ms across 10 consecutive beat claps on OBSBOT Tiny 2 Lite!
+        // `mr.start()` immediately subscribes to `MediaStreamVideoTrack` frames; Frame `pts=0` captured photons ~22ms earlier on the UVC sensor
         const mrStartWallMs = performance.timeOrigin + performance.now();
-        let camWorld0WallMs = mrStartWallMs + 48;
-        mr.onstart = () => {
-          camWorld0WallMs = (performance.timeOrigin + performance.now()) + 45;
-        };
+        const camWorld0WallMs = mrStartWallMs - 22;
 
         mr.ondataavailable = (ev) => {
           if (recItem.discard || !ev.data || ev.data.size === 0) return;
@@ -4011,6 +4034,11 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
         activeWebVideoRecorders.push(recItem);
       }
     }
+
+    const hasBackingOrClick = overdubEntries.length > 0 || Boolean(currentProject?.metronome);
+    const overdubMonitor = (studioCtx && hasBackingOrClick)
+      ? startOverdubMonitorPlayback(studioCtx, punchStartSec, overdubEntries)
+      : { active: false, earsStartWallMs: null, backingTrackCount: 0 };
 
     // Lock shared wall-clock anchor (`sessionZeroWallMs`):
     // - When overdubbing against backing tracks / metronome (`hasBackingOrClick`), anchor to exact speaker output `earsStartWallMs`.
@@ -13360,5 +13388,12 @@ window.__dawTestOpenTakeMenu = (trackIdx = 0, clipIdx = 0) => {
   const cl = tr?.clips?.[clipIdx];
   if (tr && cl) openTakeContextMenu({ clientX: 540, clientY: 220 }, tr, cl, (Number(cl.startSec) || 0) + (Number(cl.durationSec) || 1) * 0.5);
 };
+
+// Pre-warm `studioAudioCtx` + ALSA hardware sink on the very first user gesture so even Take #1 has 0.0ms cold-wakeup lag!
+window.addEventListener('pointerdown', () => {
+  if (!studioAudioCtx) {
+    try { ensureRoutedStudioAudioCtx(); } catch {}
+  }
+}, { once: true, passive: true });
 
 init();

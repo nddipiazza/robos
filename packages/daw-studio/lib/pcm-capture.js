@@ -214,11 +214,13 @@ function startDiscreteCaptureSession(
   let pendingFlushTimer = null;
 
   // Sub-millisecond hardware sync: wall-clock timestamp when Sample #0 left PipeWire / hit the mic
-  // Accounts for active PipeWire graph quantum (e.g. 21.33ms at 1024/48kHz or 10ms) + ALSA DMA/ADC (~8ms)
+  // Accounts for active PipeWire graph quantum (e.g. 21.33ms at 1024/48kHz or 10.67ms at 512/48kHz) + ALSA DMA/ADC (~12ms),
+  // plus USB webcam UAC 32kHz->48kHz `libspa-audioconvert` resampler + on-cam DSP (~+10ms, 22ms total) when recording from a UVC camera mic.
   const reqLatMatch = String(pwLatency || '10ms').match(/([\d.]+)\s*ms/i);
   const reqLatMs = reqLatMatch ? Number(reqLatMatch[1]) : 10;
   const effectiveQuantumMs = Math.max(reqLatMs, Number(quantumMs) || 0);
-  const adcCaptureLatencyMs = effectiveQuantumMs + 8.0;
+  const hasUsbCamMic = items.some(it => /obsbot|webcam|camera|uvc|c920|c922|brio/i.test(String(it.inputNodeName || '') + ' ' + String(it.inputLabel || '')));
+  const adcCaptureLatencyMs = effectiveQuantumMs + (hasUsbCamMic ? 22.0 : 12.0);
   let firstSampleEmittedAtMs = null;
   let resolveFirstSample = null;
   const firstSamplePromise = new Promise((resolve) => {

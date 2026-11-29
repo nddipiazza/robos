@@ -3165,7 +3165,8 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
       assert.ok(appSrc.includes('desiredEmbeddedMetadataSeekSec'));
       assert.ok(appSrc.includes('waitingForDacStart'), 'Must hold <video>.play() during pre-DAC fill for 0ms initial sync');
       assert.ok(appSrc.includes('nominalDacSec'), 'Must bound getOutputTimestamp() against PulseAudio cork-epoch drift');
-      assert.ok(appSrc.includes('mr.onstart'), 'Must calibrate camWorld0WallMs on MediaRecorder.onstart');
+      assert.ok(appSrc.includes('studioAudioKeepAliveNode'), 'Must keep AudioContext + PipeWire ALSA sink warm with silent ConstantSourceNode');
+      assert.ok(appSrc.includes('ALSA_HARDWARE_DMA_TAIL_SEC'), 'Must account for downstream ALSA hardware DMA ring buffer');
       assert.ok(appSrc.includes('inFlightAudioDecodes'), 'Must stream & deduplicate large WAV decodes without base64 UI freezes');
       assert.ok(appSrc.includes("window.addEventListener('dragend', clearHoverState)"), 'Must self-heal stuck #media-drop-overlay');
       assert.ok(appSrc.includes('ingestLiveRecordingVideoThumbFromDataUrl'));
