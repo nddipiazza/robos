@@ -569,7 +569,7 @@ class MultiTrackRecorder {
     return this.active?.capture?.getFirstSampleMicWallMs?.() ?? null;
   }
 
-  start(project, { startSec = 0, injectTestSignal = false, quantumMs = 0, onMeter } = {}) {
+  start(project, { startSec = 0, injectTestSignal = false, quantumMs = 0, outputSinkNodeName = '', onMeter } = {}) {
     if (this.active) throw new Error('Recording is already in progress');
     const allArmed = (project.tracks || []).filter(t => t.armed);
     const armedVideoTracks = allArmed.filter(t => t.trackKind === 'video');
@@ -651,6 +651,8 @@ class MultiTrackRecorder {
       sliceDurationSec: 0.02,
       pwLatency: '10ms',
       quantumMs: Number(quantumMs) || 0,
+      outputSinkNodeName: String(outputSinkNodeName || ''),
+      enableSinkBeaconMonitor: !injectTestSignal && process.env.ROBOS_TEST !== '1',
       onMeter: ({ elapsedSec, sliceDurationSec = 0.02, tracks }) => {
         if (!onMeter) return;
         const targetSliceCount = Math.floor(elapsedSec / sliceDurationSec);
@@ -755,7 +757,7 @@ class MultiTrackRecorder {
     };
   }
 
-  async stop({ injectTestSignal = false, earsStartWallMs = null, stopTimelineSec = null } = {}) {
+  async stop({ injectTestSignal = false, earsStartWallMs = null, beaconScheduledWallMs = null, stopTimelineSec = null } = {}) {
     if (!this.active) return { ok: false, error: 'Not currently recording' };
     const session = this.active;
     this.active = null;
@@ -763,6 +765,19 @@ class MultiTrackRecorder {
     const wallDurationSec = Math.max(0.4, (Date.now() - session.startedAtMs) / 1000);
     const firstSampleMicWallMs = session.capture.getFirstSampleMicWallMs?.() ?? null;
     await session.capture.stop();
+    const syncReport = session.capture.getSyncClockReport?.() || null;
+
+    let calibratedCtxToSinkSec = null;
+    if (
+      syncReport?.beaconLocked &&
+      Number.isFinite(syncReport.beaconSinkWallMs) &&
+      Number.isFinite(beaconScheduledWallMs)
+    ) {
+      const measuredSec = (syncReport.beaconSinkWallMs - beaconScheduledWallMs) / 1000;
+      if (measuredSec >= 0.005 && measuredSec <= 0.450) {
+        calibratedCtxToSinkSec = Number(measuredSec.toFixed(5));
+      }
+    }
 
     const recordedClips = [];
     for (const entry of session.entries) {
@@ -784,17 +799,42 @@ class MultiTrackRecorder {
       let buf = fs.readFileSync(entry.wavFile);
       let alignedClipStartSec = session.startSec;
 
-      if (!usedSynthetic && Number.isFinite(earsStartWallMs) && Number.isFinite(firstSampleMicWallMs)) {
-        const aligned = alignRecordedWavBuffer(buf, {
-          punchStartSec: session.startSec,
-          sampleRate: session.sampleRate,
-          firstSampleMicWallMs,
-          earsStartWallMs,
-        });
-        alignedClipStartSec = aligned.clipStartSec;
-        if (aligned.buffer !== buf) {
-          buf = aligned.buffer;
-          fs.writeFileSync(entry.wavFile, buf);
+      if (!usedSynthetic) {
+        const isUsbCamMic = /obsbot|webcam|camera|uvc|c920|c922|brio/i.test(String(entry.inputNodeName || ''));
+        const trackOriginMonoMs = syncReport?.perTrackOriginMonoMs?.get(entry.id) ?? null;
+
+        if (syncReport?.beaconLocked && Number.isFinite(syncReport.beaconSinkMonoMs) && Number.isFinite(trackOriginMonoMs)) {
+          // Definitive Hardware PipeWire Beacon Lock:
+          // Both `beaconSinkMonoMs` and `trackOriginMonoMs` are measured on the exact same PipeWire graph + `hrtime`
+          // pipe clock (100% cancelling `AudioContext` / `pipewire-pulse` / `pw-cat` buffer delays!), leaving only
+          // downstream hardware DAC + ADC converter latency (~14ms on 48kHz USB Pro-Audio, ~32ms on 32kHz UVC cam mic).
+          const converterLoopbackMs = isUsbCamMic ? 32.0 : 14.0;
+          const aligned = alignRecordedWavBuffer(buf, {
+            punchStartSec: session.startSec,
+            sampleRate: session.sampleRate,
+            firstSampleMicWallMs: trackOriginMonoMs,
+            earsStartWallMs: syncReport.beaconSinkMonoMs + converterLoopbackMs,
+          });
+          alignedClipStartSec = aligned.clipStartSec;
+          if (aligned.buffer !== buf) {
+            buf = aligned.buffer;
+            fs.writeFileSync(entry.wavFile, buf);
+          }
+        } else {
+          const perTrackWallMs = syncReport?.perTrackFirstSampleWallMs?.get(entry.id) ?? firstSampleMicWallMs;
+          if (Number.isFinite(earsStartWallMs) && Number.isFinite(perTrackWallMs)) {
+            const aligned = alignRecordedWavBuffer(buf, {
+              punchStartSec: session.startSec,
+              sampleRate: session.sampleRate,
+              firstSampleMicWallMs: perTrackWallMs,
+              earsStartWallMs,
+            });
+            alignedClipStartSec = aligned.clipStartSec;
+            if (aligned.buffer !== buf) {
+              buf = aligned.buffer;
+              fs.writeFileSync(entry.wavFile, buf);
+            }
+          }
         }
       }
 
@@ -850,6 +890,12 @@ class MultiTrackRecorder {
       startSec: session.startSec,
       project: session.project,
       recordedClips,
+      syncClock: {
+        beaconLocked: Boolean(syncReport?.beaconLocked),
+        beaconNcc: syncReport?.beaconNcc || 0,
+        beaconSinkWallMs: syncReport?.beaconSinkWallMs ?? null,
+        calibratedCtxToSinkSec,
+      },
     };
   }
 }

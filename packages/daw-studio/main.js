@@ -884,10 +884,12 @@ ipcMain.handle('daw:record-start', async (_e, payload) => {
       await abortInFlightV4l2Snapshots();
     }
     const quantumMs = Number(audioDevices?.getAudioDevicesSnapshot?.()?.clock?.latencyMs) || 0;
+    const outputSinkNodeName = String(payload?.outputSinkNodeName || '');
     const started = recorder.start(proj, {
       startSec,
       injectTestSignal,
       quantumMs,
+      outputSinkNodeName,
       onMeter: (m) => sendToRenderer('daw:record-progress', m),
     });
     const webCaptureTrackIds = Array.isArray(payload?.webCaptureTrackIds) ? payload.webCaptureTrackIds : [];
@@ -898,10 +900,10 @@ ipcMain.handle('daw:record-start', async (_e, payload) => {
       onLiveFrame: (frame) => broadcastLiveVideoFrame(frame),
     });
     if (!injectTestSignal) {
-      // Wait for BOTH PipeWire audio mics AND camera video sensor to begin streaming Frame 0 / Sample 0
-      // BEFORE returning to the renderer so backing audio + video + recording lock to the exact millisecond!
+      // Wait for BOTH PipeWire audio mics (+ sink beacon monitor) AND camera video sensor to begin streaming Frame 0 / Sample 0
+      // BEFORE returning to the renderer so backing audio + video + recording lock to the exact sample!
       await Promise.all([
-        recorder.waitCaptureReady(500),
+        recorder.waitCaptureReady(1800),
         hasArmedVideo ? videoRecorder.waitCaptureReady(2400) : Promise.resolve(true),
       ]);
     }
@@ -926,15 +928,23 @@ ipcMain.handle('daw:record-stop', async (_e, payload) => {
     const stopTimelineSec = rawStopSec !== null && rawStopSec !== undefined && Number.isFinite(Number(rawStopSec))
       ? Number(rawStopSec)
       : null;
+    const rawBeaconWall = payload?.beaconScheduledWallMs;
+    const beaconScheduledWallMs = rawBeaconWall !== null && rawBeaconWall !== undefined && Number.isFinite(Number(rawBeaconWall))
+      ? Number(rawBeaconWall)
+      : null;
     const injectTestSignal = Boolean(payload?.injectTestSignal);
     const res = await recorder.stop({
       injectTestSignal,
       earsStartWallMs,
+      beaconScheduledWallMs,
       stopTimelineSec,
     });
+    const effectiveEarsWallMs = (res.syncClock?.beaconLocked && Number.isFinite(res.syncClock.beaconSinkWallMs))
+      ? (res.syncClock.beaconSinkWallMs + 14.0)
+      : earsStartWallMs;
     const vidRes = await videoRecorder.stop({
       injectTestSignal,
-      earsStartWallMs,
+      earsStartWallMs: effectiveEarsWallMs,
       stopTimelineSec,
       audioRecordedClips: res.recordedClips || [],
       importMediaFileToWavFn: importMediaFileToWav,

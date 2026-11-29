@@ -125,11 +125,57 @@ function getDownstreamPipewireAlsaLatSec() {
 //     plus ~8.2ms PipeWire graph cycle + ~15.8ms ALSA 2-period DMA ring buffer (`0.024s` downstream hardware DAC tail) = ~72.7ms total warm DAC delay.
 //   - Keeping `studioAudioCtx` warm via an inaudible `-156 dBFS` `ConstantSourceNode` prevents Chromium's 5s stream close
 //     and WirePlumber's 5s ALSA sink suspend, eliminating the ~85-110ms cold-wakeup penalty on Play/Record!
-const ALSA_HARDWARE_DMA_TAIL_SEC = 0.024;
+const ALSA_HARDWARE_DMA_TAIL_SEC = 0.016;
 let studioAudioKeepAliveNode = null;
 let studioAudioWarmedAtMs = 0;
+let calibratedHardwareSinkLatSec = null; // Measured directly by 22kHz Ultrasonic PipeWire Sync Beacon!
+
+/**
+ * Emit a 512-sample (10.67ms @ 48kHz) Hann-tapered 22.0 kHz BPSK Ultrasonic Sync Beacon at -38.4 dBFS
+ * onto `ctx.destination` at the exact `fireCtxTime`. Matches `lib/sync-beacon.js` bit-for-bit so
+ * PipeWire's `stream.capture.sink=true` monitor locks Sample 0 with 0.000ms guesswork!
+ */
+function scheduleUltrasonicSyncBeacon(ctx, fireCtxTime) {
+  if (!ctx || typeof ctx.createBuffer !== 'function') return null;
+  try {
+    const sr = Number(ctx.sampleRate) || 48000;
+    const len = 512;
+    const carrierHz = Math.min(22000, sr * 0.4583333);
+    const omega = (2 * Math.PI * carrierHz) / sr;
+    const taper = 32;
+    const buf = ctx.createBuffer(1, len, sr);
+    const d = buf.getChannelData(0);
+    let lfsr = 0x1ff;
+    for (let i = 0; i < len; i++) {
+      if ((i & 1) === 0) {
+        const bit = ((lfsr >> 8) ^ (lfsr >> 4)) & 1;
+        lfsr = ((lfsr << 1) | bit) & 0x1ff;
+      }
+      const pn = (lfsr & 1) ? 1 : -1;
+      let win = 1.0;
+      if (i < taper) win = 0.5 * (1 - Math.cos((Math.PI * i) / taper));
+      else if (i > len - 1 - taper) win = 0.5 * (1 - Math.cos((Math.PI * (len - 1 - i)) / taper));
+      d[i] = pn * Math.cos(omega * i) * win * 0.012;
+    }
+    const nowPerf = performance.now();
+    const nowCtx = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(fireCtxTime);
+    return {
+      node: src,
+      beaconScheduledWallMs: (performance.timeOrigin + nowPerf) + (fireCtxTime - nowCtx) * 1000,
+    };
+  } catch {
+    return null;
+  }
+}
 
 function getAudibleOutputLatencySec(ctx) {
+  if (Number.isFinite(calibratedHardwareSinkLatSec) && calibratedHardwareSinkLatSec > 0.005) {
+    return calibratedHardwareSinkLatSec + ALSA_HARDWARE_DMA_TAIL_SEC;
+  }
   if (!ctx) return 0.011 + getDownstreamPipewireAlsaLatSec() + ALSA_HARDWARE_DMA_TAIL_SEC;
   const baseLatSec = Number(ctx.baseLatency) > 0 ? Number(ctx.baseLatency) : 0.0107;
   const outLatSec = Number(ctx.outputLatency) > 0
@@ -2610,21 +2656,26 @@ function syncVideoOutputMonitor({ forcePush = false } = {}) {
     videoSourceTrack = (currentProject?.tracks || []).find(t => isTrackVideoCapable(t) && !t.muted) || null;
   }
 
-  // Compute exact audible timeline position exiting speakers/headphones right now for sub-frame video sync!
-  // Subtract 16ms (1 VSync) of GPU `<video>` compositor presentation delay from audio DAC latency, and hold
-  // `<video>.play()` during the ~40-60ms pre-DAC fill so `<video>` starts rolling at 1.0x with 0.0ms initial drift!
+  // Definitive Unified Master Clock: locks reference `<video>` playback to the exact PipeWire hardware sink
+  // sample clock BOTH during normal Playback (`isPlaying`) AND while Overdub Recording (`isRecording`)!
   const transportRolling = Boolean(isPlaying || isRecording);
-  const activeSyncCtx = isRecording ? (liveRecSession?.overdubMonitor?.ctx || studioAudioCtx) : studioAudioCtx;
+  const overdubMon = isRecording ? liveRecSession?.overdubMonitor : null;
+  const activeSyncCtx = isRecording ? (overdubMon?.ctx || studioAudioCtx) : studioAudioCtx;
   const videoDisplayLatSec = 0.016;
   const avSyncLagSec = Math.max(0, getAudibleOutputLatencySec(activeSyncCtx) - videoDisplayLatSec);
-  const rawAudibleSec = isPlaying
-    ? (activeSyncCtx && activeSyncCtx.state !== 'closed'
-      ? (playStartOffsetSec + (activeSyncCtx.currentTime - playStartWallSec) - avSyncLagSec)
-      : (playheadSec - avSyncLagSec))
-    : playheadSec;
-  const waitingForDacStart = Boolean(isPlaying && rawAudibleSec < playStartOffsetSec);
-  const audiblePlayheadSec = isPlaying
-    ? Math.max(playStartOffsetSec, rawAudibleSec)
+  const hasMasterAudioClock = Boolean(
+    activeSyncCtx &&
+    activeSyncCtx.state !== 'closed' &&
+    (isPlaying || (overdubMon?.active && Number.isFinite(overdubMon.playStartCtxTime)))
+  );
+  const masterOriginTimelineSec = isPlaying ? playStartOffsetSec : (Number(liveRecSession?.startSec) || 0);
+  const masterStartCtxTime = isPlaying ? playStartWallSec : (overdubMon?.playStartCtxTime || 0);
+  const rawAudibleSec = hasMasterAudioClock
+    ? (masterOriginTimelineSec + (activeSyncCtx.currentTime - masterStartCtxTime) - avSyncLagSec)
+    : (isPlaying ? (playheadSec - avSyncLagSec) : playheadSec);
+  const waitingForDacStart = Boolean(hasMasterAudioClock && rawAudibleSec < masterOriginTimelineSec);
+  const audiblePlayheadSec = hasMasterAudioClock
+    ? Math.max(masterOriginTimelineSec, rawAudibleSec)
     : playheadSec;
   const videoShouldRoll = Boolean(transportRolling && !waitingForDacStart);
 
@@ -3633,13 +3684,16 @@ function startOverdubMonitorPlayback(ctx, startFrom, overdubEntries, { preserveS
   armedPreRollBusGain.connect(masterBus);
   activeOverdubMonitorNodes.push(masterBus, armedPreRollBusGain);
 
-  // Silent clock-anchor oscillator keeps PipeWire output stream running continuously for exact getOutputTimestamp()
-  const silentAnchorOsc = ctx.createOscillator();
-  const silentAnchorGain = ctx.createGain();
-  silentAnchorGain.gain.value = 0;
-  silentAnchorOsc.connect(silentAnchorGain).connect(ctx.destination);
-  silentAnchorOsc.start(playStartCtxTime);
-  activeOverdubMonitorNodes.push(silentAnchorOsc, silentAnchorGain);
+  // Emit 22.0 kHz Ultrasonic Sync Beacon at exact `playStartCtxTime` so PipeWire's sink monitor
+  // locks Sample 0 of all recorded tracks to this exact timeline baseline with 0.000ms guesswork!
+  let beaconScheduledWallMs = preserveSyncClock ? (liveRecSession?.beaconScheduledWallMs ?? null) : null;
+  if (!preserveSyncClock) {
+    const beaconInfo = scheduleUltrasonicSyncBeacon(ctx, playStartCtxTime);
+    if (beaconInfo?.node) {
+      activeOverdubMonitorNodes.push(beaconInfo.node);
+      beaconScheduledWallMs = beaconInfo.beaconScheduledWallMs;
+    }
+  }
 
   for (const { track, clips, isArmedCueTrack } of overdubEntries) {
     const destBus = isArmedCueTrack ? armedPreRollBusGain : masterBus;
@@ -3746,6 +3800,7 @@ function startOverdubMonitorPlayback(ctx, startFrom, overdubEntries, { preserveS
     ctx,
     playStartCtxTime,
     earsStartWallMs,
+    beaconScheduledWallMs,
     lockedByHwTs,
     backingTrackCount: overdubEntries.length,
     armedPreRollBusGain,
@@ -3816,6 +3871,7 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
     const punchInStartSec = liveRecSession ? liveRecSession.startSec : 0;
     const stopEdgeSec = playheadSec;
     const earsStartWallMs = liveRecSession?.earsStartWallMs ?? null;
+    const beaconScheduledWallMs = liveRecSession?.beaconScheduledWallMs ?? null;
     const injectTestSignal = Boolean(document.getElementById('chk-test-groove')?.checked);
 
     // 0ms immediate transport stop on keydown — freeze clock, stop backing audio, disarm REC LED, and snap playhead immediately
@@ -3843,9 +3899,13 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
         res = await window.robos.recordStop({
           injectTestSignal,
           earsStartWallMs,
+          beaconScheduledWallMs,
           punchStartSec: punchInStartSec,
           stopTimelineSec: stopEdgeSec,
         });
+        if (Number.isFinite(res?.syncClock?.calibratedCtxToSinkSec)) {
+          calibratedHardwareSinkLatSec = res.syncClock.calibratedCtxToSinkSec;
+        }
       } finally {
         isStoppingRecording = false;
         liveRecSession = null;
@@ -3920,12 +3980,10 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
     const bpm = Number(document.getElementById('project-bpm-input')?.value) || Number(currentProject?.bpm) || 120;
     const punchTargetSec = playheadSec;
 
-    // Pre-warm Studio Output AudioContext & pre-decode any backing tracks BEFORE spawning capture (0ms punch-in lag)
+    // Always route Studio Output AudioContext before recording so the 22kHz Ultrasonic Sync Beacon
+    // locks PipeWire's hardware clock even on solo passes!
     const overdubEntries = await prepareOverdubBackingEntries(punchTargetSec);
-    let studioCtx = null;
-    if (overdubEntries.length > 0 || currentProject?.metronome || countInEnabled) {
-      studioCtx = await ensureRoutedStudioAudioCtx();
-    }
+    const studioCtx = await ensureRoutedStudioAudioCtx();
 
     if (countInEnabled) {
       await playRecordCountInClicks(bpm);
@@ -3952,9 +4010,11 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
     }
     const webCaptureTrackIds = Array.from(streamByTrack.keys());
 
+    const outputSinkNodeName = getTargetStudioOutputEndpoint()?.name || '';
     const res = await window.robos.recordStart({
       startSec: punchTargetSec,
       injectTestSignal,
+      outputSinkNodeName,
       webCaptureTrackIds,
       project: currentProject,
       projectMeta: {
@@ -4038,11 +4098,19 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
     const hasBackingOrClick = overdubEntries.length > 0 || Boolean(currentProject?.metronome);
     const overdubMonitor = (studioCtx && hasBackingOrClick)
       ? startOverdubMonitorPlayback(studioCtx, punchStartSec, overdubEntries)
-      : { active: false, earsStartWallMs: null, backingTrackCount: 0 };
+      : { active: false, earsStartWallMs: null, beaconScheduledWallMs: null, backingTrackCount: 0 };
 
-    // Lock shared wall-clock anchor (`sessionZeroWallMs`):
-    // - When overdubbing against backing tracks / metronome (`hasBackingOrClick`), anchor to exact speaker output `earsStartWallMs`.
-    // - When recording solo with NO backing audio (`!hasBackingOrClick`), do NOT add speaker output latency — anchor to `performance.now()`!
+    // Even when recording solo (no backing track), fire the silent 22kHz Ultrasonic Sync Beacon onto PipeWire
+    // so all armed mics + video lock to the exact same PipeWire hardware sink sample!
+    let beaconScheduledWallMs = overdubMonitor.beaconScheduledWallMs ?? null;
+    if (!overdubMonitor.active && studioCtx) {
+      const soloBeacon = scheduleUltrasonicSyncBeacon(studioCtx, studioCtx.currentTime + 0.020);
+      if (soloBeacon?.beaconScheduledWallMs) {
+        beaconScheduledWallMs = soloBeacon.beaconScheduledWallMs;
+      }
+    }
+
+    // Lock shared wall-clock fallback anchor (`sessionZeroWallMs`) if running in headless environment without PipeWire:
     const startedPerfNow = performance.now();
     const sharedEarsWallMs = (overdubMonitor.active && Number.isFinite(overdubMonitor.earsStartWallMs))
       ? overdubMonitor.earsStartWallMs
@@ -4069,6 +4137,7 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
       startedPerfMs: startedPerfNow,
       firstSampleMicWallMs: Number.isFinite(res.firstSampleMicWallMs) ? res.firstSampleMicWallMs : null,
       earsStartWallMs: sharedEarsWallMs,
+      beaconScheduledWallMs,
       overdubMonitor,
       ipcElapsedSec: 0,
       sliceDurationSec: Number(res.sliceDurationSec) || 0.02,

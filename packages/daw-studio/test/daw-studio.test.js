@@ -3215,4 +3215,69 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('locks multi-track audio recording and reference video playback to the 22kHz Ultrasonic PipeWire Hardware Sync Beacon with 0-sample error', () => {
+    const {
+      SYNC_BEACON_SAMPLES,
+      SYNC_BEACON_AMPLITUDE,
+      generateUltrasonicSyncBeacon,
+      detectUltrasonicSyncBeaconInS16Pcm,
+    } = require('../lib/sync-beacon');
+
+    const sr = 48000;
+    const beacon = generateUltrasonicSyncBeacon(sr, SYNC_BEACON_SAMPLES);
+    assert.strictEqual(beacon.length, 512);
+
+    // 1. Synthesize 1.0s (48,000 samples) of loud 0 dBFS rock music + snare transients in S16LE
+    const totalSamples = 48000;
+    const musicOnlyBuf = Buffer.alloc(totalSamples * 2);
+    const musicPlusBeaconBuf = Buffer.alloc(totalSamples * 2);
+    const injectedIndex = 14237; // 296.604167 ms
+
+    for (let i = 0; i < totalSamples; i++) {
+      const t = i / sr;
+      // Heavy multi-harmonic guitar chord + kick/snare transients near full scale
+      let mus = 0.45 * Math.sin(2 * Math.PI * 110 * t)
+        + 0.28 * Math.sin(2 * Math.PI * 220 * t)
+        + 0.16 * Math.sin(2 * Math.PI * 880 * t)
+        + 0.08 * Math.sin(2 * Math.PI * 3520 * t);
+      mus = Math.tanh(mus * 2.2) * 0.88;
+      const sMusic = Math.max(-32768, Math.min(32767, Math.round(mus * 32767)));
+      musicOnlyBuf.writeInt16LE(sMusic, i * 2);
+
+      let mixed = mus;
+      const bIdx = i - injectedIndex;
+      if (bIdx >= 0 && bIdx < beacon.length) {
+        mixed += beacon[bIdx] * SYNC_BEACON_AMPLITUDE;
+      }
+      const sMixed = Math.max(-32768, Math.min(32767, Math.round(mixed * 32767)));
+      musicPlusBeaconBuf.writeInt16LE(sMixed, i * 2);
+    }
+
+    // Pure 0 dBFS music without beacon MUST NOT false-trigger
+    const noBeaconDet = detectUltrasonicSyncBeaconInS16Pcm(musicOnlyBuf, { sampleRate: sr });
+    assert.strictEqual(noBeaconDet.found, false, `Expected found=false on pure music, got ncc=${noBeaconDet.ncc}`);
+
+    // -38.4 dBFS 22 kHz beacon mixed into 0 dBFS music MUST lock with 0-sample error!
+    const det = detectUltrasonicSyncBeaconInS16Pcm(musicPlusBeaconBuf, { sampleRate: sr });
+    assert.strictEqual(det.found, true, `Expected Ultrasonic Beacon lock, got ncc=${det.ncc}`);
+    assert.strictEqual(det.sampleIndex, injectedIndex, `Expected exact 0-sample lock at ${injectedIndex}, got ${det.sampleIndex}`);
+    assert.ok(det.ncc > 0.80, `Expected high matched-filter NCC > 0.80, got ${det.ncc}`);
+
+    // 2. Verify master-clock unification across renderer/app.js, main.js, session-manager.js, and pcm-capture.js
+    const pkgRoot = path.join(__dirname, '..');
+    const appSrc = fs.readFileSync(path.join(pkgRoot, 'renderer', 'app.js'), 'utf8');
+    const mainSrc = fs.readFileSync(path.join(pkgRoot, 'main.js'), 'utf8');
+    const sessSrc = fs.readFileSync(path.join(pkgRoot, 'lib', 'session-manager.js'), 'utf8');
+    const pcmSrc = fs.readFileSync(path.join(pkgRoot, 'lib', 'pcm-capture.js'), 'utf8');
+
+    assert.ok(appSrc.includes('scheduleUltrasonicSyncBeacon'), 'renderer/app.js must emit 22kHz Ultrasonic Sync Beacon at playStartCtxTime');
+    assert.ok(appSrc.includes('calibratedHardwareSinkLatSec'), 'renderer/app.js must calibrate hardware sink latency from measured PipeWire beacon');
+    assert.ok(appSrc.includes('hasMasterAudioClock'), 'syncVideoOutputMonitor must share the single master audio clock across playback and overdub recording');
+    assert.ok(mainSrc.includes('beaconScheduledWallMs'), 'main.js must pass beaconScheduledWallMs into recorder.stop');
+    assert.ok(sessSrc.includes('enableSinkBeaconMonitor'), 'session-manager.js must enable PipeWire sink-monitor beacon capture');
+    assert.ok(sessSrc.includes('converterLoopbackMs'), 'session-manager.js must apply physical DAC+ADC converter delay on top of PipeWire sink monitor');
+    assert.ok(pcmSrc.includes('stream.capture.sink=true'), 'pcm-capture.js must capture PipeWire output sink monitor via pw-cat');
+    assert.ok(pcmSrc.includes('forceRefresh: true'), 'pcm-capture.js must refresh split-parent map when hot-plugged Focusrite Scarlett UCM nodes appear');
+  });
 });

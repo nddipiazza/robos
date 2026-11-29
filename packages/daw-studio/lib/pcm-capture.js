@@ -11,6 +11,7 @@
 
 const fs = require('fs');
 const { spawn, execFile, execFileSync } = require('child_process');
+const { detectUltrasonicSyncBeaconInS16Pcm } = require('./sync-beacon');
 
 let cachedSplitParentMap = null;
 
@@ -48,8 +49,10 @@ function warmSplitParentCache() {
   });
 }
 
-function getSplitParentMapSync() {
-  if (cachedSplitParentMap) return cachedSplitParentMap;
+function getSplitParentMapSync({ forceRefresh = false } = {}) {
+  if (!forceRefresh && cachedSplitParentMap && cachedSplitParentMap.size > 0) {
+    return cachedSplitParentMap;
+  }
   try {
     const out = execFileSync('pw-dump', ['PipeWire:Interface:Node'], {
       encoding: 'utf8',
@@ -59,7 +62,7 @@ function getSplitParentMapSync() {
     });
     cachedSplitParentMap = parsePwDumpSplitMap(out);
   } catch {
-    cachedSplitParentMap = new Map();
+    if (!cachedSplitParentMap) cachedSplitParentMap = new Map();
   }
   return cachedSplitParentMap;
 }
@@ -84,7 +87,14 @@ function unifyHardwareSplitTargets(parsedList) {
   const namedCount = parsedList.filter(p => Boolean(p.baseNodeName)).length;
   if (namedCount < 2) return parsedList;
 
-  const splitMap = getSplitParentMapSync();
+  let splitMap = getSplitParentMapSync();
+  // If a multi-channel UCM interface (e.g. Scarlett 18i20) was powered on AFTER app launch, refresh `pw-dump`!
+  const missingSplitCandidate = parsedList.some(
+    p => p.baseNodeName && (!splitMap || !splitMap.has(p.baseNodeName)) && /HiFi__|usb-|split/i.test(p.baseNodeName)
+  );
+  if (missingSplitCandidate && process.env.ROBOS_TEST !== '1') {
+    splitMap = getSplitParentMapSync({ forceRefresh: true });
+  }
   if (!splitMap || splitMap.size === 0) return parsedList;
 
   // Count how many armed tracks share each parent hardware node
@@ -168,9 +178,12 @@ function startDiscreteCaptureSession(
     sliceDurationSec = 0.02,
     pwLatency = '10ms',
     quantumMs = 0,
+    outputSinkNodeName = '',
+    enableSinkBeaconMonitor = false,
   } = {}
 ) {
   const startedAtMs = Date.now();
+  const monoToWallOffsetMs = startedAtMs - (Number(process.hrtime.bigint()) / 1e6);
   const sliceSamples = Math.max(64, Math.round(sampleRate * sliceDurationSec));
   const actualSliceDurationSec = sliceSamples / sampleRate;
 
@@ -182,9 +195,13 @@ function startDiscreteCaptureSession(
     const fd = fs.openSync(item.wavFile, 'w');
     // Reserve 44-byte WAV header upfront
     fs.writeSync(fd, makeWavHeader(0, sampleRate), 0, 44, 0);
+    const isUsbCamMic = /obsbot|webcam|camera|uvc|c920|c922|brio/i.test(
+      String(item.inputNodeName || '') + ' ' + String(item.inputLabel || '')
+    );
     return {
       ...item,
       ...parsed,
+      isUsbCamMic,
       fd,
       dataBytes: 0,
       inflightWrites: 0,
@@ -194,6 +211,9 @@ function startDiscreteCaptureSession(
       slicePos: 0,
       slicePeak: 0,
       pendingPeaks: [],
+      originMonoSamples: [],
+      originMonoMs: null,
+      firstSampleMicWallMs: null,
     };
   });
 
@@ -241,12 +261,148 @@ function startDiscreteCaptureSession(
     return firstSampleEmittedAtMs !== null ? (firstSampleEmittedAtMs - adcCaptureLatencyMs) : null;
   }
 
+  // Definitive PipeWire Sink-Monitor Ultrasonic Sync Beacon state
+  let sinkMonitorProc = null;
+  let sinkMonitorReady = !enableSinkBeaconMonitor;
+  let resolveSinkReady = null;
+  const sinkReadyPromise = enableSinkBeaconMonitor
+    ? new Promise((r) => { resolveSinkReady = r; })
+    : Promise.resolve(true);
+  const sinkOriginMonoSamples = [];
+  const sinkMonitorChunks = [];
+  let sinkMonitorFrames = 0;
+  let sinkBeaconResult = null;
+
+  function evaluateSinkBeaconIfPossible(forceFinal = false) {
+    if (sinkBeaconResult?.found || !sinkMonitorChunks.length) return sinkBeaconResult;
+    if (!forceFinal && sinkMonitorFrames < Math.round(sampleRate * 0.45)) return null;
+    const rawBuf = Buffer.concat(sinkMonitorChunks);
+    const det = detectUltrasonicSyncBeaconInS16Pcm(rawBuf, { sampleRate });
+    if (det.found || forceFinal) {
+      const sinkOriginMonoMs = sinkOriginMonoSamples.length
+        ? sinkOriginMonoSamples.reduce((a, b) => a + b, 0) / sinkOriginMonoSamples.length
+        : null;
+      const beaconSinkMonoMs = (det.found && sinkOriginMonoMs !== null)
+        ? sinkOriginMonoMs + (det.sampleIndex / sampleRate) * 1000
+        : null;
+      sinkBeaconResult = {
+        found: det.found,
+        sampleIndex: det.sampleIndex,
+        ncc: det.ncc,
+        sinkOriginMonoMs,
+        beaconSinkMonoMs,
+        beaconSinkWallMs: beaconSinkMonoMs !== null ? (beaconSinkMonoMs + monoToWallOffsetMs) : null,
+      };
+      if (det.found && sinkMonitorProc) {
+        const p = sinkMonitorProc;
+        sinkMonitorProc = null;
+        try { p.stdout?.destroy(); } catch {}
+        try { p.kill('SIGKILL'); } catch {}
+      }
+    }
+    return sinkBeaconResult;
+  }
+
+  if (enableSinkBeaconMonitor) {
+    const monArgs = [
+      '--record',
+      '-P', 'stream.capture.sink=true',
+      '--raw',
+      '--latency', String(pwLatency),
+      '--rate', String(sampleRate),
+      '--channels', '1',
+      '--format', 's16',
+    ];
+    if (outputSinkNodeName) monArgs.push('--target', String(outputSinkNodeName));
+    monArgs.push('-');
+    try {
+      const mChild = spawn('pw-cat', monArgs, { stdio: ['ignore', 'pipe', 'ignore'] });
+      sinkMonitorProc = mChild;
+      let monRem = Buffer.alloc(0);
+      let monChunkCount = 0;
+      mChild.stdout.on('data', (chunk) => {
+        if (stopped || sinkBeaconResult?.found) return;
+        const nowMonoMs = Number(process.hrtime.bigint()) / 1e6;
+        const buf = monRem.length ? Buffer.concat([monRem, chunk]) : chunk;
+        const usable = buf.length - (buf.length % 2);
+        monRem = usable < buf.length ? buf.subarray(usable) : Buffer.alloc(0);
+        if (usable <= 0) return;
+        const slice = buf.subarray(0, usable);
+        sinkMonitorFrames += slice.length / 2;
+        monChunkCount++;
+        if (monChunkCount >= 1 && monChunkCount <= 24) {
+          sinkOriginMonoSamples.push(nowMonoMs - (sinkMonitorFrames / sampleRate) * 1000);
+        }
+        sinkMonitorChunks.push(Buffer.from(slice));
+        if (!sinkMonitorReady) {
+          sinkMonitorReady = true;
+          if (resolveSinkReady) {
+            const fn = resolveSinkReady;
+            resolveSinkReady = null;
+            fn(true);
+          }
+        }
+        evaluateSinkBeaconIfPossible(false);
+        // Cap sink-monitor capture window at 2.6 seconds so it consumes zero CPU during long drum takes
+        if (sinkMonitorFrames >= sampleRate * 2.6) {
+          evaluateSinkBeaconIfPossible(true);
+          if (sinkMonitorProc) {
+            const p = sinkMonitorProc;
+            sinkMonitorProc = null;
+            try { p.stdout?.destroy(); } catch {}
+            try { p.kill('SIGKILL'); } catch {}
+          }
+        }
+      });
+      mChild.on('error', () => {
+        if (resolveSinkReady) { const fn = resolveSinkReady; resolveSinkReady = null; fn(false); }
+      });
+      mChild.on('close', () => {
+        if (resolveSinkReady) { const fn = resolveSinkReady; resolveSinkReady = null; fn(false); }
+      });
+    } catch {
+      if (resolveSinkReady) { const fn = resolveSinkReady; resolveSinkReady = null; fn(false); }
+    }
+  }
+
+  function updateTrackOriginMono(st, nowMonoMs, totalFramesWritten) {
+    if (st.originMonoSamples.length < 24 && totalFramesWritten > 0) {
+      st.originMonoSamples.push(nowMonoMs - (totalFramesWritten / sampleRate) * 1000);
+      st.originMonoMs = st.originMonoSamples.reduce((a, b) => a + b, 0) / st.originMonoSamples.length;
+      const trackAdcLatMs = effectiveQuantumMs + (st.isUsbCamMic ? 22.0 : 12.0);
+      st.firstSampleMicWallMs = (st.originMonoMs + monoToWallOffsetMs) - trackAdcLatMs;
+    }
+  }
+
+  function getSyncClockReport() {
+    const det = evaluateSinkBeaconIfPossible(true);
+    const perTrackOriginMonoMs = new Map();
+    const perTrackFirstSampleWallMs = new Map();
+    for (const st of trackStates) {
+      if (Number.isFinite(st.originMonoMs)) {
+        perTrackOriginMonoMs.set(st.id, st.originMonoMs);
+      }
+      if (Number.isFinite(st.firstSampleMicWallMs)) {
+        perTrackFirstSampleWallMs.set(st.id, st.firstSampleMicWallMs);
+      }
+    }
+    return {
+      beaconLocked: Boolean(det?.found && Number.isFinite(det.beaconSinkMonoMs)),
+      beaconNcc: det?.ncc || 0,
+      beaconSampleIndex: det?.sampleIndex ?? -1,
+      beaconSinkMonoMs: det?.beaconSinkMonoMs ?? null,
+      beaconSinkWallMs: det?.beaconSinkWallMs ?? null,
+      perTrackOriginMonoMs,
+      perTrackFirstSampleWallMs,
+    };
+  }
+
   function waitReady(timeoutMs = 280) {
-    if (firstSampleEmittedAtMs !== null || stopped) {
+    if ((firstSampleEmittedAtMs !== null && sinkMonitorReady) || stopped) {
       return Promise.resolve(firstSampleEmittedAtMs);
     }
     return Promise.race([
-      firstSamplePromise,
+      Promise.all([firstSamplePromise, sinkReadyPromise]).then(() => firstSampleEmittedAtMs),
       new Promise((resolve) => {
         const t = setTimeout(() => resolve(firstSampleEmittedAtMs), timeoutMs);
         if (t.unref) t.unref();
@@ -377,9 +533,11 @@ function startDiscreteCaptureSession(
       if (!markStreamLive(streamId)) return; // Discard early pre-roll until all devices start!
       if (usableLen <= 0 || st.fd === null) return;
 
+      const nowMonoMs = Number(process.hrtime.bigint()) / 1e6;
       const slice = buf.subarray(0, usableLen);
       recordFirstSampleTimestamp(slice.length / 2);
       queueAsyncPcmWrite(st, slice);
+      updateTrackOriginMono(st, nowMonoMs, st.dataBytes / 2);
 
       ingestMonoPcmBuffer(st, slice, sliceSamples);
       scheduleLiveFlush();
@@ -424,6 +582,7 @@ function startDiscreteCaptureSession(
       remainder = usableLen < buf.length ? buf.subarray(usableLen) : Buffer.alloc(0);
       if (!markStreamLive(streamId)) return; // Discard early pre-roll until all devices start!
       if (frames <= 0) return;
+      const nowMonoMs = Number(process.hrtime.bigint()) / 1e6;
       recordFirstSampleTimestamp(frames);
 
       for (const st of group.members) {
@@ -455,6 +614,7 @@ function startDiscreteCaptureSession(
           fs.write(st.fd, monoBuf, 0, monoBuf.length, writePos, () => {
             st.inflightWrites = Math.max(0, st.inflightWrites - 1);
           });
+          updateTrackOriginMono(st, nowMonoMs, st.dataBytes / 2);
         }
         if (localMax > st.windowPeakLin) st.windowPeakLin = localMax;
         if (localMax > st.maxPeakLin) st.maxPeakLin = localMax;
@@ -488,6 +648,18 @@ function startDiscreteCaptureSession(
       resolveFirstSample = null;
       fn(firstSampleEmittedAtMs);
     }
+    if (resolveSinkReady) {
+      const fn = resolveSinkReady;
+      resolveSinkReady = null;
+      fn(false);
+    }
+    if (sinkMonitorProc) {
+      const p = sinkMonitorProc;
+      sinkMonitorProc = null;
+      try { p.stdout?.destroy(); } catch {}
+      try { p.kill('SIGKILL'); } catch {}
+    }
+    evaluateSinkBeaconIfPossible(true);
     clearInterval(meterTimer);
     if (pendingFlushTimer) {
       clearTimeout(pendingFlushTimer);
@@ -529,6 +701,7 @@ function startDiscreteCaptureSession(
     trackStates,
     waitReady,
     getFirstSampleMicWallMs,
+    getSyncClockReport,
     stop,
   };
 }
