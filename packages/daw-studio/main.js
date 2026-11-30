@@ -24,6 +24,8 @@ const { MultiChannelTapDetector } = require('./lib/channel-detector');
 const { warmSplitParentCache } = require('./lib/pcm-capture');
 const {
   getProjectsRoot,
+  getLastExportDir,
+  setLastExportDir,
   createEmptyProject,
   buildTrackFromWizard,
   saveProject,
@@ -418,6 +420,7 @@ ipcMain.handle('daw:get-studio-init', async () => {
       preferredAiProvider: 'antigravity',
       currentProject: project,
       savedProjects: listProjects(),
+      lastExportDir: getLastExportDir({ fallbackToHome: false }),
     };
   } catch (err) {
     return { ok: false, error: err.message };
@@ -1591,6 +1594,19 @@ ipcMain.handle('daw:update-lyrics-clip', async (_e, payload) => {
   }
 });
 
+function resolveDefaultExportPath(fallbackName, preferredDir = '') {
+  if (fallbackName && path.isAbsolute(fallbackName)) return fallbackName;
+  let baseDir = '';
+  const cand = typeof preferredDir === 'string' ? preferredDir.trim() : '';
+  if (cand) {
+    try {
+      if (fs.existsSync(cand) && fs.statSync(cand).isDirectory()) baseDir = cand;
+    } catch {}
+  }
+  if (!baseDir) baseDir = getLastExportDir();
+  return path.join(baseDir, fallbackName || 'mixdown.wav');
+}
+
 async function handleMixdownExport(payload = {}) {
   delete require.cache[require.resolve('./lib/mixdown-exporter')];
   const exporter = require('./lib/mixdown-exporter');
@@ -1601,6 +1617,7 @@ async function handleMixdownExport(payload = {}) {
     sampleRate = 48000,
     title = '',
     defaultName = '',
+    preferredDir = '',
     targetFile,
     videoMuxSpec = null,
   } = payload || {};
@@ -1611,13 +1628,12 @@ async function handleMixdownExport(payload = {}) {
 
   let outPath = targetFile || '';
   if (!outPath && mainWindow && !mainWindow.isDestroyed()) {
-    const home = process.env.HOME || os.homedir();
     const otherFilters = exporter.MIXDOWN_FORMATS
       .filter(f => f.id !== spec.id)
       .map(f => ({ name: f.dialogName, extensions: [f.ext] }));
     const res = await dialog.showSaveDialog(mainWindow, {
       title: `Export Audio Mixdown (.${spec.ext})`,
-      defaultPath: path.join(home, fallbackName),
+      defaultPath: resolveDefaultExportPath(fallbackName, preferredDir),
       filters: [
         { name: spec.dialogName, extensions: [spec.ext] },
         ...otherFilters,
@@ -1627,6 +1643,7 @@ async function handleMixdownExport(payload = {}) {
       return { ok: false, canceled: true };
     }
     outPath = res.filePath;
+    const savedExportDir = setLastExportDir(outPath);
     // If user typed a different extension explicitly in Save Dialog (e.g. .mp3 or .flac), honor it!
     const userTypedExt = path.extname(outPath).replace(/^\./, '').toLowerCase();
     const matchedTypedSpec = exporter.MIXDOWN_FORMATS.find(f => f.ext === userTypedExt);
@@ -1636,7 +1653,7 @@ async function handleMixdownExport(payload = {}) {
       : quality;
 
     const bytes = Buffer.from(wavBase64, 'base64');
-    return exporter.transcodeMixdownBuffer(bytes, {
+    const expRes = exporter.transcodeMixdownBuffer(bytes, {
       outPath,
       format: effectiveFormat,
       quality: effectiveQuality,
@@ -1644,6 +1661,7 @@ async function handleMixdownExport(payload = {}) {
       title,
       videoMuxSpec,
     });
+    return { ...expRes, exportDir: savedExportDir };
   }
   if (!outPath) return { ok: false, canceled: true };
 
@@ -1665,6 +1683,7 @@ async function pickExportMixdownDestination(payload = {}) {
     format = 'mp3',
     quality = '',
     defaultName = '',
+    preferredDir = '',
   } = payload || {};
 
   const spec = exporter.getMixdownFormatSpec(format);
@@ -1673,7 +1692,6 @@ async function pickExportMixdownDestination(payload = {}) {
     return { ok: false, canceled: true };
   }
 
-  const home = process.env.HOME || os.homedir();
   const otherFilters = exporter.MIXDOWN_FORMATS
     .filter(f => f.id !== spec.id)
     .map(f => ({ name: f.dialogName, extensions: [f.ext] }));
@@ -1681,7 +1699,7 @@ async function pickExportMixdownDestination(payload = {}) {
     title: spec.id === 'mp4'
       ? 'Export MP4 Video + Stereo Audio Mixdown (.mp4)'
       : `Export Audio Mixdown (.${spec.ext})`,
-    defaultPath: path.join(home, fallbackName),
+    defaultPath: resolveDefaultExportPath(fallbackName, preferredDir),
     filters: [
       { name: spec.dialogName, extensions: [spec.ext] },
       ...otherFilters,
@@ -1691,6 +1709,7 @@ async function pickExportMixdownDestination(payload = {}) {
     return { ok: false, canceled: true };
   }
   const outPath = res.filePath;
+  const savedExportDir = setLastExportDir(outPath);
   const userTypedExt = path.extname(outPath).replace(/^\./, '').toLowerCase();
   const matchedTypedSpec = exporter.MIXDOWN_FORMATS.find(f => f.ext === userTypedExt);
   const effectiveFormat = matchedTypedSpec ? matchedTypedSpec.id : spec.id;
@@ -1701,6 +1720,7 @@ async function pickExportMixdownDestination(payload = {}) {
   return {
     ok: true,
     filePath: outPath,
+    exportDir: savedExportDir,
     format: effectiveFormat,
     quality: effectiveQuality,
   };
@@ -1745,12 +1765,13 @@ ipcMain.handle('daw:open-session-folder', async () => {
 ipcMain.handle('daw:pick-kdenlive-path', async (_e, payload) => {
   try {
     const proj = ensureCurrentProject();
-    const home = process.env.HOME || os.homedir();
     const safeSlug = String(proj.name || 'studio-session')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'studio-session';
-    const defaultPath = payload?.defaultPath || proj.kdenliveFile || path.join(home, `${safeSlug}.kdenlive`);
+    const defaultPath = payload?.defaultPath
+      || proj.kdenliveFile
+      || resolveDefaultExportPath(`${safeSlug}.kdenlive`, payload?.preferredDir);
 
     if (!mainWindow || mainWindow.isDestroyed()) {
       return { ok: true, kdenlivePath: defaultPath };
@@ -1769,7 +1790,8 @@ ipcMain.handle('daw:pick-kdenlive-path', async (_e, payload) => {
       return { ok: false, canceled: true };
     }
     const finalPath = /\.kdenlive$/i.test(res.filePath) ? res.filePath : `${res.filePath}.kdenlive`;
-    return { ok: true, kdenlivePath: finalPath };
+    const savedExportDir = setLastExportDir(finalPath);
+    return { ok: true, kdenlivePath: finalPath, exportDir: savedExportDir };
   } catch (err) {
     return { ok: false, error: err.message };
   }

@@ -26,23 +26,60 @@ let timelineOffsetSec = 0.0;
 let middlePanDragState = null;
 let rulerScrubState = null;
 let timeSelection = null; // null | { fromSec: number, toSec: number }
-let exportPrefs = {
-  format: 'mp3',
-  qualityByFormat: {
-    mp4: 'stream_copy',
-    mp3: '320k',
-    wav: 'pcm_s24le',
-    flac: '24bit',
-    m4a: '256k',
-    ogg: 'q8',
-    opus: '192k',
-    aiff: 'pcm_s24be',
-  },
-  sampleRate: 48000,
-  normalize: true,
-  edgeFade: true,
-  excludeClick: true,
-};
+let exportPrefs = (() => {
+  const defaults = {
+    format: 'mp3',
+    qualityByFormat: {
+      mp4: 'stream_copy',
+      mp3: '320k',
+      wav: 'pcm_s24le',
+      flac: '24bit',
+      m4a: '256k',
+      ogg: 'q8',
+      opus: '192k',
+      aiff: 'pcm_s24be',
+    },
+    sampleRate: 48000,
+    normalize: true,
+    edgeFade: true,
+    excludeClick: true,
+    lastExportDir: '',
+  };
+  try {
+    const raw = localStorage.getItem('robos.daw.exportPrefs');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          ...defaults,
+          ...parsed,
+          qualityByFormat: { ...defaults.qualityByFormat, ...(parsed.qualityByFormat || {}) },
+        };
+      }
+    }
+  } catch {}
+  return defaults;
+})();
+
+function persistExportPrefs() {
+  try {
+    localStorage.setItem('robos.daw.exportPrefs', JSON.stringify(exportPrefs));
+  } catch {}
+}
+
+function rememberExportDirectoryFromPath(fileOrDirPath, isDirectory = false) {
+  const s = typeof fileOrDirPath === 'string' ? fileOrDirPath.trim() : '';
+  if (!s) return;
+  let dir = s;
+  if (!isDirectory) {
+    const slashIdx = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+    if (slashIdx > 0) dir = s.slice(0, slashIdx);
+  }
+  if (dir) {
+    exportPrefs.lastExportDir = dir;
+    persistExportPrefs();
+  }
+}
 let isExportingMixdown = false;
 let activeRecordStopPromise = null;
 let activeDrumkitJobHandle = null;
@@ -8613,11 +8650,12 @@ function openExportMixdownModal({ preferFormat = '', preferTrackId = '', preferC
 
   const statusEl = document.getElementById('export-modal-status');
   if (statusEl) {
-    statusEl.textContent = activeFormat === 'mp4' && chosenVid
+    const folderNote = exportPrefs.lastExportDir ? ` · Folder: ${exportPrefs.lastExportDir}` : '';
+    statusEl.textContent = (activeFormat === 'mp4' && chosenVid
       ? `Combining "${chosenVid.trackName}" (Take #${chosenVid.takeNumber}) with stereo audio mixdown`
       : (useSel
         ? `Exporting selected range ${fromInp?.value || ''} -> ${toInp?.value || ''}`
-        : `Exporting full session (00:00.000 -> ${formatTimecode(fullBounds.endSec)})`);
+        : `Exporting full session (00:00.000 -> ${formatTimecode(fullBounds.endSec)})`)) + folderNote;
   }
 
   modal.classList.remove('hidden');
@@ -8679,11 +8717,14 @@ async function renderAndExportMixdown({
       format: effectiveFormat,
       quality: effectiveQuality || initialSpec.defaultQuality,
       defaultName: suggestedName,
+      preferredDir: exportPrefs.lastExportDir || '',
     });
     if (!picked?.ok || picked?.canceled || !picked.filePath) {
       return { ok: false, canceled: true };
     }
     destFile = picked.filePath;
+    if (picked.exportDir) rememberExportDirectoryFromPath(picked.exportDir, true);
+    else rememberExportDirectoryFromPath(destFile, false);
     if (picked.format) effectiveFormat = picked.format;
     if (picked.quality) effectiveQuality = picked.quality;
     if (effectiveFormat === 'mp4' && !resolvedVid) {
@@ -8868,6 +8909,7 @@ async function renderAndExportMixdown({
       sampleRate: Number(sampleRate) || 48000,
       title: currentProject?.name || 'RobOS DAW Mixdown',
       defaultName: suggestedName,
+      preferredDir: exportPrefs.lastExportDir || '',
       targetFile: destFile,
       videoMuxSpec: (effectiveFormat === 'mp4' && resolvedVid) ? {
         videoFile: resolvedVid.videoFile,
@@ -8886,6 +8928,8 @@ async function renderAndExportMixdown({
       return res;
     }
     if (res?.ok) {
+      if (res.exportDir) rememberExportDirectoryFromPath(res.exportDir, true);
+      else if (res.filePath && !targetFile) rememberExportDirectoryFromPath(res.filePath, false);
       const doneText = `Exported .${(res.ext || spec.ext).toUpperCase()} mixdown (${sliceSpanSec.toFixed(1)}s) -> ${res.filePath}`;
       showStatus(doneText);
       job.complete({
@@ -9024,11 +9068,16 @@ async function saveSessionToKdenliveProject({ forceSaveAs = false, targetPath = 
 
   let kdenlivePath = targetPath || (!forceSaveAs ? (currentProject.kdenliveFile || '') : '');
   if (!kdenlivePath) {
-    const pick = await window.robos?.pickKdenlivePath?.({ defaultPath: currentProject.kdenliveFile || '' });
+    const pick = await window.robos?.pickKdenlivePath?.({
+      defaultPath: currentProject.kdenliveFile || '',
+      preferredDir: exportPrefs.lastExportDir || '',
+    });
     if (!pick?.ok || pick?.canceled || !pick.kdenlivePath) {
       return { ok: false, canceled: true };
     }
     kdenlivePath = pick.kdenlivePath;
+    if (pick.exportDir) rememberExportDirectoryFromPath(pick.exportDir, true);
+    else rememberExportDirectoryFromPath(kdenlivePath, false);
   }
 
   isSavingKdenlive = true;
@@ -9138,6 +9187,7 @@ async function executeExportMixdownFromModal() {
   exportPrefs.normalize = normalize;
   exportPrefs.edgeFade = edgeFade;
   exportPrefs.excludeClick = excludeClick;
+  persistExportPrefs();
 
   isExportingMixdown = true;
   try {
@@ -13334,6 +13384,10 @@ async function init() {
     preferredAiProvider = boot.preferredAiProvider || 'antigravity';
     currentProject = boot.currentProject;
     savedProjectsState = boot.savedProjects || { projects: [] };
+    if (boot.lastExportDir) {
+      exportPrefs.lastExportDir = boot.lastExportDir;
+      persistExportPrefs();
+    }
     selectedTrackId = null;
     selectedTrackIds = new Set(currentProject?.tracks?.[0]?.id ? [currentProject.tracks[0].id] : []);
     anchorTrackId = currentProject?.tracks?.[0]?.id || null;

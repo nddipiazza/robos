@@ -48,7 +48,7 @@ function loadRecentState() {
     const p = getRecentStatePath();
     if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8'));
   } catch {}
-  return { lastProjectId: null, recentIds: [] };
+  return { lastProjectId: null, recentIds: [], lastExportDir: null };
 }
 
 function saveRecentState(projectId) {
@@ -57,8 +57,55 @@ function saveRecentState(projectId) {
     const recentIds = [projectId, ...(cur.recentIds || []).filter(x => x !== projectId)].slice(0, 15);
     const p = getRecentStatePath();
     fs.mkdirSync(path.dirname(p), { recursive: true });
-    fs.writeFileSync(p, JSON.stringify({ lastProjectId: projectId, recentIds, updatedAt: new Date().toISOString() }, null, 2), 'utf8');
+    fs.writeFileSync(p, JSON.stringify({
+      ...cur,
+      lastProjectId: projectId,
+      recentIds,
+      updatedAt: new Date().toISOString(),
+    }, null, 2), 'utf8');
   } catch {}
+}
+
+function getLastExportDir({ fallbackToHome = true } = {}) {
+  const home = process.env.HOME || os.homedir();
+  try {
+    const cur = loadRecentState();
+    const saved = typeof cur?.lastExportDir === 'string' ? cur.lastExportDir.trim() : '';
+    if (saved && fs.existsSync(saved) && fs.statSync(saved).isDirectory()) {
+      return saved;
+    }
+  } catch {}
+  return fallbackToHome ? home : '';
+}
+
+function setLastExportDir(dirOrFilePath) {
+  const raw = typeof dirOrFilePath === 'string' ? dirOrFilePath.trim() : '';
+  if (!raw) return getLastExportDir();
+  const home = process.env.HOME || os.homedir();
+  const expanded = raw.startsWith('~/') ? path.join(home, raw.slice(2)) : (raw === '~' ? home : raw);
+  const resolved = path.resolve(expanded);
+  let targetDir = resolved;
+  try {
+    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+      targetDir = path.dirname(resolved);
+    }
+  } catch {
+    targetDir = path.dirname(resolved);
+  }
+  try {
+    if (targetDir && fs.existsSync(targetDir) && fs.statSync(targetDir).isDirectory()) {
+      const cur = loadRecentState();
+      const p = getRecentStatePath();
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, JSON.stringify({
+        ...cur,
+        lastExportDir: targetDir,
+        updatedAt: new Date().toISOString(),
+      }, null, 2), 'utf8');
+      return targetDir;
+    }
+  } catch {}
+  return getLastExportDir();
 }
 
 function createEmptyProject({ name = 'Untitled Drum & Studio Session', bpm = 120, timeSignature = '4/4', sampleRate = 48000, metronome = false } = {}) {
@@ -903,6 +950,10 @@ class MultiTrackRecorder {
 module.exports = {
   getProjectsRoot,
   getRecentStatePath,
+  loadRecentState,
+  saveRecentState,
+  getLastExportDir,
+  setLastExportDir,
   createEmptyProject,
   buildTrackFromWizard,
   saveProject,

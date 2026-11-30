@@ -3280,4 +3280,57 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
     assert.ok(pcmSrc.includes('stream.capture.sink=true'), 'pcm-capture.js must capture PipeWire output sink monitor via pw-cat');
     assert.ok(pcmSrc.includes('forceRefresh: true'), 'pcm-capture.js must refresh split-parent map when hot-plugged Focusrite Scarlett UCM nodes appear');
   });
+
+  it('remembers the last exported directory across exports, project saves, and restarts instead of resetting to ~', () => {
+    const {
+      getLastExportDir,
+      setLastExportDir,
+      saveRecentState,
+      loadRecentState,
+    } = require('../lib/session-manager');
+
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'robos-daw-export-dir-'));
+    const prevCfgDir = process.env.ROBOS_DAW_CONFIG_DIR;
+    process.env.ROBOS_DAW_CONFIG_DIR = path.join(tmpRoot, 'config');
+    try {
+      const home = process.env.HOME || os.homedir();
+      // 1. Before any export: explicit query returns '', fallback returns home
+      assert.strictEqual(getLastExportDir({ fallbackToHome: false }), '');
+      assert.strictEqual(getLastExportDir(), home);
+
+      // 2. User exports to a custom folder (e.g. Documents/MyMixes/studio-drum-band-session-video3.mp4)
+      const exportFolder = path.join(tmpRoot, 'Documents', 'MyMixes');
+      fs.mkdirSync(exportFolder, { recursive: true });
+      const exportedFile = path.join(exportFolder, 'studio-drum-band-session-video3.mp4');
+      const remembered = setLastExportDir(exportedFile);
+      assert.strictEqual(remembered, exportFolder);
+      assert.strictEqual(getLastExportDir(), exportFolder);
+      assert.strictEqual(getLastExportDir({ fallbackToHome: false }), exportFolder);
+
+      // 3. Saving or switching projects MUST NOT clobber `lastExportDir` in recent.json!
+      saveRecentState('studio-drum-band-session-ee5ba0');
+      const stateAfterSave = loadRecentState();
+      assert.strictEqual(stateAfterSave.lastProjectId, 'studio-drum-band-session-ee5ba0');
+      assert.strictEqual(stateAfterSave.lastExportDir, exportFolder);
+      assert.strictEqual(getLastExportDir(), exportFolder);
+
+      // 4. If the remembered folder is later removed, safely fall back to ~
+      fs.rmSync(exportFolder, { recursive: true, force: true });
+      assert.strictEqual(getLastExportDir(), home);
+
+      // 5. Verify main.js and renderer/app.js wire lastExportDir into all Export Save Dialogs
+      const pkgRoot = path.join(__dirname, '..');
+      const mainSrc = fs.readFileSync(path.join(pkgRoot, 'main.js'), 'utf8');
+      const appSrc = fs.readFileSync(path.join(pkgRoot, 'renderer', 'app.js'), 'utf8');
+      assert.ok(mainSrc.includes('resolveDefaultExportPath'), 'main.js must resolve export defaultPath from remembered lastExportDir');
+      assert.ok(mainSrc.includes('setLastExportDir(outPath)'), 'main.js must persist chosen export directory');
+      assert.ok(!mainSrc.includes('defaultPath: path.join(home, fallbackName)'), 'Export dialogs must never hardcode home directory');
+      assert.ok(appSrc.includes('robos.daw.exportPrefs'), 'renderer/app.js must persist exportPrefs including lastExportDir');
+      assert.ok(appSrc.includes('rememberExportDirectoryFromPath'), 'renderer/app.js must update lastExportDir on export');
+    } finally {
+      if (prevCfgDir === undefined) delete process.env.ROBOS_DAW_CONFIG_DIR;
+      else process.env.ROBOS_DAW_CONFIG_DIR = prevCfgDir;
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });
