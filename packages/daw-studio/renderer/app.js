@@ -275,12 +275,62 @@ function runDawJob(spec, asyncFn) {
 }
 let inlineRenamingTrackId = null;
 let timelineDragState = null;
+let activeSnapGuide = null; // null | { timeSec, snapped, kind, guideSec }
 let hoverLinkedPreview = null; // { key: string, zone: string, clipIds: Set<string> }
 let renameModalCallback = null;
-let snapToGrid = false;
+let snapToGrid = localStorage.getItem('robos.daw.snapToGrid') === '1';
 let loopPlayback = false;
 let countInEnabled = false;
 let activeMenubarKey = null;
+
+function setSnapToGridEnabled(nextVal) {
+  snapToGrid = Boolean(nextVal);
+  if (!snapToGrid) activeSnapGuide = null;
+  try {
+    localStorage.setItem('robos.daw.snapToGrid', snapToGrid ? '1' : '0');
+  } catch {}
+  updateEditToolbarState();
+}
+
+function getEffectiveTimelineLaneWidthPx(explicitWidth = 0) {
+  if (Number(explicitWidth) > 20) return Number(explicitWidth);
+  const rulerEl = document.getElementById('timeline-ruler-wrap');
+  if (rulerEl && rulerEl.clientWidth > 20) return rulerEl.clientWidth;
+  const firstLane = document.querySelector('#tracks-list .track-lane-col');
+  if (firstLane && firstLane.clientWidth > 20) return firstLane.clientWidth;
+  return 800;
+}
+
+function snapTimelinePointForUi(
+  rawSec,
+  laneWidth = 0,
+  {
+    forceBypass = false,
+    includePlayhead = false,
+    excludeClipIds = null,
+    clipDurationSec = null,
+    anchorMagnetPx = 4.2,
+    gridMagnetPx = 3.2,
+  } = {}
+) {
+  const tsParts = String(currentProject?.timeSignature || '4/4').split('/');
+  const beatsPerBar = Math.max(1, Math.round(Number(tsParts[0]) || 4));
+  return DE.resolveMagneticSnap(rawSec, {
+    enabled: Boolean(snapToGrid && !forceBypass),
+    project: currentProject,
+    bpm: currentProject?.bpm || 120,
+    beatsPerBar,
+    totalSec: getTimelineDurationSec(),
+    laneWidth: getEffectiveTimelineLaneWidthPx(laneWidth),
+    excludeClipIds,
+    playheadSec,
+    timeSelection: hasActiveTimeSelection() ? timeSelection : null,
+    includePlayhead,
+    clipDurationSec,
+    anchorMagnetPx,
+    gridMagnetPx,
+  });
+}
 
 // Live Mic Meter (Preferences -> Audio Devices)
 let liveAudioCtx = null;
@@ -4798,8 +4848,14 @@ function bindTrackRowEvents() {
           if (!isRecording && !isModifier) {
             const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
             const rawSec = timelineOffsetSec + ratio * totalSec;
-            const clickedSec = DE.snapTimeToBeatGrid(rawSec, currentProject?.bpm || 120, snapToGrid && !ev.altKey);
-            seekPlayheadTo(clickedSec);
+            // Clicking inside a waveform parks playhead at the exact clicked sample unless within 3.5px of 00:00 / Marker / Clip Edge
+            const snapClick = snapTimelinePointForUi(rawSec, rect.width, {
+              forceBypass: ev.altKey,
+              includePlayhead: false,
+              anchorMagnetPx: 3.5,
+              gridMagnetPx: 0,
+            });
+            seekPlayheadTo(snapClick.timeSec);
           }
           const targetClipIds = new Set(selectedClipIds);
           const initialStarts = new Map();
@@ -4873,9 +4929,14 @@ function bindTrackRowEvents() {
 
       const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
       const rawSec = timelineOffsetSec + ratio * totalSec;
-      const clickedSec = DE.snapTimeToBeatGrid(rawSec, currentProject?.bpm || 120, snapToGrid && !ev.altKey);
+      const snapClick = snapTimelinePointForUi(rawSec, rect.width, {
+        forceBypass: ev.altKey,
+        includePlayhead: false,
+        anchorMagnetPx: 4.2,
+        gridMagnetPx: 3.0,
+      });
       renderStudio();
-      seekPlayheadTo(clickedSec);
+      seekPlayheadTo(snapClick.timeSec);
     });
 
     lane.addEventListener('dblclick', (ev) => {
@@ -5015,8 +5076,12 @@ function handleGlobalTimelineMouseMove(ev) {
       if (rulerScrubState.moved) {
         const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
         const rawSec = timelineOffsetSec + ratio * getTimelineDurationSec();
-        const curSec = DE.snapTimeToBeatGrid(rawSec, currentProject?.bpm || 120, snapToGrid && !ev.altKey);
-        setTimeSelectionRange(rulerScrubState.anchorSec, curSec);
+        const snapCur = snapTimelinePointForUi(rawSec, rect.width, {
+          forceBypass: ev.altKey,
+          includePlayhead: true,
+        });
+        activeSnapGuide = snapCur.snapped ? snapCur : null;
+        setTimeSelectionRange(rulerScrubState.anchorSec, snapCur.timeSec);
       }
     }
     return;
@@ -5062,10 +5127,20 @@ function handleGlobalTimelineMouseMove(ev) {
     // preserve exact sample/phase startSec (`deltaSec = 0`) unless user drags horizontally too!
     if (hoverTrackId !== timelineDragState.trackId && Math.abs(dx) < 5) {
       deltaSec = 0;
+      activeSnapGuide = null;
     } else if (snapToGrid && !ev.altKey && timelineDragState.initialStarts.has(timelineDragState.clipId)) {
       const origPrimary = timelineDragState.initialStarts.get(timelineDragState.clipId);
-      const snappedPrimary = DE.snapTimeToBeatGrid(origPrimary + deltaSec, currentProject.bpm || 120, true);
-      deltaSec = snappedPrimary - origPrimary;
+      const anchorClipObj = DE.findClipWithTrack(currentProject, timelineDragState.clipId)?.clip || null;
+      const snapMove = snapTimelinePointForUi(origPrimary + deltaSec, timelineDragState.laneWidth, {
+        forceBypass: false,
+        includePlayhead: true,
+        excludeClipIds: timelineDragState.targetClipIds,
+        clipDurationSec: Number(anchorClipObj?.durationSec) || null,
+      });
+      deltaSec = snapMove.timeSec - origPrimary;
+      activeSnapGuide = snapMove.snapped ? snapMove : null;
+    } else {
+      activeSnapGuide = null;
     }
 
     const moveRes = DE.moveClipsAcrossTracks(
@@ -5096,6 +5171,13 @@ function handleGlobalTimelineMouseMove(ev) {
         anchorClipId: timelineDragState.clipId,
         snapBpm: currentProject.bpm || 120,
         snapEnabled: snapToGrid && !ev.altKey,
+        totalSec: timelineDragState.totalSec,
+        laneWidth: timelineDragState.laneWidth,
+        playheadSec,
+        timeSelection: hasActiveTimeSelection() ? timeSelection : null,
+        onSnapResult: (snapRes) => {
+          activeSnapGuide = snapRes?.snapped ? snapRes : null;
+        },
       }
     );
   }
@@ -5109,10 +5191,15 @@ async function handleGlobalTimelineMouseUp(ev) {
     const rulerEl = document.getElementById('timeline-ruler-wrap');
     const rect = rulerEl ? rulerEl.getBoundingClientRect() : snap.rect;
     rulerScrubState = null;
+    activeSnapGuide = null;
     if (ev && rect && rect.width > 10) {
       const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
       const rawSec = timelineOffsetSec + ratio * getTimelineDurationSec();
-      const curSec = DE.snapTimeToBeatGrid(rawSec, currentProject?.bpm || 120, snapToGrid && !ev.altKey);
+      const snapCur = snapTimelinePointForUi(rawSec, rect.width, {
+        forceBypass: ev.altKey,
+        includePlayhead: Boolean(snap.moved),
+      });
+      const curSec = snapCur.timeSec;
       if (snap.moved) {
         const sel = setTimeSelectionRange(snap.anchorSec, curSec);
         seekPlayheadTo(sel.fromSec);
@@ -5131,6 +5218,7 @@ async function handleGlobalTimelineMouseUp(ev) {
   const dragSnap = timelineDragState;
   const didEdit = dragSnap.pushedUndo;
   timelineDragState = null;
+  activeSnapGuide = null;
   document.body.classList.remove('is-dragging-clip');
   updateSwimlaneDropVisuals(null, null);
   if (didEdit) {
@@ -5240,6 +5328,30 @@ function renderStaticRulerLayer(w, h, totalSec, secPerBeat, viewStart = 0, beats
   let lastBarLabelRightPx = -999;
 
   if (pxPerBeat >= 14) {
+    // Sub-beat subdivision ticks (1/8, 1/16, 1/32, 1/64) when zoomed in closely
+    const adaptiveStepSec = DE.computeAdaptiveGridStepSec({
+      bpm: currentProject?.bpm || 120,
+      beatsPerBar: safeBeatsPerBar,
+      totalSec,
+      laneWidth: w,
+    });
+    if (adaptiveStepSec < secPerBeat - 1e-6) {
+      const subRatio = Math.max(1, Math.round(secPerBeat / adaptiveStepSec));
+      const firstSub = Math.max(0, Math.floor(viewStart / adaptiveStepSec));
+      const maxSub = Math.ceil(viewEnd / adaptiveStepSec) + 1;
+      ctx.strokeStyle = '#172234';
+      for (let si = firstSub; si <= maxSub; si++) {
+        if (si % subRatio === 0) continue; // beat/bar line drawn below
+        const st = si * adaptiveStepSec;
+        if (st > viewEnd + 0.01) break;
+        const sx = Math.round(((st - viewStart) / totalSec) * w) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, 12.5);
+        ctx.lineTo(sx, 17);
+        ctx.stroke();
+      }
+    }
+
     // Zoomed in: draw individual beat ticks + bar labels
     const firstBeat = Math.max(0, Math.floor(viewStart / secPerBeat));
     const maxBeats = Math.ceil(viewEnd / secPerBeat) + 1;
@@ -5437,6 +5549,40 @@ function drawAllTimelineCanvases() {
       }
     }
 
+    // Live Magnetic Snap Guide Line + Badge on Ruler
+    if (activeSnapGuide && Number.isFinite(activeSnapGuide.guideSec)) {
+      const gx = ((activeSnapGuide.guideSec - viewStart) / totalSec) * w;
+      if (gx >= -4 && gx <= w + 4) {
+        const isAnchor = activeSnapGuide.kind && activeSnapGuide.kind !== 'grid';
+        const snapColor = isAnchor ? '#fbbf24' : '#38bdf8';
+        ctx.save();
+        ctx.strokeStyle = snapColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+        const tagMap = {
+          'clip-edge': 'SNAP CLIP',
+          playhead: 'SNAP CURSOR',
+          marker: 'SNAP MKR',
+          'click-beat': 'SNAP BEAT',
+          selection: 'SNAP RANGE',
+          zero: 'SNAP 00:00',
+          grid: 'SNAP GRID',
+        };
+        const snapTag = tagMap[activeSnapGuide.kind] || 'SNAP';
+        ctx.font = '700 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const tw = ctx.measureText(snapTag).width + 8;
+        const bx = (gx + 4 + tw <= w - 2) ? (gx + 3) : Math.max(2, gx - tw - 3);
+        ctx.fillStyle = isAnchor ? 'rgba(180, 83, 9, 0.95)' : 'rgba(3, 105, 161, 0.95)';
+        ctx.fillRect(bx, 18, tw, 12);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(snapTag, bx + 4, 26.8);
+        ctx.restore();
+      }
+    }
+
     // Sub-pixel anti-aliased Playhead cap polygon + stem (no Math.round staircase judder)
     const px = ((playheadSec - viewStart) / totalSec) * w;
     if (px >= -8 && px <= w + 8) {
@@ -5503,6 +5649,28 @@ function drawAllTimelineCanvases() {
       }
 
       if (pxPerBeat >= 14) {
+        const adaptiveStepSec = DE.computeAdaptiveGridStepSec({
+          bpm,
+          beatsPerBar,
+          totalSec,
+          laneWidth: w,
+        });
+        if (adaptiveStepSec < secPerBeat - 1e-6) {
+          const subRatio = Math.max(1, Math.round(secPerBeat / adaptiveStepSec));
+          const firstSub = Math.max(0, Math.floor(viewStart / adaptiveStepSec));
+          const maxSub = Math.ceil(viewEnd / adaptiveStepSec) + 1;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.025)';
+          for (let si = firstSub; si <= maxSub; si++) {
+            if (si % subRatio === 0) continue;
+            const st = si * adaptiveStepSec;
+            if (st > viewEnd + 0.01) break;
+            const sx = Math.round(((st - viewStart) / totalSec) * w) + 0.5;
+            ctx.beginPath();
+            ctx.moveTo(sx, 0);
+            ctx.lineTo(sx, h);
+            ctx.stroke();
+          }
+        }
         const firstBeat = Math.max(0, Math.floor(viewStart / secPerBeat));
         const maxBeats = Math.ceil(viewEnd / secPerBeat) + 1;
         for (let beat = firstBeat; beat <= maxBeats; beat++) {
@@ -6035,6 +6203,23 @@ function drawAllTimelineCanvases() {
         ctx.fillText(badgeText, bx + 6, by + 11.8);
       }
       ctx.restore();
+    }
+
+    // Live Magnetic Snap Guide Line across Swimlanes
+    if (activeSnapGuide && Number.isFinite(activeSnapGuide.guideSec)) {
+      const gx = ((activeSnapGuide.guideSec - viewStart) / totalSec) * w;
+      if (gx >= -1 && gx <= w + 1) {
+        const isAnchor = activeSnapGuide.kind && activeSnapGuide.kind !== 'grid';
+        ctx.save();
+        ctx.strokeStyle = isAnchor ? 'rgba(251, 191, 36, 0.88)' : 'rgba(56, 189, 248, 0.82)';
+        ctx.lineWidth = 1.35;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Sub-pixel anti-aliased Playhead cursor line (no Math.round staircase judder)
@@ -8179,7 +8364,10 @@ function resolveMediaDropContext(ev) {
     if (rect.width > 10) {
       const ratio = DE.clamp(0, 1, (ev.clientX - rect.left) / rect.width);
       const rawSec = timelineOffsetSec + ratio * getTimelineTotalSec();
-      dropStartSec = DE.snapTimeToBeatGrid(rawSec, currentProject?.bpm || 120, snapToGrid);
+      dropStartSec = snapTimelinePointForUi(rawSec, rect.width, {
+        forceBypass: Boolean(ev.altKey),
+        includePlayhead: true,
+      }).timeSec;
     }
   }
 
@@ -9377,10 +9565,9 @@ function buildMenubarItems(key) {
         renderStudio();
       } },
       { sep: true },
-      { icon: snapToGrid ? 'check' : 'magnet', label: `Snap Edits to Beat Grid (${snapToGrid ? 'ON' : 'OFF'})`, kbd: 'G', run: () => {
-        snapToGrid = !snapToGrid;
-        updateEditToolbarState();
-        showStatus(`Snap to Beat Grid: ${snapToGrid ? 'ON' : 'OFF'}`);
+      { icon: snapToGrid ? 'check' : 'magnet', label: `Magnetic Snap (${snapToGrid ? 'ON' : 'OFF'})`, kbd: 'G', run: () => {
+        setSnapToGridEnabled(!snapToGrid);
+        showStatus(`Magnetic Snap (Clips, Cursor, Markers & Adaptive Grid): ${snapToGrid ? 'ON (Hold Alt to bypass)' : 'OFF'}`);
       } },
     ];
   }
@@ -9766,7 +9953,7 @@ function openTimelineSpaceContextMenu(ev, track, clickTimeSec) {
   const menu = document.getElementById('daw-context-menu');
   if (!menu || !currentProject) return;
   closeMenubarDropdown();
-  const safeTime = DE.snapTimeToBeatGrid(clickTimeSec, currentProject.bpm || 120, snapToGrid);
+  const safeTime = snapTimelinePointForUi(clickTimeSec, 0, { includePlayhead: true }).timeSec;
 
   menu.innerHTML = `
     <div class="ctx-header">
@@ -9845,8 +10032,8 @@ function openTimelineSpaceContextMenu(ev, track, clickTimeSec) {
         });
         showStatus(cnt ? `Split ${cnt} region(s) at ${formatTimecode(safeTime)}` : 'No regions cross that timeline position.');
       } else if (cmd === 'toggle-snap') {
-        snapToGrid = !snapToGrid;
-        updateEditToolbarState();
+        setSnapToGridEnabled(!snapToGrid);
+        showStatus(`Magnetic Snap: ${snapToGrid ? 'ON' : 'OFF'}`);
       } else if (cmd === 'toggle-loop') {
         loopPlayback = !loopPlayback;
         updateEditToolbarState();
@@ -10146,10 +10333,10 @@ function openTakeContextMenu(ev, track, clip, clickTimeSec) {
         await syncProjectToMain();
         startPlayback();
       } else if (cmd === 'set-from') {
-        const snapT = DE.snapTimeToBeatGrid(clickTimeSec, currentProject?.bpm || 120, snapToGrid);
+        const snapT = snapTimelinePointForUi(clickTimeSec, 0, { includePlayhead: true }).timeSec;
         setTimeSelectionFrom(snapT);
       } else if (cmd === 'set-to') {
-        const snapT = DE.snapTimeToBeatGrid(clickTimeSec, currentProject?.bpm || 120, snapToGrid);
+        const snapT = snapTimelinePointForUi(clickTimeSec, 0, { includePlayhead: true }).timeSec;
         setTimeSelectionTo(snapT);
       } else if (cmd === 'select-bounds') {
         let lo = Infinity;
@@ -11879,9 +12066,8 @@ async function init() {
     renderStudio();
   });
   document.getElementById('btn-snap-grid')?.addEventListener('click', () => {
-    snapToGrid = !snapToGrid;
-    updateEditToolbarState();
-    showStatus(`Snap to Beat Grid: ${snapToGrid ? 'ON' : 'OFF'}`);
+    setSnapToGridEnabled(!snapToGrid);
+    showStatus(`Magnetic Snap (Clips, Cursor, Markers & Adaptive Grid): ${snapToGrid ? 'ON (Hold Alt to bypass)' : 'OFF'}`);
   });
   document.getElementById('btn-loop-toggle')?.addEventListener('click', () => {
     loopPlayback = !loopPlayback;
@@ -12188,7 +12374,10 @@ async function init() {
       ev.preventDefault();
       closeContextMenu();
       const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-      const clickedSec = DE.snapTimeToBeatGrid(timelineOffsetSec + ratio * getTimelineDurationSec(), currentProject?.bpm || 120, snapToGrid && !ev.altKey);
+      const clickedSec = snapTimelinePointForUi(timelineOffsetSec + ratio * getTimelineDurationSec(), rect.width, {
+        forceBypass: ev.altKey,
+        includePlayhead: false,
+      }).timeSec;
       seekPlayheadTo(clickedSec);
     }
   });
@@ -12241,7 +12430,10 @@ async function init() {
     const totalSec = getTimelineDurationSec();
     const localX = ev.clientX - rect.left;
     const ratio = Math.max(0, Math.min(1, localX / Math.max(1, rect.width)));
-    const clickedSec = DE.snapTimeToBeatGrid(timelineOffsetSec + ratio * totalSec, currentProject?.bpm || 120, snapToGrid && !ev.altKey);
+    const clickedSec = snapTimelinePointForUi(timelineOffsetSec + ratio * totalSec, rect.width, {
+      forceBypass: ev.altKey,
+      includePlayhead: false,
+    }).timeSec;
 
     if (hasActiveTimeSelection()) {
       const sx0 = ((timeSelection.fromSec - timelineOffsetSec) / totalSec) * rect.width;
@@ -12529,9 +12721,8 @@ async function init() {
     // 9. REAPER Snap (Alt+S) & Repeat Loop (Alt+R) & Fade In/Out to Cursor (Alt+F / Alt+G)
     if (!isMod && ev.altKey && !ev.shiftKey && keyLower === 's') {
       ev.preventDefault();
-      snapToGrid = !snapToGrid;
-      updateEditToolbarState();
-      showStatus(`Snap to Beat Grid: ${snapToGrid ? 'ON' : 'OFF'}`);
+      setSnapToGridEnabled(!snapToGrid);
+      showStatus(`Magnetic Snap: ${snapToGrid ? 'ON (Hold Alt to bypass)' : 'OFF'}`);
       return;
     }
     if (!isMod && ev.altKey && !ev.shiftKey && keyLower === 'r') {
@@ -12770,9 +12961,8 @@ async function init() {
       await toggleRecording();
     } else if (!isMod && !ev.altKey && keyLower === 'g') {
       ev.preventDefault();
-      snapToGrid = !snapToGrid;
-      updateEditToolbarState();
-      showStatus(`Snap to Beat Grid: ${snapToGrid ? 'ON' : 'OFF'}`);
+      setSnapToGridEnabled(!snapToGrid);
+      showStatus(`Magnetic Snap: ${snapToGrid ? 'ON (Hold Alt to bypass)' : 'OFF'}`);
     } else if (!isMod && !ev.altKey && keyLower === 'l') {
       ev.preventDefault();
       loopPlayback = !loopPlayback;

@@ -694,6 +694,11 @@
       snapBpm = 120,
       snapEnabled = false,
       toleranceSec = END_TIME_MATCH_TOLERANCE_SEC,
+      totalSec = null,
+      laneWidth = null,
+      playheadSec = null,
+      timeSelection = null,
+      onSnapResult = null,
     } = {}
   ) {
     const ids = targetClipIds instanceof Set ? targetClipIds : new Set(targetClipIds || []);
@@ -721,11 +726,33 @@
     if (!entries.length) return 0;
 
     const anchorEntry = entries.find(e => e.clip.id === anchorClipId) || entries[0];
+    const hasViewportContext = Number(totalSec) > 0 && Number(laneWidth) > 0;
+    const tsParts = String(project?.timeSignature || '4/4').split('/');
+    const beatsPerBar = Math.max(1, Math.round(Number(tsParts[0]) || 4));
 
     if (edge === 'right') {
       let desiredEnd = anchorEntry.initEnd + (Number(deltaSec) || 0);
       if (snapEnabled) {
-        desiredEnd = snapTimeToBeatGrid(desiredEnd, snapBpm, true);
+        if (hasViewportContext) {
+          const snapRes = resolveMagneticSnap(desiredEnd, {
+            enabled: true,
+            project,
+            bpm: snapBpm,
+            beatsPerBar,
+            totalSec,
+            laneWidth,
+            excludeClipIds: ids,
+            playheadSec,
+            timeSelection,
+            includePlayhead: true,
+          });
+          desiredEnd = snapRes.timeSec;
+          if (typeof onSnapResult === 'function') onSnapResult(snapRes);
+        } else {
+          desiredEnd = snapTimeToBeatGrid(desiredEnd, snapBpm, true);
+        }
+      } else if (typeof onSnapResult === 'function') {
+        onSnapResult(null);
       }
       const rawDelta = desiredEnd - anchorEntry.initEnd;
 
@@ -754,7 +781,26 @@
     } else if (edge === 'left') {
       let desiredStart = anchorEntry.initStart + (Number(deltaSec) || 0);
       if (snapEnabled) {
-        desiredStart = snapTimeToBeatGrid(desiredStart, snapBpm, true);
+        if (hasViewportContext) {
+          const snapRes = resolveMagneticSnap(desiredStart, {
+            enabled: true,
+            project,
+            bpm: snapBpm,
+            beatsPerBar,
+            totalSec,
+            laneWidth,
+            excludeClipIds: ids,
+            playheadSec,
+            timeSelection,
+            includePlayhead: true,
+          });
+          desiredStart = snapRes.timeSec;
+          if (typeof onSnapResult === 'function') onSnapResult(snapRes);
+        } else {
+          desiredStart = snapTimeToBeatGrid(desiredStart, snapBpm, true);
+        }
+      } else if (typeof onSnapResult === 'function') {
+        onSnapResult(null);
       }
       const rawDelta = desiredStart - anchorEntry.initStart;
 
@@ -1071,6 +1117,225 @@
     return Number((Math.round(t / gridSec) * gridSec).toFixed(4));
   }
 
+  /**
+   * Computes the finest musical grid step (from 1/64th notes up to multi-bar strides)
+   * whose visual spacing on the timeline is at least `minSpacingPx` (~28px), so grid
+   * ticks and magnetic snap lines scale smoothly with zoom and never crowd or fight the mouse.
+   */
+  function computeAdaptiveGridStepSec({
+    bpm = 120,
+    beatsPerBar = 4,
+    totalSec = 16,
+    laneWidth = 800,
+    minSpacingPx = 22,
+  } = {}) {
+    const safeBpm = clamp(30, 300, Number(bpm) || 120);
+    const secPerBeat = 60 / safeBpm;
+    const safeBeatsPerBar = Math.max(1, Math.round(Number(beatsPerBar) || 4));
+    const secPerBar = secPerBeat * safeBeatsPerBar;
+    const pxPerSec = Math.max(1, Number(laneWidth) || 800) / Math.max(0.04, Number(totalSec) || 16);
+
+    const candidates = [
+      secPerBeat / 16, // 1/64th note
+      secPerBeat / 8,  // 1/32nd note
+      secPerBeat / 4,  // 1/16th note
+      secPerBeat / 2,  // 1/8th note
+      secPerBeat,      // 1/4th beat
+      ...(safeBeatsPerBar >= 4 ? [secPerBeat * 2] : []), // half-bar (2 beats)
+      secPerBar,
+      secPerBar * 2,
+      secPerBar * 4,
+      secPerBar * 8,
+      secPerBar * 16,
+      secPerBar * 32,
+      secPerBar * 64,
+      secPerBar * 128,
+      secPerBar * 256,
+    ];
+    for (let i = 0; i < candidates.length; i++) {
+      if (candidates[i] * pxPerSec >= minSpacingPx) {
+        return candidates[i];
+      }
+    }
+    return secPerBar * 256;
+  }
+
+  /**
+   * Human-friendly Magnetic Snap Engine (REAPER / Ableton / Logic style):
+   *   - Outside a tight pixel radius (`4.5px` on visible grid lines, `6.5px` on structural anchors),
+   *     motion is 100% smooth & continuous at sub-millisecond resolution (zero stair-stepping!).
+   *   - Within the magnetic pixel threshold, snaps cleanly to:
+   *       1. Session start (`0.000s`), Playhead cursor, Time Selection `From`/`To`, Project Markers,
+   *          and other clips' start/end edges (`6.5px` radius).
+   *       2. Generated Click Track beat transients when present (`5.5px` radius — true song beat grid!).
+   *       3. Zoom-adaptive visible Beat / Bar grid lines (`4.5px` radius, capped at 16% of grid spacing).
+   *   - When moving a clip (`clipDurationSec > 0`), checks BOTH the clip's left start edge AND right end
+   *     edge against structural anchors so regions butt flush together from either side.
+   */
+  function resolveMagneticSnap(
+    rawTimeSec,
+    {
+      enabled = false,
+      project = null,
+      bpm = 120,
+      beatsPerBar = 4,
+      totalSec = 16,
+      laneWidth = 800,
+      excludeClipIds = null,
+      playheadSec = null,
+      timeSelection = null,
+      includePlayhead = true,
+      clipDurationSec = null,
+      anchorMagnetPx = 4.2,
+      gridMagnetPx = 3.2,
+    } = {}
+  ) {
+    const raw = Math.max(0, Number(rawTimeSec) || 0);
+    if (!enabled) {
+      return { timeSec: Number(raw.toFixed(4)), snapped: false, kind: null, guideSec: null };
+    }
+
+    const safeWidth = Math.max(40, Number(laneWidth) || 800);
+    const safeTotalSec = Math.max(0.05, Number(totalSec) || 16);
+    const pxPerSec = safeWidth / safeTotalSec;
+    const excluded = excludeClipIds instanceof Set ? excludeClipIds : new Set(excludeClipIds || []);
+
+    const anchorTolSec = anchorMagnetPx > 0 ? Math.max(0.0004, anchorMagnetPx / pxPerSec) : 0;
+    const clickBeatTolSec = anchorMagnetPx > 0 ? Math.max(0.0004, Math.min(anchorMagnetPx, 3.8) / pxPerSec) : 0;
+
+    const gridStepSec = computeAdaptiveGridStepSec({
+      bpm: project?.bpm || bpm,
+      beatsPerBar,
+      totalSec: safeTotalSec,
+      laneWidth: safeWidth,
+    });
+    const gridStepPx = gridStepSec * pxPerSec;
+    const effectiveGridMagnetPx = gridMagnetPx > 0 ? Math.min(gridMagnetPx, gridStepPx * 0.14) : 0;
+    const gridTolSec = effectiveGridMagnetPx > 0 ? Math.max(0.0004, effectiveGridMagnetPx / pxPerSec) : 0;
+
+    // Gather structural anchors once
+    const anchors = [{ sec: 0, kind: 'zero', tolSec: anchorTolSec }];
+    if (includePlayhead && Number.isFinite(playheadSec) && playheadSec >= 0) {
+      anchors.push({ sec: Number(playheadSec), kind: 'playhead', tolSec: anchorTolSec });
+    }
+    if (timeSelection && Number.isFinite(timeSelection.fromSec) && Number.isFinite(timeSelection.toSec)) {
+      if (timeSelection.toSec > timeSelection.fromSec + 0.01) {
+        anchors.push({ sec: Number(timeSelection.fromSec), kind: 'selection', tolSec: anchorTolSec });
+        anchors.push({ sec: Number(timeSelection.toSec), kind: 'selection', tolSec: anchorTolSec });
+      }
+    }
+    for (const m of (project?.markers || [])) {
+      const ms = Number(m?.timeSec);
+      if (Number.isFinite(ms) && ms >= 0) {
+        anchors.push({ sec: ms, kind: 'marker', tolSec: anchorTolSec });
+      }
+    }
+
+    const clickTrackSpans = [];
+    const searchLo = raw - Math.max(anchorTolSec, gridTolSec) * 2 - 0.5;
+    const searchHi = raw + (Number(clipDurationSec) > 0 ? Number(clipDurationSec) : 0) + Math.max(anchorTolSec, gridTolSec) * 2 + 0.5;
+
+    for (const tr of (project?.tracks || [])) {
+      const isClickTrack = !tr.muted && (
+        tr.profileId === 'click-track' || /click\s*track/i.test(String(tr.name || ''))
+      );
+      for (const c of (tr.clips || [])) {
+        if (!c || excluded.has(c.id)) continue;
+        const cs = Number(c.startSec) || 0;
+        const ce = clipEndSec(c);
+        if (!isClickTrack) {
+          if (Math.abs(cs - raw) <= searchHi - raw + 1 || (clipDurationSec > 0 && Math.abs(cs - (raw + clipDurationSec)) <= anchorTolSec * 2)) {
+            anchors.push({ sec: cs, kind: 'clip-edge', tolSec: anchorTolSec });
+          }
+          if (ce > cs && (Math.abs(ce - raw) <= searchHi - raw + 1 || (clipDurationSec > 0 && Math.abs(ce - (raw + clipDurationSec)) <= anchorTolSec * 2))) {
+            anchors.push({ sec: ce, kind: 'clip-edge', tolSec: anchorTolSec });
+          }
+        } else if (!c.muted) {
+          clickTrackSpans.push({ startSec: cs, endSec: ce });
+          if (ce >= searchLo && cs <= searchHi && Array.isArray(c.transients)) {
+            const cOff = Number(c.offsetSec) || 0;
+            for (const hit of c.transients) {
+              const rel = Number(hit?.timeSec);
+              if (!Number.isFinite(rel)) continue;
+              // `clip.transients` store clip-visible-relative `timeSec` (after recomputeVisibleClipWindow)
+              const absBeat = cs + rel;
+              if (absBeat >= searchLo && absBeat <= searchHi && absBeat <= ce + 0.005) {
+                anchors.push({ sec: absBeat, kind: 'click-beat', tolSec: clickBeatTolSec, unusedOffset: cOff });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const isInsideClickTrack = (sec) => clickTrackSpans.some(sp => sec >= sp.startSec - 0.02 && sec <= sp.endSec + 0.02);
+
+    function findClosestHit(querySec, allowGrid) {
+      let best = null;
+      for (let i = 0; i < anchors.length; i++) {
+        const a = anchors[i];
+        const dist = Math.abs(querySec - a.sec);
+        if (dist <= a.tolSec) {
+          // Slight priority preference for explicit anchors (playhead/clip-edge/marker/zero) over click-beat when virtually tied
+          const score = dist * pxPerSec + (a.kind === 'click-beat' ? 0.35 : 0);
+          if (!best || score < best.score) {
+            best = {
+              targetSec: a.sec,
+              offsetSec: a.sec - querySec,
+              distPx: dist * pxPerSec,
+              score,
+              kind: a.kind,
+            };
+          }
+        }
+      }
+      if (best) return best;
+
+      if (allowGrid && !isInsideClickTrack(querySec)) {
+        const nearestGrid = Math.round(querySec / gridStepSec) * gridStepSec;
+        const dist = Math.abs(querySec - nearestGrid);
+        if (dist <= gridTolSec) {
+          return {
+            targetSec: nearestGrid,
+            offsetSec: nearestGrid - querySec,
+            distPx: dist * pxPerSec,
+            score: dist * pxPerSec + 1.0,
+            kind: 'grid',
+          };
+        }
+      }
+      return null;
+    }
+
+    const startHit = findClosestHit(raw, true);
+    let endHit = null;
+    const dur = Number(clipDurationSec);
+    if (Number.isFinite(dur) && dur > 0.02) {
+      // Allow right edge of a dragged region to snap flush against structural anchors (clip edges, playhead, markers)
+      endHit = findClosestHit(raw + dur, false);
+    }
+
+    let chosen = startHit;
+    if (endHit && (!chosen || endHit.score < chosen.score - 0.25)) {
+      // Ensure right-edge snap doesn't push clip start below 0
+      if (raw + endHit.offsetSec >= -1e-6) {
+        chosen = endHit;
+      }
+    }
+
+    if (!chosen) {
+      return { timeSec: Number(raw.toFixed(4)), snapped: false, kind: null, guideSec: null };
+    }
+
+    const snappedSec = Math.max(0, raw + chosen.offsetSec);
+    return {
+      timeSec: Number(snappedSec.toFixed(4)),
+      snapped: true,
+      kind: chosen.kind,
+      guideSec: Number(chosen.targetSec.toFixed(4)),
+    };
+  }
+
   // ─── REAPER Tracking, Take Comping, Markers & Fade-to-Cursor Primitives ───
 
   function addProjectMarker(project, timeSec, name = '') {
@@ -1315,6 +1580,8 @@
     reorderTrackInProject,
     reorderTracksBatch,
     snapTimeToBeatGrid,
+    computeAdaptiveGridStepSec,
+    resolveMagneticSnap,
     addProjectMarker,
     jumpToProjectMarkerByNumber,
     getProjectEndSec,

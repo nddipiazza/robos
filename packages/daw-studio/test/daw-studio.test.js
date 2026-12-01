@@ -3432,4 +3432,180 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
     assert.strictEqual(multiProj.tracks[3].clips.find(c => c.id === 'clip-gtr-a').startSec, 2.5);
     assert.strictEqual(multiProj.tracks[4].clips.find(c => c.id === 'clip-gtr-b').startSec, 3.0);
   });
+
+  it('uses a tight pixel-threshold Magnetic Snap (4.5px grid / 6.5px clip-edge, cursor, marker & click-beat) with smooth free movement between lines', () => {
+    const proj = createEmptyProject({ name: 'Magnetic Snap Human UX Test', bpm: 120, timeSignature: '4/4' });
+    const trBacking = buildTrackFromWizard({ profileId: 'guitar-cab', name: 'Backing Song', armed: false });
+    const trVocal = buildTrackFromWizard({ profileId: 'vocal-lead', name: 'Lead Vocal', armed: false });
+    const trClick = {
+      id: 'trk-click',
+      profileId: 'click-track',
+      name: 'Click Track (116 BPM)',
+      muted: false,
+      clips: [
+        {
+          id: 'clip-click',
+          name: 'Aligned Click',
+          startSec: 0,
+          offsetSec: 0,
+          durationSec: 1.5,
+          sourceDurationSec: 1.5,
+          transients: [{ timeSec: 0.316 }, { timeSec: 0.834 }, { timeSec: 1.351 }],
+        },
+      ],
+    };
+
+    trBacking.clips.push({
+      id: 'clip-backing-intro',
+      name: 'Intro Riff',
+      startSec: 1.80,
+      offsetSec: 0,
+      durationSec: 2.518, // ends at 4.318s
+      sourceDurationSec: 2.518,
+    });
+    trVocal.clips.push({
+      id: 'clip-vocal-take',
+      name: 'Chorus Vocal',
+      startSec: 5.0,
+      offsetSec: 0,
+      durationSec: 2.0,
+      sourceDurationSec: 3.5,
+    });
+    proj.tracks.push(trBacking, trVocal, trClick);
+    DE.addProjectMarker(proj, 10.0, 'Chorus Drop');
+
+    // 1. Zoom-adaptive grid step: 4s across 1000px (250 px/sec) refines to 1/16th notes (0.125s = 31.25px),
+    //    while a 180s full song across 1000px (5.55 px/sec) scales cleanly to 2 bars (4.0s = 22.2px)
+    assert.strictEqual(DE.computeAdaptiveGridStepSec({ bpm: 120, beatsPerBar: 4, totalSec: 4, laneWidth: 1000 }), 0.125);
+    assert.strictEqual(DE.computeAdaptiveGridStepSec({ bpm: 120, beatsPerBar: 4, totalSec: 180, laneWidth: 1000 }), 4.0);
+
+    // 2. Smooth sub-millisecond placement between grid lines (NO 250ms jump trap!):
+    //    At 4s / 1000px (250 px/sec), 2.060s is 15px from 2.000s and 16.25px from 2.125s (> 4.5px magnet) -> untouched!
+    const freeMid = DE.resolveMagneticSnap(2.06, {
+      enabled: true,
+      project: proj,
+      bpm: 120,
+      totalSec: 4,
+      laneWidth: 1000,
+      excludeClipIds: new Set(['clip-vocal-take']),
+      playheadSec: 6.42,
+    });
+    assert.strictEqual(freeMid.snapped, false);
+    assert.strictEqual(freeMid.timeSec, 2.06);
+
+    //    Moving within 3px (0.012s @ 250 px/sec -> 2.113s) of the 2.125s 16th-note grid line snaps crisply!
+    const gridHit = DE.resolveMagneticSnap(2.113, {
+      enabled: true,
+      project: proj,
+      bpm: 120,
+      totalSec: 4,
+      laneWidth: 1000,
+      excludeClipIds: new Set(['clip-vocal-take']),
+      playheadSec: 6.42,
+    });
+    assert.strictEqual(gridHit.snapped, true);
+    assert.strictEqual(gridHit.kind, 'grid');
+    assert.strictEqual(gridHit.timeSec, 2.125);
+    assert.strictEqual(gridHit.guideSec, 2.125);
+
+    // 3. Structural anchor magnets (6.5px radius):
+    //    a) Snap clip start flush against another track's clip end (`4.318s`, 4px away -> `4.302s` @ 250 px/sec)
+    const edgeHit = DE.resolveMagneticSnap(4.302, {
+      enabled: true,
+      project: proj,
+      bpm: 120,
+      totalSec: 4,
+      laneWidth: 1000,
+      excludeClipIds: new Set(['clip-vocal-take']),
+      playheadSec: 6.42,
+    });
+    assert.strictEqual(edgeHit.snapped, true);
+    assert.strictEqual(edgeHit.kind, 'clip-edge');
+    assert.strictEqual(edgeHit.timeSec, 4.318);
+
+    //    b) Snap RIGHT tail of a 2.0s clip flush to Marker at `10.000s` (`rawStart = 7.984s` -> `rawEnd = 9.984s`, 4px away)
+    const rightTailHit = DE.resolveMagneticSnap(7.984, {
+      enabled: true,
+      project: proj,
+      bpm: 120,
+      totalSec: 4,
+      laneWidth: 1000,
+      excludeClipIds: new Set(['clip-vocal-take']),
+      clipDurationSec: 2.0,
+      playheadSec: 6.42,
+    });
+    assert.strictEqual(rightTailHit.snapped, true);
+    assert.strictEqual(rightTailHit.kind, 'marker');
+    assert.strictEqual(rightTailHit.timeSec, 8.0);
+    assert.strictEqual(rightTailHit.guideSec, 10.0);
+
+    //    c) Snap to Playhead (`6.420s`) when moving clips (`includePlayhead: true`), NOT when clicking to move playhead (`includePlayhead: false`)
+    const phDragHit = DE.resolveMagneticSnap(6.405, {
+      enabled: true,
+      project: proj,
+      bpm: 120,
+      totalSec: 4,
+      laneWidth: 1000,
+      playheadSec: 6.42,
+      includePlayhead: true,
+    });
+    assert.strictEqual(phDragHit.snapped, true);
+    assert.strictEqual(phDragHit.kind, 'playhead');
+    assert.strictEqual(phDragHit.timeSec, 6.42);
+
+    const phClickNoSelf = DE.resolveMagneticSnap(6.405, {
+      enabled: true,
+      project: proj,
+      bpm: 120,
+      totalSec: 4,
+      laneWidth: 1000,
+      playheadSec: 6.42,
+      includePlayhead: false,
+    });
+    assert.strictEqual(phClickNoSelf.snapped, false);
+    assert.strictEqual(phClickNoSelf.timeSec, 6.405);
+
+    //    d) Inside a Click Track region (`0..1.5s`), snaps to real song Click Track beats (`0.834s`) instead of synthetic 0.875s BPM grid!
+    const clickBeatHit = DE.resolveMagneticSnap(0.822, {
+      enabled: true,
+      project: proj,
+      bpm: 120,
+      totalSec: 4,
+      laneWidth: 1000,
+      includePlayhead: false,
+    });
+    assert.strictEqual(clickBeatHit.snapped, true);
+    assert.strictEqual(clickBeatHit.kind, 'click-beat');
+    assert.strictEqual(clickBeatHit.timeSec, 0.834);
+
+    // 4. Magnetic Trim (`trimClipsBatch`) glides freely outside magnet zone and snaps flush to Playhead within 6.5px!
+    const initTrimMap = new Map([['clip-vocal-take', DE.cloneDeep(trVocal.clips[0])]]);
+    let lastTrimSnap = null;
+    // Free trim end from 7.000s -> 6.710s (outside any 4.5px grid or 6.5px anchor): exact 6.710s (`durationSec = 1.71`)
+    DE.trimClipsBatch(proj, initTrimMap, new Set(['clip-vocal-take']), 'right', -0.29, {
+      anchorClipId: 'clip-vocal-take',
+      snapBpm: 120,
+      snapEnabled: true,
+      totalSec: 4,
+      laneWidth: 1000,
+      playheadSec: 6.42,
+      onSnapResult: (sr) => { lastTrimSnap = sr; },
+    });
+    assert.strictEqual(lastTrimSnap?.snapped, false);
+    assert.strictEqual(trVocal.clips[0].durationSec, 1.71);
+
+    // Trim end near Playhead `6.420s` (`7.000 - 0.595 = 6.405s`, 3.75px from `6.420s`): snaps end flush to `6.420s` (`durationSec = 1.42`)!
+    DE.trimClipsBatch(proj, initTrimMap, new Set(['clip-vocal-take']), 'right', -0.595, {
+      anchorClipId: 'clip-vocal-take',
+      snapBpm: 120,
+      snapEnabled: true,
+      totalSec: 4,
+      laneWidth: 1000,
+      playheadSec: 6.42,
+      onSnapResult: (sr) => { lastTrimSnap = sr; },
+    });
+    assert.strictEqual(lastTrimSnap?.snapped, true);
+    assert.strictEqual(lastTrimSnap?.kind, 'playhead');
+    assert.strictEqual(trVocal.clips[0].durationSec, 1.42);
+  });
 });
