@@ -1108,6 +1108,23 @@ input[type="range"].daw-fader:hover::-webkit-slider-thumb,
   min-width: 0;
   background: #0b0e14;
   cursor: pointer;
+  transition: box-shadow 90ms ease, background-color 90ms ease;
+}
+body.is-dragging-clip,
+body.is-dragging-clip .track-lane-col,
+body.is-dragging-clip .track-controls-col {
+  cursor: grabbing !important;
+}
+.track-row.lane-drop-target {
+  background: linear-gradient(90deg, rgba(0, 212, 255, 0.16) 0%, rgba(14, 165, 233, 0.08) 100%) !important;
+}
+.track-row.lane-drop-target .track-lane-col {
+  background: #0d1a27;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 212, 255, 0.85), inset 0 0 18px rgba(0, 212, 255, 0.16);
+}
+.track-row.lane-drop-invalid .track-lane-col {
+  box-shadow: inset 0 0 0 1.5px rgba(239, 68, 68, 0.65);
+  cursor: not-allowed !important;
 }
 .track-wave-canvas {
   display: block;

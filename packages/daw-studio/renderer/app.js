@@ -4808,16 +4808,23 @@ function bindTrackRowEvents() {
               if (targetClipIds.has(c.id)) initialStarts.set(c.id, Number(c.startSec) || 0);
             }
           }
+          const initialLocations = DE.captureClipDragInitialLocations(currentProject, targetClipIds);
           timelineDragState = {
             mode: 'move',
             trackId: track.id,
             clipId: hit.clip.id,
             startX: ev.clientX,
+            startY: ev.clientY,
             laneWidth: Math.max(1, rect.width),
             totalSec,
             pushedUndo: false,
             targetClipIds,
             initialStarts,
+            initialLocations,
+            hoverTrackId: track.id,
+            trackChanged: false,
+            destinationTrackIds: new Set([track.id]),
+            anchorDestTrackId: track.id,
           };
         } else {
           const targetClipIds = DE.resolveLinkedClipsForOperation(currentProject, {
@@ -4950,6 +4957,48 @@ function hitTestLaneClip(track, laneEl, clientX) {
   return null;
 }
 
+function autoScrollTimelineForVerticalDrag(clientY) {
+  const scrollEl = document.getElementById('timeline-scroll-area');
+  if (!scrollEl || !Number.isFinite(clientY)) return;
+  const rect = scrollEl.getBoundingClientRect();
+  const topZone = rect.top + 32 + 26; // account for 32px sticky ruler header
+  const botZone = rect.bottom - 26;
+  if (clientY < topZone && scrollEl.scrollTop > 0) {
+    scrollEl.scrollTop = Math.max(0, scrollEl.scrollTop - Math.min(18, Math.ceil((topZone - clientY) * 0.45)));
+  } else if (clientY > botZone) {
+    const maxScroll = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+    if (scrollEl.scrollTop < maxScroll) {
+      scrollEl.scrollTop = Math.min(maxScroll, scrollEl.scrollTop + Math.min(18, Math.ceil((clientY - botZone) * 0.45)));
+    }
+  }
+}
+
+function resolveHoveredTrackIdAtClientY(clientY) {
+  if (!Number.isFinite(clientY)) return null;
+  const rows = document.querySelectorAll('#tracks-list .track-row[data-track-id]');
+  if (!rows.length) return null;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].getBoundingClientRect();
+    if (clientY >= r.top && clientY <= r.bottom) {
+      return rows[i].dataset.trackId || null;
+    }
+  }
+  const firstRect = rows[0].getBoundingClientRect();
+  if (clientY < firstRect.top) return rows[0].dataset.trackId || null;
+  const lastRect = rows[rows.length - 1].getBoundingClientRect();
+  if (clientY > lastRect.bottom) return rows[rows.length - 1].dataset.trackId || null;
+  return null;
+}
+
+function updateSwimlaneDropVisuals(destTrackIds = null, invalidTrackId = null) {
+  const rows = document.querySelectorAll('#tracks-list .track-row[data-track-id]');
+  for (let i = 0; i < rows.length; i++) {
+    const tid = rows[i].dataset.trackId;
+    rows[i].classList.toggle('lane-drop-target', Boolean(destTrackIds && destTrackIds.has(tid)));
+    rows[i].classList.toggle('lane-drop-invalid', Boolean(invalidTrackId && tid === invalidTrackId));
+  }
+}
+
 function handleGlobalTimelineMouseMove(ev) {
   if (rulerScrubState) {
     if (typeof ev.buttons === 'number' && (ev.buttons & 1) === 0) {
@@ -4984,7 +5033,9 @@ function handleGlobalTimelineMouseMove(ev) {
   }
   if (!timelineDragState || !currentProject) return;
   const dx = ev.clientX - timelineDragState.startX;
-  if (!timelineDragState.pushedUndo && Math.abs(dx) < 3) return;
+  const dy = ev.clientY - (timelineDragState.startY ?? ev.clientY);
+  const verticalEligible = timelineDragState.mode === 'move';
+  if (!timelineDragState.pushedUndo && Math.abs(dx) < 3 && (!verticalEligible || Math.abs(dy) < 5)) return;
 
   if (!timelineDragState.pushedUndo) {
     const cnt = timelineDragState.targetClipIds?.size || 1;
@@ -4995,24 +5046,45 @@ function handleGlobalTimelineMouseMove(ev) {
         : `Trim ${cnt} Region(s)`
     );
     timelineDragState.pushedUndo = true;
+    if (timelineDragState.mode === 'move') {
+      document.body.classList.add('is-dragging-clip');
+    }
     updateEditToolbarState();
   }
 
   let deltaSec = (dx / timelineDragState.laneWidth) * timelineDragState.totalSec;
   if (timelineDragState.mode === 'move') {
-    for (const tr of (currentProject.tracks || [])) {
-      for (const c of (tr.clips || [])) {
-        if (timelineDragState.initialStarts.has(c.id)) {
-          c.startSec = timelineDragState.initialStarts.get(c.id);
-        }
-      }
-    }
-    if (snapToGrid && !ev.altKey && timelineDragState.initialStarts.has(timelineDragState.clipId)) {
+    autoScrollTimelineForVerticalDrag(ev.clientY);
+    const hoverTrackId = resolveHoveredTrackIdAtClientY(ev.clientY) || timelineDragState.trackId;
+    timelineDragState.hoverTrackId = hoverTrackId;
+
+    // When dragging straight up/down into another track's swimlane (<5px horizontal movement),
+    // preserve exact sample/phase startSec (`deltaSec = 0`) unless user drags horizontally too!
+    if (hoverTrackId !== timelineDragState.trackId && Math.abs(dx) < 5) {
+      deltaSec = 0;
+    } else if (snapToGrid && !ev.altKey && timelineDragState.initialStarts.has(timelineDragState.clipId)) {
       const origPrimary = timelineDragState.initialStarts.get(timelineDragState.clipId);
       const snappedPrimary = DE.snapTimeToBeatGrid(origPrimary + deltaSec, currentProject.bpm || 120, true);
       deltaSec = snappedPrimary - origPrimary;
     }
-    DE.moveClipsByDelta(currentProject, timelineDragState.targetClipIds || selectedClipIds, deltaSec);
+
+    const moveRes = DE.moveClipsAcrossTracks(
+      currentProject,
+      timelineDragState.initialLocations,
+      timelineDragState.targetClipIds || selectedClipIds,
+      deltaSec,
+      {
+        anchorClipId: timelineDragState.clipId,
+        hoverTrackId,
+      }
+    );
+    timelineDragState.trackChanged = moveRes.trackChanged;
+    timelineDragState.destinationTrackIds = moveRes.destinationTrackIds;
+    timelineDragState.anchorDestTrackId = moveRes.anchorDestTrackId;
+    updateSwimlaneDropVisuals(
+      moveRes.trackChanged ? moveRes.destinationTrackIds : null,
+      moveRes.incompatibleHover ? hoverTrackId : null
+    );
   } else {
     DE.trimClipsBatch(
       currentProject,
@@ -5059,15 +5131,31 @@ async function handleGlobalTimelineMouseUp(ev) {
   const dragSnap = timelineDragState;
   const didEdit = dragSnap.pushedUndo;
   timelineDragState = null;
+  document.body.classList.remove('is-dragging-clip');
+  updateSwimlaneDropVisuals(null, null);
   if (didEdit) {
     const cnt = dragSnap.targetClipIds?.size || 1;
-    const anchor = DE.findClipWithTrack(currentProject, dragSnap.clipId)?.clip;
+    const anchorLookup = DE.findClipWithTrack(currentProject, dragSnap.clipId);
+    const anchor = anchorLookup?.clip;
+    if (dragSnap.trackChanged && dragSnap.destinationTrackIds?.size) {
+      selectedTrackIds = new Set(dragSnap.destinationTrackIds);
+      anchorTrackId = dragSnap.anchorDestTrackId || [...dragSnap.destinationTrackIds][0] || anchorTrackId;
+      if (selectedTrackId === dragSnap.trackId && dragSnap.anchorDestTrackId) {
+        selectedTrackId = dragSnap.anchorDestTrackId;
+      }
+    }
     if (anchor) {
       if (dragSnap.mode === 'right') {
         const endT = (Number(anchor.startSec) || 0) + (Number(anchor.durationSec) || 0);
         showStatus(`Trimmed ${cnt} region${cnt > 1 ? 's across selected tracks' : ''} (end -> ${formatTimecode(endT)})`);
       } else if (dragSnap.mode === 'left') {
         showStatus(`Trimmed ${cnt} region${cnt > 1 ? 's across selected tracks' : ''} (start -> ${formatTimecode(anchor.startSec || 0)})`);
+      } else if (dragSnap.trackChanged && anchorLookup?.track) {
+        showStatus(
+          cnt === 1
+            ? `Moved "${anchor.name || 'Region'}" -> ${anchorLookup.track.name || 'Track'} (${formatTimecode(anchor.startSec || 0)})`
+            : `Moved ${cnt} regions -> ${dragSnap.destinationTrackIds.size} track swimlane(s) (start -> ${formatTimecode(anchor.startSec || 0)})`
+        );
       } else {
         showStatus(`Moved ${cnt} region${cnt > 1 ? 's across selected tracks' : ''} (start -> ${formatTimecode(anchor.startSec || 0)})`);
       }

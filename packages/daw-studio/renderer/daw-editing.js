@@ -360,6 +360,188 @@
     return matched.length;
   }
 
+  function isClipCompatibleWithTrack(clip, track) {
+    if (!clip || !track) return false;
+    const isLyricsClip = clip.mediaKind === 'lyrics' || Boolean(clip.lyricsData?.lines?.length);
+    const isLyricsTrack = track.trackKind === 'lyrics' || track.category === 'lyrics';
+    if (isLyricsClip || isLyricsTrack) {
+      return isLyricsClip === isLyricsTrack;
+    }
+    const hasVideo = Boolean(clip.videoFile || clip.mediaKind === 'video');
+    const hasAudio = Boolean(clip.wavFile || clip.relWav || (Array.isArray(clip.peaks) && clip.peaks.length && !hasVideo));
+    const isDedicatedVideoTrack = track.trackKind === 'video' || track.category === 'video';
+    if (isDedicatedVideoTrack) {
+      return hasVideo;
+    }
+    if (hasVideo && !hasAudio) {
+      return false;
+    }
+    return true;
+  }
+
+  function captureClipDragInitialLocations(project, targetClipIds) {
+    const ids = targetClipIds instanceof Set ? targetClipIds : new Set(targetClipIds || []);
+    const map = new Map();
+    const tracks = project?.tracks || [];
+    for (let ti = 0; ti < tracks.length; ti++) {
+      const tr = tracks[ti];
+      const clips = tr.clips || [];
+      for (let ci = 0; ci < clips.length; ci++) {
+        const c = clips[ci];
+        if (ids.has(c.id)) {
+          map.set(c.id, {
+            startSec: Number(c.startSec) || 0,
+            trackId: tr.id,
+            trackIndex: ti,
+            clipOrder: ci,
+          });
+        }
+      }
+    }
+    return map;
+  }
+
+  /**
+   * Move one or more clips horizontally in time (`deltaSec`) AND/OR vertically across compatible
+   * track swimlanes (`hoverTrackId`) relative to `initialLocations`, so dragging back and forth
+   * across lanes is 100% deterministic, phase-locked, and non-destructive.
+   */
+  function moveClipsAcrossTracks(
+    project,
+    initialLocations,
+    targetClipIds,
+    deltaSec = 0,
+    {
+      anchorClipId = null,
+      hoverTrackId = null,
+    } = {}
+  ) {
+    const ids = targetClipIds instanceof Set ? targetClipIds : new Set(targetClipIds || []);
+    const tracks = project?.tracks || [];
+    if (!ids.size || !tracks.length || !(initialLocations instanceof Map) || !initialLocations.size) {
+      return { movedCount: 0, trackChanged: false, destinationTrackIds: new Set(), anchorDestTrackId: null };
+    }
+
+    const trackById = new Map(tracks.map(t => [t.id, t]));
+    const clipObjById = new Map();
+
+    // 1. Collect target clip objects and temporarily detach them so we can place them deterministically
+    for (const tr of tracks) {
+      if (!Array.isArray(tr.clips) || !tr.clips.length) continue;
+      const kept = [];
+      for (const c of tr.clips) {
+        if (ids.has(c.id) && initialLocations.has(c.id)) {
+          c.startSec = initialLocations.get(c.id).startSec;
+          clipObjById.set(c.id, c);
+        } else {
+          kept.push(c);
+        }
+      }
+      tr.clips = kept;
+    }
+
+    if (!clipObjById.size) {
+      return { movedCount: 0, trackChanged: false, destinationTrackIds: new Set(), anchorDestTrackId: null };
+    }
+
+    // 2. Restore each clip to its original track first (sorted by initial clipOrder)
+    const orderedIds = [...clipObjById.keys()].sort((a, b) => {
+      const la = initialLocations.get(a);
+      const lb = initialLocations.get(b);
+      if (la.trackIndex !== lb.trackIndex) return la.trackIndex - lb.trackIndex;
+      return (la.clipOrder || 0) - (lb.clipOrder || 0);
+    });
+    for (const id of orderedIds) {
+      const loc = initialLocations.get(id);
+      const origTrack = trackById.get(loc.trackId) || tracks[clamp(0, tracks.length - 1, loc.trackIndex || 0)];
+      if (origTrack) {
+        if (!Array.isArray(origTrack.clips)) origTrack.clips = [];
+        origTrack.clips.push(clipObjById.get(id));
+      }
+    }
+
+    // 3. Apply phase-locked horizontal delta across all moved clips
+    moveClipsByDelta(project, ids, deltaSec);
+
+    // 4. Resolve vertical swimlane transfer onto compatible tracks
+    const effectiveAnchorId = (anchorClipId && clipObjById.has(anchorClipId)) ? anchorClipId : orderedIds[0];
+    const anchorClip = clipObjById.get(effectiveAnchorId);
+    const anchorOrigLoc = initialLocations.get(effectiveAnchorId);
+    const origAnchorTrackId = anchorOrigLoc?.trackId || null;
+
+    let trackChanged = false;
+    let incompatibleHover = false;
+    const destinationTrackIds = new Set();
+    let anchorDestTrackId = origAnchorTrackId;
+
+    if (hoverTrackId && hoverTrackId !== origAnchorTrackId && anchorClip) {
+      const hoveredTrack = trackById.get(hoverTrackId);
+      if (hoveredTrack && !isClipCompatibleWithTrack(anchorClip, hoveredTrack)) {
+        incompatibleHover = true;
+      } else if (hoveredTrack) {
+        const compatTracks = tracks.filter(t => isClipCompatibleWithTrack(anchorClip, t));
+        const origCompatIdx = compatTracks.findIndex(t => t.id === origAnchorTrackId);
+        const hoverCompatIdx = compatTracks.findIndex(t => t.id === hoverTrackId);
+
+        if (origCompatIdx !== -1 && hoverCompatIdx !== -1 && hoverCompatIdx !== origCompatIdx) {
+          let minCompatIdx = Infinity;
+          let maxCompatIdx = -Infinity;
+          const compatIdxByClipId = new Map();
+
+          for (const id of orderedIds) {
+            const loc = initialLocations.get(id);
+            const cIdx = compatTracks.findIndex(t => t.id === loc.trackId);
+            if (cIdx !== -1) {
+              compatIdxByClipId.set(id, cIdx);
+              if (cIdx < minCompatIdx) minCompatIdx = cIdx;
+              if (cIdx > maxCompatIdx) maxCompatIdx = cIdx;
+            }
+          }
+
+          if (compatIdxByClipId.size > 0) {
+            const rawCompatDelta = hoverCompatIdx - origCompatIdx;
+            const safeCompatDelta = clamp(
+              -minCompatIdx,
+              compatTracks.length - 1 - maxCompatIdx,
+              rawCompatDelta
+            );
+
+            if (safeCompatDelta !== 0) {
+              // Detach clips moving across compatible lanes and append to destination swimlanes
+              for (const tr of compatTracks) {
+                tr.clips = (tr.clips || []).filter(c => !compatIdxByClipId.has(c.id));
+              }
+              for (const id of orderedIds) {
+                if (!compatIdxByClipId.has(id)) continue;
+                const destTrack = compatTracks[compatIdxByClipId.get(id) + safeCompatDelta];
+                if (!Array.isArray(destTrack.clips)) destTrack.clips = [];
+                destTrack.clips.push(clipObjById.get(id));
+                destinationTrackIds.add(destTrack.id);
+                if (id === effectiveAnchorId) anchorDestTrackId = destTrack.id;
+              }
+              trackChanged = true;
+            }
+          }
+        }
+      }
+    }
+
+    if (!trackChanged) {
+      for (const id of orderedIds) {
+        const loc = initialLocations.get(id);
+        if (loc?.trackId) destinationTrackIds.add(loc.trackId);
+      }
+    }
+
+    return {
+      movedCount: clipObjById.size,
+      trackChanged,
+      incompatibleHover,
+      destinationTrackIds,
+      anchorDestTrackId,
+    };
+  }
+
   const END_TIME_MATCH_TOLERANCE_SEC = 0.15;
 
   function clipEndSec(clip) {
@@ -1116,6 +1298,9 @@
     splitClipAtTime,
     splitClipsInProject,
     moveClipsByDelta,
+    isClipCompatibleWithTrack,
+    captureClipDragInitialLocations,
+    moveClipsAcrossTracks,
     trimClipEdge,
     trimClipsBatch,
     trimClipsToPlayhead,

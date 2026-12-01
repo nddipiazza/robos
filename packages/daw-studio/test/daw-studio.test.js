@@ -3333,4 +3333,103 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  it('supports click+dragging audio clips from one track into the swimlane of another track with phase lock, compatibility guards, and Undo/Redo', () => {
+    const proj = createEmptyProject({ name: 'Cross-Swimlane Drag Test', bpm: 120 });
+    const trAudio1 = buildTrackFromWizard({ profileId: 'guitar-cab', name: 'Guitar 1', armed: false });
+    const trLyrics = { id: 'trk-lyrics', name: 'Karaoke Lyrics', trackKind: 'lyrics', category: 'lyrics', clips: [] };
+    const trCamOnly = { id: 'trk-cam', name: 'Drum Cam', trackKind: 'video', category: 'video', clips: [] };
+    const trAudio2 = buildTrackFromWizard({ profileId: 'guitar-cab', name: 'Guitar 2', armed: false });
+    const trAudio3 = buildTrackFromWizard({ profileId: 'vocal-lead', name: 'Bus / Stem 3', armed: false });
+
+    trAudio1.clips.push({
+      id: 'clip-gtr-a',
+      name: 'Rhythm Riff',
+      wavFile: '/tmp/riff.wav',
+      startSec: 2.0,
+      offsetSec: 0,
+      durationSec: 4.0,
+      sourceDurationSec: 4.0,
+      peaks: [0.3, 0.7, 0.5],
+    });
+    trAudio2.clips.push({
+      id: 'clip-gtr-b',
+      name: 'Harmony Riff',
+      wavFile: '/tmp/harmony.wav',
+      startSec: 2.5,
+      offsetSec: 0,
+      durationSec: 3.5,
+      sourceDurationSec: 3.5,
+      peaks: [0.25, 0.6, 0.45],
+    });
+    proj.tracks.push(trAudio1, trLyrics, trCamOnly, trAudio2, trAudio3);
+
+    const history = new DE.UndoHistoryStack();
+    history.pushSnapshot(proj, 'Move 1 Region(s)');
+
+    // 1. Single audio clip dragged across Lyrics & Camera swimlanes into Guitar 2 / Bus 3 and back
+    const singleIds = new Set(['clip-gtr-a']);
+    const initSingle = DE.captureClipDragInitialLocations(proj, singleIds);
+
+    // Hovering over incompatible Karaoke Lyrics swimlane rejects drop cleanly without losing clip
+    const resInvalid = DE.moveClipsAcrossTracks(proj, initSingle, singleIds, 0, {
+      anchorClipId: 'clip-gtr-a',
+      hoverTrackId: trLyrics.id,
+    });
+    assert.strictEqual(resInvalid.trackChanged, false);
+    assert.strictEqual(resInvalid.incompatibleHover, true);
+    assert.strictEqual(trAudio1.clips.length, 1);
+    assert.strictEqual(trLyrics.clips.length, 0);
+
+    // Drag straight down (`deltaSec = 0`) into Bus / Stem 3 swimlane: exact 2.000s timestamp preserved!
+    const resTo3 = DE.moveClipsAcrossTracks(proj, initSingle, singleIds, 0, {
+      anchorClipId: 'clip-gtr-a',
+      hoverTrackId: trAudio3.id,
+    });
+    assert.strictEqual(resTo3.trackChanged, true);
+    assert.strictEqual(resTo3.anchorDestTrackId, trAudio3.id);
+    assert.strictEqual(trAudio1.clips.length, 0);
+    assert.strictEqual(trAudio3.clips.length, 1);
+    assert.strictEqual(trAudio3.clips[0].id, 'clip-gtr-a');
+    assert.strictEqual(trAudio3.clips[0].startSec, 2.0);
+
+    // Continue dragging diagonally into Guitar 2 swimlane (+1.5s horizontal shift -> 3.5s) without cumulative drift
+    const resTo2 = DE.moveClipsAcrossTracks(proj, initSingle, singleIds, 1.5, {
+      anchorClipId: 'clip-gtr-a',
+      hoverTrackId: trAudio2.id,
+    });
+    assert.strictEqual(resTo2.trackChanged, true);
+    assert.strictEqual(resTo2.anchorDestTrackId, trAudio2.id);
+    assert.strictEqual(trAudio3.clips.length, 0);
+    assert.strictEqual(trAudio2.clips.length, 2);
+    assert.strictEqual(trAudio2.clips.find(c => c.id === 'clip-gtr-a').startSec, 3.5);
+
+    // 2. Undo / Redo restores original track swimlane AND timestamp cleanly
+    const undone = history.undo(proj);
+    assert.ok(undone);
+    assert.strictEqual(undone.project.tracks[0].clips.length, 1);
+    assert.strictEqual(undone.project.tracks[0].clips[0].id, 'clip-gtr-a');
+    assert.strictEqual(undone.project.tracks[0].clips[0].startSec, 2.0);
+    assert.strictEqual(undone.project.tracks[3].clips.length, 1);
+
+    const redone = history.redo(undone.project);
+    assert.ok(redone);
+    assert.strictEqual(redone.project.tracks[0].clips.length, 0);
+    assert.strictEqual(redone.project.tracks[3].clips.length, 2);
+
+    // 3. Multi-track group drag preserves relative compatible lane spacing (Guitar 1 + Guitar 2 -> Guitar 2 + Bus 3)
+    const multiProj = undone.project;
+    const multiIds = new Set(['clip-gtr-a', 'clip-gtr-b']);
+    const initMulti = DE.captureClipDragInitialLocations(multiProj, multiIds);
+    const resMulti = DE.moveClipsAcrossTracks(multiProj, initMulti, multiIds, 0.5, {
+      anchorClipId: 'clip-gtr-a',
+      hoverTrackId: multiProj.tracks[4].id, // dragging anchor (idx 0) toward last track clamps group delta to +1 so pair lands on [ Guitar 2, Bus 3 ]
+    });
+    assert.strictEqual(resMulti.trackChanged, true);
+    assert.strictEqual(multiProj.tracks[0].clips.length, 0);
+    assert.strictEqual(multiProj.tracks[3].clips.map(c => c.id).includes('clip-gtr-a'), true);
+    assert.strictEqual(multiProj.tracks[4].clips.map(c => c.id).includes('clip-gtr-b'), true);
+    assert.strictEqual(multiProj.tracks[3].clips.find(c => c.id === 'clip-gtr-a').startSec, 2.5);
+    assert.strictEqual(multiProj.tracks[4].clips.find(c => c.id === 'clip-gtr-b').startSec, 3.0);
+  });
 });
