@@ -115,6 +115,22 @@ DESIGNED_SPEAKERS = {
             "sharp tactical precision."
         ),
     },
+    "chancellor": {
+        "speaker_name": "Chancellor Morrow",
+        "ref_text": "They say a man never truly knows himself, until his freedom has been taken away.",
+        "instruct": (
+            "Older aristocratic authoritarian male statesman in his late fifties, rich resonant cultured baritone "
+            "with cold calculating menace, slow deliberate theatrical gravitas."
+        ),
+    },
+    "adjutant": {
+        "speaker_name": "Penitentiary Adjutant",
+        "ref_text": "Prisoner Six Two Six, step forward onto the platform. Combat suit sealed, and locked.",
+        "instruct": (
+            "Cold emotionless synthetic female AI facility computer voice, flat clinical monotone alto, "
+            "crisp unhurried institutional precision."
+        ),
+    },
 }
 
 CLONED_EXISTING_SPEAKERS = {
@@ -185,7 +201,21 @@ def build_voice_lines() -> list[dict]:
         add(f"intro_m{num}_orbit", "helm", f"Entering {sector} high orbit. Strike group cleared for atmospheric descent.")
         add(f"intro_m{num}_surface", contact_speaker, surface_line)
 
-    # B. Cohesive 5-Shot 3D Opening Cinematic ("Cut the Signal: Vesper Gate") + Early Vesper Flyovers & Room Intros
+    # B. Iconic 2-Part Opening Sequence:
+    # Part 1 ("The Deal: Blackgate Crucible" — 6 shots) + Part 2 ("Public Enemy: Vesper Saloon Whiskey" — 4 shots)
+    add("intro_deal_1", "chancellor", "They say a man never truly knows himself, until his freedom has been taken away. I wonder, Prisoner Six Two Six... how well do you know yourself?")
+    add("intro_deal_2", "adjutant", "Prisoner Six Two Six. Step forward onto the crucible platform. Stand clear for neural binding.")
+    add("intro_deal_3", "chancellor", "Convict Six Two Six. Murderer. Pirate. Traitor. Today, Corporal Rook, you go free. Though as you will soon learn... even freedom has a price.")
+    add("intro_deal_4", "chancellor", "You will carry your prison with you. That armor will be your new cell. Make no mistake, war is coming to Vesper Gate, with all its glory, and all its horror.")
+    add("intro_deal_5", "adjutant", "Combat suit sealed... and locked.")
+    add("intro_deal_6", "rook", "Hell... it's about damn time.")
+    add("intro_deal_7", "vale", "Directorate leash is cut, Rook! Sable's Rampart is right outside. Grab a rifle, we're dropping into Vesper Gate!")
+
+    add("saloon_open_1", "vale", "Three weeks since the Directorate locked down Vesper Gate. Every convoy grounded, every subspace channel dead... and nothing left in this dustbowl but warm rye whiskey.")
+    add("saloon_open_2", "vance", "Directorate Security reminds all Vesper citizens: insurgent leader Captain Vale remains a wanted fugitive. All outer settlements will report to the Vesper Gate relay for mandatory relocation.")
+    add("saloon_open_3", "sable", "Vale! Sorry to spoil a good glass of whiskey, boss, but Directorate patrols are marching detainees down the Vesper highway right now! If we don't hit that relay today, nobody gets off-world!")
+    add("saloon_open_4", "vale", "Broadcast's over. Pull up the Vesper Gate sector map, Sable, and rally the rifles. It's time we cut their signal.")
+
     add("intro_open_1", "vance", "Frontier News Special Report: Directorate garrisons have locked down the Vesper Gate subspace relay. Martial curfew is now total, and all off-world distress calls have been silenced.")
     add("intro_open_2", "rook", "Don't buy the broadcast, Vale. They cut that relay so Vesper Gate can't call for help while Directorate convoys haul our people away.")
     add("intro_open_3", "vane", "Mark Four combat suit pressurized. Neosteel chestplate locked and sealed. Rifles are loaded and hot, suit's all yours, Captain.")
@@ -294,10 +324,25 @@ def build_voice_lines() -> list[dict]:
     return lines
 
 
-def save_wav_22k(samples: np.ndarray, sr: int, path: Path) -> float:
+def _apply_adjutant_dsp(x: np.ndarray) -> np.ndarray:
+    # Subtle StarCraft-Adjutant metallic dual-comb resonance + crisp presence EQ
+    b, a = scipy.signal.butter(2, [240.0 / (SAMPLE_RATE * 0.5), 5200.0 / (SAMPLE_RATE * 0.5)], btype="band")
+    y = scipy.signal.lfilter(b, a, x).astype(np.float32)
+    d1 = int(0.0085 * SAMPLE_RATE)
+    d2 = int(0.0170 * SAMPLE_RATE)
+    comb = y.copy()
+    if len(y) > d2:
+        comb[d1:] += 0.24 * y[:-d1]
+        comb[d2:] += 0.12 * y[:-d2]
+    return (0.45 * x + 0.55 * comb).astype(np.float32)
+
+
+def save_wav_22k(samples: np.ndarray, sr: int, path: Path, adjutant_fx: bool = false_flag if False else False) -> float:
     x = np.asarray(samples, dtype=np.float32).squeeze()
     if sr != SAMPLE_RATE:
         x = scipy.signal.resample_poly(x, SAMPLE_RATE, sr).astype(np.float32)
+    if adjutant_fx:
+        x = _apply_adjutant_dsp(x)
 
     abs_x = np.abs(x)
     idx = np.where(abs_x > 0.0035)[0]
@@ -414,7 +459,7 @@ def main() -> None:
                 )
                 for entry, w in zip(batch, wavs):
                     out_p = HUB_AUDIO_DIR / f"{entry['id']}.wav"
-                    save_wav_22k(w, sr, out_p)
+                    save_wav_22k(w, sr, out_p, adjutant_fx=(speaker_id == "adjutant"))
                 done_count += len(batch)
                 elapsed = time.time() - t_start
                 print(
@@ -447,6 +492,8 @@ def main() -> None:
             "neral": {"name": "Seer Neral", "source": "Qwen3-TTS VoiceDesign (Aurelian Prelate)"},
             "arden": {"name": "Marshal Arden", "source": "Qwen3-TTS VoiceDesign (Cinderfall Expedition General)"},
             "voss": {"name": "Shade Agent Voss", "source": "Qwen3-TTS VoiceDesign (Covert Operative)"},
+            "chancellor": {"name": "Chancellor Morrow", "source": "Qwen3-TTS VoiceDesign (Directorate High Chancellor)"},
+            "adjutant": {"name": "Penitentiary Adjutant", "source": "Qwen3-TTS VoiceDesign + Metallic Comb DSP"},
         },
         "cues": {},
     }

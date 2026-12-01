@@ -6,6 +6,7 @@ const Models = preload("res://scripts/RTSModels.gd")
 const PlanetShader = preload("res://scripts/campaign/rts_planet.gdshader")
 const ConsoleTheme = preload("res://scripts/campaign/RTSConsoleTheme.gd")
 const CutsceneData = preload("res://scripts/campaign/RTSCutsceneData.gd")
+const IntroCrucible3D = preload("res://scripts/campaign/RTSIntroCrucible3D.gd")
 
 var play_internal_voice := true
 var is_playing := false
@@ -50,6 +51,7 @@ var _roll_from := 0.0
 var _roll_to := 0.0
 var _shake_amp := 0.0
 var _use_bezier_cam := false
+var _crucible_state: Dictionary = {}
 
 var _frn_overlay: Control
 var _frn_headline: Label
@@ -352,7 +354,9 @@ func _build_audio() -> void:
 	_voice_player = AudioStreamPlayer.new()
 	_voice_player.bus = "SFX"
 	add_child(_voice_player)
-	RTSMusic.watch_campaign_voice(_voice_player)
+	var music_node := get_node_or_null("/root/RTSMusic")
+	if music_node and music_node.has_method("watch_campaign_voice"):
+		music_node.call("watch_campaign_voice", _voice_player)
 
 	_sfx_player = AudioStreamPlayer.new()
 	_sfx_player.bus = "SFX"
@@ -550,9 +554,12 @@ func _process(delta: float) -> void:
 func _enter_shot(idx: int) -> void:
 	_shot_index = idx
 	_shot_elapsed = 0.0
-	_flash_rect.color.a = 0.28 if idx > 0 else 0.45
-
 	var shot: Dictionary = _shots[idx]
+	var shot_kind_hdr := str(shot.get("kind", "plate"))
+	if shot_kind_hdr.begins_with("deal_") or shot_kind_hdr.begins_with("saloon_"):
+		_flash_rect.color = Color(0.02, 0.03, 0.03, 0.42 if idx > 0 else 0.72)
+	else:
+		_flash_rect.color = Color(0.85, 0.96, 1.0, 0.28 if idx > 0 else 0.45)
 	_active_shot_duration = maxf(0.2, float(shot.get("duration", 3.2)))
 	if _voice_player and _voice_player.playing:
 		_voice_player.stop()
@@ -601,6 +608,21 @@ func _enter_shot(idx: int) -> void:
 
 	var kind := str(shot.get("kind", "plate"))
 	match kind:
+		"deal_1_chamber", "deal_2_walk", "deal_3_torso", "deal_4_pauldrons", "deal_5_seal", "deal_6_time", "deal_7_launch", "saloon_1_whiskey", "saloon_2_broadcast", "saloon_3_shot_tv", "saloon_4_badge":
+			if _vp_container:
+				_vp_container.show()
+				_clear_3d_stage()
+				_crucible_state = IntroCrucible3D.stage_shot(kind, _world_root, _env, _key_light, _rim_light, _fx_items, _actors)
+				_use_bezier_cam = bool(_crucible_state.get("use_bezier", true))
+				_cam_from = _crucible_state.get("cam_from", _cam_from)
+				_cam_mid = _crucible_state.get("cam_mid", _cam_mid)
+				_cam_to = _crucible_state.get("cam_to", _cam_to)
+				_cam_look = _crucible_state.get("cam_look", _cam_look)
+				_cam_look_to = _crucible_state.get("cam_look_to", _cam_look_to)
+				_fov_from = float(_crucible_state.get("fov_from", 35.0))
+				_fov_to = float(_crucible_state.get("fov_to", 35.0))
+				_roll_from = float(_crucible_state.get("roll_from", 0.0))
+				_roll_to = float(_crucible_state.get("roll_to", 0.0))
 		"orbital_fleet":
 			_planet_bg.show()
 			if _vp_container:
@@ -780,6 +802,11 @@ func _animate_active_shot(shot: Dictionary, delta: float, progress: float) -> vo
 		if actor.get("stride", false):
 			node.position.y = absf(sin(_total_elapsed * 5.2 + float(actor.seed))) * 0.06
 
+	if not _crucible_state.is_empty():
+		var c_shake := IntroCrucible3D.animate_shot(_crucible_state, delta, progress, _total_elapsed)
+		if c_shake > 0.0:
+			_shake_amp = maxf(_shake_amp, c_shake)
+
 	_animate_fx_items(delta, u)
 
 	if _shell_timer > 0.0:
@@ -815,6 +842,7 @@ func _clear_3d_stage() -> void:
 	_roll_to = 0.0
 	_shake_amp = 0.0
 	_use_bezier_cam = false
+	_crucible_state.clear()
 	if _key_light:
 		_key_light.rotation_degrees = Vector3(-42.0, -34.0, 0.0)
 		_key_light.light_color = Color("#fff0dc")

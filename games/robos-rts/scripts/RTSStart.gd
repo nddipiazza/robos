@@ -274,14 +274,21 @@ func _build_campaign_page() -> void:
 		_campaign.hide()
 	_menu_theater = CutsceneTheater.new()
 	_menu_theater.play_internal_voice = true
-	_menu_theater.movie_finished.connect(func(_id: String, _sk: bool):
+	_menu_theater.movie_finished.connect(func(id: String, _sk: bool):
+		_menu_theater.set_skip_label("SKIP MOVIE ▸")
+		if id == "intro_cinematic" and bool(_menu_theater.get_meta("chain_saloon", false)):
+			_menu_theater.set_meta("chain_saloon", false)
+			_menu_theater.play_movie_spec(CutsceneData.hub_cutscene("saloon_whiskey_intro"), true)
+			return
 		if _page == "main" and _first_button:
 			_first_button.grab_focus())
 	add_child(_menu_theater)
 
 func _play_standalone_intro() -> void:
 	if _menu_theater:
+		_menu_theater.set_meta("chain_saloon", true)
 		_menu_theater.play_movie_spec(CutsceneData.hub_cutscene("intro_cinematic"), true)
+		_menu_theater.set_skip_label("NEXT SCENE ▸")
 
 func _open_campaign(check_opening: bool = true) -> void:
 	_back_focus = _menu_buttons.campaign

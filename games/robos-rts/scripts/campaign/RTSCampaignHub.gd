@@ -52,6 +52,7 @@ var _quick_dock: HBoxContainer
 var _quick_deploy_title: Label
 var _quick_deploy_btn: Button
 var _opening_launch_pending := false
+var _opening_stage := 0
 var _hotspot_signature := ""
 var _toast_panel: Control
 var _toast_speaker: Label
@@ -647,7 +648,9 @@ func _build_audio() -> void:
 	_hub_voice = AudioStreamPlayer.new()
 	_hub_voice.bus = "SFX"
 	add_child(_hub_voice)
-	RTSMusic.watch_campaign_voice(_hub_voice)
+	var music_node := get_node_or_null("/root/RTSMusic")
+	if music_node and music_node.has_method("watch_campaign_voice"):
+		music_node.call("watch_campaign_voice", _hub_voice)
 
 func stop_hub_voice() -> void:
 	if _hub_voice and _hub_voice.playing:
@@ -717,18 +720,28 @@ func _build_consoles() -> void:
 	add_child(cutscene_theater)
 
 func begin_opening_sequence() -> void:
-	_opening_launch_pending = true
+	_opening_launch_pending = false
+	_opening_stage = 1
 	switch_room("cantina", false)
 	trigger_cutscene("intro_cinematic")
 	if cutscene_theater:
-		cutscene_theater.set_skip_label("START MISSION 01 ▸")
+		cutscene_theater.set_skip_label("NEXT SCENE ▸")
 
 func _on_hub_movie_finished(movie_id: String, _skipped: bool) -> void:
-	if movie_id == "intro_cinematic" and _opening_launch_pending:
-		_opening_launch_pending = false
+	if cutscene_theater:
+		cutscene_theater.set_skip_label("SKIP MOVIE ▸")
+	if movie_id == "intro_cinematic" and _opening_stage == 1:
+		_opening_stage = 2
+		CutsceneData.mark_seen("intro_cinematic")
+		trigger_cutscene("saloon_whiskey_intro")
+		if cutscene_theater:
+			cutscene_theater.set_skip_label("MISSION SELECT ▸")
+		return
+	if movie_id == "saloon_whiskey_intro" and _opening_stage == 2:
+		_opening_stage = 0
+		CutsceneData.mark_seen("saloon_whiskey_intro")
 		if DisplayServer.get_name() != "headless":
-			SimEngine.set_meta("skip_redundant_m0_movie", true)
-			launch_mission.emit(0, current_difficulty(), selected_mutators())
+			open_console("mission_select")
 			return
 	if stage_3d:
 		stage_3d.set_active(active_console.is_empty())
@@ -1004,6 +1017,7 @@ func apply_control(request: Dictionary) -> void:
 	if request.is_empty():
 		return
 	_opening_launch_pending = false
+	_opening_stage = 0
 	if request.get("skip_cutscene", false) and cutscene_theater and cutscene_theater.is_playing:
 		cutscene_theater.skip()
 	if request.has("hub_warp"):

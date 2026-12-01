@@ -41,6 +41,14 @@
     "voss": {
       "name": "Shade Agent Voss",
       "source": "Qwen3-TTS VoiceDesign (Covert Operative)"
+    },
+    "chancellor": {
+      "name": "Chancellor Morrow",
+      "source": "Qwen3-TTS VoiceDesign (Directorate High Chancellor)"
+    },
+    "adjutant": {
+      "name": "Penitentiary Adjutant",
+      "source": "Qwen3-TTS VoiceDesign + Metallic Comb DSP"
     }
   },
   "cues": {
@@ -175,6 +183,72 @@
       "text": "Reclaim the Helix laser drill and hold every approach while it cuts open the Concord vault.",
       "duration": 4.862,
       "path": "res://assets/audio/campaign/hub/intro_m11_surface.wav"
+    },
+    "intro_deal_1": {
+      "speaker": "chancellor",
+      "text": "They say a man never truly knows himself, until his freedom has been taken away. I wonder, Prisoner Six Two Six... how well do you know yourself?",
+      "duration": 11.774,
+      "path": "res://assets/audio/campaign/hub/intro_deal_1.wav"
+    },
+    "intro_deal_2": {
+      "speaker": "adjutant",
+      "text": "Prisoner Six Two Six. Step forward onto the crucible platform. Stand clear for neural binding.",
+      "duration": 6.529,
+      "path": "res://assets/audio/campaign/hub/intro_deal_2.wav"
+    },
+    "intro_deal_3": {
+      "speaker": "chancellor",
+      "text": "Convict Six Two Six. Murderer. Pirate. Traitor. Today, Corporal Rook, you go free. Though as you will soon learn... even freedom has a price.",
+      "duration": 10.897,
+      "path": "res://assets/audio/campaign/hub/intro_deal_3.wav"
+    },
+    "intro_deal_4": {
+      "speaker": "chancellor",
+      "text": "You will carry your prison with you. That armor will be your new cell. Make no mistake, war is coming to Vesper Gate, with all its glory, and all its horror.",
+      "duration": 11.942,
+      "path": "res://assets/audio/campaign/hub/intro_deal_4.wav"
+    },
+    "intro_deal_5": {
+      "speaker": "adjutant",
+      "text": "Combat suit sealed... and locked.",
+      "duration": 2.345,
+      "path": "res://assets/audio/campaign/hub/intro_deal_5.wav"
+    },
+    "intro_deal_6": {
+      "speaker": "rook",
+      "text": "Hell... it's about damn time.",
+      "duration": 1.739,
+      "path": "res://assets/audio/campaign/hub/intro_deal_6.wav"
+    },
+    "intro_deal_7": {
+      "speaker": "vale",
+      "text": "Directorate leash is cut, Rook! Sable's Rampart is right outside. Grab a rifle, we're dropping into Vesper Gate!",
+      "duration": 7.06,
+      "path": "res://assets/audio/campaign/hub/intro_deal_7.wav"
+    },
+    "saloon_open_1": {
+      "speaker": "vale",
+      "text": "Three weeks since the Directorate locked down Vesper Gate. Every convoy grounded, every subspace channel dead... and nothing left in this dustbowl but warm rye whiskey.",
+      "duration": 9.553,
+      "path": "res://assets/audio/campaign/hub/saloon_open_1.wav"
+    },
+    "saloon_open_2": {
+      "speaker": "vance",
+      "text": "Directorate Security reminds all Vesper citizens: insurgent leader Captain Vale remains a wanted fugitive. All outer settlements will report to the Vesper Gate relay for mandatory relocation.",
+      "duration": 11.84,
+      "path": "res://assets/audio/campaign/hub/saloon_open_2.wav"
+    },
+    "saloon_open_3": {
+      "speaker": "sable",
+      "text": "Vale! Sorry to spoil a good glass of whiskey, boss, but Directorate patrols are marching detainees down the Vesper highway right now! If we don't hit that relay today, nobody gets off-world!",
+      "duration": 10.427,
+      "path": "res://assets/audio/campaign/hub/saloon_open_3.wav"
+    },
+    "saloon_open_4": {
+      "speaker": "vale",
+      "text": "Broadcast's over. Pull up the Vesper Gate sector map, Sable, and rally the rifles. It's time we cut their signal.",
+      "duration": 7.39,
+      "path": "res://assets/audio/campaign/hub/saloon_open_4.wav"
     },
     "intro_open_1": {
       "speaker": "vance",
