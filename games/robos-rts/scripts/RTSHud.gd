@@ -20,6 +20,7 @@ var _resource_regions: Dictionary = {}
 var technology_bounds := Rect2(12.0, 64.0, 760.0, 725.0)
 
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
+const ConsoleTheme = preload("res://scripts/campaign/RTSConsoleTheme.gd")
 
 class MinimapTerrain extends Node2D:
 	var hud: Node2D
@@ -444,11 +445,19 @@ func _draw_messages() -> void:
 func _draw_caption() -> void:
 	if GameControlServer.bdd_step_text == "" and GameControlServer.bdd_proof_text == "":
 		return
-	var r := Rect2(320.0, main.HUD_TOP - 74.0, 1280.0, 56.0)
-	draw_rect(r, Color(0.05, 0.06, 0.09, 0.88))
-	draw_rect(r, C_EDGE_HI, false, 1.0)
-	_text(Vector2(r.position.x + 16, r.position.y + 24), GameControlServer.bdd_step_text, 18, C_TEXT)
-	_text(Vector2(r.position.x + 16, r.position.y + 46), GameControlServer.bdd_proof_text, 15, Color("#8fd9a8"))
+	var cap_font := ConsoleTheme.caption_font()
+	var width := 1280.0
+	var x := (1920.0 - width) * 0.5
+	var step_y: float = main.HUD_TOP - 74.0
+	var proof_y: float = main.HUD_TOP - 48.0
+	if GameControlServer.bdd_step_text != "":
+		draw_string_outline(cap_font, Vector2(x, step_y + 2.0), GameControlServer.bdd_step_text, HORIZONTAL_ALIGNMENT_CENTER, width, 21, 6, Color(0, 0, 0, 0.85))
+		draw_string_outline(cap_font, Vector2(x, step_y), GameControlServer.bdd_step_text, HORIZONTAL_ALIGNMENT_CENTER, width, 21, 6, Color(0.015, 0.03, 0.055, 0.98))
+		draw_string(cap_font, Vector2(x, step_y), GameControlServer.bdd_step_text, HORIZONTAL_ALIGNMENT_CENTER, width, 21, Color("#f6faff"))
+	if GameControlServer.bdd_proof_text != "":
+		draw_string_outline(cap_font, Vector2(x, proof_y + 2.0), GameControlServer.bdd_proof_text, HORIZONTAL_ALIGNMENT_CENTER, width, 16, 5, Color(0, 0, 0, 0.85))
+		draw_string_outline(cap_font, Vector2(x, proof_y), GameControlServer.bdd_proof_text, HORIZONTAL_ALIGNMENT_CENTER, width, 16, 5, Color(0.015, 0.03, 0.055, 0.98))
+		draw_string(cap_font, Vector2(x, proof_y), GameControlServer.bdd_proof_text, HORIZONTAL_ALIGNMENT_CENTER, width, 16, Color("#8ff2ae"))
 
 # ---------------------------------------------------------------------------
 # Idle workers and control groups

@@ -53,7 +53,7 @@ var _quick_deploy_title: Label
 var _quick_deploy_btn: Button
 var _opening_launch_pending := false
 var _hotspot_signature := ""
-var _toast_panel: PanelContainer
+var _toast_panel: Control
 var _toast_speaker: Label
 var _toast_body: Label
 var _toast_timer := 0.0
@@ -609,35 +609,37 @@ func _build_bottom_nav() -> void:
 	rc_row.add_child(menu_btn)
 
 func _build_toast() -> void:
-	_toast_panel = PanelContainer.new()
-	_toast_panel.position = Vector2(490, 916)
-	_toast_panel.size = Vector2(920, 88)
-	_toast_panel.add_theme_stylebox_override("panel", ConsoleTheme.style_box(Color(0.02, 0.08, 0.05, 0.94), Color("#3ee86c"), 2, 3, 18, 10))
+	const TOAST_WIDTH := 1080.0
+	_toast_panel = VBoxContainer.new()
+	_toast_panel.position = Vector2((1920.0 - TOAST_WIDTH) * 0.5, 906.0)
+	_toast_panel.custom_minimum_size = Vector2(TOAST_WIDTH, 0.0)
+	_toast_panel.size = Vector2(TOAST_WIDTH, 0.0)
+	_toast_panel.add_theme_constant_override("separation", 3)
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.hide()
 	add_child(_toast_panel)
 
-	var vb := VBoxContainer.new()
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_theme_constant_override("separation", 3)
-	_toast_panel.add_child(vb)
-
 	_toast_speaker = Label.new()
-	_toast_speaker.add_theme_font_override("font", ConsoleTheme.title_font())
-	_toast_speaker.add_theme_font_size_override("font_size", 15)
-	_toast_speaker.add_theme_color_override("font_color", Color("#5dff87"))
-	vb.add_child(_toast_speaker)
+	_toast_speaker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_speaker.custom_minimum_size.x = TOAST_WIDTH
+	ConsoleTheme.style_caption_label(_toast_speaker, 16, Color("#6aff96"), true)
+	_toast_panel.add_child(_toast_speaker)
 
 	_toast_body = Label.new()
+	_toast_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_body.custom_minimum_size.x = TOAST_WIDTH
 	_toast_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_toast_body.add_theme_font_override("font", ConsoleTheme.body_font())
-	_toast_body.add_theme_font_size_override("font_size", 17)
-	_toast_body.add_theme_color_override("font_color", Color("#eaf9ef"))
-	vb.add_child(_toast_body)
+	ConsoleTheme.style_caption_label(_toast_body, 22, Color("#f4fcf6"), false)
+	_toast_panel.add_child(_toast_body)
 
 func _show_toast(speaker: String, body: String, duration: float = 6.5) -> void:
 	_toast_speaker.text = speaker
 	_toast_body.text = body
+	_toast_panel.size = Vector2(1080.0, 0.0)
+	var h := maxf(52.0, _toast_panel.get_combined_minimum_size().y)
+	_toast_panel.position = Vector2((1920.0 - 1080.0) * 0.5, 992.0 - h)
 	_toast_timer = duration
 	_toast_panel.show()
 

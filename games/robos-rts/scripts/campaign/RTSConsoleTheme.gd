@@ -11,6 +11,10 @@ const PANEL_BG := Color(0.025, 0.052, 0.066, 0.96)
 
 static var _cached_title_font: Font
 static var _cached_body_font: Font
+static var _cached_caption_font: Font
+static var _cached_caption_speaker_font: Font
+
+const CAPTION_FONT_PATH := "res://assets/fonts/OpenSans-SemiBold.ttf"
 
 static func title_font() -> Font:
 	if _cached_title_font == null:
@@ -25,6 +29,47 @@ static func body_font() -> Font:
 	if _cached_body_font == null:
 		_cached_body_font = ThemeDB.fallback_font
 	return _cached_body_font
+
+static func caption_font() -> Font:
+	if _cached_caption_font == null:
+		var loaded: Font = null
+		if ResourceLoader.exists(CAPTION_FONT_PATH, "Font"):
+			loaded = load(CAPTION_FONT_PATH) as Font
+		if loaded == null and FileAccess.file_exists(CAPTION_FONT_PATH):
+			var ff := FontFile.new()
+			var bytes := FileAccess.get_file_as_bytes(CAPTION_FONT_PATH)
+			if not bytes.is_empty():
+				ff.data = bytes
+				ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+				ff.oversampling = 2.0
+				loaded = ff
+		if loaded == null:
+			var sf := SystemFont.new()
+			sf.font_names = PackedStringArray(["Open Sans", "Segoe UI Semibold", "Bahnschrift", "DejaVu Sans"])
+			sf.font_weight = 600
+			loaded = sf
+		_cached_caption_font = loaded
+	return _cached_caption_font
+
+static func caption_speaker_font() -> Font:
+	if _cached_caption_speaker_font == null:
+		var fv := FontVariation.new()
+		fv.base_font = caption_font()
+		fv.variation_embolden = 0.20
+		fv.spacing_glyph = 2
+		_cached_caption_speaker_font = fv
+	return _cached_caption_speaker_font
+
+static func style_caption_label(lbl: Label, font_size: int, color: Color = Color("#f6faff"), speaker_style: bool = false) -> void:
+	lbl.add_theme_font_override("font", caption_speaker_font() if speaker_style else caption_font())
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_outline_color", Color(0.015, 0.03, 0.055, 0.98))
+	lbl.add_theme_constant_override("outline_size", 5 if speaker_style or font_size < 20 else 6)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.88))
+	lbl.add_theme_constant_override("shadow_offset_x", 0)
+	lbl.add_theme_constant_override("shadow_offset_y", 2 if speaker_style or font_size < 20 else 3)
+	lbl.add_theme_constant_override("shadow_outline_size", 3 if speaker_style or font_size < 20 else 4)
 
 static func style_box(bg: Color, border: Color, border_w: int = 2, radius: int = 2, pad_h: int = 16, pad_v: int = 8) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()

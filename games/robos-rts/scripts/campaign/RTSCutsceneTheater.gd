@@ -316,19 +316,15 @@ func _build_letterbox_chrome() -> void:
 	_portrait_box.add_child(_portrait_tex)
 
 	_speaker_label = Label.new()
-	_speaker_label.position = Vector2(184, 930)
-	_speaker_label.add_theme_font_override("font", ConsoleTheme.title_font())
-	_speaker_label.add_theme_font_size_override("font_size", 18)
-	_speaker_label.add_theme_color_override("font_color", Color("#5ef090"))
+	_speaker_label.position = Vector2(184, 928)
+	ConsoleTheme.style_caption_label(_speaker_label, 18, Color("#5ef090"), true)
 	add_child(_speaker_label)
 
 	_subtitle_label = Label.new()
-	_subtitle_label.position = Vector2(184, 960)
-	_subtitle_label.size = Vector2(1390, 82)
+	_subtitle_label.position = Vector2(184, 956)
+	_subtitle_label.size = Vector2(1390, 86)
 	_subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_subtitle_label.add_theme_font_override("font", ConsoleTheme.body_font())
-	_subtitle_label.add_theme_font_size_override("font_size", 22)
-	_subtitle_label.add_theme_color_override("font_color", Color("#edf7ff"))
+	ConsoleTheme.style_caption_label(_subtitle_label, 23, Color("#f4faff"), false)
 	add_child(_subtitle_label)
 
 	var skip_hint := Label.new()

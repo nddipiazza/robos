@@ -3,8 +3,13 @@ extends CanvasLayer
 const Campaign = preload("res://scripts/engine/RTSCampaign.gd")
 const CutsceneData = preload("res://scripts/campaign/RTSCutsceneData.gd")
 const CutsceneTheater = preload("res://scripts/campaign/RTSCutsceneTheater.gd")
+const ConsoleTheme = preload("res://scripts/campaign/RTSConsoleTheme.gd")
 const CYAN := Color("#86e6f1")
 const GOLD := Color("#ffcd77")
+const CAPTION_WIDTH := 1120.0
+const CAPTION_X := (1920.0 - CAPTION_WIDTH) * 0.5
+const CAPTION_GAMEPLAY_BOTTOM_Y := 794.0
+const CAPTION_CINEMATIC_Y := 902.0
 
 var battle: Node2D
 var state: Dictionary = {}
@@ -15,7 +20,7 @@ var _bonus: Label
 var _extra: Label
 var _note: Label
 var _timing: Label
-var _captions: PanelContainer
+var _captions: VBoxContainer
 var _speaker: Label
 var _line: Label
 var _skip: Label
@@ -72,12 +77,26 @@ func _ready() -> void:
 		label.add_theme_constant_override("outline_size", 3)
 	_top_bar = _bar(Vector2.ZERO, Vector2(1920, 106))
 	_bottom_bar = _bar(Vector2(0, 883), Vector2(1920, 197))
-	_captions = _panel(Vector2(455, 728), 1010)
-	var captions := _body(_captions)
-	_speaker = _label(captions, 19, CYAN)
-	_line = _label(captions, 24)
+	_captions = VBoxContainer.new()
+	_captions.position = Vector2(CAPTION_X, 728.0)
+	_captions.custom_minimum_size = Vector2(CAPTION_WIDTH, 0.0)
+	_captions.size = Vector2(CAPTION_WIDTH, 0.0)
+	_captions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_captions.add_theme_constant_override("separation", 3)
+	add_child(_captions)
+	_speaker = _label(_captions, 17, Color("#7ceeff"))
+	_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_speaker.custom_minimum_size.x = CAPTION_WIDTH
+	ConsoleTheme.style_caption_label(_speaker, 17, Color("#7ceeff"), true)
+	_line = _label(_captions, 24, Color("#f6faff"))
+	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_line.custom_minimum_size.x = CAPTION_WIDTH
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_skip = _label(captions, 16, Color("#a9bbca"))
+	ConsoleTheme.style_caption_label(_line, 24, Color("#f6faff"), false)
+	_skip = _label(_captions, 15, Color("#b6cad8"))
+	_skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skip.custom_minimum_size.x = CAPTION_WIDTH
+	ConsoleTheme.style_caption_label(_skip, 15, Color("#b6cad8"), false)
 	_skip.text = "Space or Esc to skip"
 	_result = _panel(Vector2(613, 345), 694, true)
 	var result := _body(_result)
@@ -237,7 +256,7 @@ func _update_cue(cue: Dictionary, finished: bool) -> void:
 		if not cue.is_empty():
 			_speaker.text = cue.speaker.to_upper()
 			_line.text = cue.text
-			_captions.reset_size()
+			_captions.size = Vector2(CAPTION_WIDTH, 0.0)
 			var skip_m0 := false
 			if SimEngine.has_meta("skip_redundant_m0_movie"):
 				skip_m0 = bool(SimEngine.get_meta("skip_redundant_m0_movie")) and SimEngine.campaign.mission_index == 0
@@ -267,13 +286,17 @@ func _update_cue(cue: Dictionary, finished: bool) -> void:
 	_captions.visible = not key.is_empty() and not _skipped and not movie_active
 	_skip.visible = _cinematic and not movie_active
 	if _cinematic and not movie_active and not cue.is_empty() and not cue.point.is_empty():
-		_captions.position.y = 895
+		_captions.position = Vector2(CAPTION_X, CAPTION_CINEMATIC_Y)
 		var elapsed := float(SimEngine.tick - int(cue.start_tick)) * SimEngine.TICK_DT
 		var blend := smoothstep(0.0, 1.35, elapsed)
 		var target := Vector2(cue.point[0], cue.point[1])
 		battle._focus_camera(_camera_start.lerp(target, blend), lerpf(_camera_height, 22.5, blend))
 	elif not _cinematic:
-		_captions.position.y = 711
+		var cap_h := maxf(54.0, _captions.get_combined_minimum_size().y)
+		var bottom_y := CAPTION_GAMEPLAY_BOTTOM_Y
+		if battle and not battle.messages.is_empty():
+			bottom_y = minf(bottom_y, 760.0 - 26.0 * float(maxi(0, battle.messages.size() - 1)))
+		_captions.position = Vector2(CAPTION_X, bottom_y - cap_h)
 
 func _on_movie_finished(_movie_id: String, skipped: bool) -> void:
 	if SimEngine.campaign != null and battle:
