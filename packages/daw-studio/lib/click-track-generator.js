@@ -121,7 +121,7 @@ function findAlignedReferenceTrack(project, sourceTrack) {
     if (tr.id === sourceTrack.id || tr.armed) continue;
     if (/click/i.test(tr.name || '')) continue;
     for (const c of (tr.clips || [])) {
-      if (!c.wavFile || !fs.existsSync(c.wavFile) || c.mediaKind === 'click') continue;
+      if (!c.wavFile || !fs.existsSync(c.wavFile) || c.mediaKind === 'click' || c.mediaKind === 'count-in') continue;
       if (/no\s*drums|drumless/i.test(`${tr.name || ''} ${c.name || ''}`)) continue;
       const cs = Number(c.startSec) || 0;
       const cd = Number(c.durationSec) || 0;
@@ -1536,6 +1536,8 @@ function analyzeAudioBeatGrid(mono16k, {
       barPhaseScores: locked.barPhaseScores,
       meterCandidates: locked.meterCandidates,
       combConfidence: locked.combConfidence,
+      rawScore: locked.rawScore,
+      perBeatContrast: locked.perBeatContrast,
     };
   };
 
@@ -1887,7 +1889,16 @@ async function generateAlignedClickTrackForProject(project, sourceTrackId, {
   let chosenBpm = dspGrid.bpm;
   let chosenBeatsPerBar = dspGrid.beatsPerBar || 4;
   let chosenNoteValue = dspGrid.noteValue || 4;
-  let chosenTimeSignature = dspGrid.timeSignature || `${chosenBeatsPerBar}/${chosenNoteValue}`;
+  if (!nameHintBpm && chosenBpm >= 60 && chosenBpm <= 88 && chosenBpm * 2 <= 176) {
+    const baseLockCheck = dspGrid.lockPhaseForBpmAndMeter(chosenBpm, chosenBeatsPerBar, chosenNoteValue);
+    const doubleLockCheck = dspGrid.lockPhaseForBpmAndMeter(chosenBpm * 2, chosenBeatsPerBar, chosenNoteValue);
+    if ((baseLockCheck.rawScore || 0) > 0 && (doubleLockCheck.rawScore || 0) >= baseLockCheck.rawScore * 0.84) {
+      chosenBpm = doubleLockCheck.bpm;
+      chosenBeatsPerBar = doubleLockCheck.beatsPerBar || chosenBeatsPerBar;
+      chosenNoteValue = doubleLockCheck.noteValue || chosenNoteValue;
+    }
+  }
+  let chosenTimeSignature = `${chosenBeatsPerBar}/${chosenNoteValue}`;
   let chosenSubdivision = dspGrid.subdivision || 'quarter';
   let chosenSegmentsPlan = dspGrid.isMultiTempo ? dspGrid.segments.map(s => ({ ...s })) : null;
   let agentProviderUsed = 'dsp-meter-comb-correlator';
@@ -2256,10 +2267,397 @@ async function generateAlignedClickTrackForProject(project, sourceTrackId, {
   };
 }
 
+/**
+ * Synthesize `clickCount` (default 4) crisp studio count-in clicks in `bpm` strictly prior to
+ * `entryBeatSec`, so Click 1..4 count in ("ONE - two - three - four") and Beat 5 lands dead-on
+ * `entryBeatSec` without clicking over the music itself.
+ *
+ * The generated WAV starts at `entryBeatSec - clickCount * beatSec` and spans `clickCount * beatSec`
+ * (pure silence after Click 4's 56ms stick decay), so the clip's right edge visually meets `entryBeatSec`!
+ */
+function synthesizeStartingClicksWav({
+  bpm = 120,
+  clickCount = 4,
+  entryBeatSec = 2.0,
+  sampleRate = 48000,
+} = {}) {
+  const safeBpm = clamp(40, 260, Number(bpm) || 120);
+  const count = clamp(1, 16, Math.round(Number(clickCount) || 4));
+  const beatSec = 60 / safeBpm;
+  const spanSec = count * beatSec;
+  const clipStartSec = Math.max(0, Number((entryBeatSec - spanSec).toFixed(4)));
+  const totalDurationSec = Math.max(beatSec * 0.5, Number((entryBeatSec - clipStartSec).toFixed(4)));
+  const totalFrames = Math.max(256, Math.ceil(totalDurationSec * sampleRate));
+  const floatBuf = new Float32Array(totalFrames);
+  const transients = [];
+
+  for (let cb = 0; cb < count; cb++) {
+    const absSec = entryBeatSec - (count - cb) * beatSec;
+    const relSec = absSec - clipStartSec;
+    if (relSec < -0.002 || relSec >= totalDurationSec - 0.02) continue;
+
+    const startSample = Math.max(0, Math.round(relSec * sampleRate));
+    const isDownbeat = cb === 0;
+    const clickDurSec = 0.056;
+    const clickFrames = Math.min(totalFrames - startSample, Math.floor(clickDurSec * sampleRate));
+    const fPrimary = isDownbeat ? 1567.98 : 1174.66; // G6 count-in "1" accent, D6 count-in "2, 3, 4"
+    const fBody = fPrimary * 0.5;
+    const amp = isDownbeat ? 0.88 : 0.76;
+    const decayRate = 68;
+
+    for (let i = 0; i < clickFrames; i++) {
+      const t = i / sampleRate;
+      const attack = Math.min(1, i / Math.max(1, sampleRate * 0.0008));
+      const stickSnap = Math.exp(-950 * t) * Math.sin(2 * Math.PI * 3100 * t) * 0.55;
+      const tone = (0.72 * Math.sin(2 * Math.PI * fPrimary * t) + 0.28 * Math.sin(2 * Math.PI * fBody * t)) * Math.exp(-decayRate * t);
+      floatBuf[startSample + i] += attack * amp * (tone + stickSnap);
+    }
+
+    transients.push({
+      timeSec: Number(Math.max(0, relSec).toFixed(4)),
+      peakDb: Number((20 * Math.log10(amp)).toFixed(1)),
+      velocity: isDownbeat ? 0.96 : 0.78,
+    });
+  }
+
+  const dataBytes = totalFrames * 2;
+  const header = makeWavHeader(dataBytes, sampleRate);
+  const pcm = Buffer.allocUnsafe(dataBytes);
+  for (let i = 0; i < totalFrames; i++) {
+    const clamped = clamp(-0.98, 0.98, floatBuf[i]);
+    pcm.writeInt16LE(Math.round(clamped * 32767), i * 2);
+  }
+
+  return {
+    wavBuffer: Buffer.concat([header, pcm]),
+    clipStartSec,
+    durationSec: Number((totalFrames / sampleRate).toFixed(4)),
+    transients,
+    totalBeats: transients.length,
+    beatSec: Number(beatSec.toFixed(6)),
+  };
+}
+
+/**
+ * Determine the tempo (and local beat phase) of `sourceTrackId` at `selectedPointSec`, then
+ * synthesize `clickCount` (default 4) starting count-in clicks in that tempo strictly prior to
+ * the track/entry point in a new track directly underneath `sourceTrackId`.
+ */
+async function generateStartingClicksForProject(project, sourceTrackId, {
+  selectedPointSec = 0,
+  clickCount = 4,
+  exactSelectedPoint = false,
+  useAiAgent = false,
+  preferredProvider = 'antigravity',
+  aiAgentModule = null,
+  onProgress = null,
+  cliTimeoutMs = 18000,
+  takesDir,
+} = {}) {
+  const tracks = project?.tracks || [];
+  const sourceIdx = tracks.findIndex(t => t.id === sourceTrackId);
+  if (sourceIdx === -1) {
+    throw new Error('Source track not found in session.');
+  }
+  const sourceTrack = tracks[sourceIdx];
+  const referenceTrack = findAlignedReferenceTrack(project, sourceTrack);
+  const safeClickCount = clamp(1, 16, Math.round(Number(clickCount) || 4));
+  const reqSec = Number.isFinite(Number(selectedPointSec)) ? Math.max(0, Number(selectedPointSec)) : 0;
+
+  if (onProgress) {
+    onProgress({
+      stage: 'dsp',
+      percent: 30,
+      message: `Analyzing tempo & beat phase of "${sourceTrack.name}" around ${reqSec.toFixed(2)}s...`,
+    });
+  }
+
+  const combinedTitle = [sourceTrack.name, ...(sourceTrack.clips || []).map(c => c.name)].join(' ');
+  const bpmNameMatch = combinedTitle.match(/\b(\d{2,3}(?:\.\d+)?)\s*bpm\b/i);
+  const nameHintBpm = bpmNameMatch ? Number(bpmNameMatch[1]) : null;
+  const sigNameMatch = combinedTitle.match(/\b([2-9]|12)\s*\/\s*(4|8)\b/);
+  const nameHintSig = sigNameMatch ? `${sigNameMatch[1]}/${sigNameMatch[2]}` : null;
+
+  const assembled = assembleTrackTimelineMono(sourceTrack, { referenceTrack });
+  const e0 = assembled.earliestStartSec;
+  const e1 = assembled.latestEndSec;
+
+  // Slice around `reqSec` when inside a longer track so local tempo & beat phase at `reqSec` are exact!
+  let sliceStartSec = e0;
+  let sliceEndSec = Math.min(e1, e0 + 60.0);
+  if (reqSec > e0 + 2.0 && (e1 - reqSec) >= 5.0) {
+    sliceStartSec = Math.max(e0, reqSec - 0.25);
+    sliceEndSec = Math.min(e1, sliceStartSec + 48.0);
+  } else if (reqSec >= e1 - 5.0 && (e1 - e0) > 10.0) {
+    sliceStartSec = Math.max(e0, e1 - 48.0);
+    sliceEndSec = e1;
+  }
+
+  const s0 = clamp(0, Math.max(0, assembled.mono16k.length - 320), Math.floor((sliceStartSec - e0) * ANALYSIS_RATE));
+  const s1 = clamp(s0 + 320, assembled.mono16k.length, Math.ceil((sliceEndSec - e0) * ANALYSIS_RATE));
+  const sliceMono = assembled.mono16k.subarray(s0, s1);
+  const sliceOriginSec = Number((e0 + s0 / ANALYSIS_RATE).toFixed(4));
+
+  const fallbackShortBpm = assembled.fullSpanSec < 1.6 ? (Number(project?.bpm) || 120) : null;
+  const dspGrid = analyzeAudioBeatGrid(sliceMono, {
+    earliestStartSec: sliceOriginSec,
+    hintBpm: nameHintBpm || fallbackShortBpm,
+    hintTimeSignature: nameHintSig,
+  });
+
+  let chosenBpm = dspGrid.bpm;
+  let chosenBeatsPerBar = dspGrid.beatsPerBar || 4;
+  let chosenNoteValue = dspGrid.noteValue || 4;
+  if (!nameHintBpm && chosenBpm >= 60 && chosenBpm <= 88 && chosenBpm * 2 <= 176) {
+    const baseLockCheck = dspGrid.lockPhaseForBpmAndMeter(chosenBpm, chosenBeatsPerBar, chosenNoteValue);
+    const doubleLockCheck = dspGrid.lockPhaseForBpmAndMeter(chosenBpm * 2, chosenBeatsPerBar, chosenNoteValue);
+    if ((baseLockCheck.rawScore || 0) > 0 && (doubleLockCheck.rawScore || 0) >= baseLockCheck.rawScore * 0.84) {
+      chosenBpm = doubleLockCheck.bpm;
+      chosenBeatsPerBar = doubleLockCheck.beatsPerBar || chosenBeatsPerBar;
+      chosenNoteValue = doubleLockCheck.noteValue || chosenNoteValue;
+    }
+  }
+  let chosenTimeSignature = `${chosenBeatsPerBar}/${chosenNoteValue}`;
+  let agentProviderUsed = 'dsp-meter-comb-correlator';
+  let agentReasoning = `Detected ${chosenBpm} BPM (${chosenTimeSignature}) from "${sourceTrack.name}".`;
+
+  // Optional AI confirmation if explicitly requested / injected or when DSP pulse confidence is low
+  let aiAgent = aiAgentModule;
+  if (!aiAgent && useAiAgent && process.env.ROBOS_TEST !== '1') {
+    try { aiAgent = require('../../robos-lib/ai-agent'); } catch {}
+  }
+
+  if (aiAgent && typeof aiAgent.ask === 'function' && (aiAgentModule || useAiAgent || dspGrid.combConfidence < 0.58)) {
+    const workId = `startclicks-${crypto.randomBytes(3).toString('hex')}`;
+    const analysisDir = path.join(getClickAnalysisRoot(), workId);
+    fs.mkdirSync(analysisDir, { recursive: true });
+    try {
+      const exLen = Math.min(sliceMono.length, ANALYSIS_RATE * 14);
+      fs.writeFileSync(path.join(analysisDir, 'track-excerpt.wav'), encodeMono16Wav(sliceMono.subarray(0, Math.max(320, exLen)), ANALYSIS_RATE));
+      fs.writeFileSync(path.join(analysisDir, 'beat-analysis.json'), JSON.stringify({
+        trackName: sourceTrack.name,
+        selectedPointSec: reqSec,
+        dspPrimaryBpm: dspGrid.bpm,
+        dspDetectedTimeSignature: dspGrid.timeSignature,
+        dspCombConfidence: dspGrid.combConfidence,
+        topTempoCandidates: dspGrid.topTempoCandidates,
+        halfTimeCandidateBpm: Number((dspGrid.bpm * 0.5).toFixed(2)),
+        doubleTimeCandidateBpm: Number((dspGrid.bpm * 2.0).toFixed(2)),
+      }, null, 2), 'utf8');
+
+      const candidateProviders = [];
+      const pushUnique = (id) => { if (id && !candidateProviders.includes(id)) candidateProviders.push(id); };
+      pushUnique(preferredProvider || 'antigravity');
+      pushUnique('antigravity');
+      if (typeof aiAgent.getActiveProviderId === 'function') pushUnique(aiAgent.getActiveProviderId());
+      for (const p of (aiAgent.PROVIDERS || [])) pushUnique(p.id);
+
+      const prompt = [
+        `Confirm the tempo (BPM) and time signature of "${sourceTrack.name}" at ${reqSec.toFixed(2)}s for a ${safeClickCount}-beat count-in.`,
+        'Read `beat-analysis.json` (do NOT run shell commands) and reply ONLY with raw JSON:',
+        '{"bpm":120.0,"beatsPerBar":4,"noteValue":4,"reasoning":"1 short sentence"}',
+      ].join('\n');
+
+      for (const providerId of candidateProviders) {
+        const provDef = aiAgent.PROVIDER_MAP?.[providerId];
+        if (provDef && typeof aiAgent.resolveBin === 'function') {
+          const bin = aiAgent.resolveBin(provDef);
+          const exists = (process.env.PATH || '').split(path.delimiter).some(d => {
+            try { fs.accessSync(path.join(d, bin), fs.constants.X_OK); return true; } catch { return false; }
+          });
+          if (!exists) continue;
+        }
+        const res = await aiAgent.ask(prompt, {
+          providerId,
+          allowApi: providerId !== 'antigravity',
+          cwd: analysisDir,
+          skipWritingPreamble: true,
+          effort: 'low',
+          cliTimeoutMs,
+        });
+        if (res?.ok && res.text) {
+          const parsed = parseJsonFromAgentText(res.text);
+          const pBpm = Number(parsed?.bpm);
+          if (Number.isFinite(pBpm) && pBpm >= 45 && pBpm <= 240) {
+            chosenBpm = pBpm;
+            chosenBeatsPerBar = clamp(2, 15, Math.round(Number(parsed.beatsPerBar) || chosenBeatsPerBar));
+            chosenNoteValue = [2, 4, 8, 16].includes(Number(parsed.noteValue)) ? Number(parsed.noteValue) : chosenNoteValue;
+            chosenTimeSignature = `${chosenBeatsPerBar}/${chosenNoteValue}`;
+            agentProviderUsed = provDef?.name || res.provider || providerId;
+            if (parsed.reasoning) agentReasoning = String(parsed.reasoning);
+            break;
+          }
+        }
+      }
+    } finally {
+      try { fs.rmSync(analysisDir, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  const finalLock = dspGrid.lockPhaseForBpmAndMeter(chosenBpm, chosenBeatsPerBar, chosenNoteValue);
+  const lockedBpm = finalLock.bpm;
+  chosenBeatsPerBar = finalLock.beatsPerBar;
+  chosenNoteValue = finalLock.noteValue;
+  chosenTimeSignature = finalLock.timeSignature || `${chosenBeatsPerBar}/${chosenNoteValue}`;
+  const beatSec = 60 / lockedBpm;
+
+  // Determine the exact musical entry beat (`entryBeatSec`) that the 4 clicks lead into:
+  //   1. If `reqSec` is past the end of all clips on `sourceTrack`, place the 4 clicks directly before `reqSec`.
+  //   2. If `exactSelectedPoint` is explicitly set, use `reqSec` directly.
+  //   3. If `reqSec` is before or in a silent gap prior to `finalLock.firstMusicalOnsetSec`, lock onto
+  //      `finalLock.firstDownbeatSec` (the true musical Beat-1 entry right after the silence/pickup).
+  //   4. Otherwise (`reqSec` is inside active music on `sourceTrack`), snap onto the locked beat-grid pulse
+  //      at `reqSec` so all 4 count-in clicks land 100% phase-locked in pocket with the music!
+  let entryBeatSec;
+  if (exactSelectedPoint || reqSec >= e1 - 0.02) {
+    entryBeatSec = reqSec;
+  } else if (reqSec <= finalLock.firstMusicalOnsetSec + 0.08) {
+    entryBeatSec = finalLock.firstDownbeatSec;
+  } else {
+    const anchorBeatSec = finalLock.firstDownbeatSec;
+    const kNearest = Math.round((reqSec - anchorBeatSec) / beatSec);
+    const nearestBeatSec = anchorBeatSec + kNearest * beatSec;
+    entryBeatSec = (nearestBeatSec >= reqSec - 0.38 * beatSec)
+      ? nearestBeatSec
+      : (nearestBeatSec + beatSec);
+  }
+  entryBeatSec = Number(Math.max(0, entryBeatSec).toFixed(4));
+
+  const countInSpanSec = safeClickCount * beatSec;
+  let timelineShiftSec = 0;
+
+  // If `entryBeatSec` is closer to `00:00.000` than `countInSpanSec` (4 beats), shift session forward
+  // so all 4 starting clicks fit cleanly starting at `00:00.100` while keeping all tracks phase-locked!
+  if (entryBeatSec - countInSpanSec < 0.08) {
+    timelineShiftSec = Number(((countInSpanSec - entryBeatSec) + 0.10).toFixed(4));
+    for (const tr of tracks) {
+      for (const cl of (tr.clips || [])) {
+        cl.startSec = Number(((Number(cl.startSec) || 0) + timelineShiftSec).toFixed(4));
+      }
+    }
+    if (Array.isArray(project.markers)) {
+      for (const mk of project.markers) {
+        mk.timeSec = Number(((Number(mk.timeSec) || 0) + timelineShiftSec).toFixed(4));
+      }
+    }
+    entryBeatSec = Number((entryBeatSec + timelineShiftSec).toFixed(4));
+  }
+
+  if (onProgress) {
+    onProgress({
+      stage: 'synth',
+      percent: 85,
+      message: `Synthesizing ${safeClickCount} starting clicks at ${lockedBpm} BPM prior to ${entryBeatSec.toFixed(2)}s...`,
+    });
+  }
+
+  const sampleRate = Number(project.sampleRate) || 48000;
+  const clickSynth = synthesizeStartingClicksWav({
+    bpm: lockedBpm,
+    clickCount: safeClickCount,
+    entryBeatSec,
+    sampleRate,
+  });
+
+  fs.mkdirSync(takesDir, { recursive: true });
+  const clipId = `startclicks-${crypto.randomBytes(4).toString('hex')}`;
+  const wavFileName = `${clipId}-${safeClickCount}x-${Math.round(lockedBpm)}bpm.wav`;
+  const wavFilePath = path.join(takesDir, wavFileName);
+  fs.writeFileSync(wavFilePath, clickSynth.wavBuffer);
+
+  const numBuckets = Math.min(600, Math.max(120, Math.round(clickSynth.durationSec * 32)));
+  const peakInfo = computeWaveformPeaks(clickSynth.wavBuffer, numBuckets);
+  const fmtBpm = (b) => (Number.isInteger(b) ? String(b) : b.toFixed(1));
+  const fmtEntryMmSs = (sec) => {
+    const mins = Math.floor(sec / 60);
+    const rem = (sec - mins * 60).toFixed(2).padStart(5, '0');
+    return `${String(mins).padStart(2, '0')}:${rem}`;
+  };
+
+  const clickTrack = buildTrackFromWizard({
+    profileId: 'acoustic-inst',
+    name: `Starting Clicks (${fmtBpm(lockedBpm)} BPM)`,
+    inputNodeName: '',
+    inputLabel: `${safeClickCount}-Beat Count-In (${fmtBpm(lockedBpm)} BPM)`,
+    armed: false,
+  });
+  clickTrack.shortLabel = `${safeClickCount} Clicks`;
+  clickTrack.color = '#00d4ff';
+  clickTrack.image = 'assets/icons/metronome.webp';
+  clickTrack.volume = 0.85;
+  clickTrack.pan = 0;
+  if (tracks.some(t => t.soloed)) {
+    clickTrack.soloed = true;
+  }
+  clickTrack.fx = {
+    ...(clickTrack.fx || {}),
+    openSourcePlugins: ['RobOS Precision Studio Metronome'],
+    phaseInvert: false,
+    gate: { enabled: false, thresholdDb: -60 },
+    eq: { enabled: false, hpfHz: 40, lowFreqHz: 100, lowGainDb: 0, midFreqHz: 800, midGainDb: 0, midQ: 1.2, highFreqHz: 8000, highGainDb: 0 },
+    compressor: { enabled: false, thresholdDb: -18, ratio: 2, attackMs: 10, releaseMs: 80, makeupDb: 0 },
+    drive: { enabled: false, amount: 0 },
+    reverb: { enabled: false, type: 'plate', mix: 0, decaySec: 0.5, preDelayMs: 15, dampHz: 7000 },
+  };
+  clickTrack.soundReplacement = {
+    ...(clickTrack.soundReplacement || {}),
+    supported: false,
+    enabled: false,
+  };
+
+  const clickClip = {
+    id: clipId,
+    name: `${safeClickCount} Clicks (${fmtBpm(lockedBpm)} BPM → ${fmtEntryMmSs(entryBeatSec)})`,
+    sourceFile: wavFilePath,
+    mediaKind: 'count-in',
+    countInOnly: true,
+    clickCount: safeClickCount,
+    bpm: Number(lockedBpm.toFixed(2)),
+    entryBeatSec,
+    wavFile: wavFilePath,
+    relativeWavPath: path.join('takes', wavFileName),
+    fileExists: true,
+    startSec: clickSynth.clipStartSec,
+    offsetSec: 0,
+    durationSec: clickSynth.durationSec,
+    sourceDurationSec: clickSynth.durationSec,
+    peakDb: peakInfo.peakDb,
+    gainDb: 0,
+    fadeInSec: 0,
+    fadeOutSec: 0,
+    muted: false,
+    peaks: peakInfo.peaks,
+    transients: clickSynth.transients,
+  };
+  clickTrack.clips.push(clickClip);
+
+  tracks.splice(sourceIdx + 1, 0, clickTrack);
+  project.bpm = Number(lockedBpm.toFixed(2));
+  project.timeSignature = chosenTimeSignature;
+
+  return {
+    ok: true,
+    project,
+    clickTrack,
+    clickClip,
+    bpm: project.bpm,
+    timeSignature: chosenTimeSignature,
+    clickCount: safeClickCount,
+    countInStartSec: clickSynth.clipStartSec,
+    entryBeatSec,
+    selectedPointSec: reqSec,
+    timelineShiftSec,
+    provider: agentProviderUsed,
+    reasoning: agentReasoning,
+  };
+}
+
 module.exports = {
   findAlignedReferenceTrack,
   assembleTrackTimelineMono,
   analyzeAudioBeatGrid,
   synthesizeAlignedClickWav,
+  synthesizeStartingClicksWav,
   generateAlignedClickTrackForProject,
+  generateStartingClicksForProject,
 };

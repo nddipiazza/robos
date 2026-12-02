@@ -1243,14 +1243,16 @@
         if (!c || excluded.has(c.id)) continue;
         const cs = Number(c.startSec) || 0;
         const ce = clipEndSec(c);
-        if (!isClickTrack) {
+        const isCountInClip = c.mediaKind === 'count-in' || Boolean(c.countInOnly);
+        if (!isClickTrack || isCountInClip) {
           if (Math.abs(cs - raw) <= searchHi - raw + 1 || (clipDurationSec > 0 && Math.abs(cs - (raw + clipDurationSec)) <= anchorTolSec * 2)) {
             anchors.push({ sec: cs, kind: 'clip-edge', tolSec: anchorTolSec });
           }
           if (ce > cs && (Math.abs(ce - raw) <= searchHi - raw + 1 || (clipDurationSec > 0 && Math.abs(ce - (raw + clipDurationSec)) <= anchorTolSec * 2))) {
             anchors.push({ sec: ce, kind: 'clip-edge', tolSec: anchorTolSec });
           }
-        } else if (!c.muted) {
+        }
+        if ((isClickTrack || isCountInClip) && !c.muted && !tr.muted) {
           clickTrackSpans.push({ startSec: cs, endSec: ce });
           if (ce >= searchLo && cs <= searchHi && Array.isArray(c.transients)) {
             const cOff = Number(c.offsetSec) || 0;

@@ -64,6 +64,7 @@ contextBridge.exposeInMainWorld('robos', {
   addBlankTracks: (payload) => ipcRenderer.invoke('daw:add-blank-tracks', payload),
   importAudioFiles: (payload) => ipcRenderer.invoke('daw:import-audio-files', payload),
   generateClickTrack: (payload) => ipcRenderer.invoke('daw:generate-click-track', payload),
+  generateStartingClicks: (payload) => ipcRenderer.invoke('daw:generate-starting-clicks', payload),
   onClickTrackProgress: (cb) => subscribe('daw:click-track-progress', cb),
   getHumanClickCatalog: () => ipcRenderer.invoke('daw:human-click-catalog'),
   previewHumanClickMetronome: (payload) => ipcRenderer.invoke('daw:human-click-preview', payload),

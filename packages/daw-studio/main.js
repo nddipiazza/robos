@@ -52,6 +52,7 @@ const {
 } = require('./lib/media-importer');
 const {
   generateAlignedClickTrackForProject,
+  generateStartingClicksForProject,
 } = require('./lib/click-track-generator');
 const {
   DEFAULT_BEAT_INSTRUMENT,
@@ -1335,6 +1336,40 @@ ipcMain.handle('daw:generate-click-track', async (_e, payload) => {
     delete require.cache[require.resolve('./lib/click-track-generator')];
     const { generateAlignedClickTrackForProject: runClickGen } = require('./lib/click-track-generator');
     const res = await runClickGen(proj, trackId, {
+      preferredProvider: payload?.preferredProvider || 'antigravity',
+      aiAgentModule: aiAgent,
+      takesDir,
+      onProgress: (p) => sendToRenderer('daw:click-track-progress', p),
+    });
+    currentProject = res.project;
+    return res;
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('daw:generate-starting-clicks', async (_e, payload) => {
+  try {
+    const snap = audioDevices?.getAudioDevicesSnapshot?.() || null;
+    if (payload?.project && Array.isArray(payload.project.tracks)) {
+      currentProject = payload.project;
+    }
+    const proj = ensureCurrentProject(snap);
+    const trackId = payload?.trackId;
+    if (!trackId) throw new Error('Missing source trackId for starting clicks generation.');
+
+    const projDir = proj.projectDir || path.join(getProjectsRoot(), proj.id);
+    const takesDir = path.join(projDir, 'takes');
+    fs.mkdirSync(takesDir, { recursive: true });
+    proj.projectDir = projDir;
+
+    delete require.cache[require.resolve('./lib/click-track-generator')];
+    const { generateStartingClicksForProject: runStartingClicks } = require('./lib/click-track-generator');
+    const res = await runStartingClicks(proj, trackId, {
+      selectedPointSec: payload?.selectedPointSec ?? 0,
+      clickCount: payload?.clickCount ?? 4,
+      exactSelectedPoint: Boolean(payload?.exactSelectedPoint),
+      useAiAgent: Boolean(payload?.useAiAgent),
       preferredProvider: payload?.preferredProvider || 'antigravity',
       aiAgentModule: aiAgent,
       takesDir,

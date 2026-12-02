@@ -912,6 +912,12 @@ function updateEditToolbarState() {
     remBtn.innerHTML = `${DI.svg('trash', 11.5)}<span>${tCnt > 0 ? `Remove (${tCnt})` : 'Remove'}</span>`;
   }
 
+  const startClicksBtn = document.getElementById('btn-add-starting-clicks');
+  if (startClicksBtn) {
+    const hasAudibleMusicTrack = tracks.some(t => (t.clips || []).some(c => !c.muted && c.wavFile && c.mediaKind !== 'click' && c.mediaKind !== 'count-in'));
+    startClicksBtn.disabled = !hasAudibleMusicTrack;
+  }
+
   document.getElementById('btn-snap-grid')?.classList.toggle('active', snapToGrid);
   document.getElementById('btn-loop-toggle')?.classList.toggle('active', loopPlayback);
 
@@ -7315,6 +7321,163 @@ async function generateClickTrackUnderTrack(track) {
   });
 }
 
+function trackHasAudibleSourceClips(t) {
+  return Boolean(t && (t.clips || []).some(c => !c.muted && c.wavFile && c.mediaKind !== 'click' && c.mediaKind !== 'count-in'));
+}
+
+function resolveTargetTrackForStartingClicks(explicitTrack = null) {
+  const tracks = currentProject?.tracks || [];
+  if (explicitTrack && (explicitTrack.clips || []).some(c => !c.muted && c.wavFile)) {
+    return explicitTrack;
+  }
+  if (anchorClipId) {
+    const byAnchorClip = tracks.find(t => (t.clips || []).some(c => c.id === anchorClipId && !c.muted && c.wavFile));
+    if (byAnchorClip) return byAnchorClip;
+  }
+  if (selectedClipIds.size > 0) {
+    const bySelClip = tracks.find(t => (t.clips || []).some(c => selectedClipIds.has(c.id) && !c.muted && c.wavFile));
+    if (bySelClip) return bySelClip;
+  }
+  if (anchorTrackId) {
+    const byAnchorTr = tracks.find(t => t.id === anchorTrackId && trackHasAudibleSourceClips(t));
+    if (byAnchorTr) return byAnchorTr;
+  }
+  if (selectedTrackIds.size > 0) {
+    const bySelTr = tracks.find(t => selectedTrackIds.has(t.id) && trackHasAudibleSourceClips(t));
+    if (bySelTr) return bySelTr;
+  }
+  if (selectedTrackId) {
+    const byInspTr = tracks.find(t => t.id === selectedTrackId && trackHasAudibleSourceClips(t));
+    if (byInspTr) return byInspTr;
+  }
+  return explicitTrack || tracks.find(trackHasAudibleSourceClips) || tracks[0] || null;
+}
+
+function resolveSelectedPointForStartingClicks(explicitPointSec = null, targetTrack = null) {
+  if (explicitPointSec !== null && explicitPointSec !== undefined && Number.isFinite(Number(explicitPointSec))) {
+    return Math.max(0, Number(explicitPointSec));
+  }
+  if (hasActiveTimeSelection() && Number.isFinite(Number(timeSelection?.fromSec))) {
+    return Math.max(0, Number(timeSelection.fromSec));
+  }
+  if (Number.isFinite(Number(playheadSec)) && playheadSec > 0.0005) {
+    return Math.max(0, Number(playheadSec));
+  }
+  if (targetTrack && selectedClipIds.size === 1) {
+    const selClip = (targetTrack.clips || []).find(c => selectedClipIds.has(c.id) && !c.muted);
+    if (selClip && Number(selClip.startSec) > 0) {
+      return Number(selClip.startSec);
+    }
+  }
+  return 0;
+}
+
+async function generateStartingClicksUnderTrack(explicitTrack = null, { selectedPointSec = null, exactSelectedPoint = false, clickCount = 4 } = {}) {
+  if (!currentProject) return;
+  if (isGeneratingClickTrack) {
+    showStatus('Already analyzing track tempo — please wait a moment...');
+    return;
+  }
+  const track = resolveTargetTrackForStartingClicks(explicitTrack);
+  if (!track) {
+    showStatus('Import or record an audio track first before adding starting clicks.', true);
+    return;
+  }
+  const activeClips = (track.clips || []).filter(c => !c.muted && c.wavFile);
+  if (!activeClips.length) {
+    showStatus(`Track "${track.name}" has no audible audio regions to determine tempo from.`, true);
+    return;
+  }
+
+  const targetPointSec = resolveSelectedPointForStartingClicks(selectedPointSec, track);
+
+  stopPlayback();
+  isGeneratingClickTrack = true;
+  const prevSnap = DE.cloneDeep(currentProject);
+  const prevTimeSelection = timeSelection ? { ...timeSelection } : null;
+  showStatus(`Determining tempo of "${track.name}" & adding ${clickCount} starting clicks prior to ${formatTimecode(targetPointSec)}...`);
+
+  await runDawJob({
+    title: `Add ${clickCount} Starting Clicks (${track.name})`,
+    category: 'COUNT-IN',
+    detail: `Analyzing tempo of "${track.name}" @ ${formatTimecode(targetPointSec)}...`,
+    progress: 25,
+  }, async (job) => {
+    let progressUnsub = null;
+    if (typeof window.robos?.onClickTrackProgress === 'function') {
+      progressUnsub = window.robos.onClickTrackProgress((p) => {
+        if (p?.message) {
+          showStatus(p.message);
+          job.update({
+            detail: p.message,
+            ...(Number.isFinite(Number(p.percent)) ? { progress: Number(p.percent) } : {}),
+          });
+        }
+      });
+    }
+
+    try {
+      const res = await window.robos.generateStartingClicks({
+        trackId: track.id,
+        selectedPointSec: targetPointSec,
+        clickCount,
+        exactSelectedPoint,
+        project: currentProject,
+      });
+      if (!res?.ok || !res.project) {
+        const errMsg = res?.error || 'Unknown error';
+        showStatus(`Add Starting Clicks failed: ${errMsg}`, true);
+        job.fail(errMsg);
+        return res;
+      }
+
+      historyStack.pushSnapshot(prevSnap, `Add ${clickCount} Starting Clicks (${track.name})`);
+      currentProject = res.project;
+      if (res.timelineShiftSec > 0 && prevTimeSelection) {
+        setTimeSelectionRange(
+          prevTimeSelection.fromSec + res.timelineShiftSec,
+          prevTimeSelection.toSec + res.timelineShiftSec
+        );
+      }
+      if (res.clickClip?.wavFile) {
+        decodedBufferCache.delete(res.clickClip.wavFile);
+      }
+      if (res.clickTrack?.id) {
+        selectedTrackIds = new Set([res.clickTrack.id]);
+        anchorTrackId = res.clickTrack.id;
+      }
+      selectedClipIds = res.clickClip?.id ? new Set([res.clickClip.id]) : new Set();
+      anchorClipId = res.clickClip?.id || null;
+
+      playheadSec = Number(res.countInStartSec) || 0;
+      playReturnAnchorSec = playheadSec;
+      const tcEl = document.getElementById('transport-timecode');
+      if (tcEl) tcEl.textContent = formatTimecode(playheadSec);
+      ensurePlayheadInViewport(playheadSec);
+
+      markDirty(true);
+      renderStudio();
+      const shiftNote = res.timelineShiftSec > 0
+        ? ` (shifted session +${res.timelineShiftSec.toFixed(2)}s to fit ${clickCount}-beat count-in)`
+        : '';
+      showStatus(
+        `Added ${res.clickCount} starting clicks (${res.bpm} BPM) under "${track.name}" [${formatTimecode(res.countInStartSec)} -> ${formatTimecode(res.entryBeatSec)}]${shiftNote} — press Space to play!`
+      );
+      job.complete({
+        detail: `${res.clickCount} Clicks @ ${res.bpm} BPM -> ${formatTimecode(res.entryBeatSec)}`,
+        outputPath: res.clickClip?.wavFile || '',
+        ...(res.clickClip?.wavFile ? { actionLabel: 'Reveal' } : {}),
+      });
+      return res;
+    } finally {
+      if (typeof progressUnsub === 'function') {
+        try { progressUnsub(); } catch {}
+      }
+      isGeneratingClickTrack = false;
+    }
+  });
+}
+
 // ─── CREATE CLICK TRACK MODAL (HUMAN TAP + REAL MUSIC + GEMINI AI) ──────────
 
 let humanClickCatalogCache = null;
@@ -7767,7 +7930,7 @@ async function startHumanClickTappingSession() {
     if (/^click\b/i.test(t.name || '')) return false;
     if (t.id === targetTrack.id) return true;
     // Also play unmuted non-click backing stems if no solo conflict
-    return !t.inputNodeName && (t.clips || []).some(c => !c.muted && c.wavFile && c.mediaKind !== 'click');
+    return !t.inputNodeName && (t.clips || []).some(c => !c.muted && c.wavFile && c.mediaKind !== 'click' && c.mediaKind !== 'count-in');
   });
   if (!playbackTracks.some(t => t.id === targetTrack.id)) {
     playbackTracks.unshift(targetTrack);
@@ -7846,7 +8009,7 @@ async function startHumanClickTappingSession() {
     const { inputGain, trackMixBus } = buildTrackWebAudioChain(ctx, tr, masterBus);
     humanClickState.playbackNodes.push(inputGain, trackMixBus);
     for (const clip of (tr.clips || [])) {
-      if (clip.muted || !clip.wavFile || clip.mediaKind === 'click') continue;
+      if (clip.muted || !clip.wavFile || clip.mediaKind === 'click' || clip.mediaKind === 'count-in') continue;
       const buf = decodedBufferCache.get(clip.wavFile);
       if (!buf) continue;
       const clipStart = Number(clip.startSec) || 0;
@@ -9580,6 +9743,7 @@ function buildMenubarItems(key) {
       { icon: 'mic-wizard', label: 'Add Mic via Studio Wizard...', kbd: '', run: () => openAddMicWizard() },
       { icon: 'video', label: 'Add Video Input Track (RobOS IP Cam / Webcam)...', kbd: '', run: () => openAddVideoModal() },
       { icon: 'drumset-ai', label: 'DrumSet AI All-Mic Soundcheck...', kbd: '', run: () => openDrumsetWizard() },
+      { icon: 'metronome', label: 'Add 4 Starting Clicks at Selected Point', kbd: '', disabled: !tracks.some(trackHasAudibleSourceClips), run: () => generateStartingClicksUnderTrack(primaryTrack) },
       { icon: 'metronome', label: 'Create Click Track (Tap + Gemini AI)...', kbd: '', disabled: !primaryTrack || !(primaryTrack.clips || []).some(c => !c.muted), run: () => primaryTrack && openCreateClickTrackModal(primaryTrack) },
       { icon: 'metronome', label: 'Quick Auto Click Track (No Tap)...', kbd: '', disabled: !primaryTrack || !(primaryTrack.clips || []).some(c => !c.muted), run: () => primaryTrack && generateClickTrackUnderTrack(primaryTrack) },
       { icon: 'drum-replace', label: 'Remove Drums to New Track Below (Gemini AI)...', kbd: '', disabled: !primaryTrack || !(primaryTrack.clips || []).some(c => !c.muted), run: () => primaryTrack && removeDrumsUnderTrack(primaryTrack) },
@@ -9662,6 +9826,7 @@ function buildMenubarItems(key) {
       { icon: 'scissors', label: 'Split Region(s) at Playhead', kbd: 'S', disabled: !hasClips, run: () => editSplitSelectedOrPlayhead() },
       { icon: 'trim-left', label: 'Trim Start to Playhead', kbd: '[', disabled: !hasClips, run: () => editTrimToPlayhead('left') },
       { icon: 'trim-right', label: 'Trim End to Playhead', kbd: ']', disabled: !hasClips, run: () => editTrimToPlayhead('right') },
+      { icon: 'metronome', label: 'Add 4 Starting Clicks at Selected Point', kbd: '', disabled: !tracks.some(trackHasAudibleSourceClips), run: () => generateStartingClicksUnderTrack() },
       { sep: true },
       { icon: 'mute', label: 'Mute / Unmute Selected Region(s)', kbd: 'M', disabled: effCnt === 0, run: async () => {
         let nextM = null;
@@ -9970,6 +10135,7 @@ function openTimelineSpaceContextMenu(ev, track, clickTimeSec) {
     <div class="ctx-sep"></div>
     ${ctxRow('data-tl-ctx', 'paste-here', 'paste', 'Paste Region(s) Here', 'Ctrl+V', { disabled: !clipClipboard })}
     ${ctxRow('data-tl-ctx', 'import-here', 'import-wav', 'Import Audio / Video Here...', 'Ctrl+Shift+I')}
+    ${track ? ctxRow('data-tl-ctx', 'starting-clicks', 'metronome', `Add 4 Starting Clicks Here (${formatTimecode(safeTime)})`, 'Auto BPM', { disabled: !(track.clips || []).some(c => !c.muted) }) : ''}
     ${track ? ctxRow('data-tl-ctx', 'create-click', 'metronome', 'Create Click Track', 'Tap + Gemini AI', { disabled: !(track.clips || []).some(c => !c.muted) }) : ''}
     ${track ? ctxRow('data-tl-ctx', 'remove-drums', 'drum-replace', 'Remove Drums', 'Gemini AI', { disabled: !(track.clips || []).some(c => !c.muted) }) : ''}
     ${track ? ctxRow('data-tl-ctx', 'create-lyrics', 'lyrics', 'Create Lyrics Track', 'MIDI .KAR', { disabled: !(track.clips || []).some(c => !c.muted) }) : ''}
@@ -10011,6 +10177,8 @@ function openTimelineSpaceContextMenu(ev, track, clickTimeSec) {
         }, { statusMsg: `Pasted region(s) at ${formatTimecode(safeTime)}` });
       } else if (cmd === 'import-here') {
         await importAudioWavFiles({ startSec: safeTime, targetTrackId: track?.id || null });
+      } else if (cmd === 'starting-clicks' && track) {
+        await generateStartingClicksUnderTrack(track, { selectedPointSec: safeTime });
       } else if (cmd === 'create-click' && track) {
         await openCreateClickTrackModal(track);
       } else if (cmd === 'gen-click' && track) {
@@ -10067,6 +10235,7 @@ function openTrackContextMenu(ev, track, clickTimeSec = null) {
       <span class="ctx-item-left">${DI.badge('mic-wizard', 15)}<span>${esc(multiLabel)}</span></span>
       <span class="mono" style="color:#94a3b8;font-size:10px;">${DE.formatDb(Number(track.gainDb) || 0)}</span>
     </div>
+    ${ctxRow('data-ctx', 'starting-clicks', 'metronome', 'Add 4 Starting Clicks', clickTimeSec !== null ? `@ ${formatTimecode(clickTimeSec)}` : 'Auto BPM', { disabled: !(track.clips || []).some(c => !c.muted) })}
     ${ctxRow('data-ctx', 'create-click', 'metronome', 'Create Click Track', 'Tap + Gemini AI', { disabled: !(track.clips || []).some(c => !c.muted) })}
     ${ctxRow('data-ctx', 'remove-drums', 'drum-replace', 'Remove Drums', 'Gemini AI', { disabled: !(track.clips || []).some(c => !c.muted) })}
     ${ctxRow('data-ctx', 'create-lyrics', 'lyrics', 'Create Lyrics Track', 'MIDI .KAR', { disabled: !(track.clips || []).some(c => !c.muted) })}
@@ -10120,7 +10289,9 @@ function openTrackContextMenu(ev, track, clickTimeSec = null) {
       const cmd = btn.dataset.ctx;
       closeContextMenu();
 
-      if (cmd === 'create-click') {
+      if (cmd === 'starting-clicks') {
+        await generateStartingClicksUnderTrack(track, { selectedPointSec: clickTimeSec });
+      } else if (cmd === 'create-click') {
         await openCreateClickTrackModal(track);
       } else if (cmd === 'gen-click') {
         await generateClickTrackUnderTrack(track);
@@ -10239,6 +10410,7 @@ function openTakeContextMenu(ev, track, clip, clickTimeSec) {
     ${resolveClipVideoFilePath(clip) ? ctxRow('data-take-ctx', 'export-video-mp4', 'video', 'Export Video + Audio Mixdown (.mp4)...') : ''}
     ${resolveClipVideoFilePath(clip) ? ctxRow('data-take-ctx', 'reveal-video-mp4', 'folder', 'Reveal Raw Camera Video (.mp4) in Folder') : ''}
     <div class="ctx-sep"></div>
+    ${ctxRow('data-take-ctx', 'starting-clicks', 'metronome', `Add 4 Starting Clicks Here (${formatTimecode(clickTimeSec)})`, 'Auto BPM')}
     ${ctxRow('data-take-ctx', 'create-click', 'metronome', 'Create Click Track', 'Tap + Gemini AI')}
     ${ctxRow('data-take-ctx', 'remove-drums', 'drum-replace', 'Remove Drums', 'Gemini AI')}
     ${ctxRow('data-take-ctx', 'create-lyrics', 'lyrics', 'Create Lyrics Track', 'MIDI .KAR')}
@@ -10359,6 +10531,8 @@ function openTakeContextMenu(ev, track, clip, clickTimeSec) {
         openExportMixdownModal({ preferFormat: 'mp4', preferTrackId: track.id, preferClipId: clip.id });
       } else if (cmd === 'reveal-video-mp4') {
         await revealActiveVideoTakeInFolder(track.id, clip.id);
+      } else if (cmd === 'starting-clicks') {
+        await generateStartingClicksUnderTrack(track, { selectedPointSec: clickTimeSec });
       } else if (cmd === 'create-click') {
         await openCreateClickTrackModal(track);
       } else if (cmd === 'gen-click') {
@@ -12259,6 +12433,7 @@ async function init() {
   document.getElementById('btn-edit-split')?.addEventListener('click', editSplitSelectedOrPlayhead);
   document.getElementById('btn-edit-duplicate')?.addEventListener('click', editDuplicateSelected);
   document.getElementById('btn-edit-delete')?.addEventListener('click', editDeleteSelected);
+  document.getElementById('btn-add-starting-clicks')?.addEventListener('click', () => generateStartingClicksUnderTrack());
   document.getElementById('btn-zoom-in')?.addEventListener('click', () => setTimelineZoom(timelineZoom * 1.25));
   document.getElementById('btn-zoom-out')?.addEventListener('click', () => setTimelineZoom(timelineZoom / 1.25));
   document.getElementById('btn-zoom-fit')?.addEventListener('click', () => setTimelineZoom(1.0, { resetOffset: true }));

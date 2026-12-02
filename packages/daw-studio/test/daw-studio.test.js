@@ -3608,4 +3608,117 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
     assert.strictEqual(lastTrimSnap?.kind, 'playhead');
     assert.strictEqual(trVocal.clips[0].durationSec, 1.42);
   });
+
+  it('determines track tempo at the selected point and creates 4 starting clicks prior to the track in a new track underneath', async () => {
+    const { generateStartingClicksForProject } = require('../lib/click-track-generator');
+    const { decodeWavMono } = require('../lib/drum-instruments');
+    const tmpStartDir = fs.mkdtempSync(path.join(os.tmpdir(), 'daw-starting-clicks-'));
+    try {
+      // Case 1: Track starting near 00:00 (first beat at 0.30s) at 132 BPM -> shifts session to fit 4 clicks at 00:00.100
+      const bpm1 = 132;
+      const beatSec1 = 60 / bpm1;
+      const hits1 = [];
+      for (let b = 0; b < 32; b++) hits1.push(0.30 + b * beatSec1);
+      const wav1 = path.join(tmpStartDir, 'rock-132.wav');
+      fs.writeFileSync(wav1, synthesizeDrumTakeWav({
+        profileId: 'kick-in',
+        durationSec: 16.0,
+        sampleRate: 48000,
+        hitTimesSec: hits1,
+      }));
+
+      const proj1 = createEmptyProject({ name: 'Starting Clicks Shift Test', bpm: 120 });
+      const trSong = buildTrackFromWizard({ profileId: 'acoustic-inst', name: 'Band Backing', armed: false });
+      trSong.soloed = true;
+      trSong.clips.push({ id: 'clip-rock', name: 'Rock Groove', wavFile: wav1, startSec: 0, durationSec: 16.0 });
+      const trGtr = buildTrackFromWizard({ profileId: 'guitar-cab', name: 'Guitar Mic', armed: true });
+      proj1.tracks.push(trSong, trGtr);
+
+      const res1 = await generateStartingClicksForProject(proj1, trSong.id, {
+        selectedPointSec: 0,
+        clickCount: 4,
+        takesDir: tmpStartDir,
+      });
+
+      assert.strictEqual(res1.ok, true);
+      assert.strictEqual(res1.clickCount, 4);
+      assert.ok(Math.abs(res1.bpm - bpm1) <= 0.6, `Expected ~${bpm1} BPM, got ${res1.bpm}`);
+      // New track inserted directly underneath Band Backing (index 1, pushing Guitar Mic to index 2)
+      assert.strictEqual(proj1.tracks[0].id, trSong.id);
+      assert.strictEqual(proj1.tracks[1].id, res1.clickTrack.id);
+      assert.strictEqual(proj1.tracks[2].id, trGtr.id);
+      assert.strictEqual(res1.clickTrack.soloed, true, 'Inherits solo state so starting clicks are audible immediately');
+      assert.strictEqual(res1.clickClip.mediaKind, 'count-in');
+      assert.strictEqual(res1.clickClip.countInOnly, true);
+      assert.strictEqual(res1.clickClip.transients.length, 4, 'Must synthesize exactly 4 count-in click beats');
+      assert.ok(res1.timelineShiftSec > 0, 'Must shift session forward when entry beat is closer than 4 beats to 00:00');
+      assert.ok(Math.abs(res1.countInStartSec - 0.10) <= 0.01, `Expected count-in start ~0.10s, got ${res1.countInStartSec}`);
+      const shiftedFirstHit = trSong.clips[0].startSec + 0.30;
+      assert.ok(Math.abs(res1.entryBeatSec - shiftedFirstHit) <= 0.015, `Expected entryBeatSec ~${shiftedFirstHit}s, got ${res1.entryBeatSec}s`);
+      assert.ok(Math.abs((res1.entryBeatSec - res1.countInStartSec) - (4 * (60 / res1.bpm))) <= 0.005, '4 clicks must span exactly 4 beats prior to entryBeatSec');
+      assert.ok(Math.abs((res1.clickClip.startSec + res1.clickClip.durationSec) - res1.entryBeatSec) <= 0.002, 'Clip right edge must sit flush at entryBeatSec');
+
+      // Verify audio tail right before entryBeatSec is silent (only 4 clicks, zero bleed onto Beat 1)
+      const dec1 = decodeWavMono(fs.readFileSync(res1.clickClip.wavFile));
+      const tailCheckStart = Math.floor((res1.clickClip.durationSec - 0.08) * dec1.sampleRate);
+      let maxTailAbs = 0;
+      for (let i = tailCheckStart; i < dec1.samples.length; i++) {
+        maxTailAbs = Math.max(maxTailAbs, Math.abs(dec1.samples[i]));
+      }
+      assert.strictEqual(maxTailAbs, 0, 'Audio after Click 4 decay must be pure digital silence');
+
+      // Case 2: Selected point inside a multi-tempo track (120 BPM in 0..16s -> 150 BPM in 16..34s, selected at ~20.02s)
+      const hits2 = [];
+      for (let b = 0; b < 32; b++) hits2.push(0.5 + b * 0.5);       // 120 BPM (0.5..16.0s)
+      for (let b = 0; b < 42; b++) hits2.push(16.8 + b * 0.4);      // 150 BPM (16.8..33.2s, beat at 20.0s!)
+      const wav2 = path.join(tmpStartDir, 'prog-sections.wav');
+      fs.writeFileSync(wav2, synthesizeDrumTakeWav({
+        profileId: 'snare-top',
+        durationSec: 34.5,
+        sampleRate: 48000,
+        hitTimesSec: hits2,
+      }));
+
+      const proj2 = createEmptyProject({ name: 'Mid-Song Section Starting Clicks', bpm: 120 });
+      const trProg = buildTrackFromWizard({ profileId: 'acoustic-inst', name: 'Prog Backing', armed: false });
+      trProg.clips.push({ id: 'clip-prog', name: 'Prog Sections', wavFile: wav2, startSec: 0, durationSec: 34.5 });
+      proj2.tracks.push(trProg);
+
+      const res2 = await generateStartingClicksForProject(proj2, trProg.id, {
+        selectedPointSec: 20.03, // User clicked right near the 20.00s beat inside the 150 BPM section!
+        clickCount: 4,
+        takesDir: tmpStartDir,
+      });
+
+      assert.strictEqual(res2.ok, true);
+      assert.strictEqual(res2.timelineShiftSec, 0, 'Must NOT shift timeline when 4 clicks fit prior to selected point');
+      assert.ok(Math.abs(res2.bpm - 150) <= 0.8, `Expected local ~150 BPM at 20.0s, got ${res2.bpm}`);
+      assert.ok(Math.abs(res2.entryBeatSec - 20.0) <= 0.025, `Expected phase-locked entryBeatSec ~20.00s, got ${res2.entryBeatSec}`);
+      assert.ok(Math.abs(res2.countInStartSec - (res2.entryBeatSec - 4 * (60 / res2.bpm))) <= 0.003);
+      assert.strictEqual(proj2.tracks[1].id, res2.clickTrack.id);
+
+      // Verify Magnetic Snap exposes BOTH the count-in clip's right edge (`entryBeatSec`) AND its 4 click transients
+      const snapEdge = DE.resolveMagneticSnap(res2.entryBeatSec + 0.005, {
+        enabled: true,
+        project: proj2,
+        bpm: res2.bpm,
+        totalSec: 8,
+        laneWidth: 1000,
+      });
+      assert.strictEqual(snapEdge.snapped, true);
+      assert.ok(Math.abs(snapEdge.timeSec - res2.entryBeatSec) <= 0.002);
+
+      // Verify IPC + UI Toolbar + Context Menu wiring
+      const mainSrc = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+      const preloadSrc = fs.readFileSync(path.join(__dirname, '..', 'preload.js'), 'utf8');
+      const htmlSrc = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'index.html'), 'utf8');
+      const appSrc = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'app.js'), 'utf8');
+      assert.ok(mainSrc.includes("ipcMain.handle('daw:generate-starting-clicks'"));
+      assert.ok(preloadSrc.includes("generateStartingClicks: (payload) => ipcRenderer.invoke('daw:generate-starting-clicks', payload)"));
+      assert.ok(htmlSrc.includes('id="btn-add-starting-clicks"'));
+      assert.ok(appSrc.includes('async function generateStartingClicksUnderTrack'));
+    } finally {
+      fs.rmSync(tmpStartDir, { recursive: true, force: true });
+    }
+  });
 });
