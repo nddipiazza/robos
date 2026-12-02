@@ -142,18 +142,20 @@ class TTSEngine extends EventEmitter {
     // Fast path: check pre-cached audio (instant 0ms playback for greetings or prior speech)
     let cachedFilePath = null;
     try {
-      fs.mkdirSync(AUDIO_CACHE_DIR, { recursive: true });
-      const cacheFilename = getCacheKey(cleanText, engine, voice, speed);
-      cachedFilePath = path.join(AUDIO_CACHE_DIR, cacheFilename);
-      if (fs.existsSync(cachedFilePath) && fs.statSync(cachedFilePath).size > 100) {
-        const durationMs = this._getAudioDurationMs(cachedFilePath);
-        return { ok: true, filePath: cachedFilePath, durationMs, engine: 'cache' };
+      if (options.cache !== false) {
+        fs.mkdirSync(AUDIO_CACHE_DIR, { recursive: true });
+        const cacheFilename = getCacheKey(cleanText, engine, voice, speed);
+        cachedFilePath = path.join(AUDIO_CACHE_DIR, cacheFilename);
+        if (fs.existsSync(cachedFilePath) && fs.statSync(cachedFilePath).size > 100) {
+          const durationMs = this._getAudioDurationMs(cachedFilePath);
+          return { ok: true, filePath: cachedFilePath, durationMs, engine: 'cache' };
+        }
       }
     } catch {}
 
     const isPureHi = /^hi[!.]*$/i.test(cleanText);
     const cachedHiPath = path.join(AUDIO_CACHE_DIR, 'hi.wav');
-    if (isPureHi && fs.existsSync(cachedHiPath) && fs.statSync(cachedHiPath).size > 100) {
+    if (options.cache !== false && isPureHi && fs.existsSync(cachedHiPath) && fs.statSync(cachedHiPath).size > 100) {
       return { ok: true, filePath: cachedHiPath, durationMs: 400, engine: 'cache' };
     }
 
@@ -219,6 +221,8 @@ class TTSEngine extends EventEmitter {
         errors.push({ engine: 'piper', error: err.message });
       }
     }
+
+    if (options.allowSilentFallback === false) throw new Error('RobOS Voice synthesis is unavailable.');
 
     // 4. Fallback: lightweight sine wave/silence with ffmpeg so audio pipeline never breaks
     const fallbackWav = path.join(os.tmpdir(), `${tmpId}-fallback.wav`);

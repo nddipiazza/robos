@@ -106,6 +106,12 @@ const BUILTIN_APPS = [
     iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#ec4899" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14h18a9 9 0 0 1 8.8 10.9l-1.9 8.6A5 5 0 0 1 35 37.5c-1.6 0-3-.8-3.9-2L28 31h-8l-3.1 4.5a4.9 4.9 0 0 1-3.9 2 5 5 0 0 1-4.9-4l-1.9-8.6A9 9 0 0 1 15 14z"/><path d="M14 20v6m-3-3h6"/><path d="m27 19.5 6 3.5-6 3.5z"/></svg>'
   },
   {
+    appId: 'job-interview',
+    label: 'Job Interview',
+    category: 'Game Development',
+    iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#00bcd4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="15" width="36" height="25" rx="5"/><path d="M17 15v-3a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v3M6 25h13m10 0h13"/><rect x="19" y="22" width="10" height="7" rx="2"/></svg>`
+  },
+  {
     appId: 'tabletop-quest-editor',
     label: 'Tabletop Quest Map Editor',
     category: 'Game Development',

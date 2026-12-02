@@ -219,4 +219,4 @@ async function ask(prompt, opts = {}) {
   return apiFallback ? { ...res, apiFallback } : res;
 }
 
-module.exports = { listProviders, getActiveProviderId, ask, PROVIDERS, PROVIDER_MAP };
+module.exports = { listProviders, getActiveProviderId, ask, guardPrompt, PROVIDERS, PROVIDER_MAP };

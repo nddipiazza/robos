@@ -135,6 +135,7 @@ class STTEngine extends EventEmitter {
     this.worker = null;
     this.pendingRequests = new Map();
     this.reqSeq = 0;
+    this.workerOptions = options.workerOptions;
 
     // VAD & Streaming Utterance Tracking
     this.vad = new AdaptiveEnergyVad();
@@ -149,7 +150,7 @@ class STTEngine extends EventEmitter {
     this.bubbleSeq = 0;
 
     // Pre-warm Whisper worker in background
-    if (process.env.ROBOS_TEST !== '1' && process.env.ROBOS_TEST_MODE !== '1') {
+    if (options.prewarm !== false && process.env.ROBOS_TEST !== '1' && process.env.ROBOS_TEST_MODE !== '1') {
       setTimeout(() => {
         try {
           const w = this.getWorker();
@@ -207,7 +208,7 @@ class STTEngine extends EventEmitter {
       try {
         const workerPath = path.join(__dirname, 'whisper-worker.js');
         if (fs.existsSync(workerPath)) {
-          this.worker = new Worker(workerPath);
+          this.worker = new Worker(workerPath, { workerData: this.workerOptions });
           this.worker.unref();
           this.worker.on('message', (msg) => {
             if (!msg || !msg.id) return;
@@ -246,32 +247,37 @@ class STTEngine extends EventEmitter {
       } catch {}
       this.worker = null;
     }
+    for (const request of this.pendingRequests.values()) request.reject(new Error('Whisper worker was closed.'));
     this.pendingRequests.clear();
   }
 
-  async transcribeAsync(samples, opts = {}) {
+  async transcribeAsync(samples, opts = {}, { strict = false, timeoutMs = 8000 } = {}) {
     const worker = this.getWorker();
     if (worker) {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         const id = `req-${++this.reqSeq}-${Date.now()}`;
-        const timeout = setTimeout(() => {
+        const fail = (error) => {
+          clearTimeout(timeout);
           this.pendingRequests.delete(id);
-          resolve({ text: '' });
-        }, 8000);
+          if (strict) reject(error);
+          else resolve({ text: '' });
+        };
+        const timeout = setTimeout(() => {
+          fail(new Error('Whisper transcription timed out.'));
+        }, timeoutMs);
         this.pendingRequests.set(id, {
           resolve: (res) => { clearTimeout(timeout); resolve(res); },
-          reject: () => { clearTimeout(timeout); resolve({ text: '' }); },
+          reject: fail,
         });
         try {
           worker.postMessage({ type: 'transcribe', id, samples, opts });
-        } catch {
-          clearTimeout(timeout);
-          this.pendingRequests.delete(id);
-          resolve({ text: '' });
+        } catch (error) {
+          fail(error);
         }
       });
     }
 
+    if (strict && this.workerOptions) throw new Error('Whisper worker is unavailable.');
     const transcriber = await this.getTranscriber();
     if (!transcriber) return { text: '' };
     return await transcriber(samples, opts);

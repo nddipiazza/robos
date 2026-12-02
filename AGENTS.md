@@ -20,7 +20,7 @@ End-user suites, each modeled in the KGraph, built by agents and verified by bro
 - **Point of Sale**: retail, café and bar register with self-checkout, scanning, prep queues, tabs and an open checkout-session API.
 - **Auto Center**: repair-shop front desk, mechanic bench with Bluetooth OBD-II, estimates and checkout, plus owner vehicle care.
 - **Household**: statement imports, reconciliation, spending categories and a local tax estimate.
-- **Games**: Realm of Heroes cRPG, a HeroQuest-inspired Tabletop RPG and the Starfall Command RTS (`games/`).
+- **Games**: Realm of Heroes cRPG, a HeroQuest-inspired Tabletop RPG, Starfall Command RTS (`games/`), and the Job Interview practice game (`packages/job-interview`).
 - **Audio Player & Home Speaker**: a large music library with lyrics and zero-cloud Google Cast streaming, plus optional AI features: **AI Playlists** (describe a mood, the agent picks and orders songs) and a **Virtual DJ** (the agent writes short song intros a few songs ahead, spoken with RobOS Voice).
 - **Developer suite**: planning, Code Review Theater, git, issues, databases, API clients and the KGraph tools (see App Suite below).
 - **App Wizard**: build a new app from a description or by importing existing repositories into the KGraph.
@@ -141,6 +141,7 @@ All apps are Electron + vanilla JavaScript (no React/Vue/Angular framework overh
 | **Tabletop Blockmap Creator** | Visual calibration tool for dungeon board images: tile size, offset X/Y, static corridor draw tool, and room boundary authoring |
 | **Tabletop Quest Map Editor** | Layer 2 quest scenario designer on blockmaps: doors, monsters, furniture, traps, stairs, and playable cartridge export |
 | **RobOS Game Playthrough** | Run and watch the Quest: Warrior Dragon end-to-end AI playthrough: start, resume or replay runs, live game state, per-milestone videos and checkpoints, run history |
+| **Job Interview** | Practice a fictional job interview with live voice, Antigravity follow-up questions, and a scored debrief. Includes scripted practice. |
 | **RobOS Audio Player** | Open-source Howler.js audio player with a 100,000-song library (local, Google Drive, OneDrive), AI Playlists, a Virtual DJ spoken with RobOS Voice, lyrics, procedural focus soundscapes, and zero-cloud Google Home / Cast smart speaker streaming |
 | **RobOS Home Speaker** | Smart speaker intercom, push-to-talk voice notes, neural TTS broadcast, custom audio streaming, and soundboard controller |
 | **RobOS Point of Sale** | Open-source cash register for retail, cafés and bars: touchscreen worker order entry, self-checkout kiosk, inventory and menu input, cash drawer administration, tabs/tips/split payments, prep queue, and an open checkout-session API. Barcode and QR scanning by gun or webcam. Sample businesses: retail store, coffee shop, bar (`packages/point-of-sale`) |

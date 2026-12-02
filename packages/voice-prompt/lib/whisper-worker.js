@@ -1,6 +1,7 @@
 'use strict';
 
-const { parentPort } = require('worker_threads');
+const { parentPort, workerData } = require('worker_threads');
+const { pathToFileURL } = require('node:url');
 
 let transcriberPromise = null;
 
@@ -8,10 +9,16 @@ async function getTranscriber() {
   if (!transcriberPromise) {
     transcriberPromise = (async () => {
       try {
-        const { pipeline } = await import('@xenova/transformers');
-        return await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en');
+        const moduleId = workerData?.transformersPath
+          ? pathToFileURL(workerData.transformersPath).href : '@xenova/transformers';
+        const library = await import(moduleId);
+        const { pipeline, env } = library.default || library;
+        if (workerData?.cacheDir) env.cacheDir = workerData.cacheDir;
+        return await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en',
+          workerData?.transformersPath ? { dtype: 'q8' } : {});
       } catch (err) {
         console.warn('[whisper-worker] Failed to load Whisper pipeline:', err.message);
+        transcriberPromise = null;
         return null;
       }
     })();

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'none'; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>Job Interview</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="voice.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><img src="../icon.svg" alt=""><strong>Job Interview</strong></div>
+    <button id="new-job" class="quiet" type="button">Draw a new job</button>
+  </header>
+  <main class="game">
+    <section id="posting" class="panel posting" aria-labelledby="role">
+      <div class="section-heading"><span>Job posting</span><span id="location"></span></div>
+      <div class="posting-content">
+        <p id="company"></p>
+        <h1 id="role"></h1>
+        <p id="description"></p>
+        <h2>What you'll do</h2>
+        <ul id="duties"></ul>
+      </div>
+      <div class="setup" id="setup">
+        <label for="mode">Interviewer</label>
+        <select id="mode">
+          <option value="agy">Antigravity · AI interviewer</option>
+          <option value="practice">Scripted practice</option>
+        </select>
+        <p id="mode-help">Requires a signed-in Antigravity CLI. Your answers are sent as text.</p>
+        <button id="start-voice" class="primary" type="button" disabled>Start voice interview</button>
+        <button id="start-text" class="quiet" type="button" disabled>Start with typing</button>
+      </div>
+      <div class="progress" id="progress" hidden>
+        <span id="question-label">Opening question</span>
+        <progress id="question-progress" value="0" max="5" aria-label="Questions answered"></progress>
+        <button id="end" class="quiet" type="button">End &amp; get score</button>
+      </div>
+    </section>
+
+    <section id="interview-room" class="panel room" aria-label="Interview room">
+      <div id="stage" class="stage">
+        <div id="portrait" class="portrait" aria-hidden="true"><div id="mouth" class="mouth"></div><div class="eyelids"></div></div>
+        <div class="stage-caption"><span class="indicator"></span><span id="voice-status" role="status">Waiting to begin</span></div>
+        <div class="stage-name">Interviewer</div>
+      </div>
+      <div class="conversation" id="conversation">
+        <div class="transcript-header"><h2>Transcript</h2><button id="mic" type="button" class="quiet" disabled>Enable microphone</button></div>
+        <div id="transcript" class="transcript" role="log" aria-label="Interview transcript">
+          <p id="empty">Read the posting and start when you’re ready.</p>
+        </div>
+        <form id="reply" class="reply">
+          <input id="answer" aria-label="Type your answer" placeholder="Type an answer…" maxlength="4000" disabled autocomplete="off">
+          <button class="primary" id="send" disabled>Send</button>
+        </form>
+      </div>
+      <div class="results" id="results" hidden aria-labelledby="result-title">
+        <div class="result-heading">
+          <div><h2 id="result-title">Interview score</h2><p id="score-source"></p></div>
+          <div class="total"><strong id="total"></strong><span> / 100</span></div>
+        </div>
+        <div id="dimensions"></div>
+        <p id="feedback"></p>
+        <button id="play-again" type="button" class="primary">Draw another job</button>
+      </div>
+    </section>
+    <p id="notice" class="notice" role="alert" hidden></p>
+  </main>
+</body>
+</html>

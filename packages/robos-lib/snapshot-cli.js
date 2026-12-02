@@ -128,6 +128,7 @@ const PORT_REGISTRY = {
   'vpn-sandbox':       19204,
   'vpn-servers':       19205,
   'robos-tv':          19206,
+  'job-interview':      19211,
 };
 
 
