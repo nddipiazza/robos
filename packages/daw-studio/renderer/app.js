@@ -280,6 +280,7 @@ let hoverLinkedPreview = null; // { key: string, zone: string, clipIds: Set<stri
 let renameModalCallback = null;
 let snapToGrid = localStorage.getItem('robos.daw.snapToGrid') === '1';
 let loopPlayback = false;
+let expandedTakeTrackIds = new Set();
 let countInEnabled = false;
 let activeMenubarKey = null;
 
@@ -763,7 +764,32 @@ function startRecordingRafLoop() {
 
     const nowPerf = typeof rafTimestamp === 'number' && rafTimestamp > 0 ? rafTimestamp : performance.now();
     const elapsed = getLiveRecordingElapsedSec(nowPerf);
-    playheadSec = liveRecSession.startSec + elapsed;
+    if (liveRecSession.isLoopRecording && liveRecSession.loopSpanSec >= 0.2) {
+      const loopSpan = liveRecSession.loopSpanSec;
+      const passIdx = Math.max(0, Math.floor(elapsed / loopSpan));
+      const passElapsed = Math.max(0, elapsed - passIdx * loopSpan);
+      playheadSec = liveRecSession.loopStartSec + passElapsed;
+
+      if (passIdx > (liveRecSession.currentPassIndex || 0)) {
+        liveRecSession.currentPassIndex = passIdx;
+        const monCtx = liveRecSession.overdubMonitor?.ctx || studioAudioCtx;
+        if (monCtx && monCtx.state !== 'closed' && ((liveRecSession.overdubEntries?.length || 0) > 0 || currentProject?.metronome)) {
+          liveRecSession.overdubMonitor = startOverdubMonitorPlayback(
+            monCtx,
+            liveRecSession.loopStartSec,
+            liveRecSession.overdubEntries || [],
+            { preserveSyncClock: true }
+          );
+        }
+        const subEl = document.getElementById('transport-substate');
+        if (subEl) subEl.textContent = `LOOP REC · T${passIdx + 1}`;
+        showStatus(
+          `Loop Recording — Take ${passIdx + 1} (${formatTimecode(liveRecSession.loopStartSec)} -> ${formatTimecode(liveRecSession.loopEndSec)}) — press Space when done!`
+        );
+      }
+    } else {
+      playheadSec = liveRecSession.startSec + elapsed;
+    }
     if (tcEl) tcEl.textContent = formatTimecode(playheadSec);
     if (!middlePanDragState) ensurePlayheadInViewport(playheadSec);
 
@@ -795,7 +821,9 @@ function getBaseProjectSpanSec() {
     }
   }
   if (isRecording && liveRecSession) {
-    const recHead = liveRecSession.startSec + getLiveRecordingElapsedSec() + 3;
+    const recHead = liveRecSession.isLoopRecording
+      ? (liveRecSession.loopEndSec + 3)
+      : (liveRecSession.startSec + getLiveRecordingElapsedSec() + 3);
     if (recHead > maxEnd) {
       maxEnd = Math.ceil(recHead / 4) * 4;
     }
@@ -3717,12 +3745,13 @@ function stopOverdubMonitorPlayback() {
   liveOverdubTrackHandles.clear();
 }
 
-async function prepareOverdubBackingEntries(startFrom) {
+async function prepareOverdubBackingEntries(startFrom, { isLoopRecording = false } = {}) {
   const tracks = currentProject?.tracks || [];
   // Include BOTH backing stems AND previously recorded takes on armed tracks ("Step / Pre-Roll Punch" cueing!)
-  // so clicking back into Section 1 and pressing Record plays your own recorded drums in your headphones!
+  // EXCEPT when `isLoopRecording` is true (so previous loop takes stay muted while you record new passes!).
   const candidateTracks = tracks.filter(t => {
     if (t.muted || t.trackKind === 'lyrics') return false;
+    if (isLoopRecording && t.armed) return false;
     return (t.clips || []).some(c => !c.muted && Boolean(c.wavFile));
   });
   const anyBackingSolo = candidateTracks.some(t => t.soloed);
@@ -3965,6 +3994,9 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
     const stopEdgeSec = playheadSec;
     const earsStartWallMs = liveRecSession?.earsStartWallMs ?? null;
     const beaconScheduledWallMs = liveRecSession?.beaconScheduledWallMs ?? null;
+    const loopRecordRange = (liveRecSession?.isLoopRecording && liveRecSession.loopSpanSec >= 0.2)
+      ? { loopStartSec: liveRecSession.loopStartSec, loopEndSec: liveRecSession.loopEndSec }
+      : null;
     const injectTestSignal = Boolean(document.getElementById('chk-test-groove')?.checked);
 
     // 0ms immediate transport stop on keydown — freeze clock, stop backing audio, disarm REC LED, and snap playhead immediately
@@ -3995,6 +4027,7 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
           beaconScheduledWallMs,
           punchStartSec: punchInStartSec,
           stopTimelineSec: stopEdgeSec,
+          loopRecordRange,
         });
         if (Number.isFinite(res?.syncClock?.calibratedCtxToSinkSec)) {
           calibratedHardwareSinkLatSec = res.syncClock.calibratedCtxToSinkSec;
@@ -4009,10 +4042,22 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
         if (currentProject) historyStack.pushSnapshot(currentProject, 'Record Multi-Track Take');
         currentProject = res.project;
         const vidRecorded = res.recordedVideoClips || [];
-        selectedClipIds = new Set([
-          ...(res.recordedClips || []).map(x => x.clip?.id),
-          ...vidRecorded.map(x => x.clip?.id),
-        ].filter(Boolean));
+        if (res.loopTakes?.sliced && Array.isArray(res.loopTakes.activeClipIds)) {
+          selectedClipIds = new Set(res.loopTakes.activeClipIds);
+          for (const tid of (res.loopTakes.trackIdsWithMultipleTakes || [])) {
+            expandedTakeTrackIds.add(tid);
+          }
+          if (loopRecordRange) {
+            playheadSec = loopRecordRange.loopStartSec;
+            playReturnAnchorSec = playheadSec;
+            if (tcEl) tcEl.textContent = formatTimecode(playheadSec);
+          }
+        } else {
+          selectedClipIds = new Set([
+            ...(res.recordedClips || []).map(x => x.clip?.id),
+            ...vidRecorded.map(x => x.clip?.id),
+          ].filter(Boolean));
+        }
         if (vidRecorded.length > 0 && vidRecorded[0].trackId) {
           selectedVideoOutputTrackId = vidRecorded[0].trackId;
           videoLiveCamEnabled = false;
@@ -4027,7 +4072,11 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
         syncVideoOutputMonitor({ forcePush: true });
         const totalHits = (res.recordedClips || []).reduce((n, x) => n + (x.clip?.transients?.length || 0), 0);
         const vidSuffix = vidRecorded.length ? ` + ${vidRecorded.length} video track(s)` : '';
-        if (res.stepBlend?.blended) {
+        if (res.loopTakes?.sliced && res.loopTakes.passCount >= 2) {
+          showStatus(
+            `Loop Recorded ${res.loopTakes.passCount} pass(es) (Take ${res.loopTakes.activePassNumber} of ${res.loopTakes.totalTakesPerTrack} ON) — press Space to loop & click takes below to find the best one!`
+          );
+        } else if (res.stepBlend?.blended) {
           const blendNote = res.stepBlend.preservedRingOutCount > 0
             ? 'cymbal ring-out preserved'
             : 'equal-power crossfaded';
@@ -4071,11 +4120,35 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
 
   try {
     const bpm = Number(document.getElementById('project-bpm-input')?.value) || Number(currentProject?.bpm) || 120;
+    let activeLoopRange = null;
+    if (loopPlayback) {
+      if (hasActiveTimeSelection() && (timeSelection.toSec - timeSelection.fromSec) >= 0.25) {
+        activeLoopRange = {
+          loopStartSec: Number(timeSelection.fromSec.toFixed(4)),
+          loopEndSec: Number(timeSelection.toSec.toFixed(4)),
+        };
+      } else {
+        const projEnd = DE.getProjectEndSec(currentProject);
+        if (projEnd > playheadSec + 0.5) {
+          activeLoopRange = {
+            loopStartSec: Number(playheadSec.toFixed(4)),
+            loopEndSec: Number(projEnd.toFixed(4)),
+          };
+        }
+      }
+    }
+    if (activeLoopRange) {
+      playheadSec = activeLoopRange.loopStartSec;
+      const tcEl = document.getElementById('transport-timecode');
+      if (tcEl) tcEl.textContent = formatTimecode(playheadSec);
+    }
     const punchTargetSec = playheadSec;
 
     // Always route Studio Output AudioContext before recording so the 22kHz Ultrasonic Sync Beacon
     // locks PipeWire's hardware clock even on solo passes!
-    const overdubEntries = await prepareOverdubBackingEntries(punchTargetSec);
+    const overdubEntries = await prepareOverdubBackingEntries(punchTargetSec, {
+      isLoopRecording: Boolean(activeLoopRange),
+    });
     const studioCtx = await ensureRoutedStudioAudioCtx();
 
     if (countInEnabled) {
@@ -4227,6 +4300,12 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
 
     liveRecSession = {
       startSec: punchStartSec,
+      isLoopRecording: Boolean(activeLoopRange),
+      loopStartSec: activeLoopRange ? activeLoopRange.loopStartSec : punchStartSec,
+      loopEndSec: activeLoopRange ? activeLoopRange.loopEndSec : 0,
+      loopSpanSec: activeLoopRange ? Number((activeLoopRange.loopEndSec - activeLoopRange.loopStartSec).toFixed(4)) : 0,
+      currentPassIndex: 0,
+      overdubEntries,
       startedPerfMs: startedPerfNow,
       firstSampleMicWallMs: Number.isFinite(res.firstSampleMicWallMs) ? res.firstSampleMicWallMs : null,
       earsStartWallMs: sharedEarsWallMs,
@@ -4243,16 +4322,18 @@ async function toggleRecording({ keepCursorAtStop = false } = {}) {
     }
     document.getElementById('btn-transport-record')?.classList.add('recording');
     document.getElementById('header-rec-dot')?.classList.add('recording');
-    document.getElementById('transport-substate').textContent = overdubMonitor.backingTrackCount > 0
-      ? `REC (${res.armedCount} CH + PLAY)`
-      : `REC (${res.armedCount} CH)`;
+    document.getElementById('transport-substate').textContent = activeLoopRange
+      ? 'LOOP REC · T1'
+      : (overdubMonitor.backingTrackCount > 0 ? `REC (${res.armedCount} CH + PLAY)` : `REC (${res.armedCount} CH)`);
     drawAllTimelineCanvases();
     syncVideoOutputMonitor({ forcePush: true });
     startRecordingRafLoop();
     showStatus(
-      overdubMonitor.backingTrackCount > 0
-        ? `Recording ${res.armedCount} armed channel(s) synced to ${overdubMonitor.backingTrackCount} backing track(s) — press Space to stop.`
-        : `Recording ${res.armedCount} armed channel(s) live via PipeWire (10ms low-latency waveform stream) — press Space to stop.`
+      activeLoopRange
+        ? `Loop Recording — Take 1 (${formatTimecode(activeLoopRange.loopStartSec)} -> ${formatTimecode(activeLoopRange.loopEndSec)}) — keep playing across loops, press Space when done!`
+        : (overdubMonitor.backingTrackCount > 0
+            ? `Recording ${res.armedCount} armed channel(s) synced to ${overdubMonitor.backingTrackCount} backing track(s) — press Space to stop.`
+            : `Recording ${res.armedCount} armed channel(s) live via PipeWire (10ms low-latency waveform stream) — press Space to stop.`)
     );
   } finally {
     isStartingRecording = false;
@@ -4356,6 +4437,68 @@ function renderStudio() {
               </select>
             </div>`;
 
+    const takeClusters = DE.getTrackTakeClusters(t);
+    const activeTakeCluster = takeClusters.find(cl => playheadSec >= cl.startSec - 0.02 && playheadSec <= cl.endSec + 0.02)
+      || takeClusters[0]
+      || null;
+    const isTakesExpanded = expandedTakeTrackIds.has(t.id) && takeClusters.length > 0;
+    const takesDrawerHtml = activeTakeCluster
+      ? (() => {
+          const activeLabel = activeTakeCluster.activeIndex >= 0
+            ? `${activeTakeCluster.activeIndex + 1}/${activeTakeCluster.totalTakes}`
+            : `OFF/${activeTakeCluster.totalTakes}`;
+          return `
+              <span class="takes-drawer-cluster">
+                <button type="button" class="takes-step-btn" data-act="take-prev" data-id="${esc(t.id)}" title="Previous Take (Shift+T)">${DI.svg('arrow-left', 10)}</button>
+                <button type="button" class="takes-toggle-pill ${isTakesExpanded ? 'expanded' : ''}" data-act="toggle-takes-drawer" data-id="${esc(t.id)}" title="Expand / Collapse Take Lanes to Turn Takes On/Off (${activeTakeCluster.totalTakes} Takes)">${DI.svg('layers', 10.5)}<span>TAKES ${activeLabel}</span>${DI.svg(isTakesExpanded ? 'chevron-up' : 'chevron-down', 10)}</button>
+                <button type="button" class="takes-step-btn" data-act="take-next" data-id="${esc(t.id)}" title="Next Take (T)">${DI.svg('arrow-right', 10)}</button>
+              </span>`;
+        })()
+      : '';
+
+    const takeSubRowsHtml = isTakesExpanded
+      ? (() => {
+          const allClusterTakes = [];
+          const seenIds = new Set();
+          for (const cl of takeClusters) {
+            for (const tk of cl.takes) {
+              if (!seenIds.has(tk.id)) {
+                seenIds.add(tk.id);
+                allClusterTakes.push(tk);
+              }
+            }
+          }
+          const rowsInner = allClusterTakes.map((tk, tkIdx) => {
+            const isOn = !tk.muted;
+            const takeNum = tk.takePassNumber || (tkIdx + 1);
+            const titleTxt = tk.name || `Take ${takeNum}`;
+            const durTxt = `${Number(tk.durationSec || 0).toFixed(1)}s`;
+            const pkTxt = tk.peakDb !== undefined && tk.peakDb !== null ? `${tk.peakDb} dB` : '— dB';
+            return `
+          <div class="take-subrow ${isOn ? 'take-active' : ''}" data-take-subrow-track="${esc(t.id)}" data-take-subrow-clip="${esc(tk.id)}">
+            <div class="take-subrow-controls">
+              <div class="take-subrow-spine" style="background:${esc(isOn ? '#10b981' : (t.color || '#00d4ff'))}"></div>
+              <button type="button" class="take-audition-btn ${isOn ? 'is-on' : ''}" data-take-row-act="toggle" data-track-id="${esc(t.id)}" data-clip-id="${esc(tk.id)}" title="Click to Audition This Take On/Off · Shift+Click to Layer Multiple Takes · Hold Alt for Single Track Only">
+                ${DI.svg(isOn ? 'speaker' : 'mute', 11)}<span>${isOn ? 'ON' : 'OFF'}</span>
+              </button>
+              <div class="take-subrow-info">
+                <span class="take-subrow-title" title="${esc(titleTxt)}">${esc(titleTxt)}</span>
+                <span class="take-subrow-meta mono">${esc(durTxt)} · ${esc(pkTxt)}</span>
+              </div>
+              <div class="take-subrow-actions">
+                <button type="button" class="take-keep-btn" data-take-row-act="keep" data-track-id="${esc(t.id)}" data-clip-id="${esc(tk.id)}" title="Keep Best Take &amp; Discard Other Takes in This Loop">${DI.svg('check', 10)}<span>Keep</span></button>
+                <button type="button" class="take-del-btn" data-take-row-act="delete" data-track-id="${esc(t.id)}" data-clip-id="${esc(tk.id)}" title="Delete This Take">&times;</button>
+              </div>
+            </div>
+            <div class="take-subrow-lane" data-take-lane-track="${esc(t.id)}" data-take-lane-clip="${esc(tk.id)}" title="Click Waveform to Audition ${esc(titleTxt)}">
+              <canvas class="take-wave-canvas" data-take-canvas-track="${esc(t.id)}" data-take-canvas-clip="${esc(tk.id)}" height="48"></canvas>
+            </div>
+          </div>`;
+          }).join('');
+          return `<div class="take-lanes-group" data-take-group-track="${esc(t.id)}">${rowsInner}</div>`;
+        })()
+      : '';
+
     return `
       <div class="track-row ${isSel ? 'selected' : ''}" data-track-id="${esc(t.id)}">
         <div class="track-controls-col" data-track-strip="${esc(t.id)}">
@@ -4392,6 +4535,7 @@ function renderStudio() {
             </div>
             <div class="track-bot-line">
               <span class="mono region-count-lbl">${(t.clips?.length || 0)} RGN</span>
+              ${takesDrawerHtml}
               <div class="track-live-meter" title="Live Channel Input Peak Meter (dBFS)">
                 <div class="track-live-meter-fill" id="rec-meter-${esc(t.id)}" style="clip-path:inset(0 ${(100 - dbToPercent(liveRecLevels[t.id]?.peakDb ?? -96)).toFixed(1)}% 0 0)"></div>
               </div>
@@ -4401,7 +4545,7 @@ function renderStudio() {
         <div class="track-lane-col" data-lane-track="${esc(t.id)}">
           <canvas class="track-wave-canvas" id="wave-canvas-${esc(t.id)}" height="102"></canvas>
         </div>
-      </div>
+      </div>${takeSubRowsHtml}
     `;
   }).join('');
 
@@ -4755,11 +4899,118 @@ function bindTrackRowEvents() {
           anchorTrackId = trackId;
         }
         renderStudio();
+      } else if (act === 'toggle-takes-drawer') {
+        if (expandedTakeTrackIds.has(trackId)) expandedTakeTrackIds.delete(trackId);
+        else expandedTakeTrackIds.add(trackId);
+        renderStudio();
+      } else if (act === 'take-prev' || act === 'take-next') {
+        const dir = act === 'take-next' ? 1 : -1;
+        let out = null;
+        await commitEdit(dir > 0 ? 'Next Take' : 'Previous Take', () => {
+          out = DE.cycleOverlappingTake(currentProject, batchIds, playheadSec, dir);
+          if (out?.activeClipIds?.length) {
+            selectedClipIds = new Set(out.activeClipIds);
+            anchorClipId = out.activeClipIds[0];
+          }
+        });
+        syncVideoOutputMonitor({ forcePush: true });
+        if (out?.switchedTracks) {
+          showStatus(`Auditioning Take ${out.takeNumber} of ${out.totalTakes} on ${out.switchedTracks} track(s)`);
+        }
       } else if (act === 'delete') {
+        expandedTakeTrackIds.delete(trackId);
         await commitEdit('Delete Track', () => {
           DE.deleteTracksFromProject(currentProject, batchIds);
         });
       }
+    });
+  });
+
+  // Expandable Take-Lane Sub-Row Controls (Turn Take ON/OFF, Keep Best Take, Delete Take, Click Waveform to Audition)
+  listEl.querySelectorAll('[data-take-row-act]').forEach(btn => {
+    btn.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      closeContextMenu();
+      const rowAct = btn.dataset.takeRowAct;
+      const trackId = btn.dataset.trackId;
+      const clipId = btn.dataset.clipId;
+      const syncLinkedBatch = !ev.altKey;
+
+      if (rowAct === 'toggle') {
+        let info = null;
+        await commitEdit('Audition Loop Take', () => {
+          info = DE.setActiveTakeInCluster(currentProject, trackId, clipId, {
+            toggleOnClickIfAlreadyActive: true,
+            toggleIndependent: Boolean(ev.shiftKey),
+            syncLinkedBatch,
+          });
+          if (info?.active) {
+            selectedClipIds = new Set([clipId]);
+            anchorClipId = clipId;
+          }
+        });
+        syncVideoOutputMonitor({ forcePush: true });
+        if (info?.changed) {
+          const groupNote = info.affectedTrackIds.length > 1 ? ` (${info.affectedTrackIds.length} linked tracks)` : '';
+          showStatus(`${info.takeName}: ${info.active ? 'ON (Audible)' : 'OFF (Muted)'}${groupNote}`);
+        }
+      } else if (rowAct === 'keep') {
+        let out = null;
+        await commitEdit('Keep Best Take', () => {
+          out = DE.keepOnlyTakeInCluster(currentProject, trackId, clipId, { syncLinkedBatch });
+          if (out?.keptClipIds?.length) {
+            selectedClipIds = new Set(out.keptClipIds);
+            anchorClipId = out.keptClipIds[0];
+          }
+        });
+        syncVideoOutputMonitor({ forcePush: true });
+        showStatus(`Kept best take and discarded ${out?.removedCount || 0} other take(s) (Ctrl+Z to Undo).`);
+      } else if (rowAct === 'delete') {
+        let out = null;
+        await commitEdit('Delete Take Pass', () => {
+          out = DE.deleteSingleTakeFromCluster(currentProject, trackId, clipId, { syncLinkedBatch });
+        });
+        syncVideoOutputMonitor({ forcePush: true });
+        showStatus(`Deleted ${out?.removedCount || 0} take(s) (Ctrl+Z to Undo).`);
+      }
+    });
+  });
+
+  listEl.querySelectorAll('[data-take-lane-clip]').forEach(subLane => {
+    subLane.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      closeContextMenu();
+      const trackId = subLane.dataset.takeLaneTrack;
+      const clipId = subLane.dataset.takeLaneClip;
+      let info = null;
+      await commitEdit('Audition Loop Take', () => {
+        info = DE.setActiveTakeInCluster(currentProject, trackId, clipId, {
+          toggleOnClickIfAlreadyActive: false,
+          toggleIndependent: Boolean(ev.shiftKey),
+          syncLinkedBatch: !ev.altKey,
+        });
+        selectedClipIds = new Set([clipId]);
+        anchorClipId = clipId;
+      });
+      syncVideoOutputMonitor({ forcePush: true });
+      if (info?.changed) {
+        showStatus(`Auditioning ${info.takeName}`);
+      }
+    });
+
+    subLane.addEventListener('contextmenu', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const trackId = subLane.dataset.takeLaneTrack;
+      const clipId = subLane.dataset.takeLaneClip;
+      const track = (currentProject?.tracks || []).find(t => t.id === trackId);
+      const clip = (track?.clips || []).find(c => c.id === clipId);
+      if (!track || !clip) return;
+      const rect = subLane.getBoundingClientRect();
+      const clickTimeSec = timelineOffsetSec + Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width))) * getTimelineDurationSec();
+      selectedClipIds = new Set([clip.id]);
+      anchorClipId = clip.id;
+      openTakeContextMenu(ev, track, clip, clickTimeSec);
     });
   });
 
@@ -5008,6 +5259,7 @@ function hitTestLaneClip(track, laneEl, clientX) {
   const totalSec = getTimelineDurationSec();
   const viewStart = timelineOffsetSec;
   const clips = track?.clips || [];
+  let mutedFallback = null;
   for (let i = clips.length - 1; i >= 0; i--) {
     const clip = clips[i];
     const startX = (((Number(clip.startSec || 0)) - viewStart) / totalSec) * w;
@@ -5018,10 +5270,12 @@ function hitTestLaneClip(track, laneEl, clientX) {
       let zone = 'body';
       if (x <= startX + edgeZonePx) zone = 'left-edge';
       else if (x >= endX - edgeZonePx) zone = 'right-edge';
-      return { clip, zone, startX, clipW };
+      const hit = { clip, zone, startX, clipW };
+      if (!clip.muted) return hit;
+      if (!mutedFallback) mutedFallback = hit;
     }
   }
-  return null;
+  return mutedFallback;
 }
 
 function autoScrollTimelineForVerticalDrag(clientY) {
@@ -5714,8 +5968,26 @@ function drawAllTimelineCanvases() {
       ctx.lineTo(w, Math.round(h / 2) + 0.5);
       ctx.stroke();
 
-      // Draw recorded audio regions onto cached static layer
-      for (const clip of (track.clips || [])) {
+      // Draw recorded audio regions onto cached static layer (in Take Clusters, render active takes cleanly on top!)
+      const trackTakeClusters = DE.getTrackTakeClusters(track);
+      const takeBadgeByClipId = new Map();
+      const hiddenClusterMutedIds = new Set();
+      for (const cl of trackTakeClusters) {
+        const hasAnyActive = cl.activeTakes.length > 0;
+        cl.takes.forEach((tk, idx) => {
+          takeBadgeByClipId.set(tk.id, `[TAKE ${idx + 1}/${cl.totalTakes}] `);
+          if (hasAnyActive && tk.muted) {
+            hiddenClusterMutedIds.add(tk.id);
+          } else if (!hasAnyActive && idx < cl.takes.length - 1) {
+            hiddenClusterMutedIds.add(tk.id);
+          }
+        });
+      }
+      const orderedMainClips = (track.clips || [])
+        .filter(c => !hiddenClusterMutedIds.has(c.id))
+        .sort((a, b) => Number(Boolean(b.muted)) - Number(Boolean(a.muted)));
+
+      for (const clip of orderedMainClips) {
         const startX = (((Number(clip.startSec || 0)) - viewStart) / totalSec) * w;
         const clipW = Math.max(8, (Number(clip.durationSec || 1) / totalSec) * w);
         if (startX > w + 4 || startX + clipW < -4) continue;
@@ -5931,6 +6203,7 @@ function drawAllTimelineCanvases() {
         ctx.fillStyle = isHighlighted ? '#ffffff' : '#dbeafe';
         ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
         const muteTag = isMuted ? '[MUTE] ' : '';
+        const takeClusterTag = takeBadgeByClipId.get(clip.id) || '';
         const gainTag = Math.abs(clipGainDb) >= 0.05 ? ` · ${DE.formatDb(clipGainDb)}` : '';
         const hitNote = track.soundReplacement?.enabled && clip.transients?.length
           ? ` · TRIG ${clip.transients.length}`
@@ -5943,7 +6216,7 @@ function drawAllTimelineCanvases() {
         ctx.rect(startX + 4, regionTop + 1, Math.max(4, clipW - 8), 16);
         ctx.clip();
         ctx.fillText(
-          `${muteTag}${clip.name || 'Take'}  ${Number(clip.durationSec || 0).toFixed(1)}s · ${metaBadge}${gainTag}${hitNote}`,
+          `${muteTag}${takeClusterTag}${clip.name || 'Take'}  ${Number(clip.durationSec || 0).toFixed(1)}s · ${metaBadge}${gainTag}${hitNote}`,
           startX + 6,
           regionTop + 12.5
         );
@@ -6065,12 +6338,15 @@ function drawAllTimelineCanvases() {
         }
       }
 
-      // Time-anchored live streaming Dual-Layer Peak + Core Waveform (aligned for pre-roll latency)
+      // Time-anchored live streaming Dual-Layer Peak + Core Waveform (aligned for pre-roll latency & loop pass)
       const rawPeaks = recState?.peaks || [];
       const preRollSec = (Number.isFinite(liveRecSession?.earsStartWallMs) && Number.isFinite(liveRecSession?.firstSampleMicWallMs))
         ? Math.max(0, (liveRecSession.earsStartWallMs - liveRecSession.firstSampleMicWallMs) / 1000)
         : 0;
-      const skipSlices = Math.min(rawPeaks.length, Math.max(0, Math.round(preRollSec / sliceDur)));
+      const loopPassOffsetSec = (liveRecSession?.isLoopRecording && liveRecSession.loopSpanSec >= 0.2)
+        ? ((liveRecSession.currentPassIndex || 0) * liveRecSession.loopSpanSec)
+        : 0;
+      const skipSlices = Math.min(rawPeaks.length, Math.max(0, Math.round((preRollSec + loopPassOffsetSec) / sliceDur)));
       const peaks = skipSlices > 0 ? rawPeaks.slice(skipSlices) : rawPeaks;
       const curTipPeak = Number(recState?.currentPeak) || 0;
       const totalSlices = peaks.length + (curTipPeak > 0.00039 ? 1 : 0);
@@ -6161,11 +6437,14 @@ function drawAllTimelineCanvases() {
       const trigTxt = track.soundReplacement?.enabled && recState?.hitTimesSec?.length
         ? ` · TRIG ${recState.hitTimesSec.length}`
         : '';
+      const loopRecPrefix = liveRecSession?.isLoopRecording
+        ? `LOOP REC TAKE ${(liveRecSession.currentPassIndex || 0) + 1}`
+        : 'REC';
       if (clipW >= 145) {
         ctx.fillStyle = '#ffe4e6';
         ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.fillText(
-          `REC ${msReadout} · ${track.name || 'Track'} · ${peakTxt}${trigTxt}`,
+          `${loopRecPrefix} ${msReadout} · ${track.name || 'Track'} · ${peakTxt}${trigTxt}`,
           startX + 6,
           regionTop + 12.5
         );
@@ -6233,6 +6512,121 @@ function drawAllTimelineCanvases() {
     if (px >= -1 && px <= w + 1) {
       ctx.strokeStyle = '#00d4ff';
       ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px, h);
+      ctx.stroke();
+    }
+  }
+
+  drawTakeSubrowCanvases(viewStart, totalSec, secPerBeat);
+}
+
+function drawTakeSubrowCanvases(viewStart, totalSec, secPerBeat) {
+  const canvases = document.querySelectorAll('.take-wave-canvas[data-take-canvas-clip]');
+  if (!canvases.length || !currentProject) return;
+
+  for (const canvas of canvases) {
+    const trackId = canvas.dataset.takeCanvasTrack;
+    const clipId = canvas.dataset.takeCanvasClip;
+    const track = (currentProject.tracks || []).find(t => t.id === trackId);
+    const clip = (track?.clips || []).find(c => c.id === clipId);
+    if (!track || !clip) continue;
+
+    const w = Math.max(300, canvas.parentElement?.clientWidth || 800);
+    const h = 48;
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+
+    const isOn = !clip.muted;
+    ctx.fillStyle = isOn ? '#0c1618' : '#090d14';
+    ctx.fillRect(0, 0, w, h);
+
+    // Beat lines for visual timing alignment across takes
+    const pxPerBeat = (secPerBeat / totalSec) * w;
+    if (pxPerBeat >= 14) {
+      const viewEnd = viewStart + totalSec;
+      const firstBeat = Math.max(0, Math.floor(viewStart / secPerBeat));
+      const maxBeats = Math.ceil(viewEnd / secPerBeat) + 1;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+      ctx.lineWidth = 1;
+      for (let b = firstBeat; b <= maxBeats; b++) {
+        const bx = Math.round(((b * secPerBeat - viewStart) / totalSec) * w) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx, h);
+        ctx.stroke();
+      }
+    }
+
+    if (hasActiveTimeSelection()) {
+      const sx0 = ((timeSelection.fromSec - viewStart) / totalSec) * w;
+      const sx1 = ((timeSelection.toSec - viewStart) / totalSec) * w;
+      if (sx1 >= 0 && sx0 <= w) {
+        const cx0 = Math.max(0, sx0);
+        const cx1 = Math.min(w, sx1);
+        ctx.fillStyle = 'rgba(0, 212, 255, 0.055)';
+        ctx.fillRect(cx0, 0, Math.max(1, cx1 - cx0), h);
+      }
+    }
+
+    const startX = (((Number(clip.startSec) || 0) - viewStart) / totalSec) * w;
+    const clipW = Math.max(6, ((Number(clip.durationSec) || 1) / totalSec) * w);
+    if (startX <= w + 4 && startX + clipW >= -4) {
+      const rTop = 3;
+      const rH = h - 6;
+      const accentColor = isOn ? '#10b981' : (track.color || '#00d4ff');
+      const totalGainLin = DE.dbToGain((Number(track.gainDb) || 0) + (Number(clip.gainDb) || 0));
+
+      ctx.save();
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(startX, rTop, clipW, rH, 3);
+      else ctx.rect(startX, rTop, clipW, rH);
+      ctx.clip();
+
+      ctx.fillStyle = isOn ? 'rgba(12, 34, 30, 0.94)' : 'rgba(16, 22, 32, 0.82)';
+      ctx.fillRect(startX, rTop, clipW, rH);
+      ctx.fillStyle = isOn ? 'rgba(16, 185, 129, 0.35)' : 'rgba(71, 85, 105, 0.35)';
+      ctx.fillRect(startX, rTop, clipW, 2);
+
+      const peaks = Array.isArray(clip.peaks) ? clip.peaks : [];
+      if (peaks.length) {
+        const stepX = clipW / peaks.length;
+        const barW = Math.max(1, stepX - (stepX > 2.2 ? 0.35 : 0.1));
+        const midY = rTop + rH / 2;
+        const maxAmpH = (rH - 8) / 2;
+        ctx.fillStyle = isOn ? accentColor : '#475569';
+        ctx.globalAlpha = isOn ? 0.88 : 0.38;
+        for (let i = 0; i < peaks.length; i++) {
+          const amp = waveformVisualAmp(peaks[i], totalGainLin, 0.012);
+          const bh = amp * maxAmpH;
+          ctx.fillRect(startX + i * stepX, midY - bh, barW, bh * 2);
+        }
+        ctx.globalAlpha = 1.0;
+      }
+
+      if (clipW >= 60) {
+        ctx.fillStyle = isOn ? '#d1fae5' : '#94a3b8';
+        ctx.font = '600 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText(`${isOn ? '[ON] ' : '[OFF] '}${clip.name || 'Take'}`, startX + 5, rTop + 11.5);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = isOn ? '#10b981' : 'rgba(71, 85, 105, 0.55)';
+      ctx.lineWidth = isOn ? 1.35 : 1.0;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(startX + 0.5, rTop + 0.5, Math.max(2, clipW - 1), rH - 1, 3);
+      else ctx.rect(startX + 0.5, rTop + 0.5, Math.max(2, clipW - 1), rH - 1);
+      ctx.stroke();
+    }
+
+    const px = ((playheadSec - viewStart) / totalSec) * w;
+    if (px >= -1 && px <= w + 1) {
+      ctx.strokeStyle = '#00d4ff';
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.moveTo(px, 0);
       ctx.lineTo(px, h);
@@ -10225,6 +10619,9 @@ function openTrackContextMenu(ev, track, clickTimeSec = null) {
     : new Set([track.id]);
   const multiLabel = targetIds.size > 1 ? `${targetIds.size} Tracks Selected` : track.name;
   const trackIdx = tracks.findIndex(t => t.id === track.id);
+  const trackTakeClusters = DE.getTrackTakeClusters(track);
+  const hasMultipleTakes = trackTakeClusters.length > 0;
+  const takesExpanded = expandedTakeTrackIds.has(track.id);
 
   const colorDots = DE.STUDIO_COLORS.map(c =>
     `<button type="button" class="ctx-color-dot ${(track.color || '').toLowerCase() === c.toLowerCase() ? 'active' : ''}" data-ctx-color="${esc(c)}" style="background:${esc(c)}" title="Set Track Color ${esc(c)}"></button>`
@@ -10235,6 +10632,10 @@ function openTrackContextMenu(ev, track, clickTimeSec = null) {
       <span class="ctx-item-left">${DI.badge('mic-wizard', 15)}<span>${esc(multiLabel)}</span></span>
       <span class="mono" style="color:#94a3b8;font-size:10px;">${DE.formatDb(Number(track.gainDb) || 0)}</span>
     </div>
+    ${hasMultipleTakes ? ctxRow('data-ctx', 'toggle-take-lanes', 'layers', takesExpanded ? 'Hide Loop Take Lanes' : `Expand Loop Take Lanes (${trackTakeClusters[0].totalTakes} Takes)`, '') : ''}
+    ${hasMultipleTakes ? ctxRow('data-ctx', 'cycle-next-take', 'refresh', 'Cycle Next Take', 'T') : ''}
+    ${hasMultipleTakes ? ctxRow('data-ctx', 'crop-active-take', 'check', 'Keep Only Active Take (Flatten)', 'Alt+Shift+T') : ''}
+    ${hasMultipleTakes ? '<div class="ctx-sep"></div>' : ''}
     ${ctxRow('data-ctx', 'starting-clicks', 'metronome', 'Add 4 Starting Clicks', clickTimeSec !== null ? `@ ${formatTimecode(clickTimeSec)}` : 'Auto BPM', { disabled: !(track.clips || []).some(c => !c.muted) })}
     ${ctxRow('data-ctx', 'create-click', 'metronome', 'Create Click Track', 'Tap + Gemini AI', { disabled: !(track.clips || []).some(c => !c.muted) })}
     ${ctxRow('data-ctx', 'remove-drums', 'drum-replace', 'Remove Drums', 'Gemini AI', { disabled: !(track.clips || []).some(c => !c.muted) })}
@@ -10289,7 +10690,26 @@ function openTrackContextMenu(ev, track, clickTimeSec = null) {
       const cmd = btn.dataset.ctx;
       closeContextMenu();
 
-      if (cmd === 'starting-clicks') {
+      if (cmd === 'toggle-take-lanes') {
+        if (expandedTakeTrackIds.has(track.id)) expandedTakeTrackIds.delete(track.id);
+        else expandedTakeTrackIds.add(track.id);
+        renderStudio();
+      } else if (cmd === 'cycle-next-take') {
+        let out = null;
+        await commitEdit('Next Take', () => {
+          out = DE.cycleOverlappingTake(currentProject, targetIds, playheadSec, 1);
+          if (out?.activeClipIds?.length) selectedClipIds = new Set(out.activeClipIds);
+        });
+        syncVideoOutputMonitor({ forcePush: true });
+        if (out?.switchedTracks) showStatus(`Auditioning Take ${out.takeNumber} of ${out.totalTakes}`);
+      } else if (cmd === 'crop-active-take') {
+        let removed = 0;
+        await commitEdit('Keep Only Active Take', () => {
+          removed = DE.cropToActiveTake(currentProject, targetIds, playheadSec);
+        });
+        syncVideoOutputMonitor({ forcePush: true });
+        showStatus(`Kept active take and removed ${removed} unused take(s)`);
+      } else if (cmd === 'starting-clicks') {
         await generateStartingClicksUnderTrack(track, { selectedPointSec: clickTimeSec });
       } else if (cmd === 'create-click') {
         await openCreateClickTrackModal(track);
@@ -10395,12 +10815,18 @@ function openTakeContextMenu(ev, track, clip, clickTimeSec) {
   const clipEnd = clipStart + (Number(clip.durationSec) || 0);
   const canSplitHere = clickTimeSec > clipStart + 0.04 && clickTimeSec < clipEnd - 0.04;
   const canSplitPlayhead = playheadSec > clipStart + 0.04 && playheadSec < clipEnd - 0.04;
+  const clipClusters = DE.getTrackTakeClusters(track);
+  const myTakeCluster = clipClusters.find(cl => cl.takes.some(c => c.id === clip.id)) || null;
 
   menu.innerHTML = `
     <div class="ctx-header">
       <span class="ctx-item-left">${DI.svg('waveform', 14)}<span>${esc(multiLabel)}</span></span>
       <span class="mono" style="color:#94a3b8;font-size:10px;">${DE.formatDb(Number(clip.gainDb) || 0)}</span>
     </div>
+    ${myTakeCluster ? ctxRow('data-take-ctx', 'audition-this-take', clip.muted ? 'speaker' : 'mute', clip.muted ? 'Turn ON This Take (Exclusive)' : 'Turn OFF This Take', 'Click') : ''}
+    ${myTakeCluster ? ctxRow('data-take-ctx', 'toggle-take-lanes', 'layers', expandedTakeTrackIds.has(track.id) ? 'Hide Loop Take Lanes' : `Expand Loop Take Lanes (${myTakeCluster.totalTakes} Takes)`) : ''}
+    ${myTakeCluster ? ctxRow('data-take-ctx', 'keep-this-take', 'check', 'Keep Best Take (Discard Others)', 'Alt+Shift+T') : ''}
+    ${myTakeCluster ? '<div class="ctx-sep"></div>' : ''}
     ${ctxRow('data-take-ctx', 'play-solo', 'play', 'Play Solo From This Region')}
     ${ctxRow('data-take-ctx', 'set-from', 'trim-left', `Set 'From' (${formatTimecode(clickTimeSec)})`, 'Drag Ruler')}
     ${ctxRow('data-take-ctx', 'set-to', 'trim-right', `Set 'To' (${formatTimecode(clickTimeSec)})`, 'Drag Ruler')}
@@ -10496,7 +10922,27 @@ function openTakeContextMenu(ev, track, clip, clickTimeSec) {
       const cmd = btn.dataset.takeCtx;
       closeContextMenu();
 
-      if (cmd === 'play-solo') {
+      if (cmd === 'audition-this-take') {
+        await commitEdit('Audition Loop Take', () => {
+          DE.setActiveTakeInCluster(currentProject, track.id, clip.id, {
+            toggleOnClickIfAlreadyActive: true,
+            syncLinkedBatch: true,
+          });
+        });
+        syncVideoOutputMonitor({ forcePush: true });
+      } else if (cmd === 'toggle-take-lanes') {
+        if (expandedTakeTrackIds.has(track.id)) expandedTakeTrackIds.delete(track.id);
+        else expandedTakeTrackIds.add(track.id);
+        renderStudio();
+      } else if (cmd === 'keep-this-take') {
+        let out = null;
+        await commitEdit('Keep Best Take', () => {
+          out = DE.keepOnlyTakeInCluster(currentProject, track.id, clip.id, { syncLinkedBatch: true });
+          if (out?.keptClipIds?.length) selectedClipIds = new Set(out.keptClipIds);
+        });
+        syncVideoOutputMonitor({ forcePush: true });
+        showStatus(`Kept best take and discarded ${out?.removedCount || 0} other take(s)`);
+      } else if (cmd === 'play-solo') {
         stopPlayback();
         for (const t of (currentProject.tracks || [])) t.soloed = (t.id === track.id);
         playheadSec = Number(clip.startSec) || 0;
@@ -13899,6 +14345,7 @@ window.__dawStudioState = () => ({
   waveformZoomDb,
   snapToGrid,
   loopPlayback,
+  expandedTakeTrackIds: Array.from(expandedTakeTrackIds),
   countInEnabled,
   activeMenubarKey,
   selectedTrackIds: Array.from(selectedTrackIds),

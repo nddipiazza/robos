@@ -885,7 +885,8 @@ class MultiTrackRecorder {
         }
       }
 
-      const waveInfo = computeWaveformPeaks(buf);
+      const peakBucketCount = Math.min(3600, Math.max(240, Math.round(wallDurationSec * 36)));
+      const waveInfo = computeWaveformPeaks(buf, peakBucketCount);
       const autoGainDb = (Number(targetTrack?.gainDb) || 0) === 0
         ? computeSmartAutoGainDb(buf)
         : 0;

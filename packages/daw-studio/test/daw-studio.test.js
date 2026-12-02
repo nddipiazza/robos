@@ -3721,4 +3721,234 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
       fs.rmSync(tmpStartDir, { recursive: true, force: true });
     }
   });
+
+  it('slices continuous multi-pass loop recordings into phase-locked takes and supports turning takes ON/OFF, multi-mic sync, and keeping the best take', () => {
+    const tmpLoopDir = fs.mkdtempSync(path.join(os.tmpdir(), 'daw-loop-takes-'));
+    const prevProjDir = process.env.ROBOS_DAW_PROJECTS_DIR;
+    const prevCfgDir = process.env.ROBOS_DAW_CONFIG_DIR;
+    process.env.ROBOS_DAW_PROJECTS_DIR = path.join(tmpLoopDir, 'projects');
+    process.env.ROBOS_DAW_CONFIG_DIR = path.join(tmpLoopDir, 'config');
+    try {
+      const proj = createEmptyProject({ name: 'Chorus Loop Comping Session', bpm: 120 });
+      const trKick = buildTrackFromWizard({ profileId: 'drum-kick', name: 'Kick Mic', armed: true });
+      const trSnare = buildTrackFromWizard({ profileId: 'drum-snare', name: 'Snare Mic', armed: true });
+      const trCam = buildTrackFromWizard({ profileId: 'video-camera', name: 'Drum Cam', armed: true });
+      proj.tracks.push(trKick, trSnare, trCam);
+
+      // Simulate a continuous 12.28s loop recording across `[4.0s -> 8.0s]` (3 full 4.0s passes + 0.28s Spacebar stop reaction stub)
+      // Give each 4.0s pass distinct peak amplitudes (Pass 1 = 0.25, Pass 2 = 0.60, Pass 3 = 0.90) & transient offsets
+      const sourcePeaks = [];
+      for (let i = 0; i < 360; i++) {
+        const sec = (i / 360) * 12.28;
+        if (sec < 4.0) sourcePeaks.push(0.25);
+        else if (sec < 8.0) sourcePeaks.push(0.60);
+        else if (sec < 12.0) sourcePeaks.push(0.90);
+        else sourcePeaks.push(0.10);
+      }
+      const sourceTransients = [
+        { timeSec: 0.5, peak: 0.25 },
+        { timeSec: 4.5, peak: 0.60 },
+        { timeSec: 8.5, peak: 0.90 },
+      ];
+
+      const rawKickClip = {
+        id: 'raw-kick-loop-1',
+        name: 'Kick Mic Take',
+        wavFile: '/tmp/kick-loop-pass1.wav',
+        startSec: 4.0,
+        offsetSec: 0,
+        durationSec: 12.28,
+        sourceDurationSec: 12.28,
+        peaks: [...sourcePeaks],
+        transients: sourceTransients.map(t => ({ ...t })),
+      };
+      const rawSnareClip = {
+        id: 'raw-snare-loop-1',
+        name: 'Snare Mic Take',
+        wavFile: '/tmp/snare-loop-pass1.wav',
+        startSec: 4.0,
+        offsetSec: 0,
+        durationSec: 12.28,
+        sourceDurationSec: 12.28,
+        peaks: [...sourcePeaks],
+        transients: sourceTransients.map(t => ({ ...t })),
+      };
+      const rawCamClip = {
+        id: 'raw-cam-loop-1',
+        name: 'Drum Cam Take',
+        mediaKind: 'video',
+        videoFile: '/tmp/drum-cam-loop-pass1.webm',
+        startSec: 4.0,
+        offsetSec: 0,
+        videoOffsetSec: 0,
+        durationSec: 12.28,
+        sourceDurationSec: 12.28,
+      };
+      trKick.clips.push(rawKickClip);
+      trSnare.clips.push(rawSnareClip);
+      trCam.clips.push(rawCamClip);
+
+      const loopRes1 = DE.sliceLoopRecordingIntoTakes(proj, {
+        recordedClips: [
+          { trackId: trKick.id, clip: rawKickClip },
+          { trackId: trSnare.id, clip: rawSnareClip },
+        ],
+        recordedVideoClips: [
+          { trackId: trCam.id, clip: rawCamClip },
+        ],
+        loopStartSec: 4.0,
+        loopEndSec: 8.0,
+      });
+
+      // 1. Trailing 0.28s reaction stub is discarded; exactly 3 phase-locked 4.0s takes are created per armed track
+      assert.strictEqual(loopRes1.sliced, true);
+      assert.strictEqual(loopRes1.passCount, 3);
+      assert.strictEqual(loopRes1.totalTakesPerTrack, 3);
+      assert.strictEqual(loopRes1.activePassNumber, 3);
+      assert.strictEqual(trKick.clips.length, 3);
+      assert.strictEqual(trSnare.clips.length, 3);
+      assert.strictEqual(trCam.clips.length, 3);
+
+      // Verify Take 1, Take 2, Take 3 alignment, offsets, muting, and sliced peaks/transients
+      assert.deepStrictEqual(trKick.clips.map(c => c.name), [
+        'Kick Mic — Take 1',
+        'Kick Mic — Take 2',
+        'Kick Mic — Take 3',
+      ]);
+      assert.deepStrictEqual(trKick.clips.map(c => c.startSec), [4.0, 4.0, 4.0]);
+      assert.deepStrictEqual(trKick.clips.map(c => c.offsetSec), [0, 4.0, 8.0]);
+      assert.deepStrictEqual(trKick.clips.map(c => c.durationSec), [4.0, 4.0, 4.0]);
+      assert.deepStrictEqual(trKick.clips.map(c => Boolean(c.muted)), [true, true, false]);
+      assert.deepStrictEqual(trCam.clips.map(c => c.videoOffsetSec), [0, 4.0, 8.0]);
+
+      // Verify per-pass peaks & transients were cleanly sliced to each pass's [0..4.0s] window
+      assert.ok(Math.abs(Math.max(...trKick.clips[0].peaks) - 0.25) < 0.05);
+      assert.ok(Math.abs(Math.max(...trKick.clips[1].peaks) - 0.60) < 0.05);
+      assert.ok(Math.abs(Math.max(...trKick.clips[2].peaks) - 0.90) < 0.05);
+      assert.strictEqual(trKick.clips[1].transients.length, 1);
+      assert.ok(Math.abs(trKick.clips[1].transients[0].timeSec - 0.5) < 0.02);
+
+      // 2. Hitting Record a second time over the same `[4.0s -> 8.0s]` loop appends Take 4 & Take 5 in the same folder
+      const rawKickPass2 = {
+        id: 'raw-kick-loop-2',
+        name: 'Kick Mic Take',
+        wavFile: '/tmp/kick-loop-pass2.wav',
+        startSec: 4.0,
+        offsetSec: 0,
+        durationSec: 8.12,
+        sourceDurationSec: 8.12,
+        peaks: new Array(160).fill(0.75),
+      };
+      const rawSnarePass2 = {
+        id: 'raw-snare-loop-2',
+        name: 'Snare Mic Take',
+        wavFile: '/tmp/snare-loop-pass2.wav',
+        startSec: 4.0,
+        offsetSec: 0,
+        durationSec: 8.12,
+        sourceDurationSec: 8.12,
+        peaks: new Array(160).fill(0.75),
+      };
+      trKick.clips.push(rawKickPass2);
+      trSnare.clips.push(rawSnarePass2);
+
+      const loopRes2 = DE.sliceLoopRecordingIntoTakes(proj, {
+        recordedClips: [
+          { trackId: trKick.id, clip: rawKickPass2 },
+          { trackId: trSnare.id, clip: rawSnarePass2 },
+        ],
+        loopStartSec: 4.0,
+        loopEndSec: 8.0,
+      });
+      assert.strictEqual(loopRes2.passCount, 2);
+      assert.strictEqual(loopRes2.totalTakesPerTrack, 5);
+      assert.strictEqual(trKick.clips.length, 5);
+      assert.strictEqual(trKick.clips[3].name, 'Kick Mic — Take 4');
+      assert.strictEqual(trKick.clips[4].name, 'Kick Mic — Take 5');
+      assert.strictEqual(trKick.clips[0].takeFolderId, trKick.clips[4].takeFolderId);
+      assert.deepStrictEqual(trKick.clips.map(c => Boolean(c.muted)), [true, true, true, true, false]);
+
+      // 3. Auditioning takes: clicking Take 2 turns Take 2 ON and mutes Take 1, 3, 4, 5 across Kick, Snare, AND Drum Cam in phase lock!
+      const swTake2 = DE.setActiveTakeInCluster(proj, trKick.id, trKick.clips[1].id, {
+        toggleOnClickIfAlreadyActive: true,
+        syncLinkedBatch: true,
+      });
+      assert.strictEqual(swTake2.changed, true);
+      assert.strictEqual(swTake2.active, true);
+      assert.deepStrictEqual(trKick.clips.map(c => !c.muted), [false, true, false, false, false]);
+      assert.deepStrictEqual(trSnare.clips.map(c => !c.muted), [false, true, false, false, false]);
+      assert.deepStrictEqual(trCam.clips.map(c => !c.muted), [false, true, false]);
+
+      // Clicking Take 2's ON button again mutes it so 0 takes play (raw backing comparison), then clicking Take 1 turns Take 1 ON
+      const swMuteAll = DE.setActiveTakeInCluster(proj, trKick.id, trKick.clips[1].id, {
+        toggleOnClickIfAlreadyActive: true,
+        syncLinkedBatch: true,
+      });
+      assert.strictEqual(swMuteAll.active, false);
+      assert.ok(trKick.clips.every(c => c.muted));
+      assert.ok(trSnare.clips.every(c => c.muted));
+
+      DE.setActiveTakeInCluster(proj, trKick.id, trKick.clips[0].id, { syncLinkedBatch: true });
+      assert.deepStrictEqual(trKick.clips.map(c => !c.muted), [true, false, false, false, false]);
+
+      // Shift+Click (`toggleIndependent: true`) layers Take 3 ON alongside Take 1 for double-tracking!
+      DE.setActiveTakeInCluster(proj, trKick.id, trKick.clips[2].id, {
+        toggleIndependent: true,
+        syncLinkedBatch: true,
+      });
+      assert.deepStrictEqual(trKick.clips.map(c => !c.muted), [true, false, true, false, false]);
+
+      // Alt+Click (`syncLinkedBatch: false`) switches Snare alone to Take 4 without changing Kick
+      DE.setActiveTakeInCluster(proj, trSnare.id, trSnare.clips[3].id, {
+        syncLinkedBatch: false,
+      });
+      assert.deepStrictEqual(trSnare.clips.map(c => !c.muted), [false, false, false, true, false]);
+      assert.deepStrictEqual(trKick.clips.map(c => !c.muted), [true, false, true, false, false]);
+
+      // 4. Deleting the active take on Snare automatically promotes an adjacent take so the track doesn't go unexpectedly silent
+      const delRes = DE.deleteSingleTakeFromCluster(proj, trSnare.id, trSnare.clips[3].id, { syncLinkedBatch: false });
+      assert.strictEqual(delRes.removedCount, 1);
+      assert.strictEqual(trSnare.clips.length, 4);
+      assert.strictEqual(trSnare.clips.filter(c => !c.muted).length, 1);
+
+      // 5. Persistence round-trip via saveProject / loadProject preserves take folders, offsets, and active state
+      const saved = saveProject(proj);
+      assert.strictEqual(saved.ok, true);
+      const loaded = loadProject(proj.id);
+      assert.strictEqual(loaded.ok, true);
+      const reloaded = loaded.project;
+      const clustersReloaded = DE.getTrackTakeClusters(reloaded.tracks[0]);
+      assert.strictEqual(clustersReloaded.length, 1);
+      assert.strictEqual(clustersReloaded[0].totalTakes, 5);
+      assert.strictEqual(reloaded.tracks[0].clips[1].takePassNumber, 2);
+      assert.ok(reloaded.tracks[0].clips[1].takeFolderId);
+      assert.ok(reloaded.tracks[0].clips[1].takeBatchId);
+
+      // 6. Keep Best Take flattens the cluster down to the winning take
+      const winnerKickTake2 = reloaded.tracks[0].clips[1];
+      const keepRes = DE.keepOnlyTakeInCluster(reloaded, reloaded.tracks[0].id, winnerKickTake2.id, { syncLinkedBatch: true });
+      assert.ok(keepRes.removedCount >= 4);
+      assert.strictEqual(reloaded.tracks[0].clips.length, 1);
+      assert.strictEqual(reloaded.tracks[0].clips[0].id, winnerKickTake2.id);
+      assert.strictEqual(reloaded.tracks[0].clips[0].muted, false);
+      assert.strictEqual(reloaded.tracks[0].clips[0].offsetSec, 4.0);
+
+      // 7. Verify UI & IPC wiring for Loop Recording + Expandable Take Lanes
+      const mainSrc = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+      const appSrc = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'app.js'), 'utf8');
+      const cssSrc = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'style.css'), 'utf8');
+      assert.ok(mainSrc.includes('sliceLoopRecordingIntoTakes'));
+      assert.ok(appSrc.includes('expandedTakeTrackIds'));
+      assert.ok(appSrc.includes('toggle-takes-drawer'));
+      assert.ok(appSrc.includes('drawTakeSubrowCanvases'));
+      assert.ok(cssSrc.includes('.take-subrow'));
+      assert.ok(cssSrc.includes('.take-audition-btn'));
+    } finally {
+      if (prevProjDir === undefined) delete process.env.ROBOS_DAW_PROJECTS_DIR;
+      else process.env.ROBOS_DAW_PROJECTS_DIR = prevProjDir;
+      if (prevCfgDir === undefined) delete process.env.ROBOS_DAW_CONFIG_DIR;
+      else process.env.ROBOS_DAW_CONFIG_DIR = prevCfgDir;
+      fs.rmSync(tmpLoopDir, { recursive: true, force: true });
+    }
+  });
 });

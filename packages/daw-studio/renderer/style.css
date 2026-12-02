@@ -3387,3 +3387,184 @@ kbd {
   font-size: 11px;
   color: #94a3b8;
 }
+
+/* ─── Loop Recording & Expandable Take Comping Lanes ─────────────────────── */
+.takes-drawer-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 4px;
+}
+.takes-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(14, 116, 144, 0.22);
+  color: #7dd3fc;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: background 100ms ease, border-color 100ms ease, color 100ms ease;
+}
+.takes-toggle-pill:hover,
+.takes-toggle-pill.expanded {
+  background: rgba(0, 212, 255, 0.24);
+  border-color: #38bdf8;
+  color: #f0f9ff;
+}
+.takes-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 18px;
+  padding: 0;
+  border-radius: 3px;
+  border: 1px solid #293548;
+  background: #131a26;
+  color: #94a3b8;
+  cursor: pointer;
+}
+.takes-step-btn:hover {
+  border-color: #38bdf8;
+  color: #e2e8f0;
+  background: #192436;
+}
+
+.take-lanes-group {
+  display: flex;
+  flex-direction: column;
+  background: #0c1018;
+  border-bottom: 1px solid #243044;
+}
+.take-subrow {
+  display: grid;
+  grid-template-columns: 476px 1fr;
+  min-height: 48px;
+  border-bottom: 1px dashed rgba(51, 65, 85, 0.55);
+  background: #0d121b;
+  user-select: none;
+}
+.take-subrow:last-child {
+  border-bottom: none;
+}
+.take-subrow.take-active {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.11) 0%, rgba(14, 24, 36, 0.92) 48%, #0f1724 100%);
+}
+.take-subrow-controls {
+  border-right: 1px solid #263142;
+  padding: 5px 10px 5px 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.take-subrow-spine {
+  width: 3px;
+  height: 30px;
+  border-radius: 2px;
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+.take-subrow.take-active .take-subrow-spine {
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.45);
+}
+.take-audition-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 52px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid #334155;
+  background: #141c29;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 90ms ease;
+}
+.take-audition-btn:hover {
+  border-color: #64748b;
+  color: #cbd5e1;
+}
+.take-audition-btn.is-on {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.18);
+}
+.take-subrow-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+.take-subrow-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.take-subrow.take-active .take-subrow-title {
+  color: #f1f5f9;
+}
+.take-subrow-meta {
+  font-size: 9.5px;
+  color: #64748b;
+}
+.take-subrow-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.take-keep-btn,
+.take-del-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid #293548;
+  background: #131a26;
+  color: #94a3b8;
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.take-keep-btn:hover {
+  border-color: #10b981;
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.15);
+}
+.take-del-btn:hover {
+  border-color: #ef4444;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.15);
+}
+.take-subrow-lane {
+  position: relative;
+  width: 100%;
+  height: 48px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.take-wave-canvas {
+  display: block;
+  width: 100%;
+  height: 48px;
+}

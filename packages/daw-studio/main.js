@@ -937,11 +937,19 @@ ipcMain.handle('daw:record-stop', async (_e, payload) => {
       ? Number(rawBeaconWall)
       : null;
     const injectTestSignal = Boolean(payload?.injectTestSignal);
+    const loopRange = payload?.loopRecordRange;
+    const isLoopRec = Boolean(
+      loopRange &&
+      Number.isFinite(Number(loopRange.loopStartSec)) &&
+      Number.isFinite(Number(loopRange.loopEndSec)) &&
+      Number(loopRange.loopEndSec) - Number(loopRange.loopStartSec) >= 0.2
+    );
+    const effectiveStopSec = isLoopRec ? null : stopTimelineSec;
     const res = await recorder.stop({
       injectTestSignal,
       earsStartWallMs,
       beaconScheduledWallMs,
-      stopTimelineSec,
+      stopTimelineSec: effectiveStopSec,
     });
     const effectiveEarsWallMs = (res.syncClock?.beaconLocked && Number.isFinite(res.syncClock.beaconSinkWallMs))
       ? (res.syncClock.beaconSinkWallMs + 14.0)
@@ -949,15 +957,25 @@ ipcMain.handle('daw:record-stop', async (_e, payload) => {
     const vidRes = await videoRecorder.stop({
       injectTestSignal,
       earsStartWallMs: effectiveEarsWallMs,
-      stopTimelineSec,
+      stopTimelineSec: effectiveStopSec,
       audioRecordedClips: res.recordedClips || [],
       importMediaFileToWavFn: importMediaFileToWav,
       computeWaveformPeaksFn: computeWaveformPeaks,
     });
     const recordedVideoClips = vidRes.recordedVideoClips || [];
     const activeProj = res.project || currentProject;
+    let loopTakes = null;
     let stepBlend = { blended: false };
-    if (res.ok && activeProj && !injectTestSignal) {
+    if (res.ok && activeProj && isLoopRec) {
+      delete require.cache[require.resolve('./renderer/daw-editing')];
+      const { sliceLoopRecordingIntoTakes } = require('./renderer/daw-editing');
+      loopTakes = sliceLoopRecordingIntoTakes(activeProj, {
+        recordedClips: res.recordedClips || [],
+        recordedVideoClips,
+        loopStartSec: Number(loopRange.loopStartSec),
+        loopEndSec: Number(loopRange.loopEndSec),
+      });
+    } else if (res.ok && activeProj && !injectTestSignal) {
       stepBlend = reconcileStepRecordingPass(activeProj, {
         punchStartSec: Number(payload?.punchStartSec ?? res.startSec ?? 0),
         recordedClips: res.recordedClips || [],
@@ -970,6 +988,7 @@ ipcMain.handle('daw:record-stop', async (_e, payload) => {
     return {
       ...res,
       recordedVideoClips,
+      loopTakes,
       stepBlend,
     };
   } catch (err) {

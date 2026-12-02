@@ -1407,30 +1407,436 @@
     }
   }
 
-  function findOverlappingTakeClusterOnTrack(track, playheadSec = 0) {
-    const clips = Array.isArray(track?.clips) ? track.clips : [];
+  /**
+   * Groups overlapping clips on `track` (>= 40% overlap or shared `takeFolderId`) into ordered
+   * Take Clusters for Loop Recording & Comping Take Lanes.
+   */
+  function getTrackTakeClusters(track) {
+    const clips = Array.isArray(track?.clips)
+      ? track.clips.filter(c => c && c.mediaKind !== 'lyrics')
+      : [];
     if (clips.length < 2) return [];
-    const sorted = [...clips].sort((a, b) => (Number(a.startSec) || 0) - (Number(b.startSec) || 0));
 
-    // 1. Prefer clips overlapping playheadSec
-    const atCursor = sorted.filter(c => {
-      const s = Number(c.startSec) || 0;
-      const e = clipEndSec(c);
-      return playheadSec >= s - 0.02 && playheadSec <= e + 0.02;
-    });
-    if (atCursor.length >= 2) return atCursor;
+    const used = new Set();
+    const clusters = [];
 
-    // 2. Otherwise find the first cluster of mutually overlapping passes (>= 40% overlap)
-    for (let i = 0; i < sorted.length; i++) {
-      const cluster = [sorted[i]];
-      for (let j = i + 1; j < sorted.length; j++) {
-        if (clipOverlapRatio(sorted[i], sorted[j]) >= 0.4) {
-          cluster.push(sorted[j]);
+    for (let i = 0; i < clips.length; i++) {
+      const seed = clips[i];
+      if (used.has(seed.id)) continue;
+
+      const group = [seed];
+      used.add(seed.id);
+
+      let expanded = true;
+      while (expanded) {
+        expanded = false;
+        for (let j = 0; j < clips.length; j++) {
+          const cand = clips[j];
+          if (used.has(cand.id)) continue;
+          const sameFolder = Boolean(seed.takeFolderId && cand.takeFolderId === seed.takeFolderId);
+          const overlapsMember = group.some(member => clipOverlapRatio(member, cand) >= 0.4);
+          if (sameFolder || overlapsMember) {
+            group.push(cand);
+            used.add(cand.id);
+            expanded = true;
+          }
         }
       }
-      if (cluster.length >= 2) return cluster;
+
+      if (group.length >= 2) {
+        group.sort((a, b) => {
+          const pa = Number(a.takePassNumber) || 0;
+          const pb = Number(b.takePassNumber) || 0;
+          if (pa && pb && pa !== pb) return pa - pb;
+          return clips.indexOf(a) - clips.indexOf(b);
+        });
+        let minStart = Infinity;
+        let maxEnd = 0;
+        for (const c of group) {
+          const cs = Number(c.startSec) || 0;
+          const ce = clipEndSec(c);
+          if (cs < minStart) minStart = cs;
+          if (ce > maxEnd) maxEnd = ce;
+        }
+        const activeTakes = group.filter(c => !c.muted);
+        const activeIndex = group.findIndex(c => !c.muted);
+        clusters.push({
+          clusterId: group.find(c => c.takeFolderId)?.takeFolderId || `cluster-${group[0].id}`,
+          startSec: Number.isFinite(minStart) ? minStart : 0,
+          endSec: maxEnd,
+          takes: group,
+          activeTakes,
+          activeIndex,
+          totalTakes: group.length,
+        });
+      }
     }
-    return [];
+
+    clusters.sort((a, b) => a.startSec - b.startSec);
+    return clusters;
+  }
+
+  function findOverlappingTakeClusterOnTrack(track, playheadSec = 0) {
+    const clusters = getTrackTakeClusters(track);
+    if (!clusters.length) return [];
+    const atCursor = clusters.find(cl => playheadSec >= cl.startSec - 0.02 && playheadSec <= cl.endSec + 0.02);
+    return (atCursor || clusters[0]).takes;
+  }
+
+  /**
+   * Slices a continuous multi-pass Loop Recording (`[loopStartSec, loopEndSec]`) across all
+   * simultaneously armed audio + video tracks into phase-locked `Take 1 .. Take N` clips.
+   *
+   * - Automatically discards tiny post-wrap Spacebar reaction stubs (`< minTrailingPassSec`)
+   *   when at least one full loop pass was completed.
+   * - Mutes older overlapping takes in the same loop range and keeps the latest valid pass active (`muted: false`).
+   * - Assigns shared `takeBatchId` per pass so multi-mic drums & video switch takes in phase lock!
+   */
+  function sliceLoopRecordingIntoTakes(
+    project,
+    {
+      recordedClips = [],
+      recordedVideoClips = [],
+      loopStartSec = 0,
+      loopEndSec = 0,
+      minTrailingPassSec = null,
+    } = {}
+  ) {
+    const lStart = Math.max(0, Number(loopStartSec) || 0);
+    const lEnd = Number(loopEndSec) || 0;
+    const loopSpan = Number((lEnd - lStart).toFixed(4));
+    if (!project || !Array.isArray(project.tracks) || loopSpan < 0.2) {
+      return { sliced: false, passCount: 0, activePassNumber: 0, activeClipIds: [], trackIdsWithMultipleTakes: [] };
+    }
+
+    const byClipId = new Map();
+    for (const item of [...(recordedClips || []), ...(recordedVideoClips || [])]) {
+      if (item?.trackId && item?.clip?.id && !byClipId.has(item.clip.id)) {
+        byClipId.set(item.clip.id, item);
+      }
+    }
+    const items = Array.from(byClipId.values());
+    if (!items.length) {
+      return { sliced: false, passCount: 0, activePassNumber: 0, activeClipIds: [], trackIdsWithMultipleTakes: [] };
+    }
+
+    // Measure continuous capture span across recorded items to build a unified pass schedule
+    // so all armed mics & cameras produce the exact same number of phase-locked takes!
+    let refSourceDur = 0;
+    let refAlignedStart = lStart;
+    for (const { clip } of items) {
+      const sDur = Math.max(Number(clip.sourceDurationSec) || 0, Number(clip.durationSec) || 0);
+      if (sDur > refSourceDur) {
+        refSourceDur = sDur;
+        refAlignedStart = Number.isFinite(Number(clip.startSec)) ? Number(clip.startSec) : lStart;
+      }
+    }
+    if (refSourceDur <= 0.08) {
+      return { sliced: false, passCount: 0, activePassNumber: 0, activeClipIds: [], trackIdsWithMultipleTakes: [] };
+    }
+
+    const lateStartSec = clamp(0, loopSpan * 0.45, Math.max(0, refAlignedStart - lStart));
+    const passSpecs = [];
+    let cursorOff = 0;
+    let passIdx = 0;
+    while (cursorOff < refSourceDur - 0.05 && passIdx < 128) {
+      const passStartSec = passIdx === 0 ? Number((lStart + lateStartSec).toFixed(4)) : lStart;
+      const targetPassLen = passIdx === 0 ? Math.max(0.08, loopSpan - lateStartSec) : loopSpan;
+      const availDur = refSourceDur - cursorOff;
+      const segDur = Number(Math.min(targetPassLen, availDur).toFixed(4));
+      if (segDur < 0.08) break;
+      passSpecs.push({
+        passIdx,
+        startSec: passStartSec,
+        offsetDeltaSec: Number(cursorOff.toFixed(4)),
+        durationSec: segDur,
+      });
+      cursorOff += targetPassLen;
+      passIdx++;
+    }
+
+    // Discard tiny accidental reaction tail after wrapping when >= 1 full pass was already recorded
+    const minTail = minTrailingPassSec !== null && Number.isFinite(Number(minTrailingPassSec))
+      ? Math.max(0.08, Number(minTrailingPassSec))
+      : Math.max(0.45, Math.min(1.5, loopSpan * 0.25));
+    if (passSpecs.length >= 2) {
+      const last = passSpecs[passSpecs.length - 1];
+      if (last.durationSec < minTail) {
+        passSpecs.pop();
+      }
+    }
+    if (!passSpecs.length) {
+      return { sliced: false, passCount: 0, activePassNumber: 0, activeClipIds: [], trackIdsWithMultipleTakes: [] };
+    }
+
+    // Prefer the latest pass if it covers >= 60% of the loop (or is the only pass); otherwise keep
+    // the partial pass muted in Take Lanes and activate the last completed full pass!
+    let activeSpecIdx = passSpecs.length - 1;
+    if (passSpecs.length >= 2 && passSpecs[activeSpecIdx].durationSec < loopSpan * 0.60) {
+      activeSpecIdx = passSpecs.length - 2;
+    }
+
+    const batchPrefix = uid('loopbatch');
+    const activeClipIds = [];
+    const trackIdsWithMultipleTakes = new Set();
+    let maxTakeNumAssigned = 1;
+    let existingMutedTotal = 0;
+
+    for (const { trackId, clip: rawClip } of items) {
+      const track = project.tracks.find(t => t.id === trackId);
+      if (!track || !Array.isArray(track.clips)) continue;
+      const rawIdx = track.clips.findIndex(c => c.id === rawClip.id);
+      if (rawIdx === -1) continue;
+
+      ensureClipSourceMetadata(rawClip);
+      const baseClipOff = Number(rawClip.offsetSec) || 0;
+      const baseVidOff = Number(rawClip.videoOffsetSec ?? rawClip.offsetSec) || 0;
+      const clipSrcDur = Math.max(Number(rawClip.sourceDurationSec) || 0, Number(rawClip.durationSec) || 0, 0.1);
+
+      // Find any pre-existing takes on this track in the same `[lStart, lEnd]` loop zone
+      const probeBox = { startSec: lStart, durationSec: loopSpan };
+      let folderId = null;
+      let existingMaxTakeNum = 0;
+      for (const existing of track.clips) {
+        if (existing.id === rawClip.id || existing.mediaKind === 'lyrics') continue;
+        if (clipOverlapRatio(existing, probeBox) >= 0.4) {
+          existing.muted = true;
+          existingMutedTotal++;
+          if (!folderId && existing.takeFolderId) folderId = existing.takeFolderId;
+          const num = Number(existing.takePassNumber) || 1;
+          if (num > existingMaxTakeNum) existingMaxTakeNum = num;
+          if (!existing.takePassNumber) {
+            existingMaxTakeNum = Math.max(existingMaxTakeNum, 1);
+            existing.takePassNumber = existingMaxTakeNum;
+          }
+        }
+      }
+      if (!folderId) folderId = uid('takedir');
+      for (const existing of track.clips) {
+        if (existing.id !== rawClip.id && existing.mediaKind !== 'lyrics' && clipOverlapRatio(existing, probeBox) >= 0.4) {
+          existing.takeFolderId = folderId;
+        }
+      }
+
+      const baseLabel = String(track.name || rawClip.name || 'Track').replace(/\s+Take$/i, '').trim();
+      const slicedClips = [];
+
+      for (let p = 0; p < passSpecs.length; p++) {
+        const spec = passSpecs[p];
+        const sliceOff = baseClipOff + spec.offsetDeltaSec;
+        if (sliceOff >= clipSrcDur - 0.04) break;
+        const sliceDur = Math.min(spec.durationSec, Math.max(0.05, clipSrcDur - sliceOff));
+        const takeNum = existingMaxTakeNum + p + 1;
+        if (takeNum > maxTakeNumAssigned) maxTakeNumAssigned = takeNum;
+
+        const passClip = cloneDeep(rawClip);
+        passClip.id = p === 0 ? rawClip.id : uid('take');
+        passClip.name = `${baseLabel} — Take ${takeNum}`;
+        passClip.startSec = spec.startSec;
+        passClip.offsetSec = Number(sliceOff.toFixed(4));
+        passClip.durationSec = Number(sliceDur.toFixed(4));
+        passClip.sourceDurationSec = clipSrcDur;
+        if (rawClip.videoFile || rawClip.mediaKind === 'video') {
+          passClip.videoOffsetSec = Number((baseVidOff + spec.offsetDeltaSec).toFixed(4));
+        }
+        passClip.fadeInSec = Number(Math.min(0.008, sliceDur * 0.15).toFixed(4));
+        passClip.fadeOutSec = Number(Math.min(0.008, sliceDur * 0.15).toFixed(4));
+        passClip.takeFolderId = folderId;
+        passClip.takePassNumber = takeNum;
+        passClip.takeBatchId = `${batchPrefix}-pass-${p + 1}`;
+        passClip.muted = p !== activeSpecIdx;
+
+        recomputeVisibleClipWindow(passClip);
+        if (Array.isArray(passClip.peaks) && passClip.peaks.length > 0) {
+          let maxLin = 0;
+          for (let k = 0; k < passClip.peaks.length; k++) {
+            if (passClip.peaks[k] > maxLin) maxLin = passClip.peaks[k];
+          }
+          passClip.peakDb = maxLin > 0.00002 ? Number((20 * Math.log10(maxLin)).toFixed(1)) : -96;
+        }
+        slicedClips.push(passClip);
+      }
+
+      if (slicedClips.length > 0) {
+        if (!slicedClips.some(c => !c.muted)) {
+          slicedClips[slicedClips.length - 1].muted = false;
+        }
+        for (const sc of slicedClips) {
+          if (!sc.muted) activeClipIds.push(sc.id);
+        }
+        track.clips.splice(rawIdx, 1, ...slicedClips);
+        if (existingMaxTakeNum + slicedClips.length >= 2) {
+          trackIdsWithMultipleTakes.add(track.id);
+        }
+      }
+    }
+
+    const activePassNumber = passSpecs[Math.min(activeSpecIdx, passSpecs.length - 1)]
+      ? Math.min(maxTakeNumAssigned, (maxTakeNumAssigned - passSpecs.length) + activeSpecIdx + 1)
+      : maxTakeNumAssigned;
+
+    return {
+      sliced: passSpecs.length >= 2 || existingMutedTotal > 0,
+      passCount: passSpecs.length,
+      totalTakesPerTrack: maxTakeNumAssigned,
+      activePassNumber,
+      activeClipIds,
+      trackIdsWithMultipleTakes: Array.from(trackIdsWithMultipleTakes),
+    };
+  }
+
+  /**
+   * Turn a specific take ON or OFF inside its overlapping Take Cluster:
+   * - `toggleIndependent: true` (Shift+Click): flips only `clipId.muted` without muting sibling takes (for layering).
+   * - `toggleOnClickIfAlreadyActive: true` (clicking the ON/OFF button of an already-ON take when it is the sole active take):
+   *   mutes it so you can audition the raw backing track with 0 takes active, then click any take to turn it ON again.
+   * - Default radio click: unmutes `clipId` and mutes all competing takes in its cluster (plus linked multi-mic `takeBatchId` siblings!).
+   */
+  function setActiveTakeInCluster(
+    project,
+    trackId,
+    clipId,
+    {
+      toggleOnClickIfAlreadyActive = false,
+      toggleIndependent = false,
+      syncLinkedBatch = true,
+    } = {}
+  ) {
+    const tracks = project?.tracks || [];
+    const primaryTrack = tracks.find(t => t.id === trackId);
+    if (!primaryTrack) return { changed: false, active: false, affectedTrackIds: [] };
+    const primaryClip = (primaryTrack.clips || []).find(c => c.id === clipId);
+    if (!primaryClip) return { changed: false, active: false, affectedTrackIds: [] };
+
+    const applyOnTrackClip = (tr, targetClip, desiredMutedState, isExclusive) => {
+      const clusters = getTrackTakeClusters(tr);
+      const clusterObj = clusters.find(cl => cl.takes.some(c => c.id === targetClip.id));
+      const takes = clusterObj ? clusterObj.takes : [targetClip];
+      if (!isExclusive) {
+        targetClip.muted = desiredMutedState;
+      } else {
+        for (const c of takes) {
+          c.muted = c.id === targetClip.id ? desiredMutedState : true;
+        }
+      }
+    };
+
+    const primaryClusters = getTrackTakeClusters(primaryTrack);
+    const pCluster = primaryClusters.find(cl => cl.takes.some(c => c.id === clipId));
+    const activeCountInCluster = pCluster ? pCluster.activeTakes.length : (primaryClip.muted ? 0 : 1);
+
+    let nextMuted = false;
+    let exclusive = !toggleIndependent;
+    if (toggleIndependent) {
+      nextMuted = !primaryClip.muted;
+    } else if (!primaryClip.muted && activeCountInCluster === 1 && toggleOnClickIfAlreadyActive) {
+      nextMuted = true;
+    } else {
+      nextMuted = false;
+    }
+
+    const affectedTrackIds = [primaryTrack.id];
+    applyOnTrackClip(primaryTrack, primaryClip, nextMuted, exclusive);
+
+    if (syncLinkedBatch && primaryClip.takeBatchId) {
+      for (const tr of tracks) {
+        if (tr.id === primaryTrack.id) continue;
+        const sib = (tr.clips || []).find(c => c.takeBatchId === primaryClip.takeBatchId);
+        if (sib) {
+          applyOnTrackClip(tr, sib, nextMuted, exclusive);
+          affectedTrackIds.push(tr.id);
+        }
+      }
+    }
+
+    return {
+      changed: true,
+      active: !nextMuted,
+      takeName: primaryClip.name || 'Take',
+      affectedTrackIds,
+    };
+  }
+
+  /**
+   * Promote/keep `clipId` as the winning take and delete all other competing takes in its cluster.
+   */
+  function keepOnlyTakeInCluster(project, trackId, clipId, { syncLinkedBatch = true } = {}) {
+    const tracks = project?.tracks || [];
+    const primaryTrack = tracks.find(t => t.id === trackId);
+    if (!primaryTrack) return { removedCount: 0, keptClipIds: [] };
+    const primaryClip = (primaryTrack.clips || []).find(c => c.id === clipId);
+    if (!primaryClip) return { removedCount: 0, keptClipIds: [] };
+
+    let removedCount = 0;
+    const keptClipIds = [];
+
+    const keepOnTrack = (tr, winner) => {
+      winner.muted = false;
+      keptClipIds.push(winner.id);
+      const clusters = getTrackTakeClusters(tr);
+      const clusterObj = clusters.find(cl => cl.takes.some(c => c.id === winner.id));
+      if (!clusterObj) return;
+      const dropIds = new Set(clusterObj.takes.filter(c => c.id !== winner.id).map(c => c.id));
+      const before = tr.clips.length;
+      tr.clips = tr.clips.filter(c => !dropIds.has(c.id));
+      removedCount += before - tr.clips.length;
+    };
+
+    keepOnTrack(primaryTrack, primaryClip);
+
+    if (syncLinkedBatch && primaryClip.takeBatchId) {
+      for (const tr of tracks) {
+        if (tr.id === primaryTrack.id) continue;
+        const sib = (tr.clips || []).find(c => c.takeBatchId === primaryClip.takeBatchId);
+        if (sib) keepOnTrack(tr, sib);
+      }
+    }
+
+    return { removedCount, keptClipIds };
+  }
+
+  /**
+   * Delete one unwanted take from a Take Cluster, automatically activating an adjacent take if
+   * the deleted take had been the active audible one.
+   */
+  function deleteSingleTakeFromCluster(project, trackId, clipId, { syncLinkedBatch = true } = {}) {
+    const tracks = project?.tracks || [];
+    const primaryTrack = tracks.find(t => t.id === trackId);
+    if (!primaryTrack) return { removedCount: 0 };
+    const primaryClip = (primaryTrack.clips || []).find(c => c.id === clipId);
+    if (!primaryClip) return { removedCount: 0 };
+
+    let removedCount = 0;
+    const deleteFromTrack = (tr, victim) => {
+      const clusters = getTrackTakeClusters(tr);
+      const clusterObj = clusters.find(cl => cl.takes.some(c => c.id === victim.id));
+      const wasActive = !victim.muted;
+      let fallbackClip = null;
+      if (clusterObj && wasActive) {
+        const idx = clusterObj.takes.findIndex(c => c.id === victim.id);
+        const remaining = clusterObj.takes.filter(c => c.id !== victim.id);
+        if (remaining.length > 0 && !remaining.some(c => !c.muted)) {
+          fallbackClip = remaining[Math.min(remaining.length - 1, Math.max(0, idx - 1))] || remaining[0];
+        }
+      }
+      const before = tr.clips.length;
+      tr.clips = tr.clips.filter(c => c.id !== victim.id);
+      removedCount += before - tr.clips.length;
+      if (fallbackClip) fallbackClip.muted = false;
+    };
+
+    const batchId = primaryClip.takeBatchId;
+    deleteFromTrack(primaryTrack, primaryClip);
+
+    if (syncLinkedBatch && batchId) {
+      for (const tr of tracks) {
+        if (tr.id === primaryTrack.id) continue;
+        const sib = (tr.clips || []).find(c => c.takeBatchId === batchId);
+        if (sib) deleteFromTrack(tr, sib);
+      }
+    }
+
+    return { removedCount };
   }
 
   function cycleOverlappingTake(project, targetTrackIds, playheadSec = 0, direction = 1) {
@@ -1588,7 +1994,12 @@
     jumpToProjectMarkerByNumber,
     getProjectEndSec,
     findAdjacentTimelinePoint,
+    getTrackTakeClusters,
     findOverlappingTakeClusterOnTrack,
+    sliceLoopRecordingIntoTakes,
+    setActiveTakeInCluster,
+    keepOnlyTakeInCluster,
+    deleteSingleTakeFromCluster,
     cycleOverlappingTake,
     cropToActiveTake,
     fadeClipsToPlayhead,
