@@ -61,6 +61,8 @@ const PACKAGES = {
   'gh-cli': 'GitHub.cli', docker: 'Docker.DockerDesktop', lazygit: 'JesseDuffield.lazygit',
   transmission: 'Transmission.Transmission',
   flameshot: 'Flameshot.Flameshot', vlc: 'VideoLAN.VLC',
+  shotcut: 'Meltytech.Shotcut',
+  openshot: 'OpenShot.OpenShot',
   ripgrep: 'BurntSushi.ripgrep.MSVC', 'fd-find': 'sharkdp.fd', bat: 'sharkdp.bat',
   jq: 'jqlang.jq', fzf: 'junegunn.fzf', sqlite3: 'SQLite.SQLite',
   godot4: 'GodotEngine.GodotEngine', ffmpeg: 'Gyan.FFmpeg',
@@ -97,6 +99,7 @@ function catalog(tools) {
   // The githubnext package is retired; keep one current Copilot entry on Windows.
   return [...new Map([...tools.filter(t => t.id !== 'github-copilot-cli'), ...EXTRA_TOOLS].map(t => [t.id, t])).values()].map(tool => {
     const { checkCmd, installCmd, uninstallCmd, postInstallCmd, postUninstallCmd, updateCmd, ...info } = tool;
+    if (tool.downloadUrl) return { ...info, supported: false };
     const packageId = PACKAGES[tool.id];
     const npmPackage = NPM_PACKAGES[tool.id];
     const reason = UNSUPPORTED[tool.id] || (!packageId && !npmPackage ? 'No Windows installer is available.' : '');

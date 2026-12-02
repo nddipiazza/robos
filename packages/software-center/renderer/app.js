@@ -64,7 +64,7 @@ function renderTools() {
         <span class="tool-category">${tool.category}</span>
       </div>
       <div class="tool-status">
-        <span class="status-badge ${statusClass}">${statusText}</span>
+        ${tool.downloadUrl ? '' : `<span class="status-badge ${statusClass}">${statusText}</span>`}
       </div>
     `;
 
@@ -74,7 +74,19 @@ function renderTools() {
     source.textContent = tool.unavailableReason || tool.source || '';
     card.querySelector('.tool-info').appendChild(source);
 
-    if (tool.supported === false) {
+    if (tool.downloadUrl) {
+      const btn = document.createElement('button');
+      btn.className = 'tool-btn install';
+      btn.textContent = 'Download from publisher';
+      btn.addEventListener('click', async () => {
+        try {
+          await getRobosApi().openToolDownload(tool.id);
+        } catch (error) {
+          catalogMessage.textContent = `Could not open the download page for ${tool.name}. ${error.message}`;
+        }
+      });
+      btnContainer.appendChild(btn);
+    } else if (tool.supported === false) {
       card.classList.add('unsupported');
     } else if (tool.installing) {
       const logBtn = document.createElement('button');

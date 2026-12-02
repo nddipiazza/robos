@@ -333,6 +333,34 @@ const nc = require(${JSON.stringify(path.resolve(__dirname, '..', 'google-calend
     installCmd: 'sudo apt-get install -y vlc',
     uninstallCmd: 'sudo apt-get remove -y vlc',
   },
+  {
+    id: 'shotcut',
+    name: 'Shotcut',
+    description: 'Free and open source video editor with multitrack editing, subtitles, and voiceover recording',
+    category: 'Media',
+    source: 'apt (shotcut)',
+    checkCmd: 'which shotcut',
+    installCmd: 'sudo apt-get install -y shotcut',
+    uninstallCmd: 'sudo apt-get remove -y shotcut',
+  },
+  {
+    id: 'openshot',
+    name: 'OpenShot Video Editor',
+    description: 'Free and open source video editor for trimming clips, adding titles, and mixing audio',
+    category: 'Media',
+    source: 'apt (openshot-qt)',
+    checkCmd: 'which openshot-qt',
+    installCmd: 'sudo apt-get install -y openshot-qt',
+    uninstallCmd: 'sudo apt-get remove -y openshot-qt',
+  },
+  {
+    id: 'davinci-resolve',
+    name: 'DaVinci Resolve Free',
+    description: 'Professional video editing, color grading, visual effects, and audio mixing',
+    category: 'Media',
+    source: 'Blackmagic Design',
+    downloadUrl: 'https://www.blackmagicdesign.com/event/davinciresolvedownload',
+  },
 
   // ── CLI Utilities ──
   {
@@ -417,7 +445,11 @@ function checkInstalled(tool) {
 }
 
 async function getToolsWithStatus(force = false) {
-  const tools = windowsTools ? await windowsTools.status(TOOLS, force) : TOOLS.map(t => ({ ...t, installed: checkInstalled(t), supported: true }));
+  const tools = windowsTools ? await windowsTools.status(TOOLS, force) : TOOLS.map(tool => ({
+    ...tool,
+    installed: !tool.downloadUrl && checkInstalled(tool),
+    supported: !tool.downloadUrl,
+  }));
   return tools.map(t => ({
     ...t,
     installing: !!installLogs[t.id]?.installing,
@@ -522,6 +554,7 @@ function runInstall(tool, action) {
 async function requestInstall(toolId, action) {
   const tool = (await getToolsWithStatus()).find(t => t.id === toolId);
   if (!tool) return { error: 'Unknown software package.' };
+  if (tool.downloadUrl) return { error: 'Use the publisher download button for this software.' };
   if (tool.installing) return { error: 'This installer is already running.' };
   if (!windowsTools) { runInstall(tool, action); return { started: true }; }
   if (!tool.supported) return { error: tool.unavailableReason };
@@ -564,6 +597,11 @@ app.whenReady().then(() => {
   ipcMain.handle('get-tools', (_e, force) => getToolsWithStatus(force === true));
   ipcMain.handle('install-tool', (_e, toolId) => requestInstall(toolId, 'install'));
   ipcMain.handle('uninstall-tool', (_e, toolId) => requestInstall(toolId, 'uninstall'));
+  ipcMain.handle('open-tool-download', (_e, toolId) => {
+    const url = TOOLS.find(tool => tool.id === toolId)?.downloadUrl;
+    if (!url) throw new Error('No publisher download is available for this software.');
+    return shell.openExternal(url);
+  });
   ipcMain.handle('manage-windows-software', () => process.platform === 'win32' && shell.openExternal('ms-settings:appsfeatures'));
   ipcMain.handle('get-install-log', (_e, toolId) => {
     return installLogs[toolId]?.log || '';
