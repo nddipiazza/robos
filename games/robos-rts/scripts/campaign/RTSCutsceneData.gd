@@ -189,6 +189,8 @@ static func mark_seen(id: String) -> void:
 static func reset_seen() -> void:
 	var cfg := _load_config()
 	cfg.set_value("hub_cutscenes", "seen", [])
+	if cfg.has_section("decision_tree"):
+		cfg.erase_section("decision_tree")
 	cfg.save(Campaign._progress_path())
 
 static func is_opening_cue(cue_id: String) -> bool:
@@ -256,6 +258,8 @@ static func mission_intro_movie(mission_index: int) -> Dictionary:
 	var bay_text := str(bay_cue_line[1])
 	var diorama_key: String = DIORAMA_KEYS[idx] if idx < DIORAMA_KEYS.size() else ""
 	var num_code := "%02d" % (idx + 1)
+	if str(mission.id) == "campaign-last-charge":
+		return hub_cutscene("finale_fire_and_fury")
 
 	var pre_flagship := idx <= 2
 	var vesper_flyover_lines := [
@@ -267,7 +271,7 @@ static func mission_intro_movie(mission_index: int) -> Dictionary:
 		"kind": "vesper_flyover" if pre_flagship else "orbital_fleet",
 		"mission_index": idx,
 		"duration": 4.5 if pre_flagship else 4.2,
-		"voice_cue": ("intro_vesper_%s" % num_code) if pre_flagship else ("intro_m%s_orbit" % num_code),
+		"voice_cue": ("intro_vesper_%s" % num_code) if pre_flagship else ("intro_m%s_orbit" % num_code if idx < 11 else "intro_m01_orbit"),
 		"telemetry": ("VESPER IV LOW APPROACH  //  %s" % str(meta.sector).to_upper()) if pre_flagship else ("MSV STARFALL  //  ORBITAL INSERTION  //  %s" % str(meta.planet_name)),
 		"speaker": "PILOT SABLE" if pre_flagship else "STARFALL HELM",
 		"portrait": "sable" if pre_flagship else "",
@@ -283,14 +287,10 @@ static func mission_intro_movie(mission_index: int) -> Dictionary:
 		"shots": [
 			first_shot,
 			{
-				"kind": "plate",
-				"plate": "res://assets/ui/campaign/dropship_launch_bay.webp",
-				"zoom_from": 1.0,
-				"zoom_to": 1.10,
-				"pan": Vector2(0.0, 14.0),
+				"kind": "story_escape_3_bay_dock",
 				"duration": 5.2,
 				"voice_cue": bay_cue_id,
-				"telemetry": ("VESPER DROP PAD  //  %s" % str(mission.title).to_upper()) if pre_flagship else ("LAUNCH BAY 02  //  %s" % str(mission.title).to_upper()),
+				"telemetry": ("VESPER DROP PAD  //  %s" % str(mission.title).to_upper()) if pre_flagship else ("LAUNCH BAY 07  //  %s" % str(mission.title).to_upper()),
 				"speaker": bay_speaker.to_upper(),
 				"portrait": bay_portrait,
 				"line": bay_text,
@@ -300,7 +300,7 @@ static func mission_intro_movie(mission_index: int) -> Dictionary:
 				"diorama": diorama_key,
 				"unit_id": str(meta.tech_unit) if not str(meta.tech_unit).is_empty() else "rifleman",
 				"duration": 5.0,
-				"voice_cue": "intro_m%s_surface" % num_code,
+				"voice_cue": ("intro_m%s_surface" % num_code) if idx < 11 else str(meta.voice_cue),
 				"telemetry": "SURFACE CONTACT  //  %s" % str(meta.sector).to_upper(),
 				"speaker": str(meta.contact).to_upper(),
 				"portrait": str(meta.portrait),
@@ -462,11 +462,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"line": "Directorate High Command insists the Vesper comms shutdown is routine maintenance—even as renegade flotillas gather in orbit.",
 					},
 					{
-						"kind": "plate",
-						"plate": "res://assets/ui/campaign/bridge_deck.webp",
-						"zoom_from": 1.08,
-						"zoom_to": 1.0,
-						"pan": Vector2(-18.0, 0.0),
+						"kind": "story_bridge_brief",
 						"duration": 5.4,
 						"voice_cue": "prologue_3",
 						"telemetry": "MSV STARFALL  //  COMMAND BRIDGE",
@@ -518,11 +514,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 				"planet": meta.planet,
 				"shots": [
 					{
-						"kind": "plate",
-						"plate": "res://assets/ui/campaign/cantina_lounge.webp",
-						"zoom_from": 1.02,
-						"zoom_to": 1.14,
-						"pan": Vector2(-12.0, -10.0),
+						"kind": "story_cantina_rook",
 						"duration": 5.4,
 						"voice_cue": "cantina_rook_1",
 						"telemetry": "MSV STARFALL  //  DECK 04 CANTINA",
@@ -534,7 +526,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"kind": "diorama_3d",
 						"diorama": DIORAMA_KEYS[clampi(next_idx, 0, DIORAMA_KEYS.size() - 1)],
 						"duration": 5.2,
-						"voice_cue": "rook_sector_%s" % next_code,
+						"voice_cue": "rook_sector_%s" % ("%02d" % (clampi(next_idx, 0, 10) + 1)),
 						"telemetry": "TACTICAL PROJECTION  //  %s" % str(meta.sector).to_upper(),
 						"speaker": "CORPORAL ROOK",
 						"portrait": "rook",
@@ -555,11 +547,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 				"planet": meta.planet,
 				"shots": [
 					{
-						"kind": "plate",
-						"plate": "res://assets/ui/campaign/bridge_deck.webp",
-						"zoom_from": 1.0,
-						"zoom_to": 1.12,
-						"pan": Vector2(18.0, -8.0),
+						"kind": "story_bridge_brief",
 						"duration": 5.4,
 						"voice_cue": vale_cue,
 						"telemetry": "MSV STARFALL  //  TACTICAL HOLO-TABLE",
@@ -570,7 +558,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 					{
 						"kind": "orbital_fleet",
 						"duration": 5.2,
-						"voice_cue": "sable_course_%s" % next_code,
+						"voice_cue": "sable_course_%s" % ("%02d" % (clampi(next_idx, 0, 10) + 1)),
 						"telemetry": "TARGET SECTOR  //  %s" % str(meta.planet_name),
 						"speaker": "PILOT SABLE",
 						"portrait": "sable",
@@ -586,11 +574,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 				"planet": meta.planet,
 				"shots": [
 					{
-						"kind": "plate",
-						"plate": "res://assets/ui/campaign/armory_bay.webp",
-						"zoom_from": 1.10,
-						"zoom_to": 1.0,
-						"pan": Vector2(0.0, -14.0),
+						"kind": "story_armory_vane",
 						"duration": 5.6,
 						"voice_cue": "armory_intro_1",
 						"telemetry": "MSV STARFALL  //  ORDNANCE BAY 07",
@@ -617,11 +601,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 				"planet": meta.planet,
 				"shots": [
 					{
-						"kind": "plate",
-						"plate": "res://assets/ui/campaign/cantina_lounge.webp",
-						"zoom_from": 1.10,
-						"zoom_to": 1.0,
-						"pan": Vector2(16.0, 0.0),
+						"kind": "saloon_1_whiskey" if early_vesper else "story_cantina_rook",
 						"duration": 5.6,
 						"voice_cue": "cantina_early_1" if early_vesper else "cantina_intro_1",
 						"telemetry": "VESPER IV  //  OUTSKIRTS RESISTANCE SAFEHOUSE" if early_vesper else "MSV STARFALL  //  CREW LOUNGE & CONTRACT BOARD",
@@ -639,11 +619,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 				"planet": meta.planet,
 				"shots": [
 					{
-						"kind": "plate",
-						"plate": "res://assets/ui/campaign/laboratory_deck.webp",
-						"zoom_from": 1.0,
-						"zoom_to": 1.11,
-						"pan": Vector2(-14.0, -6.0),
+						"kind": "story_lab_aster",
 						"duration": 6.4,
 						"voice_cue": "lab_intro_1",
 						"telemetry": "MSV STARFALL  //  SCIENCE DECK",
@@ -720,127 +696,265 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 					},
 				],
 			}
-		"arc_1_vesper":
+		"arc_1_vesper", "saloon_old_times":
 			return {
-				"id": "arc_1_vesper",
-				"title": "ACT I  ·  THE SIGNAL BREAKS",
-				"voice_cue": "arc1_1",
+				"id": id,
+				"title": "ACT I  ·  OLD TIMES",
+				"voice_cue": "old_times_1",
 				"planet": HubData.mission_meta(1).planet,
 				"shots": [
 					{
-						"kind": "frn_broadcast",
-						"diorama": "m0_vesper",
-						"duration": 5.8,
-						"voice_cue": "arc1_1",
-						"headline": "VESPER GATE RELAY DESTROYED",
-						"ticker": "COLONIAL UPRISING SPREADS ACROSS VESPER  ·  DIRECTORATE EXCAVATION REVEALED AT WHITE RIDGE",
-						"telemetry": "FRN BREAKING REPORT  //  VESPER UPRISING",
-						"speaker": "ANCHOR KADE VANCE",
-						"line": "Subspace traffic is pouring out of Vesper Gate tonight after Captain Vale's raiders toppled the central Directorate relay tower.",
+						"kind": "story_oldtimes_1_enter",
+						"duration": 6.0,
+						"voice_cue": "old_times_1",
+						"sfx_cues": [[0.25, "silo_gate"], [1.85, "siege_mobilize"]],
+						"telemetry": "VESPER OUTPOST SALOON  ·  REUNION",
+						"speaker": "CORPORAL ROOK",
+						"portrait": "rook",
+						"line": "Well, well. Look who's still kickin' up dust on Vesper Four. Good to see you, Vale. Been a long nine years since the Frontier Guild.",
 					},
 					{
-						"kind": "plate",
-						"plate": "res://assets/ui/campaign/bridge_deck.webp",
-						"zoom_from": 1.0,
-						"zoom_to": 1.10,
-						"pan": Vector2(12.0, -6.0),
+						"kind": "story_oldtimes_2_holo",
+						"duration": 6.4,
+						"voice_cue": "old_times_2",
+						"sfx_cues": [[0.20, "beacon_ready"]],
+						"telemetry": "WHITE RIDGE ARTIFACT CONTRACT  ·  RELIC HOLO-SCAN",
+						"speaker": "CORPORAL ROOK",
+						"portrait": "rook",
+						"line": "Check out this holo-scan. An independent science foundation will pay top credit for every Aurelian Relic we pull out from under the Directorate's nose—starting at White Ridge.",
+					},
+					{
+						"kind": "story_oldtimes_3_toast",
 						"duration": 5.8,
-						"voice_cue": "arc1_2",
-						"telemetry": "MSV STARFALL  //  INTERCEPTED TRANSMISSION",
+						"voice_cue": "old_times_3",
+						"sfx_cues": [[0.45, "vital_restore"], [2.65, "silo_gate"]],
+						"telemetry": "MERIDIAN PARTNERSHIP  ·  NEXT DROP: WHITE RIDGE",
 						"speaker": "CAPTAIN VALE",
 						"portrait": "vale",
-						"line": "With the blackout broken, we intercepted Directorate traffic from White Ridge. They've dug up an ancient artifact—and something else is waking up.",
+						"line": "Same old Rook—always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge.",
 					},
 				],
 			}
-		"arc_2_dawn":
+		"arc_2_dawn", "escape_vesper_starfall":
 			return {
-				"id": "arc_2_dawn",
-				"title": "ACT II  ·  SHADOW OF THE BROOD",
-				"voice_cue": "arc2_1",
-				"planet": HubData.mission_meta(3).planet,
+				"id": id,
+				"title": "ACT II  ·  ESCAPE FROM DAWN REACH",
+				"voice_cue": "escape_dawn_1",
+				"planet": HubData.mission_meta(2).planet,
 				"shots": [
 					{
-						"kind": "orbital_fleet",
+						"kind": "story_escape_1_overrun",
 						"duration": 5.8,
-						"voice_cue": "arc2_1",
-						"telemetry": "EMERGENCY EXTRACTION  //  DAWN REACH ORBIT",
+						"voice_cue": "escape_dawn_1",
+						"sfx_cues": [[0.35, "howitzer_fire"], [1.65, "siege_mobilize"]],
+						"telemetry": "DAWN REACH PERIMETER  ·  GNARL BROOD OVERRUN",
 						"speaker": "PILOT SABLE",
 						"portrait": "sable",
-						"line": "Last Rampart is aboard, Commander! Dawn Reach has fallen to the Gnarl Brood—distress beacons are lighting up all along the Bracken corridor.",
+						"line": "Hold on! Gnarl Brood swarms just tore through the outer perimeter! All squads on the Rampart—we are lifting off right now!",
 					},
 					{
-						"kind": "plate",
-						"plate": "res://assets/ui/campaign/laboratory_deck.webp",
-						"zoom_from": 1.08,
-						"zoom_to": 1.0,
-						"pan": Vector2(-10.0, 0.0),
-						"duration": 5.8,
-						"voice_cue": "arc2_2",
-						"telemetry": "MSV STARFALL  //  EMERGENCY TRIAGE",
+						"kind": "story_escape_2_starfall_warp",
+						"duration": 6.0,
+						"voice_cue": "escape_dawn_2",
+						"sfx_cues": [[0.14, "archon_warp"], [1.75, "howitzer_fire"]],
+						"telemetry": "UPPER ATMOSPHERE  ·  MSV STARFALL FTL INTERCEPT",
+						"speaker": "STARFALL HELM",
+						"portrait": "",
+						"line": "MSV Starfall dropping out of FTL! Point-defense batteries locked on pursuing Needlewings—clearing an approach corridor for you, Captain!",
+					},
+					{
+						"kind": "story_escape_3_bay_dock",
+						"duration": 5.2,
+						"voice_cue": "escape_dawn_3",
+						"sfx_cues": [[1.45, "siege_transform"], [2.45, "arc_welder"]],
+						"telemetry": "MSV STARFALL  ·  ORDNANCE BAY 07 RECOVERY",
+						"speaker": "QUARTERMASTER VANE",
+						"portrait": "",
+						"line": "Touchdown confirmed in Bay 07! Seal the main hangar blast doors—welcome back aboard the Starfall, boss!",
+					},
+					{
+						"kind": "story_escape_4_bridge_map",
+						"duration": 6.2,
+						"voice_cue": "escape_dawn_4",
+						"sfx_cues": [[0.30, "beacon_ready"]],
+						"telemetry": "COMMAND BRIDGE  ·  FOUR CAMPAIGN ARCS UNLOCKED",
+						"speaker": "CAPTAIN VALE",
+						"portrait": "vale",
+						"line": "Good save, Sable. Put the sector star map on deck. Distress calls, relic leads, and Directorate convoys are lighting up the whole Rim—the real war starts now.",
+					},
+				],
+			}
+		"dilemma_haven":
+			return {
+				"id": "dilemma_haven",
+				"title": "DECISION I  ·  THE HAVEN DILEMMA",
+				"voice_cue": "dilemma_haven_1",
+				"planet": HubData.mission_meta(7).planet,
+				"shots": [
+					{
+						"kind": "story_haven_dil_1_selene",
+						"duration": 6.8,
+						"voice_cue": "dilemma_haven_1",
+						"sfx_cues": [[0.15, "phase_burst"]],
+						"telemetry": "CONCORD FLEET HAIL  ·  PURIFIER PROTOCOL",
+						"speaker": "HIGH EXECUTOR SELENE",
+						"portrait": "",
+						"line": "Captain Vale, I am High Executor Selene of the Aurelian Concord. Your refugee colony at Haven carries latent Gnarl spores. Stand clear while our Purifier warship cleanses the surface in fire.",
+					},
+					{
+						"kind": "story_haven_dil_2_lira",
+						"duration": 6.8,
+						"voice_cue": "dilemma_haven_2",
+						"sfx_cues": [[0.20, "radar_ping"]],
+						"telemetry": "PLAY DECISION TREE  ·  SANCTUARY SKIES VS. CINDER HAVEN",
+						"speaker": "DR. LIRA",
+						"portrait": "aster",
+						"line": "No! Vale, those are innocent families down there, not monsters! I am hours away from a cure—if you shatter Selene's shield links, we can save everyone! The choice is yours!",
+					},
+				],
+			}
+		"arc_3_sanctuary", "outcome_haven_saved":
+			return {
+				"id": id,
+				"title": "HAVEN SAVED  ·  A GOOD MAN",
+				"voice_cue": "haven_saved_1",
+				"planet": HubData.mission_meta(7).planet,
+				"shots": [
+					{
+						"kind": "story_haven_save_1_orbit",
+						"duration": 6.0,
+						"voice_cue": "haven_saved_1",
+						"sfx_cues": [[0.25, "beacon_ready"]],
+						"telemetry": "SANCTUARY ORBIT  ·  CONCORD FLEET WITHDRAWS",
+						"speaker": "HIGH EXECUTOR SELENE",
+						"portrait": "",
+						"line": "Your interceptors fought with rare valor, Captain Vale. You stake your honor on Dr. Lira's cure—our fleet will withdraw and respect your vigil.",
+					},
+					{
+						"kind": "story_haven_save_2_farewell",
+						"duration": 6.0,
+						"voice_cue": "haven_saved_2",
+						"sfx_cues": [[0.35, "vital_restore"]],
+						"telemetry": "BAY 07 DEPARTURE  ·  HAVEN COLONIES CURED",
+						"speaker": "DR. LIRA",
+						"portrait": "aster",
+						"line": "The antiserum worked, Vale! Every settlement on Haven is clear! Our people will never forget what you risked for us today.",
+					},
+				],
+			}
+		"outcome_haven_infested":
+			return {
+				"id": "outcome_haven_infested",
+				"title": "HAVEN'S FALL  ·  INFESTED",
+				"voice_cue": "haven_infested_1",
+				"planet": HubData.mission_meta(4).planet,
+				"shots": [
+					{
+						"kind": "story_haven_fall_1_klaxon",
+						"duration": 6.2,
+						"voice_cue": "haven_infested_1",
+						"sfx_cues": [[0.15, "radar_ping"], [1.45, "silo_gate"]],
+						"telemetry": "LAB 01 BIOHAZARD LOCKDOWN  ·  CONTAINMENT BREACH",
 						"speaker": "DR. ASTER",
 						"portrait": "aster",
-						"line": "Dr. Aster here—thousands of colonists at Bracken and Ashfall will be overrun unless we escort their convoys out immediately.",
-					},
-				],
-			}
-		"arc_3_sanctuary":
-			return {
-				"id": "arc_3_sanctuary",
-				"title": "ACT III  ·  SPEAR OF SANCTUARY",
-				"voice_cue": "arc3_1",
-				"planet": HubData.mission_meta(8).planet,
-				"shots": [
-					{
-						"kind": "diorama_3d",
-						"diorama": "m7_sanctuary",
-						"duration": 5.6,
-						"voice_cue": "arc3_1",
-						"telemetry": "SANCTUARY ORBIT  //  PURIFIER DOWN",
-						"speaker": "PILOT SABLE",
-						"portrait": "sable",
-						"line": "Direct hit on the Concord Purifier core! Outer colony fleets are rallying to the Starfall's transponder.",
+						"line": "Captain, seal Lab 01! Dr. Lira locked herself inside containment when the Haven purge began—bioscans show the spore virus was already in her bloodstream!",
 					},
 					{
-						"kind": "plate",
-						"plate": "res://assets/ui/campaign/bridge_deck.webp",
-						"zoom_from": 1.0,
-						"zoom_to": 1.10,
-						"pan": Vector2(-14.0, -6.0),
-						"duration": 5.6,
-						"voice_cue": "arc3_2",
-						"telemetry": "MSV STARFALL  //  FINAL CAMPAIGN PUSH",
+						"kind": "story_haven_fall_2_tragedy",
+						"duration": 6.2,
+						"voice_cue": "haven_infested_2",
+						"sfx_cues": [[3.65, "shade_snipe_fire"]],
+						"telemetry": "QUARANTINE CHAMBER  ·  SOLEMN FAREWELL",
 						"speaker": "CAPTAIN VALE",
 						"portrait": "vale",
-						"line": "Only Tarsus, Bel'Verdant, and the sealed vault on Aurelia Prime stand between the Rim and lasting freedom.",
+						"line": "Easy, Lira... I'm right here. Damn this war, and damn the Brood for what it took from Haven. Rest easy, Doc.",
 					},
 				],
 			}
-		"arc_4_victory":
+		"dilemma_covert":
 			return {
-				"id": "arc_4_victory",
-				"title": "FINALE  ·  DAWN OVER AURELIA",
-				"voice_cue": "arc4_1",
-				"planet": HubData.mission_meta(10).planet,
+				"id": "dilemma_covert",
+				"title": "DECISION II  ·  GHOST VS. SPECTER",
+				"voice_cue": "dilemma_covert_1",
+				"planet": HubData.mission_meta(9).planet,
 				"shots": [
 					{
-						"kind": "diorama_3d",
-						"diorama": "m10_vault",
+						"kind": "story_cov_dil_1_kael",
+						"duration": 6.4,
+						"voice_cue": "dilemma_covert_1",
+						"sfx_cues": [[0.35, "surge_activate"]],
+						"telemetry": "DECK 04 SHADOW BOOTH  ·  BLACKGATE PRISON PITCH",
+						"speaker": "WARDEN KAEL",
+						"portrait": "",
+						"line": "Time to settle an old score, Captain. Help me crack open Blackgate Prison—we free hundreds of political prisoners, and my Aether-trained Specters fight under your banner.",
+					},
+					{
+						"kind": "story_cov_dil_2_voss",
+						"duration": 6.8,
+						"voice_cue": "dilemma_covert_2",
+						"sfx_cues": [[0.18, "phase_burst"]],
+						"telemetry": "PLAY DECISION TREE  ·  GLASS KNIFE VS. BLACKGATE BREAKOUT",
+						"speaker": "SHADE AGENT VOSS",
+						"portrait": "",
+						"line": "Don't trust him, Vale. Shade Agent Voss on encrypted link—Kael's Specters are unstable psionic killers fueled by raw Aether gas. Help me dismantle his facilities before they turn on your crew.",
+					},
+				],
+			}
+		"outcome_covert_voss":
+			return {
+				"id": "outcome_covert_voss",
+				"title": "COVERT RESOLUTION  ·  PHANTOM STRIKE",
+				"voice_cue": "covert_voss_1",
+				"planet": HubData.mission_meta(9).planet,
+				"shots": [
+					{
+						"kind": "story_cov_voss_1_lunge",
+						"duration": 5.6,
+						"voice_cue": "covert_voss_1",
+						"sfx_cues": [[0.30, "archon_warp"]],
+						"telemetry": "DECK 04 AMBUSH  ·  PSIONIC BACKLASH",
+						"speaker": "WARDEN KAEL",
+						"portrait": "",
+						"line": "You sold out your own kind to a Directorate assassin, Vale! Let's see how your hull holds up against real psionic fury!",
+					},
+					{
+						"kind": "story_cov_voss_2_strike",
 						"duration": 5.8,
-						"voice_cue": "arc4_1",
-						"telemetry": "AURELIA PRIME  //  VAULT BREACHED",
-						"speaker": "CAPTAIN VALE",
-						"portrait": "vale",
-						"line": "The vault seal is down, the Directorate line is broken, and the frontier worlds answer to no one but themselves.",
+						"voice_cue": "covert_voss_2",
+						"sfx_cues": [[0.20, "phase_burst"], [1.15, "shade_snipe_fire"]],
+						"telemetry": "SHADE CORPS ALLIANCE  ·  TARGET NEUTRALIZED",
+						"speaker": "SHADE AGENT VOSS",
+						"portrait": "",
+						"line": "Target neutralized, Captain. Kael won't be troubling the Starfall again—and my Shade Agents are permanently at your disposal.",
 					},
+				],
+			}
+		"outcome_covert_blackgate":
+			return {
+				"id": "outcome_covert_blackgate",
+				"title": "BLACKGATE LIBERATED  ·  A BETTER TOMORROW",
+				"voice_cue": "covert_blackgate_1",
+				"planet": HubData.mission_meta(9).planet,
+				"shots": [
 					{
-						"kind": "orbital_fleet",
-						"duration": 5.6,
-						"voice_cue": "arc4_2",
-						"telemetry": "FREE FRONTIER CHARTER  //  MSV STARFALL",
+						"kind": "story_cov_free_1_gates",
+						"duration": 6.2,
+						"voice_cue": "covert_blackgate_1",
+						"sfx_cues": [[0.25, "beacon_ready"]],
+						"telemetry": "BLACKGATE PENITENTIARY  ·  CELL BLOCKS OPENED",
 						"speaker": "PILOT SABLE",
 						"portrait": "sable",
-						"line": "All colonies reporting clear skies, Commander. It was an honor flying the Ashfall Signal with you.",
+						"line": "Look at the FRN feed, Captain! Poets, scientists, and colonial dissidents walking free out of Blackgate for the first time in a decade! The whole sector is cheering!",
+					},
+					{
+						"kind": "story_cov_free_2_oath",
+						"duration": 5.8,
+						"voice_cue": "covert_blackgate_2",
+						"sfx_cues": [[0.35, "silo_gate"]],
+						"telemetry": "MSV STARFALL BRIDGE  ·  SPECTER PACT",
+						"speaker": "WARDEN KAEL",
+						"portrait": "",
+						"line": "You kept your word when nobody else would, brother. Every Specter walking out of those cells owes their breath to the Meridian Guard.",
 					},
 				],
 			}
@@ -862,6 +976,16 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"line": "From the shadow between stars I bring this Memory Crystal, Captain Vale. Look within, before the Brood extinguishes every world.",
 					},
 					{
+						"kind": "story_neral_vision_apocalypse",
+						"duration": 6.4,
+						"voice_cue": "neral_vision_2",
+						"sfx_cues": [[0.25, "howitzer_fire"]],
+						"telemetry": "MEMORY CRYSTAL FLASH  //  END OF STARS",
+						"speaker": "SEER NERAL",
+						"portrait": "",
+						"line": "Behold the dark future I witnessed among dead stars: if the Brood Matriarch falls before the Relic's true light awakens, a fallen shadow consumes all creation.",
+					},
+					{
 						"kind": "neral_pedestal_3d",
 						"duration": 5.6,
 						"voice_cue": "neral_crystal_2",
@@ -873,41 +997,455 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 					},
 				],
 			}
-		"arden_bridge_comm":
+		"prophecy_epilogue":
 			return {
-				"id": "arden_bridge_comm",
-				"title": "BRIDGE COMMUNICATOR  ·  ALLIED FLEET STAGING",
-				"voice_cue": "arden_comm_1",
+				"id": "prophecy_epilogue",
+				"title": "PROPHECY COMPLETE  ·  ECHOES OF ETERNITY",
+				"voice_cue": "prophecy_epilogue_1",
 				"planet": HubData.mission_meta(10).planet,
 				"shots": [
 					{
-						"kind": "arden_comm_3d",
-						"duration": 6.2,
-						"voice_cue": "arden_comm_1",
-						"sfx_cues": [[0.12, "radar_ping"]],
-						"telemetry": "MSV STARFALL BRIDGE  //  ENCRYPTED FLEET HOLOLINK",
-						"speaker": "MARSHAL ARDEN",
+						"kind": "story_proph_1_stand",
+						"duration": 6.4,
+						"voice_cue": "prophecy_epilogue_1",
+						"sfx_cues": [[0.25, "archon_warp"], [1.85, "howitzer_fire"]],
+						"telemetry": "FINAL PROPHECY VISION  ·  LAST LIGHT OF THE CONCORD",
+						"speaker": "SEER NERAL",
 						"portrait": "",
-						"line": "Captain Vale, this is Marshal Arden. Our fleet is staging above Cinderfall, and once your crew finishes assembling that Aurelian Relic, we drop straight into the fire.",
+						"line": "The last Concord archive falls in glorious defiance, yet its final message endures within you, Captain Vale. Assemble the Aurelian Relic—hope must not die.",
 					},
 					{
-						"kind": "orbital_fleet",
-						"duration": 4.8,
-						"voice_cue": "arden_comm_2",
-						"telemetry": "CINDERFALL INVASION CORRIDOR  //  FINAL PREPARATIONS",
+						"kind": "story_proph_2_awaken",
+						"duration": 5.8,
+						"voice_cue": "prophecy_epilogue_2",
+						"sfx_cues": [[0.20, "beacon_ready"]],
+						"telemetry": "LAB 01 AWAKENING  ·  RELIC DIRECTIVE",
 						"speaker": "CAPTAIN VALE",
 						"portrait": "vale",
-						"line": "Copy that, Marshal. Finish your refits and research, everyone. Next stop is Cinderfall.",
+						"line": "I saw how everything ends if we fail, Aster. No more detours—we track down every remaining piece of that Relic before Cinderfall.",
+					},
+				],
+			}
+		"rebellion_media_blitz":
+			return {
+				"id": "rebellion_media_blitz",
+				"title": "AIRWAVE COUP  ·  TRUTH ON THE AIRWAVES",
+				"voice_cue": "media_blitz_1",
+				"planet": HubData.mission_meta(8).planet,
+				"shots": [
+					{
+						"kind": "story_blitz_1_studio",
+						"duration": 6.2,
+						"voice_cue": "media_blitz_1",
+						"sfx_cues": [[0.18, "radar_ping"], [1.35, "arc_welder"]],
+						"telemetry": "FRN STUDIO 01  ·  PIRATE SIGNAL OVERRIDE",
+						"speaker": "ANCHOR KADE VANCE",
+						"portrait": "",
+						"line": "Wait—our studio teleprompters are being overridden! Security! That's Chancellor Morrow's own classified recording ordering the abandonment of Dawn Reach!",
+					},
+					{
+						"kind": "story_blitz_2_statue",
+						"duration": 6.0,
+						"voice_cue": "media_blitz_2",
+						"sfx_cues": [[0.45, "howitzer_fire"], [2.85, "siege_transform"]],
+						"telemetry": "DIRECTORATE CAPITAL  ·  CITIZEN UPRISING",
+						"speaker": "CAPTAIN VALE",
+						"portrait": "vale",
+						"line": "Every world in the Directorate just heard the truth from Morrow's own mouth. Watch those statues fall, Sable—the capital is waking up.",
+					},
+				],
+			}
+		"cantina_bar_fight", "arden_bridge_comm":
+			return {
+				"id": id,
+				"title": "STAGE 6  ·  BAR FIGHT & DANGEROUS GAME",
+				"voice_cue": "bar_fight_1",
+				"planet": HubData.mission_meta(10).planet,
+				"shots": [
+					{
+						"kind": "story_brawl_1_shout",
+						"duration": 5.8,
+						"voice_cue": "bar_fight_1",
+						"sfx_cues": [[0.35, "silo_gate"]],
+						"telemetry": "DECK 04 CANTINA  ·  CREW CONFRONTATION",
+						"speaker": "CORPORAL ROOK",
+						"portrait": "rook",
+						"line": "Have you lost your damn mind, Vale?! Allying with Marshal Arden's fleet and dropping straight onto Cinderfall?! That's a suicide run and you know it!",
+					},
+					{
+						"kind": "story_brawl_2_swing",
+						"duration": 5.6,
+						"voice_cue": "bar_fight_2",
+						"sfx_cues": [[1.65, "siege_transform"], [2.25, "arc_welder"]],
+						"telemetry": "THE RUST & THRUSTER  ·  CANTINA BRAWL",
+						"speaker": "CAPTAIN VALE",
+						"portrait": "vale",
+						"line": "Stand down, Rook! You've had too much rye and you're tearing up my cantina—don't make me unplug that tin suit of yours!",
+					},
+					{
+						"kind": "story_brawl_3_jukebox_zap",
+						"duration": 6.0,
+						"voice_cue": "bar_fight_3",
+						"sfx_cues": [[1.10, "arc_welder"], [1.55, "surge_activate"]],
+						"telemetry": "HIGH-VOLTAGE JUKEBOX CONDUIT  ·  SUIT SHORT-CIRCUIT",
+						"speaker": "CAPTAIN VALE",
+						"portrait": "vale",
+						"line": "Fifty thousand volts off the jukebox main line says brawl's over! Cool off on the deckplates, Corporal—we're finishing what we started.",
+					},
+					{
+						"kind": "story_brawl_4_arden_bridge",
+						"duration": 6.0,
+						"voice_cue": "bar_fight_4",
+						"sfx_cues": [[0.20, "radar_ping"]],
+						"telemetry": "MSV STARFALL BRIDGE  ·  CINDERFALL INVASION PACT",
+						"speaker": "MARSHAL ARDEN",
+						"portrait": "",
+						"line": "Your crew certainly has fire, Captain Vale. All five Relic shards are aboard, and my fleet awaits your jump coordinates to Cinderfall.",
+					},
+				],
+			}
+		"dilemma_cinderfall":
+			return {
+				"id": "dilemma_cinderfall",
+				"title": "DECISION III  ·  GATES OF HELL",
+				"voice_cue": "dilemma_cinder_1",
+				"planet": HubData.mission_meta(5).planet,
+				"shots": [
+					{
+						"kind": "story_cinder_dil_1_beachhead",
+						"duration": 6.2,
+						"voice_cue": "dilemma_cinder_1",
+						"sfx_cues": [[0.35, "howitzer_fire"]],
+						"telemetry": "CINDERFALL FORWARD TRENCH CAMP  ·  WAR COUNCIL",
+						"speaker": "MARSHAL ARDEN",
+						"portrait": "",
+						"line": "We hold the volcanic beachhead, Vale, but the Brood will crush the Relic before it reaches full charge unless we cripple one of their main assault vectors today.",
+					},
+					{
+						"kind": "story_cinder_dil_2_vectors",
+						"duration": 6.8,
+						"voice_cue": "dilemma_cinder_2",
+						"sfx_cues": [[0.20, "beacon_ready"]],
+						"telemetry": "PLAY DECISION TREE  ·  INTO THE DEEP VS. SKYBREAKER",
+						"speaker": "CORPORAL ROOK",
+						"portrait": "rook",
+						"line": "Two ways to bleed 'em, boss: take a strike team Into the Deep to flood their subterranean lava tunnels, or run Skybreaker to blow their orbital flyer platforms out of the sky! Your call!",
+					},
+				],
+			}
+		"outcome_cinderfall_tunnels":
+			return {
+				"id": "outcome_cinderfall_tunnels",
+				"title": "BELLY OF THE BEAST  ·  FIRE IN THE BELLY",
+				"voice_cue": "cinder_tunnels_1",
+				"planet": HubData.mission_meta(5).planet,
+				"shots": [
+					{
+						"kind": "story_cinder_out_tunnels",
+						"duration": 6.6,
+						"voice_cue": "cinder_tunnels_1",
+						"sfx_cues": [[0.25, "howitzer_fire"], [1.45, "siege_mobilize"]],
+						"telemetry": "SUBTERRANEAN MAGMA FLOOD  ·  BROOD TUNNELS NEUTRALIZED",
+						"speaker": "CORPORAL ROOK",
+						"portrait": "rook",
+						"line": "Seismic charges detonated—punch it, Sable! Half the planet's magma just drowned every tunnel network beneath Cinderfall! Nothing's crawling up under our walls now!",
+					},
+				],
+			}
+		"outcome_cinderfall_sky":
+			return {
+				"id": "outcome_cinderfall_sky",
+				"title": "SKYBREAKER  ·  SHATTERED SKIES",
+				"voice_cue": "cinder_sky_1",
+				"planet": HubData.mission_meta(5).planet,
+				"shots": [
+					{
+						"kind": "story_cinder_out_sky",
+						"duration": 6.6,
+						"voice_cue": "cinder_sky_1",
+						"sfx_cues": [[0.25, "howitzer_fire"], [1.65, "arc_welder"]],
+						"telemetry": "UPPER ATMOSPHERE  ·  BROOD SKY PLATFORMS DESTROYED",
+						"speaker": "PILOT SABLE",
+						"portrait": "sable",
+						"line": "Reactor cores critical—pulling clear! All four orbital platforms are burning up through the clouds, taking the Brood's heavy leviathans straight down with them!",
+					},
+				],
+			}
+		"finale_fire_and_fury":
+			return {
+				"id": "finale_fire_and_fury",
+				"title": "OPERATION 29  ·  FIRE AND FURY",
+				"voice_cue": "fire_fury_1",
+				"planet": HubData.mission_meta(5).planet,
+				"shots": [
+					{
+						"kind": "story_fury_1_dogtags",
+						"duration": 5.8,
+						"voice_cue": "fire_fury_1",
+						"sfx_cues": [[0.25, "beacon_ready"]],
+						"telemetry": "CINDERFALL RELIC RIDGE  ·  FINAL STAND",
+						"speaker": "CAPTAIN VALE",
+						"portrait": "vale",
+						"line": "Look around you! Half of us started this war as outlaws, refugees, and Directorate enemies—yet here we stand together at the edge of hell!",
+					},
+					{
+						"kind": "story_fury_2_speech",
+						"duration": 6.4,
+						"voice_cue": "fire_fury_2",
+						"sfx_cues": [[0.35, "silo_gate"]],
+						"telemetry": "AURELIAN RELIC CHARGING  ·  HOLD THE LINE",
+						"speaker": "CAPTAIN VALE",
+						"portrait": "vale",
+						"line": "Every colony from Vesper Gate to Sanctuary is counting on that Relic behind us! Hold these trenches, cover your brothers and sisters, and give me thirty minutes of fire and fury!",
+					},
+					{
+						"kind": "story_fury_3_charge",
+						"duration": 5.6,
+						"voice_cue": "fire_fury_3",
+						"sfx_cues": [[0.25, "howitzer_fire"], [1.45, "howitzer_fire"]],
+						"telemetry": "SWARM CONVERGENCE  ·  ALL BATTERIES OPEN FIRE",
+						"speaker": "MARSHAL ARDEN",
+						"portrait": "",
+						"line": "All batteries, lock onto the crater rim! Swarm signatures breaching the ash cloud—for the free frontier, open fire!",
+					},
+				],
+			}
+		"arc_4_victory", "epilogue_showdown":
+			return {
+				"id": id,
+				"title": "FINALE  ·  THE SHOWDOWN & DAWN OVER CINDERFALL",
+				"voice_cue": "showdown_end_1",
+				"planet": HubData.mission_meta(10).planet,
+				"shots": [
+					{
+						"kind": "story_end_1_nova",
+						"duration": 5.8,
+						"voice_cue": "showdown_end_1",
+						"sfx_cues": [[0.35, "archon_warp"], [1.25, "beacon_ready"]],
+						"telemetry": "100% HARMONIC RESONANCE  ·  RELIC NOVA DETONATION",
+						"speaker": "DR. ASTER",
+						"portrait": "aster",
+						"line": "Harmonic charge at one hundred percent! Triggering the Aurelian Relic nova—everyone brace for shockwave!",
+					},
+					{
+						"kind": "story_end_2_standoff",
+						"duration": 6.4,
+						"voice_cue": "showdown_end_2",
+						"sfx_cues": [[2.85, "silo_gate"], [3.65, "shade_snipe_fire"]],
+						"telemetry": "CRATER CAVERN  ·  BREAKING MORROW'S DEAL",
+						"speaker": "CORPORAL ROOK",
+						"portrait": "rook",
+						"line": "Chancellor Morrow wired my suit from Blackgate, boss... one trigger pull and my penal seal unlocks. Damn it, Vale... they told me freedom had a price.",
+					},
+					{
+						"kind": "story_end_3_sunrise",
+						"duration": 6.6,
+						"voice_cue": "showdown_end_3",
+						"sfx_cues": [[0.35, "vital_restore"]],
+						"telemetry": "CINDERFALL SUNRISE  ·  FREE FRONTIER CHARTER",
+						"speaker": "CAPTAIN VALE",
+						"portrait": "vale",
+						"line": "We choose our own fate, Rook—nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home.",
 					},
 				],
 			}
 	return hub_cutscene("hub_prologue")
 
+
+# =============================================================================
+# PLAY DECISION TREE MODEL & MILESTONE / DILEMMA / OUTCOME ROUTING
+# =============================================================================
+
+const DECISION_BRANCHES := [
+	{
+		"id": "haven",
+		"title": "CHOICE I  ·  FATE OF THE HAVEN COLONIES",
+		"subtitle": "After Ashfall Quarantine, Concord High Executor Selene moves to glass Haven while Dr. Lira begs for time to finish a cure.",
+		"dilemma_cutscene": "dilemma_haven",
+		"unlock_mission": "campaign-ashfall",
+		"option_a": {
+			"choice_key": "sanctuary",
+			"mission_id": "campaign-sanctuary-skies",
+			"mission_title": "Sanctuary Skies",
+			"ally": "Dr. Lira & Dr. Aster",
+			"label": "PROTECT THE COLONISTS",
+			"portrait": "aster",
+			"color": Color("#52eb94"),
+			"summary": "Shatter the Concord Purifier's three orbital shield links before it can incinerate the Haven settlements.",
+			"consequence": "Unlocks Kestrel Interceptor · Mounts Sanctuary Banner in Cantina · Plays 'A Good Man' 3D Cutscene.",
+			"outcome_cutscene": "outcome_haven_saved",
+		},
+		"option_b": {
+			"choice_key": "purge",
+			"mission_id": "campaign-cinder-haven",
+			"mission_title": "Cinder Haven",
+			"ally": "High Executor Selene",
+			"label": "PURGE THE INFESTATION",
+			"portrait": "vale",
+			"color": Color("#ff7c52"),
+			"summary": "Enforce Concord containment protocol and burn out the spore-infected settlements yourself before the Brood spreads.",
+			"consequence": "+125,000 Credits · Mounts Purification Plaque in Cantina · Plays tragic Lab 01 'Infested' 3D Cutscene.",
+			"outcome_cutscene": "outcome_haven_infested",
+		},
+	},
+	{
+		"id": "covert",
+		"title": "CHOICE II  ·  COVERT ALLEGIANCE",
+		"subtitle": "Warden Kael asks to storm Blackgate Prison, while Shade Agent Voss warns his Aether-fueled Specters are unstable killers.",
+		"dilemma_cutscene": "dilemma_covert",
+		"unlock_mission": "campaign-verdant-pressure",
+		"option_a": {
+			"choice_key": "voss",
+			"mission_id": "campaign-glass-knife",
+			"mission_title": "Glass Knife",
+			"ally": "Shade Agent Voss",
+			"label": "SIDE WITH AGENT VOSS",
+			"portrait": "sable",
+			"color": Color("#54efff"),
+			"summary": "Guide Shade Agent Voss through three Directorate shadow facilities to shut down Kael's rogue Specter weapons program.",
+			"consequence": "Spawns Cloaked Shade Gear in Armory · Impales Combat Knife Trophy in Cantina · Plays 'Phantom Strike' 3D Cutscene.",
+			"outcome_cutscene": "outcome_covert_voss",
+		},
+		"option_b": {
+			"choice_key": "blackgate",
+			"mission_id": "campaign-blackgate",
+			"mission_title": "Blackgate Breakout",
+			"ally": "Warden Kael",
+			"label": "SIDE WITH WARDEN KAEL",
+			"portrait": "rook",
+			"color": Color("#b876ff"),
+			"summary": "Breach Blackgate Penitentiary to free hundreds of political dissidents and bind Kael's Specter brotherhood to your cause.",
+			"consequence": "Spawns Psionic Specter Rig in Armory · Mounts Blackgate Sign in Cantina · Plays 'A Better Tomorrow' 3D Cutscene.",
+			"outcome_cutscene": "outcome_covert_blackgate",
+		},
+	},
+	{
+		"id": "cinderfall",
+		"title": "CHOICE III  ·  CINDERFALL ASSAULT VECTOR",
+		"subtitle": "Before charging the Aurelian Relic in the finale, you can neutralize either the Brood's subterranean lava worms or their orbital sky fleet.",
+		"dilemma_cutscene": "dilemma_cinderfall",
+		"unlock_mission": "campaign-cinderfall",
+		"option_a": {
+			"choice_key": "tunnels",
+			"mission_id": "campaign-into-deep",
+			"mission_title": "Into the Deep",
+			"ally": "Corporal Rook",
+			"label": "FLOOD BROOD TUNNELS",
+			"portrait": "rook",
+			"color": Color("#ff9848"),
+			"summary": "Lead Vale, Rook, and two specialists underground to arm seismic charges and drown the Brood's subterranean worm network.",
+			"consequence": "FINALE MODIFIER: Eliminates subterranean tunnel ambushes in 'The Last Charge' · Plays 'Fire in the Belly' 3D Cutscene.",
+			"outcome_cutscene": "outcome_cinderfall_tunnels",
+		},
+		"option_b": {
+			"choice_key": "sky",
+			"mission_id": "campaign-skybreaker",
+			"mission_title": "Skybreaker",
+			"ally": "Marshal Arden & Sable",
+			"label": "SHATTER ORBITAL PLATFORMS",
+			"portrait": "sable",
+			"color": Color("#5ef4ff"),
+			"summary": "Destroy four orbital cooling towers above Cinderfall to burn the Brood's heavy air Leviathans out of the upper atmosphere.",
+			"consequence": "FINALE MODIFIER: Eliminates heavy Brood air waves in 'The Last Charge' · Plays 'Shattered Skies' 3D Cutscene.",
+			"outcome_cutscene": "outcome_cinderfall_sky",
+		},
+	},
+]
+
+const DIRECT_POST_MISSION_CUTSCENE := {
+	"campaign-cut-the-signal": "arc_1_vesper",
+	"campaign-hold-for-dawn": "arc_2_dawn",
+	"campaign-ashfall": "dilemma_haven",
+	"campaign-sanctuary-skies": "arc_3_sanctuary",
+	"campaign-cinder-haven": "outcome_haven_infested",
+	"campaign-verdant-pressure": "dilemma_covert",
+	"campaign-glass-knife": "outcome_covert_voss",
+	"campaign-blackgate": "outcome_covert_blackgate",
+	"campaign-vaultbreaker": "neral_crystal_arrival",
+	"campaign-last-light": "prophecy_epilogue",
+	"campaign-airwave-coup": "rebellion_media_blitz",
+	"campaign-rift-silence": "cantina_bar_fight",
+	"campaign-cinderfall": "dilemma_cinderfall",
+	"campaign-into-deep": "outcome_cinderfall_tunnels",
+	"campaign-skybreaker": "outcome_cinderfall_sky",
+	"campaign-last-charge": "arc_4_victory",
+}
+
+static func mission_index_by_id(mission_id: String) -> int:
+	for i in Campaign.MISSIONS.size():
+		if str(Campaign.MISSIONS[i].id) == mission_id:
+			return i
+	return -1
+
+static func decision_choice(branch_id: String) -> String:
+	var cfg := _load_config()
+	var saved := str(cfg.get_value("decision_tree", branch_id, ""))
+	var completed := Campaign.completed_missions()
+	for b_v in DECISION_BRANCHES:
+		var b: Dictionary = b_v
+		if str(b.id) != branch_id:
+			continue
+		var a_id := str(b.option_a.mission_id)
+		var b_id := str(b.option_b.mission_id)
+		if branch_id == "cinderfall" and (a_id in completed or b_id in completed):
+			var ft := str(cfg.get_value("ashfall_signal", "final_threat", ""))
+			if ft == "air" and a_id in completed:
+				return "tunnels"
+			if ft == "tunnels" and b_id in completed:
+				return "sky"
+		if not saved.is_empty():
+			return saved
+		if a_id in completed and b_id not in completed:
+			return str(b.option_a.choice_key)
+		if b_id in completed and a_id not in completed:
+			return str(b.option_b.choice_key)
+		if a_id in completed:
+			return str(b.option_a.choice_key)
+	return saved
+
+static func set_decision_choice(branch_id: String, choice_key: String) -> void:
+	var cfg := _load_config()
+	cfg.set_value("decision_tree", branch_id, choice_key)
+	cfg.save(Campaign._progress_path())
+
+static func branch_for_mission_id(mission_id: String) -> Dictionary:
+	for b_v in DECISION_BRANCHES:
+		var b: Dictionary = b_v
+		if str(b.option_a.mission_id) == mission_id or str(b.option_b.mission_id) == mission_id:
+			return b
+	return {}
+
+static func dilemma_branch_for_cutscene(cutscene_id: String) -> String:
+	for b_v in DECISION_BRANCHES:
+		var b: Dictionary = b_v
+		if str(b.dilemma_cutscene) == cutscene_id:
+			return str(b.id)
+	return ""
+
 static func pending_milestone_cutscene() -> String:
 	var completed := Campaign.completed_missions()
+	if completed.is_empty():
+		return ""
+	var cfg := _load_config()
+	var last_id := str(cfg.get_value("hub_state", "last_completed_id", ""))
+	if last_id.is_empty():
+		last_id = str(completed.back())
+	if DIRECT_POST_MISSION_CUTSCENE.has(last_id):
+		var direct_c := str(DIRECT_POST_MISSION_CUTSCENE[last_id])
+		if not has_seen(direct_c):
+			return direct_c
 	var milestones := [
 		["campaign-last-charge", "arc_4_victory"],
+		["campaign-skybreaker", "outcome_cinderfall_sky"],
+		["campaign-into-deep", "outcome_cinderfall_tunnels"],
+		["campaign-cinderfall", "dilemma_cinderfall"],
+		["campaign-rift-silence", "cantina_bar_fight"],
+		["campaign-airwave-coup", "rebellion_media_blitz"],
+		["campaign-last-light", "prophecy_epilogue"],
 		["campaign-vaultbreaker", "neral_crystal_arrival"],
+		["campaign-blackgate", "outcome_covert_blackgate"],
+		["campaign-glass-knife", "outcome_covert_voss"],
+		["campaign-cinder-haven", "outcome_haven_infested"],
 		["campaign-sanctuary-skies", "arc_3_sanctuary"],
 		["campaign-hold-for-dawn", "arc_2_dawn"],
 		["campaign-cut-the-signal", "arc_1_vesper"],
@@ -922,18 +1460,28 @@ static func archive_entries() -> Array[Dictionary]:
 	var items: Array[Dictionary] = [
 		{"id": "intro_cinematic", "title": "Opening I: The Deal (Blackgate Suit-Up)", "category": "Opening 3D Movie", "unlocked": true},
 		{"id": "saloon_whiskey_intro", "title": "Opening II: Public Enemy (Vesper Saloon)", "category": "Opening 3D Movie", "unlocked": true},
-		{"id": "hub_prologue", "title": "Prologue: The Ashfall Signal", "category": "Story Cutscene", "unlocked": true},
-		{"id": "bridge_vale", "title": "Command Bridge: Strategic Briefing", "category": "Bridge Cutscene", "unlocked": true},
-		{"id": "armory_intro", "title": "Bay 07: Quartermaster Vane", "category": "Armory Cutscene", "unlocked": true},
-		{"id": "cantina_rook", "title": "Cantina: Corporal Rook's Briefing", "category": "Cantina Cutscene", "unlocked": true},
+		{"id": "arc_1_vesper", "title": "Act I: Old Times (Saloon Reunion)", "category": "Act I Cutscene", "unlocked": "campaign-cut-the-signal" in completed},
+		{"id": "arc_2_dawn", "title": "Act II: Escape from Dawn Reach", "category": "Act II Cutscene", "unlocked": "campaign-hold-for-dawn" in completed},
+		{"id": "dilemma_haven", "title": "Choice I Dilemma: Fate of Haven", "category": "Decision Dilemma", "unlocked": "campaign-ashfall" in completed},
+		{"id": "arc_3_sanctuary", "title": "Choice I Outcome A: A Good Man (Saved)", "category": "Branch Outcome", "unlocked": "campaign-sanctuary-skies" in completed},
+		{"id": "outcome_haven_infested", "title": "Choice I Outcome B: Infested (Purged)", "category": "Branch Outcome", "unlocked": "campaign-cinder-haven" in completed},
+		{"id": "dilemma_covert", "title": "Choice II Dilemma: Ghost vs. Specter", "category": "Decision Dilemma", "unlocked": "campaign-verdant-pressure" in completed},
+		{"id": "outcome_covert_voss", "title": "Choice II Outcome A: Phantom Strike (Voss)", "category": "Branch Outcome", "unlocked": "campaign-glass-knife" in completed},
+		{"id": "outcome_covert_blackgate", "title": "Choice II Outcome B: A Better Tomorrow (Kael)", "category": "Branch Outcome", "unlocked": "campaign-blackgate" in completed},
+		{"id": "neral_crystal_arrival", "title": "Prophecy I: Shadow of Prophecy (Neral)", "category": "Prophecy Cutscene", "unlocked": "campaign-vaultbreaker" in completed},
+		{"id": "prophecy_epilogue", "title": "Prophecy II: Echoes of Eternity", "category": "Prophecy Cutscene", "unlocked": "campaign-last-light" in completed},
+		{"id": "rebellion_media_blitz", "title": "Rebellion: Truth on the Airwaves", "category": "Rebellion Cutscene", "unlocked": "campaign-airwave-coup" in completed},
+		{"id": "cantina_bar_fight", "title": "Stage 6: Bar Fight & Dangerous Game", "category": "Flagship Cutscene", "unlocked": completed.size() >= 18 or "campaign-rift-silence" in completed or "campaign-fireline" in completed},
+		{"id": "dilemma_cinderfall", "title": "Choice III Dilemma: Gates of Hell", "category": "Decision Dilemma", "unlocked": "campaign-cinderfall" in completed},
+		{"id": "outcome_cinderfall_tunnels", "title": "Choice III Outcome A: Fire in the Belly", "category": "Branch Outcome", "unlocked": "campaign-into-deep" in completed},
+		{"id": "outcome_cinderfall_sky", "title": "Choice III Outcome B: Shattered Skies", "category": "Branch Outcome", "unlocked": "campaign-skybreaker" in completed},
+		{"id": "finale_fire_and_fury", "title": "Finale I: Fire and Fury (Trench Speech)", "category": "Finale Cutscene", "unlocked": "campaign-into-deep" in completed or "campaign-skybreaker" in completed or "campaign-last-charge" in completed},
+		{"id": "arc_4_victory", "title": "Finale II: The Showdown & Sunrise", "category": "Finale Cutscene", "unlocked": "campaign-last-charge" in completed},
 		{"id": "frn_broadcast", "title": "FRN Live: Sector News Broadcast", "category": "News Cutscene", "unlocked": true},
-		{"id": "lab_intro", "title": "Science Deck: Dr. Aster's Lab", "category": "Laboratory Cutscene", "unlocked": true},
-		{"id": "arc_1_vesper", "title": "Act I: The Signal Breaks", "category": "Milestone Cutscene", "unlocked": "campaign-cut-the-signal" in completed},
-		{"id": "arc_2_dawn", "title": "Act II: Boarding MSV Starfall", "category": "Milestone Cutscene", "unlocked": "campaign-hold-for-dawn" in completed},
-		{"id": "arc_3_sanctuary", "title": "Act III: Spear of Sanctuary", "category": "Milestone Cutscene", "unlocked": "campaign-sanctuary-skies" in completed},
-		{"id": "neral_crystal_arrival", "title": "Prophecy: Seer Neral & Memory Crystal", "category": "Lab Cutscene", "unlocked": "campaign-vaultbreaker" in completed},
-		{"id": "arden_bridge_comm", "title": "Bridge Comm: Marshal Arden", "category": "Bridge Cutscene", "unlocked": completed.size() >= 18 or "campaign-fireline" in completed},
-		{"id": "arc_4_victory", "title": "Finale: Dawn Over Cinderfall", "category": "Milestone Cutscene", "unlocked": "campaign-last-charge" in completed},
+		{"id": "bridge_vale", "title": "Command Bridge: Strategic Briefing", "category": "Hub Cutscene", "unlocked": true},
+		{"id": "armory_intro", "title": "Bay 07: Quartermaster Vane", "category": "Hub Cutscene", "unlocked": true},
+		{"id": "cantina_rook", "title": "Cantina: Corporal Rook", "category": "Hub Cutscene", "unlocked": true},
+		{"id": "lab_intro", "title": "Science Deck: Dr. Aster's Lab", "category": "Hub Cutscene", "unlocked": true},
 	]
 	for idx in Campaign.MISSIONS.size():
 		var avail := Campaign.mission_available(idx, completed)

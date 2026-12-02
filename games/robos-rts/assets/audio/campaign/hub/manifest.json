@@ -49,6 +49,18 @@
     "adjutant": {
       "name": "Penitentiary Adjutant",
       "source": "Qwen3-TTS VoiceDesign + Metallic Comb DSP"
+    },
+    "lira": {
+      "name": "Dr. Lira",
+      "source": "Qwen3-TTS VoiceDesign (Haven Colonist Physician)"
+    },
+    "selene": {
+      "name": "Executor Selene",
+      "source": "Qwen3-TTS VoiceDesign (Aurelian Concord High Executor)"
+    },
+    "kael": {
+      "name": "Warden Kael",
+      "source": "Qwen3-TTS VoiceDesign (Specter Outlaw Leader)"
     }
   },
   "cues": {
@@ -345,6 +357,240 @@
       "text": "Welcome to Cinderfall, Vale. Starfall is holding orbital defense overhead while we dig in here. Hit the tunnels or shatter their sky platforms before we charge the Relic!",
       "duration": 10.683,
       "path": "res://assets/audio/campaign/hub/cinderfall_camp_1.wav"
+    },
+    "old_times_1": {
+      "speaker": "rook",
+      "text": "Well, well. Look who's still kickin' up dust on Vesper Four. Good to see you, Vale. Been a long nine years since the Frontier Guild.",
+      "duration": 6.637,
+      "path": "res://assets/audio/campaign/hub/old_times_1.wav"
+    },
+    "old_times_2": {
+      "speaker": "rook",
+      "text": "Check out this holo-scan. An independent science foundation will pay top credit for every Aurelian Relic we pull out from under the Directorate's nose, starting at White Ridge.",
+      "duration": 8.141,
+      "path": "res://assets/audio/campaign/hub/old_times_2.wav"
+    },
+    "old_times_3": {
+      "speaker": "vale",
+      "text": "Same old Rook, always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge.",
+      "duration": 7.836,
+      "path": "res://assets/audio/campaign/hub/old_times_3.wav"
+    },
+    "escape_dawn_1": {
+      "speaker": "sable",
+      "text": "Hold on! Gnarl Brood swarms just tore through the outer perimeter! All squads on the Rampart, we are lifting off right now!",
+      "duration": 6.87,
+      "path": "res://assets/audio/campaign/hub/escape_dawn_1.wav"
+    },
+    "escape_dawn_2": {
+      "speaker": "helm",
+      "text": "M S V Starfall dropping out of F T L! Point-defense batteries locked on pursuing Needlewings, clearing an approach corridor for you, Captain!",
+      "duration": 7.22,
+      "path": "res://assets/audio/campaign/hub/escape_dawn_2.wav"
+    },
+    "escape_dawn_3": {
+      "speaker": "vane",
+      "text": "Touchdown confirmed in Bay Seven! Seal the main hangar blast doors, welcome back aboard the Starfall, boss!",
+      "duration": 6.873,
+      "path": "res://assets/audio/campaign/hub/escape_dawn_3.wav"
+    },
+    "escape_dawn_4": {
+      "speaker": "vale",
+      "text": "Good save, Sable. Put the sector star map on deck. Distress calls, relic leads, and Directorate convoys are lighting up the whole Rim. The real war starts now.",
+      "duration": 9.957,
+      "path": "res://assets/audio/campaign/hub/escape_dawn_4.wav"
+    },
+    "dilemma_haven_1": {
+      "speaker": "selene",
+      "text": "Captain Vale, I am High Executor Selene of the Aurelian Concord. Your refugee colony at Haven carries latent Gnarl spores. Stand clear while our Purifier warship cleanses the surface in fire.",
+      "duration": 11.968,
+      "path": "res://assets/audio/campaign/hub/dilemma_haven_1.wav"
+    },
+    "dilemma_haven_2": {
+      "speaker": "lira",
+      "text": "No! Vale, those are innocent families down there, not monsters! I am hours away from a cure. If you shatter Selene's shield links, we can save everyone! The choice is yours!",
+      "duration": 12.452,
+      "path": "res://assets/audio/campaign/hub/dilemma_haven_2.wav"
+    },
+    "haven_saved_1": {
+      "speaker": "selene",
+      "text": "Your interceptors fought with rare valor, Captain Vale. You stake your honor on Doctor Lira's cure. Our fleet will withdraw and respect your vigil.",
+      "duration": 8.764,
+      "path": "res://assets/audio/campaign/hub/haven_saved_1.wav"
+    },
+    "haven_saved_2": {
+      "speaker": "lira",
+      "text": "The antiserum worked, Vale! Every settlement on Haven is clear! Our people will never forget what you risked for us today.",
+      "duration": 7.121,
+      "path": "res://assets/audio/campaign/hub/haven_saved_2.wav"
+    },
+    "haven_infested_1": {
+      "speaker": "aster",
+      "text": "Captain, seal Lab Zero One! Doctor Lira locked herself inside containment when the Haven purge began. Bioscans show the spore virus was already in her bloodstream!",
+      "duration": 9.356,
+      "path": "res://assets/audio/campaign/hub/haven_infested_1.wav"
+    },
+    "haven_infested_2": {
+      "speaker": "vale",
+      "text": "Easy, Lira... I'm right here. Damn this war, and damn the Brood for what it took from Haven. Rest easy, Doc.",
+      "duration": 6.975,
+      "path": "res://assets/audio/campaign/hub/haven_infested_2.wav"
+    },
+    "dilemma_covert_1": {
+      "speaker": "kael",
+      "text": "Time to settle an old score, Captain. Help me crack open Blackgate Prison. We free hundreds of political prisoners, and my Aether-trained Specters fight under your banner.",
+      "duration": 9.96,
+      "path": "res://assets/audio/campaign/hub/dilemma_covert_1.wav"
+    },
+    "dilemma_covert_2": {
+      "speaker": "voss",
+      "text": "Don't trust him, Vale. Shade Agent Voss on encrypted link. Kael's Specters are unstable psionic killers fueled by raw Aether gas. Help me dismantle his facilities before they turn on your crew.",
+      "duration": 13.288,
+      "path": "res://assets/audio/campaign/hub/dilemma_covert_2.wav"
+    },
+    "covert_voss_1": {
+      "speaker": "kael",
+      "text": "You sold out your own kind to a Directorate assassin, Vale! Let's see how your hull holds up against real psionic fury!",
+      "duration": 7.591,
+      "path": "res://assets/audio/campaign/hub/covert_voss_1.wav"
+    },
+    "covert_voss_2": {
+      "speaker": "voss",
+      "text": "Target neutralized, Captain. Kael won't be troubling the Starfall again, and my Shade Agents are permanently at your disposal.",
+      "duration": 7.507,
+      "path": "res://assets/audio/campaign/hub/covert_voss_2.wav"
+    },
+    "covert_blackgate_1": {
+      "speaker": "sable",
+      "text": "Look at the F R N feed, Captain! Poets, scientists, and colonial dissidents walking free out of Blackgate for the first time in a decade! The whole sector is cheering!",
+      "duration": 9.395,
+      "path": "res://assets/audio/campaign/hub/covert_blackgate_1.wav"
+    },
+    "covert_blackgate_2": {
+      "speaker": "kael",
+      "text": "You kept your word when nobody else would, brother. Every Specter walking out of those cells owes their breath to the Meridian Guard.",
+      "duration": 7.337,
+      "path": "res://assets/audio/campaign/hub/covert_blackgate_2.wav"
+    },
+    "neral_vision_2": {
+      "speaker": "neral",
+      "text": "Behold the dark future I witnessed among dead stars. If the Brood Matriarch falls before the Relic's true light awakens, a fallen shadow consumes all creation.",
+      "duration": 11.573,
+      "path": "res://assets/audio/campaign/hub/neral_vision_2.wav"
+    },
+    "prophecy_epilogue_1": {
+      "speaker": "neral",
+      "text": "The last Concord archive falls in glorious defiance, yet its final message endures within you, Captain Vale. Assemble the Aurelian Relic. Hope must not die.",
+      "duration": 10.992,
+      "path": "res://assets/audio/campaign/hub/prophecy_epilogue_1.wav"
+    },
+    "prophecy_epilogue_2": {
+      "speaker": "vale",
+      "text": "I saw how everything ends if we fail, Aster. No more detours. We track down every remaining piece of that Relic before Cinderfall.",
+      "duration": 7.536,
+      "path": "res://assets/audio/campaign/hub/prophecy_epilogue_2.wav"
+    },
+    "media_blitz_1": {
+      "speaker": "vance",
+      "text": "Wait, our studio teleprompters are being overridden! Security! That's Chancellor Morrow's own classified recording ordering the abandonment of Dawn Reach!",
+      "duration": 8.556,
+      "path": "res://assets/audio/campaign/hub/media_blitz_1.wav"
+    },
+    "media_blitz_2": {
+      "speaker": "vale",
+      "text": "Every world in the Directorate just heard the truth from Morrow's own mouth. Watch those statues fall, Sable. The capital is waking up.",
+      "duration": 7.851,
+      "path": "res://assets/audio/campaign/hub/media_blitz_2.wav"
+    },
+    "bar_fight_1": {
+      "speaker": "rook",
+      "text": "Have you lost your damn mind, Vale?! Allying with Marshal Arden's fleet and dropping straight onto Cinderfall?! That's a suicide run and you know it!",
+      "duration": 6.694,
+      "path": "res://assets/audio/campaign/hub/bar_fight_1.wav"
+    },
+    "bar_fight_2": {
+      "speaker": "vale",
+      "text": "Stand down, Rook! You've had too much rye and you're tearing up my cantina. Don't make me unplug that tin suit of yours!",
+      "duration": 6.872,
+      "path": "res://assets/audio/campaign/hub/bar_fight_2.wav"
+    },
+    "bar_fight_3": {
+      "speaker": "vale",
+      "text": "Fifty thousand volts off the jukebox main line says brawl's over! Cool off on the deckplates, Corporal. We're finishing what we started.",
+      "duration": 7.581,
+      "path": "res://assets/audio/campaign/hub/bar_fight_3.wav"
+    },
+    "bar_fight_4": {
+      "speaker": "arden",
+      "text": "Your crew certainly has fire, Captain Vale. All five Relic shards are aboard, and my fleet awaits your jump coordinates to Cinderfall.",
+      "duration": 9.169,
+      "path": "res://assets/audio/campaign/hub/bar_fight_4.wav"
+    },
+    "dilemma_cinder_1": {
+      "speaker": "arden",
+      "text": "We hold the volcanic beachhead, Vale, but the Brood will crush the Relic before it reaches full charge unless we cripple one of their main assault vectors today.",
+      "duration": 9.848,
+      "path": "res://assets/audio/campaign/hub/dilemma_cinder_1.wav"
+    },
+    "dilemma_cinder_2": {
+      "speaker": "rook",
+      "text": "Two ways to bleed them, boss. Take a strike team Into the Deep to flood their subterranean lava tunnels, or run Skybreaker to blow their orbital flyer platforms out of the sky! Your call!",
+      "duration": 9.756,
+      "path": "res://assets/audio/campaign/hub/dilemma_cinder_2.wav"
+    },
+    "cinder_tunnels_1": {
+      "speaker": "rook",
+      "text": "Seismic charges detonated, punch it, Sable! Half the planet's magma just drowned every tunnel network beneath Cinderfall! Nothing's crawling up under our walls now!",
+      "duration": 8.436,
+      "path": "res://assets/audio/campaign/hub/cinder_tunnels_1.wav"
+    },
+    "cinder_sky_1": {
+      "speaker": "sable",
+      "text": "Reactor cores critical, pulling clear! All four orbital platforms are burning up through the clouds, taking the Brood's heavy leviathans straight down with them!",
+      "duration": 8.303,
+      "path": "res://assets/audio/campaign/hub/cinder_sky_1.wav"
+    },
+    "fire_fury_1": {
+      "speaker": "vale",
+      "text": "Look around you! Half of us started this war as outlaws, refugees, and Directorate enemies, yet here we stand together at the edge of hell!",
+      "duration": 7.203,
+      "path": "res://assets/audio/campaign/hub/fire_fury_1.wav"
+    },
+    "fire_fury_2": {
+      "speaker": "vale",
+      "text": "Every colony from Vesper Gate to Sanctuary is counting on that Relic behind us! Hold these trenches, cover your brothers and sisters, and give me thirty minutes of fire and fury!",
+      "duration": 9.492,
+      "path": "res://assets/audio/campaign/hub/fire_fury_2.wav"
+    },
+    "fire_fury_3": {
+      "speaker": "arden",
+      "text": "All batteries, lock onto the crater rim! Swarm signatures breaching the ash cloud. For the free frontier, open fire!",
+      "duration": 8.146,
+      "path": "res://assets/audio/campaign/hub/fire_fury_3.wav"
+    },
+    "showdown_end_1": {
+      "speaker": "aster",
+      "text": "Harmonic charge at one hundred percent! Triggering the Aurelian Relic nova, everyone brace for shockwave!",
+      "duration": 6.098,
+      "path": "res://assets/audio/campaign/hub/showdown_end_1.wav"
+    },
+    "showdown_end_2": {
+      "speaker": "rook",
+      "text": "Chancellor Morrow wired my suit from Blackgate, boss... one trigger pull and my penal seal unlocks. Damn it, Vale... they told me freedom had a price.",
+      "duration": 7.952,
+      "path": "res://assets/audio/campaign/hub/showdown_end_2.wav"
+    },
+    "showdown_end_3": {
+      "speaker": "vale",
+      "text": "We choose our own fate, Rook. Nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home.",
+      "duration": 8.542,
+      "path": "res://assets/audio/campaign/hub/showdown_end_3.wav"
+    },
+    "ui_decision_tree": {
+      "speaker": "vale",
+      "text": "Pulling up the campaign decision matrix. Every choice we make shapes who stands beside us at Cinderfall.",
+      "duration": 5.588,
+      "path": "res://assets/audio/campaign/hub/ui_decision_tree.wav"
     },
     "intro_cine_1": {
       "speaker": "vane",

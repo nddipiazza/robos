@@ -131,6 +131,30 @@ DESIGNED_SPEAKERS = {
             "crisp unhurried institutional precision."
         ),
     },
+    "lira": {
+        "speaker_name": "Dr. Lira",
+        "ref_text": "Captain Vale, please, those settlements on Haven are full of families. Give me hours to finish the cure before the Concord burns them.",
+        "instruct": (
+            "Compassionate earnest female colonial physician in her early thirties, warm expressive mid-soprano voice "
+            "with urgent heartfelt emotion and clarity."
+        ),
+    },
+    "selene": {
+        "speaker_name": "Executor Selene",
+        "ref_text": "Captain Vale, I am High Executor Selene of the Aurelian Concord. Stand clear while our Purifier cleanses the colony in sacred fire.",
+        "instruct": (
+            "Regal stoic female alien fleet commander with a clear resonant contralto voice, formal noble cadence, "
+            "unwavering solemn honor and commanding authority."
+        ),
+    },
+    "kael": {
+        "speaker_name": "Warden Kael",
+        "ref_text": "Directorate locked my Specter brothers deep beneath Blackgate rock, brother. Help me crack those cells open, and our blades are yours.",
+        "instruct": (
+            "Enigmatic battle-scarred male covert psionic operative in his late thirties, deep smoky gravel-laced baritone "
+            "with calm dangerous charisma and frontier cadence."
+        ),
+    },
 }
 
 CLONED_EXISTING_SPEAKERS = {
@@ -235,6 +259,56 @@ def build_voice_lines() -> list[dict]:
     add("voss_cantina_1", "voss", "Directorate intelligence keeps its darkest secrets behind Blackgate's walls and Korhal's black labs. Give the word when you're ready to strike from the shadows.")
     add("lira_lab_1", "aster", "Refugee transports from Bracken and Ashfall are crowding the sector. Until we break the Sanctuary blockade or purge the infestation, every colony remains at risk.")
     add("cinderfall_camp_1", "arden", "Welcome to Cinderfall, Vale. Starfall is holding orbital defense overhead while we dig in here. Hit the tunnels or shatter their sky platforms before we charge the Relic!")
+
+    # Full Campaign Story & Play Decision-Tree 3D Cutscenes (Wings of Liberty parity)
+    add("old_times_1", "rook", "Well, well. Look who's still kickin' up dust on Vesper Four. Good to see you, Vale. Been a long nine years since the Frontier Guild.")
+    add("old_times_2", "rook", "Check out this holo-scan. An independent science foundation will pay top credit for every Aurelian Relic we pull out from under the Directorate's nose, starting at White Ridge.")
+    add("old_times_3", "vale", "Same old Rook, always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge.")
+
+    add("escape_dawn_1", "sable", "Hold on! Gnarl Brood swarms just tore through the outer perimeter! All squads on the Rampart, we are lifting off right now!")
+    add("escape_dawn_2", "helm", "M S V Starfall dropping out of F T L! Point-defense batteries locked on pursuing Needlewings, clearing an approach corridor for you, Captain!")
+    add("escape_dawn_3", "vane", "Touchdown confirmed in Bay Seven! Seal the main hangar blast doors, welcome back aboard the Starfall, boss!")
+    add("escape_dawn_4", "vale", "Good save, Sable. Put the sector star map on deck. Distress calls, relic leads, and Directorate convoys are lighting up the whole Rim. The real war starts now.")
+
+    add("dilemma_haven_1", "selene", "Captain Vale, I am High Executor Selene of the Aurelian Concord. Your refugee colony at Haven carries latent Gnarl spores. Stand clear while our Purifier warship cleanses the surface in fire.")
+    add("dilemma_haven_2", "lira", "No! Vale, those are innocent families down there, not monsters! I am hours away from a cure. If you shatter Selene's shield links, we can save everyone! The choice is yours!")
+    add("haven_saved_1", "selene", "Your interceptors fought with rare valor, Captain Vale. You stake your honor on Doctor Lira's cure. Our fleet will withdraw and respect your vigil.")
+    add("haven_saved_2", "lira", "The antiserum worked, Vale! Every settlement on Haven is clear! Our people will never forget what you risked for us today.")
+    add("haven_infested_1", "aster", "Captain, seal Lab Zero One! Doctor Lira locked herself inside containment when the Haven purge began. Bioscans show the spore virus was already in her bloodstream!")
+    add("haven_infested_2", "vale", "Easy, Lira... I'm right here. Damn this war, and damn the Brood for what it took from Haven. Rest easy, Doc.")
+
+    add("dilemma_covert_1", "kael", "Time to settle an old score, Captain. Help me crack open Blackgate Prison. We free hundreds of political prisoners, and my Aether-trained Specters fight under your banner.")
+    add("dilemma_covert_2", "voss", "Don't trust him, Vale. Shade Agent Voss on encrypted link. Kael's Specters are unstable psionic killers fueled by raw Aether gas. Help me dismantle his facilities before they turn on your crew.")
+    add("covert_voss_1", "kael", "You sold out your own kind to a Directorate assassin, Vale! Let's see how your hull holds up against real psionic fury!")
+    add("covert_voss_2", "voss", "Target neutralized, Captain. Kael won't be troubling the Starfall again, and my Shade Agents are permanently at your disposal.")
+    add("covert_blackgate_1", "sable", "Look at the F R N feed, Captain! Poets, scientists, and colonial dissidents walking free out of Blackgate for the first time in a decade! The whole sector is cheering!")
+    add("covert_blackgate_2", "kael", "You kept your word when nobody else would, brother. Every Specter walking out of those cells owes their breath to the Meridian Guard.")
+
+    add("neral_vision_2", "neral", "Behold the dark future I witnessed among dead stars. If the Brood Matriarch falls before the Relic's true light awakens, a fallen shadow consumes all creation.")
+    add("prophecy_epilogue_1", "neral", "The last Concord archive falls in glorious defiance, yet its final message endures within you, Captain Vale. Assemble the Aurelian Relic. Hope must not die.")
+    add("prophecy_epilogue_2", "vale", "I saw how everything ends if we fail, Aster. No more detours. We track down every remaining piece of that Relic before Cinderfall.")
+
+    add("media_blitz_1", "vance", "Wait, our studio teleprompters are being overridden! Security! That's Chancellor Morrow's own classified recording ordering the abandonment of Dawn Reach!")
+    add("media_blitz_2", "vale", "Every world in the Directorate just heard the truth from Morrow's own mouth. Watch those statues fall, Sable. The capital is waking up.")
+
+    add("bar_fight_1", "rook", "Have you lost your damn mind, Vale?! Allying with Marshal Arden's fleet and dropping straight onto Cinderfall?! That's a suicide run and you know it!")
+    add("bar_fight_2", "vale", "Stand down, Rook! You've had too much rye and you're tearing up my cantina. Don't make me unplug that tin suit of yours!")
+    add("bar_fight_3", "vale", "Fifty thousand volts off the jukebox main line says brawl's over! Cool off on the deckplates, Corporal. We're finishing what we started.")
+    add("bar_fight_4", "arden", "Your crew certainly has fire, Captain Vale. All five Relic shards are aboard, and my fleet awaits your jump coordinates to Cinderfall.")
+
+    add("dilemma_cinder_1", "arden", "We hold the volcanic beachhead, Vale, but the Brood will crush the Relic before it reaches full charge unless we cripple one of their main assault vectors today.")
+    add("dilemma_cinder_2", "rook", "Two ways to bleed them, boss. Take a strike team Into the Deep to flood their subterranean lava tunnels, or run Skybreaker to blow their orbital flyer platforms out of the sky! Your call!")
+    add("cinder_tunnels_1", "rook", "Seismic charges detonated, punch it, Sable! Half the planet's magma just drowned every tunnel network beneath Cinderfall! Nothing's crawling up under our walls now!")
+    add("cinder_sky_1", "sable", "Reactor cores critical, pulling clear! All four orbital platforms are burning up through the clouds, taking the Brood's heavy leviathans straight down with them!")
+
+    add("fire_fury_1", "vale", "Look around you! Half of us started this war as outlaws, refugees, and Directorate enemies, yet here we stand together at the edge of hell!")
+    add("fire_fury_2", "vale", "Every colony from Vesper Gate to Sanctuary is counting on that Relic behind us! Hold these trenches, cover your brothers and sisters, and give me thirty minutes of fire and fury!")
+    add("fire_fury_3", "arden", "All batteries, lock onto the crater rim! Swarm signatures breaching the ash cloud. For the free frontier, open fire!")
+
+    add("showdown_end_1", "aster", "Harmonic charge at one hundred percent! Triggering the Aurelian Relic nova, everyone brace for shockwave!")
+    add("showdown_end_2", "rook", "Chancellor Morrow wired my suit from Blackgate, boss... one trigger pull and my penal seal unlocks. Damn it, Vale... they told me freedom had a price.")
+    add("showdown_end_3", "vale", "We choose our own fate, Rook. Nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home.")
+    add("ui_decision_tree", "vale", "Pulling up the campaign decision matrix. Every choice we make shapes who stands beside us at Cinderfall.")
 
     # Legacy 7-shot cues preserved in manifest
     add("intro_cine_1", "vane", " Reactor seals locked. Neosteel chestplate fused and pressurized. Bay Seven gantry is clear.")
@@ -391,10 +465,17 @@ def main() -> None:
     all_lines = build_voice_lines()
     print(f"Total campaign hub & cutscene voice lines to verify/generate: {len(all_lines)}")
 
-    # Step 1: Ensure VoiceDesign references exist for Vane, Vance, and Helm
+    # Group pending lines by speaker first so we only synthesize VoiceDesign refs that are actually needed!
+    pending_by_speaker: dict[str, list[dict]] = {}
+    for item in all_lines:
+        out_path = HUB_AUDIO_DIR / f"{item['id']}.wav"
+        if args.force or not out_path.exists() or out_path.stat().st_size < 2000:
+            pending_by_speaker.setdefault(item["speaker"], []).append(item)
+
+    # Step 1: Ensure VoiceDesign references exist for any designed speakers with pending lines
     missing_refs = [
         k for k in DESIGNED_SPEAKERS
-        if args.force or not (ref_cache_dir / f"{k}_ref.wav").exists()
+        if (args.force or k in pending_by_speaker) and (args.force or not (ref_cache_dir / f"{k}_ref.wav").exists())
     ]
     if missing_refs:
         print(f"Synthesizing {len(missing_refs)} VoiceDesign speaker references on GPU...")
@@ -416,13 +497,7 @@ def main() -> None:
         del design_model
         torch.cuda.empty_cache()
 
-    # Step 2: Group pending lines by speaker and clone with Qwen3-TTS-12Hz-0.6B-Base
-    pending_by_speaker: dict[str, list[dict]] = {}
-    for item in all_lines:
-        out_path = HUB_AUDIO_DIR / f"{item['id']}.wav"
-        if args.force or not out_path.exists() or out_path.stat().st_size < 2000:
-            pending_by_speaker.setdefault(item["speaker"], []).append(item)
-
+    # Step 2: Clone pending lines with Qwen3-TTS-12Hz-0.6B-Base
     if pending_by_speaker:
         total_pending = sum(len(v) for v in pending_by_speaker.values())
         print(f"Synthesizing {total_pending} voice lines across {len(pending_by_speaker)} character profiles...")
@@ -494,6 +569,9 @@ def main() -> None:
             "voss": {"name": "Shade Agent Voss", "source": "Qwen3-TTS VoiceDesign (Covert Operative)"},
             "chancellor": {"name": "Chancellor Morrow", "source": "Qwen3-TTS VoiceDesign (Directorate High Chancellor)"},
             "adjutant": {"name": "Penitentiary Adjutant", "source": "Qwen3-TTS VoiceDesign + Metallic Comb DSP"},
+            "lira": {"name": "Dr. Lira", "source": "Qwen3-TTS VoiceDesign (Haven Colonist Physician)"},
+            "selene": {"name": "Executor Selene", "source": "Qwen3-TTS VoiceDesign (Aurelian Concord High Executor)"},
+            "kael": {"name": "Warden Kael", "source": "Qwen3-TTS VoiceDesign (Specter Outlaw Leader)"},
         },
         "cues": {},
     }

@@ -2,12 +2,14 @@ extends Control
 
 signal launch_requested(mission_index: int, difficulty: String)
 signal mutators_requested
+signal decision_tree_requested(branch_id: String)
 signal closed
 
 const Campaign = preload("res://scripts/engine/RTSCampaign.gd")
 const HubData = preload("res://scripts/engine/RTSCampaignHubData.gd")
 const ConsoleTheme = preload("res://scripts/campaign/RTSConsoleTheme.gd")
 const PlanetShader = preload("res://scripts/campaign/rts_planet.gdshader")
+const CutsceneData = preload("res://scripts/campaign/RTSCutsceneData.gd")
 
 var showcase: Node
 var selected_index := 0
@@ -23,6 +25,8 @@ var _objective_text: Label
 var _credits_value: Label
 var _research_badge: Label
 var _mutator_btn: Button
+var _decision_btn: Button
+var _active_branch_id := ""
 var _contact_name: Label
 var _portrait_rect: TextureRect
 var _briefing_btn: Button
@@ -172,13 +176,26 @@ func _build_briefing_overlay() -> void:
 	sp3.custom_minimum_size.y = 14
 	col.add_child(sp3)
 
+	var util_row := HBoxContainer.new()
+	util_row.add_theme_constant_override("separation", 10)
+	col.add_child(util_row)
+
 	_mutator_btn = Button.new()
-	_mutator_btn.custom_minimum_size = Vector2(260, 36)
+	_mutator_btn.custom_minimum_size = Vector2(236, 36)
 	_mutator_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_mutator_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	ConsoleTheme.apply_teal_tab_button(_mutator_btn, 15)
 	_mutator_btn.pressed.connect(func(): mutators_requested.emit())
-	col.add_child(_mutator_btn)
+	util_row.add_child(_mutator_btn)
+
+	_decision_btn = Button.new()
+	_decision_btn.text = "⚡ DECISION TREE"
+	_decision_btn.custom_minimum_size = Vector2(276, 36)
+	_decision_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_decision_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	ConsoleTheme.apply_emerald_button(_decision_btn, 14, false)
+	_decision_btn.pressed.connect(func(): decision_tree_requested.emit(_active_branch_id))
+	util_row.add_child(_decision_btn)
 
 func _build_contact_box() -> void:
 	var frame := PanelContainer.new()
@@ -425,11 +442,29 @@ func _refresh_selected_mission() -> void:
 	var completed := Campaign.completed_missions()
 	var is_done: bool = mission.id in completed
 
+	var branch := CutsceneData.branch_for_mission_id(str(mission.id))
+	_active_branch_id = str(branch.get("id", ""))
+	var branch_tag := "COMPLETED ✓" if is_done else "ACTIVE CONTRACT"
+	if not branch.is_empty():
+		var chosen := CutsceneData.decision_choice(_active_branch_id)
+		var this_key := str(branch.option_a.choice_key) if str(branch.option_a.mission_id) == str(mission.id) else str(branch.option_b.choice_key)
+		if chosen == this_key:
+			branch_tag = "★ CHOSEN PATH" + (" ✓" if is_done else "")
+		else:
+			branch_tag = "⚡ DECISION BRANCH"
+	if _decision_btn:
+		if not branch.is_empty():
+			_decision_btn.text = "⚡ %s CHOICE — COMPARE ▸" % _active_branch_id.to_upper()
+			ConsoleTheme.apply_emerald_button(_decision_btn, 14, true)
+		else:
+			_decision_btn.text = "⚡ CAMPAIGN DECISION TREE"
+			ConsoleTheme.apply_emerald_button(_decision_btn, 14, false)
+
 	_mission_title.text = str(mission.title).to_upper()
 	_sector_badge.text = "%s  ·  %s  ·  %s" % [
 		str(meta.planet_name),
 		str(meta.sector).to_upper(),
-		"COMPLETED ✓" if is_done else "ACTIVE CONTRACT",
+		branch_tag,
 	]
 	_sector_badge.add_theme_color_override("font_color", Color("#56e885") if is_done else Color("#7ce8ff"))
 	_objective_text.text = str(mission.brief)

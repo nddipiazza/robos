@@ -14,6 +14,7 @@ const CutsceneTheater = preload("res://scripts/campaign/RTSCutsceneTheater.gd")
 const HubState = preload("res://scripts/campaign/RTSHubState.gd")
 const HubStage3D = preload("res://scripts/campaign/RTSHubStage3D.gd")
 const ProphecyConsole = preload("res://scripts/campaign/RTSProphecyConsole.gd")
+const DecisionTreeConsole = preload("res://scripts/campaign/RTSDecisionTreeConsole.gd")
 
 const ROOM_ORDER := ["armory", "bridge", "cantina", "laboratory"]
 const ROOM_TITLES := {
@@ -33,9 +34,11 @@ var stage_3d: Control
 var mission_console: Control
 var tech_console: Control
 var prophecy_console: Control
+var decision_console: Control
 var cutscene_theater: Control
 var _hub_voice: AudioStreamPlayer
 var jukebox_console: Control
+var _return_decision_node := ""
 
 var _rooms: Dictionary = {}
 var _nav_buttons: Dictionary = {}
@@ -414,6 +417,8 @@ func _build_top_hud() -> void:
 	var ms_btn := _top_link_button("Mission Select (M)", func(): open_console("mission_select"))
 	tl_row.add_child(ms_btn)
 	_sep(tl_row)
+	tl_row.add_child(_top_link_button("Decision Tree (T)", func(): open_console("decision_tree")))
+	_sep(tl_row)
 	tl_row.add_child(_top_link_button("Cutscenes (C)", func(): open_console("cutscenes")))
 	_sep(tl_row)
 	_top_mutator_btn = _top_link_button("Mutators (0)", func(): open_console("mutators"))
@@ -683,6 +688,8 @@ func _build_consoles() -> void:
 		stop_all_audio()
 		launch_mission.emit(idx, diff, selected_mutators()))
 	mission_console.mutators_requested.connect(func(): open_console("mutators"))
+	if mission_console.has_signal("decision_tree_requested"):
+		mission_console.connect("decision_tree_requested", func(branch_id: String): open_console("decision_tree", branch_id))
 	mission_console.closed.connect(close_console)
 	add_child(mission_console)
 
@@ -706,6 +713,24 @@ func _build_consoles() -> void:
 	prophecy_console.closed.connect(close_console)
 	add_child(prophecy_console)
 
+	decision_console = DecisionTreeConsole.new()
+	decision_console.showcase = showcase
+	decision_console.hide()
+	decision_console.play_cutscene_requested.connect(func(cid: String, ret_node: String):
+		close_console()
+		_return_decision_node = ret_node
+		trigger_cutscene(cid))
+	decision_console.stage_mission_requested.connect(func(m_idx: int):
+		var done_ids := Campaign.completed_missions()
+		if m_idx >= 0 and m_idx < Campaign.MISSIONS.size() and "archive_mode" in mission_console:
+			mission_console.set("archive_mode", str(Campaign.MISSIONS[m_idx].id) in done_ids)
+		open_console("mission_select")
+		if m_idx >= 0 and m_idx < Campaign.MISSIONS.size():
+			mission_console._select_mission(m_idx))
+	decision_console.open_archive_requested.connect(func(): open_console("cutscenes"))
+	decision_console.closed.connect(close_console)
+	add_child(decision_console)
+
 	if ResourceLoader.exists("res://scripts/campaign/RTSJukeboxConsole.gd"):
 		var jb_script: Script = load("res://scripts/campaign/RTSJukeboxConsole.gd")
 		if jb_script != null:
@@ -727,7 +752,7 @@ func begin_opening_sequence() -> void:
 	if cutscene_theater:
 		cutscene_theater.set_skip_label("NEXT SCENE ▸")
 
-func _on_hub_movie_finished(movie_id: String, _skipped: bool) -> void:
+func _on_hub_movie_finished(movie_id: String, skipped: bool) -> void:
 	if cutscene_theater:
 		cutscene_theater.set_skip_label("SKIP MOVIE ▸")
 	if movie_id == "intro_cinematic" and _opening_stage == 1:
@@ -743,6 +768,15 @@ func _on_hub_movie_finished(movie_id: String, _skipped: bool) -> void:
 		if DisplayServer.get_name() != "headless":
 			open_console("mission_select")
 			return
+	var ret_node := _return_decision_node
+	_return_decision_node = ""
+	if not ret_node.is_empty() and not skipped and DisplayServer.get_name() != "headless":
+		open_console("decision_tree", ret_node)
+		return
+	var dilemma_branch := CutsceneData.dilemma_branch_for_cutscene(movie_id)
+	if not dilemma_branch.is_empty() and not skipped and DisplayServer.get_name() != "headless":
+		open_console("decision_tree", dilemma_branch)
+		return
 	if stage_3d:
 		stage_3d.set_active(active_console.is_empty())
 	if is_visible_in_tree() and _quick_deploy_btn and active_console.is_empty():
@@ -811,6 +845,8 @@ func open_console(kind: String, arg1: String = "", arg2: String = "") -> void:
 	mission_console.hide()
 	tech_console.hide()
 	prophecy_console.hide()
+	if decision_console:
+		decision_console.hide()
 	if jukebox_console:
 		jukebox_console.hide()
 	active_console = kind
@@ -819,6 +855,9 @@ func open_console(kind: String, arg1: String = "", arg2: String = "") -> void:
 			mission_console.refresh_progress(selected_mutators().size())
 			mission_console.show()
 			mission_console.launch_button.grab_focus()
+		"decision_tree":
+			decision_console.open_tree(arg1)
+			play_hub_voice("ui_decision_tree")
 		"armory", "tech_purchase":
 			active_console = "tech_purchase"
 			tech_console.open_armory(arg1, arg2)
@@ -849,7 +888,9 @@ func open_console(kind: String, arg1: String = "", arg2: String = "") -> void:
 				jukebox_console.call("open_player")
 			else:
 				active_console = ""
-				_show_toast("CANTINA JUKEBOX", "NOW PLAYING  ·  STARFALL COMMAND ORIGINAL SOUNDTRACK  (" + RTSMusic.CREDIT + ")", 5.5)
+				var music_ref := get_node_or_null("/root/RTSMusic")
+				var cred := str(music_ref.get("CREDIT")) if music_ref and "CREDIT" in music_ref else "Bloodlines OST"
+				_show_toast("CANTINA JUKEBOX", "NOW PLAYING  ·  STARFALL COMMAND ORIGINAL SOUNDTRACK  (" + cred + ")", 5.5)
 		_:
 			active_console = ""
 	if stage_3d:
@@ -860,6 +901,8 @@ func open_console(kind: String, arg1: String = "", arg2: String = "") -> void:
 func close_console() -> void:
 	if jukebox_console:
 		jukebox_console.hide()
+	if decision_console:
+		decision_console.hide()
 	if prophecy_console:
 		prophecy_console.hide()
 	if mission_console:
@@ -895,6 +938,9 @@ func handle_shortcut(keycode: int) -> bool:
 		return false
 	if keycode == KEY_M:
 		open_console("mission_select")
+		return true
+	if keycode == KEY_T:
+		open_console("decision_tree")
 		return true
 	if keycode == KEY_C:
 		open_console("cutscenes")
@@ -1037,8 +1083,8 @@ func apply_control(request: Dictionary) -> void:
 		trigger_cutscene(str(request.play_cutscene), request.get("cutscene_ctx", {}))
 
 func _stop_jukebox_if_supported() -> void:
-	var music_obj: Object = RTSMusic
-	if music_obj.has_method("stop_jukebox"):
+	var music_obj := get_node_or_null("/root/RTSMusic")
+	if music_obj and music_obj.has_method("stop_jukebox"):
 		music_obj.call("stop_jukebox")
 
 func _pulse_jukebox() -> void:

@@ -162,9 +162,37 @@ func _run() -> void:
 		_check(str(snap.macro_location) == "starfall_ship" and str(snap.orbit_key) == "cinderfall_dawn",
 			"Completing The Last Charge returns post-campaign archive hub to MSV Starfall over liberated Cinderfall")
 
+	# Verify Play Decision Tree console, branch persistence, and 100% 3D story cutscenes
+	_check(CutsceneData.DECISION_BRANCHES.size() == 3, "Three Wings-of-Liberty-style campaign decision branches registered")
+	CutsceneData.set_decision_choice("haven", "sanctuary")
+	_check(CutsceneData.decision_choice("haven") == "sanctuary", "Decision choice persists in campaign progress profile")
+	_check(CutsceneData.dilemma_branch_for_cutscene("dilemma_haven") == "haven", "Dilemma cutscene maps back to its Play Decision Tree branch")
+	hub.open_console("decision_tree", "haven")
+	_check(hub.active_console == "decision_tree" and hub.decision_console != null and hub.decision_console.visible,
+		"Opening decision_tree console displays interactive Play Decision Tree UI")
+	_check(hub.decision_console.selected_node_id == "branch:haven",
+		"Decision Tree focuses requested branch split node")
+	hub.close_console()
+
+	for cid in [
+		"arc_1_vesper", "arc_2_dawn", "dilemma_haven", "arc_3_sanctuary", "outcome_haven_infested",
+		"dilemma_covert", "outcome_covert_voss", "outcome_covert_blackgate", "neral_crystal_arrival",
+		"prophecy_epilogue", "rebellion_media_blitz", "cantina_bar_fight", "dilemma_cinderfall",
+		"outcome_cinderfall_tunnels", "outcome_cinderfall_sky", "finale_fire_and_fury", "arc_4_victory"
+	]:
+		var spec := CutsceneData.hub_cutscene(cid)
+		var shots: Array = spec.get("shots", [])
+		_check(not shots.is_empty(), "Story cutscene spec has shots: " + cid)
+		for sh in shots:
+			_check(str(sh.get("kind", "")) != "plate", "No 2D plate shots remain in story cutscene: " + cid)
+
 	# Verify new voice WAV streams load cleanly
 	var rts_audio := root.get_node("RTSAudio")
-	for cue in ["neral_crystal_1", "neral_crystal_2", "arden_comm_1", "arden_comm_2", "voss_cantina_1", "lira_lab_1", "cinderfall_camp_1"]:
+	for cue in [
+		"neral_crystal_1", "neral_crystal_2", "arden_comm_1", "arden_comm_2", "voss_cantina_1", "lira_lab_1", "cinderfall_camp_1",
+		"old_times_1", "escape_dawn_2", "dilemma_haven_1", "dilemma_haven_2", "haven_infested_2", "dilemma_covert_1",
+		"covert_voss_2", "bar_fight_3", "fire_fury_2", "showdown_end_3", "ui_decision_tree"
+	]:
 		var st: AudioStreamWAV = rts_audio.load_campaign_voice(cue)
 		_check(st != null and st.data.size() > 4000, "New hub character voice WAV loads: " + cue)
 
