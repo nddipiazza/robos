@@ -1,11 +1,10 @@
 {% assign sc_list = site.data.starfall_cutscenes.cutscenes %}
-{% assign first_sc = sc_list[0] %}
+{% assign first_sc = sc_list | first %}
 <div class="sf-tree-shell" data-sf-decision-tree>
   <div class="sf-tree-topbar">
     <span class="sf-tree-topbar-title">ASHFALL SIGNAL // CAMPAIGN PLAY DECISION TREE &amp; 3D CUTSCENE THEATER</span>
     <span class="sf-tree-route-pill" data-sf-route-pill>ACTIVE ROUTE &middot; Haven: PROTECT (SANCTUARY) | Covert: VOSS (SHADE CORPS) | Cinderfall: TUNNELS (INTO THE DEEP)</span>
   </div>
-
   <div class="sf-theater" id="cutscene-theater" data-sf-theater>
     <div class="sf-theater-screen">
       <iframe data-sf-iframe src="https://www.youtube-nocookie.com/embed/{{ first_sc.youtube_id }}?rel=0&amp;modestbranding=1" title="Starfall Command Cutscene {{ first_sc.num }} — {{ first_sc.title }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
@@ -32,7 +31,6 @@
       </div>
     </div>
   </div>
-
   <div class="sf-tree-body">
     <div class="sf-tree-legend">
       <span><strong>Click any node below</strong> to play its 16:9 YouTube cutscene above, or click <strong>YouTube &nearr;</strong> to open it directly:</span>
@@ -41,21 +39,18 @@
       <span><i class="sf-dot sf-dot-a"></i>Branch Path A Outcome</span>
       <span><i class="sf-dot sf-dot-b"></i>Branch Path B Outcome</span>
     </div>
-
-    <!-- STAGE 1: VESPER UPRISING (01 - 04) -->
     <div class="sf-stage">
       <div class="sf-stage-head">
         <span class="sf-stage-tag">Stage 1 &middot; Vesper IV Uprising &amp; Boarding MSV Starfall</span>
         <span class="sf-stage-desc">Linear opening chain from Blackgate Penitentiary through Vesper Gate, White Ridge, and Dawn Reach evacuation</span>
       </div>
       <div class="sf-linear-row">
-        {% for c in sc_list limit:4 %}
-          {% include starfall-tree-node.html cutscene=c active=forloop.first %}
-        {% endfor %}
+        {% include starfall-tree-node.html index=0 active="true" %}
+        {% include starfall-tree-node.html index=1 %}
+        {% include starfall-tree-node.html index=2 %}
+        {% include starfall-tree-node.html index=3 %}
       </div>
     </div>
-
-    <!-- STAGE 2: CHOICE I (HAVEN) + PROPHECY ARRIVAL (05 - 08) -->
     <div class="sf-stage">
       <div class="sf-stage-head">
         <span class="sf-stage-tag">Stage 2 &middot; Colony Fork I &amp; Concord Prophecy Arrival</span>
@@ -67,10 +62,10 @@
             <span class="sf-fork-badge">&#9889; Choice I &middot; Fate of the Haven Colonies</span>
             <span class="sf-fork-sub">Sanctuary Skies (Save) vs. Cinder Haven (Purge)</span>
           </div>
-          {% include starfall-tree-node.html cutscene=sc_list[4] %}
+          {% include starfall-tree-node.html index=4 %}
           <div class="sf-fork-outcomes">
-            {% include starfall-tree-node.html cutscene=sc_list[5] %}
-            {% include starfall-tree-node.html cutscene=sc_list[6] %}
+            {% include starfall-tree-node.html index=5 %}
+            {% include starfall-tree-node.html index=6 %}
           </div>
         </div>
         <div class="sf-side-arc">
@@ -78,12 +73,10 @@
             <div class="sf-side-arc-label">Parallel Relic &rarr; Prophecy Arc (After Vaultbreaker)</div>
             <p style="font-size:.83rem;margin:0 0 12px">Recovering the Aurelian vault shard brings Prelate Seer Neral aboard MSV Starfall with the four-vision Memory Crystal.</p>
           </div>
-          {% include starfall-tree-node.html cutscene=sc_list[7] %}
+          {% include starfall-tree-node.html index=7 %}
         </div>
       </div>
     </div>
-
-    <!-- STAGE 3: CHOICE II (COVERT) + PROPHECY EPILOGUE (09 - 12) -->
     <div class="sf-stage">
       <div class="sf-stage-head">
         <span class="sf-stage-tag">Stage 3 &middot; Covert Allegiance Fork II &amp; Echoes of Eternity</span>
@@ -95,10 +88,10 @@
             <span class="sf-fork-badge">&#9889; Choice II &middot; Covert Allegiance</span>
             <span class="sf-fork-sub">Glass Knife (Agent Voss) vs. Blackgate Breakout (Warden Kael)</span>
           </div>
-          {% include starfall-tree-node.html cutscene=sc_list[8] %}
+          {% include starfall-tree-node.html index=8 %}
           <div class="sf-fork-outcomes">
-            {% include starfall-tree-node.html cutscene=sc_list[9] %}
-            {% include starfall-tree-node.html cutscene=sc_list[10] %}
+            {% include starfall-tree-node.html index=9 %}
+            {% include starfall-tree-node.html index=10 %}
           </div>
         </div>
         <div class="sf-side-arc">
@@ -106,24 +99,20 @@
             <div class="sf-side-arc-label">Prophecy Arc Finale (After Last Light 4/4)</div>
             <p style="font-size:.83rem;margin:0 0 12px">Finishing all four Concord Memory Crystal missions reveals the archive's final stand and locks in the Relic directive.</p>
           </div>
-          {% include starfall-tree-node.html cutscene=sc_list[11] %}
+          {% include starfall-tree-node.html index=11 %}
         </div>
       </div>
     </div>
-
-    <!-- STAGE 4: REBELLION & CANTINA PACT (13 - 14) -->
     <div class="sf-stage">
       <div class="sf-stage-head">
         <span class="sf-stage-tag">Stage 4 &middot; Directorate Broadcast Override &amp; Cinderfall Fleet Pact</span>
         <span class="sf-stage-desc">Hijack FRN Studio 01 in Airwave Coup, assemble all five Aurelian Relic shards, and rally Marshal Arden's fleet</span>
       </div>
       <div class="sf-linear-row two">
-        {% include starfall-tree-node.html cutscene=sc_list[12] %}
-        {% include starfall-tree-node.html cutscene=sc_list[13] %}
+        {% include starfall-tree-node.html index=12 %}
+        {% include starfall-tree-node.html index=13 %}
       </div>
     </div>
-
-    <!-- STAGE 5: CHOICE III (CINDERFALL VECTOR) (15 - 17) -->
     <div class="sf-stage">
       <div class="sf-stage-head">
         <span class="sf-stage-tag">Stage 5 &middot; Cinderfall Assault Vector Fork III</span>
@@ -135,27 +124,24 @@
           <span class="sf-fork-sub">Into the Deep (Flood Tunnels) vs. Skybreaker (Shatter Orbital Platforms)</span>
         </div>
         <div style="max-width:560px;margin:0 auto">
-          {% include starfall-tree-node.html cutscene=sc_list[14] %}
+          {% include starfall-tree-node.html index=14 %}
         </div>
         <div class="sf-fork-outcomes">
-          {% include starfall-tree-node.html cutscene=sc_list[15] %}
-          {% include starfall-tree-node.html cutscene=sc_list[16] %}
+          {% include starfall-tree-node.html index=15 %}
+          {% include starfall-tree-node.html index=16 %}
         </div>
       </div>
     </div>
-
-    <!-- STAGE 6: FINALE (18 - 19) -->
     <div class="sf-stage">
       <div class="sf-stage-head">
         <span class="sf-stage-tag">Stage 6 &middot; Operation 29: The Last Charge &amp; Dawn Over Cinderfall</span>
         <span class="sf-stage-desc">Hold the charging Aurelian Relic for 30 game minutes, detonate the planetary nova, and break Morrow's Blackgate deal</span>
       </div>
       <div class="sf-linear-row two">
-        {% include starfall-tree-node.html cutscene=sc_list[17] %}
-        {% include starfall-tree-node.html cutscene=sc_list[18] %}
+        {% include starfall-tree-node.html index=17 %}
+        {% include starfall-tree-node.html index=18 %}
       </div>
     </div>
   </div>
-
   <script type="application/json" data-sf-cutscenes-json>{{ sc_list | jsonify }}</script>
 </div>

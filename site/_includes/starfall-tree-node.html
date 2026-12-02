@@ -1,6 +1,7 @@
-{% assign c = include.cutscene %}
-<article class="sf-node{% if include.active %} is-active{% endif %}" id="cutscene-{{ c.num }}" data-cutscene-num="{{ c.num }}" data-kind="{{ c.kind }}">
-  <button class="sf-node-play" type="button" data-sf-play-btn aria-pressed="{% if include.active %}true{% else %}false{% endif %}">
+{% assign idx = include.index | plus: 0 %}
+{% assign c = site.data.starfall_cutscenes.cutscenes[idx] %}
+<article class="sf-node{% if include.active == 'true' %} is-active{% endif %}" id="cutscene-{{ c.num }}" data-cutscene-num="{{ c.num }}" data-kind="{{ c.kind }}">
+  <button class="sf-node-play" type="button" data-sf-play-btn aria-pressed="{% if include.active == 'true' %}true{% else %}false{% endif %}">
     <div class="sf-node-thumb">
       <img src="{{ c.poster | relative_url }}" width="960" height="540" loading="lazy" alt="Cutscene {{ c.num }}: {{ c.title }} — {{ c.subtitle }}">
       <span class="sf-node-num">#{{ c.num }}</span>
