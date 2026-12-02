@@ -22,7 +22,9 @@ func _run() -> void:
 	_test_recovery()
 	_test_defense()
 	_test_evacuation()
+	_test_roadwarden_contract()
 	_test_quarantine()
+	_test_quarantine_defeat()
 	_test_stranded_rescue()
 	_test_stranded_timeout()
 	_test_terminal_states()
@@ -33,6 +35,39 @@ func _run() -> void:
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+func _test_roadwarden_contract() -> void:
+	_check(sim.start_campaign(Campaign.QUARANTINE).ok, "Ashfall loads for the Contract Post checks")
+	var post := _unit_named("settlement_1395")
+	var second: Dictionary = sim.spawn_unit("contract_post", 1, post.pos + Vector2(12, 0))
+	var battle: Node = load("res://scenes/RTSMain.tscn").instantiate()
+	battle.selected_tags.assign([post.tag])
+	var player: Dictionary = sim.players[1]
+	player.crystal = 1000
+	player.supply_cap = player.supply_used + 16
+	var initial_supply: float = player.supply_used
+	var cooldown: int = 300 * sim.TICK_RATE
+	var button: Dictionary = battle.get_card_buttons().front()
+	_check(button.squads_left == 3 and button.cooldown_seconds == 300 and button.blocked.contains("5:00"),
+		"The card shows three mission-wide squads and a five-minute opening cooldown")
+	sim.tick = cooldown - 1
+	_check(not sim.issue_command([post.tag], "call_roadwardens").ok and player.crystal == 1000,
+		"The opening cooldown blocks deployment until its last tick")
+	for index in range(1, 4):
+		sim.tick = index * cooldown
+		_check(sim.issue_command([post.tag], "call_roadwardens").ok, "Squad %d can deploy on schedule" % index)
+		button = battle.get_card_buttons().front()
+		_check(button.squads_left == 3 - index and button.cooldown_seconds == (300 if index < 3 else 0),
+			"The card updates remaining squads and cooldown after deployment")
+		_check(not sim.issue_command([second.tag], "call_roadwardens").ok, "A second post shares the same contract")
+	sim.tick += cooldown
+	_check(not sim.issue_command([post.tag], "call_roadwardens").ok and player.crystal == 250
+		and player.supply_used == initial_supply + 12, "Only three squads deploy even after waiting another five minutes")
+	sim.start_campaign(Campaign.QUARANTINE)
+	var contract = sim.campaign.roadwarden_contract()
+	_check(contract.roadwarden_squads_left() == 3 and contract.roadwarden_cooldown_seconds(sim) == 300,
+		"Restarting the mission resets the squad budget and the initial cooldown")
+	battle.free()
 
 func _view() -> Dictionary:
 	return sim.campaign.snapshot(sim)
@@ -66,6 +101,9 @@ func _test_quarantine() -> void:
 		_check(sim.campaign.quarantine._sites.size() == 144, "Quarantine tracks all 144 structures")
 		_check(_view().quarantine_phase_in == [120, 120, 90, 90][index], "Short opening day by difficulty")
 		_check(not sim.campaign.allows_training("cinder_runner"), "Vehicle unavailable before reinforcement")
+		var night_duration: int = sim.campaign.quarantine.NIGHT[index]
+		for tier in sim.campaign.quarantine.Waves.TIERS:
+			_check(tier.back()[0][index] <= night_duration - 30, "Scheduled night waves have time to reach the settlement")
 
 	sim.start_campaign(mission_index, "normal")
 	var campaign = sim.campaign
@@ -89,7 +127,7 @@ func _test_quarantine() -> void:
 	_check(not sim.can_see_unit(1, carrier), "Bonus Mireweaver stays hidden in fog")
 	sim.tick = mission._phase_end
 	campaign.step(sim)
-	_check(_view().quarantine_night and _view().quarantine_phase_in == 300, "Normal first night lasts five minutes")
+	_check(_view().quarantine_night and _view().quarantine_phase_in == 210, "Normal first night lasts three and a half minutes")
 	_check(carrier.get("burrowed", false), "Mireweaver remains hidden through the first night")
 	sim.tick = mission._phase_end - 77 * sim.TICK_RATE
 	campaign.step(sim)
@@ -114,21 +152,64 @@ func _test_quarantine() -> void:
 		sim.players[1].crystal = 200
 		_check(sim.issue_command([workshops[0].tag], "train_cinder_runner").ok, "Workshop trains Cinder Runners")
 		_check(not sim.issue_command([workshops[0].tag], "train_howitzer").ok, "Workshop respects campaign roster")
+	sim.tick = mission._phase_end - 40 * sim.TICK_RATE
+	campaign.step(sim)
+	_check(mission._wave_index == mission.Waves.TIERS[mission._wave_tier].size(), "All opening-night waves launch before dawn")
+	var night_attackers: Array = mission._out_in_sun.keys()
+	_check(not night_attackers.is_empty(), "First night has infected to burn in sunlight")
 	sim.tick = mission._phase_end
 	campaign.step(sim)
-	_check(not _view().quarantine_night and _view().quarantine_phase_in == 360, "Normal second day lasts six minutes")
+	_check(not _view().quarantine_night and _view().quarantine_phase_in == 240, "Normal second day lasts four minutes")
+	for _second in range(5):
+		sim.tick += sim.TICK_RATE
+		campaign.step(sim)
+	_check(night_attackers.all(func(tag): return not sim.units.has(tag)), "Sunlight removes surviving night attackers from the battlefield")
+	_check(mission._out_in_sun.is_empty() and mission._night_routes.is_empty(), "Sunlight deaths clear the mission's wave tracking")
 	_check(carrier.get("burrowed", false), "Mireweaver burrows at dawn")
 	sim.tick = mission._phase_end
 	campaign.step(sim)
 	sim.tick += 15 * sim.TICK_RATE
 	campaign.step(sim)
 	_check(not carrier.get("burrowed", true), "Mireweaver surfaces 15 seconds into the second night")
+	var objective := _view()
+	_check(objective.bonus == "Destroy the Mireweavers" and objective.bonus_total == 2
+		and objective.cue.get("id") == "quarantine_mireweavers", "Vale announces the optional objective as the Mireweavers surface")
+	var voice: AudioStreamWAV = root.get_node("RTSAudio").load_campaign_voice("quarantine_mireweavers")
+	_check(voice != null and voice.get_length() <= float(Campaign.CUES.quarantine_mireweavers[2]), "The optional objective has a playable voice line")
+	var scout_pos: Vector2 = sim._rally_spawn_position(carrier, hub.pos, "rifleman")
+	_check(scout_pos.is_finite(), "A scouting Rifleman can approach the Mireweaver")
+	if scout_pos.is_finite():
+		var scout: Dictionary = sim.spawn_unit("rifleman", 1, scout_pos)
+		scout.hold_fire = true
+		var hits: Array[int] = []
+		var record_hit := func(attacker: Dictionary, target: Dictionary, weapon: Dictionary, _shields: bool):
+			if attacker.tag == carrier.tag and target.tag == scout.tag and weapon.name == "Acid Volley":
+				hits.append(sim.tick)
+		sim.weapon_attack.connect(record_hit)
+		sim.step_ticks(2 * sim.TICK_RATE)
+		sim.weapon_attack.disconnect(record_hit)
+		_check(carrier.max_hp == 280.0 and not hits.is_empty() and scout.hp < scout.max_hp,
+			"The tougher Normal Mireweaver retaliates with its acid volley")
 	sim._remove_destroyed_unit(carrier)
 	_check(_view().brood_research == 1, "Mireweavers award one research point each")
 	for tag in mission._sites.keys():
 		sim._remove_destroyed_unit(sim.units[tag])
 	campaign.step(sim)
 	_check(_view().infestation_cleared == 144 and campaign.status == "victory", "Clearing all sites wins")
+
+func _test_quarantine_defeat() -> void:
+	_check(sim.start_campaign(Campaign.QUARANTINE, "normal").ok, "Quarantine loads for the defeat check")
+	var hall := _unit_named("settlement_7")
+	var relay := _unit_named("settlement_459")
+	for unit in sim.units.values():
+		if unit.owner == 1 and unit.is_structure and unit.tag not in [hall.tag, relay.tag]:
+			sim._remove_destroyed_unit(unit)
+	sim.step_ticks(8)
+	_check(_view().status == "playing", "The last Muster Hall keeps the mission active after losing the Colony Hub")
+	sim._remove_destroyed_unit(hall)
+	sim.step_ticks(8)
+	_check(_view().status == "defeat" and sim.paused and sim.units.has(relay.tag) and not _army().is_empty(),
+		"Losing the last base structure triggers defeat with the Survey Relay and troops still alive")
 
 func _test_evacuation() -> void:
 	var evac := Campaign.Evacuation
@@ -287,7 +368,7 @@ func _test_difficulty() -> void:
 
 func _test_roster_rules() -> void:
 	sim.start_campaign(Campaign.ASSAULT)
-	_check(_army().all(func(tag): return sim.units[tag].unit_type == "rifleman"), "Cut the Signal fields only Vale and Riflemen")
+	_check(_army().all(func(tag): return sim.units[tag].unit_type in ["rifleman", "captain_vale"]), "Cut the Signal fields only Vale and Riflemen")
 	_check(not sim.campaign_allows_ability(1, "train_rifleman") and not sim.issue_command(_army(), "surge").ok, "The fixed squad has no production or later infantry abilities")
 	sim.start_campaign(Campaign.RECOVERY)
 	var hall := _unit_named("recovery_hall")
@@ -431,6 +512,7 @@ func _test_assault(take_detours: bool) -> void:
 	_check(vale.pos.x > sim.map_width * 0.8 and vale.pos.y > sim.map_height * 0.7, "The squad starts at the southeast corner")
 	_check(Campaign.CHECKPOINTS.back().point.y < 15 and sim.is_water_at(Vector2(100, 84)), "The headquarters is at the north and ground orders cannot cross the central cliffs")
 	_check(sim.get_observation(1).campaign.mission == 1 and sim.get_observation(2).campaign.is_empty(), "Campaign objectives use the player perspective")
+	_check(sim.get_observation(1).campaign.markers.any(func(m): return m.get("kind") == "checkpoint"), "Mission 1 checkpoint ground circle is visible through fog of war")
 	var detours := [[0], [1, 2], [3], [4, 5], []]
 	for index in Campaign.CHECKPOINTS.size():
 		var point: Vector2 = Campaign.CHECKPOINTS[index].point
@@ -698,20 +780,10 @@ func _test_terminal_states() -> void:
 		var artifact: Dictionary = sim.campaign.artifacts[index]
 		for _second in 52:
 			_advance(1)
-			if artifact.carrier != 0:
+			if artifact.collected:
 				break
-		var tag: int = artifact.carrier
-		_check(tag != 0 and _view().extra_done == index, "An expedition can reach guarded artifact %d" % (index + 1))
-		_order(_army(), "attack_move", hub.pos + Vector2(-3.0, -6.0))
-		var returning_tag := 0
-		for _second in 75:
-			if artifact.carrier != 0 and artifact.carrier != returning_tag:
-				returning_tag = artifact.carrier
-				_order([returning_tag], "move", hub.pos + Vector2(-1.0, -6.0))
-			_advance(1)
-			if artifact.delivered:
-				break
-		_check(artifact.delivered, "Returning the carrier to the Colony Hub secures artifact %d (%s)" % [index + 1, str(artifact)])
+		_check(artifact.collected and _view().extra_done == index + 1,
+			"Reaching guarded artifact %d credits it immediately without returning home" % (index + 1))
 	# Isolate the mission loss rule from the timing of weapon cooldowns.
 	var enemy: Dictionary = sim.spawn_unit("skitterling", 2, hub.pos + Vector2(-6, 0))
 	sim._apply_damage_to_target(enemy, hub, hub.max_hp * 2.0, {}, 1.0)

@@ -47,10 +47,33 @@ func _run() -> void:
 	_test_campaign_pickups(sim, world, failures)
 	_test_uprising_grenade(sim, world, failures)
 	_test_sunblade_swings(sim, world, failures)
+	_test_shade_hero_models(sim, world, failures)
 	print(JSON.stringify({"map_vertices": baseline, "same_frame_reloads": 3, "army_units": 80, "body_batches": army_draws, "failures": failures}))
 	world.queue_free()
 	await process_frame
 	quit(0 if failures.is_empty() else 1)
+
+func _test_shade_hero_models(sim: Node, world: Node3D, failures: Array) -> void:
+	sim.load_scenario_dict({"paused": true, "map": {"width": 72, "height": 64}})
+	var site := Vector2(32, 32)
+	var agent: Dictionary = sim.spawn_unit("shade_agent", 1, site)
+	var voss: Dictionary = sim.spawn_unit("shade_agent", 1, site + Vector2(3, 0))
+	var rook: Dictionary = sim.spawn_unit("shade_agent", 1, site + Vector2(0, 3))
+	voss["hero_profile"] = "shade_voss"
+	rook["hero_profile"] = "shade_rook"
+	var selected: Array[int] = []
+	world.set_focus(site, 50)
+	sim._refresh_vision()
+	world.sync_3d_entities(selected, 0.016)
+	var shapes: Array = []
+	for unit in [agent, voss, rook]:
+		var node: Node3D = world.unit_nodes.get(unit.tag)
+		if node == null or node.get_meta("model_type", "") != unit.get("hero_profile", "shade_agent"):
+			failures.append("Incorrect Shade Agent model for %s" % unit.get("hero_profile", "standard agent"))
+			return
+		shapes.append(_vertex_count(node))
+	if not (shapes[0] > 0 and shapes[0] < shapes[1] and shapes[1] < shapes[2]):
+		failures.append("Shade Agent hero geometry is missing or shared: %s" % str(shapes))
 
 func _test_production_dock(sim: Node, world: Node3D, failures: Array) -> void:
 	sim.load_scenario_dict({"paused": true, "map": {"width": 72, "height": 64},

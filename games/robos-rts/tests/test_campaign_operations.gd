@@ -19,8 +19,6 @@ func _run() -> void:
 		if not _check(sim.start_campaign(index).ok, "Mission %d loads" % (index + 1)):
 			continue
 		sim.paused = true
-		var prior: Array[String] = [Campaign.MISSIONS[index - 1].id]
-		_check(Campaign.mission_available(index, prior), "Mission %d unlocks after the previous victory" % (index + 1))
 		for unit in sim.units.values():
 			_check(not sim.terrain_grid.overlaps(unit.pos, unit.radius, false, unit.is_structure), "%s fits on the map" % unit.id)
 		sim.step_ticks(5 * sim.TICK_RATE)
@@ -31,6 +29,7 @@ func _run() -> void:
 			Campaign.RAIL: _rail()
 			Campaign.GAS: _gas()
 			Campaign.DRILL: _drill()
+	_rail_brutal()
 	print("Campaign operations: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
 
@@ -39,34 +38,133 @@ func _named(id: String) -> Dictionary:
 
 func _rail() -> void:
 	var mission = sim.campaign.operation
+	_check(mission._next_event == 153 * sim.TICK_RATE, "On Normal the first train enters after the 150-second countdown and 3-second departure")
 	var skimmer := _named("abandoned_1")
 	var scout: Dictionary = sim.spawn_unit("rifleman", 1, skimmer.pos + Vector2(0, 3))
 	sim.step_ticks(8)
 	_check(skimmer.owner == 1 and mission._salvaged.size() == 1, "Infantry recover a neutral Skimmer")
 	_check(sim.issue_command([_workshop_tag()], "train_rail_skimmer").ok, "Workshop accepts paid Skimmer training")
-	mission._next_event = sim.tick + 1
-	sim.step_ticks(16)
+	_check(_train_markers().is_empty(), "Train markers appear only after dispatch")
+	_dispatch_train(mission)
 	if not _check(mission._trains.size() == 1, "A scheduled train enters the route"):
 		return
 	var run: Dictionary = mission._trains.front()
 	var train: Dictionary = sim.units[run.tag]
+	_check(sim.units.values().any(func(unit):
+		return (unit.owner == 2 and not unit.orders.is_empty() and unit.orders.front().type == "follow"
+			and unit.orders.front().target_tag == train.tag)), "The train has a live escort following it")
 	var origin: Vector2 = train.pos
+	var contacts := _train_markers()
+	_check(contacts.size() == 1 and contacts[0].point == [origin.x, origin.y]
+		and contacts[0].get("minimap_only", false), "The first train is marked on the minimap through fog")
 	var route: PackedVector2Array = mission.tracks[run.route]
 	var gun: Dictionary = sim.spawn_unit("rail_skimmer", 1, origin + Vector2(5, 3))
 	var health: float = train.hp
 	sim.issue_command([gun.tag], "move", origin + Vector2(13, 4))
 	sim.step_ticks(32)
 	_check(train.pos.distance_to(route[0]) > 0.5, "The train travels along the track")
+	contacts = _train_markers()
+	_check(contacts.size() == 1 and contacts[0].point == [train.pos.x, train.pos.y]
+		and not contacts[0].get("minimap_only", false), "The marker follows the train and appears on the battlefield when scouted")
 	_check(gun.pos.distance_to(origin + Vector2(5, 3)) > 1.0 and train.hp < health, "A moving Skimmer can hit the train")
+	# Two escapes exercise the warnings for both replacement trains.
+	var travel_ticks := 32
+	var travel_limit: int = 153 * sim.TICK_RATE
+	while run.distance < mission.TRAIN_CABOOSE_GAP + 3.0 and travel_ticks < travel_limit:
+		mission.move_trains(sim)
+		travel_ticks += 1
+	if not _check(run.cars.size() == 5, "The locomotive brings three freight cars and a caboose onto the track"):
+		return
+	var caboose: Dictionary = sim.units[run.cars.back()]
+	_check(caboose.unit_type == "rail_freight_caboose"
+		and absf(train.pos.distance_to(caboose.pos) - 14.4) < 0.02, "The caboose trails the locomotive by four 3.6-unit gaps on straight track")
+	var train_hp: float = train.hp
+	_check(sim._execute_weapon_hit(gun, caboose) and train.hp < train_hp and caboose.hp == train.hp,
+		"Attacking the caboose damages the whole train")
+	while run.distance < route[0].distance_to(route[1]) + 1.0 and travel_ticks < travel_limit:
+		mission.move_trains(sim)
+		travel_ticks += 1
+	_check(not is_equal_approx(train.facing, caboose.facing), "The cars turn independently at bends")
+	while not train.get("train_in_tunnel", false) and travel_ticks < travel_limit:
+		mission.move_trains(sim)
+		travel_ticks += 1
+	_check(not run.get("at_terminal", false) and not _train_markers().is_empty(),
+		"The train is still marked after the locomotive enters the tunnel")
+	while not run.get("at_terminal", false) and travel_ticks < travel_limit:
+		mission.move_trains(sim)
+		travel_ticks += 1
+	_check(run.get("at_terminal", false) and absf(float(travel_ticks) / sim.TICK_RATE - 151.0) < 0.2,
+		"The first train actually takes about 151 game seconds to reach the terminal")
+	for _escape in range(2):
+		mission._trains.front()["at_terminal"] = true
+		sim.step_ticks(8)
+		_check(_train_markers().is_empty(), "Escaped trains lose their marker")
+		_dispatch_train(mission)
+	_check(mission._escaped == 2, "Both replacement trains are needed")
 	# Exercise the production mission callback with the same destruction path as combat.
 	for i in range(mission.TRAIN_GOAL):
 		if not _check(mission._trains.size() == 1, "There is a dispatched train to intercept"):
 			return
 		sim._apply_mutation_damage(sim.units[mission._trains[0].tag], 10000.0)
-		mission._next_event = sim.tick + 1
 		sim.step_ticks(8)
+		_check(_train_markers().is_empty(), "Destroyed trains lose their marker")
+		if i + 1 < mission.TRAIN_GOAL:
+			_dispatch_train(mission)
 	_check(sim.campaign.status == "victory", "Eight destroyed trains win the operation")
 	_check(sim.units.has(scout.tag), "The recovery scout remains playable")
+	var audio = root.get_node("RTSAudio")
+	for cue_id in mission.TRAIN_WARNINGS:
+		var voice: AudioStreamWAV = audio.load_campaign_voice(cue_id)
+		_check(voice != null and voice.get_length() > 0.5 and voice.get_length() <= Campaign.CUES[cue_id][2],
+			"Vale’s recording fits the caption for " + cue_id)
+
+func _dispatch_train(mission) -> void:
+	var dispatch: int = mission._dispatches
+	var route: int = mission.TRAIN_ROUTES[dispatch % mission.TRAIN_ROUTES.size()]
+	var cue_id: String = mission.TRAIN_WARNINGS[route]
+	var previous_calls: int = sim.campaign.cue_history.count(cue_id)
+	var warning_tick: int = mission._next_event - mission.TRAIN_WARNING_SECONDS * sim.TICK_RATE
+	sim.tick = warning_tick - 9
+	sim.step_ticks(8)
+	_check(sim.campaign.cue_history.count(cue_id) == previous_calls, "Vale waits until eight seconds before the train")
+	sim.step_ticks(1)
+	var cue: Dictionary = sim.campaign.cue
+	_check(cue.id == cue_id and cue.speaker == "Captain Vale" and cue.point == Vector2.INF and mission._dispatches == dispatch,
+		"Vale announces the correct track before the train enters and leaves the camera alone")
+	sim.step_ticks(8)
+	_check(sim.campaign.cue_history.count(cue_id) == previous_calls + 1, "Vale announces this train once")
+	sim.tick = mission._next_event - 1
+	sim.step_ticks(1)
+	_check(mission._next_event - sim.tick == (150 if sim.campaign.difficulty == "brutal" else 180) * sim.TICK_RATE,
+		"Train departures keep the original interval")
+	if not mission._trains.is_empty():
+		var run: Dictionary = mission._trains.back()
+		var track: PackedVector2Array = mission.tracks[route]
+		var length := 0.0
+		for index in range(1, track.size()):
+			length += track[index - 1].distance_to(track[index])
+		var express: bool = mission._intercepted in [5, 6]
+		var expected: float = [94.8, 87.1, 83.5][route] if express else [151.0, 138.7, 133.0][route]
+		_check(absf((length + mission.TRAIN_CABOOSE_GAP) / sim.units[run.tag].speed - expected) < 0.2,
+			"Train crossing time matches its original route and class")
+	var contacts := _train_markers()
+	_check(contacts.size() == 1 and contacts[0].label.ends_with("Track %d" % (route + 1)),
+		"The dispatched train has a marker for its rail line")
+
+func _train_markers() -> Array:
+	var state: Dictionary = sim.campaign.snapshot(sim, 1)
+	return state.markers.filter(func(marker): return marker.kind == "train")
+
+func _rail_brutal() -> void:
+	if not _check(sim.start_campaign(Campaign.RAIL, "brutal").ok, "Iron Intercept loads on Brutal"):
+		return
+	var mission = sim.campaign.operation
+	_check(mission._next_event == 123 * sim.TICK_RATE, "On Brutal the first train enters at 2:03")
+	for _escape in range(2):
+		_dispatch_train(mission)
+		mission._trains.front()["at_terminal"] = true
+		sim.step_ticks(8)
+	_check(sim.campaign.status == "defeat" and mission._escaped == 2, "A second escape ends the mission on Brutal")
 
 func _gas() -> void:
 	var mission = sim.campaign.operation

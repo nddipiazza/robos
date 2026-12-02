@@ -1,0 +1,71 @@
+{
+  "name": "Glass Knife",
+  "seed": 923,
+  "decor": false,
+  "fog_of_war": true,
+  "map": {
+    "width": 208,
+    "height": 166,
+    "terrain_grid": "res://assets/terrain/campaign-glass-knife-terrain.json"
+  },
+  "players": {
+    "1": {
+      "faction": "humans",
+      "crystal": 0,
+      "aether": 0
+    },
+    "2": {
+      "faction": "humans",
+      "crystal": 0,
+      "aether": 0
+    }
+  },
+  "mission": {
+    "objectives": [
+      "relay_array",
+      "holding_lab",
+      "weapons_core"
+    ],
+    "titles": [
+      "Destroy the relay array",
+      "Shut down the holding lab",
+      "Destroy the weapons core"
+    ],
+    "operatives": [
+      "operative_west",
+      "operative_center",
+      "operative_east"
+    ],
+    "reinforcements": [
+      [
+        74,
+        77
+      ],
+      [
+        126,
+        84
+      ]
+    ]
+  },
+  "resources": [],
+  "units": [
+    {"type":"shade_agent","owner":1,"x":25,"y":76,"id":"field_agent"},
+    {"type":"rifleman","owner":1,"x":19,"y":83,"count":2,"spread":2.6},
+    {"type":"triage_specialist","owner":1,"x":17,"y":83},
+    {"type":"research_module","owner":2,"x":78,"y":76,"id":"relay_array"},
+    {"type":"specter_academy","owner":2,"x":130,"y":84,"id":"holding_lab"},
+    {"type":"field_armory","owner":2,"x":184,"y":88,"id":"weapons_core"},
+    {"type":"sentry_turret","owner":2,"x":74,"y":65},
+    {"type":"sentry_turret","owner":2,"x":125,"y":72},
+    {"type":"sentry_turret","owner":2,"x":183,"y":78},
+    {"type":"rifleman","owner":2,"x":72,"y":82,"count":4,"spread":2.6},
+    {"type":"rifleman","owner":2,"x":128,"y":94,"count":4,"spread":2.6},
+    {"type":"rifleman","owner":2,"x":184,"y":98,"count":5,"spread":2.6},
+    {"type":"breacher","owner":2,"x":79,"y":84},
+    {"type":"breacher","owner":2,"x":136,"y":92},
+    {"type":"breacher","owner":2,"x":193,"y":93},
+    {"type":"shade_agent","owner":2,"x":83,"y":100,"id":"operative_west"},
+    {"type":"shade_agent","owner":2,"x":140,"y":55,"id":"operative_center"},
+    {"type":"shade_agent","owner":2,"x":198,"y":104,"id":"operative_east"}
+  ]
+}

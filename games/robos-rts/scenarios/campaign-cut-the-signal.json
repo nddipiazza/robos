@@ -68,7 +68,7 @@
     "2": {"faction": "humans", "crystal": 0, "aether": 0}
   },
   "units": [
-    {"type": "rifleman", "owner": 1, "x": 122, "y": 118, "id": "captain_vale"},
+    {"type": "captain_vale", "owner": 1, "x": 122, "y": 118, "id": "captain_vale"},
     {"type": "rifleman", "owner": 1, "x": 116, "y": 117, "count": 8, "spread": 2.3},
     {"type": "rifleman", "owner": 1, "x": 119, "y": 125, "count": 2, "spread": 2.4},
     {"type": "rifleman", "owner": 2, "x": 97, "y": 138, "id": "checkpoint_1"},

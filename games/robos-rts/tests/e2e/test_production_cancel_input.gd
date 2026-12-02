@@ -75,7 +75,12 @@ func _escape() -> void:
 	battle.inject_input({"type": "key", "key": "Escape", "pressed": false})
 
 func _click_slot(index: int) -> void:
-	var point: Vector2 = battle.hud._production_rect(index).get_center()
+	var producer: Dictionary = battle.primary_unit()
+	var rect: Rect2 = battle.hud._production_rect(index)
+	if sim.has_fabrication_module(producer):
+		var second_job: bool = battle.hud._reactor_has_second_job(producer.production_queue, sim.active_production_slots(producer))
+		rect = battle.hud._reactor_job_rect(index, second_job)
+	var point := rect.get_center()
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT

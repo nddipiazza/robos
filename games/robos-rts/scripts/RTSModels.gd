@@ -53,6 +53,11 @@ const STEEL_LIGHT := Color("#c7d0db")
 const WORK_SUIT := Color("#d98a2b")
 const VISOR := Color("#7dd3fc")
 const VALE_GOLD := Color("#edb84f")
+const HERO_BASE_MODELS := {
+	"captain_vale": "rifleman",
+	"shade_voss": "shade_agent",
+	"shade_rook": "shade_agent",
+}
 
 const CHITIN := Color("#4b3a54")
 const CHITIN_LIGHT := Color("#7b5a8c")
@@ -293,7 +298,15 @@ static func _legs(parent: Node3D, m: Material, pairs: int, spread: float, leg_le
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
-static func build(unit_type: String, owner_id: int, is_vale: bool = false) -> Node3D:
+static func build(model_id: String, owner_id: int) -> Node3D:
+	var actor_models: Dictionary = preload("res://scripts/engine/RTSCampaignActors.gd").MODELS
+	if actor_models.has(model_id) and not HERO_BASE_MODELS.has(model_id):
+		var actor_model := build(actor_models[model_id], owner_id)
+		if model_id in ["campaign_goliath", "experimental_skyship", "revenant", "brood_matriarch", "sky_devourer"]:
+			actor_model.scale *= 1.35
+		return actor_model
+	var unit_type: String = HERO_BASE_MODELS.get(model_id, model_id)
+	var is_vale := model_id == "captain_vale"
 	if unit_type == "aegis_relay" and RTSData.ladder_active:
 		var relay := _build_baked_model("aegis_relay_ladder", owner_id, false)
 		if relay:
@@ -305,6 +318,7 @@ static func build(unit_type: String, owner_id: int, is_vale: bool = false) -> No
 	if unit_type in BAKED_MODELS:
 		var model := _build_baked_model(unit_type, owner_id, is_vale)
 		if model:
+			_add_hero_details(model, model_id)
 			return model
 	var root := Node3D.new()
 	var d: Dictionary = RTSData.get_unit_def(unit_type)
@@ -317,7 +331,8 @@ static func build(unit_type: String, owner_id: int, is_vale: bool = false) -> No
 		"rifleman": _rifleman(root, team, is_vale)
 		"ridge_scout": _rifleman(root, team, false)
 		"shade_agent":
-			_rifleman(root, team, false)
+			var trim := _shade_hero_armor(model_id)
+			_rifleman(root, trim if trim != null else team, false)
 			box(root, Vector3(0.52, 0.68, 0.12), mat("shade_mantle", Color("#333a49")), Vector3(-0.13, 1.25, -0.18))
 		"specter_academy":
 			_waystone(root, r, team)
@@ -327,13 +342,8 @@ static func build(unit_type: String, owner_id: int, is_vale: bool = false) -> No
 		"resistance_gate": _resistance_gate(root)
 		"torchguard": _torchguard(root, team)
 		"settlement_truck": _settlement_truck(root)
-		"rail_freight":
-			var steel := mat("freight_steel", Color("#292c33"))
-			for car in range(3):
-				var offset := -float(car) * 3.6
-				box(root, Vector3(3.38, 1.1, 2.1), steel, Vector3(offset, 0.7, 0.0))
-				box(root, Vector3(2.7, 0.96, 1.8), team, Vector3(offset - 0.1, 1.53, 0.0))
-				box(root, Vector3(1.8, 0.12, 1.2), steel, Vector3(offset - 0.15, 2.06, 0.0))
+		"rail_freight", "rail_freight_car", "rail_freight_caboose":
+			_rail_vehicle(root, unit_type, team)
 		"rail_skimmer":
 			var armor := mat("skimmer_armor", Color("#424e60"))
 			box(root, Vector3(2.8, 0.55, 1.9), armor, Vector3(0, 0.68, 0))
@@ -350,11 +360,10 @@ static func build(unit_type: String, owner_id: int, is_vale: bool = false) -> No
 				box(root, Vector3(0.85, 0.29, 0.52), armor, Vector3(0, 0.18, side * 0.63))
 				box(root, Vector3(1.58, 0.35, 0.35), armor, Vector3(0.40, 1.65, side * 0.86))
 		"gas_altar":
-			var stone := mat("verdant_stone", Color("#536047"))
-			var emission := mat("verdant_gas", Color("#a795da"), Color("#b294ff"), 1.25)
+			var stone := mat("verdant_stone", Color("#3a4636"))
 			cyl(root, 1.5, 1.7, 0.44, stone, Vector3(0, 0.22, 0), Vector3.ZERO, 8)
 			cyl(root, 0.55, 0.97, 0.72, stone, Vector3(0, 0.70, 0), Vector3.ZERO, 8)
-			var plume := sph(root, 0.5, emission, Vector3(0, 1.1, 0), Vector3(0.8, 1.5, 0.8))
+			var plume := sph(root, 0.62, neon_gas_sphere_glow_mat(false, 0.72, 2.0), Vector3(0, 1.25, 0), Vector3(0.95, 1.65, 0.95))
 			plume.name = "VentPlume"
 		"vault_drill":
 			_field_armory(root, team, glow)
@@ -572,6 +581,34 @@ static func build(unit_type: String, owner_id: int, is_vale: bool = false) -> No
 		_: box(root, Vector3(r * 1.5, 1.4, r * 1.5), mat("fallback", STEEL), Vector3(0, 0.7, 0))
 	return root
 
+static func _shade_hero_armor(model_id: String) -> StandardMaterial3D:
+	match model_id:
+		"shade_voss": return mat("voss_armor", Color("#27a89f"))
+		"shade_rook": return mat("rook_armor", Color("#bc5940"))
+	return null
+
+static func _add_hero_details(root: Node3D, model_id: String) -> void:
+	var armor := _shade_hero_armor(model_id)
+	if armor == null:
+		return
+	var shoulders := root.find_child("MantleShoulders", true, false) as Node3D
+	var neck := root.find_child("Neck", true, false) as Node3D
+	var back := root.find_child("MantleBack", true, false) as Node3D
+	if not shoulders or not neck or not back:
+		return
+	match model_id:
+		"shade_voss":
+			var lens := mat("voss_optics", Color("#9df7ea"), Color("#35d9c4"), 0.8)
+			box(shoulders, Vector3(0.28, 0.10, 0.26), armor, Vector3(0.28, 0.12, 0))
+			box(neck, Vector3(0.24, 0.085, 0.07), lens, Vector3(0, 0.25, 0.156))
+			box(back, Vector3(0.30, 0.50, 0.13), armor, Vector3(0, -0.26, -0.21))
+		"shade_rook":
+			var lens := mat("rook_optics", Color("#ffc59c"), Color("#e68a56"), 0.8)
+			for side in [-1.0, 1.0]:
+				box(shoulders, Vector3(0.25, 0.16, 0.31), armor, Vector3(side * 0.29, 0.10, 0))
+			box(neck, Vector3(0.17, 0.07, 0.08), lens, Vector3(0, 0.20, 0.155))
+			box(back, Vector3(0.31, 0.42, 0.16), armor, Vector3(-0.11, -0.38, -0.22))
+
 static func _build_baked_model(unit_type: String, owner_id: int, is_vale: bool) -> Node3D:
 	var root := instantiate_model(unit_type)
 	if root == null:
@@ -743,6 +780,31 @@ static func _torchguard(root: Node3D, team: Material) -> void:
 		muzzle.name = "Muzzle_Flame_L" if side < 0 else "Muzzle_Flame_R"
 		muzzle.position = Vector3(0.99, 0.96, side * 0.62)
 		root.add_child(muzzle)
+
+static func _rail_vehicle(root: Node3D, kind: String, team: Material) -> void:
+	var steel := mat("freight_steel", Color("#292c33"))
+	var armor := mat("freight_armor", Color("#5b626a"))
+	var glass := mat("freight_glass", Color("#7898ab"))
+	var chassis := box(root, Vector3(3.5, 0.46, 2.1), steel, Vector3(0, 0.61, 0))
+	chassis.name = "Chassis"
+	for side in [-1.0, 1.0]:
+		for x in [-1.06, 1.06]:
+			cyl(root, 0.34, 0.34, 0.24, steel, Vector3(x, 0.35, side * 0.98), Vector3(90, 0, 0), 10)
+	if kind == "rail_freight":
+		box(root, Vector3(1.02, 1.4, 1.9), team, Vector3(0.32, 1.48, 0))
+		box(root, Vector3(0.08, 0.43, 1.57), glass, Vector3(0.85, 1.88, 0))
+		box(root, Vector3(0.88, 0.64, 1.65), armor, Vector3(1.25, 1.1, 0))
+		box(root, Vector3(1.07, 1.03, 1.78), armor, Vector3(-0.75, 1.33, 0))
+	elif kind == "rail_freight_caboose":
+		box(root, Vector3(2.6, 1.13, 1.92), team, Vector3(-0.1, 1.42, 0))
+		box(root, Vector3(0.97, 0.32, 1.6), armor, Vector3(-0.37, 2.11, 0))
+		box(root, Vector3(0.09, 0.37, 1.26), glass, Vector3(-1.44, 1.59, 0))
+	else:
+		box(root, Vector3(3.12, 1.04, 1.94), armor, Vector3(0, 1.34, 0))
+		for side in [-1.0, 1.0]:
+			box(root, Vector3(3.05, 0.19, 0.06), team, Vector3(0, 1.58, side * 0.98))
+		for x in [-1.37, -0.46, 0.46, 1.37]:
+			box(root, Vector3(0.08, 0.11, 1.99), steel, Vector3(x, 1.89, 0))
 
 static func _settlement_truck(root: Node3D) -> void:
 	var hull := mat("settlement_truck_hull", Color("#c5ae78"))
@@ -1578,6 +1640,7 @@ static func build_resource(res_type: String, seed_val: int, rich: bool = false) 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
 	if res_type == "crystal_field":
+		var width_scale: float = RTSData.RESOURCE_RADIUS.crystal_field / 1.8
 		var cm := [
 			mat("res_crystal_a", Color("#2dd4bf"), Color("#14b8a6"), 1.6, 0.0, 0.2, 0.95),
 			mat("res_crystal_b", Color("#38bdf8"), Color("#0ea5e9"), 1.6, 0.0, 0.2, 0.95),
@@ -1590,12 +1653,14 @@ static func build_resource(res_type: String, seed_val: int, rich: bool = false) 
 		var rock := mat("res_rock", Color("#4a4540"), Color.BLACK, 1.0, 0.1, 0.95)
 		for i in range(3):
 			var a := rng.randf() * TAU
-			sph(root, 0.55 + rng.randf() * 0.3, rock, Vector3(cos(a) * 1.0, 0.18, sin(a) * 1.0), Vector3(1.0, 0.45, 1.0), 8)
+			sph(root, 0.55 + rng.randf() * 0.3, rock, Vector3(cos(a) * width_scale, 0.18, sin(a) * width_scale), Vector3(width_scale, 0.45, width_scale), 8)
 		for i in range(7):
 			var a2 := TAU * float(i) / 7.0 + rng.randf() * 0.5
-			var rad := 0.2 + rng.randf() * 0.9
+			var rad := (0.2 + rng.randf() * 0.9) * width_scale
 			var h := 1.2 + rng.randf() * 1.7
-			var c := cyl(root, 0.0, 0.3 + rng.randf() * 0.25, h, cm[i % 2], Vector3(cos(a2) * rad, h * 0.5, sin(a2) * rad), Vector3(rng.randf_range(-14, 14), rng.randf() * 360.0, rng.randf_range(-14, 14)), 5)
+			var c := cyl(root, 0.0, (0.3 + rng.randf() * 0.25) * width_scale, h, cm[i % 2],
+				Vector3(cos(a2) * rad, h * 0.5, sin(a2) * rad),
+				Vector3(rng.randf_range(-14, 14) * width_scale, rng.randf() * 360.0, rng.randf_range(-14, 14) * width_scale), 5)
 			c.name = "Crystal%d" % i
 	else:
 		var basalt := mat("res_geyser_basalt", Color("#1d2420"), Color.BLACK, 1.0, 0.12, 0.90)
@@ -1608,10 +1673,12 @@ static func build_resource(res_type: String, seed_val: int, rich: bool = false) 
 			fissure.albedo_color = Color("#8cff1a") if rich else Color("#24ff38")
 			_mats[fissure_key] = fissure
 
+		# 1. Wide soft additive neon-green ground bloom halo spilling onto surrounding terrain
 		var ground_bloom := quad(root, Vector2(9.2, 9.2), neon_gas_bloom_mat(rich, 0.68, 3.1), Vector3(0.0, 0.05, 0.0), Vector3(-90.0, 0.0, 0.0))
 		ground_bloom.name = "GroundBloom"
 		ground_bloom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+		# 2. Volcanic basalt caldera mound + jagged rock crags + glowing neon fissure cracks
 		cyl(root, 1.62, 2.78, 0.46, basalt, Vector3(0.0, 0.23, 0.0), Vector3.ZERO, 20)
 		ring(root, 1.42, 2.15, basalt_rim, Vector3(0.0, 0.48, 0.0))
 		for i in range(8):
@@ -1628,15 +1695,18 @@ static func build_resource(res_type: String, seed_val: int, rich: bool = false) 
 				Vector3(0.0, rad_to_deg(-vein_a), -14.0))
 			vein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+		# 3. Boiling molten neon-green caldera pool + glowing inner collar
 		var pool := cyl(root, 1.50, 1.50, 0.16, neon_gas_pool_mat(rich), Vector3(0.0, 0.34, 0.0), Vector3.ZERO, 24)
 		pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var collar := ring(root, 1.34, 1.54, fissure, Vector3(0.0, 0.44, 0.0))
 		collar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+		# 4. Persistent 3D volumetric bloom aura hovering over the geyser mouth
 		var core_aura := sph(root, 2.45, neon_gas_sphere_glow_mat(rich, 0.58, 2.45), Vector3(0.0, 1.05, 0.0), Vector3(1.0, 0.82, 1.0), 18)
 		core_aura.name = "CoreBloom"
 		core_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+		# 5. Real dynamic neon-green OmniLight3D illuminating rock crags, extractors, & workers
 		var g_light := OmniLight3D.new()
 		g_light.name = "GeyserLight"
 		g_light.position = Vector3(0.0, 1.35, 0.0)
@@ -1645,6 +1715,7 @@ static func build_resource(res_type: String, seed_val: int, rich: bool = false) 
 		g_light.omni_range = 7.6
 		root.add_child(g_light)
 
+		# 6. Rising volumetric neon gas jet & plumes (hidden when capped by an extractor)
 		var jet := Node3D.new()
 		jet.name = "UnboundJet"
 		root.add_child(jet)

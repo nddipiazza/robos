@@ -48,7 +48,7 @@ Feature: Shortened routes mark their reachable endpoints
     Then only "scout" has "waiting" route feedback west of 48
     And "scout" has orders "move,move"
     When player 1 issues "retract_silo" to unit "gate" toward (50.0, 24.0)
-    And the simulation advances 1 ticks
+    And the simulation advances 48 ticks
     Then no selected routes are marked
     And "scout" has orders "move,move"
     When the simulation advances 650 ticks
@@ -70,8 +70,14 @@ Feature: Shortened routes mark their reachable endpoints
     When the commander clicks unit "gate"
     And the commander presses "Ctrl+1"
     And the commander presses "R"
+    And the simulation advances 47 ticks
+    Then player 1 has 1 surviving "silo" units
+    When the simulation advances 1 ticks
     Then player 1 has 1 surviving "silo_retracted" units
     And player 1 has supply cap of at least 8
+    When the commander presses "R"
+    And the simulation advances 64 ticks
+    Then player 1 has 1 surviving "silo_retracted" units
     When the commander clicks unit "scout"
     And the commander presses "Ctrl+2"
     And the commander right-clicks terrain at (44, 27)

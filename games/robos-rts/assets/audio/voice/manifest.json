@@ -4814,5 +4814,215 @@
         }
       ]
     }
+  },
+  "shade_voss": {
+    "unit_name": "Shade Agent Voss",
+    "voice": "Voice recording",
+    "direction": "Adult woman, low-mid register. Understated, precise and calm under pressure. Speak softly but clearly, as if giving short updates from inside a guarded facility. Dry curiosity in selection lines. Pronounce Voss to rhyme with boss.",
+    "fallback_unit": "shade_agent",
+    "categories": {
+      "select": [
+        {
+          "id": "shade_voss_select_1",
+          "text": "Voss here. I'm listening.",
+          "path": "res://assets/audio/voice/shade_voss_select_1.wav"
+        },
+        {
+          "id": "shade_voss_select_2",
+          "text": "I have eyes on the corridor.",
+          "path": "res://assets/audio/voice/shade_voss_select_2.wav"
+        },
+        {
+          "id": "shade_voss_select_3",
+          "text": "They haven't seen me.",
+          "path": "res://assets/audio/voice/shade_voss_select_3.wav"
+        },
+        {
+          "id": "shade_voss_select_4",
+          "text": "Who's on the other end?",
+          "path": "res://assets/audio/voice/shade_voss_select_4.wav"
+        },
+        {
+          "id": "shade_voss_select_5",
+          "text": "Give me the short version.",
+          "path": "res://assets/audio/voice/shade_voss_select_5.wav"
+        }
+      ],
+      "move": [
+        {
+          "id": "shade_voss_move_1",
+          "text": "Taking the inside route.",
+          "path": "res://assets/audio/voice/shade_voss_move_1.wav"
+        },
+        {
+          "id": "shade_voss_move_2",
+          "text": "Crossing now.",
+          "path": "res://assets/audio/voice/shade_voss_move_2.wav"
+        },
+        {
+          "id": "shade_voss_move_3",
+          "text": "I'll stay out of sight.",
+          "path": "res://assets/audio/voice/shade_voss_move_3.wav"
+        },
+        {
+          "id": "shade_voss_move_4",
+          "text": "Moving to the next door.",
+          "path": "res://assets/audio/voice/shade_voss_move_4.wav"
+        }
+      ],
+      "attack": [
+        {
+          "id": "shade_voss_attack_1",
+          "text": "I've got the angle.",
+          "path": "res://assets/audio/voice/shade_voss_attack_1.wav"
+        },
+        {
+          "id": "shade_voss_attack_2",
+          "text": "One clean shot.",
+          "path": "res://assets/audio/voice/shade_voss_attack_2.wav"
+        },
+        {
+          "id": "shade_voss_attack_3",
+          "text": "Taking the guard.",
+          "path": "res://assets/audio/voice/shade_voss_attack_3.wav"
+        },
+        {
+          "id": "shade_voss_attack_4",
+          "text": "I see the opening.",
+          "path": "res://assets/audio/voice/shade_voss_attack_4.wav"
+        },
+        {
+          "id": "shade_voss_attack_5",
+          "text": "Wait for the shot.",
+          "path": "res://assets/audio/voice/shade_voss_attack_5.wav"
+        }
+      ],
+      "agent_snipe": [
+        {
+          "id": "shade_voss_agent_snipe_1",
+          "text": "Hold still. I've got them.",
+          "path": "res://assets/audio/voice/shade_voss_agent_snipe_1.wav"
+        }
+      ],
+      "agent_emp": [
+        {
+          "id": "shade_voss_agent_emp_1",
+          "text": "Pulse out.",
+          "path": "res://assets/audio/voice/shade_voss_agent_emp_1.wav"
+        }
+      ],
+      "agent_strike": [
+        {
+          "id": "shade_voss_agent_strike_1",
+          "text": "Strike marked. Clear the area.",
+          "path": "res://assets/audio/voice/shade_voss_agent_strike_1.wav"
+        }
+      ]
+    }
+  },
+  "shade_rook": {
+    "unit_name": "Shade Agent Rook",
+    "voice": "Voice recording",
+    "direction": "Adult man, mid-low register, lightly rough and warm. A disciplined operative with dry humor who sounds like he's used to getting people out of tight spots. Direct, brisk and grounded. Pronounce Rook like the chess piece.",
+    "fallback_unit": "shade_agent",
+    "categories": {
+      "select": [
+        {
+          "id": "shade_rook_select_1",
+          "text": "Rook here. What's the word?",
+          "path": "res://assets/audio/voice/shade_rook_select_1.wav"
+        },
+        {
+          "id": "shade_rook_select_2",
+          "text": "I'm still on the line.",
+          "path": "res://assets/audio/voice/shade_rook_select_2.wav"
+        },
+        {
+          "id": "shade_rook_select_3",
+          "text": "Which way are we going?",
+          "path": "res://assets/audio/voice/shade_rook_select_3.wav"
+        },
+        {
+          "id": "shade_rook_select_4",
+          "text": "Everyone ready to move?",
+          "path": "res://assets/audio/voice/shade_rook_select_4.wav"
+        },
+        {
+          "id": "shade_rook_select_5",
+          "text": "If this is the easy part, don't tell me.",
+          "path": "res://assets/audio/voice/shade_rook_select_5.wav"
+        }
+      ],
+      "move": [
+        {
+          "id": "shade_rook_move_1",
+          "text": "Moving up. Stay close.",
+          "path": "res://assets/audio/voice/shade_rook_move_1.wav"
+        },
+        {
+          "id": "shade_rook_move_2",
+          "text": "I'll take point.",
+          "path": "res://assets/audio/voice/shade_rook_move_2.wav"
+        },
+        {
+          "id": "shade_rook_move_3",
+          "text": "Going around the outside.",
+          "path": "res://assets/audio/voice/shade_rook_move_3.wav"
+        },
+        {
+          "id": "shade_rook_move_4",
+          "text": "Next corner. On me.",
+          "path": "res://assets/audio/voice/shade_rook_move_4.wav"
+        }
+      ],
+      "attack": [
+        {
+          "id": "shade_rook_attack_1",
+          "text": "I'll keep them busy.",
+          "path": "res://assets/audio/voice/shade_rook_attack_1.wav"
+        },
+        {
+          "id": "shade_rook_attack_2",
+          "text": "I've got the one up front.",
+          "path": "res://assets/audio/voice/shade_rook_attack_2.wav"
+        },
+        {
+          "id": "shade_rook_attack_3",
+          "text": "Taking the shot.",
+          "path": "res://assets/audio/voice/shade_rook_attack_3.wav"
+        },
+        {
+          "id": "shade_rook_attack_4",
+          "text": "Stay low. I'm firing.",
+          "path": "res://assets/audio/voice/shade_rook_attack_4.wav"
+        },
+        {
+          "id": "shade_rook_attack_5",
+          "text": "Let's clear the way.",
+          "path": "res://assets/audio/voice/shade_rook_attack_5.wav"
+        }
+      ],
+      "agent_snipe": [
+        {
+          "id": "shade_rook_agent_snipe_1",
+          "text": "Steady. Taking the shot.",
+          "path": "res://assets/audio/voice/shade_rook_agent_snipe_1.wav"
+        }
+      ],
+      "agent_emp": [
+        {
+          "id": "shade_rook_agent_emp_1",
+          "text": "Pulse away. Move on it.",
+          "path": "res://assets/audio/voice/shade_rook_agent_emp_1.wav"
+        }
+      ],
+      "agent_strike": [
+        {
+          "id": "shade_rook_agent_strike_1",
+          "text": "Strike called. Get back.",
+          "path": "res://assets/audio/voice/shade_rook_agent_strike_1.wav"
+        }
+      ]
+    }
   }
 }

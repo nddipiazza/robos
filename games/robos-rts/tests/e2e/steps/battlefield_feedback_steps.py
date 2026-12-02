@@ -1,4 +1,6 @@
 import time
+from configparser import ConfigParser
+from pathlib import Path
 
 from behave import then, when
 
@@ -9,11 +11,15 @@ from title_screen_steps import click, key, menu_state, wait_for
 @when("the commander selects {profile} and turns edge scrolling {scrolling}")
 def choose_controls(context, profile, scrolling):
     assert menu_state(context)["page"] == "settings"
-    for _ in range(2):
+    prefs = ConfigParser()
+    prefs.read(Path(context.display_prefs.name) / "display.cfg", encoding="utf-8")
+    for _ in range(3):
         key(context, "Tab")
-    for direction in ("Down" if profile == "Grid" else "Up", "Down" if scrolling == "On" else "Up"):
-        for button in ("Space", direction, "Enter", "Tab"):
-            key(context, button)
+    for setting, default, enabled in (("grid_hotkeys", False, profile == "Grid"), ("edge_scroll", True, scrolling == "On")):
+        if prefs.getboolean("controls", setting, fallback=default) != enabled:
+            for button in ("Space", "Down", "Enter"):
+                key(context, button)
+        key(context, "Tab")
 
 
 @then("the battle view is ready")
@@ -34,12 +40,15 @@ def pending_ability(context, ability):
 
 @then("moving the mouse to the edge pans the camera")
 def camera_edge(context):
-    start = menu_state(context)["camera_focus"][0]
-    context.client.ui(hover=[1917, 490])
-    try:
-        wait_for(lambda: menu_state(context), lambda view: view["camera_focus"][0] > start + 2)
-    finally:
-        context.client.ui(hover=None)
+    edges = (([0, 540], 0, -1), ([1919, 540], 0, 1), ([960, 0], 1, -1), ([960, 1079], 1, 1))
+    for cursor, axis, direction in edges:
+        context.client.focus_camera(48, 32, 40)
+        start = menu_state(context)["camera_focus"][axis]
+        context.client.ui(hover=cursor)
+        try:
+            wait_for(lambda: menu_state(context), lambda view: direction * (view["camera_focus"][axis] - start) > 2)
+        finally:
+            context.client.ui(hover=None)
 
 
 @then("the live battle clock advances")
@@ -80,7 +89,8 @@ def restore_bars(context):
 @when("the commander {modifier}-clicks selection portrait {index:d}")
 def portrait_click(context, modifier, index):
     x = 360 + (index - 1) * 86
-    context.client.mouse(x, 905, ctrl=modifier == "Ctrl", shift=modifier == "Shift")
+    modifiers = modifier.split("+")
+    context.client.mouse(x, 905, ctrl="Ctrl" in modifiers, shift="Shift" in modifiers)
     context.client.mouse(x, 905, pressed=False)
 
 

@@ -1,5 +1,7 @@
 extends Node
 
+signal jukebox_changed
+
 const ALBUM_DIR := "res://assets/audio/music/bloodlines"
 const GAMEPLAY_DIR := ALBUM_DIR + "/gameplay"
 const SHADOWS_TRACK_PATH := "res://assets/audio/music/tempest-eternal/04.ogg"
@@ -20,6 +22,8 @@ const GAMEPLAY_GAIN_DB := -3.0
 const SHADOWS_GAIN_DB := GAMEPLAY_GAIN_DB - 1.3
 const TITLE_SCENE := "res://scenes/RTSStart.tscn"
 const BATTLE_SCENE := "res://scenes/RTSMain.tscn"
+const JUKEBOX_PLAYLIST := "jukebox-originals"
+const TRACK_TITLES := ["", "Destiny of Retribution", "Light Years Collide", "End Times", "The Dungeon Master", "Bloodlines", "The Winner's Edge", "At Saturn's Gate / The Resistance Is Due", "Hidden Agenda (Instrumental)", "Time Will Tell (If Our Love Is Gonna Last)", "Shadows of the Green", "Robot's Revolt", "Believe Again"]
 
 var volume_percent := DEFAULT_VOLUME
 var _players: Array[AudioStreamPlayer] = []
@@ -36,6 +40,10 @@ var _fade_elapsed := SCENE_FADE_SECONDS
 var _outgoing_gain := 0.0
 var _incoming_gain := 0.0
 var _duck_db := 0.0
+var _jukebox_enabled := false
+var _jukebox_next_track := FIRST_GAMEPLAY_TRACK
+var _jukebox_paused := false
+var _lyrics_catalog: Dictionary = {}
 
 func _ready() -> void:
 	var prefs := ConfigFile.new()
@@ -75,14 +83,68 @@ func seek_for_capture(seconds: float) -> bool:
 	_incoming_gain = 1.0
 	return true
 
+func cycle_jukebox() -> Dictionary:
+	if _players.is_empty():
+		return {"ok": false, "error": "Audio is unavailable."}
+	if not _jukebox_enabled:
+		var current := _players[_active_player]
+		if current.playing and not _playlist.is_empty():
+			_bookmarks[_playlist] = {"track": _track, "position": current.get_playback_position()}
+		for deck in _players:
+			deck.stop()
+		_jukebox_enabled = true
+		_playlist = JUKEBOX_PLAYLIST
+	_jukebox_paused = false
+	var opened := _open_next_jukebox_track(TRACK_FADE_SECONDS)
+	return {"ok": opened, "track": _track, "title": TRACK_TITLES[_track] if opened else "", "artist": "Pathless Land"}
+
+func stop_jukebox() -> void:
+	_jukebox_enabled = false
+	_jukebox_paused = false
+	jukebox_changed.emit()
+
+func previous_jukebox_song() -> Dictionary:
+	_jukebox_next_track = BLOODLINES_TRACK_COUNT if _track <= FIRST_GAMEPLAY_TRACK else _track - 1
+	return cycle_jukebox()
+
+func toggle_jukebox_pause() -> void:
+	if _jukebox_enabled:
+		_jukebox_paused = not _jukebox_paused
+		jukebox_changed.emit()
+
+func jukebox_state() -> Dictionary:
+	if _lyrics_catalog.is_empty() and FileAccess.file_exists(ALBUM_DIR + "/lyrics.json"):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(ALBUM_DIR + "/lyrics.json"))
+		if parsed is Dictionary:
+			_lyrics_catalog = parsed
+	var song: Dictionary = _lyrics_catalog.get("tracks", {}).get(str(_track), {})
+	return {"active": _jukebox_enabled, "paused": _jukebox_paused, "track": _track,
+		"title": TRACK_TITLES[_track] if _track > 0 and _track < TRACK_TITLES.size() else "",
+		"artist": "Pathless Land", "lyrics": song.get("text", "Lyrics are unavailable for this recording."), "lyrics_url": song.get("url", ALBUM_URL)}
+
+func _open_next_jukebox_track(fade_seconds: float) -> bool:
+	# The opening track remains the special landing-page theme.
+	for _attempt in range(FIRST_GAMEPLAY_TRACK, BLOODLINES_TRACK_COUNT + 1):
+		var next := _jukebox_next_track
+		_jukebox_next_track = FIRST_GAMEPLAY_TRACK if next == BLOODLINES_TRACK_COUNT else next + 1
+		if _open_track(next, 0.0, fade_seconds):
+			return true
+	_stop_playlist()
+	return false
+
 func _process(delta: float) -> void:
 	var scene := get_tree().current_scene
 	var path := scene.scene_file_path if scene != null and SimEngine.rts_mode != "backend" else ""
 	var playlist := ALBUM_DIR if path == TITLE_SCENE else (GAMEPLAY_DIR if path == BATTLE_SCENE else "")
+	if path != TITLE_SCENE:
+		_jukebox_enabled = false
+	elif _jukebox_enabled:
+		playlist = JUKEBOX_PLAYLIST
 	var pause_music := playlist.is_empty()
+	var pause_decks := pause_music or (playlist == JUKEBOX_PLAYLIST and _jukebox_paused)
 	for deck in _players:
-		if deck.playing and deck.stream_paused != pause_music:
-			deck.stream_paused = pause_music
+		if deck.playing and deck.stream_paused != pause_decks:
+			deck.stream_paused = pause_decks
 	if pause_music:
 		return
 
@@ -99,12 +161,16 @@ func _process(delta: float) -> void:
 		if playlist == ALBUM_DIR:
 			if not _open_track(TITLE_TRACK, position, SCENE_FADE_SECONDS):
 				_stop_playlist()
+		elif playlist == JUKEBOX_PLAYLIST:
+			_open_next_jukebox_track(SCENE_FADE_SECONDS)
 		elif not _open_track(int(resume.get("track", 0)), position, SCENE_FADE_SECONDS):
 			_open_next_gameplay_track(SCENE_FADE_SECONDS)
-	elif _track > 0 and (not current.playing or (_fade_elapsed >= _fade_duration and
+	elif _track > 0 and not (playlist == JUKEBOX_PLAYLIST and _jukebox_paused) and (not current.playing or (_fade_elapsed >= _fade_duration and
 			current.stream.get_length() - current.get_playback_position() <= TRACK_FADE_SECONDS)):
 		if playlist == GAMEPLAY_DIR:
 			_open_next_gameplay_track(TRACK_FADE_SECONDS)
+		elif playlist == JUKEBOX_PLAYLIST:
+			_open_next_jukebox_track(TRACK_FADE_SECONDS)
 		elif not _open_track(TITLE_TRACK, 0.0, TRACK_FADE_SECONDS):
 			_stop_playlist()
 
@@ -153,7 +219,8 @@ func _gameplay_track_path(track: int) -> String:
 
 func _open_track(track: int, seconds: float, fade_seconds: float) -> bool:
 	var gameplay := _playlist == GAMEPLAY_DIR
-	if (gameplay and (track < FIRST_GAMEPLAY_TRACK or track > SHADOWS_TRACK)) or (not gameplay and track != TITLE_TRACK):
+	var jukebox := _playlist == JUKEBOX_PLAYLIST
+	if (gameplay and (track < FIRST_GAMEPLAY_TRACK or track > SHADOWS_TRACK)) or (jukebox and (track < FIRST_GAMEPLAY_TRACK or track > BLOODLINES_TRACK_COUNT)) or (not gameplay and not jukebox and track != TITLE_TRACK):
 		return false
 	var path := _gameplay_track_path(track) if gameplay else "%s/%02d.ogg" % [ALBUM_DIR, track]
 	var stream := ResourceLoader.load(path, "AudioStreamOggVorbis") as AudioStreamOggVorbis if ResourceLoader.exists(path, "AudioStreamOggVorbis") else null
@@ -177,6 +244,8 @@ func _open_track(track: int, seconds: float, fade_seconds: float) -> bool:
 	_fade_elapsed = 0.0
 	var resume := seconds if seconds < stream.get_length() - TRACK_FADE_SECONDS else 0.0
 	player.play(resume)
+	if jukebox:
+		jukebox_changed.emit()
 	return true
 
 func _stop_playlist() -> void:

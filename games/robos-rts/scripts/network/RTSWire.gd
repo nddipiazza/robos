@@ -154,7 +154,7 @@ static func digest(sim: Node) -> String:
 			unit.get("revealed_to", {}), unit.get("stasis_until", 0), unit.get("flagship_cloak_until", 0),
 			unit.get("flagship_cloak_ready", 0), unit.get("flagship_recall_ready", 0), unit.get("time_warp_ready", 0),
 			unit.get("agent_snipe", {}), unit.get("agent_strike", {}), unit.get("emp_reveal_until", 0),
-			unit.get("tactical_charge_ready", false), unit.get("vehicle_transition", {}), unit.get("silo_raise_until", 0), unit.get("mine_target", {}),
+			unit.get("tactical_charge_ready", false), unit.get("vehicle_transition", {}), unit.get("silo_transition", {}), unit.get("silo_ready_tick", 0), unit.get("mine_target", {}),
 			unit.get("mine_ready", 0), unit.get("auto_sentinel_missiles", false),
 			unit.get("vortex_lock_state", {}), unit.get("vortex_lock_ready", 0), unit.get("auto_vortex_lock", false),
 			unit.get("surge_ready", 0), unit.surge_timer, unit.slow_timer, unit.get("salvage_finish", 0),

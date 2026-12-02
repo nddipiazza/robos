@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_sunblade_standard_fan()
 	_test_sunblade_ladder_combo()
 	_test_duskblade_fan_and_cloak()
+	_test_duskblade_fan_and_cloak("seer_neral")
 	_test_bulwark_and_claw_melee()
 
 	world.queue_free()
@@ -124,13 +125,14 @@ func _test_sunblade_ladder_combo() -> void:
 	_check(int(rig.strike_attacks) == 2 and first_half_fan and second_half_fan,
 		"Ladder Sunblade executes a 1-2 twin-blade fanning combo for its double-hit strike")
 
-func _test_duskblade_fan_and_cloak() -> void:
+func _test_duskblade_fan_and_cloak(unit_type: String = "duskblade") -> void:
 	sim.load_scenario_dict({
 		"ruleset": Rules.ID, "paused": true, "decor": false, "fog_of_war": true,
 		"map": {"width": 72, "height": 64},
 		"players": {"1": {"faction": "aliens"}, "2": {"faction": "humans"}},
 	})
-	var duskblade: Dictionary = sim.spawn_unit("duskblade", 1, Vector2(30, 30))
+	var duskblade: Dictionary = sim.spawn_unit(unit_type, 1, Vector2(30, 30))
+	duskblade.cloaked = true
 	var target: Dictionary = sim.spawn_unit("howitzer_emplaced", 2, Vector2(32.5, 30))
 	target.max_hp = 2000.0
 	target.hp = 2000.0
@@ -142,7 +144,7 @@ func _test_duskblade_fan_and_cloak() -> void:
 
 	var node: Node3D = world.unit_nodes.get(duskblade.tag)
 	var rig: Dictionary = node.get_meta("blade_rig", {}) if node else {}
-	_check(not rig.is_empty() and rig.has("dusk_rig"), "Duskblade binds articulated dusk_rig and blade_rig")
+	_check(not rig.is_empty() and rig.has("dusk_rig"), "%s binds articulated dusk_rig and blade_rig" % unit_type)
 	if rig.is_empty():
 		return
 

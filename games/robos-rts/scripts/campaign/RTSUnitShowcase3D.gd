@@ -106,7 +106,7 @@ func _generate_portraits() -> void:
 	for unit_id in _needed_unit_ids():
 		if not RTSData.units.has(unit_id):
 			continue
-		var model: Node3D = Models.build(unit_id, 1, false)
+		var model: Node3D = Models.build(unit_id, 1)
 		_vp.add_child(model)
 		_frame_camera(_cam, model, 1.04)
 		for _attempt in range(2):
@@ -275,11 +275,11 @@ func show_live_unit(unit_id: String, accent_purchased: bool = false) -> void:
 		# Squad formation of 3 for compact infantry/rovers so the tactical preview feels alive!
 		var offsets := [Vector3(0.0, 0.0, 0.55), Vector3(-1.35, 0.0, -0.75), Vector3(1.35, 0.0, -0.75)]
 		for off in offsets:
-			var m: Node3D = Models.build(unit_id, 1, false)
+			var m: Node3D = Models.build(unit_id, 1)
 			m.position = off
 			_live_subject.add_child(m)
 	else:
-		var single: Node3D = Models.build(unit_id, 1, false)
+		var single: Node3D = Models.build(unit_id, 1)
 		_live_subject.add_child(single)
 
 	var acc: Array = []

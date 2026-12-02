@@ -1,0 +1,6036 @@
+{
+  "name": "Echoes in Stone",
+  "seed": 1934,
+  "decor": false,
+  "fog_of_war": true,
+  "map": {
+    "width": 322,
+    "height": 280,
+    "terrain_grid": "res://assets/terrain/campaign-echoes-stone-terrain.json"
+  },
+  "players": {
+    "1": {
+      "faction": "aliens",
+      "crystal": 400,
+      "aether": 150
+    },
+    "2": {
+      "faction": "monsters",
+      "crystal": 0,
+      "aether": 0
+    }
+  },
+  "resources": [],
+  "units": [
+    {
+      "type": "seer_neral",
+      "owner": 1,
+      "x": 283.53,
+      "y": 229.916,
+      "id": "source_1"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 49.0,
+      "y": 82.25,
+      "id": "source_98"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 119.0,
+      "y": 80.5,
+      "id": "source_164"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 129.5,
+      "y": 134.75,
+      "id": "source_224"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 250.25,
+      "y": 159.25,
+      "id": "source_371"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 26.25,
+      "y": 180.25,
+      "id": "source_431"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 105.0,
+      "y": 54.25,
+      "id": "source_589"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 154.0,
+      "y": 220.5,
+      "id": "source_754"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 112.0,
+      "y": 204.75,
+      "id": "source_825"
+    },
+    {
+      "type": "brood_nest",
+      "owner": 2,
+      "x": 182.875,
+      "y": 209.125,
+      "id": "source_28"
+    },
+    {
+      "type": "brood_nest",
+      "owner": 2,
+      "x": 27.125,
+      "y": 224.875,
+      "id": "source_205"
+    },
+    {
+      "type": "brood_nest",
+      "owner": 2,
+      "x": 51.625,
+      "y": 172.375,
+      "id": "source_445"
+    },
+    {
+      "type": "bile_warren",
+      "owner": 2,
+      "x": 42.875,
+      "y": 171.906,
+      "id": "source_625"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 189.0,
+      "y": 203.0,
+      "id": "source_9"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 182.0,
+      "y": 220.5,
+      "id": "source_76"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 56.974,
+      "y": 156.352,
+      "id": "source_106"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 34.25,
+      "y": 225.75,
+      "id": "source_117"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 189.689,
+      "y": 107.439,
+      "id": "source_130",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 266.689,
+      "y": 212.439,
+      "id": "source_145"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 171.5,
+      "y": 210.0,
+      "id": "source_201"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 201.75,
+      "y": 128.616,
+      "id": "source_239",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 61.25,
+      "y": 145.5,
+      "id": "source_263"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 53.75,
+      "y": 151.853,
+      "id": "source_306"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 135.25,
+      "y": 93.616,
+      "id": "source_341",
+      "disabled_difficulties": [
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 47.25,
+      "y": 180.25,
+      "id": "source_360"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 69.293,
+      "y": 81.207,
+      "id": "source_477"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 71.75,
+      "y": 66.5,
+      "id": "source_482"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 40.25,
+      "y": 119.0,
+      "id": "source_660"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 45.5,
+      "y": 115.5,
+      "id": "source_753"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 33.25,
+      "y": 119.0,
+      "id": "source_763"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 60.535,
+      "y": 150.864,
+      "id": "source_766"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 63.036,
+      "y": 155.786,
+      "id": "source_777"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 98.5,
+      "y": 224.0,
+      "id": "source_913"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 104.293,
+      "y": 224.707,
+      "id": "source_914"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 136.5,
+      "y": 70.0,
+      "id": "source_1257"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 148.75,
+      "y": 103.5,
+      "id": "source_1813",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 189.5,
+      "y": 211.75,
+      "id": "source_1832",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 137.75,
+      "y": 98.415,
+      "id": "source_1837",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "brutal"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 63.672,
+      "y": 81.172,
+      "id": "source_1842",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 73.5,
+      "y": 75.25,
+      "id": "source_1861",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 231.0,
+      "y": 206.5,
+      "id": "source_36"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 50.75,
+      "y": 210.0,
+      "id": "source_70"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 54.25,
+      "y": 180.25,
+      "id": "source_134"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 204.75,
+      "y": 120.75,
+      "id": "source_171",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 42.456,
+      "y": 178.08,
+      "id": "source_173"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 242.0,
+      "y": 124.25,
+      "id": "source_223"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 21.0,
+      "y": 226.25,
+      "id": "source_226",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 52.5,
+      "y": 147.0,
+      "id": "source_320"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 147.0,
+      "y": 108.5,
+      "id": "source_546"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 56.5,
+      "y": 147.0,
+      "id": "source_778"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 77.0,
+      "y": 70.0,
+      "id": "source_864"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 132.134,
+      "y": 68.75,
+      "id": "source_1259"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 101.5,
+      "y": 229.25,
+      "id": "source_1815",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 224.0,
+      "y": 152.25,
+      "id": "source_1824",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "memory_shrine",
+      "owner": 0,
+      "x": 129.5,
+      "y": 222.25,
+      "id": "source_7"
+    },
+    {
+      "type": "memory_shrine",
+      "owner": 0,
+      "x": 291.472,
+      "y": 84.835,
+      "id": "source_73"
+    },
+    {
+      "type": "memory_shrine",
+      "owner": 0,
+      "x": 32.541,
+      "y": 105.763,
+      "id": "source_74"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 50.249,
+      "y": 226.641,
+      "id": "source_15",
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 49.016,
+      "y": 222.594,
+      "id": "source_88",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 53.809,
+      "y": 233.105,
+      "id": "source_112",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 52.123,
+      "y": 230.914,
+      "id": "source_140",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 50.295,
+      "y": 220.36,
+      "id": "source_141",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 50.68,
+      "y": 231.56,
+      "id": "source_167",
+      "disabled_difficulties": [
+        "casual"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 54.915,
+      "y": 227.202,
+      "id": "source_176",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 48.815,
+      "y": 234.008,
+      "id": "source_499",
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 53.879,
+      "y": 229.474,
+      "id": "source_502",
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 47.776,
+      "y": 235.294,
+      "id": "source_507",
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 51.833,
+      "y": 222.242,
+      "id": "source_543",
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 47.91,
+      "y": 227.723,
+      "id": "source_544",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 52.602,
+      "y": 227.731,
+      "id": "source_552",
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 52.356,
+      "y": 219.646,
+      "id": "source_553",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 48.685,
+      "y": 225.803,
+      "id": "source_564",
+      "disabled_difficulties": [
+        "casual"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 52.907,
+      "y": 224.608,
+      "id": "source_609",
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 48.057,
+      "y": 221.619,
+      "id": "source_799",
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 51.598,
+      "y": 232.83,
+      "id": "source_800",
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 49.942,
+      "y": 229.934,
+      "id": "source_801",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 51.817,
+      "y": 229.181,
+      "id": "source_802",
+      "disabled_difficulties": [
+        "casual"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 73.286,
+      "y": 187.869,
+      "id": "source_1816",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "brutal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 62.096,
+      "y": 212.069,
+      "id": "source_1818",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 46.931,
+      "y": 214.518,
+      "id": "source_1819",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 51.108,
+      "y": 235.206,
+      "id": "source_1845",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 55.938,
+      "y": 231.69,
+      "id": "source_1847",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 54.37,
+      "y": 235.02,
+      "id": "source_1848",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 189.154,
+      "y": 109.657,
+      "id": "source_170"
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 101.728,
+      "y": 230.983,
+      "id": "source_420",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 26.388,
+      "y": 143.163,
+      "id": "source_463",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 29.315,
+      "y": 137.008,
+      "id": "source_473"
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 215.13,
+      "y": 123.247,
+      "id": "source_694"
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 172.602,
+      "y": 220.08,
+      "id": "source_1835",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 270.12,
+      "y": 172.615,
+      "id": "source_24"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 278.757,
+      "y": 115.763,
+      "id": "source_66",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 277.431,
+      "y": 118.777,
+      "id": "source_80"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 167.544,
+      "y": 83.228,
+      "id": "source_103"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 227.01,
+      "y": 153.755,
+      "id": "source_107",
+      "disabled_difficulties": [
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 269.074,
+      "y": 218.849,
+      "id": "source_131"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 177.025,
+      "y": 84.941,
+      "id": "source_210"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 281.188,
+      "y": 119.408,
+      "id": "source_235",
+      "disabled_difficulties": [
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 282.061,
+      "y": 115.231,
+      "id": "source_255",
+      "disabled_difficulties": [
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 172.139,
+      "y": 85.012,
+      "id": "source_257"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 73.755,
+      "y": 150.426,
+      "id": "source_456"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 55.971,
+      "y": 149.548,
+      "id": "source_467"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 56.52,
+      "y": 144.421,
+      "id": "source_511"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 76.606,
+      "y": 161.25,
+      "id": "source_787"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 56.215,
+      "y": 151.728,
+      "id": "source_789"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 212.537,
+      "y": 155.015,
+      "id": "source_1825",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "brutal"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 174.331,
+      "y": 86.273,
+      "id": "source_1838",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 165.145,
+      "y": 81.203,
+      "id": "source_1839",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 274.925,
+      "y": 108.886,
+      "id": "source_1862",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 271.092,
+      "y": 103.355,
+      "id": "source_1863",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 235.119,
+      "y": 207.703,
+      "id": "source_111",
+      "burrowed": true
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 228.463,
+      "y": 203.163,
+      "id": "source_346",
+      "burrowed": true
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 74.812,
+      "y": 193.323,
+      "id": "source_972",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 67.001,
+      "y": 188.549,
+      "id": "source_974",
+      "burrowed": true
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 223.958,
+      "y": 156.746,
+      "id": "source_1830",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 33.087,
+      "y": 50.855,
+      "id": "source_17"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 35.594,
+      "y": 50.921,
+      "id": "source_35"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 138.021,
+      "y": 90.586,
+      "id": "source_237"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 34.207,
+      "y": 143.59,
+      "id": "source_452"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 131.931,
+      "y": 95.299,
+      "id": "source_526"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 138.06,
+      "y": 94.946,
+      "id": "source_806"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 36.505,
+      "y": 140.678,
+      "id": "source_843"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 34.961,
+      "y": 147.615,
+      "id": "source_844"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 94.742,
+      "y": 229.14,
+      "id": "source_873"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 98.066,
+      "y": 234.777,
+      "id": "source_874"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 107.597,
+      "y": 231.964,
+      "id": "source_875"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 190.753,
+      "y": 196.953,
+      "id": "source_1843",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 194.662,
+      "y": 202.083,
+      "id": "source_1844",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 164.908,
+      "y": 214.737,
+      "id": "source_58"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 197.045,
+      "y": 113.992,
+      "id": "source_196"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 269.556,
+      "y": 107.4,
+      "id": "source_221"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 162.729,
+      "y": 78.445,
+      "id": "source_232"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 152.63,
+      "y": 108.166,
+      "id": "source_261",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 85.988,
+      "y": 206.051,
+      "id": "source_324"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 25.685,
+      "y": 220.171,
+      "id": "source_336"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 197.588,
+      "y": 200.78,
+      "id": "source_391"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 137.366,
+      "y": 160.591,
+      "id": "source_397"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 60.647,
+      "y": 187.891,
+      "id": "source_559"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 46.313,
+      "y": 74.793,
+      "id": "source_783"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 67.54,
+      "y": 62.829,
+      "id": "source_831"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 80.759,
+      "y": 139.613,
+      "id": "source_3"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 89.106,
+      "y": 145.876,
+      "id": "source_11"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 85.281,
+      "y": 149.27,
+      "id": "source_46"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 274.18,
+      "y": 170.385,
+      "id": "source_203"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 82.838,
+      "y": 153.561,
+      "id": "source_260"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 247.089,
+      "y": 121.745,
+      "id": "source_349"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 72.91,
+      "y": 144.084,
+      "id": "source_505"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 80.274,
+      "y": 133.697,
+      "id": "source_506"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 76.263,
+      "y": 154.726,
+      "id": "source_821"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 75.896,
+      "y": 141.847,
+      "id": "source_822"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 75.721,
+      "y": 137.409,
+      "id": "source_1168"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 45.942,
+      "y": 176.604,
+      "id": "source_1501"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 42.034,
+      "y": 176.348,
+      "id": "source_1711",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 252.034,
+      "y": 126.455,
+      "id": "source_1853",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 50.89,
+      "y": 182.63,
+      "id": "source_1864",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 38.22,
+      "y": 177.556,
+      "id": "source_1865"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 88.9,
+      "y": 137.379,
+      "id": "source_888",
+      "burrowed": true
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 87.404,
+      "y": 134.684,
+      "id": "source_889",
+      "burrowed": true
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 109.768,
+      "y": 183.677,
+      "id": "source_1822",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 97.388,
+      "y": 173.145,
+      "id": "source_1823",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 222.444,
+      "y": 144.021,
+      "id": "source_230"
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 78.097,
+      "y": 145.808,
+      "id": "source_509"
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 99.277,
+      "y": 208.093,
+      "id": "source_1817",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 136.804,
+      "y": 102.081,
+      "id": "source_1831",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 31.924,
+      "y": 125.356,
+      "id": "source_65",
+      "burrowed": true
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 24.377,
+      "y": 235.16,
+      "id": "source_485",
+      "burrowed": true
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 29.989,
+      "y": 231.728,
+      "id": "source_503",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 48.761,
+      "y": 120.654,
+      "id": "source_741",
+      "burrowed": true
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 80.314,
+      "y": 48.817,
+      "id": "source_795",
+      "burrowed": true
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 87.377,
+      "y": 43.33,
+      "id": "source_1809",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 105.137,
+      "y": 125.712,
+      "id": "source_186"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 101.47,
+      "y": 128.397,
+      "id": "source_338"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 111.74,
+      "y": 146.128,
+      "id": "source_340"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 103.812,
+      "y": 129.202,
+      "id": "source_352"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 102.734,
+      "y": 131.594,
+      "id": "source_358"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 105.005,
+      "y": 131.433,
+      "id": "source_534"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 104.016,
+      "y": 133.944,
+      "id": "source_640"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 106.51,
+      "y": 134.228,
+      "id": "source_642"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 105.703,
+      "y": 136.603,
+      "id": "source_643"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 107.921,
+      "y": 136.992,
+      "id": "source_645"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 107.068,
+      "y": 139.629,
+      "id": "source_647"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 109.433,
+      "y": 139.809,
+      "id": "source_648"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 108.664,
+      "y": 141.7,
+      "id": "source_651"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 110.889,
+      "y": 142.484,
+      "id": "source_652"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 110.602,
+      "y": 144.669,
+      "id": "source_653"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 112.807,
+      "y": 144.867,
+      "id": "source_654"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 105.895,
+      "y": 128.17,
+      "id": "source_655"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 106.913,
+      "y": 130.388,
+      "id": "source_659"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 107.974,
+      "y": 133.0,
+      "id": "source_671"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 103.451,
+      "y": 126.905,
+      "id": "source_679"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 109.271,
+      "y": 135.235,
+      "id": "source_680"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 110.646,
+      "y": 137.667,
+      "id": "source_686"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 111.813,
+      "y": 139.947,
+      "id": "source_687"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 113.115,
+      "y": 141.975,
+      "id": "source_855"
+    },
+    {
+      "type": "sunblade",
+      "owner": 0,
+      "x": 114.466,
+      "y": 143.961,
+      "id": "source_1713"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 258.463,
+      "y": 211.265,
+      "id": "source_42"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 243.91,
+      "y": 122.782,
+      "id": "source_52"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 217.0,
+      "y": 196.06,
+      "id": "source_93"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 245.046,
+      "y": 125.467,
+      "id": "source_218"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 245.893,
+      "y": 128.082,
+      "id": "source_234"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 248.951,
+      "y": 127.888,
+      "id": "source_251"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 248.343,
+      "y": 123.927,
+      "id": "source_253"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 242.698,
+      "y": 127.03,
+      "id": "source_303"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 228.61,
+      "y": 209.929,
+      "id": "source_347"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 251.066,
+      "y": 124.28,
+      "id": "source_1850",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 251.401,
+      "y": 121.441,
+      "id": "source_1851",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 242.532,
+      "y": 121.993,
+      "id": "source_1852",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 90.211,
+      "y": 156.987,
+      "id": "source_78",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 68.869,
+      "y": 199.741,
+      "id": "source_82",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 261.36,
+      "y": 202.677,
+      "id": "source_133",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 70.599,
+      "y": 198.185,
+      "id": "source_156",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 82.339,
+      "y": 133.228,
+      "id": "source_273",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 91.932,
+      "y": 134.956,
+      "id": "source_318",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 82.305,
+      "y": 136.939,
+      "id": "source_414",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 92.51,
+      "y": 131.782,
+      "id": "source_418",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 73.253,
+      "y": 190.192,
+      "id": "source_426",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 61.451,
+      "y": 196.949,
+      "id": "source_442",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 65.051,
+      "y": 198.286,
+      "id": "source_443",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 64.153,
+      "y": 189.948,
+      "id": "source_455",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "brutal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 61.148,
+      "y": 191.72,
+      "id": "source_459",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 91.046,
+      "y": 155.43,
+      "id": "source_460",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 88.842,
+      "y": 152.941,
+      "id": "source_568",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 87.439,
+      "y": 151.753,
+      "id": "source_572",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 87.441,
+      "y": 153.324,
+      "id": "source_577",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 90.605,
+      "y": 133.684,
+      "id": "source_644",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 90.123,
+      "y": 135.4,
+      "id": "source_646",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 93.554,
+      "y": 135.664,
+      "id": "source_649",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 93.123,
+      "y": 138.213,
+      "id": "source_650",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 91.564,
+      "y": 152.831,
+      "id": "source_733",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 83.299,
+      "y": 155.181,
+      "id": "source_740",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 83.781,
+      "y": 153.465,
+      "id": "source_742",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 84.832,
+      "y": 159.107,
+      "id": "source_743",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 87.236,
+      "y": 158.754,
+      "id": "source_744",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 85.101,
+      "y": 152.899,
+      "id": "source_750",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 85.108,
+      "y": 154.737,
+      "id": "source_761",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 82.84,
+      "y": 130.998,
+      "id": "source_762",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 89.849,
+      "y": 139.744,
+      "id": "source_774",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 87.614,
+      "y": 139.725,
+      "id": "source_790",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 87.265,
+      "y": 156.125,
+      "id": "source_793",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 89.719,
+      "y": 154.703,
+      "id": "source_797",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 84.561,
+      "y": 160.431,
+      "id": "source_826",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 86.731,
+      "y": 160.072,
+      "id": "source_827",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 92.082,
+      "y": 149.082,
+      "id": "source_847",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 95.392,
+      "y": 153.326,
+      "id": "source_848",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 94.287,
+      "y": 152.352,
+      "id": "source_868",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 85.27,
+      "y": 140.1,
+      "id": "source_876",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 88.336,
+      "y": 141.355,
+      "id": "source_878",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 94.487,
+      "y": 140.109,
+      "id": "source_879",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 94.517,
+      "y": 138.529,
+      "id": "source_881",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 96.341,
+      "y": 137.525,
+      "id": "source_882",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 96.356,
+      "y": 136.046,
+      "id": "source_883",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 96.195,
+      "y": 133.57,
+      "id": "source_884",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 95.503,
+      "y": 131.928,
+      "id": "source_885",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 94.305,
+      "y": 131.189,
+      "id": "source_886",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 81.428,
+      "y": 132.194,
+      "id": "source_915",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 84.874,
+      "y": 131.841,
+      "id": "source_917",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 85.752,
+      "y": 136.026,
+      "id": "source_923",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 85.062,
+      "y": 137.834,
+      "id": "source_924",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 85.442,
+      "y": 133.71,
+      "id": "source_927",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 91.141,
+      "y": 138.535,
+      "id": "source_928",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 93.011,
+      "y": 140.379,
+      "id": "source_929",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 93.223,
+      "y": 132.94,
+      "id": "source_930",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 93.963,
+      "y": 154.085,
+      "id": "source_937",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 68.599,
+      "y": 196.233,
+      "id": "source_969",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "brutal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 70.333,
+      "y": 187.559,
+      "id": "source_971",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 92.512,
+      "y": 154.216,
+      "id": "source_1044",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 93.146,
+      "y": 149.236,
+      "id": "source_1053",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 92.308,
+      "y": 150.48,
+      "id": "source_1135",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 88.235,
+      "y": 159.018,
+      "id": "source_1167",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 214.911,
+      "y": 165.29,
+      "id": "source_1826",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 218.571,
+      "y": 164.285,
+      "id": "source_1827",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 220.809,
+      "y": 165.835,
+      "id": "source_1828",
+      "burrowed": true
+    }
+  ],
+  "mission": {
+    "tileset": "Ulaan",
+    "kind": "shrines",
+    "source_map": "tzeratul01",
+    "source_dimensions": [
+      184,
+      160
+    ],
+    "horizontal_scale": 1.75,
+    "objectives": [
+      "source_7",
+      "source_73",
+      "source_74"
+    ],
+    "bonus": [],
+    "sites": [],
+    "caches": [],
+    "recruits": [
+      "source_186",
+      "source_338",
+      "source_340",
+      "source_352",
+      "source_358",
+      "source_534",
+      "source_640",
+      "source_642",
+      "source_643",
+      "source_645",
+      "source_647",
+      "source_648",
+      "source_651",
+      "source_652",
+      "source_653",
+      "source_654",
+      "source_655",
+      "source_659",
+      "source_671",
+      "source_679",
+      "source_680",
+      "source_686",
+      "source_687",
+      "source_855",
+      "source_1713"
+    ],
+    "defend": [
+      283.53,
+      229.916
+    ],
+    "exit": [
+      299.002025,
+      248.947475
+    ],
+    "reinforcements": [
+      {
+        "point": [
+          163.50355,
+          113.8795
+        ],
+        "radius": 11.447625
+      },
+      {
+        "point": [
+          191.0251,
+          148.5645
+        ],
+        "radius": 11.447625
+      }
+    ],
+    "vision_triggers": [
+      {
+        "enter": [
+          {
+            "circle": [
+              265.36195,
+              143.67745,
+              3.551625
+            ]
+          },
+          {
+            "circle": [
+              261.253125,
+              146.63985,
+              5.2269000000000005
+            ]
+          },
+          {
+            "circle": [
+              260.52092500000003,
+              141.96455,
+              3.0961000000000003
+            ]
+          },
+          {
+            "circle": [
+              257.82277500000004,
+              145.008325,
+              3.0961000000000003
+            ]
+          },
+          {
+            "circle": [
+              265.87225,
+              137.20805000000001,
+              2.034025
+            ]
+          },
+          {
+            "circle": [
+              264.6567,
+              140.16449999999998,
+              2.632
+            ]
+          },
+          {
+            "circle": [
+              269.13635,
+              143.10695,
+              1.3342
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              272.085975,
+              153.71124999999998,
+              7.331800000000001
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              268.756425,
+              182.82215,
+              4.744425
+            ]
+          },
+          {
+            "circle": [
+              272.638975,
+              183.3783,
+              4.744425
+            ]
+          },
+          {
+            "circle": [
+              279.3616,
+              182.7854,
+              4.744425
+            ]
+          },
+          {
+            "circle": [
+              280.351925,
+              179.98645,
+              4.744425
+            ]
+          },
+          {
+            "circle": [
+              268.86755,
+              177.548,
+              4.744425
+            ]
+          },
+          {
+            "circle": [
+              269.547775,
+              173.23897499999998,
+              4.744425
+            ]
+          },
+          {
+            "circle": [
+              273.46515,
+              170.688,
+              4.744425
+            ]
+          },
+          {
+            "circle": [
+              276.49177499999996,
+              176.61087500000002,
+              4.744425
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              281.786225,
+              197.4847,
+              8.570975
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              220.48775,
+              152.2822,
+              8.325275
+            ]
+          },
+          {
+            "circle": [
+              218.03040000000001,
+              150.02540000000002,
+              8.325275
+            ]
+          },
+          {
+            "circle": [
+              211.38775,
+              153.5856,
+              7.193375
+            ]
+          },
+          {
+            "circle": [
+              205.328375,
+              148.694525,
+              4.20175
+            ]
+          },
+          {
+            "circle": [
+              226.1182,
+              158.04652499999997,
+              2.394
+            ]
+          },
+          {
+            "circle": [
+              215.58915,
+              159.391575,
+              1.61
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              210.627025,
+              169.647975,
+              7.21875
+            ]
+          },
+          {
+            "circle": [
+              217.98385000000002,
+              170.49375,
+              7.21875
+            ]
+          },
+          {
+            "circle": [
+              225.44095,
+              169.090775,
+              7.21875
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              116.86534999999999,
+              204.60859999999997,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              117.61820000000002,
+              197.28519999999997,
+              6.203925
+            ]
+          },
+          {
+            "circle": [
+              92.3363,
+              206.674475,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              102.3638,
+              205.331,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              102.01344999999999,
+              218.53300000000002,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              102.98417500000001,
+              225.84065000000004,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              108.9788,
+              216.2734,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              125.18625,
+              194.5419,
+              5.95665
+            ]
+          },
+          {
+            "circle": [
+              125.420925,
+              199.119375,
+              5.95665
+            ]
+          },
+          {
+            "circle": [
+              125.27829999999999,
+              203.34125,
+              5.95665
+            ]
+          },
+          {
+            "circle": [
+              90.97812499999999,
+              214.73952500000001,
+              4.92555
+            ]
+          },
+          {
+            "circle": [
+              93.76377500000001,
+              221.5185,
+              4.92555
+            ]
+          },
+          {
+            "circle": [
+              87.08245000000001,
+              210.8435,
+              4.92555
+            ]
+          },
+          {
+            "circle": [
+              84.04305,
+              208.66475,
+              4.92555
+            ]
+          },
+          {
+            "circle": [
+              103.20712499999999,
+              235.66340000000002,
+              8.750350000000001
+            ]
+          },
+          {
+            "circle": [
+              95.937625,
+              237.266575,
+              8.750350000000001
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              116.86534999999999,
+              204.60859999999997,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              117.61820000000002,
+              197.28519999999997,
+              6.203925
+            ]
+          },
+          {
+            "circle": [
+              92.3363,
+              206.674475,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              102.3638,
+              205.331,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              102.01344999999999,
+              218.53300000000002,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              102.98417500000001,
+              225.84065000000004,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              108.9788,
+              216.2734,
+              9.058349999999999
+            ]
+          },
+          {
+            "circle": [
+              125.18625,
+              194.5419,
+              5.95665
+            ]
+          },
+          {
+            "circle": [
+              125.420925,
+              199.119375,
+              5.95665
+            ]
+          },
+          {
+            "circle": [
+              125.27829999999999,
+              203.34125,
+              5.95665
+            ]
+          },
+          {
+            "circle": [
+              90.97812499999999,
+              214.73952500000001,
+              4.92555
+            ]
+          },
+          {
+            "circle": [
+              93.76377500000001,
+              221.5185,
+              4.92555
+            ]
+          },
+          {
+            "circle": [
+              87.08245000000001,
+              210.8435,
+              4.92555
+            ]
+          },
+          {
+            "circle": [
+              84.04305,
+              208.66475,
+              4.92555
+            ]
+          },
+          {
+            "circle": [
+              103.20712499999999,
+              235.66340000000002,
+              8.750350000000001
+            ]
+          },
+          {
+            "circle": [
+              95.937625,
+              237.266575,
+              8.750350000000001
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              153.602225,
+              81.9574,
+              5.7071000000000005
+            ]
+          },
+          {
+            "circle": [
+              147.3122,
+              84.10902499999999,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              157.39605,
+              96.97975,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              153.77985,
+              104.24085,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              150.799775,
+              101.5987,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              147.053725,
+              91.406,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              141.134,
+              87.0975,
+              5.942125000000001
+            ]
+          },
+          {
+            "circle": [
+              140.723275,
+              81.81565,
+              2.944025
+            ]
+          },
+          {
+            "circle": [
+              147.7301,
+              78.131375,
+              2.944025
+            ]
+          },
+          {
+            "circle": [
+              153.602925,
+              93.8784,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              160.14075,
+              104.564775,
+              3.35475
+            ]
+          },
+          {
+            "circle": [
+              158.10795,
+              105.92225,
+              3.35475
+            ]
+          },
+          {
+            "circle": [
+              149.73472500000003,
+              76.274275,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              157.189725,
+              87.438575,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              146.670475,
+              112.46620000000001,
+              7.681799999999999
+            ]
+          },
+          {
+            "circle": [
+              152.11455,
+              109.48910000000001,
+              4.589025
+            ]
+          },
+          {
+            "circle": [
+              138.51250000000002,
+              108.26812500000001,
+              7.681799999999999
+            ]
+          },
+          {
+            "circle": [
+              137.556125,
+              99.80897499999999,
+              7.681799999999999
+            ]
+          },
+          {
+            "circle": [
+              130.068925,
+              95.193,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              135.58895,
+              92.99324999999999,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              131.772375,
+              105.85749999999999,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              126.69475000000001,
+              104.6045,
+              1.645
+            ]
+          },
+          {
+            "circle": [
+              124.32979999999999,
+              104.9552,
+              1.645
+            ]
+          },
+          {
+            "circle": [
+              122.89042500000001,
+              105.18077500000001,
+              1.645
+            ]
+          },
+          {
+            "circle": [
+              145.2157,
+              98.277025,
+              1.069775
+            ]
+          },
+          {
+            "circle": [
+              154.309225,
+              75.53804999999998,
+              4.7227250000000005
+            ]
+          },
+          {
+            "circle": [
+              156.37369999999999,
+              78.27155,
+              4.7227250000000005
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              153.602225,
+              81.9574,
+              5.7071000000000005
+            ]
+          },
+          {
+            "circle": [
+              147.3122,
+              84.10902499999999,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              157.39605,
+              96.97975,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              153.77985,
+              104.24085,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              150.799775,
+              101.5987,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              147.053725,
+              91.406,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              141.134,
+              87.0975,
+              5.942125000000001
+            ]
+          },
+          {
+            "circle": [
+              140.723275,
+              81.81565,
+              2.944025
+            ]
+          },
+          {
+            "circle": [
+              147.7301,
+              78.131375,
+              2.944025
+            ]
+          },
+          {
+            "circle": [
+              153.602925,
+              93.8784,
+              6.5835
+            ]
+          },
+          {
+            "circle": [
+              160.14075,
+              104.564775,
+              3.35475
+            ]
+          },
+          {
+            "circle": [
+              158.10795,
+              105.92225,
+              3.35475
+            ]
+          },
+          {
+            "circle": [
+              149.73472500000003,
+              76.274275,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              157.189725,
+              87.438575,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              146.670475,
+              112.46620000000001,
+              7.681799999999999
+            ]
+          },
+          {
+            "circle": [
+              152.11455,
+              109.48910000000001,
+              4.589025
+            ]
+          },
+          {
+            "circle": [
+              138.51250000000002,
+              108.26812500000001,
+              7.681799999999999
+            ]
+          },
+          {
+            "circle": [
+              137.556125,
+              99.80897499999999,
+              7.681799999999999
+            ]
+          },
+          {
+            "circle": [
+              130.068925,
+              95.193,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              135.58895,
+              92.99324999999999,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              131.772375,
+              105.85749999999999,
+              4.82825
+            ]
+          },
+          {
+            "circle": [
+              126.69475000000001,
+              104.6045,
+              1.645
+            ]
+          },
+          {
+            "circle": [
+              124.32979999999999,
+              104.9552,
+              1.645
+            ]
+          },
+          {
+            "circle": [
+              122.89042500000001,
+              105.18077500000001,
+              1.645
+            ]
+          },
+          {
+            "circle": [
+              145.2157,
+              98.277025,
+              1.069775
+            ]
+          },
+          {
+            "circle": [
+              154.309225,
+              75.53804999999998,
+              4.7227250000000005
+            ]
+          },
+          {
+            "circle": [
+              156.37369999999999,
+              78.27155,
+              4.7227250000000005
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              193.82825,
+              121.13255,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              189.11235,
+              124.62729999999999,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              184.5109,
+              123.89474999999999,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              185.64874999999998,
+              117.529125,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              180.65705,
+              120.61122499999999,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              177.111375,
+              125.01125,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              200.10112500000002,
+              129.483375,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              201.42079999999999,
+              133.34912500000002,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              204.48225,
+              128.4367,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              208.07045,
+              122.9354,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              204.484175,
+              119.09187499999999,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              201.0799,
+              112.64574999999999,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              195.68202499999998,
+              110.423075,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              188.62130000000002,
+              107.662275,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              187.175975,
+              100.59472499999998,
+              4.23605
+            ]
+          },
+          {
+            "circle": [
+              189.97142499999998,
+              103.7085,
+              4.23605
+            ]
+          },
+          {
+            "circle": [
+              183.443925,
+              104.71247500000001,
+              4.2078750000000005
+            ]
+          },
+          {
+            "circle": [
+              180.67350000000002,
+              107.71005,
+              4.2078750000000005
+            ]
+          },
+          {
+            "circle": [
+              183.950375,
+              109.94252499999999,
+              4.2078750000000005
+            ]
+          },
+          {
+            "circle": [
+              179.30955,
+              110.842725,
+              7.8146249999999995
+            ]
+          },
+          {
+            "circle": [
+              180.47050000000002,
+              117.10825,
+              7.8146249999999995
+            ]
+          },
+          {
+            "circle": [
+              171.098375,
+              110.65390000000001,
+              4.3057
+            ]
+          },
+          {
+            "circle": [
+              171.284225,
+              114.25925,
+              4.3057
+            ]
+          },
+          {
+            "circle": [
+              171.26375,
+              119.615825,
+              4.3057
+            ]
+          },
+          {
+            "circle": [
+              171.490025,
+              123.710125,
+              4.3057
+            ]
+          },
+          {
+            "circle": [
+              190.671775,
+              99.24634999999999,
+              2.9176
+            ]
+          },
+          {
+            "circle": [
+              195.08895,
+              104.0298,
+              2.9176
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              193.82825,
+              121.13255,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              189.11235,
+              124.62729999999999,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              184.5109,
+              123.89474999999999,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              185.64874999999998,
+              117.529125,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              180.65705,
+              120.61122499999999,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              177.111375,
+              125.01125,
+              6.941025
+            ]
+          },
+          {
+            "circle": [
+              200.10112500000002,
+              129.483375,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              201.42079999999999,
+              133.34912500000002,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              204.48225,
+              128.4367,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              208.07045,
+              122.9354,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              204.484175,
+              119.09187499999999,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              201.0799,
+              112.64574999999999,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              195.68202499999998,
+              110.423075,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              188.62130000000002,
+              107.662275,
+              7.119524999999999
+            ]
+          },
+          {
+            "circle": [
+              187.175975,
+              100.59472499999998,
+              4.23605
+            ]
+          },
+          {
+            "circle": [
+              189.97142499999998,
+              103.7085,
+              4.23605
+            ]
+          },
+          {
+            "circle": [
+              183.443925,
+              104.71247500000001,
+              4.2078750000000005
+            ]
+          },
+          {
+            "circle": [
+              180.67350000000002,
+              107.71005,
+              4.2078750000000005
+            ]
+          },
+          {
+            "circle": [
+              183.950375,
+              109.94252499999999,
+              4.2078750000000005
+            ]
+          },
+          {
+            "circle": [
+              179.30955,
+              110.842725,
+              7.8146249999999995
+            ]
+          },
+          {
+            "circle": [
+              180.47050000000002,
+              117.10825,
+              7.8146249999999995
+            ]
+          },
+          {
+            "circle": [
+              171.098375,
+              110.65390000000001,
+              4.3057
+            ]
+          },
+          {
+            "circle": [
+              171.284225,
+              114.25925,
+              4.3057
+            ]
+          },
+          {
+            "circle": [
+              171.26375,
+              119.615825,
+              4.3057
+            ]
+          },
+          {
+            "circle": [
+              171.490025,
+              123.710125,
+              4.3057
+            ]
+          },
+          {
+            "circle": [
+              190.671775,
+              99.24634999999999,
+              2.9176
+            ]
+          },
+          {
+            "circle": [
+              195.08895,
+              104.0298,
+              2.9176
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              261.049775,
+              99.02025,
+              5.876675
+            ]
+          },
+          {
+            "circle": [
+              267.53755,
+              102.4366,
+              5.4565
+            ]
+          },
+          {
+            "circle": [
+              270.637675,
+              110.10352500000002,
+              5.4565
+            ]
+          },
+          {
+            "circle": [
+              274.20522500000004,
+              105.77770000000001,
+              5.4565
+            ]
+          },
+          {
+            "circle": [
+              276.83775,
+              113.09724999999999,
+              5.4565
+            ]
+          },
+          {
+            "circle": [
+              280.55475,
+              108.61410000000001,
+              5.4565
+            ]
+          },
+          {
+            "circle": [
+              286.2993,
+              113.09935000000002,
+              5.4565
+            ]
+          },
+          {
+            "circle": [
+              286.172775,
+              108.40025,
+              5.4565
+            ]
+          },
+          {
+            "circle": [
+              271.5622,
+              102.01485000000001,
+              5.4565
+            ]
+          },
+          {
+            "circle": [
+              266.553175,
+              98.05985,
+              5.4565
+            ]
+          },
+          {
+            "circle": [
+              276.39675,
+              118.514375,
+              5.14605
+            ]
+          },
+          {
+            "circle": [
+              283.82935,
+              120.62785,
+              5.14605
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              269.2368,
+              126.300475,
+              3.3192250000000003
+            ]
+          },
+          {
+            "circle": [
+              261.163,
+              119.7721,
+              3.371725
+            ]
+          },
+          {
+            "circle": [
+              253.7101,
+              118.12639999999999,
+              3.3192250000000003
+            ]
+          },
+          {
+            "circle": [
+              265.987925,
+              123.15974999999999,
+              3.3192250000000003
+            ]
+          },
+          {
+            "circle": [
+              264.41274999999996,
+              127.040375,
+              3.371725
+            ]
+          },
+          {
+            "circle": [
+              260.127,
+              125.20077500000001,
+              3.371725
+            ]
+          },
+          {
+            "circle": [
+              256.020275,
+              121.888725,
+              3.3192250000000003
+            ]
+          },
+          {
+            "circle": [
+              256.42994999999996,
+              117.53035,
+              3.3192250000000003
+            ]
+          },
+          {
+            "circle": [
+              255.36525,
+              115.15822499999999,
+              3.3192250000000003
+            ]
+          },
+          {
+            "circle": [
+              257.450375,
+              114.12869999999998,
+              5.9262
+            ]
+          },
+          {
+            "circle": [
+              259.462,
+              129.8983,
+              3.38275
+            ]
+          },
+          {
+            "circle": [
+              262.86015000000003,
+              115.9368,
+              3.5388500000000005
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              27.740650000000002,
+              246.88545000000002,
+              9.597175
+            ]
+          },
+          {
+            "circle": [
+              14.9086,
+              220.945725,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              19.0449,
+              245.1659,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              35.190925,
+              235.17987499999998,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              34.8845,
+              221.683525,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              31.671674999999997,
+              218.7514,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              23.905,
+              220.6015,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              28.431375000000003,
+              229.05487499999998,
+              10.893749999999999
+            ]
+          },
+          {
+            "circle": [
+              20.7375,
+              238.94639999999998,
+              3.3201
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              27.740650000000002,
+              246.88545000000002,
+              9.597175
+            ]
+          },
+          {
+            "circle": [
+              14.9086,
+              220.945725,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              19.0449,
+              245.1659,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              35.190925,
+              235.17987499999998,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              34.8845,
+              221.683525,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              31.671674999999997,
+              218.7514,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              23.905,
+              220.6015,
+              5.1190999999999995
+            ]
+          },
+          {
+            "circle": [
+              28.431375000000003,
+              229.05487499999998,
+              10.893749999999999
+            ]
+          },
+          {
+            "circle": [
+              20.7375,
+              238.94639999999998,
+              3.3201
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              92.0255,
+              172.4443,
+              5.53
+            ]
+          },
+          {
+            "circle": [
+              101.892,
+              178.465875,
+              11.263
+            ]
+          },
+          {
+            "circle": [
+              116.25704999999999,
+              172.47545,
+              11.263
+            ]
+          },
+          {
+            "circle": [
+              130.298,
+              170.561475,
+              11.263
+            ]
+          },
+          {
+            "circle": [
+              96.509175,
+              170.296,
+              3.4986
+            ]
+          },
+          {
+            "circle": [
+              102.82702499999999,
+              167.922825,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              107.36425,
+              164.13075,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              112.45745,
+              163.354275,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              118.951,
+              162.58339999999998,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              119.959525,
+              160.992825,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              127.17442499999999,
+              160.41725,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              126.53655,
+              158.789575,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              131.131,
+              160.54325,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              137.2497,
+              164.3502,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              143.234525,
+              163.11802500000002,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              139.91915,
+              169.2733,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              136.697225,
+              176.715525,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              134.55085,
+              179.4443,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              125.7858,
+              179.365725,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              110.8541,
+              183.373225,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              116.76367499999999,
+              182.58065,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              96.57025,
+              188.99964999999997,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              92.83925,
+              176.80512499999998,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              94.3775,
+              181.2755,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              95.661125,
+              185.08700000000002,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              114.64705000000001,
+              159.36374999999998,
+              3.3017250000000002
+            ]
+          },
+          {
+            "circle": [
+              128.50915,
+              155.905225,
+              2.9163750000000004
+            ]
+          },
+          {
+            "circle": [
+              87.59975,
+              174.68605,
+              3.01
+            ]
+          },
+          {
+            "circle": [
+              86.709,
+              177.8301,
+              3.01
+            ]
+          },
+          {
+            "circle": [
+              88.862375,
+              180.213775,
+              3.01
+            ]
+          },
+          {
+            "circle": [
+              91.34264999999999,
+              182.91140000000001,
+              3.01
+            ]
+          },
+          {
+            "circle": [
+              101.619,
+              182.72905,
+              3.01
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              92.0255,
+              172.4443,
+              5.53
+            ]
+          },
+          {
+            "circle": [
+              101.892,
+              178.465875,
+              11.263
+            ]
+          },
+          {
+            "circle": [
+              116.25704999999999,
+              172.47545,
+              11.263
+            ]
+          },
+          {
+            "circle": [
+              130.298,
+              170.561475,
+              11.263
+            ]
+          },
+          {
+            "circle": [
+              96.509175,
+              170.296,
+              3.4986
+            ]
+          },
+          {
+            "circle": [
+              102.82702499999999,
+              167.922825,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              107.36425,
+              164.13075,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              112.45745,
+              163.354275,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              118.951,
+              162.58339999999998,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              119.959525,
+              160.992825,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              127.17442499999999,
+              160.41725,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              126.53655,
+              158.789575,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              131.131,
+              160.54325,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              137.2497,
+              164.3502,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              143.234525,
+              163.11802500000002,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              139.91915,
+              169.2733,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              136.697225,
+              176.715525,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              134.55085,
+              179.4443,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              125.7858,
+              179.365725,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              110.8541,
+              183.373225,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              116.76367499999999,
+              182.58065,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              96.57025,
+              188.99964999999997,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              92.83925,
+              176.80512499999998,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              94.3775,
+              181.2755,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              95.661125,
+              185.08700000000002,
+              4.41
+            ]
+          },
+          {
+            "circle": [
+              114.64705000000001,
+              159.36374999999998,
+              3.3017250000000002
+            ]
+          },
+          {
+            "circle": [
+              128.50915,
+              155.905225,
+              2.9163750000000004
+            ]
+          },
+          {
+            "circle": [
+              87.59975,
+              174.68605,
+              3.01
+            ]
+          },
+          {
+            "circle": [
+              86.709,
+              177.8301,
+              3.01
+            ]
+          },
+          {
+            "circle": [
+              88.862375,
+              180.213775,
+              3.01
+            ]
+          },
+          {
+            "circle": [
+              91.34264999999999,
+              182.91140000000001,
+              3.01
+            ]
+          },
+          {
+            "circle": [
+              101.619,
+              182.72905,
+              3.01
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              183.7353,
+              83.81099999999999,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              180.884725,
+              81.0012,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              178.033275,
+              78.35152500000001,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              176.0073,
+              77.797825,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              172.38094999999998,
+              82.314225,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              168.57225,
+              83.985475,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              172.428725,
+              86.67382500000001,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              174.8187,
+              89.3487,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              177.165625,
+              91.75932499999999,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              180.4516,
+              88.04354999999998,
+              6.6346
+            ]
+          },
+          {
+            "circle": [
+              187.73615,
+              89.61662500000001,
+              2.920925
+            ]
+          },
+          {
+            "circle": [
+              187.7946,
+              86.19065,
+              2.920925
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              193.291175,
+              78.54454999999999,
+              5.667375
+            ]
+          },
+          {
+            "circle": [
+              194.026,
+              69.67415,
+              5.667375
+            ]
+          },
+          {
+            "circle": [
+              189.318675,
+              73.25675000000001,
+              5.667375
+            ]
+          },
+          {
+            "circle": [
+              193.3365,
+              74.69682499999999,
+              5.667375
+            ]
+          },
+          {
+            "circle": [
+              182.899675,
+              68.78077499999999,
+              5.667375
+            ]
+          },
+          {
+            "circle": [
+              178.002125,
+              68.08480000000002,
+              5.667375
+            ]
+          },
+          {
+            "circle": [
+              198.0265,
+              72.97290000000001,
+              5.675425000000001
+            ]
+          },
+          {
+            "circle": [
+              193.410875,
+              82.576025,
+              3.99525
+            ]
+          },
+          {
+            "circle": [
+              184.87315,
+              63.687574999999995,
+              1.911
+            ]
+          },
+          {
+            "circle": [
+              192.642625,
+              64.31810000000002,
+              8.954925
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              170.48692499999999,
+              207.03672500000002,
+              19.61575
+            ]
+          },
+          {
+            "circle": [
+              192.750775,
+              211.19979999999998,
+              19.61575
+            ]
+          },
+          {
+            "circle": [
+              183.344875,
+              222.62275,
+              19.61575
+            ]
+          },
+          {
+            "circle": [
+              181.27025,
+              187.0694,
+              11.3295
+            ]
+          },
+          {
+            "circle": [
+              192.86995,
+              192.3369,
+              7.6643
+            ]
+          },
+          {
+            "circle": [
+              199.69004999999999,
+              192.1885,
+              2.184875
+            ]
+          },
+          {
+            "circle": [
+              201.331025,
+              193.799725,
+              2.184875
+            ]
+          },
+          {
+            "circle": [
+              203.17675,
+              195.49687500000002,
+              2.184875
+            ]
+          },
+          {
+            "circle": [
+              205.287775,
+              197.11527500000003,
+              2.184875
+            ]
+          },
+          {
+            "circle": [
+              164.54865,
+              225.647975,
+              2.184875
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              170.48692499999999,
+              207.03672500000002,
+              19.61575
+            ]
+          },
+          {
+            "circle": [
+              192.750775,
+              211.19979999999998,
+              19.61575
+            ]
+          },
+          {
+            "circle": [
+              183.344875,
+              222.62275,
+              19.61575
+            ]
+          },
+          {
+            "circle": [
+              181.27025,
+              187.0694,
+              11.3295
+            ]
+          },
+          {
+            "circle": [
+              192.86995,
+              192.3369,
+              7.6643
+            ]
+          },
+          {
+            "circle": [
+              199.69004999999999,
+              192.1885,
+              2.184875
+            ]
+          },
+          {
+            "circle": [
+              201.331025,
+              193.799725,
+              2.184875
+            ]
+          },
+          {
+            "circle": [
+              203.17675,
+              195.49687500000002,
+              2.184875
+            ]
+          },
+          {
+            "circle": [
+              205.287775,
+              197.11527500000003,
+              2.184875
+            ]
+          },
+          {
+            "circle": [
+              164.54865,
+              225.647975,
+              2.184875
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              246.86095,
+              124.18175,
+              9.733500000000001
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              228.60652499999998,
+              129.221575,
+              4.09675
+            ]
+          },
+          {
+            "circle": [
+              232.00275000000002,
+              133.44135,
+              4.09675
+            ]
+          },
+          {
+            "circle": [
+              235.064725,
+              137.7495,
+              4.09675
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              35.371,
+              189.27615000000003,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              42.57155,
+              188.66977500000002,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              34.5135,
+              193.73444999999998,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              39.090799999999994,
+              194.018125,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              47.187875000000005,
+              179.5892,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              49.98805,
+              171.138625,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              54.425000000000004,
+              178.51837500000002,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              40.945100000000004,
+              179.907,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              40.96855,
+              173.790575,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              45.48845,
+              169.40525,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              57.69225,
+              177.3786,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              39.63505,
+              169.12349999999998,
+              2.633925
+            ]
+          },
+          {
+            "circle": [
+              42.526225,
+              166.72075,
+              2.633925
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              35.371,
+              189.27615000000003,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              42.57155,
+              188.66977500000002,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              34.5135,
+              193.73444999999998,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              39.090799999999994,
+              194.018125,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              47.187875000000005,
+              179.5892,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              49.98805,
+              171.138625,
+              8.165500000000002
+            ]
+          },
+          {
+            "circle": [
+              54.425000000000004,
+              178.51837500000002,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              40.945100000000004,
+              179.907,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              40.96855,
+              173.790575,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              45.48845,
+              169.40525,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              57.69225,
+              177.3786,
+              4.330550000000001
+            ]
+          },
+          {
+            "circle": [
+              39.63505,
+              169.12349999999998,
+              2.633925
+            ]
+          },
+          {
+            "circle": [
+              42.526225,
+              166.72075,
+              2.633925
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              111.85072500000001,
+              122.47550000000001,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              118.31119999999999,
+              132.0802,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              118.376475,
+              135.88925,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              114.35655,
+              140.18025,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              105.824425,
+              145.691,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              76.197975,
+              148.77275,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              77.196,
+              134.833825,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              104.505975,
+              126.95550000000001,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              97.321525,
+              131.172825,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              94.40427500000001,
+              134.52075,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              85.12734999999999,
+              138.38299999999998,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              95.8545,
+              153.23489999999998,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              92.6443,
+              143.78,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              103.531925,
+              137.05545,
+              9.88085
+            ]
+          },
+          {
+            "circle": [
+              91.68180000000001,
+              155.34224999999998,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              83.411125,
+              157.690225,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              77.33109999999999,
+              163.089325,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              72.599275,
+              166.066775,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              61.8254,
+              168.20860000000002,
+              3.625475
+            ]
+          },
+          {
+            "circle": [
+              59.82340000000001,
+              163.4101,
+              3.625475
+            ]
+          },
+          {
+            "circle": [
+              64.192275,
+              166.17352499999998,
+              3.625475
+            ]
+          },
+          {
+            "circle": [
+              62.21075,
+              172.33282499999999,
+              1.4875
+            ]
+          },
+          {
+            "circle": [
+              65.77655,
+              153.69760000000002,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              64.222725,
+              138.16285,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              58.89834999999999,
+              128.17945,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              54.728449999999995,
+              120.0045,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              48.338499999999996,
+              125.75569999999999,
+              7.41265
+            ]
+          },
+          {
+            "circle": [
+              48.968675,
+              134.57745,
+              4.68825
+            ]
+          },
+          {
+            "circle": [
+              51.734375,
+              140.59815,
+              4.68825
+            ]
+          },
+          {
+            "circle": [
+              54.510925,
+              144.16325,
+              4.68825
+            ]
+          },
+          {
+            "circle": [
+              41.804175,
+              119.904225,
+              5.3088
+            ]
+          },
+          {
+            "circle": [
+              32.858525,
+              122.94135,
+              4.4023
+            ]
+          },
+          {
+            "circle": [
+              30.518949999999997,
+              121.90675,
+              4.4023
+            ]
+          },
+          {
+            "circle": [
+              36.6205,
+              118.86349999999999,
+              4.4023
+            ]
+          },
+          {
+            "circle": [
+              37.730875000000005,
+              116.96719999999999,
+              4.4023
+            ]
+          },
+          {
+            "circle": [
+              45.3565,
+              106.62925,
+              6.58175
+            ]
+          },
+          {
+            "circle": [
+              53.494,
+              107.6985,
+              4.3995
+            ]
+          },
+          {
+            "circle": [
+              41.7949,
+              111.07005,
+              4.3995
+            ]
+          },
+          {
+            "circle": [
+              41.81625,
+              103.79827499999999,
+              4.3995
+            ]
+          },
+          {
+            "circle": [
+              73.18674999999999,
+              126.6188,
+              3.967775
+            ]
+          },
+          {
+            "circle": [
+              81.575725,
+              131.775525,
+              3.967775
+            ]
+          },
+          {
+            "circle": [
+              76.399225,
+              129.22455000000002,
+              3.967775
+            ]
+          },
+          {
+            "circle": [
+              48.882400000000004,
+              143.08,
+              5.640775
+            ]
+          },
+          {
+            "circle": [
+              53.48945,
+              151.904375,
+              5.640775
+            ]
+          },
+          {
+            "circle": [
+              41.37875,
+              139.729275,
+              5.640775
+            ]
+          },
+          {
+            "circle": [
+              32.227125,
+              135.21445,
+              5.640775
+            ]
+          },
+          {
+            "circle": [
+              38.961999999999996,
+              130.9091,
+              8.739675
+            ]
+          },
+          {
+            "circle": [
+              20.459425,
+              118.038725,
+              6.693225
+            ]
+          },
+          {
+            "circle": [
+              27.519625,
+              118.73522499999999,
+              6.693225
+            ]
+          },
+          {
+            "circle": [
+              28.195999999999998,
+              113.91677499999999,
+              6.693225
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              111.85072500000001,
+              122.47550000000001,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              118.31119999999999,
+              132.0802,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              118.376475,
+              135.88925,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              114.35655,
+              140.18025,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              105.824425,
+              145.691,
+              8.1214
+            ]
+          },
+          {
+            "circle": [
+              76.197975,
+              148.77275,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              77.196,
+              134.833825,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              104.505975,
+              126.95550000000001,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              97.321525,
+              131.172825,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              94.40427500000001,
+              134.52075,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              85.12734999999999,
+              138.38299999999998,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              95.8545,
+              153.23489999999998,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              92.6443,
+              143.78,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              103.531925,
+              137.05545,
+              9.88085
+            ]
+          },
+          {
+            "circle": [
+              91.68180000000001,
+              155.34224999999998,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              83.411125,
+              157.690225,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              77.33109999999999,
+              163.089325,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              72.599275,
+              166.066775,
+              6.507725000000001
+            ]
+          },
+          {
+            "circle": [
+              61.8254,
+              168.20860000000002,
+              3.625475
+            ]
+          },
+          {
+            "circle": [
+              59.82340000000001,
+              163.4101,
+              3.625475
+            ]
+          },
+          {
+            "circle": [
+              64.192275,
+              166.17352499999998,
+              3.625475
+            ]
+          },
+          {
+            "circle": [
+              62.21075,
+              172.33282499999999,
+              1.4875
+            ]
+          },
+          {
+            "circle": [
+              65.77655,
+              153.69760000000002,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              64.222725,
+              138.16285,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              58.89834999999999,
+              128.17945,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              54.728449999999995,
+              120.0045,
+              13.225275
+            ]
+          },
+          {
+            "circle": [
+              48.338499999999996,
+              125.75569999999999,
+              7.41265
+            ]
+          },
+          {
+            "circle": [
+              48.968675,
+              134.57745,
+              4.68825
+            ]
+          },
+          {
+            "circle": [
+              51.734375,
+              140.59815,
+              4.68825
+            ]
+          },
+          {
+            "circle": [
+              54.510925,
+              144.16325,
+              4.68825
+            ]
+          },
+          {
+            "circle": [
+              41.804175,
+              119.904225,
+              5.3088
+            ]
+          },
+          {
+            "circle": [
+              32.858525,
+              122.94135,
+              4.4023
+            ]
+          },
+          {
+            "circle": [
+              30.518949999999997,
+              121.90675,
+              4.4023
+            ]
+          },
+          {
+            "circle": [
+              36.6205,
+              118.86349999999999,
+              4.4023
+            ]
+          },
+          {
+            "circle": [
+              37.730875000000005,
+              116.96719999999999,
+              4.4023
+            ]
+          },
+          {
+            "circle": [
+              45.3565,
+              106.62925,
+              6.58175
+            ]
+          },
+          {
+            "circle": [
+              53.494,
+              107.6985,
+              4.3995
+            ]
+          },
+          {
+            "circle": [
+              41.7949,
+              111.07005,
+              4.3995
+            ]
+          },
+          {
+            "circle": [
+              41.81625,
+              103.79827499999999,
+              4.3995
+            ]
+          },
+          {
+            "circle": [
+              73.18674999999999,
+              126.6188,
+              3.967775
+            ]
+          },
+          {
+            "circle": [
+              81.575725,
+              131.775525,
+              3.967775
+            ]
+          },
+          {
+            "circle": [
+              76.399225,
+              129.22455000000002,
+              3.967775
+            ]
+          },
+          {
+            "circle": [
+              48.882400000000004,
+              143.08,
+              5.640775
+            ]
+          },
+          {
+            "circle": [
+              53.48945,
+              151.904375,
+              5.640775
+            ]
+          },
+          {
+            "circle": [
+              41.37875,
+              139.729275,
+              5.640775
+            ]
+          },
+          {
+            "circle": [
+              32.227125,
+              135.21445,
+              5.640775
+            ]
+          },
+          {
+            "circle": [
+              38.961999999999996,
+              130.9091,
+              8.739675
+            ]
+          },
+          {
+            "circle": [
+              20.459425,
+              118.038725,
+              6.693225
+            ]
+          },
+          {
+            "circle": [
+              27.519625,
+              118.73522499999999,
+              6.693225
+            ]
+          },
+          {
+            "circle": [
+              28.195999999999998,
+              113.91677499999999,
+              6.693225
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              83.08212499999999,
+              231.07227500000002,
+              7.609175
+            ]
+          },
+          {
+            "circle": [
+              85.93374999999999,
+              228.599,
+              7.609175
+            ]
+          },
+          {
+            "circle": [
+              74.05405,
+              222.679975,
+              14.514500000000002
+            ]
+          },
+          {
+            "circle": [
+              74.680375,
+              237.79244999999997,
+              7.4956
+            ]
+          },
+          {
+            "circle": [
+              58.26695,
+              231.74357500000002,
+              10.794
+            ]
+          },
+          {
+            "circle": [
+              54.2423,
+              221.26055,
+              10.794
+            ]
+          },
+          {
+            "circle": [
+              60.148900000000005,
+              209.954325,
+              8.637125000000001
+            ]
+          },
+          {
+            "circle": [
+              51.962399999999995,
+              205.25977500000002,
+              4.8020000000000005
+            ]
+          },
+          {
+            "circle": [
+              48.201475,
+              208.8849,
+              4.8020000000000005
+            ]
+          },
+          {
+            "circle": [
+              45.029250000000005,
+              215.37565,
+              4.8020000000000005
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              83.08212499999999,
+              231.07227500000002,
+              7.609175
+            ]
+          },
+          {
+            "circle": [
+              85.93374999999999,
+              228.599,
+              7.609175
+            ]
+          },
+          {
+            "circle": [
+              74.05405,
+              222.679975,
+              14.514500000000002
+            ]
+          },
+          {
+            "circle": [
+              74.680375,
+              237.79244999999997,
+              7.4956
+            ]
+          },
+          {
+            "circle": [
+              58.26695,
+              231.74357500000002,
+              10.794
+            ]
+          },
+          {
+            "circle": [
+              54.2423,
+              221.26055,
+              10.794
+            ]
+          },
+          {
+            "circle": [
+              60.148900000000005,
+              209.954325,
+              8.637125000000001
+            ]
+          },
+          {
+            "circle": [
+              51.962399999999995,
+              205.25977500000002,
+              4.8020000000000005
+            ]
+          },
+          {
+            "circle": [
+              48.201475,
+              208.8849,
+              4.8020000000000005
+            ]
+          },
+          {
+            "circle": [
+              45.029250000000005,
+              215.37565,
+              4.8020000000000005
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              166.299875,
+              80.13985000000001,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              170.76675,
+              83.95345,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              174.366675,
+              87.19847499999999,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              178.354225,
+              81.35679999999999,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              172.58465,
+              80.175025,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              179.58675,
+              76.5625,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              167.53677499999998,
+              75.805975,
+              5.516
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              166.299875,
+              80.13985000000001,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              170.76675,
+              83.95345,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              174.366675,
+              87.19847499999999,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              178.354225,
+              81.35679999999999,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              172.58465,
+              80.175025,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              179.58675,
+              76.5625,
+              5.516
+            ]
+          },
+          {
+            "circle": [
+              167.53677499999998,
+              75.805975,
+              5.516
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              141.84975,
+              39.92362500000001,
+              10.073
+            ]
+          },
+          {
+            "circle": [
+              130.75737500000002,
+              30.34569999999998,
+              10.073
+            ]
+          },
+          {
+            "circle": [
+              117.0785,
+              30.935625000000016,
+              10.073
+            ]
+          },
+          {
+            "circle": [
+              111.031725,
+              36.60615,
+              10.073
+            ]
+          },
+          {
+            "circle": [
+              140.5019,
+              31.68969999999998,
+              5.0239
+            ]
+          },
+          {
+            "circle": [
+              123.14242499999999,
+              25.253725000000003,
+              5.0239
+            ]
+          },
+          {
+            "circle": [
+              109.782925,
+              30.01075,
+              5.0239
+            ]
+          },
+          {
+            "circle": [
+              112.46199999999999,
+              27.084575,
+              11.27455
+            ]
+          },
+          {
+            "circle": [
+              121.945775,
+              23.9771,
+              11.27455
+            ]
+          },
+          {
+            "circle": [
+              129.2158,
+              25.29135000000001,
+              11.27455
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              130.046875,
+              74.37150000000001,
+              4.482975
+            ]
+          },
+          {
+            "circle": [
+              136.49685,
+              65.09475,
+              9.466800000000001
+            ]
+          },
+          {
+            "circle": [
+              133.8001,
+              62.68499999999999,
+              9.466800000000001
+            ]
+          },
+          {
+            "circle": [
+              142.20535,
+              59.099774999999994,
+              9.466800000000001
+            ]
+          },
+          {
+            "circle": [
+              126.742525,
+              48.284250000000014,
+              8.4546
+            ]
+          },
+          {
+            "circle": [
+              122.32430000000001,
+              53.01747500000002,
+              8.659
+            ]
+          }
+        ]
+      },
+      {
+        "enter": [
+          {
+            "circle": [
+              29.319675000000004,
+              137.38725,
+              10.832500000000001
+            ]
+          },
+          {
+            "circle": [
+              35.6195,
+              146.30875,
+              10.832500000000001
+            ]
+          },
+          {
+            "circle": [
+              32.34035,
+              146.363875,
+              10.832500000000001
+            ]
+          },
+          {
+            "circle": [
+              39.022375000000004,
+              129.167325,
+              7.604975
+            ]
+          },
+          {
+            "circle": [
+              38.460625,
+              137.76139999999998,
+              7.604975
+            ]
+          },
+          {
+            "circle": [
+              46.767525,
+              135.315775,
+              7.604975
+            ]
+          },
+          {
+            "circle": [
+              40.89855,
+              150.8794,
+              6.567925
+            ]
+          }
+        ],
+        "reveal": [
+          {
+            "circle": [
+              29.319675000000004,
+              137.38725,
+              10.832500000000001
+            ]
+          },
+          {
+            "circle": [
+              35.6195,
+              146.30875,
+              10.832500000000001
+            ]
+          },
+          {
+            "circle": [
+              32.34035,
+              146.363875,
+              10.832500000000001
+            ]
+          },
+          {
+            "circle": [
+              39.022375000000004,
+              129.167325,
+              7.604975
+            ]
+          },
+          {
+            "circle": [
+              38.460625,
+              137.76139999999998,
+              7.604975
+            ]
+          },
+          {
+            "circle": [
+              46.767525,
+              135.315775,
+              7.604975
+            ]
+          },
+          {
+            "circle": [
+              40.89855,
+              150.8794,
+              6.567925
+            ]
+          }
+        ]
+      }
+    ],
+    "bonus_targets": [
+      "source_28",
+      "source_205",
+      "source_445"
+    ]
+  }
+}

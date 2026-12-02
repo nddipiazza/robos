@@ -1,6 +1,17 @@
-from behave import then
+from behave import then, when
 
 from tactical_controls_steps import find_unit
+from title_screen_steps import click
+
+
+@when("the commander cancels reactor lane {lane:d}")
+def cancel_reactor_lane(context, lane):
+    click(context, 991, 921 + (lane - 1) * 52)
+
+
+@when("the commander cancels the first waiting reactor job")
+def cancel_waiting_reactor_job(context):
+    click(context, 1157, 921)
 
 
 @then('"{name}" runs {count:d} paid production lines')
@@ -22,7 +33,17 @@ def surge_health_and_time(context, name, hp, seconds):
 def airborne_queue(context, name, count):
     producer = find_unit(context, name)
     assert producer["airborne"] and producer["production_queue_len"] == count, producer
-    assert producer["production_active_slots"] == 0, producer
+    assert producer.get("production_active_slots", 0) == 0, producer
+
+
+@then('the landing preview at ({x:d}, {y:d}) is captured as "{name}"')
+def capture_landing_preview(context, x, y, name):
+    context.client.ui(hover=context.client.project((x, y))[0])
+    try:
+        result = context.client.screenshot(str(context.reports_dir / f"{name}.png"))
+        assert result["ok"], result
+    finally:
+        context.client.ui(hover=None)
 
 
 @then('"{name}" is grounded with a "{unit_type}" attached')

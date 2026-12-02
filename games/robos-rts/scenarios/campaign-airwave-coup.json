@@ -1,0 +1,3531 @@
+{
+  "name": "Airwave Coup",
+  "seed": 1932,
+  "decor": false,
+  "fog_of_war": true,
+  "map": {
+    "width": 266,
+    "height": 280,
+    "terrain_grid": "res://assets/terrain/campaign-airwave-coup-terrain.json"
+  },
+  "players": {
+    "1": {
+      "faction": "humans",
+      "crystal": 400,
+      "aether": 150
+    },
+    "2": {
+      "faction": "humans",
+      "crystal": 0,
+      "aether": 0
+    }
+  },
+  "resources": [
+    {
+      "type": "crystal_field",
+      "x": 47.25,
+      "y": 245.875,
+      "amount": 1425
+    },
+    {
+      "type": "crystal_field",
+      "x": 49.0,
+      "y": 249.375,
+      "amount": 1500
+    },
+    {
+      "type": "crystal_field",
+      "x": 54.25,
+      "y": 254.625,
+      "amount": 1325
+    },
+    {
+      "type": "crystal_field",
+      "x": 52.067,
+      "y": 252.625,
+      "amount": 1350
+    },
+    {
+      "type": "crystal_field",
+      "x": 59.5,
+      "y": 254.625,
+      "amount": 1450
+    },
+    {
+      "type": "crystal_field",
+      "x": 47.0,
+      "y": 251.558,
+      "amount": 1300
+    },
+    {
+      "type": "crystal_field",
+      "x": 162.75,
+      "y": 217.875,
+      "amount": 1840
+    },
+    {
+      "type": "crystal_field",
+      "x": 166.25,
+      "y": 212.625,
+      "amount": 1680
+    },
+    {
+      "type": "crystal_field",
+      "x": 157.5,
+      "y": 217.875,
+      "amount": 1680
+    },
+    {
+      "type": "crystal_field",
+      "x": 164.067,
+      "y": 210.625,
+      "amount": 1758
+    },
+    {
+      "type": "crystal_field",
+      "x": 164.25,
+      "y": 214.808,
+      "amount": 1980
+    },
+    {
+      "type": "crystal_field",
+      "x": 155.5,
+      "y": 220.058,
+      "amount": 1554
+    },
+    {
+      "type": "crystal_field",
+      "x": 30.457,
+      "y": 136.332,
+      "amount": 1390
+    },
+    {
+      "type": "crystal_field",
+      "x": 27.871,
+      "y": 137.858,
+      "amount": 1603
+    },
+    {
+      "type": "crystal_field",
+      "x": 38.5,
+      "y": 133.875,
+      "amount": 1453
+    },
+    {
+      "type": "crystal_field",
+      "x": 33.25,
+      "y": 133.875,
+      "amount": 1540
+    },
+    {
+      "type": "crystal_field",
+      "x": 36.317,
+      "y": 131.875,
+      "amount": 1840
+    },
+    {
+      "type": "crystal_field",
+      "x": 197.75,
+      "y": 112.875,
+      "amount": 1982
+    },
+    {
+      "type": "crystal_field",
+      "x": 199.5,
+      "y": 116.375,
+      "amount": 1783
+    },
+    {
+      "type": "crystal_field",
+      "x": 197.5,
+      "y": 118.558,
+      "amount": 1459
+    },
+    {
+      "type": "crystal_field",
+      "x": 185.5,
+      "y": 123.375,
+      "amount": 1900
+    },
+    {
+      "type": "crystal_field",
+      "x": 189.0,
+      "y": 125.125,
+      "amount": 1750
+    },
+    {
+      "type": "crystal_field",
+      "x": 191.0,
+      "y": 122.942,
+      "amount": 1868
+    },
+    {
+      "type": "crystal_field",
+      "x": 196.0,
+      "y": 121.625,
+      "amount": 2150
+    },
+    {
+      "type": "crystal_field",
+      "x": 45.25,
+      "y": 248.058,
+      "amount": 1375
+    },
+    {
+      "type": "crystal_field",
+      "x": 61.683,
+      "y": 256.625,
+      "amount": 1475
+    },
+    {
+      "type": "crystal_field",
+      "x": 168.0,
+      "y": 216.125,
+      "amount": 1680
+    },
+    {
+      "type": "crystal_field",
+      "x": 40.25,
+      "y": 130.375,
+      "amount": 1840
+    },
+    {
+      "type": "aether_vent",
+      "x": 149.625,
+      "y": 219.625,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 25.375,
+      "y": 142.625,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 27.125,
+      "y": 149.625,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 165.375,
+      "y": 203.875,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 48.125,
+      "y": 240.625,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 67.375,
+      "y": 254.625,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 52.368,
+      "y": 244.868,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 33.125,
+      "y": 149.625,
+      "amount": 2750
+    }
+  ],
+  "units": [
+    {
+      "type": "colony_hub",
+      "owner": 1,
+      "x": 60.375,
+      "y": 242.375,
+      "id": "source_228"
+    },
+    {
+      "type": "campaign_goliath",
+      "owner": 1,
+      "x": 140.781,
+      "y": 139.126,
+      "id": "source_1"
+    },
+    {
+      "type": "vehicle_armory",
+      "owner": 1,
+      "x": 70.875,
+      "y": 244.125,
+      "id": "source_301"
+    },
+    {
+      "type": "vehicle_armory",
+      "owner": 2,
+      "x": 154.125,
+      "y": 90.125,
+      "id": "source_632"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 2,
+      "x": 49.875,
+      "y": 144.375,
+      "id": "source_247"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 2,
+      "x": 216.125,
+      "y": 212.625,
+      "id": "source_254"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 2,
+      "x": 240.625,
+      "y": 189.875,
+      "id": "source_255"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 2,
+      "x": 158.375,
+      "y": 51.625,
+      "id": "source_535"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 2,
+      "x": 161.125,
+      "y": 91.875,
+      "id": "source_731"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 2,
+      "x": 84.875,
+      "y": 65.625,
+      "id": "source_732"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 2,
+      "x": 35.875,
+      "y": 156.625,
+      "id": "source_1226"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 2,
+      "x": 133.875,
+      "y": 193.375,
+      "id": "source_1299"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 1,
+      "x": 55.125,
+      "y": 231.875,
+      "id": "source_1407"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 2,
+      "x": 233.625,
+      "y": 196.875,
+      "id": "source_1830"
+    },
+    {
+      "type": "fabrication_module",
+      "owner": 2,
+      "x": 54.75,
+      "y": 145.25,
+      "id": "source_248"
+    },
+    {
+      "type": "research_module",
+      "owner": 2,
+      "x": 163.25,
+      "y": 52.5,
+      "id": "source_536"
+    },
+    {
+      "type": "research_module",
+      "owner": 2,
+      "x": 40.75,
+      "y": 157.5,
+      "id": "source_657"
+    },
+    {
+      "type": "research_module",
+      "owner": 2,
+      "x": 220.854,
+      "y": 213.146,
+      "id": "source_1128"
+    },
+    {
+      "type": "research_module",
+      "owner": 2,
+      "x": 245.483,
+      "y": 190.879,
+      "id": "source_1378"
+    },
+    {
+      "type": "research_module",
+      "owner": 2,
+      "x": 138.75,
+      "y": 194.25,
+      "id": "source_1599"
+    },
+    {
+      "type": "research_module",
+      "owner": 2,
+      "x": 238.5,
+      "y": 197.75,
+      "id": "source_1831"
+    },
+    {
+      "type": "field_bunker",
+      "owner": 2,
+      "x": 231.875,
+      "y": 104.125,
+      "id": "source_579"
+    },
+    {
+      "type": "field_bunker",
+      "owner": 2,
+      "x": 135.625,
+      "y": 56.875,
+      "id": "source_923"
+    },
+    {
+      "type": "field_bunker",
+      "owner": 2,
+      "x": 53.375,
+      "y": 179.375,
+      "id": "source_1266"
+    },
+    {
+      "type": "field_bunker",
+      "owner": 2,
+      "x": 135.625,
+      "y": 205.625,
+      "id": "source_1313"
+    },
+    {
+      "type": "colony_hub",
+      "owner": 2,
+      "x": 39.375,
+      "y": 146.125,
+      "id": "source_44"
+    },
+    {
+      "type": "colony_hub",
+      "owner": 2,
+      "x": 224.746,
+      "y": 204.358,
+      "id": "source_521"
+    },
+    {
+      "type": "colony_hub",
+      "owner": 2,
+      "x": 186.375,
+      "y": 112.875,
+      "id": "source_537"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 48.125,
+      "y": 154.875,
+      "id": "source_147"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 70.875,
+      "y": 140.875,
+      "id": "source_213"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 186.375,
+      "y": 156.375,
+      "id": "source_215"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 118.125,
+      "y": 51.625,
+      "id": "source_216"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 119.875,
+      "y": 216.125,
+      "id": "source_217"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 130.375,
+      "y": 200.375,
+      "id": "source_310"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 172.375,
+      "y": 56.875,
+      "id": "source_552"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 193.375,
+      "y": 86.625,
+      "id": "source_646"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 175.875,
+      "y": 104.125,
+      "id": "source_648"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 148.406,
+      "y": 128.666,
+      "id": "source_1597"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 238.875,
+      "y": 114.625,
+      "id": "source_1612"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 100.625,
+      "y": 42.875,
+      "id": "source_656"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 28.875,
+      "y": 114.625,
+      "id": "source_658"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 62.125,
+      "y": 63.875,
+      "id": "source_846"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 48.125,
+      "y": 77.875,
+      "id": "source_847"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 93.625,
+      "y": 72.625,
+      "id": "source_857"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 74.375,
+      "y": 91.875,
+      "id": "source_858"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 81.375,
+      "y": 84.875,
+      "id": "source_859"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 56.875,
+      "y": 109.375,
+      "id": "source_1811"
+    },
+    {
+      "type": "field_armory",
+      "owner": 2,
+      "x": 170.625,
+      "y": 51.625,
+      "id": "source_105"
+    },
+    {
+      "type": "field_armory",
+      "owner": 2,
+      "x": 49.875,
+      "y": 135.625,
+      "id": "source_108"
+    },
+    {
+      "type": "field_armory",
+      "owner": 2,
+      "x": 58.625,
+      "y": 90.125,
+      "id": "source_561"
+    },
+    {
+      "type": "field_armory",
+      "owner": 2,
+      "x": 184.625,
+      "y": 210.875,
+      "id": "source_637"
+    },
+    {
+      "type": "field_armory",
+      "owner": 2,
+      "x": 177.625,
+      "y": 88.375,
+      "id": "source_1822"
+    },
+    {
+      "type": "workshop",
+      "owner": 2,
+      "x": 210.875,
+      "y": 81.375,
+      "id": "source_135"
+    },
+    {
+      "type": "workshop",
+      "owner": 2,
+      "x": 188.125,
+      "y": 91.875,
+      "id": "source_137"
+    },
+    {
+      "type": "workshop",
+      "owner": 2,
+      "x": 49.875,
+      "y": 98.875,
+      "id": "source_212"
+    },
+    {
+      "type": "workshop",
+      "owner": 2,
+      "x": 196.875,
+      "y": 67.375,
+      "id": "source_461"
+    },
+    {
+      "type": "workshop",
+      "owner": 2,
+      "x": 181.125,
+      "y": 98.875,
+      "id": "source_484"
+    },
+    {
+      "type": "workshop",
+      "owner": 2,
+      "x": 224.875,
+      "y": 175.875,
+      "id": "source_510"
+    },
+    {
+      "type": "workshop",
+      "owner": 1,
+      "x": 65.625,
+      "y": 231.875,
+      "id": "source_551"
+    },
+    {
+      "type": "workshop",
+      "owner": 2,
+      "x": 203.875,
+      "y": 196.875,
+      "id": "source_833"
+    },
+    {
+      "type": "ignition_core",
+      "owner": 2,
+      "x": 76.125,
+      "y": 74.375,
+      "id": "source_309"
+    },
+    {
+      "type": "broadcast_tower",
+      "owner": 2,
+      "x": 203.928,
+      "y": 175.928,
+      "id": "source_4"
+    },
+    {
+      "type": "broadcast_tower",
+      "owner": 2,
+      "x": 39.075,
+      "y": 54.825,
+      "id": "source_5"
+    },
+    {
+      "type": "broadcast_tower",
+      "owner": 2,
+      "x": 209.072,
+      "y": 69.178,
+      "id": "source_358"
+    },
+    {
+      "type": "contract_post",
+      "owner": 1,
+      "x": 82.25,
+      "y": 245.0,
+      "id": "source_932"
+    },
+    {
+      "type": "contract_post",
+      "owner": 2,
+      "x": 194.25,
+      "y": 194.25,
+      "id": "source_1013"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 54.25,
+      "y": 113.75,
+      "id": "source_54"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 187.25,
+      "y": 176.75,
+      "id": "source_112"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 204.75,
+      "y": 159.25,
+      "id": "source_148"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 203.0,
+      "y": 61.25,
+      "id": "source_195"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 19.25,
+      "y": 99.75,
+      "id": "source_269",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 85.75,
+      "y": 36.75,
+      "id": "source_270",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 243.25,
+      "y": 196.0,
+      "id": "source_413"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 71.75,
+      "y": 96.25,
+      "id": "source_507"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 85.75,
+      "y": 82.25,
+      "id": "source_562"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 210.0,
+      "y": 217.0,
+      "id": "source_571"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 99.75,
+      "y": 68.25,
+      "id": "source_581"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 28.0,
+      "y": 159.25,
+      "id": "source_1156"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 59.5,
+      "y": 143.5,
+      "id": "source_1157"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 155.75,
+      "y": 234.5,
+      "id": "source_1158"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 173.25,
+      "y": 45.5,
+      "id": "source_1159"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 73.5,
+      "y": 52.5,
+      "id": "source_1160"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 35.0,
+      "y": 85.75,
+      "id": "source_1161"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 145.25,
+      "y": 215.25,
+      "id": "source_1608"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 141.75,
+      "y": 59.5,
+      "id": "source_1609",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 203.0,
+      "y": 113.75,
+      "id": "source_1823"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 152.25,
+      "y": 96.25,
+      "id": "source_1824"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 220.5,
+      "y": 78.75,
+      "id": "source_1826"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 176.75,
+      "y": 64.75,
+      "id": "source_1827"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 187.25,
+      "y": 217.0,
+      "id": "source_1835"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 2,
+      "x": 245.0,
+      "y": 155.75,
+      "id": "source_1836"
+    },
+    {
+      "type": "colony_hub",
+      "owner": 2,
+      "x": 67.375,
+      "y": 83.125,
+      "id": "source_53"
+    },
+    {
+      "type": "colony_hub",
+      "owner": 2,
+      "x": 153.125,
+      "y": 207.375,
+      "id": "source_149"
+    },
+    {
+      "type": "secret_laboratory",
+      "owner": 2,
+      "x": 231.875,
+      "y": 249.375,
+      "id": "source_1081"
+    },
+    {
+      "type": "airframe_hangar",
+      "owner": 2,
+      "x": 34.125,
+      "y": 69.125,
+      "id": "source_55"
+    },
+    {
+      "type": "airframe_hangar",
+      "owner": 2,
+      "x": 51.625,
+      "y": 53.375,
+      "id": "source_56"
+    },
+    {
+      "type": "airframe_hangar",
+      "owner": 2,
+      "x": 63.875,
+      "y": 53.375,
+      "id": "source_202"
+    },
+    {
+      "type": "airframe_hangar",
+      "owner": 2,
+      "x": 34.125,
+      "y": 77.875,
+      "id": "source_205"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 35.0,
+      "y": 168.0,
+      "id": "source_120"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 210.0,
+      "y": 166.25,
+      "id": "source_123"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 194.25,
+      "y": 201.25,
+      "id": "source_196"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 227.5,
+      "y": 166.25,
+      "id": "source_197"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 222.25,
+      "y": 166.25,
+      "id": "source_198"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 31.5,
+      "y": 164.5,
+      "id": "source_234"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 168.0,
+      "y": 59.5,
+      "id": "source_573"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 222.25,
+      "y": 91.0,
+      "id": "source_624"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 217.0,
+      "y": 91.0,
+      "id": "source_627"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 190.75,
+      "y": 64.75,
+      "id": "source_628"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 189.0,
+      "y": 59.5,
+      "id": "source_629"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 194.25,
+      "y": 182.0,
+      "id": "source_1170"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 126.0,
+      "y": 197.75,
+      "id": "source_1214"
+    },
+    {
+      "type": "silo",
+      "owner": 2,
+      "x": 164.5,
+      "y": 197.75,
+      "id": "source_1304"
+    },
+    {
+      "type": "aether_tap",
+      "owner": 1,
+      "x": 48.125,
+      "y": 240.625,
+      "id": "source_397"
+    },
+    {
+      "type": "aether_tap",
+      "owner": 2,
+      "x": 25.375,
+      "y": 142.625,
+      "id": "source_468"
+    },
+    {
+      "type": "night_harrier",
+      "owner": 2,
+      "x": 32.27,
+      "y": 89.04,
+      "id": "source_226"
+    },
+    {
+      "type": "night_harrier",
+      "owner": 2,
+      "x": 76.388,
+      "y": 50.33,
+      "id": "source_532",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "night_harrier",
+      "owner": 2,
+      "x": 80.534,
+      "y": 45.168,
+      "id": "source_533"
+    },
+    {
+      "type": "night_harrier",
+      "owner": 2,
+      "x": 26.127,
+      "y": 94.028,
+      "id": "source_640",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "night_harrier",
+      "owner": 2,
+      "x": 45.441,
+      "y": 54.775,
+      "id": "source_812"
+    },
+    {
+      "type": "night_harrier",
+      "owner": 2,
+      "x": 38.883,
+      "y": 62.945,
+      "id": "source_1144"
+    },
+    {
+      "type": "night_harrier",
+      "owner": 2,
+      "x": 31.587,
+      "y": 94.36,
+      "id": "source_1583",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "night_harrier",
+      "owner": 2,
+      "x": 80.745,
+      "y": 49.7,
+      "id": "source_1584",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "dreadnought",
+      "owner": 2,
+      "x": 38.95,
+      "y": 56.114,
+      "id": "source_1687",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 144.375,
+      "y": 238.875,
+      "id": "source_784"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 151.375,
+      "y": 107.625,
+      "id": "source_1139"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 56.875,
+      "y": 41.125,
+      "id": "source_530"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 69.125,
+      "y": 41.125,
+      "id": "source_531"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 23.625,
+      "y": 79.625,
+      "id": "source_1000"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 132.576,
+      "y": 169.625,
+      "id": "source_767"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 111.875,
+      "y": 147.424,
+      "id": "source_768"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 134.625,
+      "y": 126.424,
+      "id": "source_770"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 153.426,
+      "y": 146.513,
+      "id": "source_771"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 189.487,
+      "y": 237.426,
+      "id": "source_1353"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 77.875,
+      "y": 88.375,
+      "id": "source_1355"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 53.375,
+      "y": 160.125,
+      "id": "source_1385"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 224.875,
+      "y": 245.875,
+      "id": "source_1697"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 233.625,
+      "y": 256.375,
+      "id": "source_1763"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 139.125,
+      "y": 189.875,
+      "id": "source_1768"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 186.746,
+      "y": 97.496,
+      "id": "source_1815"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 226.625,
+      "y": 196.875,
+      "id": "source_1891"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 102.339,
+      "y": 112.828,
+      "id": "source_1061"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 109.48,
+      "y": 105.935,
+      "id": "source_1062"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 186.305,
+      "y": 137.355,
+      "id": "source_1310"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 191.189,
+      "y": 137.333,
+      "id": "source_1341"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 207.335,
+      "y": 254.218,
+      "id": "source_1382"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 222.395,
+      "y": 250.125,
+      "id": "source_1655"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 219.625,
+      "y": 261.625,
+      "id": "source_1678"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 224.033,
+      "y": 257.057,
+      "id": "source_1762"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 142.558,
+      "y": 95.353,
+      "id": "source_1772"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 144.875,
+      "y": 135.625,
+      "id": "source_539"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 214.711,
+      "y": 263.711,
+      "id": "source_1380"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 70.875,
+      "y": 214.375,
+      "id": "source_182"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 66.375,
+      "y": 212.625,
+      "id": "source_183"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 75.375,
+      "y": 212.625,
+      "id": "source_224"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 81.375,
+      "y": 214.375,
+      "id": "source_296"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 79.375,
+      "y": 210.027,
+      "id": "source_297"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 85.875,
+      "y": 212.625,
+      "id": "source_399"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 109.066,
+      "y": 112.564,
+      "id": "source_412"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 104.125,
+      "y": 107.625,
+      "id": "source_414"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 153.125,
+      "y": 186.375,
+      "id": "source_415"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 154.875,
+      "y": 168.875,
+      "id": "source_416"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 132.576,
+      "y": 164.375,
+      "id": "source_479"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 128.261,
+      "y": 166.41,
+      "id": "source_480"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 158.375,
+      "y": 165.375,
+      "id": "source_486"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 27.125,
+      "y": 230.125,
+      "id": "source_999"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 32.375,
+      "y": 238.875,
+      "id": "source_1001"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 30.375,
+      "y": 233.625,
+      "id": "source_1002"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 95.375,
+      "y": 256.375,
+      "id": "source_1003"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 97.125,
+      "y": 251.875,
+      "id": "source_1004"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 100.625,
+      "y": 248.625,
+      "id": "source_1114"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 179.375,
+      "y": 182.875,
+      "id": "source_1383"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 210.375,
+      "y": 261.625,
+      "id": "source_1890"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 170.237,
+      "y": 137.676,
+      "id": "source_920"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 151.375,
+      "y": 249.375,
+      "id": "source_470"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 46.375,
+      "y": 114.625,
+      "id": "source_863"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 37.625,
+      "y": 123.375,
+      "id": "source_864"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 72.625,
+      "y": 102.375,
+      "id": "source_1055"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 69.125,
+      "y": 119.875,
+      "id": "source_1116"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 107.625,
+      "y": 81.375,
+      "id": "source_1143"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 109.375,
+      "y": 51.625,
+      "id": "source_1162"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 100.625,
+      "y": 60.375,
+      "id": "source_1164"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 216.125,
+      "y": 112.875,
+      "id": "source_1202"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 224.875,
+      "y": 104.125,
+      "id": "source_1206"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 165.375,
+      "y": 123.375,
+      "id": "source_1207"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 156.625,
+      "y": 114.625,
+      "id": "source_1221"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 156.625,
+      "y": 74.375,
+      "id": "source_1342"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 165.375,
+      "y": 65.625,
+      "id": "source_1343"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 175.375,
+      "y": 185.491,
+      "id": "source_1347"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 167.125,
+      "y": 193.375,
+      "id": "source_1357"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 209.125,
+      "y": 193.375,
+      "id": "source_1769"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 221.375,
+      "y": 181.125,
+      "id": "source_1771"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 212.625,
+      "y": 146.125,
+      "id": "source_1780"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 221.375,
+      "y": 139.125,
+      "id": "source_1784"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 51.625,
+      "y": 183.875,
+      "id": "source_249"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 60.375,
+      "y": 153.125,
+      "id": "source_250"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 57.978,
+      "y": 157.29,
+      "id": "source_251"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 44.625,
+      "y": 170.625,
+      "id": "source_252"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 47.943,
+      "y": 180.607,
+      "id": "source_253"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 102.375,
+      "y": 179.375,
+      "id": "source_279"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 162.9,
+      "y": 61.4,
+      "id": "source_428"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 159.746,
+      "y": 65.375,
+      "id": "source_430"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 149.625,
+      "y": 53.375,
+      "id": "source_441"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 153.79,
+      "y": 55.772,
+      "id": "source_442"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 236.375,
+      "y": 102.375,
+      "id": "source_589"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 242.375,
+      "y": 109.375,
+      "id": "source_590"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 237.125,
+      "y": 107.156,
+      "id": "source_592"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 165.375,
+      "y": 107.625,
+      "id": "source_642"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 172.375,
+      "y": 114.625,
+      "id": "source_643"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 176.54,
+      "y": 117.022,
+      "id": "source_644"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 160.625,
+      "y": 107.625,
+      "id": "source_645"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 98.875,
+      "y": 175.875,
+      "id": "source_775"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 116.375,
+      "y": 198.625,
+      "id": "source_776"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 116.375,
+      "y": 193.875,
+      "id": "source_777"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 121.125,
+      "y": 198.625,
+      "id": "source_783"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 155.875,
+      "y": 247.625,
+      "id": "source_786"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 158.808,
+      "y": 251.375,
+      "id": "source_791"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 67.375,
+      "y": 105.875,
+      "id": "source_457"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 95.375,
+      "y": 153.125,
+      "id": "source_459"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 97.125,
+      "y": 105.875,
+      "id": "source_515"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 101.496,
+      "y": 100.097,
+      "id": "source_516"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 200.375,
+      "y": 133.875,
+      "id": "source_883"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 121.625,
+      "y": 48.125,
+      "id": "source_921"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 133.625,
+      "y": 42.875,
+      "id": "source_1079"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 172.711,
+      "y": 181.461,
+      "id": "source_1358"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 198.443,
+      "y": 230.643,
+      "id": "source_1785"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 147.875,
+      "y": 102.375,
+      "id": "source_256"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 181.576,
+      "y": 138.125,
+      "id": "source_522"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 189.29,
+      "y": 141.722,
+      "id": "source_597"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 111.125,
+      "y": 231.875,
+      "id": "source_793"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 102.375,
+      "y": 223.125,
+      "id": "source_851"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 183.375,
+      "y": 142.571,
+      "id": "source_1018"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 217.21,
+      "y": 136.728,
+      "id": "source_1019"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 105.839,
+      "y": 102.339,
+      "id": "source_1024"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 98.839,
+      "y": 116.411,
+      "id": "source_1026"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 58.664,
+      "y": 133.984,
+      "id": "source_1115"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 212.375,
+      "y": 254.625,
+      "id": "source_1381"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 220.094,
+      "y": 245.875,
+      "id": "source_1386"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 97.63,
+      "y": 110.875,
+      "id": "source_1764"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 114.307,
+      "y": 104.443,
+      "id": "source_1765"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 130.375,
+      "y": 86.625,
+      "id": "source_1766"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 123.375,
+      "y": 79.625,
+      "id": "source_1767"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 147.625,
+      "y": 95.375,
+      "id": "source_1773"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 194.656,
+      "y": 140.875,
+      "id": "source_1806"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 77.875,
+      "y": 97.125,
+      "id": "source_298"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 175.875,
+      "y": 210.875,
+      "id": "source_502"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 109.375,
+      "y": 158.375,
+      "id": "source_649"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 154.522,
+      "y": 173.772,
+      "id": "source_650"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 165.375,
+      "y": 182.875,
+      "id": "source_651"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 83.125,
+      "y": 132.125,
+      "id": "source_652"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 138.418,
+      "y": 97.832,
+      "id": "source_654"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 186.178,
+      "y": 146.671,
+      "id": "source_655"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 233.625,
+      "y": 170.625,
+      "id": "source_811"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 198.625,
+      "y": 203.875,
+      "id": "source_813"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 130.375,
+      "y": 60.375,
+      "id": "source_922"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 63.875,
+      "y": 165.375,
+      "id": "source_1623"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 126.875,
+      "y": 237.125,
+      "id": "source_1624"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 132.125,
+      "y": 181.125,
+      "id": "source_1644"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 135.625,
+      "y": 221.375,
+      "id": "source_246"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 116.375,
+      "y": 72.625,
+      "id": "source_452"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 107.625,
+      "y": 65.625,
+      "id": "source_467"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 73.875,
+      "y": 119.875,
+      "id": "source_801"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 209.125,
+      "y": 142.625,
+      "id": "source_805"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 146.125,
+      "y": 196.875,
+      "id": "source_809"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 240.625,
+      "y": 98.875,
+      "id": "source_810"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 160.875,
+      "y": 195.125,
+      "id": "source_1190"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 217.875,
+      "y": 189.875,
+      "id": "source_1191"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 126.264,
+      "y": 190.45,
+      "id": "source_305"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 246.25,
+      "y": 106.335,
+      "id": "source_527"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 231.385,
+      "y": 95.147,
+      "id": "source_529"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 246.228,
+      "y": 112.471,
+      "id": "source_525"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 235.45,
+      "y": 97.677,
+      "id": "source_526"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 131.25,
+      "y": 210.0,
+      "id": "source_152"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 140.0,
+      "y": 218.75,
+      "id": "source_151"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 121.25,
+      "y": 193.853,
+      "id": "source_154"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 124.571,
+      "y": 201.977,
+      "id": "source_304"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 229.187,
+      "y": 99.424,
+      "id": "source_528"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 120.025,
+      "y": 203.725,
+      "id": "source_141"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 143.5,
+      "y": 222.25,
+      "id": "source_153"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 127.75,
+      "y": 206.5,
+      "id": "source_155"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 148.662,
+      "y": 227.273,
+      "id": "source_156"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 245.98,
+      "y": 117.85,
+      "id": "source_524"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 193.744,
+      "y": 58.362,
+      "id": "source_626",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 221.115,
+      "y": 83.31,
+      "id": "source_634"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 202.482,
+      "y": 75.023,
+      "id": "source_877",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 190.419,
+      "y": 102.731,
+      "id": "source_1009"
+    },
+    {
+      "type": "torchguard",
+      "owner": 2,
+      "x": 143.76,
+      "y": 127.476,
+      "id": "source_96"
+    },
+    {
+      "type": "torchguard",
+      "owner": 2,
+      "x": 151.396,
+      "y": 135.63,
+      "id": "source_97"
+    },
+    {
+      "type": "shade_agent",
+      "owner": 2,
+      "x": 207.095,
+      "y": 173.653,
+      "id": "source_267"
+    },
+    {
+      "type": "shade_agent",
+      "owner": 2,
+      "x": 159.231,
+      "y": 58.045,
+      "id": "source_553"
+    },
+    {
+      "type": "shade_agent",
+      "owner": 2,
+      "x": 224.072,
+      "y": 197.741,
+      "id": "source_1396"
+    },
+    {
+      "type": "shade_agent",
+      "owner": 2,
+      "x": 200.707,
+      "y": 178.833,
+      "id": "source_1590",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "warden_walker",
+      "owner": 2,
+      "x": 175.175,
+      "y": 113.383,
+      "id": "source_139",
+      "disabled_difficulties": [
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "warden_walker",
+      "owner": 2,
+      "x": 205.572,
+      "y": 104.79,
+      "id": "source_140"
+    },
+    {
+      "type": "warden_walker",
+      "owner": 2,
+      "x": 172.474,
+      "y": 77.137,
+      "id": "source_608"
+    },
+    {
+      "type": "warden_walker",
+      "owner": 2,
+      "x": 165.375,
+      "y": 105.245,
+      "id": "source_630"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 128.377,
+      "y": 151.18,
+      "id": "source_77"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 131.439,
+      "y": 144.346,
+      "id": "source_110"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 134.203,
+      "y": 147.188,
+      "id": "source_111"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 188.595,
+      "y": 195.659,
+      "id": "source_128"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 223.557,
+      "y": 159.888,
+      "id": "source_129"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 233.312,
+      "y": 150.436,
+      "id": "source_130"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 212.461,
+      "y": 194.13,
+      "id": "source_131"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 219.188,
+      "y": 187.285,
+      "id": "source_132"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 222.489,
+      "y": 184.07,
+      "id": "source_133"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 215.482,
+      "y": 191.047,
+      "id": "source_134"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 179.939,
+      "y": 206.818,
+      "id": "source_559"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 199.236,
+      "y": 200.337,
+      "id": "source_631"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 231.307,
+      "y": 168.388,
+      "id": "source_635"
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 212.213,
+      "y": 188.079,
+      "id": "source_918",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "cinder_runner",
+      "owner": 2,
+      "x": 215.92,
+      "y": 184.316,
+      "id": "source_1549",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "breacher",
+      "owner": 2,
+      "x": 141.855,
+      "y": 193.778,
+      "id": "source_1301",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "breacher",
+      "owner": 2,
+      "x": 44.222,
+      "y": 162.155,
+      "id": "source_1600",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 142.004,
+      "y": 127.056,
+      "id": "source_72"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 144.225,
+      "y": 129.547,
+      "id": "source_74"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 149.532,
+      "y": 135.841,
+      "id": "source_75"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 151.139,
+      "y": 137.58,
+      "id": "source_76"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 135.302,
+      "y": 140.441,
+      "id": "source_98"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 133.869,
+      "y": 141.84,
+      "id": "source_99"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 135.44,
+      "y": 142.909,
+      "id": "source_100"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 136.482,
+      "y": 144.536,
+      "id": "source_101"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 137.915,
+      "y": 143.253,
+      "id": "source_102"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 136.8,
+      "y": 141.583,
+      "id": "source_103"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 129.397,
+      "y": 148.155,
+      "id": "source_104"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 131.029,
+      "y": 150.076,
+      "id": "source_106"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 126.914,
+      "y": 148.279,
+      "id": "source_107"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 131.033,
+      "y": 152.498,
+      "id": "source_109"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 56.302,
+      "y": 154.413,
+      "id": "source_118"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 44.852,
+      "y": 168.21,
+      "id": "source_144"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 45.871,
+      "y": 166.104,
+      "id": "source_145"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 159.5,
+      "y": 61.984,
+      "id": "source_554"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 155.191,
+      "y": 58.008,
+      "id": "source_564"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 58.418,
+      "y": 153.233,
+      "id": "source_653"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 59.193,
+      "y": 226.043,
+      "id": "source_1064"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 60.364,
+      "y": 224.044,
+      "id": "source_1065"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 57.39,
+      "y": 225.256,
+      "id": "source_1066"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 58.462,
+      "y": 223.063,
+      "id": "source_1067"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 45.905,
+      "y": 149.887,
+      "id": "source_1152"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 44.407,
+      "y": 153.288,
+      "id": "source_1153"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 45.066,
+      "y": 156.765,
+      "id": "source_1154"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 49.507,
+      "y": 149.989,
+      "id": "source_1155"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 141.802,
+      "y": 199.115,
+      "id": "source_1210"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 144.042,
+      "y": 198.695,
+      "id": "source_1211"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 143.938,
+      "y": 196.315,
+      "id": "source_1213"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 139.37,
+      "y": 199.675,
+      "id": "source_1602",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 163.772,
+      "y": 58.332,
+      "id": "source_1603",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 162.564,
+      "y": 54.991,
+      "id": "source_1604",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 52.64,
+      "y": 151.9,
+      "id": "source_1606",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 54.127,
+      "y": 154.095,
+      "id": "source_1607",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 141.471,
+      "y": 148.763,
+      "id": "source_1719"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 136.313,
+      "y": 129.676,
+      "id": "source_1721"
+    },
+    {
+      "type": "rifleman",
+      "owner": 2,
+      "x": 151.22,
+      "y": 142.36,
+      "id": "source_1722"
+    },
+    {
+      "type": "triage_specialist",
+      "owner": 2,
+      "x": 43.792,
+      "y": 165.217,
+      "id": "source_146"
+    },
+    {
+      "type": "triage_specialist",
+      "owner": 2,
+      "x": 141.994,
+      "y": 196.545,
+      "id": "source_1212"
+    },
+    {
+      "type": "triage_specialist",
+      "owner": 2,
+      "x": 55.659,
+      "y": 151.527,
+      "id": "source_1401"
+    },
+    {
+      "type": "triage_specialist",
+      "owner": 2,
+      "x": 138.933,
+      "y": 197.19,
+      "id": "source_1601",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "triage_specialist",
+      "owner": 2,
+      "x": 165.795,
+      "y": 55.72,
+      "id": "source_1605",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 186.253,
+      "y": 182.818,
+      "id": "source_113"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 189.367,
+      "y": 184.538,
+      "id": "source_114",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 186.137,
+      "y": 185.642,
+      "id": "source_115"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 188.037,
+      "y": 187.198,
+      "id": "source_116",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 188.93,
+      "y": 181.983,
+      "id": "source_117"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 211.308,
+      "y": 158.6,
+      "id": "source_119"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 214.427,
+      "y": 160.37,
+      "id": "source_121",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 211.192,
+      "y": 161.424,
+      "id": "source_122"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 213.097,
+      "y": 162.978,
+      "id": "source_125",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 213.99,
+      "y": 157.761,
+      "id": "source_126"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 219.685,
+      "y": 208.736,
+      "id": "source_257"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 218.138,
+      "y": 206.388,
+      "id": "source_259"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 216.889,
+      "y": 207.903,
+      "id": "source_261"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 234.181,
+      "y": 191.786,
+      "id": "source_264"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 236.05,
+      "y": 188.769,
+      "id": "source_265"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 237.333,
+      "y": 191.974,
+      "id": "source_266"
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 186.392,
+      "y": 180.163,
+      "id": "source_1574",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 190.65,
+      "y": 187.2,
+      "id": "source_1575",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 209.282,
+      "y": 159.827,
+      "id": "source_1576",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "ridge_scout",
+      "owner": 2,
+      "x": 217.153,
+      "y": 159.219,
+      "id": "source_1577",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 151.919,
+      "y": 214.261,
+      "id": "source_158"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 154.363,
+      "y": 215.267,
+      "id": "source_159"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 156.935,
+      "y": 213.404,
+      "id": "source_160"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 160.528,
+      "y": 213.456,
+      "id": "source_161"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 160.11,
+      "y": 209.189,
+      "id": "source_162"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 31.065,
+      "y": 139.502,
+      "id": "source_163"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 31.939,
+      "y": 144.691,
+      "id": "source_164"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 33.198,
+      "y": 138.677,
+      "id": "source_165"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 36.578,
+      "y": 139.999,
+      "id": "source_166"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 35.109,
+      "y": 136.733,
+      "id": "source_167"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 39.97,
+      "y": 139.002,
+      "id": "source_168"
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 51.541,
+      "y": 248.459,
+      "id": "source_174",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 55.032,
+      "y": 249.543,
+      "id": "source_229",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 59.466,
+      "y": 251.878,
+      "id": "source_230",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 191.052,
+      "y": 118.241,
+      "id": "source_350"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 188.479,
+      "y": 120.104,
+      "id": "source_351"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 192.958,
+      "y": 115.309,
+      "id": "source_352"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 186.035,
+      "y": 119.098,
+      "id": "source_353"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 194.644,
+      "y": 118.293,
+      "id": "source_354"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 192.837,
+      "y": 112.195,
+      "id": "source_355"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 33.399,
+      "y": 146.792,
+      "id": "source_546"
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 56.428,
+      "y": 252.057,
+      "id": "source_550",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 53.362,
+      "y": 239.222,
+      "id": "source_1150",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 53.876,
+      "y": 248.272,
+      "id": "source_1151",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 51.793,
+      "y": 241.12,
+      "id": "source_1542",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 224.503,
+      "y": 209.467,
+      "id": "source_1829"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 230.162,
+      "y": 203.96,
+      "id": "source_1832"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 68.401,
+      "y": 88.898,
+      "id": "source_1833"
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "x": 73.245,
+      "y": 83.474,
+      "id": "source_1834"
+    },
+    {
+      "type": "howitzer",
+      "owner": 2,
+      "x": 158.9,
+      "y": 84.875,
+      "id": "source_1010"
+    },
+    {
+      "type": "howitzer",
+      "owner": 2,
+      "x": 159.18,
+      "y": 99.383,
+      "id": "source_1011"
+    },
+    {
+      "type": "howitzer",
+      "owner": 2,
+      "x": 219.153,
+      "y": 75.071,
+      "id": "source_1569",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "howitzer_emplaced",
+      "owner": 2,
+      "x": 198.957,
+      "y": 93.52,
+      "id": "source_614"
+    },
+    {
+      "type": "howitzer_emplaced",
+      "owner": 2,
+      "x": 174.113,
+      "y": 92.662,
+      "id": "source_826",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "howitzer_emplaced",
+      "owner": 2,
+      "x": 205.118,
+      "y": 72.315,
+      "id": "source_827",
+      "disabled_difficulties": [
+        "brutal"
+      ]
+    },
+    {
+      "type": "howitzer_emplaced",
+      "owner": 2,
+      "x": 180.275,
+      "y": 67.619,
+      "id": "source_874",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "howitzer_emplaced",
+      "owner": 2,
+      "x": 219.765,
+      "y": 87.237,
+      "id": "source_875",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "howitzer_emplaced",
+      "owner": 2,
+      "x": 177.38,
+      "y": 115.71,
+      "id": "source_1012",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 29.873,
+      "y": 107.233,
+      "id": "source_534"
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 93.058,
+      "y": 44.257,
+      "id": "source_538"
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 58.792,
+      "y": 58.15,
+      "id": "source_894"
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 44.117,
+      "y": 69.091,
+      "id": "source_896"
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 42.284,
+      "y": 93.549,
+      "id": "source_1014"
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 74.428,
+      "y": 60.586,
+      "id": "source_1015"
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 46.778,
+      "y": 74.078,
+      "id": "source_1016"
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 63.647,
+      "y": 61.005,
+      "id": "source_1017"
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 44.134,
+      "y": 79.291,
+      "id": "source_1578",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 41.225,
+      "y": 74.035,
+      "id": "source_1579",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 53.688,
+      "y": 60.918,
+      "id": "source_1580",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "kestrel_assault",
+      "owner": 2,
+      "x": 58.765,
+      "y": 63.718,
+      "id": "source_1581",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 192.252,
+      "y": 214.672,
+      "id": "source_258"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 195.177,
+      "y": 215.122,
+      "id": "source_260"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 244.214,
+      "y": 164.718,
+      "id": "source_262"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 243.234,
+      "y": 161.441,
+      "id": "source_263"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 201.846,
+      "y": 202.327,
+      "id": "source_1397"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 216.691,
+      "y": 216.276,
+      "id": "source_1398"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 230.641,
+      "y": 172.719,
+      "id": "source_1399"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 244.65,
+      "y": 183.681,
+      "id": "source_1400"
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 204.477,
+      "y": 215.53,
+      "id": "source_1570",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 206.976,
+      "y": 214.106,
+      "id": "source_1571",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 243.079,
+      "y": 175.887,
+      "id": "source_1572",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 243.952,
+      "y": 171.882,
+      "id": "source_1573",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "rail_skimmer",
+      "owner": 2,
+      "x": 209.448,
+      "y": 212.455,
+      "id": "source_1587",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    }
+  ],
+  "mission": {
+    "tileset": "Korhal",
+    "kind": "broadcast",
+    "source_map": "thorner04",
+    "source_dimensions": [
+      152,
+      160
+    ],
+    "horizontal_scale": 1.75,
+    "objectives": [
+      "source_4",
+      "source_5",
+      "source_358"
+    ],
+    "bonus": [],
+    "sites": [
+      "source_1081"
+    ],
+    "caches": [],
+    "recruits": [],
+    "defend": [
+      60.375,
+      242.375
+    ]
+  }
+}

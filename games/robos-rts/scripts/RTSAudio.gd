@@ -434,15 +434,21 @@ func _init_voice_catalog() -> void:
 		var u_def: Dictionary = RTSData.units[utype]
 		_register_dialogues(u_def.get("dialogues", {}))
 	for profile in RTSData.named_voice_profiles.values():
-		_register_dialogues(profile.get("categories", {}))
+		_register_dialogues(profile.get("categories", {}), profile.has("fallback_unit"))
 
-func _register_dialogues(categories: Dictionary) -> void:
+func _register_dialogues(categories: Dictionary, require_recording: bool = false) -> void:
 	for lines in categories.values():
 		for item in lines:
 			var line_id: String = str(item.get("id", "")).strip_edges().to_lower()
 			if line_id.is_empty():
 				continue
 			var wav_path := "res://assets/audio/voice/%s.wav" % line_id
+			if require_recording:
+				var recording := _parse_riff_wav(FileAccess.get_file_as_bytes(wav_path)) if FileAccess.file_exists(wav_path) else null
+				if recording == null or recording.data.is_empty():
+					continue
+				voice_streams[line_id] = recording
+				sound_streams[line_id] = recording
 			voice_texts[line_id] = str(item.get("text", ""))
 			sound_effects[line_id] = wav_path
 			if not voice_streams.has(line_id):
@@ -692,7 +698,7 @@ func play_character_dialogue(unit: Dictionary, category: String, force: bool = f
 	return play_unit_dialogue(_voice_profile_for(unit), category, force)
 
 func _voice_profile_for(unit: Dictionary) -> String:
-	return str(unit.get("voice_profile", unit.get("unit_type", "")))
+	return str(unit.get("hero_profile", unit.get("voice_profile", unit.get("unit_type", ""))))
 
 func play_unit_dialogue(unit_type: String, category: String, force: bool = false) -> Dictionary:
 	if RTSData == null:
@@ -700,6 +706,12 @@ func play_unit_dialogue(unit_type: String, category: String, force: bool = false
 	var utype: String = unit_type.to_lower()
 	var cat: String = category.to_lower()
 	var lines: Array = RTSData.get_unit_dialogues(utype, cat)
+	var fallback_unit: String = RTSData.named_voice_profiles.get(utype, {}).get("fallback_unit", "")
+	if not fallback_unit.is_empty():
+		lines = lines.filter(func(item): return voice_streams.has(item.id))
+		if lines.is_empty():
+			utype = fallback_unit
+			lines = RTSData.get_unit_dialogues(utype, cat)
 	if lines.is_empty():
 		return {}
 
@@ -1018,6 +1030,9 @@ func _on_ability_triggered(unit: Dictionary, ability_id: String, pos: Vector2) -
 		if SimEngine.can_see_position(local_player_id, pos):
 			play_at(ab_id, pos, -3.0, 0.05)
 		return
+	if ab_id == "uprising_throw":
+		play_at("ridge_charge_throw", unit.pos, -1.0, 0.05)
+		return
 	if ab_id in ["firebomb_impact", "uprising_impact"]:
 		if SimEngine.can_see_position(local_player_id, pos):
 			play_at("explosion_splash", pos, -2.5, 0.06)
@@ -1076,6 +1091,8 @@ func _on_ability_triggered(unit: Dictionary, ability_id: String, pos: Vector2) -
 				sfx_key = ab_id
 	if sfx_key != "":
 		play_at(sfx_key, pos, 0.0, 0.035)
+	if unit.get("campaign_agent", false) and unit.owner == local_player_id and ab_id in ["agent_snipe", "agent_emp", "agent_strike"]:
+		play_character_dialogue(unit, ab_id)
 	if ab_id in ["restore_vitals", "inject_brood", "phase_barrier"] and unit.owner == local_player_id:
 		play_unit_dialogue(unit.unit_type, "support")
 	elif ab_id in ["systems_jammer", "armor_breaker", "dreadnought_beam"] and unit.owner == local_player_id:

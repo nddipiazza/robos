@@ -30,7 +30,7 @@ var strategy: OptionButton
 var speed: OptionButton
 var music_volume: HSlider
 var grid_hotkeys := false
-var edge_scroll := false
+var edge_scroll := true
 var pan_speed := 46.0
 var order_lines := OrderLines.ALWAYS
 var was_paused: bool = false
@@ -56,10 +56,10 @@ var _mutator_summary: Label
 func _ready() -> void:
 	layer = 10
 	var in_battle := layout == Layout.BATTLE
-	panel = _make_panel(Vector2(630, 145) if in_battle else Vector2(128, 246), Vector2(660, 640) if in_battle else Vector2(608, 0))
+	panel = _make_panel(Vector2(630, 100) if in_battle else Vector2(128, 246), Vector2(660, 640) if in_battle else Vector2(608, 0))
 	var box := _panel_body(panel)
 	if in_battle:
-		box.add_theme_constant_override("separation", 12)
+		box.add_theme_constant_override("separation", 9)
 	_heading = _label(box, "SETTINGS" if layout == Layout.SETTINGS else "SKIRMISH", 32)
 	if in_battle:
 		var details := HBoxContainer.new()
@@ -174,7 +174,7 @@ func _build_display_options(box: VBoxContainer) -> void:
 	health_bars = _option(box, "Overhead health bars", ["Selected or damaged", "Always", "Off"], clampi(int(display.get_value("display", "health_bars", 0)), 0, 2))
 	health_bars.item_selected.connect(_on_health_selected)
 	grid_hotkeys = bool(display.get_value("controls", "grid_hotkeys", false))
-	edge_scroll = bool(display.get_value("controls", "edge_scroll", false))
+	edge_scroll = bool(display.get_value("controls", "edge_scroll", edge_scroll))
 	var pan_index := clampi(int(display.get_value("controls", "pan_speed", 1)), 0, PAN_SPEEDS.size() - 1)
 	pan_speed = PAN_SPEEDS[pan_index]
 	order_lines = clampi(int(display.get_value("controls", "order_lines", OrderLines.ALWAYS)), 0, OrderLines.HIDDEN)
@@ -182,12 +182,27 @@ func _build_display_options(box: VBoxContainer) -> void:
 		var hotkeys := _option(box, "Command card hotkeys", ["Standard", "Grid"], int(grid_hotkeys))
 		hotkeys.item_selected.connect(func(index): _save_control("grid_hotkeys", index == 1))
 		var scrolling := _option(box, "Mouse edge scrolling", ["Off", "On"], int(edge_scroll))
-		scrolling.item_selected.connect(func(index): _save_control("edge_scroll", index == 1))
-		var pan := _option(box, "Camera pan speed", ["Slow", "Standard", "Fast"], pan_index)
-		pan.item_selected.connect(func(index): _save_control("pan_speed", index))
+		scrolling.item_selected.connect(func(index): _set_edge_scroll(index == 1))
+	var pan := _option(box, "Camera pan speed", ["Slow", "Standard", "Fast"], pan_index)
+	pan.item_selected.connect(_set_pan_speed)
+	if layout == Layout.SETTINGS:
 		var lines := _option(box, "Unit order lines", ["Always", "Hold Shift", "Hidden"], order_lines)
 		lines.item_selected.connect(func(index): _save_control("order_lines", index))
+	else:
+		var scrolling := CheckButton.new()
+		scrolling.text = "Edge scroll"
+		scrolling.button_pressed = edge_scroll
+		scrolling.toggled.connect(_set_edge_scroll)
+		pan.get_parent().add_child(scrolling)
 	_button(box, "Toggle fullscreen", RTSDisplay.toggle_fullscreen)
+
+func _set_edge_scroll(enabled: bool) -> void:
+	edge_scroll = enabled
+	_save_control("edge_scroll", enabled)
+
+func _set_pan_speed(index: int) -> void:
+	pan_speed = PAN_SPEEDS[index]
+	_save_control("pan_speed", index)
 
 func _save_control(key: String, value: Variant) -> void:
 	var display := ConfigFile.new()
@@ -364,7 +379,7 @@ func reset_views() -> void:
 	var active_difficulty := ""
 	if in_campaign:
 		var index: int = SimEngine.campaign.mission_index
-		_heading.text = "MISSION %02d  /  %s" % [index + 1, Campaign.MISSIONS[index].title.to_upper()]
+		_heading.text = Campaign.MISSIONS[index].title.to_upper()
 		active_difficulty = "Difficulty  ·  %s" % SimEngine.campaign.difficulty.capitalize()
 		mutator_count = SimEngine.campaign.selected_mutators().size()
 	elif SimEngine.match_state.get("mode") in ["1p_vs_ai", "online_ai_1v1"]:

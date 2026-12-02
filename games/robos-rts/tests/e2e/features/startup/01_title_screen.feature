@@ -25,8 +25,11 @@ Feature: Start and resume Starfall Command from its title screen
     Given the title shows the "main" page
     When the commander clicks Campaign on the title screen
     Then the title shows the "campaign" page
-    And campaign mission access is [true, false, false]
+    And campaign entry offers "Begin Campaign"
+    And opening mission access is [true, false, false]
     When the commander presses "Enter"
+    Then campaign staging shows the "cantina"
+    When the commander prepares the first available operation
     And the commander confirms replacing a paused battle if prompted
     Then mission 1 begins with its voiced cinematic
     When the commander skips the cinematic and clears the route
@@ -37,6 +40,8 @@ Feature: Start and resume Starfall Command from its title screen
     Then the campaign result is visible again
     When the commander presses "Shift+Tab"
     And the commander presses "Enter"
+    Then campaign staging shows the "cantina"
+    When the commander prepares the first available operation
     Then mission 2 begins with its voiced cinematic
     When the commander opens the restart picker from the pause menu
     Then the restart picker defaults to "normal"
@@ -52,10 +57,54 @@ Feature: Start and resume Starfall Command from its title screen
     And the commander leaves the campaign for the title
     And the commander clicks Campaign on the title screen
     Then the title shows the "campaign" page
-    And campaign mission access is [true, true, false]
+    And campaign entry offers "Continue Campaign"
+    And opening mission access is [true, true, false]
     When the commander cancels replacing the paused mission
     Then the title shows the "campaign" page
     When the commander presses "Escape"
+    Then campaign staging shows the "cantina"
+    When the commander presses "Escape"
+    Then campaign entry offers "Continue Campaign"
+    When the commander presses "Escape"
+    Then the title shows the "main" page
+
+  @campaign_staging
+  Scenario: The bridge offers parallel operations, refits, dialogue and replays
+    Given the rescue at Hold for Dawn is complete
+    When the commander clicks Campaign on the title screen
+    Then campaign entry offers "Continue Campaign"
+    When the commander presses "Enter"
+    Then campaign staging shows the "bridge"
+    And the bridge offers both colony and relic operations
+    When the commander visits the hangar and talks to the quartermaster
+    Then the quartermaster's reply is visible
+    When the commander buys Combat Shields from the Armory
+    Then the refit is marked installed
+    When the commander commits to Prismatic Lining in the Laboratory
+    Then the Lab project is installed
+    When the commander opens the Mission Archive and selects Cut the Signal
+    Then Cut the Signal is ready to replay
+    When the commander presses "Escape"
+    And the commander presses "Escape"
+    And the commander presses "Escape"
+    Then the title shows the "main" page
+
+  @campaign_reset
+  Scenario: New Campaign starts over after confirmation
+    Given the rescue at Hold for Dawn is complete
+    When the commander clicks Campaign on the title screen
+    And the commander selects New Campaign from More
+    When the commander presses "Escape"
+    Then campaign entry offers "Continue Campaign"
+    And opening mission access is [true, true, true]
+    When the commander selects New Campaign from More
+    And the commander confirms starting a new campaign
+    Then campaign staging shows the "cantina"
+    And opening mission access is [true, false, false]
+    And the campaign reset clears the archive and paused mission
+    When the commander prepares the first available operation
+    Then mission 1 begins with its voiced cinematic
+    When the commander skips the campaign opening and returns to the title
     Then the title shows the "main" page
 
   Scenario: Practice scenarios and the map editor are available from the title

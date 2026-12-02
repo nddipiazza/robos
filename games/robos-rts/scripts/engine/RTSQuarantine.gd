@@ -6,9 +6,17 @@ const TARGETS := 144
 const HUB := "settlement_117"
 const BARRICADE := "barricade_17"
 const CARRIERS := ["carrier_1110", "carrier_927"]
+const CARRIER_HEALTH := [180.0, 280.0, 360.0, 440.0]
+const CARRIER_ARMOR := [0.0, 1.0, 1.0, 2.0]
+const CARRIER_DAMAGE := [10.0, 16.0, 20.0, 24.0]
+const CARRIER_WEAPON := {
+	"name": "Acid Volley", "attack_type": "ranged", "sfx": "acid_spit", "range": 10.5,
+	"period": 1.6, "damage_point": 0.25, "splash_radius": 2.5, "full_splash_radius": 0.8,
+	"no_structures": true,
+}
 const FIRST_DAY := [120, 120, 90, 90]
-const DAY := [480, 360, 240, 180]
-const NIGHT := [300, 300, 270, 270]
+const DAY := [360, 240, 180, 135]
+const NIGHT := [210, 210, 195, 195]
 const TIERS := [13, 30, 50, 70, 90, 110, 144]
 const POPULATION := [[50, 50, 70, 90], [50, 50, 55, 70], [50, 50, 60, 80],
 	[50, 50, 70, 90], [50, 50, 80, 100], [50, 50, 80, 100], [50, 50, 90, 125]]
@@ -28,6 +36,7 @@ var night_number := 0
 var cleared := 0
 var carriers_killed := 0
 var carriers_active := false
+var carriers_announced := false
 var _difficulty := 1
 var _phase_end := 0
 var _phase_start := 0
@@ -63,11 +72,18 @@ func begin(engine, campaign) -> void:
 			if unit.unit_type in SPAWNERS:
 				_spawners.append(unit.tag)
 		elif unit.id.begins_with("carrier_"):
+			unit.max_hp = CARRIER_HEALTH[_difficulty]
+			unit.hp = unit.max_hp
+			unit.armor = CARRIER_ARMOR[_difficulty]
+			unit["campaign_weapon"] = CARRIER_WEAPON.merged({"damage": CARRIER_DAMAGE[_difficulty]})
+			unit.weapon = unit.campaign_weapon
 			engine._set_burrowed(unit, true)
 	campaign._speak(engine, "quarantine_start")
 
 func step(engine, campaign) -> void:
-	if not engine.units.values().any(func(unit): return unit.owner == 1 and unit.is_structure and unit.hp > 0.0):
+	# The Survey Relay only provides radar coverage. It cannot sustain the settlement.
+	if not engine.units.values().any(func(unit):
+		return unit.owner == 1 and unit.is_structure and unit.hp > 0.0 and unit.unit_type != "quarantine_relay"):
 		campaign._finish(engine, false, "The settlement was overrun.")
 		return
 	if cleared == TARGETS:
@@ -113,8 +129,17 @@ func step(engine, campaign) -> void:
 		_next_carrier_attack = engine.tick + 20 * engine.TICK_RATE
 		for id in CARRIERS:
 			var carrier: Dictionary = campaign._named(engine, id)
-			if not carrier.is_empty() and campaign._squad_near(engine, carrier.pos, 17.0):
-				engine.spawn_unit("blighted_rifleman", 2, carrier.pos + Vector2(2.0, 0.0))
+			if carrier.is_empty():
+				continue
+			var squad: Dictionary = campaign._nearest_ground_squad(engine, carrier.pos, 17.0)
+			if squad.is_empty() or not engine.can_see_unit(carrier.owner, squad):
+				continue
+			var reinforcements: Array[Dictionary] = []
+			for _guard in (2 if _difficulty >= 2 else 1):
+				var point: Vector2 = engine._rally_spawn_position(carrier, squad.pos, "blighted_rifleman", reinforcements)
+				if point.is_finite():
+					var tag := _spawn(engine, campaign, "blighted_rifleman", point)
+					reinforcements.append(engine.units[tag])
 
 func _change_phase(engine, campaign) -> void:
 	night = not night
@@ -142,6 +167,9 @@ func _update_carriers(engine, campaign) -> void:
 		var carrier: Dictionary = campaign._named(engine, id)
 		if not carrier.is_empty():
 			engine._set_burrowed(carrier, not carriers_active)
+	if carriers_active and not carriers_announced and carriers_killed < CARRIERS.size():
+		carriers_announced = true
+		campaign._speak(engine, "quarantine_mireweavers")
 
 func _tier() -> int:
 	for index in TIERS.size():
@@ -167,7 +195,7 @@ func _send(engine, campaign, origin: Vector2, counts: Array, destination := Vect
 	var tags: Array[int] = []
 	for kind in INFECTED.size():
 		var unit_type: String = INFECTED[kind]
-		var radius: float = engine.get_node("/root/RTSData").get_unit_def(unit_type).radius
+		var radius: float = engine.unit_footprint_radius(engine.get_node("/root/RTSData").get_unit_def(unit_type))
 		for index in int(counts[kind]):
 			var slot := tags.size()
 			var point := origin + Vector2(float(slot % 9 - 4), float(slot / 9)) * 1.1
@@ -258,13 +286,13 @@ func _burn_in_sunlight(engine) -> void:
 		if unit.is_empty():
 			_out_in_sun.erase(tag)
 		else:
-			unit.hp -= unit.max_hp / 5.0
+			engine._apply_mutation_damage(unit, unit.max_hp / 5.0, true)
 
 func _deliver_vehicles(engine, campaign) -> void:
 	if engine.tick < _next_vehicle_attempt:
 		return
 	_next_vehicle_attempt = engine.tick + engine.TICK_RATE
-	var radius: float = engine.get_node("/root/RTSData").get_unit_def("cinder_runner").radius
+	var radius: float = engine.unit_footprint_radius(engine.get_node("/root/RTSData").get_unit_def("cinder_runner"))
 	var count: int = [4, 4, 3, 3][_difficulty]
 	var positions: Array[Vector2] = []
 	for distance in REINFORCEMENT_RINGS:

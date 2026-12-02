@@ -77,7 +77,7 @@ func _test_difficulty_separation() -> void:
 		sim.start_campaign(Campaign.ASSAULT, difficulty)
 		counts.append(sim.units.values().filter(func(unit): return unit.owner == 2).size())
 		var vale := _named("captain_vale")
-		_check(vale.unit_type == "rifleman" and vale.hp == 245.0 and vale.armor == 2.0, "Vale keeps his hero durability on " + difficulty)
+		_check(vale.unit_type == "captain_vale" and sim._active_weapon(vale).damage == 12.0, "Vale uses his hero weapon on " + difficulty)
 		_check(_named("checkpoint_1").hp == (22.0 if difficulty == "casual" else 45.0), "Enemy HP scaling on " + difficulty)
 	_check(counts[0] == counts[1] and counts[2] == counts[1] + 4 and counts[3] == counts[1] + 8, "Normal does not spawn Hard or Brutal guard additions")
 

@@ -10,6 +10,7 @@ func _run() -> void:
 	await process_frame
 	sim = root.get_node("SimEngine")
 	root.get_node("RTSCommanderAI").configure_from_scenario([])
+	_test_waiting_redistribution()
 	for count in [12, 24, 36]:
 		_test_line(count, false)
 		_test_line(count, true)
@@ -20,6 +21,36 @@ func _run() -> void:
 func _check(ok: bool, label: String) -> void:
 	if not ok:
 		failures.append(label)
+
+func _test_waiting_redistribution() -> void:
+	sim.reset_state(42, 96, 64)
+	sim.spawn_unit("colony_hub", 1, Vector2(20, 30))
+	var busy: Dictionary = sim.spawn_resource("crystal_field", Vector2(40, 28), 500)
+	var workers: Array[Dictionary] = []
+	for index in 5:
+		var worker: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(37, 28))
+		workers.append(worker)
+		sim.issue_command([worker.tag], "harvest", busy.pos, busy.tag)
+	# A deliberately queued follow-up must stay attached to its chosen patch.
+	var queued: Dictionary = workers.back()
+	sim.issue_command([queued.tag], "move", Vector2(20, 40), 0, "", true)
+	sim.step_ticks(16)
+	var miner: Dictionary = sim.units[busy.mining_worker]
+	var started: float = miner.harvest_timer
+	var available: Dictionary = sim.spawn_resource("crystal_field", Vector2(40, 34), 500)
+	var redirected_at := -1
+	for elapsed in 32:
+		sim.step_ticks(1)
+		if workers.any(func(worker): return worker.orders[0].target_tag == available.tag):
+			redirected_at = elapsed + 1
+			break
+	_check(redirected_at > 0 and redirected_at <= 24, "Queued miners notice an available patch within 0.375 seconds")
+	_check(busy.mining_worker == miner.tag and miner.harvest_timer > started, "Queue balancing never interrupts the active miner")
+	_check(queued.orders.size() == 2 and queued.orders[0].target_tag == busy.tag and queued.orders[1].type == "move", "Queue balancing preserves an explicit Shift-queued harvest and follow-up")
+	sim.step_ticks(32)
+	var moved := workers.filter(func(worker): return worker.orders[0].target_tag == available.tag)
+	_check(not moved.is_empty() and moved.size() <= 2, "Workers distribute across patches without all chasing the same free slot")
+	_check(moved.all(func(worker): return worker.pos.distance_to(Vector2(37, 28)) <= worker.speed * 1.0), "Changing patches uses normal walking rather than teleporting")
 
 func _test_line(count: int, unlimited: bool) -> void:
 	sim.reset_state(42, 112, 96)
@@ -144,7 +175,7 @@ func _test_blocked_line() -> void:
 	var returning := {}
 	for _tick in range(1600):
 		sim.step_ticks(1)
-		if not sim.silo_raise_block_reason(gate).is_empty():
+		if not sim.silo_toggle_block_reason(gate, true).is_empty():
 			continue
 		for worker in workers:
 			if worker.pos.x > 56.0 and worker.cargo_amount > 0:
@@ -156,6 +187,12 @@ func _test_blocked_line() -> void:
 	if not returning.is_empty():
 		var load: int = returning.cargo_amount
 		sim.issue_command(tags, "stop")
+		# Stopped miners separate again. Stage them clear of the gate so its
+		# timed raise tests blocked cargo, rather than a new occupant.
+		for worker in workers:
+			var staging := Vector2(76, 44) if worker.pos.x > gate.pos.x else Vector2(32, 44)
+			sim.issue_command([worker.tag], "move", Vector2(60, 44) if worker.tag == returning.tag else staging)
+		sim.step_ticks(4 * sim.TICK_RATE)
 		_check(sim.issue_command([gate.tag], "extend_silo").ok, "Raise the gate while its footprint is clear")
 		sim.step_ticks(sim.SILO_RAISE_TICKS)
 		_check(gate.unit_type == "silo", "The gate closes before the loaded worker starts back")

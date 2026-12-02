@@ -20,6 +20,7 @@ var _resource_regions: Dictionary = {}
 var technology_bounds := Rect2(12.0, 64.0, 760.0, 725.0)
 
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
+const CampaignHud = preload("res://scripts/RTSCampaignHud.gd")
 const ConsoleTheme = preload("res://scripts/campaign/RTSConsoleTheme.gd")
 
 class MinimapTerrain extends Node2D:
@@ -29,6 +30,7 @@ class MinimapTerrain extends Node2D:
 
 func _ready() -> void:
 	SimEngine.scenario_loaded.connect(_invalidate_minimap)
+	SimEngine.terrain_changed.connect(_invalidate_minimap)
 	SimEngine.resource_depleted.connect(func(_owner, type):
 		if type == "crystal_field":
 			_invalidate_minimap())
@@ -147,6 +149,37 @@ func _text_r(right: float, y: float, s: String, size: int, col: Color = C_TEXT) 
 func _text_w(s: String, size: int) -> float:
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
+func _elided_text(value: String, width: float, size: int) -> String:
+	if _text_w(value, size) <= width:
+		return value
+	var shortened := value
+	while not shortened.is_empty() and _text_w(shortened + "…", size) > width:
+		shortened = shortened.left(shortened.length() - 1)
+	return shortened.strip_edges() + "…" if width >= _text_w("…", size) else ""
+
+func _selection_text(value: String, x: float, y: float, width: float, bottom: float,
+		size: int, color: Color, max_lines: int = 1) -> float:
+	# y is the top of a flowing text block, rather than an independent baseline.
+	# Everything, including the final ellipsis, is measured with the draw font.
+	var line_height := ceilf(font.get_height(size)) + 2.0
+	var capacity := mini(max_lines, floori((bottom - y) / line_height))
+	if capacity <= 0 or value.is_empty() or width <= 0:
+		return y
+	var words := value.replace("\n", " ").split(" ", false)
+	var lines: Array[String] = []
+	var line := ""
+	for word in words:
+		var candidate := word if line.is_empty() else line + " " + word
+		if not line.is_empty() and _text_w(candidate, size) > width and lines.size() < capacity - 1:
+			lines.append(_elided_text(line, width, size))
+			line = word
+		else:
+			line = candidate
+	lines.append(_elided_text(line, width, size))
+	for index in lines.size():
+		_text(Vector2(x, y + font.get_ascent(size) + index * line_height), lines[index], size, color)
+	return y + lines.size() * line_height
+
 func _vgrad(r: Rect2, top: Color, bot: Color) -> void:
 	draw_polygon(
 		PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
@@ -172,7 +205,8 @@ func _icon_for(type_id: String) -> Texture2D:
 	return main.icons.get_icon(type_id)
 
 func _unit_portrait(unit: Dictionary) -> Texture2D:
-	return _icon_for("captain_vale" if unit.id == "captain_vale" else unit.unit_type)
+	var portrait := _icon_for(str(unit.get("hero_profile", unit.unit_type)))
+	return portrait if portrait != null else _icon_for(unit.unit_type)
 
 func _player_color() -> Color:
 	return RTSData.get_player_color(main.local_player)
@@ -639,9 +673,17 @@ func _draw_minimap_units() -> void:
 
 	if main.campaign_hud and main.campaign_hud.state.get("status") == "playing":
 		for objective in main.campaign_hud.state.markers:
+			if objective.get("pickup_only", false):
+				continue
 			var point := Vector2(objective.point[0], objective.point[1])
 			var pos: Vector2 = main.world_to_minimap(point)
-			var color := Color("#ffcd77") if objective.bonus else Color("#86e6f1")
+			if objective.kind == "train":
+				var freight := PackedVector2Array([pos + Vector2(0, -8), pos + Vector2(8, 0), pos + Vector2(0, 8), pos + Vector2(-8, 0)])
+				draw_colored_polygon(freight, CampaignHud.TRAIN_RED)
+				freight.append(freight[0])
+				draw_polyline(freight, Color.BLACK, 2.0, true)
+				continue
+			var color := CampaignHud.GOLD if objective.bonus else CampaignHud.CYAN
 			if objective.kind == "checkpoint":
 				var pulse := fposmod(float(Time.get_ticks_msec()) * 0.0011, 1.0)
 				draw_arc(pos, 5.5 + pulse * 9.0, 0.0, TAU, 24, Color(color.r, color.g, color.b, (1.0 - pulse) * 0.9), 2.0, true)
@@ -800,11 +842,66 @@ func production_slot_at(position: Vector2, count: int) -> int:
 			return index
 	return -1
 
+func _reactor_lane_rect(lane: int) -> Rect2:
+	return Rect2(main.SEL_PANEL.position + Vector2(664.0, 42.0 + lane * 52.0), Vector2(46, 46))
+
+func _reactor_has_second_job(queue: Array, active_slots: int) -> bool:
+	return queue.size() > 1 and (active_slots > 1 or queue[1].progress > 0.0)
+
+func _reactor_job_rect(index: int, second_job: bool) -> Rect2:
+	var lane_count := 2 if second_job else 1
+	if index < lane_count:
+		return _reactor_lane_rect(index)
+	return Rect2(main.SEL_PANEL.position + Vector2(830.0 + (index - lane_count) * 52.0, 42.0), Vector2(46, 46))
+
+func production_job_at(position: Vector2, producer: Dictionary) -> int:
+	var queue: Array = producer.production_queue
+	if not SimEngine.has_fabrication_module(producer):
+		return production_slot_at(position, queue.size())
+	var second_job := _reactor_has_second_job(queue, SimEngine.active_production_slots(producer))
+	for index in range(queue.size()):
+		if _reactor_job_rect(index, second_job).has_point(position):
+			return index
+	return -1
+
+func _draw_production_job(rect: Rect2, job: Dictionary, active: bool) -> void:
+	_vgrad(rect, Color("#252c37"), Color("#12161c"))
+	draw_rect(rect, C_EDGE if job.is_empty() else C_EDGE_HI, false, 1.0)
+	if job.is_empty():
+		return
+	if job.has("upgrade"):
+		_glyph("upgrade_hub" if job.upgrade == "hub_operations" else "research_" + job.upgrade, rect)
+		if job.upgrade != "hub_operations":
+			_text_r(rect.end.x - 5, rect.position.y + 16, str(job.level), 14, C_GOLD)
+	else:
+		var portrait := _icon_for(str(job.unit_type))
+		if portrait:
+			draw_texture_rect(portrait, rect.grow(-3.0), false)
+	if not job.get("supply_blocked", false) and (active or float(job.progress) > 0.0):
+		var progress := clampf(float(job.progress) / maxf(0.1, float(job.total_time)), 0.0, 1.0)
+		var bar_height := roundf(rect.size.y / 11.0)
+		_bar(Rect2(rect.position.x, rect.end.y + bar_height * 0.5, rect.size.x, bar_height), progress, Color("#e5e7eb") if active else C_MUTED)
+
+func _draw_reactor_production(queue: Array, active_slots: int) -> void:
+	var second_job := _reactor_has_second_job(queue, active_slots)
+	var lane_jobs := 2 if second_job else mini(1, queue.size())
+	for lane in range(2):
+		var rect := _reactor_lane_rect(lane)
+		_text(rect.position + Vector2(-64.0, 28.0), "Lane %d" % (lane + 1), 15, C_MUTED)
+		var job: Dictionary = queue[lane] if lane < lane_jobs else {}
+		_draw_production_job(rect, job, lane < active_slots)
+	if queue.size() > lane_jobs:
+		var first := _reactor_job_rect(lane_jobs, second_job)
+		_text(first.position + Vector2(-72.0, 28.0), "Queued", 15, C_MUTED)
+	for index in range(lane_jobs, queue.size()):
+		_draw_production_job(_reactor_job_rect(index, second_job), queue[index], false)
+
 func _draw_single(u: Dictionary) -> void:
 	var sp: Rect2 = main.SEL_PANEL
 	var def := SimEngine.unit_definition_for(u.unit_type, u.owner)
 	var is_own: bool = u["owner"] == main.local_player
 	var passive_ally: bool = is_own and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
+	var reactor := is_own and SimEngine.has_fabrication_module(u)
 	var show_garrison: bool = is_own and u.unit_type == "field_bunker" and u.build_progress >= 1.0
 	var pcol := Color("#38bdf8") if passive_ally else RTSData.get_player_color(int(u["owner"]))
 
@@ -822,7 +919,7 @@ func _draw_single(u: Dictionary) -> void:
 	var x0 := pr.end.x + 20.0
 	var y0 := sp.position.y + 20.0
 	var rx := sp.position.x + 600.0
-	_text(Vector2(x0, y0 + 24), str(u["name"]), 28, C_TEXT)
+	_text(Vector2(x0, y0 + 20), _elided_text(str(u["name"]), rx - x0 - 16.0, 28), 28, C_TEXT)
 	var attrs: Array = u["attributes"]
 	var sub := RTSData.get_faction_name(str(u["faction"]))
 	if not attrs.is_empty():
@@ -833,13 +930,13 @@ func _draw_single(u: Dictionary) -> void:
 		sub = "Enemy  ·  " + sub
 	var sub_width := rx - x0 - 12.0
 	var sub_size := clampi(floori(15.0 * sub_width / maxf(sub_width, _text_w(sub, 15))), 11, 15)
-	_text(Vector2(x0, y0 + 48), sub, sub_size, C_MUTED)
+	_text(Vector2(x0, y0 + 48), _elided_text(sub, sub_width, sub_size), sub_size, C_MUTED)
 
 	# Health / shield bars
-	var by := y0 + 62.0
+	var by := y0 + 52.0
 	if u["max_shields"] > 0.0:
 		_bar(Rect2(x0, by, 360, 15), clampf(u["shields"] / u["max_shields"], 0.0, 1.0), Color("#4fa8f0"), "Shield  %d / %d" % [int(ceil(u["shields"])), int(u["max_shields"])])
-		by += 19.0
+		by += 17.0
 	var ratio := clampf(u["hp"] / maxf(1.0, u["max_hp"]), 0.0, 1.0)
 	var hcol := Color("#3fcf6a") if ratio > 0.5 else (Color("#f0b232") if ratio > 0.25 else Color("#ee4b3f"))
 	_bar(Rect2(x0, by, 360, 15), ratio, hcol, "Health  %d / %d" % [int(ceil(u["hp"])), int(u["max_hp"])])
@@ -849,12 +946,12 @@ func _draw_single(u: Dictionary) -> void:
 	elif u.unit_type == "skirmisher":
 		energy_limit = SimEngine.CLOAK_ENERGY_MAX
 	if is_own and energy_limit > 0.0:
-		by += 19.0
+		by += 17.0
 		_bar(Rect2(x0, by, 360, 15), u.energy / energy_limit, Color("#6d8fe3"), "Energy  %d / %d" % [int(u.energy), int(energy_limit)])
-	by += 30.0
+	by += 26.0
 
 	# Stats: two columns, labels muted, values bright
-	var wpn: Dictionary = {} if show_garrison else def.get("weapon", {})
+	var wpn: Dictionary = {} if show_garrison else u.get("campaign_weapon", def.get("weapon", {}))
 	var col_a: Array = []
 	var col_b: Array = []
 	if wpn.get("carrier_launch", false):
@@ -870,16 +967,16 @@ func _draw_single(u: Dictionary) -> void:
 	col_a.append(["Armor", "%d" % (int(u["armor"]) + SimEngine.unit_upgrade_level(u, "armor"))])
 	if float(def.get("speed", 0.0)) > 0.0 or u.flight_height > 0.0:
 		if u.has("living_ground_speed_bonus"):
-			_speed_region = Rect2(x0 + 193.0, by - 11.0 + float(col_b.size()) * 24.0, 122.0, 25.0)
+			_speed_region = Rect2(x0 + 193.0, by - 11.0 + float(col_b.size()) * 27.0, 122.0, 28.0)
 		col_b.append(["Speed", "%.1f" % (0.0 if u.is_immobile else SimEngine.effective_move_speed(u))])
 	if u.detection_radius > 0.0:
-		col_a.append(["Detect", "%.1f" % u.detection_radius])
+		col_b.append(["Detect", "%.1f" % u.detection_radius])
 	for i in range(col_a.size()):
-		var py := by + 8.0 + float(i) * 24.0
+		var py := by + 8.0 + float(i) * 27.0
 		_text(Vector2(x0, py), str(col_a[i][0]), 15, C_MUTED)
-		_text(Vector2(x0 + 70.0, py), str(col_a[i][1]), 17, C_TEXT)
+		_text(Vector2(x0 + 100.0, py), str(col_a[i][1]), 17, C_TEXT)
 	for i in range(col_b.size()):
-		var py2 := by + 8.0 + float(i) * 24.0
+		var py2 := by + 8.0 + float(i) * 27.0
 		_text(Vector2(x0 + 200.0, py2), str(col_b[i][0]), 15, C_MUTED)
 		_text(Vector2(x0 + 258.0, py2), str(col_b[i][1]), 17, C_TEXT)
 	# Right column: production, status, blurb
@@ -902,10 +999,12 @@ func _draw_single(u: Dictionary) -> void:
 		var passengers: Array = u.get("passengers", [])
 		var capacity: int = def.transport_capacity
 		var label := "Garrison  %d / %d" % [passengers.size(), capacity]
+		if u.has("salvage_finish"):
+			label += "  ·  Salvaging %.1fs" % (maxi(0, int(u.salvage_finish) - SimEngine.tick) * SimEngine.TICK_DT)
 		if SimEngine.ladder_rules:
 			label = "Garrison  %d troops  ·  %d / %d slots" % [passengers.size(), SimEngine.transport_slots_used(u), capacity]
 		_text(Vector2(rx, ry + 12), label, 17, C_TEXT)
-		if not passengers.is_empty():
+		if not passengers.is_empty() and not u.has("salvage_finish"):
 			_text(Vector2(rx + 260.0, ry + 12), "Click a portrait to unload", 15, C_MUTED)
 		for i in range(capacity):
 			var slot := _production_rect(i)
@@ -916,10 +1015,10 @@ func _draw_single(u: Dictionary) -> void:
 				if portrait:
 					draw_texture_rect(portrait, slot.grow(-3.0), false)
 		ry += 78.0
-	elif is_own and (def.has("trains") or u.unit_type in ["field_armory", "vehicle_armory", "ignition_core", "specter_academy",
+	elif is_own and (not def.get("trains", []).is_empty() or not u.production_queue.is_empty() or u.unit_type in ["field_armory", "vehicle_armory", "ignition_core", "specter_academy",
 			"concord_core", "twilight_array", "prism_forge", "robotics_annex", "transit_waystone", "canticle_archive", "veil_sanctum",
 			"research_module", "spine_den", "adaptation_chamber", "carapace_cavern", "infestation_pit", "blight_spire"]):
-		_text(Vector2(rx, ry + 12), "Production" if def.has("trains") or u.unit_type == "transit_waystone" else "Research", 15, C_MUTED)
+		_text(Vector2(rx, ry + 12), "Production" if not def.get("trains", []).is_empty() or u.unit_type == "transit_waystone" else "Research", 15, C_MUTED)
 		var queue: Array = u["production_queue"]
 		var timers: Array[String] = []
 		var boost := SimEngine.production_boost_ticks(u)
@@ -972,30 +1071,19 @@ func _draw_single(u: Dictionary) -> void:
 			_text(Vector2(rx + 100.0, ry + 12), "Research paused  ·  Module required", 15, C_RED)
 		elif exit_blocked:
 			_text(Vector2(rx + 100.0, ry + 12), "Exit blocked", 15, C_GOLD)
-		elif active_slots > 1:
+		elif active_slots > 1 and not reactor:
 			_text(Vector2(rx + 100.0, ry + 12), "Two lines active  ·  Click a slot to cancel", 15, C_GOLD)
-		elif queue.size() > 1 and queue[1].progress > 0.0:
+		elif active_slots < 2 and queue.size() > 1 and queue[1].progress > 0.0:
 			_text(Vector2(rx + 100.0, ry + 12), "Second job paused", 15, C_GOLD)
 		elif not queue.is_empty():
 			_text(Vector2(rx + 100.0, ry + 12), "Click a slot to cancel and refund", 15, C_MUTED)
-		for i in range(5):
-			var qr := _production_rect(i)
-			_vgrad(qr, Color("#252c37"), Color("#12161c"))
-			draw_rect(qr, C_EDGE_HI if i < queue.size() else C_EDGE, false, 1.0)
-			if i < queue.size():
-				var item: Dictionary = queue[i]
-				if item.has("upgrade"):
-					_glyph("upgrade_hub" if item.upgrade == "hub_operations" else "research_" + item.upgrade, qr)
-					if item.upgrade != "hub_operations":
-						_text_r(qr.end.x - 5, qr.position.y + 16, str(item.level), 14, C_GOLD)
-				else:
-					var qt := _icon_for(str(item.unit_type))
-					if qt:
-						draw_texture_rect(qt, qr.grow(-3.0), false)
-				if not item.get("supply_blocked", false) and (i < active_slots or float(item.progress) > 0.0):
-					var prog := clampf(float(queue[i]["progress"]) / maxf(0.1, float(queue[i]["total_time"])), 0.0, 1.0)
-					_bar(Rect2(qr.position.x, qr.end.y + 3, qr.size.x, 6), prog, Color("#e5e7eb") if i < active_slots else C_MUTED)
-		ry += 98.0
+		if reactor:
+			_draw_reactor_production(queue, active_slots)
+			ry += 124.0
+		else:
+			for i in range(5):
+				_draw_production_job(_production_rect(i), queue[i] if i < queue.size() else {}, i < active_slots)
+			ry += 98.0
 	else:
 		ry += 4.0
 
@@ -1023,6 +1111,11 @@ func _draw_single(u: Dictionary) -> void:
 		var transition: Dictionary = u.flight_transition
 		var label: String = {"lift": "Taking off", "land": "Landing", "abort": "Climbing away"}[transition.kind]
 		status.append("%s %.1fs" % [label, (transition.end - SimEngine.tick) * SimEngine.TICK_DT])
+	if u.has("silo_transition"):
+		var transition: Dictionary = u.silo_transition
+		status.append("%s %.1fs" % ["Raising" if transition.raising else "Lowering", (transition.finish - SimEngine.tick) * SimEngine.TICK_DT])
+	elif int(u.get("silo_ready_tick", 0)) > SimEngine.tick:
+		status.append("Silo ready in %.1fs" % ((u.silo_ready_tick - SimEngine.tick) * SimEngine.TICK_DT))
 	if u.has("carapace_morph_until"):
 		status.append("Evolving %.1fs" % ((u.carapace_morph_until - SimEngine.tick) * SimEngine.TICK_DT))
 	if u.has("sporeburst_morph_until"):
@@ -1110,10 +1203,10 @@ func _draw_single(u: Dictionary) -> void:
 			status.append("Provides  +%d supply" % prov)
 		if u.get("salvage_finish", 0) > SimEngine.tick:
 			status.append("Salvage  %.1fs" % ((u.salvage_finish - SimEngine.tick) * SimEngine.TICK_DT))
-	var sx := rx
-	for s in status:
-		_text(Vector2(sx, ry + 16), str(s), 16, C_TEXT)
-		sx += _text_w(str(s), 16) + 36.0
+	var detail_width := sp.end.x - rx - 16.0
+	var detail_bottom := sp.end.y - 8.0
+	ry = _selection_text("  ·  ".join(PackedStringArray(status)), rx, ry + 2.0, detail_width,
+		detail_bottom, 16, C_TEXT, 1 if reactor else 2)
 
 	var timing: Dictionary = {} if show_garrison else main.selected_weapon_timing()
 	if not timing.is_empty():
@@ -1121,7 +1214,9 @@ func _draw_single(u: Dictionary) -> void:
 		if timing.remaining > 0.0:
 			label += "  %.2fs" % timing.remaining
 		var color := C_GOLD if timing.state == "Wind-up" else Color("#6d8fe3")
-		_bar(Rect2(rx, ry + 32.0, 275.0, 18.0), timing.progress, color, label)
+		if ry + 24.0 <= detail_bottom:
+			_bar(Rect2(rx, ry + 4.0, minf(275.0, detail_width), 18.0), timing.progress, color, label)
+			ry += 28.0
 		var domains := "Ground"
 		if wpn.get("targets_air", false):
 			domains = "Ground and air" if wpn.get("targets_ground", true) else "Air"
@@ -1129,7 +1224,8 @@ func _draw_single(u: Dictionary) -> void:
 		var details := "Targets  %s" % domains
 		if friendly_splash > 0.0:
 			details += "   ·   Friendly splash  %d%%" % roundi(friendly_splash * 100.0)
-		_text(Vector2(rx, ry + 72.0), details, 15, C_GOLD if friendly_splash > 0.0 else C_MUTED)
+		ry = _selection_text(details, rx, ry + 2.0, detail_width, detail_bottom, 15,
+			C_GOLD if friendly_splash > 0.0 else C_MUTED)
 	if not wpn.is_empty():
 		var weapon_label := str(wpn.get("name", ""))
 		var bonus: Dictionary = wpn.get("bonus", {})
@@ -1137,12 +1233,13 @@ func _draw_single(u: Dictionary) -> void:
 			weapon_label += "   +%d vs %s" % [int(bonus[attribute]), str(attribute)]
 		if float(wpn.get("splash_radius", 0.0)) > 0.0:
 			weapon_label += "   splash"
-		var weapon_y := ry + (44.0 if timing.is_empty() else 94.0)
-		_text(Vector2(rx, weapon_y), weapon_label, 14, C_MUTED)
+		ry = _selection_text(weapon_label, rx, ry + 2.0, detail_width, detail_bottom, 14, C_MUTED)
 
 	var blurb := str(def.get("blurb", ""))
+	if u.unit_type == "mireweaver" and u.has("campaign_weapon"):
+		blurb = "Burrows by day and spits acid at ground units after dark. Calls in Blighted Riflemen when a squad approaches."
 	if blurb != "":
-		draw_multiline_string(font, Vector2(rx, sp.end.y - 52.0), blurb, HORIZONTAL_ALIGNMENT_LEFT, 640.0, 15, 3, C_MUTED)
+		_selection_text(blurb, rx, ry + 6.0, detail_width, detail_bottom, 15, C_MUTED, 3)
 
 # ---------------------------------------------------------------------------
 # Command card
@@ -1170,12 +1267,18 @@ func _draw_command_card() -> void:
 		_vgrad(r, Color("#2c3441"), Color("#161b22"))
 		var adef: Dictionary = btn["def"]
 		var def_id := str(adef.get("unit", adef.get("transit_unit", adef.get("hallucination_unit", adef.get("structure", "")))))
+		def_id = str(adef.get("icon_unit", def_id))
 		var tex: Texture2D = _icon_for(def_id) if def_id != "" else null
 		if tex:
 			draw_texture_rect(tex, r.grow(-3.0), false)
 		else:
 			_glyph(str(btn["ability_id"]), r)
 		# cooldown sweep
+		var ready_tick: int = pu.get(str(btn.ability_id) + "_ready", 0)
+		if ready_tick > SimEngine.tick:
+			var cooldown: float = RTSData.get_ability_def(btn.ability_id).get("cooldown_seconds", 210)
+			var fraction := clampf(float(ready_tick - SimEngine.tick) / (cooldown * SimEngine.TICK_RATE), 0, 1)
+			draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * fraction)), Color(0, 0, 0, 0.6))
 		if btn.ability_id in ["phase_step", "shadow_stride"] and not pu.is_empty() and float(pu.phase_cooldown) > 0.0:
 			var duration := LadderRules.SHADOW_STRIDE_COOLDOWN if btn.ability_id == "shadow_stride" else 7.0
 			var f := clampf(float(pu.phase_cooldown) / duration, 0.0, 1.0)
@@ -1208,6 +1311,12 @@ func _draw_command_card() -> void:
 			var badge := Rect2(r.position + Vector2(3, 3), Vector2(31 if hk.length() > 1 else 19, 19))
 			draw_rect(badge, Color(0, 0, 0, 0.72))
 			_text(Vector2(badge.position.x, badge.position.y + 15), hk, 14, C_GOLD if not blocked else C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, badge.size.x)
+		if btn.has("squads_left"):
+			var badge := Rect2(r.end - Vector2(22, 22), Vector2(19, 19))
+			draw_rect(badge, Color(0, 0, 0, 0.72))
+			_text(badge.position + Vector2(0, 15), str(btn.squads_left), 14, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, badge.size.x)
+			if btn.cooldown_seconds > 0:
+				_text(Vector2(r.position.x + 5.0, r.end.y - 7.0), _fmt_time(btn.cooldown_seconds), 14, C_TEXT)
 
 func _glyph(id: String, r: Rect2) -> void:
 	var c := r.get_center()
@@ -1475,11 +1584,11 @@ func _draw_tooltip() -> void:
 			var r := Rect2(tab.position.x, tab.position.y - 176.0, 460.0, 168.0)
 			_frame(r, 0.97)
 			_text(r.position + Vector2(14, 26), "Control group %d" % g, 19, C_GOLD)
-			_text(r.position + Vector2(14, 50), "Ctrl + number / click: assign (empty clears)", 16)
-			_text(r.position + Vector2(14, 72), "Ctrl + Shift + number / click: add units", 16)
-			_text(r.position + Vector2(14, 94), "Number / click: recall; Shift: add to selection", 16)
-			_text(r.position + Vector2(14, 116), "Alt + number / click: move to this group", 16)
-			_text(r.position + Vector2(14, 138), "Alt + Shift: add here, remove from other groups", 16)
+			_text(r.position + Vector2(14, 50), "Number or click   ·   Recall", 16)
+			_text(r.position + Vector2(14, 72), "Ctrl + number or click   ·   Replace group", 16)
+			_text(r.position + Vector2(14, 94), "Shift + number or click   ·   Add selection to group", 16)
+			_text(r.position + Vector2(14, 116), "Alt + number or click   ·   Replace and steal", 16)
+			_text(r.position + Vector2(14, 138), "Alt + Shift + number or click   ·   Add and steal", 16)
 			_text(r.position + Vector2(14, 160), "Double tap / click: center camera", 16, C_MUTED)
 			return
 	var hit: Dictionary = {}
@@ -1495,7 +1604,7 @@ func _draw_tooltip() -> void:
 	var inner_w := w - 28.0
 	var desc := str(adef.get("desc", ""))
 	var stats := ""
-	if desc == "" and not cost.is_empty():
+	if desc == "" and cost.has("def_id"):
 		var d := SimEngine.unit_definition_for(str(cost["def_id"]), main.local_player)
 		desc = str(d.get("blurb", ""))
 		var wp: Dictionary = d.get("weapon", {})
@@ -1577,14 +1686,14 @@ func _draw_help() -> void:
 		["Right click", "Move, attack, gather or set a rally point"],
 		["Shift + click", "Queue orders, add to or remove from selection"],
 		["Mouse wheel / Alt", "Zoom / show overhead health bars while held"],
-		["Middle drag / screen edge", "Pan the camera. Enable edge scroll in Settings."],
+		["Middle drag / screen edge", "Pan the camera. Adjust edge scrolling and pan speed in Settings or F8."],
 		["Minimap", "Pan or place a targeted move, attack, patrol or rally"],
 		["Command card", "Click or press the hotkey. Shift trains up to five."],
 		["Backspace", "Cycle through your completed bases"],
 	]
 	var right := [
 		["Arrow keys / Pause or F12", "Pan the camera / pause or resume the battle"],
-		["Ctrl + 1-0 / Ctrl + Shift + 1-0", "Assign / add units; Alt moves from other groups"],
+		["Ctrl / Shift / Alt + 1–0", "Replace / add / steal group members"],
 		["Tab / Shift + Tab", "Cycle unit types forward or backward"],
 		[". / Ctrl + .", "Cycle idle workers or select them all"],
 		["Space / Ctrl + F", "Cycle attack alerts / track a friendly unit"],

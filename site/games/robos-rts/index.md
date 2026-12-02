@@ -58,25 +58,21 @@ keywords: "Starfall Command, RobOS RTS, RTS campaign, Frontier Hunters, Balance 
       <div class="starfall-grid starfall-campaign-grid">
         <article>
           <a href="{{ captures | append: 'cut-the-signal.webp' | relative_url }}"><img src="{{ captures | append: 'cut-the-signal.webp' | relative_url }}" width="1440" height="810" loading="lazy" alt="Captain Vale’s squad on the road in Vesper Gate"></a>
-          <p class="starfall-label">Mission 01</p>
           <h3>Cut the Signal</h3>
           <p>Lead Captain Vale through Vesper Gate, bring survivors into the squad and take down the relay headquarters.</p>
         </article>
         <article id="interface">
           <a href="{{ captures | append: 'white-ridge.webp' | relative_url }}"><img src="{{ captures | append: 'white-ridge.webp' | relative_url }}" width="1440" height="810" loading="lazy" alt="White Ridge staging base with a Muster Hall selected and Riflemen in production"></a>
-          <p class="starfall-label">Mission 02</p>
           <h3>The White Ridge Job</h3>
           <p>Set up mining and production, then push through the Directorate’s defenses to seize the artifact.</p>
         </article>
         <article>
           <a href="{{ captures | append: 'hold-for-dawn.webp' | relative_url }}"><img src="{{ captures | append: 'hold-for-dawn.webp' | relative_url }}" width="1440" height="810" loading="lazy" alt="Starting garrison and Field Bunkers at the Hold for Dawn evacuation outpost"></a>
-          <p class="starfall-label">Mission 03</p>
           <h3>Hold for Dawn</h3>
           <p>Hold two river crossings for 20 minutes, rescue stranded militia and get the Rampart to the landing pad.</p>
         </article>
         <article>
           <a href="{{ captures | append: 'last-road.webp' | relative_url }}"><img src="{{ captures | append: 'last-road.webp' | relative_url }}" width="1440" height="810" loading="lazy" alt="Bracken settlement with a broad crystal line and separate aether tap"></a>
-          <p class="starfall-label">Mission 04</p>
           <h3>The Last Road</h3>
           <p>Build up Bracken, staff the roadside bunkers, and escort 50 colonists to the colony ships.</p>
         </article>
@@ -147,7 +143,7 @@ keywords: "Starfall Command, RobOS RTS, RTS campaign, Frontier Hunters, Balance 
         <p>Nicholas DiPiazza walks through the battle sim, campaign mutators, online lobby, and map editor.</p>
         <div class="starfall-actions">
           <a class="btn" href="https://www.youtube.com/shorts/7MgYpn01bng">Watch on YouTube</a>
-          <a class="starfall-link" href="{{ '/blog/starfall-command-the-last-road/' | relative_url }}">Read the Mission 4 devlog</a>
+          <a class="starfall-link" href="{{ '/blog/starfall-command-the-last-road/' | relative_url }}">Read The Last Road devlog</a>
         </div>
       </div>
       <a class="starfall-short" href="https://www.youtube.com/shorts/7MgYpn01bng" aria-label="Watch the narrated Starfall Command Short on YouTube">

@@ -6,6 +6,7 @@
   "map": {
     "width": 240,
     "height": 288,
+    "mobile_unit_scale": 0.82,
     "terrain_grid": "res://assets/terrain/campaign-ashfall-terrain.json"
   },
   "players": {

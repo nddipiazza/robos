@@ -2,7 +2,14 @@ extends RefCounted
 
 const Campaign = preload("res://scripts/engine/RTSCampaign.gd")
 
-const INITIAL_CREDITS := 100000
+const Progression = preload("res://scripts/engine/RTSCampaignProgressionData.gd")
+static var CREDITS = Progression.CREDITS
+const UPGRADES = Progression.UPGRADES
+const FIELD_INTEL = Progression.FIELD_INTEL
+const CONVERSATIONS = Progression.CONVERSATIONS
+const INITIAL_CREDITS := 0
+static var ARMORY_CATEGORIES: Array = _armory_catalog()
+static var LAB_TRACKS: Dictionary = _lab_catalog()
 
 const MISSION_META := [
 	{
@@ -183,7 +190,7 @@ const MISSION_META := [
 	},
 ]
 
-const ARMORY_CATEGORIES := [
+const CONCEPT_ARMORY_CATEGORIES := [
 	{
 		"id": "base",
 		"label": "Base",
@@ -576,46 +583,9 @@ const ARMORY_CATEGORIES := [
 	},
 ]
 
-const MERCENARIES := [
-	{
-		"id": "merc_roadwardens", "name": "Bracken Roadwardens", "unit_id": "rifleman", "cost": 0,
-		"squad_label": "4 Veteran Riflemen  ·  +45% HP",
-		"summary": "Chartered frontier convoy guards unlocked for rapid Contract Post deployment.",
-		"desc": "Hardened militia veterans who held the Bracken evacuation highway. Deploys in four-man squads with heavy flak vests and tuned carbines.",
-	},
-	{
-		"id": "merc_ashhounds", "name": "Ashfall Hellhounds", "unit_id": "torchguard", "cost": 35000,
-		"squad_label": "3 Elite Torchguards  ·  +35% HP & +25% Damage",
-		"summary": "Quarantine breach specialists clad in slag-forged thermal armor.",
-		"desc": "Volunteers who burned out the old Ashfall foundry districts. Their custom twin-nozzle rigs run hotter than standard Guard regulation allows.",
-	},
-	{
-		"id": "merc_ironbacks", "name": "Vesper Ironbacks", "unit_id": "breacher", "cost": 45000,
-		"squad_label": "2 Heavy Breachers  ·  +40% HP & +25% Damage",
-		"summary": "Former Directorate shock-troopers now fighting under Captain Vale's banner.",
-		"desc": "Outfitted with prototype siege-grade concussion launchers capable of halting armored pushes dead in their tracks.",
-	},
-	{
-		"id": "merc_outriders", "name": "Tarsus Rail Raiders", "unit_id": "rail_skimmer", "cost": 60000,
-		"squad_label": "2 Modified Rail Skimmers  ·  +30% Speed & Rail Output",
-		"summary": "Outlaw hover-tank aces from the Tarsus badlands.",
-		"desc": "Stripped limiter coils let the Rail Raiders circle Directorate columns at breakneck speed while hammering flanks with depleted-tungsten slugs.",
-	},
-	{
-		"id": "merc_deadfall", "name": "Deadfall Siege Battery", "unit_id": "howitzer", "cost": 75000,
-		"squad_label": "2 Heavy Howitzers  ·  +35% Siege Shell Damage",
-		"summary": "Veteran canyon artillerymen with custom long-bore barrels.",
-		"desc": "Renowned across the Rim for holding White Ridge for nine days straight. Their emplaced salvos shatter entire assault waves before contact.",
-	},
-	{
-		"id": "merc_angels", "name": "Duskwing Squadron", "unit_id": "kestrel_interceptor", "cost": 70000,
-		"squad_label": "3 Ace Kestrel Interceptors  ·  +30% Hull & Salvo Rate",
-		"summary": "Elite orbital escort wing led by Pilot Sable's former flight.",
-		"desc": "Precision interceptor aces flying up-engined Kestrel airframes with high-capacity missile racks.",
-	},
-]
+const MERCENARIES = Campaign.Mercenaries.OFFERS
 
-const LAB_TRACKS := {
+const CONCEPT_LAB_TRACKS := {
 	"brood": {
 		"title": "GNARL BROOD XENOBIOLOGY",
 		"subtitle": "Spend Brood Research samples recovered in the field to unlock permanent biological adaptations.",
@@ -734,71 +704,61 @@ static func format_credits(amount: int) -> String:
 	return out
 
 static func mission_meta(index: int) -> Dictionary:
-	return MISSION_META[clampi(index, 0, MISSION_META.size() - 1)]
+	var meta: Dictionary = MISSION_META[clampi(index, 0, MISSION_META.size() - 1)].duplicate(true)
+	if index < 0 or index >= Campaign.MISSIONS.size():
+		return meta
+	var mission: Dictionary = Campaign.MISSIONS[index]
+	meta.credits = CREDITS[index]
+	meta.research_label = FIELD_INTEL.get(mission.id, "")
+	if index >= MISSION_META.size():
+		meta.sector = mission.title
+		meta.planet_name = "FRONTIER OPERATIONS"
+		meta.voice_cue = ""
+		var unlocked: Array = Campaign.ROSTER_UNLOCKS[index].units
+		meta.tech_unit = unlocked.back() if not unlocked.is_empty() else ""
+		meta.tech_title = str(meta.tech_unit).replace("_", " ").capitalize() if not unlocked.is_empty() else "Field Operations"
+		meta.tech_desc = mission.brief
+	return meta
 
 static func purchased_techs() -> Array[String]:
-	var config := _load_config()
 	var result: Array[String] = []
-	for item in config.get_value("hub_armory", "purchased", []):
-		result.append(str(item))
-	return result
-
-static func hired_mercenaries() -> Array[String]:
-	var config := _load_config()
-	var result: Array[String] = ["merc_roadwardens"]
-	for item in config.get_value("hub_cantina", "hired", []):
-		var id := str(item)
-		if id not in result:
+	for id in Campaign.profile().upgrades:
+		if not UPGRADES[id].has("track"):
 			result.append(id)
 	return result
 
+static func hired_mercenaries() -> Array[String]:
+	var result: Array[String] = []
+	result.assign(Campaign.profile().mercenaries)
+	return result
+
 static func selected_lab_perks() -> Dictionary:
-	var config := _load_config()
-	var stored = config.get_value("hub_lab", "perks", {})
-	return stored.duplicate(true) if typeof(stored) == TYPE_DICTIONARY else {}
+	var result := {}
+	var installed: Array = Campaign.profile().upgrades
+	for track in LAB_TRACKS:
+		for idx in LAB_TRACKS[track].tiers.size():
+			for choice in LAB_TRACKS[track].tiers[idx].choices:
+				if choice.id in installed:
+					result["%s_%d" % [track, idx]] = choice.id
+	return result
 
 static func research_totals() -> Dictionary:
-	var config := _load_config()
-	var brood := 0
-	var concord := 0
-	if config.has_section("brood_research"):
-		for key in config.get_section_keys("brood_research"):
-			brood += int(config.get_value("brood_research", key, 0))
-	if config.has_section("concord_research"):
-		for key in config.get_section_keys("concord_research"):
-			concord += int(config.get_value("concord_research", key, 0))
-	# Grant 2 starter research points per completed frontier arc if none sampled yet so Lab is interactive
-	var completed := Campaign.completed_missions()
-	if brood == 0 and completed.size() >= 3:
-		brood = mini(12, completed.size())
-	if concord == 0 and completed.size() >= 2:
-		concord = mini(10, completed.size())
-	return {"brood": brood, "concord": concord}
+	var state := Campaign.profile()
+	return {"brood": state.brood, "concord": state.concord}
 
 static func credits_earned() -> int:
-	var total := INITIAL_CREDITS
+	var total := 0
 	var completed := Campaign.completed_missions()
-	for index in Campaign.MISSIONS.size():
-		if Campaign.MISSIONS[index].id in completed:
-			total += int(MISSION_META[index].credits)
+	for idx in Campaign.MISSIONS.size():
+		if Campaign.MISSIONS[idx].id in completed:
+			total += int(CREDITS[idx])
 	return total
 
 static func credits_spent() -> int:
-	var spent := 0
-	var bought := purchased_techs()
-	for cat in ARMORY_CATEGORIES:
-		for unit_entry in cat.units:
-			for upg in unit_entry.upgrades:
-				if upg.id in bought:
-					spent += int(upg.cost)
-	var hired := hired_mercenaries()
-	for merc in MERCENARIES:
-		if merc.id in hired:
-			spent += int(merc.cost)
-	return spent
+	return credits_earned() - credits_available()
 
 static func credits_available() -> int:
-	return maxi(0, credits_earned() - credits_spent())
+	return int(Campaign.profile().credits)
 
 static func find_tech(tech_id: String) -> Dictionary:
 	for cat in ARMORY_CATEGORIES:
@@ -809,68 +769,68 @@ static func find_tech(tech_id: String) -> Dictionary:
 	return {}
 
 static func purchase_tech(tech_id: String) -> Dictionary:
-	var upg := find_tech(tech_id)
-	if upg.is_empty():
+	if find_tech(tech_id).is_empty():
 		return {"ok": false, "error": "Unknown upgrade."}
-	var bought := purchased_techs()
-	if tech_id in bought:
-		return {"ok": false, "error": "Already purchased."}
-	var avail := credits_available()
-	var cost := int(upg.cost)
-	if avail < cost:
-		return {"ok": false, "error": "Insufficient credits."}
-	bought.append(tech_id)
-	var config := _load_config()
-	config.set_value("hub_armory", "purchased", bought)
-	var err := config.save(Campaign._progress_path())
-	return {"ok": err == OK, "credits": credits_available()}
+	var error := Campaign.purchase_upgrade(tech_id)
+	return {"ok": error.is_empty(), "error": error, "credits": credits_available()}
 
 static func hire_mercenary(merc_id: String) -> Dictionary:
-	var target := {}
-	for merc in MERCENARIES:
-		if merc.id == merc_id:
-			target = merc
-			break
-	if target.is_empty():
-		return {"ok": false, "error": "Unknown contract."}
-	var hired := hired_mercenaries()
-	if merc_id in hired:
-		return {"ok": false, "error": "Contract already active."}
-	var cost := int(target.cost)
-	if credits_available() < cost:
-		return {"ok": false, "error": "Insufficient credits."}
-	var config := _load_config()
-	var saved_hired: Array = config.get_value("hub_cantina", "hired", [])
-	saved_hired.append(merc_id)
-	config.set_value("hub_cantina", "hired", saved_hired)
-	var err := config.save(Campaign._progress_path())
-	return {"ok": err == OK, "credits": credits_available()}
+	return Campaign.hire_mercenary(merc_id)
 
 static func select_lab_perk(track: String, tier_idx: int, perk_id: String) -> Dictionary:
-	if not LAB_TRACKS.has(track):
-		return {"ok": false, "error": "Unknown research track."}
-	var tiers: Array = LAB_TRACKS[track].tiers
-	if tier_idx < 0 or tier_idx >= tiers.size():
-		return {"ok": false, "error": "Invalid research tier."}
-	var tier: Dictionary = tiers[tier_idx]
-	var totals := research_totals()
-	if int(totals.get(track, 0)) < int(tier.points):
-		return {"ok": false, "error": "Requires %d %s Research." % [tier.points, track.capitalize()]}
+	if not LAB_TRACKS.has(track) or tier_idx < 0 or tier_idx >= LAB_TRACKS[track].tiers.size():
+		return {"ok": false, "error": "Unknown research tier."}
 	var valid := false
-	for choice in tier.choices:
-		if choice.id == perk_id:
-			valid = true
-			break
+	for choice in LAB_TRACKS[track].tiers[tier_idx].choices:
+		valid = valid or choice.id == perk_id
 	if not valid:
 		return {"ok": false, "error": "Unknown research choice."}
-	var perks := selected_lab_perks()
-	var key := "%s_%d" % [track, tier_idx]
-	perks[key] = perk_id
-	var config := _load_config()
-	config.set_value("hub_lab", "perks", perks)
-	var err := config.save(Campaign._progress_path())
-	return {"ok": err == OK, "selected": perks}
+	var error := Campaign.purchase_upgrade(perk_id)
+	return {"ok": error.is_empty(), "error": error, "selected": selected_lab_perks()}
 
 static func current_news_item() -> Array:
 	var count := mini(Campaign.completed_missions().size(), NEWS_HEADLINES.size() - 1)
 	return NEWS_HEADLINES[count]
+
+# Present the actual permanent upgrades used by mission simulation.
+static func _armory_catalog() -> Array:
+	var result: Array = []
+	for category in ["base", "infantry", "vehicles", "starships"]:
+		var units: Array = []
+		for id in UPGRADES:
+			var offer: Dictionary = UPGRADES[id]
+			if offer.has("track"):
+				continue
+			var type: String = offer.types.front()
+			var group := "infantry"
+			if type in ["field_bunker", "pioneer"]:
+				group = "base"
+			elif type in ["cinder_runner", "rail_skimmer", "warden_walker", "howitzer", "atlas_walker"]:
+				group = "vehicles"
+			elif type in ["kestrel_interceptor", "night_harrier", "dreadnought"]:
+				group = "starships"
+			if group != category:
+				continue
+			units.append({"unit_id": type, "name": type.replace("_", " ").capitalize(), "upgrades": [{
+				"id": id, "name": offer.title, "cost": offer.cost, "glyph": "armor_plate", "summary": offer.desc, "desc": offer.desc}]})
+		result.append({"id": category, "label": category.capitalize(), "units": units})
+	return result
+
+static func _lab_catalog() -> Dictionary:
+	var result := {}
+	for track in ["brood", "concord"]:
+		var tiers: Array = []
+		for id in UPGRADES:
+			var offer: Dictionary = UPGRADES[id]
+			if offer.get("track", "") != track:
+				continue
+			var tier_index := -1
+			for idx in tiers.size():
+				if tiers[idx].points == offer.points:
+					tier_index = idx
+			if tier_index < 0:
+				tiers.append({"points": offer.points, "choices": []})
+				tier_index = tiers.size() - 1
+			tiers[tier_index].choices.append({"id": id, "name": offer.title, "desc": offer.desc, "unit_id": offer.types.front(), "glyph": "armor_plate"})
+		result[track] = {"title": track.capitalize() + " Research", "subtitle": "Permanent campaign adaptations", "color": Color("#4ef28a") if track == "brood" else Color("#63e6ff"), "tiers": tiers}
+	return result

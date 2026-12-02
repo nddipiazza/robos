@@ -11,6 +11,7 @@ func _run() -> void:
 	sim = root.get_node("SimEngine")
 	root.get_node("RTSCommanderAI").configure_from_scenario([])
 	_test_triage()
+	_test_follow_triage()
 	_test_relay()
 	_test_interrupted_support()
 	print("Roadmap support checks: ", "passed" if failures.is_empty() else str(failures))
@@ -61,6 +62,35 @@ func _test_relay() -> void:
 	var energy_before: float = relay.energy
 	sim.step_ticks(64)
 	_check(patient.shields == shield_before and relay.energy == energy_before and relay.support_target_tag == 0, "Losing power stops both restoration and recharge")
+
+func _test_follow_triage() -> void:
+	sim.reset_state(42, 104, 64)
+	var medic: Dictionary = sim.spawn_unit("triage_specialist", 1, Vector2(25, 25))
+	var escort: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(30, 25))
+	var nearby: Dictionary = sim.spawn_unit("breacher", 1, Vector2(25, 29))
+	escort.hp = 15.0
+	nearby.hp = 30.0
+	var destination := Vector2(75, 25)
+	_check(sim.issue_command([escort.tag], "move", destination).ok and sim.issue_command([medic.tag], "follow", escort.pos, escort.tag).ok,
+		"The medic accepts Follow on the moving Rifleman")
+	sim.step_ticks(24)
+	_check(escort.hp > 15.0 and nearby.hp == 30.0 and medic.support_target_tag == escort.tag,
+		"The medic treats its followed unit before a more expensive nearby ally")
+	_check(medic.pos.x > 27.0 and medic.orders.front().type == "follow" and medic.orders.front().target_tag == escort.tag,
+		"Auto-Heal allows the medic to move and preserves the Follow order")
+	var prior_health: float = escort.hp
+	var prior_position: Vector2 = medic.pos
+	sim.issue_command([medic.tag], "auto_heal")
+	sim.step_ticks(24)
+	_check(escort.hp == prior_health and medic.pos.x > prior_position.x and medic.support_target_tag == 0,
+		"Disabling Auto-Heal stops healing and the medic continues to follow")
+	escort.hp = escort.max_hp
+	var next_patient: Dictionary = sim.spawn_unit("breacher", 1, medic.pos + Vector2(2, 3))
+	next_patient.hp = 30.0
+	sim.issue_command([medic.tag], "auto_heal")
+	sim.step_ticks(16)
+	_check(next_patient.hp > 30.0 and medic.orders.front().target_tag == escort.tag,
+		"The medic treats other nearby allies while following a healthy unit")
 
 func _test_interrupted_support() -> void:
 	sim.reset_state(42, 104, 64)

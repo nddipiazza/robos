@@ -424,7 +424,7 @@ func _clip_segment_to_rect(a: Vector2, b: Vector2, r: Rect2) -> Array:
 
 func _draw_resource(item: Dictionary, ref: Dictionary) -> void:
 	var c = world_to_screen(Vector2(float(item["x"]), float(item["y"])))
-	var rad = float(MapDocumentScript.RESOURCE_RADIUS.get(item["type"], 2.0)) * view_scale
+	var rad = float(RTSData.RESOURCE_RADIUS.get(item["type"], 2.0)) * view_scale
 	var rich := bool(item.get("rich", false))
 	if item["type"] == "crystal_field":
 		var pts = PackedVector2Array([c + Vector2(0, -rad), c + Vector2(rad * 0.8, 0), c + Vector2(0, rad), c + Vector2(-rad * 0.8, 0)])
@@ -504,7 +504,7 @@ func _draw_tool_ghost(font: Font) -> void:
 			for p in MapDocumentScript.unit_spawn_positions(preview):
 				draw_arc(world_to_screen(p), max(rad, 2.5), 0, TAU, 16, Color(col, 0.7), 1.5)
 		"crystal_field", "aether_vent":
-			var rad2 = float(MapDocumentScript.RESOURCE_RADIUS[tool]) * view_scale
+			var rad2 = float(RTSData.RESOURCE_RADIUS[tool]) * view_scale
 			draw_arc(c, rad2, 0, TAU, 20, Color(1, 1, 1, 0.5), 1.5)
 		"target":
 			var col2: Color = OWNER_COLORS.get(target_player, Color.WHITE)

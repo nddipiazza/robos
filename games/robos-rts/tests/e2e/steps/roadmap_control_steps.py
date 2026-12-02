@@ -52,7 +52,7 @@ def reset_rallies(context):
 
 @when("the commander chooses fast panning and Shift-only order lines")
 def choose_pan_and_orders(context):
-    for _ in range(4):
+    for _ in range(5):
         key(context, "Tab")
     for button in ("Space", "Down", "Enter", "Tab", "Space", "Down", "Enter"):
         key(context, button)

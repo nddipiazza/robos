@@ -36,7 +36,7 @@ Feature: A Muster Hall builds a Fabrication Module on its adjacent pad
     Then no "fabrication_module" exists
     And player 1 has 200 crystal, 100 aether and 0 supply used
 
-  Scenario: Train two light units together and refund one line from the command card
+  Scenario: Train two light units in separate rows and cancel jobs from the production panel
     Given an RTS test scenario
       """
       {"name":"Dual production","paused":true,"decor":false,
@@ -51,11 +51,17 @@ Feature: A Muster Hall builds a Fabrication Module on its adjacent pad
     When the simulation advances 3200 ticks
     And the commander presses "A"
     And the commander presses "A"
-    And the simulation advances 64 ticks
+    And the commander presses "A"
+    And the simulation advances 320 ticks
     Then "hall" runs 2 paid production lines
-    And player 1 has 150 crystal, 75 aether and 2 supply used
+    And "hall" has 3 units in production
+    And player 1 has 100 crystal, 75 aether and 2 supply used
     And the battlefield is captured as "dual-production"
-    When the commander cancels production slot 2
+    When the commander cancels the first waiting reactor job
+    Then "hall" runs 2 paid production lines
+    And "hall" has 2 units in production
+    And player 1 has 150 crystal, 75 aether and 2 supply used
+    When the commander cancels reactor lane 2
     Then "hall" runs 1 paid production line
     And player 1 has 200 crystal, 75 aether and 1 supply used
 
@@ -119,10 +125,50 @@ Feature: A Muster Hall builds a Fabrication Module on its adjacent pad
     And the commander clicks a targeted point at (51, 30)
     Then the command card is targeting "land"
     And "hall" is airborne with 1 reserved job
-    When the commander clicks a targeted point at (31, 30)
+    When the commander presses "C"
+    And the commander clicks a targeted point at (31, 30)
     And the simulation advances 404 ticks
     Then unit "hall" is within 0.1 units of (30.5, 30.0)
     And "hall" is grounded with a "fabrication_module" attached
     When the simulation advances 1600 ticks
     Then player 1 has 1 surviving "rifleman" units
     And player 1 has 300 crystal, 75 aether and 1 supply used
+
+  Scenario: Land a flying Muster Hall and build either attachment from the command card
+    Given an RTS test scenario
+      """
+      {"name":"Landing with an attachment","paused":true,"decor":false,
+       "map":{"width":112,"height":72},"players":{"1":{"crystal":400,"aether":100}},
+       "units":[{"type":"colony_hub","owner":1,"x":15,"y":18},
+                {"id":"hall","type":"muster_hall","owner":1,"x":30,"y":30},
+                {"id":"pad_blocker","type":"silo","owner":1,"x":42.3,"y":24}]}
+      """
+    When the commander frames (40, 31) at zoom height 58
+    And the commander clicks unit "hall"
+    And the commander presses "L"
+    And the simulation advances 64 ticks
+    And the commander presses "X"
+    Then the command card is targeting "land_research_module"
+    And the landing preview at (36, 24) is captured as "landing-blocked-pad"
+    When the commander clicks a targeted point at (36, 24)
+    Then the command card is targeting "land_research_module"
+    And "hall" is airborne with 0 reserved jobs
+    And the landing preview at (36, 36) is captured as "landing-research-module"
+    When the commander presses "L"
+    Then the command card is targeting "land"
+    And the landing preview at (36, 36) is captured as "landing-hall-only"
+    When the commander presses "X"
+    And the commander clicks a targeted point at (36, 36)
+    And the simulation advances 600 ticks
+    Then "hall" is grounded with a "research_module" attached
+    And player 1 has 350 crystal, 50 aether and 0 supply used
+    When the simulation advances 1600 ticks
+    And the commander presses "L"
+    And the simulation advances 64 ticks
+    And the commander presses "C"
+    Then the command card is targeting "land_fabrication_module"
+    And the landing preview at (44, 31) is captured as "landing-fabrication-module"
+    When the commander clicks a targeted point at (44, 31)
+    And the simulation advances 600 ticks
+    Then "hall" is grounded with a "fabrication_module" attached
+    And player 1 has 300 crystal, 25 aether and 0 supply used

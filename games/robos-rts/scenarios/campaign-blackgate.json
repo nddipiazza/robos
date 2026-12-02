@@ -1,0 +1,87 @@
+{
+  "name": "Blackgate Breakout",
+  "seed": 924,
+  "decor": false,
+  "fog_of_war": true,
+  "map": {
+    "width": 208,
+    "height": 166,
+    "terrain_grid": "res://assets/terrain/campaign-blackgate-terrain.json"
+  },
+  "players": {
+    "1": {
+      "faction": "humans",
+      "crystal": 0,
+      "aether": 0
+    },
+    "2": {
+      "faction": "humans",
+      "crystal": 0,
+      "aether": 0
+    }
+  },
+  "mission": {
+    "objectives": [
+      "prison_entry",
+      "security_hub",
+      "main_prison"
+    ],
+    "titles": [
+      "Breach the prison entrance",
+      "Destroy the security checkpoint",
+      "Destroy Blackgate command"
+    ],
+    "reinforcements": [
+      [
+        28,
+        86
+      ],
+      [
+        71,
+        88
+      ],
+      [
+        124,
+        92
+      ]
+    ],
+    "cells": [
+      {
+        "id": "west_block",
+        "release": [
+          87,
+          66
+        ]
+      },
+      {
+        "id": "east_block",
+        "release": [
+          139,
+          109
+        ]
+      }
+    ]
+  },
+  "resources": [],
+  "units": [
+    {"type":"shade_agent","owner":1,"x":30,"y":76,"id":"field_agent"},
+    {"type":"rifleman","owner":1,"x":20,"y":82,"count":5,"spread":2.6},
+    {"type":"triage_specialist","owner":1,"x":26,"y":89},
+    {"type":"silo","owner":2,"x":56,"y":80,"id":"prison_entry"},
+    {"type":"field_armory","owner":2,"x":110,"y":81,"id":"security_hub"},
+    {"type":"fortified_hub","owner":2,"x":187,"y":82,"id":"main_prison"},
+    {"type":"silo","owner":2,"x":86,"y":68,"id":"west_block"},
+    {"type":"silo","owner":2,"x":138,"y":107,"id":"east_block"},
+    {"type":"sentry_turret","owner":2,"x":65,"y":74},
+    {"type":"sentry_turret","owner":2,"x":112,"y":70},
+    {"type":"sentry_turret","owner":2,"x":177,"y":72},
+    {"type":"sentry_turret","owner":2,"x":193,"y":92},
+    {"type":"rifleman","owner":2,"x":66,"y":87,"count":4,"spread":2.6},
+    {"type":"rifleman","owner":2,"x":114,"y":88,"count":5,"spread":2.6},
+    {"type":"rifleman","owner":2,"x":174,"y":87,"count":5,"spread":2.6},
+    {"type":"breacher","owner":2,"x":193,"y":75,"count":3,"spread":2.6},
+    {"type":"howitzer_emplaced","owner":2,"x":181,"y":65},
+    {"type":"breacher","owner":2,"x":91,"y":69},
+    {"type":"breacher","owner":2,"x":144,"y":106}
+  ]
+}

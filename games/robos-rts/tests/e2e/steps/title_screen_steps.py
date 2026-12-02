@@ -1,5 +1,6 @@
 import json
 import time
+from pathlib import Path
 
 from behave import given, then, when
 
@@ -26,6 +27,20 @@ def click(context, x, y):
 def key(context, name, **mods):
     context.client.key(name, **mods)
     context.client.key(name, pressed=False, **mods)
+
+def campaign_control(context, title):
+    state = menu_state(context)
+    choices = [item for item in state["campaign_controls"] if item["text"] == title]
+    assert len(choices) == 1, (title, state)
+    click(context, *choices[0]["position"])
+
+
+def campaign_station(context, station):
+    state = menu_state(context)
+    choices = [item for item in state["campaign_hotspots"] if item["id"] == station]
+    assert len(choices) == 1, (station, state)
+    click(context, *choices[0]["position"])
+    wait_for(lambda: menu_state(context), lambda state: state.get("campaign_station") == station)
 
 
 def confirm_leave(context, heading):
@@ -78,11 +93,135 @@ def toggle_fullscreen(context):
         assert state["page"] == "settings", state
 
 
-@then("campaign mission access is {access}")
+@then("opening mission access is {access}")
 def campaign_access(context, access):
     expected = json.loads(access)
-    unlocked = menu_state(context)["campaign_unlocked"]
-    assert unlocked[:len(expected)] == expected and not any(unlocked[len(expected):]), unlocked
+    assert menu_state(context)["campaign_unlocked"][:len(expected)] == expected
+
+
+@then('campaign entry offers "{action}"')
+def campaign_entry(context, action):
+    state = menu_state(context)
+    assert state["campaign_room"] == "" and state["campaign_action"] == action, state
+
+
+@then('campaign staging shows the "{room}"')
+def campaign_staging(context, room):
+    wait_for(lambda: menu_state(context), lambda state: state.get("campaign_room") == room)
+
+
+@when("the commander prepares the first available operation")
+def prepare_first_operation(context):
+    campaign_station(context, "operations")
+    campaign_control(context, menu_state(context)["campaign_operations"][0])
+    wait_for(lambda: menu_state(context), lambda state: state.get("campaign_selection", -1) >= 0)
+    key(context, "Enter")
+
+
+@given("the rescue at Hold for Dawn is complete")
+def prepare_branching_profile(context):
+    title_page(context, "main")
+    profile = Path(context.display_prefs.name) / "campaign.cfg"
+    profile.write_text(
+        '[ashfall_signal]\ncompleted_ids=["campaign-cut-the-signal", "campaign-white-ridge", "campaign-hold-for-dawn"]\n'
+        '\n[concord_research]\ncampaign-hold-for-dawn=2\n',
+        encoding="utf-8",
+    )
+
+
+@when("the commander selects New Campaign from More")
+def select_new_campaign(context):
+    click(context, 815, 387)
+    key(context, "Down")
+    key(context, "Enter")
+    wait_for(lambda: menu_state(context), lambda state: state.get("confirmation") == "Start a new campaign?")
+
+
+@when("the commander confirms starting a new campaign")
+def confirm_new_campaign(context):
+    confirm_leave(context, "Start a new campaign?")
+
+
+@then("the campaign reset clears the archive and paused mission")
+def reset_campaign_progress(context):
+    state = menu_state(context)
+    assert state["campaign_operations"] == ["Cut the Signal"], state
+    assert not state["resume_available"] and not state["campaign_upgrades"], state
+
+
+@when("the commander skips the campaign opening and returns to the title")
+def return_from_opening(context):
+    key(context, "Space")
+    wait_for(lambda: menu_state(context)["campaign_presentation"], lambda state: not state["cinematic"])
+    pause_campaign(context)
+
+
+@then("the bridge offers both colony and relic operations")
+def parallel_operations(context):
+    state = menu_state(context)
+    assert state["campaign_operations"] == ["The Last Road", "The Shattered Shrine"], state
+    assert context.client.screenshot(str(context.reports_dir / "campaign-bridge.png"))["ok"]
+
+
+@when("the commander visits the hangar and talks to the quartermaster")
+def visit_hangar(context):
+    campaign_control(context, "Hangar")
+    campaign_staging(context, "hangar")
+    campaign_station(context, "quartermaster")
+    campaign_control(context, "What’s ready to deploy?")
+
+
+@then("the quartermaster's reply is visible")
+def quartermaster_reply(context):
+    state = menu_state(context)
+    assert state["campaign_detail"] == "Quartermaster", state
+    assert context.client.screenshot(str(context.reports_dir / "campaign-hangar.png"))["ok"]
+
+
+@when("the commander buys Combat Shields from the Armory")
+def armory_purchase(context):
+    campaign_control(context, "Armory")
+    campaign_staging(context, "armory")
+    campaign_station(context, "refits")
+    campaign_control(context, "Combat Shields")
+    campaign_control(context, "Install Upgrade")
+    confirm_leave(context, "Install upgrade?")
+
+
+@then("the refit is marked installed")
+def refit_installed(context):
+    state = menu_state(context)
+    assert state["campaign_detail"] == "Combat Shields" and state["campaign_upgrades"] == ["rifle_shields"], state
+
+
+@when("the commander commits to Prismatic Lining in the Laboratory")
+def lab_purchase(context):
+    campaign_control(context, "Laboratory")
+    campaign_staging(context, "lab")
+    campaign_station(context, "concord")
+    campaign_control(context, "Prismatic Lining")
+    state = menu_state(context)
+    assert state["campaign_detail"] == "Prismatic Lining", state
+    campaign_control(context, "Install Upgrade")
+    confirm_leave(context, "Install upgrade?")
+
+
+@then("the Lab project is installed")
+def lab_installed(context):
+    assert menu_state(context)["campaign_upgrades"] == ["rifle_shields", "concord_infantry"]
+
+
+@when("the commander opens the Mission Archive and selects Cut the Signal")
+def open_archive(context):
+    campaign_control(context, "Mission Archive")
+    campaign_staging(context, "archive")
+    campaign_control(context, "Cut the Signal")
+
+
+@then("Cut the Signal is ready to replay")
+def ready_to_replay(context):
+    state = menu_state(context)
+    assert state["campaign_selection"] == 0 and state["campaign_deploy"] == "Replay Mission", state
 
 
 @then("mission {number:d} begins with its voiced cinematic")
@@ -249,6 +388,8 @@ def cancel_leave_mission(context):
 def cancel_replacing_mission(context):
     before = context.client.get_observation()["campaign"]
     key(context, "Enter")
+    campaign_staging(context, "cantina")
+    prepare_first_operation(context)
     wait_for(lambda: menu_state(context), lambda state: state["confirmation"] == "Start a campaign mission?")
     key(context, "Enter")
     state = wait_for(lambda: menu_state(context), lambda state: not state["confirmation"])

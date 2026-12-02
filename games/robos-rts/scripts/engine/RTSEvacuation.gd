@@ -21,6 +21,7 @@ const SAFE_QUOTA := 50
 const LOSS_LIMIT := 20
 const ROADWARDEN_COST := 250
 const ROADWARDEN_SQUAD := 4
+const ROADWARDEN_OFFER := {"crystal": ROADWARDEN_COST, "aether": 0, "supply": ROADWARDEN_SQUAD, "time": 0.0, "requires": []}
 const ROADWARDEN_LIMIT := 3
 const ROADWARDEN_COOLDOWN := 300
 const MANIFESTS := [10, 10, 10, 12, 12, 16]
@@ -49,7 +50,9 @@ var _ambush := 0
 var _last_truck_pos := Vector2.ZERO
 var _survivors: Array[int] = []
 var _settlement_tags: Array[int] = []
-var _roadwardens_ready := 0
+var _last_roadwarden_call := 0
+var _mercenary_calls := {}
+var _mercenary_last_call := {}
 var _attackers := {}
 var _retreating := {}
 var _tunnels: Array[Dictionary] = []
@@ -77,18 +80,12 @@ func step(engine, campaign) -> void:
 	if campaign.stage == 0:
 		if campaign._squad_near(engine, SETTLEMENT, 11.25):
 			campaign.stage = 1
-			for tag in _settlement_tags:
-				if engine.units.has(tag):
-					engine.units[tag].owner = 1
-			campaign._release_reserves(engine, _settlement_tags)
-			engine.nav_dirty = true
-			engine._refresh_vision()
+			campaign._release_reserves(engine, _settlement_tags, 1)
 			engine.set_starting_mineral_rally(hub)
 			for tag in _settlement_tags:
 				if engine.units.get(tag, {}).get("is_worker", false):
 					engine.issue_SmartHarvest(tag)
 			_schedule_departure(engine, campaign)
-			_roadwardens_ready = engine.tick + 60 * engine.TICK_RATE
 			campaign._speak(engine, "evac_settlement")
 		elif not engine.units.values().any(campaign._is_ground_squad):
 			campaign._finish(engine, false, "The advance party was lost before it reached the settlement.")
@@ -105,39 +102,99 @@ func step(engine, campaign) -> void:
 		campaign.stage = 2
 		campaign._finish(engine, true, "%d colonists reached the colony ships." % safe, "evac_complete")
 
-func call_roadwardens(engine, post: Dictionary) -> bool:
+func roadwarden_squads_left() -> int:
+	return ROADWARDEN_LIMIT - roadwardens_called
+
+func roadwarden_cooldown_seconds(engine) -> int:
+	if roadwarden_squads_left() == 0:
+		return 0
+	var remaining: int = _last_roadwarden_call + ROADWARDEN_COOLDOWN * engine.TICK_RATE - engine.tick
+	return maxi(0, ceili(float(remaining) / engine.TICK_RATE))
+
+func roadwarden_block_reason(engine, post: Dictionary) -> String:
 	if post.owner != 1 or post.unit_type != "contract_post" or post.build_progress < 1.0:
-		return false
+		return "Requires a completed Contract Post."
+	if roadwarden_squads_left() == 0:
+		return "All three Roadwarden squads have deployed."
+	var remaining := roadwarden_cooldown_seconds(engine)
+	if remaining > 0:
+		return "Available in %d:%02d." % [remaining / 60, remaining % 60]
 	var player: Dictionary = engine.players[1]
-	var reason := ""
-	if roadwardens_called >= ROADWARDEN_LIMIT:
-		reason = "All three Roadwarden squads have deployed."
-	elif engine.tick < _roadwardens_ready:
-		reason = "Roadwardens available in %d seconds." % ceili(float(_roadwardens_ready - engine.tick) / engine.TICK_RATE)
-	elif player.crystal < ROADWARDEN_COST:
-		reason = "Not enough crystal."
-	elif player.supply_used + ROADWARDEN_SQUAD > player.supply_cap:
-		reason = "Four free supply is required."
+	if player.crystal < ROADWARDEN_COST:
+		return "Not enough crystal."
+	if player.supply_used + ROADWARDEN_SQUAD > player.supply_cap:
+		return "Four free supply is required."
+	return ""
+
+func mercenary_squads_left(id: String) -> int:
+	if id == "merc_roadwardens":
+		return roadwarden_squads_left()
+	var offer := preload("res://scripts/engine/RTSMercenaries.gd").find(id)
+	return maxi(0, int(offer.get("limit", 0)) - int(_mercenary_calls.get(id, 0)))
+
+func mercenary_cooldown_seconds(engine, id: String) -> int:
+	if id == "merc_roadwardens":
+		return roadwarden_cooldown_seconds(engine)
+	if mercenary_squads_left(id) == 0:
+		return 0
+	var offer := preload("res://scripts/engine/RTSMercenaries.gd").find(id)
+	return maxi(0, ceili(float(int(_mercenary_last_call.get(id, 0)) + int(offer.get("cooldown", 0)) * engine.TICK_RATE - engine.tick) / engine.TICK_RATE))
+
+func mercenary_block_reason(engine, post: Dictionary, id: String) -> String:
+	var offer := preload("res://scripts/engine/RTSMercenaries.gd").find(id)
+	if offer.is_empty() or engine.campaign == null or not engine.campaign.allows_ability(offer.ability, {}):
+		return "This contract has not been unlocked and hired."
+	if post.owner != 1 or post.unit_type != "contract_post" or post.build_progress < 1.0:
+		return "Requires a completed Contract Post."
+	if mercenary_squads_left(id) == 0:
+		return "All squads have deployed."
+	var remaining := mercenary_cooldown_seconds(engine, id)
+	if remaining > 0:
+		return "Available in %d:%02d." % [remaining / 60, remaining % 60]
+	var player: Dictionary = engine.players[1]
+	if player.crystal < offer.crystal or player.aether < offer.aether:
+		return "Not enough crystal or aether."
+	if player.supply_used + offer.supply > player.supply_cap:
+		return "%d free supply is required." % offer.supply
+	return ""
+
+func call_roadwardens(engine, post: Dictionary) -> bool:
+	return call_mercenary(engine, post, "merc_roadwardens")
+
+func call_mercenary(engine, post: Dictionary, id: String) -> bool:
+	var offer := preload("res://scripts/engine/RTSMercenaries.gd").find(id)
+	var reason := mercenary_block_reason(engine, post, id)
 	if not reason.is_empty():
 		engine.notice.emit(1, reason, "error")
 		return false
 	var arrivals: Array[Dictionary] = []
 	var exits: Array[Vector2] = []
 	var rally: Vector2 = engine.default_rally_position(post)
-	for _index in ROADWARDEN_SQUAD:
-		var position: Vector2 = engine._rally_spawn_position(post, rally, "rifleman", arrivals)
+	var radius: float = engine.unit_footprint_radius(engine.get_node("/root/RTSData").get_unit_def(offer.unit_id))
+	for _index in int(offer.count):
+		var position: Vector2 = engine._rally_spawn_position(post, rally, offer.unit_id, arrivals)
 		if not position.is_finite():
 			engine.notice.emit(1, "Clear the area around the Contract Post.", "error")
 			return false
 		exits.append(position)
-		arrivals.append({"pos": position, "radius": 0.85, "is_structure": false, "flight_height": 0.0})
-	player.crystal -= ROADWARDEN_COST
-	roadwardens_called += 1
-	_roadwardens_ready = engine.tick + ROADWARDEN_COOLDOWN * engine.TICK_RATE
+		arrivals.append({"pos": position, "radius": radius, "is_structure": false, "flight_height": 1.0 if id == "merc_angels" else 0.0})
+	engine.players[1].crystal -= int(offer.crystal)
+	engine.players[1].aether -= int(offer.aether)
+	if id == "merc_roadwardens":
+		roadwardens_called += 1
+		_last_roadwarden_call = engine.tick
+	else:
+		_mercenary_calls[id] = int(_mercenary_calls.get(id, 0)) + 1
+		_mercenary_last_call[id] = engine.tick
 	for position in exits:
-		var soldier: Dictionary = engine.spawn_unit("rifleman", 1, position)
-		soldier.merge({"name": "Roadwarden", "hp": 65.0, "max_hp": 65.0}, true)
-	engine.notice.emit(1, "Four Roadwardens deployed.", "info")
+		var soldier: Dictionary = engine.spawn_unit(offer.unit_id, 1, position)
+		var health := roundf(float(soldier.max_hp) * float(offer.hp_multiplier))
+		soldier.merge({"name": "Roadwarden" if id == "merc_roadwardens" else offer.name,
+			"hp": health, "max_hp": health, "mercenary_id": id,
+			"mercenary_hp_multiplier": offer.hp_multiplier,
+			"mercenary_damage_multiplier": offer.damage_multiplier,
+			"mercenary_speed_multiplier": offer.get("speed_multiplier", 1.0)}, true)
+	engine.notice.emit(1, offer.name + " deployed.", "info")
 	return true
 
 func _schedule_departure(engine, campaign) -> void:
@@ -344,7 +401,7 @@ func _step_survivors(engine, campaign) -> void:
 
 func _collect_samples(engine, campaign) -> void:
 	for index in SAMPLES.size():
-		if index in samples_collected or not campaign._squad_near(engine, SAMPLES[index], 2.8):
+		if index in samples_collected or not campaign._pickup_near(engine, SAMPLES[index], 2.8):
 			continue
 		samples_collected.append(index)
 		engine.notice.emit(1, "Brood sample recovered. +1 Brood research.", "info")

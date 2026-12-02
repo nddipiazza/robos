@@ -1,6 +1,17 @@
 extends RefCounted
 
 const TRAIN_GOAL := 8
+const TRAIN_WARNING_SECONDS := 8
+const TRAIN_ROUTES := [0, 1, 2, 1, 0, 1, 0, 1, 2]
+const TRAIN_WARNINGS := ["iron_intercept_track_one", "iron_intercept_track_two", "iron_intercept_track_three"]
+const TRAIN_INTERVAL_SECONDS := [180, 180, 180, 150]
+# Original route distances to the terminal regions, in source map units.
+const TRAIN_SOURCE_DISTANCES := [241.64, 220.73, 211.03]
+const TRAIN_CAR_SPACING := 3.6
+const TRAIN_TRAILING_CARS := ["rail_freight_car", "rail_freight_car", "rail_freight_car", "rail_freight_caboose"]
+const TRAIN_CABOOSE_GAP := 4 * TRAIN_CAR_SPACING
+const TRAIN_STANDARD_SPEED := 2.0 * 0.85
+const TRAIN_EXPRESS_SPEED := [2.70, 2.70, 2.80, 2.90]
 const GAS_GOAL := 7
 const DRILL_HULL := "helix_drill"
 var workshop_definition: Dictionary
@@ -11,6 +22,7 @@ var _next_event := 0
 var _next_raid := 0
 var _raid := 0
 var _dispatches := 0
+var _train_announced := false
 var _trains: Array[Dictionary] = []
 var _intercepted := 0
 var _escaped := 0
@@ -48,7 +60,8 @@ func _init(engine, campaign, data: Dictionary) -> void:
 				for point in route:
 					track.append(_point(point))
 				tracks.append(track)
-			_next_event = engine.tick + 55 * engine.TICK_RATE
+			# The first countdown is 30 seconds shorter. The locomotive enters three seconds after the countdown.
+			_next_event = engine.tick + (TRAIN_INTERVAL_SECONDS[_difficulty] - 30 + 3) * engine.TICK_RATE
 			campaign._speak(engine, "iron_intercept_start")
 		campaign.GAS:
 			for id in data.vents:
@@ -82,22 +95,64 @@ func move_trains(engine) -> void:
 		if train.is_empty() or run.get("at_terminal", false):
 			continue
 		var route: PackedVector2Array = tracks[run.route]
-		var waypoint: Vector2 = route[run.next]
-		var speed: float = [4.6, 5.2, 6.0, 7.0][_difficulty]
-		train.facing = (waypoint - train.pos).angle()
-		train.pos = train.pos.move_toward(waypoint, speed / engine.TICK_RATE)
-		if train.pos.is_equal_approx(waypoint):
-			run.next += 1
-			run["at_terminal"] = run.next == route.size()
+		run.distance += train.speed / engine.TICK_RATE
+		while run.cars.size() <= TRAIN_TRAILING_CARS.size() and run.distance >= run.cars.size() * TRAIN_CAR_SPACING:
+			var car: Dictionary = engine.spawn_unit(TRAIN_TRAILING_CARS[run.cars.size() - 1], train.owner, route[0])
+			car["campaign_road_vehicle"] = true
+			car["campaign_scripted"] = true
+			car["train_engine_tag"] = train.tag
+			car.max_hp = train.max_hp
+			run.cars.append(car.tag)
+		for index in run.cars.size():
+			var car: Dictionary = engine.units.get(run.cars[index], {})
+			if not car.is_empty():
+				_place_train_car(car, route, run.distance - index * TRAIN_CAR_SPACING)
+				car.hp = train.hp
+		run["at_terminal"] = run.distance >= run.length + TRAIN_CABOOSE_GAP
+
+func _place_train_car(car: Dictionary, route: PackedVector2Array, distance: float) -> void:
+	for index in range(1, route.size()):
+		var from := route[index - 1]
+		var to := route[index]
+		var leg := from.distance_to(to)
+		if distance < leg:
+			car.pos = from.lerp(to, distance / leg)
+			car.facing = from.angle_to_point(to)
+			return
+		distance -= leg
+	car.pos = route[-1]
+	car["train_in_tunnel"] = true
+
+func _track_length(route: PackedVector2Array) -> float:
+	var distance := 0.0
+	for index in range(1, route.size()):
+		distance += route[index - 1].distance_to(route[index])
+	return distance
+
+func _train_speed(route_index: int, distance: float, express: bool) -> float:
+	var source_speed: float = TRAIN_EXPRESS_SPEED[_difficulty] if express else TRAIN_STANDARD_SPEED
+	# Match the original time from the locomotive's entry until the caboose clears the terminal.
+	var crossing_seconds: float = (TRAIN_SOURCE_DISTANCES[route_index] + TRAIN_CABOOSE_GAP) / source_speed
+	if not express:
+		crossing_seconds += 0.4
+	return (distance + TRAIN_CABOOSE_GAP) / crossing_seconds
+
+func _remove_train_cars(engine, run: Dictionary) -> void:
+	for tag in run.cars:
+		var car: Dictionary = engine.units.get(tag, {})
+		if not car.is_empty():
+			engine._remove_destroyed_unit(car)
+
+func _train_loss_limit() -> int:
+	return 2 if _difficulty == 3 else 3
 
 func _step_rail(engine, campaign) -> void:
 	for id in _data.skimmers:
 		var unit: Dictionary = campaign._named(engine, id)
 		if not unit.is_empty() and unit.owner == 0 and campaign._squad_near(engine, unit.pos, 5.5):
-			unit.owner = 1
 			unit.hold_fire = false
 			_salvaged[id] = true
-			campaign._release_reserves(engine, [unit.tag])
+			campaign._release_reserves(engine, [unit.tag], 1)
 			engine.notice.emit(1, "Rail Skimmer recovered.", "info")
 	for index in range(_trains.size() - 1, -1, -1):
 		var run: Dictionary = _trains[index]
@@ -105,32 +160,40 @@ func _step_rail(engine, campaign) -> void:
 		if train.is_empty():
 			_intercepted += 1
 			engine.players[1].crystal += 100
+			_remove_train_cars(engine, run)
 			_trains.remove_at(index)
 			continue
 		if run.get("at_terminal", false):
-			engine._remove_destroyed_unit(train)
+			_remove_train_cars(engine, run)
 			_escaped += 1
 			_trains.remove_at(index)
 	if _intercepted >= TRAIN_GOAL:
 		campaign._finish(engine, true, "The Directorate freight line is cut.")
-	elif _escaped > 2:
-		campaign._finish(engine, false, "Three freight trains reached the terminal.")
-	elif _dispatches < TRAIN_GOAL + 2 and engine.tick >= _next_event:
-		var route_index: int = [1, 0, 2, 1, 2, 0, 1, 2, 0, 1][_dispatches]
+	elif _escaped >= _train_loss_limit():
+		campaign._finish(engine, false, "%d freight trains reached the terminal." % _train_loss_limit())
+	elif _dispatches < TRAIN_GOAL + _train_loss_limit() - 1:
+		var route_index: int = TRAIN_ROUTES[_dispatches % TRAIN_ROUTES.size()]
+		if not _train_announced and engine.tick >= _next_event - TRAIN_WARNING_SECONDS * engine.TICK_RATE:
+			campaign._speak(engine, TRAIN_WARNINGS[route_index])
+			_train_announced = true
+		if engine.tick < _next_event:
+			return
 		var route: PackedVector2Array = tracks[route_index]
 		var train: Dictionary = engine.spawn_unit("rail_freight", 2, route[0])
 		train.max_hp = [680.0, 880.0, 1130.0, 1400.0][_difficulty] + 42.0 * _dispatches
 		train.hp = train.max_hp
+		var length := _track_length(route)
+		train.speed = _train_speed(route_index, length, _intercepted in [5, 6])
 		train["campaign_road_vehicle"] = true
 		train["campaign_scripted"] = true
 		train.facing = (route[1] - route[0]).angle()
-		_trains.append({"tag": train.tag, "route": route_index, "next": 1})
+		_trains.append({"tag": train.tag, "route": route_index, "cars": [train.tag], "distance": 0.0, "length": length})
 		var escort: Array[int] = campaign._spawn_force(engine, 2, route[0] + Vector2(7, -5),
 			{"rifleman": 1 + _difficulty + int(_dispatches / 3), "breacher": int((_dispatches + _difficulty) / 3)})
-		for index in range(1, route.size()):
-			engine.issue_command(escort, "attack_move", route[index] + Vector2(0, -3.5), 0, "", index > 1, true)
+		engine.issue_command(escort, "follow", train.pos, train.tag)
 		_dispatches += 1
-		_next_event = engine.tick + [61, 53, 46, 40][_difficulty] * engine.TICK_RATE
+		_train_announced = false
+		_next_event = engine.tick + TRAIN_INTERVAL_SECONDS[_difficulty] * engine.TICK_RATE
 		engine.notice.emit(1, "Freight has entered rail line %d." % (route_index + 1), "warn")
 
 func can_collect(worker: Dictionary, target: Dictionary) -> bool:
@@ -327,7 +390,7 @@ func _collect_samples(engine, campaign) -> void:
 		var entry: Dictionary = _data.samples[index]
 		if not entry.get("guard", "").is_empty() and not campaign._named(engine, entry.guard).is_empty():
 			continue
-		if campaign._squad_near(engine, _point(entry.point), 4.2):
+		if campaign._pickup_near(engine, _point(entry.point), 4.2):
 			_samples[index] = true
 			engine.notice.emit(1, "Research sample recovered.", "info")
 
@@ -347,14 +410,18 @@ func objectives(engine, campaign) -> Dictionary:
 	match campaign.mission_index:
 		campaign.RAIL:
 			result.primary = "Intercept Directorate freight (%d/%d)" % [_intercepted, TRAIN_GOAL]
-			result.note = "Trains escaped %d/3" % _escaped
+			result.note = "Trains escaped %d/%d" % [_escaped, _train_loss_limit()]
 			result.extra = "Recover abandoned Rail Skimmers"
 			result.extra_done = _salvaged.size()
 			result.extra_total = _data.skimmers.size()
 			for run in _trains:
-				var train: Dictionary = engine.units.get(run.tag, {})
-				if not train.is_empty():
-					result.markers.append(campaign._marker(train.pos, "Freight train"))
+				if not engine.units.has(run.tag) or run.get("at_terminal", false):
+					continue
+				for tag in run.cars:
+					var car: Dictionary = engine.units.get(tag, {})
+					if not car.is_empty() and not car.get("train_in_tunnel", false):
+						result.markers.append(campaign._marker(car.pos, "Freight train · Track %d" % (run.route + 1), false, "train"))
+						break
 			for id in _data.skimmers:
 				var skimmer: Dictionary = campaign._named(engine, id)
 				if not skimmer.is_empty() and skimmer.owner == 0:

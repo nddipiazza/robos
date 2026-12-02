@@ -42,15 +42,15 @@ func configure_elevation(elevation_at: Callable) -> void:
 	for sight in _players.values():
 		sight.high_deltas.resize((size.x + 1) * size.y)
 
-func add_sweep(owner: int, position: Vector2, radius: float, expires: int) -> void:
-	_sweeps.append({"owner": owner, "pos": position, "radius": radius, "expires": expires})
+func add_sweep(owner: int, position: Vector2, radius: float, expires: int, detects: bool = true) -> void:
+	_sweeps.append({"owner": owner, "pos": position, "radius": radius, "expires": expires, "detects": detects})
 
 func sweeps_for(owner: int) -> Array[Dictionary]:
 	return _sweeps.filter(func(sweep): return sweep.owner == owner)
 
 func sweep_detects(owner: int, position: Vector2) -> bool:
 	for sweep in _sweeps:
-		if sweep.owner == owner and position.distance_squared_to(sweep.pos) <= sweep.radius * sweep.radius:
+		if sweep.owner == owner and sweep.get("detects", true) and position.distance_squared_to(sweep.pos) <= sweep.radius * sweep.radius:
 			return true
 	return false
 
@@ -102,9 +102,10 @@ func _cover(sight: PlayerSight, center: Vector2i, radius: float, sees_high: bool
 			sight.high_deltas[left] += 1
 			sight.high_deltas[right] -= 1
 
-func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = [], station_sight: float = 0.0, revealed: Callable = Callable()) -> void:
+func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = [], station_sight: float = 0.0, revealed: Callable = Callable(), capture_appearance: Callable = Callable()) -> void:
 	var stride := size.x + 1
 	var has_elevation := not _high_cells.is_empty()
+	var has_capture := capture_appearance.is_valid()
 	for sight in _players.values():
 		sight.row_deltas.fill(0)
 		sight.high_deltas.fill(0)
@@ -167,9 +168,15 @@ func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = []
 				sight.buildings.erase(tag)
 		for building in structures:
 			if building.owner != player and (state_at(player, building.pos) == VISIBLE or (revealed.is_valid() and revealed.call(building))):
-				sight.buildings[building.tag] = {
+				var appearance: Dictionary = capture_appearance.call(player, building) if has_capture else {}
+				if has_capture and appearance.is_empty():
+					continue
+				var snapshot := {
 					"tag": building.tag, "owner": building.owner,
 					"unit_type": building.unit_type, "name": building.name,
 					"radius": building.radius, "pos": building.pos,
+					"build_progress": building.build_progress, "facing": building.facing,
 				}
+				snapshot.merge(appearance, true)
+				sight.buildings[building.tag] = snapshot
 	revision += 1

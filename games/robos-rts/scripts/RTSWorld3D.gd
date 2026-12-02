@@ -24,6 +24,7 @@ const BladeMelee = preload("res://scripts/RTSBladeMelee.gd")
 const SIEGE_RECOIL_KICK := 0.048
 const SIEGE_RECOIL_END := 0.22
 var _campaign_lava: MeshInstance3D
+var _campaign_firewall: MeshInstance3D
 
 var camera_3d: Camera3D
 var dir_light: DirectionalLight3D
@@ -37,12 +38,18 @@ var fx_root: Node3D
 
 var unit_nodes: Dictionary = {}     # tag -> Node3D
 var _howitzer_transforms: Dictionary = {} # tag -> Dictionary
+var _building_memory_nodes: Dictionary = {}
+var _building_memory_materials: Dictionary = {}
 var resource_nodes: Dictionary = {} # tag -> Node3D
 var _campaign_pickups: Dictionary = {}
 var _campaign_beacons: Dictionary = {}
 var build_blueprints: Dictionary = {} # position -> Node3D
 var _blueprint_material: StandardMaterial3D
 var _blueprint_outline: StandardMaterial3D
+var landing_orders: Dictionary = {} # producer tag -> persistent destination silhouette
+var _landing_order_material: StandardMaterial3D
+var _landing_model: Node3D
+var _landing_material: StandardMaterial3D
 var active_fx: Array[Dictionary] = []
 var _firebomb_nodes: Array[Node3D] = []
 var _firebomb_bottle_mesh: CylinderMesh
@@ -94,6 +101,7 @@ func _ready() -> void:
 	fx_root = get_node("FXRoot")
 
 	SimEngine.scenario_loaded.connect(_on_scenario_loaded)
+	SimEngine.terrain_changed.connect(_rebuild_static_3d_map)
 	SimEngine.weapon_attack.connect(_on_weapon_attack)
 	SimEngine.unit_phased.connect(_on_unit_phased)
 	SimEngine.unit_destroyed.connect(_on_unit_destroyed)
@@ -304,6 +312,9 @@ func _noise_mat(key: String, c_dark: Color, c_light: Color, freq: float, tile: f
 # Static terrain
 # ---------------------------------------------------------------------------
 func _on_scenario_loaded(_name: String) -> void:
+	if is_instance_valid(_campaign_firewall):
+		_campaign_firewall.queue_free()
+		_campaign_firewall = null
 	if is_instance_valid(_campaign_lava):
 		_campaign_lava.queue_free()
 		_campaign_lava = null
@@ -449,11 +460,13 @@ func _rebuild_static_3d_map() -> void:
 	_clear_children(fx_root)
 	unit_nodes.clear()
 	_howitzer_transforms.clear()
+	_building_memory_nodes.clear()
 	_unit_batches.clear()
 	resource_nodes.clear()
 	_campaign_pickups.clear()
 	_campaign_beacons.clear()
 	build_blueprints.clear()
+	landing_orders.clear()
 	active_fx.clear()
 	_firebomb_nodes.clear()
 	_firebomb_last_tick = -1
@@ -507,8 +520,31 @@ func _rebuild_static_3d_map() -> void:
 			_terrain_polygon(region, 0.012, low)
 	if SimEngine.terrain_grid:
 		var road := _noise_mat("bracken_road", Color("#534937"), Color("#84765a"), 0.06, 16.0, 4)
+		if SimEngine.campaign != null and SimEngine.campaign.remaining != null:
+			var tileset: String = SimEngine.campaign.remaining.data.get("tileset", "")
+			if tileset in ["Castanar", "Valhalla", "Korhal", "BraxisAlpha", "Ulnar"]:
+				ground_material = _noise_mat("campaign_deck_" + tileset, Color("#26313b"), Color("#535b62"), 0.055, 18.0)
+				rock = _noise_mat("campaign_bulkhead", Color("#19232d"), Color("#465464"), 0.04, 16.0)
+				road = _noise_mat("campaign_deck_lane", Color("#3b4850"), Color("#65727a"), 0.05, 16.0)
+			elif tileset == "Haven":
+				ground_material = _noise_mat("haven_meadow", Color("#3a4832"), Color("#758158"), 0.03, 25.0)
+			elif tileset in ["Char", "Typhon"]:
+				ground_material = _noise_mat("volcanic_campaign", Color("#34201c"), Color("#905237"), 0.04, 23.0)
+				if tileset == "Char":
+					var lava := _get_mat("char_lava", Color("#a82e08"))
+					lava.emission_enabled = true
+					lava.emission = Color("#b93808")
+					lava.emission_energy_multiplier = 1.3
+					water = lava
+			elif tileset in ["Aiur", "ZhakulDas", "Ulaan", "Shakuras"]:
+				ground_material = _noise_mat("concord_ruins_" + tileset, Color("#34423f"), Color("#737d64"), 0.035, 26.0)
 		if SimEngine.campaign != null and SimEngine.campaign.mission_index == SimEngine.Campaign.GAS:
 			ground_material = _noise_mat("verdant_ground", Color("#293b2b"), Color("#546449"), 0.045, 28.0)
+		elif SimEngine.campaign != null and SimEngine.campaign.mission_index == SimEngine.Campaign.CONTRACT:
+			ground_material = _noise_mat("scrapyard_deck", Color("#303a39"), Color("#58615b"), 0.04, 22.0)
+			rock = _noise_mat("scrapyard_bulkhead", Color("#222829"), Color("#49504e"), 0.06, 11.0)
+			road = _noise_mat("scrapyard_ramp", Color("#464238"), Color("#737168"), 0.05, 18.0, 4)
+			water = _get_mat("scrapyard_void", Color("#181e24"))
 		_build_terrain_grid(ground_material, rock, road, water)
 	else:
 		_terrain_box(Vector3(mw, 1.0, mh), Vector3(mw * 0.5, -0.5, mh * 0.5), ground_material)
@@ -1139,7 +1175,26 @@ func _animate_campaign_beacons() -> void:
 		if col:
 			col.scale.y = bob
 
+func _sync_remaining_hazards() -> void:
+	if SimEngine.campaign == null or SimEngine.campaign.remaining == null or SimEngine.campaign.remaining.kind != "firestorm":
+		return
+	if not is_instance_valid(_campaign_firewall):
+		_campaign_firewall = MeshInstance3D.new()
+		var wall := BoxMesh.new()
+		wall.size = Vector3(3.5, 14, SimEngine.map_height)
+		_campaign_firewall.mesh = wall
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(1, 0.3, 0.04, 0.65)
+		material.emission_enabled = true
+		material.emission = Color(1, 0.16, 0.01)
+		material.emission_energy_multiplier = 2.3
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_campaign_firewall.material_override = material
+		add_child(_campaign_firewall)
+	_campaign_firewall.position = Vector3(SimEngine.campaign.remaining.fire_x, 4.0, SimEngine.map_height * 0.5)
+
 func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int = 1) -> void:
+	_sync_remaining_hazards()
 	if is_instance_valid(_campaign_lava):
 		_campaign_lava.visible = SimEngine.campaign != null and SimEngine.campaign.mission_index == SimEngine.Campaign.REDSTONE and SimEngine.campaign.frontier.lava_active
 	var sync_started = Time.get_ticks_usec()
@@ -1153,6 +1208,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	_sync_living_ground(local_player)
 	anim_time += delta
 	_viewing_player = local_player
+	_sync_building_memory(local_player)
 
 	# Resources
 	var capped_vents: Array[Vector2] = []
@@ -1206,6 +1262,8 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			resource_nodes[r_tag].queue_free()
 			resource_nodes.erase(r_tag)
 
+	_sync_landing_orders(local_player)
+
 	# Units and structures
 	var own_ring := Models.mat("ring_own", Color("#3fd97a"), Color("#22c55e"), 0.45, 0.0, 0.5)
 	var ally_ring := Models.mat("ring_ally", Color("#38bdf8"), Color("#0ea5e9"), 0.5, 0.0, 0.48)
@@ -1227,7 +1285,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			_last_pos.erase(u_tag)
 			continue
 		var u_node: Node3D
-		var model_type := _appearance_type(u)
+		var model_type := SimEngine.unit_model_type(u)
 		var model_owner: int = u.get("disguise_owner", u.owner)
 		var detail := SimEngine.unit_upgrade_detail(u)
 		if (not unit_nodes.has(u_tag) or unit_nodes[u_tag].get_meta("model_type", "") != model_type
@@ -1251,12 +1309,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			continue
 
 		var elev := SimEngine.unit_visual_elevation(u)
-		var silo_depth := 0.0
-		if u.has("silo_raise_until"):
-			var finish: float = u.silo_raise_until
-			var progress := smoothstep(finish - SimEngine.SILO_RAISE_TICKS, finish, float(SimEngine.tick))
-			var bounds: AABB = _unit_pick_bounds.get("silo", AABB())
-			silo_depth = maxf(0.0, bounds.end.y - 0.25) * (1.0 - progress)
+		var silo_depth := _silo_depth(SimEngine.silo_lowered_fraction(u)) if u.has("silo_transition") else 0.0
 		var travel: float = u.pos.distance_to(_last_pos.get(u_tag, u.pos))
 		var moving := travel > 0.004
 		_last_pos[u_tag] = u["pos"]
@@ -1273,6 +1326,8 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			bob = absf(sin(anim_time * 13.0 + float(u_tag))) * 0.09
 		u_node.position = Vector3(u["pos"].x, elev + bob - silo_depth, u["pos"].y)
 		u_node.rotation.y = -float(u["facing"])
+		if u.unit_type in ["captain_vale", "commander_rook", "engineer_holt", "doctor_aster"]:
+			u_node.rotation.z = PI * 0.5 if u.get("campaign_incapacitated", false) else 0.0
 		if u.has("attachment_parent_tag") or u_node.has_node("ProductionDock"):
 			_sync_production_dock(u_node, u, local_player)
 		if u_node.has_meta("relay_turret"):
@@ -1281,8 +1336,10 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			turret.rotation.y = -float(u.facing)
 		if ut == "ridge_scout" and u_node.has_meta("scout_animation"):
 			var player: AnimationPlayer = u_node.get_meta("scout_animation")
-			if moving and absf(elev - float(u_node.get_meta("scout_elevation", elev))) > 1.0:
-				player.play("jump", 0.04)
+			var crossing_cliff: bool = moving and SimEngine.terrain_grid != null and SimEngine.terrain_grid.overlaps(u.pos, u.radius, false)
+			if moving and (crossing_cliff or absf(elev - float(u_node.get_meta("scout_elevation", elev))) > 1.0):
+				if not player.is_playing() or player.current_animation != "jump":
+					player.play("jump", 0.04)
 			elif not player.is_playing() or player.current_animation in ["idle", "run"]:
 				var clip := "run" if moving else "idle"
 				if player.current_animation != clip:
@@ -1337,8 +1394,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			_sync_siege_recoil(u_node)
 
 		if u["is_structure"]:
-			var prog := float(u["build_progress"])
-			u_node.scale = Vector3(1.0, clampf(0.2 + 0.8 * prog, 0.2, 1.0), 1.0) if prog < 1.0 else Vector3.ONE
+			u_node.scale = _structure_scale(u.build_progress)
 			for i in range(6):
 				var sh := u_node.get_node_or_null("Shard%d" % i)
 				if sh:
@@ -1353,9 +1409,10 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			var transition: Dictionary = u.burrow_transition
 			var progress := clampf(inverse_lerp(float(transition.start), float(transition.finish), float(SimEngine.tick)), 0.0, 1.0)
 			var depth := progress if transition.down else 1.0 - progress
-			u_node.scale = Vector3(1.0, lerpf(1.0, 0.28, depth), 1.0)
-		elif u.has("burrowed") or (SimEngine.ladder_rules and u_node.scale.y < 1.0):
-			u_node.scale = Vector3(1.0, 0.28, 1.0) if u.get("burrowed", false) and u.unit_type != "sentinel_mine_armed" else Vector3.ONE
+			u_node.scale = Vector3(1.0, lerpf(1.0, 0.28, depth), 1.0) * SimEngine.mobile_unit_scale
+		elif u.has("burrowed") or (SimEngine.ladder_rules and u_node.scale.y < SimEngine.mobile_unit_scale):
+			var depth_scale := 0.28 if u.get("burrowed", false) and u.unit_type != "sentinel_mine_armed" else 1.0
+			u_node.scale = Vector3(1.0, depth_scale, 1.0) * SimEngine.mobile_unit_scale
 		if u_node.has_node("TransitRing"):
 			var transit_ring := u_node.get_node("TransitRing") as MeshInstance3D
 			transit_ring.visible = u.has("transit_finish")
@@ -1438,6 +1495,139 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	_sync_firebombs(delta)
 	_update_fx(delta)
 	sync_ms = (Time.get_ticks_usec() - sync_started) / 1000.0
+
+func _structure_scale(progress: float) -> Vector3:
+	return Vector3(1.0, lerpf(0.2, 1.0, clampf(progress, 0.0, 1.0)), 1.0)
+
+func _silo_depth(lowered: float) -> float:
+	var bounds: AABB = _unit_pick_bounds.get("silo", AABB())
+	return maxf(0.0, bounds.end.y - 0.25) * lowered
+
+func _sync_building_memory(player: int) -> void:
+	var retained := {}
+	for building in SimEngine.remembered_buildings(player):
+		var model: Node3D = _building_memory_nodes.get(building.tag)
+		var in_view := _effect_near_view(building.pos)
+		retained[building.tag] = true
+		if model != null and (not in_view or is_same(model.get_meta("snapshot"), building)):
+			model.visible = in_view
+			continue
+		if not in_view:
+			continue
+		if model != null:
+			model.hide()
+			model.queue_free()
+		_building_memory_nodes[building.tag] = _make_building_memory(building)
+	for tag in _building_memory_nodes.keys():
+		if not retained.has(tag):
+			_building_memory_nodes[tag].hide()
+			_building_memory_nodes[tag].queue_free()
+			_building_memory_nodes.erase(tag)
+
+func _make_building_memory(building: Dictionary) -> Node3D:
+	var model_type: String = building.get("model_type", building.unit_type)
+	var model := Models.build(model_type, building.owner)
+	Models.add_upgrade_detail(model, building.get("upgrade_detail", ""), building.owner)
+	if building.has("dock_span"):
+		Models.add_production_dock(model, building.dock_span, building.owner)
+	var position: Vector2 = building.pos
+	var elevation: float = building.get("elevation", SimEngine.get_elevation_at(position))
+	if building.get("silo_lowered", 0.0) > 0.0:
+		_cache_pick_bounds(model_type, model)
+		elevation -= _silo_depth(building.silo_lowered)
+	model.position = Vector3(position.x, elevation, position.y)
+	model.rotation.y = -float(building.facing)
+	model.scale = _structure_scale(building.build_progress)
+	model.set_meta("snapshot", building)
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if part.material_override != null:
+			part.material_override = _building_memory_material(part.material_override)
+		elif part.mesh != null:
+			for surface in range(part.mesh.get_surface_count()):
+				part.set_surface_override_material(surface, _building_memory_material(part.get_active_material(surface)))
+	units_root.add_child(model)
+	for animation: AnimationPlayer in model.find_children("*", "AnimationPlayer", true, false):
+		animation.pause()
+	return model
+
+func _building_memory_material(source: Material) -> BaseMaterial3D:
+	if not _building_memory_materials.has(source):
+		var gray: BaseMaterial3D = source.duplicate() as BaseMaterial3D if source is BaseMaterial3D else StandardMaterial3D.new()
+		var value := lerpf(0.24, 0.82, gray.albedo_color.get_luminance())
+		gray.albedo_color = Color(value, value, value, gray.albedo_color.a)
+		gray.emission_enabled = false
+		_building_memory_materials[source] = gray
+	return _building_memory_materials[source]
+
+func sync_landing_preview(preview: Dictionary, owner: int) -> void:
+	if preview.is_empty():
+		if is_instance_valid(_landing_model):
+			_landing_model.hide()
+		return
+	var key := "%s:%s:%s" % [owner, preview.unit_type, preview.attachment]
+	if not is_instance_valid(_landing_model) or _landing_model.get_meta("landing_key") != key:
+		if is_instance_valid(_landing_model):
+			_landing_model.hide()
+			_landing_model.queue_free()
+		if _landing_material == null:
+			_landing_material = _fx_mat(Color.WHITE)
+			_landing_material.cull_mode = BaseMaterial3D.CULL_BACK
+		_landing_model = _make_landing_silhouette(preview.unit_type, preview.attachment, owner, _landing_material)
+		_landing_model.set_meta("landing_key", key)
+		add_child(_landing_model)
+	var site: Vector2 = preview.pos
+	_landing_model.position = Vector3(site.x, SimEngine.get_elevation_at(site), site.y)
+	_landing_material.albedo_color = Color(0.31, 0.89, 0.47, 0.32) if preview.ok else Color(0.94, 0.38, 0.34, 0.32)
+	_landing_model.show()
+
+func _make_landing_silhouette(unit_type: String, attachment: String, owner: int, material: Material) -> Node3D:
+	var model := Node3D.new()
+	var producer := Models.build(unit_type, owner)
+	producer.rotation.y = 0.0 if owner == 1 else PI
+	model.add_child(producer)
+	if not attachment.is_empty():
+		var module := Models.build(attachment, owner)
+		var offset: Vector2 = SimEngine.ATTACHMENT_PAD_OFFSET
+		module.position = Vector3(offset.x, 0.0, offset.y)
+		model.add_child(module)
+		Models.add_production_dock(module, offset.length(), owner)
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		part.material_override = material
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return model
+
+func _sync_landing_orders(local_player: int) -> void:
+	var active := {}
+	for unit in SimEngine.units.values():
+		if unit.owner != local_player or not unit.is_structure or unit.flight_height <= 0.0:
+			continue
+		for order in unit.orders:
+			if order.type != "land":
+				continue
+			active[unit.tag] = true
+			var attachment: String = order.get("attachment_type", "")
+			var key := "%s:%s" % [unit.unit_type, attachment]
+			var model: Node3D = landing_orders.get(unit.tag)
+			if model == null or model.get_meta("landing_key") != key:
+				if model != null:
+					model.hide()
+					model.queue_free()
+				if _landing_order_material == null:
+					_landing_order_material = _fx_mat(Color(0.28, 0.85, 1.0, 0.30))
+					_landing_order_material.cull_mode = BaseMaterial3D.CULL_BACK
+				model = _make_landing_silhouette(unit.unit_type, attachment, unit.owner, _landing_order_material)
+				model.set_meta("landing_key", key)
+				units_root.add_child(model)
+				landing_orders[unit.tag] = model
+			var site: Vector2 = order.target_pos
+			model.position = Vector3(site.x, SimEngine.get_elevation_at(site), site.y)
+			break
+	for tag in landing_orders.keys():
+		if not active.has(tag):
+			landing_orders[tag].hide()
+			landing_orders[tag].queue_free()
+			landing_orders.erase(tag)
 
 func _sync_build_blueprint(worker: Dictionary, order: Dictionary) -> void:
 	var point: Vector2 = order.target_pos
@@ -1573,32 +1763,29 @@ func _sync_human_batches(transforms: Dictionary) -> void:
 			for i in range(poses.size()):
 				mesh.set_instance_transform(i, poses[i])
 
-func _appearance_type(unit: Dictionary) -> String:
-	if unit.has("silo_raise_until"):
-		return "silo"
-	if SimEngine.ladder_rules and unit.unit_type == "colony_hub" and unit.get("hub_operations", false):
-		return "operations_hub"
-	return unit.get("disguise_type", unit.get("structure_form", unit.unit_type))
+func _attack_model_type(unit: Dictionary) -> String:
+	var model_type: String = SimEngine.unit_model_type(unit)
+	return Models.HERO_BASE_MODELS.get(model_type,
+		preload("res://scripts/engine/RTSCampaignActors.gd").MODELS.get(model_type, model_type))
 
 func _create_unit_node_3d(u: Dictionary) -> Node3D:
-	var rad := float(u["radius"])
-	var model_type := _appearance_type(u)
+	var model_scale := 1.0 if u.is_structure else SimEngine.mobile_unit_scale
+	var rad := float(u["radius"]) / model_scale
+	var model_type := SimEngine.unit_model_type(u)
 	var model_owner: int = u.get("disguise_owner", u.owner)
 	var detail := SimEngine.unit_upgrade_detail(u)
 	var cache_key = "%s:%s:%s" % [model_type, model_owner, detail]
-	var is_vale: bool = u.id == "captain_vale"
-	if is_vale:
-		cache_key += ":vale"
+	var base_model := _attack_model_type(u)
 	var attack := AttackMotion.profile(u.unit_type)
 	if attack.is_empty():
-		attack = AttackMotion.profile(model_type)
+		attack = AttackMotion.profile(base_model)
 	var attack_anchors: Array[Vector3] = []
 	var root: Node3D
-	if u.faction == "humans" and u.unit_type not in ["resistance_civilian", "ridge_scout"] and model_type not in Models.LIVE_ANIMATED_MODELS:
+	if u.faction == "humans" and u.unit_type not in ["resistance_civilian", "ridge_scout"] and base_model not in Models.LIVE_ANIMATED_MODELS:
 		root = Node3D.new()
 		root.set_meta("mesh_batch", cache_key)
 		if not _unit_mesh_cache.has(cache_key):
-			var model = Models.build(model_type, model_owner, is_vale)
+			var model = Models.build(model_type, model_owner)
 			Models.add_upgrade_detail(model, detail, model_owner)
 			_cache_pick_bounds(model_type, model)
 			attack_anchors = AttackMotion.anchors(model, attack)
@@ -1659,8 +1846,8 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 			if model.has_meta("robotics_animation"):
 				root.set_meta("robotics_animation", model.get_meta("robotics_animation"))
 			root.add_child(model)
-			if BladeMelee.supports(model_type, attack):
-				var rig := BladeMelee.bind(model, model_type, rad, attack)
+			if BladeMelee.supports(base_model, attack):
+				var rig := BladeMelee.bind(model, base_model, rad, attack)
 				if not rig.is_empty():
 					root.set_meta("blade_rig", rig)
 					if model_type == "sunblade":
@@ -1672,6 +1859,7 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 	root.set_meta("model_type", model_type)
 	root.set_meta("model_owner", model_owner)
 	root.set_meta("upgrade_detail", detail)
+	root.scale = Vector3.ONE * model_scale
 	if u.unit_type == "resistance_civilian":
 		root.get_node("LeaderDetails").visible = u.get("uprising_leader", false)
 	if u.unit_type == "sporeburst":
@@ -1973,7 +2161,7 @@ func _cache_pick_bounds(unit_type: String, model: Node3D, include_hidden: bool =
 
 func unit_pick_distance(unit: Dictionary, ray_origin: Vector3, ray_direction: Vector3) -> float:
 	var node: Node3D = unit_nodes.get(unit.tag)
-	var body_type: String = "lumen_carrier_anchored" if unit.unit_type == "lumen_carrier" and unit.is_immobile else _appearance_type(unit)
+	var body_type: String = "lumen_carrier_anchored" if unit.unit_type == "lumen_carrier" and unit.is_immobile else SimEngine.unit_model_type(unit)
 	var bounds: AABB = _unit_pick_bounds.get(body_type, AABB())
 	if node == null or not node.visible or node.get_meta("unit_type") != unit.unit_type:
 		return INF
@@ -2130,7 +2318,7 @@ func _on_weapon_attack(attacker: Dictionary, target: Dictionary, weapon: Diction
 	var siege_shot: bool = attacker.unit_type == "howitzer_emplaced"
 	var profile := AttackMotion.profile(attacker.unit_type)
 	if profile.is_empty():
-		profile = AttackMotion.profile(_appearance_type(attacker))
+		profile = AttackMotion.profile(_attack_model_type(attacker))
 	if siege_shot:
 		p1 = _fire_siege_gun(attacker)
 	elif not profile.is_empty():
@@ -2178,6 +2366,8 @@ func _on_weapon_attack(attacker: Dictionary, target: Dictionary, weapon: Diction
 	if dist < 0.2:
 		return
 	var col := Color("#ffc074") if siege_shot else _weapon_color(attacker.owner, is_splash)
+	if attacker.unit_type == "mireweaver" and attacker.has("campaign_weapon"):
+		col = Color("#bde46a")
 	var width := float(weapon.get("beam_width", 0.22 if is_splash else 0.12))
 	_spawn_weapon_streak(p1, p2, col, width * (0.6 if siege_shot else 1.0), 0.075 if siege_shot else 0.16)
 	if not siege_shot:

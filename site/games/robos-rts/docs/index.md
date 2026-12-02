@@ -18,7 +18,7 @@ keywords: "Starfall Command docs, RobOS RTS documentation, Frontier Hunters map 
   <p class="lead" style="margin-top:14px;color:#c9c2b2;max-width:60ch">Play the Ashfall Signal campaign, learn your faction’s tech path, and find the controls for the battlefield and map editor.</p>
   <section class="starfall-doc-playthrough" id="hold-for-dawn" aria-labelledby="hold-for-dawn-title">
     <div>
-      <p class="eyebrow">Ashfall Signal · Mission 03</p>
+      <p class="eyebrow">Ashfall Signal</p>
       <h2 id="hold-for-dawn-title">Hold for Dawn playthrough</h2>
       <p>See how to scout both bridges, rescue all three militia squads, and defend the outpost until the Rampart lands.</p>
       <a class="starfall-link" href="{{ '/projects/robos-rts/#hold-for-dawn-rescue-guide' | relative_url }}">Read the rescue guide</a>
@@ -27,7 +27,7 @@ keywords: "Starfall Command docs, RobOS RTS documentation, Frontier Hunters map 
   </section>
   <div class="grid3">
     <a class="card" href="{{ '/projects/robos-rts/#run-it' | relative_url }}"><div class="ic"><img class="ic-img" src="/assets/icons/book.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Start playing</h3><p>Launch from source, choose a mode, and resume a paused match from the title screen.</p><span class="go">Open →</span></a>
-    <a class="card" href="{{ '/projects/robos-rts/#ashfall-signal-campaign' | relative_url }}"><div class="ic"><img class="ic-img" src="/assets/icons/compass.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Ashfall Signal campaign</h3><p>Follow four missions, unlock units and structures, and escort the Bracken convoys in The Last Road.</p><span class="go">Open →</span></a>
+    <a class="card" href="{{ '/projects/robos-rts/#ashfall-signal-campaign' | relative_url }}"><div class="ic"><img class="ic-img" src="/assets/icons/compass.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Ashfall Signal campaign</h3><p>Choose branching operations, talk to the crew, outfit your forces, and replay completed missions.</p><span class="go">Open →</span></a>
     <a class="card" href="{{ '/projects/robos-rts/#skirmish-maps' | relative_url }}"><div class="ic"><img class="ic-img" src="/assets/icons/mountain.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Skirmish maps</h3><p>Compare Frontier Hunters, Iron Narrows and Glassline Basin, including their routes and deposit rules.</p><span class="go">Open →</span></a>
     <a class="card" href="{{ '/projects/robos-rts/#factions' | relative_url }}"><div class="ic"><img class="ic-img" src="/assets/icons/target.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Faction tech</h3><p>Unlock aircraft and attachments, spread living ground, or build a powered Concord network.</p><span class="go">Open →</span></a>
     <a class="card" href="{{ '/projects/robos-rts/#map-editor' | relative_url }}"><div class="ic"><img class="ic-img" src="/assets/icons/mountain.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Map editor</h3><p>Paint and fill terrain, place resources and starts, validate, save, undo and playtest.</p><span class="go">Open →</span></a>

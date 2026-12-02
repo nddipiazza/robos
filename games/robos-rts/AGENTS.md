@@ -53,9 +53,12 @@ Keep network reads/writes nonblocking in the frame loop. Real-time catch-up yiel
 
 # Run the peaceful placement and choke checks on every campaign map
 godot --headless --path . --script res://tests/e2e/test_campaign_placement.gd
+godot --headless --path . --script res://tests/e2e/test_remaining_campaign_placement.gd
 ```
 
-The placement suite uses the campaign's real terrain, starting resources and workers, with enemy attacks disabled. Omit `--headless` to exercise the gameplay camera's screen-to-world build targeting. Append mission numbers after `--` (for example, `-- 4 5`) to check specific maps.
+The placement suite loads every campaign map on Normal and disables enemy attacks. Each base-building mission uses its starting Pioneers and a test budget to complete a Muster Hall, two Silos, and a Field Armory where unlocked. It adds a Bunker and a Sentry Turret where available beside each tested choke, checks that a Silo can close and reopen the main lane, then sends a Pioneer and four Riflemen across and back. It also checks continued crystal deliveries and Iron Intercept's expansion. Fixed-squad missions verify that construction orders are rejected.
+
+Omit `--headless` to exercise the gameplay camera's screen-to-world build targeting. Append campaign indices after `--` (for example, `-- 4 5` for The Last Road and Ashfall Quarantine) to check specific maps.
 
 ## View layer and tooling
 

@@ -12,6 +12,8 @@ const PlanetShader = preload("res://scripts/campaign/rts_planet.gdshader")
 const CutsceneData = preload("res://scripts/campaign/RTSCutsceneData.gd")
 
 var showcase: Node
+var archive_mode := false
+var _archive_button: Button
 var selected_index := 0
 var mission_buttons: Array[Button] = []
 var difficulty_picker: OptionButton
@@ -86,12 +88,17 @@ func _process(_delta: float) -> void:
 func _build_mission_strip() -> void:
 	var strip_panel := PanelContainer.new()
 	strip_panel.position = Vector2(216, 134)
+	strip_panel.size = Vector2(1500, 70)
 	strip_panel.add_theme_stylebox_override("panel", ConsoleTheme.style_box(Color(0.02, 0.06, 0.08, 0.82), Color("#2c5c69"), 1, 3, 10, 6))
 	add_child(strip_panel)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	strip_panel.add_child(row)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	strip_panel.add_child(scroll)
+	scroll.add_child(row)
 
 	var tag := Label.new()
 	tag.text = "OPERATIONS:"
@@ -103,13 +110,20 @@ func _build_mission_strip() -> void:
 	for idx in Campaign.MISSIONS.size():
 		var btn := Button.new()
 		btn.toggle_mode = true
-		btn.text = "%02d" % (idx + 1)
+		btn.text = str(Campaign.MISSIONS[idx].title)
 		btn.custom_minimum_size = Vector2(46, 32)
-		btn.tooltip_text = "%02d · %s" % [idx + 1, Campaign.MISSIONS[idx].title]
+		btn.tooltip_text = Campaign.MISSIONS[idx].title
 		ConsoleTheme.apply_teal_tab_button(btn, 15)
 		btn.pressed.connect(_select_mission.bind(idx))
 		row.add_child(btn)
 		mission_buttons.append(btn)
+	_archive_button = Button.new()
+	_archive_button.text = "Mission Archive"
+	ConsoleTheme.apply_teal_tab_button(_archive_button, 15)
+	_archive_button.pressed.connect(func():
+		archive_mode = not archive_mode
+		refresh_progress())
+	row.add_child(_archive_button)
 
 func _build_briefing_overlay() -> void:
 	var col := VBoxContainer.new()
@@ -391,13 +405,23 @@ func refresh_progress(mutator_count: int = 0) -> void:
 		var btn := mission_buttons[idx]
 		btn.disabled = not available
 		var done: bool = str(Campaign.MISSIONS[idx].id) in completed
-		btn.text = "%02d✓" % (idx + 1) if done else "%02d" % (idx + 1)
+		btn.text = str(Campaign.MISSIONS[idx].title)
+		btn.visible = done if archive_mode else (available and not done)
 		if available and not done and first_uncompleted == -1:
 			first_uncompleted = idx
 	if first_uncompleted != -1 and (selected_index >= mission_buttons.size() or mission_buttons[selected_index].disabled):
 		selected_index = first_uncompleted
 	elif first_uncompleted != -1 and selected_index == 0 and Campaign.MISSIONS[0].id in completed:
 		selected_index = first_uncompleted
+	if archive_mode:
+		for idx in Campaign.MISSIONS.size():
+			if Campaign.MISSIONS[idx].id in completed and not mission_buttons[selected_index].visible:
+				selected_index = idx
+	elif not mission_buttons[selected_index].visible and first_uncompleted >= 0:
+		selected_index = first_uncompleted
+	_archive_button.visible = not completed.is_empty()
+	_archive_button.text = "Available Operations" if archive_mode else "Mission Archive"
+	launch_button.disabled = not mission_buttons[selected_index].visible
 	_mutator_btn.text = "MUTATORS: %d ACTIVE" % mutator_count if mutator_count > 0 else "MUTATORS: STANDARD"
 	_select_mission(selected_index)
 

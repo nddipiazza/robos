@@ -27,6 +27,10 @@ var _page := "main"
 var _home: Control
 var _scenarios: Control
 var _campaign: Control
+var _campaign_entry: Control
+var _campaign_continue: Button
+var _campaign_archive: Button
+var _campaign_new: Button
 var _online: Control
 var _online_address: LineEdit
 var _online_port: SpinBox
@@ -66,12 +70,14 @@ func _ready() -> void:
 		_build_online_page()
 		RTSNetwork.status_changed.connect(_update_online_status)
 	_build_campaign_page()
-	if SimEngine.has_meta("open_campaign_hub") and bool(SimEngine.get_meta("open_campaign_hub")):
-		SimEngine.remove_meta("open_campaign_hub")
+	_first_button.grab_focus()
+	if SimEngine.campaign_staging_requested or (SimEngine.has_meta("open_campaign_hub") and bool(SimEngine.get_meta("open_campaign_hub"))):
+		SimEngine.campaign_staging_requested = false
+		if SimEngine.has_meta("open_campaign_hub"):
+			SimEngine.remove_meta("open_campaign_hub")
 		_open_campaign()
+		_enter_campaign()
 		_campaign.check_milestone_cutscene()
-	else:
-		_first_button.grab_focus()
 
 func waiting_on_title() -> bool:
 	return not _bypassing
@@ -267,11 +273,22 @@ func _build_scenario_page() -> void:
 func _build_campaign_page() -> void:
 	_campaign = CampaignHub.new()
 	_campaign.launch_mission.connect(_play_mission)
-	_campaign.back_to_title.connect(_show_home)
+	_campaign.back_to_title.connect(_open_campaign)
 	add_child(_campaign)
 	if _campaign:
 		_campaign.stop_all_audio()
 		_campaign.hide()
+	_campaign_entry = Control.new()
+	add_child(_campaign_entry)
+	var heading := _label(_campaign_entry, "Ashfall Signal", 62, Color("#ecf5ff"))
+	heading.position = Vector2(126, 177)
+	var buttons := _stack(_campaign_entry, Vector2(130, 342), 800)
+	_campaign_continue = _menu_button(buttons, "Begin Campaign", "", _on_campaign_primary_pressed)
+	_campaign_archive = _menu_button(buttons, "Mission Archive", "Replay completed operations", _open_archive)
+	_campaign_new = _menu_button(buttons, "New Campaign", "Start again with a fresh campaign", _confirm_new_campaign)
+	_menu_button(buttons, "Intro Cinematic", "Watch 3D opening movie", _play_standalone_intro)
+	_menu_button(buttons, "Back", "", _show_home)
+	_campaign_entry.hide()
 	_menu_theater = CutsceneTheater.new()
 	_menu_theater.play_internal_voice = true
 	_menu_theater.movie_finished.connect(func(id: String, _sk: bool):
@@ -280,7 +297,9 @@ func _build_campaign_page() -> void:
 			_menu_theater.set_meta("chain_saloon", false)
 			_menu_theater.play_movie_spec(CutsceneData.hub_cutscene("saloon_whiskey_intro"), true)
 			return
-		if _page == "main" and _first_button:
+		if _page == "campaign" and _campaign_entry.visible and _campaign_continue:
+			_campaign_continue.grab_focus()
+		elif _page == "main" and _first_button:
 			_first_button.grab_focus())
 	add_child(_menu_theater)
 
@@ -290,14 +309,64 @@ func _play_standalone_intro() -> void:
 		_menu_theater.play_movie_spec(CutsceneData.hub_cutscene("intro_cinematic"), true)
 		_menu_theater.set_skip_label("NEXT SCENE ▸")
 
-func _open_campaign(check_opening: bool = true) -> void:
+func _on_campaign_primary_pressed() -> void:
+	var profile := Campaign.profile()
+	var play_opening: bool = not bool(profile.started) or (profile.completed.is_empty() and not CutsceneData.has_seen("intro_cinematic"))
+	_enter_campaign(play_opening)
+
+func _open_campaign() -> void:
 	_back_focus = _menu_buttons.campaign
 	_page = "campaign"
 	_home.hide()
+	_campaign.hide()
+	_campaign_entry.show()
+	var profile := Campaign.profile()
+	_campaign_continue.text = "Continue Campaign" if profile.started else "Begin Campaign"
+	_campaign_archive.visible = not profile.completed.is_empty()
+	_campaign_new.visible = profile.started
+	_campaign_continue.grab_focus()
+
+func _enter_campaign(play_opening: bool = false) -> void:
+	if Campaign.remember_start() != OK:
+		_error.text = "Could not save campaign progress."
+		return
+	_campaign_entry.hide()
 	_campaign.show()
 	_campaign.open_hub()
-	if check_opening and DisplayServer.get_name() != "headless" and Campaign.completed_missions().is_empty() and not CutsceneData.has_seen("intro_cinematic"):
+	if play_opening:
 		_campaign.begin_opening_sequence()
+	elif Campaign.MISSIONS[Campaign.DEFENSE].id not in Campaign.completed_missions():
+		_campaign.switch_room("cantina")
+
+func _open_archive() -> void:
+	_enter_campaign(false)
+	_campaign.mission_console.archive_mode = true
+	_campaign.open_console("mission_select")
+
+func _confirm_new_campaign() -> void:
+	_leave_confirmation.ask("Start a new campaign?",
+		"Clear completed missions, credits, research, upgrades, and any paused campaign mission?", _start_new_campaign_and_play_opening)
+
+func _start_new_campaign_and_play_opening() -> void:
+	_start_new_campaign()
+	if _campaign and _campaign.visible:
+		_campaign.begin_opening_sequence()
+
+func _start_new_campaign() -> void:
+	if Campaign.start_new() != OK:
+		_error.text = "Could not reset campaign progress."
+		return
+	CutsceneData.reset_seen()
+	SimEngine.resume_from_title = false
+	SimEngine.title_battle_view.clear()
+	if SimEngine.campaign != null:
+		SimEngine.reset_state()
+		SimEngine.paused = true
+		RTSCommanderAI.configure_from_scenario([])
+	_campaign.mission_console.difficulty_picker.select(Campaign.DIFFICULTIES.find("normal"))
+	for button in _campaign.tech_console._mutator_buttons.values():
+		button.set_pressed_no_signal(false)
+	_enter_campaign(false)
 
 func _play_mission(index: int, difficulty: String, mutators: Array) -> void:
 	_confirm_replacing_battle("Start a campaign mission?", _start_mission.bind(index, difficulty, mutators))
@@ -305,7 +374,7 @@ func _play_mission(index: int, difficulty: String, mutators: Array) -> void:
 func _start_mission(index: int, difficulty: String, mutators: Array) -> void:
 	if _campaign:
 		_campaign.stop_all_audio()
-	var result := SimEngine.start_campaign(index, difficulty, mutators)
+	var result := SimEngine.start_campaign(index, difficulty, mutators, Campaign.profile())
 	if not result.ok:
 		_campaign.set_launch_error(result.error)
 
@@ -389,6 +458,8 @@ func _show_home() -> void:
 		_menu_theater.stop_all_media()
 		_menu_theater.is_playing = false
 		_menu_theater.hide()
+	if _campaign_entry:
+		_campaign_entry.hide()
 	if _online and _online.visible:
 		RTSNetwork.leave_match()
 		_online.hide()
@@ -452,10 +523,16 @@ func _confirmation_title() -> String:
 	return _options.confirmation_title() if _options else ""
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if _menu_theater and _menu_theater.is_playing:
+		return
 	if not _confirmation_title().is_empty():
 		return
-	if event.pressed and _page == "campaign" and _campaign:
+	if event.pressed and _page == "campaign" and _campaign and _campaign.visible:
 		if event.keycode == KEY_ESCAPE and _campaign.handle_escape():
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode == KEY_ESCAPE:
+			_open_campaign()
 			get_viewport().set_input_as_handled()
 			return
 		if _campaign.handle_shortcut(event.keycode):
@@ -478,18 +555,23 @@ func ui_state() -> Dictionary:
 		"campaign_unlocked": _campaign.unlocked_missions() if _campaign else [],
 		"campaign_mutators": _campaign.selected_mutators() if _campaign else [],
 		"campaign_difficulty": _campaign.current_difficulty() if _campaign else "normal",
-		"campaign_room": _campaign.current_room if _campaign else "bridge",
+		"campaign_room": _campaign.current_room if _campaign and _campaign.visible else "",
 		"campaign_console": _campaign.active_console if _campaign else "",
 		"campaign_cutscene_playing": _campaign.cutscene_theater.is_playing if _campaign and _campaign.cutscene_theater else false,
 		"campaign_cutscene_id": _campaign.cutscene_theater.current_movie_id if _campaign and _campaign.cutscene_theater and _campaign.cutscene_theater.is_playing else "",
 		"campaign_selected_mission": _campaign.mission_console.selected_index if _campaign and _campaign.mission_console else 0,
 		"campaign_credits": HubData.credits_available(),
+		"campaign_action": _campaign_continue.text if _campaign_continue else "Begin Campaign",
+		"campaign_upgrades": Campaign.profile().upgrades,
 		"fullscreen": RTSDisplay.is_fullscreen(),
 	}
 
 func apply_ui_state(request: Dictionary) -> Dictionary:
 	if request.get("page", "") == "campaign" and _page != "campaign":
-		_open_campaign(false)
+		_open_campaign()
 	if _campaign and _page == "campaign":
+		if request.has("hub_room") or request.has("hub_console") or request.has("hub_mission") or request.has("play_cutscene"):
+			if not _campaign.visible:
+				_enter_campaign()
 		_campaign.apply_control(request)
 	return ui_state()

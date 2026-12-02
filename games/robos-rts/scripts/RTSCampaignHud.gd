@@ -6,6 +6,7 @@ const CutsceneTheater = preload("res://scripts/campaign/RTSCutsceneTheater.gd")
 const ConsoleTheme = preload("res://scripts/campaign/RTSConsoleTheme.gd")
 const CYAN := Color("#86e6f1")
 const GOLD := Color("#ffcd77")
+const TRAIN_RED := Color("#ff565e")
 const CAPTION_WIDTH := 1120.0
 const CAPTION_X := (1920.0 - CAPTION_WIDTH) * 0.5
 const CAPTION_GAMEPLAY_BOTTOM_Y := 794.0
@@ -107,7 +108,7 @@ func _ready() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)
 	result.add_child(buttons)
-	_next = _button(buttons, "Next mission", _launch_next_mission)
+	_next = _button(buttons, "Continue Campaign", _return_to_staging)
 	_retry = _button(buttons, "Retry mission", open_restart_picker)
 	_button(buttons, "Main menu", _to_title)
 	_button(buttons, "Flagship hub", _to_flagship_hub)
@@ -355,7 +356,8 @@ func cancel_restart() -> void:
 
 func _restart_mission() -> void:
 	var difficulty: String = Campaign.DIFFICULTIES[_restart_difficulty.selected]
-	var result := SimEngine.start_campaign(SimEngine.campaign.mission_index, difficulty, SimEngine.campaign.selected_mutators())
+	var campaign := SimEngine.campaign
+	var result := SimEngine.start_campaign(campaign.mission_index, difficulty, campaign.selected_mutators(), campaign.run_profile)
 	if not result.ok:
 		_restart_error.text = result.error
 		_restart_error.show()
@@ -382,18 +384,22 @@ func _show_result() -> void:
 	_result_bonus.text = "%s  •  %d/%d" % [state.bonus, state.bonus_done, state.bonus_total]
 	_result_extra.visible = state.extra_total > 0
 	_result_extra.text = "%s  •  %d/%d" % [state.extra, state.extra_done, state.extra_total]
-	_next.visible = won and state.mission < Campaign.MISSIONS.size()
+	_next.visible = won
 	_retry.text = "Replay mission" if won else "Retry mission"
-	if won and Campaign.save_completion(state.mission - 1, state.get("brood_research", 0), state.get("concord_research", 0)) != OK:
-		_result_reason.text += "\nCampaign progress could not be saved."
+	if won:
+		var campaign := SimEngine.campaign
+		var saved := campaign.saved_result
+		if campaign.run_profile.is_empty():
+			saved = Campaign.save_completion(state.mission - 1, state.get("brood_research", 0), state.get("concord_research", 0), state)
+		if saved != OK:
+			_result_reason.text += "\nCampaign progress could not be saved."
 	RTSAudio.play_mission_end()
 	_result.show()
 	(_next if _next.visible else _retry).grab_focus()
 
-func _launch_next_mission() -> void:
-	var result := SimEngine.start_campaign(SimEngine.campaign.mission_index + 1, SimEngine.campaign.difficulty, SimEngine.campaign.selected_mutators())
-	if not result.ok:
-		_result_reason.text = result.error
+func _return_to_staging() -> void:
+	SimEngine.campaign_staging_requested = true
+	_to_title()
 
 func _to_title() -> void:
 	SimEngine.resume_from_title = false

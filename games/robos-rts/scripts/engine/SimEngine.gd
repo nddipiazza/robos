@@ -22,6 +22,7 @@ signal projectile_fired(from_pos: Vector2, to_pos: Vector2, weapon_name: String,
 signal unit_phased(from_pos: Vector2, to_pos: Vector2, unit_tag: int)
 signal archon_merged(first_tag: int, second_tag: int, archon_tag: int)
 signal scenario_loaded(scenario_name: String)
+signal terrain_changed
 signal paused_step
 signal notice(owner_id: int, text: String, kind: String)
 signal unit_damaged(owner_id: int, pos: Vector2)
@@ -42,6 +43,8 @@ const BUILD_CLEAR_RETRY_TICKS := 16
 const TICK_DT: float = 1.0 / float(TICK_RATE)
 const SUPPLY_REQUIRED_NOTICE := "Supply required."
 const SILO_RAISE_TICKS := TICK_RATE
+const SILO_LOWER_TICKS := TICK_RATE * 3 / 4
+const SILO_TOGGLE_COOLDOWN_TICKS := TICK_RATE
 const SPLASH_INNER_RADIUS_RATIO := 0.5
 const SPATIAL_CELL_SIZE: float = 8.0
 const PATH_CELL_SIZE: float = 2.0
@@ -56,9 +59,13 @@ const MAX_GROUND_CLEARANCE := 2.0
 const WALK_TRACE_STEP := PATH_CELL_SIZE * 0.6
 const NO_FOOTPRINTS: Array = []
 const HARVEST_REACH := 1.2
+const GUARD_ACQUISITION_RADIUS := 28.0
+const GUARD_CHASE_RADIUS := 12.0
+const CAMPAIGN_GUARD_CHASE_RADIUS := 5.5
 const GAS_WORKER_SLOTS := 3
 const INCOME_WINDOW := 60
 const CRYSTAL_LINE_RADIUS := 26.0
+const CRYSTAL_QUEUE_RECHECK_TICKS := TICK_RATE / 4
 const CONSTRUCTION_REFUND := 0.75
 const REPAIR_HP_PER_SECOND := 12.0
 const AUTO_REPAIR_RADIUS := 8.0
@@ -149,6 +156,7 @@ var map_width: float = 128.0
 var terrain_grid: TerrainGrid
 var map_height: float = 96.0
 var scenario_name: String = "Starfall Canyon — Humans vs Monsters vs Aliens"
+var mobile_unit_scale := 1.0
 
 var terrain_obstacles: Array[Rect2] = []
 var high_ground_zones: Array[Rect2] = []
@@ -210,6 +218,7 @@ var _accum_time: float = 0.0
 var editor_session: Dictionary = {}
 var startup_complete := false
 var resume_from_title := false
+var campaign_staging_requested := false
 var title_battle_view: Dictionary = {}
 var match_state: Dictionary = {}
 const Campaign = preload("res://scripts/engine/RTSCampaign.gd")
@@ -289,6 +298,7 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	weapon_rng.seed = rng_seed ^ 0x2406cb23
 	map_width = width
 	map_height = height
+	mobile_unit_scale = 1.0
 	living_ground = LivingGround.new(width, height)
 	next_tag = 1001
 	units.clear()
@@ -448,7 +458,7 @@ func load_legacy_scenario() -> void:
 	_recompute_supplies()
 	emit_signal("scenario_loaded", scenario_name)
 
-func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: String = "normal", mutations: Array = []) -> Dictionary:
+func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: String = "normal", mutations: Array = [], campaign_profile: Dictionary = {}) -> Dictionary:
 	for id in mutations:
 		if not Mutators.ACTIVE.has(id):
 			return {"ok": false, "error": "Unknown or unavailable mutator: %s" % str(id)}
@@ -464,6 +474,7 @@ func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: 
 		if w <= 0.0 or h <= 0.0 or not grid.load_grid(str(map_cfg.terrain_grid), Vector2i(w, h)):
 			return {"ok": false, "error": "Invalid scenario terrain grid"}
 	reset_state(s_seed, w, h)
+	mobile_unit_scale = clampf(float(map_cfg.get("mobile_unit_scale", 1.0)), 0.5, 1.0)
 	terrain_grid = grid
 	ladder_rules = campaign_index < 0 and data.get("ruleset", "") == LadderRules.ID
 	RTSData.ladder_active = ladder_rules
@@ -520,6 +531,8 @@ func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: 
 		)
 
 	for u in data.get("units", []):
+		if campaign_index >= 0 and difficulty in u.get("disabled_difficulties", []):
+			continue
 		var count = int(u.get("count", 1))
 		var base_x = float(u.get("x", 30.0))
 		var base_y = float(u.get("y", 30.0))
@@ -540,6 +553,8 @@ func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: 
 				spawned["hp"] = float(u.get("hp"))
 			if u.has("shields"):
 				spawned["shields"] = float(u.get("shields"))
+			if bool(u.get("burrowed", false)):
+				_set_burrowed(spawned, true)
 			if bool(u.get("auto_harvest", false)):
 				issue_SmartHarvest(spawned["tag"])
 
@@ -548,7 +563,9 @@ func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: 
 	RTSCommanderAI.configure_from_scenario(data.get("directives", []))
 	_start_vision(bool(data.get("fog_of_war", false)))
 	if campaign_index >= 0:
-		campaign = Campaign.new(self, campaign_index, difficulty, data.get("mission", {}))
+		campaign = Campaign.new(self, campaign_index, difficulty, data.get("mission", {}), campaign_profile)
+		for unit in units.values():
+			campaign.apply_refits(unit)
 		if not mutations.is_empty():
 			var enabled := []
 			for id in Mutators.ACTIVE:
@@ -574,7 +591,7 @@ func resolve_scenario_path(slug_or_path: String) -> String:
 			return candidate
 	return ""
 
-func load_scenario_file(slug_or_path: String, difficulty: String = "normal", mutations: Array = []) -> Dictionary:
+func load_scenario_file(slug_or_path: String, difficulty: String = "normal", mutations: Array = [], campaign_profile: Dictionary = {}) -> Dictionary:
 	if difficulty not in Campaign.DIFFICULTIES:
 		return {"ok": false, "error": "Unknown campaign difficulty."}
 	var file_path = resolve_scenario_path(slug_or_path)
@@ -583,12 +600,14 @@ func load_scenario_file(slug_or_path: String, difficulty: String = "normal", mut
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(file_path))
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return {"ok": false, "error": "Scenario is not a JSON object: " + file_path}
-	return load_scenario_dict(parsed, Campaign.mission_for_path(file_path), difficulty, mutations)
+	return load_scenario_dict(parsed, Campaign.mission_for_path(file_path), difficulty, mutations, campaign_profile)
 
-func start_campaign(index: int, difficulty: String = "normal", mutations: Array = []) -> Dictionary:
+func start_campaign(index: int, difficulty: String = "normal", mutations: Array = [], campaign_profile: Dictionary = {}) -> Dictionary:
 	if index < 0 or index >= Campaign.MISSIONS.size():
 		return {"ok": false, "error": "Unknown campaign mission."}
-	return load_scenario_file(Campaign.MISSIONS[index].id, difficulty, mutations)
+	if not campaign_profile.is_empty() and not Campaign.mission_available(index, campaign_profile.completed):
+		return {"ok": false, "error": Campaign.mission_lock_reason(index, campaign_profile.completed)}
+	return load_scenario_file(Campaign.MISSIONS[index].id, difficulty, mutations, campaign_profile)
 
 func start_skirmish(map_id: String = "frontier-hunters", options: Dictionary = {}) -> Dictionary:
 	if not SKIRMISH_MAPS.has(map_id):
@@ -763,7 +782,8 @@ func _refresh_vision() -> void:
 		station.owner = owner
 	if vision != null:
 		var started := Time.get_ticks_usec()
-		vision.update(units, tick, watch_stations, WATCH_STATION_SIGHT, _public_ladder_structure if ladder_rules else Callable())
+		vision.update(units, tick, watch_stations, WATCH_STATION_SIGHT,
+			_public_ladder_structure if ladder_rules else Callable(), _capture_building_appearance)
 		profile_usec.vision += Time.get_ticks_usec() - started
 
 func visible_watch_station_owner(station: Dictionary, player: int) -> int:
@@ -806,7 +826,7 @@ func _can_spread_living_ground(from: Vector2, to: Vector2) -> bool:
 	return true
 
 func can_see_unit(player: int, unit: Dictionary) -> bool:
-	if unit.get("dread_in_transit", false) or unit.get("gas_extracting", false):
+	if unit.get("dread_in_transit", false) or unit.get("gas_extracting", false) or unit.get("train_in_tunnel", false):
 		return false
 	if player == 0 or unit.owner == player:
 		return true
@@ -854,8 +874,25 @@ func can_identify_hallucination(player: int, unit: Dictionary) -> bool:
 func is_hostile_contact(player: int, unit: Dictionary) -> bool:
 	return unit.owner > 0 and unit.owner != player and int(unit.get("disguise_owner", -1)) != player
 
+func is_recruitable_neutral(unit: Dictionary) -> bool:
+	return unit.get("owner", -1) == 0 and unit.get("campaign_reserve", false)
+
+func _attack_allegiance_allows(attacker: Dictionary, target: Dictionary, forced: bool) -> bool:
+	if target.is_empty() or is_recruitable_neutral(target) or is_recruitable_neutral(attacker):
+		return false
+	if forced:
+		return target.owner == attacker.owner and target.tag != attacker.tag
+	return target.owner != attacker.owner
+
+func _force_attack_order_matches(attacker: Dictionary, target: Dictionary) -> bool:
+	if target.owner != attacker.owner or attacker.orders.is_empty():
+		return false
+	var order: Dictionary = attacker.orders.front()
+	return order.type == "force_attack" and order.target_tag == target.tag
+
 func detector_is_active(detector: Dictionary) -> bool:
 	return float(detector.get("detection_radius", 0.0)) > 0.0 and detector.hp > 0.0 and detector.build_progress >= 1.0 \
+		and int(detector.get("stasis_until", 0)) <= tick \
 		and (not requires_power(detector.unit_type) or is_powered(detector.owner, detector.pos))
 
 func remembered_buildings(player: int) -> Array:
@@ -863,6 +900,23 @@ func remembered_buildings(player: int) -> Array:
 		return []
 	return vision.buildings_for(player).filter(func(building):
 		return not can_see_position(player, building.pos) and not _public_ladder_structure(building))
+
+func _capture_building_appearance(player: int, building: Dictionary) -> Dictionary:
+	if not can_see_unit(player, building):
+		return {}
+	var appearance := {
+		"model_type": unit_model_type(building),
+		"elevation": unit_visual_elevation(building),
+		"upgrade_detail": unit_upgrade_detail(building),
+		"silo_lowered": silo_lowered_fraction(building),
+	}
+	if building.has("attachment_parent_tag"):
+		var producer: Dictionary = units.get(building.attachment_parent_tag, {})
+		if _attachment_link_valid(producer, building) and not producer.has("flight_transition") and can_see_unit(player, producer):
+			var offset: Vector2 = building.pos - producer.pos
+			appearance["dock_span"] = offset.length()
+			appearance["facing"] = offset.angle()
+	return appearance
 
 func _check_match_result() -> void:
 	if match_state.get("status", "") != "playing":
@@ -956,6 +1010,10 @@ func _finish_match(winner: int, reason: String) -> void:
 	emit_signal("match_finished")
 
 func unit_definition_for(unit_type: String, owner_id: int) -> Dictionary:
+	if owner_id == 1 and campaign != null and campaign.remaining != null and campaign.remaining.production_definitions.has(unit_type):
+		return campaign.remaining.production_definitions[unit_type]
+	if unit_type == "aegis_warden" and owner_id == 2 and campaign != null and campaign.mission_index == Campaign.SANCTUARY and campaign.frontier != null:
+		return campaign.frontier.warden_definition
 	if unit_type == "muster_hall" and owner_id == 1 and campaign != null and campaign.frontier != null:
 		return campaign.frontier.hall_definition
 	if unit_type == "sentry_turret" and owner_id == 1 and campaign != null and campaign.mission_index == Campaign.DEFENSE:
@@ -966,6 +1024,8 @@ func unit_definition_for(unit_type: String, owner_id: int) -> Dictionary:
 		return campaign.frontier.workshop_definition
 	if unit_type == "workshop" and owner_id == 1 and campaign != null and campaign.operation != null:
 		return campaign.operation.workshop_definition
+	if unit_type == "workshop" and owner_id == 1 and campaign != null and campaign.mission_index == Campaign.CONTRACT:
+		return campaign.contract.workshop_definition
 	return RTSData.get_unit_def(unit_type)
 
 func _can_build(worker: Dictionary, structure_type: String, pos: Vector2) -> bool:
@@ -974,7 +1034,7 @@ func _can_build(worker: Dictionary, structure_type: String, pos: Vector2) -> boo
 		return false
 	if def.get("campaign_only", false) and (campaign == null or worker.owner != 1):
 		return false
-	if def.get("morph_only", false) or (def.get("ladder_only", false) and not ladder_rules):
+	if def.get("morph_only", false) or (def.get("ladder_only", false) and not ladder_rules and not (campaign != null and worker.owner == 1 and structure_type in campaign.roster.structures)):
 		return false
 	if campaign != null and worker.owner == 1 and structure_type not in campaign.roster.structures:
 		return false
@@ -1173,9 +1233,22 @@ func _finish_burrow_transition(unit: Dictionary) -> void:
 	for order in transition.orders:
 		issue_command([unit.tag], order.type, order.pos, order.tag, "", order.queue)
 
+# Keep a usable mining lane when constructing or relocating a resource depot.
+const TOWN_HALL_MINERAL_CLEARANCE := 3.0
+
+func town_hall_resource_block_reason(structure_type: String, pos: Vector2) -> String:
+	var definition := RTSData.get_unit_def(structure_type)
+	if not definition.get("is_town_hall", false):
+		return ""
+	for deposit in resources.values():
+		if deposit.resource_type == "crystal_field" and deposit_present(deposit) \
+				and pos.distance_to(deposit.pos) < float(definition.radius) + float(deposit.radius) + TOWN_HALL_MINERAL_CLEARANCE:
+			return "Leave more room between the Colony Hub and the crystal fields."
+	return ""
+
 func can_place_structure(structure_type: String, pos: Vector2, ignore_tag: int = 0) -> bool:
 	var def = RTSData.get_unit_def(structure_type)
-	if def.is_empty() or not pos.is_finite():
+	if def.is_empty() or not pos.is_finite() or not town_hall_resource_block_reason(structure_type, pos).is_empty():
 		return false
 	var radius = float(def.get("radius", 2.0))
 	if terrain_grid and (_map_clamped_position(pos, radius) != pos or terrain_grid.overlaps(pos, radius, false, true)):
@@ -1213,12 +1286,33 @@ func _ground_mobile_overlaps(point: Vector2, radius: float, ignored_tag: int = 0
 			return true
 	return false
 
-func silo_raise_block_reason(silo: Dictionary) -> String:
-	if silo.has("silo_raise_until"):
-		return "The silo is already raising."
-	if _ground_mobile_overlaps(silo.pos, silo.radius):
+func silo_toggle_block_reason(silo: Dictionary, raising: bool) -> String:
+	if silo.has("silo_transition"):
+		return "Wait for the Silo to finish %s." % ("raising" if silo.silo_transition.raising else "lowering")
+	var remaining := int(silo.get("silo_ready_tick", 0)) - tick
+	if remaining > 0:
+		return "Silo ready in %.1fs." % (remaining * TICK_DT)
+	if raising and _ground_mobile_overlaps(silo.pos, silo.radius):
 		return "Move ground units off the Silo before raising it."
 	return ""
+
+func _begin_silo_transition(silo: Dictionary, raising: bool) -> void:
+	var duration := SILO_RAISE_TICKS if raising else SILO_LOWER_TICKS
+	silo["silo_transition"] = {"raising": raising, "start": tick, "finish": tick + duration}
+
+func _finish_silo_transition(silo: Dictionary) -> bool:
+	var raising: bool = silo.silo_transition.raising
+	silo.erase("silo_transition")
+	if raising and _ground_mobile_overlaps(silo.pos, silo.radius):
+		_begin_silo_transition(silo, false)
+		notice.emit(silo.owner, "Move ground units off the Silo before raising it.", "warn")
+		return false
+	silo["silo_ready_tick"] = tick + SILO_TOGGLE_COOLDOWN_TICKS
+	var form := "silo" if raising else "silo_retracted"
+	if silo.unit_type == form:
+		return false
+	_morph_unit_in_place(silo, form)
+	return true
 
 func production_attachment_pad(producer: Dictionary) -> Vector2:
 	return producer.pos + ATTACHMENT_PAD_OFFSET
@@ -1246,6 +1340,9 @@ func production_attachment(producer: Dictionary, completed_only: bool = true) ->
 func attachment_under_construction(producer: Dictionary) -> bool:
 	return production_attachment(producer, false).get("build_progress", 1.0) < 1.0
 
+func has_fabrication_module(producer: Dictionary) -> bool:
+	return producer.has("attachment_tag") and production_attachment(producer).get("unit_type") == "fabrication_module"
+
 func _reactor_compatible_job(job: Dictionary) -> bool:
 	if ladder_rules:
 		return not job.has("upgrade") and not job.has("requires_attachment")
@@ -1263,7 +1360,7 @@ func active_production_slots(producer: Dictionary) -> int:
 		return 0
 	if uses_brood_slots(producer):
 		return queue.size()
-	if queue.size() >= 2 and producer.has("attachment_tag") and production_attachment(producer).get("unit_type") == "fabrication_module":
+	if queue.size() >= 2 and has_fabrication_module(producer):
 		# Heavy units and research are FIFO barriers. Neither lane can skip a job.
 		if _reactor_compatible_job(queue[0]) and _reactor_compatible_job(queue[1]):
 			return 2
@@ -1283,7 +1380,10 @@ func attachment_block_reason(producer: Dictionary, attachment_type: String) -> S
 	if not can_place_structure(attachment_type, pad) or _ground_mobile_overlaps(pad, float(definition.radius)) \
 		or not is_equal_approx(get_elevation_at(pad), get_elevation_at(producer.pos)):
 		return "The attachment pad is blocked."
-	var player: Dictionary = players[producer.owner]
+	return _attachment_cost_block_reason(producer.owner, definition)
+
+func _attachment_cost_block_reason(owner: int, definition: Dictionary) -> String:
+	var player: Dictionary = players[owner]
 	if player.crystal < int(definition.crystal_cost):
 		return "Not enough crystal."
 	if player.aether < int(definition.aether_cost):
@@ -1295,6 +1395,10 @@ func _start_production_attachment(producer: Dictionary, attachment_type: String)
 	if not reason.is_empty():
 		notice.emit(producer.owner, reason, "error")
 		return false
+	_build_production_attachment(producer, attachment_type)
+	return true
+
+func _build_production_attachment(producer: Dictionary, attachment_type: String) -> void:
 	var definition: Dictionary = RTSData.get_unit_def(attachment_type)
 	var cost := Vector2i(definition.crystal_cost, definition.aether_cost)
 	players[producer.owner].crystal -= cost.x
@@ -1303,7 +1407,6 @@ func _start_production_attachment(producer: Dictionary, attachment_type: String)
 	attachment["construction_cost"] = cost
 	attachment["auto_summon"] = true
 	_link_production_attachment(producer, attachment)
-	return true
 
 func _link_production_attachment(producer: Dictionary, attachment: Dictionary) -> void:
 	attachment["attachment_parent_tag"] = producer.tag
@@ -1347,14 +1450,14 @@ func lift_block_reason(producer: Dictionary) -> String:
 		return "Finish or cancel the module research before lifting."
 	return ""
 
-func _begin_production_flight_transition(producer: Dictionary, kind: String, start_height: float, end_height: float) -> void:
+func _begin_production_flight_transition(producer: Dictionary, kind: String, start_height: float, end_height: float, attachment_type: String = "") -> void:
 	var definition := RTSData.get_unit_def(producer.unit_type)
 	var duration_ms: float = definition.get("%s_duration_ms" % ("lift" if kind == "abort" else kind), 1000)
 	var ticks := maxi(1, ceili(duration_ms * TICK_RATE / 1000.0))
 	# Keep the current targeting and collision layer until the animation ends.
 	producer["flight_transition"] = {
 		"kind": kind, "start": tick, "end": tick + ticks,
-		"from_height": start_height, "to_height": end_height,
+		"from_height": start_height, "to_height": end_height, "attachment_type": attachment_type,
 	}
 	producer.vel = Vector2.ZERO
 	producer.path.clear()
@@ -1370,9 +1473,10 @@ func _finish_production_flight_transition(producer: Dictionary) -> void:
 			detach_production_attachment(producer)
 			_set_producer_airborne(producer, true)
 		"land":
-			var reason := landing_block_reason(producer, producer.pos)
+			var attachment_type: String = transition.get("attachment_type", "")
+			var reason := landing_block_reason(producer, producer.pos, attachment_type)
 			if reason.is_empty():
-				_land_production(producer, producer.pos)
+				_land_production(producer, producer.pos, attachment_type)
 			else:
 				producer.orders.clear()
 				_begin_production_flight_transition(producer, "abort", transition.to_height, PRODUCTION_FLIGHT_HEIGHT)
@@ -1388,7 +1492,7 @@ func _set_producer_airborne(producer: Dictionary, airborne: bool) -> void:
 	producer.has_home_pos = false
 	nav_dirty = true
 
-func _detached_module_at_pad(producer: Dictionary, center: Vector2, tolerance: float) -> Dictionary:
+func _detached_module_at_pad(producer: Dictionary, center: Vector2, tolerance: float, attachment_type: String = "") -> Dictionary:
 	if not supports_meridian_attachments(producer.unit_type):
 		return {}
 	var pad := center + ATTACHMENT_PAD_OFFSET
@@ -1403,40 +1507,61 @@ func _detached_module_at_pad(producer: Dictionary, center: Vector2, tolerance: f
 			continue
 		if not _meridian_attachment_compatible(producer, module.unit_type):
 			continue
+		if not attachment_type.is_empty() and (module.unit_type != attachment_type or not can_see_unit(producer.owner, module)):
+			continue
 		if not is_equal_approx(get_elevation_at(module.pos), get_elevation_at(module.pos - ATTACHMENT_PAD_OFFSET)):
 			continue
 		best = module
 		nearest = distance
 	return best
 
-func production_landing_position(producer: Dictionary, requested: Vector2) -> Vector2:
+func production_landing_position(producer: Dictionary, requested: Vector2, attachment_type: String = "") -> Vector2:
 	if not requested.is_finite():
 		return requested
-	var module := _detached_module_at_pad(producer, requested, ATTACHMENT_LANDING_SNAP)
+	var module := _detached_module_at_pad(producer, requested, ATTACHMENT_LANDING_SNAP, attachment_type)
 	return module.pos - ATTACHMENT_PAD_OFFSET if not module.is_empty() else requested
 
-func landing_block_reason(producer: Dictionary, position: Vector2) -> String:
+func landing_block_reason(producer: Dictionary, position: Vector2, attachment_type: String = "") -> String:
 	if producer.has("flight_transition"):
 		return "Wait for the flight transition to finish."
 	if not RTSData.get_unit_def(producer.unit_type).has("lift_speed") or producer.flight_height <= 0.0:
 		return "Requires an airborne Meridian production structure."
 	if not position.is_finite() or not can_see_position(producer.owner, position):
 		return "Choose a visible landing site."
+	var resource_reason := town_hall_resource_block_reason(producer.unit_type, position)
+	if not resource_reason.is_empty():
+		return resource_reason
 	if not can_place_structure(producer.unit_type, position) or _ground_mobile_overlaps(position, producer.radius):
 		return "The landing footprint is blocked."
-	return ""
+	if attachment_type.is_empty():
+		return ""
+	if not _meridian_attachment_compatible(producer, attachment_type):
+		return "This structure cannot build that attachment."
+	var pad := production_attachment_pad({"pos": position})
+	if not can_see_position(producer.owner, pad):
+		return "The attachment pad must be visible."
+	var module := _detached_module_at_pad(producer, position, 0.01, attachment_type)
+	if not module.is_empty() and module.pos.is_equal_approx(pad):
+		return ""
+	var definition := RTSData.get_unit_def(attachment_type)
+	if not can_place_structure(attachment_type, pad) or _ground_mobile_overlaps(pad, float(definition.radius)) \
+		or not is_equal_approx(get_elevation_at(pad), get_elevation_at(position)):
+		return "The attachment pad is blocked."
+	return _attachment_cost_block_reason(producer.owner, definition)
 
-func _land_production(producer: Dictionary, position: Vector2) -> void:
+func _land_production(producer: Dictionary, position: Vector2, attachment_type: String) -> void:
 	producer.pos = position
 	producer.prev_pos = position
 	producer.facing = 0.0 if producer.owner == 1 else PI
 	_set_producer_airborne(producer, false)
 	# Movement later in this tick must already collide with the landed hull.
 	_index_footprint(producer)
-	var module := _detached_module_at_pad(producer, position, 0.01)
+	var module := _detached_module_at_pad(producer, position, 0.01, attachment_type)
 	if not module.is_empty() and module.pos.is_equal_approx(production_attachment_pad(producer)):
 		module.owner = producer.owner
 		_link_production_attachment(producer, module)
+	elif not attachment_type.is_empty():
+		_build_production_attachment(producer, attachment_type)
 
 func is_build_tile_blocked(point: Vector2, player: int, allowed_vent: Vector2 = Vector2.INF) -> bool:
 	if not can_see_position(player, point) or is_water_at(point):
@@ -1585,7 +1710,7 @@ func spawn_resource(res_type: String, pos: Vector2, amount: int = 1500, custom_i
 		"pos": pos,
 		"amount": amount,
 		"rich": rich,
-		"radius": 1.8 if res_type == "crystal_field" else 2.6,
+		"radius": float(RTSData.RESOURCE_RADIUS.get(res_type, 2.6)),
 		"mining_worker": 0
 	}
 	resources[tag] = r
@@ -1614,6 +1739,26 @@ func unit_upgrade_detail(unit: Dictionary) -> String:
 	if unit.unit_type == "skitterling" and upgrades.get("metabolic_boost", 0):
 		return "wings"
 	return ""
+
+func unit_model_type(unit: Dictionary) -> String:
+	if unit.unit_type == "civilian_habitat" and unit.owner == 2:
+		return "blighted_home"
+	if unit.has("silo_transition"):
+		return "silo"
+	if ladder_rules and unit.unit_type == "colony_hub" and unit.get("hub_operations", false):
+		return "operations_hub"
+	return unit.get("disguise_type", unit.get("structure_form", unit.get("hero_profile", unit.unit_type)))
+
+func silo_lowered_fraction(unit: Dictionary) -> float:
+	if not unit.has("silo_transition"):
+		return 0.0
+	var transition: Dictionary = unit.silo_transition
+	var progress := smoothstep(float(transition.start), float(transition.finish), float(tick))
+	return 1.0 - progress if transition.raising else progress
+
+func unit_footprint_radius(definition: Dictionary) -> float:
+	var scale := 1.0 if definition.get("is_structure", false) else mobile_unit_scale
+	return float(definition.get("radius", 0.85)) * scale
 
 func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: String = "", build_progress: float = 1.0, hallucinated: bool = false) -> Dictionary:
 	var def = RTSData.get_unit_def(unit_type)
@@ -1651,7 +1796,7 @@ func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: Strin
 		"max_shields": max_shields,
 		"out_of_combat_timer": 10.0,
 		"armor": float(def.get("armor", 0.0)),
-		"radius": float(def.get("radius", 0.85)),
+		"radius": unit_footprint_radius(def),
 		"speed": float(def.get("speed", 7.0)),
 		"sight_range": float(def.get("sight_range", 20.0)),
 		"flight_height": float(def.get("flight_height", 0.0)),
@@ -1766,6 +1911,10 @@ func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: Strin
 		u["hallucinated"] = true
 		u["expires_tick"] = tick + LadderRules.HALLUCINATION_SECONDS * TICK_RATE
 	units[tag] = u
+	if campaign != null and campaign.remaining != null:
+		campaign.remaining.configure_unit(self, u)
+	if campaign != null:
+		campaign.apply_refits(u)
 	if campaign != null and campaign.mutators != null:
 		campaign.mutators.on_spawn(u)
 	if u.detection_radius > 0.0:
@@ -1942,6 +2091,8 @@ func _step_single_tick() -> void:
 			unit_destroyed.emit(u)
 			continue
 		u["prev_pos"] = u["pos"]
+		if u.get("campaign_incapacitated", false):
+			continue
 		if u.has("transit_finish"):
 			_update_transit_projection(u)
 			continue
@@ -2158,7 +2309,7 @@ func _navigation_grid(radius: float, ignore_cliffs: bool, cell_size: float = PAT
 func _has_off_grid_crossing(radius: float, lattice_offset: float) -> bool:
 	# A continuous opening can fall entirely between coarse grid rows or columns.
 	# Check for such a gap before allocating a second grid on a partial route.
-	if terrain_grid or not _ground_ledges.is_empty():
+	if terrain_grid or not _ground_ledges.is_empty() or not water_cells.is_empty():
 		return true
 	if terrain_obstacles.is_empty():
 		return false
@@ -2521,7 +2672,7 @@ func query_units_in_radius(center: Vector2, radius: float, exclude_owner: int = 
 
 func _update_structures(dt: float) -> void:
 	var arrivals: Array[Dictionary] = []
-	var silo_raised := false
+	var silo_changed := false
 	for u in units.values():
 		if not u["is_structure"]:
 			if u.unit_type == "brood_egg" and not u.production_queue.is_empty():
@@ -2530,14 +2681,9 @@ func _update_structures(dt: float) -> void:
 				if hatch.progress >= hatch.total_time:
 					_try_finish_production(u, 0, arrivals)
 			continue
-		if u.has("silo_raise_until") and tick >= int(u.silo_raise_until):
-			u.erase("silo_raise_until")
-			var reason := silo_raise_block_reason(u)
-			if reason.is_empty():
-				_morph_unit_in_place(u, "silo")
-				silo_raised = true
-			else:
-				notice.emit(u.owner, reason, "warn")
+		if u.has("silo_transition") and tick >= int(u.silo_transition.finish):
+			if _finish_silo_transition(u):
+				silo_changed = true
 		if u.has("flight_transition"):
 			if tick >= int(u.flight_transition.end):
 				_finish_production_flight_transition(u)
@@ -2588,10 +2734,13 @@ func _update_structures(dt: float) -> void:
 			var definition: Dictionary = RTSData.get_unit_def(u.unit_type)
 			var cost: Vector2i = u.get("construction_cost", Vector2i(definition.crystal_cost, definition.aether_cost))
 			if u.unit_type == "field_bunker" and not u.get("passengers", []).is_empty() and not _drop_ground_squad(u.passengers, u.pos):
-				u.erase("salvage_finish")
+				if campaign_bunker_salvage(u):
+					u["salvage_finish"] = tick + TICK_RATE
+				else:
+					u.erase("salvage_finish")
 				notice.emit(u.owner, "Clear space around the bunker before salvaging.", "warn")
 				continue
-			_refund_structure(u, cost)
+			_refund_structure(u, cost, salvage_refund_fraction(u))
 			emit_signal("notice", u.owner, "%s salvaged." % u.name, "info")
 			continue
 		var queue: Array = u["production_queue"]
@@ -2633,7 +2782,7 @@ func _update_structures(dt: float) -> void:
 			else:
 				item["exit_retry_tick"] = tick + PRODUCTION_EXIT_RETRY_TICKS
 				index += 1
-	if silo_raised:
+	if silo_changed:
 		_rebuild_astar_grid()
 		nav_dirty = false
 
@@ -3007,7 +3156,7 @@ func _fast_deployment_site_valid(owner: int, pos: Vector2, unit_type: String, ar
 
 func _rally_spawn_position(structure: Dictionary, first: Vector2, unit_type: String, arrivals: Array[Dictionary] = []) -> Vector2:
 	var definition: Dictionary = RTSData.get_unit_def(unit_type)
-	var radius: float = definition.get("radius", 0.85)
+	var radius := unit_footprint_radius(definition)
 	var flying: bool = float(definition.get("flight_height", 0.0)) > 0.0
 	var cliff_walk := bool(RTSData.get_unit_def(unit_type).get("cliff_walk", false))
 	var direction: Vector2 = (first - structure.pos).normalized()
@@ -3083,7 +3232,7 @@ func _update_unit_timers(u: Dictionary, dt: float) -> void:
 		u.energy = maxf(0.0, u.energy - LadderRules.ORACLE_BEAM_DRAIN * dt)
 		if u.energy == 0.0:
 			_disable_pulsar_beam(u)
-	if u.unit_type in ["shade_agent", "night_harrier"] and u.get("cloaked", false):
+	if u.unit_type in ["shade_agent", "night_harrier"] and u.get("cloaked", false) and not u.get("campaign_agent", false):
 		u.energy = maxf(0.0, u.energy - LadderRules.AGENT_CLOAK_DRAIN * dt)
 		if u.energy == 0.0:
 			u["cloaked"] = false
@@ -3127,6 +3276,8 @@ func _attack_speed_multiplier(unit: Dictionary) -> float:
 
 func _update_unit_orders(u: Dictionary, dt: float) -> void:
 	u["vel"] = Vector2.ZERO
+	if is_recruitable_neutral(u):
+		return
 	if u.unit_type == "dreadnought":
 		if _step_dreadnought_ability(u):
 			return
@@ -3214,8 +3365,10 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 
 	if u["attack_state"] == "windup":
 		var target = units.get(u["attack_target_tag"], {})
-		if target.is_empty() or target["hp"] <= 0.0 or not can_see_unit(u.owner, target):
+		if (target.is_empty() or target.hp <= 0.0 or not can_see_unit(u.owner, target)
+				or not _attack_allegiance_allows(u, target, _force_attack_order_matches(u, target))):
 			u["attack_state"] = "idle"
+			u.attack_target_tag = 0
 		else:
 			u["attack_state_timer"] -= dt
 			_face_attack_target(u, target)
@@ -3249,29 +3402,10 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 	if u["orders"].is_empty():
 		if u.get("auto_repair", false) and tick % 8 == u.tag % 8 and _begin_auto_repair(u):
 			return
-		# Skirmish guards fire in place until the director commits them.
-		var range_only: bool = u.is_structure or u.unit_type == "spine_ambusher"
-		if not range_only and not u.is_worker:
-			var directive: Dictionary = RTSCommanderAI.player_directives.get(u.owner, {})
-			range_only = directive.get("enabled", false) and directive.get("mode") == "skirmish"
-		var enemy = _find_best_attack_target(u, range_only)
-		if not enemy.is_empty():
-			var wpn_range = weapon_range_against(u, enemy)
-			var dist_edge = _edge_distance(u, enemy)
-			if dist_edge <= wpn_range:
-				_begin_attack_on(u, enemy)
-				return
-			elif not u["is_immobile"] and not u["is_worker"]:
-				_try_automatic_charge(u, enemy)
-				_approach_target(u, enemy["pos"], dt)
-				return
-
-		if u["has_home_pos"] and u["pushed_timer"] <= 0.0 and not u["is_immobile"]:
-			var d_home = u["pos"].distance_to(u["home_pos"])
-			if d_home > 0.35 and d_home < 6.0:
-				_move_toward_point(u, u["home_pos"], dt)
+		_step_idle_guard(u, dt)
 		return
 
+	u.erase("guard_return")
 	var order = u["orders"][0]
 	var otype = str(order.get("type", "move"))
 
@@ -3318,7 +3452,8 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 			if u.pos.distance_squared_to(position) > 0.04:
 				_follow_order_path(u, position, dt)
 				return
-			var reason := landing_block_reason(u, position)
+			var attachment_type: String = order.get("attachment_type", "")
+			var reason := landing_block_reason(u, position, attachment_type)
 			if not reason.is_empty():
 				u.orders.pop_front()
 				u.path.clear()
@@ -3326,11 +3461,12 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 				return
 			u.pos = position
 			u.prev_pos = position
-			_begin_production_flight_transition(u, "land", u.flight_height, get_elevation_at(position))
+			_begin_production_flight_transition(u, "land", u.flight_height, get_elevation_at(position), attachment_type)
 
 		"move":
 			_step_move_order(u, order, dt)
-			if u.unit_type == "dawn_interceptor" and u.weapon_cooldown <= 0.0 and not u.vel.is_zero_approx():
+			var fires_on_move: bool = u.unit_type == "dawn_interceptor" or (u.has("campaign_weapon") and u.campaign_weapon.get("fire_while_moving", false))
+			if fires_on_move and u.weapon_cooldown <= 0.0 and not u.vel.is_zero_approx():
 				var target := _find_best_attack_target(u, true)
 				if not target.is_empty() and _execute_weapon_hit(u, target):
 					u.weapon_cooldown = _weapon_period(u, _active_weapon(u, target))
@@ -3349,6 +3485,7 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 			u.orders.pop_front()
 			u.path.clear()
 			u.home_pos = u.pos
+			u.has_home_pos = true
 
 		"attack_move", "patrol":
 			if otype == "patrol" and not order.has("patrol_origin"):
@@ -3357,24 +3494,21 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 				u.skirmish_route.erase("blocked_pursuit")
 			var range_only := bool(order.get("stay_on_route", false))
 			var pursuit_origins: Dictionary = order.get("_pursuit_origins", {})
-			var enemy := _find_best_attack_target(u, range_only, pursuit_origins)
+			var blocked_pursuits: Dictionary = order.get("_blocked_pursuits", {})
+			var enemy := _find_best_attack_target(u, range_only, pursuit_origins, {}, blocked_pursuits)
 			if not enemy.is_empty():
-				if otype == "attack_move" and not range_only and not enemy.is_structure and not pursuit_origins.has(enemy.tag):
+				var wpn_range := weapon_range_against(u, enemy)
+				var in_range := _edge_distance(u, enemy) <= wpn_range
+				if in_range:
+					_begin_attack_on(u, enemy)
+				elif not _try_order_pursuit(u, enemy, wpn_range, order, blocked_pursuits, dt):
+					enemy = {}
+				if not enemy.is_empty() and otype == "attack_move" and not range_only and not enemy.is_structure and not pursuit_origins.has(enemy.tag):
 					# Preserve the acquisition point so a retreating target cannot
 					# extend the chase just by staying within the moving scan radius.
 					pursuit_origins[enemy.tag] = u.pos
 					order["_pursuit_origins"] = pursuit_origins
-				var wpn_range = weapon_range_against(u, enemy)
-				if _edge_distance(u, enemy) <= wpn_range:
-					_begin_attack_on(u, enemy)
-				else:
-					if not range_only:
-						_try_automatic_charge(u, enemy)
-					_approach_target(u, enemy["pos"], dt)
-					if u.has("skirmish_route"):
-						var reach: float = wpn_range + u.radius + enemy.radius + 0.75
-						u.skirmish_route["blocked_pursuit"] = u.path.back().distance_squared_to(enemy.pos) > reach * reach
-			else:
+			if enemy.is_empty():
 				var target_pos := _prepare_order_path(u, order)
 				var arrival_rad: float = float(order.get("arrival_radius", 1.5))
 				if u.path.size() == 1 and u.pos.distance_to(target_pos) <= arrival_rad:
@@ -3388,16 +3522,23 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 						u["orders"].pop_front()
 						u.path.clear()
 						u["home_pos"] = u["pos"]
+						u.has_home_pos = true
 				else:
 					_follow_path(u, dt)
 
 		"attack_target", "force_attack":
+			u.has_home_pos = false
 			var t_tag = int(order.get("target_tag", 0))
 			var enemy: Dictionary = units.get(t_tag, {})
 			var intercept: Dictionary = order.get("_defense_intercept", {})
 			var target_lost := enemy.is_empty() or not can_see_unit(u.owner, enemy)
-			if not intercept.is_empty() and (target_lost or enemy.pos.distance_squared_to(intercept.center) > intercept.radius_squared or not can_attack(u, enemy)):
+			var attack_allowed := _attack_allegiance_allows(u, enemy, otype == "force_attack")
+			if not intercept.is_empty() and (target_lost or not attack_allowed or enemy.pos.distance_squared_to(intercept.center) > intercept.radius_squared or not can_attack(u, enemy)):
 				u.orders[0] = {"type": "move", "target_pos": intercept.origin}
+				u.path.clear()
+				return
+			if not enemy.is_empty() and not attack_allowed:
+				u.orders.pop_front()
 				u.path.clear()
 				return
 			if target_lost:
@@ -3443,11 +3584,12 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 				u.home_pos = u.pos
 
 		"follow":
+			u.has_home_pos = false
 			var leader: Dictionary = units.get(order.target_tag, {})
 			if not _is_friendly_mobile(leader, u.owner):
 				u.orders.pop_front()
 				u.path.clear()
-			elif leader.unit_type == "settlement_truck" and _escort_engage(u):
+			elif leader.unit_type in ["settlement_truck", "rail_freight"] and _escort_engage(u):
 				return
 			elif _edge_distance(u, leader) > 1.5:
 				if u.get("nav_goal", Vector2.INF).distance_squared_to(leader.pos) > 1.0:
@@ -3537,9 +3679,9 @@ func _waiting_target_lost(unit: Dictionary, order: Dictionary) -> bool:
 			# Treat an unobserved loss just like an enemy that moved out of sight.
 			if target.is_empty():
 				return vision == null or order.get("target_lost", false)
-			return can_see_unit(unit.owner, target) and (target.hp <= 0.0 or not can_attack(unit, target))
+			return not _attack_allegiance_allows(unit, target, false) or (can_see_unit(unit.owner, target) and (target.hp <= 0.0 or not can_attack(unit, target)))
 		"force_attack":
-			return target.is_empty() or target.hp <= 0.0 or target.owner != unit.owner or not can_attack(unit, target)
+			return not _attack_allegiance_allows(unit, target, true) or target.hp <= 0.0 or not can_attack(unit, target)
 		"follow":
 			return not _is_friendly_mobile(target, unit.owner)
 		"enter_bunker":
@@ -3635,7 +3777,7 @@ func _deliver_worker_cargo(worker: Dictionary, dt: float, hall_tag: int = 0) -> 
 	if hall.is_empty():
 		return false
 	if _edge_distance(worker, hall) > 1.6:
-		_follow_order_path(worker, hall.pos, dt, worker.radius + hall.radius + 1.6)
+		_follow_order_path(worker, hall.pos, dt, worker.radius + hall.radius + 1.6, worker.cargo_type == "crystal")
 		return false
 	var player: Dictionary = players[worker.owner]
 	var cargo: String = worker.cargo_type
@@ -3749,7 +3891,7 @@ func _process_worker_harvest_order(u: Dictionary, order: Dictionary, dt: float) 
 		u["harvest_target_tag"] = nearest_res["tag"]
 		target_entity = nearest_res
 
-	var dist = u["pos"].distance_to(target_entity["pos"]) - (u["radius"] + float(target_entity.get("radius", 1.8)))
+	var dist = _edge_distance(u, target_entity)
 	var source_tag = res_tag
 	var extractor: Dictionary = {}
 	if is_gas:
@@ -3787,6 +3929,12 @@ func _process_worker_harvest_order(u: Dictionary, order: Dictionary, dt: float) 
 				return
 		elif not mining_source.is_empty() and not _claim_mining_slot(u, mining_source):
 			u.harvest_timer = 0.0
+			if u.orders.size() == 1 and tick >= int(u.get("crystal_queue_recheck_tick", 0)):
+				# Waiting miners should not need to finish a whole trip before
+				# noticing a free neighboring patch. Stagger checks and keep the
+				# current patch on ties so the line does not oscillate.
+				u["crystal_queue_recheck_tick"] = tick + CRYSTAL_QUEUE_RECHECK_TICKS + u.tag % 8
+				_reassign_crystal_worker(u, order, target_entity, CrystalSelection.OPEN_SLOT)
 			return
 		var prev_timer: float = float(u["harvest_timer"])
 		u["harvest_timer"] += dt
@@ -3815,7 +3963,7 @@ func _process_worker_harvest_order(u: Dictionary, order: Dictionary, dt: float) 
 	else:
 		_release_mining_slot(u)
 		var reach: float = u.radius + target_entity.radius + HARVEST_REACH
-		_prepare_path(u, target_entity.pos, 3.0, reach)
+		_prepare_path(u, target_entity.pos, 3.0, reach, not is_gas)
 		if not is_gas and u.orders.size() == 1 and tick % TICK_RATE == u.tag % TICK_RATE:
 			# Retry a partial route once per topology revision, spread over a
 			# second so a closed gate cannot replan an entire line in one tick.
@@ -3830,6 +3978,7 @@ func _reassign_crystal_worker(worker: Dictionary, order: Dictionary, current: Di
 	if patch.tag == current.tag:
 		return false
 	order.target_tag = patch.tag
+	order.erase("dropoff_tag")
 	worker.harvest_target_tag = patch.tag
 	worker.path.clear()
 	return true
@@ -4007,11 +4156,43 @@ func construction_builder(site: Dictionary) -> Dictionary:
 	var order: Dictionary = builder.orders[0]
 	return builder if order.type == "build" and int(order.get("structure_tag", 0)) == site.tag else {}
 
+func pioneer_build_order(worker: Dictionary) -> Dictionary:
+	if worker.get("unit_type") != "pioneer" or worker.orders.is_empty():
+		return {}
+	var order: Dictionary = worker.orders[0]
+	return order if order.type == "build" else {}
+
+func _queue_after_pioneer_build(worker: Dictionary, command: String) -> bool:
+	if pioneer_build_order(worker).is_empty():
+		return false
+	return command.begins_with("build_") or command in ["build", "resume_construction", "move", "attack", "attack_move", "attack_target", "force_attack", "harvest", "return_cargo", "repair", "follow", "patrol", "hold_position", "enter_bunker", "enter_rampart", "enter_brood_tunnel", "extract_canister"]
+
+func _cancel_pioneer_construction(worker: Dictionary) -> bool:
+	var order := pioneer_build_order(worker)
+	if order.is_empty():
+		return false
+	var site: Dictionary = units.get(int(order.get("structure_tag", 0)), {})
+	if not site.is_empty():
+		if site.owner != worker.owner:
+			return false
+		return _cancel_construction(site)
+	# A pending foundation has not charged the player yet.
+	worker.orders.pop_front()
+	worker.path.clear()
+	worker.vel = Vector2.ZERO
+	worker.erase("choke_yield")
+	return true
+
 func _cancel_construction(site: Dictionary) -> bool:
 	if not units.has(site.tag) or not site.is_structure or site.build_progress >= 1.0 or (ladder_rules and site.unit_type == "brood_growth_node"):
 		return false
 	var costs: Vector2i = site.get("construction_cost", Vector2i.ZERO)
+	var builder := construction_builder(site)
 	_refund_structure(site, costs)
+	if not builder.is_empty():
+		builder.orders.pop_front()
+		builder.path.clear()
+		builder.vel = Vector2.ZERO
 	if site.has("morph_worker"):
 		var worker = spawn_unit("forager", site.owner, site.pos, site.morph_worker.id)
 		for key in ["hp", "cargo_type", "cargo_amount"]:
@@ -4019,10 +4200,10 @@ func _cancel_construction(site: Dictionary) -> bool:
 	emit_signal("notice", site.owner, "%s construction cancelled." % site.name, "info")
 	return true
 
-func _refund_structure(site: Dictionary, costs: Vector2i) -> void:
+func _refund_structure(site: Dictionary, costs: Vector2i, fraction: float = CONSTRUCTION_REFUND) -> void:
 	var player: Dictionary = players[site.owner]
-	player.crystal += floori(costs.x * CONSTRUCTION_REFUND)
-	player.aether += floori(costs.y * CONSTRUCTION_REFUND)
+	player.crystal += floori(costs.x * fraction)
+	player.aether += floori(costs.y * fraction)
 	_unlink_attachment(site)
 	_lose_brood_tunnel_cargo_if_last(site)
 	_confirm_waiting_attack_loss(site)
@@ -4323,18 +4504,33 @@ func _use_hub_power(hub: Dictionary, command: String, position: Vector2, target_
 	return true
 
 func _toggle_salvage(structure: Dictionary) -> bool:
-	var allowed: bool = structure.unit_type in ["field_bunker", "radar_beacon"] and structure.build_progress >= 1.0 if ladder_rules else _is_finished_silo(structure, structure.owner)
-	if not allowed:
+	if not salvage_block_reason(structure).is_empty():
 		return false
 	if structure.get("salvage_finish", 0) > 0:
 		structure.erase("salvage_finish")
 		emit_signal("notice", structure.owner, "Salvage cancelled.", "info")
 	else:
-		structure["salvage_finish"] = tick + salvage_duration_ticks()
+		structure["salvage_finish"] = tick + salvage_duration_ticks(structure)
 		emit_signal("notice", structure.owner, "Salvaging %s." % structure.name, "info")
 	return true
 
-func salvage_duration_ticks() -> int:
+func campaign_bunker_salvage(structure: Dictionary) -> bool:
+	return campaign != null and structure.get("unit_type") == "field_bunker"
+
+func salvage_block_reason(structure: Dictionary) -> String:
+	var allowed: bool = structure.unit_type in ["field_bunker", "radar_beacon"] if ladder_rules else (structure.unit_type == "field_bunker" or _is_finished_silo(structure, structure.owner))
+	if not allowed or structure.build_progress < 1.0 or structure.hp <= 0.0:
+		return "Select a completed structure that supports salvage."
+	if campaign_bunker_salvage(structure) and int(structure.get("salvage_finish", 0)) > 0:
+		return "Salvaging: %.1fs remaining. Cannot be cancelled." % (maxi(0, int(structure.salvage_finish) - tick) * TICK_DT)
+	return ""
+
+func salvage_refund_fraction(structure: Dictionary) -> float:
+	return 1.0 if campaign_bunker_salvage(structure) else CONSTRUCTION_REFUND
+
+func salvage_duration_ticks(structure: Dictionary = {}) -> int:
+	if campaign_bunker_salvage(structure):
+		return 3 * TICK_RATE
 	return ceili(5.0 / 1.4 * TICK_RATE) if ladder_rules else SALVAGE_TICKS
 
 func supply_from(unit: Dictionary) -> int:
@@ -4436,11 +4632,13 @@ func _step_support(source: Dictionary, dt: float) -> bool:
 	if systems_jammed(source):
 		return false
 	var order: Dictionary = source.orders.front() if not source.orders.is_empty() else {}
+	var order_type: String = order.get("type", "")
 	var triage: bool = source.unit_type == "triage_specialist"
 	var auto_heal: bool = config.stat == "hp" and source.get("auto_heal", false)
-	var advancing: bool = auto_heal and order.get("type") == "attack_move"
+	var following := auto_heal and order_type == "follow"
+	var moving_support := auto_heal and order_type in ["attack_move", "follow"]
 	var target: Dictionary = {}
-	if order.get("type") in ["restore_vitals", "restore_aegis"]:
+	if order_type in ["restore_vitals", "restore_aegis"]:
 		target = units.get(order.target_tag, {})
 		if not can_restore(source, target):
 			source.orders.pop_front()
@@ -4454,8 +4652,12 @@ func _step_support(source: Dictionary, dt: float) -> bool:
 			_follow_order_path(source, target.pos, dt, source.radius + target.radius + float(config.range))
 			return true
 		source.path.clear()
-	elif advancing or order.is_empty() or (order.type == "hold_position" and source.orders.size() == 1):
-		if auto_heal or (config.stat == "shields" and source.get("auto_aegis", true)):
+	elif moving_support or order.is_empty() or (order_type == "hold_position" and source.orders.size() == 1):
+		if following:
+			var leader: Dictionary = units.get(order.target_tag, {})
+			if can_restore(source, leader) and _edge_distance(source, leader) <= float(config.range):
+				target = leader
+		if target.is_empty() and (auto_heal or (config.stat == "shields" and source.get("auto_aegis", true))):
 			target = _automatic_support_target(source, previous, float(config.range), triage)
 	if target.is_empty():
 		return false
@@ -4468,14 +4670,14 @@ func _step_support(source: Dictionary, dt: float) -> bool:
 	target[stat] += amount
 	source.energy -= amount / (healing_multiplier * energy_yield)
 	source.support_target_tag = target.tag
-	if not advancing:
+	if not moving_support:
 		source.vel = Vector2.ZERO
 		if not source.is_structure:
 			source.facing = (target.pos - source.pos).angle()
 	if previous != target.tag and tick >= source.next_support_cue:
 		source.next_support_cue = tick + 64
 		ability_triggered.emit(source, config.ability, target.pos)
-	return not advancing
+	return not moving_support
 
 func _automatic_support_target(source: Dictionary, previous: int, reach: float, prioritize_value: bool) -> Dictionary:
 	var target: Dictionary = units.get(previous, {})
@@ -4509,8 +4711,90 @@ func _approach_target(u: Dictionary, target_pos: Vector2, dt: float) -> void:
 	_prepare_path(u, target_pos, 1.0)
 	_follow_path(u, dt)
 
-func _follow_order_path(u: Dictionary, target_pos: Vector2, dt: float, reach: float = INF) -> void:
-	_prepare_path(u, target_pos, 3.0, reach)
+func _guard_chase_radius(unit: Dictionary) -> float:
+	# Campaign encounters use their authored guard bounds. Player armies and
+	# ordinary skirmish armies share the wider defensive response.
+	var fallback := CAMPAIGN_GUARD_CHASE_RADIUS if campaign != null and unit.owner != 1 else GUARD_CHASE_RADIUS
+	return float(unit.get("guard_chase_radius", fallback))
+
+func _step_idle_guard(unit: Dictionary, dt: float) -> void:
+	if not unit.has_home_pos and not unit.is_structure:
+		unit.home_pos = unit.pos
+		unit.has_home_pos = true
+	var post: Vector2 = unit.home_pos
+	var distance: float = unit.pos.distance_to(post)
+	var chase_radius := _guard_chase_radius(unit)
+	var yielding: bool = unit.pushed_timer > 0.0 or unit.has("choke_yield")
+	var range_only: bool = unit.is_structure or unit.is_immobile or unit.is_worker or unit.unit_type == "spine_ambusher" or yielding or distance >= chase_radius
+	if not range_only:
+		var directive: Dictionary = RTSCommanderAI.player_directives.get(unit.owner, {})
+		range_only = directive.get("enabled", false) and directive.get("mode") == "skirmish"
+	var enemy := _find_best_attack_target(unit, range_only, {}, {}, {}, post)
+	if not enemy.is_empty():
+		var reach := weapon_range_against(unit, enemy)
+		if _edge_distance(unit, enemy) <= reach:
+			_begin_attack_on(unit, enemy)
+			return
+		if not range_only:
+			var target: Vector2 = enemy.pos
+			var destination := post + (target - post).limit_length(chase_radius - 0.25)
+			var firing_reach: float = reach + unit.radius + enemy.radius
+			_prepare_path(unit, destination, 0.25)
+			if unit.path.back().distance_squared_to(enemy.pos) <= firing_reach * firing_reach \
+					and unit.path.all(func(point): return post.distance_squared_to(point) <= chase_radius ** 2):
+				unit["guard_return"] = true
+				_try_automatic_charge(unit, enemy)
+				_follow_path(unit, dt)
+				return
+			enemy = _find_best_attack_target(unit, true)
+			if not enemy.is_empty():
+				_begin_attack_on(unit, enemy)
+				return
+	# Finish returning before looking for another chase. A normal background
+	# move follows terrain and can still be replaced by a player's command.
+	if unit.has_home_pos and not yielding and not unit.is_immobile and distance > 0.35:
+		if unit.get("guard_return", false):
+			unit.orders.push_front({"type": "move", "target_pos": post, "arrival_radius": 0.25, "_guard_return": true})
+			unit.path.clear()
+			_step_move_order(unit, unit.orders[0], dt)
+		elif distance < chase_radius + 0.5:
+			# Units pushed a long way to clear a choke stay clear of it.
+			_move_toward_point(unit, post, dt)
+	elif distance <= 0.35:
+		unit.erase("guard_return")
+
+func _try_order_pursuit(unit: Dictionary, enemy: Dictionary, weapon_range: float, order: Dictionary, blocked: Dictionary, dt: float) -> bool:
+	var reach: float = weapon_range + unit.radius + enemy.radius
+	var previous_path: Array = unit.path
+	var previous_goal: Vector2 = unit.get("nav_goal", Vector2.INF)
+	_prepare_path(unit, enemy.pos, 1.0, reach)
+	var remaining: float = unit.path.back().distance_squared_to(enemy.pos)
+	var reachable := remaining <= reach * reach
+	if reachable and order.type == "attack_move" and unit.path.size() > 1:
+		# A target seen across a cliff can be connected by a distant ramp.
+		# Travel around that ramp only when the commander explicitly targets it.
+		var direct_distance: float = maxf(0.0, unit.pos.distance_to(enemy.pos) - reach)
+		var pursuit_distance: float = unit.pos.distance_to(unit.path.front())
+		for index in range(1, unit.path.size()):
+			pursuit_distance += unit.path[index - 1].distance_to(unit.path[index])
+		reachable = pursuit_distance <= direct_distance * 1.8 + maxf(3.0, weapon_range * 0.35)
+	if not reachable:
+		# Keep the current route when a speculative pursuit cannot reach the target
+		# or would send the unit on a long detour.
+		blocked[enemy.tag] = {"origin": unit.pos, "target": enemy.pos, "revision": _navigation_revision, "range": weapon_range}
+		order["_blocked_pursuits"] = blocked
+		if unit.has("skirmish_route") and remaining > (reach + 0.75) ** 2:
+			unit.skirmish_route["blocked_pursuit"] = true
+		unit.path = previous_path
+		unit["nav_goal"] = previous_goal
+		return false
+	blocked.erase(enemy.tag)
+	_try_automatic_charge(unit, enemy)
+	_follow_path(unit, dt)
+	return true
+
+func _follow_order_path(u: Dictionary, target_pos: Vector2, dt: float, reach: float = INF, prefer_crystal_gap: bool = false) -> void:
+	_prepare_path(u, target_pos, 3.0, reach, prefer_crystal_gap)
 	_follow_path(u, dt)
 
 func _prepare_order_path(u: Dictionary, order: Dictionary) -> Vector2:
@@ -4565,7 +4849,7 @@ func _update_path_reach(u: Dictionary, order: Dictionary, requested: Vector2, en
 func _can_finish_path_order(u: Dictionary, order: Dictionary) -> bool:
 	return u.flight_height > 0.0 or (not nav_dirty and not order.get("waiting_for_route", false))
 
-func _prepare_path(u: Dictionary, target_pos: Vector2, tolerance: float, reach: float = INF) -> bool:
+func _prepare_path(u: Dictionary, target_pos: Vector2, tolerance: float, reach: float = INF, prefer_crystal_gap: bool = false) -> bool:
 	if u.path.is_empty() or u.get("nav_goal", Vector2.INF).distance_squared_to(target_pos) > tolerance * tolerance:
 		if u.flight_height > 0.0:
 			u.path = [_map_clamped_position(target_pos, u.radius) if target_pos.is_finite() else u.pos]
@@ -4574,9 +4858,56 @@ func _prepare_path(u: Dictionary, target_pos: Vector2, tolerance: float, reach: 
 			u.path = [target_pos]
 		else:
 			u.path = compute_smooth_path(u.pos, target_pos, u.radius, u.get("cliff_walk", false), reach)
+			if prefer_crystal_gap and u.path.size() > 1:
+				u.path = _prefer_crystal_gap(u.pos, u.radius, u.get("cliff_walk", false), u.path)
 		u["nav_goal"] = target_pos
 		return true
 	return false
+
+func _prefer_crystal_gap(from: Vector2, radius: float, cliff_walk: bool, path: Array) -> Array:
+	var goal: Vector2 = path.back()
+	var distance := from.distance_to(goal)
+	if distance > CRYSTAL_LINE_RADIUS * 2.0:
+		return path
+	var best_length := 0.0
+	var previous := from
+	for point in path:
+		best_length += previous.distance_to(point)
+		previous = point
+	var patches := {}
+	var probes := maxi(1, ceili(distance / (FOOTPRINT_BIN_SIZE * 0.5)))
+	for index in range(probes + 1):
+		var bin := _footprint_bin(from.lerp(goal, float(index) / probes))
+		for footprint in _footprint_bins.get(bin, NO_FOOTPRINTS):
+			if footprint.get("resource_type") == "crystal_field" and deposit_present(footprint):
+				patches[footprint.tag] = footprint
+	var nearby := patches.values()
+	var best := path
+	for i in range(nearby.size()):
+		var first: Dictionary = nearby[i]
+		for j in range(i + 1, nearby.size()):
+			var second: Dictionary = nearby[j]
+			var opening: Vector2 = second.pos - first.pos
+			var clearance: float = radius + maxf(first.radius, second.radius)
+			var gap := opening.length() - 2.0 * clearance
+			if gap <= 0.0 or gap > 1.5:
+				continue
+			var center: Vector2 = (first.pos + second.pos) * 0.5
+			var axis := opening.normalized().orthogonal()
+			if axis.dot(goal - from) < 0.0:
+				axis = -axis
+			# Enter and leave the gap head on. A single midpoint can clip
+			# the shoulders of either patch on an angled approach.
+			var entry := center - axis * clearance
+			var exit := center + axis * clearance
+			var length := from.distance_to(entry) + entry.distance_to(exit) + exit.distance_to(goal)
+			if length >= best_length or not _has_clear_line_of_walk(from, entry, radius, cliff_walk) \
+					or not _has_clear_line_of_walk(entry, exit, radius, cliff_walk) \
+					or not _has_clear_line_of_walk(exit, goal, radius, cliff_walk):
+				continue
+			best = [entry, exit, goal]
+			best_length = length
+	return best
 
 func _apply_group_arrival(u: Dictionary, order: Dictionary) -> void:
 	# Allocate at the start of each leg, from the reachable endpoint of its
@@ -4700,7 +5031,7 @@ func _step_move_order(unit: Dictionary, order: Dictionary, dt: float) -> void:
 	if can_finish and (arrived or _should_settle_in_group_arrival(unit, target, radius)):
 		unit.orders.pop_front()
 		unit.path.clear()
-		unit.home_pos = unit.pos
+		unit.home_pos = target if order.get("_guard_return", false) else unit.pos
 		unit.has_home_pos = true
 	elif not arrived:
 		_follow_path(unit, dt)
@@ -4716,7 +5047,7 @@ func active_living_ground_speed_bonus(unit: Dictionary) -> float:
 func effective_move_speed(unit: Dictionary) -> float:
 	if unit.is_immobile:
 		return 0.0
-	var speed: float = unit.speed
+	var speed: float = unit.speed * float(unit.get("campaign_speed_multiplier", 1.0)) * float(unit.get("mercenary_speed_multiplier", 1.0))
 	if unit.get("crawler_uprooted", false):
 		return LadderRules.CRAWLER_CREEP_SPEED if has_living_ground(unit.pos) else LadderRules.CRAWLER_MOBILE_SPEED
 	if ladder_rules and LadderRules.DRIFT_UPGRADED_SPEED.has(unit.unit_type) and players[unit.owner].upgrades.get("pneumatized_carapace", 0):
@@ -4813,6 +5144,9 @@ func _begin_ladder_charge(unit: Dictionary, target: Dictionary) -> bool:
 	return true
 
 func _should_settle_in_group_arrival(u: Dictionary, target_pos: Vector2, base_arrival: float) -> bool:
+	# Nearby allies below a cliff do not count as having reached its upper shelf.
+	if u.get("cliff_walk", false) and not _has_clear_line_of_walk(u.pos, target_pos, u.radius):
+		return false
 	var dist = u["pos"].distance_to(target_pos)
 	if dist > base_arrival * 2.8:
 		return false
@@ -4842,8 +5176,15 @@ func _start_choke_yield(leader: Dictionary, blocker: Dictionary, direction: Vect
 	var cliff_walk: bool = blocker.get("cliff_walk", false)
 	if not (_is_point_blocked_by_static(midpoint + across * gap, blocker.radius, cliff_walk) and _is_point_blocked_by_static(midpoint - across * gap, blocker.radius, cliff_walk)):
 		return
-	for unit in query_units_in_radius(blocker.pos, 9.0):
-		if unit.owner != leader.owner or unit.is_structure or unit.is_immobile or unit.flight_height > 0.0 or unit.has("choke_yield") or mineral_walkers.has(unit.tag):
+	var nearby := query_units_in_radius(blocker.pos, 9.0)
+	var berths: Array[Dictionary] = []
+	for unit in nearby:
+		if unit.has("choke_yield"):
+			berths.append({"point": unit.choke_yield.point, "radius": unit.radius})
+	for unit in nearby:
+		if unit.owner != leader.owner or unit.is_structure or unit.is_immobile or unit.flight_height > 0.0 \
+				or unit.has("choke_yield") or unit.has("build_site_yield") or mineral_walkers.has(unit.tag) \
+				or unit.get("nonblocking", false) or unit.get("campaign_road_vehicle", false) or not _shares_burrow_collision_layer(leader, unit):
 			continue
 		if unit.attack_state != "idle":
 			continue
@@ -4852,24 +5193,85 @@ func _start_choke_yield(leader: Dictionary, blocker: Dictionary, direction: Vect
 			continue
 		if not unit.orders.is_empty() and unit.vel.dot(direction) >= -0.25:
 			continue
-		var berth := _find_choke_berth(unit, direction, across, leader.radius + unit.radius + 0.8)
+		var clearance: float = leader.radius + unit.radius + 0.8
+		var check_route: bool = unit.orders.is_empty() and not leader.path.is_empty()
+		var berth := _find_choke_berth(unit, direction, clearance, leader, berths, check_route)
 		if not berth.is_empty():
-			unit["choke_yield"] = {"leader": leader.tag, "direction": direction, "turn": berth[0], "point": berth[1], "expires": tick + 6 * 64}
+			unit["choke_yield"] = {"leader": leader.tag, "direction": direction, "turn": berth[0], "point": berth[1], "expires": tick + 6 * TICK_RATE}
+		elif check_route and tick % 16 == int(leader.tag) % 16:
+			var routed := _find_routed_choke_berth(unit, leader, direction, clearance, berths)
+			if not routed.is_empty():
+				routed["leader"] = leader.tag
+				unit["choke_yield"] = routed
+		if unit.has("choke_yield"):
+			berths.append({"point": unit.choke_yield.point, "radius": unit.radius})
 
-func _find_choke_berth(unit: Dictionary, direction: Vector2, across: Vector2, gap: float) -> Array[Vector2]:
+func _find_choke_berth(unit: Dictionary, direction: Vector2, gap: float, leader: Dictionary, berths: Array[Dictionary], check_route: bool) -> Array[Vector2]:
 	var from: Vector2 = unit.pos
 	var radius: float = unit.radius
 	var cliff_walk: bool = unit.get("cliff_walk", false)
 	var side := 1.0 if unit.tag % 2 == 0 else -1.0
+	var lateral := direction.orthogonal() * gap * side
 	for step in range(25):
 		var turn := from + direction * float(step) * 0.5
 		if _is_point_blocked_by_static(turn, radius, cliff_walk):
 			break
-		for sign_value in [side, -side]:
-			var point := turn + across * gap * float(sign_value)
-			if _has_clear_line_of_walk(turn, point, radius, cliff_walk):
-				return [turn, point]
+		var point := _choke_turnout(unit, turn, lateral, leader, berths, check_route)
+		if point.is_finite():
+			return [turn, point]
 	return []
+
+func _choke_turnout(unit: Dictionary, turn: Vector2, lateral: Vector2, leader: Dictionary, berths: Array[Dictionary], check_route: bool) -> Vector2:
+	for side in [1.0, -1.0]:
+		var point := turn + lateral * float(side)
+		if not _has_clear_line_of_walk(turn, point, unit.radius, unit.get("cliff_walk", false)):
+			continue
+		if not check_route:
+			return point
+		if not berths.any(func(berth): return point.distance_squared_to(berth.point) < (unit.radius + berth.radius) ** 2) \
+				and _choke_berth_clears_route(point, unit.radius + leader.radius, leader):
+			return point
+	return Vector2.INF
+
+func _choke_berth_clears_route(point: Vector2, clearance: float, leader: Dictionary) -> bool:
+	var from: Vector2 = leader.pos
+	for waypoint in leader.path:
+		var nearest := Geometry2D.get_closest_point_to_segment(point, from, waypoint)
+		if point.distance_squared_to(nearest) < clearance * clearance:
+			return false
+		from = waypoint
+	return true
+
+func _find_routed_choke_berth(unit: Dictionary, leader: Dictionary, direction: Vector2, gap: float, berths: Array[Dictionary]) -> Dictionary:
+	# The blocker's own footprint must fit around each bend on the way to a turnout.
+	var route := compute_smooth_path(unit.pos, leader.path.back(), unit.radius, unit.get("cliff_walk", false))
+	var from: Vector2 = unit.pos
+	const LOOKAHEAD := 40.0
+	var lookahead := LOOKAHEAD
+	var waypoints: Array[Vector2] = []
+	var side := 1.0 if unit.tag % 2 == 0 else -1.0
+	for waypoint in route:
+		var length := from.distance_to(waypoint)
+		if length < 0.01:
+			continue
+		var forward := from.direction_to(waypoint)
+		if waypoints.is_empty() and forward.dot(direction) < -0.25:
+			return {}
+		var distance := minf(length, lookahead)
+		for step in range(1, ceili(distance) + 1):
+			var turn := from + forward * minf(float(step), distance)
+			var point := _choke_turnout(unit, turn, forward.orthogonal() * gap * side, leader, berths, true)
+			if point.is_finite():
+				var travel := LOOKAHEAD - lookahead + minf(float(step), distance) + gap
+				var timeout := travel / maxf(1.0, effective_move_speed(unit)) + 5.0
+				return {"turn": turn, "point": point, "direction": forward, "waypoints": waypoints,
+					"expires": tick + ceili(timeout * TICK_RATE)}
+		lookahead -= length
+		if lookahead <= 0.0:
+			break
+		waypoints.append(waypoint)
+		from = waypoint
+	return {}
 
 func _follow_choke_yield(unit: Dictionary, dt: float, mineral_walkers: Dictionary) -> void:
 	var yield_order: Dictionary = unit.choke_yield
@@ -4882,6 +5284,15 @@ func _follow_choke_yield(unit: Dictionary, dt: float, mineral_walkers: Dictionar
 		return
 	unit.pushed_timer = 0.35
 	var turn: Vector2 = yield_order.turn
+	var waypoints: Array = yield_order.get("waypoints", [])
+	if not waypoints.is_empty():
+		if unit.pos.distance_squared_to(waypoints.front()) > 0.04:
+			_move_toward_point(unit, waypoints.front(), dt)
+			return
+		waypoints.pop_front()
+		if not waypoints.is_empty():
+			_move_toward_point(unit, waypoints.front(), dt)
+			return
 	if not yield_order.get("turn_reached", false) and unit.pos.distance_squared_to(turn) > 0.22:
 		_move_toward_point(unit, turn, dt)
 		return
@@ -5161,6 +5572,8 @@ func _edge_distance(a: Dictionary, b: Dictionary) -> float:
 	return maxf(0.0, position.distance_to(b.pos) - (float(a.radius) + float(b.radius)))
 
 func can_attack(attacker: Dictionary, target: Dictionary) -> bool:
+	if campaign_bunker_salvage(attacker) and attacker.has("salvage_finish"):
+		return false
 	if attacker.unit_type == "field_bunker":
 		return attacker.get("passengers", []).any(func(unit): return _weapon_can_hit(_active_weapon(unit, target), target))
 	return _can_hit_with_weapon(attacker, _active_weapon(attacker, target), target)
@@ -5175,10 +5588,22 @@ func _active_weapon(unit: Dictionary, target: Dictionary = {}) -> Dictionary:
 	var buried: bool = unit.get("burrowed", false)
 	if unit.has("burrow_transition") or buried != (unit.unit_type == "spine_ambusher"):
 		return {}
+	if unit.has("campaign_weapon"):
+		return _mercenary_weapon(unit, unit.campaign_weapon)
 	var definition := unit_definition_for(unit.unit_type, unit.owner)
 	if target.get("flight_height", 0.0) > 0.0 and definition.has("air_weapon"):
-		return definition.air_weapon
-	return definition.get("weapon", {})
+		return _mercenary_weapon(unit, definition.air_weapon)
+	return _mercenary_weapon(unit, definition.get("weapon", {}))
+
+func _mercenary_weapon(unit: Dictionary, weapon: Dictionary) -> Dictionary:
+	var multiplier := float(unit.get("mercenary_damage_multiplier", 1.0))
+	if weapon.is_empty() or is_equal_approx(multiplier, 1.0):
+		return weapon
+	var modified := weapon.duplicate(true)
+	modified.damage = float(weapon.damage) * multiplier
+	for attribute in modified.get("bonus", {}):
+		modified.bonus[attribute] *= multiplier
+	return modified
 
 func is_ranged_weapon(weapon: Dictionary) -> bool:
 	return weapon.get("attack_type", "ranged" if float(weapon.get("range", 0.0)) > 3.5 else "melee") == "ranged"
@@ -5189,7 +5614,7 @@ func _weapon_can_hit(weapon: Dictionary, target: Dictionary) -> bool:
 	var matches_ground: bool = not airborne and weapon.get("targets_ground", true)
 	var matches_air: bool = (airborne or tall_ground_unit) and weapon.get("targets_air", false)
 	return target.get("unit_type") != "phase_barrier" and int(target.get("stasis_until", 0)) <= tick \
-		and not target.get("nonblocking", false) and not weapon.is_empty() \
+		and not target.get("nonblocking", false) and not target.get("train_in_tunnel", false) and not weapon.is_empty() \
 		and (not weapon.get("no_structures", false) or not target.is_structure) \
 		and (matches_ground or matches_air)
 
@@ -5224,12 +5649,14 @@ func _bunker_weapon_range(bunker: Dictionary, weapon: Dictionary) -> float:
 	return minf(weapon_range_against(bunker), reach)
 
 func _update_bunker_garrison(bunker: Dictionary, dt: float) -> void:
+	if campaign_bunker_salvage(bunker) and bunker.has("salvage_finish"):
+		return
 	_start_waiting_target_order(bunker)
 	var focus: Dictionary = {}
 	if not bunker.orders.is_empty():
 		var order: Dictionary = bunker.orders[0]
 		focus = units.get(order.get("target_tag", 0), {})
-		if focus.is_empty() or not can_attack(bunker, focus) or not can_see_unit(bunker.owner, focus) \
+		if not _attack_allegiance_allows(bunker, focus, order.type == "force_attack") or not can_attack(bunker, focus) or not can_see_unit(bunker.owner, focus) \
 			or _edge_distance(bunker, focus) > weapon_range_against(bunker, focus):
 			bunker.orders.pop_front()
 			focus = {}
@@ -5260,7 +5687,7 @@ func _update_bunker_garrison(bunker: Dictionary, dt: float) -> void:
 			var damage_point := float(weapon.get("damage_point", 0.08))
 			shooter.attack_state_timer = damage_point if ladder_rules else maxf(float(ports.damage_point), damage_point)
 
-func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: Dictionary = {}, garrison_weapon: Dictionary = {}) -> Dictionary:
+func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: Dictionary = {}, garrison_weapon: Dictionary = {}, blocked_pursuits: Dictionary = {}, guard_post: Vector2 = Vector2.INF) -> Dictionary:
 	if u.get("hold_fire", false):
 		return {}
 	var definition := RTSData.get_unit_def(u.unit_type)
@@ -5278,6 +5705,8 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 		air_range = 1.0
 	var longest_range := maxf(wpn_range, air_range)
 	var scan_radius: float = (longest_range if range_only else maxf(longest_range, float(u["sight_range"]))) + 2.5
+	if guard_post.is_finite() and not range_only:
+		scan_radius = maxf(scan_radius, GUARD_ACQUISITION_RADIUS)
 	var focus_triage: bool = campaign != null and campaign.difficulty == "brutal" and u.owner == 2
 
 	var candidates = query_units_in_radius(u["pos"], scan_radius, u["owner"])
@@ -5303,10 +5732,20 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 			continue
 		if range_only and d_edge > reach:
 			continue
+		if d_edge > reach and guard_post.is_finite():
+			var guard_reach: float = _guard_chase_radius(u) - 0.25 + reach + u.radius + c.radius
+			var acquisition: float = maxf(GUARD_ACQUISITION_RADIUS, reach + u.radius + c.radius)
+			if guard_post.distance_squared_to(c.pos) > minf(guard_reach, acquisition) ** 2:
+				continue
 		if d_edge > reach and pursuit_origins.has(c.tag):
 			var origin: Vector2 = pursuit_origins[c.tag]
 			var limit := scan_radius + float(c.radius)
 			if maxf(origin.distance_squared_to(c.pos), origin.distance_squared_to(u.pos)) > limit * limit:
+				continue
+		if d_edge > reach and blocked_pursuits.has(c.tag):
+			var blocked: Dictionary = blocked_pursuits[c.tag]
+			if blocked.revision == _navigation_revision and reach <= float(blocked.range) \
+					and u.pos.distance_squared_to(blocked.origin) < 9.0 and c.pos.distance_squared_to(blocked.target) < 2.25:
 				continue
 
 		var prio = 200.0
@@ -5376,6 +5815,8 @@ func _within_needlewing_arc(unit: Dictionary, target: Dictionary) -> bool:
 	return offset.is_zero_approx() or absf(angle_difference(unit.facing, offset.angle())) <= deg_to_rad(LadderRules.NEEDLEWING_WEAPON_ARC * 0.5)
 
 func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary, shooter: Dictionary = {}, committed_weapon: Dictionary = {}) -> bool:
+	if primary_target.is_empty() or not _attack_allegiance_allows(attacker, primary_target, _force_attack_order_matches(attacker, primary_target)):
+		return false
 	if shooter.is_empty():
 		shooter = attacker
 	if shooter.has("vortex_lock_state") or systems_jammed(shooter):
@@ -5411,11 +5852,11 @@ func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary, shoot
 	if shooter.unit_type in ["cinder_runner", "cinder_guard"] and players[shooter.owner].upgrades.get("infernal_catalyst", 0):
 		bonus_dict = bonus_dict.duplicate()
 		bonus_dict["Light"] = float(bonus_dict.get("Light", 0.0)) + (5.0 if shooter.unit_type == "cinder_runner" else 12.0)
-	var attacks := int(wpn.get("attacks", 1)) if ladder_rules or shooter.unit_type == "ridge_scout" else 1
+	var attacks := int(wpn.get("attacks", 1)) if ladder_rules or shooter.unit_type == "ridge_scout" or shooter.has("campaign_weapon") else 1
 	if shooter.unit_type == "sentry_turret":
 		_launch_sentry_volley(attacker, primary_target, wpn, base_dmg, bonus_dict, attacks)
 		return true
-	elif shooter.unit_type == "resistance_civilian":
+	if str(wpn.get("projectile", "")) == "firebomb":
 		_launch_firebomb(attacker, primary_target, wpn, base_dmg, bonus_dict)
 		return true
 
@@ -5492,7 +5933,7 @@ func _step_sentry_missiles() -> void:
 			continue
 		var source: Dictionary = shot.source
 		var target: Dictionary = units.get(shot.target, {})
-		if target.is_empty() or target.hp <= 0.0 or target.owner == source.owner or not _weapon_can_hit(shot.weapon, target):
+		if not _attack_allegiance_allows(source, target, false) or target.hp <= 0.0 or not _weapon_can_hit(shot.weapon, target):
 			continue
 		var durability: float = target.hp + target.shields
 		_apply_damage_to_target(source, target, shot.damage, shot.bonuses, 1.0, shot.weapon.get("ignores_armor", false), shot.weapon)
@@ -5541,7 +5982,7 @@ func _step_firebombs() -> void:
 		var impact_pos: Vector2 = shot.aim_pos
 		var target: Dictionary = units.get(shot.target, {})
 		var direct_tag := 0
-		if not target.is_empty() and target.hp > 0.0 and target.owner != source.owner and _weapon_can_hit(shot.weapon, target):
+		if not target.is_empty() and target.hp > 0.0 and _attack_allegiance_allows(source, target, false) and _weapon_can_hit(shot.weapon, target):
 			if target.pos.distance_to(impact_pos) <= 2.2 + float(target.radius):
 				impact_pos = target.pos
 				direct_tag = target.tag
@@ -5632,7 +6073,7 @@ func _apply_weapon_splash(attacker: Dictionary, direct_tag: int, center: Vector2
 		return
 	var friendly_scale := float(weapon.get("friendly_splash", 0.0))
 	for target in query_units_in_radius(center, radius):
-		if target.tag == direct_tag or target.tag == attacker.tag or target.hp <= 0.0 or not _weapon_can_hit(weapon, target):
+		if target.tag == direct_tag or target.tag == attacker.tag or target.hp <= 0.0 or is_recruitable_neutral(target) or not _weapon_can_hit(weapon, target):
 			continue
 		if not wave.is_empty() and target.tag not in wave:
 			continue
@@ -5655,6 +6096,12 @@ func _apply_weapon_splash(attacker: Dictionary, direct_tag: int, center: Vector2
 		_apply_damage_to_target(attacker, target, damage, weapon.get("bonus", {}), falloff * allegiance, false, weapon)
 
 func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg: float, bonus_dict: Dictionary, mult: float, bypass_armor: bool = false, weapon: Dictionary = {}) -> void:
+	if target.has("train_engine_tag"):
+		var train: Dictionary = units.get(target.train_engine_tag, {})
+		if not train.is_empty():
+			_apply_damage_to_target(attacker, train, base_dmg, bonus_dict, mult, bypass_armor, weapon)
+			target.hp = train.hp
+		return
 	if int(target.get("stasis_until", 0)) > tick or target.get("dread_in_transit", false) or target.get("gas_extracting", false) or target.get("campaign_shielded", false):
 		return
 	# Stranded militia trade harmless fire while they wait for help.
@@ -5683,7 +6130,7 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 			dmg = maxf(0.5, dmg * 0.5)
 
 	target["out_of_combat_timer"] = 0.0
-	if target.erase("salvage_finish"):
+	if not campaign_bunker_salvage(target) and target.erase("salvage_finish"):
 		emit_signal("notice", target.owner, "Damage interrupted salvage.", "warn")
 	if target.owner != attacker.owner:
 		emit_signal("unit_damaged", target["owner"], target["pos"])
@@ -5746,6 +6193,12 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 			_remove_destroyed_unit(target)
 
 func _apply_mutation_damage(target: Dictionary, amount: float, bypass_shields: bool = false) -> void:
+	if target.has("train_engine_tag"):
+		var train: Dictionary = units.get(target.train_engine_tag, {})
+		if not train.is_empty():
+			_apply_mutation_damage(train, amount, bypass_shields)
+			target.hp = train.hp
+		return
 	if int(target.get("stasis_until", 0)) > tick or int(target.get("rescue_cover_until", 0)) > tick \
 			or int(target.get("recall_protection_until", 0)) > tick or target.get("dread_in_transit", false) or target.get("campaign_shielded", false):
 		return
@@ -5866,6 +6319,8 @@ func _finish_mirage_shade_if_due(shade: Dictionary) -> bool:
 	return true
 
 func _remove_destroyed_unit(unit: Dictionary) -> void:
+	if unit.hp <= 0 and campaign != null and campaign.remaining != null and campaign.remaining.incapacitate(self, unit):
+		return
 	if unit.is_worker:
 		_release_mining_slot(unit)
 	if ladder_rules and unit.unit_type == "field_bunker" and not unit.get("passengers", []).is_empty():
@@ -5984,6 +6439,16 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 
 	if valid_units.is_empty():
 		return {"ok": false, "accepted": 0, "error": "No valid unit tags"}
+	if cmd_type == "relic_nova" and campaign != null and campaign.remaining != null:
+		for unit in valid_units:
+			if unit.owner == 1 and campaign.remaining.cast_nova(self, unit):
+				return {"ok": true, "accepted": 1}
+		return {"ok": false, "accepted": 0, "error": "The relic is recharging."}
+	if cmd_type in ["commander_shot", "commander_grenade", "engineer_turret", "seer_prison"] and campaign != null and campaign.remaining != null:
+		for unit in valid_units:
+			if unit.owner == 1 and campaign.remaining.cast_hero(self, unit, cmd_type, target_pos, units.get(target_tag, {})):
+				return {"ok": true, "accepted": 1}
+		return {"ok": false, "accepted": 0, "error": "Ability unavailable, recharging, or target outside vision/range."}
 	if cmd_type == "fill_gas":
 		return _fill_gas(valid_units, target_tag)
 	if cmd_type == "merge_archon":
@@ -6009,11 +6474,12 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 
 	for u in valid_units:
 		var ctype = cmd_type.to_lower()
+		var enqueue_for_unit := queue or _queue_after_pioneer_build(u, ctype)
 		if campaign != null and campaign.operation != null:
 			if ctype == "extract_canister":
 				var altar: Dictionary = units.get(target_tag, {})
 				if campaign.operation.can_collect(u, altar) and can_see_unit(1, altar):
-					if not queue:
+					if not enqueue_for_unit:
 						_release_mining_slot(u)
 						u.orders.clear()
 						u.path.clear()
@@ -6474,16 +6940,17 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 			_begin_production_flight_transition(u, "lift", get_elevation_at(u.pos), PRODUCTION_FLIGHT_HEIGHT)
 			accepted += 1
 			continue
-		if ctype == "land":
-			var site := production_landing_position(u, target_pos)
-			var reason := landing_block_reason(u, site)
+		if ctype in ["land", "land_research_module", "land_fabrication_module"]:
+			var attachment_type: String = RTSData.get_ability_def(ctype).get("structure", "")
+			var site := production_landing_position(u, target_pos, attachment_type)
+			var reason := landing_block_reason(u, site, attachment_type)
 			if not reason.is_empty():
 				notice.emit(u.owner, reason, "error")
 				continue
 			if not queue:
 				u.orders.clear()
 				u.path.clear()
-			u.orders.append({"type": "land", "target_pos": site})
+			u.orders.append({"type": "land", "target_pos": site, "attachment_type": attachment_type})
 			accepted += 1
 			continue
 		if u.is_structure and u.flight_height > 0.0 and not ctype in ["move", "stop", "cancel_training"]:
@@ -6629,7 +7096,7 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 				accepted += 1
 			continue
 		if ctype == "cancel_construction":
-			if _cancel_construction(u):
+			if (_cancel_pioneer_construction(u) if u.unit_type == "pioneer" else _cancel_construction(u)):
 				accepted += 1
 			continue
 		if ctype.begins_with("attach_"):
@@ -6685,7 +7152,7 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 			if not u.is_worker or u.is_immobile or u.cargo_amount <= 0 or (target_tag > 0 and not is_dropoff(units.get(target_tag, {}), u.owner)):
 				continue
 			var dropoff := {"type": "return_cargo", "target_tag": target_tag}
-			if queue:
+			if enqueue_for_unit:
 				u.orders.append(dropoff)
 			else:
 				if not u.orders.is_empty() and u.orders[0].type == "return_cargo":
@@ -6702,11 +7169,11 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 			continue
 		if ctype == "force_attack":
 			var friendly: Dictionary = units.get(target_tag, {})
-			if friendly.is_empty() or friendly.owner != u.owner or friendly.tag == u.tag or not can_attack(u, friendly):
+			if not _attack_allegiance_allows(u, friendly, true) or not can_attack(u, friendly):
 				continue
 		elif ctype == "attack_target" or (ctype in ["attack", "attack_move"] and target_tag > 0):
 			var target: Dictionary = units.get(target_tag, {})
-			if target.is_empty() or target.owner == u.owner or not can_attack(u, target) or not can_see_unit(u.owner, target):
+			if not _attack_allegiance_allows(u, target, false) or not can_attack(u, target) or not can_see_unit(u.owner, target):
 				continue
 		if ctype.begins_with("build_") or ctype == "build":
 			var stype_check = ctype.trim_prefix("build_") if ctype != "build" else extra
@@ -6715,7 +7182,7 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 			if not _can_build(u, stype_check, target_pos):
 				continue
 
-		if queue and ctype in ["stop", "hold_position"]:
+		if enqueue_for_unit and ctype in ["stop", "hold_position"]:
 			u.orders.append({"type": ctype})
 			accepted += 1
 			continue
@@ -6727,7 +7194,7 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 
 		# An appended order must leave the active shot and recovery alone.
 		# Phase Step is an immediate ability even when Shift is held.
-		var immediate := not queue or ctype in ["phase_step", "shadow_stride"]
+		var immediate := not enqueue_for_unit or ctype in ["phase_step", "shadow_stride"]
 		if immediate and u["attack_state"] == "backswing" and ctype in ["move", "attack_move", "patrol", "phase_step", "shadow_stride"]:
 			u["attack_state"] = "idle"
 			u["attack_state_timer"] = 0.0
@@ -6757,7 +7224,7 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 		elif ctype in ["phase_step", "shadow_stride"]:
 			var stride: bool = ctype == "shadow_stride"
 			var expected := "duskblade" if stride else "skirmisher"
-			if u.unit_type == expected and u.phase_cooldown <= 0.0 and (ladder_rules or not stride):
+			if (u.unit_type == expected or (u.unit_type == "seer_neral" and campaign != null)) and u.phase_cooldown <= 0.0 and (ladder_rules or not stride):
 				var old_pos: Vector2 = u["pos"]
 				var delta_b: Vector2 = target_pos - old_pos
 				if not ladder_rules and delta_b.length() > 18.0:
@@ -6794,14 +7261,11 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 			var raising: bool = ctype == "extend_silo"
 			if u.unit_type != ("silo_retracted" if raising else "silo") or u.build_progress < 1.0:
 				continue
-			if raising:
-				var reason := silo_raise_block_reason(u)
-				if not reason.is_empty():
-					notice.emit(u.owner, reason, "warn")
-					continue
-				u["silo_raise_until"] = tick + SILO_RAISE_TICKS
-			else:
-				_morph_unit_in_place(u, "silo_retracted")
+			var reason := silo_toggle_block_reason(u, raising)
+			if not reason.is_empty():
+				notice.emit(u.owner, reason, "warn")
+				continue
+			_begin_silo_transition(u, raising)
 			ability_triggered.emit(u, ctype, u.pos)
 			accepted += 1
 			continue
@@ -6813,11 +7277,11 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 			if not producer.is_empty() and _enqueue_unit_production(producer, train_type, larva_tag):
 				accepted += 1
 			continue
-		elif ctype == "call_roadwardens":
+		elif not Campaign.Mercenaries.find(ctype).is_empty():
 			var contract: Variant = null
 			if campaign != null:
 				contract = campaign.roadwarden_contract()
-			if contract != null and contract.call_roadwardens(self, u):
+			if contract != null and contract.call_mercenary(self, u, Campaign.Mercenaries.find(ctype).id):
 				accepted += 1
 			continue
 
@@ -6850,10 +7314,12 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 		elif ctype == "stop":
 			_release_mining_slot(u)
 			u.erase("choke_yield")
+			u.erase("guard_return")
 			u["orders"].clear()
 			u["path"].clear()
 			u["vel"] = Vector2.ZERO
 			u["home_pos"] = u["pos"]
+			u.has_home_pos = true
 			accepted += 1
 			continue
 
@@ -6867,7 +7333,7 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 			accepted += 1
 			continue
 
-		if not queue:
+		if not enqueue_for_unit:
 			_release_mining_slot(u)
 			u.erase("choke_yield")
 			u["orders"].clear()
@@ -6927,7 +7393,7 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 		elif ctype == "harvest":
 			var harvest_tag := target_tag
 			var deposit: Dictionary = resources.get(target_tag, {})
-			if group_size > 1 and not queue and deposit.get("resource_type") == "crystal_field":
+			if group_size > 1 and not enqueue_for_unit and deposit.get("resource_type") == "crystal_field":
 				harvest_tag = _pick_local_crystal(u, deposit).tag
 			if u.orders.is_empty():
 				u["harvest_target_tag"] = harvest_tag
@@ -7022,7 +7488,7 @@ func _fill_gas(workers: Array[Dictionary], tap_tag: int) -> Dictionary:
 	for worker in workers:
 		if accepted >= slots:
 			break
-		if worker.is_worker and worker.owner == tap.owner and not assigned.has(worker.tag) and (worker.orders.is_empty() or worker.orders[0].type != "build"):
+		if worker.is_worker and worker.owner == tap.owner and not assigned.has(worker.tag) and (worker.unit_type == "pioneer" or worker.orders.is_empty() or worker.orders[0].type != "build"):
 			if issue_command([worker.tag], "harvest", tap.pos, tap.tag).ok:
 				accepted += 1
 	return {"ok": accepted > 0, "accepted": accepted, "tick": tick}
@@ -7738,11 +8204,16 @@ func _step_stasis_ward(ward: Dictionary) -> void:
 	units.erase(ward.tag)
 
 func agent_spell_block_reason(agent: Dictionary, spell: String) -> String:
-	if not ladder_rules or agent.unit_type != "shade_agent" or agent.is_immobile:
+	var campaign_agent: bool = agent.get("campaign_agent", false)
+	if (not ladder_rules and not campaign_agent) or agent.unit_type != "shade_agent" or agent.is_immobile:
 		return "Select an available Shade Agent."
 	if spell == "agent_strike":
+		if campaign_agent:
+			return "" if agent.get("campaign_strikes", 0) > 0 else "No field strike charges remaining."
 		return "Arm a Tactical Charge at a Specter Academy." if _ready_tactical_charge(agent.owner).is_empty() else ""
 	if spell == "agent_cloak":
+		if campaign_agent:
+			return "The agent's cloak is always active. Enemy detectors can reveal it."
 		if agent.get("cloaked", false):
 			return ""
 		if not players[agent.owner].upgrades.get("agent_cloak", 0):
@@ -7778,11 +8249,15 @@ func _cast_agent_spell(agent: Dictionary, spell: String, point: Vector2, target:
 			if (not point.is_finite() or agent.pos.distance_squared_to(point) > LadderRules.AGENT_STRIKE_RANGE ** 2
 					or not can_see_position(agent.owner, point)):
 				return false
-			_ready_tactical_charge(agent.owner).erase("tactical_charge_ready")
+			if agent.get("campaign_agent", false):
+				agent.campaign_strikes -= 1
+			else:
+				_ready_tactical_charge(agent.owner).erase("tactical_charge_ready")
 			_clear_controlled_unit_orders(agent)
 			agent.is_immobile = true
 			agent.facing = agent.pos.direction_to(point).angle()
-			agent["agent_strike"] = {"pos": point, "ends": tick + LadderRules.AGENT_STRIKE_SECONDS * TICK_RATE}
+			var duration := 4 if agent.get("campaign_agent", false) else LadderRules.AGENT_STRIKE_SECONDS
+			agent["agent_strike"] = {"pos": point, "ends": tick + duration * TICK_RATE}
 			for owner in players:
 				if owner != agent.owner:
 					notice.emit(owner, "Tactical strike detected.", "warn")
@@ -8676,6 +9151,8 @@ func _morph_unit_in_place(u: Dictionary, new_type: String) -> void:
 		return
 	u["unit_type"] = new_type
 	u["name"] = str(def.get("name", new_type))
+	if u.has("mercenary_id"):
+		u["name"] = Campaign.Mercenaries.find(u.mercenary_id).name
 	u["speed"] = float(def.get("speed", 0.0))
 	u["sight_range"] = float(def.get("sight_range", u["sight_range"]))
 	u["push_priority"] = int(def.get("push_priority", u["push_priority"]))
@@ -9228,10 +9705,12 @@ func _change_mobile_form(unit: Dictionary, next: String) -> void:
 	var health_ratio: float = unit.hp / unit.max_hp
 	_morph_unit_in_place(unit, next)
 	var definition := RTSData.get_unit_def(next)
-	unit.max_hp = definition.max_hp
+	unit.max_hp = roundf(float(definition.max_hp) * float(unit.get("mercenary_hp_multiplier", 1.0)))
 	unit.hp = unit.max_hp * health_ratio
-	unit.radius = definition.radius
+	unit.radius = unit_footprint_radius(definition)
 	unit.armor = float(definition.get("armor", 0.0))
+	if campaign != null:
+		campaign.apply_refits(unit)
 	unit.living_ground_speed_bonus = float(definition.get("living_ground_speed_bonus", 0.0))
 	unit["hp_regen"] = definition.get("hp_regen", 0.0)
 	unit.erase("generating_creep")
@@ -9286,7 +9765,7 @@ func training_block_reason(structure: Dictionary, unit_type: String) -> String:
 func _enqueue_unit_production(structure: Dictionary, unit_type: String, larva_tag := 0) -> bool:
 	if not structure["is_structure"] or structure["build_progress"] < 1.0 or structure.flight_height > 0.0 or structure.has("transit_morph"):
 		return false
-	var u_def = RTSData.get_unit_def(unit_type)
+	var u_def = unit_definition_for(unit_type, structure.owner)
 	if u_def.is_empty():
 		return false
 	if not unit_definition_for(structure.unit_type, structure.owner).get("trains", []).has(unit_type):
@@ -9375,6 +9854,10 @@ func unit_upgrade_level(unit: Dictionary, upgrade: String) -> int:
 	var campaign_bonus := int(unit.get("campaign_" + upgrade, 0)) if campaign != null and unit.owner == 2 else 0
 	var upgrades: Dictionary = players.get(unit.get("neural_original_owner", unit.owner), {}).get("upgrades", {})
 	var airborne: bool = unit.flight_height > 0.0 and not unit.has("gravity_lifted_by")
+	if campaign != null and campaign.remaining != null and unit.owner == 1 and unit.faction == RTSData.FACTION_ALIENS:
+		if upgrade == "shields":
+			return int(upgrades.get("concord_shields", 0))
+		return int(upgrades.get(upgrade, 0)) if not unit.is_structure and unit.unit_type != "seer_neral" else 0
 	if ladder_rules and unit.faction == RTSData.FACTION_HUMANS:
 		if unit.is_structure:
 			return 2 if upgrade == "armor" and upgrades.get("reinforced_structure_armor", 0) else 0
@@ -9598,6 +10081,10 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 	if upgrade == "fast_deployment":
 		return {} if ladder_rules or player.get("fast_deployment", false) else {"level": 1, "crystal": 150, "aether": 150, "supply": 0, "time": 45.0, "requires": []}
 	var upgrades: Dictionary = player.get("upgrades", {})
+	if campaign_research and upgrade == "concord_shields":
+		var level := int(upgrades.get(upgrade, 0))
+		return {} if level >= campaign.research_cap() else {"level": level + 1, "crystal": 150 + level * 75,
+			"aether": 150 + level * 75, "supply": 0, "time": 160.0 + level * 30, "requires": []}
 	if LadderRules.MERIDIAN_GROUP_RESEARCH.has(upgrade):
 		var level := int(upgrades.get(upgrade, 0))
 		if not ladder_rules or level >= MAX_UPGRADE_LEVEL:
@@ -9698,11 +10185,11 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 	if not upgrades.has(upgrade):
 		return {}
 	var completed: int = upgrades[upgrade]
-	var max_level := 1 if campaign_research else MAX_UPGRADE_LEVEL
+	var max_level: int = campaign.research_cap() if campaign_research else MAX_UPGRADE_LEVEL
 	if completed >= max_level:
 		return {}
 	return {"level": completed + 1, "crystal": 100 + completed * 75, "aether": 100 + completed * 75,
-		"supply": 0, "time": Campaign.INFANTRY_RESEARCH_SECONDS if campaign_research else 40.0 + completed * 15.0, "requires": []}
+		"supply": 0, "time": Campaign.INFANTRY_RESEARCH_SECONDS + completed * 30.0 if campaign_research else 40.0 + completed * 15.0, "requires": []}
 
 func research_block_reason(owner_id: int, upgrade: String) -> String:
 	if research_offer(owner_id, upgrade).is_empty():
@@ -9734,9 +10221,12 @@ func research_producer_block_reason(selected: Dictionary, upgrade: String) -> St
 			return "This research does not belong to a Research Module."
 		structure = _research_module_parent(selected)
 	var producer_matches: bool = structure.get("unit_type") == ability.get("producer") or (structure.get("unit_type") == "field_armory" and upgrade in ["weapons", "armor"])
+	if campaign != null and campaign.remaining != null and structure.get("unit_type") == "prism_forge" and upgrade in ["weapons", "armor"]:
+		producer_matches = true
 	if structure.is_empty() or not producer_matches or structure.build_progress < 1.0 or structure.flight_height > 0.0 or structure.has("flight_transition"):
 		return "Requires a completed research producer."
-	if campaign != null and structure.owner == 1 and structure.unit_type != "field_armory":
+	if campaign != null and structure.owner == 1 and structure.unit_type != "field_armory" \
+			and not (campaign.remaining != null and structure.unit_type == "prism_forge"):
 		return "Campaign infantry research requires a Field Armory."
 	for required in research_offer(structure.owner, upgrade).get("requires", []):
 		if not has_tech_structure(structure.owner, required):
@@ -9962,7 +10452,9 @@ func _pick_local_crystal(worker: Dictionary, preferred: Dictionary, mode: Crysta
 	for patch in resources.values():
 		if patch.resource_type != "crystal_field" or (patch.amount <= 0 and not unlimited_resources):
 			continue
-		if preferred.has("line_origin"):
+		if mode == CrystalSelection.REACHABLE_PATCH:
+			pass # A closed or exhausted line may require another explored line.
+		elif preferred.has("line_origin"):
 			if patch.get("line_origin") != preferred.line_origin:
 				continue
 		elif patch.pos.distance_squared_to(preferred.pos) > CRYSTAL_LINE_RADIUS * CRYSTAL_LINE_RADIUS:
@@ -9993,8 +10485,10 @@ func _observed_orders(orders: Array) -> Array:
 		order.erase("_formation_anchor")
 		order.erase("_reachable_request")
 		order.erase("_pursuit_origins")
+		order.erase("_blocked_pursuits")
 		order.erase("_blocked_crystal_revision")
 		order.erase("_defense_intercept")
+		order.erase("_guard_return")
 	return observed
 
 func get_observation(perspective_player: int = 0) -> Dictionary:
@@ -10080,8 +10574,11 @@ func get_observation(perspective_player: int = 0) -> Dictionary:
 		if u.has("flight_transition"):
 			entry["flight_transition"] = u.flight_transition.kind
 			entry["flight_transition_ticks"] = maxi(0, int(u.flight_transition.end) - tick)
-		if u.has("silo_raise_until"):
-			entry["silo_raise_ticks"] = int(u.silo_raise_until) - tick
+		if u.has("silo_transition"):
+			var timer := "silo_raise_ticks" if u.silo_transition.raising else "silo_lower_ticks"
+			entry[timer] = int(u.silo_transition.finish) - tick
+		if int(u.get("silo_ready_tick", 0)) > tick:
+			entry["silo_cooldown_ticks"] = int(u.silo_ready_tick) - tick
 		if u.has("fighter_mode_until") and (not limited or u.owner == perspective_player):
 			entry["fighter_mode_ticks"] = maxi(0, int(u.fighter_mode_until) - tick)
 		if u.has("carapace_morph_until"):

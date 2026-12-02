@@ -6,6 +6,7 @@ signal cutscene_requested(cutscene_id: String, ctx: Dictionary)
 signal closed
 
 const HubData = preload("res://scripts/engine/RTSCampaignHubData.gd")
+const Campaign = preload("res://scripts/engine/RTSCampaign.gd")
 const Mutators = preload("res://scripts/engine/RTSCampaignMutators.gd")
 const MutatorIcon = preload("res://scripts/RTSMutatorIcon.gd")
 const ConsoleTheme = preload("res://scripts/campaign/RTSConsoleTheme.gd")
@@ -714,6 +715,7 @@ func _build_cantina_upper() -> void:
 		var merc: Dictionary = HubData.MERCENARIES[m_i]
 		var sel := (m_i == _merc_index)
 		var is_hired: bool = merc.id in hired
+		var unlock_reason := Campaign.mercenary_lock_reason(str(merc.id), Campaign.profile())
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var st := ConsoleTheme.style_box(
@@ -722,6 +724,8 @@ func _build_cantina_upper() -> void:
 			3 if sel else 1, 2, 8, 8
 		)
 		card.add_theme_stylebox_override("panel", st)
+		card.modulate = Color(0.55, 0.62, 0.66) if not unlock_reason.is_empty() else Color.WHITE
+		card.tooltip_text = unlock_reason
 		row.add_child(card)
 
 		var cv := VBoxContainer.new()
@@ -758,6 +762,9 @@ func _build_cantina_upper() -> void:
 
 		var badge := Button.new()
 		badge.text = "CHARTERED ✓" if is_hired else ("%s CR" % HubData.format_credits(int(merc.cost)))
+		if not unlock_reason.is_empty():
+			badge.text = "LOCKED"
+			badge.tooltip_text = unlock_reason
 		badge.custom_minimum_size.y = 38
 		if is_hired:
 			ConsoleTheme.apply_teal_tab_button(badge, 14)
@@ -893,7 +900,10 @@ func _refresh_lower_deck() -> void:
 		_cost_value.text = "Purchased" if bought else HubData.format_credits(cost)
 		_cost_value.add_theme_color_override("font_color", Color("#4cff76") if bought else Color("#64f2ff"))
 		_buy_button.text = "PURCHASED" if bought else "PURCHASE"
-		_buy_button.disabled = bought or avail < cost
+		var reason := Campaign.upgrade_lock_reason(str(upg.id), Campaign.profile())
+		_buy_button.disabled = not reason.is_empty()
+		if not reason.is_empty() and not bought:
+			_detail_desc.text += "\n\n" + reason
 		if showcase:
 			showcase.show_live_unit(str(unit_entry.unit_id), bought)
 
@@ -912,7 +922,14 @@ func _refresh_lower_deck() -> void:
 		_cost_value.text = "Active" if hired else HubData.format_credits(cost)
 		_cost_value.add_theme_color_override("font_color", Color("#4cff76") if hired else Color("#64f2ff"))
 		_buy_button.text = "CONTRACTED" if hired else "HIRE SQUAD"
-		_buy_button.disabled = hired or avail < cost
+		var reason := Campaign.mercenary_lock_reason(str(merc.id), Campaign.profile())
+		_buy_button.disabled = hired or not reason.is_empty() or avail < cost
+		if not reason.is_empty():
+			_buy_button.text = "LOCKED"
+			_cost_value.text = "Locked"
+			_detail_desc.text += "\n\n" + reason
+		elif hired:
+			_detail_desc.text += "\n\nCall this squad from a Contract Post during missions."
 		if showcase:
 			showcase.show_live_unit(str(merc.unit_id), hired)
 
@@ -936,7 +953,10 @@ func _refresh_lower_deck() -> void:
 		_cost_value.text = "Active" if is_chosen else ("%d Samples" % req_pts)
 		_cost_value.add_theme_color_override("font_color", Color("#4cff76") if is_chosen else track_data.color)
 		_buy_button.text = "ACTIVE" if is_chosen else "RESEARCH"
-		_buy_button.disabled = is_chosen or cur_pts < req_pts
+		var reason := Campaign.upgrade_lock_reason(str(choice.id), Campaign.profile())
+		_buy_button.disabled = not reason.is_empty()
+		if not reason.is_empty() and not is_chosen:
+			_detail_desc.text += "\n\n" + reason
 		if showcase:
 			showcase.show_live_unit(str(choice.unit_id), is_chosen)
 

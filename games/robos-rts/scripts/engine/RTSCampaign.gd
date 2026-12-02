@@ -1,13 +1,24 @@
 extends RefCounted
 
-enum { ASSAULT, RECOVERY, DEFENSE, EVACUATION, QUARANTINE, REDSTONE, SHRINE, SANCTUARY, RAIL, GAS, DRILL }
+enum { ASSAULT, RECOVERY, DEFENSE, EVACUATION, QUARANTINE, REDSTONE, SHRINE, SANCTUARY, RAIL, GAS, DRILL, CONTRACT, COVERT, BREAKOUT, CONTAINMENT, COLOSSUS, BROADCAST, LABORATORY, PROPHECY, REVENANT, MEMORY, LAST_STAND, ARCHIVE, FIRESTORM, RIFT, LANDING, TUNNELS, SKYBREAK, FINALE }
 
+const RemainingData = preload("res://scripts/engine/RTSRemainingCampaignData.gd")
+const RemainingMissions = preload("res://scripts/engine/RTSRemainingCampaign.gd")
+const HubData = preload("res://scripts/engine/RTSCampaignProgressionData.gd")
+const Mercenaries = preload("res://scripts/engine/RTSMercenaries.gd")
+const PREREQUISITES := {RECOVERY: ASSAULT, DEFENSE: RECOVERY, EVACUATION: DEFENSE, QUARANTINE: EVACUATION,
+	REDSTONE: DEFENSE, SHRINE: DEFENSE, SANCTUARY: QUARANTINE, RAIL: DEFENSE, GAS: REDSTONE,
+	DRILL: SHRINE, CONTRACT: RAIL, COVERT: GAS, BREAKOUT: GAS}
+const FRONTIER_MINIMUM := {REDSTONE: 1, SANCTUARY: 4, RAIL: 3, DRILL: 5, COVERT: 4, BREAKOUT: 4}
+const BRANCHES := {EVACUATION: "Colonies", QUARANTINE: "Colonies", SANCTUARY: "Colonies",
+	SHRINE: "Relics", DRILL: "Relics", REDSTONE: "Frontier", GAS: "Frontier", COVERT: "Frontier", BREAKOUT: "Frontier",
+	RAIL: "Directorate", CONTRACT: "Directorate"}
 const DIFFICULTIES := ["casual", "normal", "hard", "brutal"]
 const CASUAL_DISABLED_STRUCTURES := ["field_armory", "sentry_turret"]
 const CONSTRUCTION_TIMES := {"muster_hall": 60.0, "field_bunker": 30.0}
 const INFANTRY_RESEARCH_SECONDS := 160.0
 const DIRECTORATE_HEALING_MULTIPLIER := 1.25
-const MISSIONS := [
+static var MISSIONS := [
 	{"id": "campaign-cut-the-signal", "title": "Cut the Signal", "brief": "Lead Vale's squad through Vesper Gate."},
 	{"id": "campaign-white-ridge", "title": "The White Ridge Job", "brief": "Build an army and seize the artifact at White Ridge."},
 	{"id": "campaign-hold-for-dawn", "title": "Hold for Dawn", "brief": "Defend the bridges until the rescue ship arrives."},
@@ -19,8 +30,11 @@ const MISSIONS := [
 	{"id": "campaign-iron-intercept", "title": "Iron Intercept", "brief": "Recover abandoned armor and stop eight Directorate trains across three rail lines."},
 	{"id": "campaign-verdant-pressure", "title": "Verdant Pressure", "brief": "Escort Pioneers to the jungle vents and bring seven canisters back to base."},
 	{"id": "campaign-vaultbreaker", "title": "Vaultbreaker", "brief": "Reclaim the laser drill and defend it while it cuts into the Concord vault."},
-]
-const ROSTER_UNLOCKS := [
+	{"id": "campaign-scrapyard-contract", "title": "Scrapyard Contract", "brief": "Beat the Directorate to 6,000 Crystal and take its scrapyard fortress."},
+	{"id": "campaign-glass-knife", "title": "Glass Knife", "brief": "Guide a Shade Agent through three Directorate facilities and cut their weapons program."},
+	{"id": "campaign-blackgate", "title": "Blackgate Breakout", "brief": "Breach Blackgate prison with an undercover agent and free the captives."},
+] + RemainingData.MISSIONS
+static var ROSTER_UNLOCKS := [
 	{"units": ["rifleman"], "structures": [], "research": []},
 	{"units": ["pioneer", "triage_specialist"], "structures": ["colony_hub", "silo", "aether_tap", "muster_hall", "research_module"], "research": []},
 	{"units": [], "structures": ["field_bunker", "field_armory", "sentry_turret"], "research": ["weapons", "armor"]},
@@ -32,7 +46,10 @@ const ROSTER_UNLOCKS := [
 	{"units": ["rail_skimmer"], "structures": [], "research": []},
 	{"units": ["warden_walker"], "structures": [], "research": []},
 	{"units": ["howitzer"], "structures": [], "research": []},
-]
+	{"units": [], "structures": [], "research": []},
+	{"units": [], "structures": [], "research": []},
+	{"units": [], "structures": [], "research": []},
+] + RemainingData.UNLOCKS
 const DEFERRED_ABILITIES := ["surge", "upgrade_hub", "recon_sweep", "reinforce_supply", "deploy_prospector"]
 const DEFENSE_BUNKERS := ["north_bunker", "west_bunker"]
 const HARD_ASSAULT_GUARDS := [
@@ -132,7 +149,6 @@ const RESCUE_ENTRY := Vector2(165, 157)
 const LANDING_ZONE := Vector2(128, 141)
 const MILITIA_RESCUE_WINDOW_SECONDS := 180
 const ARTIFACT_PICKUP_RADIUS := 2.5
-const ARTIFACT_RETURN_RADIUS := 8.5
 const CUES := {
 	"arrival": ["Captain Vale", "Vesper Gate, this is Vale. We're taking the relay. Follow the road and clear the Directorate checkpoints.", 7.5, Vector2(121, 119)],
 	"road": ["Corporal Rook", "Vale? We were pinned behind the checkpoint. Three rifles, ready to move. We're with you.", 7.0, Vector2(91, 142)],
@@ -149,6 +165,7 @@ const CUES := {
 	"quarantine_night": ["Captain Vale", "Nightfall. Get behind the barricades.", 4.0, Vector2.INF],
 	"quarantine_day": ["Captain Vale", "Sun’s up. Clear the next block.", 4.0, Vector2.INF],
 	"quarantine_vehicles": ["Captain Vale", "Cinder Runners incoming. Keep them moving through the streets.", 5.0, Vector2.INF],
+	"quarantine_mireweavers": ["Captain Vale", "Optional objective. Hunt down the Mireweavers for Brood research. They surface after dark, so bring a squad.", 9.5, Vector2.INF],
 	"quarantine_complete": ["Captain Vale", "The last building is clear. It’s safe to bring the settlers home.", 5.0, Vector2.INF],
 	"dig_secured": ["Captain Vale", "Artifact secured. Get it to the evacuation outpost. The Brood are already on the move.", 6.0, Vector2.INF],
 	"siege": ["Pilot Sable", "I'm coming for you, but I need time to reach the outpost. Keep that Colony Hub standing and hold the line.", 7.5, Vector2(120, 120)],
@@ -165,6 +182,7 @@ const CUES := {
 	"evac_truck_lost": ["Dr. Aster", "The truck is down. Some people got out. Cover them while they make for the ships.", 6.0, Vector2.INF],
 	"evac_complete": ["Pilot Sable", "Fifty aboard and climbing. Bracken is clear. Good work down there.", 7.0, Vector2.INF],
 	"redstone_start": ["Captain Vale", "Build up a crystal stockpile. When the siren goes, pull your crews onto high ground.", 7.0, Vector2.INF],
+	"redstone_jetpacks": ["Chief Engineer Holt", "Meet the Ridge Scouts. Those jetpacks carry them straight over cliffs. See the crystal and aether caches on that rock shelf? Regular infantry cannot reach them. Let the Scouts show you how it is done.", 14.0, Vector2(80.0, 131.0)],
 	"redstone_warning": ["Pilot Sable", "Lava rising. Get to high ground.", 5.0, Vector2.INF],
 	"redstone_clear": ["Pilot Sable", "The low ground is clear. Mining crews can go back in.", 5.0, Vector2.INF],
 	"shrine_start": ["Captain Vale", "The Brood are converging on the shrine. We need to get there before they do.", 6.0, Vector2.INF],
@@ -173,8 +191,14 @@ const CUES := {
 	"sanctuary_exposed": ["Pilot Sable", "All three links are down. Interceptors, you have a clear shot.", 5.0, Vector2.INF],
 	"sanctuary_targeted": ["Dr. Aster", "The ship is charging above another colony. Stop it before it fires.", 6.0, Vector2.INF],
 	"iron_intercept_start": ["Captain Vale", "Three rail lines run through this depot. Recover the Skimmers and get ahead of the freight.", 7.0, Vector2.INF],
+	"iron_intercept_track_one": ["Captain Vale", "Freight approaching on track one. Get in position.", 4.0, Vector2.INF],
+	"iron_intercept_track_two": ["Captain Vale", "Incoming freight on track two. Move to intercept.", 4.0, Vector2.INF],
+	"iron_intercept_track_three": ["Captain Vale", "Train coming down track three. Cut it off.", 4.0, Vector2.INF],
 	"verdant_pressure_start": ["Dr. Aster", "Send a Pioneer to each vent. Cover the crew until they get their canisters back to the Hub.", 7.0, Vector2.INF],
 	"vaultbreaker_start": ["Captain Vale", "Get to the Helix Drill and cover both approaches. We need it intact until the vault opens.", 7.0, Vector2.INF],
+	"scrapyard_contract_start": ["Captain Vale", "Six thousand crystal buys the contract. Raid their salvage yards to slow them down.", 7.0, Vector2.INF],
+	"glass_knife_start": ["Shade Agent Voss", "I'm inside. Watch for detectors and hold the support team back until I clear a route.", 7.0, Vector2.INF],
+	"blackgate_start": ["Captain Vale", "Cut through the checkpoints. We'll send backup as you advance. Open the cell blocks if you can.", 8.0, Vector2.INF],
 }
 
 var mission_index: int
@@ -189,6 +213,9 @@ var quarantine: Quarantine
 var frontier: FrontierMissions
 const Operations = preload("res://scripts/engine/RTSCampaignOperations.gd")
 var operation: Operations
+const Contracts = preload("res://scripts/engine/RTSCampaignContracts.gd")
+var contract: Contracts
+var remaining: RemainingMissions
 var status := "playing"
 var reason := ""
 var stage := 0
@@ -207,6 +234,8 @@ var squads: Array[Dictionary] = []
 var squads_rescued := 0
 var _tick_rate: int
 var roster := {"units": [], "structures": [], "research": []}
+var run_profile: Dictionary = {}
+var saved_result := OK
 var defense_turret_definition: Dictionary = {}
 var _assault_guards := {}
 var _uprising_civilians: Array[int] = []
@@ -230,9 +259,11 @@ static func _progress_path() -> String:
 
 static func completed_missions() -> Array[String]:
 	var config := ConfigFile.new()
+	config.load(_progress_path())
+	return _completed_from(config)
+
+static func _completed_from(config: ConfigFile) -> Array[String]:
 	var completed: Array[String] = []
-	if config.load(_progress_path()) != OK:
-		return completed
 	if config.has_section_key("ashfall_signal", "completed_ids"):
 		for mission in MISSIONS:
 			if mission.id in config.get_value("ashfall_signal", "completed_ids", []):
@@ -246,34 +277,187 @@ static func completed_missions() -> Array[String]:
 	return completed
 
 static func mission_available(index: int, completed: Array[String]) -> bool:
-	return index == 0 or MISSIONS[index].id in completed or MISSIONS[index - 1].id in completed
+	return index >= 0 and index < MISSIONS.size() and mission_lock_reason(index, completed).is_empty()
 
-static func save_completion(index: int, brood_research: int = 0, concord_research: int = 0) -> Error:
-	var completed := completed_missions()
-	var id: String = MISSIONS[index].id
+static func mission_lock_reason(index: int, completed: Array[String]) -> String:
+	if index < 0 or index >= MISSIONS.size():
+		return "Unknown campaign mission"
+	if index == ASSAULT or MISSIONS[index].id in completed:
+		return ""
+	if index >= RemainingData.FIRST:
+		return RemainingData.lock_reason(index, completed, MISSIONS, profile().get("secret_documents", false))
+	var prerequisite: Dictionary = MISSIONS[PREREQUISITES[index]]
+	if prerequisite.id not in completed:
+		return "Complete " + prerequisite.title
+	var frontier := 0
+	for other in range(EVACUATION, MISSIONS.size()):
+		if MISSIONS[other].id in completed:
+			frontier += 1
+	var remaining := int(FRONTIER_MINIMUM.get(index, 0)) - frontier
+	return "Complete %d more frontier operation%s" % [remaining, "" if remaining == 1 else "s"] if remaining > 0 else ""
+
+static func profile() -> Dictionary:
 	var config := ConfigFile.new()
 	config.load(_progress_path())
+	return _profile_from(config)
+
+static func _profile_from(config: ConfigFile) -> Dictionary:
+	var completed := _completed_from(config)
+	var result := {"completed": completed, "started": not completed.is_empty() or config.get_value("ashfall_signal", "started", false),
+		"credits": 0, "brood": 0, "concord": 0, "upgrades": [], "mercenaries": [],
+		"secret_documents": config.get_value("ashfall_signal", "secret_documents", false),
+		"final_threat": config.get_value("ashfall_signal", "final_threat", "tunnels")}
+	for index in MISSIONS.size():
+		var id: String = MISSIONS[index].id
+		if id in completed:
+			result.credits += HubData.CREDITS[index]
+			for track in ["brood", "concord"]:
+				result[track] += int(config.get_value(track + "_research", id, 0))
+	for id in config.get_value("ashfall_signal", "upgrades", []):
+		if HubData.UPGRADES.has(id) and id not in result.upgrades:
+			result.upgrades.append(id)
+			result.credits -= int(HubData.UPGRADES[id].get("cost", 0))
+	var hired: Array = config.get_value("hub_cantina", "hired", [])
+	for offer in Mercenaries.OFFERS:
+		if Mercenaries.unlocked(offer, completed) and (offer.cost == 0 or offer.id in hired):
+			result.mercenaries.append(offer.id)
+			result.credits -= int(offer.cost)
+	return result
+
+static func mercenary_lock_reason(id: String, state: Dictionary) -> String:
+	var offer := Mercenaries.find(id)
+	if offer.is_empty():
+		return "Unknown contract."
+	if not Mercenaries.unlocked(offer, state.completed):
+		var requirements: Array[String] = []
+		for mission_id in offer.requires_any:
+			for mission in MISSIONS:
+				if mission.id == mission_id:
+					requirements.append(mission.title)
+		return "Complete " + " or ".join(requirements) + "."
+	return ""
+
+static func hire_mercenary(id: String) -> Dictionary:
+	id = str(Mercenaries.find(id).get("id", id))
+	var state := profile()
+	var reason := mercenary_lock_reason(id, state)
+	if not reason.is_empty():
+		return {"ok": false, "error": reason}
+	if id in state.mercenaries:
+		return {"ok": false, "error": "Contract already active."}
+	var offer := Mercenaries.find(id)
+	if state.credits < offer.cost:
+		return {"ok": false, "error": "Insufficient credits."}
+	var config := ConfigFile.new()
+	config.load(_progress_path())
+	var hired: Array = config.get_value("hub_cantina", "hired", [])
+	hired.append(id)
+	config.set_value("hub_cantina", "hired", hired)
+	var error := config.save(_progress_path())
+	return {"ok": error == OK, "error": "Could not save contract." if error != OK else "", "credits": profile().credits}
+
+static func remember_start() -> Error:
+	var config := ConfigFile.new()
+	config.load(_progress_path())
+	if config.get_value("ashfall_signal", "started", false):
+		return OK
+	config.set_value("ashfall_signal", "started", true)
+	return config.save(_progress_path())
+
+static func start_new() -> Error:
+	var path := ProjectSettings.globalize_path(_progress_path())
+	var temporary := "%s.new-%d" % [path, OS.get_process_id()]
+	var fresh := ConfigFile.new()
+	fresh.set_value("ashfall_signal", "started", true)
+	var error := fresh.save(temporary)
+	if error == OK:
+		error = DirAccess.rename_absolute(temporary, path)
+	if error != OK and FileAccess.file_exists(temporary):
+		DirAccess.remove_absolute(temporary)
+	return error
+
+static func upgrade_lock_reason(id: String, state: Dictionary) -> String:
+	if id not in HubData.UPGRADES:
+		return "Unknown upgrade"
+	if id in state.upgrades:
+		return "Installed"
+	if MISSIONS[DEFENSE].id not in state.completed:
+		return "Complete Hold for Dawn"
+	var offer: Dictionary = HubData.UPGRADES[id]
+	if offer.has("requires") and offer.requires not in state.completed:
+		for mission in MISSIONS:
+			if mission.id == offer.requires:
+				return "Complete " + mission.title
+	if offer.has("cost") and state.credits < offer.cost:
+		return "More credits needed"
+	if offer.has("track"):
+		for purchased in state.upgrades:
+			var selected: Dictionary = HubData.UPGRADES[purchased]
+			if selected.get("track") == offer.track and selected.points == offer.points:
+				return "Tier already chosen"
+		if state[offer.track] < offer.points:
+			return "Requires %d %s research" % [offer.points, offer.track.capitalize()]
+	return ""
+
+static func purchase_upgrade(id: String) -> String:
+	var config := ConfigFile.new()
+	config.load(_progress_path())
+	var state := _profile_from(config)
+	var reason := upgrade_lock_reason(id, state)
+	if not reason.is_empty():
+		return reason
+	state.upgrades.append(id)
+	config.set_value("ashfall_signal", "upgrades", state.upgrades)
+	return "" if config.save(_progress_path()) == OK else "Could not save the upgrade."
+
+static func save_completion(index: int, brood_research: int = 0, concord_research: int = 0, result: Dictionary = {}) -> Error:
+	if index < 0 or index >= MISSIONS.size():
+		return ERR_INVALID_PARAMETER
+	var config := ConfigFile.new()
+	config.load(_progress_path())
+	var completed := _completed_from(config)
+	var id: String = MISSIONS[index].id
 	var prior := int(config.get_value("brood_research", id, 0))
 	var prior_concord := int(config.get_value("concord_research", id, 0))
-	config.set_value("hub_state", "last_completed_id", id)
-	if id in completed and brood_research <= prior and concord_research <= prior_concord:
-		return config.save(_progress_path())
+	var new_secret: bool = index == BROADCAST and result.get("secret_found", false) and not config.get_value("ashfall_signal", "secret_documents", false)
+	if new_secret:
+		config.set_value("ashfall_signal", "secret_documents", true)
+	if index in [TUNNELS, SKYBREAK]:
+		config.set_value("ashfall_signal", "final_threat", "air" if index == TUNNELS else "tunnels")
+	if id in completed and brood_research <= prior and concord_research <= prior_concord and index not in [TUNNELS, SKYBREAK] and not new_secret:
+		if str(config.get_value("hub_state", "last_completed_id", "")) != id:
+			config.set_value("hub_state", "last_completed_id", id)
+			config.save(_progress_path())
+		return OK
 	if id not in completed:
 		completed.append(id)
 	config.set_value("ashfall_signal", "completed_ids", completed)
+	config.set_value("hub_state", "last_completed_id", id)
 	if brood_research > prior:
 		config.set_value("brood_research", id, brood_research)
 	if concord_research > prior_concord:
 		config.set_value("concord_research", id, concord_research)
 	return config.save(_progress_path())
 
-func _init(engine, index: int, selected_difficulty: String = "normal", mission_data: Dictionary = {}) -> void:
+func _init(engine, index: int, selected_difficulty: String = "normal", mission_data: Dictionary = {}, profile_at_launch: Dictionary = {}) -> void:
 	mission_index = index
 	difficulty = selected_difficulty
+	run_profile = profile_at_launch
 	_tick_rate = engine.TICK_RATE
-	for unlocked_index in range(index + 1):
+	for unlocked_index in MISSIONS.size():
+		var unlocked := unlocked_index <= index
+		if index > DEFENSE and not run_profile.is_empty():
+			unlocked = unlocked_index == index or MISSIONS[unlocked_index].id in run_profile.completed
+		if not unlocked:
+			continue
 		for category in roster:
 			roster[category].append_array(ROSTER_UNLOCKS[unlocked_index][category])
+	if index in [COVERT, BREAKOUT, LABORATORY, PROPHECY, TUNNELS]:
+		roster = {"units": [], "structures": [], "research": []}
+	if index in [REVENANT, MEMORY, LAST_STAND]:
+		roster = {"units": ["mote", "sunblade", "skirmisher", "aegis_warden", "duskblade", "spire_walker", "farsight_wisp", "lumen_carrier", "crownspire", "fleet_carrier", "prism_ray", "dawn_interceptor", "bastion_walker", "storm_scribe"],
+			"structures": ["heartstone", "resonator", "waystone", "aether_prism", "aegis_relay", "shrine_cannon", "prism_forge", "robotics_foundry", "star_assembly"],
+			"research": ["weapons", "armor", "concord_shields"]}
 	if mission_index == QUARANTINE:
 		roster.units.erase("cinder_runner")
 		roster.structures.erase("workshop")
@@ -292,7 +476,7 @@ func _init(engine, index: int, selected_difficulty: String = "normal", mission_d
 	match mission_index:
 		ASSAULT:
 			var vale: Dictionary = _named(engine, "captain_vale")
-			vale.merge({"name": "Captain Vale", "voice_profile": "captain_vale", "hp": 245.0, "max_hp": 245.0, "armor": 2.0}, true)
+			vale.merge({"name": "Captain Vale", "hero_profile": "captain_vale", "hp": 245.0, "max_hp": 245.0, "armor": 2.0}, true)
 			if difficulty in ["hard", "brutal"]:
 				_add_assault_guards(engine, HARD_ASSAULT_GUARDS)
 			if difficulty == "brutal":
@@ -318,7 +502,7 @@ func _init(engine, index: int, selected_difficulty: String = "normal", mission_d
 					engine.spawn_unit("rifleman", 1, bunker.pos)
 				engine._load_transport(bunker)
 			for point in RELICS:
-				artifacts.append({"point": point, "carrier": 0, "delivered": false})
+				artifacts.append({"point": point, "collected": false})
 			for _entry in STRANDED_SQUADS:
 				squads.append({"tags": [], "state": "waiting"})
 			_speak(engine, "siege")
@@ -332,6 +516,11 @@ func _init(engine, index: int, selected_difficulty: String = "normal", mission_d
 			frontier = FrontierMissions.new(engine, self, mission_data)
 		RAIL, GAS, DRILL:
 			operation = Operations.new(engine, self, mission_data)
+		CONTRACT, COVERT, BREAKOUT:
+			contract = Contracts.new(engine, self, mission_data)
+		_:
+			if mission_index >= RemainingData.FIRST:
+				remaining = RemainingMissions.new(engine, self, mission_data)
 
 func _tune_enemy(unit: Dictionary) -> void:
 	if unit.owner != 2:
@@ -356,8 +545,30 @@ func _add_assault_guards(engine, guards: Array) -> void:
 func allows_training(unit_type: String) -> bool:
 	return mission_index != ASSAULT and unit_type in roster.units
 
+func apply_refits(unit: Dictionary) -> void:
+	if mission_index <= DEFENSE or unit.owner != 1 or run_profile.is_empty():
+		return
+	var health := 0.0
+	var armor := 0.0
+	var speed := 1.0
+	for id in run_profile.upgrades:
+		var refit: Dictionary = HubData.UPGRADES[id]
+		if unit.unit_type in refit.types:
+			health += float(refit.get("hp", 0))
+			armor += float(refit.get("armor", 0))
+			speed *= float(refit.get("speed", 1.0))
+	if health > 0.0:
+		unit.hp += health * unit.hp / unit.max_hp
+		unit.max_hp += health
+	unit.armor += armor
+	unit["campaign_speed_multiplier"] = speed
+
 func allows_research(upgrade: String) -> bool:
 	return upgrade in roster.research
+
+func research_cap() -> int:
+	var finished: int = run_profile.get("completed", []).size() if not run_profile.is_empty() else mission_index
+	return 3 if finished >= 17 else 2 if finished >= 9 else 1
 
 func playback_speed() -> float:
 	if mission_index == DEFENSE:
@@ -370,8 +581,9 @@ func playback_speed() -> float:
 func allows_ability(id: String, ability: Dictionary) -> bool:
 	if id in DEFERRED_ABILITIES:
 		return false
-	if id == "call_roadwardens":
-		return mission_index >= EVACUATION
+	var merc := Mercenaries.find(id)
+	if not merc.is_empty():
+		return mission_index >= EVACUATION and (merc.id in run_profile.get("mercenaries", []) or (run_profile.is_empty() and id == "call_roadwardens"))
 	if mission_index >= QUARANTINE and id == "cinder_guard_mode":
 		return false
 	if id in ["lift", "land"]:
@@ -410,11 +622,19 @@ func step(engine) -> void:
 		QUARANTINE: quarantine.step(engine, self)
 		REDSTONE, SHRINE, SANCTUARY: frontier.step(engine, self)
 		RAIL, GAS, DRILL: operation.step(engine, self)
+		CONTRACT, COVERT, BREAKOUT: contract.step(engine, self)
+		_:
+			if remaining != null:
+				remaining.step(engine, self)
 
 func selected_mutators() -> Array:
 	return [] if mutators == null else mutators.ids.duplicate()
 
 func roadwarden_contract() -> Evacuation:
+	if remaining != null:
+		return remaining.roadwarden_contract
+	if contract != null and mission_index == CONTRACT:
+		return contract.roadwarden_contract
 	if operation != null:
 		return operation.roadwarden_contract
 	if frontier != null:
@@ -586,6 +806,18 @@ func _nearest_ground_squad(engine, point: Vector2, radius: float) -> Dictionary:
 func _squad_near(engine, point: Vector2, radius: float) -> bool:
 	return not _nearest_ground_squad(engine, point, radius).is_empty()
 
+func _pickup_near(engine, point: Vector2, radius: float, require_walkable_contact: bool = false) -> bool:
+	# Research and resource pickups are credited on contact, including workers.
+	# Embarked, incapacitated and scripted actors cannot collect items remotely.
+	for unit in engine.query_units_in_radius(point, radius):
+		if unit.owner == 1 and unit.hp > 0 and not unit.is_structure and unit.flight_height <= 0.0 \
+				and not unit.has("embarked_in") and not unit.get("gas_extracting", false) \
+				and not unit.get("campaign_scripted", false) and not unit.get("campaign_incapacitated", false) \
+				and unit.pos.distance_squared_to(point) <= radius * radius \
+				and (not require_walkable_contact or engine._has_clear_line_of_walk(unit.pos, point, unit.radius, unit.get("cliff_walk", false))):
+			return true
+	return false
+
 func _named(engine, id: String) -> Dictionary:
 	return engine.units.get(tags_by_id.get(id, 0), {})
 
@@ -603,12 +835,18 @@ func _reserve(engine, unit: Dictionary) -> void:
 	unit["campaign_scripted"] = true
 	unit["campaign_reserve"] = true
 
-func _release_reserves(engine, tags: Array) -> void:
+func _release_reserves(engine, tags: Array, new_owner: int = -1) -> void:
 	var joined := 0
+	var transferred := false
 	for tag in tags:
 		var unit: Dictionary = engine.units.get(tag, {})
 		if unit.is_empty():
 			continue
+		if new_owner >= 0 and unit.owner != new_owner:
+			engine._clear_controlled_unit_orders(unit)
+			unit.owner = new_owner
+			apply_refits(unit)
+			transferred = true
 		unit.erase("campaign_scripted")
 		unit.erase("campaign_reserve")
 		unit.erase("campaign_stranded")
@@ -617,6 +855,10 @@ func _release_reserves(engine, tags: Array) -> void:
 			engine.issue_command([tag], "stop")
 	troops_joined += joined
 	engine._recompute_supplies()
+	if transferred:
+		engine.nav_dirty = true
+		engine._rebuild_spatial_grid()
+		engine._refresh_vision()
 
 func _spawn_force(engine, owner: int, origin: Vector2, composition: Dictionary) -> Array[int]:
 	var tags: Array[int] = []
@@ -658,7 +900,7 @@ func _step_recovery(engine) -> void:
 	if stage == 0 and not _any_named_alive(engine, DIG_TARGETS):
 		stage = 1
 		_speak(engine, "dig_exposed")
-	if stage == 1 and _squad_near(engine, DIG_SITE, ARTIFACT_PICKUP_RADIUS):
+	if stage == 1 and _pickup_near(engine, DIG_SITE, ARTIFACT_PICKUP_RADIUS):
 		stage = 2
 		_finish(engine, true, "The White Ridge artifact was secured.", "dig_secured")
 
@@ -668,7 +910,7 @@ func _step_defense(engine) -> void:
 		_finish(engine, false, "The outpost's Colony Hub was destroyed.")
 		return
 	_collect_supply_caches(engine, DEFENSE_CACHE_SITES)
-	_recover_artifacts(engine, hub)
+	_recover_artifacts(engine)
 	_step_stranded_squads(engine, hub.pos)
 	if difficulty in ["hard", "brutal"]:
 		_step_defense_escalation(engine, hub.pos)
@@ -756,27 +998,13 @@ func _stranded_guards(index: int) -> Dictionary:
 		guards["blight_hurler"] = index
 	return guards
 
-func _recover_artifacts(engine, hub: Dictionary) -> void:
+func _recover_artifacts(engine) -> void:
 	for artifact in artifacts:
-		if artifact.delivered:
+		if artifact.collected:
 			continue
-		if artifact.carrier != 0:
-			var carrier: Dictionary = engine.units.get(artifact.carrier, {})
-			if carrier.is_empty():
-				artifact.carrier = 0
-				engine.notice.emit(1, "Artifact dropped. Send another soldier to recover it.", "info")
-			else:
-				artifact.point = carrier.pos
-				if carrier.pos.distance_to(hub.pos) <= ARTIFACT_RETURN_RADIUS:
-					artifact.delivered = true
-					artifact.carrier = 0
-					engine.notice.emit(1, "Artifact secured at the Colony Hub.", "info")
-			continue
-		for unit in engine.units.values():
-			if _is_ground_squad(unit) and unit.pos.distance_to(artifact.point) <= ARTIFACT_PICKUP_RADIUS:
-				artifact.carrier = unit.tag
-				engine.notice.emit(1, "Artifact recovered. Bring the carrier back to the Colony Hub.", "info")
-				break
+		if _pickup_near(engine, artifact.point, ARTIFACT_PICKUP_RADIUS):
+			artifact.collected = true
+			engine.notice.emit(1, "Research artifact collected.", "info")
 
 func _scaled_time(seconds: int) -> int:
 	match difficulty:
@@ -851,6 +1079,9 @@ func _finish(engine, won: bool, message: String, final_cue: String = "") -> void
 		cue.clear()
 	else:
 		_speak(engine, final_cue)
+	if won and not run_profile.is_empty():
+		var result := snapshot(engine)
+		saved_result = save_completion(mission_index, result.get("brood_research", 0), result.get("concord_research", 0), result)
 	if was_playing and engine != null and engine.has_signal("mission_ended") and engine.campaign == self:
 		engine.emit_signal("mission_ended", won)
 
@@ -919,13 +1150,11 @@ func snapshot(engine, viewer: int = 0) -> Dictionary:
 				var marker := _marker(STRANDED_SQUADS[index].point, "Rescue militia", true)
 				marker["cover_seconds"] = maxi(0, ceili(float(squad.deadline - engine.tick) / _tick_rate))
 				markers.append(marker)
-		extra = "Return artifacts to the Colony Hub"
+		extra = "Collect research artifacts"
 		extra_total = artifacts.size()
 		for artifact in artifacts:
-			if artifact.delivered:
+			if artifact.collected:
 				extra_done += 1
-			elif artifact.carrier != 0:
-				markers.append(_marker(artifact.point, "Artifact carrier", true, "carrier"))
 			else:
 				markers.append(_marker(artifact.point, "Recover artifact", true, "artifact"))
 	elif mission_index == EVACUATION:
@@ -944,7 +1173,7 @@ func snapshot(engine, viewer: int = 0) -> Dictionary:
 	elif mission_index == QUARANTINE:
 		primary = "Clear the infestation  %d/%d" % [quarantine.cleared, Quarantine.TARGETS]
 		mission_note = "Defend the settlement" if quarantine.night else "Clear the streets before nightfall"
-		if quarantine.carriers_active or quarantine.night_number > 2 or (quarantine.night_number == 2 and not quarantine.night) or quarantine.carriers_killed > 0:
+		if quarantine.carriers_announced or quarantine.carriers_killed > 0:
 			bonus = "Destroy the Mireweavers"
 			bonus_done = quarantine.carriers_killed
 			bonus_total = Quarantine.CARRIERS.size()
@@ -960,8 +1189,16 @@ func snapshot(engine, viewer: int = 0) -> Dictionary:
 		bonus_done = objective.bonus_done
 		bonus_total = objective.bonus_total
 		markers.append_array(objective.markers)
-	elif operation != null:
-		var objective := operation.objectives(engine, self)
+	elif remaining != null:
+		var objective := remaining.objectives(engine, self)
+		primary = objective.primary
+		mission_note = objective.note
+		bonus = objective.bonus
+		bonus_done = objective.bonus_done
+		bonus_total = objective.bonus_total
+		markers.append_array(objective.markers)
+	elif operation != null or contract != null:
+		var objective: Dictionary = operation.objectives(engine, self) if operation != null else contract.objectives(engine, self)
 		primary = objective.primary
 		mission_note = objective.note
 		bonus = objective.bonus
@@ -983,7 +1220,11 @@ func snapshot(engine, viewer: int = 0) -> Dictionary:
 		markers = markers.filter(func(marker):
 			if viewer == 1 and marker.kind == "checkpoint":
 				return true
-			return engine.can_see_position(viewer, Vector2(marker.point[0], marker.point[1]))
+			var visible: bool = engine.can_see_position(viewer, Vector2(marker.point[0], marker.point[1]))
+			if not visible and viewer == 1 and marker.kind == "train":
+				marker["minimap_only"] = true
+				return true
+			return visible
 		)
 	var public_cue := {}
 	if not cue.is_empty() and engine.tick < int(cue.end_tick):
@@ -1006,10 +1247,16 @@ func snapshot(engine, viewer: int = 0) -> Dictionary:
 	}
 	if viewer == 0:
 		result["next_wave_in"] = next_wave_in
+	if mission_index == DEFENSE:
+		result["concord_research"] = extra_done
 	if frontier != null:
 		result.merge(frontier.telemetry(engine, self))
 	if operation != null:
 		result.merge(operation.research_rewards(self))
+	if contract != null:
+		result.merge(contract.telemetry(self))
+	if remaining != null:
+		result.merge(remaining.telemetry())
 	if evacuation != null:
 		result["colonists_safe"] = evacuation.safe
 		result["colonists_lost"] = evacuation.lost

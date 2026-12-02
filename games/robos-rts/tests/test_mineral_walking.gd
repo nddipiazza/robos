@@ -78,6 +78,7 @@ func _run() -> void:
 			minimum_clearance = minf(minimum_clearance, miner.pos.distance_to(deposit.pos) - miner.radius - deposit.radius)
 	check(patch.amount < 50 and neighbor.amount == 50 and sim.players[1].crystal_collected > 0, "Workers must get around a neighboring field to reach their assigned patch")
 	check(minimum_clearance >= -0.01, "Gathering workers must stay outside the deposits")
+	_check_mining_gap(sim)
 
 	var scenario: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scenarios/frontier-hunters.jsonld"))
 	var covered := {}
@@ -112,3 +113,30 @@ func _run() -> void:
 
 	print("Mineral walking checks: ", "passed" if failures.is_empty() else failures)
 	quit(0 if failures.is_empty() else 1)
+
+func _check_mining_gap(sim: Node) -> void:
+	for skew in [0.0, 2.0]:
+		sim.reset_state(42, 96, 64)
+		sim.spawn_unit("colony_hub", 1, Vector2(18, 24 + skew))
+		var upper: Dictionary = sim.spawn_resource("crystal_field", Vector2(36, 22.05), 50)
+		var lower: Dictionary = sim.spawn_resource("crystal_field", Vector2(36, 25.95), 50)
+		var far_patch: Dictionary = sim.spawn_resource("crystal_field", Vector2(44, 24), 50)
+		var miner: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(27, 24 + skew))
+		check(sim.issue_command([miner.tag], "harvest", far_patch.pos, far_patch.tag).ok,
+			"The Pioneer accepts an order to mine the third patch")
+		var crossed_to_patch := false
+		var crossed_to_hub := false
+		var outside_deposits := true
+		for _tick in range(600):
+			sim.step_ticks(1)
+			for deposit in [upper, lower, far_patch]:
+				outside_deposits = outside_deposits and miner.pos.distance_to(deposit.pos) >= miner.radius + deposit.radius - 0.01
+			if absf(miner.pos.x - 36.0) < 0.2 and absf(miner.pos.y - 24.0) < 0.25:
+				crossed_to_patch = crossed_to_patch or miner.cargo_amount == 0
+				crossed_to_hub = crossed_to_hub or miner.cargo_amount > 0
+			if sim.players[1].crystal_collected > 0:
+				break
+		check(crossed_to_patch and crossed_to_hub and sim.players[1].crystal_collected == 5,
+			"The Pioneer mines the third patch and uses the gap on both legs (offset %.1f)" % skew)
+		check(outside_deposits and upper.amount == 50 and lower.amount == 50,
+			"The Pioneer stays outside both neighboring patches and mines only the designated patch")

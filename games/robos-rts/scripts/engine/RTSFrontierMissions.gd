@@ -1,15 +1,44 @@
 extends RefCounted
 
+const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
+enum SanctuarySite { SOUTH, NORTH, EAST }
+
 const REDSTONE_QUOTA := [7000, 8000, 8000, 8000]
+const FIRST_LAVA_DELAY := 60
 const LAVA_INTERVAL := [300, 300, 270, 240]
 const LAVA_DURATION := 25
 const SHRINE_GUARDIANS := ["map_149", "map_150", "map_151", "map_972", "map_2021", "map_2022"]
 const SHIELD_LINKS := ["map_2466", "map_2819", "map_2915"]
 const COLONIES := ["map_1678", "map_2722", "map_1594", "map_159"]
 const PURIFIER_CHARGE := [90, 90, 60, 45]
+const PURIFIER_WEAPON := {
+	"name": "Purifier Beam", "sfx": "crown_lance", "attack_type": "ranged",
+	"damage": 12.0, "attacks": 6, "range": 10.5, "period": 2.21,
+	"damage_point": 0.12, "backswing": 0.25, "beam_width": 0.48,
+	"targets_air": true, "targets_ground": true, "fire_while_moving": true,
+}
+const SANCTUARY_GATHER_POINTS := [Vector2(68.8, 222.2), Vector2(129.3, 94.2), Vector2(155.9, 158.4)]
+const SANCTUARY_WEST_ROUTE := [Vector2(121, 136), Vector2(66, 108.3)]
+const SANCTUARY_EAST_ROUTE := [Vector2(160.3, 151), Vector2(110.9, 106.5)]
+# Each row gives the number of colonies lost, the delay within that phase,
+# the approach, and unit counts in Casual/Normal/Hard/Brutal order.
+const SANCTUARY_RAIDS := [
+	[0, [130, 130, 130, 130], "west", {"sunblade": [1, 1, 1, 2], "aegis_warden": [1, 1, 1, 0]}],
+	[0, [150, 150, 150, 150], "west", {"skirmisher": [0, 0, 1, 2]}],
+	[1, [40, 40, 40, 50], "east", {"skirmisher": [2, 2, 2, 2], "prism_ray": [0, 0, 1, 0], "spire_walker": [0, 0, 0, 1]}],
+	[1, [60, 60, 60, 70], "south_east", {"skirmisher": [1, 1, 1, 0], "prism_ray": [0, 0, 0, 1]}],
+	[2, [25, 25, 30, 40], "east", {"sunblade": [2, 2, 3, 2], "spire_walker": [1, 1, 1, 1]}],
+	[2, [45, 45, 50, 60], "west", {"dawn_interceptor": [0, 0, 1, 0], "spire_walker": [0, 0, 0, 1], "fleet_carrier": [0, 0, 1, 1]}],
+	[3, [35, 35, 45, 55], "west", {"bastion_walker": [1, 1, 0, 0], "aegis_warden": [0, 0, 1, 1], "fleet_carrier": [1, 1, 2, 3]}],
+	[3, [55, 55, 65, 75], "south_east", {"bastion_walker": [0, 0, 1, 2], "sunblade": [0, 0, 1, 2]}],
+	[4, [70, 70, 80, 90], "east", {"skirmisher": [2, 2, 3, 2], "aegis_warden": [2, 2, 3, 0], "lattice_archon": [0, 0, 0, 1], "storm_scribe": [0, 0, 0, 1]}],
+	[4, [115, 115, 125, 135], "south_east", {"prism_ray": [1, 1, 2, 1], "spire_walker": [1, 1, 1, 1]}],
+	[4, [125, 125, 135, 145], "west", {"fleet_carrier": [0, 0, 1, 2]}],
+]
 
 var workshop_definition: Dictionary
 var hall_definition: Dictionary
+var warden_definition: Dictionary
 var roadwarden_contract = preload("res://scripts/engine/RTSEvacuation.gd").new()
 var _difficulty: int
 var _caches: Array
@@ -23,11 +52,14 @@ var _lava_at := 0
 var lava_active := false
 var lava_level := 0.0
 var _warning := false
+var _jetpack_intro := false
 var _next_attack := 0
 var _guardians_awake := false
 var _purifier_exposed := false
 var _colony := 0
 var _charge_at := 0
+var _sanctuary_phase_ticks: Array[int] = [0]
+var _sanctuary_raid := 0
 
 func _init(engine, campaign, data: Dictionary) -> void:
 	_difficulty = campaign.DIFFICULTIES.find(campaign.difficulty)
@@ -54,11 +86,15 @@ func _init(engine, campaign, data: Dictionary) -> void:
 			var scouts: Array = engine.units.values().filter(func(unit):
 				return unit.owner == 0 and unit.unit_type == "ridge_scout" and unit.pos.distance_to(hub.pos) < 76.0)
 			scouts.sort_custom(func(a, b): return a.pos.distance_squared_to(hub.pos) < b.pos.distance_squared_to(hub.pos))
+			var scout_slot := 0
 			for unit in scouts.slice(0, 2):
 				unit.owner = 1
+				unit.pos = Vector2(75.5, 120.5 + scout_slot * 2.0)
+				unit.prev_pos = unit.pos
+				scout_slot += 1
 				_reserve.erase(unit.tag)
 				campaign._release_reserves(engine, [unit.tag])
-			_lava_at = LAVA_INTERVAL[_difficulty] * engine.TICK_RATE
+			_lava_at = FIRST_LAVA_DELAY * engine.TICK_RATE
 			_next_attack = 125 * engine.TICK_RATE
 			campaign._speak(engine, "redstone_start")
 		campaign.SHRINE:
@@ -76,6 +112,8 @@ func _init(engine, campaign, data: Dictionary) -> void:
 			_next_attack = 115 * engine.TICK_RATE
 			campaign._speak(engine, "shrine_start")
 		campaign.SANCTUARY:
+			warden_definition = engine.get_node("/root/RTSData").get_unit_def("aegis_warden").duplicate(true)
+			warden_definition.weapon = LadderRules.UNITS.aegis_warden.weapon.duplicate()
 			var purifier: Dictionary = campaign._named(engine, "map_765")
 			if not purifier.is_empty():
 				_set_health(purifier, [4000.0, 6000.0, 7000.0, 8000.0][_difficulty])
@@ -84,7 +122,8 @@ func _init(engine, campaign, data: Dictionary) -> void:
 				purifier.shields = 0.0
 				purifier.speed = 2.5
 				purifier["campaign_shielded"] = true
-				purifier.hold_fire = true
+				purifier["campaign_weapon"] = PURIFIER_WEAPON
+				purifier.weapon = PURIFIER_WEAPON
 			_next_attack = 75 * engine.TICK_RATE
 			campaign._speak(engine, "sanctuary_start")
 
@@ -101,7 +140,7 @@ func step(engine, campaign) -> void:
 	for index in _caches.size():
 		var cache: Array = _caches[index]
 		var point := Vector2(cache[0][0], cache[0][1])
-		if not _claimed.has(index) and campaign._squad_near(engine, point, 2.8):
+		if not _claimed.has(index) and campaign._pickup_near(engine, point, 2.8, true):
 			_claimed[index] = true
 			var resource := "aether" if cache[1] else "crystal"
 			engine.players[1][resource] += 100
@@ -112,6 +151,15 @@ func step(engine, campaign) -> void:
 		campaign.SANCTUARY: _step_sanctuary(engine, campaign)
 
 func _step_redstone(engine, campaign) -> void:
+	if not _jetpack_intro and engine.tick >= 8 * engine.TICK_RATE:
+		_jetpack_intro = true
+		campaign._speak(engine, "redstone_jetpacks")
+		var scouts: Array = engine.units.values().filter(func(unit):
+			return unit.owner == 1 and unit.unit_type == "ridge_scout" and unit.orders.is_empty() \
+				and unit.pos.distance_to(Vector2(75.5, 121.5)) < 8.0)
+		for index in mini(2, scouts.size()):
+			var site := Vector2(79.5, 130.5) if index == 0 else Vector2(81.0, 132.0)
+			engine.issue_command([scouts[index].tag], "move", site)
 	if engine.players[1].crystal >= REDSTONE_QUOTA[_difficulty]:
 		campaign._finish(engine, true, "Crystal shipment secured.")
 		return
@@ -119,12 +167,13 @@ func _step_redstone(engine, campaign) -> void:
 		if _rescued.has(tag) or not engine.units.has(tag):
 			continue
 		var unit: Dictionary = engine.units[tag]
-		if engine.query_units_in_radius(unit.pos, 5.0).any(func(near):
-				return near.owner == 1 and not near.is_structure and near.pos.distance_to(unit.pos) <= 5.0):
-			unit.owner = 1
+		var rescue_radius := maxf(5.0, float(unit.radius) + 2.0)
+		if engine.query_units_in_radius(unit.pos, rescue_radius).any(func(near):
+				# A scout stops at the Colony Hub's collision footprint. Test the
+				# scout's edge so that an ordinary move can actually reach the rescue.
+				return near.owner == 1 and not near.is_structure and near.pos.distance_to(unit.pos) <= rescue_radius + near.radius):
 			_rescued[tag] = true
-			campaign._release_reserves(engine, [tag])
-			engine.nav_dirty = true
+			campaign._release_reserves(engine, [tag], 1)
 			if unit.is_worker:
 				engine.issue_SmartHarvest(tag)
 			elif unit.unit_type == "colony_hub":
@@ -150,19 +199,21 @@ func _step_redstone(engine, campaign) -> void:
 			if unit.owner == 1 and unit.unit_type == "colony_hub":
 				base = unit
 				break
-	if engine.tick >= _next_attack and not base.is_empty():
+	if engine.tick >= _next_attack and not lava_active and not base.is_empty():
 		_next_attack = engine.tick + [170, 140, 110, 90][_difficulty] * engine.TICK_RATE
 		var nest: Dictionary = campaign._named(engine, "map_57")
 		if not nest.is_empty():
-			var tags := _spawn_attackers(engine, campaign, 2, Vector2(98, 119), {"skitterling": 3 + _difficulty})
+			var tags := _spawn_attackers(engine, campaign, 2, Vector2(98, 136), {"skitterling": 3 + _difficulty})
 			engine.issue_command(tags, "attack_move", base.pos)
 
 func _spawn_attackers(engine, campaign, owner: int, origin: Vector2, roster: Dictionary) -> Array[int]:
 	var tags: Array[int] = []
+	var slot := 0
 	for kind in roster:
 		var radius: float = engine.get_node("/root/RTSData").get_unit_def(kind).radius
-		for index in roster[kind]:
-			var point := origin + Vector2(float(index % 5 - 2), float(index / 5)) * 2.1
+		for _index in roster[kind]:
+			var point := origin + Vector2(float(slot % 5 - 2), floorf(slot / 5.0)) * 2.1
+			slot += 1
 			if engine._is_point_blocked_by_static(point, radius):
 				point = engine._clamp_to_walkable(point, radius)
 			if engine._is_point_blocked_by_static(point, radius):
@@ -174,7 +225,7 @@ func _spawn_attackers(engine, campaign, owner: int, origin: Vector2, roster: Dic
 
 func _step_shrine(engine, campaign) -> void:
 	for index in _relics.size():
-		if not _recovered.has(index) and campaign._squad_near(engine, Vector2(_relics[index][0], _relics[index][1]), 3.0):
+		if not _recovered.has(index) and campaign._pickup_near(engine, Vector2(_relics[index][0], _relics[index][1]), 3.0):
 			_recovered[index] = true
 			engine.notice.emit(1, "Relic recovered. +1 Concord research.", "info")
 	if not _guardians_awake and (campaign._squad_near(engine, _artifact, 20.0) or _brood_near(engine, _artifact, 20.0)):
@@ -190,7 +241,7 @@ func _step_shrine(engine, campaign) -> void:
 		engine._refresh_vision()
 		campaign._speak(engine, "shrine_guardians")
 	if _guardians_awake and not campaign._any_named_alive(engine, SHRINE_GUARDIANS):
-		if campaign._squad_near(engine, _artifact, 4.0):
+		if campaign._pickup_near(engine, _artifact, 4.0):
 			campaign._finish(engine, true, "The shrine artifact is secured.")
 		elif _brood_near(engine, _artifact, 4.0):
 			campaign._finish(engine, false, "The Brood reached the artifact first.")
@@ -203,6 +254,61 @@ func _brood_near(engine, point: Vector2, distance: float) -> bool:
 	return engine.query_units_in_radius(point, distance).any(func(unit):
 		return unit.owner == 3 and not unit.is_structure and unit.flight_height <= 0.0 and unit.pos.distance_to(point) <= distance)
 
+func _step_sanctuary_raids(engine, campaign) -> void:
+	while _sanctuary_raid < SANCTUARY_RAIDS.size():
+		var raid: Array = SANCTUARY_RAIDS[_sanctuary_raid]
+		var phase: int = raid[0]
+		if phase >= _sanctuary_phase_ticks.size() or engine.tick < _sanctuary_phase_ticks[phase] + raid[1][_difficulty] * engine.TICK_RATE:
+			return
+		_sanctuary_raid += 1
+		_launch_sanctuary_raid(engine, campaign, raid[2], raid[3])
+
+func _launch_sanctuary_raid(engine, campaign, approach: String, composition: Dictionary) -> void:
+	var base: Dictionary = campaign._named(engine, "map_14")
+	if base.is_empty():
+		for unit in engine.units.values():
+			if unit.owner == 1 and unit.is_structure and unit.flight_height <= 0.0:
+				base = unit
+				break
+	if base.is_empty():
+		return
+	var sources := [SanctuarySite.EAST, SanctuarySite.SOUTH, SanctuarySite.NORTH] if approach == "east" \
+		else [SanctuarySite.SOUTH, SanctuarySite.EAST, SanctuarySite.NORTH]
+	# This map uses the shield-link outposts as launch sites.
+	var source := -1
+	for site in sources:
+		if not campaign._named(engine, SHIELD_LINKS[site]).is_empty():
+			source = site
+			break
+	if source == -1:
+		return
+	var roster := {}
+	for kind in composition:
+		if composition[kind][_difficulty] > 0:
+			roster[kind] = composition[kind][_difficulty]
+	var origin: Vector2 = SANCTUARY_GATHER_POINTS[source]
+	var route := []
+	if source == SanctuarySite.SOUTH and approach == "west":
+		route = SANCTUARY_WEST_ROUTE
+	elif source != SanctuarySite.NORTH:
+		route = SANCTUARY_EAST_ROUTE
+	var tags := _spawn_attackers(engine, campaign, 2, origin, roster)
+	for tag in tags:
+		var unit: Dictionary = engine.units[tag]
+		if unit.unit_type == "aegis_warden":
+			unit.weapon = warden_definition.weapon
+		var queue := false
+		if unit.flight_height <= 0.0:
+			for point in route:
+				queue = engine.issue_command([tag], "attack_move", point, 0, "", queue).ok or queue
+		engine.issue_command([tag], "attack_move", base.pos, 0, "", queue)
+
+func _advance_sanctuary_colony(tick: int) -> void:
+	if _colony < COLONIES.size():
+		_colony += 1
+		_sanctuary_phase_ticks.append(tick)
+	_charge_at = 0
+
 func _step_sanctuary(engine, campaign) -> void:
 	var purifier: Dictionary = campaign._named(engine, "map_765")
 	if purifier.is_empty():
@@ -211,15 +317,14 @@ func _step_sanctuary(engine, campaign) -> void:
 	if not _purifier_exposed and not campaign._any_named_alive(engine, SHIELD_LINKS):
 		_purifier_exposed = true
 		purifier.erase("campaign_shielded")
-		purifier.hold_fire = false
 		campaign._speak(engine, "sanctuary_exposed")
+	_step_sanctuary_raids(engine, campaign)
 	if engine.tick < _next_attack:
 		return
 	var target: Dictionary = campaign._named(engine, COLONIES[_colony]) if _colony < COLONIES.size() \
 		else campaign._named(engine, "map_14")
 	if target.is_empty():
-		_colony += 1
-		_charge_at = 0
+		_advance_sanctuary_colony(engine.tick)
 		if _colony >= COLONIES.size() and campaign._named(engine, "map_14").is_empty():
 			campaign._finish(engine, false, "The Purifier destroyed the settlement.")
 		return
@@ -233,8 +338,7 @@ func _step_sanctuary(engine, campaign) -> void:
 	elif engine.tick >= _charge_at:
 		engine.ability_triggered.emit(purifier, "sanctuary_purification", target.pos)
 		engine._apply_mutation_damage(target, target.hp + target.shields)
-		_charge_at = 0
-		_colony += 1
+		_advance_sanctuary_colony(engine.tick)
 		_next_attack = engine.tick + 15 * engine.TICK_RATE
 
 func _seconds_until(engine, when: int) -> int:
@@ -278,7 +382,8 @@ func objectives(engine, campaign) -> Dictionary:
 			result.bonus_total = COLONIES.size()
 			var purifier: Dictionary = campaign._named(engine, "map_765")
 			if not purifier.is_empty():
-				markers.append(campaign._marker(purifier.pos, "Concord Purifier"))
+				var label := "Concord Purifier" if _purifier_exposed else "Concord Purifier (Shielded)"
+				markers.append(campaign._marker(purifier.pos, label))
 	for index in _caches.size():
 		if not _claimed.has(index):
 			var entry: Array = _caches[index]

@@ -12,8 +12,13 @@ https://www.youtube.com/user/Mattowarrior777
 The in-game edition separates the supplied full-album recording into its twelve
 tracks and adjusts their levels and transition edges for background playback.
 
-The title screen plays the full-album masters. The gameplay/ tracks form a
-separate gameplay edit in album order. The edit uses selected passages with
+The landing page reserves the first original recording as its theme. The cantina
+jukebox cycles the remaining original recordings, with vocals and a scrollable
+lyric sheet. Lyrics accompany the user-supplied album recording; artist-published
+spellings and track credits are referenced at the album page above. The jukebox
+also links each song's artist-hosted lyric page and Mattowarrior's channel.
+
+The gameplay/ tracks form a separate shuffled gameplay edit. The edit uses selected passages with
 the estimated vocal stem removed from the vocal tracks. Hidden Agenda
 (Instrumental) keeps its original arrangement. Gameplay tracks crossfade into
 one another over six seconds.

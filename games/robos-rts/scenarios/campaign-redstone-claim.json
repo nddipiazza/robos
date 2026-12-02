@@ -107,7 +107,7 @@
     {"type": "colony_hub", "owner": 1, "x": 63, "y": 121, "id": "map_312"},
     {"type": "contract_post", "owner": 1, "x": 72, "y": 114, "id": "map_1302"},
     {"type": "silo", "owner": 1, "x": 60, "y": 132, "id": "map_318"},
-    {"type": "silo", "owner": 1, "x": 58.5, "y": 127.5, "id": "map_319"},
+    {"type": "silo", "owner": 1, "x": 55, "y": 133, "id": "map_319"},
     {"type": "silo", "owner": 1, "x": 62.5, "y": 127.5, "id": "map_1070"},
     {"type": "rifleman", "owner": 1, "x": 66.973, "y": 126.157, "id": "map_16"},
     {"type": "rifleman", "owner": 1, "x": 65.467, "y": 127.548, "id": "map_37"},
@@ -398,8 +398,8 @@
       ],
       [
         [
-          76.68,
-          128.373
+          81.0,
+          132.0
         ],
         true
       ],
@@ -531,8 +531,8 @@
       ],
       [
         [
-          85.458,
-          128.477
+          79.5,
+          130.5
         ],
         false
       ],

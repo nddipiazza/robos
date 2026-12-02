@@ -1,0 +1,3979 @@
+{
+  "name": "Cinderfall Landing",
+  "seed": 1941,
+  "decor": false,
+  "fog_of_war": true,
+  "map": {
+    "width": 336,
+    "height": 252,
+    "terrain_grid": "res://assets/terrain/campaign-cinderfall-terrain.json"
+  },
+  "players": {
+    "1": {
+      "faction": "humans",
+      "crystal": 400,
+      "aether": 150
+    },
+    "2": {
+      "faction": "monsters",
+      "crystal": 0,
+      "aether": 0
+    }
+  },
+  "resources": [
+    {
+      "type": "crystal_field",
+      "x": 178.5,
+      "y": 216.125,
+      "amount": 980
+    },
+    {
+      "type": "crystal_field",
+      "x": 127.75,
+      "y": 167.125,
+      "amount": 2075
+    },
+    {
+      "type": "crystal_field",
+      "x": 115.5,
+      "y": 160.125,
+      "amount": 1950
+    },
+    {
+      "type": "crystal_field",
+      "x": 117.683,
+      "y": 162.125,
+      "amount": 1650
+    },
+    {
+      "type": "crystal_field",
+      "x": 122.5,
+      "y": 165.375,
+      "amount": 1076
+    },
+    {
+      "type": "crystal_field",
+      "x": 175.0,
+      "y": 212.625,
+      "amount": 435
+    },
+    {
+      "type": "crystal_field",
+      "x": 120.5,
+      "y": 163.192,
+      "amount": 1554
+    },
+    {
+      "type": "crystal_field",
+      "x": 133.0,
+      "y": 167.125,
+      "amount": 1463
+    },
+    {
+      "type": "crystal_field",
+      "x": 266.0,
+      "y": 219.625,
+      "amount": 54
+    },
+    {
+      "type": "crystal_field",
+      "x": 268.0,
+      "y": 217.442,
+      "amount": 657
+    },
+    {
+      "type": "crystal_field",
+      "x": 271.25,
+      "y": 217.875,
+      "amount": 1250
+    },
+    {
+      "type": "crystal_field",
+      "x": 274.75,
+      "y": 217.875,
+      "amount": 904
+    },
+    {
+      "type": "crystal_field",
+      "x": 278.25,
+      "y": 212.625,
+      "amount": 96
+    },
+    {
+      "type": "crystal_field",
+      "x": 276.75,
+      "y": 215.692,
+      "amount": 785
+    },
+    {
+      "type": "crystal_field",
+      "x": 187.25,
+      "y": 221.375,
+      "amount": 584
+    },
+    {
+      "type": "crystal_field",
+      "x": 190.75,
+      "y": 219.625,
+      "amount": 435
+    },
+    {
+      "type": "crystal_field",
+      "x": 172.817,
+      "y": 210.625,
+      "amount": 472
+    },
+    {
+      "type": "crystal_field",
+      "x": 183.75,
+      "y": 219.625,
+      "amount": 780
+    },
+    {
+      "type": "crystal_field",
+      "x": 180.683,
+      "y": 218.125,
+      "amount": 1152
+    },
+    {
+      "type": "aether_vent",
+      "x": 136.942,
+      "y": 163.375,
+      "amount": 2412
+    },
+    {
+      "type": "aether_vent",
+      "x": 175.875,
+      "y": 205.625,
+      "amount": 1250
+    }
+  ],
+  "units": [
+    {
+      "type": "colony_hub",
+      "owner": 1,
+      "x": 126.875,
+      "y": 153.125,
+      "id": "source_11"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 1,
+      "x": 125.125,
+      "y": 139.125,
+      "id": "source_1184"
+    },
+    {
+      "type": "field_bunker",
+      "owner": 1,
+      "x": 146.125,
+      "y": 137.375,
+      "id": "source_74"
+    },
+    {
+      "type": "field_bunker",
+      "owner": 1,
+      "x": 114.625,
+      "y": 128.625,
+      "id": "source_104"
+    },
+    {
+      "type": "field_armory",
+      "owner": 1,
+      "x": 109.875,
+      "y": 149.625,
+      "id": "source_378"
+    },
+    {
+      "type": "contract_post",
+      "owner": 1,
+      "x": 134.75,
+      "y": 129.5,
+      "id": "source_692"
+    },
+    {
+      "type": "sentry_turret",
+      "owner": 1,
+      "x": 143.5,
+      "y": 133.0,
+      "id": "source_162"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 0,
+      "x": 291.125,
+      "y": 87.058,
+      "id": "source_180"
+    },
+    {
+      "type": "adaptation_chamber",
+      "owner": 2,
+      "x": 48.125,
+      "y": 46.375,
+      "id": "source_201"
+    },
+    {
+      "type": "adaptation_chamber",
+      "owner": 2,
+      "x": 244.125,
+      "y": 217.875,
+      "id": "source_1024"
+    },
+    {
+      "type": "greater_blight_spire",
+      "owner": 2,
+      "x": 297.5,
+      "y": 201.25,
+      "id": "source_1030"
+    },
+    {
+      "type": "brood_nest",
+      "owner": 2,
+      "x": 44.625,
+      "y": 188.125,
+      "id": "source_23"
+    },
+    {
+      "type": "brood_nest",
+      "owner": 2,
+      "x": 74.375,
+      "y": 214.375,
+      "id": "source_43"
+    },
+    {
+      "type": "brood_nest",
+      "owner": 2,
+      "x": 41.125,
+      "y": 58.625,
+      "id": "source_90"
+    },
+    {
+      "type": "brood_nest",
+      "owner": 2,
+      "x": 65.625,
+      "y": 72.625,
+      "id": "source_115"
+    },
+    {
+      "type": "brood_hive",
+      "owner": 2,
+      "x": 270.375,
+      "y": 154.875,
+      "id": "source_83"
+    },
+    {
+      "type": "infestation_pit",
+      "owner": 2,
+      "x": 86.625,
+      "y": 53.375,
+      "id": "source_248"
+    },
+    {
+      "type": "infestation_pit",
+      "owner": 2,
+      "x": 252.875,
+      "y": 207.375,
+      "id": "source_1059"
+    },
+    {
+      "type": "blighted_complex",
+      "owner": 2,
+      "x": 266.875,
+      "y": 207.375,
+      "id": "source_106"
+    },
+    {
+      "type": "brood_lair",
+      "owner": 2,
+      "x": 237.125,
+      "y": 60.375,
+      "id": "source_63",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "brood_lair",
+      "owner": 2,
+      "x": 230.125,
+      "y": 70.875,
+      "id": "source_79"
+    },
+    {
+      "type": "brood_lair",
+      "owner": 2,
+      "x": 250.771,
+      "y": 78.229,
+      "id": "source_80"
+    },
+    {
+      "type": "brood_lair",
+      "owner": 2,
+      "x": 44.625,
+      "y": 207.375,
+      "id": "source_126"
+    },
+    {
+      "type": "brood_lair",
+      "owner": 2,
+      "x": 72.625,
+      "y": 51.625,
+      "id": "source_185"
+    },
+    {
+      "type": "bile_warren",
+      "owner": 2,
+      "x": 95.375,
+      "y": 209.125,
+      "id": "source_280"
+    },
+    {
+      "type": "bile_warren",
+      "owner": 2,
+      "x": 294.875,
+      "y": 172.125,
+      "id": "source_1319"
+    },
+    {
+      "type": "hatchling_pool",
+      "owner": 2,
+      "x": 44.625,
+      "y": 72.625,
+      "id": "source_252"
+    },
+    {
+      "type": "hatchling_pool",
+      "owner": 2,
+      "x": 289.366,
+      "y": 145.159,
+      "id": "source_1025"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 75.25,
+      "y": 197.75,
+      "id": "source_58"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 246.75,
+      "y": 204.75,
+      "id": "source_94",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 154.0,
+      "y": 192.5,
+      "id": "source_95"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 254.439,
+      "y": 197.061,
+      "id": "source_101"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 238.0,
+      "y": 215.25,
+      "id": "source_142",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 241.5,
+      "y": 203.0,
+      "id": "source_143"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 242.732,
+      "y": 208.432,
+      "id": "source_197",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 250.068,
+      "y": 193.732,
+      "id": "source_278",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 98.0,
+      "y": 63.0,
+      "id": "source_322"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 234.371,
+      "y": 219.233,
+      "id": "source_338"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 224.0,
+      "y": 89.25,
+      "id": "source_383"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 255.112,
+      "y": 191.051,
+      "id": "source_384"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 273.0,
+      "y": 213.5,
+      "id": "source_491"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 233.439,
+      "y": 158.561,
+      "id": "source_716"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 227.5,
+      "y": 134.75,
+      "id": "source_717"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 232.75,
+      "y": 121.562,
+      "id": "source_737"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 197.75,
+      "y": 92.75,
+      "id": "source_761"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 262.5,
+      "y": 152.25,
+      "id": "source_961"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 281.75,
+      "y": 150.5,
+      "id": "source_978"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 267.75,
+      "y": 134.75,
+      "id": "source_990"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 238.433,
+      "y": 96.5,
+      "id": "source_1002"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 244.293,
+      "y": 81.207,
+      "id": "source_1004"
+    },
+    {
+      "type": "thorn_watch",
+      "owner": 2,
+      "x": 236.25,
+      "y": 190.75,
+      "id": "source_1058"
+    },
+    {
+      "type": "blight_spire",
+      "owner": 2,
+      "x": 43.75,
+      "y": 220.5,
+      "id": "source_53"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 108.5,
+      "y": 208.25,
+      "id": "source_55"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 249.0,
+      "y": 108.5,
+      "id": "source_92"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 40.25,
+      "y": 77.0,
+      "id": "source_195"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 250.25,
+      "y": 122.5,
+      "id": "source_198"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 54.25,
+      "y": 84.0,
+      "id": "source_204"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 36.75,
+      "y": 47.25,
+      "id": "source_207"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 70.0,
+      "y": 85.75,
+      "id": "source_209"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 103.25,
+      "y": 52.5,
+      "id": "source_213"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 78.75,
+      "y": 225.25,
+      "id": "source_254"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 33.25,
+      "y": 220.5,
+      "id": "source_257"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 31.5,
+      "y": 173.25,
+      "id": "source_260"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 40.25,
+      "y": 162.75,
+      "id": "source_263"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 218.75,
+      "y": 54.25,
+      "id": "source_293"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 257.25,
+      "y": 68.25,
+      "id": "source_345"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 236.0,
+      "y": 225.317,
+      "id": "source_373"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 297.318,
+      "y": 130.018,
+      "id": "source_519"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 233.233,
+      "y": 126.129,
+      "id": "source_521"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 292.25,
+      "y": 140.0,
+      "id": "source_532"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 227.5,
+      "y": 130.25,
+      "id": "source_534"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 294.0,
+      "y": 229.25,
+      "id": "source_540"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 253.75,
+      "y": 98.0,
+      "id": "source_649"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 91.0,
+      "y": 43.75,
+      "id": "source_701"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 217.0,
+      "y": 138.25,
+      "id": "source_713"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 229.25,
+      "y": 152.25,
+      "id": "source_714"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 225.75,
+      "y": 169.75,
+      "id": "source_715"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 241.5,
+      "y": 73.5,
+      "id": "source_757"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 204.317,
+      "y": 93.0,
+      "id": "source_762"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 203.433,
+      "y": 87.75,
+      "id": "source_763"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 238.336,
+      "y": 101.164,
+      "id": "source_765"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 229.25,
+      "y": 57.75,
+      "id": "source_775"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 218.75,
+      "y": 64.75,
+      "id": "source_776"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 308.0,
+      "y": 222.25,
+      "id": "source_881"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 24.5,
+      "y": 194.25,
+      "id": "source_901"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 96.25,
+      "y": 199.5,
+      "id": "source_925"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 57.75,
+      "y": 190.75,
+      "id": "source_958"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 141.75,
+      "y": 36.75,
+      "id": "source_968"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 224.0,
+      "y": 48.75,
+      "id": "source_991"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 252.0,
+      "y": 140.0,
+      "id": "source_992"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 259.0,
+      "y": 187.25,
+      "id": "source_993"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 248.682,
+      "y": 163.982,
+      "id": "source_994"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 245.0,
+      "y": 49.0,
+      "id": "source_997"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 259.0,
+      "y": 56.0,
+      "id": "source_998"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 306.25,
+      "y": 182.0,
+      "id": "source_999"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 245.0,
+      "y": 63.0,
+      "id": "source_1003"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 213.5,
+      "y": 78.75,
+      "id": "source_1011"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 252.902,
+      "y": 175.25,
+      "id": "source_1022"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 250.25,
+      "y": 148.75,
+      "id": "source_1037"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 269.5,
+      "y": 56.0,
+      "id": "source_1187"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 266.5,
+      "y": 139.116,
+      "id": "source_1306"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 259.0,
+      "y": 119.0,
+      "id": "source_1311"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 262.5,
+      "y": 161.0,
+      "id": "source_2006"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 280.0,
+      "y": 131.25,
+      "id": "source_2007"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 26.25,
+      "y": 101.5,
+      "id": "source_2028"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 23.982,
+      "y": 92.932,
+      "id": "source_2029"
+    },
+    {
+      "type": "spore_watch",
+      "owner": 2,
+      "x": 26.25,
+      "y": 68.25,
+      "id": "source_2030"
+    },
+    {
+      "type": "breacher",
+      "owner": 1,
+      "x": 142.319,
+      "y": 147.861,
+      "id": "source_974"
+    },
+    {
+      "type": "breacher",
+      "owner": 1,
+      "x": 141.31,
+      "y": 150.817,
+      "id": "source_975"
+    },
+    {
+      "type": "breacher",
+      "owner": 1,
+      "x": 111.927,
+      "y": 139.349,
+      "id": "source_1181"
+    },
+    {
+      "type": "breacher",
+      "owner": 1,
+      "x": 110.112,
+      "y": 143.209,
+      "id": "source_1182"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 118.186,
+      "y": 135.928,
+      "id": "source_30"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 115.664,
+      "y": 134.19,
+      "id": "source_647"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 118.183,
+      "y": 133.35,
+      "id": "source_648"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 142.556,
+      "y": 141.489,
+      "id": "source_1180"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 141.216,
+      "y": 138.923,
+      "id": "source_1185"
+    },
+    {
+      "type": "rifleman",
+      "owner": 1,
+      "x": 140.416,
+      "y": 140.723,
+      "id": "source_1186"
+    },
+    {
+      "type": "triage_specialist",
+      "owner": 1,
+      "x": 138.789,
+      "y": 147.86,
+      "id": "source_82"
+    },
+    {
+      "type": "triage_specialist",
+      "owner": 1,
+      "x": 113.46,
+      "y": 142.659,
+      "id": "source_243"
+    },
+    {
+      "type": "triage_specialist",
+      "owner": 1,
+      "x": 138.18,
+      "y": 150.544,
+      "id": "source_1255"
+    },
+    {
+      "type": "triage_specialist",
+      "owner": 1,
+      "x": 112.529,
+      "y": 145.449,
+      "id": "source_1256"
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 130.181,
+      "y": 163.062,
+      "id": "source_976",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 127.095,
+      "y": 162.853,
+      "id": "source_977",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 124.796,
+      "y": 161.296,
+      "id": "source_1176",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 132.367,
+      "y": 161.483,
+      "id": "source_1177",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 121.357,
+      "y": 160.964,
+      "id": "source_1178",
+      "auto_harvest": true
+    },
+    {
+      "type": "howitzer_emplaced",
+      "owner": 1,
+      "x": 118.685,
+      "y": 140.964,
+      "id": "source_650"
+    },
+    {
+      "type": "howitzer_emplaced",
+      "owner": 1,
+      "x": 135.122,
+      "y": 146.431,
+      "id": "source_1274"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 82.74,
+      "y": 209.876,
+      "id": "source_69",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 89.576,
+      "y": 211.93,
+      "id": "source_70",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 237.138,
+      "y": 217.706,
+      "id": "source_178"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 258.78,
+      "y": 125.337,
+      "id": "source_179"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 281.748,
+      "y": 146.325,
+      "id": "source_200"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 80.052,
+      "y": 60.657,
+      "id": "source_221"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 78.676,
+      "y": 63.582,
+      "id": "source_222"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 56.556,
+      "y": 56.353,
+      "id": "source_235"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 55.18,
+      "y": 59.278,
+      "id": "source_236"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 261.31,
+      "y": 147.157,
+      "id": "source_279",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 277.241,
+      "y": 136.763,
+      "id": "source_287"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 84.706,
+      "y": 207.356,
+      "id": "source_323"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 87.558,
+      "y": 208.73,
+      "id": "source_324"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 85.54,
+      "y": 210.364,
+      "id": "source_325"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 277.252,
+      "y": 156.538,
+      "id": "source_1260",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 278.631,
+      "y": 153.609,
+      "id": "source_1261"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 262.634,
+      "y": 158.463,
+      "id": "source_1262"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 264.01,
+      "y": 155.538,
+      "id": "source_1263",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 269.593,
+      "y": 164.378,
+      "id": "source_1264"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 271.883,
+      "y": 162.3,
+      "id": "source_1265",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 274.289,
+      "y": 163.073,
+      "id": "source_1266"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 275.665,
+      "y": 160.148,
+      "id": "source_1267"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 264.346,
+      "y": 164.313,
+      "id": "source_1268"
+    },
+    {
+      "type": "sporeburst",
+      "owner": 2,
+      "x": 265.723,
+      "y": 161.388,
+      "id": "source_1269",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 242.479,
+      "y": 76.752,
+      "id": "source_275"
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 255.236,
+      "y": 126.596,
+      "id": "source_520",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 225.461,
+      "y": 66.945,
+      "id": "source_1010"
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 291.079,
+      "y": 173.253,
+      "id": "source_1170",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 271.826,
+      "y": 163.869,
+      "id": "source_1171",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "brutal"
+      ]
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 303.625,
+      "y": 200.077,
+      "id": "source_1272",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "brood_siege_flyer",
+      "owner": 2,
+      "x": 299.564,
+      "y": 175.579,
+      "id": "source_1273"
+    },
+    {
+      "type": "corrosion_flyer",
+      "owner": 2,
+      "x": 232.995,
+      "y": 78.19,
+      "id": "source_65"
+    },
+    {
+      "type": "corrosion_flyer",
+      "owner": 2,
+      "x": 289.135,
+      "y": 169.208,
+      "id": "source_2020",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "corrosion_flyer",
+      "owner": 2,
+      "x": 249.718,
+      "y": 166.652,
+      "id": "source_2021",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "corrosion_flyer",
+      "owner": 2,
+      "x": 229.806,
+      "y": 147.895,
+      "id": "source_2022",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "corrosion_flyer",
+      "owner": 2,
+      "x": 229.508,
+      "y": 126.683,
+      "id": "source_2023",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "corrosion_flyer",
+      "owner": 2,
+      "x": 248.448,
+      "y": 45.571,
+      "id": "source_2024",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "corrosion_flyer",
+      "owner": 2,
+      "x": 279.152,
+      "y": 175.76,
+      "id": "source_2025",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 114.625,
+      "y": 123.375,
+      "id": "source_103"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 109.375,
+      "y": 130.375,
+      "id": "source_110"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 106.978,
+      "y": 134.54,
+      "id": "source_502"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 110.375,
+      "y": 125.576,
+      "id": "source_503"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 150.625,
+      "y": 135.625,
+      "id": "source_506"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 152.436,
+      "y": 140.186,
+      "id": "source_511"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 113.875,
+      "y": 133.388,
+      "id": "source_727"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 110.375,
+      "y": 120.795,
+      "id": "source_728"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 123.375,
+      "y": 123.375,
+      "id": "source_734"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 277.375,
+      "y": 102.375,
+      "id": "source_743"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 274.759,
+      "y": 98.375,
+      "id": "source_745"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 67.375,
+      "y": 112.875,
+      "id": "source_781"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 62.875,
+      "y": 111.125,
+      "id": "source_783"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 282.125,
+      "y": 102.375,
+      "id": "source_801"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 147.893,
+      "y": 141.875,
+      "id": "source_845"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 155.722,
+      "y": 136.21,
+      "id": "source_846"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 147.875,
+      "y": 131.375,
+      "id": "source_847"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 279.71,
+      "y": 106.722,
+      "id": "source_854"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 118.972,
+      "y": 126.29,
+      "id": "source_1046"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 105.511,
+      "y": 127.59,
+      "id": "source_1047"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 110.799,
+      "y": 137.438,
+      "id": "source_1048"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 147.875,
+      "y": 146.625,
+      "id": "source_1049"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 291.375,
+      "y": 111.125,
+      "id": "source_1217"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 272.161,
+      "y": 102.625,
+      "id": "source_1296"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 125.125,
+      "y": 118.875,
+      "id": "source_1330"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 128.726,
+      "y": 123.203,
+      "id": "source_1332"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 146.893,
+      "y": 154.995,
+      "id": "source_1342"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 146.932,
+      "y": 159.756,
+      "id": "source_1343"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 101.476,
+      "y": 140.94,
+      "id": "source_1344"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 286.625,
+      "y": 111.125,
+      "id": "source_1379"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 289.04,
+      "y": 106.778,
+      "id": "source_1380"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 281.795,
+      "y": 111.875,
+      "id": "source_1381"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 0,
+      "x": 287.678,
+      "y": 101.829,
+      "id": "source_1383"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 46.547,
+      "y": 215.774,
+      "id": "source_17"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 44.85,
+      "y": 213.97,
+      "id": "source_54"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 225.891,
+      "y": 64.816,
+      "id": "source_66"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 251.562,
+      "y": 71.705,
+      "id": "source_68"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 43.194,
+      "y": 215.846,
+      "id": "source_111"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 37.892,
+      "y": 210.719,
+      "id": "source_116"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 65.742,
+      "y": 45.18,
+      "id": "source_152"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 60.362,
+      "y": 47.15,
+      "id": "source_161"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 58.557,
+      "y": 45.185,
+      "id": "source_165"
+    },
+    {
+      "type": "forager",
+      "owner": 2,
+      "x": 67.396,
+      "y": 46.903,
+      "id": "source_168"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 274.472,
+      "y": 131.653,
+      "id": "source_7"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 71.82,
+      "y": 197.382,
+      "id": "source_25"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 109.66,
+      "y": 210.763,
+      "id": "source_27"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 74.953,
+      "y": 200.992,
+      "id": "source_32"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 106.051,
+      "y": 208.452,
+      "id": "source_42"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 159.167,
+      "y": 73.097,
+      "id": "source_76"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 254.114,
+      "y": 143.65,
+      "id": "source_78"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 297.971,
+      "y": 190.469,
+      "id": "source_88"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 154.815,
+      "y": 69.63,
+      "id": "source_93"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 90.583,
+      "y": 46.278,
+      "id": "source_99"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 88.037,
+      "y": 44.015,
+      "id": "source_100"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 95.864,
+      "y": 58.529,
+      "id": "source_114"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 101.712,
+      "y": 61.196,
+      "id": "source_130"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 33.004,
+      "y": 70.719,
+      "id": "source_160"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 30.458,
+      "y": 68.456,
+      "id": "source_169"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 37.162,
+      "y": 50.93,
+      "id": "source_208"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 39.61,
+      "y": 48.88,
+      "id": "source_210"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 100.462,
+      "y": 53.376,
+      "id": "source_211"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 103.008,
+      "y": 55.639,
+      "id": "source_212"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 57.436,
+      "y": 80.812,
+      "id": "source_237"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 55.028,
+      "y": 78.08,
+      "id": "source_238"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 80.777,
+      "y": 223.444,
+      "id": "source_249"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 76.422,
+      "y": 223.888,
+      "id": "source_251"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 34.029,
+      "y": 222.86,
+      "id": "source_255"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 31.088,
+      "y": 219.449,
+      "id": "source_256"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 32.357,
+      "y": 176.526,
+      "id": "source_258"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 34.679,
+      "y": 170.476,
+      "id": "source_259"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 37.097,
+      "y": 164.368,
+      "id": "source_261"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 42.519,
+      "y": 165.125,
+      "id": "source_262"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 234.651,
+      "y": 79.928,
+      "id": "source_347"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 217.56,
+      "y": 85.192,
+      "id": "source_360"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 218.062,
+      "y": 69.533,
+      "id": "source_368"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 67.42,
+      "y": 84.78,
+      "id": "source_369"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 69.868,
+      "y": 82.731,
+      "id": "source_370"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 247.904,
+      "y": 48.354,
+      "id": "source_386"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 234.362,
+      "y": 119.453,
+      "id": "source_420"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 230.249,
+      "y": 139.262,
+      "id": "source_853"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 274.976,
+      "y": 48.023,
+      "id": "source_884"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 26.953,
+      "y": 191.851,
+      "id": "source_899"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 25.562,
+      "y": 198.015,
+      "id": "source_900"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 91.372,
+      "y": 202.253,
+      "id": "source_923"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 99.841,
+      "y": 208.078,
+      "id": "source_924"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 58.282,
+      "y": 194.177,
+      "id": "source_956"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 54.03,
+      "y": 191.343,
+      "id": "source_957"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 298.637,
+      "y": 228.638,
+      "id": "source_1257"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 292.492,
+      "y": 181.657,
+      "id": "source_1259"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 310.73,
+      "y": 227.763,
+      "id": "source_1270"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 77.223,
+      "y": 203.873,
+      "id": "source_1286"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 265.621,
+      "y": 114.08,
+      "id": "source_1355"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 254.366,
+      "y": 53.16,
+      "id": "source_1356"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 255.335,
+      "y": 108.201,
+      "id": "source_1357"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 246.206,
+      "y": 42.893,
+      "id": "source_1770"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 261.279,
+      "y": 40.237,
+      "id": "source_1771"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 299.031,
+      "y": 48.848,
+      "id": "source_1772"
+    },
+    {
+      "type": "blight_hurler",
+      "owner": 2,
+      "x": 279.072,
+      "y": 175.945,
+      "id": "source_2026",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 208.986,
+      "y": 205.932,
+      "id": "source_392"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 211.237,
+      "y": 203.849,
+      "id": "source_662"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 213.641,
+      "y": 201.73,
+      "id": "source_689"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 214.921,
+      "y": 197.914,
+      "id": "source_691"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 205.46,
+      "y": 204.216,
+      "id": "source_883"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 208.578,
+      "y": 199.314,
+      "id": "source_952"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 211.972,
+      "y": 196.414,
+      "id": "source_1052"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 204.832,
+      "y": 206.204,
+      "id": "source_1053"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 211.618,
+      "y": 206.928,
+      "id": "source_1988"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 213.81,
+      "y": 204.697,
+      "id": "source_1989"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 236.806,
+      "y": 210.226,
+      "id": "source_1990"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 231.699,
+      "y": 217.994,
+      "id": "source_1991"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 231.619,
+      "y": 213.907,
+      "id": "source_1992"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 232.874,
+      "y": 210.732,
+      "id": "source_1993"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 238.985,
+      "y": 203.388,
+      "id": "source_1994"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 237.172,
+      "y": 198.113,
+      "id": "source_1995"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 240.304,
+      "y": 196.323,
+      "id": "source_1996"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 238.597,
+      "y": 200.821,
+      "id": "source_1997"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 248.317,
+      "y": 186.952,
+      "id": "source_1998"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 245.564,
+      "y": 187.325,
+      "id": "source_1999"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 249.029,
+      "y": 190.06,
+      "id": "source_2000"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 246.395,
+      "y": 193.775,
+      "id": "source_2001"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 250.815,
+      "y": 211.962,
+      "id": "source_2002"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 249.442,
+      "y": 213.587,
+      "id": "source_2003"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 252.679,
+      "y": 203.022,
+      "id": "source_2004"
+    },
+    {
+      "type": "blighted_colonist",
+      "owner": 2,
+      "x": 251.526,
+      "y": 201.042,
+      "id": "source_2005"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 240.022,
+      "y": 206.271,
+      "id": "source_67"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 246.5,
+      "y": 191.329,
+      "id": "source_371"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 249.061,
+      "y": 200.61,
+      "id": "source_402"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 269.955,
+      "y": 214.557,
+      "id": "source_515"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 255.607,
+      "y": 203.893,
+      "id": "source_686"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 234.17,
+      "y": 215.299,
+      "id": "source_690"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 246.8,
+      "y": 208.717,
+      "id": "source_804"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 239.964,
+      "y": 198.811,
+      "id": "source_805"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 234.981,
+      "y": 212.387,
+      "id": "source_953"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 253.369,
+      "y": 213.11,
+      "id": "source_954"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 243.238,
+      "y": 189.37,
+      "id": "source_1038"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 207.593,
+      "y": 202.639,
+      "id": "source_1054"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 211.555,
+      "y": 200.271,
+      "id": "source_1055"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 207.329,
+      "y": 208.988,
+      "id": "source_1056"
+    },
+    {
+      "type": "blighted_rifleman",
+      "owner": 2,
+      "x": 216.427,
+      "y": 201.391,
+      "id": "source_1057"
+    },
+    {
+      "type": "mireweaver",
+      "owner": 2,
+      "x": 54.931,
+      "y": 206.046,
+      "id": "source_326"
+    },
+    {
+      "type": "mireweaver",
+      "owner": 2,
+      "x": 254.63,
+      "y": 199.973,
+      "id": "source_364"
+    },
+    {
+      "type": "mireweaver",
+      "owner": 2,
+      "x": 252.248,
+      "y": 216.552,
+      "id": "source_366"
+    },
+    {
+      "type": "mireweaver",
+      "owner": 2,
+      "x": 219.576,
+      "y": 80.216,
+      "id": "source_1980"
+    },
+    {
+      "type": "mireweaver",
+      "owner": 2,
+      "x": 75.589,
+      "y": 57.839,
+      "id": "source_1981"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 275.14,
+      "y": 170.257,
+      "id": "source_14"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 298.186,
+      "y": 187.725,
+      "id": "source_34"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 238.718,
+      "y": 78.681,
+      "id": "source_38",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 220.766,
+      "y": 65.254,
+      "id": "source_52",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 240.967,
+      "y": 59.693,
+      "id": "source_61",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 254.817,
+      "y": 68.495,
+      "id": "source_62",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 300.323,
+      "y": 204.216,
+      "id": "source_158"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 292.644,
+      "y": 177.425,
+      "id": "source_173"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 293.292,
+      "y": 171.678,
+      "id": "source_174"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 270.754,
+      "y": 173.41,
+      "id": "source_175"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 232.096,
+      "y": 89.584,
+      "id": "source_306"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 298.304,
+      "y": 172.363,
+      "id": "source_365"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 301.835,
+      "y": 187.343,
+      "id": "source_367"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 72.676,
+      "y": 55.212,
+      "id": "source_835"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 68.849,
+      "y": 57.746,
+      "id": "source_964"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 72.739,
+      "y": 59.763,
+      "id": "source_965"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 221.938,
+      "y": 80.26,
+      "id": "source_1008"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 235.801,
+      "y": 67.49,
+      "id": "source_1009"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 244.578,
+      "y": 74.03,
+      "id": "source_1021"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 300.947,
+      "y": 190.61,
+      "id": "source_1175",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 275.906,
+      "y": 174.088,
+      "id": "source_2009",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 299.653,
+      "y": 199.797,
+      "id": "source_2010",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 223.137,
+      "y": 134.481,
+      "id": "source_2011"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 235.333,
+      "y": 117.564,
+      "id": "source_2012"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 233.095,
+      "y": 158.665,
+      "id": "source_2013"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 251.811,
+      "y": 50.098,
+      "id": "source_2014"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 246.198,
+      "y": 41.291,
+      "id": "source_2015"
+    },
+    {
+      "type": "needlewing",
+      "owner": 2,
+      "x": 241.728,
+      "y": 47.852,
+      "id": "source_2016"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 27.165,
+      "y": 99.3,
+      "id": "source_44"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 263.278,
+      "y": 186.764,
+      "id": "source_49"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 148.29,
+      "y": 37.805,
+      "id": "source_50"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 144.556,
+      "y": 233.091,
+      "id": "source_98"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 135.934,
+      "y": 228.901,
+      "id": "source_837"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 139.416,
+      "y": 229.476,
+      "id": "source_838"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 102.747,
+      "y": 231.62,
+      "id": "source_886"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 95.636,
+      "y": 232.296,
+      "id": "source_887"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 200.971,
+      "y": 137.561,
+      "id": "source_888"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 205.091,
+      "y": 140.677,
+      "id": "source_979"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 126.789,
+      "y": 92.519,
+      "id": "source_980"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 130.855,
+      "y": 92.246,
+      "id": "source_981"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 218.729,
+      "y": 171.257,
+      "id": "source_982"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 223.541,
+      "y": 174.757,
+      "id": "source_983"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 144.97,
+      "y": 40.372,
+      "id": "source_984"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 139.032,
+      "y": 39.014,
+      "id": "source_985"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 22.624,
+      "y": 95.031,
+      "id": "source_986"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 27.697,
+      "y": 92.39,
+      "id": "source_987"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 293.344,
+      "y": 134.493,
+      "id": "source_988"
+    },
+    {
+      "type": "drift_sac",
+      "owner": 2,
+      "x": 24.783,
+      "y": 104.411,
+      "id": "source_989"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 273.008,
+      "y": 177.752,
+      "id": "source_77"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 296.113,
+      "y": 169.595,
+      "id": "source_176"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 240.782,
+      "y": 187.338,
+      "id": "source_955"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 48.853,
+      "y": 59.599,
+      "id": "source_1205"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 52.649,
+      "y": 62.637,
+      "id": "source_1206"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 70.678,
+      "y": 62.413,
+      "id": "source_1315"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 61.742,
+      "y": 80.889,
+      "id": "source_1320"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 67.221,
+      "y": 197.915,
+      "id": "source_1321"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 78.847,
+      "y": 210.912,
+      "id": "source_1322"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 73.564,
+      "y": 214.562,
+      "id": "source_1326"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 41.829,
+      "y": 198.449,
+      "id": "source_1327"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 242.127,
+      "y": 70.317,
+      "id": "source_1328"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 221.805,
+      "y": 74.269,
+      "id": "source_1329"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 279.399,
+      "y": 46.058,
+      "id": "source_1773"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 227.241,
+      "y": 134.972,
+      "id": "source_2017"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 258.095,
+      "y": 132.336,
+      "id": "source_2018"
+    },
+    {
+      "type": "spore_seer",
+      "owner": 2,
+      "x": 283.502,
+      "y": 144.418,
+      "id": "source_2019"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 80.062,
+      "y": 41.983,
+      "id": "source_21",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 78.378,
+      "y": 198.792,
+      "id": "source_51"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 103.439,
+      "y": 65.223,
+      "id": "source_310"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 224.514,
+      "y": 72.922,
+      "id": "source_372"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 294.442,
+      "y": 202.663,
+      "id": "source_438"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 297.879,
+      "y": 182.033,
+      "id": "source_439"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 276.495,
+      "y": 178.643,
+      "id": "source_497"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 73.902,
+      "y": 195.392,
+      "id": "source_959"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 295.002,
+      "y": 178.451,
+      "id": "source_960"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 271.425,
+      "y": 141.887,
+      "id": "source_1346"
+    },
+    {
+      "type": "bile_crawler",
+      "owner": 2,
+      "x": 280.649,
+      "y": 137.968,
+      "id": "source_1760"
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 219.048,
+      "y": 74.935,
+      "id": "source_64",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 261.642,
+      "y": 130.918,
+      "id": "source_121",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 252.773,
+      "y": 188.052,
+      "id": "source_123",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 62.843,
+      "y": 63.486,
+      "id": "source_224"
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 239.924,
+      "y": 82.409,
+      "id": "source_276"
+    },
+    {
+      "type": "carapace_bulwark",
+      "owner": 2,
+      "x": 257.792,
+      "y": 148.995,
+      "id": "source_391"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 283.476,
+      "y": 143.798,
+      "id": "source_5"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 242.091,
+      "y": 69.041,
+      "id": "source_81"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 240.222,
+      "y": 66.016,
+      "id": "source_85"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 237.993,
+      "y": 92.887,
+      "id": "source_86"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 234.884,
+      "y": 94.821,
+      "id": "source_87"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 261.34,
+      "y": 144.74,
+      "id": "source_97"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 236.024,
+      "y": 90.442,
+      "id": "source_177"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 79.91,
+      "y": 65.293,
+      "id": "source_225"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 82.508,
+      "y": 63.805,
+      "id": "source_227"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 82.536,
+      "y": 60.753,
+      "id": "source_228"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 37.733,
+      "y": 67.968,
+      "id": "source_229"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 40.741,
+      "y": 67.834,
+      "id": "source_230"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 39.987,
+      "y": 64.252,
+      "id": "source_231"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 67.568,
+      "y": 67.13,
+      "id": "source_232"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 70.164,
+      "y": 65.144,
+      "id": "source_233"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 69.012,
+      "y": 62.128,
+      "id": "source_234"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 225.923,
+      "y": 89.11,
+      "id": "source_264"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 220.836,
+      "y": 89.465,
+      "id": "source_265"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 223.32,
+      "y": 85.652,
+      "id": "source_273"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 40.232,
+      "y": 179.529,
+      "id": "source_316"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 41.446,
+      "y": 181.584,
+      "id": "source_317"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 39.146,
+      "y": 182.993,
+      "id": "source_318"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 49.124,
+      "y": 196.649,
+      "id": "source_319"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 50.85,
+      "y": 199.094,
+      "id": "source_320"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 47.301,
+      "y": 199.822,
+      "id": "source_321"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 266.971,
+      "y": 149.743,
+      "id": "source_341"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 273.621,
+      "y": 134.504,
+      "id": "source_342"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 276.0,
+      "y": 134.844,
+      "id": "source_348"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 263.779,
+      "y": 132.425,
+      "id": "source_351"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 260.83,
+      "y": 125.206,
+      "id": "source_352"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 257.046,
+      "y": 127.619,
+      "id": "source_353"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 255.44,
+      "y": 131.181,
+      "id": "source_354"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 274.703,
+      "y": 137.961,
+      "id": "source_355"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 278.426,
+      "y": 142.847,
+      "id": "source_381"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 285.828,
+      "y": 150.099,
+      "id": "source_394"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 283.78,
+      "y": 140.176,
+      "id": "source_395"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 274.572,
+      "y": 143.558,
+      "id": "source_396"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 268.771,
+      "y": 144.662,
+      "id": "source_401"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 270.574,
+      "y": 138.695,
+      "id": "source_708"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 267.884,
+      "y": 147.373,
+      "id": "source_806"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 222.416,
+      "y": 63.339,
+      "id": "source_1012"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 226.875,
+      "y": 63.464,
+      "id": "source_1013"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 224.635,
+      "y": 59.372,
+      "id": "source_1014"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 224.267,
+      "y": 81.873,
+      "id": "source_1015"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 229.681,
+      "y": 81.041,
+      "id": "source_1016"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 226.962,
+      "y": 77.62,
+      "id": "source_1017"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 249.527,
+      "y": 71.227,
+      "id": "source_1018"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 254.017,
+      "y": 71.199,
+      "id": "source_1019"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 251.365,
+      "y": 67.47,
+      "id": "source_1020"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 264.388,
+      "y": 117.606,
+      "id": "source_1352"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 260.633,
+      "y": 138.639,
+      "id": "source_1353"
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 96.517,
+      "y": 69.366,
+      "id": "source_292",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 97.6,
+      "y": 71.509,
+      "id": "source_331",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 100.221,
+      "y": 72.272,
+      "id": "source_332",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 100.091,
+      "y": 74.665,
+      "id": "source_335",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 99.196,
+      "y": 69.999,
+      "id": "source_336",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 98.761,
+      "y": 67.397,
+      "id": "source_339",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 88.415,
+      "y": 188.142,
+      "id": "source_340",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 87.363,
+      "y": 186.0,
+      "id": "source_343",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 83.772,
+      "y": 189.788,
+      "id": "source_387",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 84.712,
+      "y": 185.236,
+      "id": "source_407",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 83.491,
+      "y": 187.303,
+      "id": "source_408",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 85.736,
+      "y": 187.51,
+      "id": "source_409",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 86.171,
+      "y": 190.112,
+      "id": "source_418",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 188.971,
+      "y": 171.63,
+      "id": "source_424",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 186.832,
+      "y": 172.639,
+      "id": "source_425",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 186.065,
+      "y": 175.334,
+      "id": "source_426",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 188.131,
+      "y": 176.554,
+      "id": "source_427",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 188.338,
+      "y": 174.309,
+      "id": "source_428",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 190.94,
+      "y": 173.874,
+      "id": "source_429",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 97.895,
+      "y": 73.657,
+      "id": "source_1238",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 190.032,
+      "y": 175.712,
+      "id": "source_1271",
+      "burrowed": true
+    },
+    {
+      "type": "skitterling",
+      "owner": 2,
+      "x": 189.752,
+      "y": 172.918,
+      "id": "source_1761",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ],
+      "burrowed": true
+    },
+    {
+      "type": "brood_tunnel_worm",
+      "owner": 2,
+      "x": 260.575,
+      "y": 112.348,
+      "id": "siege_tunnel_0"
+    },
+    {
+      "type": "brood_tunnel_worm",
+      "owner": 2,
+      "x": 266.353,
+      "y": 124.955,
+      "id": "siege_tunnel_1"
+    },
+    {
+      "type": "brood_tunnel_worm",
+      "owner": 2,
+      "x": 279.826,
+      "y": 130.376,
+      "id": "siege_tunnel_2"
+    }
+  ],
+  "mission": {
+    "tileset": "Char",
+    "kind": "landing",
+    "source_map": "tvalerian01",
+    "source_dimensions": [
+      192,
+      144
+    ],
+    "horizontal_scale": 1.75,
+    "objectives": [
+      "siege_tunnel_0",
+      "siege_tunnel_1",
+      "siege_tunnel_2"
+    ],
+    "bonus": [],
+    "sites": [],
+    "caches": [
+      {
+        "point": [
+          177.63,
+          138.618
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          166.964,
+          61.364
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          178.04,
+          135.476
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          137.299,
+          96.25
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          141.971,
+          195.493
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          48.209,
+          133.289
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          99.79,
+          117.674
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          195.243,
+          116.381
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          69.125,
+          154.875
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          135.625,
+          95.375
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          43.117,
+          131.902
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          46.289,
+          135.749
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          204.228,
+          113.475
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          122.404,
+          72.247
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          161.875,
+          65.625
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          127.722,
+          127.906
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          233.625,
+          182.875
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          235.375,
+          181.125
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          198.625,
+          116.375
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          202.208,
+          116.381
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          156.625,
+          65.625
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          179.375,
+          137.375
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          124.545,
+          127.452
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          137.69,
+          94.08
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          140.875,
+          198.625
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          102.116,
+          115.183
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          40.953,
+          130.525
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          165.375,
+          63.875
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          45.641,
+          132.528
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          120.879,
+          70.536
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          237.125,
+          182.875
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          67.375,
+          153.125
+        ],
+        "gas": false
+      }
+    ],
+    "recruits": [
+      "source_180"
+    ],
+    "defend": [
+      126.875,
+      153.125
+    ],
+    "marshal": [
+      288.91992500000003,
+      95.75405
+    ],
+    "drops": [
+      {
+        "at": 0,
+        "point": [
+          150.602025,
+          92.177225
+        ],
+        "units": {
+          "rifleman": 5
+        }
+      },
+      {
+        "at": 167,
+        "point": [
+          174.5807,
+          185.115
+        ],
+        "units": {
+          "breacher": 3,
+          "rifleman": 2
+        }
+      },
+      {
+        "at": 282,
+        "point": [
+          44.585625,
+          123.44429999999998
+        ],
+        "units": {
+          "workshop": 1,
+          "pioneer": 3
+        }
+      },
+      {
+        "at": 432,
+        "point": [
+          213.91177499999998,
+          156.13150000000002
+        ],
+        "units": {
+          "howitzer": 2,
+          "rifleman": 4
+        }
+      },
+      {
+        "at": 552,
+        "point": [
+          100.58439999999999,
+          11.23745000000001
+        ],
+        "units": {
+          "airframe_hangar": 1,
+          "pioneer": 3
+        }
+      },
+      {
+        "at": 702,
+        "point": [
+          84.55405,
+          95.381475
+        ],
+        "units": {
+          "warden_walker": 4,
+          "rifleman": 4
+        }
+      },
+      {
+        "at": 822,
+        "point": [
+          181.74187500000002,
+          78.601775
+        ],
+        "units": {
+          "night_harrier": 3,
+          "cinder_runner": 3
+        }
+      },
+      {
+        "at": 822,
+        "point": [
+          123.25075000000001,
+          52.159099999999995
+        ],
+        "units": {
+          "kestrel_assault": 4,
+          "cinder_runner": 2
+        }
+      },
+      {
+        "at": 972,
+        "point": [
+          108.6491,
+          183.8116
+        ],
+        "units": {
+          "rifleman": 8,
+          "atlas_walker": 2
+        }
+      },
+      {
+        "at": 972,
+        "point": [
+          72.49164999999999,
+          14.470049999999986
+        ],
+        "units": {
+          "rifleman": 8,
+          "dreadnought": 2
+        }
+      }
+    ]
+  }
+}

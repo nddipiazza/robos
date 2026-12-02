@@ -9,6 +9,7 @@ extends Node
 const FACTION_HUMANS = "humans"
 const FACTION_MONSTERS = "monsters"
 const FACTION_ALIENS = "aliens"
+const RESOURCE_RADIUS := {"crystal_field": 1.05, "aether_vent": 2.6}
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
 const DIALOGUE_BASE_FORMS := {
 	"atlas_walker_precision": "atlas_walker",
@@ -208,7 +209,17 @@ var units: Dictionary = {
 	"rail_freight": {
 		"id": "rail_freight", "name": "Directorate Freight Train", "faction": FACTION_HUMANS, "campaign_only": true,
 		"attributes": ["Armored", "Mechanical", "Massive"], "supply_cost": 0, "max_hp": 840.0, "armor": 1.0,
-		"radius": 2.2, "sight_range": 3.0, "is_immobile": true, "abilities": [],
+		"radius": 1.75, "sight_range": 3.0, "is_immobile": true, "abilities": [],
+	},
+	"rail_freight_car": {
+		"id": "rail_freight_car", "name": "Freight Car", "faction": FACTION_HUMANS, "campaign_only": true,
+		"attributes": ["Armored", "Mechanical", "Massive"], "supply_cost": 0, "max_hp": 840.0, "armor": 1.0,
+		"radius": 1.75, "sight_range": 3.0, "is_immobile": true, "abilities": [],
+	},
+	"rail_freight_caboose": {
+		"id": "rail_freight_caboose", "name": "Freight Caboose", "faction": FACTION_HUMANS, "campaign_only": true,
+		"attributes": ["Armored", "Mechanical", "Massive"], "supply_cost": 0, "max_hp": 840.0, "armor": 1.0,
+		"radius": 1.75, "sight_range": 3.0, "is_immobile": true, "abilities": [],
 	},
 	"rail_skimmer": {
 		"id": "rail_skimmer", "name": "Rail Skimmer", "faction": FACTION_HUMANS, "campaign_only": true,
@@ -1022,7 +1033,7 @@ var units: Dictionary = {
 		"transport_capacity": 4,
 		"weapon": {"name": "Burst Rifle", "sfx": "rifle_fire", "attack_type": "ranged", "targets_air": true,
 			"damage": 6.0, "range": 10.5, "period": 0.76, "damage_point": 0.10, "backswing": 0.25},
-		"abilities": ["load_transport", "unload_bunker", "attack", "stop"],
+		"abilities": ["load_transport", "unload_bunker", "attack", "stop", "salvage"],
 	},
 	"field_armory": {
 		"id": "field_armory", "name": "Field Armory", "faction": FACTION_HUMANS,
@@ -2781,8 +2792,8 @@ var abilities: Dictionary = {
 	"deploy_prospector": {"id": "deploy_prospector", "name": "Deploy Prospector", "hotkey": "M", "target": "resource", "sfx": "ui_build_place", "desc": "Spend 50 Hub energy to deploy a double-yield crystal miner for 45 seconds. Target a visible crystal field."},
 	"production_boost": {"id": "production_boost", "name": "Production Boost", "hotkey": "B", "target": "unit", "desc": "Spend 50 Heartstone energy to train units 50% faster at one powered friendly producer for 12 seconds."},
 	"energy_recharge": {"id": "energy_recharge", "name": "Energy Recharge", "hotkey": "E", "target": "unit", "desc": "Spend 50 Heartstone energy to restore up to 50 energy near any completed friendly Heartstone. Shares a 45-second cooldown."},
-	"salvage": {"id": "salvage", "name": "Salvage Silo", "hotkey": "V", "target": "none", "desc": "Recover 75% of this completed Silo's cost after 5 seconds. Damage interrupts salvage. Press again to cancel."},
-	"cancel_construction": {"id": "cancel_construction", "name": "Cancel Construction", "hotkey": "X", "target": "none", "desc": "Remove the foundation and refund 75% of the paid construction costs."},
+	"salvage": {"id": "salvage", "name": "Salvage", "hotkey": "V", "target": "none", "desc": "Recover 75% of this completed structure's cost after 5 seconds. Damage interrupts salvage. Press again to cancel."},
+	"cancel_construction": {"id": "cancel_construction", "name": "Cancel Construction", "hotkey": "Esc", "target": "none", "desc": "Cancel this foundation or the selected Pioneer's active building. Refunds 75% of paid construction costs; later queued orders remain."},
 	"cancel_brood_egg": {"id": "cancel_brood_egg", "name": "Cancel Hatch", "hotkey": "X", "target": "none", "desc": "Discard the egg and refund the crystal and aether spent on it."},
 	"larva_morph_unit": {"id": "larva_morph_unit", "name": "Morph Larva", "target": "none", "desc": "Morph the selected larva into the requested Gnarl unit."},
 	"surge": {"id": "surge", "name": "Surge Injector", "hotkey": "T", "target": "none", "desc": "Spend 10 HP for +50% movement and attack speed for 11 seconds.", "hp_cost": 10.0, "duration": 11.0, "speed_mult": 1.5, "attack_speed_mult": 1.5, "sfx": "surge_activate"},
@@ -2799,7 +2810,8 @@ var abilities: Dictionary = {
 	"train_pioneer": {"id": "train_pioneer", "name": "Train Pioneer", "hotkey": "S", "target": "none", "unit": "pioneer"},
 	"train_rifleman": {"id": "train_rifleman", "name": "Train Rifleman", "hotkey": "A", "target": "none", "unit": "rifleman"},
 	"train_torchguard": {"id": "train_torchguard", "name": "Train Torchguard", "hotkey": "F", "target": "none", "unit": "torchguard"},
-	"call_roadwardens": {"id": "call_roadwardens", "name": "Call Roadwardens", "hotkey": "R", "target": "none"},
+	"call_roadwardens": {"id": "call_roadwardens", "name": "Call Roadwardens", "hotkey": "R", "target": "none",
+		"desc": "Deploys four Roadwardens at this Contract Post."},
 	"train_ridge_scout": {"id": "train_ridge_scout", "name": "Train Ridge Scout", "hotkey": "R", "target": "none", "unit": "ridge_scout"},
 	"ridge_charge": {"id": "ridge_charge", "name": "Ridge Charge", "hotkey": "D", "target": "point",
 		"sfx": "ridge_charge_throw", "desc": "Throw a charge that bursts after two seconds and knocks back nearby ground troops."},
@@ -2808,6 +2820,8 @@ var abilities: Dictionary = {
 	"attach_research_module": {"id": "attach_research_module", "name": "Build Research Module", "hotkey": "X", "target": "none", "structure": "research_module", "attachment": true, "desc": "Build on the east pad to research Efficient Surge."},
 	"lift": {"id": "lift", "name": "Lift", "hotkey": "L", "target": "none", "desc": "Take off and pause production. Finished attachments stay on the ground."},
 	"land": {"id": "land", "name": "Land", "hotkey": "L", "target": "point", "desc": "Fly to a clear landing site and resume production. Land beside a compatible module to reconnect."},
+	"land_research_module": {"id": "land_research_module", "name": "Land with Research Module", "hotkey": "X", "target": "point", "landing": true, "structure": "research_module", "desc": "Land and start building a Research Module, or reconnect to an existing one for free."},
+	"land_fabrication_module": {"id": "land_fabrication_module", "name": "Land with Fabrication Module", "hotkey": "C", "target": "point", "landing": true, "structure": "fabrication_module", "desc": "Land and start building a Fabrication Module, or reconnect to an existing one for free."},
 	"fighter_assault": {"id": "fighter_assault", "name": "Assault Mode", "hotkey": "E", "target": "none", "sfx": "siege_transform", "desc": "Land on clear ground in 1.5 seconds and arm the ground-only cannons."},
 	"fighter_intercept": {"id": "fighter_intercept", "name": "Interceptor Mode", "hotkey": "E", "target": "none", "sfx": "siege_transform", "desc": "Take off in 1.5 seconds and arm the air-only missiles."},
 	"train_triage_specialist": {"id": "train_triage_specialist", "name": "Train Triage Specialist", "hotkey": "E", "target": "none", "unit": "triage_specialist"},
@@ -3169,12 +3183,18 @@ var player_colors: Dictionary = {
 }
 
 func _ready() -> void:
+	for offer in preload("res://scripts/engine/RTSMercenaries.gd").OFFERS:
+		if offer.ability not in units.contract_post.abilities:
+			units.contract_post.abilities.append(offer.ability)
+		abilities[offer.ability] = {"id": offer.ability, "name": "Call " + offer.name, "hotkey": offer.hotkey,
+			"target": "none", "mercenary": offer.id, "icon_unit": offer.unit_id, "desc": offer.desc}
+	preload("res://scripts/engine/RTSCampaignActors.gd").register(self)
 	var voice_manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/voice/manifest.json"))
 	if voice_manifest is Dictionary:
 		for unit_type in voice_manifest:
-			if not units.has(unit_type):
+			if not units.has(unit_type) or units[unit_type].get("hero", false):
 				named_voice_profiles[unit_type] = voice_manifest[unit_type]
-			elif not units[unit_type].has("dialogues"):
+			if units.has(unit_type):
 				units[unit_type]["dialogues"] = voice_manifest[unit_type].get("categories", {})
 	var assault: Dictionary = units.kestrel_interceptor.duplicate()
 	assault.merge({

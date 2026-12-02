@@ -26,7 +26,7 @@ Starfall Command is a Godot 4.3 real-time strategy game. Play the **Ashfall Sign
 
 Starfall Command opens on a title screen. Choose **Campaign** for Ashfall Signal, **Skirmish** for 1 vs. AI, **Scenarios** for practice and showcases, or **Map Editor** to create a battlefield. **Settings** contains sound, overhead health bars, mouse edge scrolling and a choice of Standard or Grid command hotkeys. Grid uses **QWERT**, **ASDFG**, **ZXCVB**, and **UHJKL** when the card needs a fourth row. Hotkeys named below use the Standard layout. Navigate with the mouse or the arrow keys and **Enter**. **Esc** returns from a setup page.
 
-The official soundtrack is [*Bloodlines* by Pathless Land](https://pathlessland.bandcamp.com/album/bloodlines-2), used with permission from [Mattowarrior](https://www.youtube.com/user/Mattowarrior777). The full album plays in order across the title screen and matches and turns down during dialogue. **Music volume** in Settings controls the soundtrack separately from sound effects. **Master volume** controls both.
+The official soundtrack is [*Bloodlines* by Pathless Land](https://pathlessland.bandcamp.com/album/bloodlines-2), used with permission from [Mattowarrior](https://www.youtube.com/user/Mattowarrior777). The first recording is the landing-page theme. Matches shuffle the instrumental gameplay edits and the approved instrumental version of Shadows on the Green. The cantina **Jukebox** cycles the original Bloodlines recordings with vocals and shows a scrollable lyric sheet for the current song. It has Previous, Pause/Resume and Next controls; songs advance automatically. Leaving the cantina restores the normal playlist. **Music volume** in Settings controls music separately from sound effects; dialogue ducks the music.
 
 During a battle, **F8 → Main menu** pauses the match. **Resume Match** restores the battlefield, camera, and control groups. The editor also has a **Main Menu** button and keeps its current draft while the game is open.
 
@@ -50,17 +50,42 @@ In **Skirmish**, pick a map, both factions, and a difficulty. AI profiles includ
 
 ## Ashfall Signal campaign
 
-1. **Cut the Signal.** Start on the southeast road and follow it through the lower junction, town square and detention convoy to the relay headquarters at the top of the map. Keep Captain Vale alive and destroy the headquarters. Two groups of survivors join you along the route. Target all six propaganda statues to complete the optional objective.
-2. **The White Ridge Job.** Gather resources, train an army and attack the Directorate excavation. A Muster Hall with a completed Research Module can train Triage Specialists. Resource caches and the besieged militia outpost offer help along the way. Destroy the dig site's Hub, Hall and Workshop to expose the artifact, then send a soldier to collect it.
-3. **Hold for Dawn.** Defend two bridges and cover the river against airborne Gnarl Brood. The rescue transport enters when the 20:00 evacuation clock reaches zero and must reach the landing pad. As optional objectives, rescue three militia squads and bring both field artifacts back to the Colony Hub. The HUD shows the evacuation clock and objectives over the battlefield. Watch your approaches to spot incoming waves.
-4. **The Last Road.** Take two Torchguards and two Triage Specialists west to Bracken. Claim the settlement, then escort its trucks north to the colony ships until at least 50 colonists reach safety. Garrison the roadside bunkers and keep infantry with each convoy. If a truck is destroyed, protect the survivors on foot. Hard and Brutal fail at 20 colonist losses. Three guarded Brood samples lie off the convoy route.
-5. **Ashfall Quarantine.** Clear 144 infested structures and hold the settlement at night. Surviving buildings spawn infected after dark, and daylight burns exposed infected. Two optional Mireweavers burrow by day and award one Brood research point each. The map uses a 240×288 terrain grid with a 192×240 playable area, based on the original Outbreak map.
-6. **Redstone Claim.** Stockpile 8,000 Crystal (7,000 on Casual). Move miners to high ground before each lava surge, recover stranded scouts and miners, and hunt the lava behemoth for Brood research.
-7. **The Shattered Shrine.** Reach the artifact before the Brood. Defeat the awakened shrine guardians and recover up to four optional Concord relics.
-8. **Sanctuary Skies.** Destroy three shield links, then bring down the Concord Purifier before it can destroy the settlement. Interceptors can reach the outlying colony ships and engage the Purifier in the air.
-9. **Iron Intercept.** Intercept eight freight trains on three rail lines before a third train escapes. Recover abandoned Rail Skimmers with infantry. Skimmers can fire on the move. Three optional samples grant Brood research.
-10. **Verdant Pressure.** Select a Pioneer and right-click a visible vent. Escort the worker while it extracts a canister and returns it to a Colony Hub. Deliver seven canisters before the Concord seals seven vents. Warden Walkers cover ground and air threats.
-11. **Vaultbreaker.** Move infantry to the Helix Drill and defend it as it cuts open the vault. With the drill selected, right-click a visible enemy to redirect the beam or press **S** to resume cutting. Howitzers can cover both approaches. Seek three guarded Concord relics for bonus research.
+Choose **Campaign**, then **Begin Campaign** to visit the frontier cantina. Talk to the crew or open the **Job Board** to choose an operation. After **Hold for Dawn**, **Continue Campaign** opens the ship's bridge. The bridge lists available operations across the colony, relic, frontier, and Directorate routes. The missions you complete and the leads you follow determine which operations appear.
+
+Visit the **Hangar** to review unlocked units or the **Armory** to spend mission credits on permanent refits. Optional objectives earn Brood and Concord research. In the **Laboratory**, choose one design at each milestone in either research track. Replays can improve a mission's recorded research award. Credits are awarded on the first win.
+
+Between missions, click the crew and equipment in each room. Vale and the crew offer conversations, the star map opens operations, and the hangar's deployment bay displays your unlocked unit models. Selecting an operation projects its battlefield terrain onto the table. The Armory equipment bench previews refits, and the Laboratory's Brood specimen and Concord relic open their research projects. **Esc** closes a station and returns the camera to the room. The room controls along the bottom also support keyboard navigation.
+
+The **Mission Archive** lists completed operations. Pick one to review its briefing, select difficulty and mutators, and replay it.
+
+To start over, open **Campaign → More → New Campaign** and confirm. This clears the current run's mission completions, credits, research, upgrades, and any paused campaign mission, then returns you to the frontier cantina.
+
+- **Cut the Signal.** Start on the southeast road and follow it through the lower junction, town square and detention convoy to the relay headquarters at the top of the map. Keep Captain Vale alive and destroy the headquarters. Two groups of survivors join you along the route. Target all six propaganda statues to complete the optional objective.
+- **The White Ridge Job.** Gather resources, train an army and attack the Directorate excavation. A Muster Hall with a completed Research Module can train Triage Specialists. Resource caches and the besieged militia outpost offer help along the way. Destroy the dig site's Hub, Hall and Workshop to expose the artifact, then send a soldier to collect it.
+- **Hold for Dawn.** Defend two bridges and cover the river against airborne Gnarl Brood. The rescue transport enters when the 20:00 evacuation clock reaches zero and must reach the landing pad. As optional objectives, rescue three militia squads and collect both research artifacts. Research pickups are credited immediately on contact with a ground unit, including a Pioneer; they disappear without a carrier or a trip back to base. The HUD shows the evacuation clock and objectives over the battlefield. Watch your approaches to spot incoming waves.
+- **The Last Road.** Take two Torchguards and two Triage Specialists west to Bracken. Claim the settlement, then escort its trucks north to the colony ships until at least 50 colonists reach safety. Garrison the roadside bunkers and keep infantry with each convoy. If a truck is destroyed, protect the survivors on foot. Hard and Brutal fail at 20 colonist losses. Three guarded Brood samples lie off the convoy route.
+- **Ashfall Quarantine.** Clear 144 infested structures and hold the settlement at night. Surviving buildings spawn infected after dark, and daylight burns exposed infected. On Normal, you have 2:00 to set up your defenses. Nights last 3:30, and later days last 4:00. Captain Vale announces the optional Mireweavers on the second night. They spit acid, call in Blighted Riflemen, and award one Brood research point each. The map uses a 240×288 terrain grid with a 192×240 playable area, based on the original Outbreak map.
+- **Redstone Claim.** Stockpile 8,000 Crystal (7,000 on Casual). Move miners to high ground before each lava surge, recover stranded scouts and miners, and hunt the lava behemoth for Brood research. The first lava surge starts at 1:00 and lasts 25 game seconds; subsequent safe intervals are 5:00 on Casual/Normal, 4:30 on Hard and 4:00 on Brutal. Chief Engineer Holt introduces the starting Ridge Scouts with a cliff-cache demonstration. Starting depots leave room to build both refineries and move workers beside them. Ground raids enter by the southern approach and wait out active lava before launching.
+- **The Shattered Shrine.** Reach the artifact before the Brood. Defeat the awakened shrine guardians and recover up to four optional Concord relics.
+- **Sanctuary Skies.** Destroy three shield links, then bring down the Concord Purifier before it can destroy the settlement. Interceptors can reach the outlying colony ships and engage the Purifier in the air.
+- **Iron Intercept.** Intercept eight freight trains on three rail lines before a third train escapes. Recover abandoned Rail Skimmers with infantry. Skimmers can fire on the move. Three optional samples grant Brood research.
+- **Verdant Pressure.** Select a Pioneer and right-click a visible vent. Escort the worker while it extracts a canister and returns it to a Colony Hub. Deliver seven canisters before the Concord seals seven vents. Warden Walkers cover ground and air threats.
+- **Vaultbreaker.** Move infantry to the Helix Drill and defend it as it cuts open the vault. With the drill selected, right-click a visible enemy to redirect the beam or press **S** to resume cutting. Howitzers can cover both approaches. Seek three guarded Concord relics for bonus research.
+- **Scrapyard Contract.** Gather or recover 6,000 Crystal to hire a mercenary company. Destroy the Directorate’s salvage yards to slow its competing bid, then take down its fortress. Three Concord relics are optional.
+- **Glass Knife.** Keep Shade Agent Voss alive while taking down three facilities. Enemy detectors can expose the agent’s cloak. Use **R** for a precision shot and **N** to mark a field strike. Support troops and another strike charge arrive between facilities.
+- **Blackgate Breakout.** Keep Shade Agent Rook alive and lead allied squads through three prison checkpoints. Destroy either optional cell block to free a squad of prisoners who join the fight.
+
+The campaign also includes the remaining colony, Directorate, prophecy, relic and finale operations. [The complete campaign reference](/projects/robos-rts-campaign/) lists their objectives, branch requirements and test commands. Existing saves keep their mission identities; the new operations appear as their prerequisites are completed.
+
+| Route | Additional operations |
+| --- | --- |
+| Colonies | Cinder Haven |
+| Directorate | Colossus Run, Airwave Coup, Beneath the Glass |
+| Prophecy | Echoes in Stone, False Sanctuary, Memory of the Swarm, Last Light |
+| Relics | Broken Archive, Fireline, Rift of Silence |
+| Finale | Cinderfall Landing, Into the Deep or Skybreaker, The Last Charge |
+
+Recover Airwave Coup's secret documents to unlock Beneath the Glass. Into the Deep and Skybreaker are alternative preparations for the finale: destroying the tunnels leaves an air threat, while destroying the sky platforms leaves tunnels. The last preparation you complete determines the finale's remaining threat.
 
 The Last Road and Ashfall Quarantine use terrain enlarged by 50% horizontally. At each starting base, the seven crystal patches and two aether vents retain the original center-to-center distances relative to the width of the Colony Hub.
 
@@ -71,12 +96,12 @@ The three battlefields measure 132×153, 140×152 and 168×161 Starfall world un
 | Cut the Signal | Captain Vale and Riflemen. Reinforcements join as you clear the road. |
 | The White Ridge Job | Pioneers, Riflemen and Triage Specialists. Build Colony Hubs, Provision Silos, Aether Taps and Muster Halls. Attach a Research Module to train Triage Specialists. |
 | Hold for Dawn | Adds Field Bunkers, Sentry Turrets and the Field Armory. Bunkers shelter up to four infantry. The Field Armory researches level-one infantry weapons and armor. |
-| The Last Road | Adds Torchguards at Muster Halls with a Research Module, and Fabrication Modules for parallel Rifleman production. The settlement's Contract Post can call up to three squads of four Roadwardens for 250 Crystal per squad. |
+| The Last Road | Adds Torchguards at Muster Halls with a Research Module, and Fabrication Modules for parallel Rifleman production. Contract Posts share a limit of three four-person Roadwarden squads per mission. Each squad costs 250 Crystal and 4 supply. The first call opens at 5:00 on the mission clock, with five game minutes between calls. |
 | Ashfall Quarantine | Adds Survey Relays. Cinder Runners and a Workshop arrive late in the first night. Casual and Normal receive four vehicles and Hard and Brutal receive three. |
 
 Player research unlocks in **Hold for Dawn** on Normal, Hard and Brutal. The Research Module in **The White Ridge Job** unlocks Triage Specialist training. The prebuilt Field Armory offers **+1 Infantry Weapons** and **+1 Infantry Armor** for 100 Crystal and 100 Aether each. Each takes **2:40 on the mission clock**. Both take **5:20** in one Armory queue. Ground troops can pick up Crystal and Aether caches just beyond either bridge to fund early research.
 
-Choose a difficulty in **Campaign** before launching. **Restart Mission**, **Retry Mission**, and **Replay Mission** open a difficulty picker with the current setting selected. **Next Mission** carries that setting forward.
+Choose a difficulty and any mutators before deploying from the Job Board, Bridge, or Mission Archive. **Restart Mission**, **Retry Mission**, and the replay button on the victory screen open a difficulty picker with the current setting selected.
 
 Starting in **The White Ridge Job**, select a completed Muster Hall and press **L** to lift off. Right-click to fly, then press **L** again and click a clear landing site. Production pauses during flight and resumes after landing.
 
@@ -87,7 +112,7 @@ Starting in **The White Ridge Job**, select a completed Muster Hall and press **
 | Hard | Extra road and cache guards, earlier attacks, and Brood incursions inside the perimeter. The White Ridge Directorate gets +1 weapons, +1 armor and stronger healing on Hard and Brutal. |
 | Brutal | Heavier garrisons and raids, enemy focus fire on medics, and earlier air attacks. Hold for Dawn also spawns a destructible reinforcement tunnel. |
 
-Cyan markers show the current objective and gold markers show bonus objectives within current vision. The mission panel lists objectives even while their locations are hidden. **Space** or **Esc** skips a cutscene. The campaign saves completed missions locally and unlocks the next mission on victory. **F8** opens pause settings, restart and the main menu. **Resume Mission** returns to the active attempt during the same game session.
+Cyan markers show the current objective and gold markers show bonus objectives within current vision. The mission panel lists objectives even while their locations are hidden. **Space** or **Esc** skips a cutscene. Victory saves completed missions, credits, and earned research locally, and **Continue Campaign** returns to staging. **F8** opens pause settings, restart and the main menu. **Resume Mission** returns to the active attempt during the same game session.
 
 ### Hold for Dawn rescue guide
 
@@ -155,7 +180,7 @@ With fog enabled, a unit on low ground needs a friendly spotter or a recon sweep
 
 Skirmishers use **C** to toggle Phase Cloak. Activation costs 25 energy and sustaining it costs four energy per second. Skitterlings use **B** to burrow or surface. Ordinary sight shows the terrain but leaves cloaked and burrowed enemies hidden. A Sentry Turret, Spore Watch, powered Aegis Relay, Veilseeker or active recon sweep can reveal them where you have sight. Select a detector to inspect its radius.
 
-Black terrain is unexplored. Dim terrain has been explored, and lit terrain is within friendly sight. Send a Pioneer ahead to find the opposing base or check an expansion. Enemy troops disappear when they leave sight, and combat outside your vision produces no new visible effects or world sounds. A building you previously saw leaves a **Last seen** footprint and a minimap marker until you scout the site again. A unit that loses sight of its focus-fire target moves to the last known position and attacks enemies it spots on the way.
+Black terrain is unexplored. Dim terrain has been explored, and lit terrain is within friendly sight. Send a Pioneer ahead to find the opposing base or check an expansion. Enemy troops disappear when they leave sight, and combat outside your vision produces no new visible effects or world sounds. A scouted building leaves a grey 3D snapshot and a minimap marker. The snapshot keeps the construction progress you last saw until you scout the site again. A unit that loses sight of its focus-fire target moves to the last known position and attacks enemies it spots on the way.
 
 Each side shares sight across its own units and structures. Sight uses a four-unit grid and accounts for elevation on maps with high ground. Skirmishes enable fog by default. Scenario authors can set `"fog_of_war": true` to opt in.
 
@@ -195,7 +220,16 @@ python run_cucumber_tests.py --realtime --speed=8 --record
 python run_cucumber_tests.py --realtime --tags=@performance
 ```
 
-The live suite uses the map editor to modify, save and reload each map, then starts a paused F5 playtest and checks the standard opening. A player-side controller builds Rush, Siege or Economy through paid commands against the built-in opponent. Only the live frame clock advances time: the live SDK rejects `/step`, and the engine reports a counter proving no manual step requests occurred. Matches must reach an actual structure-elimination result, including the unattended-player defeat case. The deterministic suite remains useful for smaller mechanics fixtures.
+The live suite uses the map editor to modify, save and reload each map, then starts a paused F5 playtest and checks the standard opening. A player-side controller builds Rush, Siege or Economy through paid commands against the built-in opponent. Only the live frame clock advances time: the live SDK rejects `/step`, and the engine reports a counter proving no manual step requests occurred. Matches must reach an actual structure-elimination result, including the unattended-player defeat case.
+
+For campaign pathing and defense, run the deterministic Ashfall Quarantine playthrough from `games/robos-rts`:
+
+```sh
+godot --headless --path . --script res://tests/e2e/play_ashfall.gd -- --difficulty=normal --report=user://ashfall-report.json
+godot --headless --path . --script res://tests/test_choke_traffic.gd
+```
+
+The playthrough starts with the campaign's authored forces, pays for construction and reinforcements, and uses battle input for its movement and attack clicks. It returns to the chokes before nightfall and resumes scouting for visible infested buildings at dawn. Success requires a defended night and a campaign victory. The JSON report logs commands, choke combat, and units that stall for at least eight seconds or move twelve world units away from their best progress toward a destination. A backtrack entry includes the path so a legitimate detour can be distinguished from a bad route. Pass `--seconds=N` to bound a diagnostic run.
 
 `--record` needs FFmpeg and a rendered game. On Windows, use `--realtime --speed=2 --record-window` with an FFmpeg build that includes `gfxcapture` for continuous 720p30 video. It records the isolated game window while the simulation runs. `--show-window` brings the test window on-screen, and `--keep-open` leaves it at the result for manual play through F8. Each run writes its authored map, action log, game-state samples, frame timings and, when rendered, a result screenshot under `tests/e2e/reports/realtime/`. Recording adds an MP4 and WebVTT captions. Finished artifacts are also archived in `~/.robos/development/walkthroughs/rts-live-<scenario>/`, with timestamped history. The proof records both requested speed and achieved game seconds per wall second.
 
@@ -270,16 +304,15 @@ The slots **1–9, then 0** above the selection panel save your own living units
 | Controls | Result |
 |:---|:---|
 | Ctrl + number / Ctrl + click | Replace the group with the current selection. An empty selection clears it. Command also works on macOS. |
-| Ctrl + Shift + number / Ctrl + Shift + click | Add the selected units to the group without duplicates. |
+| Shift + number / Shift + click | Add the selected units to the group without duplicates. Ctrl + Shift works here too. |
 | Alt + number / Alt + click | Replace this group with the selected units and remove those units from every other group. |
 | Alt + Shift + number / Alt + Shift + click | Add selected units here and remove those incoming units from every other group. |
 | Number / click | Recall the group, replacing the selection. An empty group preserves the selection. |
-| Shift + number / Shift + click | Add the group to the current selection. |
 | Double tap a number / double click a slot | Recall and center the camera on the first surviving member. |
 
 Destroyed units are removed from groups. Groups reset when a new scenario loads or the viewed faction changes. F1 also lists the shortcuts.
 
-To split a scouting or flanking squad from an army on **1**, select that squad and press **Alt+2**. The squad stays selected and moves to **2**; recalling **1** leaves it behind. Use **Alt+Shift+2** to join an existing flanking group. With an empty or enemy-only selection, either Alt shortcut leaves saved squads intact. Ordinary Ctrl assignment still permits overlapping groups.
+To split a scouting or flanking squad from an army on **1**, select that squad and press **Alt+2**. The squad stays selected and moves to **2**. Use **Alt+Shift+2** to join an existing flanking group. To remove a unit from a single group, recall the group, **Shift-click** its portrait, and press **Ctrl** plus the group number to save. **Ctrl+Shift-click** removes the entire unit type from the selection before saving.
 
 Control-group regression checks run through the same input handlers as play:
 
@@ -291,7 +324,7 @@ python run_cucumber_tests.py --human --tags=@control_groups
 RTS_MODE=human python -m behave tests/e2e/features/ui
 ```
 
-The direct checks cover all slots, box selection, structures, ownership, destroyed members, clearing, exclusive squad moves, key repeat, player/scenario resets and the audio listener's player. Cucumber checks use mouse selection and keyboard input through the public API; the rendered HUD feature verifies modifier clicks, squad splitting into slot 0, additive recall and double-click camera focus, and saves `tests/e2e/reports/control-groups.png`.
+The direct checks cover all slots, box selection, structures, ownership, destroyed members, clearing, exclusive squad moves, key repeat, player/scenario resets and the audio listener's player. Cucumber checks use mouse selection and keyboard input through the public API. The rendered HUD feature verifies modifier clicks, squad splitting into slot 0, group appending and double-click camera focus, and saves `tests/e2e/reports/control-groups.png`.
 
 ![Eight units box-selected: six Riflemen, a Breacher and a Howitzer]({{ '/assets/images/robos-rts/06-squad-selection.jpg' | relative_url }}){: .robos-zoomable-img }
 
@@ -307,7 +340,7 @@ Each button on the command card shows its hotkey in the corner. Hover one for th
 
 ### Production
 
-Producers have a five-slot queue. Active jobs show progress in the queue and above the building. Most producers work through one job at a time. A Fabrication Module opens a second line for eligible light infantry, and skirmish Brood Nests hatch multiple paid jobs using brood slots.
+Producers have a five-slot queue. Active jobs show progress in the queue and above the building. A completed Fabrication Module opens a second production row with its own progress bar. Both rows draw from the shared queue, shown beside them. Click a job in either row or in the queue to cancel it. Skirmish Brood Nests hatch multiple paid jobs using brood slots.
 
 Tap a training hotkey to queue one unit. Hold it to keep queuing one at a time after a short delay. Hold **Shift** when clicking a training button or pressing its hotkey to order up to five units at once. Orders fill the shortest queues across eligible selected buildings as resources, supply and queue space allow.
 
@@ -367,6 +400,8 @@ A completed Muster Hall unlocks the Pioneer's Advanced page. A completed Brood N
 
 Pioneers start with **Auto-Repair** enabled and repair nearby friendly mechanical units and buildings while idle. Right-click the **Repair** button to toggle it. To issue a repair order directly, right-click the target or press **R** and select it. Both methods spend crystal in proportion to the health restored.
 
+New tasks given to a Pioneer with an active building order automatically queue behind construction, even without Shift: movement, attacks, crystal/aether gathering, returning cargo, repairs, follow, patrol, hold position, boarding transports, and further construction. **Stop** or **Halt Construction (T)** deliberately pauses its work. Use **Cancel Construction (Esc)** on the Pioneer or foundation to cancel that building and refund 75% of its paid cost. Escape first closes active targeting or a build submenu. Later queued orders stay intact. Cancelling a building before its foundation starts costs nothing.
+
 With a Muster Hall finished, select a Pioneer and press **B**, then **T** to build a Sentry Turret. It costs 125 crystal, fires automatically on visible targets, and can be repaired like other mechanical structures.
 
 ![Placement footprint shown in green for a Provision Silo]({{ '/assets/images/robos-rts/09-build-placement.jpg' | relative_url }}){: .robos-zoomable-img }
@@ -391,9 +426,15 @@ Workers gather **crystal** from fields and **aether** through their faction’s 
 
 During an active crystal harvest order, workers pass through mobile units on the outbound and delivery legs. Buildings, deposits and terrain still constrain their routes, and workers remain targetable. Each patch serves one miner at a time, so automatic assignments and group gather orders fill open local patches first. A teal load marks returning crystal carriers. Stop or move a worker to restore normal body blocking.
 
+Workers waiting behind a miner recheck nearby open patches roughly four times per second. They switch when the other patch has fewer assigned workers, keeping the current patch on ties. Active drilling and explicit Shift-queued follow-up orders are preserved.
+
+Idle army units detect visible threats within a wider defensive perimeter and may chase up to 12 map units from their original post. When a target escapes, they move back to that post before acquiring another chase. Hold Position does not chase, and manual orders replace automatic defense movement. Scripted campaign guards retain their encounter bounds.
+
 The numbers over each friendly base and Aether Tap show assigned workers against a target of two per nearby crystal patch or three per tap. The count turns gold when oversaturated. Press **C** to deliver a carried load to the nearest completed base, or right-click a friendly base to choose the drop-off. A worker already gathering resumes that assignment after delivery.
 
 With a Colony Hub selected, press **D** and click a completed friendly Provision Silo to spend 50 Hub energy on eight additional supply. Each Silo can receive one reinforcement. Select a completed Silo and press **V** to salvage it after five seconds for 75% of its cost. Damage or a second press cancels salvage.
+
+Campaign **Field Bunkers** also have **Salvage (V)**: a three-second countdown returns 100% of their construction cost. Once started, campaign bunker salvage cannot be cancelled or interrupted by damage. Surviving garrison troops are unloaded before the bunker is removed. Campaign Sentry Turrets do not have salvage; missile-turret salvage was added to SC2 multiplayer later, outside the Wings of Liberty campaign rules. References: [campaign bunker](https://liquipedia.net/starcraft2/Bunker_%28Wings_of_Liberty_Campaign%29), [Blizzard's later turret-salvage change](https://news.blizzard.com/en-us/article/24150098/starcraft-ii-5-0-14-ptr-patch-notes).
 
 ![Pioneers mining crystal beside the Colony Hub]({{ '/assets/images/robos-rts/02-gathering-crystal.jpg' | relative_url }}){: .robos-zoomable-img }
 
@@ -405,7 +446,7 @@ Ground units route around structures, crystal fields, geysers, cliffs and other 
 
 ![A squad walking down the ramp from the plateau to the low ground]({{ '/assets/images/robos-rts/04-ramp-descent.jpg' | relative_url }}){: .robos-zoomable-img }
 
-Select a completed Provision Silo and press **R** to lower it. Ground units can walk across it, and it still provides supply. Press **R** again once the footprint is clear to raise it and block the path.
+Select a completed Provision Silo and press **R** to lower it. It takes 0.75 game seconds to retract, then ground units can walk across it. Raising takes one second and requires a clear footprint. Each motion has a one-second cooldown after it finishes. The Silo provides supply in both positions.
 
 ![An extended Provision Silo blocking a gap between two cliffs]({{ '/assets/images/robos-rts/31-silo-gate-extended.jpg' | relative_url }}){: .robos-zoomable-img }
 ![The same silo retracted, with a Howitzer driving over it]({{ '/assets/images/robos-rts/32-silo-gate-retracted.jpg' | relative_url }}){: .robos-zoomable-img }
@@ -419,7 +460,7 @@ Click **TECH** on the faction badge to see live prerequisites, production option
 Meridian builds around infantry, artillery and separate air production. The opening chain is **Provision Silo → Muster Hall → Workshop → Airframe Hangar**.
 
 - At a Muster Hall, **C** builds a Fabrication Module for two simultaneous eligible light infantry jobs. **X** builds a Research Module on the same pad. Research **Efficient Surge** with **T** for 100 crystal and 100 aether. It reduces the Rifleman and Breacher’s health cost from 10 to 5 while keeping the 11-second effect. Losing the required attachment pauses an active dependent research job until a compatible module returns.
-- **L** lifts a completed Muster Hall or Workshop. While airborne, production pauses and the attachment stays behind. Use **L** again and target a clear landing site. A Hall can reconnect to a compatible detached module.
+- **L** lifts a completed Muster Hall or Workshop. While airborne, production pauses and the attachment stays behind. Press **L** again to land at a clear site. For a flying Muster Hall, **X** previews landing with a Research Module and **C** previews landing with a Fabrication Module. Click to land and start building the module, or land beside a matching detached module to reconnect for free.
 - **B** queues the per-Hub Operations upgrade once a Muster Hall is complete. It costs 150 crystal and 50 aether. On the upgraded Hub, **M** spends 50 energy to send a Prospector to a visible crystal patch. It brings back double crystal for 45 seconds and uses zero supply.
 - A Rampart boards up to six nearby eligible ground troops with **L**. **U** sends it to unload at a clear site. Passengers retain their supply and control groups. A shot-down transport loses its passengers.
 - Select Riflemen, Breachers or Triage Specialists and right-click a friendly Field Bunker to send them inside. A badge above the bunker shows how many slots are occupied. Select the bunker and click a garrison portrait to unload that unit. Press **L** to load nearby infantry or **U** to unload everyone. Riflemen and Breachers fire their own weapons from cover.
@@ -565,12 +606,12 @@ When something of yours is hit, the minimap pings and the game says so; **Space*
 | Input | Action |
 |:---|:---|
 | Left click or drag | Select; drag for a box |
-| Ctrl / Shift + click a selected portrait | Keep only that unit type / remove that unit from the selection |
+| Ctrl / Shift / Ctrl + Shift + click a selected portrait | Keep that unit type / remove one unit / remove that unit type |
 | Double click | Select all of that type on screen |
 | Right click | Move, attack, gather, or set a rally point |
 | Shift | Queue orders; add to or remove from the selection |
 | Mouse wheel, middle drag | Zoom, pan |
-| Arrow keys or screen edge | Pan. Mouse edge scrolling is available in Settings. |
+| Arrow keys or window edge | Pan. Mouse edge scrolling is on by default. |
 | Hold Alt | Temporarily show overhead health bars. |
 | Pause / F12 | Pause or resume the battle. |
 | Home / Page Up / Page Down | Center on the selection or change zoom. |
@@ -580,7 +621,7 @@ When something of yours is hit, the minimap pings and the game says so; **Space*
 | **,** / Ctrl + **,** | Cycle or select all idle combat production. The HUD button supports the same modifiers. |
 | Alt + Y | Reset the rally routes of selected producers. |
 | Letter in a button's corner | Use that command |
-| Ctrl + number, number (1–9, 0) | Set, recall a control group; Alt moves selected units from other groups |
+| Number (1–9, 0) | Recall a control group. Ctrl replaces, Shift adds, and Alt removes the selection from other groups as it assigns them. |
 | Tab / Shift + Tab | Cycle the active subgroup forward or backward. |
 | **.** / Ctrl + . | Cycle idle workers or select them all. Ctrl + click on the idle worker button also selects them all. |
 | Space | Cycle through the last six attack alerts, or jump home if none exist. Click a red minimap diamond to reopen that alert. |
@@ -602,7 +643,7 @@ When something of yours is hit, the minimap pings and the game says so; **Space*
 
 Ground movement orders aimed into cliffs, buildings, or deposits end at a reachable edge. Troops route around crystal fields and aether vents. Workers reach the edge of their deposit and can pass through other mobile units during active crystal gathering.
 
-In **Settings**, choose the camera pan speed and when unit order lines appear. Hold **Shift** to place several targeted move, attack, or rally waypoints after one command activation.
+Use **Settings** or the **F8** battle menu to turn mouse edge scrolling on or off and set the camera pan speed to **Slow**, **Standard**, or **Fast**. Choose when unit order lines appear in **Settings**. Hold **Shift** to place several targeted move, attack, or rally waypoints after one command activation.
 
 The build preview marks blocked tiles in red, valid placements in green, and conflicts with queued footprints in amber. Extractors snap to the vent. A Meridian foundation displays its assigned builder or indicates that it needs a replacement.
 
@@ -658,3 +699,5 @@ games/robos-rts/capture_screenshots.py --only 05,06
 ```
 
 It needs `xvfb-run`, Godot 4.3 and Pillow.
+
+Flying buildings retain a translucent silhouette at their committed landing destination, including the attachment when using attachment landing. The silhouette clears on Stop, destruction or touchdown. Colony Hubs must leave a three-unit gap between their footprint and a live crystal patch when building or landing.

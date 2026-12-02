@@ -1,0 +1,2045 @@
+{
+  "name": "Rift of Silence",
+  "seed": 1940,
+  "decor": false,
+  "fog_of_war": true,
+  "map": {
+    "width": 448,
+    "height": 238,
+    "terrain_grid": "res://assets/terrain/campaign-rift-silence-terrain.json"
+  },
+  "players": {
+    "1": {
+      "faction": "humans",
+      "crystal": 400,
+      "aether": 150
+    },
+    "2": {
+      "faction": "aliens",
+      "crystal": 0,
+      "aether": 0
+    }
+  },
+  "resources": [
+    {
+      "type": "crystal_field",
+      "x": 257.25,
+      "y": 86.625,
+      "amount": 2500
+    },
+    {
+      "type": "crystal_field",
+      "x": 262.5,
+      "y": 86.625,
+      "amount": 2000
+    },
+    {
+      "type": "crystal_field",
+      "x": 266.0,
+      "y": 88.375,
+      "amount": 750
+    },
+    {
+      "type": "crystal_field",
+      "x": 386.75,
+      "y": 121.625,
+      "amount": 550
+    },
+    {
+      "type": "crystal_field",
+      "x": 384.75,
+      "y": 123.808,
+      "amount": 499
+    },
+    {
+      "type": "crystal_field",
+      "x": 383.25,
+      "y": 105.875,
+      "amount": 499
+    },
+    {
+      "type": "crystal_field",
+      "x": 385.433,
+      "y": 107.875,
+      "amount": 650
+    },
+    {
+      "type": "crystal_field",
+      "x": 385.0,
+      "y": 112.875,
+      "amount": 599
+    },
+    {
+      "type": "crystal_field",
+      "x": 385.0,
+      "y": 116.375,
+      "amount": 549
+    },
+    {
+      "type": "crystal_field",
+      "x": 387.75,
+      "y": 114.625,
+      "amount": 550
+    },
+    {
+      "type": "crystal_field",
+      "x": 387.616,
+      "y": 109.875,
+      "amount": 599
+    },
+    {
+      "type": "crystal_field",
+      "x": 379.75,
+      "y": 104.125,
+      "amount": 499
+    },
+    {
+      "type": "crystal_field",
+      "x": 255.25,
+      "y": 88.808,
+      "amount": 1500
+    },
+    {
+      "type": "crystal_field",
+      "x": 252.0,
+      "y": 90.125,
+      "amount": 1000
+    },
+    {
+      "type": "aether_vent",
+      "x": 280.875,
+      "y": 100.625,
+      "amount": 1250
+    },
+    {
+      "type": "aether_vent",
+      "x": 373.625,
+      "y": 104.125,
+      "amount": 1500
+    },
+    {
+      "type": "aether_vent",
+      "x": 272.125,
+      "y": 86.625,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 275.625,
+      "y": 93.625,
+      "amount": 1550
+    }
+  ],
+  "units": [
+    {
+      "type": "colony_hub",
+      "owner": 1,
+      "x": 373.625,
+      "y": 116.375,
+      "id": "source_228"
+    },
+    {
+      "type": "muster_hall",
+      "owner": 1,
+      "x": 364.875,
+      "y": 128.625,
+      "id": "source_229"
+    },
+    {
+      "type": "workshop",
+      "owner": 1,
+      "x": 364.875,
+      "y": 107.625,
+      "id": "source_299"
+    },
+    {
+      "type": "ignition_core",
+      "owner": 1,
+      "x": 364.875,
+      "y": 118.125,
+      "id": "source_323"
+    },
+    {
+      "type": "contract_post",
+      "owner": 1,
+      "x": 353.5,
+      "y": 106.75,
+      "id": "source_348"
+    },
+    {
+      "type": "airframe_hangar",
+      "owner": 1,
+      "x": 354.375,
+      "y": 118.125,
+      "id": "source_305"
+    },
+    {
+      "type": "silo",
+      "owner": 1,
+      "x": 379.75,
+      "y": 127.75,
+      "id": "source_25"
+    },
+    {
+      "type": "silo",
+      "owner": 1,
+      "x": 383.25,
+      "y": 131.25,
+      "id": "source_26"
+    },
+    {
+      "type": "silo",
+      "owner": 1,
+      "x": 379.75,
+      "y": 134.75,
+      "id": "source_74"
+    },
+    {
+      "type": "silo",
+      "owner": 1,
+      "x": 376.25,
+      "y": 131.25,
+      "id": "source_372"
+    },
+    {
+      "type": "aegis_relay",
+      "owner": 2,
+      "x": 237.125,
+      "y": 95.375,
+      "id": "source_61"
+    },
+    {
+      "type": "aegis_relay",
+      "owner": 2,
+      "x": 156.625,
+      "y": 154.875,
+      "id": "source_146"
+    },
+    {
+      "type": "aegis_relay",
+      "owner": 2,
+      "x": 102.375,
+      "y": 142.625,
+      "id": "source_236"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 2,
+      "x": 249.375,
+      "y": 107.625,
+      "id": "source_11"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 2,
+      "x": 181.125,
+      "y": 146.125,
+      "id": "source_34"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 2,
+      "x": 172.375,
+      "y": 154.875,
+      "id": "source_47"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 2,
+      "x": 181.125,
+      "y": 154.875,
+      "id": "source_67"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 2,
+      "x": 237.125,
+      "y": 105.875,
+      "id": "source_68"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 2,
+      "x": 105.875,
+      "y": 161.875,
+      "id": "source_249"
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 2,
+      "x": 39.375,
+      "y": 146.125,
+      "id": "source_366",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "campaign_bulkhead",
+      "owner": 2,
+      "x": 118.125,
+      "y": 112.875,
+      "id": "source_405"
+    },
+    {
+      "type": "heartstone",
+      "owner": 2,
+      "x": 263.375,
+      "y": 98.875,
+      "id": "source_245"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 138.25,
+      "y": 145.25,
+      "id": "source_14"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 288.267,
+      "y": 138.121,
+      "id": "source_23"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 138.25,
+      "y": 161.0,
+      "id": "source_27"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 84.0,
+      "y": 113.75,
+      "id": "source_101"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 292.25,
+      "y": 120.75,
+      "id": "source_159"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 127.75,
+      "y": 103.25,
+      "id": "source_186"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 122.5,
+      "y": 96.25,
+      "id": "source_195"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 82.25,
+      "y": 155.75,
+      "id": "source_208"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 82.25,
+      "y": 162.75,
+      "id": "source_244"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 157.5,
+      "y": 148.75,
+      "id": "source_290",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "brutal"
+      ]
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 134.396,
+      "y": 108.146,
+      "id": "source_355"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 288.267,
+      "y": 103.121,
+      "id": "source_361"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 206.075,
+      "y": 187.675,
+      "id": "source_377",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 49.0,
+      "y": 161.0,
+      "id": "source_404"
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 49.0,
+      "y": 117.25,
+      "id": "source_407",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "shrine_cannon",
+      "owner": 2,
+      "x": 178.5,
+      "y": 138.25,
+      "id": "source_529",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 243.25,
+      "y": 101.5,
+      "id": "source_7"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 131.25,
+      "y": 154.0,
+      "id": "source_13"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 45.5,
+      "y": 126.0,
+      "id": "source_30",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 99.75,
+      "y": 134.75,
+      "id": "source_92"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 47.25,
+      "y": 150.5,
+      "id": "source_102",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 54.121,
+      "y": 135.233,
+      "id": "source_105"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 150.5,
+      "y": 133.0,
+      "id": "source_111"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 176.75,
+      "y": 150.5,
+      "id": "source_138"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 283.146,
+      "y": 129.854,
+      "id": "source_158"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 152.25,
+      "y": 155.75,
+      "id": "source_325"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 283.146,
+      "y": 112.354,
+      "id": "source_362"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 202.153,
+      "y": 188.415,
+      "id": "source_373",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 43.75,
+      "y": 112.0,
+      "id": "source_395",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 131.25,
+      "y": 98.0,
+      "id": "source_627"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 113.75,
+      "y": 119.0,
+      "id": "source_629"
+    },
+    {
+      "type": "resonator",
+      "owner": 2,
+      "x": 101.5,
+      "y": 154.0,
+      "id": "source_630"
+    },
+    {
+      "type": "distortion_generator",
+      "owner": 2,
+      "x": 74.543,
+      "y": 88.543,
+      "id": "source_20"
+    },
+    {
+      "type": "distortion_generator",
+      "owner": 2,
+      "x": 185.5,
+      "y": 129.5,
+      "id": "source_137"
+    },
+    {
+      "type": "distortion_generator",
+      "owner": 2,
+      "x": 243.25,
+      "y": 119.0,
+      "id": "source_151"
+    },
+    {
+      "type": "distortion_generator",
+      "owner": 2,
+      "x": 75.957,
+      "y": 184.457,
+      "id": "source_297"
+    },
+    {
+      "type": "distortion_generator",
+      "owner": 2,
+      "x": 135.652,
+      "y": 120.5,
+      "id": "source_394"
+    },
+    {
+      "type": "distortion_generator",
+      "owner": 2,
+      "x": 43.75,
+      "y": 134.75,
+      "id": "source_415",
+      "disabled_difficulties": [
+        "casual"
+      ]
+    },
+    {
+      "type": "aegis_relay",
+      "owner": 2,
+      "x": 102.375,
+      "y": 128.625,
+      "id": "source_247"
+    },
+    {
+      "type": "robotics_foundry",
+      "owner": 2,
+      "x": 144.375,
+      "y": 137.375,
+      "id": "source_90"
+    },
+    {
+      "type": "robotics_foundry",
+      "owner": 2,
+      "x": 95.625,
+      "y": 130.411,
+      "id": "source_250"
+    },
+    {
+      "type": "robotics_foundry",
+      "owner": 2,
+      "x": 48.125,
+      "y": 107.625,
+      "id": "source_383",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "star_assembly",
+      "owner": 2,
+      "x": 148.875,
+      "y": 125.125,
+      "id": "source_106"
+    },
+    {
+      "type": "star_assembly",
+      "owner": 2,
+      "x": 136.261,
+      "y": 136.739,
+      "id": "source_112"
+    },
+    {
+      "type": "star_assembly",
+      "owner": 2,
+      "x": 49.875,
+      "y": 144.375,
+      "id": "source_150"
+    },
+    {
+      "type": "star_assembly",
+      "owner": 2,
+      "x": 95.375,
+      "y": 154.875,
+      "id": "source_248"
+    },
+    {
+      "type": "star_assembly",
+      "owner": 2,
+      "x": 39.375,
+      "y": 128.625,
+      "id": "source_309",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "concord_prison",
+      "owner": 0,
+      "x": 217.0,
+      "y": 110.25,
+      "id": "source_17"
+    },
+    {
+      "type": "concord_prison",
+      "owner": 0,
+      "x": 248.463,
+      "y": 178.788,
+      "id": "source_565"
+    },
+    {
+      "type": "concord_prison",
+      "owner": 0,
+      "x": 118.969,
+      "y": 194.236,
+      "id": "source_567"
+    },
+    {
+      "type": "concord_prison",
+      "owner": 0,
+      "x": 164.454,
+      "y": 80.411,
+      "id": "source_569"
+    },
+    {
+      "type": "canticle_archive",
+      "owner": 2,
+      "x": 42.875,
+      "y": 156.625,
+      "id": "source_388",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "canticle_archive",
+      "owner": 2,
+      "x": 147.875,
+      "y": 161.875,
+      "id": "source_400"
+    },
+    {
+      "type": "relic_vault",
+      "owner": 2,
+      "x": 73.5,
+      "y": 136.5,
+      "id": "source_3"
+    },
+    {
+      "type": "aether_prism",
+      "owner": 2,
+      "x": 280.875,
+      "y": 100.625,
+      "id": "source_113"
+    },
+    {
+      "type": "dreadnought",
+      "owner": 1,
+      "x": 408.417,
+      "y": 126.149,
+      "id": "source_128"
+    },
+    {
+      "type": "dreadnought",
+      "owner": 1,
+      "x": 412.731,
+      "y": 121.662,
+      "id": "source_182"
+    },
+    {
+      "type": "dreadnought",
+      "owner": 1,
+      "x": 412.945,
+      "y": 131.319,
+      "id": "source_184"
+    },
+    {
+      "type": "lattice_archon",
+      "owner": 2,
+      "x": 175.308,
+      "y": 118.532,
+      "id": "source_19"
+    },
+    {
+      "type": "lattice_archon",
+      "owner": 2,
+      "x": 109.901,
+      "y": 152.259,
+      "id": "source_65"
+    },
+    {
+      "type": "lattice_archon",
+      "owner": 2,
+      "x": 363.744,
+      "y": 172.998,
+      "id": "source_160"
+    },
+    {
+      "type": "lattice_archon",
+      "owner": 2,
+      "x": 131.209,
+      "y": 140.969,
+      "id": "source_376"
+    },
+    {
+      "type": "lattice_archon",
+      "owner": 2,
+      "x": 185.525,
+      "y": 154.835,
+      "id": "source_612"
+    },
+    {
+      "type": "fleet_carrier",
+      "owner": 2,
+      "x": 73.152,
+      "y": 116.482,
+      "id": "source_51"
+    },
+    {
+      "type": "fleet_carrier",
+      "owner": 2,
+      "x": 37.904,
+      "y": 136.378,
+      "id": "source_53"
+    },
+    {
+      "type": "fleet_carrier",
+      "owner": 2,
+      "x": 142.724,
+      "y": 142.144,
+      "id": "source_134"
+    },
+    {
+      "type": "fleet_carrier",
+      "owner": 2,
+      "x": 161.986,
+      "y": 126.04,
+      "id": "source_177"
+    },
+    {
+      "type": "fleet_carrier",
+      "owner": 2,
+      "x": 219.087,
+      "y": 182.276,
+      "id": "source_357"
+    },
+    {
+      "type": "fleet_carrier",
+      "owner": 2,
+      "x": 72.974,
+      "y": 155.403,
+      "id": "source_381"
+    },
+    {
+      "type": "fleet_carrier",
+      "owner": 2,
+      "x": 161.45,
+      "y": 136.241,
+      "id": "source_398"
+    },
+    {
+      "type": "fleet_carrier",
+      "owner": 2,
+      "x": 212.105,
+      "y": 173.631,
+      "id": "source_399"
+    },
+    {
+      "type": "fleet_carrier",
+      "owner": 2,
+      "x": 65.983,
+      "y": 185.847,
+      "id": "source_655",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "spire_walker",
+      "owner": 2,
+      "x": 106.797,
+      "y": 135.713,
+      "id": "source_59"
+    },
+    {
+      "type": "duskblade",
+      "owner": 0,
+      "x": 218.541,
+      "y": 109.632,
+      "id": "source_24"
+    },
+    {
+      "type": "duskblade",
+      "owner": 0,
+      "x": 232.701,
+      "y": 169.284,
+      "id": "source_31"
+    },
+    {
+      "type": "duskblade",
+      "owner": 0,
+      "x": 233.028,
+      "y": 168.76,
+      "id": "source_64"
+    },
+    {
+      "type": "duskblade",
+      "owner": 0,
+      "x": 216.253,
+      "y": 109.36,
+      "id": "source_222"
+    },
+    {
+      "type": "duskblade",
+      "owner": 0,
+      "x": 216.379,
+      "y": 111.717,
+      "id": "source_329"
+    },
+    {
+      "type": "duskblade",
+      "owner": 0,
+      "x": 218.529,
+      "y": 111.698,
+      "id": "source_402",
+      "disabled_difficulties": [
+        "normal",
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "storm_scribe",
+      "owner": 2,
+      "x": 164.657,
+      "y": 112.49,
+      "id": "source_56"
+    },
+    {
+      "type": "storm_scribe",
+      "owner": 2,
+      "x": 176.371,
+      "y": 144.133,
+      "id": "source_71"
+    },
+    {
+      "type": "storm_scribe",
+      "owner": 2,
+      "x": 201.565,
+      "y": 150.36,
+      "id": "source_97"
+    },
+    {
+      "type": "storm_scribe",
+      "owner": 2,
+      "x": 218.102,
+      "y": 118.423,
+      "id": "source_260"
+    },
+    {
+      "type": "storm_scribe",
+      "owner": 2,
+      "x": 118.619,
+      "y": 165.248,
+      "id": "source_264",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "storm_scribe",
+      "owner": 2,
+      "x": 44.31,
+      "y": 140.77,
+      "id": "source_282",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "storm_scribe",
+      "owner": 2,
+      "x": 121.415,
+      "y": 109.83,
+      "id": "source_287",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "storm_scribe",
+      "owner": 2,
+      "x": 169.4,
+      "y": 162.978,
+      "id": "source_304"
+    },
+    {
+      "type": "storm_scribe",
+      "owner": 2,
+      "x": 96.775,
+      "y": 130.585,
+      "id": "source_486",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "bastion_walker",
+      "owner": 2,
+      "x": 126.441,
+      "y": 111.582,
+      "id": "source_301"
+    },
+    {
+      "type": "bastion_walker",
+      "owner": 2,
+      "x": 97.2,
+      "y": 137.838,
+      "id": "source_306"
+    },
+    {
+      "type": "bastion_walker",
+      "owner": 2,
+      "x": 117.364,
+      "y": 103.608,
+      "id": "source_643"
+    },
+    {
+      "type": "dawn_interceptor",
+      "owner": 2,
+      "x": 227.653,
+      "y": 121.238,
+      "id": "source_62"
+    },
+    {
+      "type": "dawn_interceptor",
+      "owner": 2,
+      "x": 223.755,
+      "y": 113.418,
+      "id": "source_200",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "dawn_interceptor",
+      "owner": 2,
+      "x": 227.736,
+      "y": 115.765,
+      "id": "source_220"
+    },
+    {
+      "type": "dawn_interceptor",
+      "owner": 2,
+      "x": 159.904,
+      "y": 142.756,
+      "id": "source_261"
+    },
+    {
+      "type": "dawn_interceptor",
+      "owner": 2,
+      "x": 159.764,
+      "y": 118.447,
+      "id": "source_262"
+    },
+    {
+      "type": "dawn_interceptor",
+      "owner": 2,
+      "x": 223.877,
+      "y": 123.253,
+      "id": "source_378",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "mote",
+      "owner": 2,
+      "x": 265.422,
+      "y": 92.72,
+      "id": "source_253"
+    },
+    {
+      "type": "mote",
+      "owner": 2,
+      "x": 262.885,
+      "y": 90.918,
+      "id": "source_257"
+    },
+    {
+      "type": "mote",
+      "owner": 2,
+      "x": 259.115,
+      "y": 92.7,
+      "id": "source_259"
+    },
+    {
+      "type": "mote",
+      "owner": 2,
+      "x": 255.744,
+      "y": 93.141,
+      "id": "source_265"
+    },
+    {
+      "type": "aegis_warden",
+      "owner": 2,
+      "x": 186.48,
+      "y": 147.228,
+      "id": "source_251",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "aegis_warden",
+      "owner": 2,
+      "x": 104.778,
+      "y": 154.799,
+      "id": "source_302"
+    },
+    {
+      "type": "aegis_warden",
+      "owner": 2,
+      "x": 45.952,
+      "y": 107.698,
+      "id": "source_485"
+    },
+    {
+      "type": "aegis_warden",
+      "owner": 2,
+      "x": 50.444,
+      "y": 153.448,
+      "id": "source_520"
+    },
+    {
+      "type": "aegis_warden",
+      "owner": 2,
+      "x": 109.997,
+      "y": 113.87,
+      "id": "source_547"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 361.27,
+      "y": 176.1,
+      "id": "source_9",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 332.771,
+      "y": 161.455,
+      "id": "source_32"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 153.057,
+      "y": 159.939,
+      "id": "source_70"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 325.902,
+      "y": 154.333,
+      "id": "source_72"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 366.272,
+      "y": 176.813,
+      "id": "source_83",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 371.114,
+      "y": 131.6,
+      "id": "source_126"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 376.885,
+      "y": 126.473,
+      "id": "source_133"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 152.455,
+      "y": 164.105,
+      "id": "source_148",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 189.63,
+      "y": 152.246,
+      "id": "source_149",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 370.67,
+      "y": 122.028,
+      "id": "source_156"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 228.842,
+      "y": 139.842,
+      "id": "source_163"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 132.884,
+      "y": 146.049,
+      "id": "source_227",
+      "disabled_difficulties": [
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 191.411,
+      "y": 158.244,
+      "id": "source_234"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 214.327,
+      "y": 135.034,
+      "id": "source_235"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 192.095,
+      "y": 146.639,
+      "id": "source_274"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 221.511,
+      "y": 141.325,
+      "id": "source_293"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 174.714,
+      "y": 122.454,
+      "id": "source_294"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 171.557,
+      "y": 117.216,
+      "id": "source_300"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 131.804,
+      "y": 135.654,
+      "id": "source_307",
+      "disabled_difficulties": [
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 241.377,
+      "y": 110.218,
+      "id": "source_311"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 236.618,
+      "y": 123.563,
+      "id": "source_353"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 115.123,
+      "y": 128.923,
+      "id": "source_411"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 112.77,
+      "y": 135.815,
+      "id": "source_412"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 66.921,
+      "y": 157.372,
+      "id": "source_413"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 64.389,
+      "y": 113.63,
+      "id": "source_414"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 108.869,
+      "y": 142.299,
+      "id": "source_644"
+    },
+    {
+      "type": "skirmisher",
+      "owner": 2,
+      "x": 97.977,
+      "y": 123.828,
+      "id": "source_645"
+    },
+    {
+      "type": "prism_ray",
+      "owner": 2,
+      "x": 40.14,
+      "y": 155.756,
+      "id": "source_44",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "prism_ray",
+      "owner": 2,
+      "x": 24.642,
+      "y": 139.992,
+      "id": "source_45"
+    },
+    {
+      "type": "prism_ray",
+      "owner": 2,
+      "x": 171.99,
+      "y": 131.937,
+      "id": "source_270"
+    },
+    {
+      "type": "prism_ray",
+      "owner": 2,
+      "x": 219.01,
+      "y": 176.41,
+      "id": "source_356"
+    },
+    {
+      "type": "prism_ray",
+      "owner": 2,
+      "x": 133.133,
+      "y": 145.562,
+      "id": "source_359",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "prism_ray",
+      "owner": 2,
+      "x": 132.281,
+      "y": 134.84,
+      "id": "source_375",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "prism_ray",
+      "owner": 2,
+      "x": 131.005,
+      "y": 93.083,
+      "id": "source_379",
+      "disabled_difficulties": [
+        "casual",
+        "normal"
+      ]
+    },
+    {
+      "type": "prism_ray",
+      "owner": 2,
+      "x": 139.44,
+      "y": 102.358,
+      "id": "source_380",
+      "disabled_difficulties": [
+        "casual",
+        "normal",
+        "hard"
+      ]
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 244.055,
+      "y": 104.338,
+      "id": "source_1"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 359.865,
+      "y": 172.439,
+      "id": "source_50",
+      "disabled_difficulties": [
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 230.553,
+      "y": 138.201,
+      "id": "source_73"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 235.535,
+      "y": 116.842,
+      "id": "source_82"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 366.964,
+      "y": 172.992,
+      "id": "source_99",
+      "disabled_difficulties": [
+        "hard",
+        "brutal"
+      ]
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 239.223,
+      "y": 129.123,
+      "id": "source_100"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 230.679,
+      "y": 141.414,
+      "id": "source_135"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 120.727,
+      "y": 162.231,
+      "id": "source_406"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 116.47,
+      "y": 162.264,
+      "id": "source_408"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 97.689,
+      "y": 149.815,
+      "id": "source_409"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 172.698,
+      "y": 147.149,
+      "id": "source_592"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 175.975,
+      "y": 160.067,
+      "id": "source_610"
+    },
+    {
+      "type": "sunblade",
+      "owner": 2,
+      "x": 182.793,
+      "y": 140.379,
+      "id": "source_611"
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 379.625,
+      "y": 122.375,
+      "id": "crew_0",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 381.225,
+      "y": 122.375,
+      "id": "crew_1",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 382.825,
+      "y": 122.375,
+      "id": "crew_2",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 384.425,
+      "y": 122.375,
+      "id": "crew_3",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 379.625,
+      "y": 123.975,
+      "id": "crew_4",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 381.225,
+      "y": 123.975,
+      "id": "crew_5",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 382.825,
+      "y": 123.975,
+      "id": "crew_6",
+      "auto_harvest": true
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "x": 384.425,
+      "y": 123.975,
+      "id": "crew_7",
+      "auto_harvest": true
+    }
+  ],
+  "mission": {
+    "tileset": "Ulnar",
+    "kind": "fields",
+    "source_map": "ttychus05",
+    "source_dimensions": [
+      256,
+      136
+    ],
+    "horizontal_scale": 1.75,
+    "objectives": [
+      "source_3"
+    ],
+    "bonus": [],
+    "sites": [
+      "source_17",
+      "source_565",
+      "source_567",
+      "source_569"
+    ],
+    "caches": [
+      {
+        "point": [
+          175.39,
+          111.307
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          185.655,
+          120.259
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          227.735,
+          155.292
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          227.887,
+          159.002
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          232.621,
+          166.418
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          123.466,
+          126.982
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          124.565,
+          131.754
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          126.55,
+          127.947
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          128.34,
+          132.304
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          354.465,
+          163.472
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          225.382,
+          148.636
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          226.602,
+          152.131
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          230.141,
+          163.538
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          333.139,
+          127.238
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          325.71,
+          162.387
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          364.875,
+          182.875
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          361.375,
+          182.875
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          344.475,
+          140.252
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          280.56,
+          77.785
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          270.777,
+          77.348
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          285.528,
+          80.915
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          287.531,
+          87.431
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          281.09,
+          83.364
+        ],
+        "gas": true
+      },
+      {
+        "point": [
+          341.183,
+          159.555
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          257.585,
+          81.773
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          219.239,
+          150.562
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          177.981,
+          110.161
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          233.316,
+          136.525
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          173.969,
+          109.176
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          328.506,
+          165.588
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          322.517,
+          160.795
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          201.819,
+          143.395
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          216.055,
+          141.012
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          209.443,
+          133.417
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          271.734,
+          163.65
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          273.349,
+          156.95
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          362.038,
+          180.379
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          364.872,
+          180.471
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          275.493,
+          149.626
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          188.101,
+          126.085
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          338.704,
+          148.65
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          324.723,
+          138.714
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          372.187,
+          161.426
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          267.184,
+          167.321
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          161.138,
+          192.602
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          99.36,
+          94.414
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          88.774,
+          87.438
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          56.395,
+          92.765
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          164.843,
+          167.708
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          163.639,
+          176.448
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          69.489,
+          86.77
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          239.649,
+          77.342
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          217.718,
+          187.016
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          234.097,
+          82.797
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          243.783,
+          83.409
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          249.701,
+          77.33
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          244.373,
+          79.246
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          217.391,
+          174.297
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          203.467,
+          188.667
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          201.974,
+          186.307
+        ],
+        "gas": false
+      },
+      {
+        "point": [
+          200.478,
+          188.547
+        ],
+        "gas": false
+      }
+    ],
+    "recruits": [
+      "source_24",
+      "source_31",
+      "source_64",
+      "source_222",
+      "source_329",
+      "source_402"
+    ],
+    "defend": [
+      373.625,
+      116.375
+    ]
+  }
+}

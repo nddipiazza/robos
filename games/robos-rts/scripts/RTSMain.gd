@@ -89,6 +89,7 @@ var mm_dragging: bool = false
 var mid_dragging: bool = false
 
 var pending_ability: String = ""
+var _landing_preview: Dictionary = {}
 var _worker_build_page := ""
 var _hallucination_open := false
 var messages: Array[Dictionary] = []
@@ -382,15 +383,30 @@ func _handle_camera_pan(delta: float) -> void:
 	if Input.is_key_pressed(KEY_UP): v.y -= 1.0
 	if Input.is_key_pressed(KEY_DOWN): v.y += 1.0
 	if v == Vector2.ZERO and match_menu.edge_scroll and not (mm_dragging or mid_dragging):
-		if get_window().has_focus() or hover_override is Vector2:
-			var bounds := get_viewport_rect()
-			var cursor := hover_pos()
-			if bounds.has_point(cursor):
-				v.x = float(cursor.x >= bounds.end.x - EDGE_SCROLL_MARGIN) - float(cursor.x < bounds.position.x + EDGE_SCROLL_MARGIN)
-				v.y = float(cursor.y >= bounds.end.y - EDGE_SCROLL_MARGIN) - float(cursor.y < bounds.position.y + EDGE_SCROLL_MARGIN)
+		v = _mouse_edge_direction()
 	if v != Vector2.ZERO:
 		_tracked_tag = 0
 		world_3d.pan(v.normalized() * match_menu.pan_speed * (world_3d.cam_height / 50.0) * delta)
+
+func _mouse_edge_direction() -> Vector2:
+	var cursor: Vector2
+	var bounds: Rect2
+	if hover_override is Vector2:
+		cursor = hover_override
+		bounds = get_viewport_rect()
+	else:
+		var window := get_window()
+		if not window.has_focus():
+			return Vector2.ZERO
+		# Use client pixels so black bars from aspect-ratio scaling still reach the edge.
+		var id := window.get_window_id()
+		cursor = Vector2(DisplayServer.mouse_get_position() - DisplayServer.window_get_position(id))
+		bounds = Rect2(Vector2.ZERO, Vector2(DisplayServer.window_get_size(id)))
+	if not bounds.has_point(cursor):
+		return Vector2.ZERO
+	return Vector2(
+		float(cursor.x >= bounds.end.x - EDGE_SCROLL_MARGIN) - float(cursor.x < bounds.position.x + EDGE_SCROLL_MARGIN),
+		float(cursor.y >= bounds.end.y - EDGE_SCROLL_MARGIN) - float(cursor.y < bounds.position.y + EDGE_SCROLL_MARGIN))
 
 func world_to_screen(wpos: Vector2, y_offset: float = 0.0) -> Vector2:
 	if world_3d and world_3d.camera_3d:
@@ -463,6 +479,7 @@ func _process(delta: float) -> void:
 	if world_3d:
 		var visible_selection := NO_SELECTION if campaign_hud and campaign_hud.cinematic() else selected_tags
 		world_3d.sync_3d_entities(visible_selection, delta, viewing_player())
+		_update_landing_preview()
 	queue_redraw()
 	if hud:
 		hud.queue_redraw()
@@ -472,19 +489,20 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------------------
 func unit_height(u: Dictionary) -> float:
 	var r: float = u["radius"]
+	var model_scale := SimEngine.mobile_unit_scale
 	if u.get("burrowed", false):
-		return 0.42
+		return 0.42 * model_scale
 	if u["is_structure"]:
 		return maxf(2.4, r * 1.5)
 	if u["unit_type"] == "spire_walker":
-		return 5.4
+		return 5.4 * model_scale
 	if u.unit_type == "farsight_wisp":
-		return 0.95
+		return 0.95 * model_scale
 	if u.unit_type == "lumen_carrier":
-		return 3.9 if u.is_immobile else 2.35
+		return (3.9 if u.is_immobile else 2.35) * model_scale
 	if u.unit_type == "prospector":
-		return 1.2
-	return 1.9 + r * 0.5
+		return 1.2 * model_scale
+	return 1.9 * model_scale + r * 0.5
 
 func primary_type() -> String:
 	var types: Array[String] = []
@@ -542,14 +560,13 @@ func _unit_at_screen(spos: Vector2) -> Dictionary:
 			best = u
 	return best
 
-func _select_tags(tags: Array, add: bool = false) -> void:
+func _select_tags(tags: Array) -> void:
 	_cancel_training_repeat()
 	_close_worker_build_page()
 	_last_group_press.clear()
 	_inspected_deposit_tag = 0
 	_selected_blueprint = null
-	if not add:
-		selected_tags.clear()
+	selected_tags.clear()
 	for t in tags:
 		var ti := int(t)
 		if not selected_tags.has(ti):
@@ -636,7 +653,8 @@ func _select_all_army(ungrouped_only: bool = false) -> void:
 	var tags: Array[int] = []
 	for unit in SimEngine.units.values():
 		if (unit.owner == local_player and unit.hp > 0.0 and not unit.is_worker and not unit.is_structure
-				and not unit.get("campaign_scripted", false) and not unit.get("campaign_autonomous", false) and not assigned.has(unit.tag) and unit.unit_type != "pursuit_fighter"):
+				and not unit.get("campaign_scripted", false) and not unit.get("campaign_autonomous", false)
+				and not assigned.has(unit.tag) and unit.unit_type != "pursuit_fighter"):
 			tags.append(unit.tag)
 	if not tags.is_empty():
 		pending_ability = ""
@@ -832,7 +850,7 @@ func _hud_hit(mb: InputEventMouseButton, mpos: Vector2) -> bool:
 				if garrison_slot >= 0:
 					_issue_player_command([unit.tag], "unload_bunker", Vector2.ZERO, passengers[garrison_slot].tag)
 					return true
-			var slot: int = hud.production_slot_at(mpos, unit.production_queue.size())
+			var slot: int = hud.production_job_at(mpos, unit)
 			if slot >= 0:
 				_issue_player_command([unit.tag], "cancel_training", Vector2.ZERO, 0, str(slot))
 				return true
@@ -856,12 +874,14 @@ func _hud_hit(mb: InputEventMouseButton, mpos: Vector2) -> bool:
 		var cells: Array = hud.selection_cells()
 		for c in cells:
 			if c["rect"].has_point(mpos):
-				if mb.shift_pressed:
+				var by_type := mb.ctrl_pressed or mb.meta_pressed
+				if mb.shift_pressed and not by_type:
 					_close_worker_build_page()
 					selected_tags.erase(c["tag"])
-				elif mb.ctrl_pressed or mb.meta_pressed:
+				elif by_type:
 					var unit_type: String = SimEngine.units[c.tag].unit_type
-					var subgroup := selected_tags.filter(func(tag): return SimEngine.units.get(tag, {}).get("unit_type") == unit_type)
+					var subgroup := selected_tags.filter(func(tag):
+						return (SimEngine.units.get(tag, {}).get("unit_type") == unit_type) != mb.shift_pressed)
 					_select_tags(subgroup)
 				else:
 					_select_tags([c["tag"]])
@@ -897,12 +917,12 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, pick_typ
 			return
 		if clicked.unit_type == "pursuit_fighter" and clicked.owner == local_player:
 			return
-		if pick_type and clicked["owner"] == local_player and not clicked.get("campaign_autonomous", false):
+		if pick_type and clicked["owner"] == local_player and not clicked.get("campaign_scripted", false) and not clicked.get("campaign_autonomous", false):
 			var battlefield := Rect2(0.0, 0.0, 1920.0, HUD_TOP)
 			var camera: Camera3D = world_3d.camera_3d if world_3d else null
 			var viewer := viewing_player()
 			for u in SimEngine.units.values():
-				if u.owner != local_player or u.unit_type != clicked.unit_type or u.get("campaign_autonomous", false) or u.hp <= 0.0 or not SimEngine.can_see_unit(viewer, u):
+				if u.owner != local_player or u.get("campaign_scripted", false) or u.get("campaign_autonomous", false) or u.unit_type != clicked.unit_type or u.hp <= 0.0 or not SimEngine.can_see_unit(viewer, u):
 					continue
 				var center_height := unit_height(u) * 0.4
 				if camera and camera.is_position_behind(Vector3(u.pos.x, SimEngine.unit_visual_elevation(u) + center_height, u.pos.y)):
@@ -922,7 +942,7 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, pick_typ
 
 	var box_units: Array[Dictionary] = []
 	for u in SimEngine.units.values():
-		if u["owner"] != local_player or u.unit_type == "pursuit_fighter" or u.get("campaign_autonomous", false):
+		if u["owner"] != local_player or u.get("campaign_scripted", false) or u.get("campaign_autonomous", false) or u.unit_type == "pursuit_fighter":
 			continue
 		var sp2 := _unit_screen(u, unit_height(u) * 0.4)
 		if rect.has_point(sp2):
@@ -1059,6 +1079,9 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool, screen: Vector2 = Vect
 		tags.append(u["tag"])
 
 	var target := _order_target_at(wpos, screen)
+	if SimEngine.is_recruitable_neutral(target):
+		wpos = target.pos
+		target = {}
 	if target.get("unit_type") == "gas_altar" and SimEngine.campaign != null and SimEngine.campaign.operation != null:
 		var pioneers := own.filter(func(unit): return SimEngine.campaign.operation.can_collect(unit, target))
 		if not pioneers.is_empty() and _issue_player_command([pioneers[0].tag], "extract_canister", target.pos, target.tag, "", queue).ok:
@@ -1181,6 +1204,9 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 	if abil == "attack":
 		pending_ability = abil if _repeating_target else ""
 		var tgt := {} if minimap else _order_target_at(wpos, screen)
+		if SimEngine.is_recruitable_neutral(tgt):
+			wpos = tgt.pos
+			tgt = {}
 		if not tgt.is_empty() and tgt["owner"] != local_player:
 			if _issue_player_command(tags, "attack_target", tgt.pos, tgt.tag, "", queue).ok:
 				_spawn_attack_marker(tgt)
@@ -1202,11 +1228,12 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 				ability_tags.append(u["tag"])
 		_issue_player_command(ability_tags, abil, wpos, 0, "", queue)
 		_spawn_ground_order_marker(wpos, "patrol" if abil == "patrol" else "move")
-	elif abil == "land":
+	elif abil == "land" or RTSData.get_ability_def(abil).get("landing", false):
 		var producer := primary_unit()
-		if not producer.is_empty() and _issue_player_command([producer.tag], "land", wpos, 0, "", queue).ok:
+		var attachment: String = RTSData.get_ability_def(abil).get("structure", "")
+		if not producer.is_empty() and _issue_player_command([producer.tag], abil, wpos, 0, "", queue).ok:
 			pending_ability = ""
-			_spawn_marker(producer.orders.back().target_pos, "move")
+			_spawn_marker(SimEngine.production_landing_position(producer, wpos, attachment), "move")
 	elif abil in ["crawler_root", "hurler_lunge"]:
 		if _issue_player_command(tags, abil, wpos, 0, "", queue).ok:
 			pending_ability = ""
@@ -1425,7 +1452,7 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 		var best_d := 1e9
 		var best_has_build := false
 		for u in own:
-			if not RTSData.get_unit_def(u.unit_type).get("abilities", []).has(abil):
+			if not SimEngine.unit_definition_for(u.unit_type, u.owner).get("abilities", []).has(abil):
 				continue
 			var has_build: bool = u.orders.any(func(order): return order.type == "build")
 			if has_build and u.unit_type == "forager":
@@ -1512,6 +1539,8 @@ func _check_planned_placement(structure_id: String, position: Vector2, radius: f
 # Command card
 # ---------------------------------------------------------------------------
 func ability_cost(adef: Dictionary) -> Dictionary:
+	if not SimEngine.Campaign.Mercenaries.find(str(adef.get("id", ""))).is_empty():
+		return SimEngine.Campaign.Mercenaries.deployment_offer(adef.id)
 	if adef.get("id") in ["upgrade_hub", "fortify_hub"]:
 		return SimEngine.hub_upgrade_offer(adef.id)
 	if adef.get("id") == "morph_carapace":
@@ -1545,8 +1574,12 @@ func ability_cost(adef: Dictionary) -> Dictionary:
 	}
 
 func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
+	if int(pu.get(str(adef.id) + "_ready", 0)) > SimEngine.tick:
+		return "%s is recharging." % adef.name
 	if adef.id == "cancel_construction":
 		return ""
+	if adef.id == "salvage":
+		return SimEngine.salvage_block_reason(pu)
 	if adef.has("structure_evolution"):
 		return SimEngine.structure_evolution_block_reason(pu, adef.structure_evolution)
 	if adef.has("structure"):
@@ -1564,6 +1597,9 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 		return SimEngine.transit_deploy_block_reason(pu, adef.transit_unit)
 	if pu["is_structure"] and float(pu["build_progress"]) < 1.0:
 		return "Under construction."
+	if not SimEngine.Campaign.Mercenaries.find(adef.id).is_empty():
+		var contract = SimEngine.campaign.roadwarden_contract() if SimEngine.campaign != null else null
+		return contract.mercenary_block_reason(SimEngine, pu, SimEngine.Campaign.Mercenaries.find(adef.id).id) if contract != null else "Mercenaries are unavailable."
 	if pu.has("archon_warp_finish"):
 		return "The Archon is still forming."
 	if SimEngine.systems_jammed(pu) and adef.id not in ["move", "stop", "hold_position", "hold_fire", "patrol"]:
@@ -1585,10 +1621,11 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 		return SimEngine.attachment_block_reason(pu, str(adef.structure))
 	if adef.id == "lift":
 		return SimEngine.lift_block_reason(pu)
-	if adef.id == "extend_silo":
-		if selected_owned().any(func(unit): return unit.unit_type == "silo_retracted" and unit.build_progress >= 1.0 and SimEngine.silo_raise_block_reason(unit).is_empty()):
+	if adef.id in ["extend_silo", "retract_silo"]:
+		var raising: bool = adef.id == "extend_silo"
+		if selected_owned().any(func(unit): return unit.unit_type == pu.unit_type and unit.build_progress >= 1.0 and SimEngine.silo_toggle_block_reason(unit, raising).is_empty()):
 			return ""
-		return SimEngine.silo_raise_block_reason(pu)
+		return SimEngine.silo_toggle_block_reason(pu, raising)
 	if adef.has("unit"):
 		var producers := selected_owned()
 		var training_reason := SimEngine.training_block_reason(pu, adef.unit)
@@ -1828,7 +1865,7 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 
 func _card_button(adef: Dictionary, slot: int, hotkey: String, button_size: float, blocked: String) -> Dictionary:
 	var offset := Vector2(slot % 5, slot / 5) * (button_size + CARD_GAP)
-	return {
+	var button := {
 		"ability_id": adef.id,
 		"def": adef,
 		"hotkey": hotkey,
@@ -1836,12 +1873,22 @@ func _card_button(adef: Dictionary, slot: int, hotkey: String, button_size: floa
 		"blocked": blocked,
 		"cost": ability_cost(adef),
 	}
+	if not SimEngine.Campaign.Mercenaries.find(adef.id).is_empty() and SimEngine.campaign != null:
+		var contract = SimEngine.campaign.roadwarden_contract()
+		if contract != null:
+			var merc_id: String = SimEngine.Campaign.Mercenaries.find(adef.id).id
+			button["squads_left"] = contract.mercenary_squads_left(merc_id)
+			button["cooldown_seconds"] = contract.mercenary_cooldown_seconds(SimEngine, merc_id)
+	return button
 
 func _worker_is_building(unit: Dictionary) -> bool:
 	return unit.unit_type == "pioneer" and not unit.orders.is_empty() and unit.orders[0].type == "build"
 
 func _worker_card_buttons(worker: Dictionary, grid: bool) -> Array[Dictionary]:
 	var layout: Dictionary = WORKER_BUILD_PAGES[worker.unit_type]
+	if worker.unit_type == "mote" and SimEngine.campaign != null and SimEngine.campaign.remaining != null:
+		layout = layout.duplicate(true)
+		layout.tech = "waystone"
 	var buttons: Array[Dictionary] = []
 	if not _worker_build_page.is_empty():
 		var page: Dictionary = layout[_worker_build_page]
@@ -1859,6 +1906,7 @@ func _worker_card_buttons(worker: Dictionary, grid: bool) -> Array[Dictionary]:
 	var slots := WORKER_CARD_ROOT.duplicate()
 	if worker.unit_type == "pioneer":
 		slots[7] = "repair"
+		slots[13] = "cancel_construction"
 		slots[14] = "halt_construction"
 	elif worker.unit_type == "forager" and SimEngine.ladder_rules:
 		slots[7] = "burrow"
@@ -1880,7 +1928,7 @@ func _worker_card_buttons(worker: Dictionary, grid: bool) -> Array[Dictionary]:
 				if advanced and not SimEngine.has_tech_structure(local_player, layout.tech):
 					blocked = "Requires a completed %s." % RTSData.get_unit_def(layout.tech).name
 				hotkey = adef.hotkey
-			"halt_construction":
+			"halt_construction", "cancel_construction":
 				adef = RTSData.get_ability_def(id)
 				if not selected_owned().any(_worker_is_building):
 					blocked = "No selected Pioneer is building."
@@ -1897,14 +1945,14 @@ func _worker_card_buttons(worker: Dictionary, grid: bool) -> Array[Dictionary]:
 					adef.desc += " Right-click to toggle Auto-Repair."
 					hotkey = "R"
 				blocked = _block_reason(adef, worker)
-		buttons.append(_card_button(adef, slot, GRID_KEYS[slot] if grid else hotkey, CARD_BTN, blocked))
+		buttons.append(_card_button(adef, slot, "Esc" if id == "cancel_construction" else (GRID_KEYS[slot] if grid else hotkey), CARD_BTN, blocked))
 	return buttons
 
 func _worker_build_offered(id: String) -> bool:
 	if not SimEngine.campaign_allows_ability(local_player, id):
 		return false
 	var structure: String = RTSData.get_ability_def(id).structure
-	return SimEngine.ladder_rules or not RTSData.get_unit_def(structure).get("ladder_only", false)
+	return SimEngine.ladder_rules or not RTSData.get_unit_def(structure).get("ladder_only", false) or (SimEngine.campaign != null and structure in SimEngine.campaign.roster.structures)
 
 func get_card_buttons() -> Array[Dictionary]:
 	var buttons: Array[Dictionary] = []
@@ -1926,6 +1974,8 @@ func get_card_buttons() -> Array[Dictionary]:
 		buttons.append(_card_button(back, 14, "Esc", CARD_BTN, ""))
 		return buttons
 	var abils: Array = SimEngine.unit_definition_for(pu.unit_type, pu.owner).get("abilities", [])
+	if pu.get("campaign_agent", false):
+		abils = abils.filter(func(id): return id != "agent_cloak") + ["hold_fire"]
 	if SimEngine.ladder_rules:
 		if pu.unit_type == "research_module":
 			abils = SimEngine.research_module_abilities(pu)
@@ -1941,6 +1991,8 @@ func get_card_buttons() -> Array[Dictionary]:
 		abils = ["cancel_carapace_morph"]
 	elif pu.is_structure and pu.flight_height > 0.0:
 		abils = ["move", "stop", "land"]
+		if SimEngine.supports_meridian_attachments(pu.unit_type):
+			abils += ["land_research_module", "land_fabrication_module"]
 	elif pu.get("crawler_uprooted", false):
 		abils = ["move", "stop", "crawler_root"]
 	elif pu.unit_type == "spore_seer" and pu.is_immobile:
@@ -1984,6 +2036,10 @@ func get_card_buttons() -> Array[Dictionary]:
 	for i in range(mini(20, abils.size())):
 		var abil_id := str(abils[i])
 		var adef := RTSData.get_ability_def(abil_id)
+		if abil_id == "salvage" and SimEngine.campaign_bunker_salvage(pu):
+			adef = adef.duplicate()
+			adef["name"] = "Salvage Bunker"
+			adef["desc"] = "Dismantle this completed bunker after 3 seconds and recover 100% of its construction cost. Cannot be cancelled once activated."
 		if abil_id == "sporeburst_structures":
 			adef = adef.duplicate()
 			adef["name"] = "Structure Targeting: On" if pu.get("target_structures", false) else "Structure Targeting: Off"
@@ -1999,7 +2055,9 @@ func get_card_buttons() -> Array[Dictionary]:
 				adef["hp_cost"] = hp_cost
 				adef["desc"] = "Spend %d HP for +50%% movement and attack speed for 11 seconds." % int(hp_cost)
 		var hotkey := GRID_KEYS[i] if grid else str(adef.get("hotkey", ""))
-		if abil_id == "cancel_construction" and pu.has("morph_worker"):
+		if adef.get("landing", false):
+			hotkey = adef.hotkey
+		elif abil_id == "cancel_construction":
 			hotkey = "Esc"
 		buttons.append(_card_button(adef, i, hotkey, button_size, _block_reason(adef, pu)))
 	return buttons
@@ -2204,13 +2262,13 @@ func _set_control_group(g: int, tags: Array, append: bool = false, exclusive: bo
 	var suffix := " Moved selection from other groups." if exclusive else ""
 	push_message("Control group %d: %d units.%s" % [g, members.size(), suffix], "info")
 
-func _handle_group_input(g: int, assign: bool, add: bool, exclusive: bool = false) -> void:
-	if assign or exclusive:
-		_set_control_group(g, selected_tags, add, exclusive)
+func _handle_group_input(g: int, assign: bool, append: bool, exclusive: bool) -> void:
+	if assign or append or exclusive:
+		_set_control_group(g, selected_tags, append, exclusive)
 	else:
-		_recall_group(g, add)
+		_recall_group(g)
 
-func _recall_group(g: int, add: bool = false) -> void:
+func _recall_group(g: int) -> void:
 	_prune_control_groups()
 	var available := _living_tags(control_groups.get(g, []), true)
 	if available.is_empty():
@@ -2218,14 +2276,13 @@ func _recall_group(g: int, add: bool = false) -> void:
 		return
 	var now := Time.get_ticks_msec()
 	var last: int = int(_last_group_press.get(g, -10000))
-	_select_tags(available, add)
+	_select_tags(available)
 	pending_ability = ""
-	if not add and now - last < 400 and world_3d:
+	if now - last < 400 and world_3d:
 		var first: Dictionary = SimEngine.units[available[0]]
 		_focus_camera(first["pos"])
 	_last_group_press.clear()
-	if not add:
-		_last_group_press[g] = now
+	_last_group_press[g] = now
 
 func _set_local_player(player: int) -> void:
 	if RTSNetwork.match_active and player != RTSNetwork.seat:
@@ -2334,6 +2391,8 @@ func _handle_hotkey(ke: InputEventKey) -> void:
 					_issue_player_command([site.tag], "cancel_construction")
 				elif site.has("brood_morph") and site.owner == local_player and observer_player < 0:
 					_issue_player_command([site.tag], SimEngine.brood_morph_cancel_command(site))
+				elif observer_player < 0 and site.get("owner") == local_player and (_worker_is_building(site) or (site.is_structure and site.build_progress < 1.0)):
+					_issue_player_command([site.tag], "cancel_construction")
 				elif selected_tags.size() == 1 and observer_player < 0 and site.get("owner") == local_player and site.is_structure:
 					var queue: Array = site.production_queue
 					for slot in range(queue.size() - 1, -1, -1):
@@ -2563,7 +2622,6 @@ func _draw() -> void:
 	_draw_ridge_charges()
 	_draw_power_overlay(font)
 	_draw_rally_and_orders()
-	_draw_building_memory(font)
 	_draw_recon_sweeps()
 	_draw_radar_contacts()
 	_draw_recall_markers(font)
@@ -2669,6 +2727,8 @@ func _draw_campaign_markers(font: Font) -> void:
 		var point := Vector2(marker.point[0], marker.point[1])
 		var is_checkpoint: bool = marker.kind == "checkpoint"
 		var color: Color = CampaignHud.GOLD if marker.bonus else CampaignHud.CYAN
+		if marker.kind == "train":
+			color = CampaignHud.TRAIN_RED
 		var label: String = marker.label
 		if marker.has("cover_seconds"):
 			var seconds: int = marker.cover_seconds
@@ -3095,17 +3155,6 @@ func _cancel_selected_blueprint() -> void:
 	if worker.orders.any(func(candidate): return is_same(candidate, order)):
 		_issue_player_command([worker.tag], "cancel_queued_build", order.target_pos, 0, order.structure_type)
 
-func _draw_building_memory(font: Font) -> void:
-	for building in SimEngine.remembered_buildings(viewing_player()):
-		var center := world_to_screen(building.pos)
-		if not Rect2(0.0, 46.0, 1920.0, HUD_TOP - 46.0).has_point(center):
-			continue
-		var corners := PackedVector2Array()
-		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
-			corners.append(world_to_screen(building.pos + corner * building.radius))
-		draw_polyline(corners, Color("#84939f"), 2.0, true)
-		draw_string(font, center + Vector2(12, -10), "Last seen · " + building.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#b5c4d0"))
-
 # Optional labels under visible units (scripted roster screenshots); off by default.
 func _draw_name_labels(font: Font) -> void:
 	for u in SimEngine.units.values():
@@ -3142,17 +3191,12 @@ func _draw_click_markers() -> void:
 func _draw_path_feedback() -> void:
 	var marked_endpoints := {}
 	for feedback in _selected_path_feedback():
-		var unit: Dictionary = SimEngine.units[feedback.tag]
-		var color := _path_feedback_color(feedback.status)
-		color.a = feedback.alpha
-		var shadow := Color(0.07, 0.08, 0.10, feedback.alpha * 0.9)
-		var badge := _unit_screen(unit, unit_height(unit) + 0.6) - Vector2(0, 23)
-		draw_circle(badge, 8.0, shadow)
-		draw_line(badge + Vector2(0, -4), badge + Vector2(0, 0), color, 2.0, true)
-		draw_circle(badge + Vector2(0, 3), 1.1, color)
 		if marked_endpoints.has(feedback.endpoint):
 			continue
 		marked_endpoints[feedback.endpoint] = true
+		var color := _path_feedback_color(feedback.status)
+		color.a = feedback.alpha
+		var shadow := Color(0.07, 0.08, 0.10, feedback.alpha * 0.9)
 		var endpoint := world_to_screen(feedback.endpoint, 0.2)
 		_ellipse(endpoint, 12.0, shadow, 4.0)
 		_ellipse(endpoint, 12.0, color, 2.0)
@@ -3337,27 +3381,33 @@ func _bar(r: Rect2, frac: float, col: Color) -> void:
 	draw_rect(r, Color(0.12, 0.13, 0.15, 0.95))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(frac, 0.0, 1.0), r.size.y)), col)
 
+func _update_landing_preview() -> void:
+	_landing_preview.clear()
+	var ability := RTSData.get_ability_def(pending_ability)
+	if (pending_ability == "land" or ability.get("landing", false)) and not hud_hidden \
+			and not (match_menu and match_menu.panel.visible) and not (campaign_hud and campaign_hud.blocks_battle_input()):
+		var producer := primary_unit()
+		var cursor := hover_pos()
+		if not producer.is_empty() and producer.flight_height > 0.0 and cursor.y < HUD_TOP:
+			var attachment: String = ability.get("structure", "")
+			var position := SimEngine.production_landing_position(producer, screen_to_world(cursor), attachment)
+			if position.is_finite():
+				var reason := SimEngine.landing_block_reason(producer, position, attachment)
+				_landing_preview = {"pos": position, "reason": reason, "ok": reason.is_empty(),
+					"unit_type": producer.unit_type, "attachment": attachment}
+	world_3d.sync_landing_preview(_landing_preview, local_player)
+
 func _draw_build_ghost() -> void:
-	var landing := pending_ability == "land"
+	var landing := not _landing_preview.is_empty()
 	if not landing and not pending_ability.begins_with("build_"):
 		return
-	var producer := primary_unit() if landing else {}
-	if landing and producer.is_empty():
-		return
-	var sid := str(producer.unit_type) if landing else str(RTSData.get_ability_def(pending_ability).get("structure", ""))
+	var sid := str(_landing_preview.unit_type) if landing else str(RTSData.get_ability_def(pending_ability).get("structure", ""))
 	if sid == "":
 		return
 	var mpos := hover_pos()
 	if mpos.y >= HUD_TOP:
 		return
-	var wpos := screen_to_world(mpos)
-	var placement: Dictionary
-	if landing:
-		var position := SimEngine.production_landing_position(producer, wpos)
-		var reason := SimEngine.landing_block_reason(producer, position)
-		placement = {"pos": position, "reason": reason, "ok": reason.is_empty()}
-	else:
-		placement = placement_for(sid, wpos)
+	var placement := _landing_preview if landing else placement_for(sid, screen_to_world(mpos))
 	var r: float = float(RTSData.get_unit_def(sid).get("radius", 2.0))
 	var c: Vector2 = placement["pos"]
 	var definition: Dictionary = RTSData.get_unit_def(sid)
@@ -3379,6 +3429,10 @@ func _draw_build_ghost() -> void:
 		_draw_range_ring(c, 0.8, Color("#5eead4"))
 	if placement.ok and definition.get("requires_living_ground", false):
 		_draw_range_ring(c, float(definition.living_ground_radius), Color("#c477b4"))
+	if landing and not _landing_preview.attachment.is_empty():
+		var pad := SimEngine.production_attachment_pad({"pos": c})
+		var pad_radius: float = RTSData.get_unit_def(_landing_preview.attachment).radius
+		_draw_build_tile(Rect2(pad - Vector2.ONE * pad_radius, Vector2.ONE * pad_radius * 2.0), outline, 0.16, 2.0)
 	if not landing and SimEngine.supports_meridian_attachments(sid) and (SimEngine.campaign_allows_ability(local_player, "attach_research_module") or SimEngine.campaign_allows_ability(local_player, "attach_fabrication_module")):
 		var pad := SimEngine.production_attachment_pad({"pos": c})
 		var pad_radius: float = RTSData.get_unit_def("research_module").radius

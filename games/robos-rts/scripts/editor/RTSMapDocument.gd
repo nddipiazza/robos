@@ -11,7 +11,6 @@ const SCENARIOS_DIR = "res://scenarios"
 const RECT_LAYERS = ["obstacles", "high_ground", "ramps"]
 const ITEM_LAYERS = ["units", "resources", "ramps", "high_ground", "obstacles"] # hit-test order (topmost first)
 const RESOURCE_TYPES = ["crystal_field", "aether_vent"]
-const RESOURCE_RADIUS = {"crystal_field": 1.8, "aether_vent": 2.6}
 const RESOURCE_DEFAULT_AMOUNT = {"crystal_field": 1500, "aether_vent": 2250}
 const FACTIONS = ["humans", "monsters", "aliens"]
 const DIRECTIVE_MODES = ["idle", "swarm_rush", "stutter_step_kite", "phase_skirmisher_micro", "macro_build", "emplace_defend"]
@@ -652,7 +651,7 @@ func hit_test(pos: Vector2) -> Dictionary:
 					if p.distance_to(pos) <= rad:
 						return {"layer": layer, "index": i}
 			elif layer == "resources":
-				if Vector2(float(item["x"]), float(item["y"])).distance_to(pos) <= float(RESOURCE_RADIUS.get(item["type"], 2.0)) + 0.4:
+				if Vector2(float(item["x"]), float(item["y"])).distance_to(pos) <= float(RTSData.RESOURCE_RADIUS.get(item["type"], 2.0)) + 0.4:
 					return {"layer": layer, "index": i}
 			elif item_rect(item).has_point(pos):
 				return {"layer": layer, "index": i}

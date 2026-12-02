@@ -39,7 +39,7 @@ Feature: RTS command profiles and battlefield feedback
     When the commander releases Alt
     Then overhead health bars return to their configured mode
 
-  Scenario: Portrait modifiers isolate a unit type and remove a specific unit
+  Scenario: Portrait modifiers isolate units and remove one unit or a whole unit type
     Given an RTS test scenario
       """
       {"name":"Portrait controls","paused":true,"decor":false,"map":{"width":96,"height":64},
@@ -52,6 +52,12 @@ Feature: RTS command profiles and battlefield feedback
     Then the commander has selected "alpha,bravo"
     When the commander Shift-clicks selection portrait 2
     Then the commander has selected "alpha"
+    When the commander presses "F2"
+    And the commander presses "Ctrl+1"
+    And the commander Ctrl+Shift-clicks selection portrait 2
+    Then the commander has selected "heavy"
+    When the commander presses "Ctrl+1"
+    Then control group 1 contains "heavy"
 
   Scenario: Multi-building queues and the supply breakdown show live production
     Given an RTS test scenario

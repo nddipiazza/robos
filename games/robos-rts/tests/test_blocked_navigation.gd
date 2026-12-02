@@ -11,6 +11,7 @@ func _run() -> void:
 	sim = root.get_node("SimEngine")
 	_test_blocked_orders()
 	_test_disconnected_destination()
+	_test_unreachable_attack_contact()
 	_test_solid_deposits()
 	_test_cliff_detour()
 	_test_elevation_ramp()
@@ -53,6 +54,26 @@ func _test_disconnected_destination() -> void:
 	sim.issue_command([unit.tag], "move", Vector2(100, 46))
 	sim.step_ticks(600)
 	_check(unit.orders.is_empty() and unit.pos.x > 50 and unit.pos.x < 55, "Unreachable ground beyond a wall must end on the reachable side, got %s with %s" % [unit.pos, unit.path])
+
+func _test_unreachable_attack_contact() -> void:
+	for command in ["move", "attack_move"]:
+		sim.reset_state(42, 96, 76)
+		sim.terrain_obstacles.append(Rect2(50, 0, 15, 76))
+		var unit: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(47, 22))
+		var unreachable: Dictionary = sim.spawn_unit("rifleman", 2, Vector2(67, 22))
+		var reachable: Dictionary = sim.spawn_unit("silo", 2, Vector2(38, 26))
+		reachable.hp = 12.0
+		unreachable.hold_fire = true
+		var goal := Vector2(47, 42)
+		var queued_goal := Vector2(39, 45)
+		sim.issue_command([unit.tag], command, goal)
+		sim.issue_command([unit.tag], "move", queued_goal, 0, "", true)
+		sim.step_ticks(620)
+		_check(unit.orders.is_empty() and unit.pos.distance_to(queued_goal) < 2.0,
+			"%s crosses past the cliff and completes the queued move (ended at %s)" % [command, unit.pos])
+		if command == "attack_move":
+			_check(not sim.units.has(reachable.tag), "Attack Move engages a reachable enemy despite a higher-priority target across the cliff")
+		_check(unreachable.hp == unreachable.max_hp, "The unreachable enemy across the cliff is untouched")
 
 func _test_solid_deposits() -> void:
 	for type in ["rifleman", "howitzer", "spire_walker"]:

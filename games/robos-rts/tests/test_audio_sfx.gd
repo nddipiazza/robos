@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_brood_support_cues()
 	_test_campaign_voices()
 	_test_captain_vale_voice()
+	_test_shade_hero_voices()
 	_test_mission_end_sfx()
 	await _test_combat_sound_burst()
 	print("PASS test_audio_sfx (%d SFX and %d voice streams verified)" % [audio.SOUND_FILES.size(), audio.voice_streams.size()])
@@ -300,10 +301,14 @@ func _test_economy_and_ui_sfx() -> void:
 func _test_human_unit_dialogues_and_voices() -> void:
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/voice/manifest.json"))
 	var expected := {}
+	var seen := {}
 	for profile in manifest.values():
 		for lines in profile.categories.values():
 			for line in lines:
-				assert(not expected.has(line.id), "Duplicate voice line ID: %s" % line.id)
+				assert(not seen.has(line.id), "Duplicate voice line ID: %s" % line.id)
+				seen[line.id] = true
+				if profile.has("fallback_unit") and not FileAccess.file_exists(line.path):
+					continue
 				expected[line.id] = line.text
 	assert(not expected.is_empty() and audio.voice_streams.size() == expected.size(), "Voice catalog and manifest have different counts")
 	for line_id in expected:
@@ -487,6 +492,25 @@ func _test_captain_vale_voice() -> void:
 		assert(str(audio.play_character_dialogue(vale, category, true).get("id", "")).begins_with("captain_vale_" + category))
 		assert(str(audio.play_character_dialogue(rifleman, category, true).get("id", "")).begins_with("rifleman_" + category))
 	assert(data.named_voice_profiles["captain_vale"].unit_name == "Captain Vale")
+
+func _test_shade_hero_voices() -> void:
+	var campaign = preload("res://scripts/engine/RTSCampaign.gd")
+	for mission in [campaign.COVERT, campaign.BREAKOUT]:
+		assert(sim.start_campaign(mission, "normal").ok)
+		var hero: Dictionary = sim.units[sim.campaign.tags_by_id["field_agent"]]
+		var profile := "shade_voss" if mission == campaign.COVERT else "shade_rook"
+		assert(hero.hero_profile == profile and hero.unit_type == "shade_agent")
+		for category in ["select", "move", "attack", "agent_snipe", "agent_emp", "agent_strike"]:
+			var lines: Array = data.get_unit_dialogues(profile, category)
+			assert(not lines.is_empty())
+			var recorded: bool = lines.any(func(line): return audio.voice_streams.has(line.id))
+			var response: Dictionary = audio.play_character_dialogue(hero, category, true)
+			if recorded:
+				assert(str(response.get("id", "")).begins_with(profile + "_" + category))
+			elif category.begins_with("agent_"):
+				assert(response.is_empty())
+			else:
+				assert(str(response.get("id", "")).begins_with("shade_agent_" + category))
 
 func _test_mission_end_sfx() -> void:
 	var stream: AudioStreamWAV = audio.get_stream("mission_end")

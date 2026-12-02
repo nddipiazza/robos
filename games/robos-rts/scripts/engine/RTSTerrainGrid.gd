@@ -88,6 +88,38 @@ func _decode_rows(rows: Array, dimensions: Vector2i) -> PackedByteArray:
 func cell_at(x: int, y: int) -> int:
 	return cells[y * size.x + x] & 3
 
+# A cooling-platform failure changes the same geometry used by rendering,
+# collision, placement, and pathfinding. Flying units retain their escape route.
+func collapse_platform(shapes: Array) -> void:
+	for y in size.y:
+		for x in size.x:
+			var point := Vector2(x + 0.5, y + 0.5)
+			var affected := false
+			for shape in shapes:
+				if shape.has("rect"):
+					var r: Array = shape.rect
+					affected = affected or Rect2(r[0], r[1], r[2], r[3]).has_point(point)
+				elif shape.has("circle"):
+					var c: Array = shape.circle
+					affected = affected or point.distance_to(Vector2(c[0], c[1])) <= c[2]
+			if affected:
+				cells[y * size.x + x] = WATER
+				for offset in [0, 1, size.x + 1, size.x + 2]:
+					heights[y * (size.x + 1) + x + offset] = 80
+	blocked_rows.clear()
+	for y in size.y:
+		var runs: Array = []
+		var x := 0
+		while x < size.x:
+			var kind := cell_at(x, y)
+			var end := x + 1
+			while end < size.x and cell_at(end, y) == kind:
+				end += 1
+			if kind != 0:
+				runs.append([Rect2(x, y, end - x, 1), kind])
+			x = end
+		blocked_rows.append(runs)
+
 func road_at(x: int, y: int) -> bool:
 	return (cells[y * size.x + x] & ROAD) != 0
 

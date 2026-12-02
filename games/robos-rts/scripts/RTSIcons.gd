@@ -63,13 +63,12 @@ func _generate() -> void:
 	await RenderingServer.frame_post_draw
 
 	var portrait_ids := RTSData.units.keys()
-	portrait_ids.append("captain_vale")
+	portrait_ids.append_array(Models.HERO_BASE_MODELS.keys())
 	portrait_ids.append("aegis_relay_ladder")
 	for portrait_id in portrait_ids:
-		var is_vale: bool = portrait_id == "captain_vale"
-		var type_id: String = "rifleman" if is_vale else portrait_id
+		var type_id: String = Models.HERO_BASE_MODELS.get(portrait_id, portrait_id)
 		var def: Dictionary = RTSData.units["aegis_relay" if type_id == "aegis_relay_ladder" else type_id]
-		var model: Node3D = Models.build(type_id, _owner_for_faction(str(def.get("faction", "humans"))), is_vale)
+		var model: Node3D = Models.build(portrait_id, _owner_for_faction(str(def.get("faction", "humans"))))
 		_vp.add_child(model)
 		_frame_camera(model)
 		# A transparent readback is not a portrait. Give the viewport one

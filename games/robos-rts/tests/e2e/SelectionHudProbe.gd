@@ -1,0 +1,29 @@
+extends "res://scripts/RTSHud.gd"
+
+# Capture the actual font and bar geometry emitted by the rendered HUD.
+var records: Array[Dictionary] = []
+var inside_selection := false
+var inside_bar := false
+
+func _draw_single(unit: Dictionary) -> void:
+	records.clear()
+	inside_selection = true
+	super._draw_single(unit)
+	inside_selection = false
+
+func _text(at: Vector2, value: String, size: int, color: Color = C_TEXT,
+		align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0) -> void:
+	if inside_selection and not inside_bar and not value.is_empty():
+		var extent := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var left := at.x
+		if align == HORIZONTAL_ALIGNMENT_CENTER and width >= 0:
+			left += (width - extent) * 0.5
+		records.append({"label": value, "rect": Rect2(left, at.y - font.get_ascent(size), extent, font.get_height(size))})
+	super._text(at, value, size, color, align, width)
+
+func _bar(rect: Rect2, fraction: float, color: Color, label: String = "") -> void:
+	if inside_selection:
+		records.append({"label": "bar: " + label, "rect": rect})
+	inside_bar = true
+	super._bar(rect, fraction, color, label)
+	inside_bar = false
