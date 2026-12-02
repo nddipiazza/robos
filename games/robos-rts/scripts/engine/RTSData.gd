@@ -2670,9 +2670,16 @@ var units: Dictionary = {
 	},
 	"resistance_civilian": {
 		"id": "resistance_civilian", "name": "Vesper Gate Civilian", "faction": FACTION_HUMANS,
-		"blurb": "A local volunteer defending Vesper Gate.", "attributes": ["Light", "Biological"],
-		"supply_cost": 0, "max_hp": 45.0, "radius": 0.55, "speed": 8.5, "sight_range": 17.0,
-		"push_priority": 2, "abilities": [],
+		"blurb": "Local volunteer hurling improvised firebombs alongside Meridian troops.",
+		"attributes": ["Light", "Biological"], "campaign_only": true,
+		"supply_cost": 0, "max_hp": 180.0, "armor": 2.0, "radius": 0.55, "speed": 5.3, "sight_range": 17.0,
+		"push_priority": 1, "target_priority": -55.0, "abilities": [],
+		"weapon": {
+			"name": "Firebomb", "damage": 22.0, "bonus": {"Armored": 10.0, "Structure": 10.0},
+			"range": 8.5, "period": 2.4, "damage_point": 0.22, "backswing": 0.35,
+			"splash_radius": 2.6, "half_splash_radius": 1.6, "friendly_splash": 0.0, "projectile": "firebomb",
+			"targets_ground": true, "targets_air": false, "attack_type": "ranged", "sfx": "ridge_charge_throw",
+		},
 	},
 	"resistance_gate": {
 		"id": "resistance_gate", "name": "Side Alley Gate", "faction": "neutral",

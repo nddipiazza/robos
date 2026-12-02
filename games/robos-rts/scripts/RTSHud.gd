@@ -618,7 +618,8 @@ func _draw_minimap_units() -> void:
 		if not SimEngine.can_see_unit(viewer, u):
 			continue
 		var up: Vector2 = main.world_to_minimap(u["pos"])
-		var col := RTSData.get_player_color(int(u["owner"]))
+		var passive_ally: bool = int(u["owner"]) == viewer and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
+		var col := Color("#38bdf8") if passive_ally else RTSData.get_player_color(int(u["owner"]))
 		if u.unit_type == "shale_barrier":
 			draw_circle(up, 4.5, Color("#302b2b"))
 			draw_line(up + Vector2(-3, -3), up + Vector2(3, 3), Color("#f3c697"), 1.5, true)
@@ -641,6 +642,13 @@ func _draw_minimap_units() -> void:
 			var point := Vector2(objective.point[0], objective.point[1])
 			var pos: Vector2 = main.world_to_minimap(point)
 			var color := Color("#ffcd77") if objective.bonus else Color("#86e6f1")
+			if objective.kind == "checkpoint":
+				var pulse := fposmod(float(Time.get_ticks_msec()) * 0.0011, 1.0)
+				draw_arc(pos, 5.5 + pulse * 9.0, 0.0, TAU, 24, Color(color.r, color.g, color.b, (1.0 - pulse) * 0.9), 2.0, true)
+				var cp_diamond := PackedVector2Array([pos + Vector2(0, -6.5), pos + Vector2(6.5, 0), pos + Vector2(0, 6.5), pos + Vector2(-6.5, 0), pos + Vector2(0, -6.5)])
+				draw_colored_polygon(PackedVector2Array([pos + Vector2(0, -6), pos + Vector2(6, 0), pos + Vector2(0, 6), pos + Vector2(-6, 0)]), color)
+				draw_polyline(cp_diamond, Color.BLACK, 2.2, true)
+				continue
 			var diamond := PackedVector2Array([pos + Vector2(0, -5), pos + Vector2(5, 0), pos + Vector2(0, 5), pos + Vector2(-5, 0), pos + Vector2(0, -5)])
 			draw_polyline(diamond, Color.BLACK, 4.0, true)
 			draw_polyline(diamond, color, 2.0, true)
@@ -796,8 +804,9 @@ func _draw_single(u: Dictionary) -> void:
 	var sp: Rect2 = main.SEL_PANEL
 	var def := SimEngine.unit_definition_for(u.unit_type, u.owner)
 	var is_own: bool = u["owner"] == main.local_player
+	var passive_ally: bool = is_own and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
 	var show_garrison: bool = is_own and u.unit_type == "field_bunker" and u.build_progress >= 1.0
-	var pcol := RTSData.get_player_color(int(u["owner"]))
+	var pcol := Color("#38bdf8") if passive_ally else RTSData.get_player_color(int(u["owner"]))
 
 	# Portrait
 	var pr := Rect2(sp.position + Vector2(16, 16), Vector2(160, 160))
@@ -818,7 +827,9 @@ func _draw_single(u: Dictionary) -> void:
 	var sub := RTSData.get_faction_name(str(u["faction"]))
 	if not attrs.is_empty():
 		sub += "  ·  " + "  ·  ".join(PackedStringArray(attrs))
-	if not is_own and u.owner != 0:
+	if passive_ally:
+		sub = "Ally  ·  " + sub
+	elif not is_own and u.owner != 0:
 		sub = "Enemy  ·  " + sub
 	var sub_width := rx - x0 - 12.0
 	var sub_size := clampi(floori(15.0 * sub_width / maxf(sub_width, _text_w(sub, 15))), 11, 15)
@@ -989,6 +1000,8 @@ func _draw_single(u: Dictionary) -> void:
 		ry += 4.0
 
 	var status: Array = []
+	if passive_ally:
+		status.append("Allied  ·  Autonomous")
 	if is_own and u.get("hold_fire", false):
 		status.append("Holding fire")
 	if u.get("cloaked", false):

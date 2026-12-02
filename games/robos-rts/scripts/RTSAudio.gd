@@ -946,9 +946,9 @@ func _on_weapon_attack(attacker: Dictionary, target: Dictionary, weapon: Diction
 	_last_weapon_attack_pos = attacker_pos
 
 	if SimEngine.can_see_unit(local_player_id, attacker):
-		var launch_db := -5.0 if weapon.has("sentry_flight_ticks") else 0.0
+		var launch_db := -5.0 if weapon.has("sentry_flight_ticks") else (-2.0 if weapon.has("firebomb_flight_ticks") else 0.0)
 		play_at(get_weapon_sfx(weapon, unit_type), attacker_pos, launch_db, 0.055)
-	if weapon.has("sentry_flight_ticks"):
+	if weapon.has("sentry_flight_ticks") or weapon.has("firebomb_flight_ticks"):
 		return
 
 	if SimEngine.can_see_unit(local_player_id, target):
@@ -1018,9 +1018,9 @@ func _on_ability_triggered(unit: Dictionary, ability_id: String, pos: Vector2) -
 		if SimEngine.can_see_position(local_player_id, pos):
 			play_at(ab_id, pos, -3.0, 0.05)
 		return
-	if ab_id == "uprising_impact":
+	if ab_id in ["firebomb_impact", "uprising_impact"]:
 		if SimEngine.can_see_position(local_player_id, pos):
-			play_at("explosion_splash", pos, -3.0, 0.06)
+			play_at("explosion_splash", pos, -2.5, 0.06)
 		return
 	if ab_id == "detonate_sporeburst":
 		if unit.owner == local_player_id or SimEngine.can_see_position(local_player_id, pos):

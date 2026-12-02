@@ -692,14 +692,21 @@ static func _resistance_civilian(root: Node3D, armed: bool = true) -> void:
 	var pants := mat("civilian_pants", Color("#39474d"))
 	var boots := mat("civilian_boots", Color("#2d2523"))
 	var skin := mat("civilian_skin", Color("#bd8967"))
+	var band := mat("civilian_armband", Color("#38bdf8"), Color("#0284c7"), 0.55)
 	for side in [-1.0, 1.0]:
-		caps(root, 0.14, 0.68, pants, Vector3(0, 0.46, side * 0.17))
-		box(root, Vector3(0.34, 0.16, 0.25), boots, Vector3(0.09, 0.12, side * 0.17))
+		var leg := Node3D.new()
+		leg.name = "LegLeft" if side < 0.0 else "LegRight"
+		leg.position = Vector3(0.0, 0.72, side * 0.17)
+		root.add_child(leg)
+		caps(leg, 0.14, 0.68, pants, Vector3(0, -0.26, 0))
+		box(leg, Vector3(0.34, 0.16, 0.25), boots, Vector3(0.09, -0.60, 0))
 	box(root, Vector3(0.46, 0.55, 0.65), coat, Vector3(0, 0.98, 0))
 	box(root, Vector3(0.48, 0.13, 0.65), boots, Vector3(0, 0.75, 0))
 	sph(root, 0.22, skin, Vector3(0.06, 1.44, 0), Vector3(0.91, 1.16, 0.94))
 	sph(root, 0.19, boots, Vector3(-0.02, 1.54, 0), Vector3(1, 0.62, 1))
 	caps(root, 0.12, 0.59, coat, Vector3(0.07, 0.98, -0.39), Vector3(0, 0, 20))
+	if armed:
+		cyl(root, 0.132, 0.132, 0.11, band, Vector3(0.03, 1.08, -0.37), Vector3(0, 0, 20))
 	var arm := Node3D.new()
 	arm.name = "ThrowArm"
 	arm.position = Vector3(0.02, 1.15, 0.36)
@@ -708,9 +715,9 @@ static func _resistance_civilian(root: Node3D, armed: bool = true) -> void:
 	sph(arm, 0.105, skin, Vector3(0.39, -0.12, 0))
 	if not armed:
 		return
-	var bottle := cyl(arm, 0.09, 0.105, 0.32, mat("civilian_glass", Color("#527453")), Vector3(0.40, -0.02, 0.05))
+	var bottle := cyl(arm, 0.09, 0.105, 0.32, mat("civilian_glass", Color("#6c4b2a")), Vector3(0.40, -0.02, 0.05))
 	bottle.name = "Bottle"
-	sph(bottle, 0.075, mat("civilian_ember", Color("#ffab3d"), Color("#ff671a"), 1.5), Vector3(0, 0.19, 0))
+	sph(bottle, 0.085, mat("civilian_ember", Color("#ffbe55"), Color("#ff671a"), 1.8), Vector3(0, 0.20, 0))
 	var leader := Node3D.new()
 	leader.name = "LeaderDetails"
 	root.add_child(leader)

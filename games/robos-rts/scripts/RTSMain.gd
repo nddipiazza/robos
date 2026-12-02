@@ -510,7 +510,7 @@ func selected_owned() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for t in selected_tags:
 		var u: Dictionary = SimEngine.units.get(t, {})
-		if not u.is_empty() and u["owner"] == local_player and not u.get("campaign_scripted", false) and u.unit_type != "pursuit_fighter":
+		if not u.is_empty() and u["owner"] == local_player and not u.get("campaign_scripted", false) and not u.get("campaign_autonomous", false) and u.unit_type != "pursuit_fighter":
 			out.append(u)
 	return out
 
@@ -636,7 +636,7 @@ func _select_all_army(ungrouped_only: bool = false) -> void:
 	var tags: Array[int] = []
 	for unit in SimEngine.units.values():
 		if (unit.owner == local_player and unit.hp > 0.0 and not unit.is_worker and not unit.is_structure
-				and not unit.get("campaign_scripted", false) and not assigned.has(unit.tag) and unit.unit_type != "pursuit_fighter"):
+				and not unit.get("campaign_scripted", false) and not unit.get("campaign_autonomous", false) and not assigned.has(unit.tag) and unit.unit_type != "pursuit_fighter"):
 			tags.append(unit.tag)
 	if not tags.is_empty():
 		pending_ability = ""
@@ -897,12 +897,12 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, pick_typ
 			return
 		if clicked.unit_type == "pursuit_fighter" and clicked.owner == local_player:
 			return
-		if pick_type and clicked["owner"] == local_player:
+		if pick_type and clicked["owner"] == local_player and not clicked.get("campaign_autonomous", false):
 			var battlefield := Rect2(0.0, 0.0, 1920.0, HUD_TOP)
 			var camera: Camera3D = world_3d.camera_3d if world_3d else null
 			var viewer := viewing_player()
 			for u in SimEngine.units.values():
-				if u.owner != local_player or u.unit_type != clicked.unit_type or u.hp <= 0.0 or not SimEngine.can_see_unit(viewer, u):
+				if u.owner != local_player or u.unit_type != clicked.unit_type or u.get("campaign_autonomous", false) or u.hp <= 0.0 or not SimEngine.can_see_unit(viewer, u):
 					continue
 				var center_height := unit_height(u) * 0.4
 				if camera and camera.is_position_behind(Vector3(u.pos.x, SimEngine.unit_visual_elevation(u) + center_height, u.pos.y)):
@@ -922,7 +922,7 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, pick_typ
 
 	var box_units: Array[Dictionary] = []
 	for u in SimEngine.units.values():
-		if u["owner"] != local_player or u.unit_type == "pursuit_fighter":
+		if u["owner"] != local_player or u.unit_type == "pursuit_fighter" or u.get("campaign_autonomous", false):
 			continue
 		var sp2 := _unit_screen(u, unit_height(u) * 0.4)
 		if rect.has_point(sp2):
@@ -1909,7 +1909,7 @@ func _worker_build_offered(id: String) -> bool:
 func get_card_buttons() -> Array[Dictionary]:
 	var buttons: Array[Dictionary] = []
 	var pu := primary_unit()
-	if pu.is_empty() or pu["owner"] != local_player or pu.get("campaign_scripted", false) or observer_player >= 0:
+	if pu.is_empty() or pu["owner"] != local_player or pu.get("campaign_scripted", false) or pu.get("campaign_autonomous", false) or observer_player >= 0:
 		return buttons
 	var grid: bool = match_menu != null and match_menu.grid_hotkeys
 	if pu.has("burrow_transition") or pu.has("crawler_transition"):
@@ -2661,21 +2661,90 @@ func _draw_mutator_zones(font: Font) -> void:
 func _draw_campaign_markers(font: Font) -> void:
 	if not campaign_hud or campaign_hud.state.get("status") != "playing":
 		return
+	var pulse := fposmod(world_3d.anim_time * 0.9, 1.0)
+	var bob := sin(world_3d.anim_time * 4.2) * 5.0
 	for marker in campaign_hud.state.markers:
-		var point := Vector2(marker.point[0], marker.point[1])
-		var color: Color = CampaignHud.GOLD if marker.bonus else CampaignHud.CYAN
-		var center := world_to_screen(point, 2.5)
-		if not Rect2(0, 54, 1920, HUD_TOP - 58).has_point(center):
+		if marker.get("minimap_only", false) or marker.get("pickup_only", false):
 			continue
-		if marker.kind not in ["carrier", "hero"]:
-			_draw_range_ring(point, 2.6 if marker.bonus else 4.5, color, 2.0)
+		var point := Vector2(marker.point[0], marker.point[1])
+		var is_checkpoint: bool = marker.kind == "checkpoint"
+		var color: Color = CampaignHud.GOLD if marker.bonus else CampaignHud.CYAN
 		var label: String = marker.label
 		if marker.has("cover_seconds"):
 			var seconds: int = marker.cover_seconds
 			label += "  %d:%02d" % [seconds / 60, seconds % 60] if seconds > 0 else "  ·  Under fire"
+		var behind_camera := false
+		if world_3d.camera_3d:
+			behind_camera = world_3d.camera_3d.is_position_behind(Vector3(point.x, SimEngine.get_elevation_at(point) + 2.5, point.y))
+		var center := world_to_screen(point, 2.5) if not behind_camera else Vector2(-9999, -9999)
+		var viewport_bounds := Rect2(0, 54, 1920, HUD_TOP - 58)
+		if not viewport_bounds.has_point(center):
+			if is_checkpoint:
+				_draw_offscreen_checkpoint_indicator(font, point, label, color, bob)
+			continue
+		if is_checkpoint:
+			_draw_range_ring(point, 6.2, Color(0, 0, 0, 0.72), 7.0)
+			_draw_range_ring(point, 6.2, Color("#4ef2ff"), 4.2)
+			_draw_range_ring(point, 4.0, Color(1.0, 0.84, 0.40, 0.86), 2.4)
+			_draw_range_ring(point, lerpf(1.8, 6.0, pulse), Color(0.55, 0.98, 1.0, (1.0 - pulse) * 0.85), 2.8)
+			var arrow_tip := world_to_screen(point, 2.2) + Vector2(0, bob)
+			var chevron := PackedVector2Array([
+				arrow_tip,
+				arrow_tip + Vector2(-12, -16),
+				arrow_tip + Vector2(0, -11),
+				arrow_tip + Vector2(12, -16),
+			])
+			draw_colored_polygon(chevron, Color("#ffcd77"))
+			chevron.append(chevron[0])
+			draw_polyline(chevron, Color(0, 0, 0, 0.85), 2.0, true)
+			var text_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 28.0
+			var pill := Rect2(arrow_tip.x - text_w * 0.5, arrow_tip.y - 48.0, text_w, 28.0)
+			draw_rect(pill, Color(0.02, 0.06, 0.10, 0.90))
+			draw_rect(pill, Color("#4ef2ff"), false, 2.0)
+			draw_string(font, pill.position + Vector2(0, 20), label, HORIZONTAL_ALIGNMENT_CENTER, text_w, 19, Color("#f2fcff"))
+			continue
+		if marker.kind not in ["carrier", "hero"]:
+			_draw_range_ring(point, 2.6 if marker.bonus else 4.5, color, 2.0)
 		var label_at := center - Vector2(118, 16)
 		draw_string(font, label_at + Vector2.ONE, label, HORIZONTAL_ALIGNMENT_CENTER, 236, 18, Color.BLACK)
 		draw_string(font, label_at, label, HORIZONTAL_ALIGNMENT_CENTER, 236, 18, color)
+
+func _draw_offscreen_checkpoint_indicator(font: Font, point: Vector2, label: String, color: Color, bob: float) -> void:
+	var focus: Vector2 = world_3d.get_focus()
+	var world_dir := (point - focus).normalized()
+	if world_dir.is_zero_approx():
+		return
+	var screen_origin := world_to_screen(focus, 0.5)
+	var screen_step := world_to_screen(focus + world_dir * 6.0, 0.5)
+	var dir := (screen_step - screen_origin).normalized()
+	if dir.is_zero_approx():
+		dir = Vector2.DOWN
+	var view_center := Vector2(960.0, (58.0 + HUD_TOP) * 0.5)
+	var half := Vector2(820.0, (HUD_TOP - 58.0) * 0.5 - 52.0)
+	var scale_x := half.x / maxf(0.001, absf(dir.x))
+	var scale_y := half.y / maxf(0.001, absf(dir.y))
+	var edge := view_center + dir * minf(scale_x, scale_y)
+	var side := dir.orthogonal()
+	var tip := edge + dir * (16.0 + bob * 0.5)
+	var arrow := PackedVector2Array([
+		tip,
+		edge - dir * 8.0 + side * 12.0,
+		edge - dir * 3.0,
+		edge - dir * 8.0 - side * 12.0,
+	])
+	draw_colored_polygon(arrow, Color("#4ef2ff"))
+	arrow.append(arrow[0])
+	draw_polyline(arrow, Color(0, 0, 0, 0.9), 2.2, true)
+	var text_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24.0
+	var badge_center := edge - dir * 30.0
+	var pill := Rect2(
+		clampf(badge_center.x - text_w * 0.5, 24.0, 1896.0 - text_w),
+		clampf(badge_center.y - 14.0, 68.0, HUD_TOP - 42.0),
+		text_w, 28.0
+	)
+	draw_rect(pill, Color(0.02, 0.06, 0.10, 0.92))
+	draw_rect(pill, color, false, 2.0)
+	draw_string(font, pill.position + Vector2(0, 19), label, HORIZONTAL_ALIGNMENT_CENTER, text_w, 17, Color("#f2fcff"))
 
 func _draw_recon_sweeps() -> void:
 	if SimEngine.vision == null:
@@ -3249,7 +3318,8 @@ func _draw_unit_bars(u: Dictionary, font: Font) -> void:
 			_bar(Rect2(x0, y, bar_w, bar_h), clampf(u["shields"] / u["max_shields"], 0.0, 1.0), Color("#5ab8f5"))
 			y -= bar_h + 1.0
 		var ratio := clampf(u["hp"] / maxf(1.0, u["max_hp"]), 0.0, 1.0)
-		var hp_col := Color("#4ade80") if is_own else Color("#ef6b5c")
+		var passive_ally: bool = is_own and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
+		var hp_col := Color("#38bdf8") if passive_ally else (Color("#4ade80") if is_own else Color("#ef6b5c"))
 		if is_own and ratio <= 0.25:
 			hp_col = Color("#ef4444")
 		elif is_own and ratio <= 0.5:

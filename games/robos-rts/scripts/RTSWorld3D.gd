@@ -39,10 +39,16 @@ var unit_nodes: Dictionary = {}     # tag -> Node3D
 var _howitzer_transforms: Dictionary = {} # tag -> Dictionary
 var resource_nodes: Dictionary = {} # tag -> Node3D
 var _campaign_pickups: Dictionary = {}
+var _campaign_beacons: Dictionary = {}
 var build_blueprints: Dictionary = {} # position -> Node3D
 var _blueprint_material: StandardMaterial3D
 var _blueprint_outline: StandardMaterial3D
 var active_fx: Array[Dictionary] = []
+var _firebomb_nodes: Array[Node3D] = []
+var _firebomb_bottle_mesh: CylinderMesh
+var _firebomb_flame_mesh: SphereMesh
+var _firebomb_last_tick := -1
+var _firebomb_subtick := 0.0
 var _sentry_dart_mesh: CapsuleMesh
 var _sentry_plume_mesh: CylinderMesh
 var cam_height: float = 50.0
@@ -446,8 +452,12 @@ func _rebuild_static_3d_map() -> void:
 	_unit_batches.clear()
 	resource_nodes.clear()
 	_campaign_pickups.clear()
+	_campaign_beacons.clear()
 	build_blueprints.clear()
 	active_fx.clear()
+	_firebomb_nodes.clear()
+	_firebomb_last_tick = -1
+	_firebomb_subtick = 0.0
 	_last_pos.clear()
 
 	var mw := SimEngine.map_width
@@ -710,7 +720,7 @@ func _campaign_landmark(assault: bool) -> void:
 			Vector2(121, 114), Vector2(122, 132), Vector2(117, 142), Vector2(95, 141),
 			Vector2(60, 140), Vector2(36, 129), Vector2(32, 118), Vector2(41, 104),
 			Vector2(55, 95), Vector2(48, 82), Vector2(37, 75), Vector2(34, 69), Vector2(37, 59),
-			Vector2(59, 55), Vector2(73, 46), Vector2(83, 34), Vector2(94, 11),
+			Vector2(47, 46), Vector2(72, 38), Vector2(90, 32), Vector2(91, 22), Vector2(94, 11),
 		]), Color("#333730"))
 	elif mission.mission_index == mission.RECOVERY:
 		var dig: Vector2 = mission.DIG_SITE
@@ -1016,7 +1026,17 @@ func _scatter_decor() -> void:
 # ---------------------------------------------------------------------------
 func sync_campaign_pickups(markers: Array) -> void:
 	var visible := {}
+	var beacon_visible := {}
 	for marker in markers:
+		if marker.get("kind", "") == "checkpoint":
+			var b_pt := Vector2(marker.point[0], marker.point[1])
+			beacon_visible[b_pt] = true
+			if not _campaign_beacons.has(b_pt):
+				var beacon := _build_checkpoint_beacon()
+				beacon.position = Vector3(b_pt.x, SimEngine.get_elevation_at(b_pt) + 0.07, b_pt.y)
+				fx_root.add_child(beacon)
+				_campaign_beacons[b_pt] = beacon
+			continue
 		var kind: String = marker.get("pickup", marker.kind)
 		var kind_index := CAMPAIGN_PICKUP_KINDS.find(kind)
 		if kind_index < 0:
@@ -1037,6 +1057,87 @@ func sync_campaign_pickups(markers: Array) -> void:
 			model.hide()
 			model.queue_free()
 			_campaign_pickups.erase(key)
+	for b_pt in _campaign_beacons.keys():
+		if not beacon_visible.has(b_pt):
+			var beacon: Node3D = _campaign_beacons[b_pt]
+			if is_instance_valid(beacon):
+				beacon.hide()
+				beacon.queue_free()
+			_campaign_beacons.erase(b_pt)
+
+func _build_checkpoint_beacon() -> Node3D:
+	var root := Node3D.new()
+	root.name = "CheckpointBeacon"
+	var disc_mi := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 6.2
+	disc.bottom_radius = 6.2
+	disc.height = 0.03
+	disc.radial_segments = 36
+	disc_mi.mesh = disc
+	var disc_mat := _fx_mat(Color(0.14, 0.88, 1.0, 0.16))
+	disc_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	disc_mi.material_override = disc_mat
+	disc_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(disc_mi)
+
+	var outer_mat := _fx_mat(Color(0.38, 0.96, 1.0, 0.96))
+	outer_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var outer := Models.ring(root, 5.65, 6.28, outer_mat, Vector3(0, 0.03, 0))
+	outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var inner_mat := _fx_mat(Color(1.0, 0.84, 0.38, 0.85))
+	inner_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var inner := Models.ring(root, 3.65, 4.05, inner_mat, Vector3(0, 0.04, 0))
+	inner.name = "InnerRing"
+	inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var pulse_mat := _fx_mat(Color(0.52, 0.98, 1.0, 0.85))
+	pulse_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var pulse := Models.ring(root, 5.5, 6.0, pulse_mat, Vector3(0, 0.06, 0))
+	pulse.name = "PulseRing"
+	pulse.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var pillar_mi := MeshInstance3D.new()
+	pillar_mi.name = "BeaconColumn"
+	var col_mesh := CylinderMesh.new()
+	col_mesh.top_radius = 5.85
+	col_mesh.bottom_radius = 6.05
+	col_mesh.height = 2.2
+	col_mesh.radial_segments = 32
+	col_mesh.cap_top = false
+	col_mesh.cap_bottom = false
+	pillar_mi.mesh = col_mesh
+	var col_mat := _fx_mat(Color(0.22, 0.90, 1.0, 0.13))
+	col_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pillar_mi.material_override = col_mat
+	pillar_mi.position = Vector3(0, 1.1, 0)
+	pillar_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(pillar_mi)
+	return root
+
+func _animate_campaign_beacons() -> void:
+	if _campaign_beacons.is_empty():
+		return
+	var wave := fposmod(anim_time * 0.85, 1.0)
+	var bob := 0.95 + 0.22 * sin(anim_time * 3.2)
+	for beacon: Node3D in _campaign_beacons.values():
+		if not is_instance_valid(beacon):
+			continue
+		var pulse := beacon.get_node_or_null("PulseRing") as MeshInstance3D
+		if pulse:
+			var s := lerpf(0.24, 1.02, wave)
+			pulse.scale = Vector3(s, 0.25, s)
+			var mat := pulse.material_override as StandardMaterial3D
+			if mat:
+				mat.albedo_color = Color(0.52, 0.98, 1.0, (1.0 - wave) * 0.88)
+		var inner := beacon.get_node_or_null("InnerRing") as MeshInstance3D
+		if inner:
+			var s2 := 0.96 + 0.06 * sin(anim_time * 4.0)
+			inner.scale = Vector3(s2, 0.25, s2)
+		var col := beacon.get_node_or_null("BeaconColumn") as MeshInstance3D
+		if col:
+			col.scale.y = bob
 
 func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int = 1) -> void:
 	if is_instance_valid(_campaign_lava):
@@ -1107,6 +1208,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 
 	# Units and structures
 	var own_ring := Models.mat("ring_own", Color("#3fd97a"), Color("#22c55e"), 0.45, 0.0, 0.5)
+	var ally_ring := Models.mat("ring_ally", Color("#38bdf8"), Color("#0ea5e9"), 0.5, 0.0, 0.48)
 	var foe_ring := Models.mat("ring_foe", Color("#f0645a"), Color("#ef4444"), 0.45, 0.0, 0.5)
 	var human_transforms: Dictionary = {}
 	var planned_sites: Dictionary = {}
@@ -1203,16 +1305,23 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 				var clip := ("hover" if player.has_animation("hover") else "walk") if moving else "idle"
 				if player.has_animation(clip) and player.current_animation != clip:
 					player.play(clip, 0.10)
-		if u.has("uprising_hit_tick"):
-			var recoil := clampf((SimEngine.tick - int(u.uprising_hit_tick)) * SimEngine.TICK_DT / 0.44, 0.0, 1.0)
-			var lift := sin(recoil * PI)
-			u_node.position.y += lift * 1.1
-			u_node.rotation.z = -lift * 0.35
 		if ut == "resistance_civilian":
 			var arm := u_node.get_node("ThrowArm") as Node3D
-			var since_throw := (SimEngine.tick - int(u.get("uprising_throw_tick", -100))) * SimEngine.TICK_DT
-			arm.rotation.z = lerpf(1.65, -0.2, smoothstep(0.0, 0.26, since_throw)) if since_throw < 0.45 else (0.19 * sin(anim_time * 16.0 + float(u_tag)) if moving else 0.0)
-			arm.get_node("Bottle").visible = since_throw >= 0.48
+			var since_throw := (SimEngine.tick - int(u.get("uprising_throw_tick", -1000))) * SimEngine.TICK_DT
+			if u.attack_state == "windup":
+				var windup_t := 1.0 - clampf(float(u.attack_state_timer) / maxf(0.05, float(u.attack_windup_duration)), 0.0, 1.0)
+				arm.rotation.z = lerpf(0.25, 1.72, windup_t)
+			elif since_throw < 0.55:
+				arm.rotation.z = lerpf(1.72, -0.42, smoothstep(0.0, 0.28, since_throw))
+			else:
+				arm.rotation.z = 0.22 * sin(anim_time * 10.5 + float(u_tag)) if moving else 0.07 * sin(anim_time * 2.6 + float(u_tag))
+			arm.get_node("Bottle").visible = u.attack_state == "windup" or since_throw >= 1.1
+			var leg_l := u_node.get_node_or_null("LegLeft") as Node3D
+			var leg_r := u_node.get_node_or_null("LegRight") as Node3D
+			if leg_l and leg_r:
+				var stride := sin(anim_time * 11.5 + float(u_tag)) * 0.52 if moving else 0.0
+				leg_l.rotation.z = stride
+				leg_r.rotation.z = -stride
 		if ut == "sporeburst" and u_node.has_meta("sporeburst_roll"):
 			var roll: Node3D = u_node.get_meta("sporeburst_roll")
 			var rolling: bool = u.get("rolling_spores", false) and moving and not u.get("burrowed", false)
@@ -1274,9 +1383,10 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 
 		var sel_ring: MeshInstance3D = u_node.get_node_or_null("SelectionRing")
 		if sel_ring:
+			var passive_ally: bool = u["owner"] == local_player and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
 			sel_ring.position.y = 0.08 + silo_depth
-			sel_ring.visible = selected_tags.has(u_tag)
-			sel_ring.material_override = own_ring if u["owner"] == local_player else foe_ring
+			sel_ring.visible = selected_tags.has(u_tag) or passive_ally
+			sel_ring.material_override = ally_ring if passive_ally else (own_ring if u["owner"] == local_player else foe_ring)
 
 		var shield_sphere: MeshInstance3D = u_node.get_node_or_null("ShieldBubble")
 		if shield_sphere:
@@ -1322,8 +1432,10 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			build_blueprints.erase(point)
 
 	_sync_human_batches(human_transforms)
+	_animate_campaign_beacons()
 	_update_canticle_fx()
 	_update_neural_tether_fx()
+	_sync_firebombs(delta)
 	_update_fx(delta)
 	sync_ms = (Time.get_ticks_usec() - sync_started) / 1000.0
 
@@ -1996,6 +2108,10 @@ func _on_weapon_attack(attacker: Dictionary, target: Dictionary, weapon: Diction
 		return
 	if weapon.has("sentry_flight_ticks"):
 		_render_sentry_volley(attacker, target, weapon)
+		return
+	if weapon.has("firebomb_flight_ticks"):
+		var throw_origin: Vector3 = weapon.get("firebomb_origin", Vector3(from_pos.x, SimEngine.unit_visual_elevation(attacker) + 1.15, from_pos.y))
+		_spawn_burst(throw_origin, Color("#ffc36b"), 0.18, 0.11, 1.7, Vector3.UP * 0.35, true)
 		return
 	if attacker.unit_type == "ridge_scout":
 		_play_scout_animation(attacker.tag, "fire")
@@ -2713,8 +2829,8 @@ func _on_visual_ability(unit: Dictionary, ability: String, p: Vector2) -> void:
 			_spawn_burst(ground + Vector3.UP * 0.24, Color("#ffbe75"), 0.9, 0.3, 2.6, Vector3.ZERO, true)
 			_spawn_burst(ground + Vector3.UP * 0.55, Color(0.34, 0.28, 0.21, 0.6), 1.0, 0.7, 1.3, Vector3.UP)
 		return
-	if ability in ["uprising_throw", "uprising_impact"]:
-		_render_uprising_ability(unit, ability, p)
+	if ability in ["firebomb_impact", "uprising_impact"]:
+		_render_firebomb_impact(unit, p)
 		return
 	if ability != "detonate_sporeburst" or _skip_transient_fx() or not _effect_near_view(p):
 		return
@@ -2744,27 +2860,89 @@ func _play_robotics_clip(tag: int, clip: String) -> void:
 			player.stop()
 			player.play(clip, 0.04)
 
-func _render_uprising_ability(unit: Dictionary, ability: String, point: Vector2) -> void:
+func _build_firebomb_node() -> Node3D:
+	if _firebomb_bottle_mesh == null:
+		_firebomb_bottle_mesh = CylinderMesh.new()
+		_firebomb_bottle_mesh.top_radius = 0.085
+		_firebomb_bottle_mesh.bottom_radius = 0.115
+		_firebomb_bottle_mesh.height = 0.36
+		_firebomb_bottle_mesh.radial_segments = 8
+		_firebomb_flame_mesh = SphereMesh.new()
+		_firebomb_flame_mesh.radius = 0.13
+		_firebomb_flame_mesh.height = 0.28
+		_firebomb_flame_mesh.radial_segments = 8
+		_firebomb_flame_mesh.rings = 4
+	var root := Node3D.new()
+	root.name = "FirebombProjectile"
+	var glass := MeshInstance3D.new()
+	glass.mesh = _firebomb_bottle_mesh
+	glass.material_override = Models.mat("firebomb_glass", Color("#8a5828"), Color("#d97706"), 0.55)
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(glass)
+	var flame := MeshInstance3D.new()
+	flame.mesh = _firebomb_flame_mesh
+	var flame_mat := _fx_mat(Color(1.0, 0.72, 0.24, 0.95))
+	flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	flame.material_override = flame_mat
+	flame.position = Vector3(0.0, 0.22, 0.0)
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(flame)
+	return root
+
+func _sync_firebombs(delta: float) -> void:
+	if _firebomb_last_tick != SimEngine.tick:
+		_firebomb_last_tick = SimEngine.tick
+		_firebomb_subtick = 0.0
+	elif not SimEngine.paused:
+		_firebomb_subtick = minf(_firebomb_subtick + delta * SimEngine.TICK_RATE * SimEngine.sim_speed, 1.0)
+	var flights: Array = SimEngine.firebombs
+	while _firebomb_nodes.size() < flights.size():
+		var node := _build_firebomb_node()
+		node.hide()
+		fx_root.add_child(node)
+		_firebomb_nodes.append(node)
+	for idx in _firebomb_nodes.size():
+		var node: Node3D = _firebomb_nodes[idx]
+		if idx >= flights.size():
+			node.hide()
+			continue
+		var shot: Dictionary = flights[idx]
+		var point: Vector2 = shot.aim_pos
+		var target: Dictionary = SimEngine.units.get(shot.target, {})
+		if not target.is_empty() and target.hp > 0.0 and target.pos.distance_to(point) <= 2.2 + float(target.radius):
+			point = target.pos
+		var start: Vector3 = shot.origin
+		var finish := Vector3(point.x, SimEngine.get_elevation_at(point) + 0.25, point.y)
+		var total_ticks := maxf(1.0, float(int(shot.impact) - int(shot.launched_at)))
+		var elapsed := float(SimEngine.tick - int(shot.launched_at)) + (0.0 if SimEngine.paused else _firebomb_subtick)
+		var progress := clampf(elapsed / total_ticks, 0.0, 1.0)
+		var arc := clampf(start.distance_to(finish) * 0.24, 1.15, 3.2)
+		var position := start.lerp(finish, progress) + Vector3.UP * (arc * 4.0 * progress * (1.0 - progress))
+		var ground := Vector2(position.x, position.z)
+		if not _effect_near_view(ground) or not SimEngine.can_see_position(_viewing_player, ground):
+			node.hide()
+			continue
+		node.position = position
+		node.rotation = Vector3(progress * TAU * 1.8, -start.direction_to(finish).signed_angle_to(Vector3.FORWARD, Vector3.UP), 0.35)
+		node.show()
+
+func _render_firebomb_impact(unit: Dictionary, point: Vector2) -> void:
 	if _skip_transient_fx() or not _effect_near_view(point) or not SimEngine.can_see_position(_viewing_player, point):
 		return
 	var ground := Vector3(point.x, SimEngine.get_elevation_at(point), point.y)
-	if ability == "uprising_throw":
-		var start := Vector3(unit.pos.x, SimEngine.unit_visual_elevation(unit) + 1.45, unit.pos.y)
-		_spawn_attack_projectile(start, ground + Vector3.UP * 0.24, Color("#ffb94f"), 0.22, "lob", 0.0, 0.375)
-		return
-	var center := ground + Vector3.UP * 0.55
-	_spawn_burst(center, Color(1.0, 0.61, 0.20, 0.95), 1.25, 0.28, 2.7, Vector3.ZERO, true)
-	_spawn_burst(center, Color(0.32, 0.25, 0.21, 0.77), 1.15, 1.0, 2.5, Vector3(0, 2.0, 0))
-	_spawn_scorch(ground, 2.5)
-	for index in 6:
-		var angle := float(index) * TAU / 6.0 + float(unit.tag)
-		var scatter := Vector3(cos(angle) * 4.2, 0.4 + float(index % 3) * 0.5, sin(angle) * 4.2)
-		_spawn_burst(center, Color(1.0, 0.38, 0.08, 0.82), 0.29, 0.51, 0.45, scatter, true)
+	var center := ground + Vector3.UP * 0.36
+	_spawn_burst(center, Color(1.0, 0.64, 0.18, 0.94), 0.85, 0.26, 2.35, Vector3.ZERO, true)
+	_spawn_burst(center + Vector3.UP * 0.2, Color(0.28, 0.23, 0.20, 0.62), 0.78, 0.68, 1.9, Vector3(0, 1.35, 0))
+	_spawn_scorch(ground, 1.45)
+	for index in 4:
+		var angle := float(index) * TAU / 4.0 + float(unit.get("tag", 0))
+		var scatter := Vector3(cos(angle) * 2.6, 0.35 + float(index % 2) * 0.35, sin(angle) * 2.6)
+		_spawn_burst(center, Color(1.0, 0.42, 0.10, 0.82), 0.20, 0.38, 0.4, scatter, true)
 	if active_fx.size() < MAX_ACTIVE_FX:
-		var wave := Models.ring(fx_root, 0.91, 1.0, _fx_mat(Color(1.0, 0.73, 0.36, 0.8)), ground + Vector3.UP * 0.13)
+		var wave := Models.ring(fx_root, 0.55, 0.68, _fx_mat(Color(1.0, 0.68, 0.28, 0.75)), ground + Vector3.UP * 0.10)
 		wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		active_fx.append({"node": wave, "mat": wave.material_override, "ttl": 0.31, "max": 0.31,
-			"kind": "burst", "col": Color(1.0, 0.73, 0.36, 0.8), "grow": 3.5, "drift": Vector3.ZERO})
+		active_fx.append({"node": wave, "mat": wave.material_override, "ttl": 0.26, "max": 0.26,
+			"kind": "burst", "col": Color(1.0, 0.68, 0.28, 0.75), "grow": 3.1, "drift": Vector3.ZERO})
 
 func _on_unit_destroyed(dead: Dictionary) -> void:
 	var p: Vector2 = dead["pos"]
@@ -2782,8 +2960,6 @@ func _on_unit_destroyed(dead: Dictionary) -> void:
 		"neutral": col = Color(0.78, 0.7, 0.62, 0.8)
 	if not _skip_transient_fx():
 		_keep_robotics_death_animation(dead.tag)
-		if not dead.is_structure and dead.attributes.has("Armored") and int(dead.get("uprising_hit_tick", -1)) == SimEngine.tick:
-			_spawn_uprising_tumble(dead, base)
 		_spawn_burst(base + Vector3(0, rad * 0.8, 0), col, rad * (1.2 if dead["is_structure"] else 0.9), 0.55, 2.8)
 		if dead["is_structure"]:
 			_spawn_burst(base + Vector3(rad * 0.3, rad * 1.2, 0), Color(1.0, 0.85, 0.5, 0.8), rad * 0.8, 0.8, 2.2)
@@ -2808,20 +2984,6 @@ func _keep_robotics_death_animation(tag: int) -> void:
 	unit_nodes.erase(tag)
 	_last_pos.erase(tag)
 	active_fx.append({"node": model, "kind": "robotics_death", "ttl": duration, "max": duration, "col": Color.WHITE})
-
-func _spawn_uprising_tumble(dead: Dictionary, base: Vector3) -> void:
-	if active_fx.size() >= MAX_ACTIVE_FX:
-		return
-	var remains := Models.build(_appearance_type(dead), int(dead.get("disguise_owner", dead.owner)))
-	fx_root.add_child(remains)
-	remains.position = base
-	remains.rotation.y = -float(dead.facing)
-	var center: Vector2 = dead.uprising_hit_origin
-	var away: Vector2 = (dead.pos - center).normalized()
-	if away.is_zero_approx():
-		away = Vector2.from_angle(dead.facing + PI)
-	active_fx.append({"node": remains, "ttl": 0.59, "max": 0.59, "kind": "tumble", "col": Color.WHITE,
-		"origin": base, "drift": Vector3(away.x, 0, away.y) * 2.5})
 
 func _effect_near_view(pos: Vector2) -> bool:
 	# Conservative margin includes beams crossing the view and tall structures.

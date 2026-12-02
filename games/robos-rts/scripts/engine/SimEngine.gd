@@ -179,6 +179,7 @@ var emp_projectiles: Array[Dictionary] = []
 var watchkeeper_missiles: Array[Dictionary] = []
 var sentinel_missiles: Array[Dictionary] = []
 var sentry_missiles: Array[Dictionary] = []
+var firebombs: Array[Dictionary] = []
 var archon_approaches: Dictionary = {}
 var guardian_shields: Dictionary = {}
 var caustic_strikes: Array[Dictionary] = []
@@ -328,6 +329,7 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	watchkeeper_missiles.clear()
 	sentinel_missiles.clear()
 	sentry_missiles.clear()
+	firebombs.clear()
 	archon_approaches.clear()
 	guardian_shields.clear()
 	caustic_strikes.clear()
@@ -2015,6 +2017,8 @@ func _step_single_tick() -> void:
 		_step_sentinel_missiles()
 	if not sentry_missiles.is_empty():
 		_step_sentry_missiles()
+	if not firebombs.is_empty():
+		_step_firebombs()
 	if not caustic_strikes.is_empty():
 		_step_caustic_strikes()
 	_step_lattice_bursts()
@@ -5411,6 +5415,9 @@ func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary, shoot
 	if shooter.unit_type == "sentry_turret":
 		_launch_sentry_volley(attacker, primary_target, wpn, base_dmg, bonus_dict, attacks)
 		return true
+	elif shooter.unit_type == "resistance_civilian":
+		_launch_firebomb(attacker, primary_target, wpn, base_dmg, bonus_dict)
+		return true
 
 	var splash_rad := float(wpn.get("splash_radius", 0.0))
 	var slow_factor := float(wpn.get("concussive_slow", 0.0))
@@ -5494,6 +5501,54 @@ func _step_sentry_missiles() -> void:
 				_note_unseen_weapon_hit(target)
 			ability_triggered.emit(target, "sentry_missile_impact", target.pos)
 	sentry_missiles = pending
+
+func _launch_firebomb(attacker: Dictionary, target: Dictionary, weapon: Dictionary, damage: float, bonuses: Dictionary) -> void:
+	var distance: float = attacker.pos.distance_to(target.pos)
+	var flight_seconds := clampf(0.30 + distance * 0.034, 0.34, 0.62)
+	var flight_ticks := maxi(1, roundi(flight_seconds * TICK_RATE))
+	var aim_pos: Vector2 = target.pos + Vector2(target.get("vel", Vector2.ZERO)) * (flight_seconds * 0.45)
+	attacker["uprising_throw_tick"] = tick
+	var heading := Vector2.from_angle(float(attacker.facing))
+	var side := heading.orthogonal() * 0.36
+	var hand_2d: Vector2 = attacker.pos + heading * 0.40 + side
+	var origin := Vector3(hand_2d.x, unit_visual_elevation(attacker) + 1.15, hand_2d.y)
+	firebombs.append({
+		"source": attacker,
+		"target": target.tag,
+		"aim_pos": aim_pos,
+		"origin": origin,
+		"weapon": weapon,
+		"damage": damage,
+		"bonuses": bonuses,
+		"launched_at": tick,
+		"impact": tick + flight_ticks,
+		"ticks": flight_ticks,
+	})
+	var thrown := weapon.merged({
+		"firebomb_flight_ticks": flight_ticks,
+		"firebomb_aim_pos": aim_pos,
+		"firebomb_origin": origin,
+	})
+	_emit_weapon_fire(attacker, target, thrown, false, true)
+
+func _step_firebombs() -> void:
+	var pending: Array[Dictionary] = []
+	for shot in firebombs:
+		if tick < int(shot.impact):
+			pending.append(shot)
+			continue
+		var source: Dictionary = shot.source
+		var impact_pos: Vector2 = shot.aim_pos
+		var target: Dictionary = units.get(shot.target, {})
+		var direct_tag := 0
+		if not target.is_empty() and target.hp > 0.0 and target.owner != source.owner and _weapon_can_hit(shot.weapon, target):
+			if target.pos.distance_to(impact_pos) <= 2.2 + float(target.radius):
+				impact_pos = target.pos
+				direct_tag = target.tag
+				_apply_damage_to_target(source, target, shot.damage, shot.bonuses, 1.0, shot.weapon.get("ignores_armor", false), shot.weapon)
+		_apply_weapon_splash(source, direct_tag, impact_pos, shot.weapon, shot.damage)
+		ability_triggered.emit(source, "firebomb_impact", impact_pos)
+	firebombs = pending
 
 func _note_unseen_weapon_hit(victim: Dictionary) -> void:
 	var previous: Dictionary = unseen_weapon_hits.get(victim.owner, {})
@@ -5597,20 +5652,7 @@ func _apply_weapon_splash(attacker: Dictionary, direct_tag: int, center: Vector2
 		var falloff := 0.5 if edge_distance <= float(weapon.get("half_splash_radius", radius * SPLASH_INNER_RADIUS_RATIO)) else 0.25
 		if weapon.has("full_splash_radius") and edge_distance <= float(weapon.full_splash_radius):
 			falloff = 1.0
-		if not wave.is_empty():
-			target["uprising_hit_tick"] = tick
-			target["uprising_hit_origin"] = center
 		_apply_damage_to_target(attacker, target, damage, weapon.get("bonus", {}), falloff * allegiance, false, weapon)
-
-func apply_uprising_blast(source: Dictionary, target: Dictionary, center: Vector2, wave: Array) -> void:
-	var mortar: Dictionary = RTSData.get_unit_def("howitzer_emplaced").weapon
-	var direct_tag := 0
-	if not target.is_empty() and target.tag in wave and center.distance_to(target.pos) <= 1.0 + float(target.radius):
-		direct_tag = target.tag
-		target["uprising_hit_tick"] = tick
-		target["uprising_hit_origin"] = center
-		_apply_damage_to_target(source, target, float(mortar.damage), mortar.bonus, 1.0)
-	_apply_weapon_splash(source, direct_tag, center, mortar, float(mortar.damage), wave)
 
 func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg: float, bonus_dict: Dictionary, mult: float, bypass_armor: bool = false, weapon: Dictionary = {}) -> void:
 	if int(target.get("stasis_until", 0)) > tick or target.get("dread_in_transit", false) or target.get("gas_extracting", false) or target.get("campaign_shielded", false):
@@ -5928,7 +5970,7 @@ func campaign_allows_ability(owner: int, ability_id: String) -> bool:
 		return ability_id not in ["build_field_bunker", "build_field_armory", "train_torchguard", "call_roadwardens"]
 	return campaign.allows_ability(ability_id, RTSData.get_ability_def(ability_id))
 
-func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vector2.ZERO, target_tag: int = 0, extra: String = "", queue: bool = false, stay_on_route: bool = false) -> Dictionary:
+func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vector2.ZERO, target_tag: int = 0, extra: String = "", queue: bool = false, stay_on_route: bool = false, campaign_order: bool = false) -> Dictionary:
 	if _scenario_finished():
 		return {"ok": false, "accepted": 0, "error": "Mission has finished" if campaign != null else "Match has finished"}
 	var accepted: int = 0
@@ -5936,7 +5978,7 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 	var seen := {}
 	for t in unit_tags:
 		var tag_int = int(t)
-		if units.has(tag_int) and not units[tag_int].get("campaign_scripted", false) and not seen.has(tag_int):
+		if units.has(tag_int) and not units[tag_int].get("campaign_scripted", false) and (campaign_order or not units[tag_int].get("campaign_autonomous", false)) and not seen.has(tag_int):
 			seen[tag_int] = true
 			valid_units.append(units[tag_int])
 
@@ -10003,6 +10045,10 @@ func get_observation(perspective_player: int = 0) -> Dictionary:
 				entry["disguised_as"] = u.disguise_type
 			if u.get("campaign_scripted", false):
 				entry["campaign_scripted"] = true
+			if u.get("campaign_autonomous", false):
+				entry["campaign_autonomous"] = true
+			if u.get("campaign_ally", false):
+				entry["campaign_ally"] = true
 			if u.has("passengers"):
 				entry["passengers"] = u.passengers.map(func(passenger): return passenger.tag)
 			if _is_brood_tunnel_endpoint(u):

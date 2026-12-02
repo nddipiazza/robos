@@ -38,7 +38,7 @@ func _view() -> Dictionary:
 	return sim.campaign.snapshot(sim)
 
 func _army() -> Array:
-	return sim.units.values().filter(func(u): return u.owner == 1 and not u.is_structure and not u.is_worker and not u.get("campaign_scripted", false)).map(func(u): return u.tag)
+	return sim.units.values().filter(func(u): return u.owner == 1 and not u.is_structure and not u.is_worker and not u.get("campaign_scripted", false) and not u.get("campaign_autonomous", false)).map(func(u): return u.tag)
 
 func _unit_named(id: String) -> Dictionary:
 	for unit in sim.units.values():
@@ -462,22 +462,35 @@ func _test_assault(take_detours: bool) -> void:
 	_check(_view().cue_history == ["arrival", "road", "square", "convoy", "perimeter_low", "uprising", "signal_off"], "Each assault scene triggers once in sequence")
 	var civilians: Array = sim.units.values().filter(func(unit): return unit.unit_type == "resistance_civilian")
 	_check(civilians.size() == 6 and civilians.all(func(unit): return unit.has("uprising_throw_tick")), "All six civilians take part in the barrage")
+	_check(civilians.all(func(unit): return unit.owner == 1 and unit.get("campaign_autonomous", false) and unit.get("campaign_ally", false)), "Resistance civilians join as passive friendly allies")
+	if not civilians.is_empty():
+		_check(not sim.issue_command([civilians[0].tag], "move", Vector2(60, 60)).ok, "Player cannot directly control allied resistance civilians")
 	_check(_unit_named("resistance_gate").is_empty() and sim.units.values().all(func(unit): return not unit.id.begins_with("uprising_wave_")), "The side gate opens and the final wave is cleared before victory")
 	if not take_detours:
 		_check(_view().bonus_done < _view().bonus_total, "Bonus statues are optional")
 
 func _test_uprising_blast() -> void:
 	sim.reset_state(716, 96, 64)
-	var center := Vector2(40, 30)
+	var center := Vector2(34, 30)
 	var civilian: Dictionary = sim.spawn_unit("resistance_civilian", 1, Vector2(28, 30))
+	civilian.hold_fire = true
 	var vehicle: Dictionary = sim.spawn_unit("howitzer", 2, center)
-	var infantry: Dictionary = sim.spawn_unit("rifleman", 2, center + Vector2(0, 1.7))
-	var friendly: Dictionary = sim.spawn_unit("rifleman", 1, center + Vector2(0, -1.7))
+	vehicle.hold_fire = true
+	var infantry: Dictionary = sim.spawn_unit("rifleman", 2, center + Vector2(0, 2.0))
+	infantry.hold_fire = true
+	var friendly: Dictionary = sim.spawn_unit("rifleman", 1, center + Vector2(0, -2.0))
+	friendly.hold_fire = true
 	sim._rebuild_spatial_grid()
-	sim.apply_uprising_blast(civilian, vehicle, center, [vehicle.tag, infantry.tag])
-	_check(vehicle.hp == vehicle.max_hp - 70.0 + vehicle.armor, "The civilian direct hit has Emplaced Mortar damage and armor bonus")
-	_check(infantry.hp == infantry.max_hp - 20.0, "The civilian blast uses the Emplaced Mortar inner splash band")
-	_check(friendly.hp == friendly.max_hp, "The scripted barrage leaves Vale's squad unharmed")
+	var wpn: Dictionary = sim._active_weapon(civilian, vehicle)
+	_check(wpn.get("name") == "Firebomb" and float(wpn.get("period", 0.0)) >= 2.0, "Resistance civilian uses a slower-firing real Firebomb weapon")
+	_check(sim._execute_weapon_hit(civilian, vehicle) and sim.firebombs.size() == 1, "Attacking launches an in-flight Firebomb projectile")
+	_check(vehicle.hp == vehicle.max_hp and infantry.hp == infantry.max_hp, "Firebomb does not apply damage before impact")
+	var impact_tick: int = sim.firebombs[0].impact
+	sim.step_ticks(impact_tick - sim.tick)
+	_check(sim.firebombs.is_empty(), "Firebomb detonates upon impact")
+	_check(vehicle.hp == vehicle.max_hp - 32.0 + vehicle.armor, "Direct Firebomb hit applies base damage plus Armored bonus")
+	_check(infantry.hp == infantry.max_hp - 11.0, "Firebomb blast applies inner splash damage on impact")
+	_check(friendly.hp == friendly.max_hp, "Firebomb splash leaves friendly allies unharmed")
 
 func _test_recovery() -> void:
 	_check(sim.start_campaign(Campaign.RECOVERY).ok and _view().cue.id == "dig_brief", "The White Ridge economy mission loads second")

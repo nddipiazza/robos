@@ -45,6 +45,7 @@ func _run() -> void:
 			failures.append("Missing army instances")
 	_test_production_dock(sim, world, failures)
 	_test_campaign_pickups(sim, world, failures)
+	_test_uprising_grenade(sim, world, failures)
 	_test_sunblade_swings(sim, world, failures)
 	print(JSON.stringify({"map_vertices": baseline, "same_frame_reloads": 3, "army_units": 80, "body_batches": army_draws, "failures": failures}))
 	world.queue_free()
@@ -112,6 +113,62 @@ func _test_campaign_pickups(sim: Node, world: Node3D, failures: Array) -> void:
 	world.sync_campaign_pickups(sim.campaign.snapshot(sim, 1).markers)
 	if world._campaign_pickups.has(keys[1]):
 		failures.append("A pickup model remained after vision was lost")
+
+func _test_uprising_grenade(sim: Node, world: Node3D, failures: Array) -> void:
+	sim.start_campaign(sim.Campaign.ASSAULT)
+	sim.paused = true
+	var mission = sim.campaign
+	world.sync_campaign_pickups(mission.snapshot(sim, 1).markers)
+	if world._campaign_beacons.is_empty():
+		failures.append("Mission 1 checkpoint ground beacon renders in 3D through fog of war")
+	mission.stage = mission.CHECKPOINTS.size() - 1
+	mission._start_uprising(sim)
+	var selected: Array[int] = []
+	var close_view := Vector2(92, 26)
+	world.set_focus(close_view, 34)
+	var flight: Dictionary = {}
+	for _tick in range(3 * sim.TICK_RATE):
+		sim.step_ticks(1)
+		if not sim.firebombs.is_empty():
+			flight = sim.firebombs[0]
+			break
+	world.sync_3d_entities(selected, 0.016, 0)
+	var grenade: Node3D = world._firebomb_nodes[0] if not world._firebomb_nodes.is_empty() else null
+	if flight.is_empty() or grenade == null or not grenade.visible:
+		failures.append("The citizen Firebomb projectile is visible after launching")
+		return
+	var start: Vector3 = flight.origin
+	if not grenade.position.is_equal_approx(start):
+		failures.append("The Firebomb begins at the civilian's hand")
+	var half: int = maxi(1, (int(flight.impact) - int(flight.launched_at)) >> 1)
+	sim.step_ticks(half)
+	world.sync_3d_entities(selected, 0.016, 0)
+	var midpoint := grenade.position
+	var target: Vector2 = flight.aim_pos
+	var target_unit: Dictionary = sim.units.get(flight.target, {})
+	if not target_unit.is_empty() and target_unit.hp > 0.0 and target_unit.pos.distance_to(target) <= 2.2 + float(target_unit.radius):
+		target = target_unit.pos
+	var frac := float(sim.tick - int(flight.launched_at)) / float(int(flight.impact) - int(flight.launched_at))
+	if Vector2(midpoint.x, midpoint.z).distance_to(Vector2(start.x, start.z).lerp(target, frac)) > 0.05:
+		failures.append("The Firebomb advances during a stepped capture")
+	if midpoint.y <= lerpf(start.y, sim.get_elevation_at(target) + 0.25, frac):
+		failures.append("The Firebomb follows an arc above the line to its landing point")
+	world.set_focus(Vector2(15, 132), 34)
+	world.sync_3d_entities(selected, 0.2, 0)
+	if grenade.visible:
+		failures.append("The Firebomb is culled off camera")
+	world.set_focus(close_view, 34)
+	world.sync_3d_entities(selected, 0.2, 0)
+	if not grenade.visible or not grenade.position.is_equal_approx(midpoint):
+		failures.append("Reframing restores the Firebomb at its actual in-flight position")
+	var remaining_ticks: int = int(flight.impact) - sim.tick
+	sim.step_ticks(remaining_ticks)
+	world.sync_3d_entities(selected, 0.016, 0)
+	if sim.firebombs.any(func(f): return int(f.launched_at) == int(flight.launched_at) and is_same(f.source, flight.source)):
+		failures.append("The completed throw is removed at impact")
+	sim.start_campaign(sim.Campaign.ASSAULT)
+	if not world._firebomb_nodes.is_empty() or grenade.is_inside_tree():
+		failures.append("Restart clears in-flight Firebomb nodes")
 
 func _test_sunblade_swings(sim: Node, world: Node3D, failures: Array) -> void:
 	sim.load_scenario_dict({"paused": true, "decor": false, "map": {"width": 72, "height": 64}})

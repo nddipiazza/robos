@@ -36,12 +36,12 @@ const ROSTER_UNLOCKS := [
 const DEFERRED_ABILITIES := ["surge", "upgrade_hub", "recon_sweep", "reinforce_supply", "deploy_prospector"]
 const DEFENSE_BUNKERS := ["north_bunker", "west_bunker"]
 const HARD_ASSAULT_GUARDS := [
-	[0, "rifleman", Vector2(94, 145)], [1, "rifleman", Vector2(28, 119)],
-	[3, "rifleman", Vector2(33, 56)], [4, "breacher", Vector2(95, 24)],
+	[0, "rifleman", Vector2(94, 144)], [1, "rifleman", Vector2(28, 119)],
+	[3, "rifleman", Vector2(33, 56)], [4, "breacher", Vector2(95, 18)],
 ]
 const BRUTAL_ASSAULT_GUARDS := [
-	[0, "rifleman", Vector2(102, 143)], [3, "breacher", Vector2(37, 53)],
-	[4, "rifleman", Vector2(86, 18)], [4, "howitzer", Vector2(102, 20)],
+	[0, "rifleman", Vector2(101, 142)], [3, "breacher", Vector2(37, 53)],
+	[4, "rifleman", Vector2(86, 15)], [4, "howitzer", Vector2(101, 17)],
 ]
 const CHECKPOINTS := [
 	{"title": "Clear the roadblock", "point": Vector2(95, 141), "guards": ["checkpoint_1", "checkpoint_2", "checkpoint_3"], "cue": "road"},
@@ -52,20 +52,25 @@ const CHECKPOINTS := [
 ]
 const STATUES := ["statue_1", "statue_2", "statue_3", "statue_4", "statue_5", "statue_6"]
 const REINFORCEMENTS := {
-	"road": {"point": Vector2(84, 144), "units": ["rifleman", "rifleman", "rifleman"]},
-	"square": {"point": Vector2(46, 99), "units": ["rifleman", "rifleman"]},
+	"road": {"point": Vector2(82, 142), "units": ["rifleman", "rifleman", "rifleman"]},
+	"square": {"point": Vector2(49, 99), "units": ["rifleman", "rifleman"]},
 }
-const UPRISING_PERIMETER := Vector2(93, 27)
-const UPRISING_FLIGHT_SECONDS := 0.375
+const UPRISING_PERIMETER := Vector2(90, 32)
+const UPRISING_APPROACH_RADIUS := 13.5
+const UPRISING_TRIGGER_RADIUS := 9.5
 const UPRISING_RELAY_DEFENDERS := ["relay_guard_1", "relay_guard_2", "relay_guard_3", "relay_turret"]
 const UPRISING_POSTS := [
-	Vector2(105, 17), Vector2(105, 20), Vector2(105, 23),
-	Vector2(108, 16), Vector2(108, 19), Vector2(108, 25),
+	Vector2(92, 29), Vector2(95, 29), Vector2(93, 31),
+	Vector2(96, 31), Vector2(94, 33), Vector2(97, 33),
+]
+const UPRISING_ESCORT_OFFSETS := [
+	Vector2(-2.4, -1.0), Vector2(2.4, -1.0), Vector2(-3.6, 0.8),
+	Vector2(3.6, 0.8), Vector2(-1.8, 2.0), Vector2(1.8, 2.0),
 ]
 const UPRISING_WAVE := [
-	["rifleman", Vector2(88, 18)], ["rifleman", Vector2(90, 20)],
-	["breacher", Vector2(91, 17)], ["rifleman", Vector2(94, 19)],
-	["breacher", Vector2(96, 21)], ["howitzer", Vector2(96, 24)],
+	["rifleman", Vector2(87, 21)], ["rifleman", Vector2(90, 22)],
+	["breacher", Vector2(91, 19)], ["rifleman", Vector2(94, 21)],
+	["breacher", Vector2(95, 23)], ["howitzer", Vector2(93, 24)],
 ]
 const DIG_SITE := Vector2(39, 29)
 const DIG_TARGETS := ["dig_hub", "dig_hall", "dig_workshop"]
@@ -134,7 +139,7 @@ const CUES := {
 	"square": ["Captain Vale", "Two more survivors. Fall in. Follow the road north. The Directorate has a convoy blocking the way.", 7.5, Vector2(54, 95)],
 	"convoy": ["Captain Vale", "The transport is down. The detainees are clear. Take out the relay headquarters before they call for help.", 7.5, Vector2(37, 59)],
 	"perimeter_low": ["Captain Vale", "We're running low. Hold the perimeter.", 3.25, Vector2.INF],
-	"uprising": ["Vesper Gate Resistance", "It's time to fight! Vale's here!", 4.5, Vector2(99, 24)],
+	"uprising": ["Vesper Gate Resistance", "It's time to fight! Vale's here!", 4.5, Vector2(94, 30)],
 	"signal_off": ["Captain Vale", "The signal is down. Vesper Gate can call for help again.", 4.5, Vector2.INF],
 	"dig_brief": ["Captain Vale", "The Directorate found something under White Ridge. Get the workers mining and raise an army. We need that artifact.", 8.0, Vector2(100, 124)],
 	"camp_siege": ["Corporal Rook", "White Ridge militia calling. Directorate infantry are closing on our outpost. Anyone on this channel, we could use a hand.", 8.0, Vector2.INF],
@@ -205,11 +210,9 @@ var roster := {"units": [], "structures": [], "research": []}
 var defense_turret_definition: Dictionary = {}
 var _assault_guards := {}
 var _uprising_civilians: Array[int] = []
+var _uprising_counterattack: Array[int] = []
 var _uprising_wave: Array[int] = []
 var _uprising_entrance_tick := 0
-var _uprising_shots := 0
-var _next_uprising_throw := 0
-var _uprising_impact: Dictionary = {}
 var _uprising_clear := false
 var _breaches := 0
 var _tunnel_tag := 0
@@ -427,10 +430,11 @@ func _step_assault(engine) -> void:
 	var objective: Dictionary = CHECKPOINTS[stage]
 	if stage == CHECKPOINTS.size() - 1:
 		if _uprising_civilians.is_empty():
-			if _uprising_entrance_tick == 0 and (_squad_near(engine, UPRISING_PERIMETER, 12.0) or _squad_near(engine, objective.point, 11.0)):
+			var approaching := _squad_near(engine, UPRISING_PERIMETER, UPRISING_APPROACH_RADIUS) or _squad_near(engine, objective.point, 20.0)
+			if _uprising_entrance_tick == 0 and (not _any_named_alive(engine, objective.guards) or approaching):
 				_speak(engine, "perimeter_low")
 				_uprising_entrance_tick = int(cue.end_tick)
-			elif _uprising_entrance_tick > 0 and engine.tick >= _uprising_entrance_tick:
+			elif _uprising_entrance_tick > 0 and (engine.tick >= _uprising_entrance_tick or _squad_near(engine, UPRISING_PERIMETER, UPRISING_TRIGGER_RADIUS)):
 				_start_uprising(engine)
 		else:
 			_step_uprising(engine)
@@ -438,30 +442,47 @@ func _step_assault(engine) -> void:
 			stage += 1
 			_finish(engine, true, "The resistance cleared the square and the Directorate relay has gone silent.", "signal_off")
 		return
-	if _any_named_alive(engine, objective.guards):
+	var intruder := _nearest_ground_squad(engine, objective.point, 10.0)
+	var guards_alive: bool = _any_named_alive(engine, objective.guards) or _assault_guards.get(stage, []).any(func(tag): return engine.units.has(tag))
+	if guards_alive:
+		if not intruder.is_empty():
+			for id in objective.guards:
+				var guard_unit := _named(engine, id)
+				if not guard_unit.is_empty() and guard_unit.orders.is_empty():
+					engine.issue_command([guard_unit.tag], "attack_move", intruder.pos)
+			for guard_tag in _assault_guards.get(stage, []):
+				var extra_guard: Dictionary = engine.units.get(guard_tag, {})
+				if not extra_guard.is_empty() and extra_guard.orders.is_empty():
+					engine.issue_command([guard_tag], "attack_move", intruder.pos)
+		if not _squad_near(engine, UPRISING_PERIMETER, UPRISING_APPROACH_RADIUS) and _any_named_alive(engine, CHECKPOINTS.back().guards):
+			return
+		# Failsafe if the player sprinted past an earlier guard with pure Move all the way to the northern relay approach.
+		stage = CHECKPOINTS.size() - 1
 		return
-	if _assault_guards.get(stage, []).any(func(tag): return engine.units.has(tag)):
-		return
-	if _squad_near(engine, objective.point, 6.0):
-		stage += 1
-		if not objective.cue.is_empty():
-			_join_survivors(engine, objective.cue, objective.point)
-			_speak(engine, objective.cue)
+	# Ranged units can clear a checkpoint without entering its center. The
+	# defenders' defeat secures it; a second proximity gate strands the story
+	# and withholds reinforcements from players continuing along the road.
+	stage += 1
+	if not objective.cue.is_empty():
+		_join_survivors(engine, objective.cue, objective.point)
+		_speak(engine, objective.cue)
 
 func _start_uprising(engine) -> void:
 	var gate := _named(engine, "resistance_gate")
 	if not gate.is_empty():
 		engine._remove_destroyed_unit(gate)
 	for index in UPRISING_POSTS.size():
-		var start := Vector2(111.0 + float(index % 2) * 1.9, 20.0 + floorf(float(index) / 2.0) * 1.8)
+		var start := Vector2(102.5 + float(index % 2) * 1.9, 31.2 + floorf(float(index) / 2.0) * 1.8)
 		var civilian: Dictionary = engine.spawn_unit("resistance_civilian", 1, start, "uprising_civilian_%d" % index)
 		if index == 0:
 			civilian["name"] = "Resistance Leader"
 			civilian["uprising_leader"] = true
-		engine.issue_command([civilian.tag], "move", UPRISING_POSTS[index])
-		civilian["campaign_scripted"] = true
-		civilian["campaign_reserve"] = true
-		civilian["rescue_cover_until"] = 0x7fffffff
+			civilian.max_hp = 185.0
+			civilian.hp = 185.0
+		civilian["campaign_autonomous"] = true
+		civilian["campaign_ally"] = true
+		civilian["weapon_cooldown"] = 0.05 + float(index) * 0.16
+		engine.issue_command([civilian.tag], "attack_move", UPRISING_POSTS[index], 0, "", false, false, true)
 		_uprising_civilians.append(civilian.tag)
 	for entry in UPRISING_WAVE:
 		var enemy: Dictionary = engine.spawn_unit(entry[0], 2, entry[1], "uprising_wave_%d" % _uprising_wave.size())
@@ -470,8 +491,9 @@ func _start_uprising(engine) -> void:
 			enemy.hp = 85.0
 			enemy.max_hp = 85.0
 		_tune_enemy(enemy)
+		_uprising_counterattack.append(enemy.tag)
 		_uprising_wave.append(enemy.tag)
-	engine.issue_command(_uprising_wave, "attack_move", UPRISING_PERIMETER + Vector2(0, 4))
+	engine.issue_command(_uprising_counterattack, "attack_move", UPRISING_PERIMETER + Vector2(0, 2))
 	for id in UPRISING_RELAY_DEFENDERS:
 		var defender := _named(engine, id)
 		if not defender.is_empty():
@@ -480,55 +502,59 @@ func _start_uprising(engine) -> void:
 	var relay := _named(engine, "relay_hq")
 	if not relay.is_empty():
 		_uprising_wave.append(relay.tag)
-	_next_uprising_throw = engine.tick + int(_tick_rate * 1.5)
+	engine._refresh_vision()
+	engine.notice.emit(1, "Vesper Gate citizens joined your squad as allied militia.", "info")
 	_speak(engine, "uprising")
 
 func _step_uprising(engine) -> void:
-	if _uprising_clear:
-		return
-	if not _uprising_impact.is_empty() and engine.tick >= _next_uprising_throw:
-		var impact := _uprising_impact
-		_uprising_impact = {}
-		engine.ability_triggered.emit(impact.source, "uprising_impact", impact.point)
-		engine.apply_uprising_blast(impact.source, engine.units.get(impact.target, {}), impact.point, _uprising_wave)
+	var counterattack_alive: Array = _uprising_counterattack.filter(func(tag): return engine.units.has(tag))
 	var survivors: Array = _uprising_wave.filter(func(tag): return engine.units.has(tag))
-	if survivors.is_empty() and _uprising_shots >= _uprising_civilians.size():
-		if engine.tick >= int(cue.end_tick):
-			_uprising_clear = true
-			for tag in _uprising_civilians:
-				if engine.units.has(tag):
-					engine.units[tag].erase("rescue_cover_until")
+	if not _uprising_clear and survivors.is_empty() and engine.tick >= int(cue.end_tick):
+		_uprising_clear = true
 		return
-	if engine.tick < _next_uprising_throw:
-		return
-	var index := _uprising_shots % _uprising_civilians.size()
-	var civilian: Dictionary = engine.units.get(_uprising_civilians[index], {})
-	_uprising_shots += 1
-	_next_uprising_throw = engine.tick + roundi(UPRISING_FLIGHT_SECONDS * _tick_rate)
-	if civilian.is_empty():
-		return
-	var target := _uprising_target(engine, survivors)
-	var point := UPRISING_PERIMETER + Vector2(-3.0 + float(index), -6.0)
-	if not target.is_empty():
-		point = target.pos + target.vel * UPRISING_FLIGHT_SECONDS
-	civilian.facing = (point - civilian.pos).angle()
-	civilian["uprising_throw_tick"] = engine.tick
-	engine.ability_triggered.emit(civilian, "uprising_throw", point)
-	_uprising_impact = {"source": civilian, "target": target.get("tag", 0), "point": point}
+	var squad_anchor: Dictionary = _named(engine, "captain_vale")
+	for index in _uprising_civilians.size():
+		var tag: int = _uprising_civilians[index]
+		var civilian: Dictionary = engine.units.get(tag, {})
+		if civilian.is_empty() or civilian.attack_state == "windup":
+			continue
+		var target := _uprising_ally_target(engine, civilian, counterattack_alive, squad_anchor)
+		if not target.is_empty():
+			var current_order: Dictionary = civilian.orders.front() if not civilian.orders.is_empty() else {}
+			if current_order.get("type") != "attack_target" or int(current_order.get("target_tag", 0)) != target.tag:
+				engine.issue_command([tag], "attack_target", target.pos, target.tag, "", false, false, true)
+			continue
+		if not squad_anchor.is_empty():
+			var escort_pos: Vector2 = squad_anchor.pos + UPRISING_ESCORT_OFFSETS[index % UPRISING_ESCORT_OFFSETS.size()]
+			escort_pos = engine._clamp_to_walkable(escort_pos, float(civilian.radius))
+			if civilian.pos.distance_to(escort_pos) > 2.6:
+				var current_order: Dictionary = civilian.orders.front() if not civilian.orders.is_empty() else {}
+				var goal_moved: bool = current_order.get("type") != "attack_move" or Vector2(current_order.get("target_pos", Vector2.INF)).distance_to(escort_pos) > 2.0
+				if civilian.orders.is_empty() or goal_moved:
+					engine.issue_command([tag], "attack_move", escort_pos, 0, "", false, false, true)
 
-func _uprising_target(engine, survivors: Array) -> Dictionary:
+func _uprising_ally_target(engine, civilian: Dictionary, counterattack_alive: Array, squad_anchor: Dictionary) -> Dictionary:
 	var best: Dictionary = {}
 	var best_score := -INF
-	for tag in survivors:
-		var target: Dictionary = engine.units[tag]
-		# Clear the advancing force first, then help Vale take down the relay.
-		var score := -100.0 if target.id == "relay_hq" else (1.5 if target.attributes.has("Armored") else 0.0)
-		for other_tag in survivors:
-			if other_tag != tag and target.pos.distance_squared_to(engine.units[other_tag].pos) <= 16.0:
-				score += 1.0
+	if not counterattack_alive.is_empty():
+		for tag in counterattack_alive:
+			var enemy: Dictionary = engine.units[tag]
+			var score: float = (4.0 if enemy.attributes.has("Armored") else 0.0) - Vector2(civilian.pos).distance_to(Vector2(enemy.pos)) * 0.65
+			if score > best_score:
+				best_score = score
+				best = enemy
+		return best
+	var anchor_pos: Vector2 = squad_anchor.pos if not squad_anchor.is_empty() else civilian.pos
+	for candidate in engine.query_units_in_radius(anchor_pos, 22.0):
+		if candidate.owner != 2 or candidate.hp <= 0.0 or not engine.can_see_unit(1, candidate):
+			continue
+		var armed_bonus: float = 0.0 if candidate.is_structure and not candidate.get("armed_structure", false) else 35.0
+		if candidate.id == "relay_hq":
+			armed_bonus = 12.0
+		var score: float = armed_bonus - Vector2(civilian.pos).distance_to(Vector2(candidate.pos)) * 0.8
 		if score > best_score:
-			best = target
 			best_score = score
+			best = candidate
 	return best
 
 func _join_survivors(engine, id: String, rally: Vector2) -> void:
@@ -545,7 +571,7 @@ func _join_survivors(engine, id: String, rally: Vector2) -> void:
 	engine.notice.emit(1, "%d survivors joined your squad." % tags.size(), "info")
 
 func _is_ground_squad(unit: Dictionary) -> bool:
-	return unit.owner == 1 and not unit.get("campaign_scripted", false) and not unit.is_structure and not unit.is_worker and unit.flight_height <= 0.0 and not unit.has("embarked_in")
+	return unit.owner == 1 and not unit.get("campaign_scripted", false) and not unit.get("campaign_autonomous", false) and not unit.is_structure and not unit.is_worker and unit.flight_height <= 0.0 and not unit.has("embarked_in")
 
 func _nearest_ground_squad(engine, point: Vector2, radius: float) -> Dictionary:
 	var nearest := {}
@@ -847,11 +873,14 @@ func snapshot(engine, viewer: int = 0) -> Dictionary:
 		var objective: Dictionary = CHECKPOINTS[mini(stage, CHECKPOINTS.size() - 1)]
 		primary = objective.title
 		var objective_point: Vector2 = objective.point
-		if stage == CHECKPOINTS.size() - 1 and _uprising_entrance_tick > 0 and not _uprising_clear and (
-				_uprising_wave.is_empty() or _uprising_wave.any(func(tag): return engine.units.has(tag) and tag != tags_by_id.get("relay_hq", 0))):
-			primary = "Repel the Directorate counterattack"
-			objective_point = UPRISING_PERIMETER
-		markers.append(_marker(objective_point, primary))
+		if stage == CHECKPOINTS.size() - 1 and not _uprising_clear:
+			if _uprising_civilians.is_empty():
+				primary = "Advance to the relay perimeter"
+				objective_point = UPRISING_PERIMETER
+			elif _uprising_counterattack.any(func(tag): return engine.units.has(tag)):
+				primary = "Repel the Directorate counterattack"
+				objective_point = UPRISING_PERIMETER
+		markers.append(_marker(objective_point, primary, false, "checkpoint"))
 		var vale := _named(engine, "captain_vale")
 		mission_note = "Keep Captain Vale alive"
 		if not vale.is_empty():
@@ -952,6 +981,8 @@ func snapshot(engine, viewer: int = 0) -> Dictionary:
 			markers.append(marker)
 	if viewer != 0:
 		markers = markers.filter(func(marker):
+			if viewer == 1 and marker.kind == "checkpoint":
+				return true
 			return engine.can_see_position(viewer, Vector2(marker.point[0], marker.point[1]))
 		)
 	var public_cue := {}
