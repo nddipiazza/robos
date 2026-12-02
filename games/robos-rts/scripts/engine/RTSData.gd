@@ -10,7 +10,20 @@ const FACTION_HUMANS = "humans"
 const FACTION_MONSTERS = "monsters"
 const FACTION_ALIENS = "aliens"
 
+var coop_palette := false
 var units: Dictionary = {
+	"lantern_temple": {
+		"id": "lantern_temple",
+		"name": "Lantern Temple",
+		"blurb": "Keep the temple intact until the lantern activates.",
+		"faction": "relic",
+		"is_structure": true,
+		"attributes": ["Armored", "Structure"],
+		"max_hp": 1900.0,
+		"armor": 2.0,
+		"radius": 5.1,
+		"footprint": Vector2i(6, 6)
+	},
 	# =========================================================================
 	# 1. HUMANS (Meridian Guard)
 	# =========================================================================
@@ -708,6 +721,11 @@ func get_faction_name(faction_id: String) -> String:
 	return str(faction_info.get(faction_id, {}).get("name", faction_id.capitalize()))
 
 func get_player_color(owner_id: int) -> Color:
+	if coop_palette:
+		match owner_id:
+			0: return Color("#efbd62")
+			2: return Color("#43cb9e")
+			3: return Color("#e0453a")
 	return player_colors.get(owner_id, Color("#9ca3af"))
 
 func get_unit_def(unit_type: String) -> Dictionary:

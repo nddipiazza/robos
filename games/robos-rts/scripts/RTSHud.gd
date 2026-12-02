@@ -82,13 +82,41 @@ func _draw_match_status() -> void:
 	var state: Dictionary = SimEngine.match_state
 	if state.is_empty():
 		return
-	_text(Vector2(32, 55), "1 vs AI · %s · %s · %.0f×   |   F8 Match menu" % [str(state.get("difficulty", "normal")).capitalize(), str(state.get("strategy", "balanced")).capitalize(), SimEngine.sim_speed], 17, C_MUTED)
+	if SimEngine.is_coop():
+		_draw_coop_objective(state)
+	else:
+		_text(Vector2(32, 55), "1 vs AI · %s · %s · %.0f×   |   F8 Match menu" % [str(state.get("difficulty", "normal")).capitalize(), str(state.get("strategy", "balanced")).capitalize(), SimEngine.sim_speed], 17, C_MUTED)
 	if state.status == "finished":
 		_frame(Rect2(650, 345, 620, 180))
-		var result = "VICTORY" if int(state.winner) == 1 else ("DRAW" if int(state.winner) == 0 else "DEFEAT")
+		var result = "VICTORY" if SimEngine.player_won(main.local_player) else ("DRAW" if int(state.winner) == 0 else "DEFEAT")
 		_text(Vector2(650, 410), result, 42, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 620)
-		_text(Vector2(650, 455), "Surrender" if state.reason == "surrender" else "All opposing structures destroyed", 20, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 620)
+		var reasons := {
+			"surrender": "Surrender", "temple_activated": "The lantern is lit",
+			"temple_destroyed": "The temple fell", "partner_disconnected": "Co-op connection ended",
+		}
+		_text(Vector2(650, 455), reasons.get(state.reason, "All opposing structures destroyed"), 20, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 620)
 		_text(Vector2(650, 494), "F8 — Play again", 19, C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 620)
+
+func _draw_coop_objective(state: Dictionary) -> void:
+	var difficulty_label: String = "Brutal+ %d" % state.intensity if state.intensity > 0 else str(state.difficulty).capitalize()
+	_text(Vector2(32, 51), "Co-op · %s  |  F8 Match menu" % difficulty_label, 17, C_MUTED)
+	var frame := Rect2(24, 66, 510, 114 if state.mutators.is_empty() else 147)
+	_frame(frame)
+	var remaining := _fmt_time(maxf(0, ceilf(state.hold_until - SimEngine.sim_time)))
+	_text(Vector2(40, 92), "Lantern Temple", 20, C_GOLD)
+	_text_r(516, 92, "%s to activation  ·  F3 focus" % remaining, 16, C_TEXT)
+	var hp: float = state.temple_hp
+	var ratio := clampf(hp / state.temple_max_hp, 0.0, 1.0)
+	_bar(Rect2(40, 104, 476, 20), ratio, C_GOLD if ratio > 0.35 else C_RED, "%d / %d" % [ceili(hp), state.temple_max_hp])
+	var next: String = "Final stand"
+	if state.next_wave_at > 0:
+		next = "%s in %s" % [state.next_wave_lanes, _fmt_time(maxf(0, ceilf(state.next_wave_at - SimEngine.sim_time)))]
+	_text(Vector2(40, 152), "Wave %d/%d  ·  %s" % [state.wave, state.wave_count, next], 16, C_TEXT)
+	if not state.mutators.is_empty():
+		var names: PackedStringArray = []
+		for mutator in state.mutators:
+			names.append(mutator.name)
+		_text(Vector2(40, 184), " · ".join(names), 15, C_GOLD)
 
 func _text_r(right: float, y: float, s: String, size: int, col: Color = C_TEXT) -> void:
 	_text(Vector2(right - _text_w(s, size), y), s, size, col)
@@ -193,10 +221,11 @@ func _draw_faction_label() -> void:
 	var col := _player_color()
 	draw_rect(Rect2(14, 14, 10, 10), col)
 	draw_rect(Rect2(14, 14, 10, 10), Color(0, 0, 0, 0.8), false, 1.0)
-	_text(Vector2(32, 25), RTSData.get_faction_name(str(p.get("faction", "humans"))), 17, C_TEXT)
+	var label_text: String = str(p.name) if SimEngine.is_coop() else RTSData.get_faction_name(str(p.get("faction", "humans")))
+	_text(Vector2(32, 25), label_text, 17, C_TEXT)
 
 func _draw_banner() -> void:
-	if main.banner_ttl <= 0.0:
+	if main.banner_ttl <= 0.0 or (main.match_menu and main.match_menu.panel.visible):
 		return
 	var a := clampf(main.banner_ttl / 1.2, 0.0, 1.0)
 	var name := SimEngine.scenario_name
@@ -439,11 +468,11 @@ func _draw_single(u: Dictionary) -> void:
 	var y0 := sp.position.y + 20.0
 	_text(Vector2(x0, y0 + 24), str(u["name"]), 28, C_TEXT)
 	var attrs: Array = u["attributes"]
-	var sub := RTSData.get_faction_name(str(u["faction"]))
+	var sub := "Shared objective" if SimEngine.is_coop() and u.owner == 0 else RTSData.get_faction_name(str(u["faction"]))
 	if not attrs.is_empty():
 		sub += "  ·  " + "  ·  ".join(PackedStringArray(attrs))
-	if not is_own:
-		sub = "Enemy  ·  " + sub
+	if not is_own and u.owner != 0:
+		sub = ("Enemy  ·  " if SimEngine.is_hostile(main.local_player, u.owner) else "Ally  ·  ") + sub
 	_text(Vector2(x0, y0 + 48), sub, 15, C_MUTED)
 
 	# Health / shield bars
@@ -763,6 +792,9 @@ func _draw_help() -> void:
 	if not SimEngine.match_state.is_empty():
 		right[6] = ["F8", "Match setup, speed, restart and surrender"]
 		right[7] = ["Victory", "Destroy every enemy structure"]
+	if SimEngine.is_coop():
+		right[6] = ["F8", "Co-op session and mutator details"]
+		right[7] = ["F3", "Focus the temple and defend it until activation"]
 	_text(r.position + Vector2(28, 578), "Groups: 1-9 or click recalls; Shift adds to selection; double tap centers. Hover a slot for controls.", 17, C_GOLD)
 	for i in range(left.size()):
 		var y := r.position.y + 106.0 + float(i) * 56.0

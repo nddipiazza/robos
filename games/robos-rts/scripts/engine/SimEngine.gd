@@ -20,6 +20,7 @@ const TICK_RATE: int = 64
 const TICK_DT: float = 1.0 / float(TICK_RATE)
 const SPATIAL_CELL_SIZE: float = 8.0
 const PATH_CELL_SIZE: float = 2.0
+const CoopMission = preload("res://scripts/engine/RTSCoopMission.gd")
 
 var tick: int = 0
 var sim_time: float = 0.0
@@ -61,6 +62,9 @@ var _accum_time: float = 0.0
 # Map Editor <-> playtest handoff: holds the editor document while RTSMain playtests it.
 var editor_session: Dictionary = {}
 var match_state: Dictionary = {}
+var coop_mission = CoopMission.new()
+var remote_replica := false
+var weapon_event_id := 0
 var frame_sim_usec: int = 0
 var frame_sim_ticks: int = 0
 var profile_usec: Dictionary = {"navigation": 0, "orders": 0, "steering": 0, "ai": 0}
@@ -92,7 +96,7 @@ func _load_startup_scenario() -> void:
 func _process(delta: float) -> void:
 	frame_sim_usec = 0
 	frame_sim_ticks = 0
-	if rts_mode == "backend" or paused or match_state.get("status", "") == "finished":
+	if remote_replica or rts_mode == "backend" or paused or match_state.get("status", "") == "finished":
 		return
 	var started = Time.get_ticks_usec()
 	# Keep input/rendering responsive when fast-forward or a slow capture exhausts
@@ -132,6 +136,8 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	recent_events.clear()
 	command_history.clear()
 	match_state.clear()
+	weapon_event_id = 0
+	RTSData.coop_palette = false
 	_accum_time = 0.0
 	sim_speed = 1.0
 	manual_step_requests = 0
@@ -234,11 +240,23 @@ func load_legacy_scenario() -> void:
 func load_scenario_dict(data: Dictionary) -> Dictionary:
 	if str(data.get("mode", "")) == "skirmish":
 		return _load_skirmish(data)
-	var s_seed = int(data.get("seed", 42))
+	var coop: bool = data.get("mode", "") == "coop"
+	var difficulty := str(data.get("difficulty", "medium"))
+	var intensity := int(data.get("intensity", 0))
+	if coop:
+		var temples := 0
+		for unit in data.get("units", []):
+			if unit is Dictionary and unit.get("type", "") == CoopMission.TEMPLE_TYPE and int(unit.get("owner", -1)) == 0:
+				temples += int(unit.get("count", 1))
+		if temples != 1 or not CoopMission.valid_settings(difficulty, intensity):
+			return {"ok": false, "error": "Co-op needs one shared temple and a valid difficulty/intensity."}
+	var default_seed := int(Time.get_unix_time_from_system() * 1000.0) if coop else 42
+	var s_seed = int(data.get("seed", default_seed))
 	var map_cfg = data.get("map", {})
 	var w = float(map_cfg.get("width", 128.0))
 	var h = float(map_cfg.get("height", 96.0))
 	reset_state(s_seed, w, h)
+	RTSData.coop_palette = coop
 	scenario_name = str(data.get("name", data.get("rdfs:label", "Custom RTS Scenario")))
 	paused = bool(data.get("paused", false))
 	decor_enabled = bool(data.get("decor", true))
@@ -310,7 +328,9 @@ func load_scenario_dict(data: Dictionary) -> Dictionary:
 
 	_rebuild_astar_grid()
 	_recompute_supplies()
-	RTSCommanderAI.configure_from_scenario(data.get("directives", []))
+	RTSCommanderAI.configure_from_scenario([] if coop else data.get("directives", []))
+	if coop:
+		coop_mission.begin(self, difficulty, intensity, s_seed)
 	emit_signal("scenario_loaded", scenario_name)
 	return {"ok": true, "scenario": scenario_name, "unit_count": units.size()}
 
@@ -397,6 +417,9 @@ func _load_skirmish(data: Dictionary) -> Dictionary:
 func _check_match_result() -> void:
 	if match_state.get("status", "") != "playing":
 		return
+	if is_coop():
+		coop_mission.after_tick(self)
+		return
 	var remaining = {1: 0, 2: 0}
 	for u in units.values():
 		if u.is_structure and u.hp > 0 and remaining.has(u.owner):
@@ -408,7 +431,7 @@ func _check_match_result() -> void:
 func surrender(player_id: int) -> Dictionary:
 	if match_state.get("status", "") != "playing" or not player_id in [1, 2]:
 		return {"ok": false, "error": "No active match for that player"}
-	_finish_match(3 - player_id, "surrender")
+	_finish_match(CoopMission.RAIDERS if is_coop() else 3 - player_id, "surrender")
 	return {"ok": true, "match": match_state.duplicate(true)}
 
 func _finish_match(winner: int, reason: String) -> void:
@@ -417,6 +440,20 @@ func _finish_match(winner: int, reason: String) -> void:
 	match_state["reason"] = reason
 	match_state["finished_tick"] = tick
 	emit_signal("notice", 1, "Victory" if winner == 1 else ("Draw" if winner == 0 else "Defeat"), "info")
+	if is_coop():
+		emit_signal("notice", 2, "Victory" if winner == 1 else "Defeat", "info")
+
+func is_coop() -> bool:
+	return match_state.get("mode", "") == "coop"
+
+func is_hostile(owner: int, other: int) -> bool:
+	if is_coop():
+		return (owner == CoopMission.RAIDERS) != (other == CoopMission.RAIDERS)
+	return owner != other
+
+func player_won(owner: int) -> bool:
+	var winner := int(match_state.get("winner", 0))
+	return winner > 0 and winner == (1 if is_coop() and owner in [1, 2] else owner)
 
 func _can_build(worker: Dictionary, structure_type: String, pos: Vector2) -> bool:
 	var def = RTSData.get_unit_def(structure_type)
@@ -647,6 +684,8 @@ func get_elevation_at(pos: Vector2) -> float:
 	return 0.0
 
 func step_ticks(count: int = 1) -> void:
+	if remote_replica:
+		return
 	last_step_count = count
 	if paused:
 		emit_signal("paused_step")
@@ -658,6 +697,8 @@ func step_ticks(count: int = 1) -> void:
 func _step_single_tick() -> void:
 	tick += 1
 	sim_time = float(tick) * TICK_DT
+	if is_coop():
+		coop_mission.before_tick(self)
 
 	if nav_dirty:
 		_rebuild_astar_grid()
@@ -874,7 +915,7 @@ func query_units_in_radius(center: Vector2, radius: float, exclude_owner: int = 
 	if exclude_owner != 0:
 		grids.clear()
 		for owner_id in _spatial_by_owner:
-			if owner_id != exclude_owner:
+			if is_hostile(exclude_owner, owner_id):
 				grids.append(_spatial_by_owner[owner_id])
 	for grid_value in grids:
 		var grid: Dictionary = grid_value
@@ -956,7 +997,7 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 				_execute_weapon_hit(u, target)
 				var def = RTSData.get_unit_def(u["unit_type"])
 				var wpn = def.get("weapon", {})
-				u["weapon_cooldown"] = float(wpn.get("period", 0.8))
+				u["weapon_cooldown"] = float(wpn.get("period", 0.8)) * float(u.get("coop_cooldown_multiplier", 1.0))
 				u["attack_state"] = "backswing"
 				u["attack_state_timer"] = float(wpn.get("backswing", 0.25))
 			return
@@ -1058,8 +1099,11 @@ func _process_worker_harvest_order(u: Dictionary, order: Dictionary, dt: float) 
 				players[u["owner"]]["aether"] += u["cargo_amount"]
 				players[u["owner"]]["aether_collected"] += u["cargo_amount"]
 			else:
-				players[u["owner"]]["crystal"] += u["cargo_amount"]
-				players[u["owner"]]["crystal_collected"] += u["cargo_amount"]
+				var deposited: int = u.cargo_amount
+				if is_coop() and coop_mission.active.has("fractured_deposits"):
+					deposited = roundi(deposited * 0.75)
+				players[u["owner"]]["crystal"] += deposited
+				players[u["owner"]]["crystal_collected"] += deposited
 			u["cargo_amount"] = 0
 			u["cargo_type"] = ""
 		else:
@@ -1350,7 +1394,7 @@ func _clamp_to_walkable(p: Vector2, radius: float, ignore_cliffs: bool = false) 
 func _get_weapon_range(u: Dictionary) -> float:
 	var def = RTSData.get_unit_def(u["unit_type"])
 	var wpn = def.get("weapon", {})
-	return float(wpn.get("range", 0.0))
+	return float(wpn.get("range", 0.0)) + float(u.get("coop_range_bonus", 0.0))
 
 func _edge_distance(a: Dictionary, b: Dictionary) -> float:
 	return max(0.0, a["pos"].distance_to(b["pos"]) - (float(a["radius"]) + float(b["radius"])))
@@ -1360,7 +1404,7 @@ func _find_best_attack_target(u: Dictionary, range_only: bool) -> Dictionary:
 	var wpn = def.get("weapon", {})
 	if wpn.is_empty():
 		return {}
-	var wpn_range = float(wpn.get("range", 5.0))
+	var wpn_range = _get_weapon_range(u)
 	var min_range = float(wpn.get("min_range", 0.0))
 	var scan_rad = wpn_range if range_only else max(wpn_range, float(u["sight_range"]))
 
@@ -1369,7 +1413,7 @@ func _find_best_attack_target(u: Dictionary, range_only: bool) -> Dictionary:
 	var best_score: float = -999999.0
 
 	for c in candidates:
-		if c["owner"] == u["owner"] or c["hp"] <= 0.0:
+		if c["hp"] <= 0.0:
 			continue
 		var d_edge = _edge_distance(u, c)
 		if d_edge < min_range:
@@ -1409,6 +1453,8 @@ func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary) -> vo
 	var wpn = def.get("weapon", {})
 	if wpn.is_empty():
 		return
+	if is_coop() and not is_hostile(attacker.owner, primary_target.owner):
+		return
 
 	var base_dmg = float(wpn.get("damage", 6.0))
 	var bonus_dict: Dictionary = wpn.get("bonus", {})
@@ -1424,13 +1470,15 @@ func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary) -> vo
 		for s in splashed:
 			if s["tag"] == primary_target["tag"] or s["hp"] <= 0.0:
 				continue
-			if s["owner"] == attacker["owner"]:
+			if not is_hostile(attacker.owner, s.owner):
 				continue
 			var d = primary_target["pos"].distance_to(s["pos"])
 			var mult = 0.5 if d <= splash_rad * 0.5 else 0.25
 			_apply_damage_to_target(attacker, s, base_dmg, bonus_dict, mult)
 
+	weapon_event_id += 1
 	var evt = {
+		"event_id": weapon_event_id,
 		"tick": tick,
 		"type": "weapon_fire",
 		"attacker_tag": attacker["tag"],
@@ -1452,7 +1500,10 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 	for attr in bonus_dict.keys():
 		if attrs.has(attr):
 			dmg += float(bonus_dict[attr])
-	dmg = max(0.5, dmg * mult)
+	var damage_multiplier := float(attacker.get("coop_damage_multiplier", 1.0))
+	if target.unit_type == CoopMission.TEMPLE_TYPE:
+		damage_multiplier *= float(attacker.get("coop_objective_multiplier", 1.0))
+	dmg = max(0.5, dmg * mult * damage_multiplier)
 
 	target["out_of_combat_timer"] = 0.0
 	emit_signal("unit_damaged", target["owner"], target["pos"])
@@ -1470,6 +1521,9 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 			dmg = overflow
 
 	var hp_dmg = max(0.5, dmg - float(target.get("armor", 0.0)))
+	if attacker.has("coop_life_leech"):
+		var recovered: float = minf(hp_dmg, target.hp) * attacker.coop_life_leech
+		attacker.hp = minf(attacker.max_hp, attacker.hp + recovered)
 	target["hp"] = max(0.0, target["hp"] - hp_dmg)
 	attacker["damage_dealt"] += hp_dmg
 
@@ -1504,6 +1558,9 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 
 	for u in valid_units:
 		var ctype = cmd_type.to_lower()
+		if is_coop() and ctype in ["attack", "attack_move", "attack_target"] and target_tag > 0:
+			if not units.has(target_tag) or not is_hostile(u.owner, units[target_tag].owner):
+				continue
 		if ctype.begins_with("build_") or ctype == "build":
 			var stype_check = ctype.trim_prefix("build_") if ctype != "build" else extra
 			if not _can_build(u, stype_check, target_pos):

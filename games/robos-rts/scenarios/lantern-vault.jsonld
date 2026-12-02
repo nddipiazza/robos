@@ -1,0 +1,58 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/ns/kgraph#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#"
+  },
+  "@id": "urn:robos:rts:scenario:lantern-vault",
+  "@type": "robos:RTSTestScenario",
+  "name": "The Lantern Vault",
+  "mode": "coop",
+  "map": {
+    "width": 160,
+    "height": 124,
+    "obstacles": [
+      {"x": 34, "y": 13, "w": 21, "h": 25},
+      {"x": 105, "y": 13, "w": 21, "h": 25},
+      {"x": 23, "y": 61, "w": 12, "h": 29},
+      {"x": 125, "y": 61, "w": 12, "h": 29},
+      {"x": 66, "y": 79, "w": 7, "h": 20},
+      {"x": 87, "y": 79, "w": 7, "h": 20}
+    ]
+  },
+  "players": {
+    "1": {"crystal": 425, "aether": 100, "faction": "humans"},
+    "2": {"crystal": 425, "aether": 100, "faction": "humans"},
+    "3": {"crystal": 0, "aether": 0, "faction": "monsters"}
+  },
+  "resources": [
+    {"type": "crystal_field", "x": 38, "y": 93},
+    {"type": "crystal_field", "x": 42, "y": 96},
+    {"type": "crystal_field", "x": 46, "y": 97},
+    {"type": "crystal_field", "x": 50, "y": 97},
+    {"type": "crystal_field", "x": 54, "y": 96},
+    {"type": "crystal_field", "x": 58, "y": 93},
+    {"type": "aether_vent", "x": 59, "y": 81},
+    {"type": "crystal_field", "x": 102, "y": 93},
+    {"type": "crystal_field", "x": 106, "y": 96},
+    {"type": "crystal_field", "x": 110, "y": 97},
+    {"type": "crystal_field", "x": 114, "y": 97},
+    {"type": "crystal_field", "x": 118, "y": 96},
+    {"type": "crystal_field", "x": 122, "y": 93},
+    {"type": "aether_vent", "x": 101, "y": 81}
+  ],
+  "units": [
+    {"type": "lantern_temple", "owner": 0, "id": "lantern_temple", "x": 80, "y": 54},
+    {"type": "colony_hub", "owner": 1, "x": 48, "y": 82},
+    {"type": "muster_hall", "owner": 1, "x": 48, "y": 67},
+    {"type": "silo", "owner": 1, "x": 37, "y": 74},
+    {"type": "pioneer", "owner": 1, "count": 8, "x": 40, "y": 87, "spread": 2.4, "auto_harvest": true},
+    {"type": "rifleman", "owner": 1, "count": 6, "x": 48, "y": 49, "spread": 2.6},
+    {"type": "breacher", "owner": 1, "count": 2, "x": 55, "y": 53, "spread": 3.0},
+    {"type": "colony_hub", "owner": 2, "x": 112, "y": 82},
+    {"type": "muster_hall", "owner": 2, "x": 112, "y": 67},
+    {"type": "silo", "owner": 2, "x": 123, "y": 74},
+    {"type": "pioneer", "owner": 2, "count": 8, "x": 114, "y": 87, "spread": 2.4, "auto_harvest": true},
+    {"type": "rifleman", "owner": 2, "count": 6, "x": 106, "y": 49, "spread": 2.6},
+    {"type": "breacher", "owner": 2, "count": 2, "x": 102, "y": 53, "spread": 3.0}
+  ]
+}

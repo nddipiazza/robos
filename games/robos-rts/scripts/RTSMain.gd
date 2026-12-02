@@ -69,10 +69,10 @@ func _ready() -> void:
 	_on_scenario_loaded(SimEngine.scenario_name)
 
 func _on_scenario_loaded(_name: String) -> void:
-	if match_menu:
+	if match_menu and not RTSCoop.active():
 		match_menu.panel.hide()
 	if not SimEngine.match_state.is_empty():
-		local_player = 1
+		local_player = RTSCoop.seat()
 	selected_tags.clear()
 	pending_ability = ""
 	control_groups.clear()
@@ -415,6 +415,12 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, is_doubl
 func _spawn_marker(pos: Vector2, kind: String) -> void:
 	click_markers.append({"pos": pos, "kind": kind, "ttl": 0.7, "max": 0.7})
 
+func _issue_order(tags: Array, command: String, pos: Vector2 = Vector2.ZERO, target: int = 0, extra: String = "", queue: bool = false) -> void:
+	if RTSCoop.active():
+		RTSCoop.issue_order(tags, command, pos, target, extra, queue)
+	else:
+		SimEngine.issue_command(tags, command, pos, target, extra, queue)
+
 func _issue_smart_right_click(wpos: Vector2, queue: bool) -> void:
 	var own := selected_owned()
 	if own.is_empty():
@@ -425,7 +431,7 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool) -> void:
 
 	var all_struct := own.all(func(u): return u["is_structure"])
 	if all_struct:
-		SimEngine.issue_command(tags, "rally", wpos)
+		_issue_order(tags, "rally", wpos)
 		_spawn_marker(wpos, "rally")
 		return
 
@@ -436,7 +442,7 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool) -> void:
 				if u["is_worker"]:
 					workers.append(u["tag"])
 			if not workers.is_empty():
-				SimEngine.issue_command(workers, "harvest", r["pos"], r["tag"], "", queue)
+				_issue_order(workers, "harvest", r["pos"], r["tag"], "", queue)
 				_spawn_marker(r["pos"], "gather")
 				return
 
@@ -447,16 +453,16 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool) -> void:
 				target = u
 				break
 	if not target.is_empty():
-		if target["owner"] != local_player:
-			SimEngine.issue_command(tags, "attack_target", target["pos"], target["tag"], "", queue)
+		if SimEngine.is_hostile(local_player, target.owner):
+			_issue_order(tags, "attack_target", target["pos"], target["tag"], "", queue)
 			_spawn_marker(target["pos"], "attack")
 			return
-		elif target["unit_type"] == "aether_tap":
-			SimEngine.issue_command(tags, "harvest", target["pos"], target["tag"], "", queue)
+		elif target.owner == local_player and target["unit_type"] == "aether_tap":
+			_issue_order(tags, "harvest", target["pos"], target["tag"], "", queue)
 			_spawn_marker(target["pos"], "gather")
 			return
 
-	SimEngine.issue_command(tags, "move", wpos, 0, "", queue)
+	_issue_order(tags, "move", wpos, 0, "", queue)
 	_spawn_marker(wpos, "move")
 
 func _execute_pending_ability_at(wpos: Vector2, queue: bool) -> void:
@@ -471,11 +477,11 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool) -> void:
 	if abil == "attack":
 		pending_ability = ""
 		var tgt := _unit_at_screen(world_to_screen(wpos, 1.2))
-		if not tgt.is_empty() and tgt["owner"] != local_player:
-			SimEngine.issue_command(tags, "attack_target", tgt["pos"], tgt["tag"], "", queue)
+		if not tgt.is_empty() and SimEngine.is_hostile(local_player, tgt.owner):
+			_issue_order(tags, "attack_target", tgt["pos"], tgt["tag"], "", queue)
 			_spawn_marker(tgt["pos"], "attack")
 		else:
-			SimEngine.issue_command(tags, "attack_move", wpos, 0, "", queue)
+			_issue_order(tags, "attack_move", wpos, 0, "", queue)
 			_spawn_marker(wpos, "attack")
 	elif abil == "move" or abil == "phase_step":
 		pending_ability = ""
@@ -483,17 +489,17 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool) -> void:
 		for u in own:
 			if RTSData.get_unit_def(u["unit_type"]).get("abilities", []).has(abil):
 				ability_tags.append(u["tag"])
-		SimEngine.issue_command(ability_tags, abil, wpos, 0, "", queue)
+		_issue_order(ability_tags, abil, wpos, 0, "", queue)
 		_spawn_marker(wpos, "move")
 	elif abil == "rally":
 		pending_ability = ""
-		SimEngine.issue_command(tags, "rally", wpos)
+		_issue_order(tags, "rally", wpos)
 		_spawn_marker(wpos, "rally")
 	elif abil == "harvest":
 		pending_ability = ""
 		for r in SimEngine.resources.values():
 			if wpos.distance_to(r["pos"]) <= float(r["radius"]) + 1.6:
-				SimEngine.issue_command(tags, "harvest", r["pos"], r["tag"], "", queue)
+				_issue_order(tags, "harvest", r["pos"], r["tag"], "", queue)
 				_spawn_marker(r["pos"], "gather")
 				return
 		push_message("Select a crystal field or aether vent.", "warn")
@@ -513,7 +519,7 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool) -> void:
 					best_d = d
 					best = u
 		if not best.is_empty():
-			SimEngine.issue_command([best["tag"]], abil, placement["pos"], 0, "", queue)
+			_issue_order([best["tag"]], abil, placement["pos"], 0, "", queue)
 			_spawn_marker(placement["pos"], "move")
 
 # Validates a structure placement for the local player and snaps aether taps to vents.
@@ -639,7 +645,7 @@ func _trigger_card_button(btn: Dictionary) -> void:
 	for u in selected_owned():
 		if RTSData.get_unit_def(u["unit_type"]).get("abilities", []).has(abil_id):
 			tags.append(u["tag"])
-	SimEngine.issue_command(tags, abil_id)
+	_issue_order(tags, abil_id)
 
 func _train_on_best(abil_id: String) -> void:
 	var best: Dictionary = {}
@@ -654,7 +660,7 @@ func _train_on_best(abil_id: String) -> void:
 			best_q = q
 			best = u
 	if not best.is_empty():
-		SimEngine.issue_command([best["tag"]], abil_id)
+		_issue_order([best["tag"]], abil_id)
 
 func _hotkey_char(ke: InputEventKey) -> String:
 	var s := OS.get_keycode_string(ke.keycode)
@@ -724,7 +730,7 @@ func _recall_group(g: int, add: bool = false) -> void:
 		_last_group_press[g] = now
 
 func _set_local_player(player: int) -> void:
-	if player == local_player:
+	if player == local_player or RTSCoop.active():
 		return
 	local_player = player
 	selected_tags.clear()
@@ -777,6 +783,12 @@ func _handle_hotkey(ke: InputEventKey) -> void:
 			_set_local_player(local_player % 3 + 1)
 			focus_on_base()
 			return
+		KEY_F3:
+			if SimEngine.is_coop():
+				var temple: Dictionary = SimEngine.units.get(SimEngine.match_state.temple_tag, {})
+				if not temple.is_empty():
+					world_3d.set_focus(temple.pos)
+			return
 		KEY_SPACE:
 			if alerts.size() > 0:
 				world_3d.set_focus(alerts[alerts.size() - 1]["pos"])
@@ -808,7 +820,7 @@ func _handle_hotkey(ke: InputEventKey) -> void:
 			push_message("Aurelian Concord AI %s." % ("enabled" if not cur3 else "disabled"), "info")
 			return
 		KEY_F10:
-			if SimEngine.editor_session.has("doc"):
+			if not RTSCoop.active() and SimEngine.editor_session.has("doc"):
 				SimEngine.paused = true
 				get_tree().change_scene_to_file("res://scenes/MapEditor.tscn")
 			return
@@ -1025,7 +1037,7 @@ func _draw_unit_bars(u: Dictionary, _font: Font) -> void:
 	var sp_head := world_to_screen(u["pos"], unit_height(u) + 0.6)
 	if sp_head.y > HUD_TOP - 6.0 or sp_head.y < 10.0 or sp_head.x < -40.0 or sp_head.x > 1960.0:
 		return
-	var is_own: bool = u["owner"] == local_player
+	var is_own: bool = not SimEngine.is_hostile(local_player, u.owner)
 	var bar_w := clampf(float(u["radius"]) * 26.0, 30.0, 104.0)
 	var bar_h := 4.0
 	var x0 := sp_head.x - bar_w * 0.5

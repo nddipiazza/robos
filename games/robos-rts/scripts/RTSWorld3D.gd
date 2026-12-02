@@ -546,7 +546,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		var sel_ring: MeshInstance3D = u_node.get_node_or_null("SelectionRing")
 		if sel_ring:
 			sel_ring.visible = selected_tags.has(u_tag)
-			sel_ring.material_override = own_ring if u["owner"] == local_player else foe_ring
+			sel_ring.material_override = foe_ring if SimEngine.is_hostile(local_player, u.owner) else own_ring
 
 		var shield_sphere: MeshInstance3D = u_node.get_node_or_null("ShieldBubble")
 		if shield_sphere:
@@ -720,6 +720,8 @@ func _update_fx(delta: float) -> void:
 				fx["mat"].albedo_color = Color(col.r, col.g, col.b, 1.0 - t)
 
 func _weapon_color(owner_id: int, is_splash: bool) -> Color:
+	if SimEngine.is_coop():
+		return Color("#b7f23a") if owner_id == 3 else RTSData.get_player_color(owner_id).lightened(0.35)
 	if is_splash:
 		return Color("#ffa534") if owner_id != 2 else Color("#b7f23a")
 	match owner_id:

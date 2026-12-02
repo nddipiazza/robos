@@ -184,6 +184,9 @@ func _process_http_request(client: StreamPeerTCP, raw_req: String) -> void:
 	if method == "OPTIONS":
 		_send_json(client, 200, {"ok": true})
 		return
+	if RTSCoop.active() and path in ["/step", "/action", "/command", "/directive", "/scenario", "/match", "/playback", "/pause", "/input", "/editor"]:
+		_send_json(client, 409, {"ok": false, "error": "Use the co-op session to control an online match."})
+		return
 
 	var body_dict: Dictionary = {}
 	var body_start_idx = raw_req.find("\r\n\r\n")
@@ -394,7 +397,7 @@ func _process_http_request(client: StreamPeerTCP, raw_req: String) -> void:
 func _send_json(client: StreamPeerTCP, status_code: int, payload: Dictionary) -> void:
 	var body = JSON.stringify(payload)
 	var body_bytes = body.to_utf8_buffer()
-	var status_text = "OK" if status_code == 200 else "Not Found"
+	var status_text: String = {200: "OK", 409: "Conflict"}.get(status_code, "Not Found")
 	var header = "HTTP/1.1 %d %s\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % [status_code, status_text, body_bytes.size()]
 	for connection in _connections:
 		if connection.peer == client:

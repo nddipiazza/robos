@@ -44,11 +44,11 @@ static func mat(key: String, color: Color, emit: Color = Color.BLACK, emit_energ
 
 static func team_mat(owner_id: int) -> StandardMaterial3D:
 	var c: Color = RTSData.get_player_color(owner_id)
-	return mat("team_%d" % owner_id, c, c, 0.35, 0.25, 0.5)
+	return mat("team_" + c.to_html(), c, c, 0.35, 0.25, 0.5)
 
 static func team_glow(owner_id: int) -> StandardMaterial3D:
 	var c: Color = RTSData.get_player_color(owner_id)
-	return mat("teamglow_%d" % owner_id, c, c, 2.2, 0.0, 0.3)
+	return mat("teamglow_" + c.to_html(), c, c, 2.2, 0.0, 0.3)
 
 # ---------------------------------------------------------------------------
 # Part helpers
@@ -149,8 +149,23 @@ static func build(unit_type: String, owner_id: int) -> Node3D:
 		"heartstone": _heartstone(root, r, team)
 		"resonator": _resonator(root, team)
 		"waystone": _waystone(root, r, team)
+		"lantern_temple": _lantern_temple(root, r, team, glow)
 		_: box(root, Vector3(r * 1.5, 1.4, r * 1.5), mat("fallback", STEEL), Vector3(0, 0.7, 0))
 	return root
+
+static func _lantern_temple(root: Node3D, r: float, team: Material, glow: Material) -> void:
+	var stone := mat("temple_stone", Color("#333f4e"), Color.BLACK, 1.0, 0.25, 0.85)
+	cyl(root, r * 0.92, r, 0.85, stone, Vector3(0, 0.42, 0), Vector3.ZERO, 6)
+	cyl(root, r * 0.63, r * 0.83, 0.52, team, Vector3(0, 1.03, 0), Vector3.ZERO, 6)
+	cyl(root, r * 0.48, r * 0.65, 0.8, stone, Vector3(0, 1.6, 0), Vector3.ZERO, 6)
+	for index in range(6):
+		var angle := TAU * float(index) / 6.0
+		var offset := Vector3(cos(angle), 0, sin(angle)) * r * 0.68
+		box(root, Vector3(0.75, 3.0, 0.95), stone, offset + Vector3.UP * 2.3, Vector3(0, -rad_to_deg(angle), 12))
+		box(root, Vector3(0.55, 0.45, 0.75), glow, offset + Vector3.UP * 3.84)
+	cone(root, 1.12, 1.9, glow, Vector3(0, 4.15, 0), Vector3.ZERO, 6)
+	cone(root, 1.12, 1.7, glow, Vector3(0, 2.35, 0), Vector3(180, 0, 0), 6)
+	ring(root, 1.65, 1.87, team, Vector3(0, 3.19, 0))
 
 # ---------------------------------------------------------------------------
 # Humans — Meridian Guard

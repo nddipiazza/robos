@@ -4,13 +4,13 @@ layout: default
 parent: Projects
 permalink: /projects/robos-rts/
 nav_order: 4
-description: "Starfall Command: 1 player vs AI on Frontier Hunters, a 256×256 map with eight starts, unlimited deposits, a Godot 4 map editor and live gameplay tests."
+description: "Starfall Command: two-player co-op temple defense, solo skirmishes, a Godot 4 map editor and live gameplay tests."
 ---
 
 # RobOS RTS: Starfall Command
 {: .no_toc }
 
-A real-time strategy game in Godot 4.3, in `games/robos-rts`. The default mode is **Frontier Hunters: one human versus one AI**, building from scratch on a rich eight-start map. The engine also contains three asymmetric factions and isolated mechanics scenarios. The simulation is deterministic and runs at a fixed 64 ticks per second, separately from rendering, so the same game can be played by a person, driven by a script, or run headless in tests.
+A real-time strategy game in Godot 4.3, in `games/robos-rts`. The default mode is **Frontier Hunters: one human versus one AI**, building from scratch on a rich eight-start map. Two players can defend **The Lantern Vault** together in co-op. The engine also contains three asymmetric factions and isolated mechanics scenarios. The simulation is deterministic and runs at a fixed 64 ticks per second, separately from rendering, so the same game can be played by a person, driven by a script, or run headless in tests.
 {: .fs-6 }
 
 <details open markdown="block">
@@ -104,6 +104,41 @@ The normal-speed probe used Godot 4.7.2's compatibility renderer on a GTX 1050 T
 
 Download the [recorded match proof](/assets/games/rts/frontier-hunters-live-proof.json) and [normal-speed frame samples](/assets/games/rts/frontier-hunters-performance.json). The match proof includes paid commands, progression events, the terminal observation and frame measurements from the video run.
 
+## Two-player co-op
+
+Both players open **F8 → Co-op** in Starfall Command. On one computer, choose **Host**. On the other, enter the host's IP address or hostname and choose **Join**. The default port is **UDP 18195**. Use the host's LAN address on the same network, or a reachable address using UDP port forwarding or a shared VPN for remote play. Both players enter the same port. Once the partner connects, the host chooses the difficulty and starts the mission.
+
+**The Lantern Vault** gives each commander an army, base and economy. Together, hold the Lantern Temple until it activates. The HUD tracks temple health and previews the direction of the next raid. Intercept Vault Borers before they can bombard the temple. **F3** centers the camera on the temple, and **F8** shows the session and any active mutators while the battle continues. The host can start another mission with the same partner after the result.
+
+| Difficulty | What changes |
+|:---|:---|
+| Easy | Smaller, weaker waves, longer gaps, more temple health and one starting Howitzer per seat |
+| Medium | Standard defense |
+| Hard | Larger, tougher waves, shorter gaps and less temple health |
+| Brutal | The strongest standard waves with the shortest gaps and lowest temple health |
+| Brutal+ | Brutal waves with a random mutator set at intensity 1–6 |
+
+Each mutator's rating adds enemy combat pressure, defender workload and double-weighted temple exposure. Pair bonuses account for effects that reinforce each other. For example, Seismic Rams and Twin Sieges add 2 points together because the extra batteries can take advantage of increased damage to the temple. At each intensity, the game rolls among combinations in that tier's point range and favors fewer effects when possible. The host's match seed fixes the roll for both players.
+
+| Brutal+ intensity | Points | Maximum mutators |
+|:---|:---|:---|
+| 1 | 4–6 | 3 |
+| 2 | 7–8 | 3 |
+| 3 | 9–10 | 3 |
+| 4 | 11–13 | 3 |
+| 5 | 14–17 | 4 |
+| 6 | 18–21 | 4 |
+
+The mission takes inspiration from the timed defense and siege threats in [Temple of the Past](https://starcraft2coop.com/missions/templeofthepast). The point brackets and preference for fewer mutators draw on the [SC2 Co-op mutation cost guide](https://starcraft2coop.com/resources/brutal) and [Blizzard's Brutal+ tuning notes](https://news.blizzard.com/en-gb/article/23230078/starcraft-ii-4-11-3-patch-notes).
+
+Run the difficulty and mission tests from the repository root. For the network test, run the host and guest commands in separate terminals.
+
+```bash
+godot --headless --path games/robos-rts --script res://tests/test_coop_mission.gd
+godot --headless --path games/robos-rts --script res://tests/test_coop_network.gd -- --host 18197
+godot --headless --path games/robos-rts --script res://tests/test_coop_network.gd -- --guest 18197
+```
+
 ## Map editor
 
 Choose **Map editor** from the F8 menu, or run:
@@ -127,7 +162,7 @@ The editor opens the playable map with terrain, resources, start locations and e
 | Ctrl+Z / Ctrl+Y | Undo and redo edits, including whole brush strokes and fills. |
 | F5 / F10 | Playtest the current map, then return with the document and undo history intact. |
 
-Validation blocks playtests with invalid starting locations or resources in impassable terrain. The same authored terrain changes navigation and the rendered game. Switching the play mode to **Scenario / Campaign** uses explicit unit placements; **1 Player vs AI** uses random starts and the standard opening. Campaign objectives and future multiplayer metadata are retained during save/reload, including fields the current editor does not interpret. Campaign scripting and network multiplayer execution remain separate engine work.
+Validation blocks playtests with invalid starting locations or resources in impassable terrain. The same authored terrain changes navigation and the rendered game. Switching the play mode to **Scenario / Campaign** uses explicit unit placements; **1 Player vs AI** uses random starts and the standard opening. Campaign objectives and multiplayer metadata are retained during save/reload, including fields the current editor does not interpret. The F8 co-op lobby launches The Lantern Vault.
 
 The terrain brush and bounded bucket-fill cores reuse MIT-licensed code from [Crusade RTS](https://github.com/saman-mb/crusade-rts), with its license and pinned source revision in `games/robos-rts/third_party/crusade/`. Rendering, map persistence and simulation integration remain native to RobOS. The editor authoring tests exercise a mouse stroke, undo/redo, save, playtest, return and validation gates. `tests/test_map_editor_document.gd` verifies preservation of campaign and multiplayer metadata; `tests/test_frontier_navigation.gd` checks routes between every pair of starts.
 
