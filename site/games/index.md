@@ -30,8 +30,8 @@ keywords: "RobOS Games, AI-built games, Godot 4 games, Realm of Heroes CRPG, Tab
       <a href="{{ '/games/tabletop-rpg/midterms-2026/' | relative_url }}" style="background-image:url('{{ '/assets/games/storefront/tabletop-rpg-background.jpg' | relative_url }}');--accent:#e0b252">
         <div class="in"><h2>Midterms 2026</h2><p>Battle for the Hill: a standalone satirical Capitol dungeon adventure. Play in your browser or download the game.</p><span class="go">Enter the Capitol →</span></div>
       </a>
-      <a href="{{ '/games/robos-rts/' | relative_url }}" style="background-image:url('{{ '/assets/games/rts/frontier-hunters-live.jpg' | relative_url }}');--accent:#58b4ff">
-        <div class="in"><h2>Starfall Command</h2><p>Pick from three factions and three skirmish maps, play one versus AI, or author a battlefield in the Godot map editor.</p><span class="go">Take command →</span></div>
+      <a href="{{ '/games/starfall-command/' | relative_url }}" style="background-image:url('{{ '/assets/games/rts/frontier-hunters-live.jpg' | relative_url }}');--accent:#6ee7b7">
+        <div class="in"><h2>Starfall Command</h2><p>29-operation Ashfall Signal campaign with an interactive Play Decision Tree, 19 voiced 3D cutscenes, three skirmish factions, and a Godot map editor.</p><span class="go">Take command →</span></div>
       </a>
       <a href="{{ '/games/quest-warrior-dragon/' | relative_url }}" style="background-image:url('{{ '/assets/games/quest-warrior-dragon/05_world_map_alefgard_overworld.png' | relative_url }}');--accent:#00bcd4">
         <div class="in"><h2>Quest: Warrior Dragon</h2><p>An NES-authentic 2D console RPG across 29 maps in Alefgard with in-engine Stride AI and 100% verified BFS map completeness.</p><span class="go">Begin the quest →</span></div>

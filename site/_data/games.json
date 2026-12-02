@@ -21,11 +21,12 @@
     "title": "Starfall Command",
     "project": "robos-rts",
     "executable": "StarfallCommand",
+    "page_path": "/games/starfall-command/",
     "version": "0.0.11",
     "itch_url": "https://nddipiazza.itch.io/starfall-command",
     "kgraph_scope": "its maps, units, factions, economy, combat rules and tests",
-    "ai_playthrough_url": "https://rowbose.com/blog/starfall-command-hold-for-dawn/",
-    "ai_playthrough_label": "Watch the Starfall Command campaign playthrough"
+    "ai_playthrough_url": "https://rowbose.com/games/starfall-command/#decision-tree",
+    "ai_playthrough_label": "Explore the Starfall Command Decision Tree & 19 voiced cutscenes"
   },
   "midterms-2026": {
     "title": "Midterms 2026: Battle for the Hill",

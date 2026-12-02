@@ -1,45 +1,47 @@
 {
   "@context": {
-    "@vocab": "https://rowbose.com/games/robos-rts/#",
-    "steward": {"@type": "@id"},
-    "source": {"@type": "@id"}
+    "@vocab": "https://rowbose.com/games/starfall-command/#",
+    "schema": "https://schema.org/"
   },
-  "@id": "https://rowbose.com/games/robos-rts/#balance-council",
   "@type": "BalanceCouncil",
+  "@id": "https://rowbose.com/games/starfall-command/#balance-council",
   "name": "Starfall Command Balance Council",
+  "issueForm": "https://github.com/nddipiazza/robos/issues/new",
   "steward": {
-    "@id": "https://rowbose.com/games/robos-rts/#robos-global-consortium",
-    "@type": "Organization",
+    "@id": "https://rowbose.com/games/starfall-command/#robos-global-consortium",
+    "@type": "schema:Organization",
     "name": "RobOS Global Consortium"
   },
-  "issueForm": "https://github.com/nddipiazza/robos/issues/new",
   "reports": [
     {
-      "@id": "https://rowbose.com/games/robos-rts/#balance-report",
-      "name": "File a balance whine",
-      "template": "starfall-balance.yml",
-      "summary": "A unit, matchup, map or strategy feels too strong or too weak."
+      "id": "balance",
+      "@id": "https://rowbose.com/games/starfall-command/#balance-report",
+      "name": "Balance report",
+      "template": "starfall-balance-report.yml",
+      "summary": "A unit, faction, map or campaign rule feels too strong or too weak."
     },
     {
-      "@id": "https://rowbose.com/games/robos-rts/#bug-report",
-      "name": "Report a bug",
-      "template": "starfall-bug.yml",
-      "summary": "A command, rule or screen behaves differently than expected."
+      "id": "bug",
+      "@id": "https://rowbose.com/games/starfall-command/#bug-report",
+      "name": "Bug report",
+      "template": "starfall-bug-report.yml",
+      "summary": "A rule, order, UI control, campaign event or multiplayer sync broke."
     },
     {
-      "@id": "https://rowbose.com/games/robos-rts/#feature-report",
-      "name": "Request a feature",
-      "template": "starfall-feature.yml",
-      "summary": "An improvement or missing mechanic would make the game better."
+      "id": "feature",
+      "@id": "https://rowbose.com/games/starfall-command/#feature-report",
+      "name": "Feature or map request",
+      "template": "starfall-feature-request.yml",
+      "summary": "A gameplay improvement, map, campaign idea, accessibility option or contributor tool."
     }
   ],
   "gameReferences": [
     {
-      "name": "Maps and scenarios",
+      "name": "Scenarios & maps",
       "source": "https://github.com/nddipiazza/robos/tree/main/games/robos-rts/scenarios"
     },
     {
-      "name": "Units and structures",
+      "name": "Unit & tech stats",
       "source": "https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/engine/RTSData.gd"
     },
     {

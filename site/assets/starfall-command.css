@@ -1,107 +1,631 @@
 .starfall-game {
-  --starfall-ground: #101817;
-  --starfall-panel: #172321;
-  --starfall-edge: #3a4d44;
-  --starfall-text: #eef1e9;
-  --starfall-muted: #b9c2b6;
+  --starfall-ground: #060b10;
+  --starfall-panel: #0b141d;
+  --starfall-panel-2: #0f1c28;
+  --starfall-edge: #1f3b4d;
+  --starfall-edge-bright: #38bdf8;
+  --starfall-text: #edf6fb;
+  --starfall-muted: #9db7c7;
+  --starfall-amber: #fbbf24;
+  --starfall-emerald: #34d399;
+  --starfall-crimson: #fb7185;
+  --starfall-violet: #c084fc;
   background: var(--starfall-ground);
   color: var(--starfall-text);
 }
 
-.starfall .wrap { max-width: 1250px; padding-inline: clamp(18px, 4vw, 48px); }
-.starfall section[id] { scroll-margin-top: 65px; }
-.starfall-game .nav { background: #101512; }
+.starfall .wrap { max-width: 1280px; padding-inline: clamp(18px, 4vw, 48px); }
+.starfall section[id] { scroll-margin-top: 72px; }
+.starfall-game .nav { background: #05090e; border-bottom: 1px solid rgba(56, 189, 248, 0.16); }
 
-.starfall-nav { background: var(--starfall-panel); border-bottom: 1px solid var(--starfall-edge); }
-.starfall-nav .wrap, .starfall-nav .wrap > div { display: flex; align-items: center; gap: 12px 26px; flex-wrap: wrap; }
+.starfall-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(8, 16, 24, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--starfall-edge);
+}
+.starfall-nav .wrap, .starfall-nav .wrap > div { display: flex; align-items: center; gap: 10px 24px; flex-wrap: wrap; }
 .starfall-nav .wrap { justify-content: space-between; min-height: 54px; padding-block: 10px; }
-.starfall-nav a { color: var(--starfall-muted); font-size: .9rem; }
+.starfall-nav a { color: var(--starfall-muted); font-size: .88rem; text-decoration: none; transition: color .18s; }
 .starfall-nav a:hover, .starfall-nav a:focus-visible { color: var(--accent); }
-.starfall-nav .starfall-nav-name { color: var(--starfall-text); font-weight: 700; }
+.starfall-nav .starfall-nav-name {
+  color: var(--starfall-text);
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  font-size: .92rem;
+}
 
 .starfall-hero {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
-  gap: clamp(24px, 5vw, 68px);
+  grid-template-columns: minmax(0, 4.5fr) minmax(0, 5.5fr);
+  gap: clamp(26px, 5vw, 64px);
   align-items: center;
-  padding-block: clamp(38px, 8vw, 100px);
+  padding-block: clamp(42px, 7vw, 92px);
 }
 .starfall-hero::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(ellipse at 76% 40%, #314c3b 0%, transparent 68%);
+  background:
+    radial-gradient(ellipse at 74% 36%, rgba(52, 211, 153, 0.16) 0%, transparent 62%),
+    radial-gradient(ellipse at 20% 20%, rgba(56, 189, 248, 0.14) 0%, transparent 56%);
 }
-.starfall-hero { position: relative; isolation: isolate; }
-.starfall-hero .starfall-capture { box-shadow: 0 24px 54px #070e0bb3; }
-.starfall h1, .starfall h2, .starfall h3 { color: var(--starfall-text); margin: 0; line-height: 1.13; }
-.starfall h1 { font-size: clamp(2.8rem, 6vw, 5.45rem); letter-spacing: -.07em; font-weight: 800; }
-.starfall h2 { font-size: clamp(1.9rem, 3.7vw, 3.25rem); letter-spacing: -.045em; }
-.starfall h3 { font-size: 1.25rem; letter-spacing: -.015em; }
+.starfall-hero .starfall-capture {
+  box-shadow: 0 28px 64px rgba(2, 6, 12, 0.82);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.starfall h1, .starfall h2, .starfall h3, .starfall h4 { color: var(--starfall-text); margin: 0; line-height: 1.14; }
+.starfall h1 { font-size: clamp(2.8rem, 5.8vw, 5.1rem); letter-spacing: -.05em; font-weight: 800; }
+.starfall h2 { font-size: clamp(1.85rem, 3.5vw, 3.05rem); letter-spacing: -.035em; }
+.starfall h3 { font-size: 1.22rem; letter-spacing: -.01em; }
 .starfall p { color: var(--starfall-muted); }
+
 .starfall .starfall-label {
   color: var(--accent);
   margin: 0 0 10px;
-  font: 500 .76rem/1.4 'Fira Code', Consolas, monospace;
+  font: 600 .76rem/1.4 'Fira Code', Consolas, monospace;
   text-transform: uppercase;
-  letter-spacing: .07em;
+  letter-spacing: .09em;
 }
-.starfall .starfall-lead { font-size: clamp(1rem, 1.6vw, 1.2rem); line-height: 1.6; max-width: 40ch; margin: 20px 0 24px; }
-.starfall .starfall-meta { margin: 20px 0 0; font-size: .82rem; }
-.starfall-actions { display: flex; gap: 12px 22px; align-items: center; flex-wrap: wrap; margin-top: 22px; }
-.starfall .btn { border-radius: 5px; }
+.starfall .starfall-lead { font-size: clamp(1.02rem, 1.5vw, 1.18rem); line-height: 1.62; max-width: 46ch; margin: 18px 0 24px; color: #cee2ee; }
+.starfall .starfall-meta { margin: 18px 0 0; font-size: .83rem; }
+.starfall-actions { display: flex; gap: 12px 18px; align-items: center; flex-wrap: wrap; margin-top: 22px; }
+.starfall .btn { border-radius: 6px; font-weight: 700; }
 .starfall-link, .starfall-history a, .starfall-reference a {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: .22em;
 }
 
-.starfall-capture { min-width: 0; margin: 0; border: 1px solid var(--starfall-edge); background: #111612; }
+.starfall-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 28px;
+}
+.starfall-kpis div {
+  background: rgba(11, 20, 29, 0.85);
+  border: 1px solid var(--starfall-edge);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.starfall-kpis b {
+  display: block;
+  font: 800 1.45rem/1.1 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: var(--accent);
+}
+.starfall-kpis span { font-size: .8rem; color: var(--starfall-muted); }
+
+.starfall-capture { min-width: 0; margin: 0; border: 1px solid var(--starfall-edge); background: #071018; border-radius: 8px; overflow: hidden; }
 .starfall-capture img, .starfall-grid img { width: 100%; height: auto; display: block; }
 .starfall-capture figcaption {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 14px;
-  padding: 8px 13px;
-  font: .73rem/1.5 'Fira Code', Consolas, monospace;
+  padding: 9px 14px;
+  font: .74rem/1.5 'Fira Code', Consolas, monospace;
   color: var(--starfall-muted);
+  border-top: 1px solid rgba(31, 59, 77, 0.65);
 }
 .starfall-capture a, .starfall-grid article > a { display: block; }
 .starfall a:focus-visible, .starfall button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-.starfall-section { border-top: 1px solid var(--starfall-edge); padding-block: clamp(36px, 6vw, 76px); }
+.starfall-section { border-top: 1px solid var(--starfall-edge); padding-block: clamp(42px, 6vw, 82px); }
 .starfall-section-head {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 15px 32px;
   align-items: end;
-  margin-bottom: 28px;
+  margin-bottom: 30px;
 }
-.starfall-section-head > p { margin: 0; max-width: 53ch; }
+.starfall-section-head > p { margin: 0; max-width: 56ch; }
+
+/* ============================================================================
+   INTERACTIVE GAMEPLAY DECISION TREE & YOUTUBE CUTSCENE THEATER
+   ============================================================================ */
+.sf-tree-shell {
+  background: linear-gradient(180deg, #07111a 0%, #050c13 100%);
+  border: 2px solid #245369;
+  border-radius: 14px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(114, 236, 255, 0.18);
+  overflow: hidden;
+}
+
+.sf-tree-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 14px 22px;
+  background: linear-gradient(90deg, #091a26, #0d2332);
+  border-bottom: 1px solid #245369;
+}
+.sf-tree-topbar-title {
+  font: 600 .8rem/1.4 'Fira Code', Consolas, monospace;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #72ecff;
+}
+.sf-tree-route-pill {
+  font: 500 .76rem/1.4 'Fira Code', Consolas, monospace;
+  color: #8ff2b2;
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 999px;
+  padding: 5px 14px;
+}
+
+.sf-theater {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: clamp(16px, 2.6vw, 28px);
+  background: radial-gradient(circle at 30% 20%, rgba(56, 189, 248, 0.09), transparent 65%), #040a10;
+  border-bottom: 1px solid #1f4456;
+  scroll-margin-top: 78px;
+}
+.sf-theater-screen {
+  position: relative;
+  border: 1px solid #2f6c85;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 16 / 9;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75);
+}
+.sf-theater-screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.sf-theater-dossier {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  background: rgba(10, 22, 32, 0.9);
+  border: 1px solid #1f4456;
+  border-radius: 10px;
+  padding: 20px 22px;
+}
+.sf-dossier-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 600 .75rem/1.3 'Fira Code', Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: #72ecff;
+}
+.sf-dossier-runtime {
+  color: var(--starfall-amber);
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.sf-dossier-title { font-size: clamp(1.28rem, 2vw, 1.6rem); color: #f4fbff; margin-top: 4px; }
+.sf-dossier-sub { font-size: .92rem; color: #8ad8f0; margin: 4px 0 0; font-weight: 600; }
+.sf-dossier-summary { font-size: .93rem; line-height: 1.58; color: #d3e5f0; margin: 8px 0 0; }
+
+.sf-dossier-meta {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  background: rgba(4, 11, 18, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 8px;
+  font-size: .83rem;
+}
+.sf-dossier-meta div { color: #b7d0df; line-height: 1.45; }
+.sf-dossier-meta strong { color: #72ecff; font-family: 'Fira Code', Consolas, monospace; font-size: .75rem; text-transform: uppercase; margin-right: 6px; }
+.sf-dossier-consequence { color: #93f5ba !important; }
+
+.sf-dossier-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.sf-nav-btn {
+  appearance: none;
+  font: 600 .82rem/1 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: #d9f2ff;
+  background: #102636;
+  border: 1px solid #2e647d;
+  border-radius: 6px;
+  padding: 11px 14px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.sf-nav-btn:hover { background: #17374d; border-color: #72ecff; }
+.sf-yt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 11px 16px;
+  border-radius: 6px;
+  background: #dc2626;
+  color: #fff !important;
+  font-weight: 700;
+  font-size: .85rem;
+  text-decoration: none !important;
+  border: 1px solid #f87171;
+  transition: filter .15s, transform .15s;
+}
+.sf-yt-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+/* Tree Canvas */
+.sf-tree-body {
+  padding: clamp(18px, 3vw, 34px);
+}
+.sf-tree-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  align-items: center;
+  margin-bottom: 24px;
+  padding: 10px 16px;
+  background: rgba(11, 24, 35, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 8px;
+  font-size: .82rem;
+  color: var(--starfall-muted);
+}
+.sf-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.sf-dot-story { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+.sf-dot-dilemma { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+.sf-dot-a { background: #34d399; box-shadow: 0 0 8px #34d399; }
+.sf-dot-b { background: #fb7185; box-shadow: 0 0 8px #fb7185; }
+
+.sf-stage {
+  position: relative;
+  padding: 22px;
+  background: rgba(9, 19, 29, 0.82);
+  border: 1px solid #1d3c4e;
+  border-radius: 12px;
+}
+.sf-stage + .sf-stage { margin-top: 30px; }
+.sf-stage + .sf-stage::before {
+  content: '▼';
+  position: absolute;
+  top: -25px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  font-size: .75rem;
+  color: #5eead4;
+  background: #07131d;
+  border: 1px solid #2b6478;
+  border-radius: 999px;
+  box-shadow: 0 0 14px rgba(94, 234, 212, 0.28);
+}
+
+.sf-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed rgba(56, 189, 248, 0.24);
+}
+.sf-stage-tag {
+  font: 700 .78rem/1.3 'Fira Code', Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #5eead4;
+}
+.sf-stage-desc { font-size: .85rem; color: var(--starfall-muted); }
+
+.sf-linear-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.sf-linear-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.sf-parallel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.sf-fork-box {
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.06), rgba(8, 18, 28, 0.92));
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  border-radius: 10px;
+  padding: 16px;
+}
+.sf-fork-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sf-fork-badge {
+  font: 700 .75rem/1.2 'Fira Code', Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #120d02;
+  background: var(--starfall-amber);
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+.sf-fork-sub { font-size: .82rem; color: #fde68a; font-weight: 600; }
+
+.sf-fork-outcomes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px solid rgba(251, 191, 36, 0.32);
+}
+.sf-fork-outcomes::before {
+  content: '⚡ CHOOSE YOUR SIDE — BRANCH OUTCOME CUTSCENES';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0a1621;
+  padding: 2px 10px;
+  font: 700 .68rem/1.2 'Fira Code', Consolas, monospace;
+  color: var(--starfall-amber);
+  white-space: nowrap;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  border-radius: 999px;
+}
+
+.sf-side-arc {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: rgba(14, 28, 42, 0.72);
+  border: 1px solid rgba(192, 132, 252, 0.38);
+  border-radius: 10px;
+  padding: 16px;
+}
+.sf-side-arc-label {
+  font: 700 .74rem/1.2 'Fira Code', Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #d8b4fe;
+  margin-bottom: 10px;
+}
+
+/* Individual Clickable Cutscene Node Card */
+.sf-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #08131d;
+  border: 1.5px solid #23495d;
+  border-radius: 9px;
+  overflow: hidden;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.sf-node:hover {
+  transform: translateY(-2px);
+  border-color: #72ecff;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+.sf-node[data-kind="dilemma"] { border-color: rgba(251, 191, 36, 0.55); }
+.sf-node[data-kind="outcome_a"] { border-color: rgba(52, 211, 153, 0.55); }
+.sf-node[data-kind="outcome_b"] { border-color: rgba(251, 113, 133, 0.55); }
+
+.sf-node.is-active {
+  border-color: #6ee7b7 !important;
+  box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.45), 0 16px 34px rgba(0, 0, 0, 0.7);
+  background: #0c1f2b;
+}
+
+.sf-node-play {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+
+.sf-node-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #02060a;
+  overflow: hidden;
+}
+.sf-node-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .3s ease;
+}
+.sf-node:hover .sf-node-thumb img { transform: scale(1.04); }
+.sf-node-num {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(4, 10, 16, 0.88);
+  border: 1px solid rgba(114, 236, 255, 0.45);
+  font: 700 .7rem/1.2 'Fira Code', Consolas, monospace;
+  color: #72ecff;
+}
+.sf-node[data-kind="dilemma"] .sf-node-num { color: #fde68a; border-color: rgba(251, 191, 36, 0.65); }
+.sf-node[data-kind="outcome_a"] .sf-node-num { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.65); }
+.sf-node[data-kind="outcome_b"] .sf-node-num { color: #fda4af; border-color: rgba(251, 113, 133, 0.65); }
+
+.sf-node-dur {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(4, 10, 16, 0.9);
+  font: 600 .7rem/1.2 'Fira Code', Consolas, monospace;
+  color: #e2f1f8;
+}
+.sf-node-playicon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(3, 9, 15, 0.25);
+  transition: background .18s;
+}
+.sf-node-playicon span {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 25, 36, 0.88);
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-size: .95rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+  transition: transform .18s, background .18s, color .18s;
+}
+.sf-node:hover .sf-node-playicon span,
+.sf-node.is-active .sf-node-playicon span {
+  transform: scale(1.1);
+  background: var(--accent);
+  color: #04120c;
+}
+
+.sf-node-copy { padding: 12px 13px 10px; }
+.sf-node-badge {
+  font: 700 .69rem/1.2 'Fira Code', Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #72ecff;
+  margin-bottom: 4px;
+}
+.sf-node[data-kind="dilemma"] .sf-node-badge { color: var(--starfall-amber); }
+.sf-node[data-kind="outcome_a"] .sf-node-badge { color: var(--starfall-emerald); }
+.sf-node[data-kind="outcome_b"] .sf-node-badge { color: var(--starfall-crimson); }
+
+.sf-node-title {
+  font-size: .98rem;
+  font-weight: 700;
+  color: #f0f9ff;
+  line-height: 1.25;
+}
+.sf-node-sub {
+  font-size: .8rem;
+  color: var(--starfall-muted);
+  margin-top: 3px;
+  line-height: 1.38;
+}
+.sf-node-consequence {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(56, 189, 248, 0.14);
+  font-size: .76rem;
+  line-height: 1.4;
+  color: #9ceec0;
+}
+
+.sf-node-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 13px;
+  background: rgba(3, 9, 15, 0.66);
+  border-top: 1px solid rgba(35, 73, 93, 0.65);
+  font-size: .75rem;
+}
+.sf-node-trigger { color: #87a8b8; font-family: 'Fira Code', Consolas, monospace; font-size: .7rem; }
+.sf-node-ytlink {
+  color: #72ecff !important;
+  font-weight: 700;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+.sf-node-ytlink:hover { text-decoration: underline !important; color: #fff !important; }
+
+/* Grids, Factions, Council, Docs */
 .starfall-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.starfall-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .starfall-campaign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.starfall-grid article { min-width: 0; }
-.starfall-grid article > a { border: 1px solid var(--starfall-edge); margin-bottom: 14px; overflow: hidden; }
-.starfall-grid article > a:hover { border-color: var(--accent); }
-.starfall-grid article img { aspect-ratio: 16/9; object-fit: cover; }
-.starfall-grid article p:last-child { margin: 8px 0 0; font-size: .92rem; }
-.starfall-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 5vw, 62px); }
+.starfall-grid article, .starfall-grid-4 article {
+  min-width: 0;
+  background: var(--starfall-panel);
+  border: 1px solid var(--starfall-edge);
+  border-radius: 10px;
+  overflow: hidden;
+  padding-bottom: 18px;
+}
+.starfall-grid article > a, .starfall-grid-4 article > a { border-bottom: 1px solid var(--starfall-edge); margin-bottom: 14px; overflow: hidden; display: block; }
+.starfall-grid article h3, .starfall-grid article p,
+.starfall-grid-4 article h3, .starfall-grid-4 article p { padding-inline: 16px; }
+.starfall-grid article img, .starfall-grid-4 article img { aspect-ratio: 16/9; object-fit: cover; width: 100%; display: block; }
+.starfall-grid article p:last-child, .starfall-grid-4 article p:last-child { margin: 8px 0 0; font-size: .9rem; line-height: 1.52; }
+
+.starfall-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 5vw, 58px); }
 .starfall-editor { align-items: center; }
 .starfall-split > div > p:not(.starfall-label) { max-width: 59ch; }
 
+.starfall-routes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 26px;
+}
+.starfall-route-card {
+  background: var(--starfall-panel);
+  border: 1px solid var(--starfall-edge);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+.starfall-route-card h3 { font-size: 1.08rem; margin-bottom: 6px; color: #e9f6ff; }
+.starfall-route-card p { margin: 0; font-size: .88rem; line-height: 1.52; }
+.starfall-route-card .starfall-label { margin-bottom: 6px; }
+
 .starfall-council { background: var(--starfall-panel); }
 .starfall-council-copy > p { margin: 12px 0 16px; }
-.starfall-dev { background: linear-gradient(125deg, var(--starfall-panel), #202e24); }
-.starfall-dev-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 240px); align-items: center; gap: clamp(20px, 7vw, 88px); }
-.starfall-dev-inner p { max-width: 52ch; }
-.starfall-short { display: block; position: relative; width: min(100%, 240px); border: 1px solid var(--starfall-edge); box-shadow: 0 18px 40px #090f0c99; }
-.starfall-short img { display: block; width: 100%; height: auto; }
-.starfall-short span { display: grid; place-items: center; position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 54px; height: 54px; border-radius: 50%; color: #111b16; background: var(--accent); }
-.starfall-short:hover { border-color: var(--accent); }
 .starfall-reference { display: flex; gap: 8px 16px; flex-wrap: wrap; font-size: .82rem; }
-.starfall-intake { background: var(--starfall-ground); border: 1px solid var(--starfall-edge); padding: clamp(15px, 3vw, 25px); }
+.starfall-intake { background: var(--starfall-ground); border: 1px solid var(--starfall-edge); border-radius: 10px; padding: clamp(16px, 3vw, 26px); }
 .starfall-intake fieldset { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
 .starfall-intake legend { font-size: 1.25rem; font-weight: 700; margin-bottom: 10px; }
 .starfall-choice {
@@ -113,7 +637,6 @@
   cursor: pointer;
 }
 .starfall-choice input { margin: 6px 0 0; accent-color: var(--accent); }
-.starfall-choice input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .starfall-choice strong, .starfall-choice small { display: block; }
 .starfall-choice small, .starfall-intake > p { color: var(--starfall-muted); font-size: .86rem; }
 .starfall-choice small { margin-top: 2px; }
@@ -124,20 +647,19 @@
 .starfall-history p { margin: 12px 0 0; font-size: .94rem; }
 
 .starfall .game-downloads { padding-block: clamp(36px, 6vw, 76px); border-top: 1px solid var(--starfall-edge); }
-.starfall .game-downloads .panel-g { border: 0; background: none; padding: 0; backdrop-filter: none; }
-.starfall .game-downloads .eyebrow { font-size: .76rem; }
-.starfall .game-downloads .h2 { font-family: inherit; }
+.starfall .game-downloads .panel-g { border: 1px solid var(--starfall-edge); background: var(--starfall-panel); padding: clamp(22px, 4vw, 38px); border-radius: 12px; }
 .starfall .code { min-width: 0; align-self: center; margin: 0; }
 
 .starfall-doc-playthrough {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
   align-items: center;
-  gap: clamp(16px, 4vw, 40px);
-  margin: 30px 0 36px;
-  padding: clamp(16px, 3vw, 28px);
+  gap: clamp(18px, 4vw, 40px);
+  margin: 28px 0 36px;
+  padding: clamp(18px, 3vw, 28px);
   background: var(--starfall-panel);
   border: 1px solid var(--starfall-edge);
+  border-radius: 12px;
   scroll-margin-top: 76px;
 }
 .starfall-doc-playthrough .eyebrow { color: var(--accent); }
@@ -146,11 +668,44 @@
 .starfall-doc-playthrough figcaption { color: var(--starfall-muted); font-size: .84rem; margin-top: 8px; }
 .starfall-doc-playthrough figcaption a { color: var(--accent); }
 
-@media (max-width: 810px) {
-  .starfall-hero, .starfall-section-head, .starfall-split, .starfall-history > div, .starfall-doc-playthrough { grid-template-columns: minmax(0, 1fr); }
-  .starfall-hero { gap: 26px; }
+.sf-doc-index {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 22px;
+  font-size: .88rem;
+  background: var(--starfall-panel);
+  border: 1px solid var(--starfall-edge);
+  border-radius: 10px;
+  overflow: hidden;
 }
-@media (max-width: 600px) {
-  .starfall-grid, .starfall-dev-inner { grid-template-columns: minmax(0, 1fr); }
+.sf-doc-index th, .sf-doc-index td {
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid rgba(31, 59, 77, 0.7);
+  vertical-align: top;
+}
+.sf-doc-index th {
+  background: #0d1d2a;
+  color: #72ecff;
+  font: 700 .75rem/1.3 'Fira Code', Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.sf-doc-index tr:hover td { background: rgba(56, 189, 248, 0.05); }
+.sf-doc-index a { color: var(--accent); font-weight: 600; }
+
+@media (max-width: 1080px) {
+  .sf-theater, .sf-parallel-grid { grid-template-columns: minmax(0, 1fr); }
+  .sf-linear-row, .starfall-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .starfall-hero, .starfall-section-head, .starfall-split, .starfall-history > div,
+  .starfall-doc-playthrough, .starfall-routes, .starfall-grid { grid-template-columns: minmax(0, 1fr); }
+  .starfall-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sf-fork-outcomes { grid-template-columns: minmax(0, 1fr); }
+  .sf-fork-outcomes::before { font-size: .62rem; }
+}
+@media (max-width: 580px) {
+  .sf-linear-row, .sf-linear-row.two, .starfall-grid-4, .starfall-kpis { grid-template-columns: minmax(0, 1fr); }
   .starfall-nav .wrap, .starfall-nav .wrap > div { gap: 8px 14px; }
 }

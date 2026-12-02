@@ -20,4 +20,4 @@ node packages/robos-game-server/server.mjs --map frontier-hunters
 
 For two clients on the host machine, select **Online 1v1** and connect to `127.0.0.1` on UDP port `18110`. For a trusted LAN or private VPN, use `--bind` with the intended network interface and connect using the host’s reachable address. See the [server README](https://github.com/nddipiazza/robos/blob/main/packages/robos-game-server/README.md) for setup and test commands.
 
-[Starfall Command]({{ '/games/robos-rts/' | relative_url }})
+[Starfall Command]({{ '/games/starfall-command/' | relative_url }})

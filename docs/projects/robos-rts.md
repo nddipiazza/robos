@@ -10,7 +10,7 @@ description: "Play the Ashfall Signal campaign or skirmish across three maps and
 # RobOS RTS: Starfall Command
 {: .no_toc }
 
-Starfall Command is a Godot 4.3 real-time strategy game. Play the **Ashfall Signal** single-player campaign or skirmish against the AI on Frontier Hunters, Iron Narrows, or Glassline Basin. Pick Meridian Guard, Gnarl Brood, or Aurelian Concord independently for either side in skirmish. The deterministic simulation runs at 64 ticks per second and supports interactive play, scripted bots, and headless tests.
+Starfall Command is a Godot 4.3 real-time strategy game. Play the 29-operation **Ashfall Signal** single-player campaign with its interactive **Play Decision Tree** and **19 real-time 3D voiced cutscenes**, or skirmish against the AI on Frontier Hunters, Iron Narrows, or Glassline Basin. Pick Meridian Guard, Gnarl Brood, or Aurelian Concord independently for either side in skirmish. The deterministic simulation runs at 64 ticks per second and supports interactive play, scripted bots, and headless tests. Visit [rowbose.com/games/starfall-command/](/games/starfall-command/) and [Starfall Command Documentation](/games/starfall-command/docs/) for the interactive video theater.
 {: .fs-6 }
 
 <details open markdown="block">
@@ -21,6 +21,89 @@ Starfall Command is a Godot 4.3 real-time strategy game. Play the **Ashfall Sign
 </details>
 
 ![Starfall Command title screen with Skirmish, Scenarios, Map Editor and Settings](/assets/blog/starfall-command-100-point-roadmap/title-screen.webp){: .robos-zoomable-img }
+
+## Campaign Cutscene & Play Decision Flow Tree
+
+Every major story milestone, branching dilemma, and outcome in the **Ashfall Signal** campaign renders as a real-time 3D cutscene (`RTSCutsceneData.gd`, `RTSCampaignStory3D.gd`) wired into the flagship's **Play Decision Tree** (`RTSDecisionTreeConsole.gd`). Click any node in the flow tree below—or use the video table directly beneath it—to watch each 16:9 cutscene on YouTube, or stream them inline on [rowbose.com/games/starfall-command/](/games/starfall-command/#decision-tree):
+
+```mermaid
+flowchart TD
+  C01["01 · Opening I: The Deal<br/>(Blackgate Suit-Up · 0:52)"] --> C02["02 · Opening II: Public Enemy<br/>(Vesper Saloon · 0:41)"]
+  C02 --> C03["03 · Act I: Old Times<br/>(After Cut the Signal · 0:24)"]
+  C03 --> C04["04 · Act II: Escape Dawn Reach<br/>(Board MSV Starfall · 0:33)"]
+
+  C04 --> C05{"⚡ 05 · CHOICE I: HAVEN<br/>Fate of Haven Dilemma (0:26)"}
+  C04 --> C08["08 · Prophecy I: Neral's Warning<br/>(After Vaultbreaker · 0:27)"]
+
+  C05 -->|Path A · Sanctuary Skies| C06["06 · Outcome A: A Good Man<br/>(Haven Saved · 0:17)"]
+  C05 -->|Path B · Cinder Haven| C07["07 · Outcome B: Haven's Fall<br/>(Lab 01 Infested · 0:18)"]
+
+  C06 --> C09{"⚡ 09 · CHOICE II: COVERT<br/>Ghost vs. Specter (0:24)"}
+  C07 --> C09
+
+  C09 -->|Path A · Glass Knife| C10["10 · Outcome A: Phantom Strike<br/>(Agent Voss · 0:16)"]
+  C09 -->|Path B · Blackgate Breakout| C11["11 · Outcome B: A Better Tomorrow<br/>(Warden Kael · 0:18)"]
+
+  C08 --> C12["12 · Prophecy II: Echoes of Eternity<br/>(After Last Light 4/4 · 0:20)"]
+
+  C10 --> C13["13 · Rebellion: Truth on the Airwaves<br/>(After Airwave Coup · 0:18)"]
+  C11 --> C13
+
+  C12 --> C14["14 · Stage 6: Cantina Bar Fight & Arden Pact<br/>(After Rift of Silence · 0:32)"]
+  C13 --> C14
+
+  C13 --> C15{"⚡ 15 · CHOICE III: CINDERFALL<br/>Gates of Hell Vector (0:21)"}
+  C14 --> C15
+
+  C15 -->|Path A · Into the Deep| C16["16 · Outcome A: Fire in the Belly<br/>(Flood Tunnels · 0:09)"]
+  C15 -->|Path B · Skybreaker| C17["17 · Outcome B: Shattered Skies<br/>(Shatter Platforms · 0:09)"]
+
+  C16 --> C18["18 · Finale I: Fire and Fury<br/>(Op 29 Trench Speech · 0:27)"]
+  C17 --> C18
+  C18 --> C19["19 · Finale II: The Showdown & Sunrise<br/>(Relic Nova & Cinderfall Dawn · 0:24)"]
+
+  click C01 "https://www.youtube.com/watch?v=Euw8UcExaQM" _blank
+  click C02 "https://www.youtube.com/watch?v=kjfUX5ndS2Y" _blank
+  click C03 "https://www.youtube.com/watch?v=cdKZqZd4yhE" _blank
+  click C04 "https://www.youtube.com/watch?v=fJfslgNxXuc" _blank
+  click C05 "https://www.youtube.com/watch?v=OcTxBuxamQs" _blank
+  click C06 "https://www.youtube.com/watch?v=kIDkTsw_RXw" _blank
+  click C07 "https://www.youtube.com/watch?v=7iAQ1QrPwa0" _blank
+  click C08 "https://www.youtube.com/watch?v=U6H3quYIyoc" _blank
+  click C09 "https://www.youtube.com/watch?v=qyFAKptaLuQ" _blank
+  click C10 "https://www.youtube.com/watch?v=6IcPnpegkZ4" _blank
+  click C11 "https://www.youtube.com/watch?v=HclizRsROJM" _blank
+  click C12 "https://www.youtube.com/watch?v=uueM1hCkglM" _blank
+  click C13 "https://www.youtube.com/watch?v=3SW0vLOtxwY" _blank
+  click C14 "https://www.youtube.com/watch?v=TEw-VMEXN5Y" _blank
+  click C15 "https://www.youtube.com/watch?v=vbS1V9h2scY" _blank
+  click C16 "https://www.youtube.com/watch?v=LvPUqlQ1CHY" _blank
+  click C17 "https://www.youtube.com/watch?v=fljmCsPNv78" _blank
+  click C18 "https://www.youtube.com/watch?v=MpDdmAg4l2s" _blank
+  click C19 "https://www.youtube.com/watch?v=bpiYvlNLgBE" _blank
+```
+
+| # | Stage / Fork | Cutscene | Trigger / Operation | YouTube Video |
+| --- | --- | --- | --- | --- |
+| `01` | Opening I | **The Deal** (Blackgate Suit-Up) | New Campaign Start | [▶ Watch (0:52)](https://www.youtube.com/watch?v=Euw8UcExaQM) |
+| `02` | Opening II | **Public Enemy** (Vesper Saloon) | Chained after Opening I | [▶ Watch (0:41)](https://www.youtube.com/watch?v=kjfUX5ndS2Y) |
+| `03` | Act I | **Old Times** (Rook Reunion) | Clear *Cut the Signal* | [▶ Watch (0:24)](https://www.youtube.com/watch?v=cdKZqZd4yhE) |
+| `04` | Act II | **Escape from Dawn Reach** | Clear *Hold for Dawn* | [▶ Watch (0:33)](https://www.youtube.com/watch?v=fJfslgNxXuc) |
+| `05` | Choice I Dilemma | **Fate of the Haven Colonies** | Clear *Ashfall Quarantine* | [▶ Watch (0:26)](https://www.youtube.com/watch?v=OcTxBuxamQs) |
+| `06` | Choice I · Path A | **A Good Man** (Haven Saved) | Win *Sanctuary Skies* | [▶ Watch (0:17)](https://www.youtube.com/watch?v=kIDkTsw_RXw) |
+| `07` | Choice I · Path B | **Haven's Fall** (Infested) | Win *Cinder Haven* | [▶ Watch (0:18)](https://www.youtube.com/watch?v=7iAQ1QrPwa0) |
+| `08` | Prophecy I | **Shadow of Prophecy** (Neral) | Clear *Vaultbreaker* | [▶ Watch (0:27)](https://www.youtube.com/watch?v=U6H3quYIyoc) |
+| `09` | Choice II Dilemma | **Ghost vs. Specter** | Clear *Verdant Pressure* | [▶ Watch (0:24)](https://www.youtube.com/watch?v=qyFAKptaLuQ) |
+| `10` | Choice II · Path A | **Phantom Strike** (Agent Voss) | Win *Glass Knife* | [▶ Watch (0:16)](https://www.youtube.com/watch?v=6IcPnpegkZ4) |
+| `11` | Choice II · Path B | **A Better Tomorrow** (Warden Kael) | Win *Blackgate Breakout* | [▶ Watch (0:18)](https://www.youtube.com/watch?v=HclizRsROJM) |
+| `12` | Prophecy II | **Echoes of Eternity** | Clear *Last Light* (4/4) | [▶ Watch (0:20)](https://www.youtube.com/watch?v=uueM1hCkglM) |
+| `13` | Rebellion | **Truth on the Airwaves** | Clear *Airwave Coup* | [▶ Watch (0:18)](https://www.youtube.com/watch?v=3SW0vLOtxwY) |
+| `14` | Stage 6 · Flagship | **Cantina Bar Fight & Arden Pact** | Clear *Rift of Silence* | [▶ Watch (0:32)](https://www.youtube.com/watch?v=TEw-VMEXN5Y) |
+| `15` | Choice III Dilemma | **Gates of Hell** (Cinderfall Vector) | Clear *Cinderfall Landing* | [▶ Watch (0:21)](https://www.youtube.com/watch?v=vbS1V9h2scY) |
+| `16` | Choice III · Path A | **Fire in the Belly** | Win *Into the Deep* | [▶ Watch (0:09)](https://www.youtube.com/watch?v=LvPUqlQ1CHY) |
+| `17` | Choice III · Path B | **Shattered Skies** | Win *Skybreaker* | [▶ Watch (0:09)](https://www.youtube.com/watch?v=fljmCsPNv78) |
+| `18` | Finale I | **Fire and Fury** (Trench Speech) | Launch *The Last Charge* | [▶ Watch (0:27)](https://www.youtube.com/watch?v=MpDdmAg4l2s) |
+| `19` | Finale II | **The Showdown & Sunrise** | Win *The Last Charge* | [▶ Watch (0:24)](https://www.youtube.com/watch?v=bpiYvlNLgBE) |
 
 ## Run it
 
