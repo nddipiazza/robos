@@ -4,6 +4,7 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
 const { _electron } = require('playwright-core');
 const { Hosts } = require('../lib/hosts.cjs');
 const { execFileSync } = require('node:child_process');
+const { managed } = require('../lib/catalog.cjs');
 const out = path.resolve(__dirname, '../run/evidence');
 const config = fs.mkdtempSync(path.join(os.tmpdir(), 'robos-services-ui-'));
 const frames = [], transcript = []; let begun;
@@ -43,7 +44,7 @@ let electron;
   }
   await page.waitForFunction(() => !document.querySelector('#message').textContent.includes('Checking'));
   await step('#service-rows', 'The service suite is visible on this computer. Services run independently from this window.');
-  assert.equal(await page.locator('#service-rows tr[data-key]').count(), 5);
+  assert.equal(await page.locator('#service-rows tr[data-key]').count(), managed.length);
   if (host) {
     await step('#hosts button:last-child', 'Select the authenticated SSH host to inspect its running services.', () => page.locator('#hosts button:last-child').click());
     await page.waitForFunction(() => Number(document.querySelector('#running-count').textContent) >= 5, undefined, { timeout: 15000 });
@@ -62,7 +63,8 @@ let electron;
   await page.fill('#search', ''); await page.selectOption('#view', 'managed');
   await page.locator('#refresh').click();
   await page.waitForFunction(() => document.querySelector('#message').textContent === 'Service status is up to date.');
-  assert.equal(await page.locator('#service-rows .badge.running').count(), host ? 5 : 0);
+  const running = await page.locator('#service-rows .badge.running').count();
+  assert(host ? running >= 5 : running === 0);
   await page.evaluate(() => document.getElementById('test-narration')?.remove());
   await page.screenshot({ path: path.join(out, 'robos-services.png') });
   assert.deepEqual(errors, []);

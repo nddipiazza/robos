@@ -66,7 +66,7 @@ func _performance_snapshot() -> Dictionary:
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	if OS.has_feature("web"):
+	if OS.has_feature("web") or OS.has_environment("ROBOS_GAME_ROOM"):
 		set_process(false)
 		return
 	_determine_port()

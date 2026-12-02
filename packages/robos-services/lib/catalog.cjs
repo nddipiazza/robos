@@ -6,6 +6,7 @@ const managed = [
   { id: 'home-services', name: 'Home Services', group: 'Home', port: 19402, description: 'Household devices, scenes and automation definitions. Device drivers are configured separately.' },
   { id: 'games', name: 'Game Library & Saves', group: 'Games', port: 19403, description: 'Persistent game library, saved games and play sessions.' },
   { id: 'elearning', name: 'eLearning Library & Progress', group: 'Learning', port: 19404, description: 'Course library and learner progress shared between clients.' },
+  { id: 'game-server', name: 'RobOS Game Server', group: 'Games', port: 19406, description: 'Private multiplayer rooms, seat invites and dedicated game processes.' },
 ];
 const standalone = [
   { id: 'point-of-sale', name: 'Point of Sale API', group: 'Retail', source: 'packages/point-of-sale/serve.js', port: 3410 },

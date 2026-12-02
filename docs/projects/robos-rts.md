@@ -108,6 +108,8 @@ Download the [recorded match proof](/assets/games/rts/frontier-hunters-live-proo
 
 Both players open **F8 → Co-op** in Starfall Command. On one computer, choose **Host**. On the other, enter the host's IP address or hostname and choose **Join**. The default port is **UDP 18195**. Use the host's LAN address on the same network, or a reachable address using UDP port forwarding or a shared VPN for remote play. Both players enter the same port. Once the partner connects, the host chooses the difficulty and starts the mission.
 
+For dedicated hosting, open **Game rooms** on a configured Linux host in **RobOS Services**, choose Starfall Command and a difficulty, then create a room. Both players open **F8 → Co-op**, paste their own seat invite and select **Join hosted room**. The RobOS server starts the mission when both players have loaded. It runs the game clock, validates each player's orders and records the shared result. Both clients need the game build that supports hosted rooms.
+
 **The Lantern Vault** gives each commander an army, base and economy. Together, hold the Lantern Temple until it activates. The HUD tracks temple health and previews the direction of the next raid. Intercept Vault Borers before they can bombard the temple. **F3** centers the camera on the temple, and **F8** shows the session and any active mutators while the battle continues. The host can start another mission with the same partner after the result.
 
 | Difficulty | What changes |

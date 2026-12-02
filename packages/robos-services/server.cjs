@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { managed } = require('./lib/catalog.cjs');
 const { root, readJSON, writeJSON, token } = require('./lib/store.cjs');
+const { GameRooms } = require('./lib/game-server.cjs');
 
 function fail(status, message) { throw Object.assign(new Error(message), { status }); }
 function text(value, label) {
@@ -20,11 +21,12 @@ async function body(req) {
   for await (const chunk of req) { size += chunk.length; if (size > 1024 * 1024) fail(413, 'Request exceeds 1 MiB'); chunks.push(chunk); }
   try { return JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch { fail(400, 'Invalid JSON'); }
 }
-function createService(id, { dir = root(), secret = token(dir), ports = {}, logger } = {}) {
+function createService(id, { dir = root(), secret = token(dir), ports = {}, logger, gameOptions } = {}) {
   const service = managed.find(s => s.id === id);
   if (!service) throw new Error('Unknown service');
   const file = path.join(dir, 'data', `${id}.json`);
-  let state = readJSON(file, id === 'grocery-lists' ? { lists: [] } : id === 'home-services' ? { devices: [], scenes: [], automations: [] } : id === 'games' ? { library: [], saves: [], sessions: [] } : { courses: [], progress: [] });
+  const gameRooms = id === 'game-server' ? new GameRooms({ dir, logger, ...gameOptions }) : null;
+  let state = gameRooms ? null : readJSON(file, id === 'grocery-lists' ? { lists: [] } : id === 'home-services' ? { devices: [], scenes: [], automations: [] } : id === 'games' ? { library: [], saves: [], sessions: [] } : { courses: [], progress: [] });
   const send = (res, status, value) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); };
   const server = http.createServer(async (req, res) => {
     const started = Date.now();
@@ -34,6 +36,10 @@ function createService(id, { dir = root(), secret = token(dir), ports = {}, logg
       const url = new URL(req.url, 'http://localhost');
       const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
       if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { id, status: 'ok', uptime: process.uptime() });
+      if (gameRooms) {
+        const [status, payload] = await gameRooms.route(req, parts, body);
+        return send(res, status, payload);
+      }
       if (id === 'gateway') {
         if (req.method === 'GET' && url.pathname === '/services') return send(res, 200, { services: managed.filter(s => s.id !== 'gateway').map(s => ({ id: s.id, name: s.name, path: `/${s.id}` })) });
         const target = managed.find(s => s.id !== 'gateway' && s.id === parts[0]);
@@ -85,6 +91,7 @@ function createService(id, { dir = root(), secret = token(dir), ports = {}, logg
     finally { logger?.info({ service: id, method: req.method, status: res.statusCode, elapsed: Date.now() - started }, 'request'); }
   });
   server.requestTimeout = 10000; server.headersTimeout = 10000;
+  if (gameRooms) server.on('close', () => gameRooms.close());
   return server;
 }
 if (require.main === module) {

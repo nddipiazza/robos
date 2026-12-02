@@ -25,6 +25,8 @@ handle('list', id => hosts.call(id, { command: 'list' }));
 handle('action', (id, request) => hosts.call(id, { ...request, command: 'action' }));
 handle('linger', id => hosts.call(id, { command: 'linger' }));
 handle('connection', id => hosts.call(id, { command: 'connection' }));
+handle('game-rooms', (id, request) => hosts.game(id, request));
+handle('install-game-server', id => hosts.installGameServer(id));
 app.whenReady().then(() => {
   win = new BrowserWindow({ width: 1300, height: 880, minWidth: 980, minHeight: 640, show: process.env.ROBOS_SERVICES_TEST !== '1', title: 'RobOS Services', backgroundColor: '#0d1117', icon: path.join(__dirname, fs.existsSync(path.join(__dirname, 'icon.png')) ? 'icon.png' : 'icon.svg'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, offscreen: process.env.ROBOS_SERVICES_TEST === '1', backgroundThrottling: false } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

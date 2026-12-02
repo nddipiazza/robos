@@ -121,7 +121,9 @@ class Manager {
         await this.powershell(script);
       }
     } else throw new Error('Install on Linux or Windows, or add a Linux SSH host');
-    writeJSON(path.join(this.dir, 'installed.json'), { packageDirectory: path.resolve(__dirname, '..'), updatedAt: new Date().toISOString() });
+    if (!(process.env.ROBOS_GAME_SERVER_ISOLATED === '1' && ids.length === 1 && ids[0] === 'game-server')) {
+      writeJSON(path.join(this.dir, 'installed.json'), { packageDirectory: path.resolve(__dirname, '..'), updatedAt: new Date().toISOString() });
+    }
     return this.list();
   }
   async action({ unit, scope = 'user', action }) {

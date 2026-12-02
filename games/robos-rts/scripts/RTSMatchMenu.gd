@@ -12,6 +12,8 @@ var address: LineEdit
 var port: SpinBox
 var host_button: Button
 var join_button: Button
+var hosted_row: HBoxContainer
+var seat_invite: LineEdit
 var start_coop_button: Button
 var leave_button: Button
 var surrender_button: Button
@@ -82,6 +84,18 @@ func _ready() -> void:
 	join_button = _button(actions, "Join", func(): RTSCoop.join(address.text, int(port.value)))
 	start_coop_button = _button(actions, "Start mission", _start_coop)
 	leave_button = _button(actions, "Leave co-op", RTSCoop.leave)
+	hosted_row = HBoxContainer.new()
+	hosted_row.add_theme_constant_override("separation", 8)
+	coop.add_child(hosted_row)
+	seat_invite = LineEdit.new()
+	seat_invite.placeholder_text = "Paste your RobOS Game Server seat invite"
+	seat_invite.max_length = 300
+	seat_invite.secret = true
+	seat_invite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hosted_row.add_child(seat_invite)
+	var hosted_button := _button(hosted_row, "Join hosted room", _join_hosted)
+	hosted_button.size_flags_horizontal = Control.SIZE_FILL
+	seat_invite.text_submitted.connect(func(_text): _join_hosted())
 	network_status = _label(coop, "", 16)
 	network_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mutator_details = _label(coop, "", 15)
@@ -176,6 +190,10 @@ func _start_coop() -> void:
 	var intensity := coop_intensity.selected + 1 if mode == "brutal_plus" else 0
 	RTSCoop.start_match(mode, intensity)
 
+func _join_hosted() -> void:
+	if RTSCoop.join_hosted(seat_invite.text):
+		seat_invite.clear()
+
 func _surrender() -> void:
 	if RTSCoop.active():
 		RTSCoop.surrender()
@@ -206,6 +224,7 @@ func _refresh() -> void:
 	address.get_parent().visible = not connected
 	host_button.visible = not connected
 	join_button.visible = not connected
+	hosted_row.visible = not connected
 	start_coop_button.visible = RTSCoop.can_start()
 	leave_button.visible = connected
 	resume.disabled = not _can_resume()

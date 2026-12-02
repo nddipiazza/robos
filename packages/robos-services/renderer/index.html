@@ -3,7 +3,7 @@
 <body><aside><div class="brand"><img src="../icon.svg" alt=""><div>RobOS<span>Services</span></div></div><h2>YOUR MACHINES</h2><nav id="hosts"></nav><button id="add-host">＋ Add SSH host</button><div class="sidebar-note">One place for the services that power your home, games and learning.</div></aside>
 <main><header><div><p class="eyebrow">SERVICE CONTROL CENTER</p><h1 id="host-title">This computer</h1><p id="host-subtitle">Local and remote service administration</p></div><button id="refresh">↻ Refresh</button></header>
 <div id="message" role="status" aria-live="polite"></div>
-<section class="toolbar"><div><strong>RobOS Server</strong><p>Install the service suite, then enable the services you need.</p></div><button id="test-ssh">Test connection</button><button id="boot">Enable boot startup</button><button class="primary" id="install">Install server</button></section>
+<section class="toolbar"><div><strong>RobOS Server</strong><p>Install the service suite, then enable the services you need.</p></div><button id="game-rooms">Game rooms</button><button id="test-ssh">Test connection</button><button id="boot">Enable boot startup</button><button class="primary" id="install">Install server</button></section>
 <div class="stats"><article><span id="running-count">—</span>Running</article><article><span id="installed-count">—</span>Installed</article><article><span id="catalog-count">—</span>Cataloged listeners</article></div>
 <section class="workspace"><div class="filters"><input id="search" aria-label="Search services" placeholder="Search services, apps or endpoints…"><select id="view" aria-label="Service type"><option value="managed">RobOS service suite</option><option value="installed">Installed OS services</option><option value="embedded">App-owned listeners</option><option value="all">All services & source inventory</option></select></div>
 <div class="table-wrap"><table><thead><tr><th>Service</th><th>Status</th><th>Startup</th><th>Endpoint / scope</th></tr></thead><tbody id="service-rows"></tbody></table></div>
@@ -12,4 +12,24 @@
 </main>
 <dialog id="host-dialog"><form id="host-form"><h2>Add an SSH host</h2><p>Use an account with SSH key access. The remote server must run Linux with systemd.</p><label>Display name<input name="name" required placeholder="Home server"></label><div class="form-row"><label>Host id<input name="id" required pattern="[a-z0-9-]+" placeholder="home-server"></label><label>Address<input name="address" required placeholder="192.168.1.25"></label></div><div class="form-row"><label>SSH username<input name="user" required placeholder="ndipiazza"></label><label>Port<input name="port" type="number" value="22" min="1" max="65535" required></label></div><label>Private key path<input name="identity" placeholder="Leave blank to use your SSH agent"></label><button type="button" id="create-key">Create / use RobOS SSH key</button><pre id="public-key"></pre><p>The server fingerprint must already be trusted in SSH known_hosts. Complete the first password login in a terminal.</p><div class="dialog-actions"><button type="button" id="cancel-host">Cancel</button><button class="primary">Save host</button></div></form></dialog>
 <dialog id="connection-dialog"><h2>Authenticated client connection</h2><p>Keep this token private. All service requests require an Authorization: Bearer header. Remote access uses SSH forwarding.</p><pre id="connection-details"></pre><button id="close-connection">Close</button></dialog>
+<dialog id="game-dialog" aria-labelledby="game-title">
+  <h2 id="game-title">Game rooms</h2>
+  <p id="game-feedback" role="status" aria-live="polite"></p>
+  <form id="game-form" hidden>
+    <div class="form-row">
+      <label>Game<select name="game"></select></label>
+      <label>Difficulty<select name="difficulty"></select></label>
+      <label id="game-intensity">Intensity<input name="intensity" type="number" min="1" max="6" value="1"></label>
+    </div>
+    <label>Invite address<input name="host" required maxlength="253"></label>
+    <button class="primary">Create room</button>
+  </form>
+  <div id="game-invites" hidden></div>
+  <div id="game-list" class="game-list"></div>
+  <div class="dialog-actions">
+    <button id="install-game-server" hidden>Install game server</button>
+    <button id="refresh-game-rooms">Refresh rooms</button>
+    <button id="close-game-rooms">Close</button>
+  </div>
+</dialog>
 <script src="app.js"></script></body></html>

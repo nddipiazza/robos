@@ -1,10 +1,11 @@
 extends Node
 
 signal changed
+signal room_event(kind: String, data: Dictionary)
 
 const MISSION_PATH := "res://scenarios/lantern-vault.jsonld"
 const DEFAULT_PORT := 18195
-const PROTOCOL_VERSION := 1
+const PROTOCOL_VERSION := 2
 const SNAPSHOT_INTERVAL := 0.1
 const KEYFRAME_INTERVAL := 1.0
 const SNAPSHOT_CHUNK_BYTES := 1100
@@ -29,15 +30,23 @@ var _received_chunks := 0
 var _frame_targets: Dictionary = {}
 var _blend_remaining := 0.0
 var _last_event := 0
-var _command_window := 0
-var _commands_in_window := 0
+var _command_budget: Dictionary = {}
 var _join_deadline := 0
 var _server_port := DEFAULT_PORT
+var _seat := 1
+var _join_ticket := ""
+var _joined_dedicated := false
+var _remote_seats: Dictionary = {}
+var _pending_peers: Dictionary = {}
+var _loaded_peers: Dictionary = {}
+var _room_tickets: Array = []
+var _room_settings: Dictionary = {}
 
 func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	SimEngine.notice.connect(_on_notice)
 
@@ -45,7 +54,7 @@ func active() -> bool:
 	return _transport != null
 
 func seat() -> int:
-	return 2 if role == "guest" else 1
+	return _seat
 
 func host(port: int) -> bool:
 	if active() or port < 1 or port > 65535:
@@ -60,7 +69,28 @@ func host(port: int) -> bool:
 	_set_status("Waiting for your partner on UDP port %d." % port)
 	return true
 
-func join(address: String, port: int) -> bool:
+func join_hosted(invite: String) -> bool:
+	var pattern := RegEx.new()
+	pattern.compile("^([a-zA-Z0-9.-]+|\\[[0-9A-Fa-f:]+\\]):([0-9]{1,5})/([0-9a-f]{32})$")
+	var parsed := pattern.search(invite.strip_edges())
+	if parsed == null:
+		_set_status("Paste the full seat invite from RobOS Game Server.")
+		return false
+	return join(parsed.get_string(1).trim_prefix("[").trim_suffix("]"), int(parsed.get_string(2)), parsed.get_string(3))
+
+func serve(port: int, tickets: Array, settings: Dictionary) -> bool:
+	if active() or port < 1 or port > 65535 or tickets.size() != 2 or tickets[0] == tickets[1]:
+		return false
+	var peer := ENetMultiplayerPeer.new()
+	if peer.create_server(port, 2) != OK:
+		return false
+	_room_tickets = tickets
+	_room_settings = settings
+	_connect_peer(peer, "dedicated")
+	room_event.emit("ready", {})
+	return true
+
+func join(address: String, port: int, ticket: String = "") -> bool:
 	address = address.strip_edges()
 	if active() or address.is_empty() or port < 1 or port > 65535:
 		_set_status("Enter a host address and a port from 1 to 65535.")
@@ -71,6 +101,7 @@ func join(address: String, port: int) -> bool:
 		_set_status("Could not connect to %s (%s)." % [address, error_string(error)])
 		return false
 	_connect_peer(peer, "guest")
+	_join_ticket = ticket
 	_join_deadline = Time.get_ticks_msec() + 15000
 	_set_status("Connecting to %s on UDP port %d…" % [address, port])
 	return true
@@ -84,6 +115,8 @@ func _connect_peer(peer: ENetMultiplayerPeer, new_role: String) -> void:
 	multiplayer.multiplayer_peer = peer
 
 func can_start() -> bool:
+	if role == "dedicated":
+		return run_id == 0 and _remote_seats.size() == _room_tickets.size()
 	return role == "host" and guest_id > 0 and (run_id == 0 or SimEngine.match_state.get("status") == "finished")
 
 func start_match(difficulty: String, intensity: int, seed_value: int = -1) -> bool:
@@ -97,12 +130,14 @@ func start_match(difficulty: String, intensity: int, seed_value: int = -1) -> bo
 		return false
 	run_id += 1
 	ready_to_play = false
+	_loaded_peers.clear()
 	_sent_finished = false
 	_snapshot_clock = 0.0
 	_keyframe_clock = KEYFRAME_INTERVAL
 	_snapshot_number = 0
 	_set_status("Loading The Lantern Vault…")
-	_begin_match.rpc_id(guest_id, run_id, difficulty, intensity, seed_value)
+	for id in _remote_seats:
+		_begin_match.rpc_id(id, run_id, difficulty, intensity, seed_value)
 	return true
 
 func _load_mission(difficulty: String, intensity: int, seed_value: int) -> Dictionary:
@@ -137,7 +172,15 @@ func _close(message: String) -> void:
 	ready_to_play = false
 	_join_deadline = 0
 	_snapshot_clock = 0.0
-	_commands_in_window = 0
+	_command_budget.clear()
+	_remote_seats.clear()
+	_pending_peers.clear()
+	_loaded_peers.clear()
+	_room_tickets.clear()
+	_room_settings.clear()
+	_seat = 1
+	_join_ticket = ""
+	_joined_dedicated = false
 	_frame_targets.clear()
 	_chunks.clear()
 	role = ""
@@ -148,8 +191,9 @@ func _set_status(message: String) -> void:
 	changed.emit()
 
 func _on_connected() -> void:
-	_set_status("Connected. Waiting for the host to start The Lantern Vault.")
-	_hello.rpc_id(1, PROTOCOL_VERSION)
+	_set_status("Verifying the co-op connection…")
+	_hello.rpc_id(1, PROTOCOL_VERSION, _join_ticket)
+	_join_ticket = ""
 
 func _on_connection_failed() -> void:
 	_close("Could not reach the host. Check the address and UDP port.")
@@ -158,8 +202,20 @@ func _on_server_disconnected() -> void:
 	if active():
 		_close("Disconnected from the host.")
 
+func _on_peer_connected(peer_id: int) -> void:
+	if role == "dedicated" or role == "host":
+		_pending_peers[peer_id] = Time.get_ticks_msec() + 6000
+
 func _on_peer_disconnected(peer_id: int) -> void:
-	if role != "host" or peer_id != guest_id:
+	_pending_peers.erase(peer_id)
+	_command_budget.erase(peer_id)
+	if not _remote_seats.erase(peer_id):
+		return
+	if role == "dedicated":
+		room_event.emit("players", {"count": _remote_seats.size()})
+		if run_id > 0 and SimEngine.match_state.status == "playing":
+			SimEngine._finish_match(3, "partner_disconnected")
+			ready_to_play = true
 		return
 	guest_id = 0
 	ready_to_play = false
@@ -170,22 +226,39 @@ func _on_peer_disconnected(peer_id: int) -> void:
 	_set_status("Partner disconnected. Waiting on UDP port %d." % _server_port)
 
 @rpc("any_peer", "reliable")
-func _hello(version: int) -> void:
+func _hello(version: int, ticket: String) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if role != "host" or sender <= 1 or guest_id != 0:
+	if sender <= 1 or not _pending_peers.has(sender):
 		return
 	if version != PROTOCOL_VERSION:
 		_session_closed.rpc_id(sender, "Your game and the host use different co-op protocol versions.")
-		_transport.disconnect_peer(sender)
 		return
-	guest_id = sender
-	_commands_in_window = 0
-	_joined_lobby.rpc_id(sender)
-	_set_status("Partner connected. Choose a difficulty and start the mission.")
+	var assigned := 2
+	if role == "dedicated":
+		assigned = _room_tickets.find(ticket) + 1
+		if run_id > 0 or assigned < 1 or assigned in _remote_seats.values():
+			_session_closed.rpc_id(sender, "Seat invite is invalid, already in use, or the room has started.")
+			return
+	elif role != "host" or guest_id != 0 or ticket != "":
+		_session_closed.rpc_id(sender, "This direct game does not accept a hosted seat invite.")
+		return
+	_pending_peers.erase(sender)
+	_remote_seats[sender] = assigned
+	_joined_lobby.rpc_id(sender, assigned, role == "dedicated")
+	if role == "dedicated":
+		room_event.emit("players", {"count": _remote_seats.size()})
+		if can_start():
+			start_match(str(_room_settings.difficulty), int(_room_settings.intensity))
+	else:
+		guest_id = sender
+		_set_status("Partner connected. Choose a difficulty and start the mission.")
 
 @rpc("authority", "reliable")
-func _joined_lobby() -> void:
+func _joined_lobby(assigned: int, dedicated: bool) -> void:
+	_seat = assigned
+	_joined_dedicated = dedicated
 	_join_deadline = 0
+	_set_status("Seat %d reserved. Waiting for your partner." % assigned if dedicated else "Connected. Waiting for the host to start The Lantern Vault.")
 
 @rpc("authority", "reliable")
 func _session_closed(message: String) -> void:
@@ -206,15 +279,30 @@ func _begin_match(new_run: int, difficulty: String, intensity: int, seed_value: 
 	_chunks.clear()
 	_frame_targets.clear()
 	_blend_remaining = 0.0
-	ready_to_play = true
-	SimEngine.paused = false
-	_set_status("The Lantern Vault is in progress.")
+	ready_to_play = false
+	_set_status("Waiting for both commanders to load…")
 	_acknowledge_match.rpc_id(1, run_id)
 
 # Share the reliable order channel so early commands cannot overtake the acknowledgment.
 @rpc("any_peer", "call_remote", "reliable", 1)
 func _acknowledge_match(match_id: int) -> void:
-	if role != "host" or multiplayer.get_remote_sender_id() != guest_id or match_id != run_id or ready_to_play:
+	var sender := multiplayer.get_remote_sender_id()
+	if not _remote_seats.has(sender) or run_id == 0 or match_id != run_id or ready_to_play:
+		return
+	_loaded_peers[sender] = true
+	if _loaded_peers.size() != _remote_seats.size():
+		return
+	ready_to_play = true
+	SimEngine.paused = false
+	for id in _remote_seats:
+		_room_playing.rpc_id(id, run_id)
+	if role == "dedicated":
+		room_event.emit("started", {})
+	_set_status("The Lantern Vault is in progress.")
+
+@rpc("authority", "reliable")
+func _room_playing(match_id: int) -> void:
+	if role != "guest" or match_id != run_id:
 		return
 	ready_to_play = true
 	SimEngine.paused = false
@@ -232,15 +320,17 @@ func issue_order(tags: Array, command: String, pos: Vector2, target: int, extra:
 
 @rpc("any_peer", "call_remote", "reliable", 1)
 func _submit_order(match_id: int, tags: Array, command: String, pos: Vector2, target: int, extra: String, queued: bool) -> void:
-	if role != "host" or multiplayer.get_remote_sender_id() != guest_id or match_id != run_id or not ready_to_play:
+	var sender := multiplayer.get_remote_sender_id()
+	if not _remote_seats.has(sender) or match_id != run_id or not ready_to_play:
 		return
 	var now := Time.get_ticks_msec()
-	if now - _command_window >= 1000:
-		_command_window = now
-		_commands_in_window = 0
-	_commands_in_window += 1
-	if _commands_in_window <= 60:
-		_apply_order(2, tags, command, pos, target, extra, queued)
+	var budget: Vector2i = _command_budget.get(sender, Vector2i.ZERO)
+	if now - budget.x >= 1000:
+		budget = Vector2i(now, 0)
+	budget.y += 1
+	_command_budget[sender] = budget
+	if budget.y <= 60:
+		_apply_order(_remote_seats[sender], tags, command, pos, target, extra, queued)
 
 func _apply_order(owner: int, tags: Array, command: String, pos: Vector2, target: int, extra: String, queued: bool) -> Dictionary:
 	var rejected := {"ok": false, "accepted": 0}
@@ -273,17 +363,20 @@ func surrender() -> void:
 
 @rpc("any_peer", "call_remote", "reliable", 1)
 func _yield_match(match_id: int) -> void:
-	if role == "host" and multiplayer.get_remote_sender_id() == guest_id and match_id == run_id and ready_to_play:
-		SimEngine.surrender(2)
+	var sender := multiplayer.get_remote_sender_id()
+	if _remote_seats.has(sender) and match_id == run_id and ready_to_play:
+		SimEngine.surrender(_remote_seats[sender])
 
 func _on_notice(owner: int, message: String, kind: String) -> void:
-	if role == "host" and owner == 2 and guest_id > 0 and ready_to_play:
-		_notice.rpc_id(guest_id, run_id, message, kind)
+	if ready_to_play:
+		for id in _remote_seats:
+			if _remote_seats[id] == owner:
+				_notice.rpc_id(id, run_id, message, kind)
 
 @rpc("authority", "reliable")
 func _notice(match_id: int, message: String, kind: String) -> void:
 	if run_id == match_id:
-		SimEngine.notice.emit(2, message, kind)
+		SimEngine.notice.emit(_seat, message, kind)
 
 func _process(delta: float) -> void:
 	if not active():
@@ -294,7 +387,11 @@ func _process(delta: float) -> void:
 	if role == "guest":
 		_interpolate_units(delta)
 		return
-	if not ready_to_play or guest_id == 0:
+	for id in _pending_peers.keys():
+		if Time.get_ticks_msec() >= _pending_peers[id]:
+			_pending_peers.erase(id)
+			_transport.disconnect_peer(id)
+	if not ready_to_play:
 		return
 	_snapshot_clock += delta
 	_keyframe_clock += delta
@@ -308,17 +405,25 @@ func _process(delta: float) -> void:
 	var state := _pack_state()
 	if finished:
 		_sent_finished = true
-		_keyframe.rpc_id(guest_id, run_id, _snapshot_number, state)
+		for id in _remote_seats:
+			_keyframe.rpc_id(id, run_id, _snapshot_number, state)
+		if role == "dedicated":
+			var match_state: Dictionary = SimEngine.match_state
+			room_event.emit("finished", {"result": {"winner": match_state.winner, "reason": match_state.reason,
+				"finishedTick": match_state.finished_tick, "wave": match_state.wave, "seed": match_state.seed}})
 		_set_status("Mission ended. Start another round or leave co-op.")
 	elif _keyframe_clock >= KEYFRAME_INTERVAL:
 		_keyframe_clock = 0.0
-		_keyframe.rpc_id(guest_id, run_id, _snapshot_number, state)
+		for id in _remote_seats:
+			_keyframe.rpc_id(id, run_id, _snapshot_number, state)
 	else:
 		var count := ceili(float(state.size()) / SNAPSHOT_CHUNK_BYTES)
 		if count <= MAX_SNAPSHOT_CHUNKS:
 			for index in count:
 				var offset := index * SNAPSHOT_CHUNK_BYTES
-				_snapshot_chunk.rpc_id(guest_id, run_id, _snapshot_number, index, count, state.slice(offset, offset + SNAPSHOT_CHUNK_BYTES))
+				var chunk := state.slice(offset, offset + SNAPSHOT_CHUNK_BYTES)
+				for id in _remote_seats:
+					_snapshot_chunk.rpc_id(id, run_id, _snapshot_number, index, count, chunk)
 
 func _pack_state() -> PackedByteArray:
 	var entities: Dictionary = {}
@@ -359,7 +464,7 @@ func _snapshot_chunk(match_id: int, number: int, index: int, count: int, chunk: 
 func _keyframe(match_id: int, number: int, payload: PackedByteArray) -> void:
 	_apply_snapshot(match_id, number, payload)
 	if run_id == match_id and SimEngine.match_state.status == "finished":
-		_set_status("Mission ended. The host can start another round.")
+		_set_status("Mission ended. Use a new seat invite for another hosted match." if _joined_dedicated else "Mission ended. The host can start another round.")
 
 func _apply_snapshot(match_id: int, number: int, payload: PackedByteArray) -> void:
 	if role != "guest" or run_id != match_id or number <= _last_snapshot:
@@ -386,8 +491,8 @@ func _apply_snapshot(match_id: int, number: int, payload: PackedByteArray) -> vo
 		var unit: Dictionary = state.units[tag]
 		var previous: Dictionary = SimEngine.units.get(tag, {})
 		if not previous.is_empty():
-			if unit.owner == 2 and (unit.hp < previous.hp or unit.shields < previous.shields):
-				SimEngine.unit_damaged.emit(2, unit.pos)
+			if unit.owner == _seat and (unit.hp < previous.hp or unit.shields < previous.shields):
+				SimEngine.unit_damaged.emit(_seat, unit.pos)
 			if previous.pos.distance_to(unit.pos) < 10.0 and state.match.status == "playing":
 				_frame_targets[tag] = unit.pos
 				unit.pos = previous.pos

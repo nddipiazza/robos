@@ -22,7 +22,7 @@ async function refresh() {
 const keyOf = s => `${s.scope || ''}:${s.id}`;
 function render() {
   renderHosts();
-  for (const id of ['install', 'boot', 'refresh', 'test-ssh', 'connection', 'add-host']) $(id).disabled = busy;
+  for (const id of ['install', 'boot', 'refresh', 'test-ssh', 'connection', 'add-host', 'game-rooms']) $(id).disabled = busy;
   $('boot').disabled = busy || snapshot.platform === 'win32';
   $('boot').textContent = snapshot.platform === 'win32' ? 'Starts at sign-in' : snapshot.bootStartup ? 'Boot startup enabled' : 'Enable boot startup';
   $('running-count').textContent = snapshot.services.filter(s => ['active', 'running', 'Running'].includes(s.status)).length;
@@ -56,4 +56,119 @@ $('create-key').onclick = async () => { try { const result = await invoke('key')
 $('host-form').onsubmit = async event => { event.preventDefault(); try { const value = Object.fromEntries(new FormData(event.target)); hosts = await invoke('saveHost', value); hostId = value.id; $('host-dialog').close(); renderHosts(); await refresh(); } catch (e) { $('public-key').textContent = e.message; } };
 $('connection').onclick = () => operation(async () => { const result = await invoke('connection', hostId), h = hosts.find(h => h.id === hostId); $('connection-details').textContent = JSON.stringify({ ...result, ...(h?.local ? {} : { tunnel: `ssh ${h.identity ? `-i "${h.identity}" ` : ''}-N -L 19400:127.0.0.1:19400 -p ${h.port} ${h.user}@${h.address}` }) }, null, 2); $('connection-dialog').showModal(); message('Connection details ready.'); });
 $('close-connection').onclick = () => { $('connection-dialog').close(); $('connection-details').textContent = ''; };
+
+const gameForm = $('game-form');
+let games = [], roomBusy = false;
+function showGameOptions() {
+  const game = games.find(entry => entry.id === gameForm.elements.game.value);
+  gameForm.elements.difficulty.replaceChildren(...(game?.options?.difficulties ?? []).map(value => new Option(value === 'brutal_plus' ? 'Brutal+' : value[0].toUpperCase() + value.slice(1), value)));
+  if (gameForm.elements.difficulty.querySelector('option[value="medium"]')) gameForm.elements.difficulty.value = 'medium';
+  toggleIntensity();
+}
+function toggleIntensity() { $('game-intensity').hidden = gameForm.elements.difficulty.value !== 'brutal_plus'; }
+function gameMessage(value) { $('game-feedback').textContent = value; }
+async function withRooms(task) {
+  if (roomBusy) return;
+  roomBusy = true;
+  $('game-dialog').setAttribute('aria-busy', 'true');
+  $('game-dialog').querySelectorAll('button').forEach(button => { button.disabled = true; });
+  try { await task(); } catch (error) { gameMessage(error.message); }
+  finally {
+    roomBusy = false;
+    $('game-dialog').removeAttribute('aria-busy');
+    $('game-dialog').querySelectorAll('button').forEach(button => { button.disabled = false; });
+  }
+}
+async function refreshGameRooms() {
+  const result = await invoke('gameRooms', hostId, { action: 'list' });
+  const list = $('game-list');
+  list.replaceChildren();
+  if (!result.rooms.length) { list.textContent = 'No game rooms yet.'; return; }
+  for (const room of result.rooms) {
+    const row = document.createElement('div');
+    const title = document.createElement('span');
+    title.textContent = `${games.find(game => game.id === room.game)?.name ?? room.game} · ${room.status} · ${room.players}/${room.capacity} · UDP ${room.port}`;
+    title.title = new Date(room.createdAt).toLocaleString();
+    row.append(title);
+    if (['starting', 'waiting', 'running'].includes(room.status)) {
+      const stop = document.createElement('button');
+      stop.textContent = 'Stop room';
+      stop.onclick = () => withRooms(async () => {
+        await invoke('gameRooms', hostId, { action: 'stop', room: room.id });
+        gameMessage('Room stopped.');
+        await refreshGameRooms();
+      });
+      row.append(stop);
+    }
+    list.append(row);
+  }
+}
+async function loadGameRooms() {
+  gameForm.hidden = true;
+  $('install-game-server').hidden = hostId === 'local';
+  gameMessage('Checking the game server…');
+  const result = await invoke('gameRooms', hostId, { action: 'games' });
+  games = result.games;
+  const installed = games.filter(game => game.ready);
+  gameForm.elements.game.replaceChildren(...installed.map(game => new Option(game.name, game.id)));
+  showGameOptions();
+  gameForm.hidden = !installed.length;
+  $('install-game-server').hidden = hostId === 'local' || installed.length > 0;
+  gameMessage(installed.length ? 'Create a room and give each player their own seat invite.' : 'Install an adapter runtime to create rooms on this host.');
+  await refreshGameRooms();
+}
+$('game-rooms').onclick = () => {
+  $('game-list').replaceChildren();
+  gameForm.elements.host.value = hosts.find(host => host.id === hostId)?.address || '127.0.0.1';
+  $('game-dialog').showModal();
+  withRooms(loadGameRooms);
+};
+$('refresh-game-rooms').onclick = () => withRooms(loadGameRooms);
+$('install-game-server').onclick = () => withRooms(async () => {
+  gameMessage('Installing the game runtime and service…');
+  await invoke('installGameServer', hostId);
+  await loadGameRooms();
+  await refresh();
+});
+$('close-game-rooms').onclick = () => $('game-dialog').close();
+$('game-dialog').addEventListener('cancel', event => { if (roomBusy) event.preventDefault(); });
+$('game-dialog').addEventListener('close', () => {
+  $('game-invites').replaceChildren();
+  $('game-invites').hidden = true;
+});
+gameForm.elements.game.onchange = showGameOptions;
+gameForm.elements.difficulty.onchange = toggleIntensity;
+gameForm.onsubmit = event => {
+  event.preventDefault();
+  withRooms(async () => {
+    const output = $('game-invites');
+    output.replaceChildren();
+    output.hidden = true;
+    const { game, difficulty, intensity, host } = Object.fromEntries(new FormData(gameForm));
+    gameMessage('Starting the dedicated game process…');
+    const result = await invoke('gameRooms', hostId, { action: 'create', value: {
+      game, host: host.trim(), settings: { difficulty, intensity: difficulty === 'brutal_plus' ? Number(intensity) : 0 },
+    } });
+    let room = result.room;
+    const deadline = Date.now() + 17000;
+    while (room.status === 'starting' && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 450));
+      room = await invoke('gameRooms', hostId, { action: 'status', room: room.id });
+    }
+    await refreshGameRooms();
+    if (room.status !== 'waiting') throw new Error('The game process did not open its room. Check the room status and server logs.');
+    output.replaceChildren(...result.invites.map(invite => {
+      const label = document.createElement('label');
+      label.textContent = `Seat ${invite.seat} invite`;
+      const field = document.createElement('input');
+      field.value = invite.code;
+      field.readOnly = true;
+      field.onfocus = () => field.select();
+      label.append(field);
+      return label;
+    }));
+    output.hidden = false;
+    gameMessage('Paste each invite into Starfall Command’s F8 → Co-op menu.');
+  });
+};
 (async () => { try { hosts = await invoke('hosts'); renderHosts(); await refresh(); } catch (e) { message(e.message, true); } })();
