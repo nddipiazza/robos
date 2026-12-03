@@ -14,8 +14,9 @@ contextBridge.exposeInMainWorld('interview', {
   answer: text => invoke('answer', text),
   finish: () => invoke('finish'),
   warmMic: () => invoke('warm-mic'),
+  warmVoice: () => invoke('warm-voice'),
   transcribe: samples => invoke('transcribe', samples),
   cancelSpeech: () => invoke('cancel-speech'),
-  speak: text => invoke('speak', text),
+  speak: (text, devil) => invoke('speak', text, devil),
   onRound: callback => ipcRenderer.on('job-interview:round', (_event, message) => callback(message)),
 });

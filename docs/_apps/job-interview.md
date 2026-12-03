@@ -11,9 +11,9 @@ Job Interview deals you a fictional job posting. Read the description and meet A
 
 Choose **Start voice interview** to speak naturally. The microphone sends each answer after a short pause, and you can talk over the interviewer to stop playback. You can also type, mute the microphone, or end the interview early. Use headphones if your speakers interfere with interruption detection.
 
-Antigravity is the default interviewer. It uses the signed-in Antigravity CLI for follow-up questions and feedback. The first voice round downloads the English Whisper model for local transcription. The microphone audio stays on your device. Antigravity receives the posting and the transcribed or typed answers. **Scripted practice** uses prepared questions and gives an on-device practice estimate.
+Antigravity is the default interviewer. It uses the signed-in Antigravity CLI for follow-up questions and feedback. The first voice round downloads the English Whisper model and the Kokoro neural voice. Transcription and speech synthesis run locally, and microphone audio stays on your device. Antigravity receives the posting and the transcribed or typed answers. **Scripted practice** uses prepared questions and gives an on-device practice estimate.
 
-Attempts to derail the interview can trigger the devil interviewer. After the warning, answer the same question to continue.
+Attempts to derail the interview can trigger the devil interviewer. When FFmpeg is installed, the devil voice combines a pitch shift, a lower second voice, and a short echo. After the warning, answer the same question to continue.
 
 Run the desktop app from a checkout with `npm --prefix packages/job-interview install` and `npm --prefix packages/job-interview start`. For AI interviews, [install and sign in to the Antigravity CLI](https://antigravity.google/docs/cli/tutorial/).
 

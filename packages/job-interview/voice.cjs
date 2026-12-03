@@ -1,42 +1,12 @@
 'use strict';
 
-const { execFile } = require('node:child_process');
-const { randomUUID } = require('node:crypto');
-const fs = require('node:fs/promises');
+const { fork } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const { STTEngine } = require('../voice-prompt/lib/stt-engine');
-const { TTSEngine } = require('../voice-prompt/lib/tts-engine');
+const { demonVoice } = require('./demon-voice.cjs');
 
-const POWERSHELL_SPEECH = Buffer.from(`
-$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Speech
-$line = [Console]::ReadLine()
-$text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($line))
-$voice = [System.Speech.Synthesis.SpeechSynthesizer]::new()
-try {
-  $voice.SetOutputToWaveFile($env:ROBOS_INTERVIEW_AUDIO)
-  $voice.Speak($text)
-} finally {
-  $voice.Dispose()
-}
-`, 'utf16le').toString('base64');
-
-async function windowsSpeech(text) {
-  const file = path.join(os.tmpdir(), `robos-interview-${randomUUID()}.wav`);
-  try {
-    await new Promise((resolve, reject) => {
-      const child = execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', POWERSHELL_SPEECH], {
-        windowsHide: true, timeout: 12000, env: { ...process.env, ROBOS_INTERVIEW_AUDIO: file },
-      }, error => error ? reject(error) : resolve());
-      child.stdin.on('error', () => {});
-      child.stdin.end(Buffer.from(text, 'utf8').toString('base64') + '\n');
-    });
-    return await fs.readFile(file);
-  } finally {
-    await fs.rm(file, { force: true });
-  }
-}
+const cacheDir = path.join(os.homedir(), '.config', 'robos', 'speech-models');
 
 class InterviewVoice {
   constructor() {
@@ -44,15 +14,16 @@ class InterviewVoice {
       prewarm: false,
       workerOptions: {
         transformersPath: require.resolve('@huggingface/transformers', { paths: [__dirname] }),
-        cacheDir: path.join(os.homedir(), '.config', 'robos', 'speech-models'),
+        cacheDir,
       },
     });
-    if (process.platform !== 'win32') this.tts = new TTSEngine();
+    this.requests = new Map();
+    this.requestId = 0;
     this.pendingSpeech = Promise.resolve();
     this.speechGeneration = 0;
   }
 
-  warm() {
+  warmMic() {
     this.stt.getWorker()?.postMessage({ type: 'init' });
   }
 
@@ -65,11 +36,74 @@ class InterviewVoice {
     return (text || '').replace(/\[(?:BLANK_AUDIO|silence|music|noise)\]/gi, '').trim();
   }
 
-  speak(text) {
+  speechWorker() {
+    if (this.worker) return this.worker;
+    // Give synthesis its own native ONNX runtime alongside the Whisper worker.
+    const worker = fork(path.join(__dirname, 'kokoro-worker.cjs'), [cacheDir], {
+      serialization: 'advanced',
+      windowsHide: true,
+      env: process.versions.electron ? { ...process.env, ELECTRON_RUN_AS_NODE: '1' } : process.env,
+    });
+    this.worker = worker;
+    worker.on('message', ({ id, error, samples, sampleRate }) => {
+      const request = this.requests.get(id);
+      if (!request) return;
+      request.finish(error ? new Error(error) : null, { samples, sampleRate });
+    });
+    worker.on('error', error => this.workerStopped(worker, error));
+    worker.on('exit', () => this.workerStopped(worker, new Error('Kokoro speech worker stopped.')));
+    worker.unref();
+    return worker;
+  }
+
+  workerStopped(worker, error) {
+    if (this.worker !== worker) return;
+    this.worker = null;
+    for (const request of this.requests.values()) request.finish(error);
+  }
+
+  speechRequest(type, text) {
+    return new Promise((resolve, reject) => {
+      const worker = this.speechWorker();
+      const id = ++this.requestId;
+      const timer = setTimeout(() => {
+        this.workerStopped(worker, new Error('Kokoro speech took too long to load.'));
+        worker.kill();
+      }, 120000);
+      this.requests.set(id, {
+        finish: (error, audio) => {
+          clearTimeout(timer);
+          this.requests.delete(id);
+          if (error) reject(error);
+          else resolve(audio);
+        },
+      });
+      try {
+        worker.send({ id, type, text }, error => {
+          if (error) this.requests.get(id)?.finish(error);
+        });
+      } catch (error) {
+        this.requests.get(id)?.finish(error);
+      }
+    });
+  }
+
+  warmSpeech() {
+    return this.speechRequest('warm');
+  }
+
+  speak(text, devil) {
     const generation = this.speechGeneration;
-    const playback = this.pendingSpeech.then(() => {
-      if (generation === this.speechGeneration) return this.synthesize(text);
-      return null;
+    const playback = this.pendingSpeech.then(async () => {
+      if (generation !== this.speechGeneration) return null;
+      const audio = await this.speechRequest('speak', text.replace(/\brobos\b/gi, 'Row Bose'));
+      if (generation !== this.speechGeneration) return null;
+      if (!devil) return audio;
+      try {
+        return await demonVoice(audio);
+      } catch {
+        return audio;
+      }
     });
     this.pendingSpeech = playback.catch(() => {});
     return playback;
@@ -79,19 +113,14 @@ class InterviewVoice {
     this.speechGeneration++;
   }
 
-  async synthesize(text) {
-    if (process.platform === 'win32') return { bytes: await windowsSpeech(text), mime: 'audio/wav' };
-    const result = await this.tts.synthesize(text, { cache: false, allowSilentFallback: false });
-    try {
-      return { bytes: await fs.readFile(result.filePath), mime: result.filePath.endsWith('.mp3') ? 'audio/mpeg' : 'audio/wav' };
-    } finally {
-      await fs.rm(result.filePath, { force: true });
-    }
-  }
-
   close() {
+    this.cancelSpeech();
     this.stt.destroy();
-    this.tts?.destroy();
+    const worker = this.worker;
+    if (worker) {
+      this.workerStopped(worker, new Error('Interview voice closed.'));
+      worker.kill();
+    }
   }
 }
 

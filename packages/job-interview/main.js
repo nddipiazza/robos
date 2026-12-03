@@ -74,12 +74,13 @@ handle('finish', () => {
   return round.run(() => round.finish());
 });
 
-handle('warm-mic', () => { getVoice().warm(); });
+handle('warm-mic', () => { getVoice().warmMic(); });
+handle('warm-voice', async () => { await getVoice().warmSpeech(); });
 handle('transcribe', samples => getVoice().transcribe(samples));
 handle('cancel-speech', () => { voice?.cancelSpeech(); });
-handle('speak', text => {
+handle('speak', (text, devil) => {
   if (typeof text !== 'string' || !text.trim() || text.length > 900) throw new Error('Invalid speech text.');
-  return getVoice().speak(text);
+  return getVoice().speak(text, devil === true);
 });
 
 function createWindow() {

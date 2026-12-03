@@ -8,7 +8,8 @@
     "test": "node --test test/*.test.cjs"
   },
   "dependencies": {
-    "@huggingface/transformers": "3.8.1"
+    "@huggingface/transformers": "3.8.1",
+    "kokoro-js": "1.2.1"
   },
   "devDependencies": {
     "electron": "^33.4.11"

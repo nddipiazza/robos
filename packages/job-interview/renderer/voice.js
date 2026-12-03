@@ -42,9 +42,9 @@ class Microphone {
     if (!this.active) {
       if (!voiced && !playback) this.noise = 0.97 * this.noise + 0.03 * energy;
       this.preRoll.push(frame);
-      if (this.preRoll.length > 8) this.preRoll.shift();
-      this.attack = voiced ? this.attack + 1 : 0;
-      if (this.attack >= (playback ? 5 : 3)) {
+      if (this.preRoll.length > 25) this.preRoll.shift();
+      this.attack = voiced ? this.attack + 1 : Math.max(0, this.attack - 1);
+      if (this.attack >= (playback ? 4 : 3)) {
         this.active = true;
         this.frames = this.preRoll;
         this.preRoll = [];
@@ -83,53 +83,56 @@ class Microphone {
 }
 
 class InterviewSpeaker {
-  constructor({ onMouth, onPlaying, onError }) {
-    Object.assign(this, { onMouth, onPlaying, onError });
+  constructor({ onMouth, onPlaying, onPreparing, onError }) {
+    Object.assign(this, { onMouth, onPlaying, onPreparing, onError });
     this.generation = 0;
     this.tail = Promise.resolve();
   }
 
   async open() {
     this.context ||= new AudioContext();
+    window.interview.warmVoice().catch(() => {});
     await this.context.resume();
   }
 
   say(text, devil = false) {
     const generation = this.generation;
-    const synthesis = window.interview.speak(text).catch(() => null);
+    const synthesis = window.interview.speak(text, devil).catch(() => null);
     this.tail = this.tail.then(async () => {
       if (generation !== this.generation) return;
+      this.onPreparing(true);
       const audio = await synthesis;
       if (generation !== this.generation) return;
-      if (audio) {
-        try {
-          return await this.playBuffer(audio.bytes, devil, generation);
-        } catch {
-          if (generation !== this.generation) return;
-        }
-      }
-      await this.playSystemVoice(text, devil);
+      this.onPreparing(false);
+      if (!audio) throw new Error('The neural voice could not load. You can continue using the transcript.');
+      await this.playAudio(audio, devil);
     }).catch(error => {
       if (generation === this.generation) this.onError(error);
     });
   }
 
-  async playBuffer(bytes, devil, generation) {
-    const buffer = await this.context.decodeAudioData(Uint8Array.from(bytes).buffer);
-    if (generation !== this.generation) return;
+  async playAudio({ samples, sampleRate, effect }, devil) {
+    const buffer = this.context.createBuffer(1, samples.length, sampleRate);
+    buffer.copyToChannel(samples, 0);
     const source = this.context.createBufferSource();
     const analyser = this.context.createAnalyser();
     source.buffer = buffer;
-    source.playbackRate.value = devil ? 0.79 : 1;
     source.connect(analyser);
-    if (devil) {
+    if (devil && !effect) {
+      source.playbackRate.value = 0.76;
       const warmth = this.context.createBiquadFilter();
       warmth.type = 'lowshelf';
       warmth.frequency.value = 280;
       warmth.gain.value = 8;
       analyser.connect(warmth).connect(this.context.destination);
+      const delay = this.context.createDelay();
+      delay.delayTime.value = 0.065;
+      const echo = this.context.createGain();
+      echo.gain.value = 0.24;
+      warmth.connect(delay).connect(echo).connect(this.context.destination);
     } else analyser.connect(this.context.destination);
     this.source = source;
+    this.effect = effect || (devil ? 'web-audio' : null);
     const waveform = new Float32Array(analyser.fftSize);
     await this.play((finish) => {
       source.onended = finish;
@@ -138,26 +141,16 @@ class InterviewSpeaker {
       analyser.getFloatTimeDomainData(waveform);
       const peak = Math.sqrt(waveform.reduce((sum, sample) => sum + sample * sample, 0) / waveform.length);
       return Math.min(1, 6 * peak);
-    }, () => { source.stop(); });
+    }, () => { source.stop(); }, 5000 + 1000 * buffer.duration / source.playbackRate.value);
     source.disconnect();
     analyser.disconnect();
-    if (this.source === source) this.source = null;
+    if (this.source === source) {
+      this.source = null;
+      this.effect = null;
+    }
   }
 
-  playSystemVoice(text, devil) {
-    if (!window.speechSynthesis) throw new Error('Spoken playback unavailable. The transcript is still available.');
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = devil ? 0.78 : 1;
-    utterance.pitch = devil ? 0.36 : 1;
-    return this.play((finish, fail) => {
-      utterance.onend = finish;
-      utterance.onerror = () => fail(new Error('Spoken playback unavailable. The transcript is still available.'));
-      speechSynthesis.speak(utterance);
-    }, () => 0.32 + Math.abs(Math.sin(performance.now() / 75)) * 0.42, () => speechSynthesis.cancel());
-  }
-
-  play(start, level, cancel) {
+  play(start, level, cancel, timeout) {
     return new Promise((resolve, reject) => {
       let animation;
       let timer;
@@ -182,7 +175,7 @@ class InterviewSpeaker {
         try { cancel(); } catch {}
       };
       this.stopCurrent = stop;
-      timer = setTimeout(stop, 30000);
+      timer = setTimeout(stop, timeout);
       this.onPlaying(true);
       try {
         start(() => finish(), finish);
@@ -195,6 +188,7 @@ class InterviewSpeaker {
     this.generation++;
     this.stopCurrent?.();
     this.tail = Promise.resolve();
+    this.onPreparing(false);
     window.interview.cancelSpeech().catch(() => {});
   }
 }

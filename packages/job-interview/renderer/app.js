@@ -7,6 +7,7 @@ const stage = get('stage');
 const answerInput = get('answer');
 let id = 0;
 let playing = false;
+let preparing = false;
 let active = false;
 let started = false;
 let completed = false;
@@ -26,6 +27,7 @@ const speaker = new InterviewSpeaker({
     mouth.style.transform = `scale(${0.8 + level * 0.2}, ${0.12 + level * 1.16})`;
   },
   onPlaying(value) { playing = value; refresh(); },
+  onPreparing(value) { preparing = value; refresh(); },
   onError(error) { notice(error.message); },
 });
 
@@ -41,6 +43,7 @@ function refresh() {
   else if (recording) { label = 'Listening to your answer'; state = 'listening'; }
   else if (transcribing) label = 'Transcribing…';
   else if (playing) { label = 'Interviewer speaking'; state = 'speaking'; }
+  else if (preparing) label = 'Preparing voice…';
   else if (busy && active) label = started ? 'Interviewer thinking…' : 'Connecting interviewer…';
   else if (active && microphone?.enabled) { label = 'Listening'; state = 'listening'; }
   else if (active) label = 'Your turn';
@@ -75,7 +78,10 @@ function readReply(text, final) {
   transcript.scrollTop = transcript.scrollHeight;
   if (!voiceMode || stream.muted) return;
   const pieces = sentences(text, final);
-  for (const piece of pieces.slice(stream.spoken)) speaker.say(piece.slice(0, 900));
+  const remaining = pieces.slice(stream.spoken);
+  if (!stream.spoken && remaining.length > 1) speaker.say(remaining.shift().slice(0, 900));
+  const newSpeech = remaining.join(' ');
+  if (newSpeech) speaker.say(newSpeech.slice(0, 900));
   stream.spoken = pieces.length;
 }
 
@@ -281,7 +287,10 @@ function showScore(score) {
     row.append(name, points);
     return row;
   }));
-  if (voiceMode) speaker.say(`You scored ${score.total} out of 100. ${score.feedback}`.slice(0, 900));
+  if (voiceMode) {
+    speaker.say(`You scored ${score.total} out of 100.`);
+    for (const sentence of sentences(score.feedback, true)) speaker.say(sentence);
+  }
   get('play-again').focus();
 }
 
