@@ -577,12 +577,42 @@
   }
 
   /**
+   * When moving clips on the main timeline, keep any Loop Take Folder (`takeFolderId`)
+   * siblings on the same track stacked & phase-aligned with their moved take.
+   */
+  function expandSameTrackTakeFolders(project, clipIds) {
+    const out = new Set(clipIds || []);
+    if (!out.size) return out;
+    for (const tr of (project?.tracks || [])) {
+      const clips = tr.clips || [];
+      if (clips.length < 2) continue;
+      const folderIds = new Set();
+      for (const c of clips) {
+        if (out.has(c.id) && c.takeFolderId) {
+          folderIds.add(c.takeFolderId);
+        }
+      }
+      if (!folderIds.size) continue;
+      for (const c of clips) {
+        if (c.takeFolderId && folderIds.has(c.takeFolderId)) {
+          out.add(c.id);
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
    * Resolves all linked clips across selected tracks / selected clips when the user
    * clicks, drags, trims, or right-clicks `anchorClipId` on one of the selected tracks.
    *
+   * - mode === 'move' | 'edit': Pro-DAW group move/edit (Logic Pro, Studio One, Cubase, Pro Tools, Ableton):
+   *     * When multiple tracks are selected (`inSelectedTrackGroup`), ALL regions across all selected tracks
+   *       move/edit together in relative phase lock regardless of whether their start/end positions match!
+   *     * When distinct clips are explicitly multi-selected (`inSelectedClipGroup`), all selected clips
+   *       move/edit together regardless of start/end positions!
    * - mode === 'right': matches clips on selected tracks with identical ending times (±toleranceSec)
    * - mode === 'left':  matches clips on selected tracks with identical start times (±toleranceSec)
-   * - mode === 'move' | 'edit': matches co-timed / overlapping takes across selected tracks
    */
   function resolveLinkedClipsForOperation(
     project,
@@ -613,10 +643,24 @@
     const inSelectedClipGroup = selClips.has(anchorClip.id) && selClips.size > 1;
 
     if (!inSelectedTrackGroup && !inSelectedClipGroup) {
-      return new Set([anchorClip.id]);
+      const single = new Set([anchorClip.id]);
+      return mode === 'move' ? expandSameTrackTakeFolders(project, single) : single;
     }
 
-    // Gather candidate clips from selected tracks and/or explicitly selected clips
+    if (mode !== 'left' && mode !== 'right') {
+      const linked = new Set([anchorClip.id]);
+      for (const tr of (project?.tracks || [])) {
+        const includeWholeTrack = inSelectedTrackGroup && selTracks.has(tr.id);
+        for (const c of (tr.clips || [])) {
+          if (includeWholeTrack || (inSelectedClipGroup && selClips.has(c.id))) {
+            linked.add(c.id);
+          }
+        }
+      }
+      return mode === 'move' ? expandSameTrackTakeFolders(project, linked) : linked;
+    }
+
+    // Edge trimming (`mode === 'left' | 'right'`): match co-aligned start or end edges across selected tracks
     const candidates = [];
     for (const tr of (project?.tracks || [])) {
       const trackEligible = inSelectedTrackGroup && selTracks.has(tr.id);
@@ -636,21 +680,17 @@
         if (Math.abs(ce - anchorEnd) <= toleranceSec) linked.add(c.id);
       } else if (mode === 'left') {
         if (Math.abs(cs - anchorStart) <= toleranceSec) linked.add(c.id);
-      } else {
-        if (
-          Math.abs(cs - anchorStart) <= toleranceSec ||
-          Math.abs(ce - anchorEnd) <= toleranceSec ||
-          clipOverlapRatio(c, anchorClip) >= 0.5
-        ) {
-          linked.add(c.id);
-        }
       }
     }
 
-    // Fallback: if user explicitly Ctrl+Clicked distinct clips (not via multi-track selection)
-    // with non-matching edges, still trim/edit all explicitly selected clips relatively.
+    // Fallback: if user explicitly Ctrl/Shift+Clicked distinct clips with non-matching edges,
+    // still trim all explicitly selected clips relatively.
     if (linked.size === 1 && inSelectedClipGroup && !inSelectedTrackGroup) {
-      for (const id of selClips) linked.add(id);
+      for (const tr of (project?.tracks || [])) {
+        for (const c of (tr.clips || [])) {
+          if (selClips.has(c.id)) linked.add(c.id);
+        }
+      }
     }
 
     return linked;

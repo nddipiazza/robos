@@ -4649,6 +4649,8 @@ function bindTrackRowEvents() {
       if (ev.target.closest('button, input, select')) return;
       closeContextMenu();
       closeMenubarDropdown();
+      selectedClipIds.clear();
+      anchorClipId = null;
       const tracks = currentProject?.tracks || [];
       const next = DE.applyTrackClickSelection(tracks, selectedTrackIds, anchorTrackId, trackId, ev);
       selectedTrackIds = next.selectedTrackIds;
@@ -5082,7 +5084,8 @@ function bindTrackRowEvents() {
           const next = DE.applyClipClickSelection(currentProject, selectedClipIds, anchorClipId, hit.clip.id, ev);
           selectedClipIds = next.selectedClipIds;
           anchorClipId = next.anchorClipId;
-          selectedTrackIds.add(track.id);
+          selectedTrackIds = new Set([track.id]);
+          anchorTrackId = track.id;
         } else if (inSelectedTrackGroup || inSelectedClipGroup) {
           // Preserve multi-track / multi-clip selection and resolve all linked regions across selected tracks!
           selectedClipIds = DE.resolveLinkedClipsForOperation(currentProject, {
@@ -5093,7 +5096,14 @@ function bindTrackRowEvents() {
           });
           anchorClipId = hit.clip.id;
         } else {
-          selectedClipIds = new Set([hit.clip.id]);
+          selectedClipIds = opMode === 'move'
+            ? DE.resolveLinkedClipsForOperation(currentProject, {
+              selectedTrackIds: new Set([track.id]),
+              selectedClipIds: new Set([hit.clip.id]),
+              anchorClipId: hit.clip.id,
+              mode: 'move',
+            })
+            : new Set([hit.clip.id]);
           anchorClipId = hit.clip.id;
           selectedTrackIds = new Set([track.id]);
           anchorTrackId = track.id;
@@ -5172,9 +5182,9 @@ function bindTrackRowEvents() {
       }
 
       // Empty timeline space clicked -> move playhead & select track
+      selectedClipIds.clear();
+      anchorClipId = null;
       if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
-        selectedClipIds.clear();
-        anchorClipId = null;
         selectedTrackIds = new Set([track.id]);
         anchorTrackId = track.id;
       } else {
@@ -5383,23 +5393,52 @@ function handleGlobalTimelineMouseMove(ev) {
     const hoverTrackId = resolveHoveredTrackIdAtClientY(ev.clientY) || timelineDragState.trackId;
     timelineDragState.hoverTrackId = hoverTrackId;
 
+    // Compute earliest start across all dragged regions so multi-track phase offsets never slip at 00:00.000
+    let minGroupStart = Infinity;
+    for (const s of timelineDragState.initialStarts.values()) {
+      if (s < minGroupStart) minGroupStart = s;
+    }
+    if (!Number.isFinite(minGroupStart)) minGroupStart = 0;
+
     // When dragging straight up/down into another track's swimlane (<5px horizontal movement),
     // preserve exact sample/phase startSec (`deltaSec = 0`) unless user drags horizontally too!
     if (hoverTrackId !== timelineDragState.trackId && Math.abs(dx) < 5) {
       deltaSec = 0;
       activeSnapGuide = null;
     } else if (snapToGrid && !ev.altKey && timelineDragState.initialStarts.has(timelineDragState.clipId)) {
+      const clampedRawDelta = Math.max(-minGroupStart, deltaSec);
       const origPrimary = timelineDragState.initialStarts.get(timelineDragState.clipId);
       const anchorClipObj = DE.findClipWithTrack(currentProject, timelineDragState.clipId)?.clip || null;
-      const snapMove = snapTimelinePointForUi(origPrimary + deltaSec, timelineDragState.laneWidth, {
+      const snapPrimary = snapTimelinePointForUi(origPrimary + clampedRawDelta, timelineDragState.laneWidth, {
         forceBypass: false,
         includePlayhead: true,
         excludeClipIds: timelineDragState.targetClipIds,
         clipDurationSec: Number(anchorClipObj?.durationSec) || null,
       });
-      deltaSec = snapMove.timeSec - origPrimary;
-      activeSnapGuide = snapMove.snapped ? snapMove : null;
+      const candPrimaryDelta = snapPrimary.timeSec - origPrimary;
+      if (snapPrimary.snapped && candPrimaryDelta >= -minGroupStart - 1e-6) {
+        deltaSec = Math.max(-minGroupStart, candPrimaryDelta);
+        activeSnapGuide = snapPrimary;
+      } else if (minGroupStart < origPrimary - 0.001) {
+        // Also snap the multi-track group's earliest leading clip (e.g. 4 Starting Clicks ahead of the Song)
+        const snapLead = snapTimelinePointForUi(minGroupStart + clampedRawDelta, timelineDragState.laneWidth, {
+          forceBypass: false,
+          includePlayhead: true,
+          excludeClipIds: timelineDragState.targetClipIds,
+        });
+        if (snapLead.snapped && snapLead.timeSec >= 0) {
+          deltaSec = snapLead.timeSec - minGroupStart;
+          activeSnapGuide = snapLead;
+        } else {
+          deltaSec = clampedRawDelta;
+          activeSnapGuide = null;
+        }
+      } else {
+        deltaSec = clampedRawDelta;
+        activeSnapGuide = null;
+      }
     } else {
+      deltaSec = Math.max(-minGroupStart, deltaSec);
       activeSnapGuide = null;
     }
 

@@ -3951,4 +3951,84 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
       fs.rmSync(tmpLoopDir, { recursive: true, force: true });
     }
   });
+
+  it('moves all regions across selected tracks together when dragging regardless of staggered starting positions (pro DAW group move)', () => {
+    const proj = createEmptyProject({ name: 'Staggered Multi-Track Group Drag', bpm: 120 });
+    const trClicks = buildTrackFromWizard({ profileId: 'click-track', name: '4 Starting Clicks' });
+    const trSong = buildTrackFromWizard({ profileId: 'acoustic-inst', name: 'Backing Song' });
+    const trGuitar = buildTrackFromWizard({ profileId: 'electric-guitar', name: 'Lead Guitar' });
+    const trUnselected = buildTrackFromWizard({ profileId: 'vocal-condenser', name: 'Unselected Scratch' });
+
+    // Completely non-overlapping / staggered start & end times across tracks + a Loop Take Folder on Guitar Solo
+    trClicks.clips.push({ id: 'clip-countin', name: '4 Starting Clicks', startSec: 0.0, durationSec: 2.0 });
+    trSong.clips.push({ id: 'clip-song', name: 'Full Backing Song', startSec: 2.0, durationSec: 180.0 });
+    trGuitar.clips.push(
+      { id: 'clip-gtr-verse', name: 'Guitar Fill', startSec: 12.5, durationSec: 8.0 },
+      { id: 'clip-gtr-solo-t1', name: 'Solo — Take 1', startSec: 64.0, durationSec: 16.0, muted: true, takeFolderId: 'tf-solo' },
+      { id: 'clip-gtr-solo-t2', name: 'Solo — Take 2', startSec: 64.0, durationSec: 16.0, muted: false, takeFolderId: 'tf-solo' }
+    );
+    trUnselected.clips.push({ id: 'clip-scratch', name: 'Scratch Vox', startSec: 5.0, durationSec: 10.0 });
+    proj.tracks.push(trClicks, trSong, trGuitar, trUnselected);
+
+    // 1. Select 3 tracks (Clicks + Song + Guitar) and drag `Backing Song` (`2.0s`) right by +3.5s
+    const selectedTrackIds = new Set([trClicks.id, trSong.id, trGuitar.id]);
+    const linkedMoveIds = DE.resolveLinkedClipsForOperation(proj, {
+      selectedTrackIds,
+      selectedClipIds: new Set(),
+      anchorClipId: 'clip-song',
+      mode: 'move',
+    });
+
+    assert.strictEqual(linkedMoveIds.size, 5, 'All clips across all 3 selected tracks must link for move regardless of startSec');
+    assert.ok(!linkedMoveIds.has('clip-scratch'), 'Unselected track clip must not be included');
+
+    const initLocs = DE.captureClipDragInitialLocations(proj, linkedMoveIds);
+    DE.moveClipsAcrossTracks(proj, initLocs, linkedMoveIds, 3.5, {
+      anchorClipId: 'clip-song',
+      hoverTrackId: trSong.id,
+    });
+
+    assert.strictEqual(trClicks.clips[0].startSec, 3.5);
+    assert.strictEqual(trSong.clips[0].startSec, 5.5);
+    assert.strictEqual(trGuitar.clips[0].startSec, 16.0);
+    assert.strictEqual(trGuitar.clips[1].startSec, 67.5);
+    assert.strictEqual(trGuitar.clips[2].startSec, 67.5);
+    assert.strictEqual(trUnselected.clips[0].startSec, 5.0);
+
+    // 2. Dragging left by -10.0s clamps at 00:00.000 against the earliest selected clip (`4 Starting Clicks` at 3.5s -> 0.0s)
+    //    preserving the exact 2.0s count-in gap before `Backing Song`!
+    DE.moveClipsAcrossTracks(proj, initLocs, linkedMoveIds, -10.0, {
+      anchorClipId: 'clip-song',
+      hoverTrackId: trSong.id,
+    });
+    assert.strictEqual(trClicks.clips[0].startSec, 0.0);
+    assert.strictEqual(trSong.clips[0].startSec, 2.0);
+    assert.strictEqual(trGuitar.clips[0].startSec, 12.5);
+    assert.strictEqual(trGuitar.clips[1].startSec, 64.0);
+    assert.strictEqual(trGuitar.clips[2].startSec, 64.0);
+
+    // 3. Explicit Ctrl+Click multi-clip selection (without multi-track selection) moves ONLY the explicitly selected clips
+    //    (plus any same-track `takeFolderId` siblings) regardless of mismatched starting positions!
+    const explicitClipSel = new Set(['clip-song', 'clip-gtr-solo-t2']);
+    const linkedExplicit = DE.resolveLinkedClipsForOperation(proj, {
+      selectedTrackIds: new Set([trGuitar.id]),
+      selectedClipIds: explicitClipSel,
+      anchorClipId: 'clip-song',
+      mode: 'move',
+    });
+    assert.deepStrictEqual(
+      Array.from(linkedExplicit).sort(),
+      ['clip-gtr-solo-t1', 'clip-gtr-solo-t2', 'clip-song']
+    );
+    const initExplicitLocs = DE.captureClipDragInitialLocations(proj, linkedExplicit);
+    DE.moveClipsAcrossTracks(proj, initExplicitLocs, linkedExplicit, 1.25, {
+      anchorClipId: 'clip-song',
+      hoverTrackId: trSong.id,
+    });
+    assert.strictEqual(trClicks.clips[0].startSec, 0.0); // untouched
+    assert.strictEqual(trSong.clips[0].startSec, 3.25); // moved +1.25s
+    assert.strictEqual(trGuitar.clips[0].startSec, 12.5); // untouched
+    assert.strictEqual(trGuitar.clips[1].startSec, 65.25); // moved +1.25s with its take folder
+    assert.strictEqual(trGuitar.clips[2].startSec, 65.25); // moved +1.25s
+  });
 });
