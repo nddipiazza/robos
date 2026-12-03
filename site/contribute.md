@@ -16,6 +16,7 @@ keywords: "contribute to RobOS, open-source AI project, context engineering inte
       <a class="btn" href="https://github.com/nddipiazza/robos/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Read the contributor guide</a>
       <a class="btn btn-ghost" href="https://discord.gg/6PjxzkHujE" target="_blank" rel="noopener">Join the Discord</a>
       <a class="btn btn-ghost" href="{{ '/contribute/poster/' | relative_url }}">Print recruitment poster</a>
+      <a class="btn btn-ghost" href="{{ '/students/' | relative_url }}">Student project brief</a>
     </div>
     <p class="sub">No application, no fixed dates. Go at your own pace.</p>
   </div>

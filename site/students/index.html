@@ -1,0 +1,125 @@
+---
+layout: default
+title: Student Project Brief
+permalink: /students/
+body_class: brief-page
+extra_css: /assets/student-brief.css
+description: "One-page brief for professors, student organizations and prospective participants: what the RobOS student project is, what students can do, what they can learn, and how to get involved."
+og_image: /assets/og.png
+og_image_width: 1200
+og_image_height: 630
+og_image_alt: "RobOS Student Project Brief"
+keywords: "RobOS student project, open-source student project, context engineering, coding agents, student organizations, professors, rowbose.com/students"
+---
+<div class="brief-toolbar" aria-label="Brief actions">
+  <div class="brief-toolbar-left">
+    <a class="brief-back" href="{{ '/contribute/' | relative_url }}">← Contribute</a>
+    <span class="brief-spec-tag">One page · US Letter · 8.5 × 11 in</span>
+  </div>
+  <div class="brief-toolbar-actions">
+    <button type="button" class="btn btn-sm" id="print-brief-btn">Print brief</button>
+    <a class="btn btn-sm btn-ghost" href="{{ '/students/robos-student-project-brief.pdf' | relative_url }}" download="robos-student-project-brief.pdf">Download PDF</a>
+  </div>
+</div>
+
+<div class="brief-stage">
+  <article class="brief-sheet" aria-label="RobOS Student Project Brief">
+    <header class="b-masthead">
+      <div class="b-brand">
+        <img src="{{ '/assets/logo-mark.png' | relative_url }}" alt="RobOS logo" width="38" height="26">
+        <span class="b-brand-name">RobOS</span>
+        <span class="b-sep" aria-hidden="true">/</span>
+        <span class="b-brand-sub">Student Project Brief</span>
+      </div>
+      <span class="b-pill"><i aria-hidden="true"></i> Open to everyone · Apache-2.0</span>
+    </header>
+
+    <section class="b-hero">
+      <div class="b-hero-copy">
+        <p class="b-eyebrow">For professors, student organizations &amp; prospective participants</p>
+        <h1 class="b-headline">Learn to steer coding agents by building <em>real, public software.</em></h1>
+        <p class="b-lead">RobOS is one open-source app suite built to replace the apps people pay for, one at a time, all on one knowledge graph. Students join as self-directed contributors: they brief a coding agent, give it the right context, and prove what it built. Every merged pull request is public work with their name on it.</p>
+      </div>
+      <a class="b-qr" href="{{ '/contribute/' | relative_url }}" aria-label="Scan or open rowbose.com/contribute">
+        <span class="b-qr-kicker">Start here</span>
+        <img src="{{ '/assets/contribute/qr/contribute.svg' | relative_url }}" alt="QR code for https://rowbose.com/contribute/" width="104" height="104">
+        <b>rowbose.com/contribute</b>
+      </a>
+    </section>
+
+    <section class="b-about">
+      <h2 class="b-h">The project in brief</h2>
+      <p>RobOS has free desktop apps for shops, homes, players and developers: Point of Sale, Auto Center, Household finances, an audio and movie player, eLearning, games, smart-home tools and a developer suite. Each app is described in the knowledge graph (KGraph), so it can be used as it is, changed by describing the change, or built new by agents with tests as proof. RobOS also keeps what AI produces (code, graph nodes, skills and tests) so the next app needs less AI. AI features inside the apps are optional.</p>
+    </section>
+
+    <div class="b-cols">
+      <section>
+        <h2 class="b-h">What students can do</h2>
+        <p class="b-sub">Pick one track for the first few pull requests.</p>
+        <ul class="b-list">
+          <li><b>Instructions &amp; skills</b> Fix a skill agents misuse, or write one for a task you repeat.</li>
+          <li><b>Knowledge graph</b> Add or correct entities, validate them, and check what a change affects.</li>
+          <li><b>Specs &amp; issues</b> Turn a bug or idea into a task another contributor's agent can finish.</li>
+          <li><b>Apps &amp; tests</b> Fix a bug or build a feature in an app, with a test and a recording as proof.</li>
+        </ul>
+      </section>
+      <section>
+        <h2 class="b-h">What they could learn</h2>
+        <p class="b-sub">Context engineering: what an agent knows, when, and how you check it.</p>
+        <ul class="b-list b-ticks">
+          <li>Writing agent instructions that change how agents behave</li>
+          <li>Authoring reusable skills (short playbooks agents run)</li>
+          <li>Modelling knowledge as JSON-LD checked against SHACL shapes</li>
+          <li>Writing specs as prompt contracts</li>
+          <li>Verifying agent output with E2E tests and recordings</li>
+          <li>Reviewing other contributors' agent-written pull requests</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="b-flow-wrap">
+      <h2 class="b-h">How a contribution flows</h2>
+      <ol class="b-flow">
+        <li><b>Pick a task</b><span>An issue, a spec, or your own idea</span></li>
+        <li><b>Brief the agent</b><span>AGENTS.md, the spec, the right skills</span></li>
+        <li><b>Implement</b><span>On a feature branch, reading along</span></li>
+        <li><b>Prove it</b><span>Tests, plus a walkthrough for visible changes</span></li>
+        <li><b>Open a PR</b><span>Evidence attached, reviewed in public</span></li>
+      </ol>
+    </section>
+
+    <div class="b-cols b-cols-end">
+      <section>
+        <h2 class="b-h">How to get involved</h2>
+        <ol class="b-steps">
+          <li><b>Read</b> the guide at <code>rowbose.com/contribute</code>.</li>
+          <li><b>Say hello</b> in Discord with your track. We'll help you pick a starter task, for a group too.</li>
+          <li><b>Run it:</b> clone the repo, launch an app, run the unit tests.</li>
+          <li><b>Ship one small PR:</b> a doc fix, a sharper skill, or a graph node.</li>
+        </ol>
+      </section>
+      <section>
+        <h2 class="b-h">Good to know</h2>
+        <ul class="b-list b-plain">
+          <li><b>Self-directed.</b> No application, stipend or fixed start date. Students set their own pace.</li>
+          <li><b>What you need:</b> Node.js 20+ and a coding agent (Claude Code, Codex, Copilot, Gemini CLI / Antigravity, or a local Ollama model). Docker runs the headless tests.</li>
+          <li><b>Open source:</b> Apache-2.0, on GitHub. Merged work is public and easy to link from a résumé or portfolio.</li>
+        </ul>
+      </section>
+    </div>
+
+    <footer class="b-footer">
+      <span><strong>rowbose.com/contribute</strong> · printable poster at <strong>rowbose.com/contribute/poster</strong></span>
+      <span>github.com/nddipiazza/robos · discord.gg/6PjxzkHujE</span>
+    </footer>
+  </article>
+
+  <p class="brief-foot-note">Tip: In your browser's print dialog, choose <b>US Letter (8.5 × 11 in)</b>, set margins to <b>None</b>, and enable <b>Background graphics</b>, or download the <a href="{{ '/students/robos-student-project-brief.pdf' | relative_url }}" style="text-decoration:underline">print-ready PDF</a>.</p>
+</div>
+
+<script>
+(function () {
+  var btn = document.getElementById('print-brief-btn');
+  if (btn) btn.addEventListener('click', function () { window.print(); });
+})();
+</script>

@@ -1,0 +1,368 @@
+/* Printable US Letter (8.5 x 11 in) one-page student project brief at /students/.
+   Layered on /assets/site.css. Light warm palette is forced for print and PDF export,
+   matching the recruitment poster at /contribute/poster/. */
+
+.brief-page {
+  --b-paper: #f7f7f4;
+  --b-card: #fcfcfa;
+  --b-subtle: #efeee8;
+  --b-line: #dfded6;
+  --b-line-strong: #c9c7bc;
+  --b-ink: #22211a;
+  --b-muted: #595850;
+  --b-accent: #f54e00;
+  --b-accent-ink: #c23d00;
+  --b-accent-soft: rgba(245, 78, 0, 0.08);
+  --b-pedestal: #1d1c16;
+  --b-pedestal-fg: #f7f7f4;
+}
+
+[data-theme="dark"] .brief-page {
+  --b-paper: #16140d;
+  --b-card: #201e16;
+  --b-subtle: #1b1912;
+  --b-line: #323027;
+  --b-line-strong: #454236;
+  --b-ink: #f1f0ec;
+  --b-muted: #a8a69d;
+  --b-accent: #ff621a;
+  --b-accent-ink: #ff7c3f;
+  --b-accent-soft: rgba(255, 98, 26, 0.13);
+  --b-pedestal: #0e0d09;
+}
+
+.brief-toolbar {
+  width: min(8.5in, calc(100% - 40px));
+  margin: 26px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brief-toolbar-left,
+.brief-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brief-back {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color 0.15s;
+}
+.brief-back:hover { color: var(--text, var(--b-ink)); }
+.brief-spec-tag {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.brief-stage {
+  padding: 18px 20px 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.brief-sheet {
+  width: 8.5in;
+  height: 11in;
+  background: var(--b-paper);
+  color: var(--b-ink);
+  border: 1px solid var(--b-line-strong);
+  border-radius: 14px;
+  box-shadow: 0 28px 70px -28px rgba(18, 17, 12, 0.35);
+  padding: 0.38in 0.45in 0.32in;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.1in;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 9.6pt;
+  line-height: 1.42;
+  overflow: hidden;
+}
+
+/* site.css gives every <section> 88px of vertical padding; reset it inside the sheet. */
+:where(.brief-sheet) section { padding: 0; }
+
+.brief-sheet p,
+.brief-sheet ul,
+.brief-sheet ol { margin: 0; padding: 0; }
+.brief-sheet code {
+  font-family: "Fira Code", ui-monospace, monospace;
+  font-size: 0.88em;
+  background: var(--b-subtle);
+  border: 1px solid var(--b-line);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+/* Masthead */
+.b-masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 0.1in;
+  border-bottom: 1px solid var(--b-line-strong);
+}
+.b-brand { display: flex; align-items: center; gap: 8px; }
+.b-brand img { display: block; height: 26px; width: auto; }
+.b-brand-name { font-weight: 700; font-size: 13pt; letter-spacing: -0.01em; }
+.b-sep { color: var(--b-line-strong); }
+.b-brand-sub { font-weight: 600; color: var(--b-muted); font-size: 10pt; }
+.b-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 7.6pt;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--b-accent-ink);
+  background: var(--b-accent-soft);
+  border: 1px solid rgba(245, 78, 0, 0.28);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.b-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--b-accent); }
+
+/* Hero */
+.b-hero {
+  display: grid;
+  grid-template-columns: 1fr 1.55in;
+  gap: 0.28in;
+  align-items: center;
+}
+.b-eyebrow {
+  font-size: 7.8pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-accent-ink);
+  margin-bottom: 6px;
+}
+.b-headline {
+  font-size: 23pt;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  margin: 0 0 9px;
+  color: var(--b-ink);
+}
+.b-headline em { font-style: normal; color: var(--b-accent); }
+.b-lead { font-size: 10.4pt; line-height: 1.45; color: var(--b-muted); }
+.b-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 10px 8px 9px;
+  background: var(--b-card);
+  border: 1.5px solid var(--b-ink);
+  border-radius: 12px;
+  color: var(--b-ink);
+  text-decoration: none;
+}
+.b-qr-kicker {
+  font-size: 7pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-accent-ink);
+}
+.b-qr img { display: block; width: 1.08in; height: 1.08in; background: #fff; border-radius: 4px; }
+.b-qr b { font-size: 7.8pt; }
+
+/* Sections */
+.b-h {
+  font-size: 8.2pt;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--b-accent-ink);
+  margin: 0 0 5px;
+}
+.b-sub { color: var(--b-muted); font-size: 8.8pt; margin-bottom: 6px; }
+.b-about {
+  background: var(--b-card);
+  border: 1px solid var(--b-line);
+  border-left: 3px solid var(--b-accent);
+  border-radius: 8px;
+  padding: 9px 12px 10px;
+}
+.b-about p { font-size: 9.2pt; }
+
+.b-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.26in;
+}
+.b-list { list-style: none; display: grid; gap: 5px; }
+.b-list li { font-size: 9pt; }
+.b-list li b { display: block; font-size: 9.4pt; color: var(--b-ink); }
+.b-list:not(.b-ticks):not(.b-plain) li {
+  background: var(--b-card);
+  border: 1px solid var(--b-line);
+  border-radius: 7px;
+  padding: 5px 9px 6px;
+}
+.b-ticks li { position: relative; padding-left: 16px; }
+.b-ticks li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.4em;
+  width: 7px;
+  height: 4px;
+  border-left: 2px solid var(--b-accent);
+  border-bottom: 2px solid var(--b-accent);
+  transform: rotate(-45deg);
+}
+.b-plain li b { display: inline; font-size: inherit; }
+
+/* Flow strip */
+.b-flow {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  counter-reset: step;
+}
+.b-flow li {
+  counter-increment: step;
+  position: relative;
+  background: var(--b-pedestal);
+  color: var(--b-pedestal-fg);
+  border-radius: 8px;
+  padding: 8px 9px 9px;
+  font-size: 8.2pt;
+  line-height: 1.3;
+}
+.b-flow li::before {
+  content: counter(step);
+  display: block;
+  font-size: 7.4pt;
+  font-weight: 700;
+  color: var(--b-accent);
+  margin-bottom: 2px;
+}
+.b-flow b { display: block; font-size: 9pt; margin-bottom: 1px; }
+.b-flow span { color: #b8b6ac; }
+
+/* Steps */
+.b-steps { list-style: none; counter-reset: s; display: grid; gap: 6px; }
+.b-steps li {
+  counter-increment: s;
+  position: relative;
+  padding-left: 24px;
+  font-size: 9pt;
+}
+.b-steps li::before {
+  content: counter(s);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--b-accent);
+  color: #fff;
+  font-size: 7.6pt;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Footer */
+.b-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 0.09in;
+  border-top: 1px solid var(--b-line-strong);
+  font-size: 8pt;
+  color: var(--b-muted);
+}
+.b-footer strong { color: var(--b-ink); }
+
+.brief-foot-note {
+  max-width: 8.5in;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* Narrow screens: let the sheet flow instead of keeping a fixed Letter size. */
+@media screen and (max-width: 8.7in) {
+  .brief-sheet {
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+    padding: 18px 14px;
+    gap: 14px;
+  }
+  .b-masthead { flex-direction: column; align-items: flex-start; }
+  .b-hero,
+  .b-cols { grid-template-columns: 1fr; }
+  .b-qr { max-width: 220px; }
+  .b-flow { grid-template-columns: 1fr 1fr; }
+}
+
+@page {
+  size: letter portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 8.5in !important;
+    height: 11in !important;
+    background: #f7f7f4 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .nav,
+  .foot,
+  .brief-toolbar,
+  .brief-foot-note { display: none !important; }
+  .brief-stage { padding: 0 !important; margin: 0 !important; }
+  .brief-sheet {
+    --b-paper: #f7f7f4 !important;
+    --b-card: #fcfcfa !important;
+    --b-subtle: #efeee8 !important;
+    --b-line: #dfded6 !important;
+    --b-line-strong: #c9c7bc !important;
+    --b-ink: #22211a !important;
+    --b-muted: #595850 !important;
+    --b-accent: #f54e00 !important;
+    --b-accent-ink: #c23d00 !important;
+    --b-accent-soft: rgba(245, 78, 0, 0.08) !important;
+    --b-pedestal: #1d1c16 !important;
+    --b-pedestal-fg: #f7f7f4 !important;
+    width: 8.5in !important;
+    height: 11in !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-after: avoid;
+  }
+}
