@@ -19,6 +19,10 @@ let microphone;
 let pending;
 let queued = [];
 let stream;
+let catalog;
+let selectedJob;
+let postingRequest = 0;
+let generating = false;
 
 const speaker = new InterviewSpeaker({
   onMouth(level) {
@@ -40,6 +44,7 @@ function refresh() {
   let label = 'Waiting to begin';
   let state = 'idle';
   if (completed) label = 'Interview complete';
+  else if (generating) label = 'Preparing job posting…';
   else if (recording) { label = 'Listening to your answer'; state = 'listening'; }
   else if (transcribing) label = 'Transcribing…';
   else if (playing) { label = 'Interviewer speaking'; state = 'speaking'; }
@@ -97,9 +102,10 @@ api.onRound(message => {
   }
   if (message.type === 'warning') {
     stage.dataset.face = 'devil';
-    appendLine('Interviewer', 'warning', message.text);
+    appendLine('Devil', 'warning', message.text);
     if (voiceMode) {
       speaker.stop();
+      if (get('sound-effects').checked) speaker.devilCue(message.intensity);
       speaker.say(message.text, true);
     }
   }
@@ -117,7 +123,7 @@ function disableMic() {
 async function enableMic() {
   let parts = [];
   const mic = new Microphone({
-    isPlaying: () => playing,
+    isPlaying: () => playing || Boolean(speaker.cue),
     onStart() {
       if (!started) return;
       parts = [];
@@ -171,23 +177,28 @@ async function enableMic() {
 }
 
 async function begin(withVoice) {
-  if (active || get('start-voice').disabled) return;
+  if (active || !selectedJob) return;
+  const job = selectedJob;
   const current = ++id;
   active = true;
   busy = true;
   voiceMode = withVoice;
   get('setup').hidden = true;
+  get('job-browser').hidden = true;
+  get('launch-actions').hidden = true;
+  get('reply').hidden = false;
+  get('new-job').hidden = false;
   get('progress').hidden = false;
   get('end').disabled = true;
   notice();
   refresh();
   if (withVoice) {
     await speaker.open().catch(error => notice(error.message));
-    void enableMic();
+    if (current === id) void enableMic();
   }
   try {
     if (current !== id) return;
-    pending = api.open({ mode: get('mode').value, id });
+    pending = api.open({ id, jobId: job.id });
     await pending;
   } catch (error) {
     if (current !== id) return;
@@ -196,6 +207,10 @@ async function begin(withVoice) {
     disableMic();
     speaker.stop();
     get('setup').hidden = false;
+    get('job-browser').hidden = false;
+    get('launch-actions').hidden = false;
+    get('reply').hidden = true;
+    get('new-job').hidden = true;
     get('progress').hidden = true;
     notice(error.message);
   } finally {
@@ -294,7 +309,79 @@ function showScore(score) {
   get('play-again').focus();
 }
 
-async function deal() {
+function renderPosting(posting) {
+  selectedJob = posting;
+  get('role').textContent = posting?.title || '';
+  get('posting-heading').textContent = posting
+    ? [posting.category, posting.specialty].filter(Boolean).join(' / ') : 'Choose a job';
+  get('job-preview').hidden = !posting;
+  for (const key of ['company', 'description', 'location']) get(key).textContent = posting?.[key] || '';
+  get('duties').replaceChildren(...(posting?.duties || []).map(duty => {
+    const item = document.createElement('li');
+    item.textContent = duty;
+    return item;
+  }));
+  get('start-voice').hidden = get('start-text').hidden = !posting;
+  const generate = get('generate-job');
+  generate.disabled = generating || !get('job-category').value;
+  generate.className = posting ? 'quiet' : 'primary';
+  generate.textContent = generating ? 'Creating posting…' : posting ? 'Create another job'
+    : get('mode').value === 'agy' ? 'Generate job' : 'Pick practice job';
+  get('empty').textContent = posting
+    ? 'Read the posting and start when you’re ready.'
+    : 'Choose a category to create a fictional job posting.';
+  refresh();
+}
+
+function chooseStyle() {
+  const category = get('job-category');
+  const entries = catalog?.[get('interview-style').value] || [];
+  category.replaceChildren(new Option('Select a category', ''), ...entries.map(({ id, name }) => new Option(name, id)));
+  category.disabled = !entries.length;
+  chooseCategory();
+}
+
+function chooseCategory() {
+  const selected = catalog?.[get('interview-style').value].find(entry => entry.id === get('job-category').value);
+  const specialty = get('job-specialty');
+  const options = selected?.specialties || [];
+  specialty.replaceChildren(new Option('Any specialty', ''), ...options.map(({ id, name }) => new Option(name, id)));
+  specialty.hidden = specialty.labels[0].hidden = !options.length;
+  clearPosting();
+}
+
+function clearPosting() {
+  const hadPosting = selectedJob || generating;
+  postingRequest++;
+  generating = false;
+  notice();
+  renderPosting(null);
+  if (hadPosting) api.reset().catch(error => notice(error.message));
+}
+
+async function generateJob() {
+  const categoryId = get('job-category').value;
+  if (!categoryId || generating || active) return;
+  const current = ++postingRequest;
+  generating = true;
+  notice();
+  renderPosting(null);
+  try {
+    const posting = await api.generate({
+      style: get('interview-style').value, categoryId, specialtyId: get('job-specialty').value, mode: get('mode').value,
+    });
+    if (current !== postingRequest) return;
+    generating = false;
+    renderPosting(posting);
+  } catch (error) {
+    if (current !== postingRequest) return;
+    generating = false;
+    renderPosting(null);
+    notice(error.message);
+  }
+}
+
+async function browseJobs() {
   const current = ++id;
   active = started = completed = busy = false;
   queued = [];
@@ -304,6 +391,10 @@ async function deal() {
   notice();
   delete stage.dataset.face;
   get('setup').hidden = get('conversation').hidden = get('end').hidden = false;
+  get('job-browser').hidden = false;
+  get('launch-actions').hidden = false;
+  get('reply').hidden = true;
+  get('new-job').hidden = true;
   get('progress').hidden = get('results').hidden = true;
   get('question-label').textContent = 'Opening question';
   get('question-progress').value = 0;
@@ -311,34 +402,31 @@ async function deal() {
   const empty = get('empty');
   empty.hidden = false;
   transcript.replaceChildren(empty);
-  get('start-voice').disabled = get('start-text').disabled = get('new-job').disabled = true;
+  postingRequest++;
+  generating = false;
+  renderPosting(null);
   try {
-    const posting = await api.deal();
-    if (current !== id) return;
-    for (const key of ['company', 'description', 'location']) get(key).textContent = posting[key];
-    get('role').textContent = posting.title;
-    get('duties').replaceChildren(...posting.duties.map(duty => {
-      const item = document.createElement('li');
-      item.textContent = duty;
-      return item;
-    }));
-    get('start-voice').disabled = get('start-text').disabled = false;
+    await api.reset();
   } catch (error) {
     if (current === id) notice(error.message);
-  } finally {
-    if (current === id) get('new-job').disabled = false;
   }
   refresh();
+  get('job-category').focus();
 }
 
-get('new-job').onclick = get('play-again').onclick = deal;
+get('new-job').onclick = get('play-again').onclick = browseJobs;
+get('interview-style').onchange = chooseStyle;
+get('job-category').onchange = chooseCategory;
+get('job-specialty').onchange = clearPosting;
+get('generate-job').onclick = generateJob;
 get('start-voice').onclick = () => begin(true);
 get('start-text').onclick = () => begin(false);
 get('end').onclick = finish;
 get('mode').onchange = () => {
   get('mode-help').textContent = get('mode').value === 'agy'
     ? 'Requires a signed-in Antigravity CLI. Your answers are sent as text.'
-    : 'Use prepared questions and get an on-device practice score.';
+    : 'Choose from prepared postings and get an on-device practice score.';
+  clearPosting();
 };
 get('mic').onclick = async () => {
   if (microphone) disableMic();
@@ -353,4 +441,4 @@ get('reply').onsubmit = event => {
   if (!get('send').disabled) send(answerInput.value.trim());
 };
 answerInput.oninput = refresh;
-void deal();
+api.catalog().then(data => { catalog = data; chooseStyle(); }).catch(error => notice(error.message));

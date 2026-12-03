@@ -4,7 +4,9 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { InterviewRound } = require('./round.cjs');
-const { dealJob } = require('./game.cjs');
+const { AntigravityInterview } = require('./agent.cjs');
+const { categories, findCategory } = require('./catalog.cjs');
+const { generatePosting, practicePosting } = require('./posting.cjs');
 
 const page = path.join(__dirname, 'renderer', 'index.html');
 const pageUrl = pathToFileURL(page).href;
@@ -14,9 +16,11 @@ if (process.platform === 'linux') {
 }
 
 let window;
-let job;
 let round;
 let voice;
+let posting;
+let generation;
+const previousPostings = new Map();
 const getVoice = () => {
   if (!voice) {
     const { InterviewVoice } = require('./voice.cjs');
@@ -38,17 +42,44 @@ function handle(name, action) {
   });
 }
 
-handle('deal', () => {
+function reset() {
   round?.close();
   round = null;
-  job = dealJob(job?.title);
-  return job;
+  generation?.agent?.close();
+  generation = null;
+  posting = null;
+}
+
+handle('catalog', () => categories);
+handle('reset', reset);
+
+handle('generate', async ({ style, categoryId, specialtyId, mode }) => {
+  const category = findCategory(style, categoryId, specialtyId);
+  if (!category || !['agy', 'practice'].includes(mode)) throw new Error('Choose a job category and interviewer.');
+  reset();
+  const request = { agent: mode === 'agy' ? new AntigravityInterview() : null };
+  generation = request;
+  const key = `${mode}:${style}:${categoryId}:${specialtyId || ''}`;
+  const recentTitles = previousPostings.get(key) || [];
+  try {
+    const job = request.agent
+      ? await generatePosting({ style, category, recentTitles, ask: prompt => request.agent.ask(prompt) })
+      : practicePosting(category, recentTitles[0]);
+    if (generation !== request) throw new Error('Job generation was canceled.');
+    previousPostings.set(key, [job.title, ...recentTitles].slice(0, 6));
+    posting = { job, mode };
+    return job;
+  } finally {
+    request.agent?.close();
+    if (generation === request) generation = null;
+  }
 });
 
-handle('open', async ({ mode, id }) => {
-  if (!job || !['agy', 'practice'].includes(mode) || !Number.isSafeInteger(id)) {
-    throw new Error('Choose an interviewer first.');
+handle('open', async ({ id, jobId }) => {
+  if (!posting || posting.job.id !== jobId || !Number.isSafeInteger(id)) {
+    throw new Error('Create a job posting first.');
   }
+  const { job, mode } = posting;
   round?.close();
   const current = new InterviewRound(job, {
     mode,
@@ -99,11 +130,10 @@ function createWindow() {
       && details.requestingUrl === pageUrl && details.mediaTypes?.every(type => type === 'audio'));
   });
   contents.on('did-start-navigation', (_event, _url, inPlace, mainFrame) => {
-    if (mainFrame && !inPlace) round?.close();
+    if (mainFrame && !inPlace) reset();
   });
   window.on('closed', () => {
-    round?.close();
-    round = null;
+    reset();
     window = null;
   });
   window.loadFile(page);

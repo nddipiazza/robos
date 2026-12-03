@@ -12,12 +12,23 @@
 <body>
   <header class="bar">
     <div class="brand"><img src="../icon.svg" alt=""><strong>Job Interview</strong></div>
-    <button id="new-job" class="quiet" type="button">Draw a new job</button>
+    <button id="new-job" class="quiet" type="button" hidden>Browse categories</button>
   </header>
   <main class="game">
-    <section id="posting" class="panel posting" aria-labelledby="role">
-      <div class="section-heading"><span>Job posting</span><span id="location"></span></div>
-      <div class="posting-content">
+    <section id="posting" class="panel posting" aria-labelledby="posting-heading">
+      <div class="section-heading"><span id="posting-heading">Choose a job</span><span id="location"></span></div>
+      <div id="job-browser" class="job-browser">
+        <label for="interview-style">Interview style</label>
+        <select id="interview-style">
+          <option value="serious">Serious</option>
+          <option value="party">Funny Party</option>
+        </select>
+        <label for="job-category">Job category</label>
+        <select id="job-category" disabled><option value="">Select a category</option></select>
+        <label for="job-specialty" hidden>Specialty</label>
+        <select id="job-specialty" hidden><option value="">Any specialty</option></select>
+      </div>
+      <div class="posting-content" id="job-preview" hidden>
         <p id="company"></p>
         <h1 id="role"></h1>
         <p id="description"></p>
@@ -31,8 +42,7 @@
           <option value="practice">Scripted practice</option>
         </select>
         <p id="mode-help">Requires a signed-in Antigravity CLI. Your answers are sent as text.</p>
-        <button id="start-voice" class="primary" type="button" disabled>Start voice interview</button>
-        <button id="start-text" class="quiet" type="button" disabled>Start with typing</button>
+        <label class="audio-option"><input id="sound-effects" type="checkbox" checked> Devil sound effects</label>
       </div>
       <div class="progress" id="progress" hidden>
         <span id="question-label">Opening question</span>
@@ -50,9 +60,14 @@
       <div class="conversation" id="conversation">
         <div class="transcript-header"><h2>Transcript</h2><button id="mic" type="button" class="quiet" disabled>Enable microphone</button></div>
         <div id="transcript" class="transcript" role="log" aria-label="Interview transcript">
-          <p id="empty">Read the posting and start when you’re ready.</p>
+          <p id="empty">Choose a category to create a fictional job posting.</p>
         </div>
-        <form id="reply" class="reply">
+        <div id="launch-actions" class="launch-actions">
+          <button id="generate-job" class="primary" type="button" disabled>Generate job</button>
+          <button id="start-voice" class="primary" type="button" hidden>Start voice interview</button>
+          <button id="start-text" class="quiet" type="button" hidden>Start with typing</button>
+        </div>
+        <form id="reply" class="reply" hidden>
           <input id="answer" aria-label="Type your answer" placeholder="Type an answer…" maxlength="4000" disabled autocomplete="off">
           <button class="primary" id="send" disabled>Send</button>
         </form>
@@ -64,7 +79,7 @@
         </div>
         <div id="dimensions"></div>
         <p id="feedback"></p>
-        <button id="play-again" type="button" class="primary">Draw another job</button>
+        <button id="play-again" type="button" class="primary">Browse categories</button>
       </div>
     </section>
     <p id="notice" class="notice" role="alert" hidden></p>

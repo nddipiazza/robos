@@ -82,6 +82,30 @@ class Microphone {
   }
 }
 
+function devilSamples(rate, intensity, random = Math.random) {
+  const duration = 1.25;
+  const samples = new Float32Array(Math.round(duration * rate));
+  const echo = Math.round(0.097 * rate);
+  const depth = 1 + 0.08 * Math.min(3, Math.max(0, intensity - 1));
+  let wind = 0;
+  let breath = 0;
+  for (let index = 0; index < samples.length; index++) {
+    const time = index / rate;
+    const fade = Math.min(1, time / 0.024) * Math.min(1, (duration - time) / 0.19);
+    const phase = 2 * Math.PI * (69 * time - 12 * time * time) / depth;
+    const rumble = (Math.sin(phase) + 0.34 * Math.sin(phase * 1.53)) * Math.exp(-3.1 * time);
+    const noise = 2 * random() - 1;
+    wind = 0.95 * wind + 0.05 * noise;
+    breath = 0.58 * breath + 0.42 * noise;
+    const swell = Math.sin(Math.PI * time / duration) ** 1.7;
+    const scrape = Math.sin(phase * 6.2 + 2.3 * Math.sin(2 * Math.PI * 32 * time)) * swell;
+    const impact = 0.065 * Math.sin(2 * Math.PI * (98 * time - 85 * time * time)) * Math.exp(-15 * time);
+    samples[index] = fade * (0.20 * rumble + 0.29 * wind + 0.11 * (breath - wind) * swell
+      + 0.027 * scrape + impact + (index >= echo ? 0.21 * samples[index - echo] : 0));
+  }
+  return samples;
+}
+
 class InterviewSpeaker {
   constructor({ onMouth, onPlaying, onPreparing, onError }) {
     Object.assign(this, { onMouth, onPlaying, onPreparing, onError });
@@ -93,6 +117,36 @@ class InterviewSpeaker {
     this.context ||= new AudioContext();
     window.interview.warmVoice().catch(() => {});
     await this.context.resume();
+  }
+
+  devilCue(intensity) {
+    const context = this.context;
+    if (!context || context.state !== 'running') return;
+    this.stopCue();
+    const samples = devilSamples(context.sampleRate, intensity);
+    const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+    buffer.copyToChannel(samples, 0);
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    const cue = { source, gain };
+    this.cue = cue;
+    source.connect(gain).connect(context.destination);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      if (this.cue === cue) this.cue = null;
+    };
+    source.start();
+  }
+
+  stopCue() {
+    if (!this.cue) return;
+    const { source, gain } = this.cue;
+    const now = this.context.currentTime;
+    gain.gain.setTargetAtTime(0, now, 0.012);
+    source.stop(now + 0.05);
+    this.cue = null;
   }
 
   say(text, devil = false) {
@@ -112,6 +166,7 @@ class InterviewSpeaker {
   }
 
   async playAudio({ samples, sampleRate, effect }, devil) {
+    if (devil && this.cue) this.cue.gain.gain.setTargetAtTime(0.28, this.context.currentTime, 0.045);
     const buffer = this.context.createBuffer(1, samples.length, sampleRate);
     buffer.copyToChannel(samples, 0);
     const source = this.context.createBufferSource();
@@ -186,6 +241,7 @@ class InterviewSpeaker {
 
   stop() {
     this.generation++;
+    this.stopCue();
     this.stopCurrent?.();
     this.tail = Promise.resolve();
     this.onPreparing(false);

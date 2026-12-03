@@ -9,7 +9,9 @@ async function invoke(action, ...args) {
 }
 
 contextBridge.exposeInMainWorld('interview', {
-  deal: () => invoke('deal'),
+  catalog: () => invoke('catalog'),
+  reset: () => invoke('reset'),
+  generate: options => invoke('generate', options),
   open: options => invoke('open', options),
   answer: text => invoke('answer', text),
   finish: () => invoke('finish'),

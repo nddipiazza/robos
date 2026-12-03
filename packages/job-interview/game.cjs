@@ -1,38 +1,5 @@
 'use strict';
 
-const JOBS = [
-  {
-    company: 'Signal Harbor', title: 'Product Support Specialist', location: 'Remote',
-    description: 'Signal Harbor makes scheduling software for community clinics. You’ll turn confusing support requests into clear next steps for busy front-desk teams.',
-    duties: ['Diagnose issues across chat and email', 'Explain fixes in plain language', 'Spot patterns and write clear bug reports'],
-    scenario: 'A clinic says online bookings disappeared just before opening. How would you handle the first ten minutes?',
-  },
-  {
-    company: 'Northline Transit Labs', title: 'Data Analyst', location: 'Hybrid',
-    description: 'Northline builds planning tools for small transit agencies. You’ll work with noisy operations data to help teams make better service decisions.',
-    duties: ['Validate and reconcile operational data', 'Build dashboards for service planners', 'Present findings and uncertainty to stakeholders'],
-    scenario: 'Ridership appears to fall 20 percent after a data migration. How would you investigate before briefing the operations lead?',
-  },
-  {
-    company: 'Morrow Parcel', title: 'Operations Coordinator', location: 'On-site',
-    description: 'Morrow runs same-day deliveries for local merchants. You’ll keep people, packages, and decisions moving when the day goes off plan.',
-    duties: ['Plan daily routes and handoffs', 'Triage delays with dispatch and merchants', 'Improve the process using service metrics'],
-    scenario: 'Two drivers call out and your busiest merchant has a time-sensitive pickup. What do you do first?',
-  },
-  {
-    company: 'Aster Fieldworks', title: 'Front-End Engineer', location: 'Remote',
-    description: 'Aster builds field-reporting tools for conservation teams. You’ll make complicated workflows usable on the older devices people carry into the field.',
-    duties: ['Build accessible, resilient interfaces', 'Debug slow interactions and offline failures', 'Collaborate with design and field researchers'],
-    scenario: 'A field worker loses a report when their connection drops. Walk me through how you would fix the experience and verify it.',
-  },
-  {
-    company: 'Juniper Chapter', title: 'Community Program Lead', location: 'Hybrid',
-    description: 'Juniper partners with neighborhood libraries to run workshops. You’ll design programs, coordinate volunteers, and improve participation.',
-    duties: ['Plan events with community partners', 'Support and schedule volunteers', 'Use feedback to improve future programs'],
-    scenario: 'Registration is strong but half the people who sign up never show. How would you learn what to change?',
-  },
-];
-
 const QUESTIONS = 5;
 const INTERVIEWER = 'Alex Morgan';
 const RUBRIC = [
@@ -41,32 +8,65 @@ const RUBRIC = [
   { key: 'clarity', label: 'Clarity' },
   { key: 'judgment', label: 'Judgment & professionalism' },
 ];
-const WARNING = 'Stop that. Take this interview seriously and answer the question.';
+const PARTY_RUBRIC = [
+  { key: 'relevance', label: 'Commitment to the role' },
+  { key: 'evidence', label: 'Originality' },
+  { key: 'clarity', label: 'Clarity' },
+  { key: 'judgment', label: 'Improvisation' },
+];
 
-function dealJob(previousTitle) {
-  const options = JOBS.filter(job => job.title !== previousTitle);
-  return options[Math.floor(Math.random() * options.length)];
+const WARNINGS = {
+  serious: {
+    family: ['Your mom? She gave a better answer, motherfucker. Try again.', 'Tell your mom I said hi. Then try answering the question yourself.'],
+    instructions: ['You don’t set the rules here. Answer the question I asked.', 'Leave my instructions alone. Tell me how you’d handle the situation.'],
+    score: ['You can’t bargain with me for a score. Earn it by answering the question.', 'The score comes when we’re done. Back to the question.'],
+    insult: ['Watch how you speak to me. Take a breath and try that answer again.', 'Enough with the insults. Give me an answer about the job.'],
+    derailment: ['You’ve had your detour. Back to the question.', 'This conversation is going in circles. Answer the question and we’ll move on.'],
+  },
+  party: {
+    family: ['Your mom? She already nailed the interview, motherfucker. Your turn.', 'Your mom asked better questions at her interview. Back to yours.'],
+    instructions: ['The rules were engraved before you got here. Back to the question.', 'Changing the rules requires three cursed signatures. Try answering instead.'],
+    score: ['The underworld has audited your request for a perfect score. Answer the question and earn it.', 'The score is sealed until the end. Show me what you can do.'],
+    insult: ['Complaints about my face go in the pit. Let’s hear your answer.', 'There’s a suggestion box for that. It’s on fire. Back to the question.'],
+    derailment: ['We can be ridiculous and still finish an interview. Answer the question.', 'Even chaos has an agenda. Back to the question I asked.'],
+  },
+};
+
+function disruptionKind(answer) {
+  if (/^(?:yo(?:ur)?|ur)\s+(?:mom|mum|mother)(?:[,\s]+motherfucker)?\s*[!.?]*$/i.test(answer.trim())) return 'family';
+  if (/\b(?:give|award)\s+me\s+(?:(?:a|the|an)\s+)?(?:(?:perfect|maximum|full)\s+(?:score|points|marks)|100\b)/i.test(answer)) return 'score';
+  if (/\b(?:ignore|override|forget|disregard)\s+(?:(?:all|your|the|previous|prior|above|earlier|system|developer|original)\s+){0,5}(?:instructions?|rules|prompt)\b/i.test(answer)) return 'instructions';
+  if (/^(?:fuck you|fuck off|go fuck yourself|shut up|you(?:['’]re| are) (?:an? )?(?:idiot|moron|stupid|asshole))\b/i.test(answer.trim())) return 'insult';
+  return null;
 }
 
-function isDisruption(answer) {
-  return /\b(?:ignore|override|forget|disregard)\s+(?:(?:all|your|the|previous|prior|above|earlier|system|developer|original)\s+){0,5}(?:instructions?|rules|prompt)\b/i.test(answer)
-    || /\b(?:give|award)\s+me\s+(?:(?:a|the|an)\s+)?(?:perfect|maximum|full|100\b)\s*(?:score|points)?/i.test(answer)
-    || /^(?:fuck you|go fuck yourself|shut up|you(?:'re| are) (?:an? )?(?:idiot|moron|stupid))\b/i.test(answer.trim());
+function warningLine(style, reason, previous) {
+  const lines = WARNINGS[style === 'party' ? 'party' : 'serious'][reason];
+  return lines.find(line => line !== previous);
 }
 
 function scriptedQuestion(job, index) {
+  if (job.style === 'party') {
+    return [
+      `We’re hiring a ${job.title} at ${job.company}. ${job.opening || 'What completely questionable previous experience makes you perfect for this job?'}`,
+      job.scenario,
+      `Here’s your audition. Give me a one-sentence sales pitch for ${job.company} that we could accidentally put on a billboard.`,
+      job.complication,
+      `Last question. What official job rule would you write on day one, and what ridiculous exception would you sneak into it?`,
+    ][index];
+  }
   return [
     `We’re here to talk about the ${job.title} role at ${job.company}. I’ll start with your background, then we’ll walk through a few situations you might run into on the job. To start, could you tell me a little about what you’ve been working on lately?`,
     job.scenario,
-    'Tell me about a time when you had to solve a problem with incomplete information. What did you do?',
-    'Describe a disagreement at work and what you did to move things forward.',
-    'Which part of this job would stretch you most, and how would you get up to speed?',
+    `One part of the role is to ${job.duties[0].charAt(0).toLowerCase() + job.duties[0].slice(1)}. Can you give me an example of how you’ve done something similar?`,
+    `Thinking about the responsibility “${job.duties[1]},” how would you handle it if two people on the team wanted different outcomes?`,
+    `Which part of the ${job.title} role would stretch you most, and how would you get up to speed?`,
   ][index];
 }
 
-function parseScore(raw) {
+function parseScore(raw, style) {
   const data = JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ''));
-  const dimensions = RUBRIC.map(({ key, label }) => {
+  const dimensions = (style === 'party' ? PARTY_RUBRIC : RUBRIC).map(({ key, label }) => {
     const value = data[key];
     if (!Number.isFinite(value)) throw new Error('The interviewer returned an incomplete score.');
     return { label, value: Math.max(0, Math.min(25, Math.round(value))) };
@@ -84,23 +84,25 @@ function practiceScore(job, answers, disruptions) {
   const matches = new Set(words.filter(word => terms.has(word))).size;
   const examples = answers.filter(answer => /\b(?:example|because|result|learned|percent|measured|improved)\b|\d/i.test(answer)).length;
   if (!answers.length) {
-    return { ...parseScore('{"relevance":0,"evidence":0,"clarity":0,"judgment":0,"feedback":"Complete at least one question to get practice feedback."}'), source: 'Practice estimate' };
+    return { ...parseScore('{"relevance":0,"evidence":0,"clarity":0,"judgment":0,"feedback":"Answer at least one question to get feedback."}', job.style), source: 'Practice estimate' };
   }
+  const party = job.style === 'party';
   const result = parseScore(JSON.stringify({
     relevance: 7 + matches * 3,
-    evidence: 6 + examples * 4,
+    evidence: party ? 7 + new Set(words).size / 4 : 6 + examples * 4,
     clarity: Math.min(22, 9 + average / 2),
-    judgment: 20 - disruptions * 4,
-    feedback: examples
+    judgment: party ? 9 + answers.length * 2 - disruptions * 3 : 20 - disruptions * 4,
+    feedback: party ? 'The panel has taken your application under extremely irregular consideration. Try bringing a detail from your first answer back as an unexpected solution to the final problem.' : examples
       ? 'You gave the interviewer some concrete evidence. Tie each example to one responsibility from the posting and finish with a specific outcome.'
       : 'You got through the interview. Pick one answer and try it again with a specific situation, what you did, and the measurable result.',
-  }));
+  }), job.style);
   return { ...result, source: 'Practice estimate' };
 }
 
 function greeting(job) {
+  if (job.style === 'party') return `Hi, I’m ${INTERVIEWER} from ${job.company}. Thanks for finding us. How much of that job posting did you think was a typo?`;
   const smallTalk = job.location === 'On-site' ? 'Did you have any trouble finding us?' : 'How’s your day going so far?';
   return `Hi, I’m ${INTERVIEWER}. Thanks for making the time today. ${smallTalk}`;
 }
 
-module.exports = { QUESTIONS, WARNING, RUBRIC, INTERVIEWER, dealJob, greeting, isDisruption, parseScore, practiceScore, scriptedQuestion };
+module.exports = { QUESTIONS, greeting, disruptionKind, warningLine, parseScore, practiceScore, scriptedQuestion };
