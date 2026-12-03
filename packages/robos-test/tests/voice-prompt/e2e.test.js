@@ -60,6 +60,20 @@ describe('RobOS Voice Dictation App E2E Test Suite', () => {
       const isWelcomeVisible = await evalJS(app.port, '!document.getElementById("chat-welcome")?.classList.contains("hidden")');
       assert.strictEqual(isWelcomeVisible, true);
 
+      // 2b. Verify Main Speaker Isolation lock pill is rendered and active by default
+      const speakerLockActive = await evalJS(app.port, 'document.getElementById("btn-speaker-lock")?.getAttribute("aria-pressed")');
+      assert.strictEqual(speakerLockActive, 'true');
+
+      await evalJS(app.port, 'document.getElementById("btn-speaker-lock").click()');
+      await new Promise(r => setTimeout(r, 150));
+      const speakerLockOffLabel = await evalJS(app.port, 'document.getElementById("speaker-lock-label")?.textContent');
+      assert.strictEqual(speakerLockOffLabel, 'All Voices');
+
+      await evalJS(app.port, 'document.getElementById("btn-speaker-lock").click()');
+      await new Promise(r => setTimeout(r, 150));
+      const speakerLockReenabled = await evalJS(app.port, 'document.getElementById("btn-speaker-lock")?.getAttribute("aria-pressed")');
+      assert.strictEqual(speakerLockReenabled, 'true');
+
       // 3. Test activation toggle via record button
       await evalJS(app.port, 'document.getElementById("btn-toggle-record").click()');
       await new Promise(r => setTimeout(r, 200));

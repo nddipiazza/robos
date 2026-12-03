@@ -44,10 +44,14 @@ To query the assistant with full active desktop window and workspace context:
 ./packages/robos-cli/robos-voice assistant "What is the git status?"
 ```
 
-### 3. Using in Node.js Code
-Import the official `robos-lib` voice wrapper:
+### 3. Using in Node.js Code & Other RobOS Apps
+Import the official `robos-lib` voice & `voiceProfile` speaker-isolation libraries:
 ```javascript
-const { voice } = require('/usr/local/share/robos/robos-lib'); // or require('robos-lib')
+const {
+  voice,
+  voiceProfiles,
+  TargetSpeakerIsolator,
+} = require('/usr/local/share/robos/robos-lib'); // or require('robos-lib')
 
 // Speak text out loud
 await voice.speak("Build successful. Ready for review.");
@@ -55,6 +59,23 @@ await voice.speak("Build successful. Ready for review.");
 // Ask Desktop Assistant
 const reply = await voice.askAssistant("What is the status of the project?");
 console.log(reply.turn.response);
+
+// Enroll, identify, or biometrically verify against a RobOS User's `voiceProfile`
+// (`~/.config/robos/people/<uid>.json`, 512-dim WeSpeaker CAM++ ONNX + spectral fallback)
+voiceProfiles.enrollUserVoice('nicholas-dipiazza', wavBufferOrFloat32);
+const match = voiceProfiles.identifySpeaker(wavBufferOrFloat32);
+const verified = voiceProfiles.verifySpeaker(wavBufferOrFloat32, 'nicholas-dipiazza');
+
+// Isolate the main speaker (direct voice line to mic) & ignore other voices in a crowded room
+const isolator = voiceProfiles.createSpeakerIsolator({
+  enabled: true,
+  targetUserUid: 'nicholas-dipiazza', // or '' for active myProfileUid
+  sensitivity: 'balanced',            // 'strict' | 'balanced' | 'permissive'
+});
+const res = isolator.isolateUtterance(samplesFloat32, 16000);
+if (res.accepted) {
+  // Transcribe `res.isolatedSamples` (non-target speakers masked out)
+}
 ```
 
 ### 4. Background Stream Topic Mode

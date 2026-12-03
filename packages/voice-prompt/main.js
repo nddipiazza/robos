@@ -112,11 +112,31 @@ if (/^\d+$/.test(String(voicePrefs.configuredDevice))) {
     }
   } catch {} // Preserve an unavailable selection; never replace it with default.
 }
-const sttEngine = new STTEngine(voicePrefs);
+const speakerIdentifier = new SpeakerIdentifier();
+const sttEngine = new STTEngine({ ...voicePrefs, speakerIdentifier });
 const ttsEngine = new TTSEngine((promptStore.loadPrefs() && promptStore.loadPrefs().tts) || {});
 const wakeDetector = new WakeWordDetector({ enabled: true, cooldownMs: 4000 });
-const speakerIdentifier = new SpeakerIdentifier();
 const desktopAssistant = new DesktopAssistant({ ttsEngine, wakeDetector, promptStore, speakerIdentifier });
+
+function buildSpeakerIsolationPayload() {
+  return {
+    ok: true,
+    engine: speakerIdentifier.getEngineName(),
+    activeUserUid: speakerIdentifier.getActiveUserUid(),
+    isolation: sttEngine.getSpeakerIsolationStatus(),
+    speakers: speakerIdentifier.listSpeakers(),
+    robosPeople: speakerIdentifier.listRobosPeople(),
+  };
+}
+
+function broadcastSpeakerIsolationUpdate() {
+  const payload = buildSpeakerIsolationPayload();
+  broadcastToWindows('vp-hud-speaker-isolation', payload);
+  if (voiceCommandsWindow && !voiceCommandsWindow.isDestroyed()) {
+    try { voiceCommandsWindow.webContents.send('vp-speaker-isolation-updated', payload); } catch {}
+  }
+  return payload;
+}
 
 // Acoustic echo suppression gate
 let echoCooldownUntil = 0;
@@ -220,6 +240,17 @@ sttEngine.on('deactivated', (data) => {
   } catch {}
   broadcastToWindows('vp-hud-recording-state', { active: false, ...data });
   broadcastToWindows('vp-event-deactivated', data);
+});
+
+sttEngine.on('voice-ignored', (data) => {
+  broadcastToWindows('vp-hud-voice-ignored', data);
+  if (voiceCommandsWindow && !voiceCommandsWindow.isDestroyed()) {
+    try { voiceCommandsWindow.webContents.send('vp-speaker-voice-ignored', data); } catch {}
+  }
+});
+
+sttEngine.on('interim-cleared', (data) => {
+  broadcastToWindows('vp-hud-interim-cleared', data);
 });
 
 desktopAssistant.on('state-change', (data) => {
@@ -648,6 +679,14 @@ function startApiServer(overridePort) {
           if (body.configuredDevice) {
             sttEngine.setDevice(body.configuredDevice);
           }
+          if (
+            body.isolateMainSpeaker !== undefined ||
+            body.targetSpeakerUid !== undefined ||
+            body.speakerIsolationSensitivity !== undefined
+          ) {
+            sttEngine.configureSpeakerIsolation(updated);
+            broadcastSpeakerIsolationUpdate();
+          }
           res.writeHead(200);
           return res.end(JSON.stringify({ ok: true, config: updated }));
         }
@@ -865,15 +904,54 @@ function startApiServer(overridePort) {
         return res.end(JSON.stringify({ ok: true, open: isOpen }));
       }
 
-      // 10.115 Speaker Identification & Voiceprint Management (/api/speakers/*)
+      // 10.115 Speaker Identification, RobOS User Voice Profiles & Crowded-Room Isolation (/api/speakers/*)
       if (pathname === '/api/speakers' && method === 'GET') {
         res.writeHead(200);
         return res.end(JSON.stringify({
           ok: true,
           engine: speakerIdentifier.getEngineName(),
+          activeUserUid: speakerIdentifier.getActiveUserUid(),
+          isolation: sttEngine.getSpeakerIsolationStatus(),
           speakers: speakerIdentifier.listSpeakers(),
           robosPeople: speakerIdentifier.listRobosPeople(),
         }));
+      }
+
+      if (pathname === '/api/speakers/isolation') {
+        if (method === 'GET') {
+          res.writeHead(200);
+          return res.end(JSON.stringify(buildSpeakerIsolationPayload()));
+        }
+        if (method === 'POST') {
+          const body = await parseBody(req);
+          const patch = {};
+          if (body.isolateMainSpeaker !== undefined) patch.isolateMainSpeaker = Boolean(body.isolateMainSpeaker);
+          if (body.enabled !== undefined) patch.isolateMainSpeaker = Boolean(body.enabled);
+          if (body.targetSpeakerUid !== undefined) patch.targetSpeakerUid = String(body.targetSpeakerUid || '').trim();
+          if (body.targetUserUid !== undefined) patch.targetSpeakerUid = String(body.targetUserUid || '').trim();
+          if (body.speakerIsolationSensitivity !== undefined) patch.speakerIsolationSensitivity = String(body.speakerIsolationSensitivity);
+          if (body.sensitivity !== undefined) patch.speakerIsolationSensitivity = String(body.sensitivity);
+          const updatedPrefs = promptStore.savePrefs(patch);
+          sttEngine.configureSpeakerIsolation(updatedPrefs);
+          const payload = broadcastSpeakerIsolationUpdate();
+          res.writeHead(200);
+          return res.end(JSON.stringify({ ...payload, prefs: updatedPrefs }));
+        }
+      }
+
+      if (pathname === '/api/speakers/verify' && method === 'POST') {
+        const body = await parseBody(req);
+        const wavB64 = typeof body === 'object' ? String(body.audioWavBase64 || '').trim() : '';
+        if (!wavB64) {
+          res.writeHead(400);
+          return res.end(JSON.stringify({ ok: false, error: 'audioWavBase64 is required' }));
+        }
+        const target = typeof body === 'object' ? String(body.target || body.targetUserUid || body.name || '').trim() : '';
+        const verRes = speakerIdentifier.verifySpeaker(Buffer.from(wavB64, 'base64'), target, {
+          threshold: body && body.threshold !== undefined ? Number(body.threshold) : undefined,
+        });
+        res.writeHead(200);
+        return res.end(JSON.stringify(verRes));
       }
 
       if (pathname === '/api/speakers/enroll' && method === 'POST') {
@@ -885,6 +963,10 @@ function startApiServer(overridePort) {
           return res.end(JSON.stringify({ ok: false, error: 'name and audioWavBase64 are required' }));
         }
         const enrolled = speakerIdentifier.enrollWav(Buffer.from(wavB64, 'base64'), name);
+        if (enrolled.ok) {
+          sttEngine.speakerIsolator.resetSession();
+          broadcastSpeakerIsolationUpdate();
+        }
         res.writeHead(enrolled.ok ? 200 : 400);
         return res.end(JSON.stringify(enrolled));
       }
@@ -907,6 +989,10 @@ function startApiServer(overridePort) {
         const body = await parseBody(req);
         const name = typeof body === 'string' ? body : String((body && (body.name || body.speakerId)) || '');
         const rem = speakerIdentifier.removeSpeaker(name);
+        if (rem.ok) {
+          sttEngine.speakerIsolator.resetSession();
+          broadcastSpeakerIsolationUpdate();
+        }
         res.writeHead(rem.ok ? 200 : 404);
         return res.end(JSON.stringify(rem));
       }
@@ -914,6 +1000,10 @@ function startApiServer(overridePort) {
       const spkDelMatch = pathname.match(/^\/api\/speakers\/([^/]+)$/);
       if (spkDelMatch && method === 'DELETE') {
         const rem = speakerIdentifier.removeSpeaker(decodeURIComponent(spkDelMatch[1]));
+        if (rem.ok) {
+          sttEngine.speakerIsolator.resetSession();
+          broadcastSpeakerIsolationUpdate();
+        }
         res.writeHead(rem.ok ? 200 : 404);
         return res.end(JSON.stringify(rem));
       }
@@ -1695,7 +1785,49 @@ ipcMain.handle('vp-save-prefs', (_e, prefs) => {
   if (prefs?.configuredDevice) {
     sttEngine.setDevice(prefs.configuredDevice);
   }
+  if (
+    prefs &&
+    (prefs.isolateMainSpeaker !== undefined ||
+      prefs.targetSpeakerUid !== undefined ||
+      prefs.speakerIsolationSensitivity !== undefined)
+  ) {
+    sttEngine.configureSpeakerIsolation(saved);
+    broadcastSpeakerIsolationUpdate();
+  }
   return saved;
+});
+
+ipcMain.handle('vp-speaker-isolation-status', () => {
+  return buildSpeakerIsolationPayload();
+});
+
+ipcMain.handle('vp-speaker-isolation-save', (_e, patch = {}) => {
+  const cleanPatch = {};
+  if (patch.isolateMainSpeaker !== undefined) cleanPatch.isolateMainSpeaker = Boolean(patch.isolateMainSpeaker);
+  if (patch.targetSpeakerUid !== undefined) cleanPatch.targetSpeakerUid = String(patch.targetSpeakerUid || '').trim();
+  if (patch.speakerIsolationSensitivity !== undefined) {
+    cleanPatch.speakerIsolationSensitivity = String(patch.speakerIsolationSensitivity);
+  }
+  const saved = promptStore.savePrefs(cleanPatch);
+  sttEngine.configureSpeakerIsolation(saved);
+  return { ...broadcastSpeakerIsolationUpdate(), prefs: saved };
+});
+
+ipcMain.handle('vp-speaker-enroll-mic', async (_e, { target, durationMs, device, phrase } = {}) => {
+  const res = await sttEngine.enrollVoiceFromMic(target, { durationMs, device, phrase });
+  if (res.ok) {
+    broadcastSpeakerIsolationUpdate();
+  }
+  return { ...res, ...buildSpeakerIsolationPayload() };
+});
+
+ipcMain.handle('vp-speaker-remove', (_e, targetNameOrUid) => {
+  const res = speakerIdentifier.removeSpeaker(targetNameOrUid);
+  if (res.ok) {
+    sttEngine.speakerIsolator.resetSession();
+    broadcastSpeakerIsolationUpdate();
+  }
+  return { ...res, ...buildSpeakerIsolationPayload() };
 });
 
 // Outgoing TTS IPC handlers

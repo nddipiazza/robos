@@ -31,6 +31,7 @@
 
     <nav class="settings-tabs" role="tablist" aria-label="Voice settings">
       <button id="tab-device" role="tab" aria-selected="true" aria-controls="panel-device" tabindex="0">Device</button>
+      <button id="tab-speaker" role="tab" aria-selected="false" aria-controls="panel-speaker" tabindex="-1">Voice Isolation</button>
       <button id="tab-commands" role="tab" aria-selected="false" aria-controls="panel-commands" tabindex="-1">RobOS Commands <span id="commands-count-badge" class="commands-count-badge">0</span></button>
     </nav>
     <section id="panel-device" class="device-panel" role="tabpanel" aria-labelledby="tab-device">
@@ -49,6 +50,45 @@
         <p id="microphone-test-status" role="status">Test your selected microphone and speak to see the waveform. Audio is not saved.</p>
       </div>
       <p id="device-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="panel-speaker" class="speaker-panel" role="tabpanel" aria-labelledby="tab-speaker" hidden>
+      <h2>Main Speaker Isolation &amp; RobOS User Voice Profiles</h2>
+      <p>Position the main speaker with a direct voice line to the microphone. RobOS Voice combines close-mic acoustic gating with neural 512-dim CAM++ voiceprints stored on your RobOS User object to ignore other voices in a crowded room.</p>
+
+      <label class="speaker-checkbox-row" for="chk-isolate-speaker">
+        <input type="checkbox" id="chk-isolate-speaker" checked />
+        <span>Ignore other voices (isolate main speaker with direct line to mic)</span>
+      </label>
+
+      <div class="speaker-grid">
+        <div class="speaker-field">
+          <label for="select-target-speaker">Target RobOS User</label>
+          <select id="select-target-speaker">
+            <option value="">Active RobOS User (Auto)</option>
+          </select>
+        </div>
+        <div class="speaker-field">
+          <label for="select-isolation-sensitivity">Crowded-room filter strength</label>
+          <select id="select-isolation-sensitivity">
+            <option value="strict">Strict — High-confidence voiceprint &amp; close mic</option>
+            <option value="balanced" selected>Balanced — Direct mic line + Neural Voice ID</option>
+            <option value="permissive">Permissive — Reject distant chatter &amp; impostors</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="speaker-profile-card" class="speaker-profile-card">
+        <div class="speaker-profile-meta">
+          <strong id="speaker-profile-title">Target Speaker Profile</strong>
+          <span id="speaker-profile-detail" class="speaker-profile-detail">Loading RobOS User voice profile…</span>
+        </div>
+        <div class="speaker-profile-actions">
+          <button type="button" id="btn-enroll-voice-sample" class="btn-primary-cyan">Record 3.5s Voice Sample</button>
+          <button type="button" id="btn-clear-voice-profile" type="button">Clear Voice Profile</button>
+        </div>
+      </div>
+      <p id="speaker-enroll-prompt" class="speaker-enroll-prompt">Tip: Speak directly toward your selected microphone and say <em>&ldquo;Hello Row Bose, lock onto my voice and ignore everyone else in the room.&rdquo;</em></p>
+      <p id="speaker-isolation-status" role="status" aria-live="polite"></p>
     </section>
     <section id="panel-commands" class="commands-panel" role="tabpanel" aria-labelledby="tab-commands" hidden>
     <!-- Toolbar: Search & Category Tabs -->

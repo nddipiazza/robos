@@ -322,7 +322,177 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  // ── Voice Isolation & RobOS User Voice Profiles Tab ─────────────────────
+  const chkIsolateSpeaker = document.getElementById('chk-isolate-speaker');
+  const selectTargetSpeaker = document.getElementById('select-target-speaker');
+  const selectIsolationSensitivity = document.getElementById('select-isolation-sensitivity');
+  const speakerProfileTitle = document.getElementById('speaker-profile-title');
+  const speakerProfileDetail = document.getElementById('speaker-profile-detail');
+  const btnEnrollVoiceSample = document.getElementById('btn-enroll-voice-sample');
+  const btnClearVoiceProfile = document.getElementById('btn-clear-voice-profile');
+  const speakerIsolationStatusEl = document.getElementById('speaker-isolation-status');
+  let lastSpeakerPayload = null;
+  let enrollingSample = false;
+
+  function speakerMessage(text, isError = false) {
+    if (!speakerIsolationStatusEl) return;
+    speakerIsolationStatusEl.textContent = text || '';
+    speakerIsolationStatusEl.dataset.error = String(Boolean(isError));
+  }
+
+  function renderSpeakerIsolationPanel(payload) {
+    if (!payload) return;
+    lastSpeakerPayload = payload;
+    const iso = payload.isolation || {};
+    const people = Array.isArray(payload.robosPeople) ? payload.robosPeople : [];
+    const activeUid = payload.activeUserUid || '';
+    const activePerson = people.find((p) => p.uid === activeUid);
+
+    if (chkIsolateSpeaker) {
+      chkIsolateSpeaker.checked = Boolean(iso.enabled);
+    }
+    if (selectIsolationSensitivity && iso.sensitivity) {
+      selectIsolationSensitivity.value = iso.sensitivity;
+    }
+
+    if (selectTargetSpeaker) {
+      const currentTarget = String(iso.targetUserUid || '');
+      selectTargetSpeaker.replaceChildren();
+      const autoLabel = activePerson
+        ? `Active RobOS User — ${activePerson.shortName} (${activePerson.hasVoiceProfile ? '✓ Voice Profile' : 'Direct-Mic Auto-Lock'})`
+        : 'Active RobOS User (Auto)';
+      selectTargetSpeaker.add(new Option(autoLabel, ''));
+      for (const p of people) {
+        const tag = p.hasVoiceProfile
+          ? `✓ Voice Profile (${p.voiceProfile?.sampleCount || 1} sample${(p.voiceProfile?.sampleCount || 1) === 1 ? '' : 's'})`
+          : 'No voiceprint yet';
+        selectTargetSpeaker.add(new Option(`${p.name} — ${tag}`, p.uid));
+      }
+      selectTargetSpeaker.value = currentTarget;
+    }
+
+    const resolvedUid = iso.resolvedTargetUid || activeUid;
+    const resolvedPerson = people.find((p) => p.uid === resolvedUid);
+    if (speakerProfileTitle) {
+      speakerProfileTitle.textContent = resolvedPerson
+        ? `${resolvedPerson.name} (${resolvedPerson.shortName})`
+        : (iso.resolvedTargetName || 'Main Speaker');
+    }
+    if (speakerProfileDetail) {
+      if (iso.enrolled) {
+        speakerProfileDetail.textContent = `Enrolled on RobOS User object · ${iso.sampleCount || 1} voice sample${(iso.sampleCount || 1) === 1 ? '' : 's'} · ${iso.engine || 'CAM++'} (${iso.stats?.ignoredUtterances || 0} background voices ignored)`;
+      } else {
+        speakerProfileDetail.textContent = `No permanent voiceprint enrolled yet — using Direct-Mic-Line Auto-Lock. Record a 3.5s sample to save your neural voiceprint onto your RobOS User profile.`;
+      }
+    }
+    if (btnClearVoiceProfile) {
+      btnClearVoiceProfile.disabled = !iso.enrolled || enrollingSample;
+    }
+  }
+
+  async function loadSpeakerIsolation() {
+    if (!window.voiceCommandsApi || typeof window.voiceCommandsApi.getSpeakerIsolation !== 'function') return;
+    try {
+      const payload = await window.voiceCommandsApi.getSpeakerIsolation();
+      renderSpeakerIsolationPanel(payload);
+    } catch (err) {
+      speakerMessage(`Could not load speaker isolation settings: ${err.message}`, true);
+    }
+  }
+
+  async function persistSpeakerIsolationPatch(patch, confirmMsg) {
+    if (!window.voiceCommandsApi || typeof window.voiceCommandsApi.saveSpeakerIsolation !== 'function') return;
+    try {
+      const updated = await window.voiceCommandsApi.saveSpeakerIsolation(patch);
+      renderSpeakerIsolationPanel(updated);
+      if (confirmMsg) speakerMessage(confirmMsg, false);
+    } catch (err) {
+      speakerMessage(`Could not save speaker isolation settings: ${err.message}`, true);
+    }
+  }
+
+  chkIsolateSpeaker?.addEventListener('change', () => {
+    persistSpeakerIsolationPatch(
+      { isolateMainSpeaker: chkIsolateSpeaker.checked },
+      chkIsolateSpeaker.checked
+        ? 'Main speaker isolation enabled — ignoring other voices in the room.'
+        : 'Speaker isolation disabled — transcribing all voices.'
+    );
+  });
+
+  selectTargetSpeaker?.addEventListener('change', () => {
+    persistSpeakerIsolationPatch(
+      { targetSpeakerUid: selectTargetSpeaker.value },
+      'Updated target RobOS User for voice isolation.'
+    );
+  });
+
+  selectIsolationSensitivity?.addEventListener('change', () => {
+    persistSpeakerIsolationPatch(
+      { speakerIsolationSensitivity: selectIsolationSensitivity.value },
+      `Filter strength set to ${selectIsolationSensitivity.value}.`
+    );
+  });
+
+  btnEnrollVoiceSample?.addEventListener('click', async () => {
+    if (enrollingSample || !window.voiceCommandsApi?.enrollSpeakerFromMic) return;
+    stopMicrophoneTest();
+    enrollingSample = true;
+    btnEnrollVoiceSample.disabled = true;
+    if (btnClearVoiceProfile) btnClearVoiceProfile.disabled = true;
+    btnEnrollVoiceSample.textContent = 'Recording 3.5s… Speak now!';
+    speakerMessage('Speak clearly with a direct line to your microphone for 3.5 seconds…', false);
+
+    try {
+      const target = selectTargetSpeaker?.value || lastSpeakerPayload?.activeUserUid || 'Main Speaker';
+      const res = await window.voiceCommandsApi.enrollSpeakerFromMic({
+        target,
+        durationMs: 3500,
+        device: deviceSelect?.value || undefined,
+      });
+      if (!res || !res.ok) {
+        throw new Error(res?.error || 'Voice sample enrollment failed.');
+      }
+      renderSpeakerIsolationPanel(res);
+      speakerMessage(`Saved voice sample #${res.sampleCount || 1} onto RobOS User ${res.speakerName || target}!`, false);
+    } catch (err) {
+      speakerMessage(err.message, true);
+    } finally {
+      enrollingSample = false;
+      btnEnrollVoiceSample.disabled = false;
+      btnEnrollVoiceSample.textContent = 'Record 3.5s Voice Sample';
+      if (btnClearVoiceProfile && lastSpeakerPayload?.isolation) {
+        btnClearVoiceProfile.disabled = !lastSpeakerPayload.isolation.enrolled;
+      }
+    }
+  });
+
+  btnClearVoiceProfile?.addEventListener('click', async () => {
+    if (!window.voiceCommandsApi?.removeSpeakerProfile) return;
+    const target = lastSpeakerPayload?.isolation?.resolvedTargetUid || selectTargetSpeaker?.value || lastSpeakerPayload?.activeUserUid;
+    if (!target) return;
+    try {
+      const res = await window.voiceCommandsApi.removeSpeakerProfile(target);
+      if (res && res.isolation) renderSpeakerIsolationPanel(res);
+      speakerMessage(`Cleared voice profile for ${res?.speaker?.shortName || target}.`, false);
+    } catch (err) {
+      speakerMessage(`Could not clear voice profile: ${err.message}`, true);
+    }
+  });
+
+  if (window.voiceCommandsApi?.onSpeakerIsolationUpdated) {
+    window.voiceCommandsApi.onSpeakerIsolationUpdated((payload) => renderSpeakerIsolationPanel(payload));
+  }
+  if (window.voiceCommandsApi?.onVoiceIgnored) {
+    window.voiceCommandsApi.onVoiceIgnored((evt) => {
+      if (evt?.status && lastSpeakerPayload) {
+        renderSpeakerIsolationPanel({ ...lastSpeakerPayload, isolation: evt.status });
+      }
+    });
+  }
+
   // Initialize
   await loadDevices();
+  await loadSpeakerIsolation();
   await loadCommands();
 });

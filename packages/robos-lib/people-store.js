@@ -710,7 +710,75 @@ function normalizePerson(raw = {}) {
       }))
     : [];
 
+  p.voiceProfile = normalizeVoiceProfile(p.voiceProfile);
+
   return p;
+}
+
+function normalizeVoiceProfile(rawVp) {
+  if (!rawVp || typeof rawVp !== 'object') {
+    return {
+      enrolled: false,
+      engine: '',
+      dim: 0,
+      sampleCount: 0,
+      embeddings: [],
+      centroid: [],
+      acousticStats: {
+        meanPitchHz: 0,
+        meanRms: 0,
+        spectralCentroidHz: 0,
+      },
+      samples: [],
+      threshold: null,
+      createdAt: '',
+      updatedAt: '',
+    };
+  }
+
+  const centroid = Array.isArray(rawVp.centroid)
+    ? rawVp.centroid.map((v) => Number(v) || 0)
+    : [];
+  const rawEmbeddings = Array.isArray(rawVp.embeddings)
+    ? rawVp.embeddings
+      .filter((vec) => Array.isArray(vec) && vec.length > 0)
+      .map((vec) => vec.map((v) => Number(v) || 0))
+    : [];
+  const dim = Number(rawVp.dim) || centroid.length || (rawEmbeddings[0]?.length || 0);
+  const embeddings = dim > 0 ? rawEmbeddings.filter((vec) => vec.length === dim) : [];
+  const validCentroid = centroid.length === dim ? centroid : (embeddings[0] || []);
+  const enrolled = Boolean(dim > 0 && validCentroid.length === dim && (embeddings.length > 0 || rawVp.enrolled));
+  const stats = rawVp.acousticStats && typeof rawVp.acousticStats === 'object' ? rawVp.acousticStats : {};
+  const samples = Array.isArray(rawVp.samples)
+    ? rawVp.samples.filter(Boolean).map((s, idx) => ({
+      id: String(s.id || `sample-${idx + 1}`),
+      createdAt: String(s.createdAt || ''),
+      durationSec: Number.isFinite(Number(s.durationSec)) ? Math.round(Number(s.durationSec) * 100) / 100 : 0,
+      source: String(s.source || 'robos-voice').trim(),
+      ...(s.phrase ? { phrase: String(s.phrase).trim() } : {}),
+      ...(s.wavPath ? { wavPath: String(s.wavPath).trim() } : {}),
+    }))
+    : [];
+
+  return {
+    enrolled,
+    engine: enrolled ? String(rawVp.engine || 'wespeaker-cam++').trim() : '',
+    dim: enrolled ? dim : 0,
+    sampleCount: enrolled ? (embeddings.length || Number(rawVp.sampleCount) || 1) : 0,
+    embeddings: enrolled ? embeddings : [],
+    centroid: enrolled ? validCentroid : [],
+    acousticStats: {
+      meanPitchHz: Number.isFinite(Number(stats.meanPitchHz)) ? Math.round(Number(stats.meanPitchHz) * 10) / 10 : 0,
+      meanRms: Number.isFinite(Number(stats.meanRms)) ? Math.round(Number(stats.meanRms) * 1e5) / 1e5 : 0,
+      spectralCentroidHz: Number.isFinite(Number(stats.spectralCentroidHz)) ? Math.round(Number(stats.spectralCentroidHz)) : 0,
+    },
+    samples: enrolled ? samples : [],
+    threshold: (rawVp.threshold !== undefined && rawVp.threshold !== null && rawVp.threshold !== '' && Number.isFinite(Number(rawVp.threshold)))
+      ? Number(rawVp.threshold)
+      : null,
+    createdAt: enrolled ? String(rawVp.createdAt || '') : '',
+    updatedAt: enrolled ? String(rawVp.updatedAt || '') : '',
+  };
 }
 
 function resolvePhotoDataUrl(photoRef, { configDir } = {}) {
@@ -834,10 +902,20 @@ function savePerson(person, opts = {}) {
   const configDir = typeof opts === 'string' ? opts : opts?.configDir;
   const peopleDir = getPeopleDir(configDir);
   fs.mkdirSync(peopleDir, { recursive: true });
-  const clean = normalizePerson(person);
+  const targetFile = path.join(peopleDir, `${String(person.uid).trim()}.json`);
+  let mergedPerson = person;
+  if (person.voiceProfile === undefined && fs.existsSync(targetFile)) {
+    try {
+      const existingRaw = JSON.parse(fs.readFileSync(targetFile, 'utf8'));
+      if (existingRaw && existingRaw.voiceProfile) {
+        mergedPerson = { ...person, voiceProfile: existingRaw.voiceProfile };
+      }
+    } catch {}
+  }
+  const clean = normalizePerson(mergedPerson);
   delete clean.photoDataUrl;
   clean.photos = (clean.photos || []).map(({ id, url, caption }) => ({ id, url, caption }));
-  fs.writeFileSync(path.join(peopleDir, `${clean.uid}.json`), JSON.stringify(clean, null, 2));
+  fs.writeFileSync(targetFile, JSON.stringify(clean, null, 2));
   return withResolvedPhotos(clean, { configDir });
 }
 
@@ -959,6 +1037,7 @@ module.exports = {
   getPeopleDir,
   getPhotosDir,
   normalizePerson,
+  normalizeVoiceProfile,
   resolvePhotoDataUrl,
   withResolvedPhotos,
   ensureDefaultProfiles,

@@ -23,6 +23,9 @@ const DEFAULT_PREFS = {
   wakeGreetings: DEFAULT_GREETINGS,
   showHudOnWake: true,
   activeVoiceAgent: 'robos-desktop-assistant',
+  isolateMainSpeaker: true,
+  targetSpeakerUid: '',
+  speakerIsolationSensitivity: 'balanced',
 };
 
 function ensureDir(filePath) {

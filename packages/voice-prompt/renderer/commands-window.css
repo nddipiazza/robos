@@ -424,3 +424,23 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--cyan-prima
 #microphone-wave { display: block; width: 100%; height: 90px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 6px; }
 .microphone-preview p { margin: 8px 0; font-size: 12px; }
 #btn-test-device[aria-pressed="true"] { border-color: var(--cyan-primary); color: var(--cyan-primary); }
+
+.speaker-panel { padding: 24px; overflow: auto; }
+.speaker-panel h2 { font-size: 17px; margin-bottom: 6px; }
+.speaker-panel > p { color: var(--text-muted); margin: 6px 0 18px; line-height: 1.45; }
+.speaker-checkbox-row { display: flex !important; align-items: center; gap: 10px; padding: 12px 14px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 16px; cursor: pointer; font-weight: 600; }
+.speaker-checkbox-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--cyan-primary); }
+.speaker-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.speaker-field label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 12px; }
+.speaker-field select, .speaker-panel button { background: var(--bg-secondary); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 9px 12px; font: inherit; }
+.speaker-field select { width: 100%; }
+.speaker-panel button { cursor: pointer; }
+.speaker-panel button:disabled { opacity: .5; cursor: default; }
+.speaker-profile-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; }
+.speaker-profile-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.speaker-profile-detail { font-size: 12px; color: var(--text-muted); }
+.speaker-profile-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.btn-primary-cyan { background: var(--cyan-primary) !important; color: #0d1117 !important; font-weight: 600; border-color: var(--cyan-primary) !important; }
+.speaker-enroll-prompt { font-size: 12px; margin-top: 12px !important; }
+#speaker-isolation-status { min-height: 18px; font-size: 12px; margin-top: 8px; }
+#speaker-isolation-status[data-error="true"] { color: #ff7b72; }

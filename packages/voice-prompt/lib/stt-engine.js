@@ -9,6 +9,7 @@ const path = require('path');
 const os = require('os');
 
 const { SkillIntentResolver, defaultIntentResolver } = require('./skill-intent-resolver');
+const { TargetSpeakerIsolator, SpeakerIdentifier } = require('./speaker-id');
 
 function cleanTranscript(text) {
   if (!text) return '';
@@ -225,6 +226,15 @@ class STTEngine extends EventEmitter {
     this.silenceStartOffset = 0;
     this.vadSampleOffset = 0;
 
+    // Crowded-Room Main Speaker Isolation (Direct-Mic Proximity + Neural CAM++ Voiceprint)
+    const voiceProfileMgr = options.speakerIdentifier || new SpeakerIdentifier();
+    this.speakerIsolator = options.speakerIsolator || new TargetSpeakerIsolator({
+      voiceProfiles: voiceProfileMgr,
+      enabled: options.isolateMainSpeaker !== false,
+      targetUserUid: options.targetSpeakerUid || '',
+      sensitivity: options.speakerIsolationSensitivity || 'balanced',
+    });
+
     // AI Skill Intent Resolver & Bubble Tracking
     this.intentResolver = options.intentResolver || defaultIntentResolver;
     this.currentContext = options.context || {};
@@ -434,6 +444,63 @@ class STTEngine extends EventEmitter {
     this.configuredDevice = deviceId || 'default';
   }
 
+  configureSpeakerIsolation(prefs = {}) {
+    return this.speakerIsolator.configure({
+      ...(prefs.isolateMainSpeaker !== undefined ? { enabled: Boolean(prefs.isolateMainSpeaker) } : {}),
+      ...(prefs.enabled !== undefined ? { enabled: Boolean(prefs.enabled) } : {}),
+      ...(prefs.targetSpeakerUid !== undefined ? { targetUserUid: prefs.targetSpeakerUid } : {}),
+      ...(prefs.targetUserUid !== undefined ? { targetUserUid: prefs.targetUserUid } : {}),
+      ...(prefs.speakerIsolationSensitivity !== undefined ? { sensitivity: prefs.speakerIsolationSensitivity } : {}),
+      ...(prefs.sensitivity !== undefined ? { sensitivity: prefs.sensitivity } : {}),
+    });
+  }
+
+  getSpeakerIsolationStatus() {
+    return this.speakerIsolator.getStatus();
+  }
+
+  /**
+   * Capture a dedicated short direct-mic sample and enroll it onto a RobOS User's `voiceProfile`.
+   */
+  async enrollVoiceFromMic(targetNameOrUid, options = {}) {
+    const durationMs = Math.max(1200, Math.min(8000, Number(options.durationMs) || 3500));
+    const device = options.device || this.configuredDevice;
+    const target = String(targetNameOrUid || '').trim() || this.speakerIsolator.voiceProfiles.getActiveUserUid() || 'Main Speaker';
+    const tmpWav = path.join(os.tmpdir(), `robos-voice-enroll-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.wav`);
+
+    const proc = this._startRecordingProcess(tmpWav, device);
+    if (!proc) {
+      return { ok: false, error: 'Selected microphone is unavailable. Refresh devices and choose an input.' };
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, durationMs));
+    await new Promise((resolve) => {
+      let doneFlag = false;
+      const done = () => { if (!doneFlag) { doneFlag = true; resolve(); } };
+      proc.once('close', done);
+      proc.once('exit', done);
+      try { proc.kill('SIGINT'); } catch { done(); }
+      setTimeout(done, 500);
+    });
+
+    try {
+      if (!fs.existsSync(tmpWav) || fs.statSync(tmpWav).size <= 200) {
+        return { ok: false, error: 'No microphone audio captured. Check your selected input device.' };
+      }
+      const wavBuf = fs.readFileSync(tmpWav);
+      const enrolled = this.speakerIsolator.voiceProfiles.enrollWav(wavBuf, target, {
+        source: 'robos-voice-settings',
+        phrase: options.phrase || '',
+      });
+      if (enrolled.ok) {
+        this.speakerIsolator.resetSession();
+      }
+      return enrolled;
+    } finally {
+      try { if (fs.existsSync(tmpWav)) fs.unlinkSync(tmpWav); } catch {}
+    }
+  }
+
   isActive() {
     return this.active;
   }
@@ -528,10 +595,12 @@ class STTEngine extends EventEmitter {
           const chunkStep = 3200; // 200ms at 16kHz
           if (!this.vadSampleOffset) this.vadSampleOffset = 0;
 
-          // Run VAD on newly arrived audio
+          // Run VAD + Direct-Mic Foreground Gate on newly arrived audio
           while (this.vadSampleOffset + chunkStep <= fullSamples.length) {
             const chunk = fullSamples.subarray(this.vadSampleOffset, this.vadSampleOffset + chunkStep);
-            const { speech } = this.vad.analyze(chunk);
+            const vadRes = this.vad.analyze(chunk);
+            const gateRes = this.speakerIsolator.analyzeStreamingChunk(chunk, vadRes);
+            const speech = gateRes.foregroundSpeech;
 
             if (speech && !this.inSpeech) {
               this.inSpeech = true;
@@ -576,20 +645,44 @@ class STTEngine extends EventEmitter {
               const speechChunk = fullSamples.subarray(this.speechStartSample, endSample);
 
               if (speechChunk.length >= 6400) { // at least 0.4s
-                const res = await this.transcribeAsync(speechChunk, {});
-                const text = cleanTranscript(res?.text || '');
-                if (text && this.active) {
-                  const now = Date.now();
-                  const bubble = this.createBubblePayload(text, true);
-                  const payload = {
-                    text,
-                    isFinal: true,
-                    elapsedMs: now - (this.recordingStartTime || now),
-                    backgroundMode: this.backgroundMode,
-                    bubble,
-                  };
-                  this.emit('stream-text', payload);
-                  this.emit('bubble', bubble);
+                const isoRes = this.speakerIsolator.isolateUtterance(speechChunk, 16000);
+                if (!isoRes.accepted) {
+                  if (this.lastInterimText) {
+                    this.emit('interim-cleared', { reason: isoRes.reason });
+                  }
+                  this.emit('voice-ignored', {
+                    reason: isoRes.reason,
+                    closestOtherSpeaker: isoRes.closestOtherSpeaker || '',
+                    confidencePct: isoRes.confidencePct || 0,
+                    relativeDb: isoRes.relativeDb || 0,
+                    status: this.speakerIsolator.getStatus(),
+                  });
+                } else {
+                  const targetAudio = isoRes.isolatedSamples && isoRes.isolatedSamples.length >= 3200
+                    ? isoRes.isolatedSamples
+                    : speechChunk;
+                  const res = await this.transcribeAsync(targetAudio, {});
+                  const text = cleanTranscript(res?.text || '');
+                  if (text && this.active) {
+                    const now = Date.now();
+                    const speakerExtra = {
+                      speakerId: isoRes.speakerId || '',
+                      speakerName: isoRes.speakerName || '',
+                      speakerConfidencePct: isoRes.confidencePct || 0,
+                      wasTrimmed: Boolean(isoRes.wasTrimmed),
+                    };
+                    const bubble = this.createBubblePayload(text, true, speakerExtra);
+                    const payload = {
+                      text,
+                      isFinal: true,
+                      elapsedMs: now - (this.recordingStartTime || now),
+                      backgroundMode: this.backgroundMode,
+                      ...speakerExtra,
+                      bubble,
+                    };
+                    this.emit('stream-text', payload);
+                    this.emit('bubble', bubble);
+                  }
                 }
               }
             } finally {
@@ -603,26 +696,52 @@ class STTEngine extends EventEmitter {
             return;
           }
 
-          // In speech, still vocalizing: emit interim text if speech length >= 0.5s
-          if (speechSegmentDurationSec >= 0.5 && !this.isTranscribing) {
+          // In speech, still vocalizing: emit interim text if speech length >= 0.55s
+          if (speechSegmentDurationSec >= 0.55 && !this.isTranscribing) {
             this.isTranscribing = true;
             try {
               const speechChunk = fullSamples.subarray(this.speechStartSample, currentSample);
-              const res = await this.transcribeAsync(speechChunk, {});
-              const text = cleanTranscript(res?.text || '');
-              if (text && this.active && text !== this.lastInterimText) {
-                this.lastInterimText = text;
-                const now = Date.now();
-                const bubble = this.createBubblePayload(text, false);
-                const payload = {
-                  text,
-                  isFinal: false,
-                  elapsedMs: now - (this.recordingStartTime || now),
-                  backgroundMode: this.backgroundMode,
-                  bubble,
-                };
-                this.emit('interim-text', payload);
-                this.emit('bubble', bubble);
+              let allowInterim = true;
+              let interimAudio = speechChunk;
+              let speakerExtra = {};
+              if (this.speakerIsolator.enabled && speechSegmentDurationSec >= 0.65) {
+                const interimIso = this.speakerIsolator.isolateUtterance(speechChunk, 16000);
+                if (!interimIso.accepted) {
+                  allowInterim = false;
+                  if (this.lastInterimText) {
+                    this.lastInterimText = '';
+                    this.emit('interim-cleared', { reason: interimIso.reason });
+                  }
+                } else {
+                  if (interimIso.isolatedSamples && interimIso.isolatedSamples.length >= 3200) {
+                    interimAudio = interimIso.isolatedSamples;
+                  }
+                  speakerExtra = {
+                    speakerId: interimIso.speakerId || '',
+                    speakerName: interimIso.speakerName || '',
+                    speakerConfidencePct: interimIso.confidencePct || 0,
+                  };
+                }
+              }
+
+              if (allowInterim) {
+                const res = await this.transcribeAsync(interimAudio, {});
+                const text = cleanTranscript(res?.text || '');
+                if (text && this.active && text !== this.lastInterimText) {
+                  this.lastInterimText = text;
+                  const now = Date.now();
+                  const bubble = this.createBubblePayload(text, false, speakerExtra);
+                  const payload = {
+                    text,
+                    isFinal: false,
+                    elapsedMs: now - (this.recordingStartTime || now),
+                    backgroundMode: this.backgroundMode,
+                    ...speakerExtra,
+                    bubble,
+                  };
+                  this.emit('interim-text', payload);
+                  this.emit('bubble', bubble);
+                }
               }
             } finally {
               this.isTranscribing = false;
@@ -715,18 +834,42 @@ class STTEngine extends EventEmitter {
         try { fs.unlinkSync(recFile); } catch {}
       }
     } else {
-      // Push-to-talk mode: transcribe recorded file once on release
+      // Push-to-talk mode: transcribe recorded file once on release (after speaker isolation)
+      let pttSpeakerExtra = {};
+      let ignoredPttVoice = false;
       if (recFile && fs.existsSync(recFile)) {
         try {
           const stats = fs.statSync(recFile);
           if (stats.size > 200) {
             const samples = readWavToFloat32(recFile);
             if (samples && samples.length >= 1600) {
-              const opts = samples.length > 16000 * 30
-                ? { chunk_length_s: 30, stride_length_s: 5 }
-                : {};
-              const res = await this.transcribeAsync(samples, opts);
-              text = cleanTranscript(res?.text || '');
+              const isoRes = this.speakerIsolator.isolateUtterance(samples, 16000);
+              if (!isoRes.accepted) {
+                ignoredPttVoice = true;
+                this.lastInterimText = '';
+                this.emit('voice-ignored', {
+                  reason: isoRes.reason,
+                  closestOtherSpeaker: isoRes.closestOtherSpeaker || '',
+                  confidencePct: isoRes.confidencePct || 0,
+                  relativeDb: isoRes.relativeDb || 0,
+                  status: this.speakerIsolator.getStatus(),
+                });
+              } else {
+                const targetSamples = isoRes.isolatedSamples && isoRes.isolatedSamples.length >= 1600
+                  ? isoRes.isolatedSamples
+                  : samples;
+                pttSpeakerExtra = {
+                  speakerId: isoRes.speakerId || '',
+                  speakerName: isoRes.speakerName || '',
+                  speakerConfidencePct: isoRes.confidencePct || 0,
+                  wasTrimmed: Boolean(isoRes.wasTrimmed),
+                };
+                const opts = targetSamples.length > 16000 * 30
+                  ? { chunk_length_s: 30, stride_length_s: 5 }
+                  : {};
+                const res = await this.transcribeAsync(targetSamples, opts);
+                text = cleanTranscript(res?.text || '');
+              }
             }
           }
         } catch (err) {
@@ -735,13 +878,13 @@ class STTEngine extends EventEmitter {
           try { fs.unlinkSync(recFile); } catch {}
         }
       }
-      if (!text && this.lastInterimText) {
+      if (!ignoredPttVoice && !text && this.lastInterimText) {
         text = this.lastInterimText;
       }
       if (text) {
-        const bubble = this.createBubblePayload(text, true);
-        this.emit('interim-text', { text, isFinal: true, durationMs, backgroundMode: wasBackground, bubble });
-        this.emit('stream-text', { text, isFinal: true, durationMs, backgroundMode: wasBackground, bubble });
+        const bubble = this.createBubblePayload(text, true, pttSpeakerExtra);
+        this.emit('interim-text', { text, isFinal: true, durationMs, backgroundMode: wasBackground, ...pttSpeakerExtra, bubble });
+        this.emit('stream-text', { text, isFinal: true, durationMs, backgroundMode: wasBackground, ...pttSpeakerExtra, bubble });
         this.emit('bubble', bubble);
       }
     }

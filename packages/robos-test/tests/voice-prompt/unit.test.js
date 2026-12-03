@@ -486,11 +486,37 @@ describe('Voice Prompt Unit Tests', () => {
         assert.strictEqual(enrollDiana.data.speakerId, 'diana-arrington');
         assert.strictEqual(enrollDiana.data.speakerName, 'Diana');
 
-        // 3. GET /api/speakers lists enrolled voices & RobOS Users
+        // 3. GET /api/speakers lists enrolled voices & RobOS Users (and RobOS User JSONs have voiceProfile!)
         const listSpk = await httpReq('GET', '/api/speakers');
         assert.strictEqual(listSpk.status, 200);
         assert.strictEqual(listSpk.data.speakers.length, 2);
         assert.strictEqual(listSpk.data.robosPeople.length, 2);
+        assert.ok(listSpk.data.robosPeople.every((p) => p.hasVoiceProfile === true));
+
+        // 3b. Verify POST /api/speakers/verify and /api/speakers/isolation endpoints
+        const verNick = await httpReq('POST', '/api/speakers/verify', {
+          target: 'nicholas-dipiazza',
+          audioWavBase64: nickWav2,
+        });
+        assert.strictEqual(verNick.status, 200);
+        assert.strictEqual(verNick.data.verified, true);
+
+        const verDianaImpostor = await httpReq('POST', '/api/speakers/verify', {
+          target: 'nicholas-dipiazza',
+          audioWavBase64: dianaWav2,
+        });
+        assert.strictEqual(verDianaImpostor.status, 200);
+        assert.strictEqual(verDianaImpostor.data.verified, false);
+
+        const isoSet = await httpReq('POST', '/api/speakers/isolation', {
+          isolateMainSpeaker: true,
+          targetSpeakerUid: 'nicholas-dipiazza',
+          speakerIsolationSensitivity: 'strict',
+        });
+        assert.strictEqual(isoSet.status, 200);
+        assert.strictEqual(isoSet.data.isolation.enabled, true);
+        assert.strictEqual(isoSet.data.isolation.sensitivity, 'strict');
+        assert.strictEqual(isoSet.data.isolation.resolvedTargetUid, 'nicholas-dipiazza');
 
         // 4. Ambient utterance by Nick is automatically tagged with speakerName = "Nick"
         const nickAmbient = await httpReq('POST', '/api/assistant/process-audio', {

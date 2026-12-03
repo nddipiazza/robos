@@ -90,6 +90,10 @@ if (typeof document !== 'undefined') {
   const posLabel = document.getElementById('pos-label');
   const btnCloseHud = document.getElementById('btn-close-hud');
   const btnVoiceCommands = document.getElementById('btn-voice-commands');
+  const btnSpeakerLock = document.getElementById('btn-speaker-lock');
+  const speakerLockIcon = document.getElementById('speaker-lock-icon');
+  const speakerLockLabel = document.getElementById('speaker-lock-label');
+  const ignoredVoicesPill = document.getElementById('ignored-voices-pill');
 
 
   const positions = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];
@@ -124,6 +128,57 @@ if (typeof document !== 'undefined') {
       updateRecordingUI(Boolean(status && status.active));
     } catch {}
   }
+
+  let isolationEnabled = true;
+  let ignoredHintTimer = null;
+
+  function renderSpeakerIsolationUI(payload) {
+    const iso = payload?.isolation || payload || {};
+    if (iso.enabled !== undefined) isolationEnabled = Boolean(iso.enabled);
+    if (btnSpeakerLock) {
+      btnSpeakerLock.classList.toggle('active', isolationEnabled);
+      btnSpeakerLock.setAttribute('aria-pressed', String(isolationEnabled));
+    }
+    if (speakerLockIcon) {
+      speakerLockIcon.textContent = isolationEnabled ? '🎯' : '👥';
+    }
+    if (speakerLockLabel) {
+      if (!isolationEnabled) {
+        speakerLockLabel.textContent = 'All Voices';
+      } else if (iso.enrolled && iso.resolvedTargetName) {
+        speakerLockLabel.textContent = `Only Me (${iso.resolvedTargetName})`;
+      } else if (iso.resolvedTargetName && iso.resolvedTargetName !== 'Main Speaker') {
+        speakerLockLabel.textContent = `Direct Mic (${iso.resolvedTargetName})`;
+      } else {
+        speakerLockLabel.textContent = 'Main Speaker Only';
+      }
+    }
+    const ignoredCount = Number(iso.stats?.ignoredUtterances || 0);
+    if (ignoredVoicesPill) {
+      if (ignoredCount > 0) {
+        ignoredVoicesPill.textContent = `${ignoredCount} other voice${ignoredCount === 1 ? '' : 's'} ignored`;
+        ignoredVoicesPill.classList.remove('hidden');
+      } else {
+        ignoredVoicesPill.classList.add('hidden');
+      }
+    }
+  }
+
+  if (window.robosVoiceHud && typeof window.robosVoiceHud.getSpeakerIsolation === 'function') {
+    try {
+      const isoPayload = await window.robosVoiceHud.getSpeakerIsolation();
+      renderSpeakerIsolationUI(isoPayload);
+    } catch {}
+  }
+
+  btnSpeakerLock?.addEventListener('click', async () => {
+    if (!window.robosVoiceHud || typeof window.robosVoiceHud.saveSpeakerIsolation !== 'function') return;
+    try {
+      const next = !isolationEnabled;
+      const updated = await window.robosVoiceHud.saveSpeakerIsolation({ isolateMainSpeaker: next });
+      renderSpeakerIsolationUI(updated);
+    } catch {}
+  });
 
   function formatTime(isoOrDate = new Date()) {
     const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : (isoOrDate || new Date());
@@ -763,6 +818,43 @@ if (typeof document !== 'undefined') {
     if (typeof window.robosVoiceHud.onRecordingState === 'function') {
       window.robosVoiceHud.onRecordingState((evt = {}) => {
         updateRecordingUI(Boolean(evt && evt.active));
+      });
+    }
+
+    // 4. Crowded-room speaker isolation events
+    if (typeof window.robosVoiceHud.onInterimCleared === 'function') {
+      window.robosVoiceHud.onInterimCleared(() => {
+        if (currentInterimBubble) {
+          currentInterimBubble.remove();
+          currentInterimBubble = null;
+          syncHudBubblesToMain();
+        }
+      });
+    }
+
+    if (typeof window.robosVoiceHud.onVoiceIgnored === 'function') {
+      window.robosVoiceHud.onVoiceIgnored((evt = {}) => {
+        if (evt.status) {
+          renderSpeakerIsolationUI({ isolation: evt.status });
+        }
+        if (recordStatusHint && isRecording) {
+          const who = evt.closestOtherSpeaker ? ` (${evt.closestOtherSpeaker})` : '';
+          recordStatusHint.textContent = evt.reason === 'distant-background-voice'
+            ? 'Filtered distant background chatter — listening for you'
+            : `Ignored non-target voice${who} — listening for you`;
+          if (ignoredHintTimer) clearTimeout(ignoredHintTimer);
+          ignoredHintTimer = setTimeout(() => {
+            if (isRecording && recordStatusHint) {
+              recordStatusHint.textContent = 'Listening... speak naturally';
+            }
+          }, 3500);
+        }
+      });
+    }
+
+    if (typeof window.robosVoiceHud.onSpeakerIsolation === 'function') {
+      window.robosVoiceHud.onSpeakerIsolation((payload = {}) => {
+        renderSpeakerIsolationUI(payload);
       });
     }
   }

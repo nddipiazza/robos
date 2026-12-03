@@ -116,6 +116,9 @@ function buildUsersGroupsKGraph(opts = {}) {
     'dcterms:description': u.bio || u.robosPersonalitySummary || '',
     'robos:gamerTag': u.gameProfile?.gamerTag || '',
     'robos:groups': u.groups || [],
+    'robos:hasVoiceProfile': Boolean(u.voiceProfile?.enrolled),
+    'robos:voiceProfileEngine': u.voiceProfile?.enrolled ? (u.voiceProfile.engine || '') : '',
+    'robos:voiceProfileSamples': u.voiceProfile?.enrolled ? (u.voiceProfile.sampleCount || 0) : 0,
   }));
 
   const groupNodes = groups.map((g) => ({
@@ -232,6 +235,14 @@ function summarizeUser(u) {
     gamerTag: u.gameProfile?.gamerTag || '',
     groups: Array.isArray(u.groups) ? u.groups : [],
     photo: u.photo || '',
+    hasVoiceProfile: Boolean(u.voiceProfile?.enrolled),
+    voiceProfile: u.voiceProfile?.enrolled ? {
+      enrolled: true,
+      engine: u.voiceProfile.engine || '',
+      dim: u.voiceProfile.dim || 0,
+      sampleCount: u.voiceProfile.sampleCount || 0,
+      updatedAt: u.voiceProfile.updatedAt || '',
+    } : { enrolled: false, engine: '', dim: 0, sampleCount: 0, updatedAt: '' },
   };
 }
 

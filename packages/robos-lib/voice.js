@@ -402,6 +402,58 @@ class RobOSVoiceClient {
     this._currentSession = null;
     return result;
   }
+
+  // ── Speaker Voice Profiles & Crowded-Room Isolation ──────────────────────
+
+  _getVoiceProfileManager() {
+    const { voiceProfiles } = require('./voice-profile');
+    return voiceProfiles;
+  }
+
+  /**
+   * List enrolled RobOS User voice profiles (via daemon or direct local store).
+   */
+  async listSpeakers() {
+    try {
+      const res = await this._request('GET', '/api/speakers', null, 3000);
+      if (res.status === 200 && res.data?.ok) return res.data;
+    } catch {}
+    const mgr = this._getVoiceProfileManager();
+    return {
+      ok: true,
+      engine: mgr.getEngineName(),
+      speakers: mgr.listSpeakers(),
+      robosPeople: mgr.listRobosPeople(),
+    };
+  }
+
+  /**
+   * Enroll a WAV Buffer, WAV file path, or Float32Array onto a RobOS User's `voiceProfile`.
+   */
+  async enrollSpeaker(targetNameOrUid, audioInput, options = {}) {
+    return this._getVoiceProfileManager().enrollUserVoice(targetNameOrUid, audioInput, options);
+  }
+
+  /**
+   * Identify who is speaking from a WAV Buffer, WAV file path, or Float32Array.
+   */
+  async identifySpeaker(audioInput, options = {}) {
+    return this._getVoiceProfileManager().identifySpeaker(audioInput, options);
+  }
+
+  /**
+   * Verify whether `audioInput` matches a specific RobOS User (`targetUserOrUid`).
+   */
+  async verifySpeaker(audioInput, targetUserOrUid, options = {}) {
+    return this._getVoiceProfileManager().verifySpeaker(audioInput, targetUserOrUid, options);
+  }
+
+  /**
+   * Create a stateful `TargetSpeakerIsolator` instance for crowded-room main-speaker isolation.
+   */
+  createSpeakerIsolator(options = {}) {
+    return this._getVoiceProfileManager().createSpeakerIsolator(options);
+  }
 }
 
 const voice = new RobOSVoiceClient();

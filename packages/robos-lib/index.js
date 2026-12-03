@@ -121,6 +121,8 @@ const { GitOpsSDLCParser } = require('./gitops-parser');
 const promptSecurity = require('./prompt-security');
 const agentPersonas = require('./agent-personas');
 const voiceModule = require('./voice');
+const voiceProfileModule = require('./voice-profile');
+const peopleStore = require('./people-store');
 const ovpnProviders = require('./ovpn-providers');
 const vpnSandboxEngine = require('./vpn-sandbox-engine');
 const dashboardEngine = require('./dashboard-engine');
@@ -148,6 +150,22 @@ module.exports = {
   RobOSVoiceClient: voiceModule.RobOSVoiceClient,
   voice: voiceModule.voice,
   voiceClient: voiceModule.voiceClient,
+  voiceProfileModule,
+  voiceProfiles: voiceProfileModule.voiceProfiles,
+  VoiceProfileManager: voiceProfileModule.VoiceProfileManager,
+  SpeakerIdentifier: voiceProfileModule.SpeakerIdentifier,
+  TargetSpeakerIsolator: voiceProfileModule.TargetSpeakerIsolator,
+  ISOLATION_PRESETS: voiceProfileModule.ISOLATION_PRESETS,
+  extractVoiceEmbedding: voiceProfileModule.extractVoiceEmbedding,
+  identifySpeaker: voiceProfileModule.identifySpeaker,
+  verifySpeaker: voiceProfileModule.verifySpeaker,
+  createSpeakerIsolator: voiceProfileModule.createSpeakerIsolator,
+  encodeMonoWavBuffer: voiceProfileModule.encodeMonoWavBuffer,
+  decodeWavToMonoFloat32: voiceProfileModule.decodeWavToMonoFloat32,
+  resampleFloat32: voiceProfileModule.resampleFloat32,
+  computeAcousticStats: voiceProfileModule.computeAcousticStats,
+  cosineSimilarity: voiceProfileModule.cosineSimilarity,
+  peopleStore,
   ovpnProviders,
   vpnSandboxEngine,
   dashboardEngine,

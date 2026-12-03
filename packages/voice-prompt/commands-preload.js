@@ -18,4 +18,18 @@ contextBridge.exposeInMainWorld('voiceCommandsApi', {
   executeCommand: (commandId, args, text) => ipcRenderer.invoke('vp-voice-command-execute', { commandId, args, text }),
   testPhrase: (phrase) => ipcRenderer.invoke('vp-voice-commands-test-phrase', phrase),
   closeWindow: () => ipcRenderer.invoke('vp-voice-commands-window-close'),
+  getSpeakerIsolation: () => ipcRenderer.invoke('vp-speaker-isolation-status'),
+  saveSpeakerIsolation: (patch) => ipcRenderer.invoke('vp-speaker-isolation-save', patch),
+  enrollSpeakerFromMic: (opts) => ipcRenderer.invoke('vp-speaker-enroll-mic', opts),
+  removeSpeakerProfile: (target) => ipcRenderer.invoke('vp-speaker-remove', target),
+  onSpeakerIsolationUpdated: (callback) => {
+    const listener = (_e, data) => callback(data);
+    ipcRenderer.on('vp-speaker-isolation-updated', listener);
+    return () => ipcRenderer.removeListener('vp-speaker-isolation-updated', listener);
+  },
+  onVoiceIgnored: (callback) => {
+    const listener = (_e, data) => callback(data);
+    ipcRenderer.on('vp-speaker-voice-ignored', listener);
+    return () => ipcRenderer.removeListener('vp-speaker-voice-ignored', listener);
+  },
 });
