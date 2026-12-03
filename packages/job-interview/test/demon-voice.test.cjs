@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { demonVoice } = require('../demon-voice.cjs');
-const { nodeBinary } = require('../voice.cjs');
+const { nodeBinary, cleanSpeechText } = require('../voice.cjs');
 
 test('the devil entrance generates a short effect with no hard cuts or clipping', () => {
   const script = fs.readFileSync(path.join(__dirname, '../renderer/voice.js'), 'utf8');
@@ -63,7 +63,24 @@ test('microphone calibrates elevated laptop noise floor and waits until speech i
   assert.equal(starts, 0);
   for (let i = 0; i < 5; i++) mic.sample(loudSpeech);
   assert.equal(starts, 1);
-  for (let i = 0; i < 25; i++) mic.sample(steadyRoomNoise);
+  // Even if AGC boosted room hiss after speaking (0.018 > 0.015), peak-aware VAD ends within 14 frames (560ms)
+  const boostedAgcHiss = new Float32Array(640).fill(0.018);
+  for (let i = 0; i < 14; i++) mic.sample(boostedAgcHiss);
   assert.equal(stops, 1);
   assert.ok(fs.existsSync(nodeBinary()));
+});
+
+test('spokenSlice reveals words progressively and cleanSpeechText drops non-speech hallucinations', () => {
+  const script = fs.readFileSync(path.join(__dirname, '../renderer/voice.js'), 'utf8');
+  const spokenSlice = vm.runInNewContext(script + '\nspokenSlice;');
+  const full = 'Hi, I am Alex Morgan from Northstar Health.';
+  assert.equal(spokenSlice(full, 0), 'Hi,');
+  const mid = spokenSlice(full, 0.45);
+  assert.ok(mid.startsWith('Hi, I am'));
+  assert.ok(mid.length < full.length);
+  assert.equal(spokenSlice(full, 1), full);
+
+  assert.equal(cleanSpeechText('(air whooshing)'), '');
+  assert.equal(cleanSpeechText('(bell dings) (soft music) [BLANK_AUDIO]'), '');
+  assert.equal(cleanSpeechText('(sighs) I cut deployment latency by 40 percent.'), 'I cut deployment latency by 40 percent.');
 });

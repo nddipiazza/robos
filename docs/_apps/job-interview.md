@@ -13,7 +13,7 @@ In **Serious**, Alex Morgan opens with small talk and then asks five job-specifi
 
 Choose **Start voice interview** to speak naturally. The microphone sends each answer after a short pause, and you can talk over the interviewer to stop playback. You can also type, mute the microphone, or end the interview early. Use headphones if your speakers interfere with interruption detection.
 
-Antigravity is the default interviewer. It uses the signed-in Antigravity CLI to generate postings, follow-up questions, and feedback. The first voice round downloads the English Whisper model and the Kokoro neural voice. Transcription and speech synthesis run locally, and microphone audio stays on your device. Antigravity receives the posting and the transcribed or typed answers. **Scripted practice** uses prepared postings in the same categories and gives an on-device practice estimate.
+Antigravity is the default interviewer. It uses the signed-in Antigravity CLI to generate postings, follow-up questions, and feedback. Voice interviews pre-warm local Moonshine speech recognition and neural speech synthesis (Piper when installed, falling back to Kokoro). Transcription and speech synthesis run locally, and microphone audio stays on your device. Antigravity receives the posting and the transcribed or typed answers. **Scripted practice** uses prepared postings in the same categories and gives an on-device practice estimate.
 
 Deliberately heckling Alex can trigger a devil transformation and a comeback. Party improvisation is part of the game. In a voice interview, the transformation starts with an optional sound effect. When FFmpeg is installed, the devil voice combines a pitch shift, a lower second voice, and a short echo. Answer the pending question to continue.
 

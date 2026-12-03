@@ -33,6 +33,7 @@ class Microphone {
     this.calibration = 8;
     this.attack = 0;
     this.silence = 0;
+    this.peak = 0;
     this.active = false;
   }
 
@@ -44,40 +45,47 @@ class Microphone {
       this.noise = this.calibration === 8 ? clamped : 0.75 * this.noise + 0.25 * clamped;
       this.calibration--;
       this.preRoll.push(frame);
-      if (this.preRoll.length > 25) this.preRoll.shift();
+      if (this.preRoll.length > 20) this.preRoll.shift();
       return;
     }
-    const voiced = energy > Math.max(playback ? 0.045 : 0.009, this.noise * (playback ? 6 : 3));
     if (!this.active) {
+      const voiced = energy > Math.max(playback ? 0.045 : 0.011, this.noise * (playback ? 6 : 3.2));
       if (!playback) {
-        if (!voiced) this.noise = 0.95 * this.noise + 0.05 * energy;
-        else if (energy < 0.04) this.noise = Math.min(0.04, 0.99 * this.noise + 0.01 * energy);
+        if (!voiced) this.noise = 0.94 * this.noise + 0.06 * energy;
+        else if (energy < 0.035) this.noise = Math.min(0.035, 0.99 * this.noise + 0.01 * energy);
       }
       this.preRoll.push(frame);
-      if (this.preRoll.length > 25) this.preRoll.shift();
+      if (this.preRoll.length > 20) this.preRoll.shift();
       if (this.canStart && !this.canStart()) {
         this.attack = 0;
         return;
       }
       this.attack = voiced ? this.attack + 1 : Math.max(0, this.attack - 1);
-      if (this.attack >= (playback ? 8 : 4)) {
+      if (this.attack >= (playback ? 8 : 3)) {
         this.active = true;
+        this.peak = energy;
         this.frames = this.preRoll;
         this.preRoll = [];
         this.onStart();
       }
       return;
     }
+    if (energy > this.peak) this.peak = energy;
+    if (energy < this.peak * 0.45 && energy < 0.028) {
+      this.noise = Math.min(0.035, 0.985 * this.noise + 0.015 * energy);
+    }
+    const sustainThreshold = Math.max(0.011, this.noise * 2.6, Math.min(0.035, this.peak * 0.24));
+    const voiced = energy > sustainThreshold;
     this.frames.push(frame);
     this.silence = voiced ? 0 : this.silence + 1;
-    if (this.silence >= 25) return this.flush(true);
-    if (this.frames.length >= 440) this.flush(false);
+    if (this.silence >= 14) return this.flush(true);
+    if (this.frames.length >= 225) this.flush(false);
   }
 
   flush(final) {
     const trimmed = this.frames.slice(0, this.frames.length - Math.max(0, this.silence - 3));
     this.frames = [];
-    if (trimmed.length > 4) {
+    if (trimmed.length >= 5 && this.peak >= Math.max(0.016, this.noise * 3)) {
       const samples = new Float32Array(trimmed.length * 640);
       trimmed.forEach((frame, index) => samples.set(frame, index * 640));
       this.onSegment(samples);
@@ -86,6 +94,7 @@ class Microphone {
       this.active = false;
       this.attack = 0;
       this.silence = 0;
+      this.peak = 0;
       this.onStop();
     }
   }
@@ -165,7 +174,7 @@ class InterviewSpeaker {
     this.cue = null;
   }
 
-  say(text, devil = false) {
+  say(text, devil = false, hooks = {}) {
     const generation = this.generation;
     const synthesis = window.interview.speak(text, devil).catch(() => null);
     this.tail = this.tail.then(async () => {
@@ -174,14 +183,20 @@ class InterviewSpeaker {
       const audio = await synthesis;
       if (generation !== this.generation) return;
       this.onPreparing(false);
-      if (!audio) throw new Error('The neural voice could not load. You can continue using the transcript.');
-      await this.playAudio(audio, devil);
+      if (!audio) {
+        hooks.onFallback?.();
+        throw new Error('The neural voice could not load. You can continue using the transcript.');
+      }
+      const completed = await this.playAudio(audio, devil, progress => {
+        if (generation === this.generation) hooks.onProgress?.(spokenSlice(text, progress));
+      });
+      if (completed && generation === this.generation) hooks.onDone?.();
     }).catch(error => {
       if (generation === this.generation) this.onError(error);
     });
   }
 
-  async playAudio({ samples, sampleRate, effect }, devil) {
+  async playAudio({ samples, sampleRate, effect }, devil, onProgress) {
     if (devil && this.cue) this.cue.gain.gain.setTargetAtTime(0.28, this.context.currentTime, 0.045);
     const buffer = this.context.createBuffer(1, samples.length, sampleRate);
     buffer.copyToChannel(samples, 0);
@@ -205,23 +220,30 @@ class InterviewSpeaker {
     this.source = source;
     this.effect = effect || (devil ? 'web-audio' : null);
     const waveform = new Float32Array(analyser.fftSize);
-    await this.play((finish) => {
-      source.onended = finish;
+    const duration = buffer.duration / source.playbackRate.value;
+    let startedAt = 0;
+    const completed = await this.play((finish) => {
+      source.onended = () => finish(null, true);
+      startedAt = this.context.currentTime;
       source.start();
+      onProgress?.(0);
     }, () => {
       analyser.getFloatTimeDomainData(waveform);
       const peak = Math.sqrt(waveform.reduce((sum, sample) => sum + sample * sample, 0) / waveform.length);
       return Math.min(1, 6 * peak);
-    }, () => { source.stop(); }, 5000 + 1000 * buffer.duration / source.playbackRate.value);
+    }, () => { source.stop(); }, 5000 + 1000 * duration, () => {
+      if (duration > 0) onProgress?.(Math.min(0.99, Math.max(0, (this.context.currentTime - startedAt) / duration)));
+    });
     source.disconnect();
     analyser.disconnect();
     if (this.source === source) {
       this.source = null;
       this.effect = null;
     }
+    return completed;
   }
 
-  play(start, level, cancel, timeout) {
+  play(start, level, cancel, timeout, onTick) {
     return new Promise((resolve, reject) => {
       let animation;
       let timer;
@@ -229,9 +251,10 @@ class InterviewSpeaker {
       const tick = () => {
         open = open * 0.46 + level() * 0.54;
         this.onMouth(open);
+        onTick?.();
         animation = requestAnimationFrame(tick);
       };
-      const finish = error => {
+      const finish = (error, completed = false) => {
         if (this.stopCurrent !== stop) return;
         this.stopCurrent = null;
         clearTimeout(timer);
@@ -239,17 +262,17 @@ class InterviewSpeaker {
         this.onMouth(0);
         this.onPlaying(false);
         if (error) reject(error);
-        else resolve();
+        else resolve(completed);
       };
       const stop = () => {
-        finish();
+        finish(null, false);
         try { cancel(); } catch {}
       };
       this.stopCurrent = stop;
       timer = setTimeout(stop, timeout);
       this.onPlaying(true);
       try {
-        start(() => finish(), finish);
+        start(finish, finish);
         if (this.stopCurrent === stop) tick();
       } catch (error) { finish(error); }
     });
@@ -279,4 +302,20 @@ function sentences(text, final = false) {
   const tail = text.slice(offset).trim();
   if (final && tail) pieces.push(tail);
   return pieces;
+}
+
+function spokenSlice(text, progress) {
+  if (progress >= 1) return text;
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  const weights = words.map(word => word.length + 1);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const target = Math.max(0, Math.min(1, progress)) * total;
+  let acc = 0;
+  let count = 1;
+  for (let index = 0; index < weights.length; index++) {
+    if (acc < target) count = index + 1;
+    acc += weights[index];
+  }
+  return words.slice(0, count).join(' ');
 }

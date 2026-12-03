@@ -137,7 +137,9 @@ function createWindow() {
     window = null;
   });
   contents.once('did-finish-load', () => {
-    getVoice().warmSpeech().catch(() => {});
+    const v = getVoice();
+    v.warmSpeech().catch(() => {});
+    v.warmMic();
   });
   window.loadFile(page);
   if (process.env.ROBOS_JOB_INTERVIEW_DEBUG === '1') {
