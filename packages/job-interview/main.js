@@ -136,6 +136,9 @@ function createWindow() {
     reset();
     window = null;
   });
+  contents.once('did-finish-load', () => {
+    getVoice().warmSpeech().catch(() => {});
+  });
   window.loadFile(page);
   if (process.env.ROBOS_JOB_INTERVIEW_DEBUG === '1') {
     const { startDebugServer, registerSnapshotIPC } = require('../robos-lib/dom-snapshot');

@@ -124,6 +124,7 @@ async function enableMic() {
   let parts = [];
   const mic = new Microphone({
     isPlaying: () => playing || Boolean(speaker.cue),
+    canStart: () => started && !(preparing && !playing),
     onStart() {
       if (!started) return;
       parts = [];

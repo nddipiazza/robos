@@ -1,12 +1,28 @@
 'use strict';
 
 const { fork } = require('node:child_process');
+const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { STTEngine } = require('../voice-prompt/lib/stt-engine');
 const { demonVoice } = require('./demon-voice.cjs');
 
 const cacheDir = path.join(os.homedir(), '.config', 'robos', 'speech-models');
+
+function nodeBinary() {
+  if (!process.versions.electron) return process.execPath;
+  const binName = process.platform === 'win32' ? 'node.exe' : 'node';
+  const pathDirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  const candidates = [
+    process.env.ROBOS_NODE_PATH,
+    ...pathDirs.map(dir => path.join(dir, binName)),
+    '/usr/bin/node',
+    '/usr/local/bin/node',
+    '/opt/homebrew/bin/node',
+    process.platform === 'win32' ? 'C:\\Program Files\\nodejs\\node.exe' : null,
+  ];
+  return candidates.find(file => file && fs.existsSync(file)) || null;
+}
 
 class InterviewVoice {
   constructor() {
@@ -38,11 +54,15 @@ class InterviewVoice {
 
   speechWorker() {
     if (this.worker) return this.worker;
-    // Give synthesis its own native ONNX runtime alongside the Whisper worker.
+    // Run Kokoro in standalone Node when available so Electron's ABI never stalls ONNX Runtime.
+    const externalNode = nodeBinary();
     const worker = fork(path.join(__dirname, 'kokoro-worker.cjs'), [cacheDir], {
+      execPath: externalNode || process.execPath,
       serialization: 'advanced',
       windowsHide: true,
-      env: process.versions.electron ? { ...process.env, ELECTRON_RUN_AS_NODE: '1' } : process.env,
+      env: !externalNode && process.versions.electron
+        ? { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
+        : process.env,
     });
     this.worker = worker;
     worker.on('message', ({ id, error, samples, sampleRate }) => {
@@ -124,4 +144,4 @@ class InterviewVoice {
   }
 }
 
-module.exports = { InterviewVoice };
+module.exports = { InterviewVoice, nodeBinary };

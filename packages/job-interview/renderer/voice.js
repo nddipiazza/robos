@@ -1,8 +1,8 @@
 'use strict';
 
 class Microphone {
-  constructor({ onStart, onSegment, onStop, onDisconnect, isPlaying }) {
-    Object.assign(this, { onStart, onSegment, onStop, onDisconnect, isPlaying });
+  constructor({ onStart, onSegment, onStop, onDisconnect, isPlaying, canStart }) {
+    Object.assign(this, { onStart, onSegment, onStop, onDisconnect, isPlaying, canStart });
     this.reset();
   }
 
@@ -30,6 +30,7 @@ class Microphone {
     this.frames = [];
     this.preRoll = [];
     this.noise = 0.002;
+    this.calibration = 8;
     this.attack = 0;
     this.silence = 0;
     this.active = false;
@@ -38,13 +39,28 @@ class Microphone {
   sample(frame) {
     const energy = Math.sqrt(frame.reduce((sum, sample) => sum + sample * sample, 0) / frame.length);
     const playback = this.isPlaying();
-    const voiced = energy > Math.max(playback ? 0.025 : 0.009, this.noise * (playback ? 5 : 3));
-    if (!this.active) {
-      if (!voiced && !playback) this.noise = 0.97 * this.noise + 0.03 * energy;
+    if (this.calibration > 0 && !playback) {
+      const clamped = Math.min(0.04, Math.max(0.002, energy));
+      this.noise = this.calibration === 8 ? clamped : 0.75 * this.noise + 0.25 * clamped;
+      this.calibration--;
       this.preRoll.push(frame);
       if (this.preRoll.length > 25) this.preRoll.shift();
+      return;
+    }
+    const voiced = energy > Math.max(playback ? 0.045 : 0.009, this.noise * (playback ? 6 : 3));
+    if (!this.active) {
+      if (!playback) {
+        if (!voiced) this.noise = 0.95 * this.noise + 0.05 * energy;
+        else if (energy < 0.04) this.noise = Math.min(0.04, 0.99 * this.noise + 0.01 * energy);
+      }
+      this.preRoll.push(frame);
+      if (this.preRoll.length > 25) this.preRoll.shift();
+      if (this.canStart && !this.canStart()) {
+        this.attack = 0;
+        return;
+      }
       this.attack = voiced ? this.attack + 1 : Math.max(0, this.attack - 1);
-      if (this.attack >= (playback ? 4 : 3)) {
+      if (this.attack >= (playback ? 8 : 4)) {
         this.active = true;
         this.frames = this.preRoll;
         this.preRoll = [];
