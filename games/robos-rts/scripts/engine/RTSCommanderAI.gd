@@ -5,6 +5,36 @@ var skirmish_ai = preload("res://scripts/engine/RTSSkirmishAI.gd").new()
 func set_skirmish_directive(pid: int, difficulty: String, strategy: String) -> void:
 	player_directives[pid] = {"enabled": true, "mode": "skirmish", "difficulty": difficulty, "strategy": strategy}
 
+func set_coop_partner(pid: int, enabled: bool, difficulty: String = "medium") -> void:
+	if not pid in [1, 2]:
+		return
+	var sk_diff := "hard" if difficulty in ["hard", "brutal", "brutal_plus"] else ("easy" if difficulty == "easy" else "normal")
+	player_directives[pid] = {
+		"enabled": enabled,
+		"mode": "coop_partner" if enabled else "idle",
+		"difficulty": sk_diff,
+		"coop_difficulty": difficulty,
+		"use_surge": difficulty != "easy"
+	}
+	if SimEngine.players.has(pid):
+		SimEngine.players[pid]["name"] = "AI Commander" if enabled else "Commander %d" % pid
+	if SimEngine.is_coop():
+		var ai_seats: Array = SimEngine.match_state.get("ai_seats", []).duplicate()
+		if enabled and not pid in ai_seats:
+			ai_seats.append(pid)
+			ai_seats.sort()
+		elif not enabled and pid in ai_seats:
+			ai_seats.erase(pid)
+		SimEngine.match_state["ai_seats"] = ai_seats
+	if enabled:
+		for u in SimEngine.units.values():
+			if u["owner"] == pid and u["is_worker"] and u["orders"].is_empty():
+				SimEngine.issue_SmartHarvest(u["tag"])
+
+func is_coop_partner(pid: int) -> bool:
+	var cfg: Dictionary = player_directives.get(pid, {})
+	return bool(cfg.get("enabled", false)) and str(cfg.get("mode", "")) == "coop_partner"
+
 # RTSCommanderAI.gd — Built-in scripted AI director (the same directives are exposed over the bot API)
 # Supports all 3 Factions (Player 1 = Humans, Player 2 = Monsters, Player 3 = Aliens):
 # - "stutter_step_kite": Humans Riflemen/Breachers fire (`damage_point`), immediately cancel `backswing` (recovery) by stepping
@@ -56,6 +86,9 @@ func step_ai(_dt: float) -> void:
 		match mode:
 			"skirmish":
 				skirmish_ai.step_player(pid, cfg)
+			"coop_partner":
+				skirmish_ai.step_coop_partner(pid, cfg)
+				_run_stutter_step_kite(pid, bool(cfg.get("use_surge", true)))
 			"stutter_step_kite", "kiting":
 				_run_stutter_step_kite(pid, bool(cfg.get("use_surge", true)))
 			"phase_skirmisher_micro", "alien_micro", "phase_micro":
@@ -74,7 +107,7 @@ func _run_stutter_step_kite(pid: int, use_surge: bool) -> void:
 	for u in SimEngine.units.values():
 		if u["hp"] <= 0.0:
 			continue
-		if u["owner"] != pid and not u["is_structure"]:
+		if SimEngine.is_hostile(pid, u["owner"]) and not u["is_structure"]:
 			enemies.append(u)
 		elif u["owner"] == pid and u["unit_type"] in ["rifleman", "breacher"]:
 			my_ranged.append(u)
@@ -111,7 +144,7 @@ func _run_phase_skirmisher_micro(pid: int, fallback_target: Vector2) -> void:
 	for u in SimEngine.units.values():
 		if u["hp"] <= 0.0:
 			continue
-		if u["owner"] != pid and not u["is_structure"]:
+		if SimEngine.is_hostile(pid, u["owner"]) and not u["is_structure"]:
 			enemies.append(u)
 		elif u["owner"] == pid and not u["is_structure"] and not u["is_worker"]:
 			my_aliens.append(u)
@@ -155,7 +188,7 @@ func _run_swarm_rush(pid: int, fallback_target: Vector2) -> void:
 	var enemy_targets: Array[Dictionary] = []
 	var attackers: Array[int] = []
 	for u in SimEngine.units.values():
-		if u["owner"] != pid and u["hp"] > 0.0:
+		if SimEngine.is_hostile(pid, u["owner"]) and u["hp"] > 0.0:
 			enemy_targets.append(u)
 		elif u["owner"] == pid and not u["is_structure"] and not u["is_worker"]:
 			if u["orders"].is_empty():

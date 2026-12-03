@@ -93,6 +93,16 @@ func _run() -> void:
 	var valid_seed: int = sim.rng_seed
 	data.intensity = 7
 	check(not sim.load_scenario_dict(data).ok and sim.rng_seed == valid_seed, "Invalid lobby settings do not overwrite a running match.")
+	var coop := root.get_node("RTSCoop")
+	var ai := root.get_node("RTSCommanderAI")
+	check(coop.can_start() and coop.start_match("easy", 0, 512), "A single commander can start The Lantern Vault with an AI partner.")
+	check(sim.match_state.get("ai_seats") == [2] and ai.is_coop_partner(2), "Seat 2 is assigned to the RTS AI engine when starting solo.")
+	var initial_p2_units: int = sim.units.values().filter(func(u): return u.owner == 2).size()
+	sim.step_ticks(36 * sim.TICK_RATE)
+	var after_p2_units: int = sim.units.values().filter(func(u): return u.owner == 2).size()
+	check(sim.match_state.status == "playing" and sim.match_state.wave == 1, "Solo co-op with AI partner runs live waves.")
+	check(after_p2_units > initial_p2_units or sim.players[2].structures_built > 0, "The AI partner builds structures and trains reinforcements with paid commands.")
+	check(sim.surrender(1).ok and sim.match_state.status == "finished", "Solo commander surrender ends the match.")
 	sim.load_default_scenario()
 	check(sim.is_hostile(1, 2) and sim.match_state.mode == "1p_vs_ai", "Returning to skirmish restores enemy ownership.")
 	if failures.is_empty():

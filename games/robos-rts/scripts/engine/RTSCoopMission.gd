@@ -64,7 +64,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 	sim.match_state = {
 		"mode": "coop", "status": "playing", "winner": 0, "reason": "",
 		"difficulty": difficulty, "intensity": intensity, "seed": seed_value,
-		"mutators": roll.mutators, "mutation_score": roll.score,
+		"mutators": roll.mutators, "mutation_score": roll.score, "ai_seats": [],
 		"temple_tag": temple.tag, "temple_hp": temple.hp, "temple_max_hp": temple.max_hp,
 		"wave": 0, "wave_count": WAVES.size(), "next_wave_at": 30,
 		"next_wave_lanes": _warning_text(WAVES[0], 0),

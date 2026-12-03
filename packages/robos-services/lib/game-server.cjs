@@ -95,7 +95,8 @@ class GameRooms {
       } else if (event?.type === 'players' && Number.isInteger(event.count) && event.count >= 0 && event.count <= room.capacity) {
         this.update(room, room.status, { players: event.count });
       } else if (event?.type === 'started' && room.status === 'waiting') {
-        this.update(room, 'running', { players: room.capacity });
+        const activePlayers = Number.isInteger(event.players) && event.players >= 1 && event.players <= room.capacity ? event.players : room.capacity;
+        this.update(room, 'running', { players: activePlayers });
       } else if (event?.type === 'finished' && ['waiting', 'running'].includes(room.status)) {
         const result = event.result;
         if (result && typeof result === 'object' && JSON.stringify(result).length <= 4096) {

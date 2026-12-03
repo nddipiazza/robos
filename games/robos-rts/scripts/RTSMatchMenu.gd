@@ -164,11 +164,12 @@ func toggle() -> void:
 		if not _can_resume():
 			return
 		panel.hide()
-		if not RTSCoop.active() and not SimEngine.is_coop():
-			SimEngine.sim_speed = float(1 << speed.selected)
+		if not RTSCoop.active():
+			if not SimEngine.is_coop():
+				SimEngine.sim_speed = float(1 << speed.selected)
 			SimEngine.paused = was_paused
 	else:
-		if not RTSCoop.active() and not SimEngine.is_coop():
+		if not RTSCoop.active():
 			was_paused = SimEngine.paused
 			SimEngine.paused = true
 		panel.show()
@@ -188,7 +189,9 @@ func _start() -> void:
 func _start_coop() -> void:
 	var mode: String = ["easy", "medium", "hard", "brutal", "brutal_plus"][coop_difficulty.selected]
 	var intensity := coop_intensity.selected + 1 if mode == "brutal_plus" else 0
-	RTSCoop.start_match(mode, intensity)
+	if RTSCoop.start_match(mode, intensity) and not RTSCoop.active():
+		was_paused = false
+		panel.hide()
 
 func _join_hosted() -> void:
 	if RTSCoop.join_hosted(seat_invite.text):
@@ -198,7 +201,7 @@ func _surrender() -> void:
 	if RTSCoop.active():
 		RTSCoop.surrender()
 	else:
-		SimEngine.surrender(1)
+		SimEngine.surrender(RTSCoop.seat())
 		SimEngine.paused = false
 	panel.hide()
 
@@ -213,7 +216,7 @@ func _refresh() -> void:
 		displayed_run = RTSCoop.run_id
 		panel.hide()
 	var playing: bool = SimEngine.match_state.get("status") == "playing"
-	var can_choose := not connected or RTSCoop.can_start() or (RTSCoop.role == "host" and RTSCoop.run_id == 0)
+	var can_choose := not connected or (RTSCoop.role == "host" and (RTSCoop.run_id == 0 or SimEngine.match_state.get("status") == "finished"))
 	tabs.set_tab_disabled(0, connected)
 	if connected:
 		tabs.current_tab = 1
@@ -226,11 +229,12 @@ func _refresh() -> void:
 	join_button.visible = not connected
 	hosted_row.visible = not connected
 	start_coop_button.visible = RTSCoop.can_start()
+	start_coop_button.text = "Start mission" if (connected and RTSCoop.has_human_partner()) else "Start with AI partner"
 	leave_button.visible = connected
 	resume.disabled = not _can_resume()
 	editor_button.visible = not connected
 	surrender_button.visible = playing and (not connected or RTSCoop.ready_to_play)
-	network_status.text = RTSCoop.status if RTSCoop.status != "" else "Host a game or join your partner by address."
+	network_status.text = RTSCoop.status if RTSCoop.status != "" else "Start solo with an AI partner, host a game, or join by address."
 	var applied: PackedStringArray = []
 	if SimEngine.is_coop() and not SimEngine.match_state.mutators.is_empty():
 		applied.append("%d mutation points" % SimEngine.match_state.mutation_score)

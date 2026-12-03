@@ -5,7 +5,7 @@ signal room_event(kind: String, data: Dictionary)
 
 const MISSION_PATH := "res://scenarios/lantern-vault-ravine.jsonld"
 const DEFAULT_PORT := 18195
-const PROTOCOL_VERSION := 4
+const PROTOCOL_VERSION := 5
 const SNAPSHOT_INTERVAL := 0.1
 const KEYFRAME_INTERVAL := 1.0
 const SNAPSHOT_CHUNK_BYTES := 1100
@@ -114,14 +114,41 @@ func _connect_peer(peer: ENetMultiplayerPeer, new_role: String) -> void:
 	_transport = peer
 	multiplayer.multiplayer_peer = peer
 
-func can_start() -> bool:
+func has_human_partner() -> bool:
+	if role == "host":
+		return guest_id > 0
 	if role == "dedicated":
-		return run_id == 0 and _remote_seats.size() == _room_tickets.size()
-	return role == "host" and guest_id > 0 and (run_id == 0 or SimEngine.match_state.get("status") == "finished")
+		return _remote_seats.size() >= 2
+	return role == "guest" and not _joined_dedicated
+
+func can_start() -> bool:
+	if not active():
+		return true
+	if role == "dedicated":
+		return run_id == 0 and _remote_seats.size() >= 1
+	if role == "guest":
+		return _joined_dedicated and _join_deadline == 0 and run_id == 0
+	return role == "host" and (run_id == 0 or SimEngine.match_state.get("status") == "finished")
 
 func start_match(difficulty: String, intensity: int, seed_value: int = -1) -> bool:
 	if not can_start():
 		return false
+	if not active():
+		if seed_value < 0:
+			seed_value = int(Time.get_unix_time_from_system() * 1000.0) + Time.get_ticks_msec()
+		_seat = 1
+		var solo_result := _load_mission(difficulty, intensity, seed_value)
+		if not solo_result.get("ok", false):
+			_set_status(str(solo_result.get("error", "Could not load the mission.")))
+			return false
+		RTSCommanderAI.set_coop_partner(2, true, difficulty)
+		SimEngine.paused = false
+		_set_status("Playing The Lantern Vault with an AI partner.")
+		return true
+	if role == "guest" and _joined_dedicated:
+		_set_status("Starting hosted mission with an AI partner…")
+		_request_start.rpc_id(1)
+		return true
 	if seed_value < 0:
 		seed_value = int(Time.get_unix_time_from_system() * 1000.0) + Time.get_ticks_msec()
 	var result := _load_mission(difficulty, intensity, seed_value)
@@ -135,10 +162,35 @@ func start_match(difficulty: String, intensity: int, seed_value: int = -1) -> bo
 	_snapshot_clock = 0.0
 	_keyframe_clock = KEYFRAME_INTERVAL
 	_snapshot_number = 0
+	_configure_authority_ai(difficulty)
+	if _remote_seats.is_empty():
+		_activate_playing()
+		return true
 	_set_status("Loading The Lantern Vault…")
 	for id in _remote_seats:
 		_begin_match.rpc_id(id, run_id, difficulty, intensity, seed_value)
 	return true
+
+func _configure_authority_ai(difficulty: String) -> void:
+	var human_seats: Array = []
+	if role == "host":
+		human_seats.append(1)
+		if guest_id > 0:
+			human_seats.append(2)
+	elif role == "dedicated":
+		human_seats = _remote_seats.values()
+	for s in [1, 2]:
+		RTSCommanderAI.set_coop_partner(s, not (s in human_seats), difficulty)
+
+func _activate_playing() -> void:
+	ready_to_play = true
+	SimEngine.paused = false
+	for id in _remote_seats:
+		_room_playing.rpc_id(id, run_id)
+	if role == "dedicated":
+		room_event.emit("started", {"players": _remote_seats.size()})
+	var ai_active: bool = not SimEngine.match_state.get("ai_seats", []).is_empty()
+	_set_status("The Lantern Vault is in progress (AI partner active)." if ai_active else "The Lantern Vault is in progress.")
 
 func _load_mission(difficulty: String, intensity: int, seed_value: int) -> Dictionary:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(MISSION_PATH))
@@ -149,16 +201,20 @@ func _load_mission(difficulty: String, intensity: int, seed_value: int) -> Dicti
 
 func leave() -> void:
 	if active() and role == "host" and guest_id > 0:
-		_session_closed.rpc_id(guest_id, "The host closed the session.")
+		if run_id > 0 and SimEngine.is_coop() and SimEngine.match_state.get("status") == "playing":
+			_host_dropped.rpc_id(guest_id)
+		else:
+			_session_closed.rpc_id(guest_id, "The host closed the session.")
 		# Send the reason before closing. Loss of the transport is also handled on the guest.
 		multiplayer.multiplayer_peer.poll()
-	_close("Left the co-op session.")
+	var both_gone := role == "host" and guest_id == 0
+	_close("Left the co-op session.", "all_players_disconnected" if both_gone else "partner_disconnected")
 
-func _close(message: String) -> void:
+func _close(message: String, end_reason: String = "partner_disconnected") -> void:
 	if active():
 		if run_id > 0 and SimEngine.is_coop():
 			if SimEngine.match_state.status == "playing":
-				SimEngine._finish_match(3, "partner_disconnected")
+				SimEngine._finish_match(3, end_reason)
 			SimEngine.paused = true
 		else:
 			SimEngine.paused = _previous_pause
@@ -186,6 +242,44 @@ func _close(message: String) -> void:
 	role = ""
 	_set_status(message)
 
+func _continue_after_host_drop() -> void:
+	for tag in _frame_targets:
+		if SimEngine.units.has(tag):
+			SimEngine.units[tag].pos = _frame_targets[tag]
+	for u in SimEngine.units.values():
+		if not u.has("path"):
+			u["path"] = []
+	if active():
+		var transport := _transport
+		_transport = null
+		multiplayer.multiplayer_peer = null
+		transport.close()
+	SimEngine.remote_replica = false
+	guest_id = 0
+	run_id = 0
+	ready_to_play = false
+	_join_deadline = 0
+	_snapshot_clock = 0.0
+	_command_budget.clear()
+	_remote_seats.clear()
+	_pending_peers.clear()
+	_loaded_peers.clear()
+	_room_tickets.clear()
+	_room_settings.clear()
+	_join_ticket = ""
+	_joined_dedicated = false
+	_frame_targets.clear()
+	_chunks.clear()
+	role = ""
+	SimEngine.coop_mission.warned = false
+	SimEngine.nav_dirty = true
+	SimEngine._recompute_supplies()
+	var diff := str(SimEngine.match_state.get("difficulty", "medium"))
+	RTSCommanderAI.set_coop_partner(1, true, diff)
+	SimEngine.paused = false
+	SimEngine.notice.emit(_seat, "Partner disconnected · AI Commander took control.", "warn")
+	_set_status("Partner disconnected · Continuing with AI Commander.")
+
 func _set_status(message: String) -> void:
 	status = message
 	changed.emit()
@@ -199,8 +293,12 @@ func _on_connection_failed() -> void:
 	_close("Could not reach the host. Check the address and UDP port.")
 
 func _on_server_disconnected() -> void:
-	if active():
-		_close("Disconnected from the host.")
+	if not active():
+		return
+	if role == "guest" and not _joined_dedicated and run_id > 0 and SimEngine.is_coop() and SimEngine.match_state.get("status") == "playing":
+		_continue_after_host_drop()
+		return
+	_close("Disconnected from the host.")
 
 func _on_peer_connected(peer_id: int) -> void:
 	if role == "dedicated" or role == "host":
@@ -209,21 +307,36 @@ func _on_peer_connected(peer_id: int) -> void:
 func _on_peer_disconnected(peer_id: int) -> void:
 	_pending_peers.erase(peer_id)
 	_command_budget.erase(peer_id)
-	if not _remote_seats.erase(peer_id):
+	_loaded_peers.erase(peer_id)
+	if not _remote_seats.has(peer_id):
 		return
+	var dropped_seat := int(_remote_seats[peer_id])
+	_remote_seats.erase(peer_id)
 	if role == "dedicated":
 		room_event.emit("players", {"count": _remote_seats.size()})
-		if run_id > 0 and SimEngine.match_state.status == "playing":
-			SimEngine._finish_match(3, "partner_disconnected")
+		if run_id == 0:
+			return
+		if _remote_seats.is_empty():
+			if SimEngine.match_state.get("status") == "playing":
+				SimEngine._finish_match(3, "all_players_disconnected")
 			ready_to_play = true
+			return
+		if SimEngine.match_state.get("status") == "playing":
+			RTSCommanderAI.set_coop_partner(dropped_seat, true, str(SimEngine.match_state.get("difficulty", "medium")))
+			if not ready_to_play and _loaded_peers.size() == _remote_seats.size():
+				_activate_playing()
+			SimEngine.notice.emit(3 - dropped_seat, "Partner disconnected · AI Commander took control.", "warn")
 		return
 	guest_id = 0
+	if run_id > 0 and SimEngine.is_coop() and SimEngine.match_state.get("status") == "playing":
+		RTSCommanderAI.set_coop_partner(2, true, str(SimEngine.match_state.get("difficulty", "medium")))
+		if not ready_to_play:
+			_activate_playing()
+		SimEngine.notice.emit(1, "Partner disconnected · AI Commander took control.", "warn")
+		_set_status("Partner disconnected · AI Commander took over Seat 2.")
+		return
 	ready_to_play = false
-	if run_id > 0:
-		if SimEngine.match_state.status == "playing":
-			SimEngine._finish_match(3, "partner_disconnected")
-		SimEngine.paused = true
-	_set_status("Partner disconnected. Waiting on UDP port %d." % _server_port)
+	_set_status("Partner disconnected. Waiting on UDP port %d (or start with AI)." % _server_port)
 
 @rpc("any_peer", "reliable")
 func _hello(version: int, ticket: String) -> void:
@@ -239,7 +352,7 @@ func _hello(version: int, ticket: String) -> void:
 		if run_id > 0 or assigned < 1 or assigned in _remote_seats.values():
 			_session_closed.rpc_id(sender, "Seat invite is invalid, already in use, or the room has started.")
 			return
-	elif role != "host" or guest_id != 0 or ticket != "":
+	elif role != "host" or guest_id != 0 or ticket != "" or (run_id > 0 and SimEngine.match_state.get("status") == "playing"):
 		_session_closed.rpc_id(sender, "This direct game does not accept a hosted seat invite.")
 		return
 	_pending_peers.erase(sender)
@@ -247,22 +360,35 @@ func _hello(version: int, ticket: String) -> void:
 	_joined_lobby.rpc_id(sender, assigned, role == "dedicated")
 	if role == "dedicated":
 		room_event.emit("players", {"count": _remote_seats.size()})
-		if can_start():
+		if run_id == 0 and _remote_seats.size() == _room_tickets.size():
 			start_match(str(_room_settings.difficulty), int(_room_settings.intensity))
 	else:
 		guest_id = sender
 		_set_status("Partner connected. Choose a difficulty and start the mission.")
+
+@rpc("any_peer", "call_remote", "reliable", 1)
+func _request_start() -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if role == "dedicated" and _remote_seats.has(sender) and run_id == 0 and can_start():
+		start_match(str(_room_settings.difficulty), int(_room_settings.intensity))
 
 @rpc("authority", "reliable")
 func _joined_lobby(assigned: int, dedicated: bool) -> void:
 	_seat = assigned
 	_joined_dedicated = dedicated
 	_join_deadline = 0
-	_set_status("Seat %d reserved. Waiting for your partner." % assigned if dedicated else "Connected. Waiting for the host to start The Lantern Vault.")
+	_set_status("Seat %d reserved. Waiting for your partner, or start with an AI partner." % assigned if dedicated else "Connected. Waiting for the host to start The Lantern Vault.")
 
 @rpc("authority", "reliable")
 func _session_closed(message: String) -> void:
 	_close(message)
+
+@rpc("authority", "reliable")
+func _host_dropped() -> void:
+	if role == "guest" and not _joined_dedicated and run_id > 0 and SimEngine.is_coop() and SimEngine.match_state.get("status") == "playing":
+		_continue_after_host_drop()
+	else:
+		_close("The host closed the session.")
 
 @rpc("authority", "reliable")
 func _begin_match(new_run: int, difficulty: String, intensity: int, seed_value: int) -> void:
@@ -280,7 +406,7 @@ func _begin_match(new_run: int, difficulty: String, intensity: int, seed_value: 
 	_frame_targets.clear()
 	_blend_remaining = 0.0
 	ready_to_play = false
-	_set_status("Waiting for both commanders to load…")
+	_set_status("Waiting for commanders to load…")
 	_acknowledge_match.rpc_id(1, run_id)
 
 # Share the reliable order channel so early commands cannot overtake the acknowledgment.
@@ -292,13 +418,7 @@ func _acknowledge_match(match_id: int) -> void:
 	_loaded_peers[sender] = true
 	if _loaded_peers.size() != _remote_seats.size():
 		return
-	ready_to_play = true
-	SimEngine.paused = false
-	for id in _remote_seats:
-		_room_playing.rpc_id(id, run_id)
-	if role == "dedicated":
-		room_event.emit("started", {})
-	_set_status("The Lantern Vault is in progress.")
+	_activate_playing()
 
 @rpc("authority", "reliable")
 func _room_playing(match_id: int) -> void:

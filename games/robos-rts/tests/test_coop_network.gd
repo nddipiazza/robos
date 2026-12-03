@@ -22,8 +22,12 @@ func _run() -> void:
 		ok = await _host(port)
 	elif args.has("--guest"):
 		ok = await _guest(port)
+	elif args.has("--host-drop"):
+		ok = await _host_drop(port)
+	elif args.has("--guest-survive"):
+		ok = await _guest_survive(port)
 	else:
-		push_error("Pass --host or --guest and an optional port.")
+		push_error("Pass --host, --guest, --host-drop, or --guest-survive and an optional port.")
 	session.leave()
 	quit(0 if ok else 1)
 
@@ -50,7 +54,9 @@ func _tag(owner: int, type: String) -> int:
 func _host(port: int) -> bool:
 	if not _check(session.host(port), "Could not start the two-seat host."):
 		return false
-	if not await _wait(session.can_start, "Guest did not join lobby."):
+	if not _check(session.can_start() and session.guest_id == 0, "Host must be able to start immediately with an AI partner if desired."):
+		return false
+	if not await _wait(func(): return session.guest_id > 0, "Guest did not join lobby."):
 		return false
 	if not _check(session.start_match("brutal_plus", 6, FIRST_SEED), "Could not start the first match."):
 		return false
@@ -91,11 +97,24 @@ func _host(port: int) -> bool:
 	await create_timer(0.3).timeout
 	if not _check(session.start_match("medium", 0, THIRD_SEED), "The lobby could not start another match after victory."):
 		return false
-	if not await _wait(func(): return session.guest_id == 0, "Guest did not close the last match."):
+	if not await _wait(func(): return session.ready_to_play, "Guest did not enter the third match before dropping."):
 		return false
-	if not _check(sim.match_state.reason == "partner_disconnected" and sim.paused and session.active(), "Disconnect must end the round and keep the host lobby open."):
+	if not await _wait(func(): return session.guest_id == 0, "Guest did not drop from the third match."):
 		return false
-	print("PASS: two seats defended all nine waves with %.1f temple HP. Partner disconnect ended the next round." % surviving_hp)
+	if not _check(sim.match_state.status == "playing" and not sim.paused and session.active(), "Single partner drop must keep the match running for the remaining commander."):
+		return false
+	var ai := root.get_node("RTSCommanderAI")
+	if not _check(ai.is_coop_partner(2) and sim.match_state.get("ai_seats") == [2], "AI engine must take over Seat 2 when the guest drops."):
+		return false
+	var p2_before: int = sim.units.values().filter(func(u): return u.owner == 2).size()
+	sim.step_ticks(34 * sim.TICK_RATE)
+	var p2_after: int = sim.units.values().filter(func(u): return u.owner == 2).size()
+	if not _check(sim.match_state.status == "playing" and sim.match_state.wave >= 1 and (p2_after > p2_before or sim.players[2].crystal < 425), "Remaining commander continues through Wave 1 alongside the AI partner."):
+		return false
+	session.leave()
+	if not _check(sim.match_state.status == "finished" and sim.match_state.reason == "all_players_disconnected", "When the second partner also drops, the match ends immediately."):
+		return false
+	print("PASS: two seats defended all nine waves with %.1f temple HP, AI took over on partner drop, and game ended when both dropped." % surviving_hp)
 	return true
 
 func _guest(port: int) -> bool:
@@ -128,7 +147,7 @@ func _guest(port: int) -> bool:
 		await process_frame
 	if not _check(sim.match_state.reason == "temple_activated" and sim.player_won(2) and sim.match_state.wave == 9, "Guest did not receive the shared victory."):
 		return false
-	if not await _wait(func(): return sim.match_state.get("seed") == THIRD_SEED, "Guest did not receive the final lobby restart."):
+	if not await _wait(func(): return sim.match_state.get("seed") == THIRD_SEED and session.ready_to_play, "Guest did not receive the final lobby restart."):
 		return false
 	print("PASS: guest orders, restart, state replication and shared victory.")
 	return true
@@ -171,3 +190,40 @@ func _defend(owner: int) -> void:
 			if sim.can_place_structure("silo", site + offset):
 				session.issue_order([workers[0].tag], "build_silo", site + offset, 0, "", false)
 				break
+
+func _host_drop(port: int) -> bool:
+	if not _check(session.host(port), "Could not start host for host-drop test."):
+		return false
+	if not await _wait(func(): return session.guest_id > 0, "Guest did not join host-drop lobby."):
+		return false
+	if not _check(session.start_match("easy", 0, SECOND_SEED), "Could not start match before host drop."):
+		return false
+	if not await _wait(func(): return session.ready_to_play, "Match did not become ready before host drop."):
+		return false
+	sim.step_ticks(128)
+	await create_timer(0.25).timeout
+	session.leave()
+	print("PASS: host dropped mid-match cleanly.")
+	return true
+
+func _guest_survive(port: int) -> bool:
+	if not _check(session.join("127.0.0.1", port), "Guest could not join host-drop lobby."):
+		return false
+	if not await _wait(func(): return session.ready_to_play and sim.tick > 0, "Guest did not enter match before host drop."):
+		return false
+	if not await _wait(func(): return not session.active(), "Guest did not detect host drop."):
+		return false
+	var ai := root.get_node("RTSCommanderAI")
+	if not _check(not sim.remote_replica and not sim.paused and sim.match_state.status == "playing", "Guest must promote to live local play when host drops."):
+		return false
+	if not _check(session.seat() == 2 and ai.is_coop_partner(1) and sim.match_state.get("ai_seats") == [1], "AI engine must take over Seat 1 when the host drops."):
+		return false
+	var p1_before: int = sim.units.values().filter(func(u): return u.owner == 1).size()
+	sim.step_ticks(34 * sim.TICK_RATE)
+	var p1_after: int = sim.units.values().filter(func(u): return u.owner == 1).size()
+	if not _check(sim.match_state.status == "playing" and sim.match_state.wave >= 1 and (p1_after > p1_before or sim.players[1].crystal < 425), "Guest continues playing through Wave 1 alongside AI Seat 1."):
+		return false
+	if not _check(sim.surrender(session.seat()).ok and sim.match_state.status == "finished", "Match ends when the remaining guest also quits."):
+		return false
+	print("PASS: guest continued playing Seat 2 with AI Seat 1 after host dropped.")
+	return true

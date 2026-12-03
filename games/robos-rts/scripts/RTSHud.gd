@@ -93,13 +93,15 @@ func _draw_match_status() -> void:
 		var reasons := {
 			"surrender": "Surrender", "temple_activated": "The lantern is lit",
 			"temple_destroyed": "The temple fell", "partner_disconnected": "Co-op connection ended",
+			"all_players_disconnected": "Both commanders disconnected",
 		}
 		_text(Vector2(650, 455), reasons.get(state.reason, "All opposing structures destroyed"), 20, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 620)
 		_text(Vector2(650, 494), "F8 — Play again", 19, C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 620)
 
 func _draw_coop_objective(state: Dictionary) -> void:
 	var difficulty_label: String = "Brutal+ %d" % state.intensity if state.intensity > 0 else str(state.difficulty).capitalize()
-	_text(Vector2(32, 51), "Co-op · %s  |  F8 Match menu" % difficulty_label, 17, C_MUTED)
+	var ai_tag := "  ·  AI partner" if not state.get("ai_seats", []).is_empty() else ""
+	_text(Vector2(32, 51), "Co-op · %s%s  |  F8 Match menu" % [difficulty_label, ai_tag], 17, C_MUTED)
 	var forecast := str(state.next_wave_lanes).split(" | ", true, 1)
 	var has_siege := forecast.size() > 1
 	var frame_height := 114 + (24 if has_siege else 0) + (33 if not state.mutators.is_empty() else 0)

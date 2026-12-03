@@ -21,7 +21,8 @@ func _run() -> void:
 	session = root.get_node("RTSCoop")
 	var invite := OS.get_environment("ROBOS_TEST_GAME_INVITE")
 	var args := OS.get_cmdline_user_args()
-	var expected_seat := int(args[0]) if not args.is_empty() else 0
+	var solo_start := args.size() >= 2 and args[0] == "solo"
+	var expected_seat := int(args[1] if solo_start else (args[0] if not args.is_empty() else "0"))
 	if not session.join_hosted(invite):
 		push_error("Hosted test needs a validly formatted invite.")
 		quit(1)
@@ -33,9 +34,28 @@ func _run() -> void:
 			print("PASS: dedicated worker rejected an invalid seat invite.")
 		quit(0 if rejected else 1)
 		return
-	var ok := await _play(expected_seat)
+	var ok := false
+	if solo_start:
+		ok = await _play_solo_hosted(expected_seat)
+	else:
+		ok = await _play(expected_seat)
 	session.leave()
 	quit(0 if ok else 1)
+
+func _play_solo_hosted(expected_seat: int) -> bool:
+	if not await _wait(func(): return session.seat() == expected_seat and session.can_start(), "Reserved hosted seat could not request an AI-partner start."):
+		return false
+	if not session.start_match("brutal_plus", 6):
+		push_error("Could not request a solo hosted start with AI partner.")
+		return false
+	if not await _wait(func(): return session.ready_to_play and sim.tick > 0, "The server never started the solo hosted match."):
+		return false
+	var ai_seat := 3 - expected_seat
+	if sim.match_state.get("ai_seats") != [ai_seat]:
+		push_error("Hosted worker did not assign AI engine to empty seat %d." % ai_seat)
+		return false
+	print("PASS: dedicated seat %d started hosted Brutal+ match immediately with AI partner in seat %d." % [expected_seat, ai_seat])
+	return true
 
 func _play(expected_seat: int) -> bool:
 	if not await _wait(func(): return session.ready_to_play and sim.tick > 0, "The server never started an authoritative match."):
@@ -54,11 +74,13 @@ func _play(expected_seat: int) -> bool:
 	var both_paid := func(): return halls.values().all(func(tag): return sim.units[tag].production_queue.size() == 1)
 	if not await _wait(both_paid, "Both seats should train exactly one unit from independently validated commands."):
 		return false
-	if not await _wait(func(): return sim.match_state.wave >= 1, "The dedicated server never launched the first wave.", 45):
-		return false
 	if expected_seat == 2:
-		session.surrender()
-	if not await _wait(func(): return sim.match_state.get("reason") == "surrender", "Both clients should receive the shared result."):
+		# Seat 2 drops mid-game; Seat 1 must be able to keep playing with AI taking over Seat 2!
+		print("PASS: dedicated seat 2 validated commands and disconnected mid-match.")
+		return true
+	if not await _wait(func(): return sim.match_state.get("ai_seats") == [2] and sim.match_state.status == "playing", "Dedicated server did not keep match running with AI taking over dropped seat 2."):
 		return false
-	print("PASS: dedicated seat %d validated commands, replicated wave %d and received surrender." % [expected_seat, sim.match_state.wave])
+	if not await _wait(func(): return sim.match_state.wave >= 1 and sim.match_state.status == "playing", "Remaining seat 1 could not continue playing through wave 1 after partner drop.", 45):
+		return false
+	print("PASS: dedicated seat 1 continued playing through wave %d with AI partner after seat 2 dropped." % sim.match_state.wave)
 	return true
