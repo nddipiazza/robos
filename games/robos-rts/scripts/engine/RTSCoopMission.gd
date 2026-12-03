@@ -28,13 +28,23 @@ const WAVES := [
 ]
 
 var active: Dictionary = {}
+var lanes: Dictionary = {}
 var tuning: Dictionary
 var warned := false
 
 static func valid_settings(difficulty: String, intensity: int) -> bool:
 	return (difficulty in DIFFICULTIES and intensity == 0) or (difficulty == "brutal_plus" and intensity >= 1 and intensity <= 6)
 
-func begin(sim, difficulty: String, intensity: int, seed_value: int) -> void:
+func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: Dictionary = {}) -> void:
+	lanes = LANES.duplicate(true)
+	var configured: Dictionary = scenario.get("raid_lanes", {})
+	for id in lanes:
+		var lane: Dictionary = configured.get(id, {})
+		for key in ["entry", "battery", "formation"]:
+			var point = lane.get(key, [])
+			if point is Array and point.size() == 2:
+				lanes[id][key] = Vector2(float(point[0]), float(point[1]))
+		lanes[id]["name"] = str(lane.get("name", id))
 	tuning = DIFFICULTIES["brutal" if intensity > 0 else difficulty]
 	var roll := Mutators.roll(intensity, seed_value) if intensity > 0 else {"mutators": [], "score": 0}
 	active.clear()
@@ -61,8 +71,10 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int) -> void:
 		"hold_until": 30 + (WAVES.size() - 1) * int(tuning.interval) + 38,
 	}
 	if difficulty == "easy":
-		sim.spawn_unit("howitzer", 1, Vector2(60, 64))
-		sim.spawn_unit("howitzer", 2, Vector2(100, 64))
+		var reinforcements: Array = scenario.get("easy_reinforcements", [[60, 64], [100, 64]])
+		for index in reinforcements.size():
+			var point: Array = reinforcements[index]
+			sim.spawn_unit("howitzer", index + 1, Vector2(float(point[0]), float(point[1])))
 
 func before_tick(sim) -> void:
 	var state: Dictionary = sim.match_state
@@ -101,13 +113,17 @@ func after_tick(sim) -> void:
 		sim._finish_match(1, "temple_activated")
 
 func _warning_text(wave: Dictionary, index: int) -> String:
-	var lanes: Array = wave.lanes.duplicate()
+	var approaches: PackedStringArray = []
+	for id in wave.lanes:
+		approaches.append(lanes[id].name)
 	if active.has("underpass") and index >= 2:
-		lanes.append("Rear")
-	var text := ", ".join(lanes)
-	var siege_lanes := _siege_lanes(wave)
-	if not siege_lanes.is_empty():
-		text += " | Siege " + "/".join(siege_lanes)
+		approaches.append(lanes["Rear"].name)
+	var text := ", ".join(approaches)
+	var batteries := PackedStringArray()
+	for id in _siege_lanes(wave):
+		batteries.append(lanes[id].name)
+	if not batteries.is_empty():
+		text += " | Siege " + "/".join(batteries)
 	return text
 
 func _siege_lanes(wave: Dictionary) -> PackedStringArray:
@@ -123,9 +139,11 @@ func _alert(sim, message: String) -> void:
 		sim.notice.emit(owner, message, "warn")
 
 func _spawn_column(sim, lane: String, wave: Dictionary, temple: Dictionary, main_raid: bool = true) -> void:
-	var entry: Vector2 = LANES[lane].entry
-	var tangent: Vector2 = LANES[lane].formation
+	var entry: Vector2 = lanes[lane].entry
+	var tangent: Vector2 = lanes[lane].formation.normalized()
 	var depth := tangent.orthogonal()
+	if depth.dot(temple.pos - entry) < 0.0:
+		depth = -depth
 	var slot := 0
 	var counts := float(tuning.count)
 	if main_raid and active.has("deeper_nests"):
@@ -142,7 +160,7 @@ func _spawn_column(sim, lane: String, wave: Dictionary, temple: Dictionary, main
 			slot += 1
 
 func _spawn_battery(sim, lane: String, temple: Dictionary) -> void:
-	var battery: Dictionary = _spawn_raider(sim, "blight_hurler", LANES[lane].battery)
+	var battery: Dictionary = _spawn_raider(sim, "blight_hurler", lanes[lane].battery)
 	battery.name = "Vault Borer"
 	battery.max_hp *= 1.75
 	battery.hp = battery.max_hp

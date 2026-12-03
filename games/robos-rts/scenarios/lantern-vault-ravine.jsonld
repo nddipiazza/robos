@@ -1,0 +1,90 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/ns/kgraph#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#"
+  },
+  "@id": "urn:robos:rts:scenario:lantern-vault-ravine",
+  "@type": "robos:RTSTestScenario",
+  "name": "The Lantern Vault",
+  "mode": "coop",
+  "map": {
+    "width": 192,
+    "height": 144,
+    "terrain_style": "basalt",
+    "cliffs": [
+      [
+        [28, 0], [98, 0], [98, 10], [94, 20],
+        [96, 29], [93, 35], [85, 35], [77, 39], [71, 44],
+        [68, 49], [61, 49], [55, 42], [44, 35], [36, 24], [26, 15], [24, 6]
+      ],
+      [
+        [128, 0], [192, 0], [192, 41], [179, 41], [164, 40], [149, 44],
+        [139, 51], [139, 57], [132, 57], [127, 48], [120, 41],
+        [112, 38], [109, 32], [113, 23], [120, 14], [125, 6]
+      ],
+      [
+        [0, 28], [13, 29], [23, 37], [34, 48], [45, 54],
+        [54, 58], [56, 63], [47, 65], [43, 71], [43, 81], [48, 88], [56, 92],
+        [63, 93], [65, 99], [54, 108], [41, 117], [27, 121], [12, 119], [0, 121]
+      ],
+      [
+        [52, 144], [55, 134], [65, 123], [75, 112],
+        [79, 105], [85, 107], [89, 115], [97, 120], [109, 121], [120, 118],
+        [128, 111], [132, 101], [131, 91], [135, 76], [141, 73],
+        [153, 74], [168, 76], [181, 74], [192, 75], [192, 144]
+      ],
+      [
+        [155, 54], [164, 52], [167, 58], [162, 63], [154, 61]
+      ],
+      [
+        [0, 0], [15, 0], [11, 9], [0, 15]
+      ],
+      [
+        [0, 132], [16, 134], [28, 139], [33, 144], [0, 144]
+      ]
+    ]
+  },
+  "raid_lanes": {
+    "West": {"name": "Switchback", "entry": [16, 20], "battery": [64, 56], "formation": [0.62, -0.78]},
+    "North": {"name": "Gate", "entry": [111, 10], "battery": [102, 35], "formation": [0.95, 0.31]},
+    "East": {"name": "Causeway", "entry": [180, 57], "battery": [130, 66], "formation": [0.12, 0.99]},
+    "Rear": {"name": "Underpass", "entry": [39, 131], "formation": [0.68, 0.73]}
+  },
+  "easy_reinforcements": [[83, 56], [109, 58]],
+  "players": {
+    "1": {"crystal": 425, "aether": 100, "faction": "humans"},
+    "2": {"crystal": 425, "aether": 100, "faction": "humans"},
+    "3": {"crystal": 0, "aether": 0, "faction": "monsters"}
+  },
+  "resources": [
+    {"type": "crystal_field", "x": 51, "y": 69},
+    {"type": "crystal_field", "x": 48, "y": 73},
+    {"type": "crystal_field", "x": 48, "y": 77},
+    {"type": "crystal_field", "x": 49, "y": 81},
+    {"type": "crystal_field", "x": 52, "y": 85},
+    {"type": "crystal_field", "x": 56, "y": 87},
+    {"type": "aether_vent", "x": 63, "y": 87},
+    {"type": "crystal_field", "x": 97, "y": 113},
+    {"type": "crystal_field", "x": 102, "y": 115},
+    {"type": "crystal_field", "x": 107, "y": 115},
+    {"type": "crystal_field", "x": 112, "y": 114},
+    {"type": "crystal_field", "x": 117, "y": 112},
+    {"type": "crystal_field", "x": 121, "y": 108},
+    {"type": "aether_vent", "x": 125, "y": 99}
+  ],
+  "units": [
+    {"type": "lantern_temple", "owner": 0, "id": "lantern_temple", "x": 96, "y": 64},
+    {"type": "colony_hub", "owner": 1, "x": 61, "y": 76},
+    {"type": "muster_hall", "owner": 1, "x": 75, "y": 74},
+    {"type": "silo", "owner": 1, "x": 71, "y": 85},
+    {"type": "pioneer", "owner": 1, "count": 8, "x": 53, "y": 74, "spread": 2.2, "auto_harvest": true},
+    {"type": "rifleman", "owner": 1, "count": 6, "x": 77, "y": 58, "spread": 2.5},
+    {"type": "breacher", "owner": 1, "count": 2, "x": 82, "y": 64, "spread": 2.8},
+    {"type": "colony_hub", "owner": 2, "x": 109, "y": 103},
+    {"type": "muster_hall", "owner": 2, "x": 108, "y": 88},
+    {"type": "silo", "owner": 2, "x": 95, "y": 104},
+    {"type": "pioneer", "owner": 2, "count": 8, "x": 105, "y": 108, "spread": 2.2, "auto_harvest": true},
+    {"type": "rifleman", "owner": 2, "count": 6, "x": 109, "y": 69, "spread": 2.5},
+    {"type": "breacher", "owner": 2, "count": 2, "x": 105, "y": 63, "spread": 2.8}
+  ]
+}

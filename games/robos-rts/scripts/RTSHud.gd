@@ -100,23 +100,28 @@ func _draw_match_status() -> void:
 func _draw_coop_objective(state: Dictionary) -> void:
 	var difficulty_label: String = "Brutal+ %d" % state.intensity if state.intensity > 0 else str(state.difficulty).capitalize()
 	_text(Vector2(32, 51), "Co-op · %s  |  F8 Match menu" % difficulty_label, 17, C_MUTED)
-	var frame := Rect2(24, 66, 510, 114 if state.mutators.is_empty() else 147)
+	var forecast := str(state.next_wave_lanes).split(" | ", true, 1)
+	var has_siege := forecast.size() > 1
+	var frame_height := 114 + (24 if has_siege else 0) + (33 if not state.mutators.is_empty() else 0)
+	var frame := Rect2(24, 66, 550, frame_height)
 	_frame(frame)
 	var remaining := _fmt_time(maxf(0, ceilf(state.hold_until - SimEngine.sim_time)))
 	_text(Vector2(40, 92), "Lantern Temple", 20, C_GOLD)
-	_text_r(516, 92, "%s to activation  ·  F3 focus" % remaining, 16, C_TEXT)
+	_text_r(556, 92, "%s to activation  ·  F3 focus" % remaining, 16, C_TEXT)
 	var hp: float = state.temple_hp
 	var ratio := clampf(hp / state.temple_max_hp, 0.0, 1.0)
-	_bar(Rect2(40, 104, 476, 20), ratio, C_GOLD if ratio > 0.35 else C_RED, "%d / %d" % [ceili(hp), state.temple_max_hp])
+	_bar(Rect2(40, 104, 516, 20), ratio, C_GOLD if ratio > 0.35 else C_RED, "%d / %d" % [ceili(hp), state.temple_max_hp])
 	var next: String = "Final stand"
 	if state.next_wave_at > 0:
-		next = "%s in %s" % [state.next_wave_lanes, _fmt_time(maxf(0, ceilf(state.next_wave_at - SimEngine.sim_time)))]
-	_text(Vector2(40, 152), "Wave %d/%d  ·  %s" % [state.wave, state.wave_count, next], 16, C_TEXT)
+		next = "%s in %s" % [forecast[0], _fmt_time(maxf(0, ceilf(state.next_wave_at - SimEngine.sim_time)))]
+	_text(Vector2(40, 152), "Wave %d/%d  ·  %s" % [state.wave, state.wave_count, next], 15, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 516)
+	if has_siege:
+		_text(Vector2(40, 176), forecast[1], 15, C_GOLD)
 	if not state.mutators.is_empty():
 		var names: PackedStringArray = []
 		for mutator in state.mutators:
 			names.append(mutator.name)
-		_text(Vector2(40, 184), " · ".join(names), 15, C_GOLD)
+		_text(Vector2(40, 184 + (24 if has_siege else 0)), " · ".join(names), 15, C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 516)
 
 func _text_r(right: float, y: float, s: String, size: int, col: Color = C_TEXT) -> void:
 	_text(Vector2(right - _text_w(s, size), y), s, size, col)
@@ -329,23 +334,52 @@ func _draw_minimap_terrain(canvas: Node2D) -> void:
 	var mm: Rect2 = main.MINIMAP
 	var sx := mm.size.x / SimEngine.map_width
 	var sy := mm.size.y / SimEngine.map_height
-	canvas.draw_rect(mm, Color("#56683a"))
+	var basalt := SimEngine.terrain_style == "basalt"
+	var colors := {
+		"land": Color("#657981") if basalt else Color("#56683a"),
+		"water": Color("#215765") if basalt else Color("#16364f"),
+		"cliff": Color("#2b3541") if basalt else Color("#3a3029"),
+		"plateau": Color("#829396") if basalt else Color("#a8946b")
+	}
+	canvas.draw_rect(mm, colors.land)
+	if basalt and SimEngine.is_coop():
+		for u in SimEngine.units.values():
+			if u.get("unit_type", "") == "lantern_temple":
+				var ring := PackedVector2Array()
+				for i in range(8):
+					var ang := PI * 0.125 + TAU * float(i) / 8.0
+					ring.append(mm.position + (u["pos"] + Vector2(cos(ang), sin(ang)) * 18.5) * Vector2(sx, sy))
+				canvas.draw_colored_polygon(ring, Color("#566973"))
+				break
 	for water in SimEngine.water_polygons:
 		var points = PackedVector2Array()
 		for point in water:
 			points.append(mm.position + point * Vector2(sx, sy))
-		canvas.draw_colored_polygon(points, Color("#16364f"))
+		canvas.draw_colored_polygon(points, colors.water)
 	for bridge in SimEngine.land_bridges:
 		canvas.draw_rect(Rect2(mm.position + bridge.position * Vector2(sx, sy), bridge.size * Vector2(sx, sy)), Color("#94815d"))
 	for tile in SimEngine.terrain_tiles:
-		var color: Color = {"land": Color("#56683a"), "water": Color("#16364f"), "cliff": Color("#3a3029"), "plateau": Color("#a8946b")}.get(str(tile.terrain), Color.WHITE)
+		var color: Color = colors.get(str(tile.terrain), Color.WHITE)
 		canvas.draw_rect(Rect2(mm.position + Vector2(float(tile.x), float(tile.y)) * Vector2(sx, sy), Vector2(4, 4) * Vector2(sx, sy)), color)
 	for hg in SimEngine.high_ground_zones:
-		canvas.draw_rect(Rect2(mm.position + hg.position * Vector2(sx, sy), hg.size * Vector2(sx, sy)), Color("#a8946b"))
+		canvas.draw_rect(Rect2(mm.position + hg.position * Vector2(sx, sy), hg.size * Vector2(sx, sy)), colors.plateau)
 	for rmp in SimEngine.ramps:
 		canvas.draw_rect(Rect2(mm.position + rmp.position * Vector2(sx, sy), rmp.size * Vector2(sx, sy)), Color("#bba97d"))
 	for obs in SimEngine.terrain_obstacles:
-		canvas.draw_rect(Rect2(mm.position + obs.position * Vector2(sx, sy), obs.size * Vector2(sx, sy)), Color("#3a3029"))
+		canvas.draw_rect(Rect2(mm.position + obs.position * Vector2(sx, sy), obs.size * Vector2(sx, sy)), colors.cliff)
+	for poly in SimEngine.cliff_polygons:
+		var points := PackedVector2Array()
+		for pt in poly:
+			points.append(mm.position + pt * Vector2(sx, sy))
+		canvas.draw_colored_polygon(points, colors.cliff)
+		if basalt:
+			for inner in Geometry2D.offset_polygon(poly, -3.4, Geometry2D.JOIN_SQUARE):
+				var inner_pts := PackedVector2Array()
+				for pt in inner:
+					inner_pts.append(mm.position + pt * Vector2(sx, sy))
+				canvas.draw_colored_polygon(inner_pts, Color("#1b232e"))
+			points.append(points[0])
+			canvas.draw_polyline(points, Color("#415262"), 1.2)
 	for r in SimEngine.resources.values():
 		var p: Vector2 = main.world_to_minimap(r["pos"])
 		canvas.draw_circle(p, 2.4, C_CRYSTAL if r["resource_type"] == "crystal_field" else C_AETHER)

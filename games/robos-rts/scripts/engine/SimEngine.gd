@@ -38,6 +38,10 @@ var map_height: float = 96.0
 var scenario_name: String = "Starfall Canyon — Humans vs Monsters vs Aliens"
 
 var terrain_obstacles: Array[Rect2] = []
+var cliff_polygons: Array[PackedVector2Array] = []
+var cliff_cells: Dictionary = {}
+var _cliff_interior_cells: Dictionary = {}
+var _cliff_edge_buckets: Dictionary = {}
 var high_ground_zones: Array[Rect2] = []
 var ramps: Array[Rect2] = []
 var water_polygons: Array[PackedVector2Array] = []
@@ -45,6 +49,7 @@ var land_bridges: Array[Rect2] = []
 var water_cells: Dictionary = {}
 var unlimited_resources: bool = false
 var terrain_tiles: Array = []
+var terrain_style := ""
 
 var players: Dictionary = {}
 var next_tag: int = 1001
@@ -126,6 +131,10 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	resources.clear()
 	spatial_grid.clear()
 	terrain_obstacles.clear()
+	cliff_polygons.clear()
+	cliff_cells.clear()
+	_cliff_interior_cells.clear()
+	_cliff_edge_buckets.clear()
 	high_ground_zones.clear()
 	ramps.clear()
 	water_polygons.clear()
@@ -133,6 +142,7 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	water_cells.clear()
 	unlimited_resources = false
 	terrain_tiles.clear()
+	terrain_style = ""
 	recent_events.clear()
 	command_history.clear()
 	match_state.clear()
@@ -330,7 +340,7 @@ func load_scenario_dict(data: Dictionary) -> Dictionary:
 	_recompute_supplies()
 	RTSCommanderAI.configure_from_scenario([] if coop else data.get("directives", []))
 	if coop:
-		coop_mission.begin(self, difficulty, intensity, s_seed)
+		coop_mission.begin(self, difficulty, intensity, s_seed, data)
 	emit_signal("scenario_loaded", scenario_name)
 	return {"ok": true, "scenario": scenario_name, "unit_count": units.size()}
 
@@ -484,6 +494,8 @@ func can_place_structure(structure_type: String, pos: Vector2) -> bool:
 			return false
 	if pos.x < radius + 1 or pos.y < radius + 1 or pos.x > map_width - radius - 1 or pos.y > map_height - radius - 1:
 		return false
+	if is_cliff_at(pos, radius):
+		return false
 	for obs in terrain_obstacles:
 		if obs.grow(radius).has_point(pos):
 			return false
@@ -497,6 +509,7 @@ func can_place_structure(structure_type: String, pos: Vector2) -> bool:
 	return true
 
 func _configure_water(map_cfg: Dictionary) -> void:
+	terrain_style = str(map_cfg.get("terrain_style", ""))
 	terrain_tiles = map_cfg.get("terrain_tiles", []).duplicate(true)
 	for bridge in map_cfg.get("bridges", []):
 		land_bridges.append(Rect2(float(bridge.x), float(bridge.y), float(bridge.w), float(bridge.h)))
@@ -537,6 +550,92 @@ func _configure_water(map_cfg: Dictionary) -> void:
 					terrain_obstacles.append(rect)
 				"plateau":
 					high_ground_zones.append(rect)
+	_configure_cliffs(map_cfg.get("cliffs", []))
+
+func _configure_cliffs(raw_cliffs: Array) -> void:
+	for entry in raw_cliffs:
+		if not entry is Array:
+			continue
+		var poly := PackedVector2Array()
+		for pt in entry:
+			if pt is Array and pt.size() >= 2:
+				poly.append(Vector2(float(pt[0]), float(pt[1])))
+		if poly.size() >= 3:
+			cliff_polygons.append(poly)
+	if cliff_polygons.is_empty():
+		return
+	var reach := 6.5
+	for poly in cliff_polygons:
+		var n := poly.size()
+		for i in range(n):
+			var a: Vector2 = poly[i]
+			var b: Vector2 = poly[(i + 1) % n]
+			var bx0 := int(floor((minf(a.x, b.x) - reach) / SPATIAL_CELL_SIZE))
+			var bx1 := int(floor((maxf(a.x, b.x) + reach) / SPATIAL_CELL_SIZE))
+			var by0 := int(floor((minf(a.y, b.y) - reach) / SPATIAL_CELL_SIZE))
+			var by1 := int(floor((maxf(a.y, b.y) + reach) / SPATIAL_CELL_SIZE))
+			var seg := [a, b]
+			for bx in range(bx0, bx1 + 1):
+				for by in range(by0, by1 + 1):
+					var key := Vector2i(bx, by)
+					if not _cliff_edge_buckets.has(key):
+						_cliff_edge_buckets[key] = []
+					_cliff_edge_buckets[key].append(seg)
+	var cols := int(ceil(map_width / PATH_CELL_SIZE))
+	var rows := int(ceil(map_height / PATH_CELL_SIZE))
+	for x in range(cols):
+		for y in range(rows):
+			var cell := Vector2i(x, y)
+			var center := Vector2(x + 0.5, y + 0.5) * PATH_CELL_SIZE
+			var inside := false
+			var all_corners := true
+			var corners := [
+				Vector2(x, y) * PATH_CELL_SIZE,
+				Vector2(x + 1, y) * PATH_CELL_SIZE,
+				Vector2(x + 1, y + 1) * PATH_CELL_SIZE,
+				Vector2(x, y + 1) * PATH_CELL_SIZE,
+			]
+			for poly in cliff_polygons:
+				if Geometry2D.is_point_in_polygon(center, poly):
+					inside = true
+					for c in corners:
+						if not Geometry2D.is_point_in_polygon(c, poly):
+							all_corners = false
+							break
+					break
+			if inside:
+				cliff_cells[cell] = true
+				if all_corners:
+					_cliff_interior_cells[cell] = true
+				continue
+			var bucket := Vector2i(int(floor(center.x / SPATIAL_CELL_SIZE)), int(floor(center.y / SPATIAL_CELL_SIZE)))
+			if _cliff_edge_buckets.has(bucket):
+				for seg in _cliff_edge_buckets[bucket]:
+					if Geometry2D.get_closest_point_to_segment(center, seg[0], seg[1]).distance_squared_to(center) <= 0.25:
+						cliff_cells[cell] = true
+						break
+
+func is_cliff_at(pos: Vector2, radius: float = 0.0) -> bool:
+	if cliff_polygons.is_empty():
+		return false
+	var cell := Vector2i(int(floor(pos.x / PATH_CELL_SIZE)), int(floor(pos.y / PATH_CELL_SIZE)))
+	if _cliff_interior_cells.has(cell):
+		return true
+	var bucket := Vector2i(int(floor(pos.x / SPATIAL_CELL_SIZE)), int(floor(pos.y / SPATIAL_CELL_SIZE)))
+	if _cliff_edge_buckets.has(bucket):
+		var r2 := radius * radius
+		for seg in _cliff_edge_buckets[bucket]:
+			if Geometry2D.get_closest_point_to_segment(pos, seg[0], seg[1]).distance_squared_to(pos) <= r2:
+				return true
+		for poly in cliff_polygons:
+			if Geometry2D.is_point_in_polygon(pos, poly):
+				return true
+		return false
+	if cliff_cells.has(cell):
+		for poly in cliff_polygons:
+			if Geometry2D.is_point_in_polygon(pos, poly):
+				return true
+	return false
 
 # Compile brush cells into rectangles so a large bucket fill does not create
 # thousands of terrain meshes or repeated shoreline geometry.
@@ -749,6 +848,8 @@ func _rebuild_astar_grid() -> void:
 
 	for obs in terrain_obstacles:
 		_set_rect_solid(obs, true)
+	for cell in cliff_cells:
+		astar_grid.set_point_solid(cell, true)
 	for cell in water_cells:
 		astar_grid.set_point_solid(cell, true)
 
@@ -873,7 +974,7 @@ func _has_clear_line_of_walk(a: Vector2, b: Vector2, radius: float) -> bool:
 	return true
 
 func _is_point_blocked_by_static(p: Vector2, radius: float) -> bool:
-	if is_water_at(p, radius):
+	if is_water_at(p, radius) or is_cliff_at(p, radius * 0.75):
 		return true
 	if p.x < radius or p.y < radius or p.x > map_width - radius or p.y > map_height - radius:
 		return true
@@ -1216,7 +1317,7 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 			_approach_target(u, s_unit["pos"], dt)
 
 func _approach_target(u: Dictionary, target_pos: Vector2, dt: float) -> void:
-	if water_cells.is_empty():
+	if water_cells.is_empty() and cliff_polygons.is_empty():
 		_move_toward_point(u, target_pos, dt)
 	else:
 		_follow_order_path(u, target_pos, dt)
@@ -1373,6 +1474,29 @@ func _clamp_to_walkable(p: Vector2, radius: float, ignore_cliffs: bool = false) 
 	if is_water_at(res, radius * 0.5):
 		var cell = _find_nearest_walkable_cell(Vector2i(int(res.x / PATH_CELL_SIZE), int(res.y / PATH_CELL_SIZE)))
 		res = (Vector2(cell) + Vector2(0.5, 0.5)) * PATH_CELL_SIZE
+	if is_cliff_at(res, radius * 0.7):
+		var inside_poly := false
+		for poly in cliff_polygons:
+			if Geometry2D.is_point_in_polygon(res, poly):
+				inside_poly = true
+				break
+		if not inside_poly:
+			var bucket := Vector2i(int(floor(res.x / SPATIAL_CELL_SIZE)), int(floor(res.y / SPATIAL_CELL_SIZE)))
+			if _cliff_edge_buckets.has(bucket):
+				var best_pt: Vector2 = res
+				var best_d2 := INF
+				for seg in _cliff_edge_buckets[bucket]:
+					var cp := Geometry2D.get_closest_point_to_segment(res, seg[0], seg[1])
+					var d2 := cp.distance_squared_to(res)
+					if d2 < best_d2:
+						best_d2 = d2
+						best_pt = cp
+				var away: Vector2 = res - best_pt
+				if away.length_squared() > 0.0001:
+					res = best_pt + away.normalized() * (radius * 0.72 + 0.05)
+		if inside_poly or is_cliff_at(res, radius * 0.65):
+			var c_cell := _find_nearest_walkable_cell(Vector2i(int(res.x / PATH_CELL_SIZE), int(res.y / PATH_CELL_SIZE)))
+			res = (Vector2(c_cell) + Vector2(0.5, 0.5)) * PATH_CELL_SIZE
 	for obs in terrain_obstacles:
 		var exp_rect = obs.grow(radius * 0.7)
 		if exp_rect.has_point(res):
@@ -1893,9 +2017,10 @@ func get_observation(perspective_player: int = 0) -> Dictionary:
 			"width": map_width,
 			"height": map_height,
 			"obstacles": _rects_to_dicts(terrain_obstacles),
+			"cliffs": _polygons_to_arrays(cliff_polygons),
 			"high_ground": _rects_to_dicts(high_ground_zones),
 			"ramps": _rects_to_dicts(ramps),
-			"water": _water_to_arrays(), "bridges": _rects_to_dicts(land_bridges),
+			"water": _polygons_to_arrays(water_polygons), "bridges": _rects_to_dicts(land_bridges),
 			"terrain_tiles": terrain_tiles.duplicate(true)
 		},
 		"players": players.duplicate(true),
@@ -1904,9 +2029,9 @@ func get_observation(perspective_player: int = 0) -> Dictionary:
 		"recent_events": recent_events.slice(max(0, recent_events.size() - 15))
 	}
 
-func _water_to_arrays() -> Array:
+func _polygons_to_arrays(polygons: Array[PackedVector2Array]) -> Array:
 	var out: Array = []
-	for polygon in water_polygons:
+	for polygon in polygons:
 		var points: Array = []
 		for point in polygon:
 			points.append([point.x, point.y])

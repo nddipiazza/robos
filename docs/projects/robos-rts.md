@@ -112,6 +112,8 @@ For dedicated hosting, open **Game rooms** on a configured Linux host in **RobOS
 
 **The Lantern Vault** gives each commander an army, base and economy. Together, hold the Lantern Temple until it activates. The HUD tracks temple health and previews the direction of the next raid. Intercept Vault Borers before they can bombard the temple. **F3** centers the camera on the temple, and **F8** shows the session and any active mutators while the battle continues. The host can start another mission with the same partner after the result.
 
+The Lantern Temple stands at the center of a basalt defensive basin ringed by connected cliff massifs and staggered allied bays. Raiders wind down the Switchback from the northwest, push through the northern Gate, or split around the eastern gorge spire into the Causeway. The Underpass mutator opens a fourth approach between the allied bays from the southwest. The map ships with the hosted client build, so both commanders need the same version as the server worker.
+
 | Difficulty | What changes |
 |:---|:---|
 | Easy | Smaller, weaker waves, longer gaps, more temple health and one starting Howitzer per seat |

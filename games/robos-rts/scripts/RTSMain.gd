@@ -547,6 +547,8 @@ func placement_for(structure_id: String, wpos: Vector2) -> Dictionary:
 		return {"ok": true, "pos": pos, "reason": ""}
 	if pos.x < r or pos.y < r or pos.x > SimEngine.map_width - r or pos.y > SimEngine.map_height - r:
 		return {"ok": false, "pos": pos, "reason": "Cannot build outside the map."}
+	if SimEngine.is_water_at(pos, r) or SimEngine.is_cliff_at(pos, r * 0.8):
+		return {"ok": false, "pos": pos, "reason": "Cannot build there."}
 	for obs in SimEngine.terrain_obstacles:
 		if obs.grow(r * 0.8).has_point(pos):
 			return {"ok": false, "pos": pos, "reason": "Cannot build there."}

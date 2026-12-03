@@ -281,6 +281,13 @@ func _draw() -> void:
 		_draw_ramp(d["ramps"][i], font, {"layer": "ramps", "index": i})
 	for i in range(d["obstacles"].size()):
 		_draw_cliff(d["obstacles"][i], {"layer": "obstacles", "index": i})
+	for polygon in doc.cliff_polygons():
+		var c_pts := PackedVector2Array()
+		for pt in polygon:
+			c_pts.append(world_to_screen(pt))
+		draw_colored_polygon(c_pts, COLOR_CLIFF)
+		c_pts.append(c_pts[0])
+		draw_polyline(c_pts, Color("#415262"), 1.5)
 
 	for i in range(d["resources"].size()):
 		if visible_layers.resources:

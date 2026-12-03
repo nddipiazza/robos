@@ -2,7 +2,7 @@ extends SceneTree
 
 const Mission = preload("res://scripts/engine/RTSCoopMission.gd")
 const Mutators = preload("res://scripts/engine/RTSCoopMutators.gd")
-const TEMPLATE = "res://scenarios/lantern-vault.jsonld"
+const TEMPLATE = "res://scenarios/lantern-vault-ravine.jsonld"
 
 var failures: Array[String] = []
 
@@ -46,6 +46,8 @@ func _run() -> void:
 		data.difficulty = difficulty
 		check(sim.load_scenario_dict(data).ok, "Scenario should load on " + difficulty)
 		var state: Dictionary = sim.match_state
+		if difficulty == "easy":
+			_check_ravine_routes(sim)
 		check(state.mutators.is_empty(), "Base tiers should have no mutations.")
 		check(state.temple_hp < previous_hp, "Temple loses maximum health at each difficulty.")
 		previous_hp = state.temple_hp
@@ -58,7 +60,7 @@ func _run() -> void:
 		var ally: Dictionary = sim.units.values().filter(func(unit): return unit.owner == 1 and unit.unit_type == "rifleman")[0]
 		var partner: Dictionary = sim.units.values().filter(func(unit): return unit.owner == 2 and unit.unit_type == "rifleman")[0]
 		check(not sim.issue_command([ally.tag], "attack_target", partner.pos, partner.tag).ok, "Cannot target a teammate.")
-		check(not sim.issue_command([ally.tag], "attack_target", Vector2(80, 54), state.temple_tag).ok, "Cannot target the temple.")
+		check(not sim.issue_command([ally.tag], "attack_target", sim.units[state.temple_tag].pos, state.temple_tag).ok, "Cannot target the temple.")
 	check(not sim.is_hostile(1, 2) and sim.is_hostile(3, 2) and sim.is_hostile(3, 0), "Co-op teams are shared only against raiders.")
 	# With no orders or reinforcements the Brutal assault should reach and destroy the temple.
 	sim.step_ticks(int(sim.match_state.hold_until) * sim.TICK_RATE)
@@ -79,9 +81,10 @@ func _run() -> void:
 		temple.max_hp = temple.hp
 		var interval: int = Mission.DIFFICULTIES.brutal.interval
 		sim.step_ticks((30 + 2 * interval) * sim.TICK_RATE)
-		var rear_raiders: Array = sim.units.values().filter(func(unit): return unit.owner == 3 and unit.pos.y >= 89.0)
+		var entry: Vector2 = sim.coop_mission.lanes["Rear"].entry
+		var rear_raiders: Array = sim.units.values().filter(func(unit): return unit.owner == 3 and unit.pos.distance_to(entry) < 10)
 		check(sim.match_state.wave == 3 and not rear_raiders.is_empty(), "Underpass spawns an extra column behind the temple on wave 3.")
-		check("Siege West/East" in sim.match_state.next_wave_lanes, "The next-wave forecast identifies both batteries.")
+		check("Siege Switchback/Causeway" in sim.match_state.next_wave_lanes, "The next-wave forecast identifies both batteries.")
 		sim.step_ticks(interval * sim.TICK_RATE)
 		var batteries: Array = sim.units.values().filter(func(unit): return unit.name == "Vault Borer")
 		check(sim.match_state.wave == 4 and batteries.size() == 2, "Twin Sieges should spawn both batteries. Wave %d, batteries %d." % [sim.match_state.wave, batteries.size()])
@@ -95,3 +98,40 @@ func _run() -> void:
 	if failures.is_empty():
 		print("PASS: six Brutal+ brackets, four base tiers, allied ownership, mutated waves and temple defeat.")
 	quit(0 if failures.is_empty() else 1)
+
+func _check_ravine_routes(sim) -> void:
+	var temple: Vector2 = sim.units[sim.match_state.temple_tag].pos
+	check(sim.terrain_style == "basalt" and sim.cliff_polygons.size() >= 4 and sim.water_polygons.is_empty(), "The defensive basin uses connected basalt cliff massifs without a river.")
+	for cliff_probe in [Vector2(65, 20), Vector2(160, 20), Vector2(20, 75), Vector2(160, 110)]:
+		check(sim.is_cliff_at(cliff_probe) and sim._is_point_blocked_by_static(cliff_probe, 0.8), "Connected cliff massifs block movement at %s." % cliff_probe)
+	var halls: Array[Dictionary] = []
+	for unit in sim.units.values():
+		if unit.unit_type == "muster_hall":
+			halls.append(unit)
+			var position: Vector2 = unit.rally_pos
+			var route: Array = sim.compute_smooth_path(position, temple, 0.8)
+			check(not route.is_empty() and route[-1].distance_to(temple) < 15, "Both bases can reinforce the shared temple.")
+	check(halls.size() == 2, "Both commanders start with a Muster Hall.")
+	if halls.size() == 2:
+		var cross_route: Array = sim.compute_smooth_path(halls[0].rally_pos, halls[1].rally_pos, 0.8)
+		check(not cross_route.is_empty() and cross_route[-1].distance_to(halls[1].rally_pos) < 6, "Both allied bays connect openly across the defensive basin.")
+	check(sim.can_place_structure("silo", Vector2(82, 86)) and sim.can_place_structure("silo", Vector2(120, 90)), "Both allied bays have open buildable ground.")
+	for id in sim.coop_mission.lanes:
+		var lane: Dictionary = sim.coop_mission.lanes[id]
+		var tangent: Vector2 = lane.formation.normalized()
+		var depth: Vector2 = tangent.orthogonal()
+		if depth.dot(temple - lane.entry) < 0.0:
+			depth = -depth
+		for row in range(3):
+			for index in range(-3, 4):
+				var spawn: Vector2 = lane.entry + tangent * index * 2.15 + depth * row * 2.5
+				check(not sim._is_point_blocked_by_static(spawn, 0.8), "%s spawn footprint (%d,%d) is on walkable ground." % [lane.name, row, index])
+				var route: Array = sim.compute_smooth_path(spawn, temple, 0.8)
+				check(not route.is_empty() and route[-1].distance_to(temple) < 15, "%s formation can reach the temple." % lane.name)
+		if lane.has("battery"):
+			check(not sim._is_point_blocked_by_static(lane.battery, 1.45), "%s siege position is traversable." % lane.name)
+			var siege_route: Array = sim.compute_smooth_path(lane.battery, temple, 1.45)
+			check(not siege_route.is_empty() and siege_route[-1].distance_to(temple) < 15, "%s siege battery can advance to the temple." % lane.name)
+			for hall in halls:
+				var intercept: Array = sim.compute_smooth_path(hall.rally_pos, lane.battery, 0.8)
+				check(not intercept.is_empty() and intercept[-1].distance_to(lane.battery) < 5, "Commander %d can reach %s siege position." % [hall.owner, lane.name])

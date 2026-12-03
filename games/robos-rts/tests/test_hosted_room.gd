@@ -43,6 +43,9 @@ func _play(expected_seat: int) -> bool:
 	if session.seat() != expected_seat or not sim.remote_replica or sim.match_state.intensity != 6:
 		push_error("The worker did not assign the requested seat and host settings.")
 		return false
+	if sim.terrain_style != "basalt" or sim.cliff_polygons.size() < 4 or not sim.water_polygons.is_empty():
+		push_error("The hosted client did not load the revised defensive basin layout.")
+		return false
 	var halls: Dictionary = {}
 	for unit in sim.units.values():
 		if unit.unit_type == "muster_hall":

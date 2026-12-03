@@ -153,6 +153,7 @@ func _init_map_extensions(scenario: Dictionary, map_cfg: Dictionary) -> void:
 	data["expansions"] = map_cfg.get("expansions", []).duplicate(true)
 	data["water_channels"] = map_cfg.get("water_channels", []).duplicate(true)
 	data["bridges"] = map_cfg.get("bridges", []).duplicate(true)
+	data["cliffs"] = map_cfg.get("cliffs", []).duplicate(true)
 	data["terrain_tiles"] = {}
 	for tile in map_cfg.get("terrain_tiles", []):
 		var cell = Vector2i(int(float(tile.x) / TERRAIN_CELL_SIZE), int(float(tile.y) / TERRAIN_CELL_SIZE))
@@ -200,6 +201,9 @@ func terrain_at(cell: Vector2i) -> String:
 	for rect in data.obstacles:
 		if item_rect(rect).has_point(pos):
 			return "cliff"
+	for polygon in cliff_polygons():
+		if Geometry2D.is_point_in_polygon(pos, polygon):
+			return "cliff"
 	for polygon in water_polygons():
 		if Geometry2D.is_point_in_polygon(pos, polygon):
 			return "water"
@@ -207,6 +211,19 @@ func terrain_at(cell: Vector2i) -> String:
 		if item_rect(rect).has_point(pos):
 			return "plateau"
 	return "land"
+
+func cliff_polygons() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for entry in data.get("cliffs", []):
+		if not entry is Array:
+			continue
+		var poly := PackedVector2Array()
+		for pt in entry:
+			if pt is Array and pt.size() >= 2:
+				poly.append(Vector2(float(pt[0]), float(pt[1])))
+		if poly.size() >= 3:
+			out.append(poly)
+	return out
 
 func water_polygons() -> Array[PackedVector2Array]:
 	var signature = hash(data.water_channels)
@@ -331,7 +348,7 @@ func to_scenario() -> Dictionary:
 		map_cfg["high_ground"] = data["high_ground"].duplicate(true)
 	if not data["ramps"].is_empty():
 		map_cfg["ramps"] = data["ramps"].duplicate(true)
-	for field in ["starts", "expansions", "water_channels", "bridges"]:
+	for field in ["starts", "expansions", "water_channels", "bridges", "cliffs"]:
 		map_cfg[field] = data[field].duplicate(true)
 	map_cfg["terrain_tiles"] = []
 	for key in data.terrain_tiles:
