@@ -32,6 +32,7 @@ data class AssistantConfig(
     val recordAllSpeech: Boolean = true,
     val saveNonSpeechNoise: Boolean = false,
     val wakeWordEnabled: Boolean = true,
+    val requireAuthorizedSpeaker: Boolean = true,
     val robosServerEnabled: Boolean = true,
     val robosServerHost: String = "",
     val robosServerPort: Int = 19188,
@@ -147,6 +148,7 @@ enum class ActionOutcomeStatus(val label: String) {
     AMBIENT_RECORDED("Audio + Text Saved"),
     SERVER_OFFLINE_RECORDED_ONLY("Server Offline — Recorded Only (No Action)"),
     ACTION_EXECUTED("Action Executed on RobOS Server"),
+    UNAUTHORIZED_SPEAKER_BLOCKED("Blocked — Unauthorized Voice"),
     ACTION_FAILED("Server Error — Audio + Text Saved"),
 }
 

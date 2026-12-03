@@ -812,11 +812,13 @@ class SurveillanceCoordinator(
 
                 val outcome = when {
                     srvRes.actionExecuted && srvRes.skill != "unknown-command" -> ActionOutcomeStatus.ACTION_EXECUTED
+                    srvRes.unauthorizedSpeaker -> ActionOutcomeStatus.UNAUTHORIZED_SPEAKER_BLOCKED
                     srvRes.wakeWordDetected -> ActionOutcomeStatus.ACTION_FAILED
                     else -> ActionOutcomeStatus.AMBIENT_RECORDED
                 }
                 val summary = when {
                     outcome == ActionOutcomeStatus.ACTION_EXECUTED -> srvRes.actionDone.ifBlank { srvRes.skill.ifBlank { "Executed on RobOS Server" } }
+                    outcome == ActionOutcomeStatus.UNAUTHORIZED_SPEAKER_BLOCKED -> srvRes.error.ifBlank { "Blocked — speaker is not an authorized RobOS user" }
                     srvRes.wakeWordDetected -> srvRes.actionDone.ifBlank { srvRes.error.ifBlank { "Action failed on RobOS Server" } }
                     else -> ""
                 }

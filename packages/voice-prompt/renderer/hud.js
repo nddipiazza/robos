@@ -90,10 +90,20 @@ if (typeof document !== 'undefined') {
   const posLabel = document.getElementById('pos-label');
   const btnCloseHud = document.getElementById('btn-close-hud');
   const btnVoiceCommands = document.getElementById('btn-voice-commands');
+  const btnModeJournal = document.getElementById('btn-mode-journal');
+  const btnModeAssistant = document.getElementById('btn-mode-assistant');
   const btnSpeakerLock = document.getElementById('btn-speaker-lock');
   const speakerLockIcon = document.getElementById('speaker-lock-icon');
   const speakerLockLabel = document.getElementById('speaker-lock-label');
+  const btnAuthGate = document.getElementById('btn-auth-gate');
+  const authGateIcon = document.getElementById('auth-gate-icon');
+  const authGateLabel = document.getElementById('auth-gate-label');
   const ignoredVoicesPill = document.getElementById('ignored-voices-pill');
+  const welcomeHeading = document.getElementById('welcome-heading');
+  const welcomeDesc = document.getElementById('welcome-desc');
+  const assistantAskForm = document.getElementById('assistant-ask-form');
+  const assistantAskInput = document.getElementById('assistant-ask-input');
+  const btnAssistantAsk = document.getElementById('btn-assistant-ask');
 
 
   const positions = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];
@@ -129,12 +139,47 @@ if (typeof document !== 'undefined') {
     } catch {}
   }
 
+  let voiceMode = 'journal';
   let isolationEnabled = true;
+  let requireAuthorizedSpeaker = true;
   let ignoredHintTimer = null;
 
   function renderSpeakerIsolationUI(payload) {
     const iso = payload?.isolation || payload || {};
-    if (iso.enabled !== undefined) isolationEnabled = Boolean(iso.enabled);
+    if (payload?.voiceMode) voiceMode = payload.voiceMode === 'assistant' ? 'assistant' : 'journal';
+    if (payload?.onlyRecordMe !== undefined) isolationEnabled = Boolean(payload.onlyRecordMe);
+    else if (iso.enabled !== undefined) isolationEnabled = Boolean(iso.enabled);
+    if (payload?.requireAuthorizedSpeaker !== undefined) {
+      requireAuthorizedSpeaker = Boolean(payload.requireAuthorizedSpeaker);
+    }
+
+    const isAssistant = voiceMode === 'assistant';
+    if (btnModeJournal) {
+      btnModeJournal.classList.toggle('active', !isAssistant);
+      btnModeJournal.setAttribute('aria-pressed', String(!isAssistant));
+    }
+    if (btnModeAssistant) {
+      btnModeAssistant.classList.toggle('active', isAssistant);
+      btnModeAssistant.setAttribute('aria-pressed', String(isAssistant));
+    }
+    if (assistantAskForm) {
+      assistantAskForm.classList.toggle('hidden', !isAssistant);
+    }
+    if (welcomeHeading && welcomeDesc) {
+      if (isAssistant) {
+        welcomeHeading.textContent = 'Voice Assistant';
+        welcomeDesc.innerHTML = 'Say <strong>&ldquo;Commander, &lt;command&gt;&rdquo;</strong> aloud or ask below. Only authorized users can run commands by default.';
+      } else {
+        welcomeHeading.textContent = 'Voice Journal';
+        welcomeDesc.innerHTML = 'Click <strong>Start Recording</strong> above and speak. Only your voice is recorded by default, with zero unintended command triggers.';
+      }
+    }
+    if (!isRecording && recordStatusHint) {
+      recordStatusHint.textContent = isAssistant
+        ? 'Assistant Mode — say "Commander, <command>" or ask below'
+        : 'Journal Mode — click Start Recording or press Super+V';
+    }
+
     if (btnSpeakerLock) {
       btnSpeakerLock.classList.toggle('active', isolationEnabled);
       btnSpeakerLock.setAttribute('aria-pressed', String(isolationEnabled));
@@ -144,19 +189,30 @@ if (typeof document !== 'undefined') {
     }
     if (speakerLockLabel) {
       if (!isolationEnabled) {
-        speakerLockLabel.textContent = 'All Voices';
+        speakerLockLabel.textContent = isAssistant ? 'All Voices' : 'Record Everyone';
       } else if (iso.enrolled && iso.resolvedTargetName) {
-        speakerLockLabel.textContent = `Only Me (${iso.resolvedTargetName})`;
-      } else if (iso.resolvedTargetName && iso.resolvedTargetName !== 'Main Speaker') {
-        speakerLockLabel.textContent = `Direct Mic (${iso.resolvedTargetName})`;
+        speakerLockLabel.textContent = `Only Record Me (${iso.resolvedTargetName})`;
       } else {
-        speakerLockLabel.textContent = 'Main Speaker Only';
+        speakerLockLabel.textContent = 'Only Record Me';
       }
     }
+
+    if (btnAuthGate) {
+      btnAuthGate.classList.toggle('active', requireAuthorizedSpeaker);
+      btnAuthGate.classList.toggle('overridden', !requireAuthorizedSpeaker);
+      btnAuthGate.setAttribute('aria-pressed', String(requireAuthorizedSpeaker));
+    }
+    if (authGateIcon) {
+      authGateIcon.textContent = requireAuthorizedSpeaker ? '🔒' : '🔓';
+    }
+    if (authGateLabel) {
+      authGateLabel.textContent = requireAuthorizedSpeaker ? 'Auth Only' : 'Override: Anyone';
+    }
+
     const ignoredCount = Number(iso.stats?.ignoredUtterances || 0);
     if (ignoredVoicesPill) {
       if (ignoredCount > 0) {
-        ignoredVoicesPill.textContent = `${ignoredCount} other voice${ignoredCount === 1 ? '' : 's'} ignored`;
+        ignoredVoicesPill.textContent = `${ignoredCount} ignored`;
         ignoredVoicesPill.classList.remove('hidden');
       } else {
         ignoredVoicesPill.classList.add('hidden');
@@ -171,11 +227,36 @@ if (typeof document !== 'undefined') {
     } catch {}
   }
 
+  async function switchVoiceMode(nextMode) {
+    if (!window.robosVoiceHud?.saveSpeakerIsolation) return;
+    try {
+      const updated = await window.robosVoiceHud.saveSpeakerIsolation({ voiceMode: nextMode });
+      renderSpeakerIsolationUI(updated);
+    } catch {}
+  }
+
+  btnModeJournal?.addEventListener('click', () => switchVoiceMode('journal'));
+  btnModeAssistant?.addEventListener('click', () => switchVoiceMode('assistant'));
+
   btnSpeakerLock?.addEventListener('click', async () => {
     if (!window.robosVoiceHud || typeof window.robosVoiceHud.saveSpeakerIsolation !== 'function') return;
     try {
       const next = !isolationEnabled;
-      const updated = await window.robosVoiceHud.saveSpeakerIsolation({ isolateMainSpeaker: next });
+      const updated = await window.robosVoiceHud.saveSpeakerIsolation({
+        onlyRecordMe: next,
+        isolateMainSpeaker: next,
+      });
+      renderSpeakerIsolationUI(updated);
+    } catch {}
+  });
+
+  btnAuthGate?.addEventListener('click', async () => {
+    if (!window.robosVoiceHud || typeof window.robosVoiceHud.saveSpeakerIsolation !== 'function') return;
+    try {
+      const next = !requireAuthorizedSpeaker;
+      const updated = await window.robosVoiceHud.saveSpeakerIsolation({
+        requireAuthorizedSpeaker: next,
+      });
       renderSpeakerIsolationUI(updated);
     } catch {}
   });
@@ -533,7 +614,7 @@ if (typeof document !== 'undefined') {
   }
 
   // Finalize an interim bubble into a permanent bubble with timestamp & copy button
-  function finalizeBubble(text, time = new Date(), bubbleMeta = null) {
+  function finalizeBubble(text, time = new Date(), bubbleMeta = null, options = {}) {
     const cleanText = (text || '').trim();
     if (!cleanText) {
       if (currentInterimBubble) {
@@ -596,9 +677,16 @@ if (typeof document !== 'undefined') {
       chatFeed.appendChild(bubbleEl);
     }
 
+    const speakerBadgeHtml = bubbleMeta && bubbleMeta.speakerName
+      ? `<span class="bubble-speaker-tag">🗣️ ${escapeHtml(bubbleMeta.speakerName)}</span>`
+      : '';
+
     bubbleEl.innerHTML = `
       <div class="bubble-header">
-        <span class="bubble-time">${formattedTime}</span>
+        <div class="bubble-meta-left">
+          <span class="bubble-time">${formattedTime}</span>
+          ${speakerBadgeHtml}
+        </div>
         <button type="button" class="btn-copy-msg" title="Copy this message">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -624,17 +712,114 @@ if (typeof document !== 'undefined') {
       }
     });
 
-    if (bubbleMeta && (bubbleMeta.likelySkills !== undefined || bubbleMeta.isAmbient !== undefined)) {
-      renderBubbleSkills(bubbleEl, bubbleMeta);
-      syncHudBubblesToMain();
-    } else {
-      resolveAndRenderBubbleSkills(bubbleEl, cleanText).then(() => syncHudBubblesToMain());
-      syncHudBubblesToMain();
+    if (voiceMode === 'assistant') {
+      if (bubbleMeta && (bubbleMeta.likelySkills !== undefined || bubbleMeta.isAmbient !== undefined)) {
+        renderBubbleSkills(bubbleEl, bubbleMeta);
+      } else {
+        resolveAndRenderBubbleSkills(bubbleEl, cleanText).then(() => syncHudBubblesToMain());
+      }
     }
+    syncHudBubblesToMain();
 
-    scheduleBubbleSettle(bubbleEl, cleanText);
+    if (options.forceExecuteCommand) {
+      scheduleBubbleSettle(bubbleEl, cleanText);
+    }
+    scrollToBottom();
+    return bubbleEl;
+  }
+
+  function findBubbleForTurn(bubbleId) {
+    if (!chatFeed) return null;
+    if (bubbleId) {
+      const exact = chatFeed.querySelector(`[data-id="${bubbleId}"]`);
+      if (exact) return exact;
+    }
+    const all = chatFeed.querySelectorAll('.dictation-bubble:not(.interim)');
+    return all.length ? all[all.length - 1] : null;
+  }
+
+  function attachAssistantResultCard(bubbleEl, evt = {}) {
+    if (!bubbleEl) return;
+    bubbleEl.querySelector('.bubble-command-card')?.remove();
+    const ok = evt.ok !== false;
+    const reply = evt.response || evt.actionDone || evt.error || 'Done.';
+    const cardEl = document.createElement('div');
+    cardEl.className = 'bubble-command-card';
+    cardEl.innerHTML = `
+      <div class="command-card-header">
+        <div class="command-card-title-group">
+          <span class="command-card-icon">🤖</span>
+          <span class="command-type-badge skill">Commander</span>
+          ${evt.overridden ? '<span class="command-override-pill">Override</span>' : ''}
+        </div>
+        <span class="command-status-badge ${ok ? 'done' : 'failed'}">${ok ? '✓ Done' : '✕ Unmatched'}</span>
+      </div>
+      <div class="command-card-result">${escapeHtml(reply)}</div>
+    `;
+    bubbleEl.appendChild(cardEl);
+    bubbleEl._commandCard = {
+      typeLabel: 'Commander',
+      typeClass: 'skill',
+      title: evt.skill || 'Assistant',
+      status: ok ? 'done' : 'failed',
+      statusLabel: ok ? '✓ Done' : '✕ Unmatched',
+      resultText: reply,
+    };
+    syncHudBubblesToMain();
     scrollToBottom();
   }
+
+  function attachBlockedCommandCard(bubbleEl, evt = {}) {
+    if (!bubbleEl) return;
+    bubbleEl.querySelector('.bubble-command-card')?.remove();
+    const msg = evt.message || 'Command blocked — unauthorized voice.';
+    const cardEl = document.createElement('div');
+    cardEl.className = 'bubble-command-card blocked-card';
+    cardEl.innerHTML = `
+      <div class="command-card-header">
+        <div class="command-card-title-group">
+          <span class="command-card-icon">🔒</span>
+          <span class="command-type-badge blocked">Blocked</span>
+          <span class="command-card-title">${escapeHtml(evt.speakerName ? `Speaker: ${evt.speakerName}` : 'Unauthorized Voice')}</span>
+        </div>
+        <button type="button" class="btn-override-once">Run Anyway</button>
+      </div>
+      <div class="command-card-result">${escapeHtml(msg)}</div>
+    `;
+    const btnOverrideOnce = cardEl.querySelector('.btn-override-once');
+    btnOverrideOnce?.addEventListener('click', async () => {
+      if (!window.robosVoiceHud?.overrideExecuteOnce || !evt.query) return;
+      btnOverrideOnce.disabled = true;
+      btnOverrideOnce.textContent = 'Running…';
+      try {
+        const res = await window.robosVoiceHud.overrideExecuteOnce(evt.query);
+        attachAssistantResultCard(bubbleEl, { ...res, overridden: true });
+      } catch (err) {
+        btnOverrideOnce.disabled = false;
+        btnOverrideOnce.textContent = 'Run Anyway';
+      }
+    });
+    bubbleEl.appendChild(cardEl);
+    syncHudBubblesToMain();
+    scrollToBottom();
+  }
+
+  assistantAskForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = (assistantAskInput?.value || '').trim();
+    if (!q || !window.robosVoiceHud?.askAssistantTyped) return;
+    assistantAskInput.value = '';
+    if (btnAssistantAsk) btnAssistantAsk.disabled = true;
+    const bubbleEl = finalizeBubble(`Commander, ${q.replace(/^(?:commander[,\s:]*)/i, '')}`);
+    try {
+      const res = await window.robosVoiceHud.askAssistantTyped(q);
+      attachAssistantResultCard(bubbleEl, res);
+    } catch (err) {
+      attachAssistantResultCard(bubbleEl, { ok: false, error: err.message });
+    } finally {
+      if (btnAssistantAsk) btnAssistantAsk.disabled = false;
+    }
+  });
 
   // Toggle Record Button Click
   btnToggleRecord?.addEventListener('click', async () => {
@@ -767,7 +952,7 @@ if (typeof document !== 'undefined') {
     // Listen for test phrase from voice commands window
     if (typeof window.robosVoiceHud.onTestPhrase === 'function') {
       window.robosVoiceHud.onTestPhrase((phrase) => {
-        finalizeBubble(phrase);
+        finalizeBubble(phrase, new Date(), null, { forceExecuteCommand: true });
       });
     }
 
@@ -855,6 +1040,20 @@ if (typeof document !== 'undefined') {
     if (typeof window.robosVoiceHud.onSpeakerIsolation === 'function') {
       window.robosVoiceHud.onSpeakerIsolation((payload = {}) => {
         renderSpeakerIsolationUI(payload);
+      });
+    }
+
+    if (typeof window.robosVoiceHud.onAssistantResult === 'function') {
+      window.robosVoiceHud.onAssistantResult((evt = {}) => {
+        const bubbleEl = findBubbleForTurn(evt.bubbleId);
+        if (bubbleEl) attachAssistantResultCard(bubbleEl, evt);
+      });
+    }
+
+    if (typeof window.robosVoiceHud.onCommandBlocked === 'function') {
+      window.robosVoiceHud.onCommandBlocked((evt = {}) => {
+        const bubbleEl = findBubbleForTurn(evt.bubbleId);
+        if (bubbleEl) attachBlockedCommandCard(bubbleEl, evt);
       });
     }
   }

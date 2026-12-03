@@ -444,3 +444,11 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--cyan-prima
 .speaker-enroll-prompt { font-size: 12px; margin-top: 12px !important; }
 #speaker-isolation-status { min-height: 18px; font-size: 12px; margin-top: 8px; }
 #speaker-isolation-status[data-error="true"] { color: #ff7b72; }
+.authorized-users-section { margin-top: 16px; }
+.authorized-users-section h3 { font-size: 13px; margin-bottom: 8px; color: var(--text-main); }
+.authorized-users-list { display: flex; flex-direction: column; gap: 6px; }
+.authorized-user-row { display: flex !important; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; font-weight: 500; margin-bottom: 0 !important; }
+.authorized-user-left { display: flex; align-items: center; gap: 8px; }
+.authorized-user-left input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--cyan-primary); }
+.authorized-user-badge { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+.authorized-user-badge.enrolled { color: var(--green-text); }

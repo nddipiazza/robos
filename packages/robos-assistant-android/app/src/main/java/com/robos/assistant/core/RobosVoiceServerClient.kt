@@ -61,6 +61,7 @@ data class ProcessAudioDto(
     val wakeWordDetected: Boolean = false,
     val greetingOnly: Boolean = false,
     val actionExecuted: Boolean = false,
+    val unauthorizedSpeaker: Boolean = false,
     val trigger: String = "",
     val query: String = "",
     val response: String = "",
@@ -140,6 +141,7 @@ data class ServerAudioProcessResult(
     val wakeWordDetected: Boolean = false,
     val greetingOnly: Boolean = false,
     val actionExecuted: Boolean = false,
+    val unauthorizedSpeaker: Boolean = false,
     val trigger: String = "",
     val query: String = "",
     val response: String = "",
@@ -328,6 +330,8 @@ class RobosVoiceServerClient {
             put("audioWavBase64", Base64.getEncoder().encodeToString(wavBytes))
             if (fallbackTranscript.isNotBlank()) put("fallbackTranscript", fallbackTranscript)
             put("wakeWordEnabled", config.wakeWordEnabled)
+            put("requireAuthorizedSpeaker", config.requireAuthorizedSpeaker)
+            put("allowUnauthorizedCommands", !config.requireAuthorizedSpeaker)
             put("followupArmed", followupArmed)
             if (armedTrigger.isNotBlank()) put("armedTrigger", armedTrigger)
             put("returnAudio", config.speakServerReplies)
@@ -392,6 +396,7 @@ class RobosVoiceServerClient {
             wakeWordDetected = dto.wakeWordDetected,
             greetingOnly = dto.greetingOnly,
             actionExecuted = dto.actionExecuted,
+            unauthorizedSpeaker = dto.unauthorizedSpeaker,
             trigger = dto.trigger,
             query = dto.query,
             response = dto.response,

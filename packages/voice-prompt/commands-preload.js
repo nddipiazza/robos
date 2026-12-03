@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('voiceCommandsApi', {
   closeWindow: () => ipcRenderer.invoke('vp-voice-commands-window-close'),
   getSpeakerIsolation: () => ipcRenderer.invoke('vp-speaker-isolation-status'),
   saveSpeakerIsolation: (patch) => ipcRenderer.invoke('vp-speaker-isolation-save', patch),
+  setSpeakerCommandAuth: (opts) => ipcRenderer.invoke('vp-speaker-set-auth', opts),
   enrollSpeakerFromMic: (opts) => ipcRenderer.invoke('vp-speaker-enroll-mic', opts),
   removeSpeakerProfile: (target) => ipcRenderer.invoke('vp-speaker-remove', target),
   onSpeakerIsolationUpdated: (callback) => {

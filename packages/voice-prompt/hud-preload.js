@@ -29,6 +29,8 @@ const hudApi = {
   clearBubbles: () => ipcRenderer.invoke('vp-hud-clear-bubbles'),
   getSpeakerIsolation: () => ipcRenderer.invoke('vp-speaker-isolation-status'),
   saveSpeakerIsolation: (patch) => ipcRenderer.invoke('vp-speaker-isolation-save', patch),
+  askAssistantTyped: (query, opts) => ipcRenderer.invoke('vp-assistant-ask-typed', query, opts),
+  overrideExecuteOnce: (query) => ipcRenderer.invoke('vp-override-execute-once', query),
 
   // Events from main process
   onBubble: (callback) => {
@@ -69,6 +71,12 @@ const hudApi = {
   },
   onSpeakerIsolation: (callback) => {
     ipcRenderer.on('vp-hud-speaker-isolation', (_e, data) => callback(data));
+  },
+  onCommandBlocked: (callback) => {
+    ipcRenderer.on('vp-hud-command-blocked', (_e, data) => callback(data));
+  },
+  onAssistantResult: (callback) => {
+    ipcRenderer.on('vp-hud-assistant-result', (_e, data) => callback(data));
   },
 };
 

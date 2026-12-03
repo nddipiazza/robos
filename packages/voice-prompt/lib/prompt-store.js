@@ -23,9 +23,15 @@ const DEFAULT_PREFS = {
   wakeGreetings: DEFAULT_GREETINGS,
   showHudOnWake: true,
   activeVoiceAgent: 'robos-desktop-assistant',
+  voiceMode: 'journal',
+  onlyRecordMe: true,
   isolateMainSpeaker: true,
   targetSpeakerUid: '',
   speakerIsolationSensitivity: 'balanced',
+  requireAuthorizedSpeaker: true,
+  authorizedSpeakerUids: [],
+  assistantRequireWakeWord: true,
+  assistantSpeakReplies: true,
 };
 
 function ensureDir(filePath) {
@@ -94,23 +100,58 @@ function clearPrompts(customPath) {
   return true;
 }
 
+function normalizePrefsObj(raw = {}) {
+  const merged = { ...DEFAULT_PREFS, ...(raw || {}) };
+  merged.voiceMode = merged.voiceMode === 'assistant' ? 'assistant' : 'journal';
+  if (raw && raw.onlyRecordMe !== undefined && raw.isolateMainSpeaker === undefined) {
+    merged.isolateMainSpeaker = Boolean(raw.onlyRecordMe);
+  } else if (raw && raw.isolateMainSpeaker !== undefined && raw.onlyRecordMe === undefined) {
+    merged.onlyRecordMe = Boolean(raw.isolateMainSpeaker);
+  } else {
+    merged.onlyRecordMe = Boolean(merged.onlyRecordMe);
+    merged.isolateMainSpeaker = merged.onlyRecordMe;
+  }
+  merged.requireAuthorizedSpeaker = merged.requireAuthorizedSpeaker !== false;
+  merged.assistantRequireWakeWord = merged.assistantRequireWakeWord !== false;
+  merged.assistantSpeakReplies = merged.assistantSpeakReplies !== false;
+  merged.authorizedSpeakerUids = Array.isArray(merged.authorizedSpeakerUids)
+    ? merged.authorizedSpeakerUids.map((u) => String(u || '').trim()).filter(Boolean)
+    : [];
+  return merged;
+}
+
+function getConfigDir() {
+  return process.env.ROBOS_CONFIG_DIR || path.join(process.env.HOME || os.homedir(), '.config', 'robos');
+}
+
+function getPrefsFile(customPath) {
+  return customPath || process.env.ROBOS_VOICE_PREFS_FILE || path.join(getConfigDir(), 'voice-prompt-prefs.json');
+}
+
 function loadPrefs(customPath) {
-  const target = customPath || PREFS_FILE;
+  const target = getPrefsFile(customPath);
   try {
     if (fs.existsSync(target)) {
-      return { ...DEFAULT_PREFS, ...JSON.parse(fs.readFileSync(target, 'utf8')) };
+      return normalizePrefsObj(JSON.parse(fs.readFileSync(target, 'utf8')));
     }
   } catch (err) {
     console.warn('[voice-prompt] loadPrefs error:', err.message);
   }
-  return { ...DEFAULT_PREFS };
+  return normalizePrefsObj({});
 }
 
 function savePrefs(prefs, customPath) {
-  const target = customPath || PREFS_FILE;
+  const target = getPrefsFile(customPath);
   try {
     ensureDir(target);
-    const merged = { ...loadPrefs(customPath), ...(prefs || {}) };
+    const current = loadPrefs(customPath);
+    const patch = { ...(prefs || {}) };
+    if (patch.onlyRecordMe !== undefined && patch.isolateMainSpeaker === undefined) {
+      patch.isolateMainSpeaker = Boolean(patch.onlyRecordMe);
+    } else if (patch.isolateMainSpeaker !== undefined && patch.onlyRecordMe === undefined) {
+      patch.onlyRecordMe = Boolean(patch.isolateMainSpeaker);
+    }
+    const merged = normalizePrefsObj({ ...current, ...patch });
     fs.writeFileSync(target, JSON.stringify(merged, null, 2), 'utf8');
     return merged;
   } catch (err) {

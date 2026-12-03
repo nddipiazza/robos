@@ -923,6 +923,7 @@ class VoiceProfileManager {
               name: fullName,
               shortName,
               robosUserUid: uid,
+              authorizedForCommands: vp.authorizedForCommands !== false,
               engine: vp.engine,
               dim: vp.dim,
               embeddings: vp.embeddings,
@@ -939,6 +940,7 @@ class VoiceProfileManager {
             if (Array.isArray(fromStore.embeddings) && fromStore.embeddings.length > 0) {
               this._writePersonVoiceProfile(uid, {
                 enrolled: true,
+                authorizedForCommands: fromStore.authorizedForCommands !== false,
                 engine: fromStore.engine || 'wespeaker-cam++',
                 dim: fromStore.dim || fromStore.embeddings[0].length,
                 sampleCount: fromStore.embeddings.length,
@@ -1024,8 +1026,10 @@ class VoiceProfileManager {
               shortName,
               username: String(p.username || '').trim(),
               hasVoiceProfile: vp.enrolled,
+              authorizedForCommands: vp.authorizedForCommands !== false,
               voiceProfile: {
                 enrolled: vp.enrolled,
+                authorizedForCommands: vp.authorizedForCommands !== false,
                 engine: vp.engine,
                 dim: vp.dim,
                 sampleCount: vp.sampleCount,
@@ -1123,6 +1127,7 @@ class VoiceProfileManager {
       name: s.name,
       shortName: s.shortName || s.name,
       robosUserUid: s.robosUserUid || '',
+      authorizedForCommands: s.authorizedForCommands !== false,
       engine: s.engine || 'wespeaker-cam++',
       dim: s.dim || (s.centroid ? s.centroid.length : 0),
       sampleCount: Array.isArray(s.embeddings) ? s.embeddings.length : 0,
@@ -1185,6 +1190,9 @@ class VoiceProfileManager {
         name: fullName,
         shortName,
         robosUserUid,
+        authorizedForCommands: options.authorizedForCommands !== undefined
+          ? Boolean(options.authorizedForCommands)
+          : (record ? record.authorizedForCommands !== false : true),
         engine: ext.engine,
         dim: ext.dim,
         embeddings: [ext.embedding],
@@ -1229,6 +1237,7 @@ class VoiceProfileManager {
     if (robosUserUid && this._canSyncPeopleDir()) {
       this._writePersonVoiceProfile(robosUserUid, {
         enrolled: true,
+        authorizedForCommands: record.authorizedForCommands !== false,
         engine: record.engine,
         dim: record.dim,
         sampleCount: record.embeddings.length,
@@ -1513,6 +1522,222 @@ class VoiceProfileManager {
       ...options,
       voiceProfiles: this,
     });
+  }
+
+  /**
+   * Grant or revoke voice-command execution authorization for a RobOS User / enrolled speaker.
+   */
+  setSpeakerCommandAuthorization(nameOrUid, authorized) {
+    const isAuth = Boolean(authorized);
+    const store = this._loadStore();
+    const q = String(nameOrUid || '').trim().toLowerCase();
+    if (!q) return { ok: false, error: 'User or speaker identifier required.' };
+
+    const matched = this.resolveRobosPerson(q);
+    const targetUid = matched ? matched.uid : '';
+    let updatedSpeaker = null;
+
+    for (const spk of store.speakers) {
+      if (
+        spk.speakerId.toLowerCase() === q ||
+        (spk.robosUserUid || '').toLowerCase() === q ||
+        (targetUid && (spk.speakerId === targetUid || spk.robosUserUid === targetUid)) ||
+        spk.name.toLowerCase() === q ||
+        (spk.shortName || '').toLowerCase() === q
+      ) {
+        spk.authorizedForCommands = isAuth;
+        spk.updatedAt = new Date().toISOString();
+        updatedSpeaker = spk;
+      }
+    }
+
+    if (targetUid && this._canSyncPeopleDir()) {
+      const raw = this._readPersonRaw(targetUid);
+      if (raw) {
+        const vp = peopleStore.normalizeVoiceProfile(raw.voiceProfile);
+        this._writePersonVoiceProfile(targetUid, {
+          ...vp,
+          authorizedForCommands: isAuth,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    }
+
+    if (updatedSpeaker) {
+      this._saveStore(store);
+    } else {
+      this._cache = null;
+    }
+
+    return {
+      ok: true,
+      uid: targetUid || updatedSpeaker?.speakerId || q,
+      authorizedForCommands: isAuth,
+    };
+  }
+
+  /**
+   * Gate voice-command execution to authorized RobOS Users by default (`requireAuthorizedSpeaker: true`),
+   * with full support for override (`requireAuthorizedSpeaker: false` / `allowUnauthorizedCommands: true`).
+   */
+  authorizeCommandExecution(options = {}) {
+    const requireAuth = options.allowUnauthorizedCommands === true
+      ? false
+      : (options.requireAuthorizedSpeaker !== false);
+    const query = String(options.query || '').trim();
+    const parsedCmd = this.parseVoiceCommand(query);
+    const audioInput = options.wavBuffer || options.samples || null;
+    const hasAudio = Boolean(
+      (Buffer.isBuffer(audioInput) && audioInput.length > 44) ||
+      (audioInput instanceof Float32Array && audioInput.length > 640) ||
+      (typeof audioInput === 'string' && audioInput.trim())
+    );
+
+    const speakerMatch = options.preIdentified || (
+      hasAudio ? this.identifyWav(audioInput, { sampleRate: options.sampleRate || DEFAULT_SAMPLE_RATE }) : null
+    );
+
+    if (!requireAuth) {
+      return {
+        allowed: true,
+        overridden: true,
+        unauthorizedSpeaker: false,
+        reason: 'override-allow-all',
+        speakerMatch,
+        speakerId: speakerMatch?.identified ? speakerMatch.speakerId : '',
+        speakerName: speakerMatch?.identified ? speakerMatch.speakerName : '',
+        confidencePct: speakerMatch?.confidencePct || 0,
+        message: '',
+      };
+    }
+
+    // Read-only "who is talking?" probe is safe to answer without executing state-changing actions
+    if (parsedCmd && parsedCmd.type === 'identify') {
+      return {
+        allowed: true,
+        overridden: false,
+        unauthorizedSpeaker: false,
+        isIdentityProbeOnly: true,
+        reason: 'identity-probe',
+        speakerMatch,
+        speakerId: speakerMatch?.identified ? speakerMatch.speakerId : '',
+        speakerName: speakerMatch?.identified ? speakerMatch.speakerName : '',
+        confidencePct: speakerMatch?.confidencePct || 0,
+        message: '',
+      };
+    }
+
+    const speakers = this.listSpeakers();
+    const enrolledCount = speakers.length;
+
+    // Bootstrap path when 0 voiceprints exist yet on a fresh setup:
+    // Allow first-time voice enrollment ("Commander, remember my voice as <Name>") or local typed text
+    if (enrolledCount === 0) {
+      if (parsedCmd && parsedCmd.type === 'enroll') {
+        return {
+          allowed: true,
+          overridden: false,
+          unauthorizedSpeaker: false,
+          reason: 'bootstrap-first-enrollment',
+          speakerMatch,
+          speakerId: '',
+          speakerName: '',
+          confidencePct: 0,
+          message: '',
+        };
+      }
+      if (!hasAudio && !options.preIdentified) {
+        return {
+          allowed: true,
+          overridden: false,
+          unauthorizedSpeaker: false,
+          reason: 'local-text-input',
+          speakerMatch: null,
+          speakerId: '',
+          speakerName: '',
+          confidencePct: 0,
+          message: '',
+        };
+      }
+      return {
+        allowed: false,
+        overridden: false,
+        unauthorizedSpeaker: true,
+        reason: 'no-authorized-voices-enrolled',
+        speakerMatch,
+        speakerId: '',
+        speakerName: '',
+        confidencePct: 0,
+        message: 'Command blocked — no authorized RobOS User voice profile is enrolled yet. Enroll your voice in RobOS Voice Settings (or say "Commander, remember my voice as [Your Name]"), or override Authorized Users Only.',
+      };
+    }
+
+    // Local keyboard/CLI text query with no microphone audio
+    if (!hasAudio && !options.preIdentified) {
+      return {
+        allowed: true,
+        overridden: false,
+        unauthorizedSpeaker: false,
+        reason: 'local-text-input',
+        speakerMatch: null,
+        speakerId: '',
+        speakerName: '',
+        confidencePct: 0,
+        message: '',
+      };
+    }
+
+    if (!speakerMatch || !speakerMatch.identified) {
+      return {
+        allowed: false,
+        overridden: false,
+        unauthorizedSpeaker: true,
+        reason: 'unrecognized-speaker',
+        speakerMatch,
+        speakerId: '',
+        speakerName: '',
+        confidencePct: speakerMatch?.confidencePct || 0,
+        closestSpeakerName: speakerMatch?.closestSpeakerName || '',
+        message: 'Command ignored — voice does not match an authorized RobOS user. Override Authorized Users Only in RobOS Voice to allow all voices.',
+      };
+    }
+
+    const spkRecord = speakers.find(
+      (s) => s.speakerId === speakerMatch.speakerId || (s.robosUserUid && s.robosUserUid === speakerMatch.robosUserUid)
+    );
+    const spkFlagAllowed = spkRecord ? spkRecord.authorizedForCommands !== false : true;
+    const explicitList = Array.isArray(options.authorizedSpeakerUids)
+      ? options.authorizedSpeakerUids.map((u) => String(u || '').trim()).filter(Boolean)
+      : [];
+    const whitelistAllowed = explicitList.length === 0 || explicitList.some(
+      (uid) => uid === speakerMatch.speakerId || uid === speakerMatch.robosUserUid
+    );
+
+    if (!spkFlagAllowed || !whitelistAllowed) {
+      return {
+        allowed: false,
+        overridden: false,
+        unauthorizedSpeaker: true,
+        reason: 'unauthorized-user',
+        speakerMatch,
+        speakerId: speakerMatch.speakerId || '',
+        speakerName: speakerMatch.speakerName || '',
+        confidencePct: speakerMatch.confidencePct || 0,
+        message: `Command blocked — ${speakerMatch.speakerName || 'this user'} is not authorized to execute voice commands.`,
+      };
+    }
+
+    return {
+      allowed: true,
+      overridden: false,
+      unauthorizedSpeaker: false,
+      reason: 'authorized-speaker',
+      speakerMatch,
+      speakerId: speakerMatch.speakerId || '',
+      speakerName: speakerMatch.speakerName || '',
+      confidencePct: speakerMatch.confidencePct || 0,
+      message: '',
+    };
   }
 
   /**
@@ -1850,14 +2075,16 @@ class TargetSpeakerIsolator {
     }
 
     if (!this.enabled) {
+      const idRes = this.voiceProfiles.identifyWav(mono16k, { sampleRate: DEFAULT_SAMPLE_RATE });
       return {
         accepted: true,
         reason: 'isolation-disabled',
         isolatedSamples: mono16k,
         wasTrimmed: false,
-        speakerId: '',
-        speakerName: '',
-        confidencePct: 0,
+        speakerId: idRes.identified ? idRes.speakerId : '',
+        speakerName: idRes.identified ? idRes.speakerName : '',
+        fullName: idRes.identified ? idRes.fullName : '',
+        confidencePct: idRes.identified ? idRes.confidencePct : 0,
       };
     }
 
@@ -2127,6 +2354,10 @@ function createSpeakerIsolator(options = {}) {
   return voiceProfiles.createSpeakerIsolator(options);
 }
 
+function authorizeCommandExecution(options = {}) {
+  return voiceProfiles.authorizeCommandExecution(options);
+}
+
 module.exports = {
   ISOLATION_PRESETS,
   CAMPP_DEFAULT_THRESHOLD,
@@ -2140,6 +2371,7 @@ module.exports = {
   identifySpeaker,
   verifySpeaker,
   createSpeakerIsolator,
+  authorizeCommandExecution,
   decodeWavToMonoFloat32,
   encodeMonoWavBuffer,
   resampleFloat32,

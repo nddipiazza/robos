@@ -323,13 +323,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // ── Voice Isolation & RobOS User Voice Profiles Tab ─────────────────────
+  const selectVoiceMode = document.getElementById('select-voice-mode');
   const chkIsolateSpeaker = document.getElementById('chk-isolate-speaker');
+  const chkRequireAuthSpeaker = document.getElementById('chk-require-auth-speaker');
   const selectTargetSpeaker = document.getElementById('select-target-speaker');
   const selectIsolationSensitivity = document.getElementById('select-isolation-sensitivity');
   const speakerProfileTitle = document.getElementById('speaker-profile-title');
   const speakerProfileDetail = document.getElementById('speaker-profile-detail');
   const btnEnrollVoiceSample = document.getElementById('btn-enroll-voice-sample');
   const btnClearVoiceProfile = document.getElementById('btn-clear-voice-profile');
+  const authorizedUsersList = document.getElementById('authorized-users-list');
   const speakerIsolationStatusEl = document.getElementById('speaker-isolation-status');
   let lastSpeakerPayload = null;
   let enrollingSample = false;
@@ -348,8 +351,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const activeUid = payload.activeUserUid || '';
     const activePerson = people.find((p) => p.uid === activeUid);
 
+    if (selectVoiceMode && payload.voiceMode) {
+      selectVoiceMode.value = payload.voiceMode === 'assistant' ? 'assistant' : 'journal';
+    }
     if (chkIsolateSpeaker) {
-      chkIsolateSpeaker.checked = Boolean(iso.enabled);
+      chkIsolateSpeaker.checked = payload.onlyRecordMe !== undefined ? Boolean(payload.onlyRecordMe) : Boolean(iso.enabled);
+    }
+    if (chkRequireAuthSpeaker) {
+      chkRequireAuthSpeaker.checked = payload.requireAuthorizedSpeaker !== false;
     }
     if (selectIsolationSensitivity && iso.sensitivity) {
       selectIsolationSensitivity.value = iso.sensitivity;
@@ -369,6 +378,45 @@ document.addEventListener('DOMContentLoaded', async () => {
         selectTargetSpeaker.add(new Option(`${p.name} — ${tag}`, p.uid));
       }
       selectTargetSpeaker.value = currentTarget;
+    }
+
+    if (authorizedUsersList) {
+      authorizedUsersList.replaceChildren();
+      for (const p of people) {
+        const row = document.createElement('label');
+        row.className = 'authorized-user-row';
+        const isAuth = p.authorizedForCommands !== false;
+        const badgeText = p.hasVoiceProfile
+          ? `✓ Voiceprint (${p.voiceProfile?.sampleCount || 1})`
+          : 'Needs voice sample';
+        row.innerHTML = `
+          <span class="authorized-user-left">
+            <input type="checkbox" data-uid="${escapeHtml(p.uid)}" ${isAuth ? 'checked' : ''} />
+            <span>${escapeHtml(p.name)}</span>
+          </span>
+          <span class="authorized-user-badge ${p.hasVoiceProfile ? 'enrolled' : ''}">${escapeHtml(badgeText)}</span>
+        `;
+        const cb = row.querySelector('input[type="checkbox"]');
+        cb?.addEventListener('change', async () => {
+          if (!window.voiceCommandsApi?.setSpeakerCommandAuth) return;
+          try {
+            const updated = await window.voiceCommandsApi.setSpeakerCommandAuth({
+              target: p.uid,
+              authorizedForCommands: cb.checked,
+            });
+            renderSpeakerIsolationPanel(updated);
+            speakerMessage(
+              cb.checked
+                ? `${p.shortName} is now authorized to run voice commands.`
+                : `Revoked voice command authorization for ${p.shortName}.`,
+              false
+            );
+          } catch (err) {
+            speakerMessage(err.message, true);
+          }
+        });
+        authorizedUsersList.appendChild(row);
+      }
     }
 
     const resolvedUid = iso.resolvedTargetUid || activeUid;
@@ -411,12 +459,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  selectVoiceMode?.addEventListener('change', () => {
+    persistSpeakerIsolationPatch(
+      { voiceMode: selectVoiceMode.value },
+      selectVoiceMode.value === 'assistant'
+        ? 'Switched to Assistant Mode — listening for "Commander" commands.'
+        : 'Switched to Journal Mode — recording voice notes without running commands.'
+    );
+  });
+
   chkIsolateSpeaker?.addEventListener('change', () => {
     persistSpeakerIsolationPatch(
-      { isolateMainSpeaker: chkIsolateSpeaker.checked },
+      { onlyRecordMe: chkIsolateSpeaker.checked, isolateMainSpeaker: chkIsolateSpeaker.checked },
       chkIsolateSpeaker.checked
-        ? 'Main speaker isolation enabled — ignoring other voices in the room.'
-        : 'Speaker isolation disabled — transcribing all voices.'
+        ? '"Only Record Me" enabled — ignoring other voices in the room.'
+        : '"Only Record Me" disabled — transcribing all speakers.'
+    );
+  });
+
+  chkRequireAuthSpeaker?.addEventListener('change', () => {
+    persistSpeakerIsolationPatch(
+      { requireAuthorizedSpeaker: chkRequireAuthSpeaker.checked },
+      chkRequireAuthSpeaker.checked
+        ? 'Authorized Users Only enabled — unauthorized voices cannot run commands.'
+        : 'Override active — any speaker can run voice commands.'
     );
   });
 

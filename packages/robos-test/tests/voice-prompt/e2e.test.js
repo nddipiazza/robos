@@ -60,14 +60,20 @@ describe('RobOS Voice Dictation App E2E Test Suite', () => {
       const isWelcomeVisible = await evalJS(app.port, '!document.getElementById("chat-welcome")?.classList.contains("hidden")');
       assert.strictEqual(isWelcomeVisible, true);
 
-      // 2b. Verify Main Speaker Isolation lock pill is rendered and active by default
+      // 2b. Verify Journal Mode, "Only Record Me", and "Auth Only" are active by default
+      const journalModeActive = await evalJS(app.port, 'document.getElementById("btn-mode-journal")?.getAttribute("aria-pressed")');
+      assert.strictEqual(journalModeActive, 'true');
+
       const speakerLockActive = await evalJS(app.port, 'document.getElementById("btn-speaker-lock")?.getAttribute("aria-pressed")');
       assert.strictEqual(speakerLockActive, 'true');
+
+      const authGateActive = await evalJS(app.port, 'document.getElementById("btn-auth-gate")?.getAttribute("aria-pressed")');
+      assert.strictEqual(authGateActive, 'true');
 
       await evalJS(app.port, 'document.getElementById("btn-speaker-lock").click()');
       await new Promise(r => setTimeout(r, 150));
       const speakerLockOffLabel = await evalJS(app.port, 'document.getElementById("speaker-lock-label")?.textContent');
-      assert.strictEqual(speakerLockOffLabel, 'All Voices');
+      assert.strictEqual(speakerLockOffLabel, 'Record Everyone');
 
       await evalJS(app.port, 'document.getElementById("btn-speaker-lock").click()');
       await new Promise(r => setTimeout(r, 150));
@@ -131,7 +137,40 @@ describe('RobOS Voice Dictation App E2E Test Suite', () => {
       const isWelcomeBack = await evalJS(app.port, '!document.getElementById("chat-welcome")?.classList.contains("hidden")');
       assert.strictEqual(isWelcomeBack, true, 'Welcome placeholder should be restored');
 
-      // 10. Deactivate recording
+      // 10. Switch to Assistant Mode, verify unauthorized voice command is blocked by default and override executes it
+      await evalJS(app.port, 'document.getElementById("btn-mode-assistant").click()');
+      await new Promise(r => setTimeout(r, 200));
+
+      const isAssistantSelected = await evalJS(app.port, 'document.getElementById("btn-mode-assistant")?.getAttribute("aria-pressed")');
+      assert.strictEqual(isAssistantSelected, 'true');
+
+      const isAskBarVisible = await evalJS(app.port, '!document.getElementById("assistant-ask-form")?.classList.contains("hidden")');
+      assert.strictEqual(isAskBarVisible, true, 'Ask Commander bar should appear in Assistant Mode');
+
+      // Send a simulated spoken audio command from an unrecognized voice -> should render Blocked card!
+      const { encodeMonoWavBuffer } = require('../../../robos-lib/voice-profile');
+      const fakeAudio = new Float32Array(16000);
+      for (let i = 0; i < fakeAudio.length; i++) fakeAudio[i] = 0.12 * Math.sin((2 * Math.PI * 195 * i) / 16000);
+      const fakeWavB64 = encodeMonoWavBuffer(fakeAudio, 16000).toString('base64');
+
+      await postJson(app.port, '/api/stream/simulate', {
+        text: 'Commander, what is the git status?',
+        isFinal: true,
+        audioWavBase64: fakeWavB64,
+      });
+      await new Promise(r => setTimeout(r, 400));
+
+      const hasBlockedCard = await evalJS(app.port, '!!document.querySelector(".bubble-command-card.blocked-card")');
+      assert.strictEqual(hasBlockedCard, true, 'Unauthorized voice command must be blocked by default');
+
+      // Click "Run Anyway" one-shot override button -> executes and turns into Commander Done card!
+      await evalJS(app.port, 'document.querySelector(".btn-override-once")?.click()');
+      await new Promise(r => setTimeout(r, 500));
+
+      const doneBadge = await evalJS(app.port, 'document.querySelector(".bubble-command-card .command-status-badge")?.textContent');
+      assert.strictEqual(doneBadge, '✓ Done');
+
+      // 11. Deactivate recording
       await evalJS(app.port, 'document.getElementById("btn-toggle-record").click()');
       await new Promise(r => setTimeout(r, 200));
 

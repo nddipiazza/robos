@@ -52,19 +52,15 @@
       <p id="device-status" role="status" aria-live="polite"></p>
     </section>
     <section id="panel-speaker" class="speaker-panel" role="tabpanel" aria-labelledby="tab-speaker" hidden>
-      <h2>Main Speaker Isolation &amp; RobOS User Voice Profiles</h2>
-      <p>Position the main speaker with a direct voice line to the microphone. RobOS Voice combines close-mic acoustic gating with neural 512-dim CAM++ voiceprints stored on your RobOS User object to ignore other voices in a crowded room.</p>
-
-      <label class="speaker-checkbox-row" for="chk-isolate-speaker">
-        <input type="checkbox" id="chk-isolate-speaker" checked />
-        <span>Ignore other voices (isolate main speaker with direct line to mic)</span>
-      </label>
+      <h2>Modes, &ldquo;Only Record Me&rdquo; &amp; Authorized Command Security</h2>
+      <p>Switch RobOS Voice between <strong>Journal Mode</strong> (pure voice notes &amp; dictation) and <strong>Assistant Mode</strong> (&ldquo;Commander&rdquo; voice actions &amp; spoken replies), isolate your voice, and restrict voice commands to authorized RobOS Users.</p>
 
       <div class="speaker-grid">
         <div class="speaker-field">
-          <label for="select-target-speaker">Target RobOS User</label>
-          <select id="select-target-speaker">
-            <option value="">Active RobOS User (Auto)</option>
+          <label for="select-voice-mode">Operating mode</label>
+          <select id="select-voice-mode">
+            <option value="journal" selected>📓 Journal Mode — Voice notes &amp; dictation only</option>
+            <option value="assistant">🤖 Assistant Mode — &ldquo;Commander&rdquo; actions &amp; TTS replies</option>
           </select>
         </div>
         <div class="speaker-field">
@@ -77,6 +73,23 @@
         </div>
       </div>
 
+      <label class="speaker-checkbox-row" for="chk-isolate-speaker">
+        <input type="checkbox" id="chk-isolate-speaker" checked />
+        <span><strong>Only Record Me</strong> (isolate main speaker with direct voice line to mic; ignore other voices)</span>
+      </label>
+
+      <label class="speaker-checkbox-row" for="chk-require-auth-speaker">
+        <input type="checkbox" id="chk-require-auth-speaker" checked />
+        <span><strong>Authorized Users Only</strong> for commands (default — uncheck to override &amp; allow anyone)</span>
+      </label>
+
+      <div class="speaker-field" style="margin-bottom: 14px;">
+        <label for="select-target-speaker">Primary (&ldquo;Me&rdquo;) RobOS User</label>
+        <select id="select-target-speaker">
+          <option value="">Active RobOS User (Auto)</option>
+        </select>
+      </div>
+
       <div id="speaker-profile-card" class="speaker-profile-card">
         <div class="speaker-profile-meta">
           <strong id="speaker-profile-title">Target Speaker Profile</strong>
@@ -87,6 +100,12 @@
           <button type="button" id="btn-clear-voice-profile" type="button">Clear Voice Profile</button>
         </div>
       </div>
+
+      <div class="authorized-users-section">
+        <h3>Authorized RobOS Users for Voice Commands</h3>
+        <div id="authorized-users-list" class="authorized-users-list"></div>
+      </div>
+
       <p id="speaker-enroll-prompt" class="speaker-enroll-prompt">Tip: Speak directly toward your selected microphone and say <em>&ldquo;Hello Row Bose, lock onto my voice and ignore everyone else in the room.&rdquo;</em></p>
       <p id="speaker-isolation-status" role="status" aria-live="polite"></p>
     </section>

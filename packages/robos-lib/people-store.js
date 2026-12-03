@@ -719,6 +719,7 @@ function normalizeVoiceProfile(rawVp) {
   if (!rawVp || typeof rawVp !== 'object') {
     return {
       enrolled: false,
+      authorizedForCommands: true,
       engine: '',
       dim: 0,
       sampleCount: 0,
@@ -762,6 +763,7 @@ function normalizeVoiceProfile(rawVp) {
 
   return {
     enrolled,
+    authorizedForCommands: rawVp.authorizedForCommands !== false,
     engine: enrolled ? String(rawVp.engine || 'wespeaker-cam++').trim() : '',
     dim: enrolled ? dim : 0,
     sampleCount: enrolled ? (embeddings.length || Number(rawVp.sampleCount) || 1) : 0,

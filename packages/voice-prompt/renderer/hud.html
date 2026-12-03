@@ -61,17 +61,29 @@
       </div>
     </header>
 
-    <!-- Prominent Record On/Off Bar -->
+    <!-- Prominent Mode & Record Bar -->
     <div class="record-bar">
+      <div class="voice-mode-switcher" role="group" aria-label="RobOS Voice mode">
+        <button type="button" id="btn-mode-journal" class="voice-mode-btn active" aria-pressed="true" title="Journal Mode — transcribe &amp; archive voice notes without running commands">
+          📓 Journal
+        </button>
+        <button type="button" id="btn-mode-assistant" class="voice-mode-btn" aria-pressed="false" title="Assistant Mode — listen for &quot;Commander, ...&quot; commands &amp; speak replies">
+          🤖 Assistant
+        </button>
+      </div>
       <button type="button" id="btn-toggle-record" class="btn-toggle-record" title="Toggle voice dictation recording">
         <span class="record-dot"></span>
         <span id="record-btn-label">Start Recording</span>
         <span class="shortcut-tag">Super+V</span>
       </button>
       <div class="speaker-isolation-row">
-        <button type="button" id="btn-speaker-lock" class="speaker-lock-pill active" aria-pressed="true" title="Ignore other voices in the room (isolate main speaker with direct mic line)">
+        <button type="button" id="btn-speaker-lock" class="speaker-lock-pill active" aria-pressed="true" title="Only record me (ignore other voices in the room)">
           <span id="speaker-lock-icon" class="speaker-lock-icon">🎯</span>
-          <span id="speaker-lock-label">Only Me</span>
+          <span id="speaker-lock-label">Only Record Me</span>
+        </button>
+        <button type="button" id="btn-auth-gate" class="speaker-lock-pill auth-pill active" aria-pressed="true" title="Only act on commands spoken by an authorized RobOS User (click to override)">
+          <span id="auth-gate-icon">🔒</span>
+          <span id="auth-gate-label">Auth Only</span>
         </button>
         <span id="ignored-voices-pill" class="ignored-voices-pill hidden" title="Background or other speakers ignored in this session">0 ignored</span>
       </div>
@@ -80,7 +92,7 @@
 
     <div id="export-status" role="status" aria-live="polite"></div>
 
-    <!-- Dictation Messages Feed -->
+    <!-- Dictation & Assistant Messages Feed -->
     <main id="chat-feed" class="dictation-feed">
       <!-- Empty State -->
       <div id="chat-welcome" class="dictation-welcome">
@@ -92,10 +104,16 @@
             <line x1="8" x2="16" y1="22" y2="22"/>
           </svg>
         </div>
-        <div class="welcome-heading">Speech Dictation</div>
-        <div class="welcome-desc">Click <strong>Start Recording</strong> above and speak. Dictated text will appear here in bubbles with timestamps.</div>
+        <div id="welcome-heading" class="welcome-heading">Voice Journal</div>
+        <div id="welcome-desc" class="welcome-desc">Click <strong>Start Recording</strong> above and speak. Only your voice is recorded by default, with zero unintended command triggers.</div>
       </div>
     </main>
+
+    <!-- Inline Ask Commander Bar (Assistant Mode) -->
+    <form id="assistant-ask-form" class="assistant-ask-bar hidden">
+      <input type="text" id="assistant-ask-input" placeholder="Ask Commander… (e.g. what is the git status?)" autocomplete="off" spellcheck="false" />
+      <button type="submit" id="btn-assistant-ask">Ask</button>
+    </form>
   </div>
 
   <script src="hud.js"></script>

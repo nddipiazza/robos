@@ -76,6 +76,16 @@ const res = isolator.isolateUtterance(samplesFloat32, 16000);
 if (res.accepted) {
   // Transcribe `res.isolatedSamples` (non-target speakers masked out)
 }
+
+// Authorize voice commands (restricted to authorized RobOS Users by default; overridable)
+const auth = voiceProfiles.authorizeCommandExecution({
+  wavBuffer: wavBufferOrFloat32,
+  query: 'open git projects',
+  requireAuthorizedSpeaker: true, // set false to override & allow any speaker
+});
+if (auth.allowed) {
+  // Execute command for auth.speakerName
+}
 ```
 
 ### 4. Background Stream Topic Mode

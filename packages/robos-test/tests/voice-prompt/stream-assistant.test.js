@@ -352,9 +352,12 @@ describe('RobOS Voice Background Stream, Wake-Word & Desktop Assistant Tests', (
     });
 
     it('verifies promptStore defaults contain HUD configuration and 50+ greetings', () => {
-      const prefs = promptStore.loadPrefs();
+      const prefs = promptStore.loadPrefs(path.join(tmpDir, 'default-prefs-probe.json'));
       assert.strictEqual(prefs.hudPosition, 'bottom-right');
       assert.strictEqual(prefs.showHudOnWake, true);
+      assert.strictEqual(prefs.voiceMode, 'journal');
+      assert.strictEqual(prefs.onlyRecordMe, true);
+      assert.strictEqual(prefs.requireAuthorizedSpeaker, true);
       assert.ok(Array.isArray(prefs.wakeGreetings));
       assert.ok(prefs.wakeGreetings.length >= 50);
     });

@@ -495,6 +495,7 @@ private fun RecordingItemContent(
     val badgeColor = when (item.actionStatus) {
         ActionOutcomeStatus.ACTION_EXECUTED -> Success
         ActionOutcomeStatus.SERVER_OFFLINE_RECORDED_ONLY -> Warning
+        ActionOutcomeStatus.UNAUTHORIZED_SPEAKER_BLOCKED -> Warning
         ActionOutcomeStatus.ACTION_FAILED -> Danger
         ActionOutcomeStatus.AMBIENT_RECORDED -> Accent
     }
@@ -721,6 +722,20 @@ fun AssistantTabScreen(
             MutedText(
                 "Uses 512-dim WeSpeaker CAM++ neural voiceprints on your RobOS Server to tag who is speaking on every clip and link to RobOS Users. Say \"Commander, remember my voice as Nick\", \"Commander, who is talking?\", or tap \"Enroll Voice\" on any recording.",
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Authorized Users Only (Default)")
+                    MutedText("Only execute \"Commander\" commands spoken by an authorized RobOS User voiceprint. Turn off to override and allow anyone.")
+                }
+                Switch(
+                    checked = config.requireAuthorizedSpeaker,
+                    onCheckedChange = { v -> onUpdateConfig { it.copy(requireAuthorizedSpeaker = v) } },
+                )
+            }
         }
 
         SectionCard {

@@ -12,7 +12,7 @@ Turns an Android 11+ phone (including the LineageOS 24 RobOS phone image in `inf
 ## Core Rule: Surveillance Always, Server Whisper + Actions When Connected
 
 - **When no RobOS Server is connected (`Recorder Mode Only`)**: The phone listens continuously 24/7 inside a `foregroundServiceType="microphone"` foreground service holding CPU and low-latency Wi-Fi locks, transcribes speech completely offline on-device using open-source **Vosk** (`vosk-model-small-en-us-0.15`, Apache 2.0), and saves every utterance as **both `.wav` audio and text** like a surveillance camera—without executing any actions.
-- **When a RobOS Server (`:19188`) is connected**: Utterance `.wav` clips are sent to the RobOS Voice Server (`POST /api/assistant/process-audio`) for high-accuracy **OpenAI Whisper** (`whisper-base.en`) transcription, `"Commander"` wake-word commands execute RobOS skills/commands, and natural neural TTS replies play on the phone speaker.
+- **When a RobOS Server (`:19188`) is connected**: Utterance `.wav` clips are sent to the RobOS Voice Server (`POST /api/assistant/process-audio`) for high-accuracy **Moonshine / OpenAI Whisper** (`whisper-base.en`) transcription, `"Commander"` wake-word commands are gated to **authorized RobOS User voiceprints by default** (overridable in the Assistant tab or RobOS Voice), and natural neural TTS replies play on the phone speaker.
 
 ## Built-in LAN Endpoints (`:8090`)
 

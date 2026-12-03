@@ -119,10 +119,17 @@ const wakeDetector = new WakeWordDetector({ enabled: true, cooldownMs: 4000 });
 const desktopAssistant = new DesktopAssistant({ ttsEngine, wakeDetector, promptStore, speakerIdentifier });
 
 function buildSpeakerIsolationPayload() {
+  const prefs = promptStore.loadPrefs();
   return {
     ok: true,
     engine: speakerIdentifier.getEngineName(),
     activeUserUid: speakerIdentifier.getActiveUserUid(),
+    voiceMode: prefs.voiceMode || 'journal',
+    onlyRecordMe: Boolean(prefs.onlyRecordMe),
+    requireAuthorizedSpeaker: prefs.requireAuthorizedSpeaker !== false,
+    assistantRequireWakeWord: prefs.assistantRequireWakeWord !== false,
+    assistantSpeakReplies: prefs.assistantSpeakReplies !== false,
+    authorizedSpeakerUids: prefs.authorizedSpeakerUids || [],
     isolation: sttEngine.getSpeakerIsolationStatus(),
     speakers: speakerIdentifier.listSpeakers(),
     robosPeople: speakerIdentifier.listRobosPeople(),
@@ -177,22 +184,151 @@ sttEngine.on('interim-text', (data) => {
   broadcastToWindows('vp-event-interim-text', data);
 });
 
-sttEngine.on('stream-text', (data) => {
+async function executeDesktopAssistantWithRegistryFallback(query, options = {}) {
+  const cleanQuery = String(query || '').trim();
+  if (!cleanQuery) return { ok: false, error: 'Empty query' };
+
+  const result = await desktopAssistant.processQuery(cleanQuery, options);
+  if (result.ok && result.turn && result.turn.skill && result.turn.skill !== 'unknown-command') {
+    return result;
+  }
+
+  // Fallback to VoiceCommandsRegistry app/skill matchers so all registered app launchers also work in Assistant Mode
+  const regMatch = voiceCommandsRegistry.matchCommand(cleanQuery);
+  if (regMatch && regMatch.matched && regMatch.command) {
+    const cmdRes = await handleExecuteVoiceCommand(regMatch.command.id, regMatch.args, cleanQuery);
+    if (cmdRes && cmdRes.ok) {
+      const doneText = cmdRes.actionDone || cmdRes.response || `Opened ${regMatch.command.title}.`;
+      if (!options.silent && ttsEngine) {
+        try { await ttsEngine.speak(doneText); } catch {}
+      }
+      return {
+        ok: true,
+        turn: {
+          query: cleanQuery,
+          response: doneText,
+          actionDone: doneText,
+          skill: regMatch.command.id,
+          timestamp: new Date().toISOString(),
+        },
+      };
+    }
+  }
+
+  return result;
+}
+
+sttEngine.on('stream-text', async (data) => {
+  const { _utteranceWavBuffer, ...publicData } = data || {};
+  const msg = (publicData && (publicData.text || publicData.msg)) || '';
+  const isFinal = Boolean(publicData && publicData.isFinal);
+
   try {
-    const msg = (data && (data.text || data.msg)) || '';
     if (msg.trim()) {
       const analysis = defaultIntentResolver.resolveLikelySkills(msg);
       promptStore.recordLiveBubble({
         text: msg,
-        isFinal: Boolean(data && data.isFinal),
+        isFinal,
         likelySkills: analysis.likelySkills || [],
         isAmbient: Boolean(analysis.isAmbient),
         ambientReason: analysis.ambientReason || null,
       });
     }
   } catch {}
-  broadcastToWindows('vp-hud-stream-text', data);
-  broadcastToWindows('vp-event-stream-text', data);
+  broadcastToWindows('vp-hud-stream-text', publicData);
+  broadcastToWindows('vp-event-stream-text', publicData);
+
+  if (!isFinal || !msg.trim()) return;
+  if ((ttsEngine && ttsEngine.isSpeaking) || (echoCooldownUntil && Date.now() < echoCooldownUntil)) {
+    return;
+  }
+
+  const prefs = promptStore.loadPrefs();
+  if (prefs.voiceMode === 'journal') {
+    // Journal Mode: record utterance into Voice Journal archive, never execute commands!
+    if (process.env.ROBOS_TEST !== '1' || publicData.persistJournal) {
+      try {
+        const ctx = await contextProvider.getAggregatedContext();
+        promptStore.savePrompt({
+          text: msg,
+          durationMs: publicData.elapsedMs || 0,
+          device: sttEngine.configuredDevice || 'default',
+          status: 'journal',
+          metadata: {
+            ...ctx,
+            mode: 'journal',
+            onlyRecordMe: Boolean(prefs.onlyRecordMe),
+            speakerId: publicData.speakerId || '',
+            speakerName: publicData.speakerName || '',
+            speakerConfidencePct: publicData.speakerConfidencePct || 0,
+          },
+        });
+      } catch {}
+    }
+    return;
+  }
+
+  // Assistant Mode: evaluate wake-word ("Commander, <command>") + Authorized User Command Gate!
+  const requireWake = prefs.assistantRequireWakeWord !== false;
+  const wakeRes = requireWake
+    ? (new WakeWordDetector({ enabled: true, cooldownMs: 0 })).processText(msg)
+    : { matched: true, trigger: 'Assistant', query: msg };
+
+  if (!wakeRes.matched) return;
+  const query = String(wakeRes.query || '').trim();
+  const isGreetingOnly = !query ||
+    /^(?:hi|hello|hey|howdy|what'?s\s+up|there|yes|yeah|um|uh)[!.?\s]*$/i.test(query) ||
+    query.replace(/[^a-z0-9]/gi, '').length < 2;
+  if (isGreetingOnly) return;
+
+  const auth = speakerIdentifier.authorizeCommandExecution({
+    wavBuffer: _utteranceWavBuffer,
+    query,
+    requireAuthorizedSpeaker: prefs.requireAuthorizedSpeaker !== false,
+    authorizedSpeakerUids: prefs.authorizedSpeakerUids || [],
+  });
+
+  const bubbleId = publicData.bubble?.bubbleId || '';
+  if (!auth.allowed) {
+    broadcastToWindows('vp-hud-command-blocked', {
+      bubbleId,
+      query,
+      transcript: msg,
+      reason: auth.reason,
+      message: auth.message,
+      speakerId: auth.speakerId || '',
+      speakerName: auth.speakerName || auth.closestSpeakerName || '',
+      unauthorizedSpeaker: true,
+    });
+    return;
+  }
+
+  if (prefs.assistantSpeakReplies !== false) {
+    try { ttsEngine.playWakePing(); } catch {}
+  }
+
+  const turnRes = await executeDesktopAssistantWithRegistryFallback(query, {
+    silent: prefs.assistantSpeakReplies === false,
+    utteranceWavBuffer: _utteranceWavBuffer,
+    preIdentified: auth.speakerMatch,
+  });
+  const turn = turnRes.turn || {};
+  if (turn.skill === 'speaker-id:enroll' || turn.skill === 'speaker-id:forget') {
+    sttEngine.speakerIsolator.resetSession();
+    broadcastSpeakerIsolationUpdate();
+  }
+  broadcastToWindows('vp-hud-assistant-result', {
+    bubbleId,
+    query,
+    transcript: msg,
+    ok: Boolean(turnRes.ok && turn.skill !== 'unknown-command'),
+    response: turn.response || turnRes.response || '',
+    actionDone: turn.actionDone || turnRes.actionDone || '',
+    skill: turn.skill || '',
+    speakerName: auth.speakerName || publicData.speakerName || '',
+    overridden: Boolean(auth.overridden),
+    error: turnRes.error || '',
+  });
 });
 
 sttEngine.on('bubble', (data) => {
@@ -550,7 +686,8 @@ function startApiServer(overridePort) {
           'Connection': 'keep-alive',
         });
         const onStream = (data) => {
-          try { res.write(`data: ${JSON.stringify(data)}\n\n`); } catch {}
+          const { _utteranceWavBuffer: _ignoredBuf, ...ssePayload } = data || {};
+          try { res.write(`data: ${JSON.stringify(ssePayload)}\n\n`); } catch {}
         };
         sttEngine.on('stream-text', onStream);
         sttEngine.on('interim-text', onStream);
@@ -785,9 +922,36 @@ function startApiServer(overridePort) {
         const body = await parseBody(req);
         const text = typeof body === 'string' ? body : (body.text || '');
         const isFinal = Boolean(body.isFinal);
-        const chunk = sttEngine.simulateStreamChunk(text, isFinal);
+        const extra = typeof body === 'object' && body !== null ? { ...body } : {};
+        delete extra.text;
+        delete extra.isFinal;
+        const chunk = sttEngine.simulateStreamChunk(text, isFinal, extra);
         res.writeHead(200);
         return res.end(JSON.stringify({ ok: true, chunk }));
+      }
+
+      // 10.9a GET /api/mode & POST /api/mode — switch between Journal Mode & Assistant Mode
+      if (pathname === '/api/mode') {
+        if (method === 'GET') {
+          res.writeHead(200);
+          return res.end(JSON.stringify(buildSpeakerIsolationPayload()));
+        }
+        if (method === 'POST') {
+          const body = await parseBody(req);
+          const patch = {};
+          if (body.voiceMode !== undefined || body.mode !== undefined) {
+            patch.voiceMode = (body.voiceMode || body.mode) === 'assistant' ? 'assistant' : 'journal';
+          }
+          if (body.onlyRecordMe !== undefined) patch.onlyRecordMe = Boolean(body.onlyRecordMe);
+          if (body.requireAuthorizedSpeaker !== undefined) patch.requireAuthorizedSpeaker = Boolean(body.requireAuthorizedSpeaker);
+          if (body.assistantRequireWakeWord !== undefined) patch.assistantRequireWakeWord = Boolean(body.assistantRequireWakeWord);
+          if (body.assistantSpeakReplies !== undefined) patch.assistantSpeakReplies = Boolean(body.assistantSpeakReplies);
+          const saved = promptStore.savePrefs(patch);
+          sttEngine.configureSpeakerIsolation(saved);
+          const payload = broadcastSpeakerIsolationUpdate();
+          res.writeHead(200);
+          return res.end(JSON.stringify({ ...payload, prefs: saved }));
+        }
       }
 
       // 10.9b GET /api/bubbles, POST /api/bubbles, DELETE /api/bubbles — live RobOS Voice dialogue bubbles
@@ -925,8 +1089,16 @@ function startApiServer(overridePort) {
         if (method === 'POST') {
           const body = await parseBody(req);
           const patch = {};
+          if (body.voiceMode !== undefined || body.mode !== undefined) {
+            patch.voiceMode = (body.voiceMode || body.mode) === 'assistant' ? 'assistant' : 'journal';
+          }
+          if (body.onlyRecordMe !== undefined) patch.onlyRecordMe = Boolean(body.onlyRecordMe);
           if (body.isolateMainSpeaker !== undefined) patch.isolateMainSpeaker = Boolean(body.isolateMainSpeaker);
           if (body.enabled !== undefined) patch.isolateMainSpeaker = Boolean(body.enabled);
+          if (body.requireAuthorizedSpeaker !== undefined) patch.requireAuthorizedSpeaker = Boolean(body.requireAuthorizedSpeaker);
+          if (body.assistantRequireWakeWord !== undefined) patch.assistantRequireWakeWord = Boolean(body.assistantRequireWakeWord);
+          if (body.assistantSpeakReplies !== undefined) patch.assistantSpeakReplies = Boolean(body.assistantSpeakReplies);
+          if (Array.isArray(body.authorizedSpeakerUids)) patch.authorizedSpeakerUids = body.authorizedSpeakerUids;
           if (body.targetSpeakerUid !== undefined) patch.targetSpeakerUid = String(body.targetSpeakerUid || '').trim();
           if (body.targetUserUid !== undefined) patch.targetSpeakerUid = String(body.targetUserUid || '').trim();
           if (body.speakerIsolationSensitivity !== undefined) patch.speakerIsolationSensitivity = String(body.speakerIsolationSensitivity);
@@ -937,6 +1109,24 @@ function startApiServer(overridePort) {
           res.writeHead(200);
           return res.end(JSON.stringify({ ...payload, prefs: updatedPrefs }));
         }
+      }
+
+      if (pathname === '/api/speakers/authorization' && method === 'POST') {
+        const body = await parseBody(req);
+        if (body && body.target !== undefined) {
+          speakerIdentifier.setSpeakerCommandAuthorization(String(body.target), body.authorizedForCommands !== false);
+        }
+        const patch = {};
+        if (body && body.requireAuthorizedSpeaker !== undefined) {
+          patch.requireAuthorizedSpeaker = Boolean(body.requireAuthorizedSpeaker);
+        }
+        if (body && Array.isArray(body.authorizedSpeakerUids)) {
+          patch.authorizedSpeakerUids = body.authorizedSpeakerUids;
+        }
+        const updatedPrefs = Object.keys(patch).length ? promptStore.savePrefs(patch) : promptStore.loadPrefs();
+        const payload = broadcastSpeakerIsolationUpdate();
+        res.writeHead(200);
+        return res.end(JSON.stringify({ ...payload, prefs: updatedPrefs }));
       }
 
       if (pathname === '/api/speakers/verify' && method === 'POST') {
@@ -1228,8 +1418,66 @@ function startApiServer(overridePort) {
           });
         }
 
-        // IMMEDIATELY flush `wake_ack` as soon as "Commander, <command>" is read — BEFORE speaker-ID,
-        // skill execution, and TTS synthesis — so the phone/speaker pings right away while working on it!
+        // Identify who is speaking via 512-dim CAM++ neural voiceprint (~25-44ms on CPU)
+        // and enforce Authorized User Command Gate BEFORE waking or running actions!
+        const hasRawAudio = Boolean(rawWavBuffer && rawWavBuffer.length > 44);
+        let speakerMatch = hasRawAudio
+          ? speakerIdentifier.identifyWav(rawWavBuffer)
+          : null;
+
+        const serverPrefs = promptStore.loadPrefs();
+        const requireAuth = (body && (body.allowUnauthorizedCommands === true || body.requireAuthorizedSpeaker === false))
+          ? false
+          : (body && body.requireAuthorizedSpeaker === true ? true : (serverPrefs.requireAuthorizedSpeaker !== false));
+
+        const authCheck = speakerIdentifier.authorizeCommandExecution({
+          wavBuffer: hasRawAudio ? rawWavBuffer : null,
+          preIdentified: speakerMatch,
+          query,
+          requireAuthorizedSpeaker: requireAuth,
+          authorizedSpeakerUids: serverPrefs.authorizedSpeakerUids || [],
+        });
+
+        if (!authCheck.allowed) {
+          let blockedAudioB64 = '';
+          let blockedAudioMs = 0;
+          let blockedAudioEngine = '';
+          if (returnAudio && authCheck.message) {
+            try {
+              const synth = await ttsEngine.synthesize(authCheck.message, {
+                mockAudio: Boolean(body && body.mockAudio),
+              });
+              if (synth && synth.filePath && fs.existsSync(synth.filePath)) {
+                blockedAudioB64 = fs.readFileSync(synth.filePath).toString('base64');
+                blockedAudioMs = synth.durationMs || 0;
+                blockedAudioEngine = synth.engine || '';
+              }
+            } catch {}
+          }
+          return sendFinalResult({
+            ok: true,
+            isSpeech: true,
+            transcript,
+            sttSource,
+            wakeWordDetected: true,
+            greetingOnly: false,
+            actionExecuted: false,
+            unauthorizedSpeaker: true,
+            trigger,
+            query,
+            error: authCheck.message,
+            response: authCheck.message,
+            speakerId: authCheck.speakerId || '',
+            speakerName: authCheck.speakerName || '',
+            speakerFullName: (speakerMatch && speakerMatch.identified) ? speakerMatch.fullName : '',
+            speakerConfidencePct: authCheck.confidencePct || 0,
+            audioWavBase64: blockedAudioB64,
+            audioDurationMs: blockedAudioMs,
+            audioEngine: blockedAudioEngine,
+          });
+        }
+
+        // IMMEDIATELY flush `wake_ack` once authorized — before skill execution and TTS synthesis!
         if (ackStream) {
           if (req.socket && typeof req.socket.setNoDelay === 'function') {
             req.socket.setNoDelay(true);
@@ -1251,11 +1499,6 @@ function startApiServer(overridePort) {
           try { ttsEngine.playWakePing(); } catch {}
         }
 
-        // Identify who is speaking via 512-dim CAM++ neural voiceprint (~44ms on CPU)
-        let speakerMatch = (rawWavBuffer && rawWavBuffer.length > 44)
-          ? speakerIdentifier.identifyWav(rawWavBuffer)
-          : { identified: false, speakerId: '', speakerName: '', fullName: '', robosUserUid: '', confidencePct: 0 };
-
         const result = await desktopAssistant.processQuery(query, {
           ...(typeof body === 'object' ? body : {}),
           silent: !speakOnServer,
@@ -1274,10 +1517,10 @@ function startApiServer(overridePort) {
             trigger,
             query,
             error: result.error || 'Action failed',
-            speakerId: speakerMatch.identified ? speakerMatch.speakerId : '',
-            speakerName: speakerMatch.identified ? speakerMatch.speakerName : '',
-            speakerFullName: speakerMatch.identified ? speakerMatch.fullName : '',
-            speakerConfidencePct: speakerMatch.identified ? speakerMatch.confidencePct : 0,
+            speakerId: (speakerMatch && speakerMatch.identified) ? speakerMatch.speakerId : '',
+            speakerName: (speakerMatch && speakerMatch.identified) ? speakerMatch.speakerName : '',
+            speakerFullName: (speakerMatch && speakerMatch.identified) ? speakerMatch.fullName : '',
+            speakerConfidencePct: (speakerMatch && speakerMatch.identified) ? speakerMatch.confidencePct : 0,
           });
         }
 
@@ -1325,10 +1568,10 @@ function startApiServer(overridePort) {
           skill: turn.skill || '',
           actionDone: turn.actionDone || '',
           error: wasRecognized ? '' : (turn.actionDone || `No command ${query}`),
-          speakerId: speakerMatch.identified ? speakerMatch.speakerId : '',
-          speakerName: speakerMatch.identified ? speakerMatch.speakerName : '',
-          speakerFullName: speakerMatch.identified ? speakerMatch.fullName : '',
-          speakerConfidencePct: speakerMatch.identified ? speakerMatch.confidencePct : 0,
+          speakerId: (speakerMatch && speakerMatch.identified) ? speakerMatch.speakerId : '',
+          speakerName: (speakerMatch && speakerMatch.identified) ? speakerMatch.speakerName : '',
+          speakerFullName: (speakerMatch && speakerMatch.identified) ? speakerMatch.fullName : '',
+          speakerConfidencePct: (speakerMatch && speakerMatch.identified) ? speakerMatch.confidencePct : 0,
           audioWavBase64,
           audioDurationMs,
           audioEngine,
@@ -1787,7 +2030,12 @@ ipcMain.handle('vp-save-prefs', (_e, prefs) => {
   }
   if (
     prefs &&
-    (prefs.isolateMainSpeaker !== undefined ||
+    (prefs.voiceMode !== undefined ||
+      prefs.onlyRecordMe !== undefined ||
+      prefs.isolateMainSpeaker !== undefined ||
+      prefs.requireAuthorizedSpeaker !== undefined ||
+      prefs.assistantRequireWakeWord !== undefined ||
+      prefs.assistantSpeakReplies !== undefined ||
       prefs.targetSpeakerUid !== undefined ||
       prefs.speakerIsolationSensitivity !== undefined)
   ) {
@@ -1803,7 +2051,13 @@ ipcMain.handle('vp-speaker-isolation-status', () => {
 
 ipcMain.handle('vp-speaker-isolation-save', (_e, patch = {}) => {
   const cleanPatch = {};
+  if (patch.voiceMode !== undefined) cleanPatch.voiceMode = patch.voiceMode === 'assistant' ? 'assistant' : 'journal';
+  if (patch.onlyRecordMe !== undefined) cleanPatch.onlyRecordMe = Boolean(patch.onlyRecordMe);
   if (patch.isolateMainSpeaker !== undefined) cleanPatch.isolateMainSpeaker = Boolean(patch.isolateMainSpeaker);
+  if (patch.requireAuthorizedSpeaker !== undefined) cleanPatch.requireAuthorizedSpeaker = Boolean(patch.requireAuthorizedSpeaker);
+  if (patch.assistantRequireWakeWord !== undefined) cleanPatch.assistantRequireWakeWord = Boolean(patch.assistantRequireWakeWord);
+  if (patch.assistantSpeakReplies !== undefined) cleanPatch.assistantSpeakReplies = Boolean(patch.assistantSpeakReplies);
+  if (Array.isArray(patch.authorizedSpeakerUids)) cleanPatch.authorizedSpeakerUids = patch.authorizedSpeakerUids;
   if (patch.targetSpeakerUid !== undefined) cleanPatch.targetSpeakerUid = String(patch.targetSpeakerUid || '').trim();
   if (patch.speakerIsolationSensitivity !== undefined) {
     cleanPatch.speakerIsolationSensitivity = String(patch.speakerIsolationSensitivity);
@@ -1811,6 +2065,48 @@ ipcMain.handle('vp-speaker-isolation-save', (_e, patch = {}) => {
   const saved = promptStore.savePrefs(cleanPatch);
   sttEngine.configureSpeakerIsolation(saved);
   return { ...broadcastSpeakerIsolationUpdate(), prefs: saved };
+});
+
+ipcMain.handle('vp-speaker-set-auth', (_e, { target, authorizedForCommands } = {}) => {
+  const res = speakerIdentifier.setSpeakerCommandAuthorization(target, authorizedForCommands !== false);
+  return { ...res, ...broadcastSpeakerIsolationUpdate() };
+});
+
+ipcMain.handle('vp-assistant-ask-typed', async (_e, query, options = {}) => {
+  const prefs = promptStore.loadPrefs();
+  const cleanQ = String(query || '').replace(/^(?:hey\s+|hello\s+|ok\s+|okay\s+)?commander[,\s:]*/i, '').trim() || String(query || '').trim();
+  if (!cleanQ) return { ok: false, error: 'Enter a question or command.' };
+  const turnRes = await executeDesktopAssistantWithRegistryFallback(cleanQ, {
+    silent: options.silent !== undefined ? Boolean(options.silent) : (prefs.assistantSpeakReplies === false),
+  });
+  const turn = turnRes.turn || {};
+  return {
+    ok: Boolean(turnRes.ok && turn.skill !== 'unknown-command'),
+    query: cleanQ,
+    response: turn.response || turnRes.response || '',
+    actionDone: turn.actionDone || turnRes.actionDone || '',
+    skill: turn.skill || '',
+    error: turnRes.error || '',
+  };
+});
+
+ipcMain.handle('vp-override-execute-once', async (_e, query) => {
+  const prefs = promptStore.loadPrefs();
+  const cleanQ = String(query || '').trim();
+  if (!cleanQ) return { ok: false, error: 'Empty command' };
+  const turnRes = await executeDesktopAssistantWithRegistryFallback(cleanQ, {
+    silent: prefs.assistantSpeakReplies === false,
+  });
+  const turn = turnRes.turn || {};
+  return {
+    ok: Boolean(turnRes.ok && turn.skill !== 'unknown-command'),
+    overridden: true,
+    query: cleanQ,
+    response: turn.response || turnRes.response || '',
+    actionDone: turn.actionDone || turnRes.actionDone || '',
+    skill: turn.skill || '',
+    error: turnRes.error || '',
+  };
 });
 
 ipcMain.handle('vp-speaker-enroll-mic', async (_e, { target, durationMs, device, phrase } = {}) => {

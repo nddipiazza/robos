@@ -327,3 +327,86 @@ test('C++ WeSpeaker CAM++ 512-dim ONNX neural voiceprint isolation (when install
     fs.rmSync(configDir, { recursive: true, force: true });
   }
 });
+
+test('authorizeCommandExecution restricts commands to authorized RobOS Users by default and supports override', () => {
+  const prevTest = process.env.ROBOS_TEST;
+  process.env.ROBOS_TEST = '1';
+  const configDir = makeTempConfigDir();
+  try {
+    const mgr = new VoiceProfileManager({ configDir, hydrateLegacySamples: false });
+
+    const nickWav = encodeMonoWavBuffer(synthSpeakerAudio({ f0: 115, formants: [420, 1380, 2550], amplitude: 0.15 }));
+    const dianaWav = encodeMonoWavBuffer(synthSpeakerAudio({ f0: 225, formants: [680, 1950, 3200], amplitude: 0.15 }));
+    const strangerWav = encodeMonoWavBuffer(synthSpeakerAudio({ f0: 175, formants: [540, 1650, 2900], amplitude: 0.15 }));
+
+    // 0 enrolled voices: spoken command is blocked by default, except bootstrap enrollment
+    const preEnrollBlocked = mgr.authorizeCommandExecution({
+      wavBuffer: nickWav,
+      query: 'what is the git status?',
+      requireAuthorizedSpeaker: true,
+    });
+    assert.equal(preEnrollBlocked.allowed, false);
+    assert.equal(preEnrollBlocked.reason, 'no-authorized-voices-enrolled');
+
+    const bootstrapAllowed = mgr.authorizeCommandExecution({
+      wavBuffer: nickWav,
+      query: 'remember my voice as Nick',
+      requireAuthorizedSpeaker: true,
+    });
+    assert.equal(bootstrapAllowed.allowed, true);
+    assert.equal(bootstrapAllowed.reason, 'bootstrap-first-enrollment');
+
+    // Enroll Nick & Diana
+    mgr.enrollUserVoice('nicholas-dipiazza', nickWav);
+    mgr.enrollUserVoice('diana-arrington', dianaWav);
+
+    // Nick is authorized -> allowed
+    const nickAllowed = mgr.authorizeCommandExecution({
+      wavBuffer: nickWav,
+      query: 'what is the git status?',
+      requireAuthorizedSpeaker: true,
+    });
+    assert.equal(nickAllowed.allowed, true);
+    assert.equal(nickAllowed.speakerId, 'nicholas-dipiazza');
+
+    // Unrecognized stranger -> blocked by default (even from trying to enroll their own voice via voice command!)
+    const strangerBlocked = mgr.authorizeCommandExecution({
+      wavBuffer: strangerWav,
+      query: 'open git projects',
+      requireAuthorizedSpeaker: true,
+    });
+    assert.equal(strangerBlocked.allowed, false);
+    assert.equal(strangerBlocked.unauthorizedSpeaker, true);
+
+    const strangerEnrollBlocked = mgr.authorizeCommandExecution({
+      wavBuffer: strangerWav,
+      query: 'remember my voice as Intruder',
+      requireAuthorizedSpeaker: true,
+    });
+    assert.equal(strangerEnrollBlocked.allowed, false);
+
+    // Revoke Diana's command authorization -> Diana is still identified, but blocked from running commands!
+    mgr.setSpeakerCommandAuthorization('diana-arrington', false);
+    const dianaRevoked = mgr.authorizeCommandExecution({
+      wavBuffer: dianaWav,
+      query: 'restart taskbar',
+      requireAuthorizedSpeaker: true,
+    });
+    assert.equal(dianaRevoked.allowed, false);
+    assert.equal(dianaRevoked.reason, 'unauthorized-user');
+    assert.equal(dianaRevoked.speakerName, 'Diana');
+
+    // Override enabled (`requireAuthorizedSpeaker: false`) -> allows both Diana and stranger!
+    const strangerOverridden = mgr.authorizeCommandExecution({
+      wavBuffer: strangerWav,
+      query: 'what is the git status?',
+      requireAuthorizedSpeaker: false,
+    });
+    assert.equal(strangerOverridden.allowed, true);
+    assert.equal(strangerOverridden.overridden, true);
+  } finally {
+    if (prevTest === undefined) delete process.env.ROBOS_TEST;
+    else process.env.ROBOS_TEST = prevTest;
+    fs.rmSync(configDir, { recursive: true, force: true });
+  }
+});

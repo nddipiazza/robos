@@ -551,6 +551,76 @@ class RobosAssistantCoreTest {
         }
     }
 
+    @Test
+    fun unauthorizedVoiceCommandIsBlockedByDefaultAndRecordedCleanly() = runTest {
+        val dir = Files.createTempDirectory("robos-assistant-auth-gate-test").toFile()
+        try {
+            val defaultCfg = AssistantConfig()
+            assertTrue("Authorized speaker gate must be ON by default", defaultCfg.requireAuthorizedSpeaker)
+
+            val store = RecordingArchiveStore(dir)
+            val coordinator = SurveillanceCoordinator(
+                archiveStore = store,
+                serverGateway = { _, _, _, _ -> ServerTurnResponse(ok = false) },
+                isServerConnected = { true },
+                serverAudioProcessor = { cfg, _, _, _, _, _ ->
+                    if (cfg.requireAuthorizedSpeaker) {
+                        ServerAudioProcessResult(
+                            ok = true,
+                            isSpeech = true,
+                            transcript = "Commander, restart taskbar",
+                            wakeWordDetected = true,
+                            actionExecuted = false,
+                            unauthorizedSpeaker = true,
+                            trigger = "Commander",
+                            query = "restart taskbar",
+                            response = "Command ignored — voice does not match an authorized RobOS user.",
+                            error = "Command ignored — voice does not match an authorized RobOS user.",
+                        )
+                    } else {
+                        ServerAudioProcessResult(
+                            ok = true,
+                            isSpeech = true,
+                            transcript = "Commander, restart taskbar",
+                            wakeWordDetected = true,
+                            actionExecuted = true,
+                            unauthorizedSpeaker = false,
+                            trigger = "Commander",
+                            query = "restart taskbar",
+                            skill = "restart-taskbar",
+                            actionDone = "Restarted RobOS taskbar.",
+                            response = "Restarted RobOS taskbar.",
+                        )
+                    }
+                },
+            )
+
+            val pcm = HttpAssistantServer.synthesizeSpeechLikeTonePcm(durationMs = 800L, sampleRate = 16000)
+            val utt = CapturedUtterance(
+                pcm16le = pcm,
+                sampleRate = 16000,
+                durationMs = 800L,
+                peakDbFs = -12f,
+                startedEpochMs = 1_000L,
+                endedEpochMs = 1_800L,
+            )
+
+            val blockedEntry = coordinator.handleCapturedUtterance(defaultCfg, utt, rawTranscript = "")
+            assertNotNull(blockedEntry)
+            assertEquals(ActionOutcomeStatus.UNAUTHORIZED_SPEAKER_BLOCKED, blockedEntry!!.actionStatus)
+
+            val overriddenEntry = coordinator.handleCapturedUtterance(
+                defaultCfg.copy(requireAuthorizedSpeaker = false),
+                utt.copy(startedEpochMs = 3_000L, endedEpochMs = 3_800L),
+                rawTranscript = "",
+            )
+            assertNotNull(overriddenEntry)
+            assertEquals(ActionOutcomeStatus.ACTION_EXECUTED, overriddenEntry!!.actionStatus)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     private fun simpleHttp(port: Int, method: String, path: String, jsonBody: String? = null): Pair<Int, String> {
         val (code, bytes) = simpleHttpBytes(port, method, path, jsonBody)
         return code to String(bytes, StandardCharsets.UTF_8)

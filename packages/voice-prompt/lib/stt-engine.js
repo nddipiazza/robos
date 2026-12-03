@@ -9,7 +9,7 @@ const path = require('path');
 const os = require('os');
 
 const { SkillIntentResolver, defaultIntentResolver } = require('./skill-intent-resolver');
-const { TargetSpeakerIsolator, SpeakerIdentifier } = require('./speaker-id');
+const { TargetSpeakerIsolator, SpeakerIdentifier, encodeMonoWavBuffer } = require('./speaker-id');
 
 function cleanTranscript(text) {
   if (!text) return '';
@@ -445,9 +445,11 @@ class STTEngine extends EventEmitter {
   }
 
   configureSpeakerIsolation(prefs = {}) {
+    const enabledVal = prefs.onlyRecordMe !== undefined
+      ? Boolean(prefs.onlyRecordMe)
+      : (prefs.isolateMainSpeaker !== undefined ? Boolean(prefs.isolateMainSpeaker) : prefs.enabled);
     return this.speakerIsolator.configure({
-      ...(prefs.isolateMainSpeaker !== undefined ? { enabled: Boolean(prefs.isolateMainSpeaker) } : {}),
-      ...(prefs.enabled !== undefined ? { enabled: Boolean(prefs.enabled) } : {}),
+      ...(enabledVal !== undefined ? { enabled: Boolean(enabledVal) } : {}),
       ...(prefs.targetSpeakerUid !== undefined ? { targetUserUid: prefs.targetSpeakerUid } : {}),
       ...(prefs.targetUserUid !== undefined ? { targetUserUid: prefs.targetUserUid } : {}),
       ...(prefs.speakerIsolationSensitivity !== undefined ? { sensitivity: prefs.speakerIsolationSensitivity } : {}),
@@ -672,6 +674,7 @@ class STTEngine extends EventEmitter {
                       wasTrimmed: Boolean(isoRes.wasTrimmed),
                     };
                     const bubble = this.createBubblePayload(text, true, speakerExtra);
+                    const utteranceWavBuffer = encodeMonoWavBuffer(targetAudio, 16000);
                     const payload = {
                       text,
                       isFinal: true,
@@ -679,6 +682,7 @@ class STTEngine extends EventEmitter {
                       backgroundMode: this.backgroundMode,
                       ...speakerExtra,
                       bubble,
+                      _utteranceWavBuffer: utteranceWavBuffer,
                     };
                     this.emit('stream-text', payload);
                     this.emit('bubble', bubble);
@@ -898,7 +902,12 @@ class STTEngine extends EventEmitter {
   }
 
   simulateStreamChunk(text, isFinal = false, extra = {}) {
-    const bubble = this.createBubblePayload(text, isFinal, extra);
+    const { audioWavBase64, utteranceWavBuffer, ...cleanExtra } = extra || {};
+    let wavBuf = Buffer.isBuffer(utteranceWavBuffer) ? utteranceWavBuffer : null;
+    if (!wavBuf && typeof audioWavBase64 === 'string' && audioWavBase64.trim()) {
+      try { wavBuf = Buffer.from(audioWavBase64.trim(), 'base64'); } catch {}
+    }
+    const bubble = this.createBubblePayload(text, isFinal, cleanExtra);
     const data = {
       text: bubble.msg,
       isFinal,
@@ -906,6 +915,7 @@ class STTEngine extends EventEmitter {
       backgroundMode: this.backgroundMode,
       timestamp: bubble.isoTime,
       bubble,
+      ...(wavBuf ? { _utteranceWavBuffer: wavBuf } : {}),
     };
     this.emit('interim-text', data);
     this.emit('stream-text', data);

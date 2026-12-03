@@ -423,8 +423,10 @@ describe('Voice Prompt Unit Tests', () => {
 
       const prevSpkFile = process.env.ROBOS_SPEAKERS_FILE;
       const prevPeopleDir = process.env.ROBOS_PEOPLE_DIR;
+      const prevPrefsFile = process.env.ROBOS_VOICE_PREFS_FILE;
       process.env.ROBOS_SPEAKERS_FILE = path.join(spkDir, 'voice-speakers.json');
       process.env.ROBOS_PEOPLE_DIR = peopleDir;
+      process.env.ROBOS_VOICE_PREFS_FILE = path.join(spkDir, 'voice-prompt-prefs.json');
 
       function makeSyntheticVoiceWavBase64({ f0Hz, formantHz, amp = 0.35, durationMs = 900, sampleRate = 16000 }) {
         const numSamples = Math.floor((sampleRate * durationMs) / 1000);
@@ -555,7 +557,7 @@ describe('Voice Prompt Unit Tests', () => {
         assert.strictEqual(listVoicesCmd.data.skill, 'speaker-id:list');
         assert.ok(listVoicesCmd.data.response.includes('Nick') && listVoicesCmd.data.response.includes('Diana'));
 
-        // 7. Unseen guest voice is NOT falsely matched to Nick or Diana
+        // 7. Unseen guest voice is NOT falsely matched to Nick or Diana, AND is BLOCKED from running commands by default!
         const unseenRes = await httpReq('POST', '/api/assistant/process-audio', {
           deviceUuid: 'phone-123',
           audioWavBase64: unseenGuestWav,
@@ -565,6 +567,40 @@ describe('Voice Prompt Unit Tests', () => {
         assert.strictEqual(unseenRes.status, 200);
         assert.strictEqual(unseenRes.data.speakerName, '');
         assert.ok(unseenRes.data.response.includes("don't recognize this voice yet"));
+
+        const unseenBlockedCmd = await httpReq('POST', '/api/assistant/process-audio', {
+          deviceUuid: 'phone-123',
+          audioWavBase64: unseenGuestWav,
+          mockTranscript: 'Commander, what is the git status?',
+          returnAudio: false,
+        });
+        assert.strictEqual(unseenBlockedCmd.status, 200);
+        assert.strictEqual(unseenBlockedCmd.data.actionExecuted, false);
+        assert.strictEqual(unseenBlockedCmd.data.unauthorizedSpeaker, true);
+
+        // 7b. When overridden (`allowUnauthorizedCommands: true`), unseen guest CAN run the command!
+        const unseenOverriddenCmd = await httpReq('POST', '/api/assistant/process-audio', {
+          deviceUuid: 'phone-123',
+          audioWavBase64: unseenGuestWav,
+          mockTranscript: 'Commander, what is the git status?',
+          allowUnauthorizedCommands: true,
+          returnAudio: false,
+        });
+        assert.strictEqual(unseenOverriddenCmd.status, 200);
+        assert.strictEqual(unseenOverriddenCmd.data.actionExecuted, true);
+        assert.strictEqual(Boolean(unseenOverriddenCmd.data.unauthorizedSpeaker), false);
+
+        // 7c. Mode switching endpoint (/api/mode) toggles Journal Mode ("Only Record Me" default) <-> Assistant Mode
+        const modeDefault = await httpReq('GET', '/api/mode');
+        assert.strictEqual(modeDefault.status, 200);
+        assert.strictEqual(modeDefault.data.voiceMode, 'journal');
+        assert.strictEqual(modeDefault.data.onlyRecordMe, true);
+        assert.strictEqual(modeDefault.data.requireAuthorizedSpeaker, true);
+
+        const modeSwitch = await httpReq('POST', '/api/mode', { voiceMode: 'assistant' });
+        assert.strictEqual(modeSwitch.status, 200);
+        assert.strictEqual(modeSwitch.data.voiceMode, 'assistant');
+        await httpReq('POST', '/api/mode', { voiceMode: 'journal' });
 
         // 8. Forget voiceprint via voice command
         const forgetCmd = await httpReq('POST', '/api/assistant/process-audio', {
@@ -583,6 +619,8 @@ describe('Voice Prompt Unit Tests', () => {
         else process.env.ROBOS_SPEAKERS_FILE = prevSpkFile;
         if (prevPeopleDir === undefined) delete process.env.ROBOS_PEOPLE_DIR;
         else process.env.ROBOS_PEOPLE_DIR = prevPeopleDir;
+        if (prevPrefsFile === undefined) delete process.env.ROBOS_VOICE_PREFS_FILE;
+        else process.env.ROBOS_VOICE_PREFS_FILE = prevPrefsFile;
       }
     });
   });

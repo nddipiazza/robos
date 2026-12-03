@@ -160,6 +160,7 @@ module.exports = {
   identifySpeaker: voiceProfileModule.identifySpeaker,
   verifySpeaker: voiceProfileModule.verifySpeaker,
   createSpeakerIsolator: voiceProfileModule.createSpeakerIsolator,
+  authorizeCommandExecution: voiceProfileModule.authorizeCommandExecution,
   encodeMonoWavBuffer: voiceProfileModule.encodeMonoWavBuffer,
   decodeWavToMonoFloat32: voiceProfileModule.decodeWavToMonoFloat32,
   resampleFloat32: voiceProfileModule.resampleFloat32,
