@@ -2076,15 +2076,17 @@ class TargetSpeakerIsolator {
 
     if (!this.enabled) {
       const idRes = this.voiceProfiles.identifyWav(mono16k, { sampleRate: DEFAULT_SAMPLE_RATE });
+      const fallbackUnknown = idRes.enrolledCount > 0 ? 'Unknown Speaker' : '';
       return {
         accepted: true,
         reason: 'isolation-disabled',
         isolatedSamples: mono16k,
         wasTrimmed: false,
         speakerId: idRes.identified ? idRes.speakerId : '',
-        speakerName: idRes.identified ? idRes.speakerName : '',
-        fullName: idRes.identified ? idRes.fullName : '',
-        confidencePct: idRes.identified ? idRes.confidencePct : 0,
+        speakerName: idRes.identified ? idRes.speakerName : fallbackUnknown,
+        fullName: idRes.identified ? (idRes.fullName || idRes.speakerName) : fallbackUnknown,
+        closestOtherSpeaker: !idRes.identified ? (idRes.closestSpeakerName || '') : '',
+        confidencePct: idRes.confidencePct || 0,
       };
     }
 
@@ -2329,7 +2331,7 @@ class TargetSpeakerIsolator {
       speakerName: target.shortName,
       fullName: target.name,
       similarity: this.sessionLock ? 1 : 0,
-      confidencePct: this.sessionLock ? 90 : 0,
+      confidencePct: this.sessionLock ? 90 : 75,
       relativeDb: Math.round(overallRelDb * 10) / 10,
       directLineClarity: ext.acousticStats?.directLineClarity || 0,
       isolatedSamples: workingSamples,

@@ -78,6 +78,9 @@ const hudApi = {
   onAssistantResult: (callback) => {
     ipcRenderer.on('vp-hud-assistant-result', (_e, data) => callback(data));
   },
+  onSpeakerDetected: (callback) => {
+    ipcRenderer.on('vp-hud-speaker-detected', (_e, data) => callback(data));
+  },
 };
 
 contextBridge.exposeInMainWorld('robosVoiceHud', hudApi);

@@ -76,6 +76,14 @@ function mergeWithPrevious(prevText, newText) {
   return { action: 'append' };
 }
 
+function formatSpeakerAttribution(meta) {
+  if (!meta || !meta.speakerName) return '';
+  const name = String(meta.speakerName).trim();
+  if (!name) return '';
+  const pct = Math.round(Number(meta.speakerConfidencePct) || 0);
+  return pct > 0 ? `${name} (${pct}%)` : name;
+}
+
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', async () => {
   const chatFeed = document.getElementById('chat-feed');
@@ -99,6 +107,11 @@ if (typeof document !== 'undefined') {
   const authGateIcon = document.getElementById('auth-gate-icon');
   const authGateLabel = document.getElementById('auth-gate-label');
   const ignoredVoicesPill = document.getElementById('ignored-voices-pill');
+  const liveSpeakerBanner = document.getElementById('live-speaker-banner');
+  const liveSpeakerCaption = document.getElementById('live-speaker-caption');
+  const liveSpeakerName = document.getElementById('live-speaker-name');
+  const liveSpeakerPct = document.getElementById('live-speaker-pct');
+  const liveSpeakerMeterFill = document.getElementById('live-speaker-meter-fill');
   const welcomeHeading = document.getElementById('welcome-heading');
   const welcomeDesc = document.getElementById('welcome-desc');
   const assistantAskForm = document.getElementById('assistant-ask-form');
@@ -312,6 +325,81 @@ if (typeof document !== 'undefined') {
       btnToggleRecord.title = 'Start Recording (Super+V)';
       if (recordBtnLabel) recordBtnLabel.textContent = 'Start Recording';
       if (recordStatusHint) recordStatusHint.textContent = 'Click to record or press Super+V';
+      if (liveSpeakerBanner) liveSpeakerBanner.classList.add('hidden');
+    }
+  }
+
+  function updateLiveSpeakerBanner(meta = {}, speakingNow = false) {
+    if (!liveSpeakerBanner) return;
+    const name = String(meta.speakerName || '').trim();
+    if (!name) return;
+    const pct = Math.max(0, Math.min(100, Math.round(Number(meta.speakerConfidencePct) || 0)));
+    const isUnknown = /^unknown/i.test(name);
+    liveSpeakerBanner.classList.remove('hidden');
+    liveSpeakerBanner.classList.toggle('speaking', Boolean(speakingNow && !isUnknown));
+    liveSpeakerBanner.classList.toggle('unknown', isUnknown);
+    if (liveSpeakerCaption) {
+      liveSpeakerCaption.textContent = speakingNow ? 'Listening to:' : 'Last speaker:';
+    }
+    if (liveSpeakerName) {
+      liveSpeakerName.textContent = name;
+    }
+    if (liveSpeakerPct) {
+      liveSpeakerPct.textContent = pct > 0 ? `${pct}%` : '';
+    }
+    if (liveSpeakerMeterFill) {
+      liveSpeakerMeterFill.style.width = `${pct}%`;
+    }
+  }
+
+  function applySpeakerMetaToBubble(bubbleEl, meta) {
+    if (!bubbleEl || !meta || !meta.speakerName) return;
+    const prevPct = Number(bubbleEl._speakerMeta?.speakerConfidencePct) || 0;
+    const nextPct = Number(meta.speakerConfidencePct) || 0;
+    if (bubbleEl._speakerMeta?.speakerName && nextPct < prevPct && meta.speakerName === bubbleEl._speakerMeta.speakerName) {
+      return;
+    }
+    bubbleEl._speakerMeta = {
+      speakerId: meta.speakerId || bubbleEl._speakerMeta?.speakerId || '',
+      speakerName: meta.speakerName,
+      speakerConfidencePct: nextPct || prevPct,
+    };
+    const label = formatSpeakerAttribution(bubbleEl._speakerMeta);
+    if (!label) return;
+
+    let lineEl = bubbleEl.querySelector('.bubble-line');
+    const textEl = bubbleEl.querySelector('.bubble-text');
+    if (!lineEl && textEl) {
+      lineEl = document.createElement('div');
+      lineEl.className = 'bubble-line';
+      textEl.parentNode.insertBefore(lineEl, textEl);
+      lineEl.appendChild(textEl);
+    }
+    if (lineEl) {
+      let prefixEl = lineEl.querySelector('.bubble-speaker-prefix');
+      if (!prefixEl) {
+        prefixEl = document.createElement('strong');
+        prefixEl.className = 'bubble-speaker-prefix';
+        lineEl.insertBefore(prefixEl, lineEl.firstChild);
+        lineEl.insertBefore(document.createTextNode(' '), prefixEl.nextSibling);
+      }
+      prefixEl.textContent = `${label}:`;
+    }
+
+    const metaLeft = bubbleEl.querySelector('.bubble-meta-left');
+    if (metaLeft) {
+      let tagEl = metaLeft.querySelector('.bubble-speaker-tag');
+      if (!tagEl) {
+        tagEl = document.createElement('span');
+        tagEl.className = 'bubble-speaker-tag';
+        metaLeft.appendChild(tagEl);
+      }
+      tagEl.textContent = `🗣️ ${label}`;
+    }
+
+    const liveLabelEl = bubbleEl.querySelector('.bubble-live-badge .live-speaker-inline');
+    if (liveLabelEl) {
+      liveLabelEl.textContent = `Listening · ${label}`;
     }
   }
 
@@ -346,6 +434,7 @@ if (typeof document !== 'undefined') {
       if (currentInterimBubble) {
         const iText = currentInterimBubble.querySelector('.bubble-text')?.textContent?.trim() || '';
         const iTime = currentInterimBubble.querySelector('.bubble-time')?.textContent?.trim() || formatTime();
+        const sMeta = currentInterimBubble._speakerMeta || {};
         if (iText) {
           interimObj = {
             id: 'interim-live',
@@ -353,6 +442,9 @@ if (typeof document !== 'undefined') {
             msg: iText,
             time: iTime,
             isFinal: false,
+            speakerId: sMeta.speakerId || '',
+            speakerName: sMeta.speakerName || '',
+            speakerConfidencePct: sMeta.speakerConfidencePct || 0,
             likelySkills: currentInterimBubble._analysis?.likelySkills || [],
             isAmbient: Boolean(currentInterimBubble._analysis?.isAmbient),
             ambientReason: currentInterimBubble._analysis?.ambientReason || null,
@@ -363,6 +455,7 @@ if (typeof document !== 'undefined') {
         const bEl = chatFeed?.querySelector(`[data-id="${m.id}"]`);
         const analysis = (bEl && bEl._analysis) || m.analysis || {};
         const cmdCard = (bEl && bEl._commandCard) || m.commandCard || null;
+        const sMeta = (bEl && bEl._speakerMeta) || m.speakerMeta || {};
         return {
           id: m.id,
           text: m.text,
@@ -370,6 +463,9 @@ if (typeof document !== 'undefined') {
           time: m.time,
           ts: m.ts,
           isFinal: true,
+          speakerId: sMeta.speakerId || '',
+          speakerName: sMeta.speakerName || '',
+          speakerConfidencePct: sMeta.speakerConfidencePct || 0,
           likelySkills: analysis.likelySkills || [],
           isAmbient: Boolean(analysis.isAmbient),
           ambientReason: analysis.ambientReason || null,
@@ -445,12 +541,21 @@ if (typeof document !== 'undefined') {
     const cleanText = (text || '').trim();
     if (!cleanText || !chatFeed) return;
 
+    if (bubbleMeta && bubbleMeta.speakerName) {
+      updateLiveSpeakerBanner(bubbleMeta, true);
+    }
+
     // Check against the last finalized message if it was finalized within the last 6 seconds
     const lastFinal = finalizedMessages[finalizedMessages.length - 1];
     const now = Date.now();
     if (lastFinal && (now - (lastFinal.ts || 0) < 6000)) {
       const merge = mergeWithPrevious(lastFinal.text, cleanText);
       if (merge.action === 'ignore') {
+        const lastBubble = chatFeed.querySelector(`[data-id="${lastFinal.id}"]`);
+        if (lastBubble && bubbleMeta?.speakerName) {
+          applySpeakerMetaToBubble(lastBubble, bubbleMeta);
+          lastFinal.speakerMeta = lastBubble._speakerMeta;
+        }
         if (currentInterimBubble) {
           currentInterimBubble.remove();
           currentInterimBubble = null;
@@ -460,8 +565,13 @@ if (typeof document !== 'undefined') {
       if (merge.action === 'replace') {
         lastFinal.text = merge.text;
         lastFinal.ts = now;
-        const lastEl = chatFeed.querySelector(`[data-id="${lastFinal.id}"] .bubble-text`);
+        const lastBubble = chatFeed.querySelector(`[data-id="${lastFinal.id}"]`);
+        const lastEl = lastBubble?.querySelector('.bubble-text');
         if (lastEl) lastEl.textContent = merge.text;
+        if (lastBubble && bubbleMeta?.speakerName) {
+          applySpeakerMetaToBubble(lastBubble, bubbleMeta);
+          lastFinal.speakerMeta = lastBubble._speakerMeta;
+        }
         if (currentInterimBubble) {
           currentInterimBubble.remove();
           currentInterimBubble = null;
@@ -472,6 +582,7 @@ if (typeof document !== 'undefined') {
 
     hideWelcome();
 
+    const speakerLabel = formatSpeakerAttribution(bubbleMeta);
     if (!currentInterimBubble) {
       currentInterimBubble = document.createElement('div');
       currentInterimBubble.className = 'dictation-bubble interim';
@@ -480,14 +591,24 @@ if (typeof document !== 'undefined') {
           <span class="bubble-time">${formatTime()}</span>
           <span class="bubble-live-badge">
             <span class="live-dot"></span>
-            <span>Listening</span>
+            <span class="live-speaker-inline">${speakerLabel ? `Listening · ${escapeHtml(speakerLabel)}` : 'Listening'}</span>
           </span>
         </div>
-        <div class="bubble-text">${escapeHtml(cleanText)}</div>`;
+        <div class="bubble-line">${speakerLabel ? `<strong class="bubble-speaker-prefix">${escapeHtml(speakerLabel)}:</strong> ` : ''}<span class="bubble-text">${escapeHtml(cleanText)}</span></div>`;
+      if (bubbleMeta?.speakerName) {
+        currentInterimBubble._speakerMeta = {
+          speakerId: bubbleMeta.speakerId || '',
+          speakerName: bubbleMeta.speakerName,
+          speakerConfidencePct: Math.round(Number(bubbleMeta.speakerConfidencePct) || 0),
+        };
+      }
       chatFeed.appendChild(currentInterimBubble);
     } else {
       const textEl = currentInterimBubble.querySelector('.bubble-text');
       if (textEl) textEl.textContent = cleanText;
+      if (bubbleMeta?.speakerName) {
+        applySpeakerMetaToBubble(currentInterimBubble, bubbleMeta);
+      }
     }
 
     if (bubbleMeta && (bubbleMeta.likelySkills !== undefined || bubbleMeta.isAmbient !== undefined)) {
@@ -626,10 +747,25 @@ if (typeof document !== 'undefined') {
 
     const now = Date.now();
     const lastFinal = finalizedMessages[finalizedMessages.length - 1];
+    const resolvedMeta = (bubbleMeta && bubbleMeta.speakerName)
+      ? bubbleMeta
+      : (currentInterimBubble && currentInterimBubble._speakerMeta)
+        ? { ...(bubbleMeta || {}), ...currentInterimBubble._speakerMeta }
+        : bubbleMeta;
+
+    if (resolvedMeta && resolvedMeta.speakerName) {
+      updateLiveSpeakerBanner(resolvedMeta, false);
+    }
 
     if (lastFinal) {
       const merge = mergeWithPrevious(lastFinal.text, cleanText);
       if (merge.action === 'ignore') {
+        const lastBubble = chatFeed.querySelector(`[data-id="${lastFinal.id}"]`);
+        if (lastBubble && resolvedMeta?.speakerName) {
+          applySpeakerMetaToBubble(lastBubble, resolvedMeta);
+          lastFinal.speakerMeta = lastBubble._speakerMeta;
+          syncHudBubblesToMain();
+        }
         if (currentInterimBubble) {
           currentInterimBubble.remove();
           currentInterimBubble = null;
@@ -643,9 +779,13 @@ if (typeof document !== 'undefined') {
         if (lastEl) lastEl.textContent = merge.text;
         const lastBubble = chatFeed.querySelector(`[data-id="${lastFinal.id}"]`);
         if (lastBubble) {
+          if (resolvedMeta?.speakerName) {
+            applySpeakerMetaToBubble(lastBubble, resolvedMeta);
+            lastFinal.speakerMeta = lastBubble._speakerMeta;
+          }
           scheduleBubbleSettle(lastBubble, merge.text);
-          if (bubbleMeta && (bubbleMeta.likelySkills !== undefined || bubbleMeta.isAmbient !== undefined)) {
-            renderBubbleSkills(lastBubble, bubbleMeta);
+          if (resolvedMeta && (resolvedMeta.likelySkills !== undefined || resolvedMeta.isAmbient !== undefined)) {
+            renderBubbleSkills(lastBubble, resolvedMeta);
           } else {
             resolveAndRenderBubbleSkills(lastBubble, merge.text);
           }
@@ -662,8 +802,13 @@ if (typeof document !== 'undefined') {
     hideWelcome();
 
     const formattedTime = formatTime(time);
-    const msgId = (bubbleMeta && bubbleMeta.bubbleId) || `msg-${now}-${Math.random().toString(36).slice(2, 6)}`;
-    finalizedMessages.push({ id: msgId, text: cleanText, time: formattedTime, ts: now });
+    const msgId = (resolvedMeta && resolvedMeta.bubbleId) || `msg-${now}-${Math.random().toString(36).slice(2, 6)}`;
+    const speakerMeta = resolvedMeta && resolvedMeta.speakerName ? {
+      speakerId: resolvedMeta.speakerId || '',
+      speakerName: resolvedMeta.speakerName,
+      speakerConfidencePct: Math.round(Number(resolvedMeta.speakerConfidencePct) || 0),
+    } : null;
+    finalizedMessages.push({ id: msgId, text: cleanText, time: formattedTime, ts: now, speakerMeta });
 
     let bubbleEl = currentInterimBubble;
     if (bubbleEl) {
@@ -677,9 +822,13 @@ if (typeof document !== 'undefined') {
       chatFeed.appendChild(bubbleEl);
     }
 
-    const speakerBadgeHtml = bubbleMeta && bubbleMeta.speakerName
-      ? `<span class="bubble-speaker-tag">🗣️ ${escapeHtml(bubbleMeta.speakerName)}</span>`
+    const speakerLabel = formatSpeakerAttribution(speakerMeta);
+    const speakerBadgeHtml = speakerLabel
+      ? `<span class="bubble-speaker-tag">🗣️ ${escapeHtml(speakerLabel)}</span>`
       : '';
+    if (speakerMeta) {
+      bubbleEl._speakerMeta = speakerMeta;
+    }
 
     bubbleEl.innerHTML = `
       <div class="bubble-header">
@@ -695,7 +844,7 @@ if (typeof document !== 'undefined') {
           <span class="copy-label">Copy</span>
         </button>
       </div>
-      <div class="bubble-text">${escapeHtml(cleanText)}</div>`;
+      <div class="bubble-line">${speakerLabel ? `<strong class="bubble-speaker-prefix">${escapeHtml(speakerLabel)}:</strong> ` : ''}<span class="bubble-text">${escapeHtml(cleanText)}</span></div>`;
 
     const copyBtn = bubbleEl.querySelector('.btn-copy-msg');
     const copyLabel = bubbleEl.querySelector('.copy-label');
@@ -844,9 +993,10 @@ if (typeof document !== 'undefined') {
     const messages = [...(chatFeed?.querySelectorAll('.dictation-bubble') || [])].map(bubble => {
       const text = bubble.querySelector('.bubble-text')?.textContent?.trim();
       if (!text) return '';
+      const prefix = bubble.querySelector('.bubble-speaker-prefix')?.textContent?.trim();
       const time = bubble.querySelector('.bubble-time')?.textContent || 'In progress';
       const result = bubble.querySelector('.command-card-result')?.textContent?.trim();
-      return `[${time}] ${text}${result ? '\nRobOS: ' + result : ''}`;
+      return `[${time}] ${prefix ? `${prefix} ` : ''}${text}${result ? '\nRobOS: ' + result : ''}`;
     }).filter(Boolean);
     if (!messages.length) { status.textContent = 'There are no messages to save.'; return; }
     saveAsButton.disabled = true;
@@ -875,9 +1025,10 @@ if (typeof document !== 'undefined') {
     const lines = [];
     bubbles.forEach(b => {
       const time = b.querySelector('.bubble-time')?.textContent || '';
+      const prefix = b.querySelector('.bubble-speaker-prefix')?.textContent?.trim() || '';
       const text = b.querySelector('.bubble-text')?.textContent || '';
       if (text.trim()) {
-        lines.push(`[${time}] ${text.trim()}`);
+        lines.push(`[${time}] ${prefix ? `${prefix} ` : ''}${text.trim()}`);
       }
     });
 
@@ -960,13 +1111,14 @@ if (typeof document !== 'undefined') {
     window.robosVoiceHud.onInterimText((evt = {}) => {
       const text = (evt.text || '').trim();
       if (!text) return;
-      updateInterimBubble(text);
+      const meta = evt.bubble || evt;
+      updateInterimBubble(text, meta);
 
       if (silenceTimer) clearTimeout(silenceTimer);
       silenceTimer = setTimeout(() => {
         if (currentInterimBubble) {
           const interimText = currentInterimBubble.querySelector('.bubble-text')?.textContent || '';
-          if (interimText.trim()) finalizeBubble(interimText);
+          if (interimText.trim()) finalizeBubble(interimText, new Date(), currentInterimBubble._speakerMeta || null);
         }
       }, 12000);
     });
@@ -975,12 +1127,13 @@ if (typeof document !== 'undefined') {
     window.robosVoiceHud.onStreamText((evt = {}) => {
       const text = (evt.text || '').trim();
       if (!text) return;
+      const meta = evt.bubble || evt;
 
       if (evt.isFinal) {
         if (silenceTimer) clearTimeout(silenceTimer);
-        finalizeBubble(text);
+        finalizeBubble(text, evt.timestamp || new Date(), meta);
       } else {
-        updateInterimBubble(text);
+        updateInterimBubble(text, meta);
       }
     });
 
@@ -1023,7 +1176,8 @@ if (typeof document !== 'undefined') {
           renderSpeakerIsolationUI({ isolation: evt.status });
         }
         if (recordStatusHint && isRecording) {
-          const who = evt.closestOtherSpeaker ? ` (${evt.closestOtherSpeaker})` : '';
+          const pctStr = evt.confidencePct ? ` ${Math.round(evt.confidencePct)}%` : '';
+          const who = evt.closestOtherSpeaker ? ` (${evt.closestOtherSpeaker}${pctStr})` : (pctStr ? ` (${pctStr.trim()})` : '');
           recordStatusHint.textContent = evt.reason === 'distant-background-voice'
             ? 'Filtered distant background chatter — listening for you'
             : `Ignored non-target voice${who} — listening for you`;
@@ -1033,6 +1187,17 @@ if (typeof document !== 'undefined') {
               recordStatusHint.textContent = 'Listening... speak naturally';
             }
           }, 3500);
+        }
+      });
+    }
+
+    if (typeof window.robosVoiceHud.onSpeakerDetected === 'function') {
+      window.robosVoiceHud.onSpeakerDetected((evt = {}) => {
+        if (evt.speakerName) {
+          updateLiveSpeakerBanner(evt, Boolean(evt.active));
+          if (evt.active && currentInterimBubble) {
+            applySpeakerMetaToBubble(currentInterimBubble, evt);
+          }
         }
       });
     }
@@ -1064,5 +1229,6 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     normalize,
     mergeWithPrevious,
+    formatSpeakerAttribution,
   };
 }

@@ -669,10 +669,12 @@ class STTEngine extends EventEmitter {
                     const now = Date.now();
                     const speakerExtra = {
                       speakerId: isoRes.speakerId || '',
-                      speakerName: isoRes.speakerName || '',
-                      speakerConfidencePct: isoRes.confidencePct || 0,
+                      speakerName: isoRes.fullName || isoRes.speakerName || '',
+                      speakerShortName: isoRes.shortName || isoRes.speakerName || '',
+                      speakerConfidencePct: Math.round(Number(isoRes.confidencePct) || 0),
                       wasTrimmed: Boolean(isoRes.wasTrimmed),
                     };
+                    this.emit('speaker-detected', { active: false, isFinal: true, ...speakerExtra });
                     const bubble = this.createBubblePayload(text, true, speakerExtra);
                     const utteranceWavBuffer = encodeMonoWavBuffer(targetAudio, 16000);
                     const payload = {
@@ -700,7 +702,7 @@ class STTEngine extends EventEmitter {
             return;
           }
 
-          // In speech, still vocalizing: emit interim text if speech length >= 0.55s
+          // In speech, still vocalizing: emit interim text & live speaker identity if speech length >= 0.55s
           if (speechSegmentDurationSec >= 0.55 && !this.isTranscribing) {
             this.isTranscribing = true;
             try {
@@ -708,23 +710,25 @@ class STTEngine extends EventEmitter {
               let allowInterim = true;
               let interimAudio = speechChunk;
               let speakerExtra = {};
-              if (this.speakerIsolator.enabled && speechSegmentDurationSec >= 0.65) {
-                const interimIso = this.speakerIsolator.isolateUtterance(speechChunk, 16000);
-                if (!interimIso.accepted) {
-                  allowInterim = false;
-                  if (this.lastInterimText) {
-                    this.lastInterimText = '';
-                    this.emit('interim-cleared', { reason: interimIso.reason });
-                  }
-                } else {
-                  if (interimIso.isolatedSamples && interimIso.isolatedSamples.length >= 3200) {
-                    interimAudio = interimIso.isolatedSamples;
-                  }
-                  speakerExtra = {
-                    speakerId: interimIso.speakerId || '',
-                    speakerName: interimIso.speakerName || '',
-                    speakerConfidencePct: interimIso.confidencePct || 0,
-                  };
+              const interimIso = this.speakerIsolator.isolateUtterance(speechChunk, 16000);
+              if (this.speakerIsolator.enabled && !interimIso.accepted) {
+                allowInterim = false;
+                if (this.lastInterimText) {
+                  this.lastInterimText = '';
+                  this.emit('interim-cleared', { reason: interimIso.reason });
+                }
+              } else {
+                if (interimIso.isolatedSamples && interimIso.isolatedSamples.length >= 3200) {
+                  interimAudio = interimIso.isolatedSamples;
+                }
+                speakerExtra = {
+                  speakerId: interimIso.speakerId || '',
+                  speakerName: interimIso.fullName || interimIso.speakerName || '',
+                  speakerShortName: interimIso.shortName || interimIso.speakerName || '',
+                  speakerConfidencePct: Math.round(Number(interimIso.confidencePct) || 0),
+                };
+                if (speakerExtra.speakerName) {
+                  this.emit('speaker-detected', { active: true, isFinal: false, ...speakerExtra });
                 }
               }
 
@@ -864,8 +868,9 @@ class STTEngine extends EventEmitter {
                   : samples;
                 pttSpeakerExtra = {
                   speakerId: isoRes.speakerId || '',
-                  speakerName: isoRes.speakerName || '',
-                  speakerConfidencePct: isoRes.confidencePct || 0,
+                  speakerName: isoRes.fullName || isoRes.speakerName || '',
+                  speakerShortName: isoRes.speakerName || '',
+                  speakerConfidencePct: Math.round(Number(isoRes.confidencePct) || 0),
                   wasTrimmed: Boolean(isoRes.wasTrimmed),
                 };
                 const opts = targetSamples.length > 16000 * 30
@@ -907,6 +912,25 @@ class STTEngine extends EventEmitter {
     if (!wavBuf && typeof audioWavBase64 === 'string' && audioWavBase64.trim()) {
       try { wavBuf = Buffer.from(audioWavBase64.trim(), 'base64'); } catch {}
     }
+    if (wavBuf && wavBuf.length > 44 && !cleanExtra.speakerName && this.speakerIsolator?.voiceProfiles) {
+      try {
+        const idRes = this.speakerIsolator.voiceProfiles.identifyWav(wavBuf);
+        if (idRes && (idRes.identified || idRes.enrolledCount > 0)) {
+          cleanExtra.speakerId = idRes.identified ? idRes.speakerId : '';
+          cleanExtra.speakerName = idRes.identified ? (idRes.fullName || idRes.speakerName) : 'Unknown Speaker';
+          cleanExtra.speakerConfidencePct = Math.round(Number(idRes.confidencePct) || 0);
+        }
+      } catch {}
+    }
+    if (cleanExtra.speakerName) {
+      this.emit('speaker-detected', {
+        active: !isFinal,
+        isFinal: Boolean(isFinal),
+        speakerId: cleanExtra.speakerId || '',
+        speakerName: cleanExtra.speakerName,
+        speakerConfidencePct: Math.round(Number(cleanExtra.speakerConfidencePct) || 0),
+      });
+    }
     const bubble = this.createBubblePayload(text, isFinal, cleanExtra);
     const data = {
       text: bubble.msg,
@@ -914,6 +938,11 @@ class STTEngine extends EventEmitter {
       elapsedMs: 1000,
       backgroundMode: this.backgroundMode,
       timestamp: bubble.isoTime,
+      ...(cleanExtra.speakerName ? {
+        speakerId: cleanExtra.speakerId || '',
+        speakerName: cleanExtra.speakerName,
+        speakerConfidencePct: Math.round(Number(cleanExtra.speakerConfidencePct) || 0),
+      } : {}),
       bubble,
       ...(wavBuf ? { _utteranceWavBuffer: wavBuf } : {}),
     };

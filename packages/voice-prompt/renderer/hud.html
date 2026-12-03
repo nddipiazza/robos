@@ -87,6 +87,19 @@
         </button>
         <span id="ignored-voices-pill" class="ignored-voices-pill hidden" title="Background or other speakers ignored in this session">0 ignored</span>
       </div>
+      <div id="live-speaker-banner" class="live-speaker-banner hidden" role="status" aria-live="polite">
+        <div class="live-speaker-row">
+          <span class="live-speaker-left">
+            <span class="live-speaker-dot"></span>
+            <span id="live-speaker-caption" class="live-speaker-caption">Listening to:</span>
+            <strong id="live-speaker-name" class="live-speaker-name">—</strong>
+          </span>
+          <span id="live-speaker-pct" class="live-speaker-pct"></span>
+        </div>
+        <div class="live-speaker-meter" aria-hidden="true">
+          <div id="live-speaker-meter-fill" class="live-speaker-meter-fill"></div>
+        </div>
+      </div>
       <div id="record-status-hint" class="record-status-hint">Click Record or press Super+V to dictate</div>
     </div>
 

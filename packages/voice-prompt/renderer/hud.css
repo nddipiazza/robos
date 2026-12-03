@@ -323,6 +323,119 @@ html, body {
   padding: 1px 5px;
 }
 
+.bubble-line {
+  line-height: 1.45;
+  word-break: break-word;
+  user-select: text;
+}
+
+.bubble-speaker-prefix {
+  color: var(--cyan-primary);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-speaker-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(0, 188, 212, 0.09);
+  border: 1px solid rgba(0, 188, 212, 0.32);
+  font-size: 11px;
+  transition: all 0.18s ease;
+}
+
+.live-speaker-banner.speaking {
+  background: rgba(63, 185, 80, 0.12);
+  border-color: rgba(63, 185, 80, 0.45);
+}
+
+.live-speaker-banner.unknown {
+  background: rgba(240, 136, 62, 0.11);
+  border-color: rgba(240, 136, 62, 0.42);
+}
+
+.live-speaker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.live-speaker-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.live-speaker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan-primary);
+  flex-shrink: 0;
+}
+
+.live-speaker-banner.speaking .live-speaker-dot {
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+}
+
+.live-speaker-banner.unknown .live-speaker-dot {
+  background: var(--orange);
+}
+
+.live-speaker-caption {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.live-speaker-name {
+  color: var(--text-main);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-speaker-pct {
+  color: var(--cyan-primary);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.live-speaker-banner.speaking .live-speaker-pct {
+  color: var(--green);
+}
+
+.live-speaker-banner.unknown .live-speaker-pct {
+  color: var(--orange);
+}
+
+.live-speaker-meter {
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.live-speaker-meter-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan-primary), var(--green));
+  border-radius: 3px;
+  transition: width 0.2s ease;
+}
+
+.live-speaker-banner.unknown .live-speaker-meter-fill {
+  background: var(--orange);
+}
+
 .bubble-command-card.blocked-card {
   border-color: rgba(248, 81, 73, 0.45);
   background: rgba(248, 81, 73, 0.08);

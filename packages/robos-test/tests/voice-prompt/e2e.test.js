@@ -114,13 +114,37 @@ describe('RobOS Voice Dictation App E2E Test Suite', () => {
       const copyMsgLabel = await evalJS(app.port, 'document.querySelector(".dictation-bubble .copy-label")?.textContent');
       assert.strictEqual(copyMsgLabel, 'Copied!');
 
-      // 7. Stream second message
-      const testChunk2 = 'Deploying latest auth fix to staging';
-      await postJson(app.port, '/api/stream/simulate', { text: testChunk2, isFinal: true });
+      // 7. Stream second message with speaker identity & confidence percentage
+      const testChunk2 = 'blah blah blah';
+      await postJson(app.port, '/api/stream/simulate', {
+        text: testChunk2,
+        isFinal: false,
+        speakerName: 'Nicholas DiPiazza',
+        speakerConfidencePct: 99,
+      });
+      await new Promise(r => setTimeout(r, 150));
+
+      const liveBannerVisible = await evalJS(app.port, '!document.getElementById("live-speaker-banner")?.classList.contains("hidden")');
+      assert.strictEqual(liveBannerVisible, true, 'Live speaker banner should show while listening');
+      const liveSpeakerName = await evalJS(app.port, 'document.getElementById("live-speaker-name")?.textContent');
+      const liveSpeakerPct = await evalJS(app.port, 'document.getElementById("live-speaker-pct")?.textContent');
+      assert.strictEqual(liveSpeakerName, 'Nicholas DiPiazza');
+      assert.strictEqual(liveSpeakerPct, '99%');
+      const interimLine = await evalJS(app.port, 'document.querySelector(".dictation-bubble.interim .bubble-line")?.textContent');
+      assert.strictEqual(interimLine, 'Nicholas DiPiazza (99%): blah blah blah');
+
+      await postJson(app.port, '/api/stream/simulate', {
+        text: testChunk2,
+        isFinal: true,
+        speakerName: 'Nicholas DiPiazza',
+        speakerConfidencePct: 99,
+      });
       await new Promise(r => setTimeout(r, 300));
 
       const bubbleCount2 = await evalJS(app.port, 'document.querySelectorAll(".dictation-bubble:not(.interim)").length');
       assert.strictEqual(bubbleCount2, 2, 'Should have 2 finalized dictation bubbles');
+      const finalAttributedLine = await evalJS(app.port, 'document.querySelectorAll(".dictation-bubble:not(.interim) .bubble-line")[1]?.textContent');
+      assert.strictEqual(finalAttributedLine, 'Nicholas DiPiazza (99%): blah blah blah');
 
       // 8. Test Copy All
       await evalJS(app.port, 'document.getElementById("btn-copy-all").click()');

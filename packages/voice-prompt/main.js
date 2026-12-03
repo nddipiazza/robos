@@ -174,6 +174,9 @@ sttEngine.on('interim-text', (data) => {
       promptStore.recordLiveBubble({
         text: msg,
         isFinal: false,
+        speakerId: data.speakerId || '',
+        speakerName: data.speakerName || '',
+        speakerConfidencePct: data.speakerConfidencePct || 0,
         likelySkills: analysis.likelySkills || [],
         isAmbient: Boolean(analysis.isAmbient),
         ambientReason: analysis.ambientReason || null,
@@ -229,6 +232,9 @@ sttEngine.on('stream-text', async (data) => {
       promptStore.recordLiveBubble({
         text: msg,
         isFinal,
+        speakerId: publicData.speakerId || '',
+        speakerName: publicData.speakerName || '',
+        speakerConfidencePct: publicData.speakerConfidencePct || 0,
         likelySkills: analysis.likelySkills || [],
         isAmbient: Boolean(analysis.isAmbient),
         ambientReason: analysis.ambientReason || null,
@@ -345,6 +351,9 @@ sttEngine.on('bubble', (data) => {
         time: data.timestamp || data.time,
         isoTime: data.isoTime,
         isFinal: Boolean(data.isFinal),
+        speakerId: data.speakerId || '',
+        speakerName: data.speakerName || '',
+        speakerConfidencePct: data.speakerConfidencePct || 0,
         likelySkills: analysis.likelySkills || [],
         isAmbient: Boolean(analysis.isAmbient),
         ambientReason: analysis.ambientReason || null,
@@ -387,6 +396,10 @@ sttEngine.on('voice-ignored', (data) => {
 
 sttEngine.on('interim-cleared', (data) => {
   broadcastToWindows('vp-hud-interim-cleared', data);
+});
+
+sttEngine.on('speaker-detected', (data) => {
+  broadcastToWindows('vp-hud-speaker-detected', data);
 });
 
 desktopAssistant.on('state-change', (data) => {

@@ -279,6 +279,9 @@ function recordLiveBubble(bubbleInput = {}, customPath) {
           isoTime,
           ts: nowMs,
           isFinal: false,
+          speakerId: bubbleInput.speakerId || '',
+          speakerName: bubbleInput.speakerName || '',
+          speakerConfidencePct: Number(bubbleInput.speakerConfidencePct) || 0,
           likelySkills: Array.isArray(bubbleInput.likelySkills) ? bubbleInput.likelySkills : [],
           isAmbient: Boolean(bubbleInput.isAmbient),
           ambientReason: bubbleInput.ambientReason || null,
@@ -293,6 +296,12 @@ function recordLiveBubble(bubbleInput = {}, customPath) {
   if (last && nowMs - Number(last.ts || 0) < 15000) {
     const merge = mergeBubbleWithPrevious(last.text || last.msg, cleanText);
     if (merge.action === 'ignore') {
+      if (bubbleInput.speakerName) {
+        last.speakerId = bubbleInput.speakerId || last.speakerId || '';
+        last.speakerName = bubbleInput.speakerName;
+        last.speakerConfidencePct = Number(bubbleInput.speakerConfidencePct) || last.speakerConfidencePct || 0;
+        return saveLiveBubbles({ bubbles, interimBubble: null, cleared: false }, target);
+      }
       return saveLiveBubbles({ interimBubble: null, cleared: false }, target);
     }
     if (merge.action === 'replace') {
@@ -300,6 +309,11 @@ function recordLiveBubble(bubbleInput = {}, customPath) {
       last.msg = merge.text;
       last.ts = nowMs;
       last.isoTime = isoTime;
+      if (bubbleInput.speakerName) {
+        last.speakerId = bubbleInput.speakerId || last.speakerId || '';
+        last.speakerName = bubbleInput.speakerName;
+        last.speakerConfidencePct = Number(bubbleInput.speakerConfidencePct) || last.speakerConfidencePct || 0;
+      }
       if (Array.isArray(bubbleInput.likelySkills) && bubbleInput.likelySkills.length > 0) {
         last.likelySkills = bubbleInput.likelySkills;
       }
@@ -318,6 +332,9 @@ function recordLiveBubble(bubbleInput = {}, customPath) {
     isoTime,
     ts: nowMs,
     isFinal: true,
+    speakerId: bubbleInput.speakerId || '',
+    speakerName: bubbleInput.speakerName || '',
+    speakerConfidencePct: Number(bubbleInput.speakerConfidencePct) || 0,
     role: bubbleInput.role || 'user',
     likelySkills: Array.isArray(bubbleInput.likelySkills) ? bubbleInput.likelySkills : [],
     isAmbient: Boolean(bubbleInput.isAmbient),
