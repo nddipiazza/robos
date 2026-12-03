@@ -94,6 +94,7 @@ contextBridge.exposeInMainWorld('robos', {
   saveKdenliveProject: (payload) => ipcRenderer.invoke('daw:save-kdenlive-project', payload),
   revealFileInFolder: (filePath) => ipcRenderer.invoke('daw:reveal-file-in-folder', filePath),
   openSessionFolder: () => ipcRenderer.invoke('daw:open-session-folder'),
+  quitApp: (payload) => ipcRenderer.invoke('daw:quit-app', payload),
 
   // Video Mode: Video Inputs (RobOS Android IP Cam, ONVIF, V4L2) & Video Output Monitor Window
   discoverVideoSources: (payload) => ipcRenderer.invoke('daw:video-discover', payload),

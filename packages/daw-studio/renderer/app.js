@@ -7446,6 +7446,25 @@ async function createNewSession() {
   }
 }
 
+async function exitApplication() {
+  closeMenubarDropdown();
+  closeContextMenu();
+  if (isPlaying) {
+    stopPlayback();
+  }
+  if (isRecording) {
+    await abortCurrentRecordingPass().catch(() => {});
+  }
+  if (typeof window.robos?.quitApp === 'function') {
+    await window.robos.quitApp({
+      isDirty,
+      project: currentProject,
+    });
+  } else {
+    window.close();
+  }
+}
+
 async function addBlankAudioTracks(count = 1, { profileId = null, afterTrackId = null } = {}) {
   const prevSnap = currentProject ? DE.cloneDeep(currentProject) : null;
   const res = await window.robos.addBlankTracks({
@@ -10134,6 +10153,8 @@ function buildMenubarItems(key) {
       { icon: 'audio-interface', label: 'Scarlett Headphone & Direct Monitor Mix...', kbd: '', run: () => openHeadphoneMixModal() },
       { icon: 'channel-fx', label: 'VST & Sample Directories...', kbd: 'Ctrl+Shift+P', run: () => openVstDirectoriesModal() },
       { icon: 'audio-interface', label: 'Audio Device Preferences', kbd: 'Ctrl+,', run: () => switchView('audio-devices') },
+      { sep: true },
+      { icon: 'log-out', label: 'Exit', kbd: 'Ctrl+Q', run: () => exitApplication() },
     ];
   }
 
@@ -13451,6 +13472,9 @@ async function init() {
     if (isMod && !ev.shiftKey && keyLower === 'n') {
       ev.preventDefault();
       await createNewSession();
+    } else if (isMod && !ev.shiftKey && !ev.altKey && keyLower === 'q') {
+      ev.preventDefault();
+      await exitApplication();
     } else if (isMod && keyLower === 'o') {
       ev.preventDefault();
       await openProjectModal();

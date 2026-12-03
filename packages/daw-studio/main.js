@@ -2147,6 +2147,62 @@ ipcMain.on('daw:video-window-sync', (_e, payload) => {
   }
 });
 
+ipcMain.handle('daw:quit-app', async (_e, payload = {}) => {
+  try {
+    const hasUnsaved = Boolean(payload?.isDirty) && !payload?.force && process.env.ROBOS_TEST !== '1';
+    if (hasUnsaved && mainWindow && !mainWindow.isDestroyed()) {
+      const { response } = await dialog.showMessageBox(mainWindow, {
+        type: 'question',
+        buttons: ['Save & Exit', 'Exit Without Saving', 'Cancel'],
+        defaultId: 0,
+        cancelId: 2,
+        title: 'Unsaved Session Changes',
+        message: 'Save changes to your current DAW Studio session before exiting?',
+        detail: String(payload?.project?.name || currentProject?.name || 'Current Session'),
+      });
+      if (response === 2) {
+        return { ok: false, canceled: true };
+      }
+      if (response === 0) {
+        const projToSave = payload?.project || currentProject;
+        if (projToSave) {
+          currentProject = projToSave;
+          saveProject(currentProject);
+        }
+      }
+    }
+
+    tapDetector.stop();
+    if (recorder.isRecording()) {
+      await recorder.stop().catch(() => {});
+    }
+    if (videoRecorder.isRecording()) {
+      await videoRecorder.cancel().catch(() => {});
+    }
+    await liveCameraMonitor.stop().catch(() => {});
+    if (soundcheckRecorder.isRecording()) {
+      await soundcheckRecorder.cancel().catch(() => {});
+    }
+    if (humanTapRecorder.isRecording()) {
+      await humanTapRecorder.cancel().catch(() => {});
+    }
+    if (hotplugTimer) {
+      clearInterval(hotplugTimer);
+      hotplugTimer = null;
+    }
+    if (videoOutputWindow && !videoOutputWindow.isDestroyed()) {
+      try { videoOutputWindow.close(); } catch {}
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      try { mainWindow.close(); } catch {}
+    }
+    setImmediate(() => app.quit());
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
 app.whenReady().then(() => {
   createWindow();
   warmSplitParentCache().catch(() => {});

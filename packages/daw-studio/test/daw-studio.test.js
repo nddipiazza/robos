@@ -4031,4 +4031,18 @@ describe('DAW Editing Engine: Multi-Select, Track/Take Gain, Split/Trim, Copy/Pa
     assert.strictEqual(trGuitar.clips[1].startSec, 65.25); // moved +1.25s with its take folder
     assert.strictEqual(trGuitar.clips[2].startSec, 65.25); // moved +1.25s
   });
+
+  it('wires File -> Exit (Ctrl+Q) menu item, vector log-out icon, preload bridge, and unsaved-changes quit IPC handler', () => {
+    const iconsMod = require('../renderer/daw-icons');
+    assert.ok(iconsMod.SVG_MAP['log-out'], 'DawIcons must provide log-out vector icon');
+
+    const mainSrc = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+    const preloadSrc = fs.readFileSync(path.join(__dirname, '..', 'preload.js'), 'utf8');
+    const appSrc = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'app.js'), 'utf8');
+
+    assert.ok(mainSrc.includes("ipcMain.handle('daw:quit-app'"));
+    assert.ok(preloadSrc.includes("quitApp: (payload) => ipcRenderer.invoke('daw:quit-app', payload)"));
+    assert.ok(appSrc.includes("{ icon: 'log-out', label: 'Exit', kbd: 'Ctrl+Q', run: () => exitApplication() }"));
+    assert.ok(appSrc.includes('async function exitApplication()'));
+  });
 });
