@@ -1,6 +1,7 @@
 'use strict';
 
-const { parentPort } = require('worker_threads');
+const { parentPort, workerData } = require('worker_threads');
+const { pathToFileURL } = require('node:url');
 
 let transcriberPromise = null;
 let loadedModelId = null;
@@ -8,20 +9,27 @@ let loadedModelId = null;
 async function getTranscriber() {
   if (!transcriberPromise) {
     transcriberPromise = (async () => {
-      const preferred = process.env.ROBOS_WHISPER_MODEL || 'Xenova/whisper-base.en';
+      const preferred = workerData?.transformersPath ? 'Xenova/whisper-tiny.en'
+        : process.env.ROBOS_WHISPER_MODEL || 'Xenova/whisper-base.en';
       const candidates = preferred === 'Xenova/whisper-tiny.en'
         ? ['Xenova/whisper-tiny.en']
         : [preferred, 'Xenova/whisper-tiny.en'];
       for (const modelId of candidates) {
         try {
-          const { pipeline } = await import('@xenova/transformers');
-          const asr = await pipeline('automatic-speech-recognition', modelId);
+          const moduleId = workerData?.transformersPath
+            ? pathToFileURL(workerData.transformersPath).href : '@xenova/transformers';
+          const library = await import(moduleId);
+          const { pipeline, env } = workerData?.transformersPath ? library.default || library : library;
+          if (workerData?.cacheDir) env.cacheDir = workerData.cacheDir;
+          const asr = await pipeline('automatic-speech-recognition', modelId,
+            workerData?.transformersPath ? { dtype: 'q8' } : {});
           loadedModelId = modelId;
           return asr;
         } catch (err) {
           console.warn(`[whisper-worker] Failed to load ${modelId}:`, err.message);
         }
       }
+      if (workerData?.transformersPath) transcriberPromise = null;
       return null;
     })();
   }

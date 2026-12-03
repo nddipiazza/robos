@@ -142,6 +142,7 @@ const PORT_REGISTRY = {
   'game-theater':      19227,
   'daw-studio':        19232,
   'media-server':      19233,
+  'job-interview':     19234,
 };
 
 

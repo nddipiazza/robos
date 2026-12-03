@@ -1,6 +1,6 @@
 # RobOS
 
-RobOS is one open-source app suite built to replace the apps you pay for, one at a time, all on one knowledge graph (KGraph). It has free desktop apps for shops, homes, players and developers: Point of Sale, Auto Center, Household finances, an audio and movie player, eLearning, games, smart-home tools and a developer suite. Every app is described in the KGraph, so you can use it as it is, customize it by describing the change, or describe a new app and have agents build it, with tests as proof.
+RobOS is one open-source app suite built to replace the apps you pay for, one at a time, all on one knowledge graph (KGraph). It has free desktop apps for shops, homes, players and developers: Point of Sale, Auto Center, Household finances, an audio and movie player, eLearning, games such as [Job Interview](site/_apps/job-interview.md), smart-home tools and a developer suite. Every app is described in the KGraph, so you can use it as it is, customize it by describing the change, or describe a new app and have agents build it, with tests as proof.
 
 RobOS also keeps and reuses what AI makes (code, graph nodes, skills and tests), so each new app needs less AI. Built once, an app runs with no AI at all. AI features inside the apps are optional and use the agent you already have (Claude Code, Codex, Copilot, Gemini CLI / Antigravity, or a local Ollama model).
 

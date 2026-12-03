@@ -1,5 +1,10 @@
 kind: PackagesCatalog
 packages:
+  - id: "urn:robos:app:job-interview"
+    title: "Job Interview"
+    type: "robos:DesktopApp"
+    repository: "packages/job-interview"
+    technology: "Electron / Antigravity CLI / RobOS Voice"
   - id: "urn:robos:mobile-app:robos-launcher-android"
     title: "RobOS Home for Android"
     type: "robos:MobileApp"

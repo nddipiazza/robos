@@ -350,7 +350,7 @@ function remapDebugPort(port) {
   return port;
 }
 
-function startDebugServer(win, port, appId) {
+function startDebugServer(win, port, appId, { host = '0.0.0.0' } = {}) {
   port = remapDebugPort(port);
   const server = http.createServer(async (req, res) => {
     const url = req.url.split('?')[0];
@@ -475,8 +475,8 @@ function startDebugServer(win, port, appId) {
     }
   });
 
-  server.listen(port, '0.0.0.0', () => {
-    console.log(`[robos-debug] ${appId} debug server on http://0.0.0.0:${port}`);
+  server.listen(port, host, () => {
+    console.log(`[robos-debug] ${appId} debug server on http://${host}:${port}`);
   });
 
   return server;

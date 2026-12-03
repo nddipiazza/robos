@@ -120,6 +120,29 @@
   },
   "@graph": [
     {
+      "@id": "urn:robos:app:job-interview",
+      "@type": [
+        "robos:DesktopApp",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Voice-first mock job interview game with fictional postings, Antigravity follow-up questions, and a scored debrief.",
+      "dcterms:title": "Job Interview",
+      "robos:dependsOn": [
+        "urn:robos:app:voice-prompt"
+      ],
+      "robos:desktopFramework": "Electron",
+      "robos:domainStandard": "https://schema.org/SoftwareApplication",
+      "robos:localPath": "packages/job-interview",
+      "robos:namespace": "robos.apps",
+      "robos:package": "applications",
+      "robos:refersFrom": "https://schema.org/SoftwareApplication",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Electron / Antigravity CLI / RobOS Voice"
+    },
+    {
       "@id": "urn:robos:app:billing-portal",
       "@type": [
         "oslc_am:Resource",
@@ -798,6 +821,29 @@
   "dcterms:title": "applications Package",
   "robos:namespace": "robos.applications",
   "robos:nodes": [
+    {
+      "@id": "urn:robos:app:job-interview",
+      "@type": [
+        "robos:DesktopApp",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Voice-first mock job interview game with fictional postings, Antigravity follow-up questions, and a scored debrief.",
+      "dcterms:title": "Job Interview",
+      "robos:dependsOn": [
+        "urn:robos:app:voice-prompt"
+      ],
+      "robos:desktopFramework": "Electron",
+      "robos:domainStandard": "https://schema.org/SoftwareApplication",
+      "robos:localPath": "packages/job-interview",
+      "robos:namespace": "robos.apps",
+      "robos:package": "applications",
+      "robos:refersFrom": "https://schema.org/SoftwareApplication",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Electron / Antigravity CLI / RobOS Voice"
+    },
     {
       "@id": "urn:robos:app:billing-portal",
       "@type": [

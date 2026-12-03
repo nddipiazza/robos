@@ -126,6 +126,12 @@ const BUILTIN_APPS = [
     iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#00bcd4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="38" height="38" rx="3" stroke="#00bcd4" stroke-width="1.8" /><path d="M5 17 H43 M5 29 H43 M17 5 V43 M29 5 V43" stroke="#00bcd4" stroke-dasharray="2 2" stroke-opacity="0.45" /><rect x="17" y="17" width="12" height="12" rx="1" fill="#00bcd4" fill-opacity="0.2" stroke="#00bcd4" stroke-width="2" /><path d="M33 7 L41 15 M36 10 L38 8 M38 12 L40 10" stroke="#f59e0b" stroke-width="1.8" /></svg>'
   },
   {
+    appId: 'job-interview',
+    label: 'Job Interview',
+    category: 'Game Development',
+    iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#00bcd4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="15" width="36" height="25" rx="5"/><path d="M17 15v-3a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v3M6 25h13m10 0h13"/><rect x="19" y="22" width="10" height="7" rx="2"/></svg>`
+  },
+  {
     appId: 'game-playthrough',
     label: 'Game Playthrough',
     category: 'Game Development',

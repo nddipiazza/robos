@@ -1,0 +1,17 @@
+{
+  "name": "robos-job-interview",
+  "version": "0.1.0",
+  "description": "Practice job interviews with a conversational AI interviewer.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1",
+    "kokoro-js": "1.2.1"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11"
+  }
+}
