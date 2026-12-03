@@ -321,6 +321,7 @@ html, body {
   border: 1px solid rgba(63, 185, 80, 0.35);
   border-radius: 4px;
   padding: 1px 5px;
+  cursor: help;
 }
 
 .bubble-line {
@@ -332,7 +333,12 @@ html, body {
 .bubble-speaker-prefix {
   color: var(--cyan-primary);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+
+.bubble-speaker-prefix:hover {
+  text-decoration: underline dotted rgba(0, 188, 212, 0.7);
+  text-underline-offset: 2px;
 }
 
 .live-speaker-banner {
@@ -344,6 +350,7 @@ html, body {
   background: rgba(0, 188, 212, 0.09);
   border: 1px solid rgba(0, 188, 212, 0.32);
   font-size: 11px;
+  cursor: help;
   transition: all 0.18s ease;
 }
 

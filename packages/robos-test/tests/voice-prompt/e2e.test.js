@@ -127,11 +127,13 @@ describe('RobOS Voice Dictation App E2E Test Suite', () => {
       const liveBannerVisible = await evalJS(app.port, '!document.getElementById("live-speaker-banner")?.classList.contains("hidden")');
       assert.strictEqual(liveBannerVisible, true, 'Live speaker banner should show while listening');
       const liveSpeakerName = await evalJS(app.port, 'document.getElementById("live-speaker-name")?.textContent');
-      const liveSpeakerPct = await evalJS(app.port, 'document.getElementById("live-speaker-pct")?.textContent');
+      const liveSpeakerTooltip = await evalJS(app.port, 'document.getElementById("live-speaker-banner")?.title');
       assert.strictEqual(liveSpeakerName, 'Nicholas DiPiazza');
-      assert.strictEqual(liveSpeakerPct, '99%');
+      assert.strictEqual(liveSpeakerTooltip, 'Voice match: 99%');
       const interimLine = await evalJS(app.port, 'document.querySelector(".dictation-bubble.interim .bubble-line")?.textContent');
-      assert.strictEqual(interimLine, 'Nicholas DiPiazza (99%): blah blah blah');
+      const interimTooltip = await evalJS(app.port, 'document.querySelector(".dictation-bubble.interim .bubble-speaker-prefix")?.title');
+      assert.strictEqual(interimLine, 'Nicholas DiPiazza: blah blah blah');
+      assert.strictEqual(interimTooltip, 'Voice match: 99%');
 
       await postJson(app.port, '/api/stream/simulate', {
         text: testChunk2,
@@ -144,7 +146,9 @@ describe('RobOS Voice Dictation App E2E Test Suite', () => {
       const bubbleCount2 = await evalJS(app.port, 'document.querySelectorAll(".dictation-bubble:not(.interim)").length');
       assert.strictEqual(bubbleCount2, 2, 'Should have 2 finalized dictation bubbles');
       const finalAttributedLine = await evalJS(app.port, 'document.querySelectorAll(".dictation-bubble:not(.interim) .bubble-line")[1]?.textContent');
-      assert.strictEqual(finalAttributedLine, 'Nicholas DiPiazza (99%): blah blah blah');
+      const finalPrefixTooltip = await evalJS(app.port, 'document.querySelectorAll(".dictation-bubble:not(.interim) .bubble-speaker-prefix")[0]?.title');
+      assert.strictEqual(finalAttributedLine, 'Nicholas DiPiazza: blah blah blah');
+      assert.strictEqual(finalPrefixTooltip, 'Voice match: 99%');
 
       // 8. Test Copy All
       await evalJS(app.port, 'document.getElementById("btn-copy-all").click()');

@@ -704,17 +704,17 @@ describe('Voice Prompt Unit Tests', () => {
       assert.strictEqual(cleaned, 'science finalization fired');
     });
 
-    it('formatSpeakerAttribution formats speaker name and confidence percentage', () => {
+    it('formatSpeakerAttribution separates clean label from percentage tooltip', () => {
       const { formatSpeakerAttribution } = require('../../../voice-prompt/renderer/hud');
-      assert.strictEqual(
+      assert.deepStrictEqual(
         formatSpeakerAttribution({ speakerName: 'Nicholas DiPiazza', speakerConfidencePct: 99 }),
-        'Nicholas DiPiazza (99%)'
+        { label: 'Nicholas DiPiazza', tooltip: 'Voice match: 99%' }
       );
-      assert.strictEqual(
+      assert.deepStrictEqual(
         formatSpeakerAttribution({ speakerName: 'Nicholas DiPiazza', speakerConfidencePct: 0 }),
-        'Nicholas DiPiazza'
+        { label: 'Nicholas DiPiazza', tooltip: 'Nicholas DiPiazza' }
       );
-      assert.strictEqual(formatSpeakerAttribution(null), '');
+      assert.deepStrictEqual(formatSpeakerAttribution(null), { label: '', tooltip: '' });
     });
   });
 });

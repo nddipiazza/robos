@@ -77,11 +77,14 @@ function mergeWithPrevious(prevText, newText) {
 }
 
 function formatSpeakerAttribution(meta) {
-  if (!meta || !meta.speakerName) return '';
+  if (!meta || !meta.speakerName) return { label: '', tooltip: '' };
   const name = String(meta.speakerName).trim();
-  if (!name) return '';
+  if (!name) return { label: '', tooltip: '' };
   const pct = Math.round(Number(meta.speakerConfidencePct) || 0);
-  return pct > 0 ? `${name} (${pct}%)` : name;
+  return {
+    label: name,
+    tooltip: pct > 0 ? `Voice match: ${pct}%` : name,
+  };
 }
 
 if (typeof document !== 'undefined') {
@@ -110,7 +113,6 @@ if (typeof document !== 'undefined') {
   const liveSpeakerBanner = document.getElementById('live-speaker-banner');
   const liveSpeakerCaption = document.getElementById('live-speaker-caption');
   const liveSpeakerName = document.getElementById('live-speaker-name');
-  const liveSpeakerPct = document.getElementById('live-speaker-pct');
   const liveSpeakerMeterFill = document.getElementById('live-speaker-meter-fill');
   const welcomeHeading = document.getElementById('welcome-heading');
   const welcomeDesc = document.getElementById('welcome-desc');
@@ -331,21 +333,20 @@ if (typeof document !== 'undefined') {
 
   function updateLiveSpeakerBanner(meta = {}, speakingNow = false) {
     if (!liveSpeakerBanner) return;
-    const name = String(meta.speakerName || '').trim();
-    if (!name) return;
+    const { label, tooltip } = formatSpeakerAttribution(meta);
+    if (!label) return;
     const pct = Math.max(0, Math.min(100, Math.round(Number(meta.speakerConfidencePct) || 0)));
-    const isUnknown = /^unknown/i.test(name);
+    const isUnknown = /^unknown/i.test(label);
     liveSpeakerBanner.classList.remove('hidden');
     liveSpeakerBanner.classList.toggle('speaking', Boolean(speakingNow && !isUnknown));
     liveSpeakerBanner.classList.toggle('unknown', isUnknown);
+    liveSpeakerBanner.title = tooltip;
     if (liveSpeakerCaption) {
       liveSpeakerCaption.textContent = speakingNow ? 'Listening to:' : 'Last speaker:';
     }
     if (liveSpeakerName) {
-      liveSpeakerName.textContent = name;
-    }
-    if (liveSpeakerPct) {
-      liveSpeakerPct.textContent = pct > 0 ? `${pct}%` : '';
+      liveSpeakerName.textContent = label;
+      liveSpeakerName.title = tooltip;
     }
     if (liveSpeakerMeterFill) {
       liveSpeakerMeterFill.style.width = `${pct}%`;
@@ -364,7 +365,7 @@ if (typeof document !== 'undefined') {
       speakerName: meta.speakerName,
       speakerConfidencePct: nextPct || prevPct,
     };
-    const label = formatSpeakerAttribution(bubbleEl._speakerMeta);
+    const { label, tooltip } = formatSpeakerAttribution(bubbleEl._speakerMeta);
     if (!label) return;
 
     let lineEl = bubbleEl.querySelector('.bubble-line');
@@ -384,6 +385,7 @@ if (typeof document !== 'undefined') {
         lineEl.insertBefore(document.createTextNode(' '), prefixEl.nextSibling);
       }
       prefixEl.textContent = `${label}:`;
+      prefixEl.title = tooltip;
     }
 
     const metaLeft = bubbleEl.querySelector('.bubble-meta-left');
@@ -395,11 +397,13 @@ if (typeof document !== 'undefined') {
         metaLeft.appendChild(tagEl);
       }
       tagEl.textContent = `🗣️ ${label}`;
+      tagEl.title = tooltip;
     }
 
     const liveLabelEl = bubbleEl.querySelector('.bubble-live-badge .live-speaker-inline');
     if (liveLabelEl) {
       liveLabelEl.textContent = `Listening · ${label}`;
+      liveLabelEl.title = tooltip;
     }
   }
 
@@ -582,7 +586,7 @@ if (typeof document !== 'undefined') {
 
     hideWelcome();
 
-    const speakerLabel = formatSpeakerAttribution(bubbleMeta);
+    const { label: speakerLabel, tooltip: speakerTooltip } = formatSpeakerAttribution(bubbleMeta);
     if (!currentInterimBubble) {
       currentInterimBubble = document.createElement('div');
       currentInterimBubble.className = 'dictation-bubble interim';
@@ -591,10 +595,10 @@ if (typeof document !== 'undefined') {
           <span class="bubble-time">${formatTime()}</span>
           <span class="bubble-live-badge">
             <span class="live-dot"></span>
-            <span class="live-speaker-inline">${speakerLabel ? `Listening · ${escapeHtml(speakerLabel)}` : 'Listening'}</span>
+            <span class="live-speaker-inline" ${speakerTooltip ? `title="${escapeHtml(speakerTooltip)}"` : ''}>${speakerLabel ? `Listening · ${escapeHtml(speakerLabel)}` : 'Listening'}</span>
           </span>
         </div>
-        <div class="bubble-line">${speakerLabel ? `<strong class="bubble-speaker-prefix">${escapeHtml(speakerLabel)}:</strong> ` : ''}<span class="bubble-text">${escapeHtml(cleanText)}</span></div>`;
+        <div class="bubble-line">${speakerLabel ? `<strong class="bubble-speaker-prefix" title="${escapeHtml(speakerTooltip)}">${escapeHtml(speakerLabel)}:</strong> ` : ''}<span class="bubble-text">${escapeHtml(cleanText)}</span></div>`;
       if (bubbleMeta?.speakerName) {
         currentInterimBubble._speakerMeta = {
           speakerId: bubbleMeta.speakerId || '',
@@ -822,9 +826,9 @@ if (typeof document !== 'undefined') {
       chatFeed.appendChild(bubbleEl);
     }
 
-    const speakerLabel = formatSpeakerAttribution(speakerMeta);
+    const { label: speakerLabel, tooltip: speakerTooltip } = formatSpeakerAttribution(speakerMeta);
     const speakerBadgeHtml = speakerLabel
-      ? `<span class="bubble-speaker-tag">🗣️ ${escapeHtml(speakerLabel)}</span>`
+      ? `<span class="bubble-speaker-tag" title="${escapeHtml(speakerTooltip)}">🗣️ ${escapeHtml(speakerLabel)}</span>`
       : '';
     if (speakerMeta) {
       bubbleEl._speakerMeta = speakerMeta;
@@ -844,7 +848,7 @@ if (typeof document !== 'undefined') {
           <span class="copy-label">Copy</span>
         </button>
       </div>
-      <div class="bubble-line">${speakerLabel ? `<strong class="bubble-speaker-prefix">${escapeHtml(speakerLabel)}:</strong> ` : ''}<span class="bubble-text">${escapeHtml(cleanText)}</span></div>`;
+      <div class="bubble-line">${speakerLabel ? `<strong class="bubble-speaker-prefix" title="${escapeHtml(speakerTooltip)}">${escapeHtml(speakerLabel)}:</strong> ` : ''}<span class="bubble-text">${escapeHtml(cleanText)}</span></div>`;
 
     const copyBtn = bubbleEl.querySelector('.btn-copy-msg');
     const copyLabel = bubbleEl.querySelector('.copy-label');
@@ -1176,8 +1180,8 @@ if (typeof document !== 'undefined') {
           renderSpeakerIsolationUI({ isolation: evt.status });
         }
         if (recordStatusHint && isRecording) {
-          const pctStr = evt.confidencePct ? ` ${Math.round(evt.confidencePct)}%` : '';
-          const who = evt.closestOtherSpeaker ? ` (${evt.closestOtherSpeaker}${pctStr})` : (pctStr ? ` (${pctStr.trim()})` : '');
+          const who = evt.closestOtherSpeaker ? ` (${evt.closestOtherSpeaker})` : '';
+          recordStatusHint.title = evt.confidencePct ? `Voice match: ${Math.round(evt.confidencePct)}%` : '';
           recordStatusHint.textContent = evt.reason === 'distant-background-voice'
             ? 'Filtered distant background chatter — listening for you'
             : `Ignored non-target voice${who} — listening for you`;
