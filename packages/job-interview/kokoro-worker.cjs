@@ -1,16 +1,29 @@
 'use strict';
 
+const fs = require('node:fs');
 const { KokoroTTS } = require('kokoro-js');
-const { env } = require('@huggingface/transformers');
 
-env.cacheDir = process.argv[2];
+const cacheDir = process.argv[2];
 const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 const VOICE = 'am_michael';
 let ready;
 
+function preferredDtype() {
+  if (process.arch !== 'x64') return 'q8';
+  try {
+    if (process.platform === 'linux' && fs.readFileSync('/proc/cpuinfo', 'utf8').includes('avx512_vnni')) {
+      return 'q8';
+    }
+  } catch {}
+  return 'fp32';
+}
+
 function loadVoice() {
   ready ||= (async () => {
-    const model = await KokoroTTS.from_pretrained(MODEL, { device: 'cpu', dtype: 'q8' });
+    const transformers = await import('@huggingface/transformers');
+    const { env } = transformers.default || transformers;
+    if (cacheDir) env.cacheDir = cacheDir;
+    const model = await KokoroTTS.from_pretrained(MODEL, { device: 'cpu', dtype: preferredDtype() });
     await model.generate('Hello.', { voice: VOICE });
     return model;
   })().catch(error => {

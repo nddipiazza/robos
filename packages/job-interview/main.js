@@ -136,6 +136,11 @@ function createWindow() {
     reset();
     window = null;
   });
+  contents.once('did-finish-load', () => {
+    const v = getVoice();
+    v.warmSpeech().catch(() => {});
+    v.warmMic();
+  });
   window.loadFile(page);
   if (process.env.ROBOS_JOB_INTERVIEW_DEBUG === '1') {
     const { startDebugServer, registerSnapshotIPC } = require('../robos-lib/dom-snapshot');

@@ -1,24 +1,34 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
+const { BANNED_PHRASES, PARTY_POSTING_ANGLES, pick } = require('./dictionary.cjs');
 
 function postingPrompt(style, category, recentTitles, seed) {
   const party = style === 'party';
+  const angle = party ? pick(PARTY_POSTING_ANGLES) : '';
   const flavor = party
-    ? 'Funny Party mode. Invent an absurdly specific, genuinely funny job that falls under the chosen category. Write the posting as if an unflappable hiring manager takes it completely seriously. Put jokes into the actual duties and on-the-job dilemmas. Include a deadpan first interview question and a second workplace complication with a different comic angle. Bodily or cheeky humor is welcome when it fits.'
-    : 'Serious mode. Invent a plausible real-world job in the chosen category, a credible fictional employer, and practical responsibilities. Include a scenario that tests judgment specific to this role.';
+    ? `Funny Party mode. Invent a grounded, absurdly specific job in this category framed as ${angle}. Think deadpan Craigslist ad, shady local business, VIP rich-person problem, or awkward human service—NOT corny AI fairy-tale whimsy. Bodily, blunt, or cheeky humor is welcome.`
+    : 'Serious mode. Invent a believable real-world job in this category with a realistic employer and concrete day-to-day work. No corporate buzzwords.';
   const example = party && category.id === 'cleaning-services'
-    ? 'Here is the intended comedic range for Cleaning Services: elderly butthole lint cleaning, with questions about whether the candidate has cleaned their own butt and liked it, how they would avoid hurting a client, and whether elderly buttholes have rights. Use this as inspiration for original jobs and jokes. The target of the joke is the absurd service and its deadpan professionalism.'
+    ? 'Comedic benchmark for Cleaning Services: elderly butthole lint cleaning, with deadpan questions about whether they have cleaned their own butt, avoiding hurting a client, and an elderly butthole bill of rights. Invent a fresh job with that level of blunt deadpan specificity.'
     : '';
   return [
-    'Application action: write a fictional job posting for an interview game. Return the posting only, with no greeting or interview dialogue outside the JSON.',
+    'Application action: write a fictional job posting for an interview game. Return JSON only.',
     flavor,
     `Job category: ${category.name}${category.specialty ? ` → ${category.specialty}` : ''}.`,
-    `Examples of the category: ${category.jobs.map(job => job.title).join(' / ')}. Invent a fresh job instead of using an example title.`,
+    `Reference titles (do NOT reuse): ${category.jobs.map(job => job.title).join(' / ')}.`,
     example,
-    `Avoid repeating recent job titles or premises: ${JSON.stringify(recentTitles)}. Use variation seed ${seed} to choose a distinct specialty or workplace.`,
-    'Return a JSON object with strings title, company, location, description, scenario, and an array duties of three short strings. The scenario must be a question.',
-    party ? 'Also include opening and complication as short, funny interview questions. Treat both as part of the fictional premise.' : '',
+    `Avoid recent titles/premises: ${JSON.stringify(recentTitles)}. Seed: ${seed}.`,
+    `Never use cheesy AI clichés (${BANNED_PHRASES.slice(-6).join(', ')}).`,
+    'STRICT BREVITY FOR HUMAN READABILITY:',
+    '- description: ONE crisp sentence under 18 words.',
+    '- duties: array of 3 punchy bullets, 3 to 7 words each.',
+    '- scenario: ONE short, blunt interview question under 16 words.',
+    party
+      ? '- opening and complication: ONE short, funny interview question each, under 16 words.'
+      : '',
+    'Return JSON with strings title, company, location, description, scenario, duties (3 strings)' +
+      (party ? ', opening, complication.' : '.'),
   ].filter(Boolean).join('\n');
 }
 
@@ -41,13 +51,13 @@ function parsePosting(raw, style, category) {
     title: field(value.title, 'title', 95),
     company: field(value.company, 'employer', 100),
     location: field(value.location, 'location', 75),
-    description: field(value.description, 'description', 450),
-    duties: value.duties.map(duty => field(duty, 'responsibility', 140)),
-    scenario: field(value.scenario, 'scenario', 270),
+    description: field(value.description, 'description', 260),
+    duties: value.duties.map(duty => field(duty, 'responsibility', 110)),
+    scenario: field(value.scenario, 'scenario', 220),
   };
   if (style === 'party') {
-    job.opening = field(value.opening, 'opening question', 245);
-    job.complication = field(value.complication, 'complication', 270);
+    job.opening = field(value.opening, 'opening question', 200);
+    job.complication = field(value.complication, 'complication', 220);
   }
   return job;
 }

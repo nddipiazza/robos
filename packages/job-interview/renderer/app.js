@@ -76,18 +76,47 @@ function appendLine(label, kind, text = '') {
   return content;
 }
 
+function speakTranscriptTurn(state, label, kind, pieces, devil = false) {
+  for (const piece of pieces) {
+    const chunk = piece.slice(0, 900);
+    if (!chunk) continue;
+    speaker.say(chunk, devil, {
+      onProgress(partial) {
+        if (!partial) return;
+        state.element ||= appendLine(label, kind);
+        state.element.textContent = state.revealed ? `${state.revealed} ${partial}` : partial;
+        transcript.scrollTop = transcript.scrollHeight;
+      },
+      onDone() {
+        state.element ||= appendLine(label, kind);
+        state.revealed = state.revealed ? `${state.revealed} ${chunk}` : chunk;
+        state.element.textContent = state.revealed;
+        transcript.scrollTop = transcript.scrollHeight;
+      },
+      onFallback() {
+        state.element ||= appendLine(label, kind);
+        state.revealed = state.fullText || (state.revealed ? `${state.revealed} ${chunk}` : chunk);
+        state.element.textContent = state.revealed;
+        transcript.scrollTop = transcript.scrollHeight;
+      },
+    });
+  }
+}
+
 function readReply(text, final) {
-  stream ||= { spoken: 0, muted: recording, element: null };
-  stream.element ||= appendLine('Interviewer', 'interviewer');
-  stream.element.textContent = text;
-  transcript.scrollTop = transcript.scrollHeight;
-  if (!voiceMode || stream.muted) return;
+  stream ||= { spoken: 0, muted: recording, element: null, revealed: '', fullText: '' };
+  stream.fullText = text;
+  if (!voiceMode) {
+    stream.element ||= appendLine('Interviewer', 'interviewer');
+    stream.element.textContent = text;
+    transcript.scrollTop = transcript.scrollHeight;
+    return;
+  }
+  if (stream.muted) return;
   const pieces = sentences(text, final);
   const remaining = pieces.slice(stream.spoken);
-  if (!stream.spoken && remaining.length > 1) speaker.say(remaining.shift().slice(0, 900));
-  const newSpeech = remaining.join(' ');
-  if (newSpeech) speaker.say(newSpeech.slice(0, 900));
   stream.spoken = pieces.length;
+  speakTranscriptTurn(stream, 'Interviewer', 'interviewer', remaining, false);
 }
 
 api.onRound(message => {
@@ -95,18 +124,21 @@ api.onRound(message => {
   if (message.type === 'delta') readReply(message.text, false);
   if (message.type === 'question') {
     started = true;
-    get('question-label').textContent = message.index ? `Question ${message.index} of 5` : 'Getting acquainted';
+    if (message.stageLabel) get('stage-name').textContent = message.stageLabel;
+    get('question-label').textContent = message.index ? `Question ${message.index} of 5` : 'Icebreaker';
     get('question-progress').value = Math.max(0, message.index - 1);
     readReply(message.text, true);
     refresh();
   }
   if (message.type === 'warning') {
     stage.dataset.face = 'devil';
-    appendLine('Devil', 'warning', message.text);
-    if (voiceMode) {
+    if (!voiceMode) {
+      appendLine('Devil', 'warning', message.text);
+    } else {
       speaker.stop();
       if (get('sound-effects').checked) speaker.devilCue(message.intensity);
-      speaker.say(message.text, true);
+      const devilTurn = { element: null, revealed: '', fullText: message.text };
+      speakTranscriptTurn(devilTurn, 'Devil', 'warning', sentences(message.text, true), true);
     }
   }
   if (message.type === 'score') showScore(message);
@@ -124,6 +156,7 @@ async function enableMic() {
   let parts = [];
   const mic = new Microphone({
     isPlaying: () => playing || Boolean(speaker.cue),
+    canStart: () => started && !busy && !(preparing && !playing),
     onStart() {
       if (!started) return;
       parts = [];
@@ -291,7 +324,7 @@ function showScore(score) {
   get('results').hidden = false;
   get('total').textContent = score.total;
   get('score-source').textContent = score.source;
-  get('feedback').textContent = score.feedback;
+  get('feedback').textContent = voiceMode ? '' : score.feedback;
   get('dimensions').replaceChildren(...score.dimensions.map(({ label, value }) => {
     const row = document.createElement('div');
     const name = document.createElement('span');
@@ -304,7 +337,21 @@ function showScore(score) {
   }));
   if (voiceMode) {
     speaker.say(`You scored ${score.total} out of 100.`);
-    for (const sentence of sentences(score.feedback, true)) speaker.say(sentence);
+    const feedbackState = { revealed: '' };
+    for (const sentence of sentences(score.feedback, true)) {
+      speaker.say(sentence, false, {
+        onProgress(partial) {
+          get('feedback').textContent = feedbackState.revealed ? `${feedbackState.revealed} ${partial}` : partial;
+        },
+        onDone() {
+          feedbackState.revealed = feedbackState.revealed ? `${feedbackState.revealed} ${sentence}` : sentence;
+          get('feedback').textContent = feedbackState.revealed;
+        },
+        onFallback() {
+          get('feedback').textContent = score.feedback;
+        },
+      });
+    }
   }
   get('play-again').focus();
 }
@@ -396,6 +443,7 @@ async function browseJobs() {
   get('reply').hidden = true;
   get('new-job').hidden = true;
   get('progress').hidden = get('results').hidden = true;
+  get('stage-name').textContent = 'Interviewer';
   get('question-label').textContent = 'Opening question';
   get('question-progress').value = 0;
   answerInput.value = '';

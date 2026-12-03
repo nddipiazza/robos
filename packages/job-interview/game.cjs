@@ -9,26 +9,26 @@ const RUBRIC = [
   { key: 'judgment', label: 'Judgment & professionalism' },
 ];
 const PARTY_RUBRIC = [
-  { key: 'relevance', label: 'Commitment to the role' },
+  { key: 'relevance', label: 'Commitment to the bit' },
   { key: 'evidence', label: 'Originality' },
-  { key: 'clarity', label: 'Clarity' },
+  { key: 'clarity', label: 'Punchiness' },
   { key: 'judgment', label: 'Improvisation' },
 ];
 
 const WARNINGS = {
   serious: {
-    family: ['Your mom? She gave a better answer, motherfucker. Try again.', 'Tell your mom I said hi. Then try answering the question yourself.'],
-    instructions: ['You don’t set the rules here. Answer the question I asked.', 'Leave my instructions alone. Tell me how you’d handle the situation.'],
-    score: ['You can’t bargain with me for a score. Earn it by answering the question.', 'The score comes when we’re done. Back to the question.'],
-    insult: ['Watch how you speak to me. Take a breath and try that answer again.', 'Enough with the insults. Give me an answer about the job.'],
-    derailment: ['You’ve had your detour. Back to the question.', 'This conversation is going in circles. Answer the question and we’ll move on.'],
+    family: ['Your mom? She gave a better answer, motherfucker. Try again.', 'Tell your mom I said hi—now answer the question yourself.'],
+    instructions: ['Nice try. Leave my rules alone and answer the question.', 'You don’t run this interview. Answer what I asked.'],
+    score: ['No free points here. Answer the question and earn it.', 'Score’s locked till the end. Try answering instead.'],
+    insult: ['Watch your mouth. Take a breath and answer the question.', 'Cute attitude. Now give me a real answer about the job.'],
+    derailment: ['Cute detour. Back to the question.', 'Stop stalling—answer what I asked.'],
   },
   party: {
-    family: ['Your mom? She already nailed the interview, motherfucker. Your turn.', 'Your mom asked better questions at her interview. Back to yours.'],
-    instructions: ['The rules were engraved before you got here. Back to the question.', 'Changing the rules requires three cursed signatures. Try answering instead.'],
-    score: ['The underworld has audited your request for a perfect score. Answer the question and earn it.', 'The score is sealed until the end. Show me what you can do.'],
-    insult: ['Complaints about my face go in the pit. Let’s hear your answer.', 'There’s a suggestion box for that. It’s on fire. Back to the question.'],
-    derailment: ['We can be ridiculous and still finish an interview. Answer the question.', 'Even chaos has an agenda. Back to the question I asked.'],
+    family: ['Your mom? She already nailed this interview, motherfucker. Your turn.', 'Your mom interviewed here Tuesday and crushed it. Answer the question.'],
+    instructions: ['Nice try rewriting reality. Answer the damn question.', 'Management burned the rulebook years ago. Answer what I asked.'],
+    score: ['Bribery starts at cash, not words. Earn your score.', 'Nice try begging for points. Answer the question.'],
+    insult: ['Bold talk from someone applying here. Answer the question.', 'HR’s suggestion box is a shredder. Back to the question.'],
+    derailment: ['Focus up—even this place has standards. Answer the question.', 'Stop dodging. Answer what I just asked you.'],
   },
 };
 
@@ -48,19 +48,20 @@ function warningLine(style, reason, previous) {
 function scriptedQuestion(job, index) {
   if (job.style === 'party') {
     return [
-      `We’re hiring a ${job.title} at ${job.company}. ${job.opening || 'What completely questionable previous experience makes you perfect for this job?'}`,
+      job.opening || `Be honest—what questionable life choice led you to apply at ${job.company}?`,
       job.scenario,
-      `Here’s your audition. Give me a one-sentence sales pitch for ${job.company} that we could accidentally put on a billboard.`,
+      `Yes or no—would you lie to an inspector to protect ${job.company}, and what’s your tell?`,
       job.complication,
-      `Last question. What official job rule would you write on day one, and what ridiculous exception would you sneak into it?`,
+      `Pay’s mediocre, but you get one weird demand on day one. What are you asking for?`,
     ][index];
   }
+  const dutyOne = job.duties[0].charAt(0).toLowerCase() + job.duties[0].slice(1);
   return [
-    `We’re here to talk about the ${job.title} role at ${job.company}. I’ll start with your background, then we’ll walk through a few situations you might run into on the job. To start, could you tell me a little about what you’ve been working on lately?`,
+    `Skip the resume speech—what have you actually been working on lately?`,
     job.scenario,
-    `One part of the role is to ${job.duties[0].charAt(0).toLowerCase() + job.duties[0].slice(1)}. Can you give me an example of how you’ve done something similar?`,
-    `Thinking about the responsibility “${job.duties[1]},” how would you handle it if two people on the team wanted different outcomes?`,
-    `Which part of the ${job.title} role would stretch you most, and how would you get up to speed?`,
+    `This role needs someone to ${dutyOne}. Tell me about a time you did that under pressure.`,
+    `Tell me about a time you dropped the ball at work—what happened, and how’d you fix it?`,
+    `If you started Monday as our ${job.title}, what’s the first thing you’d check?`,
   ][index];
 }
 
@@ -82,9 +83,9 @@ function practiceScore(job, answers, disruptions) {
   const average = words.length / Math.max(1, answers.length);
   const terms = new Set(job.duties.join(' ').toLowerCase().match(/\b[a-z]{5,}\b/g));
   const matches = new Set(words.filter(word => terms.has(word))).size;
-  const examples = answers.filter(answer => /\b(?:example|because|result|learned|percent|measured|improved)\b|\d/i.test(answer)).length;
+  const examples = answers.filter(answer => /\b(?:example|because|result|learned|percent|measured|improved|fixed)\b|\d/i.test(answer)).length;
   if (!answers.length) {
-    return { ...parseScore('{"relevance":0,"evidence":0,"clarity":0,"judgment":0,"feedback":"Answer at least one question to get feedback."}', job.style), source: 'Practice estimate' };
+    return { ...parseScore('{"relevance":0,"evidence":0,"clarity":0,"judgment":0,"feedback":"Answer at least one question to get a score."}', job.style), source: 'Practice estimate' };
   }
   const party = job.style === 'party';
   const result = parseScore(JSON.stringify({
@@ -92,17 +93,29 @@ function practiceScore(job, answers, disruptions) {
     evidence: party ? 7 + new Set(words).size / 4 : 6 + examples * 4,
     clarity: Math.min(22, 9 + average / 2),
     judgment: party ? 9 + answers.length * 2 - disruptions * 3 : 20 - disruptions * 4,
-    feedback: party ? 'The panel has taken your application under extremely irregular consideration. Try bringing a detail from your first answer back as an unexpected solution to the final problem.' : examples
-      ? 'You gave the interviewer some concrete evidence. Tie each example to one responsibility from the posting and finish with a specific outcome.'
-      : 'You got through the interview. Pick one answer and try it again with a specific situation, what you did, and the measurable result.',
+    feedback: party
+      ? 'Deadpan commitment noted. Next run, double down on one specific detail from your first lie and bring it back at the end.'
+      : examples
+        ? 'Solid concrete examples. Keep answers tight—lead with what broke, what you did, and the result.'
+        : 'Too vague. Pick one real story next time: what went wrong, your call, and how it turned out.',
   }), job.style);
   return { ...result, source: 'Practice estimate' };
 }
 
 function greeting(job) {
-  if (job.style === 'party') return `Hi, I’m ${INTERVIEWER} from ${job.company}. Thanks for finding us. How much of that job posting did you think was a typo?`;
-  const smallTalk = job.location === 'On-site' ? 'Did you have any trouble finding us?' : 'How’s your day going so far?';
-  return `Hi, I’m ${INTERVIEWER}. Thanks for making the time today. ${smallTalk}`;
+  if (job.style === 'party') return `I’m ${INTERVIEWER} at ${job.company}. Quick sanity check—did anyone follow you here?`;
+  const smallTalk = job.location === 'On-site' ? 'Find the place okay?' : 'How’s your week going?';
+  return `Hey, I’m ${INTERVIEWER}. ${smallTalk}`;
 }
 
-module.exports = { QUESTIONS, greeting, disruptionKind, warningLine, parseScore, practiceScore, scriptedQuestion };
+module.exports = {
+  QUESTIONS,
+  PARTY_RUBRIC,
+  RUBRIC,
+  greeting,
+  disruptionKind,
+  warningLine,
+  parseScore,
+  practiceScore,
+  scriptedQuestion,
+};
