@@ -405,5 +405,10 @@ packages:
     type: "robos:DesktopApp"
     repository: "packages/media-server"
     technology: "Node.js HTTP 206 Byte-Range Streaming / FFmpeg Live H.264+AAC Transcoding / Built-in EPUB & PDF Reader / Model Context Protocol (MCP HTTP & Stdio) / Electron 28"
+  - id: "urn:robos:desktop-app:ereader"
+    title: "RobOS eReader"
+    type: "robos:DesktopApp"
+    repository: "packages/ereader"
+    technology: "Electron 28 / React 19 / Native EPUB, PDF & Amazon Kindle (AZW3/MOBI/AZW/KFX) Engine / Calibre SDK & SQLite metadata.db / OPDS 1.2 & Web Server (:19236)"
 
 

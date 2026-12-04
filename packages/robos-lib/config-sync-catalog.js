@@ -63,6 +63,16 @@ const CATEGORIES = [
     shareExclude: ['config/media-history/audio-player.json'],
   },
   {
+    id: 'ereader-library',
+    label: 'eReader & Calibre library',
+    description: 'Book folders, SSH & Calibre sources, reading shelves, reading progress, bookmarks and highlights across EPUB, PDF and Amazon Kindle books.',
+    include: [
+      'config/ereader-folders.json', 'config/ereader-playlists.json', 'config/media-history/ereader.json',
+    ],
+    shareable: true,
+    shareExclude: ['config/media-history/ereader.json'],
+  },
+  {
     id: 'private-network',
     label: 'Private Network & App Mesh',
     description: 'Your private network name, peers and shared apps. The network join secret is only included in an encrypted share when you tick "Include the network join secret".',
@@ -163,10 +173,10 @@ const EXCLUDE = [
   // The players' library indexes and per-file stats name files by their path on this computer
   // (tens of MB, rewritten during every scan). What follows you instead: the folders, the
   // playlists, config/media-servers.json, and config/media-history/*.json.
-  'config/movie-library.json', 'config/audio-library.json', 'config/books-library.json',
+  'config/movie-library.json', 'config/audio-library.json', 'config/books-library.json', 'config/ereader-library.json',
   'config/media-service-sync-state.json', 'config/media-server/catalog.json',
-  'config/movie-track-stats.json', 'config/audio-track-stats.json',
-  'config/movie-player-control.json', 'config/audio-player-control.json',
+  'config/movie-track-stats.json', 'config/audio-track-stats.json', 'config/ereader-book-stats.json',
+  'config/movie-player-control.json', 'config/audio-player-control.json', 'config/ereader-control.json',
   // The LG ThinQ personal access token stays on the computer it was entered on.
   'config/lg-thinq.json',
   // Feit / Smart Life: the Tuya cloud keys and each light's local key. Every device

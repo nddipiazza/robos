@@ -1,0 +1,14 @@
+[Desktop Entry]
+X-RobOS-App=true
+Version=1.0
+Type=Application
+Name=RobOS eReader
+Comment=Plex-like eBook, PDF & Amazon Kindle reader with Calibre SDK, OPDS 1.2, Series Navigator, and RobOS Server library sync
+Exec=/usr/bin/electron /usr/local/share/robos/ereader/main.js --no-sandbox --disable-gpu --disable-dev-shm-usage
+Icon=/usr/local/share/robos/ereader/icon.svg
+Terminal=false
+Categories=Office;Viewer;Literature;
+Keywords=ebook;epub;pdf;kindle;azw3;mobi;calibre;opds;ereader;books;plex;robos;
+X-RobOS-Category=Tools
+StartupWMClass=robos-ereader
+StartupNotify=true

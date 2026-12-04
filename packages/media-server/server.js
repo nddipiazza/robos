@@ -621,7 +621,25 @@ function createMediaServer(options = {}) {
         });
       }
 
-      // ── Books Reader Endpoints ─────────────────────────────────────────────
+      // ── Books, Calibre Content Server & OPDS 1.2 Endpoints ────────────────
+      if (pathname.startsWith('/calibre/') || pathname.startsWith('/ajax/') || pathname === '/opds' || pathname.startsWith('/opds/')) {
+        try {
+          const calibreSdk = require('../ereader/lib/calibre-sdk');
+          const bookItems = () => store.items.filter(it => it.mediaType === 'book');
+          const handled = await calibreSdk.handleCalibreAndOpdsRequest(req, res, {
+            pathname,
+            url,
+            baseUrl,
+            getBooks: bookItems,
+            getBookById: (id) => store.byId.get(id),
+            serveCover: (r, it) => serveItemArtwork(r, it, artCacheDir),
+            streamFile: streamFileWithRanges,
+            convertCacheDir: path.join(store.cacheDir, 'converted-books'),
+          });
+          if (handled !== false) return;
+        } catch {}
+      }
+
       if (req.method === 'GET' && pathname.startsWith('/books/read/')) {
         const id = cleanItemId(pathname.slice('/books/read/'.length));
         const raw = store.byId.get(id);
@@ -636,7 +654,13 @@ function createMediaServer(options = {}) {
         const id = decodeURIComponent(parts[0] || '');
         const raw = store.byId.get(id);
         if (!raw) return sendJson(res, 404, { ok: false, error: 'Book not found' });
+        let ereaderFormats = null;
+        try { ereaderFormats = require('../ereader/lib/ebook-formats'); } catch {}
         if (parts[1] === 'toc') {
+          if (ereaderFormats) {
+            const toc = ereaderFormats.readBookToc(raw.filePath);
+            if (toc) return sendJson(res, 200, { ok: true, ...toc });
+          }
           if (raw.ext === '.epub') {
             const toc = readEpubChapters(raw.filePath);
             return sendJson(res, 200, toc ? { ok: true, ...toc } : { ok: false, error: 'Could not parse EPUB structure' });
@@ -649,7 +673,7 @@ function createMediaServer(options = {}) {
         }
         if (parts[1] === 'chapter') {
           const chIdx = Number(parts[2] || 0);
-          const ch = readEpubChapterContent(raw.filePath, chIdx);
+          const ch = ereaderFormats ? ereaderFormats.readBookChapter(raw.filePath, chIdx) : readEpubChapterContent(raw.filePath, chIdx);
           return sendJson(res, ch ? 200 : 404, ch ? { ok: true, ...ch } : { ok: false, error: 'Chapter not found' });
         }
       }

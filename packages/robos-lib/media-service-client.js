@@ -255,6 +255,7 @@ async function saveMediaServer(input = {}, opts = {}) {
     enabled: input.enabled !== undefined ? Boolean(input.enabled) : (prev ? prev.enabled !== false : true),
     autoConnectMoviePlayer: input.autoConnectMoviePlayer !== undefined ? Boolean(input.autoConnectMoviePlayer) : (prev ? prev.autoConnectMoviePlayer !== false : true),
     autoConnectAudioPlayer: input.autoConnectAudioPlayer !== undefined ? Boolean(input.autoConnectAudioPlayer) : (prev ? prev.autoConnectAudioPlayer !== false : true),
+    autoConnectEreader: input.autoConnectEreader !== undefined ? Boolean(input.autoConnectEreader) : (prev ? prev.autoConnectEreader !== false : true),
     autoConnectMcp: input.autoConnectMcp !== undefined ? Boolean(input.autoConnectMcp) : (prev ? prev.autoConnectMcp !== false : true),
     services: Array.isArray(input.services)
       ? input.services
@@ -721,8 +722,32 @@ async function syncMediaServicesToLocalApps(opts = {}) {
         await notifyRunningPlayer(cfgDir, 'audio-player-control.json');
       }
 
-      // Sync Books snapshot as well
+      // Sync Books snapshot & RobOS eReader folder entry as well
       try {
+        const bookFolderId = deterministicFolderId(url, 'book');
+        if (srv.autoConnectEreader !== false) {
+          const bFoldersFile = path.join(cfgDir, 'ereader-folders.json');
+          const bFolders = readJson(bFoldersFile, []);
+          if (Array.isArray(bFolders)) {
+            const idx = bFolders.findIndex(f => f.id === bookFolderId || (f.kind === 'media-service' && normalizeServerUrl(f.endpoint || f.path || 'http://x') === url));
+            const folderEntry = {
+              ...(idx >= 0 ? bFolders[idx] : {}),
+              id: idx >= 0 ? bFolders[idx].id : bookFolderId,
+              label: idx >= 0 && bFolders[idx].label ? bFolders[idx].label : `${srv.name || info.serverName} (Books)`,
+              kind: 'media-service',
+              endpoint: url,
+              path: url,
+              serverId: info.serverId,
+              serverName: srv.name || info.serverName,
+              syncEnabled: idx >= 0 ? bFolders[idx].syncEnabled !== false : true,
+              lastSynced: new Date().toISOString(),
+            };
+            if (idx >= 0) bFolders[idx] = folderEntry;
+            else bFolders.push(folderEntry);
+            writeJsonAtomic(bFoldersFile, bFolders);
+          }
+        }
+
         const booksCat = await httpGetJson(`${url}/api/catalog?type=book`, 10000);
         const booksFile = path.join(cfgDir, 'books-library.json');
         writeJsonAtomic(booksFile, {
@@ -732,6 +757,7 @@ async function syncMediaServicesToLocalApps(opts = {}) {
           books: Array.isArray(booksCat.items) ? booksCat.items : [],
         });
         bookCount = Array.isArray(booksCat.items) ? booksCat.items.length : 0;
+        await notifyRunningPlayer(cfgDir, 'ereader-control.json');
       } catch {}
 
       syncState.revisions[url] = info.catalogRevision;

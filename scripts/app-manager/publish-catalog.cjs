@@ -57,7 +57,7 @@ function sourceCatalog(root = repo, platform = process.platform) {
     const main = path.join(dir, 'main.js');
     if (id !== 'household' && !(fs.existsSync(main) && /require\(['"]electron['"]\)/.test(fs.readFileSync(main, 'utf8')))) return [];
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'))), icon = icons.find(item => item.appId === id);
-    const group = ['point-of-sale', 'auto-center', 'household', 'shopping-lists', 'audio-player', 'daw-studio', 'home-speaker', 'robos-elearning'].includes(id) ? 'Everyday & business' :
+    const group = ['point-of-sale', 'auto-center', 'household', 'shopping-lists', 'audio-player', 'movie-player', 'ereader', 'daw-studio', 'home-speaker', 'robos-elearning'].includes(id) ? 'Everyday & business' :
       /game|crpg|tabletop/.test(id) || icon?.category === 'Game Development' ? 'Games & game tools' : /agent|claude|ai-|context|prompt/.test(id) ? 'AI & agents' :
         /System|Security|Internet/.test(icon?.category || '') ? 'System & security' : 'Developer tools';
     return [{ id: id === 'robos-graph' ? 'knowledge-graph-explorer' : id, sourceId: id, kind: 'app',
@@ -122,7 +122,7 @@ async function publish({ output = path.join(repo, 'release/app-manager'), select
         fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg, null, 2));
         if (install && (Object.keys(pkg.dependencies || {}).length || pkg.scripts?.postinstall)) runNpm(dir);
       }
-      if (item.id === 'audio-player') tools('esbuild').buildSync({ absWorkingDir: dir, entryPoints: ['src/index.jsx'], bundle: true, outfile: 'renderer/bundle.js',
+      if (item.id === 'audio-player' || item.id === 'ereader') tools('esbuild').buildSync({ absWorkingDir: dir, entryPoints: ['src/index.jsx'], bundle: true, outfile: 'renderer/bundle.js',
         platform: 'browser', loader: { '.js': 'jsx', '.jsx': 'jsx' }, define: { 'process.env.NODE_ENV': '"production"' } });
       breakHardLinks(dir);
       const name = `robos-${item.id}-v${version}-${platform}-${arch}.tgz`, file = path.join(output, name);

@@ -24,11 +24,11 @@ const AUDIO_EXTS = new Set([
 ]);
 
 const BOOK_EXTS = new Set([
-  '.epub', '.pdf', '.mobi', '.azw3', '.djvu', '.cbz', '.cbr', '.m4b',
+  '.epub', '.epub3', '.pdf', '.mobi', '.prc', '.azw', '.azw3', '.azw4', '.kfx', '.tpz', '.fb2', '.djvu', '.cbz', '.cbr', '.m4b',
 ]);
 
 const DOC_BOOK_EXTS = new Set([
-  '.epub', '.pdf', '.mobi', '.azw3', '.djvu', '.cbz', '.cbr', '.m4b', '.txt', '.md',
+  '.epub', '.epub3', '.pdf', '.mobi', '.prc', '.azw', '.azw3', '.azw4', '.kfx', '.tpz', '.fb2', '.djvu', '.cbz', '.cbr', '.m4b', '.txt', '.md',
 ]);
 
 const SUBTITLE_EXTS = ['.srt', '.vtt', '.en.srt', '.en.vtt', '.eng.srt', '.eng.vtt'];
@@ -63,9 +63,16 @@ const MIME_BY_EXT = {
   '.wav': 'audio/wav',
   '.wma': 'audio/x-ms-wma',
   '.epub': 'application/epub+zip',
+  '.epub3': 'application/epub+zip',
   '.pdf': 'application/pdf',
   '.mobi': 'application/x-mobipocket-ebook',
+  '.prc': 'application/x-mobipocket-ebook',
+  '.azw': 'application/vnd.amazon.ebook',
   '.azw3': 'application/vnd.amazon.ebook',
+  '.azw4': 'application/vnd.amazon.ebook',
+  '.kfx': 'application/vnd.amazon.ebook',
+  '.tpz': 'application/vnd.amazon.ebook',
+  '.fb2': 'application/x-fictionbook+xml',
   '.djvu': 'image/vnd.djvu',
   '.cbz': 'application/vnd.comicbook+zip',
   '.cbr': 'application/vnd.comicbook-rar',

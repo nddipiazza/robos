@@ -39,7 +39,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const FORMAT = 'robos-media-history/1';
-const APPS = ['movie-player', 'audio-player'];
+const APPS = ['movie-player', 'audio-player', 'ereader'];
 
 function configDirOf(configDir) {
   return configDir || process.env.ROBOS_CONFIG_DIR || path.join(process.env.HOME || os.homedir(), '.config', 'robos');
@@ -68,6 +68,7 @@ const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(
 
 function kindOf(track) {
   if (!track) return null;
+  if (track.mediaType === 'book' || track.bookFormat) return 'book';
   if (track.mediaType === 'tv' || (track.showName && num(track.seasonNumber) !== null && num(track.episodeNumber) !== null)) return 'tv';
   if (track.mediaType === 'movie') return 'movie';
   if (track.mediaType === 'audio') return 'audio';
@@ -77,6 +78,16 @@ function kindOf(track) {
 /** What the media is, independent of where its file lives. */
 function describe(track) {
   const kind = kindOf(track);
+  if (kind === 'book') {
+    return {
+      kind,
+      title: String(track.title || '').trim(),
+      author: String(track.author || track.artist || '').trim(),
+      series: String(track.series || '').trim() || undefined,
+      seriesIndex: num(track.seriesIndex) ?? undefined,
+      year: num(track.year),
+    };
+  }
   if (kind === 'tv') {
     return {
       kind,
@@ -97,6 +108,7 @@ function describe(track) {
 function mediaKey(track) {
   if (!track) return null;
   const d = describe(track);
+  if (d.kind === 'book' && normalizeName(d.title)) return `book:${normalizeName(d.author)}:${normalizeName(d.title)}`;
   if (d.kind === 'tv' && normalizeName(d.show) && d.season !== null && d.episode !== null) return `tv:${normalizeName(d.show)}:s${d.season}:e${d.episode}`;
   if (d.kind === 'movie' && normalizeName(d.title)) return `movie:${normalizeName(d.title)}:${d.year ?? ''}`;
   if (d.kind === 'audio' && normalizeName(d.title)) return `audio:${normalizeName(d.artist)}:${normalizeName(d.album)}:${normalizeName(d.title)}`;

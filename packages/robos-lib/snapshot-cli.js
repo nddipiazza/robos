@@ -143,6 +143,7 @@ const PORT_REGISTRY = {
   'daw-studio':        19232,
   'media-server':      19233,
   'job-interview':     19234,
+  'ereader':           19235,
 };
 
 

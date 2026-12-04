@@ -184,6 +184,7 @@ const EXTRA_APP_PORTS = {
   'smart-tv-portal':        { port: 19210, label: 'Smart TV & 10-Foot Dashboard Portal', category: 'System', kind: 'service' },
   'party-game-server':      { port: 19213, label: 'Party Game Phone Controller Server', category: 'Party Games', kind: 'service' },
   'movie-player-stream':    { port: 19215, label: 'RobOS Movie Player HTTP Range Stream & Cinema Library Server', category: 'Tools', kind: 'service' },
+  'ereader-server':         { port: 19236, label: 'RobOS eReader Web, Calibre Content Server & OPDS 1.2 Service', category: 'Tools', kind: 'service' },
   'camera-watch-share':     { port: 19221, label: 'RobOS Camera Watch Shared Cameras (live MJPEG, per-camera secret)', category: 'Security', kind: 'service' },
   'intellij-ipc-bridge':    { port: 63343, label: 'IntelliJ IDEA / IDE IPC Bridge', category: 'Dev', kind: 'ipc' },
 };

@@ -1,0 +1,20 @@
+{
+  "name": "robos-ereader",
+  "version": "0.1.0",
+  "description": "RobOS eReader — Plex-like eBook, PDF & Amazon Kindle (AZW3/MOBI/AZW/KFX) library and reader with Calibre SDK, OPDS 1.2, Series Navigator, AI Reading Lists, and RobOS Voice Read-Aloud",
+  "main": "main.js",
+  "scripts": {
+    "build": "esbuild src/index.jsx --bundle --outfile=renderer/bundle.js --loader:.js=jsx --loader:.jsx=jsx --platform=browser --define:process.env.NODE_ENV='\"production\"'",
+    "start": "npm run build && electron . --no-sandbox --disable-gpu --disable-dev-shm-usage",
+    "serve": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "electron": "^28.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

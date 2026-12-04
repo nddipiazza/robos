@@ -1496,6 +1496,22 @@
       "robos:schemaOrgType": "https://schema.org/ControlAction",
       "robos:targetId": "voice-prompt",
       "robos:targetType": "app"
+    },
+    {
+      "@id": "urn:robos:desktop-app:ereader",
+      "@type": [
+        "oslc_am:Resource",
+        "robos:DesktopApp",
+        "schema:SoftwareApplication"
+      ],
+      "dcterms:title": "RobOS eReader",
+      "dcterms:description": "Plex-like eBook, PDF, and Amazon Kindle (AZW3/MOBI/AZW/KFX) library and reader sharing the warm theater theme of RobOS Audio Player and RobOS Movie Player, featuring a native KF8/HUFF-CDIC and EPUB/PDF engine, Calibre SDK and SQLite metadata.db reader, Calibre Content Server and OPDS 1.2 feeds (:19236), SSH host:/path filesystem sync, Series Navigator, optional AI Reading Lists, and RobOS Voice Read-Aloud.",
+      "robos:desktopFramework": "Electron",
+      "robos:namespace": "robos.applications",
+      "robos:package": "applications",
+      "robos:repository": "packages/ereader",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Electron 28 / React 19 / Native EPUB & Amazon KF8-MOBI Engine / PDF Viewer & pdftoppm / Calibre SDK & OPDS 1.2 (:19236)"
     }
   ],
   "robos:package": "applications",

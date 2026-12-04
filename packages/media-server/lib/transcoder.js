@@ -566,8 +566,15 @@ async function serveItemArtwork(res, item, artCacheDir) {
       try { if (emb.mime === 'image/jpeg') fs.writeFileSync(cachedJpg, emb.buffer); } catch {}
       return sendBuf(emb.buffer, emb.mime);
     }
-  } else if (item.mediaType === 'book' && (item.ext === '.epub' || item.ext === '.cbz')) {
-    const emb = extractEpubCover(item.filePath);
+  } else if (item.mediaType === 'book') {
+    let emb = null;
+    try {
+      const ereaderFormats = require('../../ereader/lib/ebook-formats');
+      emb = ereaderFormats.extractBookCover(item.filePath, { cacheDir: artCacheDir });
+    } catch {}
+    if (!emb && (item.ext === '.epub' || item.ext === '.cbz')) {
+      emb = extractEpubCover(item.filePath);
+    }
     if (emb && emb.buffer) {
       try { if (emb.mime === 'image/jpeg') fs.writeFileSync(cachedJpg, emb.buffer); } catch {}
       return sendBuf(emb.buffer, emb.mime);

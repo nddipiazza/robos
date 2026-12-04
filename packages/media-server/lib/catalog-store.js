@@ -344,11 +344,14 @@ class MediaCatalogStore {
     try { stat = fs.statSync(filePath); } catch { return null; }
     if (stat.size === 0) return null;
     if (VIDEO_EXTS.has(ext) && isSampleFile(filePath, stat.size)) return null;
-    if ((ext === '.txt' || ext === '.md') && stat.size < 8192) {
+    if ((ext === '.txt' || ext === '.md') && stat.size < 32768) {
+      if (/(?:torrentgalaxy|\[tgx\]|tutsnode|tutsgalaxy|rarbg|1337x|free\s+audiobook\s+version|download\s+free\s+ebooks|more\s+books,\s*audiobooks|uploads\s+will\s+stop|downloaded\s+from)/i.test(path.basename(filePath))) {
+        return null;
+      }
       // Skip tiny promo/readme text sidecars inside EPUB/PDF book or course directories
       try {
         const siblings = fs.readdirSync(path.dirname(filePath));
-        if (siblings.some(f => /\.(epub|pdf|mobi|azw3|mp4|mkv)$/i.test(f))) return null;
+        if (siblings.some(f => /\.(epub|epub3|pdf|mobi|azw|azw3|kfx|m4b|mp4|mkv)$/i.test(f))) return null;
       } catch {}
     }
 
@@ -363,8 +366,14 @@ class MediaCatalogStore {
     } else if (AUDIO_EXTS.has(ext) && ext !== '.m4b') {
       parsed = parseMusicItem(filePath, rootDir, stat);
     } else if (DOC_BOOK_EXTS.has(ext)) {
-      const epubMeta = ext === '.epub' ? inspectEpubMetadata(filePath) : null;
-      parsed = parseBookItem(filePath, rootDir, stat, epubMeta);
+      let ereaderFormats = null;
+      try { ereaderFormats = require('../../ereader/lib/ebook-formats'); } catch {}
+      if (ereaderFormats && typeof ereaderFormats.inspectBookFile === 'function') {
+        parsed = ereaderFormats.inspectBookFile(filePath, rootDir);
+      } else {
+        const epubMeta = ext === '.epub' ? inspectEpubMetadata(filePath) : null;
+        parsed = parseBookItem(filePath, rootDir, stat, epubMeta);
+      }
       if (service.kind === 'education') {
         parsed.serviceCategory = 'education';
       }

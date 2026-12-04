@@ -972,11 +972,11 @@ function mediaServicesSection() {
         <button type="button" class="btn btn-primary" id="btn-open-media-server-app">Open Media Server Console</button>
       </div>
     </div>
-    <p class="section-description">Connect to a <strong>RobOS Media Server</strong> (<code>:19234</code>) serving Movies, TV Shows, Music, Books, Courses, and MCP. RobOS Preferences backs up this connection in Config Sync and automatically keeps <strong>RobOS Movie Player</strong>, <strong>RobOS Audio Player</strong>, and <strong>MCP Manager</strong> populated on every RobOS machine — no local library creation required.</p>
+    <p class="section-description">Connect to a <strong>RobOS Media Server</strong> (<code>:19234</code>) serving Movies, TV Shows, Music, Books, Courses, and MCP. RobOS Preferences backs up this connection in Config Sync and automatically keeps <strong>RobOS Movie Player</strong>, <strong>RobOS Audio Player</strong>, <strong>RobOS eReader</strong>, and <strong>MCP Manager</strong> populated on every RobOS machine — no local library creation required.</p>
     <div style="margin:10px 0 14px;">
       <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
         <input type="checkbox" id="ms-auto-sync-players" checked />
-        <span><strong>Automatically keep Movie Player, Audio Player, Books &amp; MCP updated</strong> when new media is added on the server</span>
+        <span><strong>Automatically keep Movie Player, Audio Player, RobOS eReader &amp; MCP updated</strong> when new media is added on the server</span>
       </label>
     </div>
     <div id="ms-servers-list-wrap"></div>
