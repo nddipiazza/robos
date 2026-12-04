@@ -1,0 +1,197 @@
+---
+layout: default
+title: RobOS eReader — Plex-Style eBook, PDF & Amazon Kindle Theater, Calibre SDK & OPDS Server
+permalink: /ereader/
+redirect_from:
+  - /apps/ereader/
+  - /ebook-player/
+  - /books/
+body_class: guide
+extra_css: /assets/code-review.css
+description: "RobOS eReader (packages/ereader): an open-source Plex-style eBook, PDF, Amazon Kindle (AZW3, MOBI, AZW, KFX) and M4B audiobook theater sharing the warm palette of RobOS Audio Player and Movie Player, with Series Navigator, Calibre CLI/SQLite SDK, OPDS 1.2 (:19236), SSH host:/path sync, and RobOS Voice Read-Aloud."
+og_image: /assets/blog/ereader/01-plex-home-deck.png
+og_image_alt: "RobOS eReader Plex Home Deck showing Featured Book hero spotlight, Recently Added cover shelf, and 1,051 indexed books across EPUB, PDF, Amazon Kindle AZW3/MOBI, and M4B"
+og_type: article
+schema_type: TechArticle
+keywords: "RobOS eReader, Plex for books, open-source ebook reader, EPUB reader, Amazon Kindle AZW3 KF8 MOBI reader, PDF reader Linux, Calibre content server, OPDS 1.2 server, M4B audiobook player, Kindle USB sideload, AI reading list, RobOS Voice read aloud"
+---
+{%- assign er = '/assets/blog/ereader/' | relative_url -%}
+<section class="cr-page"><div class="wrap">
+<article class="guide-body cr-body">
+
+<header class="cr-hero">
+<p class="eyebrow">App Suite · eBooks, PDFs, Amazon Kindle, Audiobooks &amp; Self-Hosted OPDS Server</p>
+<h1>RobOS eReader</h1>
+<p class="lead">Your eBooks, technical PDFs, Amazon Kindle editions, and audiobooks — organized like a personal cinema on your desktop and streamed from your own server. <strong>RobOS eReader</strong> (<code>packages/ereader</code>) completes the media trilogy alongside <a href="{{ '/audio-player/' | relative_url }}">RobOS Audio Player</a> and <a href="{{ '/movie-player/' | relative_url }}">RobOS Movie Player</a>, sharing the exact warm dark theater palette (<code>#15120f</code>, <code>#1c1814</code>, <code>#26211b</code>, <code>#e8a33d</code>, <code>#f1e9dc</code>) and multi-pane architecture — with direct filesystem and <code>host:/path</code> SSH indexing, native <strong>EPUB</strong>, <strong>PDF</strong>, and <strong>Amazon Kindle</strong> (<code>.azw3</code> KF8, <code>.mobi</code>, <code>.azw</code>, <code>.kfx</code>) decoding, a dedicated <strong>Series &amp; Authors Navigator</strong>, full <strong>Calibre SDK</strong> &amp; <strong>OPDS 1.2</strong> server support (<code>:19236</code>), <strong>RobOS Voice Read-Aloud</strong>, and optional <strong>✦ AI Librarian</strong> reading shelves.</p>
+<div class="cta" style="margin-top:6px">
+  <a class="btn" href="#book-theater">Tour the Book Theater</a>
+  <a class="btn btn-ghost" href="#series-navigator">Series &amp; Authors</a>
+  <a class="btn btn-ghost" href="#reader-engine">EPUB, PDF &amp; Kindle Reader</a>
+  <a class="btn btn-ghost" href="#calibre-opds">Calibre SDK &amp; OPDS 1.2</a>
+  <a class="btn btn-ghost" href="{{ '/ereader/reference/' | relative_url }}">Package reference</a>
+  <a class="btn btn-ghost" href="https://github.com/nddipiazza/robos/tree/main/packages/ereader">Source code</a>
+</div>
+</header>
+
+<figure class="guide-shot"><a href="{{ er }}01-plex-home-deck.png"><img src="{{ er }}01-plex-home-deck.png" alt="RobOS eReader on the Library (1,051) Plex Home Deck showing the Featured Book Spotlight banner for New Spring (Wheel of Time #0) and Recently Added book covers" width="2880" height="1800"></a><figcaption><strong>RobOS eReader</strong> on the <strong>Library (1,051)</strong> Plex Home Deck: Featured Book Spotlight hero banner at top with series &amp; format badges, horizontal <strong>Continue Reading</strong> and <strong>Recently Added</strong> cover shelves, left-hand format filters (<code>EPUB</code>, <code>PDF</code>, <code>Amazon Kindle</code>, <code>AUDIOBOOK</code>), and persistent reading progress bar at the bottom.</figcaption></figure>
+
+<ul class="cr-nav">
+<li><a href="#book-theater"><b>1. Plex Book Theater</b><span>2:3 cover wall, spotlight hero, format badges &amp; progress bars</span></a></li>
+<li><a href="#series-navigator"><b>2. Series &amp; Authors</b><span>385 book series &amp; multi-volume reading order across formats</span></a></li>
+<li><a href="#reader-engine"><b>3. EPUB, PDF &amp; Kindle</b><span>Zero-dependency EPUB, Page-1 PDF covers &amp; KF8/HUFF-CDIC Kindle decoder</span></a></li>
+<li><a href="#calibre-opds"><b>4. Calibre SDK &amp; OPDS 1.2</b><span>ebook-convert, metadata.db, /calibre/ajax/*, /opds &amp; Kindle USB</span></a></li>
+<li><a href="#audiobooks-voice"><b>5. Audiobooks &amp; Voice</b><span>Built-in M4B stage, RobOS Voice Read-Aloud &amp; reading soundscapes</span></a></li>
+<li><a href="#ai-librarian"><b>6. AI Librarian</b><span>Optional mood &amp; learning-path shelves grounded in your catalog</span></a></li>
+<li><a href="#server-sync"><b>7. RobOS Server &amp; SSH</b><span>One-step server install (:19236), host:/path sync &amp; HTTP 206 streams</span></a></li>
+<li><a href="#architecture"><b>8. Architecture &amp; CLI</b><span>System schematic, Mermaid diagram, file layout &amp; test commands</span></a></li>
+</ul>
+
+<blockquote><p><strong>Works 100% without AI, and directly from plain folders on disk.</strong> You never have to import your books into a locked proprietary database. Point <strong>RobOS eReader</strong> at any directory on disk (or an SSH share like <code>server:/downloads/books</code>) just like Plex, Audio Player, and Movie Player. Public cover and ISBN lookups use Open Library's open API and local <code>ebook-meta</code> / <code>pdftoppm</code> inspection, while <strong>✦ AI Librarian</strong> is an optional button powered by your signed-in coding agent.</p></blockquote>
+
+<h2 id="book-theater">1. Plex Book Theater: Cover Shelves, Format Filters &amp; Clean Folder Ingestion</h2>
+<p>Real-world book folders mix <code>.epub</code> novels, O'Reilly and Manning <code>.pdf</code> manuals, Amazon <code>.azw3</code> / <code>.mobi</code> editions, Calibre directories, and <code>.m4b</code> audiobooks — often alongside stray promotional <code>.txt</code> files. During background scanning (<a href="https://github.com/nddipiazza/robos/blob/main/packages/ereader/lib/book-library.js"><code>lib/book-library.js</code></a>), <strong>RobOS eReader</strong> extracts embedded cover art, OPF/EXTH metadata, ISBNs, subjects, and series indices while automatically ignoring promotional text clutter.</p>
+
+<figure class="guide-shot"><a href="{{ er }}02-all-books-grid.png"><img src="{{ er }}02-all-books-grid.png" alt="RobOS eReader All Books (1,051) virtualized 2:3 cover poster grid showing EPUB and M4B format badges, series tags, and hover Read actions" loading="lazy" width="2880" height="1800"></a><figcaption><strong>All Books (1,051) Cover Grid</strong>: browse thousands of books as crisp 2:3 cover cards with format pills (<code>EPUB</code>, <code>PDF</code>, <code>AZW3</code>, <code>MOBI</code>, <code>M4B</code>), series numbering, reading progress bars, and one-click <strong>Read</strong> / <strong>Resume</strong> actions.</figcaption></figure>
+
+<ul>
+  <li><strong>Plex Home Deck:</strong> Opens with a rotating or active <strong>Featured / Continue Reading Spotlight</strong> banner (with cover art, author, year, genre, series badge, <strong>Read Now / Resume</strong>, <strong>+ Reading List</strong>, and <strong>Convert Format</strong> buttons) followed by horizontal cover carousels for <strong>Continue Reading</strong>, <strong>Recently Added Books</strong>, <strong>Popular Series</strong>, and <strong>My Reading List</strong>.</li>
+  <li><strong>7 Browse Modes:</strong> Switch seamlessly between <strong>Plex Home Deck</strong>, <strong>All Books (Grid)</strong>, <strong>Book Series</strong>, <strong>Authors</strong>, <strong>Formats (EPUB / PDF / Kindle)</strong>, <strong>Genres &amp; Subjects</strong>, and <strong>All Books (A–Z List)</strong>, plus one-click sidebar format filters.</li>
+  <li><strong>Synced Reading Progress:</strong> Tracks exact chapter, scroll/page offset, percentage read (<code>progressPct</code>), <code>Continue Reading</code> state, and <code>✓ READ</code> completion across desktop, web theater, and RobOS Config Sync vaults.</li>
+</ul>
+
+<h2 id="series-navigator">2. Series &amp; Authors Navigator: Ordered Reading Across Formats</h2>
+<p>Long-running fantasy sagas, mystery series, and technical multi-volume sets are painful to read in order when volumes are scattered across folders or split between <code>.epub</code>, <code>.azw3</code>, and <code>.m4b</code>. Just as <a href="{{ '/movie-player/' | relative_url }}">RobOS Movie Player</a> groups episodic television into its Show &amp; Season Navigator, <a href="https://github.com/nddipiazza/robos/blob/main/packages/ereader/lib/library-index.js"><code>lib/library-index.js</code></a> parses OPF <code>calibre:series</code> / <code>calibre:series_index</code> tags, Kindle EXTH headers, and folder naming patterns (<code>Book 01</code>, <code>#2.5</code>) into a dedicated top-level <strong>Series &amp; Authors</strong> tab.</p>
+
+<figure class="guide-shot"><a href="{{ er }}03-series-navigator.png"><img src="{{ er }}03-series-navigator.png" alt="RobOS eReader Series and Authors (385) Navigator showing Robert Jordan's Wheel of Time in exact reading order from Book #0 New Spring through Book #1 The Eye of the World across EPUB and AZW3 formats" loading="lazy" width="2880" height="1800"></a><figcaption><strong>Series &amp; Authors (385) Navigator</strong>: pick any series on the left (e.g. <em>Wheel of Time</em>, <em>BattleTech</em>, <em>Murderbot Diaries</em>, <em>The Housemaid</em>) to see every volume ordered by <code>Book #0</code>, <code>Book #1</code>, <code>#2.5</code>… with format badges and one-click <strong>Continue Series</strong>.</figcaption></figure>
+
+<table class="wide">
+<thead><tr><th>Library &amp; Series View</th><th>What it organizes</th></tr></thead>
+<tbody>
+<tr><td><strong>Plex Home Deck</strong></td><td>Hero Spotlight banner + horizontal cover shelves for <strong>Continue Reading</strong>, <strong>Recently Added</strong>, <strong>Featured Series</strong>, and <strong>My Reading List</strong>.</td></tr>
+<tr><td><strong>Series &amp; Authors Navigator</strong></td><td>Two-pane master-detail browser: searchable Series list with volume &amp; finished counts on the left → Series Hero header with <strong>Continue Series</strong> and ordered volume cards (including novellas like <code>#0</code> and <code>#2.5</code>) on the right.</td></tr>
+<tr><td><strong>Authors &amp; Subjects</strong></td><td>Normalizes <code>Last, First</code> vs. <code>First Last</code> author strings so every book by the same author lands under a single clean shelf, alongside subject/genre groupings.</td></tr>
+<tr><td><strong>Format Shelves</strong></td><td>Instant filtering across <strong>EPUB</strong> (<code>.epub</code>, <code>.epub3</code>), <strong>PDF</strong> (<code>.pdf</code>, <code>.azw4</code>), <strong>Amazon Kindle</strong> (<code>.azw3</code>, <code>.mobi</code>, <code>.azw</code>, <code>.prc</code>, <code>.kfx</code>), <strong>Comics / FB2</strong> (<code>.cbz</code>, <code>.fb2</code>), and <strong>Audiobooks</strong> (<code>.m4b</code>, <code>.mp3</code>).</td></tr>
+</tbody>
+</table>
+
+<h2 id="reader-engine">3. Native EPUB, PDF &amp; Amazon Kindle Reader Engine</h2>
+<p>Clicking any book opens the distraction-free <strong>Now Reading</strong> stage (<a href="https://github.com/nddipiazza/robos/blob/main/packages/ereader/src/ReaderView.jsx"><code>src/ReaderView.jsx</code></a>) backed by two pure-JavaScript format engines (<a href="https://github.com/nddipiazza/robos/blob/main/packages/ereader/lib/ebook-formats.js"><code>lib/ebook-formats.js</code></a> and <a href="https://github.com/nddipiazza/robos/blob/main/packages/ereader/lib/amazon-ebook.js"><code>lib/amazon-ebook.js</code></a>) — so books open in milliseconds even on machines without external conversion tools:</p>
+
+<figure class="guide-shot"><a href="{{ er }}04-book-reader-spread.png"><img src="{{ er }}04-book-reader-spread.png" alt="RobOS eReader Now Reading view showing Chapter 1 of Ward D with the 90-entry Table of Contents sidebar, 4 reading theme buttons, typography controls, Read Aloud, Bookmarks, Notes, and progress scrubber" loading="lazy" width="2880" height="1800"></a><figcaption><strong>Now Reading Stage</strong>: collapsible Table of Contents sidebar, 4 instant reading themes (<strong>Theater</strong>, <strong>Sepia</strong>, <strong>Paper</strong>, <strong>OLED</strong>), font family &amp; size controls, <strong>2-Page Spread / Scroll</strong> toggle, <strong>Read Aloud</strong>, bookmarks &amp; notes, in-book search, and chapter progress bar.</figcaption></figure>
+
+<ul>
+  <li><strong>Native Amazon Kindle Decoder (<code>.azw3</code> KF8, <code>.mobi</code>, <code>.azw</code>, <code>.azw4</code>, <code>.prc</code>, <code>.kfx</code>):</strong> Parses PalmDB record headers, EXTH metadata records (title, author, publisher, ISBN, ASIN <code>EXTH 113/504</code>, series, and <code>EXTH 201</code> cover offset), and decompresses both <strong>PalmDOC LZ77</strong> and <strong>HUFF/CDIC Huffman</strong> compressed book streams directly in Node.js — reconstructing clean KF8 HTML5 chapters, embedded illustrations, and NCX tables of contents.</li>
+  <li><strong>EPUB 2 &amp; EPUB 3 Spine Engine:</strong> Reads OPF package manifests, NCX &amp; EPUB 3 <code>&lt;nav&gt;</code> tables of contents, stylesheet rules, and embedded images directly out of the ZIP archive without extracting temp folders to disk.</li>
+  <li><strong>PDF &amp; Print Replica Viewer + Dark-Mode Reflow:</strong> Generates crisp Page-1 cover thumbnails via <code>pdftoppm</code> during library indexing, streams multi-hundred-megabyte technical PDFs via HTTP <code>206</code> byte ranges into the native page viewer, and offers an optional text-reflow mode for comfortable dark-theme reading.</li>
+  <li><strong>4 Reading Themes &amp; Book Ergonomics:</strong> Toggle between <strong>Warm Theater</strong> (<code>#15120f</code>), <strong>Classic Sepia</strong>, <strong>Daylight Paper</strong>, and <strong>Midnight OLED</strong> (<code>#050505</code>), choose between paginated <strong>2-Page Spread</strong> or <strong>Continuous Scroll</strong>, and save timestamped bookmarks and margin notes per book.</li>
+</ul>
+
+<h2 id="calibre-opds">4. Calibre SDK, OPDS 1.2 Catalog &amp; Kindle USB Sideloading</h2>
+<p>Alongside its built-in native decoders, <strong>RobOS eReader</strong> integrates the full open-source <strong>Calibre</strong> suite (<a href="https://github.com/nddipiazza/robos/blob/main/packages/ereader/lib/calibre-sdk.js"><code>lib/calibre-sdk.js</code></a>) and exposes industry-standard catalog protocols so every phone, tablet, and e-ink reader in your house can browse the same library:</p>
+
+<figure class="guide-shot"><a href="{{ er }}05-calibre-opds-server.png"><img src="{{ er }}05-calibre-opds-server.png" alt="RobOS eReader Calibre and OPDS tab showing Calibre 9.2.1 SDK status, one-click OPDS 1.2 and Calibre AJAX endpoints, RobOS Server Web UI link, and Open Library CC0 Metadata Inspector" loading="lazy" width="2880" height="1800"></a><figcaption><strong>Calibre &amp; OPDS Tab</strong>: live detection of <code>ebook-convert</code> and <code>calibredb</code>, copyable <strong>OPDS 1.2 Catalog</strong> (<code>/opds</code>) and <strong>Calibre AJAX API</strong> (<code>/calibre/ajax/books</code>) URLs, RobOS Server Web UI launcher (<code>:19236</code>), and the <strong>Open Library CC0 Metadata &amp; Cover Inspector</strong>.</figcaption></figure>
+
+<ul>
+  <li><strong>One-Click Format Conversion (<code>ebook-convert</code>):</strong> Convert any book in your library between <code>EPUB</code>, <code>AZW3</code> (KF8), <code>MOBI</code>, <code>PDF</code>, and <code>TXT</code> directly from its cover card or reader toolbar.</li>
+  <li><strong>Zero-Lock-In Calibre <code>metadata.db</code> Import:</strong> Point RobOS eReader at an existing Calibre library directory and it reads titles, authors, series, ratings, tags, and cover paths straight from SQLite <code>metadata.db</code> (or drives <code>calibredb</code>) without duplicating your files.</li>
+  <li><strong>OPDS 1.2 &amp; Calibre Content Server API (<code>:19236</code>):</strong> Point <strong>KOReader</strong>, <strong>Foliate</strong>, <strong>Moon+ Reader</strong>, <strong>Panels</strong>, or <strong>Thorium</strong> at <code>http://&lt;SERVER-IP&gt;:19236/opds</code> to browse and download books by <em>All Books</em>, <em>Recently Added</em>, <em>Series</em>, <em>Authors</em>, or OpenSearch query — or connect Calibre clients to <code>/calibre/ajax/books</code>.</li>
+  <li><strong>Stock Kindle USB Sideloading (Firmware 5.18 / 5.19 Ready):</strong> Because stock Kindle firmware ignores raw <code>.epub</code> files copied over USB, converting to <code>.azw3</code> with verified Amazon <code>EXTH 113</code> / <code>504</code> ASIN headers and <code>system/thumbnails/thumbnail_&lt;ASIN&gt;_EBOK_portrait.jpg</code> ensures USB-sideloaded books appear under <strong>Books</strong> with full cover artwork intact both offline and on Wi-Fi.</li>
+</ul>
+
+<h2 id="audiobooks-voice">5. M4B Audiobooks, RobOS Voice Read-Aloud &amp; Soundscapes</h2>
+<p>Reading doesn't stop when you step away from the screen or want background focus:</p>
+
+<div class="cr-pair">
+<figure class="guide-shot"><a href="{{ er }}07-audiobook-stage.png"><img src="{{ er }}07-audiobook-stage.png" alt="RobOS eReader Now Reading M4B Audiobook stage playing The Housemaid by Freida McFadden with cover art and 0.85x to 2x variable speed controls" loading="lazy" width="2880" height="1800"></a><figcaption><strong>Built-In M4B Audiobook Stage</strong>: stream <code>.m4b</code> and <code>.mp3</code> audiobooks over HTTP <code>206</code> byte ranges with cover art and quick speed presets (<code>0.85x</code>–<code>2x</code>).</figcaption></figure>
+<figure class="guide-shot"><a href="{{ er }}08-reading-soundscapes.png"><img src="{{ er }}08-reading-soundscapes.png" alt="RobOS eReader Procedural Reading Soundscapes tab showing Library Fireplace, Rain on Windowpane, Midnight Study Brown Noise, and Quiet Bookshop Ambience" loading="lazy" width="2880" height="1800"></a><figcaption><strong>Procedural Reading Soundscapes</strong>: zero-cloud WebAudio ambience (<em>Library Fireplace</em>, <em>Rain on Windowpane</em>, <em>Midnight Study</em>, <em>Quiet Bookshop Ambience</em>) synthesized locally while you read.</figcaption></figure>
+</div>
+
+<ul>
+  <li><strong>RobOS Voice Neural Read-Aloud:</strong> Click <strong>🔊 Read Aloud</strong> in the reader toolbar to have any EPUB, Kindle, or reflowed PDF chapter spoken aloud using <a href="{{ '/home-assistant-voice/' | relative_url }}">RobOS Voice</a> (Kokoro / neural TTS) or local speech synthesis.</li>
+  <li><strong>M4B &amp; MP3 Audiobook Support:</strong> Indexes <code>.m4b</code> audiobooks right alongside their matching eBook editions in your series shelves and streams them with instant seeking.</li>
+</ul>
+
+<h2 id="ai-librarian">6. Optional AI Librarian &amp; Curated Reading Shelves</h2>
+<p>Just like <a href="{{ '/audio-player/' | relative_url }}">RobOS Audio Player</a> offers AI Playlists and <a href="{{ '/movie-player/' | relative_url }}">RobOS Movie Player</a> offers AI Watchlists, <strong>RobOS eReader</strong> includes an optional <strong>✦ AI Librarian</strong> (<a href="https://github.com/nddipiazza/robos/blob/main/packages/ereader/lib/ai-librarian.js"><code>lib/ai-librarian.js</code></a>):</p>
+
+<figure class="guide-shot"><a href="{{ er }}06-ai-librarian-modal.png"><img src="{{ er }}06-ai-librarian-modal.png" alt="AI Reading List Curator modal in RobOS eReader prompting for a mood, topic, or step-by-step learning goal" loading="lazy" width="2880" height="1800"></a><figcaption><strong>✦ AI Reading List Curator</strong>: describe a weekend mood or a technical study plan (e.g. <em>&quot;Fast-paced psychological thrillers for a weekend&quot;</em> or <em>&quot;Step-by-step Java, SQL &amp; distributed systems learning path&quot;</em>) to build a saved shelf from your own library.</figcaption></figure>
+
+<h2 id="server-sync">7. RobOS Server Installation (<code>:19236</code>) &amp; SSH <code>host:/path</code> Sync</h2>
+<p>Your book collection can live on a home NAS or RobOS media server (such as <code>/downloads/books</code>) while every laptop, desktop, browser, and tablet reads from it seamlessly:</p>
+
+<ul>
+  <li><strong>Direct <code>host:/path</code> SSH Filesystem Sync (<a href="https://github.com/nddipiazza/robos/blob/main/packages/ereader/lib/ssh-books-fs.js"><code>lib/ssh-books-fs.js</code></a>):</strong> Add any SSH path (for example <code>robos-server:/downloads/books</code>) in <strong>+ Add Books / Server</strong>. RobOS eReader indexes remote folders over SSH in seconds and streams covers and book files on demand without cloning gigabytes of PDFs upfront.</li>
+  <li><strong>Turnkey RobOS Server Service (<a href="https://github.com/nddipiazza/robos/blob/main/packages/ereader/bin/install-ereader-server.sh"><code>bin/install-ereader-server.sh</code></a>):</strong> Installs <code>robos-ereader-server.service</code> under <code>systemd --user</code> on port <code>19236</code>, serving the full Plex-style Web Book Theater in any browser alongside <code>/stream/:id</code> (HTTP <code>206</code>), <code>/api/art/:id.jpg</code>, <code>/calibre/ajax/*</code>, and <code>/opds</code> — while also upgrading <a href="{{ '/media-server/' | relative_url }}">RobOS Media Server</a> (<code>:19234</code>) with Kindle &amp; PDF cover extraction.</li>
+</ul>
+
+<h2 id="architecture">8. Architecture, File Layout &amp; Reproducible CLI</h2>
+
+<figure class="guide-shot"><a href="{{ er }}ereader-library-architecture.jpg"><img src="{{ er }}ereader-library-architecture.jpg" alt="Technical architecture diagram of RobOS eReader showing Multi-Format Library and Scanner, Calibre SDK and Format Pipeline, Reader Stage Themes and Voice, and RobOS eReader and OPDS Server on port 19236" loading="lazy" width="1376" height="768"></a><figcaption>System architecture of <strong>RobOS eReader</strong> (<code>packages/ereader</code>), combining zero-dependency EPUB/PDF/Kindle decoders with the Calibre SDK and always-on OPDS 1.2 / Web Book Theater server (<code>:19236</code>).</figcaption></figure>
+
+<pre class="mermaid">
+flowchart LR
+  subgraph Storage["1. Filesystem, SSH &amp; Calibre Sources"]
+    LOCAL["Local &amp; SSH Folders<br/>/downloads/books · host:/path"]
+    CALDB["Calibre Library<br/>metadata.db + Author/Title Folders"]
+    MS["RobOS Media Server (:19234)<br/>Unified Books &amp; Courses Catalog"]
+  end
+
+  subgraph Engine["2. Multi-Format &amp; Calibre Engine (packages/ereader/lib)"]
+    SCAN["book-library.js &amp; ssh-books-fs.js<br/>Fast Indexer &amp; Promo Noise Filter"]
+    FMT["ebook-formats.js &amp; amazon-ebook.js<br/>EPUB 2/3 · PDF · KF8/AZW3/MOBI (LZ77 + HUFF/CDIC)"]
+    CAL["calibre-sdk.js<br/>ebook-convert · calibredb · Open Library"]
+  end
+
+  subgraph Server["3. RobOS eReader Server (:19236)"]
+    WEB["Web Book Theater UI &amp;<br/>HTTP 206 Byte-Range Streamer (/stream/:id)"]
+    ART["Cover Art Engine (/api/art/:id.jpg)<br/>EPUB Cover · pdftoppm Page-1 · EXTH 201"]
+    OPDS["OPDS 1.2 (/opds) &amp;<br/>Calibre JSON API (/calibre/ajax/books)"]
+  end
+
+  subgraph Clients["4. Desktop, Browser &amp; E-Ink Clients"]
+    DESK["RobOS eReader Desktop (:19235)<br/>2-Page Spread · 4 Themes · Voice Read-Aloud"]
+    EINK["KOReader, Foliate &amp; E-Ink<br/>OPDS 1.2 Wireless Catalog"]
+    KINDLE["USB Kindle Sideload<br/>AZW3 + EXTH 113/504 ASIN &amp; Cover"]
+  end
+
+  LOCAL --> SCAN
+  CALDB --> CAL
+  MS --> SCAN
+  SCAN --> FMT
+  FMT --> WEB
+  FMT --> ART
+  CAL --> OPDS
+  CAL --> KINDLE
+  WEB --> DESK
+  ART --> DESK
+  OPDS --> EINK
+</pre>
+
+<table class="wide">
+<thead><tr><th>Path / Port</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>packages/ereader/</code></td><td>Electron + React desktop client, embedded HTTP/OPDS server, and standalone Linux server daemon.</td></tr>
+<tr><td><code>packages/ereader/lib/ebook-formats.js</code></td><td>Zero-dependency EPUB 2/3 spine &amp; TOC parser, PDF <code>pdftoppm</code> cover &amp; text extractor, CBZ, FB2, and Markdown/TXT engine.</td></tr>
+<tr><td><code>packages/ereader/lib/amazon-ebook.js</code></td><td>Pure-JavaScript PalmDB / MOBI / KF8 (<code>.azw3</code>, <code>.mobi</code>, <code>.azw</code>, <code>.azw4</code>, <code>.prc</code>, <code>.kfx</code>) decoder supporting PalmDOC LZ77 &amp; HUFF/CDIC Huffman decompression and <code>EXTH 201</code> cover extraction.</td></tr>
+<tr><td><code>packages/ereader/lib/calibre-sdk.js</code></td><td>Calibre CLI wrapper (<code>ebook-convert</code>, <code>ebook-meta</code>, <code>calibredb</code>), direct SQLite <code>metadata.db</code> reader, and Open Library lookup client.</td></tr>
+<tr><td><code>packages/ereader/lib/ssh-books-fs.js</code></td><td>Remote <code>host:/path</code> SSH book scanner and on-demand file/cover fetcher with local LRU caching.</td></tr>
+<tr><td><code>packages/ereader/server.js</code></td><td>Always-on Web Book Theater UI, HTTP <code>206</code> byte-range streamer, Calibre AJAX server, and OPDS 1.2 catalog on port <code>19236</code>.</td></tr>
+<tr><td><code>~/.config/robos/books-library.json</code></td><td>Indexed multi-source eBook &amp; audiobook catalog shared across desktop and server.</td></tr>
+<tr><td><code>~/.cache/robos/ereader/art/</code></td><td>Content-addressed JPEG/PNG cover cache served at <code>/api/art/&lt;bookId&gt;.jpg</code>.</td></tr>
+</tbody>
+</table>
+
+<pre><code># Build the renderer bundle and run the RobOS eReader test suite
+cd packages/ereader &amp;&amp; npm run build &amp;&amp; npm test
+node --test packages/robos-test/tests/ereader/ereader.test.js
+
+# Install the always-on RobOS eReader &amp; OPDS 1.2 server (:19236) on a RobOS Server
+bash packages/ereader/bin/install-ereader-server.sh --books-dir /downloads/books
+
+# Launch the RobOS eReader desktop client and inspect via DOM Snapshot (:19235)
+npx electron packages/ereader --no-sandbox
+node packages/robos-lib/snapshot-cli.js ereader --text
+node packages/robos-lib/snapshot-cli.js ereader --screenshot /tmp/robos-ereader.png</code></pre>
+
+</article>
+</div></section>

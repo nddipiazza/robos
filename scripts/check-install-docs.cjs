@@ -56,6 +56,8 @@ const seoCheckedPages = [
   'future/whitepaper/index.html',
   'family-finances/index.html',
   'daw/index.html',
+  'movie-player/index.html',
+  'ereader/index.html',
   'point-of-sale/index.html',
   'point-of-sale/retail/index.html',
   'point-of-sale/coffee/index.html',

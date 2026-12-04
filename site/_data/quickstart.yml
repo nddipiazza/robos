@@ -127,7 +127,7 @@ questions:
     help: "Tick all that apply."
     multi: true
     options:
-      - { label: "Music and movies, on the TV too", apps: [audio-player, movie-player, robos-tv] }
+      - { label: "Music, movies and books, on the TV too", apps: [audio-player, movie-player, ereader, robos-tv] }
       - { label: "Family money and taxes", apps: [household] }
       - { label: "Smart lights and speakers", apps: [smart-home, home-speaker] }
       - { label: "Calendar, contacts and cloud files", apps: [cloud-accounts, google-calendar] }
@@ -240,6 +240,7 @@ personas:
     wow: "RobOS replaces apps you would otherwise pay for. Play your own music and movies and send them to the TV or a speaker in the kitchen, keep track of family money, and turn the lights down for movie night. Everything stays on your computer. AI features are optional extras; the apps work fine without them."
     wow_links:
       - { label: "Movie & Video Player tour", url: "/movie-player/" }
+      - { label: "eReader & Book Theater tour", url: "/ereader/" }
       - { label: "A family's year in Household", url: "/family-finances/" }
       - { label: "RobOS on your TV", url: "/tv/" }
     apps: []
@@ -370,6 +371,7 @@ apps:
   household: { name: "Household", url: "/family-finances/", text: "Import statements, sort spending and estimate your taxes." }
   audio-player: { name: "Audio Player", url: "/audio-player/", text: "Your music library, lyrics, and casting to Google speakers." }
   movie-player: { name: "Movie Player", url: "/movie-player/", text: "Your movies and shows with posters, subtitles and TV casting." }
+  ereader: { name: "RobOS eReader", url: "/ereader/", text: "Your EPUB, PDF, Kindle and M4B book library with Calibre and OPDS." }
   robos-tv: { name: "Smart TV Studio", url: "/tv/", text: "Pair your TV and put RobOS apps on the big screen." }
   smart-home: { name: "Smart Home", url: "/smart-home/", text: "Wi-Fi lights by room, scenes, a daylight schedule and LG appliance status." }
   home-speaker: { name: "Home Speaker", url: "/home-speaker/", text: "Intercom, voice notes and announcements on your speakers." }
