@@ -483,7 +483,6 @@ export default function ReaderView({
                       else setChapterIndex(ch.index);
                     }}
                   >
-                    <span className="toc-num">{ch.index + 1}.</span>
                     <span className="toc-label">{ch.title}</span>
                   </button>
                 );

@@ -15217,7 +15217,6 @@
             else setChapterIndex(ch.index);
           }
         },
-        /* @__PURE__ */ import_react2.default.createElement("span", { className: "toc-num" }, ch.index + 1, "."),
         /* @__PURE__ */ import_react2.default.createElement("span", { className: "toc-label" }, ch.title)
       );
     }))), /* @__PURE__ */ import_react2.default.createElement(

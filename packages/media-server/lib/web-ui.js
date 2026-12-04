@@ -70,8 +70,8 @@ async function init() {
   chapters = res.chapters || [];
   const sel = document.getElementById('chapter-sel');
   const toc = document.getElementById('toc-list');
-  sel.innerHTML = chapters.map(c => '<option value="' + c.index + '">' + (c.index + 1) + '. ' + c.title + '</option>').join('');
-  toc.innerHTML = chapters.map(c => '<button class="toc-item" data-idx="' + c.index + '">' + (c.index + 1) + '. ' + c.title + '</button>').join('');
+  sel.innerHTML = chapters.map(c => '<option value="' + c.index + '">' + c.title + '</option>').join('');
+  toc.innerHTML = chapters.map(c => '<button class="toc-item" data-idx="' + c.index + '">' + c.title + '</button>').join('');
   toc.querySelectorAll('.toc-item').forEach(b => b.onclick = () => loadChapter(Number(b.dataset.idx)));
   sel.onchange = () => loadChapter(Number(sel.value));
   document.getElementById('prev-btn').onclick = () => { if (currentIdx > 0) loadChapter(currentIdx - 1); };
