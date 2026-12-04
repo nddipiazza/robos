@@ -101,7 +101,7 @@ function buildMinimalEpub({ title = 'All Systems Red', author = 'Martha Wells', 
 
 function httpGetRaw(url, headers = {}) {
   return new Promise((resolve, reject) => {
-    http.get(url, { headers }, (res) => {
+    http.get(url, { agent: false, headers }, (res) => {
       const chunks = [];
       res.on('data', c => chunks.push(c));
       res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
@@ -435,4 +435,88 @@ test('RobOS Media Server indexes movies, shows, music, books & courses, serves H
   const embeddedLib = JSON.parse(fs.readFileSync(path.join(rokuBuild.targetDir, 'source', 'cinema-library.json'), 'utf8'));
   assert.equal(embeddedLib.active, true);
   assert.equal(embeddedLib.items.length, 3); // 2 movies + 1 grouped TV series
+
+  // 7. Verify Media Server Launch Page (/), Audio/Movie/Book Player launch targets,
+  //    Cloudflare Tunnel Google-Doc session gate, and Google Drive Launch Doc sync!
+  const launchRes = await httpGetRaw(`${serverUrl}/`);
+  assert.equal(launchRes.status, 200);
+  const launchHtml = launchRes.body.toString('utf8');
+  assert.match(launchHtml, /id="btn-launch-audio"\s+href="\/audio-player\/"/);
+  assert.match(launchHtml, /id="btn-launch-movie"\s+href="\/movie-player\/"/);
+  assert.match(launchHtml, /id="btn-launch-books"\s+href="\/ereader\/"/);
+
+  const audioWeb = await httpGetRaw(`${serverUrl}/audio-player/`);
+  assert.equal(audioWeb.status, 200);
+  assert.match(audioWeb.body.toString('utf8'), /RobOS Audio Player/);
+
+  const movieWeb = await httpGetRaw(`${serverUrl}/movie-player/`);
+  assert.equal(movieWeb.status, 200);
+  assert.match(movieWeb.body.toString('utf8'), /RobOS Movie Player/);
+
+  // Force isolated embedded ereader port (0 -> nonexistent 65530 probe) so test doesn't depend on host :19236
+  const ereaderWeb = await httpGetRaw(`${serverUrl}/ereader/`);
+  assert.equal(ereaderWeb.status, 200);
+  assert.match(ereaderWeb.body.toString('utf8'), /__ROBOS_EREADER_BASE__="\/ereader"/);
+  const ereaderStateRes = await httpGetRaw(`${serverUrl}/ereader/api/state`, { Host: `127.0.0.1:${srvInfo.port}` });
+  assert.equal(ereaderStateRes.status, 200);
+  const ereaderState = JSON.parse(ereaderStateRes.body.toString('utf8'));
+  assert.equal(ereaderState.ok, true);
+  assert.match(ereaderState.serverInfo.baseUrl, /\/ereader$/);
+
+  // Verify Cloudflare Tunnel session gate (unauthenticated 401 -> ?auth= 302 cookie -> 200)
+  const { loadLaunchConfig, syncMediaLaunchGoogleDoc } = require('../lib/google-launch-doc');
+  const launchCfg = loadLaunchConfig({ homeDir: serverHome });
+  const unauthedTunnel = await httpGetRaw(`${serverUrl}/`, { 'cf-connecting-ip': '203.0.113.9', Accept: 'text/html' });
+  assert.equal(unauthedTunnel.status, 401);
+  assert.match(unauthedTunnel.body.toString('utf8'), /Protected by Google Drive Access/);
+
+  const authedHop = await httpGetRaw(`${serverUrl}/?auth=${launchCfg.mobileAuthToken}`, {
+    'cf-connecting-ip': '203.0.113.9',
+    'x-forwarded-proto': 'https',
+    Accept: 'text/html',
+  });
+  assert.equal(authedHop.status, 302);
+  const setCookie = [].concat(authedHop.headers['set-cookie'] || []).join('; ');
+  assert.match(setCookie, /robos_media_session=/);
+  const cookiePair = setCookie.split(';')[0];
+
+  const authedPage = await httpGetRaw(`${serverUrl}/`, {
+    'cf-connecting-ip': '203.0.113.9',
+    Cookie: cookiePair,
+    Accept: 'text/html',
+  });
+  assert.equal(authedPage.status, 200);
+  assert.match(authedPage.body.toString('utf8'), /Launch Audio Player/);
+
+  // Verify Google Drive Launch Doc sync builds native Google Doc with all 4 buttons
+  const driveCalls = [];
+  const syncedDoc = await syncMediaLaunchGoogleDoc({
+    homeDir: serverHome,
+    publicTunnelUrl: 'https://demo-media-suite.trycloudflare.com',
+    lanUrl: serverUrl,
+    counts: { movies: 2, shows: 1, episodes: 2, musicTracks: 1, albums: 1, books: 1 },
+    serverName: 'RobOS Media Server',
+    tokens: { get: async () => 'mock-oauth-token' },
+    fetchImpl: async (url, init = {}) => {
+      driveCalls.push({ url: String(url), method: init.method || 'GET', body: init.body });
+      if (String(url).includes('/upload/drive/v3/files')) {
+        return new Response(JSON.stringify({ id: 'gdoc_launch_123', name: 'RobOS Media Server — Launch Page' }), { status: 200 });
+      }
+      if (init.method === 'POST' && String(url).includes('/drive/v3/files')) {
+        return new Response(JSON.stringify({ id: 'gfld_media_123', name: 'RobOS Media Server' }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ files: [] }), { status: 200 });
+    },
+  });
+  assert.equal(syncedDoc.docId, 'gdoc_launch_123');
+  assert.equal(syncedDoc.docUrl, 'https://docs.google.com/document/d/gdoc_launch_123/edit');
+  const multipartCall = driveCalls.find(c => c.url.includes('/upload/drive/v3/files'));
+  const uploadedBody = Buffer.from(multipartCall.body).toString('utf8');
+  assert.match(uploadedBody, /CLICK THIS TO OPEN THE MEDIA SERVER LAUNCH PAGE/);
+  assert.match(uploadedBody, /LAUNCH AUDIO PLAYER/);
+  assert.match(uploadedBody, /LAUNCH MOVIE PLAYER/);
+  assert.match(uploadedBody, /LAUNCH BOOK PLAYER/);
+  assert.match(uploadedBody, /https:\/\/demo-media-suite\.trycloudflare\.com\/audio-player\/\?auth=/);
+  assert.match(uploadedBody, /https:\/\/demo-media-suite\.trycloudflare\.com\/movie-player\/\?auth=/);
+  assert.match(uploadedBody, /https:\/\/demo-media-suite\.trycloudflare\.com\/ereader\/\?auth=/);
 });

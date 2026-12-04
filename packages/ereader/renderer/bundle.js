@@ -14777,7 +14777,9 @@
 
   // src/api.js
   async function httpJson(url, options = {}) {
-    const res = await fetch(url, {
+    const mountPrefix = typeof window !== "undefined" && window.__ROBOS_EREADER_BASE__ || "";
+    const fullUrl = mountPrefix && typeof url === "string" && url.startsWith("/") ? `${mountPrefix}${url}` : url;
+    const res = await fetch(fullUrl, {
       headers: { "Content-Type": "application/json", ...options.headers || {} },
       ...options
     });

@@ -271,14 +271,24 @@ function createEreaderServer(options = {}) {
 
       const addr = server.address();
       const actualPort = (addr && typeof addr === 'object' ? addr.port : port) || DEFAULT_EREADER_PORT;
-      const baseUrl = req.headers.host ? `http://${req.headers.host}` : `http://${lanIp}:${actualPort}`;
-      const url = new URL(req.url || '/', baseUrl);
+      const fwdProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+      const proto = fwdProto || (String(req.headers['cf-visitor'] || '').includes('https') ? 'https' : 'http');
+      const mountPrefix = String(req.headers['x-forwarded-prefix'] || '').replace(/\/+$/, '');
+      const originUrl = req.headers.host ? `${proto}://${req.headers.host}` : `http://${lanIp}:${actualPort}`;
+      const baseUrl = `${originUrl}${mountPrefix}`;
+      const url = new URL(req.url || '/', originUrl);
       const pathname = url.pathname;
 
       // ── Static Web UI Assets (Plex-like Web eReader on RobOS Server!) ──────
       const rendererDir = path.join(__dirname, 'renderer');
       if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
-        const html = fs.readFileSync(path.join(rendererDir, 'index.html'), 'utf8');
+        let html = fs.readFileSync(path.join(rendererDir, 'index.html'), 'utf8');
+        if (mountPrefix) {
+          const headInject = `<script>window.__ROBOS_EREADER_BASE__=${JSON.stringify(mountPrefix)};</script>` +
+            `<style>.robos-launch-back{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#26211b;color:#f1e9dc;border:1px solid #e8a33d;border-radius:999px;padding:6px 14px;font:600 12.5px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.55)}.robos-launch-back:hover{background:#e8a33d;color:#15120f}</style>`;
+          const bodyInject = `<a class="robos-launch-back" href="/">← Media Server Launch Page</a>`;
+          html = html.replace('</head>', `${headInject}</head>`).replace('</body>', `${bodyInject}</body>`);
+        }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(html);
         return;

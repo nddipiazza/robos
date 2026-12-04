@@ -29,6 +29,16 @@ const {
 const { readEpubChapters, readEpubChapterContent } = require('./lib/epub-reader');
 const { createMcpDispatcher } = require('./lib/mcp-handler');
 const { renderWebPortalHtml, renderBookReaderHtml } = require('./lib/web-ui');
+const {
+  renderMediaLaunchPageHtml,
+  renderAudioPlayerWebHtml,
+  renderMoviePlayerWebHtml,
+} = require('./lib/web-players');
+const {
+  loadLaunchConfig,
+  syncMediaLaunchGoogleDoc,
+  verifyTunnelOrLanAccess,
+} = require('./lib/google-launch-doc');
 
 const DEFAULT_PORT = 19234;
 
@@ -98,10 +108,81 @@ function createMediaServer(options = {}) {
   const subCacheDir = path.join(store.cacheDir, 'subtitles');
   const sseClients = new Map(); // sessionId -> res
   let activeRokuCast = null;
+  let embeddedEreader = null;
+  const ereaderUpstreamPort = Number(options.ereaderPort ?? process.env.ROBOS_EREADER_PORT ?? 19236);
+
+  async function resolveEreaderPort() {
+    // Probe existing ereader daemon (:19236) first
+    const alive = await new Promise((resolve) => {
+      const probe = http.get({ hostname: '127.0.0.1', port: ereaderUpstreamPort, path: '/api/health', timeout: 600 }, (r) => {
+        r.resume();
+        resolve(r.statusCode === 200);
+      });
+      probe.on('error', () => resolve(false));
+      probe.on('timeout', () => { probe.destroy(); resolve(false); });
+    });
+    if (alive) return ereaderUpstreamPort;
+    if (embeddedEreader) return embeddedEreader.port;
+    const { createEreaderServer } = require('../ereader/server');
+    const { BookLibrary } = require('../ereader/lib/book-library');
+    const bookFiles = store.items.filter(it => it.mediaType === 'book');
+    const home = options.homeDir || process.env.HOME || os.homedir();
+    const cfgDir = path.join(home, '.config', 'robos');
+    const cacheDir = path.join(home, '.cache', 'robos', 'ereader');
+    const bl = new BookLibrary({ configDir: cfgDir, cacheDir });
+    if (bl.books.length === 0 && bookFiles.length > 0) {
+      const bookFolders = new Set(bookFiles.map(b => path.dirname(b.filePath)).filter(Boolean));
+      for (const dir of bookFolders) {
+        try { await bl.addFolder(dir); } catch {}
+      }
+    }
+    const inst = createEreaderServer({ bookLibrary: bl, host: '127.0.0.1', port: 0 });
+    const started = await inst.start();
+    embeddedEreader = { inst, port: started.port };
+    return started.port;
+  }
+
+  function proxyToEreader(req, res, targetPort, subPathWithQuery, proto, rawBody = null) {
+    const fwdHeaders = {
+      ...req.headers,
+      connection: 'close',
+      host: req.headers.host || `${lanIp}:${port || DEFAULT_PORT}`,
+      'x-forwarded-prefix': '/ereader',
+      'x-forwarded-proto': proto,
+    };
+    const upReq = http.request({
+      hostname: '127.0.0.1',
+      port: targetPort,
+      path: subPathWithQuery || '/',
+      method: req.method,
+      headers: fwdHeaders,
+    }, (upRes) => {
+      res.writeHead(upRes.statusCode || 502, upRes.headers);
+      upRes.pipe(res);
+    });
+    upReq.on('error', (err) => {
+      if (!res.headersSent) sendJson(res, 502, { ok: false, error: `eReader upstream error: ${err.message}` });
+      else try { res.end(); } catch {}
+    });
+    if (rawBody !== null) {
+      upReq.end(rawBody);
+    } else if (req.method === 'GET' || req.method === 'HEAD' || req.readableEnded) {
+      upReq.end();
+    } else {
+      req.pipe(upReq);
+    }
+  }
+
+  const protoForReq = (req) => {
+    const fwd = String(req?.headers?.['x-forwarded-proto'] || '').split(',')[0].trim();
+    if (fwd === 'https' || fwd === 'http') return fwd;
+    if (String(req?.headers?.['cf-visitor'] || '').includes('https')) return 'https';
+    return 'http';
+  };
 
   const baseUrlForReq = (req) => {
     const hdrHost = req?.headers?.host;
-    if (hdrHost) return `http://${hdrHost}`;
+    if (hdrHost) return `${protoForReq(req)}://${hdrHost}`;
     const addr = server.address();
     const p = (addr && typeof addr === 'object' ? addr.port : port) || DEFAULT_PORT;
     return `http://${lanIp}:${p}`;
@@ -129,6 +210,13 @@ function createMediaServer(options = {}) {
       const url = new URL(req.url || '/', baseUrl);
       const pathname = url.pathname;
 
+      // Google Drive Launch Doc session gate for public Cloudflare HTTPS tunnel requests
+      const gate = verifyTunnelOrLanAccess(req, res, url, {
+        homeDir: options.homeDir,
+        serverName: store.config.serverName,
+      });
+      if (!gate.allowed) return;
+
       // Optional bearer token check if configured
       const requiredToken = process.env.ROBOS_MEDIA_SERVER_TOKEN || store.config.authToken || '';
       if (requiredToken && pathname.startsWith('/api/') && pathname !== '/api/health' && pathname !== '/api/info' && !pathname.startsWith('/api/art/') && !pathname.startsWith('/api/subtitles/') && !pathname.startsWith('/api/playback-info/') && !pathname.startsWith('/api/roku-') && !pathname.startsWith('/api/tv-progress')) {
@@ -141,12 +229,112 @@ function createMediaServer(options = {}) {
         }
       }
 
-      // ── Web Portal & Health ────────────────────────────────────────────────
-      if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
+      // ── Media Server Launch Page, Web Players & Admin Console ──────────────
+      if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html' || pathname === '/launch' || pathname === '/launch/')) {
+        const launchState = loadLaunchConfig({ homeDir: options.homeDir });
+        let ereaderBooksCount = 0;
+        try {
+          const home = options.homeDir || process.env.HOME || os.homedir();
+          const bPath = path.join(home, '.config', 'robos', 'books-library.json');
+          if (fs.existsSync(bPath)) {
+            const parsed = JSON.parse(fs.readFileSync(bPath, 'utf8'));
+            ereaderBooksCount = Array.isArray(parsed?.books) ? parsed.books.length : (Array.isArray(parsed) ? parsed.length : 0);
+          }
+        } catch {}
+        const html = renderMediaLaunchPageHtml({ launchState, ereaderBooksCount });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(html);
+        return;
+      }
+
+      if (req.method === 'GET' && (pathname === '/console' || pathname === '/console/')) {
         const html = renderWebPortalHtml();
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(html);
         return;
+      }
+
+      if (req.method === 'GET' && pathname === '/audio-player') {
+        res.writeHead(302, { Location: `/audio-player/${url.search}` });
+        res.end();
+        return;
+      }
+      if (req.method === 'GET' && (pathname === '/audio-player/' || pathname === '/audio-player/index.html')) {
+        const html = renderAudioPlayerWebHtml();
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(html);
+        return;
+      }
+
+      if (req.method === 'GET' && pathname === '/movie-player') {
+        res.writeHead(302, { Location: `/movie-player/${url.search}` });
+        res.end();
+        return;
+      }
+      if (req.method === 'GET' && (pathname === '/movie-player/' || pathname === '/movie-player/index.html')) {
+        const html = renderMoviePlayerWebHtml();
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(html);
+        return;
+      }
+
+      if (pathname === '/ereader' || pathname === '/book-player') {
+        res.writeHead(302, { Location: `/ereader/${url.search}` });
+        res.end();
+        return;
+      }
+      if (pathname.startsWith('/ereader/') || pathname.startsWith('/book-player/')) {
+        let bodyBuf = null;
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          bodyBuf = await new Promise((resolve, reject) => {
+            const chunks = [];
+            req.on('data', c => chunks.push(c));
+            req.on('end', () => resolve(Buffer.concat(chunks)));
+            req.on('error', reject);
+          });
+        }
+        const targetPort = await resolveEreaderPort();
+        const prefixLen = pathname.startsWith('/ereader/') ? '/ereader'.length : '/book-player'.length;
+        const subPath = (pathname.slice(prefixLen) || '/') + url.search;
+        proxyToEreader(req, res, targetPort, subPath, protoForReq(req), bodyBuf);
+        return;
+      }
+
+      if (req.method === 'GET' && pathname === '/api/launch-doc') {
+        const st = loadLaunchConfig({ homeDir: options.homeDir });
+        const { mobileAuthToken, ...publicState } = st;
+        return sendJson(res, 200, { ok: true, state: publicState });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/launch-doc/sync') {
+        const body = await readJsonBody(req);
+        const summary = store.getSummary(baseUrl);
+        const addr = server.address();
+        const actualP = (addr && typeof addr === 'object' ? addr.port : port) || DEFAULT_PORT;
+        let ereaderBooksCount = 0;
+        try {
+          const home = options.homeDir || process.env.HOME || os.homedir();
+          const bPath = path.join(home, '.config', 'robos', 'books-library.json');
+          if (fs.existsSync(bPath)) {
+            const parsed = JSON.parse(fs.readFileSync(bPath, 'utf8'));
+            ereaderBooksCount = Array.isArray(parsed?.books) ? parsed.books.length : 0;
+          }
+        } catch {}
+        const counts = {
+          ...summary.counts,
+          books: Math.max(Number(summary.counts.books || 0), ereaderBooksCount),
+        };
+        const synced = await syncMediaLaunchGoogleDoc({
+          homeDir: options.homeDir,
+          accountId: body.accountId || undefined,
+          publicTunnelUrl: body.publicTunnelUrl !== undefined ? body.publicTunnelUrl : undefined,
+          lanUrl: body.lanUrl || `http://${lanIp}:${actualP}`,
+          counts,
+          serverName: store.config.serverName,
+          shareEmails: Array.isArray(body.shareEmails) ? body.shareEmails : [],
+        });
+        const { mobileAuthToken, ...publicState } = synced;
+        return sendJson(res, 200, { ok: true, state: publicState });
       }
 
       if (req.method === 'GET' && pathname === '/api/health') {
@@ -866,6 +1054,10 @@ function createMediaServer(options = {}) {
     store.stopAutoWatch();
     for (const r of sseClients.values()) { try { r.end(); } catch {} }
     sseClients.clear();
+    if (embeddedEreader?.inst) {
+      try { await embeddedEreader.inst.stop(); } catch {}
+      embeddedEreader = null;
+    }
     await new Promise((resolve) => server.close(() => resolve()));
   }
 
