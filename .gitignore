@@ -41,6 +41,7 @@ run/
 *.pdf
 !site/future/skill-commons-whitepaper.pdf
 !site/contribute/poster/robos-recruitment-poster.pdf
+!site/students/robos-student-project-brief.pdf
 _site/
 
 # GraphWorkspace write-ahead journal, lock and per-apply proposal copies. .robos/import-state.json is tracked.
