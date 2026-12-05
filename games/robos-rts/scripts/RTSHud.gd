@@ -104,26 +104,34 @@ func _draw_coop_objective(state: Dictionary) -> void:
 	_text(Vector2(32, 51), "Co-op · %s%s  |  F8 Match menu" % [difficulty_label, ai_tag], 17, C_MUTED)
 	var forecast := str(state.next_wave_lanes).split(" | ", true, 1)
 	var has_siege := forecast.size() > 1
-	var frame_height := 114 + (24 if has_siege else 0) + (33 if not state.mutators.is_empty() else 0)
-	var frame := Rect2(24, 66, 550, frame_height)
+	var bonus_total: int = int(state.get("bonus_total", 0))
+	var has_bonus: bool = bonus_total > 0
+	var frame_height := 114 + (24 if has_siege else 0) + (24 if has_bonus else 0) + (33 if not state.mutators.is_empty() else 0)
+	var frame := Rect2(24, 66, 596, frame_height)
 	_frame(frame)
 	var remaining := _fmt_time(maxf(0, ceilf(state.hold_until - SimEngine.sim_time)))
 	_text(Vector2(40, 92), "Lantern Temple", 20, C_GOLD)
-	_text_r(556, 92, "%s to activation  ·  F3 focus" % remaining, 16, C_TEXT)
+	_text_r(604, 92, "%s to activation  ·  F3 focus" % remaining, 16, C_TEXT)
 	var hp: float = state.temple_hp
 	var ratio := clampf(hp / state.temple_max_hp, 0.0, 1.0)
-	_bar(Rect2(40, 104, 516, 20), ratio, C_GOLD if ratio > 0.35 else C_RED, "%d / %d" % [ceili(hp), state.temple_max_hp])
+	_bar(Rect2(40, 104, 564, 20), ratio, C_GOLD if ratio > 0.35 else C_RED, "%d / %d" % [ceili(hp), state.temple_max_hp])
 	var next: String = "Final stand"
 	if state.next_wave_at > 0:
 		next = "%s in %s" % [forecast[0], _fmt_time(maxf(0, ceilf(state.next_wave_at - SimEngine.sim_time)))]
-	_text(Vector2(40, 152), "Wave %d/%d  ·  %s" % [state.wave, state.wave_count, next], 15, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 516)
+	_text(Vector2(40, 152), "Wave %d/%d  ·  %s" % [state.wave, state.wave_count, next], 15, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 564)
+	var row_y := 176
 	if has_siege:
-		_text(Vector2(40, 176), forecast[1], 15, C_GOLD)
+		_text(Vector2(40, row_y), forecast[1], 15, C_GOLD)
+		row_y += 24
+	if has_bonus:
+		var bonus_done: int = int(state.get("bonus_destroyed", 0))
+		_text(Vector2(40, row_y), "Bonus  ·  Rift Monoliths %d/%d" % [bonus_done, bonus_total], 15, C_GOLD if bonus_done >= bonus_total else C_MUTED)
+		row_y += 24
 	if not state.mutators.is_empty():
 		var names: PackedStringArray = []
 		for mutator in state.mutators:
 			names.append(mutator.name)
-		_text(Vector2(40, 184 + (24 if has_siege else 0)), " · ".join(names), 15, C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 516)
+		_text(Vector2(40, row_y + 8), " · ".join(names), 15, C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 564)
 
 func _text_r(right: float, y: float, s: String, size: int, col: Color = C_TEXT) -> void:
 	_text(Vector2(right - _text_w(s, size), y), s, size, col)
@@ -390,12 +398,22 @@ func _draw_minimap_units() -> void:
 	var mm: Rect2 = main.MINIMAP
 	for u in SimEngine.units.values():
 		var up: Vector2 = main.world_to_minimap(u["pos"])
+		if bool(u.get("is_destructible_rock", false)):
+			draw_rect(Rect2(up - Vector2(3.5, 2.5), Vector2(7.0, 5.0)), Color("#c2c7ce"))
+			draw_rect(Rect2(up - Vector2(3.5, 2.5), Vector2(7.0, 5.0)), Color(0, 0, 0, 0.85), false, 1.0)
+			continue
 		var col := RTSData.get_player_color(int(u["owner"]))
-		if u["is_structure"]:
-			draw_rect(Rect2(up - Vector2(3, 3), Vector2(6, 6)), col)
-			draw_rect(Rect2(up - Vector2(3, 3), Vector2(6, 6)), Color(0, 0, 0, 0.8), false, 1.0)
+		if bool(u.get("is_bonus_objective", false)):
+			var pts := PackedVector2Array([up + Vector2(0, -4.5), up + Vector2(4.5, 0), up + Vector2(0, 4.5), up + Vector2(-4.5, 0)])
+			draw_colored_polygon(pts, col)
+			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), C_GOLD, 1.2)
+		elif u["is_structure"]:
+			var half: float = 4.0 if float(u.get("radius", 2.0)) >= 4.0 else 2.6
+			draw_rect(Rect2(up - Vector2(half, half), Vector2(half * 2.0, half * 2.0)), col)
+			draw_rect(Rect2(up - Vector2(half, half), Vector2(half * 2.0, half * 2.0)), Color(0, 0, 0, 0.8), false, 1.0)
 		else:
-			draw_rect(Rect2(up - Vector2(1.5, 1.5), Vector2(3, 3)), col)
+			var uhalf: float = 2.2 if u["unit_type"] in ["rift_reaver", "rift_dominator", "vault_borer", "spire_walker"] else 1.5
+			draw_rect(Rect2(up - Vector2(uhalf, uhalf), Vector2(uhalf * 2.0, uhalf * 2.0)), col)
 
 	for a in main.alerts:
 		var t: float = 1.0 - float(a["ttl"]) / float(a["max"])
@@ -504,10 +522,12 @@ func _draw_single(u: Dictionary) -> void:
 	var y0 := sp.position.y + 20.0
 	_text(Vector2(x0, y0 + 24), str(u["name"]), 28, C_TEXT)
 	var attrs: Array = u["attributes"]
-	var sub := "Shared objective" if SimEngine.is_coop() and u.owner == 0 else RTSData.get_faction_name(str(u["faction"]))
+	var sub := "Shared objective" if SimEngine.is_coop() and u.owner == 0 else ("Destructible debris" if bool(u.get("is_destructible_rock", false)) else RTSData.get_faction_name(str(u["faction"])))
+	if bool(u.get("is_bonus_objective", false)):
+		sub = "Bonus objective  ·  " + sub
 	if not attrs.is_empty():
 		sub += "  ·  " + "  ·  ".join(PackedStringArray(attrs))
-	if not is_own and u.owner != 0:
+	if not is_own and u.owner != 0 and not bool(u.get("is_destructible_rock", false)):
 		sub = ("Enemy  ·  " if SimEngine.is_hostile(main.local_player, u.owner) else "Ally  ·  ") + sub
 	_text(Vector2(x0, y0 + 48), sub, 15, C_MUTED)
 

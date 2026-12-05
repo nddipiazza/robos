@@ -5,7 +5,7 @@ signal room_event(kind: String, data: Dictionary)
 
 const MISSION_PATH := "res://scenarios/lantern-vault-ravine.jsonld"
 const DEFAULT_PORT := 18195
-const PROTOCOL_VERSION := 5
+const PROTOCOL_VERSION := 6
 const SNAPSHOT_INTERVAL := 0.1
 const KEYFRAME_INTERVAL := 1.0
 const SNAPSHOT_CHUNK_BYTES := 1100

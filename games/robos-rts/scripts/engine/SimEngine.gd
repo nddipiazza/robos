@@ -329,10 +329,14 @@ func load_scenario_dict(data: Dictionary) -> Dictionary:
 			var c = idx % cols
 			var pos = Vector2(base_x + c * spread, base_y + r * spread) if count > 1 else Vector2(base_x, base_y)
 			var spawned = spawn_unit(utype, owner_id, pos, str(u.get("id", "")) if count == 1 else "", float(u.get("build_progress", 1.0)))
+			if u.has("radius"):
+				spawned["radius"] = float(u.get("radius"))
 			if u.has("hp"):
 				spawned["hp"] = float(u.get("hp"))
 			if u.has("shields"):
 				spawned["shields"] = float(u.get("shields"))
+			if bool(u.get("hold_position", false)):
+				spawned["orders"] = [{"type": "hold_position"}]
 			if bool(u.get("auto_harvest", false)):
 				issue_SmartHarvest(spawned["tag"])
 
@@ -457,9 +461,18 @@ func is_coop() -> bool:
 	return match_state.get("mode", "") == "coop"
 
 func is_hostile(owner: int, other: int) -> bool:
+	if owner == 4 or other == 4:
+		return false
 	if is_coop():
 		return (owner == CoopMission.RAIDERS) != (other == CoopMission.RAIDERS)
 	return owner != other
+
+func is_attackable(attacker_owner: int, target: Dictionary) -> bool:
+	if target.is_empty() or float(target.get("hp", 0.0)) <= 0.0:
+		return false
+	if bool(target.get("is_destructible_rock", false)):
+		return attacker_owner in [1, 2, 3]
+	return is_hostile(attacker_owner, int(target.get("owner", 0)))
 
 func player_won(owner: int) -> bool:
 	var winner := int(match_state.get("winner", 0))
@@ -738,6 +751,10 @@ func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: Strin
 		"push_priority": int(def.get("push_priority", 1)),
 		"is_structure": bool(def.get("is_structure", false)),
 		"is_walkable_structure": bool(def.get("is_walkable_structure", false)),
+		"is_destructible_rock": bool(def.get("is_destructible_rock", false)),
+		"is_bonus_objective": bool(def.get("is_bonus_objective", false)),
+		"ignores_cliffs": bool(def.get("ignores_cliffs", false)) or unit_type.to_lower() == "spire_walker",
+		"is_flying": bool(def.get("is_flying", false)),
 		"is_worker": bool(def.get("is_worker", false)),
 		"is_immobile": bool(def.get("is_immobile", false)),
 		"attributes": def.get("attributes", []).duplicate(),
@@ -845,6 +862,7 @@ func _rebuild_astar_grid() -> void:
 	astar_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar_grid.update()
+	astar_grid.fill_solid_region(astar_grid.region, false)
 
 	for obs in terrain_obstacles:
 		_set_rect_solid(obs, true)
@@ -1323,8 +1341,8 @@ func _approach_target(u: Dictionary, target_pos: Vector2, dt: float) -> void:
 		_follow_order_path(u, target_pos, dt)
 
 func _follow_order_path(u: Dictionary, target_pos: Vector2, dt: float) -> void:
-	# Spire Walker has Cliff-Walk ("Massive" attribute walks directly over cliffs!)
-	if u["unit_type"] == "spire_walker":
+	# Cliff-walking & flying units bypass A* ground terrain directly
+	if bool(u.get("ignores_cliffs", false)) or u["unit_type"] == "spire_walker":
 		_move_toward_point(u, target_pos, dt)
 		return
 
@@ -1394,11 +1412,15 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float) -> void:
 		neighbors_by_tag[tag] = neighbors
 
 		var steer_force: Vector2 = Vector2.ZERO
+		var u_flying: bool = bool(u.get("is_flying", false))
+		var u_ignore_cliffs: bool = bool(u.get("ignores_cliffs", false)) or u["unit_type"] == "spire_walker"
 		for neighbor in neighbors:
 			var n: Dictionary = neighbor
 			if n["tag"] == tag:
 				continue
 			if n["is_structure"] and n["is_walkable_structure"]:
+				continue
+			if u_flying != bool(n.get("is_flying", false)):
 				continue
 
 			var neighbor_position: Vector2 = n["pos"]
@@ -1424,7 +1446,8 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float) -> void:
 						if perp.dot(neighbor_position - position) < 0.0:
 							perp = -perp
 						var push_vec = (perp * 0.75 + (-normal) * 0.25).normalized()
-						n["pos"] = _clamp_to_walkable(neighbor_position + push_vec * speed * dt * 0.9, n["radius"], n["unit_type"] == "spire_walker")
+						var n_ignore: bool = bool(n.get("ignores_cliffs", false)) or n["unit_type"] == "spire_walker"
+						n["pos"] = _clamp_to_walkable(neighbor_position + push_vec * speed * dt * 0.9, n["radius"], n_ignore)
 						n["pushed_timer"] = 0.35
 
 		var final_vel = desired_vel + steer_force
@@ -1433,7 +1456,7 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float) -> void:
 			final_vel = final_vel.normalized() * max_spd
 
 		if final_vel.length_squared() > 0.001:
-			u["pos"] = _clamp_to_walkable(position + final_vel * dt, radius, u["unit_type"] == "spire_walker")
+			u["pos"] = _clamp_to_walkable(position + final_vel * dt, radius, u_ignore_cliffs)
 			u["vel"] = final_vel
 
 	for tag in all_tags:
@@ -1442,6 +1465,8 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float) -> void:
 		var u: Dictionary = units[tag]
 		if u["is_structure"]:
 			continue
+		var u_fly: bool = bool(u.get("is_flying", false))
+		var u_ign: bool = bool(u.get("ignores_cliffs", false)) or u["unit_type"] == "spire_walker"
 		# Structures never moved between the passes; nearby mobiles moved by less
 		# than a tick. The wider steering query already covers collision contacts.
 		var neighbors: Array = neighbors_by_tag[tag] if neighbors_by_tag.has(tag) else query_units_in_radius(u["pos"], u["radius"] + 1.8)
@@ -1450,6 +1475,9 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float) -> void:
 				continue
 			if n["is_structure"] and n["is_walkable_structure"]:
 				continue
+			if u_fly != bool(n.get("is_flying", false)):
+				continue
+			var n_ign: bool = bool(n.get("ignores_cliffs", false)) or n["unit_type"] == "spire_walker"
 			var diff: Vector2 = u["pos"] - n["pos"]
 			var dist: float = diff.length()
 			var min_dist: float = (u["radius"] + n["radius"]) * 0.92
@@ -1457,12 +1485,12 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float) -> void:
 				var nrm = diff / dist if dist > 0.001 else Vector2.RIGHT
 				var pen = min_dist - dist
 				if n["is_structure"] or n["is_immobile"]:
-					u["pos"] = _clamp_to_walkable(u["pos"] + nrm * pen, u["radius"], u["unit_type"] == "spire_walker")
+					u["pos"] = _clamp_to_walkable(u["pos"] + nrm * pen, u["radius"], u_ign)
 				elif u["is_immobile"]:
-					n["pos"] = _clamp_to_walkable(n["pos"] - nrm * pen, n["radius"], n["unit_type"] == "spire_walker")
+					n["pos"] = _clamp_to_walkable(n["pos"] - nrm * pen, n["radius"], n_ign)
 				else:
-					u["pos"] = _clamp_to_walkable(u["pos"] + nrm * (pen * 0.5), u["radius"], u["unit_type"] == "spire_walker")
-					n["pos"] = _clamp_to_walkable(n["pos"] - nrm * (pen * 0.5), n["radius"], n["unit_type"] == "spire_walker")
+					u["pos"] = _clamp_to_walkable(u["pos"] + nrm * (pen * 0.5), u["radius"], u_ign)
+					n["pos"] = _clamp_to_walkable(n["pos"] - nrm * (pen * 0.5), n["radius"], n_ign)
 
 func _clamp_to_walkable(p: Vector2, radius: float, ignore_cliffs: bool = false) -> Vector2:
 	var res = Vector2(
@@ -1577,7 +1605,7 @@ func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary) -> vo
 	var wpn = def.get("weapon", {})
 	if wpn.is_empty():
 		return
-	if is_coop() and not is_hostile(attacker.owner, primary_target.owner):
+	if is_coop() and not is_attackable(attacker.owner, primary_target):
 		return
 
 	var base_dmg = float(wpn.get("damage", 6.0))
@@ -1683,7 +1711,7 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 	for u in valid_units:
 		var ctype = cmd_type.to_lower()
 		if is_coop() and ctype in ["attack", "attack_move", "attack_target"] and target_tag > 0:
-			if not units.has(target_tag) or not is_hostile(u.owner, units[target_tag].owner):
+			if not units.has(target_tag) or not is_attackable(u.owner, units[target_tag]):
 				continue
 		if ctype.begins_with("build_") or ctype == "build":
 			var stype_check = ctype.trim_prefix("build_") if ctype != "build" else extra

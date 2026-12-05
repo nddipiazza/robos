@@ -154,7 +154,7 @@ func _guest(port: int) -> bool:
 
 func _defend(owner: int) -> void:
 	var temple: Vector2 = sim.units[sim.match_state.temple_tag].pos
-	var focus := temple + (Vector2(-8, -6) if owner == 1 else Vector2(8, -6))
+	var focus := temple + (Vector2(-8, -4) if owner == 1 else Vector2(8, 6))
 	var workers: Array = []
 	var defenders: Array = []
 	var hall: Dictionary = {}
@@ -174,7 +174,7 @@ func _defend(owner: int) -> void:
 	if defenders.size() > 0:
 		var battery: Dictionary = {}
 		for unit in sim.units.values():
-			if unit.name == "Vault Borer" and unit.pos.distance_to(focus) < 45.0:
+			if (unit.unit_type == "vault_borer" or unit.name == "Vault Borer") and unit.pos.distance_to(focus) < 46.0:
 				battery = unit
 				break
 		if battery.is_empty():
@@ -185,8 +185,8 @@ func _defend(owner: int) -> void:
 	if not hall.is_empty() and hall.production_queue.size() < 3 and player.crystal >= 50:
 		session.issue_order([hall.tag], "train_rifleman", Vector2.ZERO, 0, "", false)
 	if player.supply_cap - player.supply_used <= 3 and player.crystal >= 100 and not building_supply and not workers.is_empty():
-		var site := Vector2(82, 86) if owner == 1 else Vector2(120, 90)
-		for offset in [Vector2.ZERO, Vector2(-9, 0), Vector2(9, 0), Vector2(0, 8)]:
+		var site := Vector2(83, 93) if owner == 1 else Vector2(111, 117)
+		for offset in [Vector2.ZERO, Vector2(-8, 0), Vector2(8, 0), Vector2(0, -8)]:
 			if sim.can_place_structure("silo", site + offset):
 				session.issue_order([workers[0].tag], "build_silo", site + offset, 0, "", false)
 				break

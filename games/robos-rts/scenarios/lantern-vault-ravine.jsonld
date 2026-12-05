@@ -8,83 +8,191 @@
   "name": "The Lantern Vault",
   "mode": "coop",
   "map": {
-    "width": 192,
-    "height": 144,
+    "width": 208,
+    "height": 200,
     "terrain_style": "basalt",
+    "expansions": [
+      {"x": 108, "y": 64},
+      {"x": 139, "y": 97}
+    ],
     "cliffs": [
       [
-        [28, 0], [98, 0], [98, 10], [94, 20],
-        [96, 29], [93, 35], [85, 35], [77, 39], [71, 44],
-        [68, 49], [61, 49], [55, 42], [44, 35], [36, 24], [26, 15], [24, 6]
+        [22, 0], [88, 0], [84, 9], [66, 9],
+        [61, 18], [53, 19], [49, 11], [34, 6]
       ],
       [
-        [128, 0], [192, 0], [192, 41], [179, 41], [164, 40], [149, 44],
-        [139, 51], [139, 57], [132, 57], [127, 48], [120, 41],
-        [112, 38], [109, 32], [113, 23], [120, 14], [125, 6]
+        [88, 0], [156, 0],
+        [152, 14], [157, 29], [170, 42], [188, 48], [202, 46],
+        [202, 16], [208, 16], [208, 118],
+        [195, 118], [185, 108], [171, 104], [159, 107],
+        [160, 98], [158, 85], [163, 79], [157, 73], [148, 73], [139, 64],
+        [142, 57], [135, 51], [128, 54],
+        [119, 44], [115, 39], [106, 39], [102, 44], [91, 48], [82, 57],
+        [68, 45], [61, 46], [55, 40], [48, 30],
+        [58, 31], [79, 32], [85, 23], [84, 9]
       ],
       [
-        [0, 28], [13, 29], [23, 37], [34, 48], [45, 54],
-        [54, 58], [56, 63], [47, 65], [43, 71], [43, 81], [48, 88], [56, 92],
-        [63, 93], [65, 99], [54, 108], [41, 117], [27, 121], [12, 119], [0, 121]
+        [182, 0], [208, 0], [208, 16], [198, 10], [186, 6]
       ],
       [
-        [52, 144], [55, 134], [65, 123], [75, 112],
-        [79, 105], [85, 107], [89, 115], [97, 120], [109, 121], [120, 118],
-        [128, 111], [132, 101], [131, 91], [135, 76], [141, 73],
-        [153, 74], [168, 76], [181, 74], [192, 75], [192, 144]
+        [0, 0], [13, 0], [9, 10], [0, 15]
       ],
       [
-        [155, 54], [164, 52], [167, 58], [162, 63], [154, 61]
+        [0, 35], [18, 36], [33, 42],
+        [50, 52], [55, 57], [65, 70],
+        [54, 76], [51, 86], [52, 100], [58, 107],
+        [47, 106], [34, 114], [24, 121],
+        [17, 126], [16, 141], [21, 149], [12, 156], [0, 156]
       ],
       [
-        [0, 0], [15, 0], [11, 9], [0, 15]
+        [41, 125], [53, 117], [63, 124], [59, 134], [52, 141], [39, 136]
       ],
       [
-        [0, 132], [16, 134], [28, 139], [33, 144], [0, 144]
+        [50, 200], [52, 184], [58, 168],
+        [63, 147], [67, 141], [85, 129],
+        [93, 143], [104, 150], [119, 150], [130, 143],
+        [139, 132], [144, 142], [148, 148], [158, 168], [163, 184], [165, 200]
+      ],
+      [
+        [149, 124], [159, 116], [173, 124], [170, 136], [160, 140], [153, 133]
+      ],
+      [
+        [0, 189], [24, 194], [30, 200], [0, 200]
+      ],
+      [
+        [201, 125], [208, 125], [208, 164], [199, 157], [201, 138]
       ]
     ]
   },
   "raid_lanes": {
-    "West": {"name": "Switchback", "entry": [16, 20], "battery": [64, 56], "formation": [0.62, -0.78]},
-    "North": {"name": "Gate", "entry": [111, 10], "battery": [102, 35], "formation": [0.95, 0.31]},
-    "East": {"name": "Causeway", "entry": [180, 57], "battery": [130, 66], "formation": [0.12, 0.99]},
-    "Rear": {"name": "Underpass", "entry": [39, 131], "formation": [0.68, 0.73]}
+    "West": {
+      "name": "Southwest Split",
+      "entry": [38, 164],
+      "battery": [82, 114],
+      "formation": [0.71, -0.71],
+      "rock_id": "sw_bridge_rock"
+    },
+    "North": {
+      "name": "Northwest Causeway",
+      "entry": [35, 32],
+      "battery": [81, 70],
+      "formation": [0.71, -0.71],
+      "rock_id": "nw_bridge_rock"
+    },
+    "East": {
+      "name": "Southeast Arch",
+      "entry": [174, 164],
+      "battery": [134, 114],
+      "formation": [0.71, 0.71],
+      "rock_id": "se_bridge_rock"
+    },
+    "Rear": {
+      "name": "Northeast Chasm",
+      "entry": [174, 26],
+      "formation": [0.71, 0.71],
+      "air_only": true
+    }
   },
-  "easy_reinforcements": [[83, 56], [109, 58]],
+  "easy_reinforcements": [[96, 86], [118, 98]],
   "players": {
     "1": {"crystal": 425, "aether": 100, "faction": "humans"},
     "2": {"crystal": 425, "aether": 100, "faction": "humans"},
     "3": {"crystal": 0, "aether": 0, "faction": "monsters"}
   },
   "resources": [
-    {"type": "crystal_field", "x": 51, "y": 69},
-    {"type": "crystal_field", "x": 48, "y": 73},
-    {"type": "crystal_field", "x": 48, "y": 77},
-    {"type": "crystal_field", "x": 49, "y": 81},
-    {"type": "crystal_field", "x": 52, "y": 85},
-    {"type": "crystal_field", "x": 56, "y": 87},
-    {"type": "aether_vent", "x": 63, "y": 87},
-    {"type": "crystal_field", "x": 97, "y": 113},
-    {"type": "crystal_field", "x": 102, "y": 115},
-    {"type": "crystal_field", "x": 107, "y": 115},
-    {"type": "crystal_field", "x": 112, "y": 114},
-    {"type": "crystal_field", "x": 117, "y": 112},
-    {"type": "crystal_field", "x": 121, "y": 108},
-    {"type": "aether_vent", "x": 125, "y": 99}
+    {"type": "crystal_field", "x": 62, "y": 83},
+    {"type": "crystal_field", "x": 60, "y": 87},
+    {"type": "crystal_field", "x": 60, "y": 91},
+    {"type": "crystal_field", "x": 60, "y": 95},
+    {"type": "crystal_field", "x": 62, "y": 99},
+    {"type": "crystal_field", "x": 65, "y": 102},
+    {"type": "aether_vent", "x": 67, "y": 79},
+    {"type": "aether_vent", "x": 70, "y": 104},
+    {"type": "crystal_field", "x": 104, "y": 139},
+    {"type": "crystal_field", "x": 108, "y": 141},
+    {"type": "crystal_field", "x": 112, "y": 141},
+    {"type": "crystal_field", "x": 116, "y": 140},
+    {"type": "crystal_field", "x": 120, "y": 138},
+    {"type": "crystal_field", "x": 123, "y": 134},
+    {"type": "aether_vent", "x": 98, "y": 135},
+    {"type": "aether_vent", "x": 125, "y": 128},
+    {"type": "crystal_field", "x": 103, "y": 53},
+    {"type": "crystal_field", "x": 107, "y": 52},
+    {"type": "crystal_field", "x": 111, "y": 52},
+    {"type": "crystal_field", "x": 115, "y": 54},
+    {"type": "crystal_field", "x": 119, "y": 57},
+    {"type": "crystal_field", "x": 122, "y": 60},
+    {"type": "aether_vent", "x": 97, "y": 56},
+    {"type": "aether_vent", "x": 125, "y": 65},
+    {"type": "crystal_field", "x": 147, "y": 88},
+    {"type": "crystal_field", "x": 150, "y": 91},
+    {"type": "crystal_field", "x": 152, "y": 95},
+    {"type": "crystal_field", "x": 152, "y": 99},
+    {"type": "crystal_field", "x": 150, "y": 103},
+    {"type": "crystal_field", "x": 147, "y": 106},
+    {"type": "aether_vent", "x": 142, "y": 84},
+    {"type": "aether_vent", "x": 142, "y": 110}
   ],
   "units": [
-    {"type": "lantern_temple", "owner": 0, "id": "lantern_temple", "x": 96, "y": 64},
-    {"type": "colony_hub", "owner": 1, "x": 61, "y": 76},
-    {"type": "muster_hall", "owner": 1, "x": 75, "y": 74},
-    {"type": "silo", "owner": 1, "x": 71, "y": 85},
-    {"type": "pioneer", "owner": 1, "count": 8, "x": 53, "y": 74, "spread": 2.2, "auto_harvest": true},
-    {"type": "rifleman", "owner": 1, "count": 6, "x": 77, "y": 58, "spread": 2.5},
-    {"type": "breacher", "owner": 1, "count": 2, "x": 82, "y": 64, "spread": 2.8},
-    {"type": "colony_hub", "owner": 2, "x": 109, "y": 103},
-    {"type": "muster_hall", "owner": 2, "x": 108, "y": 88},
-    {"type": "silo", "owner": 2, "x": 95, "y": 104},
-    {"type": "pioneer", "owner": 2, "count": 8, "x": 105, "y": 108, "spread": 2.2, "auto_harvest": true},
-    {"type": "rifleman", "owner": 2, "count": 6, "x": 109, "y": 69, "spread": 2.5},
-    {"type": "breacher", "owner": 2, "count": 2, "x": 105, "y": 63, "spread": 2.8}
+    {"type": "lantern_temple", "owner": 0, "id": "lantern_temple", "x": 108, "y": 92},
+
+    {"type": "colony_hub", "owner": 1, "x": 72, "y": 92},
+    {"type": "muster_hall", "owner": 1, "x": 84, "y": 83},
+    {"type": "silo", "owner": 1, "x": 82, "y": 101},
+    {"type": "pioneer", "owner": 1, "count": 8, "x": 65, "y": 88, "spread": 2.1, "auto_harvest": true},
+    {"type": "rifleman", "owner": 1, "count": 6, "x": 92, "y": 84, "spread": 2.4},
+    {"type": "breacher", "owner": 1, "count": 2, "x": 95, "y": 92, "spread": 2.6},
+
+    {"type": "colony_hub", "owner": 2, "x": 112, "y": 129},
+    {"type": "muster_hall", "owner": 2, "x": 101, "y": 117},
+    {"type": "silo", "owner": 2, "x": 122, "y": 117},
+    {"type": "pioneer", "owner": 2, "count": 8, "x": 110, "y": 135, "spread": 2.1, "auto_harvest": true},
+    {"type": "rifleman", "owner": 2, "count": 6, "x": 113, "y": 106, "spread": 2.4},
+    {"type": "breacher", "owner": 2, "count": 2, "x": 119, "y": 99, "spread": 2.6},
+
+    {"type": "basalt_debris", "owner": 4, "id": "exp_north_rock", "x": 108, "y": 64, "radius": 3.6, "hp": 700},
+    {"type": "basalt_debris", "owner": 4, "id": "exp_east_rock", "x": 139, "y": 97, "radius": 3.6, "hp": 700},
+    {"type": "basalt_debris", "owner": 4, "id": "nw_bridge_rock", "x": 57.5, "y": 49.5, "radius": 3.8, "hp": 650},
+    {"type": "basalt_debris", "owner": 4, "id": "sw_bridge_rock", "x": 61, "y": 139, "radius": 3.8, "hp": 750},
+    {"type": "basalt_debris", "owner": 4, "id": "se_bridge_rock", "x": 151, "y": 139, "radius": 3.8, "hp": 750},
+
+    {"type": "rift_monolith", "owner": 3, "id": "monolith_nw", "x": 72, "y": 20},
+    {"type": "resonator", "owner": 3, "x": 66, "y": 15},
+    {"type": "resonator", "owner": 3, "x": 78, "y": 15},
+    {"type": "skirmisher", "owner": 3, "count": 2, "x": 70, "y": 25, "spread": 3.2, "hold_position": true},
+
+    {"type": "rift_monolith", "owner": 3, "id": "monolith_sw", "x": 28, "y": 135},
+    {"type": "resonator", "owner": 3, "x": 23, "y": 130},
+    {"type": "resonator", "owner": 3, "x": 24, "y": 141},
+    {"type": "bile_crawler", "owner": 3, "count": 2, "x": 33, "y": 133, "spread": 3.2, "hold_position": true},
+
+    {"type": "rift_monolith", "owner": 3, "id": "monolith_se", "x": 190, "y": 136},
+    {"type": "resonator", "owner": 3, "x": 195, "y": 130},
+    {"type": "resonator", "owner": 3, "x": 195, "y": 143},
+    {"type": "skirmisher", "owner": 3, "count": 2, "x": 184, "y": 135, "spread": 3.2, "hold_position": true},
+
+    {"type": "brood_nest", "owner": 3, "x": 19, "y": 18},
+    {"type": "waystone", "owner": 3, "x": 31, "y": 14},
+    {"type": "resonator", "owner": 3, "x": 24, "y": 28},
+    {"type": "resonator", "owner": 3, "x": 41, "y": 18},
+    {"type": "bile_crawler", "owner": 3, "count": 2, "x": 28, "y": 23, "spread": 3.0, "hold_position": true},
+
+    {"type": "heartstone", "owner": 3, "x": 193, "y": 20},
+    {"type": "waystone", "owner": 3, "x": 175, "y": 13},
+    {"type": "resonator", "owner": 3, "x": 165, "y": 18},
+    {"type": "resonator", "owner": 3, "x": 184, "y": 33},
+    {"type": "void_skimmer", "owner": 3, "count": 2, "x": 178, "y": 23, "spread": 3.2, "hold_position": true},
+
+    {"type": "brood_nest", "owner": 3, "x": 14, "y": 178},
+    {"type": "waystone", "owner": 3, "x": 27, "y": 183},
+    {"type": "resonator", "owner": 3, "x": 18, "y": 166},
+    {"type": "resonator", "owner": 3, "x": 41, "y": 182},
+    {"type": "bile_crawler", "owner": 3, "count": 2, "x": 27, "y": 172, "spread": 3.0, "hold_position": true},
+
+    {"type": "heartstone", "owner": 3, "x": 195, "y": 187},
+    {"type": "waystone", "owner": 3, "x": 180, "y": 183},
+    {"type": "resonator", "owner": 3, "x": 191, "y": 173},
+    {"type": "resonator", "owner": 3, "x": 171, "y": 180},
+    {"type": "skirmisher", "owner": 3, "count": 2, "x": 182, "y": 173, "spread": 3.0, "hold_position": true}
   ]
 }

@@ -701,10 +701,10 @@ func validate() -> Array[String]:
 			continue
 		owners_with_units[int(u["owner"])] = true
 		var faction = str(data["players"].get(str(u["owner"]), {}).get("faction", ""))
-		if str(def.get("faction", "")) != faction:
+		if data.mode != "coop" and str(def.get("faction", "")) != faction:
 			issues.append("%s is a %s unit but player %d is %s" % [label, def.get("faction", "?"), int(u["owner"]), faction])
-		var rad = float(def.get("radius", 0.85))
-		var walks_cliffs = str(u["type"]) == "spire_walker"
+		var rad = float(u.get("radius", def.get("radius", 0.85)))
+		var walks_cliffs = bool(def.get("ignores_cliffs", false)) or str(u["type"]) == "spire_walker"
 		for p in unit_spawn_positions(u):
 			if not bounds.grow(-rad).has_point(p):
 				issues.append("%s spawns outside the map at (%.1f, %.1f)" % [label, p.x, p.y])

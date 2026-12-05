@@ -232,7 +232,13 @@ func step_coop_partner(pid: int, cfg: Dictionary) -> void:
 		_build(workers, "workshop", base)
 	elif int(counts.get("muster_hall", 0)) < 2 and p.crystal >= 225:
 		_build(workers, "muster_hall", base)
-	var worker_target: int = {"easy": 11, "normal": 13, "hard": 14}.get(difficulty, 13)
+	elif int(counts.get("colony_hub", 0)) < 2 and p.crystal >= 400 and SimEngine.sim_time >= 140.0:
+		var exp_site := Vector2(108.0, 64.0) if pid == 1 else Vector2(139.0, 97.0)
+		if SimEngine.can_place_structure("colony_hub", exp_site):
+			_build(workers, "colony_hub", exp_site, true)
+	var worker_target: int = {"easy": 11, "normal": 14, "hard": 16}.get(difficulty, 14)
+	if int(counts.get("colony_hub", 0)) >= 2:
+		worker_target += 6
 	for hall in halls:
 		if workers.size() < worker_target and hall.production_queue.is_empty() and p.crystal >= 50:
 			SimEngine.issue_command([hall.tag], "train_pioneer")
@@ -256,7 +262,7 @@ func _defend_coop_temple(pid: int, army: Array) -> void:
 	if not SimEngine.units.has(temple_tag):
 		return
 	var temple: Dictionary = SimEngine.units[temple_tag]
-	var guard_pos: Vector2 = temple.pos + (Vector2(-10.0, -5.0) if pid == 1 else Vector2(10.0, 4.0))
+	var guard_pos: Vector2 = temple.pos + (Vector2(-10.0, -4.0) if pid == 1 else Vector2(8.0, 10.0))
 	var battery_target: Dictionary = {}
 	var best_battery_d := INF
 	var raider_target: Dictionary = {}
@@ -265,7 +271,9 @@ func _defend_coop_temple(pid: int, army: Array) -> void:
 		if e.hp <= 0.0 or not SimEngine.is_hostile(pid, e.owner):
 			continue
 		var d_temple: float = e.pos.distance_to(temple.pos)
-		if e.name == "Vault Borer" and d_temple < best_battery_d:
+		if d_temple > 56.0:
+			continue
+		if (e.unit_type == "vault_borer" or e.name == "Vault Borer") and d_temple < best_battery_d:
 			best_battery_d = d_temple
 			battery_target = e
 		if d_temple < best_raider_d:
@@ -285,6 +293,19 @@ func _defend_coop_temple(pid: int, army: Array) -> void:
 				if unit.orders.is_empty() or unit.pos.distance_to(priority.pos) > 16.0:
 					SimEngine.issue_command([unit.tag], "attack_move", priority.pos)
 		return
+	# Between waves, clear our natural expansion rock if safe and we have a standing squad
+	if SimEngine.sim_time >= 120.0 and army.size() >= 10:
+		var exp_rock_id := "exp_north_rock" if pid == 1 else "exp_east_rock"
+		var exp_rock: Dictionary = {}
+		for u in SimEngine.units.values():
+			if str(u.get("id", "")) == exp_rock_id and float(u.get("hp", 0.0)) > 0.0:
+				exp_rock = u
+				break
+		if not exp_rock.is_empty():
+			for unit in army:
+				if unit.unit_type != "howitzer_emplaced" and unit.orders.is_empty():
+					SimEngine.issue_command([unit.tag], "attack_target", exp_rock.pos, exp_rock.tag)
+			return
 	for unit in army:
 		if unit.unit_type == "howitzer_emplaced":
 			if unit.pos.distance_to(temple.pos) > 26.0:

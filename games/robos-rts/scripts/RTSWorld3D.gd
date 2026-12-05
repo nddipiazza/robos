@@ -676,7 +676,8 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 
 		var bob := 0.0
 		var ut := str(u["unit_type"])
-		if moving and not u["is_structure"] and ut != "howitzer" and ut != "spire_walker" and ut != "mote":
+		var is_fly: bool = bool(u.get("is_flying", false))
+		if moving and not u["is_structure"] and not is_fly and ut != "howitzer" and ut != "spire_walker" and ut != "mote" and ut != "rift_dominator":
 			bob = absf(sin(anim_time * 13.0 + float(u_tag))) * 0.09
 		u_node.position = Vector3(u["pos"].x, elev + bob, u["pos"].y)
 		u_node.rotation.y = -float(u["facing"])
@@ -695,6 +696,9 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		var hover := u_node.get_node_or_null("Hover")
 		if hover:
 			hover.position.y = 1.1 + sin(anim_time * 2.4 + float(u_tag)) * 0.12
+		var flight_rig := u_node.get_node_or_null("FlightRig")
+		if flight_rig:
+			flight_rig.position.y = 3.2 + sin(anim_time * 3.1 + float(u_tag)) * 0.16
 
 		var sel_ring: MeshInstance3D = u_node.get_node_or_null("SelectionRing")
 		if sel_ring:
@@ -786,7 +790,8 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 		ssph.radius = rad * 1.2
 		ssph.height = rad * (2.4 if not u["is_structure"] else 2.0)
 		sh_mi.mesh = ssph
-		sh_mi.position = Vector3(0.0, rad * (1.1 if not u["is_structure"] else 0.6), 0.0)
+		var shield_y: float = 3.2 if bool(u.get("is_flying", false)) else rad * (1.1 if not u["is_structure"] else 0.6)
+		sh_mi.position = Vector3(0.0, shield_y, 0.0)
 		sh_mi.material_override = Models.mat("shield_bubble", Color("#7dd3fc"), Color("#38bdf8"), 0.9, 0.0, 0.2, 0.2)
 		sh_mi.visible = false
 		sh_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -882,15 +887,21 @@ func _weapon_color(owner_id: int, is_splash: bool) -> Color:
 		2: return Color("#a3e635")
 		_: return Color("#ffe27a")
 
-func _on_projectile_fired(from_pos: Vector2, to_pos: Vector2, _weapon_name: String, is_splash: bool, owner_id: int) -> void:
+func _on_projectile_fired(from_pos: Vector2, to_pos: Vector2, weapon_name: String, is_splash: bool, owner_id: int) -> void:
 	if _skip_transient_fx() or active_fx.size() >= MAX_ACTIVE_FX or (not _effect_near_view(from_pos) and not _effect_near_view(to_pos)):
 		return
-	var p1 := Vector3(from_pos.x, SimEngine.get_elevation_at(from_pos) + 1.3, from_pos.y)
+	var z_h := 3.2 if weapon_name == "Pulse Twin-Lance" else (2.4 if weapon_name in ["Void Nova", "Seismic Rift Mortar"] else 1.3)
+	var p1 := Vector3(from_pos.x, SimEngine.get_elevation_at(from_pos) + z_h, from_pos.y)
 	var p2 := Vector3(to_pos.x, SimEngine.get_elevation_at(to_pos) + 1.0, to_pos.y)
 	var dist := p1.distance_to(p2)
 	if dist < 0.2:
 		return
 	var col := _weapon_color(owner_id, is_splash)
+	match weapon_name:
+		"Void Nova": col = Color("#c084fc")
+		"Twin Rift Scythes": col = Color("#f472b6")
+		"Pulse Twin-Lance": col = Color("#38bdf8")
+		"Seismic Rift Mortar": col = Color("#fb7185")
 	var beam := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	var w := 0.22 if is_splash else 0.12

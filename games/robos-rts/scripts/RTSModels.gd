@@ -150,8 +150,118 @@ static func build(unit_type: String, owner_id: int) -> Node3D:
 		"resonator": _resonator(root, team)
 		"waystone": _waystone(root, r, team)
 		"lantern_temple": _lantern_temple(root, r, team, glow)
+		"basalt_debris": _basalt_debris(root, r)
+		"rift_monolith": _rift_monolith(root, r, team, glow)
+		"rift_reaver": _rift_reaver(root, team, glow)
+		"rift_dominator": _rift_dominator(root, team, glow)
+		"void_skimmer": _void_skimmer(root, team, glow)
+		"vault_borer": _vault_borer(root, r, glow)
 		_: box(root, Vector3(r * 1.5, 1.4, r * 1.5), mat("fallback", STEEL), Vector3(0, 0.7, 0))
 	return root
+
+static func _basalt_debris(root: Node3D, r: float) -> void:
+	var stone_a := mat("debris_a", Color("#4e5b68"), Color.BLACK, 1.0, 0.12, 0.92)
+	var stone_b := mat("debris_b", Color("#343f4c"), Color.BLACK, 1.0, 0.15, 0.94)
+	var seam := mat("debris_seam", Color("#fbbf24"), Color("#f59e0b"), 1.5, 0.0, 0.35)
+	cyl(root, r * 0.88, r * 0.96, 0.32, stone_b, Vector3(0, 0.16, 0), Vector3.ZERO, 9)
+	var chunks := [
+		[Vector3(-1.05, 0.95, -0.55), Vector3(1.45, 0.95, 1.15), Vector3(14, 22, -10), stone_a],
+		[Vector3(1.15, 0.88, 0.45), Vector3(1.35, 0.88, 1.25), Vector3(-12, -35, 16), stone_b],
+		[Vector3(0.05, 1.32, -0.1), Vector3(1.55, 1.2, 1.3), Vector3(8, 52, 9), stone_a],
+		[Vector3(-0.65, 0.7, 1.15), Vector3(1.15, 0.72, 1.05), Vector3(-18, 15, -14), stone_b],
+		[Vector3(0.85, 0.68, -1.1), Vector3(1.1, 0.7, 0.95), Vector3(16, -24, 12), stone_a],
+	]
+	for entry in chunks:
+		var mi := sph(root, 1.0, entry[3], entry[0], entry[1], 7)
+		mi.rotation_degrees = entry[2]
+	box(root, Vector3(r * 1.1, 0.14, 0.2), seam, Vector3(0.0, 1.08, 0.05), Vector3(10, 32, -8))
+	box(root, Vector3(0.18, 0.14, r * 0.95), seam, Vector3(-0.1, 0.96, 0.0), Vector3(-8, 18, 12))
+
+static func _rift_monolith(root: Node3D, r: float, team: Material, glow: Material) -> void:
+	var obsidian := mat("mono_obs", Color("#1e1b2e"), Color.BLACK, 1.0, 0.35, 0.55)
+	var trim := mat("mono_trim", Color("#9f7aea"), Color("#7c3aed"), 1.3, 0.25, 0.35)
+	cyl(root, r * 0.9, r, 0.45, obsidian, Vector3(0, 0.22, 0), Vector3.ZERO, 8)
+	cyl(root, r * 0.64, r * 0.78, 0.4, team, Vector3(0, 0.62, 0), Vector3.ZERO, 8)
+	cyl(root, 0.52, 1.25, 5.4, obsidian, Vector3(0, 3.4, 0), Vector3.ZERO, 4)
+	cone(root, 0.65, 1.6, glow, Vector3(0, 6.7, 0), Vector3.ZERO, 4)
+	for i in range(4):
+		var ang := TAU * float(i) / 4.0 + PI * 0.25
+		var off := Vector3(cos(ang), 0, sin(ang)) * (r * 0.68)
+		box(root, Vector3(0.45, 2.8, 0.45), obsidian, off + Vector3(0, 1.8, 0), Vector3(0, -rad_to_deg(ang), 10))
+		var shard := Node3D.new()
+		shard.name = "Shard%d" % i
+		shard.position = Vector3(cos(ang) * 2.1, 3.0 + float(i % 2) * 0.7, sin(ang) * 2.1)
+		root.add_child(shard)
+		cone(shard, 0.24, 0.95, trim, Vector3.ZERO, Vector3.ZERO, 4)
+	var halo := ring(root, 1.35, 1.55, trim, Vector3(0, 4.4, 0), Vector3.ZERO)
+	halo.name = "Halo"
+
+static func _rift_reaver(root: Node3D, team: Material, glow: Material) -> void:
+	var shell := mat("rr_shell", Color("#2d223b"), Color.BLACK, 1.0, 0.35, 0.45)
+	var gold := mat("rr_gold", GOLD, Color.BLACK, 1.0, 0.75, 0.3)
+	var scythe := mat("rr_scythe", Color("#f472b6"), Color("#ec4899"), 2.0, 0.0, 0.2)
+	caps(root, 0.68, 2.1, shell, Vector3(-0.05, 1.45, 0), Vector3(0, 0, -18))
+	sph(root, 0.46, shell, Vector3(0.55, 2.35, 0), Vector3(1.15, 0.85, 0.95))
+	box(root, Vector3(0.22, 0.14, 0.48), scythe, Vector3(0.92, 2.38, 0))
+	for side in [-1.0, 1.0]:
+		cyl(root, 0.16, 0.24, 1.3, shell, Vector3(-0.1, 0.65, side * 0.42), Vector3(side * 8.0, 0, 10), 8)
+		sph(root, 0.44, gold, Vector3(0.18, 2.15, side * 0.78), Vector3(1.1, 0.8, 0.95))
+		box(root, Vector3(0.95, 0.26, 0.26), shell, Vector3(0.65, 1.72, side * 0.88), Vector3(0, side * -10.0, -12))
+		box(root, Vector3(1.85, 0.1, 0.38), scythe, Vector3(1.45, 1.48, side * 0.82), Vector3(0, side * -16.0, -6))
+	for i in range(4):
+		cone(root, 0.18, 1.05 - float(i) * 0.12, glow, Vector3(-0.15 - float(i) * 0.28, 2.55 - float(i) * 0.18, 0), Vector3(0, 0, 32), 5)
+	ring(root, 0.65, 0.8, team, Vector3(0.05, 2.0, 0), Vector3(0, 0, -18))
+
+static func _rift_dominator(root: Node3D, team: Material, glow: Material) -> void:
+	var m := _alien_mats()
+	var void_core := mat("rd_void", Color("#c084fc"), Color("#9333ea"), 2.2, 0.0, 0.2)
+	var dark_plate := mat("rd_plate", Color("#251f38"), Color.BLACK, 1.0, 0.4, 0.45)
+	var hover := Node3D.new()
+	hover.name = "Hover"
+	hover.position = Vector3(0, 1.15, 0)
+	root.add_child(hover)
+	caps(hover, 0.52, 2.15, dark_plate, Vector3(0, 0.95, 0))
+	sph(hover, 0.36, m[0], Vector3(0.08, 2.15, 0))
+	cone(hover, 0.32, 1.1, m[1], Vector3(-0.12, 2.65, 0), Vector3(0, 0, 22), 5)
+	sph(hover, 0.34, void_core, Vector3(0.32, 1.35, 0))
+	ring(hover, 0.88, 1.04, m[1], Vector3(-0.1, 1.65, 0), Vector3(72, 0, 18))
+	ring(hover, 0.72, 0.82, team, Vector3(0, 0.25, 0), Vector3.ZERO)
+	for side in [-1.0, 1.0]:
+		box(hover, Vector3(0.38, 1.35, 0.32), m[1], Vector3(-0.25, 1.75, side * 0.88), Vector3(side * -14.0, 0, 12))
+		cone(hover, 0.18, 0.75, void_core, Vector3(-0.25, 2.6, side * 0.96), Vector3.ZERO, 4)
+		cyl(hover, 0.1, 0.16, 1.35, dark_plate, Vector3(0.75, 1.25, side * 0.58), Vector3(0, 0, -84), 8)
+		sph(hover, 0.18, glow, Vector3(1.48, 1.2, side * 0.58))
+
+static func _void_skimmer(root: Node3D, team: Material, glow: Material) -> void:
+	var m := _alien_mats()
+	var hull := mat("vs_hull", Color("#312e54"), Color.BLACK, 1.0, 0.45, 0.38)
+	var thruster := mat("vs_thrust", Color("#38bdf8"), Color("#0284c7"), 2.4, 0.0, 0.2)
+	var rig := Node3D.new()
+	rig.name = "FlightRig"
+	rig.position = Vector3(0, 3.2, 0)
+	root.add_child(rig)
+	sph(rig, 0.72, hull, Vector3(0.1, 0, 0), Vector3(1.65, 0.42, 0.85), 16)
+	sph(rig, 0.36, thruster, Vector3(0.42, 0.14, 0), Vector3(1.3, 0.55, 0.85), 12)
+	ring(rig, 0.42, 0.56, m[1], Vector3(-0.15, 0.06, 0), Vector3.ZERO)
+	for side in [-1.0, 1.0]:
+		box(rig, Vector3(1.35, 0.1, 0.95), m[0], Vector3(-0.15, 0.0, side * 0.92), Vector3(side * -8.0, side * -28.0, 0))
+		box(rig, Vector3(0.95, 0.08, 0.24), team, Vector3(-0.1, 0.07, side * 0.88), Vector3(0, side * -28.0, 0))
+		cyl(rig, 0.05, 0.08, 1.25, m[1], Vector3(1.05, -0.05, side * 0.36), Vector3(0, 0, -90), 8)
+		sph(rig, 0.14, glow, Vector3(-0.95, 0.0, side * 0.38))
+
+static func _vault_borer(root: Node3D, r: float, glow: Material) -> void:
+	var m := _bug_mats()
+	var magma := mat("vb_magma", Color("#fb7185"), Color("#e11d48"), 2.1, 0.0, 0.3)
+	sph(root, r * 0.68, m[0], Vector3(-0.1, 1.35, 0), Vector3(1.45, 0.85, 1.05), 18)
+	sph(root, r * 0.42, m[1], Vector3(1.55, 1.2, 0), Vector3(1.15, 0.82, 0.95), 14)
+	sph(root, 0.68, magma, Vector3(-0.55, 2.35, 0), Vector3(1.25, 0.95, 1.0), 14)
+	for side in [-1.0, 1.0]:
+		cone(root, 0.18, 1.15, m[1], Vector3(2.35, 0.95, side * 0.45), Vector3(0, side * -14.0, -82), 6)
+		cyl(root, 0.16, 0.28, 2.3, m[2], Vector3(0.55, 2.55, side * 0.44), Vector3(0, 0, -36), 8)
+		sph(root, 0.2, glow, Vector3(1.45, 3.35, side * 0.44))
+	_legs(root, m[2], 3, 1.05, 2.1, 0.16, 0.78, -0.1, 46.0)
+	for i in range(4):
+		cone(root, 0.2, 1.1, magma, Vector3(-0.2 - float(i) * 0.48, 2.85 - float(i) * 0.12, 0), Vector3(0, 0, 20), 6)
 
 static func _lantern_temple(root: Node3D, r: float, team: Material, glow: Material) -> void:
 	var stone := mat("temple_stone", Color("#333f4e"), Color.BLACK, 1.0, 0.25, 0.85)

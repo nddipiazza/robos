@@ -194,10 +194,16 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------------------
 func unit_height(u: Dictionary) -> float:
 	var r: float = u["radius"]
+	if bool(u.get("is_destructible_rock", false)):
+		return 2.2
 	if u["is_structure"]:
 		return maxf(2.4, r * 1.5)
+	if bool(u.get("is_flying", false)):
+		return 4.8
 	if u["unit_type"] == "spire_walker":
 		return 5.4
+	if u["unit_type"] in ["rift_reaver", "rift_dominator", "vault_borer"]:
+		return 3.4
 	return 1.9 + r * 0.5
 
 func primary_type() -> String:
@@ -453,7 +459,7 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool) -> void:
 				target = u
 				break
 	if not target.is_empty():
-		if SimEngine.is_hostile(local_player, target.owner):
+		if SimEngine.is_attackable(local_player, target):
 			_issue_order(tags, "attack_target", target["pos"], target["tag"], "", queue)
 			_spawn_marker(target["pos"], "attack")
 			return
@@ -477,7 +483,7 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool) -> void:
 	if abil == "attack":
 		pending_ability = ""
 		var tgt := _unit_at_screen(world_to_screen(wpos, 1.2))
-		if not tgt.is_empty() and SimEngine.is_hostile(local_player, tgt.owner):
+		if not tgt.is_empty() and SimEngine.is_attackable(local_player, tgt):
 			_issue_order(tags, "attack_target", tgt["pos"], tgt["tag"], "", queue)
 			_spawn_marker(tgt["pos"], "attack")
 		else:
