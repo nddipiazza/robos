@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { generateKeyPairSync, sign } = require('node:crypto');
+const { createHash, generateKeyPairSync, sign } = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
@@ -65,7 +65,9 @@ function remote(port, hostname, route, token, options = {}) {
   return new Promise((resolve, reject) => {
     const headers = { host: hostname, ...(token ? { 'cf-access-jwt-assertion': token } : {}), ...options.headers };
     const request = http.request({ hostname: '127.0.0.1', port, path: route, method: options.method, headers }, response => {
-      resolve(new Response(Readable.toWeb(response), { status: response.statusCode, headers: response.headers }));
+      const headers = new Headers();
+      for (let i = 0; i < response.rawHeaders.length; i += 2) headers.append(response.rawHeaders[i], response.rawHeaders[i + 1]);
+      resolve(new Response(Readable.toWeb(response), { status: response.statusCode, headers }));
     });
     request.on('error', reject);
     request.end(options.body);
@@ -229,4 +231,91 @@ test('Drive HTML export inspects deflated entries with a bounded output', () => 
   const archive = Buffer.concat([local, filename, compressed, directory, filename, footer]);
   assert.deepEqual(htmlEntries(archive), [html.toString()]);
   assert.throws(() => htmlEntries(archive.subarray(0, -1)), /unreadable/);
+});
+
+test('RobOS Google sign-in binds the callback, validates identity and revokes persistent sessions', async t => {
+  const dir = config(t);
+  const clientId = 'test-client.apps.googleusercontent.com';
+  const clientSecret = 'test-google-secret';
+  let claims;
+  let nonce;
+  let challenge;
+  let exchanges = 0;
+  const googleFetch = async (url, options) => {
+    if (url === 'https://www.googleapis.com/oauth2/v3/certs') {
+      return Response.json({ keys: [{ ...keys.publicKey.export({ format: 'jwk' }), kid: 'test-key' }] });
+    }
+    assert.equal(url, 'https://oauth2.googleapis.com/token');
+    exchanges++;
+    assert.equal(options.body.get('client_id'), clientId);
+    assert.equal(options.body.get('client_secret'), clientSecret);
+    assert.equal(options.body.get('redirect_uri'), 'https://' + shoppingHost + '/.robos/access/callback');
+    const hash = createHash('sha256').update(options.body.get('code_verifier')).digest('base64url');
+    assert.equal(hash, challenge);
+    const tokenClaims = {
+      iss: 'https://accounts.google.com', aud: clientId, nonce, email: 'shopper@gmail.com', email_verified: true, ...claims,
+    };
+    return Response.json({ id_token: jwt(tokenClaims) });
+  };
+  const upstream = http.createServer((req, res) => {
+    assert.doesNotMatch(String(req.headers.cookie || ''), /robos_access|robos_google/);
+    res.end('grocery');
+  });
+  const port = await listen(t, upstream);
+  const first = createService({ configDir: dir, googleFetch });
+  const adminPort = await listen(t, first.admin);
+  const gatewayPort = await listen(t, first.gateway);
+  await save(adminPort, 'google-credentials', { clientId, clientSecret });
+  const state = await save(adminPort, 'state');
+  assert.equal(state.googleClientId, clientId);
+  assert.doesNotMatch(JSON.stringify(state), /test-google-secret/);
+  const app = await save(adminPort, 'apps', { name: 'Shopping', host: shoppingHost, port, auth: 'google' });
+  await save(adminPort, 'apps', { name: 'Media', host: mediaHost, port, auth: 'google' });
+  const invitation = await save(adminPort, 'invites', { appId: app.id, email: 'shopper@gmail.com' });
+  const off = await remote(gatewayPort, shoppingHost, '/', jwt());
+  assert.equal(off.status, 401);
+  assert.match(await off.text(), /Sign in with Google/);
+  assert.equal((await remote(gatewayPort, shoppingHost, '/api/state', jwt())).status, 403);
+  assert.equal((await remote(gatewayPort, '127.0.0.1:19408', '/', undefined, { headers: { 'x-robos-public-host': shoppingHost } })).status, 401);
+
+  async function start(overrides = {}) {
+    claims = overrides;
+    const response = await remote(gatewayPort, shoppingHost, '/.robos/access/start');
+    assert.equal(response.status, 303);
+    const params = new URL(response.headers.get('location')).searchParams;
+    nonce = params.get('nonce');
+    challenge = params.get('code_challenge');
+    assert.equal(params.get('scope'), 'openid email');
+    const flow = response.headers.getSetCookie()[0];
+    assert.match(flow, /;\s*Secure;\s*HttpOnly;\s*SameSite=Lax/);
+    const callback = '/.robos/access/callback?code=mock&state=' + params.get('state');
+    const options = { headers: { cookie: flow.split(';')[0] } };
+    return { callback, options };
+  }
+
+  const flow = await start();
+  assert.equal((await remote(gatewayPort, shoppingHost, flow.callback, undefined)).status, 401);
+  assert.equal((await remote(gatewayPort, mediaHost, flow.callback, undefined, flow.options)).status, 401);
+  assert.equal(exchanges, 0);
+  const success = await remote(gatewayPort, shoppingHost, flow.callback, undefined, flow.options);
+  assert.equal(success.status, 303);
+  const session = success.headers.getSetCookie().find(row => row.startsWith('__Host-robos_access=')).split(';')[0];
+  const signedIn = { headers: { cookie: session } };
+  assert.equal(await (await remote(gatewayPort, shoppingHost, '/', undefined, signedIn)).text(), 'grocery');
+  assert.equal((await remote(gatewayPort, mediaHost, '/', undefined, signedIn)).status, 401);
+  assert.equal((await remote(gatewayPort, shoppingHost, flow.callback, undefined, flow.options)).status, 401);
+
+  for (const [changes, expected] of [[{ email: 'unknown@gmail.com' }, 403], [{ nonce: 'wrong' }, 401],
+    [{ aud: 'wrong' }, 401], [{ email_verified: false }, 401], [{ email: 'shopper@example.com' }, 401]]) {
+    const rejected = await start(changes);
+    assert.equal((await remote(gatewayPort, shoppingHost, rejected.callback, undefined, rejected.options)).status, expected);
+  }
+
+  const restarted = createService({ configDir: dir, googleFetch });
+  const reopened = await listen(t, restarted.gateway);
+  const reopenedAdmin = await listen(t, restarted.admin);
+  assert.equal(await (await remote(reopened, shoppingHost, '/', undefined, signedIn)).text(), 'grocery');
+  await save(reopenedAdmin, 'revoke-invite', { id: invitation.id });
+  await save(reopenedAdmin, 'invites', { appId: app.id, email: 'shopper@gmail.com' });
+  assert.equal((await remote(reopened, shoppingHost, '/', undefined, signedIn)).status, 401);
 });

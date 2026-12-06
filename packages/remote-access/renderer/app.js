@@ -65,20 +65,34 @@ async function change(route, data, message) {
 function edit(app) {
   const form = $('app-form');
   for (const name of ['id', 'name', 'host', 'port', 'audience', 'adapter']) form.elements[name].value = app[name];
+  form.elements.auth.value = app.auth || 'cloudflare';
   form.elements.enabled.checked = app.enabled;
+  authFields();
   form.elements.host.readOnly = true;
   $('app-details').open = true;
   form.elements.name.focus();
 }
 
+function authFields() {
+  const form = $('app-form');
+  const cloudflare = form.elements.auth.value === 'cloudflare';
+  $('app-audience').hidden = !cloudflare;
+  form.elements.audience.required = cloudflare;
+  const host = form.elements.host.value.trim();
+  $('app-callback').hidden = cloudflare || !host;
+  $('app-callback').textContent = 'OAuth redirect URL  https://' + host + '/.robos/access/callback';
+}
+
 function render() {
   $('server-status').textContent = 'Server connected';
   $('settings-form').elements.team.value = state.settings.team;
+  $('google-form').elements.clientId.value = state.googleClientId;
+  $('google-form').elements.clientSecret.required = !state.googleClientId;
   options($('drive-account'), 'Google Drive disabled', state.accounts.map(account => ({ id: account.id, name: account.email || account.label })), state.settings.driveAccountId);
   $('invite-form').querySelector('button').disabled = !state.apps.some(app => app.enabled);
   options($('invite-app'), 'Choose a web app', state.apps.filter(app => app.enabled), $('invite-app').value);
   $('people').replaceChildren(...state.people.map(row => new Option(row.name, row.email)));
-  $('app-list').replaceChildren(...state.apps.map(app => record(app.name, app.host + (app.enabled ? '' : ' · Disabled'), [
+  $('app-list').replaceChildren(...state.apps.map(app => record(app.name, app.host + (app.auth === 'google' ? ' · Google sign-in' : ' · Cloudflare Access') + (app.enabled ? '' : ' · Disabled'), [
     ['Edit', () => edit(app)], ['Copy link', () => copy('https://' + app.host + '/')],
   ])));
   $('invite-list').replaceChildren(...state.invites.map(invite => {
@@ -128,6 +142,7 @@ function bind(id, route, message, adjust = data => data) {
       const data = adjust(Object.fromEntries(new FormData(form)));
       await change(route, data, message);
       if (id === 'app-form' || id === 'document-form') form.reset();
+      if (id === 'google-form') form.elements.clientSecret.value = '';
     } catch (error) {
       await refresh().catch(() => {});
       announce(error.message, true);
@@ -146,7 +161,13 @@ $('import-docs').addEventListener('click', async () => {
   } catch (error) { announce(error.message, true); }
   finally { $('import-docs').disabled = false; }
 });
-$('app-form').addEventListener('reset', () => { $('app-form').elements.host.readOnly = false; });
+$('app-form').addEventListener('reset', () => {
+  $('app-form').elements.host.readOnly = false;
+  setTimeout(authFields, 0);
+});
+$('app-form').elements.host.addEventListener('input', authFields);
+$('app-auth').addEventListener('change', authFields);
+bind('google-form', 'google-credentials', 'Google sign-in saved.');
 bind('settings-form', 'settings', 'Server settings saved.');
 bind('app-form', 'apps', 'Web app saved.', data => ({ ...data, enabled: $('app-form').elements.enabled.checked }));
 bind('invite-form', 'invites', 'Invitation saved. Copy the link to send it.');

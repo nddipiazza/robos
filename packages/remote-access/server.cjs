@@ -5,6 +5,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { accessVerifier } = require('./lib/cloudflare.cjs');
+const { googleConfig, createGoogleSignIn } = require('./lib/google.cjs');
 const { createDrive, addDocument, shareDocument, revokeDocument, importKnownDocuments } = require('./lib/drive.cjs');
 const { discover } = require('./lib/discovery.cjs');
 const { createGateway, reply } = require('./lib/gateway.cjs');
@@ -42,12 +43,19 @@ async function body(req) {
 
 function createService({
   configDir = process.env.ROBOS_CONFIG_DIR || path.join(os.homedir(), '.config', 'robos'),
-  verify = accessVerifier(), drive = createDrive(robosLib),
+  verify = accessVerifier(), googleFetch = fetch, drive = createDrive(robosLib),
   getPeople = () => robosLib('people-store').loadAllPeople({ configDir, includePhotoDataUrl: false }),
   gatewayKey,
 } = {}) {
-  const store = openState(path.join(configDir, 'remote-access', 'state.json'));
-  const gateway = createGateway({ store, verify, gatewayKey });
+  const directory = path.join(configDir, 'remote-access');
+  const store = openState(path.join(directory, 'state.json'));
+  const google = googleConfig(path.join(directory, 'google-sign-in.json'));
+  const googleSignIn = createGoogleSignIn({ config: google, fetchImpl: googleFetch, consumeInvite(app, email) {
+    const current = store.read();
+    if (!current.apps.some(row => row.id === app.id && row.auth === 'google' && row.enabled)) return null;
+    return current.invites.find(row => row.appId === app.id && row.email === email);
+  } });
+  const gateway = createGateway({ store, verify, googleSignIn, gatewayKey });
   let queue = Promise.resolve();
   function serial(operation) {
     const result = queue.then(operation);
@@ -67,8 +75,13 @@ function createService({
         if (teamChanged) gateway.disconnect();
         return { ok: true };
       }
+      case '/api/google-credentials':
+        if (google.save(data)) {
+          for (const app of store.read().apps.filter(app => app.auth === 'google')) gateway.disconnect({ appId: app.id });
+        }
+        return { ok: true };
       case '/api/apps': {
-        if (!store.read().settings.team) throw bad('Save the Cloudflare Access team domain first.');
+        if (data.auth !== 'google' && !store.read().settings.team) throw bad('Save the Cloudflare Access team domain first.');
         const saved = store.update(state => saveApp(state, data));
         gateway.disconnect({ appId: saved.id });
         return saved;
@@ -113,7 +126,7 @@ function createService({
           people = getPeople().filter(row => row.email).map(row => ({ name: row.displayName || row.email, email: row.email }));
         } catch {}
         return send(200, { ...store.read(), accounts, accountError, people, discoveredDocs: discover(configDir).docs,
-          shoppingConnected: Boolean(gatewayKey) });
+          shoppingConnected: Boolean(gatewayKey), googleClientId: google.get()?.clientId || '' });
       }
       if (req.method === 'GET' && Object.hasOwn(ASSETS, pathname)) {
         const [file, type] = ASSETS[pathname];

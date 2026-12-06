@@ -37,13 +37,17 @@
     <div id="app-list" class="records"></div>
     <details id="app-details">
       <summary>Add or edit a web app</summary>
-      <p>Route its Cloudflare hostname to <code>http://127.0.0.1:19408</code> using a named tunnel and a self-hosted Access application.</p>
+      <p>Route its Cloudflare hostname to <code>http://127.0.0.1:19408</code> using a named tunnel.</p>
       <form id="app-form" class="form-row">
         <input type="hidden" name="id">
         <label>Name<input name="name" placeholder="Shopping Lists" maxlength="120" required></label>
         <label>Public hostname<input name="host" placeholder="shopping.example.com" required></label>
         <label>Local app port<input name="port" type="number" min="1024" max="65535" required></label>
-        <label>Access audience tag<input name="audience" minlength="64" maxlength="64" required></label>
+        <label>Sign-in method
+          <select name="auth" id="app-auth"><option value="google">Google through RobOS</option><option value="cloudflare">Cloudflare Access</option></select>
+        </label>
+        <label id="app-audience" hidden>Access audience tag<input name="audience" minlength="64" maxlength="64"></label>
+        <p id="app-callback" hidden></p>
         <label>Integration<select name="adapter"><option value="http">Web app</option><option value="shopping-lists">Shopping Lists</option></select></label>
         <label class="check"><input name="enabled" type="checkbox" checked> Enabled</label>
         <button type="submit">Save web app</button>
@@ -80,6 +84,13 @@
       <button type="submit">Save settings</button>
     </form>
     <p>Google Drive is optional. Sign in with Google in Cloud Accounts on the RobOS server to add an account.</p>
+    <h3>Google sign-in for invitees</h3>
+    <p>Create a Google OAuth web application. Add each Google sign-in app’s redirect URL shown in Web apps.</p>
+    <form id="google-form" class="form-row">
+      <label>Google web client ID<input name="clientId" autocomplete="off" placeholder="…apps.googleusercontent.com" required></label>
+      <label>Google web client secret<input name="clientSecret" type="password" autocomplete="new-password"></label>
+      <button type="submit">Save Google sign-in</button>
+    </form>
   </section>
 </main>
 </body>

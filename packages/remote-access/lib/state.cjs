@@ -77,22 +77,23 @@ function saveApp(state, input) {
   const previous = state.apps.find(app => app.id === input.id);
   const host = hostname(input.host);
   const port = Number(input.port);
-  const audience = String(input.audience || '').trim().toLowerCase();
+  const auth = input.auth === 'google' ? 'google' : 'cloudflare';
+  const audience = auth === 'cloudflare' ? String(input.audience || '').trim().toLowerCase() : '';
   const adapter = input.adapter === 'shopping-lists' ? 'shopping-lists' : 'http';
   if (!Number.isInteger(port) || port < 1024 || port > 65535 || (port >= 19400 && port <= 19499)) {
     throw bad('Enter the local web app port. Remote Access uses 19407 and 19408.');
   }
-  if (!/^[a-f0-9]{64}$/.test(audience)) throw bad('Enter the Cloudflare Access application audience tag.');
+  if (auth === 'cloudflare' && !/^[a-f0-9]{64}$/.test(audience)) throw bad('Enter the Cloudflare Access application audience tag.');
   if (previous?.adapter === 'shopping-lists' && adapter !== previous.adapter) throw bad('Keep the Shopping Lists integration for its managed hostname.');
   if (previous && previous.host !== host) throw bad('Create a new app for a different hostname. This keeps existing bookmarks working.');
-  if (state.apps.some(app => app.id !== input.id && (app.host === host || app.audience === audience))) {
+  if (state.apps.some(app => app.id !== input.id && (app.host === host || (audience && app.audience === audience)))) {
     throw bad('Use a separate hostname and Cloudflare Access application for each web app.');
   }
   if (adapter === 'shopping-lists' && state.apps.some(app => app.id !== input.id && app.adapter === adapter)) {
     throw bad('Shopping Lists already has a managed hostname.');
   }
   if (input.id && !previous) throw bad('Web app was not found.', 404);
-  const saved = { id: previous?.id || randomUUID(), name: label(input.name), host, port, audience, adapter, enabled: input.enabled !== false };
+  const saved = { id: previous?.id || randomUUID(), name: label(input.name), host, port, audience, auth, adapter, enabled: input.enabled !== false };
   state.apps = [...state.apps.filter(app => app.id !== saved.id), saved];
   return saved;
 }

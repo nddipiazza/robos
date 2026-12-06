@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('node:http');
+const { PREFIX, SESSION, FLOW } = require('./google.cjs');
 
 const HOP = ['connection', 'keep-alive', 'proxy-authorization', 'proxy-authenticate', 'te', 'trailer', 'transfer-encoding', 'upgrade'];
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -28,7 +29,8 @@ function filteredRequestHeaders(req, app, upgrade, gatewayKey) {
     if (/^(?:cf-|x-forwarded-|x-robos-|forwarded$|x-real-ip$)/i.test(name)) delete headers[name];
   }
   if (headers.cookie) {
-    headers.cookie = headers.cookie.split(';').filter(cookie => !/^\s*cf_(?:authorization|appsession|session|access)/i.test(cookie)).join(';');
+    headers.cookie = headers.cookie.split(';').filter(cookie => !/^\s*cf_(?:authorization|appsession|session|access)/i.test(cookie) &&
+      ![SESSION, FLOW].includes(cookie.trim().split('=')[0])).join(';');
   }
   headers.host = app.host;
   headers['x-forwarded-proto'] = 'https';
@@ -44,21 +46,27 @@ function filteredRequestHeaders(req, app, upgrade, gatewayKey) {
   return headers;
 }
 
-function createGateway({ store, verify, gatewayKey }) {
+function createGateway({ store, verify, googleSignIn, gatewayKey }) {
   const connections = new Set();
 
   async function authorize(req, upgrade) {
     const host = String(req.headers.host || '').toLowerCase();
+    const relay = /^(?:127\.0\.0\.1|localhost)(?::19408)?$/.test(host) && req.headers['x-robos-public-host'];
     const current = store.read();
-    const app = current.apps.find(row => row.host === host && row.enabled);
+    const app = current.apps.find(row => row.enabled && (row.host === host || (row.auth === 'google' && row.host === relay)));
     if (!app) return { status: 404, text: 'This RobOS app is unavailable.' };
     if (!safeRequest(req, app.host, upgrade)) return { status: 403, text: 'Open this app from its original address.' };
-    const identity = await verify(req.headers['cf-access-jwt-assertion'], current.settings.team, app.audience);
+    const google = app.auth === 'google';
+    const pathname = new URL(req.url, 'https://' + app.host).pathname;
+    if (google && !upgrade && pathname.startsWith(PREFIX + '/')) return { signIn: app };
+    const identity = google ? googleSignIn.session(req, app) : await verify(req.headers['cf-access-jwt-assertion'], current.settings.team, app.audience);
     const latest = store.read();
-    const invite = identity && latest.invites.find(row => row.appId === app.id && row.email === identity.email);
+    const invite = identity && latest.invites.find(row => row.appId === app.id && row.email === identity.email &&
+      (!google || row.id === identity.inviteId));
+    if ((!identity || !invite) && google && !upgrade && req.method === 'GET' && !pathname.startsWith('/api/')) return { signIn: app };
     if (!identity || !invite) return { status: 403, text: 'This email has no invitation to this RobOS app.' };
-    if (latest.settings.team !== current.settings.team || !latest.apps.some(row => row.id === app.id &&
-      row.enabled && row.audience === app.audience && row.port === app.port && row.adapter === app.adapter)) return { status: 403, text: 'The app configuration changed. Reload and sign in again.' };
+    if ((!google && latest.settings.team !== current.settings.team) || !latest.apps.some(row => row.id === app.id &&
+      row.enabled && row.auth === app.auth && row.audience === app.audience && row.port === app.port && row.adapter === app.adapter)) return { status: 403, text: 'The app configuration changed. Reload and sign in again.' };
     if (app.adapter === 'shopping-lists' && upgrade) return { status: 400, text: 'This app does not use WebSockets.' };
     if (app.adapter === 'shopping-lists' && !gatewayKey) return { status: 503, text: 'Shopping Lists is waiting for its server connection.' };
     return { app, invite, identity, headers: filteredRequestHeaders(req, app, upgrade, gatewayKey) };
@@ -76,6 +84,7 @@ function createGateway({ store, verify, gatewayKey }) {
   const server = http.createServer(async (req, res) => {
     try {
       const auth = await authorize(req, false);
+      if (auth.signIn) return await googleSignIn.handle(req, res, auth.signIn);
       if (auth.status) return reply(res, auth.status, auth.text);
       if (req.destroyed || res.destroyed) return;
       const upstream = http.request({ hostname: '127.0.0.1', port: auth.app.port, method: req.method, path: req.url, headers: auth.headers });
