@@ -9,14 +9,14 @@ og_image: /assets/og.png
 og_image_width: 1200
 og_image_height: 630
 og_image_alt: "RobOS — One open-source app suite to replace them all. Then need less AI."
-keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps, open-source alternatives, knowledge graph, KGraph, context engineering, AI energy use, reuse AI output, Skill Commons, Point of Sale, Auto Center, Household finances, Audio Player Virtual DJ, RobOS eLearning, open-source course app, Godot 4 AI games, RobOS Mobile, developer tools, coding agents"
+keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps, open-source alternatives, knowledge graph, KGraph, context engineering, AI energy use, reuse AI output, Skill Commons, Audio Player, Movie Player, eReader, RobOS Media Server, Household finances, RobOS eLearning, open-source course app, Godot 4 AI games, RobOS Mobile, developer tools, coding agents"
 ---
 <section class="l-hero">
   <div class="wrap l-hero-grid">
     <div>
       <a class="pill" href="#vision"><b>The plan</b> · Replace everything, then need less AI →</a>
       <h1>One open-source app suite <em>to replace them all.</em></h1>
-      <p class="lead">Free desktop apps for shops, homes, players and developers, all on one knowledge graph. First RobOS replaces the apps you pay for, one at a time. Then it keeps and reuses what AI makes, so each new app needs less AI, and less electricity.</p>
+      <p class="lead">Free, open-source apps for media, home, learning, games, business, and software development. Use the apps as they come, customize them, or build your own on the same knowledge graph.</p>
       <ul class="l-three">
         <li><b>Replace</b> paid apps with free, local ones ({{ site.apps | size }} so far)</li>
         <li><b>Customize</b> any app by describing the change</li>
@@ -25,20 +25,19 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
       <a class="l-quick" href="{{ '/using-robos-wizard/' | relative_url }}"><span class="l-quick-ic" aria-hidden="true">?</span><span><b>New here? Click here for a quick start</b><small>A few questions, then a guide made for you: install steps, the apps to try first, what to read next</small></span><span class="l-quick-go" aria-hidden="true">→</span></a>
       <div class="cta">
         <a class="btn" data-dl-href data-win="{{ site.data.release.url }}" data-win-asset="RobOS-v{{ site.data.release.version }}-Windows-Setup.exe" data-release-tag="{{ site.data.release.tag }}" data-mac="/download/#linux-distro" data-linux="{{ site.data.release.url }}" data-linux-asset="RobOS-v{{ site.data.release.version }}-Linux-amd64.deb" href="{{ '/download/' | relative_url }}"><span class="btn-ic" style="--ic:url(/assets/icons/download.svg)" aria-hidden="true"></span> <span data-dl-label>Download RobOS</span></a>
-        <a class="btn btn-ghost" href="#vision">See the plan</a>
+        <a class="btn btn-ghost" href="#suites">Explore the apps</a>
       </div>
       <p class="sub">Free &amp; open source · macOS, Linux, Windows · <a href="{{ '/download/' | relative_url }}">Other install options</a></p>
     </div>
 
     <ul class="l-mosaic" aria-label="Apps in the RobOS suite">
-      <li class="l-mosaic-build"><a href="{{ '/build-apps/' | relative_url }}"><img src="{{ '/assets/build-apps/planner-tile.jpg' | relative_url }}" alt="" width="400" height="300"><span>Build apps</span></a></li>
-      <li class="l-mosaic-split"><a href="{{ '/auto-center/' | relative_url }}" aria-label="Manage your Business: Auto Center"><img src="{{ '/assets/auto-center/shots/04-checkout--issue-the-invoice-from-the-approved-estimate-7.jpg' | relative_url }}" alt="" width="1000" height="625"></a><a href="{{ '/point-of-sale/' | relative_url }}" aria-label="Manage your Business: Retail Point of Sale"><img src="{{ '/assets/point-of-sale/coffee-register-latte.jpg' | relative_url }}" alt="" width="1280" height="800"></a><p class="l-biz-label">Manage your Business <a href="{{ '/auto-center/' | relative_url }}">(Auto)</a> <a href="{{ '/point-of-sale/' | relative_url }}">(Retail)</a></p></li>
+      <li class="l-mosaic-media"><a href="#media"><img src="{{ '/assets/landing/tiles/media.jpg' | relative_url }}" alt="" width="800" height="600"><span>Music, movies, and books</span></a></li>
+      <li><a href="{{ '/build-apps/' | relative_url }}"><img src="{{ '/assets/build-apps/planner-tile.jpg' | relative_url }}" alt="" width="400" height="300"><span>Build apps</span></a></li>
       <li><a href="{{ '/elearning/' | relative_url }}"><img src="{{ '/assets/landing/tiles/elearning.jpg' | relative_url }}" alt="" width="800" height="600"><span>eLearning: courses, hands-on labs &amp; certificates</span></a></li>
       <li><a href="{{ '/family-finances/' | relative_url }}"><img src="{{ '/assets/family-finances/02-accounts.png' | relative_url }}" alt="" width="1440" height="1185"><span>Household</span></a></li>
       <li><a href="{{ '/games/' | relative_url }}"><img src="{{ '/assets/games/tabletop-still-intro.jpg' | relative_url }}" alt="" width="1280" height="720"><span>Games</span></a></li>
-      <li><a href="{{ '/movie-player/' | relative_url }}"><img src="{{ '/assets/landing/tiles/media.jpg' | relative_url }}" alt="" width="800" height="600"><span>Media library, with server and clients for multiple platforms</span></a></li>
       <li><a href="{{ '/code-review/' | relative_url }}"><img src="{{ '/assets/landing/tiles/code.jpg' | relative_url }}" alt="" width="800" height="600"><span>AI coding agents &amp; code review</span></a></li>
-      <li class="l-mosaic-split"><a href="{{ '/security/' | relative_url }}" aria-label="Passwords, hardware keys and VPN"><img src="{{ '/assets/landing/tiles/security.jpg' | relative_url }}" alt="" width="800" height="600"></a><a href="{{ '/p2p/' | relative_url }}" aria-label="Private mesh across all your machines"><img src="{{ '/assets/landing/tiles/mesh.jpg' | relative_url }}" alt="" width="800" height="600"></a><p class="l-biz-label"><a href="{{ '/security/' | relative_url }}">Passwords, hardware keys, VPN</a> &amp; <a href="{{ '/p2p/' | relative_url }}">private mesh</a></p></li>
+      <li class="l-mosaic-split"><a href="{{ '/security/' | relative_url }}" aria-label="Passwords, hardware keys and VPN"><img src="{{ '/assets/landing/tiles/security.jpg' | relative_url }}" alt="" width="800" height="600"></a><a href="{{ '/p2p/' | relative_url }}" aria-label="Private mesh across all your machines"><img src="{{ '/assets/landing/tiles/mesh.jpg' | relative_url }}" alt="" width="800" height="600"></a><p class="l-mosaic-label"><a href="{{ '/security/' | relative_url }}">Passwords, hardware keys, VPN</a> &amp; <a href="{{ '/p2p/' | relative_url }}">private mesh</a></p></li>
       <li><a href="{{ '/home-assistant-voice/' | relative_url }}"><img src="{{ '/assets/landing/tiles/home.jpg' | relative_url }}" alt="" width="800" height="600"><span>Smart home: lights, speakers &amp; voice</span></a></li>
       <li><a href="{{ '/mobile/' | relative_url }}"><img src="{{ '/assets/landing/tiles/phone.jpg' | relative_url }}" alt="" width="800" height="600"><span>RobOS Mobile</span></a></li>
       <li class="l-mosaic-new"><a class="l-mosaic-more" href="{{ '/apps/' | relative_url }}"><span>More apps</span><b aria-hidden="true">→</b></a><a href="{{ '/build-apps/' | relative_url }}"><b aria-hidden="true">+</b><span>Add your own app</span></a></li>
@@ -46,7 +45,58 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
   </div>
 </section>
 
-<div class="logos"><div class="wrap">Optional AI features use the agent you already have, or none at all<div><span>Claude Code</span><span>OpenAI Codex</span><span>GitHub Copilot</span><span>Gemini CLI · Antigravity</span><span>Local models via Ollama</span></div></div></div>
+<section class="l-media" id="media" aria-labelledby="media-title">
+  <div class="wrap">
+    <h2 class="h2" id="media-title">Music, movies, and books</h2>
+    <p class="sec-p">Three apps for your own media. Play music, watch movies and TV, or pick up a book from your files or a shared library.</p>
+    <div class="l-media-grid">
+      <a class="card suite" href="{{ '/audio-player/' | relative_url }}">
+        <div class="suite-shot"><img src="{{ '/assets/landing/media/audio-library.webp' | relative_url }}" alt="Audio Player library with album artwork and a playback queue" width="840" height="516" loading="lazy"></div>
+        <div class="suite-body"><h3>Audio Player <span aria-hidden="true">→</span></h3><p>Browse your music, build playlists, and play on your computer or a Google Cast speaker.</p></div>
+      </a>
+      <a class="card suite" href="{{ '/movie-player/' | relative_url }}">
+        <div class="suite-shot"><img src="{{ '/assets/landing/media/movie-library.webp' | relative_url }}" alt="Movie Player on Roku showing a featured movie and poster rows" width="840" height="473" loading="lazy"></div>
+        <div class="suite-body"><h3>Movie Player <span aria-hidden="true">→</span></h3><p>Browse films and TV by show and season, resume where you stopped, and watch on Roku.</p></div>
+      </a>
+      <a class="card suite" href="{{ '/ereader/' | relative_url }}">
+        <div class="suite-shot"><img src="{{ '/assets/landing/media/book-library.webp' | relative_url }}" alt="eReader showing a book series in reading order" width="840" height="525" loading="lazy"></div>
+        <div class="suite-body"><h3>eReader <span aria-hidden="true">→</span></h3><p>Read EPUB, PDF, and Kindle books, listen to audiobooks, and keep series in reading order.</p></div>
+      </a>
+    </div>
+    <div class="l-media-server">
+      <img src="{{ '/assets/icons/media-server.svg' | relative_url }}" alt="" width="32" height="32" loading="lazy">
+      <div><h3>One library across your devices</h3><p>RobOS Media Server indexes your collection on one machine and streams it to your apps over your home network.</p></div>
+      <a href="{{ '/media-server/' | relative_url }}">Explore Media Server <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="suites" aria-labelledby="suites-title">
+  <div class="wrap">
+    <div class="l-suite-heading">
+      <div>
+        <h2 class="h2" id="suites-title">Explore the app suite</h2>
+        <p class="sec-p">Manage your home, learn a skill, play a game, or build software. Start with the apps that fit what you want to do.</p>
+      </div>
+      <a class="btn btn-ghost" href="{{ '/apps/' | relative_url }}">Browse all apps <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="l-suite-overview">
+      <a class="card" href="{{ '/family-finances/' | relative_url }}"><h3>Household finances <span aria-hidden="true">→</span></h3><p>Import statements, reconcile accounts, and see where your money goes.</p></a>
+      <a class="card" href="{{ '/games/' | relative_url }}"><h3>Games <span aria-hidden="true">→</span></h3><p>Play role-playing, tabletop, and real-time strategy games.</p></a>
+      <a class="card" href="{{ '/elearning/' | relative_url }}"><h3>eLearning <span aria-hidden="true">→</span></h3><p>Take or author courses with hands-on labs, quizzes, and certificates.</p></a>
+      <a class="card" href="{{ '/smart-home/' | relative_url }}"><h3>Smart home <span aria-hidden="true">→</span></h3><p>Work with lights, speakers, TVs, and cameras on your own network.</p></a>
+      <a class="card" href="{{ '/security/' | relative_url }}"><h3>Security and privacy <span aria-hidden="true">→</span></h3><p>Use password tools, hardware keys, VPN sandboxes, and private networking.</p></a>
+      <a class="card" href="{{ '/build-apps/' | relative_url }}"><h3>Developer tools <span aria-hidden="true">→</span></h3><p>Plan, build, test, and review changes with your preferred tools and coding agents.</p></a>
+    </div>
+    <div class="l-business">
+      <h3>Business apps</h3>
+      <ul>
+        <li><a href="{{ '/point-of-sale/' | relative_url }}">Point of Sale</a> for shops, cafés, and bars</li>
+        <li><a href="{{ '/auto-center/' | relative_url }}">Auto Center</a> for repair shops and vehicle owners</li>
+      </ul>
+    </div>
+  </div>
+</section>
 
 <section id="vision">
   <div class="wrap">
@@ -59,10 +109,8 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
         <h3>Replace everything, slowly</h3>
         <p>One open-source suite on one knowledge graph, growing app by app until it covers the software you rely on. Each replacement is free, keeps your data on your machine and can be reshaped by describing the change.</p>
         <ul class="l-swaps" aria-label="Examples of what RobOS replaces">
-          <li><span>Subscription cash registers</span><a href="{{ '/point-of-sale/' | relative_url }}">Point of Sale</a></li>
-          <li><span>Repair-shop management software</span><a href="{{ '/auto-center/' | relative_url }}">Auto Center</a></li>
+          <li><span>Separate music, movie, and reading apps</span><a href="#media">RobOS media apps</a></li>
           <li><span>Budgeting and tax-prep apps</span><a href="{{ '/family-finances/' | relative_url }}">Household</a></li>
-          <li><span>Locked-in music and movie apps</span><a href="{{ '/movie-player/' | relative_url }}">Audio &amp; Movie Player</a></li>
           <li><span>Vendor smart-home and TV apps</span><a href="{{ '/smart-home/' | relative_url }}">Smart Home &amp; Smart TV</a></li>
           <li><span>Paid course platforms</span><a href="{{ '/elearning/' | relative_url }}">eLearning</a></li>
           <li><span>Per-seat developer tools</span><a href="{{ '/build-apps/' | relative_url }}">Developer suite</a></li>
@@ -95,7 +143,7 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
     <h2 class="h2">Use the apps. Change them. Build new ones.</h2>
     <p class="sec-p">Every app in the suite is described in a knowledge graph (KGraph): what it is, how it works and how to test it. That one description is what lets you go from using an app, to reshaping it, to building one that did not exist.</p>
     <div class="grid3">
-      <div class="card"><div class="ic"><img class="ic-img" src="/assets/icons/desktop.svg" alt="" width="48" height="48" loading="lazy"></div><h3>1. Use the suites</h3><p>Ready-made apps for shops, families, players and developers. They run on your machine, keep your data local and need no subscription.</p><a class="go" href="#suites">See the suites →</a></div>
+      <div class="card"><div class="ic"><img class="ic-img" src="/assets/icons/desktop.svg" alt="" width="48" height="48" loading="lazy"></div><h3>1. Use the suites</h3><p>Ready-made apps for media, home, work, and play. They run on your machine, keep your data local and need no subscription.</p><a class="go" href="#suites">See the suites →</a></div>
       <div class="card"><div class="ic"><img class="ic-img" src="/assets/icons/tools.svg" alt="" width="48" height="48" loading="lazy"></div><h3>2. Customize any app</h3><p>Describe the change you want. It becomes an edit to the app's KGraph, an agent builds it, and tests prove it before you keep it.</p><a class="go" href="#customize">What you can change →</a></div>
       <div class="card"><div class="ic"><img class="ic-img" src="/assets/icons/wizard.svg" alt="" width="48" height="48" loading="lazy"></div><h3>3. Build a new app</h3><p>Describe an app, or import what you already have. RobOS models it in the KGraph and routed agents build it, the same way the suites were built.</p><a class="go" href="#build">How apps get built →</a></div>
     </div>
@@ -147,58 +195,15 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
   </div>
 </section>
 
-<section id="suites">
-  <div class="wrap">
-    <p class="eyebrow">The app suites</p>
-    <h2 class="h2">Suites to start from, not stop at</h2>
-    <p class="sec-p">Each suite was modeled in the KGraph, built by agents and verified by automated browser or gameplay tests. Use them as they are, or ask for the version that fits you.</p>
-    <div class="suite-grid">
-      <a class="card suite" href="{{ '/point-of-sale/' | relative_url }}">
-        <div class="suite-shot"><img src="{{ '/assets/point-of-sale/coffee-register-latte.jpg' | relative_url }}" alt="RobOS Point of Sale register with a customized latte order" width="1280" height="800" loading="lazy"></div>
-        <div class="suite-body"><span class="suite-tag">Retail · Cafés · Bars</span><h3>Point of Sale</h3><p>A touchscreen register with self-checkout, barcode and camera scanning, prep queues, open tabs and cash drawer reports. No subscription, data stays local.</p><span class="go">Tour Point of Sale →</span></div>
-      </a>
-      <a class="card suite" href="{{ '/auto-center/' | relative_url }}">
-        <div class="suite-shot"><img src="{{ '/assets/auto-center/shots/04-checkout--issue-the-invoice-from-the-approved-estimate-7.jpg' | relative_url }}" alt="RobOS Auto checkout screen issuing an invoice from an approved estimate" width="1000" height="625" loading="lazy"></div>
-        <div class="suite-body"><span class="suite-tag">Repair shops · Vehicle owners</span><h3>Auto Center</h3><p>Front desk intake, the mechanic bench with Bluetooth OBD-II, estimates and checkout, plus owner vehicle care, invoice scans and recall remedies.</p><span class="go">Read the Auto Center guide →</span></div>
-      </a>
-      <a class="card suite" href="{{ '/family-finances/' | relative_url }}">
-        <div class="suite-shot"><img src="{{ '/assets/family-finances/02-accounts.png' | relative_url }}" alt="RobOS Household accounts view with six reconciled accounts" width="1440" height="1185" loading="lazy"></div>
-        <div class="suite-body"><span class="suite-tag">Families · Personal finance</span><h3>Household</h3><p>Statement imports and reconciliation, everyday spending categories, W-2 and 1099 field review, and a local federal tax estimate, all on your own machine.</p><span class="go">Walk through a family's year →</span></div>
-      </a>
-      <a class="card suite" href="{{ '/games/' | relative_url }}">
-        <div class="suite-shot"><img src="{{ '/assets/games/tabletop-still-intro.jpg' | relative_url }}" alt="The Chronicler narrating the opening scene of the RobOS Tabletop RPG" width="1280" height="720" loading="lazy"></div>
-        <div class="suite-body"><span class="suite-tag">cRPG · Tabletop · RTS</span><h3>Games</h3><p>Realm of Heroes, a HeroQuest-inspired Tabletop RPG and the Starfall Command RTS. Designed from a knowledge graph, written by agents and tested by playing them on camera.</p><span class="go">Choose a game →</span></div>
-      </a>
-      <a class="card suite" href="{{ '/movie-player/' | relative_url }}">
-        <div class="suite-shot"><img src="{{ '/assets/blog/movie-player/02-library-grid.png' | relative_url }}" alt="RobOS Movie Player theater browser with TMDB posters, spotlight hero banner, and Smart TV casting" width="1280" height="720" loading="lazy"></div>
-        <div class="suite-body"><span class="suite-tag">Music · Cinema · Smart TVs</span><h3>Movie Player, Audio Player &amp; Smart TVs</h3><p>100,000-movie &amp; TV series home theater and 100,000-song audio player with zero-cloud Roku &amp; Google Cast streaming, Show &amp; Season Navigator, plus optional AI Watchlists/Playlists and a spoken Virtual Host.</p><span class="go">Tour Movie &amp; Video Player →</span></div>
-      </a>
-      <a class="card suite" href="{{ '/ereader/' | relative_url }}">
-        <div class="suite-shot"><img src="{{ '/assets/blog/ereader/03-series-navigator.png' | relative_url }}" alt="RobOS eReader Series and Authors view showing Wheel of Time books in reading order" width="2880" height="1800" loading="lazy"></div>
-        <div class="suite-body"><span class="suite-tag">eBooks · PDF · Kindle · OPDS</span><h3>RobOS eReader</h3><p>Browse books from local folders or an SSH server, including EPUB, PDF, Amazon Kindle (<code>AZW3</code>/<code>MOBI</code>) and <code>M4B</code> audiobooks, with Series Navigator, Calibre SDK, OPDS 1.2 (<code>:19236</code>) and Voice Read-Aloud.</p><span class="go">Tour RobOS eReader →</span></div>
-      </a>
-      <a class="card suite" href="{{ '/elearning/' | relative_url }}">
-        <div class="suite-shot"><img src="{{ '/assets/elearning/lesson.jpg' | relative_url }}" alt="RobOS eLearning lesson with a summary, lesson text and the lesson list with progress" width="1920" height="1200" loading="lazy"></div>
-        <div class="suite-body"><span class="suite-tag">Learners · Teachers · Teams</span><h3>eLearning</h3><p>A course library with readable lessons, hands-on lab steps and quizzes that explain each answer. Progress is saved on your computer, and finishing a course earns a PDF certificate. Write and export your own courses.</p><span class="go">Tour eLearning →</span></div>
-      </a>
-      <a class="card suite" href="#build">
-        <div class="suite-shot suite-idea" aria-hidden="true"><div class="prompt">A tracker for our community garden…</div><ul class="nodes"><li><b>app</b> Garden Club</li><li>Plot</li><li>Member</li><li>WateringShift</li><li>Harvest</li><li><b>tests</b> 6</li></ul></div>
-        <div class="suite-body"><span class="suite-tag">Your idea</span><h3>The one you describe</h3><p>Model a new app in the KGraph, from a sentence or by importing what you already have, and let agents build it the same way these suites were built.</p><span class="go">See how apps get built →</span></div>
-      </a>
-    </div>
-    <p class="suite-more"><a href="{{ '/apps/' | relative_url }}">Browse every app in the directory, including the developer suite →</a></p>
-  </div>
-</section>
-
 <section class="alt" id="customize">
   <div class="wrap">
     <p class="eyebrow">Customize existing apps</p>
     <h2 class="h2">Every app is a starting point</h2>
     <p class="sec-p">Because each app is described in the KGraph, a change is a request, not a rewrite. Describe it in plain words; RobOS turns it into an edit to the graph, an agent implements it on a branch, and tests and a narrated walkthrough show you the result before you keep it.</p>
     <div class="asks">
-      <div class="card"><div class="app">Point of Sale</div><q>Suggest a pastry to anyone who orders an oat-milk latte before 10.</q><p>A change to your register, built and tested against your menu.</p></div>
+      <div class="card"><div class="app">Audio Player</div><q>Put my most-played albums on the library home screen.</q><p>A shortcut to favorite albums using local playback history.</p></div>
       <div class="card"><div class="app">Household</div><q>Flag any subscription that went up in price since last year.</q><p>A new check over your reconciled transactions.</p></div>
-      <div class="card"><div class="app">Auto Center</div><q>Explain these trouble codes to the customer in plain English on the estimate.</q><p>A new section on the estimate, written from the scan on the ticket.</p></div>
+      <div class="card"><div class="app">eLearning</div><q>Show my unfinished labs when I open a course.</q><p>A course view organized around the work you still have to do.</p></div>
       <div class="card"><div class="app">Tabletop RPG</div><q>Add a side quest for tonight with a talking wolf in it.</q><p>New content for a game whose rules already live in the graph.</p></div>
       <div class="card"><div class="app">Developer suite</div><q>Show which services a pull request touches before I review it.</q><p>A new panel for the developer apps, from the same graph.</p></div>
       <div class="card"><div class="app">Any app</div><q>Make the text bigger and put the buttons I use most on the left.</q><p>Small changes count too. You decide what your copy of the app looks like.</p></div>
@@ -232,6 +237,8 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
     </div>
   </div>
 </section>
+
+<div class="logos"><div class="wrap">Optional AI features use the agent you already have, or none at all<div><span>Claude Code</span><span>OpenAI Codex</span><span>GitHub Copilot</span><span>Gemini CLI · Antigravity</span><span>Local models via Ollama</span></div></div></div>
 
 <section class="alt" id="build">
   <div class="wrap">
