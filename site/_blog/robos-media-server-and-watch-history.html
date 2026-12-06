@@ -20,7 +20,7 @@ og_image_alt: "RobOS Movie Player Watch History tab listing TV episodes with Sto
     <figcaption><strong>The new Watch History tab in RobOS Movie Player.</strong> One row per thing you watched: the show, the episode code, where you stopped (<code>Stopped 0:59 / 44:03 (2%)</code>) or a green <strong>Watched</strong> bar, how many times you have seen it, and when. Filters across the top split the list into In Progress, Watched, TV Episodes and Movies; <strong>Import History&hellip;</strong> pulls in a file exported from another media server. Captured from a real Movie Player session running from source, with titles and times blurred.</figcaption>
   </figure>
 
-  <p><strong>What this is.</strong> If you keep movies and TV shows on a home server, you have probably used Plex or Jellyfin: one box holds the files, every screen in the house streams from it, and the box remembers what you watched. Until this week, RobOS did not have that box. Each RobOS computer scanned its own folders, kept its own library, and kept its own idea of what you had watched. Two laptops meant two libraries that slowly disagreed.</p>
+  <p><strong>Why we built it.</strong> A home media server lets you stream from one library and resume playback on another device. Each RobOS computer previously scanned its own folders and tracked watch history separately, so their libraries and progress could diverge.</p>
 
   <p><strong>RobOS Media Server</strong> fixes that. You install it once on the machine that holds your files. It scans the folders, works out which files are movies, which are episodes of which show, which are albums and which are eBooks, and serves all of it over your home network. Every other RobOS machine just points at it. RobOS Movie Player and RobOS Audio Player fill themselves in from the server, start where you left off, and report back what you watched so the next screen knows too.</p>
 
@@ -84,7 +84,7 @@ og_image_alt: "RobOS Movie Player Watch History tab listing TV episodes with Sto
   <p>We ran the relevant suites on the current tree on Nov 25, 2026:</p>
   <ul>
     <li><code>packages/media-server/test/media-server.test.js</code>: 1 end-to-end test, pass (about 8 s). It builds a temporary library of movies, shows, music, books and courses, checks HTTP 206 range streaming, WebVTT subtitles, the EPUB reader, MCP calls, Preferences auto-sync into a fresh client config, the reset command and the Roku feed.</li>
-    <li><code>packages/robos-test/tests/media-watch/unit.test.js</code>: 15 tests in 4 suites, all pass. They cover two computers sharing history through a sync vault, merge rules where play counts never go down, flexible episode parsing, watchlist and current-episode commands via voice, CLI and MCP, and idempotent Plex JSON and CSV import across folder-name variants and same-name remakes.</li>
+    <li><code>packages/robos-test/tests/media-watch/unit.test.js</code>: 15 tests in 4 suites, all pass. They cover two computers sharing history through a sync vault, merge rules where play counts never go down, flexible episode parsing, watchlist and current-episode commands via voice, CLI and MCP, and idempotent watch history imports from JSON and CSV across folder-name variants and same-name remakes.</li>
     <li><code>packages/movie-player/lib/tv-grouping.test.js</code>: 7 tests, all pass (show and season grouping, resume positions and next-episode summaries, and exact stop positions even before the duration is known).</li>
   </ul>
 
