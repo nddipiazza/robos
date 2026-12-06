@@ -7,7 +7,9 @@ const { spawn } = require('node:child_process');
 const { app, BrowserWindow, shell } = require('electron');
 
 const adminUrl = 'http://127.0.0.1:19407';
+const healthInterval = 12_000;
 let ssh;
+let connecting;
 
 async function healthy() {
   try {
@@ -17,6 +19,7 @@ async function healthy() {
 }
 
 function startForward() {
+  if (ssh) return;
   const file = path.join(os.homedir(), '.config', 'robos', 'services', 'hosts.json');
   let hosts;
   try {
@@ -29,14 +32,54 @@ function startForward() {
   const port = Number(host.port || 22);
   if (!Number.isInteger(port) || port < 1 || port > 65535) return;
   const args = ['-N', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=6',
-    '-o', 'ExitOnForwardFailure=yes', '-L', '127.0.0.1:19407:127.0.0.1:19407', '-p', String(port)];
+    '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=2',
+    '-L', '127.0.0.1:19407:127.0.0.1:19407', '-p', String(port)];
   if (typeof host.identity === 'string' && host.identity) args.push('-i', host.identity);
-  ssh = spawn('ssh', [...args, '--', host.user + '@' + host.address], { stdio: 'ignore', windowsHide: true });
-  ssh.on('error', () => { ssh = null; });
-  ssh.on('exit', () => { ssh = null; });
+  const child = spawn('ssh', [...args, '--', host.user + '@' + host.address], { stdio: 'ignore', windowsHide: true });
+  ssh = child;
+  function clearForward() {
+    if (ssh === child) ssh = null;
+  }
+  child.once('error', clearForward);
+  child.once('exit', clearForward);
 }
 
-async function createWindow() {
+async function checkConnection(win) {
+  let ready = await healthy();
+  if (!ready) {
+    startForward();
+    const deadline = Date.now() + 7000;
+    while (ssh && !win.isDestroyed() && Date.now() < deadline) {
+      if (await healthy()) {
+        ready = true;
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 350));
+    }
+  }
+
+  if (win.isDestroyed()) return;
+  const current = win.webContents.getURL();
+  if (ready) {
+    if (current.startsWith(adminUrl + '/')) return;
+    try {
+      await win.loadURL(adminUrl);
+      return;
+    } catch {
+      if (win.isDestroyed()) return;
+    }
+  }
+  if (!current.startsWith('file:')) await win.loadFile(path.join(__dirname, 'renderer', 'connection.html'));
+}
+
+function reconnect(win) {
+  if (!connecting && !win.isDestroyed()) {
+    connecting = checkConnection(win).catch(error => console.error('Remote Access connection check failed:', error.code || error.name))
+      .finally(() => { connecting = null; });
+  }
+}
+
+function createWindow() {
   const win = new BrowserWindow({ width: 1080, height: 840, minWidth: 630, backgroundColor: '#101820',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
   win.webContents.on('will-navigate', (event, url) => {
@@ -47,14 +90,10 @@ async function createWindow() {
     if (target.protocol === 'https:' && !target.username && !target.password) void shell.openExternal(target.href);
     return { action: 'deny' };
   });
-  if (!await healthy()) {
-    startForward();
-    for (let attempt = 0; ssh && attempt < 20 && !await healthy(); attempt++) {
-      await new Promise(resolve => setTimeout(resolve, 250));
-    }
-  }
-  if (await healthy()) await win.loadURL(adminUrl);
-  else await win.loadFile(path.join(__dirname, 'renderer', 'connection.html'));
+  const retry = setInterval(() => reconnect(win), healthInterval);
+  win.on('closed', () => clearInterval(retry));
+  win.on('focus', () => reconnect(win));
+  reconnect(win);
 }
 
 app.setName('RobOS Remote Access');
@@ -65,8 +104,15 @@ if (process.platform === 'linux') {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.whenReady().then(createWindow);
-  app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) void createWindow(); });
-  app.on('second-instance', () => BrowserWindow.getAllWindows()[0]?.focus());
+  app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+  app.on('second-instance', () => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+      reconnect(win);
+    }
+  });
   app.on('before-quit', () => ssh?.kill());
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }

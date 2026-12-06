@@ -54,7 +54,7 @@ Remote Access records the Drive permission it creates. Revoking that permission 
 
 ## Review access
 
-**Who has access** shows the invitations saved on the server and the permissions Google Drive reports for registered documents on the connected account. Use the filters to find a person, group, app, or document. Refresh access to check Google Drive again. When Drive is unavailable, saved RobOS records and previous results show their verification status. Use Google Drive to manage permissions created outside Remote Access.
+**Who has access** shows the invitations saved on the server and the permissions Google Drive reports for registered documents on the connected account. Use the filters to find a person, group, app, or document. The desktop app refreshes invitations while it’s open and reconnects if its SSH connection drops. Refresh access to check Google Drive again. When Drive is unavailable, saved RobOS records and previous results show their verification status. Use Google Drive to manage permissions created outside Remote Access.
 
 ## Check the service
 

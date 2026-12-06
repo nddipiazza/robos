@@ -2,6 +2,8 @@
 
 const $ = id => document.getElementById(id);
 let state;
+let stateRequest = 0;
+let backgroundRefresh;
 const driveAccess = new Map();
 
 function announce(message, error = false) {
@@ -12,9 +14,11 @@ function announce(message, error = false) {
 }
 
 async function api(route = 'state', data) {
-  const response = await fetch('/api/' + route, data === undefined ? {} : {
+  const options = data === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-  });
+  };
+  if (route === 'state') options.signal = AbortSignal.timeout(5000);
+  const response = await fetch('/api/' + route, options);
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'The server rejected the request.');
   return result;
@@ -86,12 +90,13 @@ function authFields() {
   $('app-callback').textContent = 'OAuth redirect URL  https://' + host + '/.robos/access/callback';
 }
 
-function render() {
-  $('server-status').textContent = 'Server connected';
-  $('settings-form').elements.team.value = state.settings.team;
-  $('google-form').elements.clientId.value = state.googleClientId;
-  $('google-form').elements.clientSecret.required = !state.googleClientId;
-  options($('drive-account'), 'Google Drive disabled', state.accounts.map(account => ({ id: account.id, name: account.email || account.label })), state.settings.driveAccountId);
+function render(preserveSettings = false) {
+  if (!preserveSettings) {
+    $('settings-form').elements.team.value = state.settings.team;
+    $('google-form').elements.clientId.value = state.googleClientId;
+    $('google-form').elements.clientSecret.required = !state.googleClientId;
+    options($('drive-account'), 'Google Drive disabled', state.accounts.map(account => ({ id: account.id, name: account.email || account.label })), state.settings.driveAccountId);
+  }
   $('invite-form').querySelector('button').disabled = !state.apps.some(app => app.enabled);
   options($('invite-app'), 'Choose a web app', state.apps.filter(app => app.enabled), $('invite-app').value);
   $('people').replaceChildren(...state.people.map(row => new Option(row.name, row.email)));
@@ -234,6 +239,7 @@ function renderAccess() {
 async function checkDriveAccess(force) {
   const docs = state.docs.filter(doc => doc.accountId === state.settings.driveAccountId &&
     !driveAccess.get(doc.id)?.loading && (force || !driveAccess.has(doc.id)));
+  if (!docs.length) return;
   const jobs = docs.map(doc => {
     const entry = { result: driveAccess.get(doc.id)?.result, loading: true };
     driveAccess.set(doc.id, entry);
@@ -265,13 +271,26 @@ $('refresh-access').addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 
-async function refresh(force = false) {
+async function refresh(force = false, passive = false) {
+  const request = ++stateRequest;
   const next = await api();
-  if (state?.settings.driveAccountId !== next.settings.driveAccountId) driveAccess.clear();
+  if (request !== stateRequest) return;
+  $('server-status').textContent = 'Server connected';
+  if (passive && JSON.stringify(next) === JSON.stringify(state)) return;
+  const previous = state;
+  if (previous?.settings.driveAccountId !== next.settings.driveAccountId) driveAccess.clear();
   state = next;
-  render();
+  render(passive && Boolean(previous));
+  renderAccess();
   const checks = checkDriveAccess(force);
   if (force) await checks;
+}
+
+function watchServer() {
+  if (backgroundRefresh || document.visibilityState === 'hidden') return;
+  backgroundRefresh = refresh(false, true).catch(() => {
+    $('server-status').textContent = state ? 'Disconnected · showing last loaded access' : 'Connection unavailable';
+  }).finally(() => { backgroundRefresh = null; });
 }
 
 function bind(id, route, message, adjust = data => data) {
@@ -315,6 +334,9 @@ bind('app-form', 'apps', 'Web app saved.', data => ({ ...data, enabled: $('app-f
 bind('invite-form', 'invites', 'Invitation saved. Copy the link to send it.');
 bind('document-form', 'documents', 'Document added.');
 bind('drive-form', 'drive-shares', 'Document access saved. Copy the document link to send it.');
+window.addEventListener('focus', watchServer);
+document.addEventListener('visibilitychange', watchServer);
+setInterval(watchServer, 20_000);
 refresh().catch(error => {
   $('server-status').textContent = 'Connection unavailable';
   announce(error.message, true);
