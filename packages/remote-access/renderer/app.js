@@ -4,7 +4,44 @@ const $ = id => document.getElementById(id);
 let state;
 let stateRequest = 0;
 let backgroundRefresh;
+let accessMode = 'resource';
+let accessPage = 0;
+let appPage = 0;
+let activeAccessKey;
+let resources = [];
+let namesByEmail = new Map();
 const driveAccess = new Map();
+const pageSize = 30;
+const alphabetical = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+function showPane() {
+  const links = [...document.querySelectorAll('nav a')];
+  const hash = location.hash === '#invites' ? '#web-apps' : location.hash;
+  const active = links.find(link => link.hash === hash) || links[0];
+  for (const link of links) {
+    $(link.hash.slice(1)).hidden = link !== active;
+    if (link === active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+function openPane(id) {
+  location.hash = id;
+  showPane();
+}
+
+function pageOf(prefix, rows, requested, countLabel) {
+  const page = Math.max(0, Math.min(requested, Math.ceil(rows.length / pageSize) - 1));
+  const start = page * pageSize;
+  const end = Math.min(start + pageSize, rows.length);
+  $(prefix + '-count').textContent = rows.length > pageSize
+    ? `${start + 1}–${end} of ${rows.length} ${countLabel}`
+    : `${rows.length} ${countLabel}`;
+  $(prefix + '-pager').hidden = rows.length <= pageSize;
+  $(prefix + '-prev').disabled = page === 0;
+  $(prefix + '-next').disabled = end === rows.length;
+  return { page, rows: rows.slice(start, end) };
+}
 
 function announce(message, error = false) {
   const area = $('message');
@@ -29,6 +66,19 @@ function options(select, placeholder, rows, selected = '') {
   select.value = rows.some(row => row.id === selected) ? selected : '';
 }
 
+function actionButton(text, click) {
+  const button = document.createElement('button');
+  button.className = 'secondary';
+  button.type = 'button';
+  button.textContent = text;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try { await click(); } catch (error) { announce(error.message, true); }
+    finally { button.disabled = false; }
+  });
+  return button;
+}
+
 function record(title, detail, actions = []) {
   const row = document.createElement('div');
   row.className = 'record';
@@ -40,18 +90,7 @@ function record(title, detail, actions = []) {
   label.append(name, notes);
   const buttons = document.createElement('div');
   buttons.className = 'record-actions';
-  for (const [text, click] of actions) {
-    const button = document.createElement('button');
-    button.className = 'secondary';
-    button.type = 'button';
-    button.textContent = text;
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      try { await click(); } catch (error) { announce(error.message, true); }
-      finally { button.disabled = false; }
-    });
-    buttons.append(button);
-  }
+  for (const [text, click] of actions) buttons.append(actionButton(text, click));
   row.append(label, buttons);
   return row;
 }
@@ -90,6 +129,23 @@ function authFields() {
   $('app-callback').textContent = 'OAuth redirect URL  https://' + host + '/.robos/access/callback';
 }
 
+function textMatches(query, ...fields) {
+  return fields.some(field => field?.toLowerCase().includes(query));
+}
+
+function renderApps() {
+  if (!state) return;
+  const query = $('app-search').value.trim().toLowerCase();
+  const matches = state.apps.filter(app => textMatches(query, app.name, app.host))
+    .sort((left, right) => alphabetical.compare(left.name, right.name));
+  const page = pageOf('app', matches, appPage, matches.length === 1 ? 'web app' : 'web apps');
+  appPage = page.page;
+  $('app-list').replaceChildren(...page.rows.map(app => record(app.name, app.host + (app.auth === 'google' ? ' · Google sign-in' : ' · Cloudflare Access') + (app.enabled ? '' : ' · Disabled'), [
+    ['Edit', () => edit(app)], ['Copy link', () => copy('https://' + app.host + '/')],
+    ...(app.enabled ? [['Invite', () => prepareGrant('app', app.id)]] : []),
+  ])));
+}
+
 function render(preserveSettings = false) {
   if (!preserveSettings) {
     $('settings-form').elements.team.value = state.settings.team;
@@ -100,9 +156,7 @@ function render(preserveSettings = false) {
   $('invite-form').querySelector('button').disabled = !state.apps.some(app => app.enabled);
   options($('invite-app'), 'Choose a web app', state.apps.filter(app => app.enabled), $('invite-app').value);
   $('people').replaceChildren(...state.people.map(row => new Option(row.name, row.email)));
-  $('app-list').replaceChildren(...state.apps.map(app => record(app.name, app.host + (app.auth === 'google' ? ' · Google sign-in' : ' · Cloudflare Access') + (app.enabled ? '' : ' · Disabled'), [
-    ['Edit', () => edit(app)], ['Copy link', () => copy('https://' + app.host + '/')],
-  ])));
+  renderApps();
   const drive = state.accounts.find(row => row.id === state.settings.driveAccountId);
   $('drive-controls').hidden = !drive;
   $('import-docs').hidden = !state.discoveredDocs.some(entry => !state.docs.some(doc => doc.accountId === drive?.id && doc.fileId === entry.file));
@@ -111,52 +165,80 @@ function render(preserveSettings = false) {
     : 'Choose a server Google account in Settings to add documents and grant access.');
   $('discovered').replaceChildren(...state.discoveredDocs.map(row => new Option(row.name, row.file)));
   options($('share-doc'), 'Choose a document', state.docs.filter(row => row.accountId === drive?.id), $('share-doc').value);
-
 }
 
 function personName(address, fallback) {
-  const person = state.people.find(row => row.email.toLowerCase() === address.toLowerCase());
-  return (person?.name !== address && person?.name) || fallback || address;
+  const name = namesByEmail.get(address.toLowerCase());
+  return (name !== address && name) || fallback || address;
 }
 
-function resourceCard(name, type, url, status, entries) {
-  const card = document.createElement('article');
-  card.className = 'access-card';
+function prepareGrant(type, id) {
+  const app = type === 'app';
+  openPane(app ? 'web-apps' : 'drive');
+  $(app ? 'invite-app' : 'share-doc').value = id;
+  $(app ? 'invite-form' : 'drive-form').elements.email.focus();
+}
+
+function detailHeading(name, status) {
   const header = document.createElement('div');
-  header.className = 'section-heading';
+  header.className = 'detail-heading';
   const title = document.createElement('h3');
   title.textContent = name;
-  const link = document.createElement('a');
-  link.href = url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.textContent = type === 'app' ? 'Open app' : 'Open in Drive';
-  header.append(title, link);
   const detail = document.createElement('p');
   detail.textContent = status;
-  card.append(header, detail, ...entries.map(row => record(row.title, row.detail, row.actions)));
-  return card;
+  header.append(title, detail);
+  return header;
 }
 
-function appAccessGroups() {
+function resourceDetail(group) {
+  const header = detailHeading(group.name, group.status);
+  const actions = document.createElement('div');
+  actions.className = 'detail-actions';
+  const link = document.createElement('a');
+  link.href = group.url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = group.type === 'app' ? 'Open app' : 'Open in Drive';
+  if (group.canGrant) actions.append(actionButton(group.type === 'app' ? 'Invite someone' : 'Grant view access', () => prepareGrant(group.type, group.id)));
+  actions.append(actionButton('Copy link', () => copy(group.url)), link);
+  const entries = group.entries.map(row => record(row.title, row.detail, row.actions));
+  if (!entries.length) {
+    const empty = document.createElement('p');
+    empty.textContent = group.type === 'app' ? 'No invitations for this app.' : 'No permissions to display.';
+    entries.push(empty);
+  }
+  return [header, actions, ...entries];
+}
+
+function indexBy(rows, key) {
+  const index = new Map();
+  for (const row of rows) {
+    const id = row[key];
+    if (!index.has(id)) index.set(id, []);
+    index.get(id).push(row);
+  }
+  return index;
+}
+
+function appAccessGroups(invites) {
   return state.apps.map(app => {
     const url = 'https://' + app.host + '/';
     const signIn = app.auth === 'google' ? 'Google sign-in' : 'Cloudflare Access';
     const ready = app.auth === 'google' ? state.googleClientId : state.settings.team;
     const condition = !app.enabled ? 'App disabled' : !ready ? 'Sign-in setup pending' : '';
-    const entries = state.invites.filter(invite => invite.appId === app.id).map(invite => ({
+    const entries = (invites.get(app.id) || []).map(invite => ({
+      key: 'user:' + invite.email.toLowerCase(),
+      subtitle: invite.email,
       title: personName(invite.email),
       detail: [invite.email, condition ? 'Invitation paused' : 'Invited via RobOS'].join(' · '),
       actions: [
-        ['Copy link', () => copy(url)],
         ['Revoke', () => {
           if (confirm('Remove this person’s access to ' + app.name + '?')) return change('revoke-invite', { id: invite.id }, 'App access revoked.');
         }],
       ],
     }));
-    const summary = ['Web app', signIn, condition, entries.length
-      ? entries.length + (entries.length === 1 ? ' invitation' : ' invitations') : 'No invitations'].filter(Boolean);
-    return { name: app.name, type: 'app', url, status: summary.join(' · '), entries };
+    const summary = [signIn, condition, entries.length + (entries.length === 1 ? ' invitation' : ' invitations')].filter(Boolean);
+    return { id: app.id, name: app.name, type: 'app', url, canGrant: app.enabled, subtitle: app.host, status: summary.join(' · '), entries };
   });
 }
 
@@ -182,9 +264,9 @@ function driveActions(doc, share) {
   return actions;
 }
 
-function documentAccessGroups() {
+function documentAccessGroups(shares) {
   return state.docs.map(doc => {
-    const saved = state.shares.filter(share => share.docId === doc.id);
+    const saved = shares.get(doc.id) || [];
     const check = driveAccess.get(doc.id);
     const matched = new Set();
     const entries = (check?.result?.permissions || []).map(permission => {
@@ -196,14 +278,18 @@ function documentAccessGroups() {
       const detail = [permission.email, driveRoles[permission.role] || permission.role, source,
         permission.type === 'group' && 'Group', permission.inherited && 'Inherited',
         share?.status === 'pending' && 'Pending in RobOS', expiry].filter(Boolean).join(' · ');
-      return { title: driveRecipient(permission), detail, actions: driveActions(doc, share) };
+      const title = driveRecipient(permission);
+      const identity = permission.email || permission.domain || (permission.type === 'anyone' ? title : permission.id);
+      const subtitle = permission.email || (permission.type === 'domain' ? 'Google Workspace domain' : 'Google Drive');
+      return { key: permission.type + ':' + identity.toLowerCase(), subtitle, title, detail, actions: driveActions(doc, share) };
     });
     for (const share of saved) {
       if (matched.has(share.id)) continue;
       const status = share.status === 'pending' ? 'Pending in RobOS'
         : check?.result && !check.loading && !check.error ? 'Saved record · Google Drive no longer lists this access'
           : 'Saved in RobOS · Google Drive access unverified';
-      entries.push({ title: personName(share.email), detail: share.email + ' · ' + status, actions: driveActions(doc, share) });
+      entries.push({ key: 'user:' + share.email.toLowerCase(), subtitle: share.email, title: personName(share.email),
+        detail: share.email + ' · ' + status, actions: driveActions(doc, share) });
     }
 
     let status;
@@ -212,28 +298,104 @@ function documentAccessGroups() {
     else if (!check || check.loading) status = checked ? 'Refreshing · Last checked ' + checked : 'Checking access…';
     else if (check.error) status = checked ? check.error + ' Last checked ' + checked : check.error;
     else status = (entries.length ? 'Checked ' : 'No permissions reported · Checked ') + checked;
-    return { name: doc.name, type: 'document', url: doc.url, status: 'Google Drive document · ' + status, entries };
+    return { id: doc.id, name: doc.name, type: 'document', url: doc.url, subtitle: 'Google Drive document',
+      canGrant: doc.accountId === state.settings.driveAccountId, status, entries };
   });
+}
+
+function rebuildResources() {
+  const byName = (left, right) => alphabetical.compare(left.name, right.name);
+  resources = [
+    ...appAccessGroups(indexBy(state.invites, 'appId')).sort(byName),
+    ...documentAccessGroups(indexBy(state.shares, 'docId')).sort(byName),
+  ];
+  renderAccess();
+}
+
+function searchResources(type, query) {
+  const matches = [];
+  for (const group of resources) {
+    if (type && group.type !== type) continue;
+    const matchesResource = !query || textMatches(query, group.name, group.url, group.subtitle);
+    const entries = matchesResource ? group.entries : group.entries.filter(row => textMatches(query, row.title, row.detail));
+    if (matchesResource || entries.length) matches.push({ ...group, key: group.type + ':' + group.id, entries });
+  }
+  return matches;
+}
+
+function searchRecipients(type, query) {
+  const recipients = new Map();
+  for (const group of resources) {
+    if (type && group.type !== type) continue;
+    const matchesResource = !query || textMatches(query, group.name, group.url, group.subtitle);
+    for (const entry of group.entries) {
+      if (!matchesResource && !textMatches(query, entry.title, entry.detail)) continue;
+      let recipient = recipients.get(entry.key);
+      if (!recipient) {
+        recipient = { key: entry.key, name: entry.title, subtitle: entry.subtitle, grants: [], resourceIds: new Set() };
+        recipients.set(entry.key, recipient);
+      }
+      if (recipient.name === recipient.subtitle) recipient.name = entry.title;
+      recipient.grants.push({ group, entry });
+      recipient.resourceIds.add(group.type + ':' + group.id);
+    }
+  }
+  return [...recipients.values()].sort((left, right) => alphabetical.compare(left.name, right.name));
+}
+
+function recipientDetail(recipient) {
+  const count = recipient.resourceIds.size;
+  const label = count === 1 ? '1 resource' : `${count} resources`;
+  const header = detailHeading(recipient.name, [recipient.subtitle !== recipient.name && recipient.subtitle, label].filter(Boolean).join(' · '));
+  return [header, ...recipient.grants.map(({ group, entry }) => record(group.name,
+    [group.type === 'app' ? 'Web app' : 'Google Drive document', entry.detail].join(' · '),
+    [['Copy link', () => copy(group.url)], ...entry.actions]))];
+}
+
+function resultButton(row, selected) {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.key = row.key;
+  if (selected) button.setAttribute('aria-current', 'true');
+  const name = document.createElement('strong');
+  name.textContent = row.name;
+  const text = document.createElement('small');
+  text.textContent = row.subtitle;
+  if (row.subtitle && row.subtitle !== row.name) button.append(name, text);
+  else button.append(name);
+  item.append(button);
+  return item;
 }
 
 function renderAccess() {
   if (!state) return;
+  const list = $('access-list');
   const query = $('access-search').value.trim().toLowerCase();
   const type = $('access-type').value;
-  const cards = [];
-  for (const group of [...appAccessGroups(), ...documentAccessGroups()]) {
-    if (type && group.type !== type) continue;
-    const wholeGroup = !query || [group.name, group.status, group.url].some(text => text.toLowerCase().includes(query));
-    const entries = wholeGroup ? group.entries : group.entries.filter(row => (row.title + ' ' + row.detail).toLowerCase().includes(query));
-    if (wholeGroup || entries.length) cards.push(resourceCard(group.name, group.type, group.url, group.status, entries));
+  const byRecipient = accessMode === 'recipient';
+  const rows = byRecipient ? searchRecipients(type, query) : searchResources(type, query);
+  const label = byRecipient ? (rows.length === 1 ? 'recipient' : 'recipients') : (rows.length === 1 ? 'resource' : 'resources');
+  const page = pageOf('access', rows, accessPage, label);
+  accessPage = page.page;
+  const selected = page.rows.find(row => row.key === activeAccessKey) || page.rows[0];
+  activeAccessKey = selected?.key;
+  const focusedKey = list.contains(document.activeElement) && document.activeElement.dataset.key;
+  const scrollTop = list.scrollTop;
+  list.replaceChildren(...page.rows.map(row => resultButton(row, row === selected)));
+  list.scrollTop = scrollTop;
+  if (focusedKey) {
+    const focusTarget = [...list.querySelectorAll('button')].find(button => button.dataset.key === focusedKey);
+    focusTarget?.focus({ preventScroll: true });
   }
-  if (!cards.length) {
-    const empty = document.createElement('p');
-    empty.textContent = query || type ? 'No access matches this filter.' : 'Add a web app or a Google Drive document to see access here.';
-    cards.push(empty);
+  list.setAttribute('aria-busy', 'false');
+  $('access-empty').hidden = Boolean(selected);
+  if (!selected) {
+    $('access-empty').textContent = query || type ? 'No matches.' : byRecipient
+      ? 'No recipients to display.' : 'Add a web app or Google Drive document to review access.';
   }
-  $('access-list').replaceChildren(...cards);
-  $('access-list').setAttribute('aria-busy', 'false');
+  $('access-detail').hidden = !selected;
+  $('access-detail').replaceChildren(...(selected ? (byRecipient ? recipientDetail(selected) : resourceDetail(selected)) : []));
 }
 
 async function checkDriveAccess(force) {
@@ -245,7 +407,7 @@ async function checkDriveAccess(force) {
     driveAccess.set(doc.id, entry);
     return { doc, entry };
   });
-  renderAccess();
+  rebuildResources();
   async function readNext() {
     for (let job; (job = jobs.shift()); ) {
       if (driveAccess.get(job.doc.id) !== job.entry) continue;
@@ -256,14 +418,52 @@ async function checkDriveAccess(force) {
       } finally {
         job.entry.loading = false;
       }
-      if (driveAccess.get(job.doc.id) === job.entry) renderAccess();
+      if (driveAccess.get(job.doc.id) === job.entry) rebuildResources();
     }
   }
   await Promise.all([readNext(), readNext()]);
 }
 
-$('access-search').addEventListener('input', renderAccess);
-$('access-type').addEventListener('change', renderAccess);
+function resetAccessPage() {
+  accessPage = 0;
+  $('access-list').scrollTop = 0;
+  renderAccess();
+}
+
+function setAccessMode(mode) {
+  accessMode = mode;
+  $('by-resource').setAttribute('aria-pressed', String(mode === 'resource'));
+  $('by-recipient').setAttribute('aria-pressed', String(mode === 'recipient'));
+  resetAccessPage();
+}
+
+$('by-resource').addEventListener('click', () => setAccessMode('resource'));
+$('by-recipient').addEventListener('click', () => setAccessMode('recipient'));
+$('access-search').addEventListener('input', resetAccessPage);
+$('access-type').addEventListener('change', resetAccessPage);
+$('access-list').addEventListener('click', event => {
+  const button = event.target.closest('button[data-key]');
+  if (!button) return;
+  activeAccessKey = button.dataset.key;
+  renderAccess();
+});
+for (const [direction, step] of [['prev', -1], ['next', 1]]) {
+  $('access-' + direction).addEventListener('click', () => {
+    accessPage += step;
+    $('access-list').scrollTop = 0;
+    renderAccess();
+    $('access-list').querySelector('[aria-current]')?.focus();
+  });
+  $('app-' + direction).addEventListener('click', () => {
+    appPage += step;
+    renderApps();
+    ($('app-' + direction).disabled ? $('app-' + (step === 1 ? 'prev' : 'next')) : $('app-' + direction)).focus();
+  });
+}
+$('app-search').addEventListener('input', () => {
+  appPage = 0;
+  renderApps();
+});
 $('refresh-access').addEventListener('click', async event => {
   const button = event.currentTarget;
   button.disabled = true;
@@ -280,8 +480,9 @@ async function refresh(force = false, passive = false) {
   const previous = state;
   if (previous?.settings.driveAccountId !== next.settings.driveAccountId) driveAccess.clear();
   state = next;
+  namesByEmail = new Map(state.people.map(person => [person.email.toLowerCase(), person.name]));
   render(passive && Boolean(previous));
-  renderAccess();
+  rebuildResources();
   const checks = checkDriveAccess(force);
   if (force) await checks;
 }
@@ -334,6 +535,8 @@ bind('app-form', 'apps', 'Web app saved.', data => ({ ...data, enabled: $('app-f
 bind('invite-form', 'invites', 'Invitation saved. Copy the link to send it.');
 bind('document-form', 'documents', 'Document added.');
 bind('drive-form', 'drive-shares', 'Document access saved. Copy the document link to send it.');
+window.addEventListener('hashchange', showPane);
+showPane();
 window.addEventListener('focus', watchServer);
 document.addEventListener('visibilitychange', watchServer);
 setInterval(watchServer, 20_000);

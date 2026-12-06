@@ -10,13 +10,12 @@
 <body>
 <main>
   <header>
-    <div><h1>Remote Access</h1><p>Manage permanent app links and Google Drive access on your RobOS server.</p></div>
+    <h1>Remote Access</h1>
     <span class="status" id="server-status">Connecting</span>
   </header>
   <div id="message" role="status" hidden></div>
   <nav aria-label="Remote Access sections">
-    <a href="#access">Access overview</a>
-    <a href="#invites">Invitations</a>
+    <a href="#access" aria-current="page">Access</a>
     <a href="#web-apps">Web apps</a>
     <a href="#drive">Google Drive</a>
     <a href="#settings">Settings</a>
@@ -25,32 +24,34 @@
   <section id="access" aria-labelledby="access-heading">
     <div class="section-heading">
       <h2 id="access-heading">Who has access</h2>
-      <button type="button" id="refresh-access" class="secondary">Refresh access</button>
+      <button type="button" id="refresh-access" class="secondary">Refresh</button>
     </div>
-    <div class="form-row access-filters">
-      <label>Filter access<input id="access-search" type="search" placeholder="Search for a person, email, app, or document"></label>
-      <label>Resource type<select id="access-type">
-        <option value="">All resources</option>
-        <option value="app">Web apps</option>
-        <option value="document">Google Drive documents</option>
-      </select></label>
+    <div class="access-browser">
+      <div class="access-sidebar">
+        <div class="view-switch" role="group" aria-label="Browse access">
+          <button type="button" id="by-resource" aria-pressed="true">By resource</button>
+          <button type="button" id="by-recipient" aria-pressed="false">By recipient</button>
+        </div>
+        <label><span class="visually-hidden">Search access</span><input id="access-search" type="search" placeholder="Search apps, docs, or people"></label>
+        <label><span class="visually-hidden">Resource type</span><select id="access-type">
+          <option value="">All resources</option>
+          <option value="app">Web apps</option>
+          <option value="document">Google Drive documents</option>
+        </select></label>
+        <p id="access-count" class="results-count" role="status"></p>
+        <ul id="access-list" aria-label="Access results" aria-busy="true"></ul>
+        <p id="access-empty">Loading access…</p>
+        <div id="access-pager" class="pager" hidden aria-label="Access result pages">
+          <button type="button" id="access-prev" class="secondary">Previous</button>
+          <button type="button" id="access-next" class="secondary">Next</button>
+        </div>
+      </div>
+      <div id="access-detail" class="access-detail" aria-label="Access details"></div>
     </div>
-    <div id="access-list" aria-busy="true"><p>Loading access…</p></div>
   </section>
 
-  <section id="invites">
-    <h2>App invitations</h2>
-    <form id="invite-form" class="form-row">
-      <label>Web app<select name="appId" id="invite-app" required></select></label>
-      <label>RobOS user or email<input type="email" name="email" list="people" autocomplete="off" placeholder="name@example.com" required></label>
-      <button type="submit">Create invitation</button>
-    </form>
-    <datalist id="people"></datalist>
-  </section>
-
-  <section id="web-apps">
+  <section id="web-apps" hidden>
     <h2>Web apps</h2>
-    <div id="app-list" class="records"></div>
     <details id="app-details">
       <summary>Add or edit a web app</summary>
       <p>Route its Cloudflare hostname to <code>http://127.0.0.1:19408</code> using a named tunnel.</p>
@@ -70,9 +71,25 @@
         <button type="reset" class="secondary">Clear form</button>
       </form>
     </details>
+    <div id="invites">
+      <h3>Create an app invitation</h3>
+      <form id="invite-form" class="form-row">
+        <label>Web app<select name="appId" id="invite-app" required></select></label>
+        <label>RobOS user or email<input type="email" name="email" list="people" autocomplete="off" placeholder="name@example.com" required></label>
+        <button type="submit">Create invitation</button>
+      </form>
+    </div>
+    <datalist id="people"></datalist>
+    <label class="app-search"><span class="visually-hidden">Search web apps</span><input type="search" id="app-search" placeholder="Search web apps by name or hostname"></label>
+    <p id="app-count" class="results-count" role="status"></p>
+    <div id="app-list" class="records"></div>
+    <div id="app-pager" class="pager" hidden aria-label="Web app result pages">
+      <button type="button" id="app-prev" class="secondary">Previous</button>
+      <button type="button" id="app-next" class="secondary">Next</button>
+    </div>
   </section>
 
-  <section id="drive">
+  <section id="drive" hidden>
     <h2>Google Drive shares</h2>
     <p id="drive-status"></p>
     <div id="drive-controls" hidden>
@@ -91,7 +108,7 @@
     </div>
   </section>
 
-  <section id="settings">
+  <section id="settings" hidden>
     <h2>Server settings</h2>
     <form id="settings-form" class="form-row">
       <label>Cloudflare Access team domain<input name="team" placeholder="team.cloudflareaccess.com"></label>
