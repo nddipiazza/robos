@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { accessVerifier } = require('./lib/cloudflare.cjs');
 const { googleConfig, createGoogleSignIn } = require('./lib/google.cjs');
-const { createDrive, addDocument, shareDocument, revokeDocument, importKnownDocuments } = require('./lib/drive.cjs');
+const { createDrive, addDocument, shareDocument, revokeDocument, importKnownDocuments, documentAccess } = require('./lib/drive.cjs');
 const { discover } = require('./lib/discovery.cjs');
 const { createGateway, reply } = require('./lib/gateway.cjs');
 const { bad, openState, saveApp, invite } = require('./lib/state.cjs');
@@ -127,6 +127,10 @@ function createService({
         } catch {}
         return send(200, { ...store.read(), accounts, accountError, people, discoveredDocs: discover(configDir).docs,
           shoppingConnected: Boolean(gatewayKey), googleClientId: google.get()?.clientId || '' });
+      }
+      const accessPath = /^\/api\/document-access\/([\w-]+)$/.exec(pathname);
+      if (req.method === 'GET' && accessPath) {
+        return send(200, await documentAccess(store.read(), drive, accessPath[1]));
       }
       if (req.method === 'GET' && Object.hasOwn(ASSETS, pathname)) {
         const [file, type] = ASSETS[pathname];

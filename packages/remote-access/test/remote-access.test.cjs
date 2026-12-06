@@ -319,3 +319,50 @@ test('RobOS Google sign-in binds the callback, validates identity and revokes pe
   await save(reopenedAdmin, 'invites', { appId: app.id, email: 'shopper@gmail.com' });
   assert.equal((await remote(reopened, shoppingHost, '/', undefined, signedIn)).status, 401);
 });
+
+test('access overview reads all active Drive permissions and preserves independent access', async t => {
+  const { createDrive } = require('../lib/drive.cjs');
+  const requests = [];
+  const drive = createDrive(name => ({
+    'cloud-accounts': { listAccounts: () => ({ accounts: [
+      { provider: 'google', id: 'google-owner', hasAccessToken: true },
+    ] }) },
+    'config-sync-backends': { googleTokenProvider: () => ({ get: async () => 'fixture' }) },
+    'google-drive-fetch': { driveFetchJson: async (raw, options) => {
+      const url = new URL(raw, 'https://drive.test');
+      requests.push(url);
+      assert.equal(options.method, 'GET');
+      if (!url.pathname.endsWith('/permissions')) {
+        return { name: 'Existing list', mimeType: 'application/vnd.google-apps.document', capabilities: { canShare: true } };
+      }
+      if (!url.searchParams.has('pageToken')) return { nextPageToken: 'next-page', permissions: [
+        { id: 'owner', type: 'user', role: 'owner', displayName: 'List owner', emailAddress: 'owner@example.com' },
+        { id: 'expired', type: 'user', role: 'reader', expirationTime: '2001-01-01T00:00:00Z' },
+        { id: 'deleted', type: 'user', role: 'reader', deleted: true },
+      ] };
+      assert.equal(url.searchParams.get('pageToken'), 'next-page');
+      return { permissions: [
+        { id: 'group', type: 'group', role: 'writer', emailAddress: 'group@example.com', permissionDetails: [{ inherited: true }] },
+        { id: 'link', type: 'anyone', role: 'reader', allowFileDiscovery: false },
+        { id: 'org', type: 'domain', role: 'commenter', domain: 'example.com' },
+      ] };
+    } },
+  })[name]);
+  const service = createService({ configDir: config(t), drive });
+  const a = await listen(t, service.admin);
+  await save(a, 'settings', { driveAccountId: 'google-owner' });
+  const doc = await save(a, 'documents', { file: 'drive-document-1234' });
+  const checked = await save(a, 'document-access/' + doc.id);
+  assert.ok(Date.parse(checked.checkedAt) > 0);
+  assert.deepEqual(checked.permissions.map(row => [row.type, row.role]), [
+    ['user', 'owner'], ['group', 'writer'], ['anyone', 'reader'], ['domain', 'commenter'],
+  ]);
+  assert.equal(checked.permissions[1].inherited, true);
+  assert.equal(checked.permissions[2].discoverable, false);
+  assert.equal(checked.permissions[3].domain, 'example.com');
+  assert.equal(requests.filter(url => url.pathname.endsWith('/permissions')).length, 2);
+  assert.equal((await save(a, 'state')).shares.length, 0, 'Reading Drive leaves local grants unchanged');
+
+  await save(a, 'settings', {});
+  assert.equal((await admin(a, 'document-access/' + doc.id)).status, 409);
+});

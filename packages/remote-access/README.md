@@ -52,6 +52,10 @@ Select a signed-in server account in **Settings**, add a specific Drive document
 
 Remote Access records the Drive permission it creates. Revoking that permission leaves independent or inherited access in place. If a Google Doc still contains a temporary tunnel or a credential-bearing link, replace it with the permanent link before you grant access. Shopping Lists handles the replacement during its Drive sync. For other existing launcher docs update the launch link before sharing.
 
+## Review access
+
+**Who has access** shows the invitations saved on the server and the permissions Google Drive reports for registered documents on the connected account. Use the filters to find a person, group, app, or document. Refresh access to check Google Drive again. When Drive is unavailable, saved RobOS records and previous results show their verification status. Use Google Drive to manage permissions created outside Remote Access.
+
 ## Check the service
 
 ```bash

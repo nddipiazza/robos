@@ -15,11 +15,28 @@
   </header>
   <div id="message" role="status" hidden></div>
   <nav aria-label="Remote Access sections">
+    <a href="#access">Access overview</a>
     <a href="#invites">Invitations</a>
     <a href="#web-apps">Web apps</a>
     <a href="#drive">Google Drive</a>
     <a href="#settings">Settings</a>
   </nav>
+
+  <section id="access" aria-labelledby="access-heading">
+    <div class="section-heading">
+      <h2 id="access-heading">Who has access</h2>
+      <button type="button" id="refresh-access" class="secondary">Refresh access</button>
+    </div>
+    <div class="form-row access-filters">
+      <label>Filter access<input id="access-search" type="search" placeholder="Search for a person, email, app, or document"></label>
+      <label>Resource type<select id="access-type">
+        <option value="">All resources</option>
+        <option value="app">Web apps</option>
+        <option value="document">Google Drive documents</option>
+      </select></label>
+    </div>
+    <div id="access-list" aria-busy="true"><p>Loading access…</p></div>
+  </section>
 
   <section id="invites">
     <h2>App invitations</h2>
@@ -29,7 +46,6 @@
       <button type="submit">Create invitation</button>
     </form>
     <datalist id="people"></datalist>
-    <div id="invite-list" class="records"></div>
   </section>
 
   <section id="web-apps">
@@ -73,7 +89,6 @@
         <button type="submit">Grant view access</button>
       </form>
     </div>
-    <div id="drive-list" class="records"></div>
   </section>
 
   <section id="settings">

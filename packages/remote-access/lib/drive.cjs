@@ -54,6 +54,24 @@ function createDrive(lib) {
       return '/drive/v3/files/' + encodeURIComponent(id) + '/permissions';
     }
 
+    async function* permissionEntries(id, includeDetails = false) {
+      const fields = 'id,type,emailAddress,role,deleted,expirationTime' +
+        (includeDetails ? ',displayName,domain,allowFileDiscovery,permissionDetails(inherited)' : '');
+      let next = '';
+      do {
+        const params = new URLSearchParams({
+          fields: 'nextPageToken,permissions(' + fields + ')',
+          supportsAllDrives: 'true', pageSize: '100',
+        });
+        if (next) params.set('pageToken', next);
+        const page = await request('GET', permissions(id) + '?' + params);
+        for (const entry of page.permissions || []) {
+          if (!entry.deleted && (!entry.expirationTime || Date.parse(entry.expirationTime) > Date.now())) yield entry;
+        }
+        next = page.nextPageToken;
+      } while (next);
+    }
+
     return {
       async inspectDoc(id) {
         const archive = await request('GET', '/drive/v3/files/' + encodeURIComponent(id) + '/export?mimeType=application%2Fzip', undefined, true);
@@ -61,19 +79,15 @@ function createDrive(lib) {
       },
       file: id => request('GET', '/drive/v3/files/' + encodeURIComponent(id) + '?fields=id,name,mimeType,webViewLink,capabilities(canShare)&supportsAllDrives=true'),
       async find(id, address) {
-        let next = '';
-        do {
-          const params = new URLSearchParams({
-            fields: 'nextPageToken,permissions(id,type,emailAddress,role,deleted)',
-            supportsAllDrives: 'true', pageSize: '100',
-          });
-          if (next) params.set('pageToken', next);
-          const page = await request('GET', permissions(id) + '?' + params);
-          const match = page.permissions?.find(row => row.type === 'user' && !row.deleted && row.emailAddress?.toLowerCase() === address);
-          if (match) return match;
-          next = page.nextPageToken;
-        } while (next);
+        for await (const row of permissionEntries(id)) {
+          if (row.type === 'user' && row.emailAddress?.toLowerCase() === address) return row;
+        }
         return null;
+      },
+      async listPermissions(id) {
+        const result = [];
+        for await (const row of permissionEntries(id, true)) result.push(row);
+        return result;
       },
       add: (id, address) => request('POST', permissions(id) + '?supportsAllDrives=true&sendNotificationEmail=false&fields=id,role', {
         type: 'user', role: 'reader', emailAddress: address,
@@ -167,4 +181,28 @@ function importKnownDocuments(store, entries) {
   });
 }
 
-module.exports = { createDrive, addDocument, shareDocument, revokeDocument, importKnownDocuments };
+async function documentAccess(state, drive, id) {
+  const doc = state.docs.find(row => row.id === id);
+  if (!doc) throw bad('This document is no longer registered.', 404);
+  if (doc.accountId !== state.settings.driveAccountId) throw bad('Connect this document’s Google Drive account to check access.', 409);
+
+  try {
+    const entries = await drive.forAccount(doc.accountId).listPermissions(doc.fileId);
+    const permissions = entries.map(row => ({
+      id: row.id, type: row.type, role: row.role, name: row.displayName || '',
+      email: row.emailAddress || '', domain: row.domain || '',
+      discoverable: row.allowFileDiscovery === true,
+      inherited: row.permissionDetails?.some(detail => detail.inherited) === true,
+      expiresAt: row.expirationTime || '',
+    }));
+    return { permissions, checkedAt: new Date().toISOString() };
+  } catch (error) {
+    if (error.kind === 'rate_limited') throw bad('Google Drive is rate-limiting access checks. Try again in a minute.', 429);
+    if (error.status === 404) throw bad('This file is unavailable to the connected Google Drive account.', 404);
+    if (error.status === 403) throw bad('This Google account cannot read the file’s permissions.', 403);
+    if (error.status === 401) throw bad('Sign in to the server’s Google Drive account again.', 401);
+    throw bad('Google Drive permissions could not be verified. Try refreshing access.', 424);
+  }
+}
+
+module.exports = { createDrive, addDocument, shareDocument, revokeDocument, importKnownDocuments, documentAccess };
