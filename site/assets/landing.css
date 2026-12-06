@@ -2,7 +2,7 @@
    and uses the site tokens (--bg, --card, --line, --fg, --muted, --accent), so the
    light and dark themes work without overrides. */
 
-/* hero: copy on the left, the "ask" panel on the right */
+/* Hero copy and app mosaic. */
 .landing .l-hero{padding:80px 0 72px}
 .l-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:center}
 .l-hero h1{font-size:clamp(2.3rem,4.6vw,3.7rem);font-weight:600;letter-spacing:-.035em;line-height:1.06;max-width:15ch}
@@ -94,10 +94,6 @@
 @media(max-width:600px){.ctl-label{display:none}.ctl-speed{margin-left:0;width:100%;justify-content:space-between}}
 
 .landing .h2{text-wrap:balance}
-/* the "your idea" suite card: a drawn prompt and graph instead of a screenshot */
-.suite-idea{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px 28px;background:repeating-linear-gradient(0deg,transparent 0 23px,color-mix(in srgb,var(--line) 70%,transparent) 23px 24px),var(--bg2)}
-.suite-idea .prompt{min-height:0;font-size:.9rem;color:var(--muted)}
-
 /* hero: the three things you do with the suite */
 .l-three{list-style:none;margin:0 0 30px;padding:0;display:grid;gap:8px}
 .l-three li{padding-left:26px;position:relative;color:var(--muted)}
@@ -122,21 +118,21 @@
 .l-mosaic-new a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-style:dashed;border-width:2px;color:var(--muted)}
 .l-mosaic-new b{font-size:2rem;line-height:1;color:var(--accent);font-weight:500}
 .l-mosaic-new span{position:static;background:none;color:var(--fg);padding:0}
-/* "Build apps" leads the mosaic; the two buttons (More apps, Add your own app) fill the last row beside the final tile, and stack beside it on phones */
-.l-mosaic-build a{border-color:var(--accent)}
-.l-mosaic-new{grid-column:span 2;display:flex;gap:12px}
+/* Keep the suite actions aligned on a single final row. */
+.l-mosaic-media img{object-position:center}
+.l-mosaic-new{grid-column:1/-1;display:flex;gap:12px}
 .l-mosaic-new a{flex:1;aspect-ratio:auto;flex-direction:row;gap:10px;padding:12px}
 .l-mosaic-new b{font-size:1.5rem}
 .l-mosaic-new .l-mosaic-more{border-style:solid;border-width:1px}
-/* Split tiles (Business: Auto + Retail; Security: passwords/keys/VPN + mesh) share one tile, split in two halves */
+/* The security and private network links share a split tile. */
 .l-mosaic-split{position:relative;display:grid;grid-template-columns:1fr 1fr;aspect-ratio:4/3;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg2);transition:border-color .2s,transform .2s}
 .l-mosaic-split:hover{border-color:var(--accent);transform:translateY(-2px)}
 .l-mosaic .l-mosaic-split > a{aspect-ratio:auto;height:100%;border:0;border-radius:0;transform:none}
 .l-mosaic-split > a + a{border-left:1px solid rgba(255,255,255,.35)}
 .l-mosaic-split > a:hover img{opacity:.85}
-.l-biz-label{position:absolute;left:0;right:0;bottom:0;margin:0;padding:18px 10px 8px;font-size:.8rem;font-weight:600;line-height:1.3;color:#fff;background:linear-gradient(transparent,rgba(10,10,10,.82));pointer-events:none}
-.l-mosaic .l-biz-label a{display:inline;aspect-ratio:auto;border:0;border-radius:0;background:none;overflow:visible;color:#ffb38a;pointer-events:auto}
-.l-mosaic .l-biz-label a:hover{color:#fff;text-decoration:underline;transform:none}
+.l-mosaic-label{position:absolute;left:0;right:0;bottom:0;margin:0;padding:18px 10px 8px;font-size:.8rem;font-weight:600;line-height:1.3;color:#fff;background:linear-gradient(transparent,rgba(10,10,10,.82));pointer-events:none}
+.l-mosaic .l-mosaic-label a{display:inline;aspect-ratio:auto;border:0;border-radius:0;background:none;overflow:visible;color:#ffb38a;pointer-events:auto}
+.l-mosaic .l-mosaic-label a:hover{color:#fff;text-decoration:underline;transform:none}
 .landing #product .grid3 .card .go{display:inline-block}
 .l-ask{margin-top:28px;max-width:760px}
 #ai .l-show{margin-bottom:44px}
@@ -167,6 +163,199 @@
 #vision .l-note a{color:var(--accent);font-weight:600;text-decoration:underline}
 @media(max-width:860px){.l-moves{grid-template-columns:1fr}}
 @media(max-width:520px){.l-swaps li{grid-template-columns:1fr;gap:2px}.l-swaps li:before{display:none}.l-swaps span,.l-swaps a{grid-column:1;grid-row:auto;justify-self:start}}
-@media(max-width:600px){.l-mosaic{grid-template-columns:repeat(2,minmax(0,1fr))}.l-mosaic-build{grid-column:1/-1}.l-mosaic-build a{aspect-ratio:8/3}.l-mosaic-new{grid-column:auto;flex-direction:column}}
-/* the "your idea" suite card closes the grid on its own row: lay it out side by side */
-@media(min-width:861px){.suite-grid > .card.suite:last-child:nth-child(odd){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.suite-grid > .card.suite:last-child:nth-child(odd) .suite-shot{aspect-ratio:auto;border-bottom:0;border-right:1px solid var(--line)}}
+@media(max-width:600px){.l-mosaic{grid-template-columns:repeat(2,minmax(0,1fr))}.l-mosaic-media{grid-column:1/-1}.l-mosaic-media a{aspect-ratio:8/3}}
+
+/* Media clients share a theater palette and a common server. */
+.landing #media,
+.landing #suites {
+  scroll-margin-top: 60px;
+}
+
+.l-media {
+  --bg: #171310;
+  --bg2: #211b16;
+  --card: #241f1a;
+  --fg: #f8f2e8;
+  --muted: #d0c2b2;
+  --line: #493e35;
+  --accent: #ffc287;
+  color: var(--fg);
+  background: radial-gradient(ellipse at 80% 0%, #37281d, transparent 64%), var(--bg);
+}
+
+.l-media .h2,
+.l-suite-heading .h2 {
+  max-width: none;
+}
+
+.l-media-grid,
+.l-suite-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 30px;
+}
+
+.l-media-grid .suite-shot {
+  aspect-ratio: 16/10;
+}
+
+.l-media-grid .suite-body {
+  padding: 18px 20px 22px;
+}
+
+.l-media-grid h3,
+.l-suite-overview h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.l-media-grid h3 span {
+  color: var(--accent);
+}
+
+.l-media-server {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg2);
+}
+
+.l-media-server h3 {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.l-media-server p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.l-media-server > a {
+  color: var(--accent);
+  font-weight: 600;
+  align-self: center;
+}
+
+.l-media-server > a:hover,
+.l-business a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.l-media a:focus-visible,
+.l-suite-overview a:focus-visible,
+.l-business a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.l-suite-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px 28px;
+}
+
+.l-suite-heading .sec-p {
+  margin-bottom: 0;
+}
+
+.l-suite-overview .card {
+  padding: 17px 20px;
+}
+
+.l-suite-overview h3 {
+  margin: 0 0 8px;
+  font-size: 1.04rem;
+}
+
+.l-suite-overview h3 span {
+  color: var(--muted);
+}
+
+.l-business {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 26px;
+  margin-top: 24px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.l-business h3 {
+  font-size: 0.88rem;
+  letter-spacing: 0;
+}
+
+.l-business ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+.l-business a {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+@media (max-width: 780px) {
+  .l-suite-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .l-media-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .l-media-server {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .l-media-server > a {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 510px) {
+  .l-suite-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .landing .nav-in {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 375px) {
+  .landing .nav-r {
+    gap: 5px;
+  }
+
+  .landing .nav-r .btn-sm {
+    padding-inline: 8px;
+    font-size: 0.78rem;
+  }
+
+  .landing .nav-r > a.icon-btn {
+    display: none;
+  }
+}
