@@ -105,12 +105,12 @@ keywords: "RobOS apps, app directory, desktop applications, Point of Sale, Auto 
           <p>100,000-film &amp; TV series home theater with TMDB/TVmaze posters, Show &amp; Season Navigator, synced <code>.srt</code>/<code>.vtt</code> subtitles, AI Watchlists, Virtual Cinema Host, SFTP/Cloud HTTP 206 streaming, and a 3-row visual image-card Roku app.</p>
         </div>
       </a>
-      <a class="card app-card" href="{{ '/ereader/' | relative_url }}" data-s="robos ereader ebook player plex for books epub pdf kindle azw3 mobi kfx m4b audiobook calibre sdk opds server series navigator voice read aloud">
+      <a class="card app-card" href="{{ '/ereader/' | relative_url }}" data-s="robos ereader ebook player epub pdf kindle azw3 mobi kfx m4b audiobook calibre sdk opds server series navigator voice read aloud">
         <img src="{{ '/assets/images/icons/ereader.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
         <div>
           <h3>RobOS eReader</h3>
           <code class="app-pkg">Book Theater Guide · /ereader/ · /ebook-player/</code>
-          <p>Plex-style eBook, PDF, Amazon Kindle (<code>AZW3</code>/<code>MOBI</code>/<code>KFX</code>) &amp; <code>M4B</code> audiobook theater with Series Navigator, native KF8/HUFF-CDIC decoder, Calibre SDK, OPDS 1.2 server (<code>:19236</code>), SSH <code>host:/path</code> sync, and RobOS Voice Read-Aloud.</p>
+          <p>eBook, PDF, Amazon Kindle (<code>AZW3</code>/<code>MOBI</code>/<code>KFX</code>) &amp; <code>M4B</code> audiobook theater with Series Navigator, native KF8/HUFF-CDIC decoder, Calibre SDK, OPDS 1.2 server (<code>:19236</code>), SSH <code>host:/path</code> sync, and RobOS Voice Read-Aloud.</p>
         </div>
       </a>
       <a class="card app-card" href="{{ '/p2p/' | relative_url }}" data-s="robos app mesh p2p zero trust mtls openziti tailscale headscale netbird wireguard cross machine ipc bridge movie streaming">

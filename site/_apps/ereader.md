@@ -5,17 +5,20 @@ category: core-desktop
 component_type: app
 landing: /ereader/
 icon: ereader.svg
-summary: "Plex-like eBook, PDF & Amazon Kindle (AZW3, MOBI, AZW, KFX) library and reader sharing the warm theater theme of RobOS Audio Player and Movie Player, with Calibre SDK, OPDS 1.2, Series Navigator, and RobOS Server installation."
+summary: "eBook, PDF & Amazon Kindle (AZW3, MOBI, AZW, KFX) library and reader sharing the warm theater theme of RobOS Audio Player and Movie Player, with Calibre SDK, OPDS 1.2, Series Navigator, and RobOS Server installation."
 description: "Package reference for RobOS eReader (packages/ereader): multi-format EPUB, PDF, Amazon Kindle KF8/HUFF-CDIC/MOBI & M4B audiobook reader, Calibre CLI/SQLite SDK, OPDS 1.2 (:19236), SSH host:/path sync, and RobOS Voice Read-Aloud."
 permalink: /ereader/reference/
 ---
 
 > **Full Interactive Walkthrough & Book Theater Tour:** See the flagship landing page at [`/ereader/`](https://rowbose.com/ereader/).
 
-**RobOS eReader** (`packages/ereader`) is the eBook, PDF, Amazon Kindle, and audiobook companion to [RobOS Audio Player]({{ '/audio-player/' | relative_url }}) and [RobOS Movie Player]({{ '/movie-player/' | relative_url }}). Sharing the exact warm dark theater palette (`#15120f`, `#1c1814`, `#26211b`, `#e8a33d`, `#f1e9dc`) and multi-pane architecture, it turns any local directory, remote SSH `host:/path` folder, [RobOS Media Server]({{ '/media-server/' | relative_url }}) (`:19234`), or Calibre `metadata.db` library into a self-hosted Plex-style book theater.
+**RobOS eReader** (`packages/ereader`) is the eBook, PDF, Amazon Kindle, and audiobook companion to [RobOS Audio Player]({{ '/audio-player/' | relative_url }}) and [RobOS Movie Player]({{ '/movie-player/' | relative_url }}). Sharing the exact warm dark theater palette (`#15120f`, `#1c1814`, `#26211b`, `#e8a33d`, `#f1e9dc`) and multi-pane architecture, it turns any local directory, remote SSH `host:/path` folder, [RobOS Media Server]({{ '/media-server/' | relative_url }}) (`:19234`), or Calibre `metadata.db` library into a self-hosted book library.
 
-![RobOS eReader — Book Theater, Multi-Format Engine, Calibre SDK & OPDS Architecture](/assets/images/ereader-library-architecture.jpg)
+![RobOS eReader architecture from local folders, SSH, Media Server, and Calibre to desktop, browser, OPDS reading apps, and USB Kindle.]({{ '/assets/blog/ereader/ereader-source-to-reader.png' | relative_url }})
 
+RobOS eReader indexes and decodes books for desktop and browser reading. Calibre supplies catalog and conversion tools for OPDS browsing and Kindle USB transfer.
+
+{% comment %}
 ```mermaid
 flowchart TD
     subgraph LibraryAndScanner["1. Multi-Format Library & Scanner"]
@@ -57,11 +60,12 @@ flowchart TD
     CalibreBridge --> CalibreAPI
     WebUI --> OPDS
 ```
+{% endcomment %}
 
 ## Features
 
-### 1. Plex-Style Book Theater & Series Navigator
-- **Plex Home Deck & Poster Grid**: Featured Book Hero Spotlight banner, horizontal **Continue Reading** and **Recently Added** shelves, virtualized 2:3 book cover wall, format badges (`EPUB`, `PDF`, `AZW3`, `MOBI`, `M4B`), reading progress bars, and `✓ READ` completion badges.
+### 1. Book Library & Series Navigator
+- **Library Home & Cover Grid**: Featured Book Hero Spotlight banner, horizontal **Continue Reading** and **Recently Added** shelves, virtualized 2:3 book cover wall, format badges (`EPUB`, `PDF`, `AZW3`, `MOBI`, `M4B`), reading progress bars, and `✓ READ` completion badges.
 - **Book Series & Author Navigator (`lib/library-index.js`)**: Automatically parses OPF `calibre:series` / `calibre:series_index`, EXTH records, and folder/filename conventions (`Book 01`, `[#2.5]`) into ordered multi-volume reading lists with volume counts and one-click **Continue Series**.
 - **Noise-Free Filesystem Ingestion (`lib/book-library.js`)**: Walks nested book directories directly from disk or SSH (`host:/downloads/books`) while filtering out non-book promotional `.txt` / `.url` clutter.
 

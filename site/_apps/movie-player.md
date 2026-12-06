@@ -90,7 +90,7 @@ For the first recording, install yt-dlp and FFmpeg, including ffprobe, and make 
 ### 5. AI & Open-Data Movie Metadata / Poster Fixer
 - **✦ AI Fix Metadata (`src/AiFixMetadata.jsx` / `lib/ai-metadata.js`)**:
   1. Cleans messy scene filenames and folder hierarchies (`Director/Collection/Movie (Year).mkv`).
-  2. Reads Kodi/Jellyfin/Plex `.nfo` sidecar XML files (`<title>`, `<director>`, `<set>`, `<studio>`, `<year>`, `<genre>`).
+  2. Reads `.nfo` sidecar XML files (`<title>`, `<director>`, `<set>`, `<studio>`, `<year>`, `<genre>`).
   3. Probes video/audio streams with `ffprobe` for exact dimensions (`3840x2160` → `4K`), codec (`HEVC`, `AV1`, `H.264`), and duration.
   4. Extracts a representative video frame (at 10% runtime) via `ffmpeg` as a real thumbnail poster when no poster image exists, or synthesizes a warm cinema SVG poster.
   5. Optionally invokes your RobOS coding agent with `@skill(robos:fix-media-metadata)` and writes updated tags/posters back to local `.mp4`/`.mkv` containers via lossless `ffmpeg -c copy`.
