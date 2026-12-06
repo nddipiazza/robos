@@ -75,6 +75,14 @@ code { color: #d2e5ee; overflow-wrap: anywhere; }
 #app-details { margin-top: 8px; }
 #invites { margin-block: 20px; padding-block: 14px 3px; border-block: 1px solid var(--line); }
 .app-search { max-width: 420px; }
+@media (min-width: 621px) and (min-height: 580px) {
+  #access { display: flex; flex-direction: column; height: calc(100dvh - 174px); }
+  #access > .section-heading { flex-shrink: 0; }
+  .access-browser { flex: 1; min-height: 0; }
+  .access-sidebar { display: flex; flex-direction: column; min-height: 0; }
+  .access-sidebar > :not(#access-list) { flex: 0 0 auto; }
+  #access-list, .access-detail { min-height: 0; max-height: none; }
+}
 @media (max-width: 620px) {
   .access-browser { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .access-sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
