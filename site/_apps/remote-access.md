@@ -11,7 +11,9 @@ description: "Manage persistent RobOS web app invitations and optional Google Dr
 icon: remote-access.svg
 ---
 
-Manage persistent RobOS web app invitations and optional Google Drive sharing
+Share bookmarkable links to apps on your RobOS server. The server holds the invitations, Google verifies the visitor’s email, and Cloudflare Tunnel connects outbound so you can keep inbound ports closed.
+
+[Set up Cloudflare, Google sign-in, and your first invitation]({{ '/security/' | relative_url }})
 
 ## Source and integration
 
