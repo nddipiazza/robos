@@ -933,6 +933,23 @@
       "robos:package": "services",
       "robos:sourceKind": "implementation",
       "robos:sourcePath": "packages/ekgraph-mcp/sdlc-tools.js"
+    },
+    {
+      "@id": "urn:robos:service:remote-access",
+      "@type": [
+        "robos:Microservice",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Loopback administration and browser gateway for persisted invitation grants behind named Cloudflare Tunnels and Access.",
+      "dcterms:title": "RobOS Remote Access service",
+      "robos:apiPort": 19408,
+      "robos:localPath": "packages/remote-access",
+      "robos:namespace": "robos.services",
+      "robos:package": "services",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:technology": "Node.js / systemd / Cloudflare Access / Google Drive API"
     }
   ],
   "@id": "urn:robos:package:services",
@@ -1758,6 +1775,23 @@
       "robos:package": "services",
       "robos:sourceKind": "implementation",
       "robos:sourcePath": "packages/ekgraph-mcp/sdlc-tools.js"
+    },
+    {
+      "@id": "urn:robos:service:remote-access",
+      "@type": [
+        "robos:Microservice",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Loopback administration and browser gateway for persisted invitation grants behind named Cloudflare Tunnels and Access.",
+      "dcterms:title": "RobOS Remote Access service",
+      "robos:apiPort": 19408,
+      "robos:localPath": "packages/remote-access",
+      "robos:namespace": "robos.services",
+      "robos:package": "services",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:technology": "Node.js / systemd / Cloudflare Access / Google Drive API"
     }
   ],
   "robos:package": "services",

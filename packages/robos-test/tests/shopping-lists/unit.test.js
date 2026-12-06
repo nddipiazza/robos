@@ -298,6 +298,36 @@ describe('RobOS Shopping Lists — Store, Form Actions, Google Docs Sync & QR', 
     }
   });
 
+  it('uses the managed bookmark in Docs even when the invitation route is disabled', async () => {
+    const { dir, store, cleanup } = makeTempStore();
+    const mock = createMockDriveFetch();
+    try {
+      const config = path.join(dir, '.config', 'robos', 'remote-access');
+      fs.mkdirSync(config, { recursive: true });
+      fs.writeFileSync(path.join(config, 'state.json'), JSON.stringify({
+        apps: [{ adapter: 'shopping-lists', host: 'shopping.example.com', enabled: false }],
+      }));
+      const result = await syncWithGoogleDrive({
+        homeDir: dir,
+        store,
+        accountId: 'google-test',
+        appsScriptWebAppUrl: 'https://temporary.trycloudflare.com/?auth=old-share-key',
+        mobileLanUrl: 'http://192.168.1.50:19225/',
+        tokens: { get: async () => 'mock-token' },
+        fetchImpl: mock.fetchImpl,
+      });
+
+      for (const docId of Object.values(result.docIds)) {
+        const doc = mock.files.get(docId);
+        assert.ok(doc.content.includes('https://shopping.example.com/'));
+        assert.ok(!doc.content.includes('old-share-key'));
+        assert.ok(!doc.content.includes('192.168.1.50'));
+      }
+    } finally {
+      cleanup();
+    }
+  });
+
   it('generates valid QR code SVG and Apps Script mobile form bundle', () => {
     const mat = buildMatrix('https://docs.google.com/document/d/1abcDEF_shopping/edit');
     assert.ok(mat.size >= 29);

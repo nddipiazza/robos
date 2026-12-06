@@ -18,6 +18,8 @@
  *  - Shares the folder with spouse/family Google accounts (`permissions.create`)
  */
 
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { renderGoogleDocHtml, parseGoogleDocText } = require('./google-docs-format');
 const { generateAppsScriptCodeGs, generateAppsScriptIndexHtml } = require('./apps-script-bundle');
@@ -221,6 +223,22 @@ function createGoogleDocsDriveApi({ accountId, homeDir, tokens, fetchImpl }) {
  *   4. Writes canonical `shopping-lists.json` + serverless `Mobile-Form-Apps-Script` (`Code.gs`, `Index.html`)
  *      into the Drive folder.
  */
+function managedShoppingLink(homeDir) {
+  const configDir = homeDir ? path.join(homeDir, '.config', 'robos')
+    : (process.env.ROBOS_CONFIG_DIR || path.join(os.homedir(), '.config', 'robos'));
+  let remoteAccess;
+  try {
+    remoteAccess = JSON.parse(fs.readFileSync(path.join(configDir, 'remote-access', 'state.json'), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return '';
+    throw new Error('Could not read the Remote Access configuration for Shopping Lists.');
+  }
+  const app = remoteAccess.apps?.find(entry => entry.adapter === 'shopping-lists');
+  if (!app) return '';
+  if (!/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(app.host)) throw new Error('The managed Shopping Lists hostname is invalid.');
+  return 'https://' + app.host + '/';
+}
+
 async function syncWithGoogleDrive({
   store,
   accountId,
@@ -276,6 +294,7 @@ async function syncWithGoogleDrive({
 
   const docIds = { ...(snapBefore.sync.docIds || {}) };
   const docUrls = { ...(snapBefore.sync.docUrls || {}) };
+  const managedLink = managedShoppingLink(homeDir);
   const effectiveWebAppUrl = appsScriptWebAppUrl !== undefined
     ? String(appsScriptWebAppUrl || '').trim()
     : (snapBefore.sync.appsScriptWebAppUrl || '');
@@ -334,8 +353,8 @@ async function syncWithGoogleDrive({
     const docId = docIds[list.id];
     const html = renderGoogleDocHtml(list, {
       syncedAt,
-      appsScriptWebAppUrl: effectiveWebAppUrl,
-      mobileLanUrl,
+      appsScriptWebAppUrl: managedLink || effectiveWebAppUrl,
+      mobileLanUrl: managedLink ? '' : mobileLanUrl,
       folderUrl,
       docUrls,
     });
@@ -353,7 +372,7 @@ async function syncWithGoogleDrive({
         folderUrl,
         docIds,
         docUrls,
-        appsScriptWebAppUrl: effectiveWebAppUrl,
+        appsScriptWebAppUrl: managedLink || effectiveWebAppUrl,
         lastSyncedAt: syncedAt,
       },
       updatedAt: syncedAt,

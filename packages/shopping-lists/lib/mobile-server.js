@@ -12,6 +12,23 @@ const { syncWithGoogleDrive, listGoogleAccounts } = require('./google-drive-sync
 const { processDictationAudio } = require('./dictate-agent');
 
 const SESSION_COOKIE_NAME = 'robos_shop_session';
+const REMOTE_READ = new Set(['/', '/index.html', '/app.js', '/style.css', '/api/state', '/api/events',
+  '/manifest.webmanifest', '/sw.js', '/icon.svg', '/icon.png', '/guide', '/api/guide', '/print']);
+const REMOTE_WRITE = new Set(['/api/list/select', '/api/list/create', '/api/item/add', '/api/item/toggle',
+  '/api/item/qty', '/api/item/update', '/api/item/remove', '/api/list/clear-checked', '/api/list/check-all',
+  '/api/list/undo', '/api/smart-add']);
+
+function readRemoteGatewayKey() {
+  const configDir = process.env.ROBOS_CONFIG_DIR || path.join(os.homedir(), '.config', 'robos');
+  try {
+    return fs.readFileSync(path.join(configDir, 'remote-access', 'shopping-gateway.key'), 'utf8').trim();
+  } catch { return ''; }
+}
+
+function sharedSnapshot(snapshot) {
+  const { lists, activeListId, units, badges, updatedAt } = snapshot;
+  return { lists: lists.map(({ docUrl, docId, ...list }) => list), activeListId, units, badges, updatedAt, remoteAccess: true };
+}
 
 function computeSessionCookieValue(secretToken) {
   return crypto.createHmac('sha256', String(secretToken || 'robos-shop-secret'))
@@ -280,8 +297,8 @@ function renderPairingHtml({ lanUrl, publicTunnelUrl, tailscaleUrl, state }) {
 </html>`;
 }
 
-function createMobileServer({ store, webDir = path.join(__dirname, '..', 'web'), onMutate, autoSyncDrive = true, requireAuthForRemote = true }) {
-  const sseClients = new Set();
+function createMobileServer({ store, webDir = path.join(__dirname, '..', 'web'), onMutate, autoSyncDrive = true, requireAuthForRemote = true, remoteGatewayKey = readRemoteGatewayKey() }) {
+  const sseClients = new Map();
   const pkgRoot = path.join(__dirname, '..');
   let syncTimer = null;
 
@@ -297,8 +314,9 @@ function createMobileServer({ store, webDir = path.join(__dirname, '..', 'web'),
 
   const unsubscribe = store.onChange((snapshot, reason) => {
     const payload = `data: ${JSON.stringify({ type: 'state', reason, state: snapshot })}\n\n`;
-    for (const res of sseClients) {
-      try { res.write(payload); } catch { sseClients.delete(res); }
+    const shared = `data: ${JSON.stringify({ type: 'state', reason, state: sharedSnapshot(snapshot) })}\n\n`;
+    for (const [res, delegated] of sseClients) {
+      try { res.write(delegated ? shared : payload); } catch { sseClients.delete(res); }
     }
   });
 
@@ -324,13 +342,24 @@ function createMobileServer({ store, webDir = path.join(__dirname, '..', 'web'),
     try {
       const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
       const p = url.pathname;
+      const gatewayHeader = req.headers['x-robos-remote-access'];
+      const delegated = gatewayHeader !== undefined;
+      if (delegated) {
+        const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+        if (!loopback || !/^[a-f0-9]{64}$/.test(remoteGatewayKey) || !safeEqualHex(gatewayHeader, remoteGatewayKey)) {
+          return sendJson(403, { error: 'Invalid Remote Access gateway.' });
+        }
+        const allowed = req.method === 'GET' ? REMOTE_READ.has(p) || p.startsWith('/api/export-csv/')
+          : req.method === 'POST' && REMOTE_WRITE.has(p);
+        if (!allowed) return sendJson(403, { error: 'This action is unavailable in shared Shopping Lists.' });
+      }
       const snapForAuth = store.getSnapshot();
       const secretToken = snapForAuth.sync?.mobileAuthToken || '';
       const expectedCookieVal = computeSessionCookieValue(secretToken);
 
       // 1. Check `?auth=<256-bit-token>` (from private Google Doc or QR code) -> set 1-year HttpOnly cookie & redirect cleanly
       const queryAuth = url.searchParams.get('auth') || url.searchParams.get('key') || '';
-      if (queryAuth && secretToken && safeEqualHex(queryAuth, secretToken)) {
+      if (!delegated && queryAuth && secretToken && safeEqualHex(queryAuth, secretToken)) {
         const isHttps = req.headers['x-forwarded-proto'] === 'https' || Boolean(req.headers['cf-ray']);
         const cookieParts = [
           `${SESSION_COOKIE_NAME}=${expectedCookieVal}`,
@@ -383,7 +412,7 @@ function createMobileServer({ store, webDir = path.join(__dirname, '..', 'web'),
 
       // 3. Enforce authentication on non-loopback requests (public HTTPS tunnel, external Wi-Fi)
       const isPublicAsset = p === '/manifest.webmanifest' || p === '/icon.svg' || p === '/icon.png' || p === '/sw.js';
-      if (requireAuthForRemote && !isLocalLoopbackRequest(req) && !isPublicAsset) {
+      if (!delegated && requireAuthForRemote && !isLocalLoopbackRequest(req) && !isPublicAsset) {
         const cookies = parseCookies(req.headers.cookie);
         const headerToken = String(req.headers['x-robos-auth'] || '').trim();
         const hasValidCookie = safeEqualHex(cookies[SESSION_COOKIE_NAME], expectedCookieVal);
@@ -403,6 +432,7 @@ function createMobileServer({ store, webDir = path.join(__dirname, '..', 'web'),
         const lanIp = detectLanIp();
         const tsIp = detectTailscaleIp();
         const snap = store.getSnapshot();
+        if (delegated) return sendJson(200, sharedSnapshot(snap));
         return sendJson(200, {
           ...snap,
           accessUrls: {
@@ -419,9 +449,9 @@ function createMobileServer({ store, webDir = path.join(__dirname, '..', 'web'),
           'Cache-Control': 'no-cache, no-transform',
           Connection: 'keep-alive',
         });
-        res.write(`data: ${JSON.stringify({ type: 'state', reason: 'init', state: store.getSnapshot() })}\n\n`);
-        sseClients.add(res);
-        req.on('close', () => sseClients.delete(res));
+        res.write(`data: ${JSON.stringify({ type: 'state', reason: 'init', state: delegated ? sharedSnapshot(snapForAuth) : snapForAuth })}\n\n`);
+        sseClients.set(res, delegated);
+        res.on('close', () => sseClients.delete(res));
         return;
       }
 
@@ -583,6 +613,7 @@ self.addEventListener('fetch', (e) => {
         if (onMutate) {
           try { onMutate(p, body); } catch {}
         }
+        if (delegated && out?.state) out.state = sharedSnapshot(out.state);
         return sendJson(200, { ok: true, ...out });
       }
 
@@ -603,7 +634,8 @@ self.addEventListener('fetch', (e) => {
 
       sendJson(404, { error: 'Not found.' });
     } catch (err) {
-      sendJson(400, { error: err.message || 'Request failed.' });
+      const error = req.headers['x-robos-remote-access'] === undefined ? err.message : 'Shopping Lists could not complete this request.';
+      sendJson(400, { error: error || 'Request failed.' });
     }
   });
 
@@ -644,7 +676,7 @@ self.addEventListener('fetch', (e) => {
       try { fs.unwatchFile(watchedFile); } catch {}
     }
     unsubscribe();
-    for (const res of sseClients) {
+    for (const res of sseClients.keys()) {
       try { res.end(); } catch {}
     }
     sseClients.clear();

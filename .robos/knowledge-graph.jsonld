@@ -5216,6 +5216,28 @@
       "robos:technology": "Electron 28 / RobOS Voice (Kokoro, Piper, Edge TTS, Whisper) / Camera Watch camera runner (ffmpeg) / tv-engine app cast / robos-agent-client"
     },
     {
+      "@id": "urn:robos:desktop-app:remote-access",
+      "@type": [
+        "robos:DesktopApp",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Server-managed web application invitations with permanent HTTPS links and optional Google Drive document permissions.",
+      "dcterms:title": "RobOS Remote Access",
+      "robos:dependsOn": {
+        "@id": "urn:robos:service:remote-access"
+      },
+      "robos:desktopFramework": "Electron",
+      "robos:domainStandard": "https://schema.org/SoftwareApplication",
+      "robos:localPath": "packages/remote-access",
+      "robos:namespace": "robos.apps",
+      "robos:package": "applications",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Electron / Vanilla JavaScript / Node.js"
+    },
+    {
       "@id": "urn:robos:desktop-app:robos-tv",
       "@type": [
         "oslc_am:Resource",
@@ -13144,6 +13166,23 @@
       "robos:repository": "github.com/acme-payments/payment-gateway",
       "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
       "robos:technology": "Node.js 20 / TypeScript"
+    },
+    {
+      "@id": "urn:robos:service:remote-access",
+      "@type": [
+        "robos:Microservice",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Loopback administration and browser gateway for persisted invitation grants behind named Cloudflare Tunnels and Access.",
+      "dcterms:title": "RobOS Remote Access service",
+      "robos:apiPort": 19408,
+      "robos:localPath": "packages/remote-access",
+      "robos:namespace": "robos.services",
+      "robos:package": "services",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:technology": "Node.js / systemd / Cloudflare Access / Google Drive API"
     },
     {
       "@id": "urn:robos:service:user-directory-sync",
@@ -25465,6 +25504,28 @@
       "robos:technology": "Electron 28 / RobOS Voice (Kokoro, Piper, Edge TTS, Whisper) / Camera Watch camera runner (ffmpeg) / tv-engine app cast / robos-agent-client"
     },
     {
+      "@id": "urn:robos:desktop-app:remote-access",
+      "@type": [
+        "robos:DesktopApp",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Server-managed web application invitations with permanent HTTPS links and optional Google Drive document permissions.",
+      "dcterms:title": "RobOS Remote Access",
+      "robos:dependsOn": {
+        "@id": "urn:robos:service:remote-access"
+      },
+      "robos:desktopFramework": "Electron",
+      "robos:domainStandard": "https://schema.org/SoftwareApplication",
+      "robos:localPath": "packages/remote-access",
+      "robos:namespace": "robos.apps",
+      "robos:package": "applications",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Electron / Vanilla JavaScript / Node.js"
+    },
+    {
       "@id": "urn:robos:desktop-app:robos-tv",
       "@type": [
         "oslc_am:Resource",
@@ -33393,6 +33454,23 @@
       "robos:repository": "github.com/acme-payments/payment-gateway",
       "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
       "robos:technology": "Node.js 20 / TypeScript"
+    },
+    {
+      "@id": "urn:robos:service:remote-access",
+      "@type": [
+        "robos:Microservice",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Loopback administration and browser gateway for persisted invitation grants behind named Cloudflare Tunnels and Access.",
+      "dcterms:title": "RobOS Remote Access service",
+      "robos:apiPort": 19408,
+      "robos:localPath": "packages/remote-access",
+      "robos:namespace": "robos.services",
+      "robos:package": "services",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:technology": "Node.js / systemd / Cloudflare Access / Google Drive API"
     },
     {
       "@id": "urn:robos:service:user-directory-sync",

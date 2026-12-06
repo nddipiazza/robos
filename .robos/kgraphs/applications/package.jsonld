@@ -810,6 +810,28 @@
       "robos:repository": "packages/media-server",
       "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
       "robos:technology": "Node.js HTTP 206 Byte-Range Streaming / FFmpeg Live Transcoding / EPUB & PDF Reader / MCP HTTP & Stdio / Electron 28"
+    },
+    {
+      "@id": "urn:robos:desktop-app:remote-access",
+      "@type": [
+        "robos:DesktopApp",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Server-managed web application invitations with permanent HTTPS links and optional Google Drive document permissions.",
+      "dcterms:title": "RobOS Remote Access",
+      "robos:dependsOn": {
+        "@id": "urn:robos:service:remote-access"
+      },
+      "robos:desktopFramework": "Electron",
+      "robos:domainStandard": "https://schema.org/SoftwareApplication",
+      "robos:localPath": "packages/remote-access",
+      "robos:namespace": "robos.apps",
+      "robos:package": "applications",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Electron / Vanilla JavaScript / Node.js"
     }
   ],
   "@id": "urn:robos:package:applications",
@@ -1512,6 +1534,28 @@
       "robos:repository": "packages/ereader",
       "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
       "robos:technology": "Electron 28 / React 19 / Native EPUB & Amazon KF8-MOBI Engine / PDF Viewer & pdftoppm / Calibre SDK & OPDS 1.2 (:19236)"
+    },
+    {
+      "@id": "urn:robos:desktop-app:remote-access",
+      "@type": [
+        "robos:DesktopApp",
+        "schema:SoftwareApplication",
+        "oslc_am:Resource",
+        "c4:Container"
+      ],
+      "dcterms:description": "Server-managed web application invitations with permanent HTTPS links and optional Google Drive document permissions.",
+      "dcterms:title": "RobOS Remote Access",
+      "robos:dependsOn": {
+        "@id": "urn:robos:service:remote-access"
+      },
+      "robos:desktopFramework": "Electron",
+      "robos:domainStandard": "https://schema.org/SoftwareApplication",
+      "robos:localPath": "packages/remote-access",
+      "robos:namespace": "robos.apps",
+      "robos:package": "applications",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Electron / Vanilla JavaScript / Node.js"
     }
   ],
   "robos:package": "applications",

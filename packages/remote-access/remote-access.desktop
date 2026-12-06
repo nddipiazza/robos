@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-RobOS-App=true
+Version=1.0
+Type=Application
+Name=RobOS Remote Access
+Comment=Manage persistent RobOS web app invitations and optional Google Drive sharing
+Exec=/usr/bin/electron /usr/local/share/robos/remote-access/main.js --no-sandbox --disable-gpu --disable-dev-shm-usage
+Icon=/usr/local/share/robos/remote-access/icon.svg
+Terminal=false
+Categories=Network;
+X-RobOS-Category=Security
+StartupWMClass=robos-remote-access

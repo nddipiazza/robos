@@ -94,14 +94,15 @@
 
     // Google Docs / Drive quick links bar
     const docLinks = [];
+    if (state.remoteAccess) document.getElementById('m-dictate-btn').hidden = true;
     if (list.docUrl) {
       docLinks.push(`<a class="m-doc-chip" href="${esc(list.docUrl)}" target="_blank" rel="noopener">📄 Open ${esc(list.name)} in Google Docs</a>`);
     }
     if (state.sync?.folderUrl) {
       docLinks.push(`<a class="m-doc-chip" href="${esc(state.sync.folderUrl)}" target="_blank" rel="noopener">📁 Google Drive Folder</a>`);
     }
-    docLinks.push(`<button type="button" class="m-doc-chip" id="m-sync-drive-btn" style="cursor:pointer;border:1px solid #30363d;background:#161b22;color:#e2e8f0">🔄 Sync Docs</button>`);
-    docLinks.push(`<a class="m-doc-chip" href="/qr" target="_blank" rel="noopener">📱 QR / Phone Link</a>`);
+    if (!state.remoteAccess) docLinks.push(`<button type="button" class="m-doc-chip" id="m-sync-drive-btn" style="cursor:pointer;border:1px solid #30363d;background:#161b22;color:#e2e8f0">🔄 Sync Docs</button>`);
+    if (!state.remoteAccess) docLinks.push(`<a class="m-doc-chip" href="/qr" target="_blank" rel="noopener">📱 QR / Phone Link</a>`);
     document.getElementById('m-docs-bar').innerHTML = docLinks.join('');
 
     // Units & Aisles (repopulate when active list changes)

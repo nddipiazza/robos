@@ -1,0 +1,38 @@
+{
+  "prompt": "Register the RobOS Remote Access desktop app and its server-side invitation service.",
+  "edits": [
+    {
+      "op": "add",
+      "node": {
+        "@id": "urn:robos:desktop-app:remote-access",
+        "@type": ["robos:DesktopApp", "schema:SoftwareApplication", "oslc_am:Resource", "c4:Container"],
+        "dcterms:title": "RobOS Remote Access",
+        "dcterms:description": "Server-managed web application invitations with permanent HTTPS links and optional Google Drive document permissions.",
+        "robos:package": "applications",
+        "robos:namespace": "robos.apps",
+        "robos:repository": "github.com/nddipiazza/robos",
+        "robos:localPath": "packages/remote-access",
+        "robos:technology": "Electron / Vanilla JavaScript / Node.js",
+        "robos:desktopFramework": "Electron",
+        "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+        "robos:domainStandard": "https://schema.org/SoftwareApplication",
+        "robos:dependsOn": {"@id":"urn:robos:service:remote-access"}
+      }
+    },
+    {
+      "op": "add",
+      "node": {
+        "@id": "urn:robos:service:remote-access",
+        "@type": ["robos:Microservice", "schema:SoftwareApplication", "oslc_am:Resource", "c4:Container"],
+        "dcterms:title": "RobOS Remote Access service",
+        "dcterms:description": "Loopback administration and browser gateway for persisted invitation grants behind named Cloudflare Tunnels and Access.",
+        "robos:package": "services",
+        "robos:namespace": "robos.services",
+        "robos:repository": "github.com/nddipiazza/robos",
+        "robos:localPath": "packages/remote-access",
+        "robos:technology": "Node.js / systemd / Cloudflare Access / Google Drive API",
+        "robos:apiPort": 19408
+      }
+    }
+  ]
+}

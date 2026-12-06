@@ -1,0 +1,37 @@
+[hidden] { display: none !important; }
+:root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; background: #101820; color: #e6edf3; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 40px, 1000px); margin: 34px auto 72px; }
+header, nav, .form-row, .record { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header { justify-content: space-between; align-items: flex-start; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 2.6rem; line-height: 1.12; letter-spacing: -.03em; }
+h2 { font-size: 1.32rem; font-weight: 650; }
+p { color: #aab9c7; margin-block: 7px 13px; }
+a { color: #7ce6dc; }
+nav { margin: 18px 0; }
+nav a { border: 1px solid #344451; border-radius: 6px; padding: 6px 11px; text-decoration: none; }
+section { padding: 19px; border: 1px solid #2c3b48; background: #17232e; border-radius: 10px; margin: 15px 0; }
+.form-row { align-items: end; margin: 13px 0; }
+label { display: grid; gap: 4px; flex: 1 1 170px; min-width: 0; font-weight: 550; }
+label span { display: inline; font-weight: 400; color: #aab9c7; }
+input, select, button { padding: 9px 10px; border: 1px solid #465867; border-radius: 5px; color: inherit; font: inherit; }
+input, select { width: 100%; min-width: 0; background: #101820; }
+button { cursor: pointer; background: #83e7d9; border-color: transparent; color: #0c2424; font-weight: 650; }
+button.secondary { background: #1e303c; color: #dcf1f3; border-color: #465867; }
+button:disabled { opacity: .55; cursor: wait; }
+:focus-visible { outline: 2px solid #91f3e8; outline-offset: 2px; }
+.status { border: 1px solid #34615e; background: #14312f; color: #a4ebde; padding: 4px 9px; border-radius: 5px; }
+.record { justify-content: space-between; border-top: 1px solid #2c3b48; padding: 10px 0; }
+.record small { display: block; color: #aab9c7; overflow-wrap: anywhere; }
+.record div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.record-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.record-actions button { padding: 4px 9px; }
+summary { cursor: pointer; color: #9ae7df; font-weight: 600; }
+.check { display: flex; align-items: center; justify-content: flex-start; padding-bottom: 10px; flex: 0 1 auto; }
+.check input { width: auto; }
+#message { padding: 10px 13px; background: #224140; border-radius: 5px; margin: 10px 0; position: sticky; top: 4px; z-index: 2; }
+#message.error { background: #562e37; }
+code { color: #d2e5ee; overflow-wrap: anywhere; }
+@media (max-width: 560px) { main { width: calc(100% - 24px); margin-top: 20px; } section { padding: 14px; } h1 { font-size: 2rem; } }

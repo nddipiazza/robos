@@ -1,0 +1,14 @@
+{
+  "name": "robos-remote-access",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Manage persistent RobOS web app invitations and optional Google Drive sharing.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "serve": "node server.cjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "engines": {"node": ">=20"},
+  "devDependencies": {"electron": "33.4.11"}
+}

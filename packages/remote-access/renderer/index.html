@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RobOS Remote Access</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Remote Access</h1><p>Manage permanent app links and Google Drive access on your RobOS server.</p></div>
+    <span class="status" id="server-status">Connecting</span>
+  </header>
+  <div id="message" role="status" hidden></div>
+  <nav aria-label="Remote Access sections">
+    <a href="#invites">Invitations</a>
+    <a href="#web-apps">Web apps</a>
+    <a href="#drive">Google Drive</a>
+    <a href="#settings">Settings</a>
+  </nav>
+
+  <section id="invites">
+    <h2>App invitations</h2>
+    <form id="invite-form" class="form-row">
+      <label>Web app<select name="appId" id="invite-app" required></select></label>
+      <label>RobOS user or email<input type="email" name="email" list="people" autocomplete="off" placeholder="name@example.com" required></label>
+      <button type="submit">Create invitation</button>
+    </form>
+    <datalist id="people"></datalist>
+    <div id="invite-list" class="records"></div>
+  </section>
+
+  <section id="web-apps">
+    <h2>Web apps</h2>
+    <div id="app-list" class="records"></div>
+    <details id="app-details">
+      <summary>Add or edit a web app</summary>
+      <p>Route its Cloudflare hostname to <code>http://127.0.0.1:19408</code> using a named tunnel and a self-hosted Access application.</p>
+      <form id="app-form" class="form-row">
+        <input type="hidden" name="id">
+        <label>Name<input name="name" placeholder="Shopping Lists" maxlength="120" required></label>
+        <label>Public hostname<input name="host" placeholder="shopping.example.com" required></label>
+        <label>Local app port<input name="port" type="number" min="1024" max="65535" required></label>
+        <label>Access audience tag<input name="audience" minlength="64" maxlength="64" required></label>
+        <label>Integration<select name="adapter"><option value="http">Web app</option><option value="shopping-lists">Shopping Lists</option></select></label>
+        <label class="check"><input name="enabled" type="checkbox" checked> Enabled</label>
+        <button type="submit">Save web app</button>
+        <button type="reset" class="secondary">Clear form</button>
+      </form>
+    </details>
+  </section>
+
+  <section id="drive">
+    <h2>Google Drive shares</h2>
+    <p id="drive-status"></p>
+    <div id="drive-controls" hidden>
+      <button type="button" class="secondary" id="import-docs" hidden>Import server documents</button>
+      <form id="document-form" class="form-row">
+        <label>Document link or ID<input name="file" list="discovered" required placeholder="Paste a Google Drive link"></label>
+        <label>Display name <span>(optional)</span><input name="name" maxlength="120"></label>
+        <button type="submit">Add document</button>
+      </form>
+      <datalist id="discovered"></datalist>
+      <form id="drive-form" class="form-row">
+        <label>Document<select name="docId" id="share-doc" required></select></label>
+        <label>RobOS user or email<input type="email" name="email" list="people" autocomplete="off" placeholder="name@example.com" required></label>
+        <button type="submit">Grant view access</button>
+      </form>
+    </div>
+    <div id="drive-list" class="records"></div>
+  </section>
+
+  <section id="settings">
+    <h2>Server settings</h2>
+    <form id="settings-form" class="form-row">
+      <label>Cloudflare Access team domain<input name="team" placeholder="team.cloudflareaccess.com"></label>
+      <label>Google Drive account<select name="driveAccountId" id="drive-account"></select></label>
+      <button type="submit">Save settings</button>
+    </form>
+    <p>Google Drive is optional. Sign in with Google in Cloud Accounts on the RobOS server to add an account.</p>
+  </section>
+</main>
+</body>
+</html>
