@@ -1,0 +1,543 @@
+.daw-guide {
+  --daw-night: #101416;
+  --daw-night-text: #f3f6f2;
+  --daw-night-muted: #b8c2ba;
+  --daw-night-line: #343d3a;
+  --daw-lime: #c3f782;
+  --daw-paper: #f8f8f2;
+  --daw-ink: #212821;
+  --daw-muted: #525e53;
+  --daw-line: #d9dfd4;
+  --daw-link: #356327;
+  --daw-highlight: #edf2e7;
+}
+
+[data-theme="dark"] .daw-guide {
+  --daw-paper: #171d1b;
+  --daw-ink: #edf2eb;
+  --daw-muted: #b5c2b6;
+  --daw-line: #37433b;
+  --daw-link: #c3f782;
+  --daw-highlight: #243024;
+}
+
+.daw-frame {
+  width: min(100% - 96px, 1320px);
+  margin-inline: auto;
+}
+
+.daw-hero {
+  padding: clamp(52px, 6vw, 92px) 0 32px;
+  color: var(--daw-night-text);
+  background: radial-gradient(ellipse at 79% 0%, #283b34, transparent 61%), var(--daw-night);
+}
+
+.daw-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(315px, 0.82fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: clamp(32px, 4vw, 72px);
+}
+
+.daw-platform {
+  margin: 0 0 18px;
+  color: var(--daw-lime);
+  font: 500 0.76rem/1.45 'Fira Code', monospace;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+.daw-intro h1 {
+  font-size: clamp(3.35rem, 5.6vw, 6.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.068em;
+  font-weight: 700;
+}
+
+.daw-lead {
+  max-width: 34ch;
+  margin: 24px 0 0;
+  color: var(--daw-night-muted);
+  font-size: clamp(1rem, 1.23vw, 1.2rem);
+  line-height: 1.6;
+}
+
+.daw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin-top: 26px;
+}
+
+.daw-button,
+.daw-text-link {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 0.87rem;
+}
+
+.daw-button {
+  padding: 0 15px;
+  border-radius: 5px;
+  color: #192513;
+  background: var(--daw-lime);
+}
+
+.daw-button:hover {
+  background: #ddffb5;
+}
+
+.daw-text-link {
+  color: var(--daw-night-text);
+}
+
+.daw-text-link:hover {
+  color: var(--daw-lime);
+}
+
+.daw-product {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #5a6c61;
+  border-radius: 9px;
+  background: #19201f;
+  box-shadow: 0 25px 65px #0309078c;
+}
+
+.daw-product a,
+.daw-figure a {
+  display: block;
+  cursor: zoom-in;
+}
+
+.daw-product img,
+.daw-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.daw-product figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 18px;
+  padding: 10px 15px;
+  border-top: 1px solid var(--daw-night-line);
+  color: var(--daw-night-muted);
+  font-size: 0.77rem;
+}
+
+.daw-product figcaption strong {
+  color: var(--daw-night-text);
+  font-weight: 600;
+}
+
+.daw-guide .daw-listen {
+  margin-top: clamp(36px, 4.5vw, 66px);
+  padding: 0;
+  border-block: 1px solid var(--daw-night-line);
+  scroll-margin-top: 78px;
+  color-scheme: dark;
+}
+
+.daw-listen-grid {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.85fr) minmax(100px, 1.25fr) minmax(245px, 0.9fr);
+  gap: clamp(18px, 3vw, 48px);
+  align-items: center;
+  padding-block: 21px 16px;
+}
+
+.daw-listen h2 {
+  font-size: clamp(1.15rem, 1.6vw, 1.45rem);
+  letter-spacing: -0.035em;
+}
+
+.daw-listen p {
+  margin: 6px 0 0;
+  color: var(--daw-night-muted);
+  font-size: 0.82rem;
+}
+
+.daw-waveform {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 42px;
+  color: var(--daw-lime);
+}
+
+.daw-waveform span {
+  flex: 1 1 2px;
+  min-width: 1px;
+  height: var(--level);
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.77;
+}
+
+.daw-listen audio {
+  display: block;
+  width: 100%;
+  height: 42px;
+}
+
+.daw-guide .daw-excerpts {
+  margin: 0;
+  padding: 0 0 9px;
+  border: 0;
+  color: var(--daw-night-muted);
+  font-size: 0.83rem;
+}
+
+.daw-excerpts summary {
+  width: fit-content;
+  padding-block: 8px;
+  color: var(--daw-night-muted);
+}
+
+.daw-excerpts summary:hover,
+.daw-excerpts a:hover {
+  color: var(--daw-lime);
+}
+
+.daw-excerpt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 8px 0 15px;
+}
+
+.daw-excerpt-grid > div {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--daw-night-line);
+  border-radius: 7px;
+  background: #1c2422;
+}
+
+.daw-excerpt-grid h3 {
+  margin-bottom: 10px;
+  color: var(--daw-night-text);
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+
+.daw-excerpts a {
+  display: inline-block;
+  margin-block: 8px;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.daw-reading {
+  padding-block: clamp(40px, 5vw, 76px) 96px;
+  color: var(--daw-ink);
+  background: var(--daw-paper);
+}
+
+.daw-guide-grid {
+  display: grid;
+  grid-template-columns: minmax(166px, 220px) minmax(0, 1fr);
+  gap: clamp(25px, 5vw, 76px);
+  align-items: start;
+}
+
+.daw-contents {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  padding-right: 15px;
+  border-right: 1px solid var(--daw-line);
+}
+
+.daw-contents p {
+  margin: 0 0 13px;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.daw-contents ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daw-contents a {
+  display: block;
+  padding: 7px 9px;
+  border-radius: 4px;
+  color: var(--daw-muted);
+  font-size: 0.89rem;
+  line-height: 1.45;
+}
+
+.daw-contents a:hover,
+.daw-guide-grid:has(#quick-start:target) a[href="#quick-start"],
+.daw-guide-grid:has(#hardware-io:target) a[href="#hardware-io"],
+.daw-guide-grid:has(#recording:target) a[href="#recording"],
+.daw-guide-grid:has(#editing:target) a[href="#editing"],
+.daw-guide-grid:has(#console-dsp:target) a[href="#console-dsp"],
+.daw-guide-grid:has(#range-mixdown:target) a[href="#range-mixdown"],
+.daw-guide-grid:has(#video-karaoke:target) a[href="#video-karaoke"],
+.daw-guide-grid:has(#architecture:target) a[href="#architecture"] {
+  color: var(--daw-link);
+  background: var(--daw-highlight);
+}
+
+.daw-chapters {
+  max-width: 890px;
+  min-width: 0;
+}
+
+.daw-guide .daw-chapter {
+  padding: 0;
+  scroll-margin-top: 84px;
+}
+
+.daw-guide .daw-chapter + .daw-chapter {
+  margin-top: 43px;
+  padding-top: 37px;
+  border-top: 1px solid var(--daw-line);
+}
+
+.daw-chapter h2 {
+  margin: 0 0 20px;
+  font-size: clamp(1.8rem, 3.75vw, 3.15rem);
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.daw-chapter p,
+.daw-chapter li {
+  max-width: 69ch;
+  color: var(--daw-muted);
+}
+
+.daw-chapter p {
+  margin: 0 0 14px;
+}
+
+.daw-chapter ol,
+.daw-chapter ul {
+  padding-left: 23px;
+}
+
+.daw-chapter li + li {
+  margin-top: 11px;
+}
+
+.daw-chapter li::marker,
+.daw-chapter a {
+  color: var(--daw-link);
+  font-weight: 600;
+}
+
+.daw-chapter a:not(.daw-figure a) {
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+
+.daw-chapter strong,
+.daw-chapter b {
+  color: var(--daw-ink);
+}
+
+.daw-chapter kbd {
+  display: inline-block;
+  padding: 0 0.3em;
+  border: 1px solid var(--daw-line);
+  border-radius: 4px;
+  background: var(--daw-highlight);
+  color: var(--daw-ink);
+  font-size: 0.81em;
+  white-space: nowrap;
+}
+
+.daw-chapter .daw-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--daw-line);
+  border-radius: 8px;
+  background: var(--daw-line);
+}
+
+.daw-steps li {
+  position: relative;
+  max-width: none;
+  list-style: none;
+  padding: 18px 18px 18px 53px;
+  background: var(--daw-paper);
+}
+
+.daw-steps li + li {
+  margin: 0;
+}
+
+.daw-step-number {
+  position: absolute;
+  top: 16px;
+  left: 15px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--daw-link);
+  background: var(--daw-highlight);
+  font: 600 0.9rem/1 'Fira Code', monospace;
+}
+
+.daw-steps li b {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.daw-chapter .daw-note {
+  padding: 10px 13px;
+  border-left: 3px solid var(--daw-link);
+  background: var(--daw-highlight);
+  font-size: 0.88rem;
+}
+
+.daw-figure {
+  max-width: 760px;
+  margin: 24px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--daw-line);
+  border-radius: 8px;
+}
+
+.daw-figure figcaption {
+  padding: 11px 14px;
+  color: var(--daw-muted);
+  background: var(--daw-highlight);
+  font-size: 0.82rem;
+}
+
+.daw-guide :focus-visible {
+  outline: 2px solid var(--daw-link);
+  outline-offset: 3px;
+}
+
+.daw-hero :focus-visible {
+  outline-color: var(--daw-lime);
+}
+
+.daw-product :focus-visible,
+.daw-figure :focus-visible {
+  outline-offset: -4px;
+}
+
+@media (max-width: 1000px) {
+  .daw-frame {
+    width: calc(100% - 60px);
+  }
+
+  .daw-listen-grid {
+    gap: 20px;
+  }
+}
+
+@media (max-width: 780px) {
+  .daw-frame {
+    width: calc(100% - 36px);
+  }
+
+  .daw-hero {
+    padding-top: 40px;
+  }
+
+  .daw-hero-grid,
+  .daw-guide-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 29px;
+  }
+
+  .daw-intro h1 {
+    font-size: clamp(3.25rem, 11vw, 5rem);
+  }
+
+  .daw-lead {
+    margin-top: 17px;
+  }
+
+  .daw-actions {
+    margin-top: 18px;
+  }
+
+  .daw-listen-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+    column-gap: 12px;
+    row-gap: 13px;
+  }
+
+  .daw-listen audio {
+    grid-column: 1 / -1;
+  }
+
+  .daw-waveform span:nth-child(even) {
+    display: none;
+  }
+
+  .daw-contents {
+    position: static;
+    max-height: none;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--daw-line);
+  }
+
+  .daw-contents p {
+    margin-bottom: 6px;
+  }
+
+  .daw-contents ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 540px) {
+  .daw-chapter .daw-steps,
+  .daw-excerpt-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .daw-reading {
+    padding-bottom: 58px;
+  }
+}
+
+@media (max-width: 480px) {
+  .daw-page .nav-in {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 375px) {
+  .daw-page .nav-r {
+    gap: 5px;
+  }
+
+  .daw-page .nav-r .btn-sm {
+    padding-inline: 8px;
+    font-size: 0.78rem;
+  }
+
+  .daw-page .nav-r > a.icon-btn {
+    display: none;
+  }
+}

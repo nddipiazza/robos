@@ -2,8 +2,8 @@
 layout: default
 title: "RobOS DAW Studio User Guide"
 permalink: /daw/
-body_class: guide
-extra_css: /assets/code-review.css
+body_class: daw-page
+extra_css: /assets/daw/guide.css
 description: "Learn to set up audio devices, record and edit multitrack sessions, audition loop takes, mix audio, and export audio or video in RobOS DAW Studio on Linux."
 og_image: /assets/daw/01-full-width-arrangement.png
 og_image_alt: "RobOS DAW Studio timeline with drum tracks and a selected time range"
@@ -12,126 +12,156 @@ schema_type: TechArticle
 keywords: "RobOS DAW Studio, Linux DAW, multitrack recording, loop recording, take lanes, PipeWire, Focusrite Scarlett, ADAT, audio mixdown, Kdenlive"
 ---
 {% assign daw_assets = '/assets/daw/' | relative_url %}
-<style>
-  .daw-audio-examples {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 16px;
-    margin: 20px 0;
-  }
-  .daw-audio-example {
-    padding: 16px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--card);
-  }
-  .daw-audio-example h3 { margin: 0 0 8px; }
-  .daw-audio-example audio { display: block; width: 100%; margin-bottom: 8px; }
-</style>
+<article class="daw-guide" aria-labelledby="daw-title">
+  <header class="daw-hero">
+    <div class="daw-frame">
+      <div class="daw-hero-grid">
+        <div class="daw-intro">
+          <p class="daw-platform">Digital audio workstation for Linux</p>
+          <h1 id="daw-title">RobOS<br>DAW Studio</h1>
+          <p class="daw-lead">Record live instruments, edit takes, and finish a stereo mix or performance video in one session.</p>
+          <div class="daw-actions">
+            <a class="daw-button" href="#quick-start">Record your first take <span aria-hidden="true">↓</span></a>
+            <a class="daw-text-link" href="{{ '/daw-studio/' | relative_url }}">Package reference <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
 
-<section class="cr-page"><div class="wrap">
-<article class="guide-body cr-body" aria-labelledby="daw-title">
-<header class="cr-hero">
-  <h1 id="daw-title">RobOS DAW Studio</h1>
-  <p class="lead">Record multiple microphones on Linux, edit takes on the timeline, and export a stereo mix or a performance video. Start with one microphone or build a session around a Focusrite Scarlett and an ADAT input expander.</p>
-  <div class="cta">
-    <a class="btn" href="#quick-start">Record your first take</a>
-    <a class="btn btn-ghost" href="{{ '/daw-studio/' | relative_url }}">Package reference</a>
+        <figure class="daw-product">
+          <a href="{{ daw_assets }}01-full-width-arrangement.png" aria-label="Open the full-size DAW Studio arrangement screenshot">
+            <img src="{{ daw_assets }}01-full-width-arrangement.png" alt="DAW Studio arrangement showing a multitrack drum recording and a highlighted time selection" width="1920" height="972" fetchpriority="high">
+          </a>
+          <figcaption><strong>Arrangement view</strong><span>12-microphone drum session</span></figcaption>
+        </figure>
+      </div>
+
+      <section class="daw-listen" id="session-audio" aria-labelledby="daw-listen-title">
+        <div class="daw-listen-grid">
+          <div>
+            <h2 id="daw-listen-title">Listen to the session</h2>
+            <p>Scarlett 18i20 + ADAT · Stereo mixdown</p>
+          </div>
+          {% assign levels = '4,9,9,9,29,22,25,22,23,25,29,27,31,31,28,25,33,29,27,20,23,27,25,21,20,19,28,30,29,30,30,29,30,31,36,30,34,33,28,32,29,26,29,32,30,33,31,37,30,32,29,31,29,31,31,34,39,31,36,35,35,32,31,32,40,29,28,27,29,27,24,25' | split: ',' %}
+          <div class="daw-waveform" aria-hidden="true">
+            {% for level in levels %}<span style="--level: {{ level }}px"></span>{% endfor %}
+          </div>
+          <audio controls preload="metadata" src="{{ daw_assets }}audio/04-full-session-take.mp3" aria-label="Full drum session mixdown"></audio>
+        </div>
+        <details class="daw-excerpts">
+          <summary>Three excerpts and MP3 downloads</summary>
+          {% assign demos = 'Opening groove|01-drum-entrance-groove,Tom fill and chorus|02-tom-fill-chorus-drop,Kick and full kit|03-kick-mid-punch-climax' | split: ',' %}
+          <div class="daw-excerpt-grid">
+            {% for demo in demos %}
+            {% assign clip = demo | split: '|' %}
+            {% assign clip_url = daw_assets | append: 'audio/' | append: clip[1] | append: '.mp3' %}
+            <div>
+              <h3>{{ clip[0] }}</h3>
+              <audio controls preload="none" src="{{ clip_url }}" aria-label="{{ clip[0] }}"></audio>
+              <a href="{{ clip_url }}" download aria-label="Download MP3 — {{ clip[0] }}">Download MP3</a>
+            </div>
+            {% endfor %}
+          </div>
+          <a href="{{ daw_assets }}audio/04-full-session-take.mp3" download>Download the full session</a>
+        </details>
+      </section>
+    </div>
+  </header>
+
+  <div class="daw-reading">
+    <div class="daw-frame daw-guide-grid">
+      <nav class="daw-contents" aria-label="Guide chapters">
+        <p>User guide</p>
+        <ul>
+          <li><a href="#quick-start">Quick start</a></li>
+          <li><a href="#hardware-io">Audio setup</a></li>
+          <li><a href="#recording">Recording</a></li>
+          <li><a href="#editing">Editing</a></li>
+          <li><a href="#console-dsp">Mixing and effects</a></li>
+          <li><a href="#range-mixdown">Audio export</a></li>
+          <li><a href="#video-karaoke">Video and karaoke</a></li>
+          <li><a href="#architecture">Files and resources</a></li>
+        </ul>
+      </nav>
+
+      <div class="daw-chapters">
+        <section class="daw-chapter" id="quick-start" aria-labelledby="quick-start-title">
+          <h2 id="quick-start-title">Record your first take</h2>
+          <ol class="daw-steps">
+            <li><span class="daw-step-number" aria-hidden="true">1</span><b>Create a session.</b> Open <strong>File → New Studio Session</strong> (<kbd>Ctrl+N</kbd>), name the session, and save it with <kbd>Ctrl+S</kbd>.</li>
+            <li><span class="daw-step-number" aria-hidden="true">2</span><b>Check your devices.</b> Open <strong>File → Audio Device Preferences</strong> (<kbd>Ctrl+,</kbd>). Select your input and playback output, then use <strong>Test Input (1.5s)</strong> and <strong>Play Test Tone</strong> to check the signal path.</li>
+            <li><span class="daw-step-number" aria-hidden="true">3</span><b>Add a track.</b> Return to the arrangement and press <kbd>Ctrl+T</kbd> to add an audio track. Set the track’s <strong>IN</strong> selector to your microphone channel and confirm its record-arm button is on. You can also use <strong>Add Mic Wizard</strong> to choose a preset and identify the hardware input by playing the instrument or selecting the channel manually.</li>
+            <li><span class="daw-step-number" aria-hidden="true">4</span><b>Record and listen back.</b> Press <kbd>Ctrl+R</kbd> to record. Press <kbd>Space</kbd> to stop, then press <kbd>Home</kbd> and <kbd>Space</kbd> to listen from the start. Save again when you’re happy with the take.</li>
+          </ol>
+          <p class="daw-note">Recording, editing, mixing, and exporting work without an AI agent. DrumSet AI and the assisted click and lyrics tools are separate actions.</p>
+        </section>
+
+        <section class="daw-chapter" id="hardware-io" aria-labelledby="hardware-io-title">
+          <h2 id="hardware-io-title">Set up audio devices and monitoring</h2>
+          <p>DAW Studio uses PipeWire and ALSA on Linux. Match the session hardware to the input and output shown in <strong>Audio Device Preferences</strong>. Set the sample rate and quantum under the audio engine settings, then choose <strong>Apply Audio Engine Settings</strong>. If playback crackles or drops out, try a larger quantum. The displayed block latency describes the buffer setting.</p>
+          <p>On a Scarlett with an ADAT expander, confirm optical clock lock, then assign each microphone its own <strong>IN</strong> channel. The documented Scarlett 18i20 and Behringer ADA8200 setup uses analog inputs 1–8 and ADAT inputs 9–16. Use <strong>Headphone Mix</strong> on supported Scarlett hardware to balance direct monitoring against backing playback separately from the capture gain.</p>
+          <figure class="daw-figure">
+            <a href="{{ daw_assets }}04-focusrite-hardware-io.png"><img src="{{ daw_assets }}04-focusrite-hardware-io.png" alt="Audio Devices screen showing a Scarlett interface and PipeWire sample-rate and quantum controls" loading="lazy" width="1920" height="972"></a>
+            <figcaption>Audio Devices shows the detected interface, engine settings, and available hardware controls.</figcaption>
+          </figure>
+        </section>
+
+        <section class="daw-chapter" id="recording" aria-labelledby="recording-title">
+          <h2 id="recording-title">Overdub, punch in, and record multiple takes</h2>
+          <ul>
+            <li><strong>Overdub to a backing track.</strong> Import an audio file with <kbd>Ctrl+Shift+I</kbd> or drag it into the arrangement. Leave the backing track disarmed, arm the new microphone track, and start recording at the playhead.</li>
+            <li><strong>Punch in at a specific point.</strong> Put the playhead where the new recording should start, arm the track you want to repair, and record with Loop off. Enable <strong>1-Bar Record Count-In</strong> in the Transport menu if you want a cue before the entrance.</li>
+            <li><strong>Record several passes.</strong> Drag across the ruler to set a time selection, turn on <strong>Loop</strong> (<kbd>L</kbd>), and start recording. Keep playing through each repeat. When you stop, DAW Studio stores the passes as aligned takes on the armed audio tracks.</li>
+            <li><strong>Build a click from a reference.</strong> Right-click a track with audio and choose <strong>Add 4 Starting Clicks</strong> to insert a lead-in near the chosen point. Use <strong>Create Click Track</strong> to build a click lane from the song with optional tap input. See the <a href="{{ '/blog/daw-click-track-library-and-camera-fullscreen/' | relative_url }}">click track walkthrough</a>.</li>
+          </ul>
+        </section>
+
+        <section class="daw-chapter" id="editing" aria-labelledby="editing-title">
+          <h2 id="editing-title">Edit regions and choose takes</h2>
+          <p>Drag a waveform region to move it in time or to another compatible audio track. Drag a region edge to trim, or put the playhead at the cut and press <kbd>S</kbd> to split. Use the <strong>Clip</strong> menu for fade commands. <kbd>G</kbd> toggles magnetic snap and <kbd>Alt</kbd> temporarily bypasses it during a drag. <kbd>Ctrl+Z</kbd> undoes an edit.</p>
+          <p>Click <strong>TAKES</strong> on a track to expand its loop takes. Click a take’s waveform or its <strong>ON/OFF</strong> button to audition that pass. Matching passes from the same recording can switch together across microphones. Hold <kbd>Alt</kbd> to audition one track on its own, or <kbd>Shift</kbd>-click to layer takes. <strong>Keep</strong> discards the alternatives in that loop, so audition them before committing.</p>
+        </section>
+
+        <section class="daw-chapter" id="console-dsp" aria-labelledby="console-dsp-title">
+          <h2 id="console-dsp-title">Mix tracks and apply effects</h2>
+          <p>Set the track faders and pans while listening to the full arrangement. Use <strong>Solo</strong> to check one mic and clear solos before listening back to the full mix. Select a track and press <kbd>I</kbd> to open the <strong>Channel Insert &amp; Trigger Rack</strong> for gate, EQ, and compressor settings.</p>
+          <p>For drum sound replacement, choose a kit and drum piece in the rack, then set the trigger threshold and dry/wet blend. The original take stays available as you adjust the sample blend. For a worked example with kick, snare, tom, and room mics, see the <a href="{{ '/blog/robos-daw-studio-linux-multitrack-drum-workstation/' | relative_url }}">multitrack drum tracking session</a>.</p>
+          <figure class="daw-figure">
+            <a href="{{ daw_assets }}02-kick-mid-punch-inspector.png"><img src="{{ daw_assets }}02-kick-mid-punch-inspector.png" alt="Channel Insert and Trigger Rack showing kick EQ, compression, and drum replacement controls" loading="lazy" width="1920" height="972"></a>
+            <figcaption>The kick track’s rack shows its effect settings and replacement sample controls.</figcaption>
+          </figure>
+        </section>
+
+        <section class="daw-chapter" id="range-mixdown" aria-labelledby="range-mixdown-title">
+          <h2 id="range-mixdown-title">Export an audio mix</h2>
+          <ol>
+            <li>Open <strong>File → Export Audio Mixdown</strong> (<kbd>Ctrl+Shift+E</kbd>). Choose <strong>Entire Session</strong> or drag a ruler range and select <strong>Time Selection</strong>. Check the <strong>From</strong> and <strong>To</strong> fields for a range export.</li>
+            <li>Choose WAV, FLAC, AIFF, MP3, M4A, Ogg, or Opus and set the sample rate and quality. The dialog also lets you normalize the stereo peak, fade the range edges, and exclude generated click tracks.</li>
+            <li>Choose the output file. Check the <strong>Jobs</strong> indicator in the bottom bar, then listen to the export. The mixdown renderer caps each pass at 15 minutes. For longer material, export it in time selections and check the ends of the rendered files.</li>
+          </ol>
+          <figure class="daw-figure">
+            <a href="{{ daw_assets }}03-export-mixdown-dialog.png"><img src="{{ daw_assets }}03-export-mixdown-dialog.png" alt="Export Audio Mixdown dialog with a time selection, MP3 format, and sample-rate controls" loading="lazy" width="1920" height="972"></a>
+            <figcaption>The example exports a 20-second selection. The same dialog also renders the full session.</figcaption>
+          </figure>
+        </section>
+
+        <section class="daw-chapter" id="video-karaoke" aria-labelledby="video-karaoke-title">
+          <h2 id="video-karaoke-title">Capture video and deliver it with your mix</h2>
+          <ol>
+            <li>Choose <strong>Add Video</strong> for a USB webcam, ONVIF/RTSP camera, or RobOS IP Camera. Select video only if you’re recording with separate studio mic tracks, or choose audio from a paired interface input or the camera stream when available.</li>
+            <li>Open <strong>Video Out</strong> (<kbd>V</kbd>) to preview the active camera or play back the selected video track. The video track’s filmstrip helps you find a shot while editing the audio timeline.</li>
+            <li>Choose <strong>Export MP4</strong> to combine the selected video with the stereo mix. Choose <strong>Kdenlive</strong> to create or resync a <code>.kdenlive</code> project with the audio mix and aligned video tracks. See the <a href="{{ '/blog/robos-daw-studio-mp4-filmstrip-kdenlive-and-headphone-mix/' | relative_url }}">video export and Kdenlive walkthrough</a>.</li>
+          </ol>
+          <p>For karaoke, right-click a music track and choose <strong>Create Lyrics Track</strong>. The generated MIDI karaoke <code>.kar</code> track supplies timed lyrics to the Video Output monitor. See the <a href="{{ '/blog/robos-daw-studio-video-mode-and-midi-karaoke/' | relative_url }}">camera and karaoke walkthrough</a>.</p>
+        </section>
+
+        <section class="daw-chapter" id="architecture" aria-labelledby="architecture-title">
+          <h2 id="architecture-title">Session files and resources</h2>
+          <p>Use <strong>File → Open Saved Session</strong> to reopen a project, or choose <strong>Browse project.json on Disk</strong> to open a session folder you copied. Keep <code>project.json</code> and its <code>takes/</code> directory together when you back up or move a session. For a handoff to REAPER, use audio files such as WAV.</p>
+          <ul>
+            <li>For source setup, session paths, and test commands, see the <a href="{{ '/daw-studio/' | relative_url }}">DAW Studio package reference</a>.</li>
+            <li>This guide follows the recording, editing, mixing, and rendering workflow in the <a href="https://www.reaper.fm/userguide.php">official REAPER User Guide</a>. The <a href="https://www.reaper.fm/about.php">REAPER feature overview</a> describes REAPER’s own capabilities.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
   </div>
-</header>
-
-<ul class="cr-nav" aria-label="In this guide">
-  <li><a href="#hardware-io"><b>Audio setup</b><span>Choose inputs, outputs, and monitoring</span></a></li>
-  <li><a href="#recording"><b>Recording</b><span>Overdub, punch in, and record loop passes</span></a></li>
-  <li><a href="#editing"><b>Editing</b><span>Arrange regions and audition takes</span></a></li>
-  <li><a href="#console-dsp"><b>Mixing and effects</b><span>Balance tracks and shape drum sounds</span></a></li>
-  <li><a href="#range-mixdown"><b>Audio export</b><span>Render the session or a time selection</span></a></li>
-  <li><a href="#video-karaoke"><b>Video and karaoke</b><span>Capture a camera and deliver MP4 or Kdenlive</span></a></li>
-  <li><a href="#session-audio"><b>Listen to a session</b><span>Hear the full drum mix and three excerpts</span></a></li>
-  <li><a href="#architecture"><b>Session files and resources</b><span>Back up a project or find more help</span></a></li>
-</ul>
-
-<figure class="guide-shot">
-  <a href="{{ daw_assets }}01-full-width-arrangement.png"><img src="{{ daw_assets }}01-full-width-arrangement.png" alt="Arrangement showing drum waveforms and a highlighted 20-second time selection" width="1920" height="972"></a>
-  <figcaption>The track controls sit to the left of the timeline. The highlighted ruler range sets the start and end for looping or exporting a passage.</figcaption>
-</figure>
-
-<h2 id="quick-start">Record your first take</h2>
-<ol>
-  <li>Open <strong>File → New Studio Session</strong> (<kbd>Ctrl+N</kbd>), name the session, and save it with <kbd>Ctrl+S</kbd>.</li>
-  <li>Open <strong>File → Audio Device Preferences</strong> (<kbd>Ctrl+,</kbd>). Select your input and playback output, then use <strong>Test Input (1.5s)</strong> and <strong>Play Test Tone</strong> to check the signal path.</li>
-  <li>Return to the arrangement and press <kbd>Ctrl+T</kbd> to add an audio track. Set the track’s <strong>IN</strong> selector to your microphone channel and confirm its record-arm button is on. You can also use <strong>Add Mic Wizard</strong> to choose a preset and identify the hardware input by playing the instrument or selecting the channel manually.</li>
-  <li>Press <kbd>Ctrl+R</kbd> to record. Press <kbd>Space</kbd> to stop, then press <kbd>Home</kbd> and <kbd>Space</kbd> to listen from the start. Save again when you’re happy with the take.</li>
-</ol>
-<p>Recording, editing, mixing, and exporting work without an AI agent. DrumSet AI and the assisted click and lyrics tools are separate actions.</p>
-
-<h2 id="hardware-io">Set up audio devices and monitoring</h2>
-<p>DAW Studio uses PipeWire and ALSA on Linux. Match the session hardware to the input and output shown in <strong>Audio Device Preferences</strong>. Set the sample rate and quantum under the audio engine settings, then choose <strong>Apply Audio Engine Settings</strong>. If playback crackles or drops out, try a larger quantum. The displayed block latency describes the buffer setting.</p>
-<p>On a Scarlett with an ADAT expander, confirm optical clock lock, then assign each microphone its own <strong>IN</strong> channel. The documented Scarlett 18i20 and Behringer ADA8200 setup uses analog inputs 1–8 and ADAT inputs 9–16. Use <strong>Headphone Mix</strong> on supported Scarlett hardware to balance direct monitoring against backing playback separately from the capture gain.</p>
-<figure class="guide-shot">
-  <a href="{{ daw_assets }}04-focusrite-hardware-io.png"><img src="{{ daw_assets }}04-focusrite-hardware-io.png" alt="Audio Devices screen showing a Scarlett interface and PipeWire sample-rate and quantum controls" loading="lazy" width="1920" height="972"></a>
-  <figcaption>Audio Devices shows the detected interface, engine settings, and available hardware controls.</figcaption>
-</figure>
-
-<h2 id="recording">Overdub, punch in, and record multiple takes</h2>
-<ul>
-  <li><strong>Overdub to a backing track.</strong> Import an audio file with <kbd>Ctrl+Shift+I</kbd> or drag it into the arrangement. Leave the backing track disarmed, arm the new microphone track, and start recording at the playhead.</li>
-  <li><strong>Punch in at a specific point.</strong> Put the playhead where the new recording should start, arm the track you want to repair, and record with Loop off. Enable <strong>1-Bar Record Count-In</strong> in the Transport menu if you want a cue before the entrance.</li>
-  <li><strong>Record several passes.</strong> Drag across the ruler to set a time selection, turn on <strong>Loop</strong> (<kbd>L</kbd>), and start recording. Keep playing through each repeat. When you stop, DAW Studio stores the passes as aligned takes on the armed audio tracks.</li>
-  <li><strong>Build a click from a reference.</strong> Right-click a track with audio and choose <strong>Add 4 Starting Clicks</strong> to insert a lead-in near the chosen point. Use <strong>Create Click Track</strong> to build a click lane from the song with optional tap input. See the <a href="{{ '/blog/daw-click-track-library-and-camera-fullscreen/' | relative_url }}">click track walkthrough</a>.</li>
-</ul>
-
-<h2 id="editing">Edit regions and choose takes</h2>
-<p>Drag a waveform region to move it in time or to another compatible audio track. Drag a region edge to trim, or put the playhead at the cut and press <kbd>S</kbd> to split. Use the <strong>Clip</strong> menu for fade commands. <kbd>G</kbd> toggles magnetic snap and <kbd>Alt</kbd> temporarily bypasses it during a drag. <kbd>Ctrl+Z</kbd> undoes an edit.</p>
-<p>Click <strong>TAKES</strong> on a track to expand its loop takes. Click a take’s waveform or its <strong>ON/OFF</strong> button to audition that pass. Matching passes from the same recording can switch together across microphones. Hold <kbd>Alt</kbd> to audition one track on its own, or <kbd>Shift</kbd>-click to layer takes. <strong>Keep</strong> discards the alternatives in that loop, so audition them before committing.</p>
-
-<h2 id="console-dsp">Mix tracks and apply effects</h2>
-<p>Set the track faders and pans while listening to the full arrangement. Use <strong>Solo</strong> to check one mic and clear solos before listening back to the full mix. Select a track and press <kbd>I</kbd> to open the <strong>Channel Insert &amp; Trigger Rack</strong> for gate, EQ, and compressor settings.</p>
-<p>For drum sound replacement, choose a kit and drum piece in the rack, then set the trigger threshold and dry/wet blend. The original take stays available as you adjust the sample blend. For a worked example with kick, snare, tom, and room mics, see the <a href="{{ '/blog/robos-daw-studio-linux-multitrack-drum-workstation/' | relative_url }}">multitrack drum tracking session</a>.</p>
-<figure class="guide-shot">
-  <a href="{{ daw_assets }}02-kick-mid-punch-inspector.png"><img src="{{ daw_assets }}02-kick-mid-punch-inspector.png" alt="Channel Insert and Trigger Rack showing kick EQ, compression, and drum replacement controls" loading="lazy" width="1920" height="972"></a>
-  <figcaption>The kick track’s rack shows its effect settings and replacement sample controls.</figcaption>
-</figure>
-
-<h2 id="range-mixdown">Export an audio mix</h2>
-<ol>
-  <li>Open <strong>File → Export Audio Mixdown</strong> (<kbd>Ctrl+Shift+E</kbd>). Choose <strong>Entire Session</strong> or drag a ruler range and select <strong>Time Selection</strong>. Check the <strong>From</strong> and <strong>To</strong> fields for a range export.</li>
-  <li>Choose WAV, FLAC, AIFF, MP3, M4A, Ogg, or Opus and set the sample rate and quality. The dialog also lets you normalize the stereo peak, fade the range edges, and exclude generated click tracks.</li>
-  <li>Choose the output file. Check the <strong>Jobs</strong> indicator in the bottom bar, then listen to the export. The mixdown renderer caps each pass at 15 minutes. For longer material, export it in time selections and check the ends of the rendered files.</li>
-</ol>
-<figure class="guide-shot">
-  <a href="{{ daw_assets }}03-export-mixdown-dialog.png"><img src="{{ daw_assets }}03-export-mixdown-dialog.png" alt="Export Audio Mixdown dialog with a time selection, MP3 format, and sample-rate controls" loading="lazy" width="1920" height="972"></a>
-  <figcaption>The example exports a 20-second selection. The same dialog also renders the full session.</figcaption>
-</figure>
-
-<h2 id="video-karaoke">Capture video and deliver it with your mix</h2>
-<ol>
-  <li>Choose <strong>Add Video</strong> for a USB webcam, ONVIF/RTSP camera, or RobOS IP Camera. Select video only if you’re recording with separate studio mic tracks, or choose audio from a paired interface input or the camera stream when available.</li>
-  <li>Open <strong>Video Out</strong> (<kbd>V</kbd>) to preview the active camera or play back the selected video track. The video track’s filmstrip helps you find a shot while editing the audio timeline.</li>
-  <li>Choose <strong>Export MP4</strong> to combine the selected video with the stereo mix. Choose <strong>Kdenlive</strong> to create or resync a <code>.kdenlive</code> project with the audio mix and aligned video tracks. See the <a href="{{ '/blog/robos-daw-studio-mp4-filmstrip-kdenlive-and-headphone-mix/' | relative_url }}">video export and Kdenlive walkthrough</a>.</li>
-</ol>
-<p>For karaoke, right-click a music track and choose <strong>Create Lyrics Track</strong>. The generated MIDI karaoke <code>.kar</code> track supplies timed lyrics to the Video Output monitor. See the <a href="{{ '/blog/robos-daw-studio-video-mode-and-midi-karaoke/' | relative_url }}">camera and karaoke walkthrough</a>.</p>
-
-<h2 id="session-audio">Listen to a multitrack drum session</h2>
-<p>This session used 12 microphones through a Scarlett 18i20 and an ADAT expander. The full mix and the three excerpts were exported from DAW Studio.</p>
-{% assign demos = 'Full session|04-full-session-take,Opening groove|01-drum-entrance-groove,Tom fill and chorus|02-tom-fill-chorus-drop,Kick and full kit|03-kick-mid-punch-climax' | split: ',' %}
-<div class="daw-audio-examples">
-  {% for demo in demos %}
-  {% assign clip = demo | split: '|' %}
-  {% assign clip_url = daw_assets | append: 'audio/' | append: clip[1] | append: '.mp3' %}
-  <div class="daw-audio-example">
-    <h3>{{ clip[0] }}</h3>
-    <audio controls preload="none" src="{{ clip_url }}" aria-label="{{ clip[0] }}"></audio>
-    <a href="{{ clip_url }}" download aria-label="Download MP3 — {{ clip[0] }}">Download MP3</a>
-  </div>
-  {% endfor %}
-</div>
-
-<h2 id="architecture">Session files and resources</h2>
-<p>Use <strong>File → Open Saved Session</strong> to reopen a project, or choose <strong>Browse project.json on Disk</strong> to open a session folder you copied. Keep <code>project.json</code> and its <code>takes/</code> directory together when you back up or move a session. For a handoff to REAPER, use audio files such as WAV.</p>
-<ul>
-  <li>For source setup, session paths, and test commands, see the <a href="{{ '/daw-studio/' | relative_url }}">DAW Studio package reference</a>.</li>
-  <li>This guide follows the recording, editing, mixing, and rendering workflow in the <a href="https://www.reaper.fm/userguide.php">official REAPER User Guide</a>. The <a href="https://www.reaper.fm/about.php">REAPER feature overview</a> describes REAPER’s own capabilities.</li>
-</ul>
 </article>
-</div></section>
