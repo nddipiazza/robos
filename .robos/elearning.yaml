@@ -329,11 +329,11 @@ courses:
       - id: "battle-phases"
         title: "Step through a real turn-based battle"
         durationMinutes: 55
-        overview: "Run BattleTest and connect menu input to phase changes and the battle result."
+        overview: "Trace the battle state machine, then use the input flow to explain what Confirm does during a turn."
         labSteps:
-          - "Trace a nonlethal hit and a killing hit."
-          - "Locate where a normal field battle receives the outcome."
-          - "Try confirm during a resolving attack and again during victory."
+          - "Run an ordinary Fight round and record the phase on each side of the enemy reply."
+          - "Trace a finishing blow and confirm the result."
+          - "Tap Confirm during a resolving attack and compare it with Confirm at the ready victory prompt."
       - id: "round-resolver"
         title: "Write a round resolver you can test without a scene"
         durationMinutes: 45

@@ -1,0 +1,23 @@
+%%{init: {"theme":"base","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":24,"rankSpacing":28},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"18px","lineColor":"#48584e","textColor":"#202820","edgeLabelBackground":"#fff9e9"}}}%%
+flowchart TB
+    Input["Confirm arrives in<br/>_unhandled_input()"]
+    Locked{"_anim_lock?"}
+    Skip["Request a skip<br/>and return early"]
+    Result{"Result phase?"}
+    Exit["Call _finish()"]
+    Route["Use the current phase<br/>Advance text or submit a choice<br/>when that phase allows it"]
+
+    Input --> Locked
+    Locked -->|Yes| Skip
+    Locked -->|No| Result
+    Result -->|VICTORY · DEFEAT · FLED| Exit
+    Result -->|No| Route
+
+    class Input entry
+    class Locked,Result,Skip guard
+    class Exit exit
+    class Route active
+    classDef entry fill:#faeec5,stroke:#a97a3e,color:#292218,stroke-width:2px
+    classDef guard fill:#f7e1d4,stroke:#a35b42,color:#3a231d,stroke-width:2px
+    classDef exit fill:#e0e6f5,stroke:#596b9b,color:#1b2443,stroke-width:2px
+    classDef active fill:#dcebd7,stroke:#52725c,color:#17261b,stroke-width:2px

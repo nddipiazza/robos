@@ -1,0 +1,31 @@
+%%{init: {"theme":"base","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":28,"rankSpacing":28},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"18px","lineColor":"#48584e","textColor":"#202820","edgeLabelBackground":"#fff9e9"}}}%%
+flowchart TB
+    Intro["INTRO<br/>start_battle()"]
+    Menu["PLAYER_MENU<br/>Choose a command"]
+    Player["PLAYER_ACT<br/>Resolve the command"]
+    Enemy["ENEMY_ACT<br/>Resolve the foe's turn"]
+    Win["VICTORY"]
+    Lost["DEFEAT"]
+    Fled["FLED"]
+    Finish["_finish()<br/>Emit battle_ended(result)"]
+
+    Intro -->|Intro text drains| Menu
+    Menu -->|FIGHT · ITEM · RUN| Player
+    Player -->|Foe survives a turn<br/>or RUN is blocked| Enemy
+    Enemy -->|Hero survives| Menu
+    Player -->|Foe falls| Win
+    Enemy -->|Hero falls| Lost
+    Player -->|RUN succeeds| Fled
+    Enemy -->|Foe escapes| Fled
+    Win -->|Confirm| Finish
+    Lost -->|Confirm| Finish
+    Fled -->|Confirm| Finish
+
+    class Intro entry
+    class Menu,Player,Enemy active
+    class Win,Lost,Fled outcome
+    class Finish exit
+    classDef entry fill:#faeec5,stroke:#a97a3e,color:#292218,stroke-width:2px
+    classDef active fill:#dcebd7,stroke:#52725c,color:#17261b,stroke-width:2px
+    classDef outcome fill:#f7e1d4,stroke:#a35b42,color:#3a231d,stroke-width:2px
+    classDef exit fill:#e0e6f5,stroke:#596b9b,color:#1b2443,stroke-width:2px
