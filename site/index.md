@@ -9,14 +9,14 @@ og_image: /assets/og.png
 og_image_width: 1200
 og_image_height: 630
 og_image_alt: "RobOS — One open-source app suite to replace them all. Then need less AI."
-keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps, open-source alternatives, knowledge graph, KGraph, context engineering, AI energy use, reuse AI output, Skill Commons, Audio Player, Movie Player, eReader, RobOS Media Server, Household finances, RobOS eLearning, open-source course app, Godot 4 AI games, RobOS Mobile, developer tools, coding agents"
+keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps, open-source alternatives, knowledge graph, KGraph, context engineering, AI energy use, reuse AI output, Skill Commons, Audio Player, Movie Player, eReader, RobOS Media Server, Household calendars, shopping lists, tax estimates, Godot 4 AI games, RobOS Mobile, software development toolset, coding agents"
 ---
 <section class="l-hero">
   <div class="wrap l-hero-grid">
     <div>
       <a class="pill" href="#vision"><b>The plan</b> · Replace everything, then need less AI →</a>
       <h1>One open-source app suite <em>to replace them all.</em></h1>
-      <p class="lead">Free, open-source apps for media, home, learning, games, business, and software development. Use the apps as they come, customize them, or build your own on the same knowledge graph.</p>
+      <p class="lead">Plan, build, test, and review software. Manage household calendars, keep shopping lists, and estimate federal taxes. Use the free, open-source apps as they come or customize them.</p>
       <ul class="l-three">
         <li><b>Replace</b> paid apps with free, local ones ({{ site.apps | size }} so far)</li>
         <li><b>Customize</b> any app by describing the change</li>
@@ -31,12 +31,11 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
     </div>
 
     <ul class="l-mosaic" aria-label="Apps in the RobOS suite">
+      <li class="l-mosaic-dev"><a href="{{ '/build-apps/' | relative_url }}"><img src="{{ '/assets/build-apps/shots/planner-3-generated.jpg' | relative_url }}" alt="" width="1600" height="1135"><span>Software Development Toolset</span></a></li>
+      <li><a href="#household"><img src="{{ '/assets/family-finances/02-accounts.png' | relative_url }}" alt="" width="1440" height="1185"><span>Household · Calendars, shopping lists &amp; taxes</span></a></li>
       <li class="l-mosaic-media"><a href="#media"><img src="{{ '/assets/landing/tiles/media.jpg' | relative_url }}" alt="" width="800" height="600"><span>Music, movies, and books</span></a></li>
-      <li><a href="{{ '/build-apps/' | relative_url }}"><img src="{{ '/assets/build-apps/planner-tile.jpg' | relative_url }}" alt="" width="400" height="300"><span>Build apps</span></a></li>
-      <li><a href="{{ '/elearning/' | relative_url }}"><img src="{{ '/assets/landing/tiles/elearning.jpg' | relative_url }}" alt="" width="800" height="600"><span>eLearning: courses, hands-on labs &amp; certificates</span></a></li>
-      <li><a href="{{ '/family-finances/' | relative_url }}"><img src="{{ '/assets/family-finances/02-accounts.png' | relative_url }}" alt="" width="1440" height="1185"><span>Household</span></a></li>
-      <li><a href="{{ '/games/' | relative_url }}"><img src="{{ '/assets/games/tabletop-still-intro.jpg' | relative_url }}" alt="" width="1280" height="720"><span>Games</span></a></li>
       <li><a href="{{ '/code-review/' | relative_url }}"><img src="{{ '/assets/landing/tiles/code.jpg' | relative_url }}" alt="" width="800" height="600"><span>AI coding agents &amp; code review</span></a></li>
+      <li><a href="{{ '/games/' | relative_url }}"><img src="{{ '/assets/games/tabletop-still-intro.jpg' | relative_url }}" alt="" width="1280" height="720"><span>Games</span></a></li>
       <li class="l-mosaic-split"><a href="{{ '/security/' | relative_url }}" aria-label="Passwords, hardware keys and VPN"><img src="{{ '/assets/landing/tiles/security.jpg' | relative_url }}" alt="" width="800" height="600"></a><a href="{{ '/p2p/' | relative_url }}" aria-label="Private mesh across all your machines"><img src="{{ '/assets/landing/tiles/mesh.jpg' | relative_url }}" alt="" width="800" height="600"></a><p class="l-mosaic-label"><a href="{{ '/security/' | relative_url }}">Passwords, hardware keys, VPN</a> &amp; <a href="{{ '/p2p/' | relative_url }}">private mesh</a></p></li>
       <li><a href="{{ '/home-assistant-voice/' | relative_url }}"><img src="{{ '/assets/landing/tiles/home.jpg' | relative_url }}" alt="" width="800" height="600"><span>Smart home: lights, speakers &amp; voice</span></a></li>
       <li><a href="{{ '/mobile/' | relative_url }}"><img src="{{ '/assets/landing/tiles/phone.jpg' | relative_url }}" alt="" width="800" height="600"><span>RobOS Mobile</span></a></li>
@@ -76,17 +75,25 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
     <div class="l-suite-heading">
       <div>
         <h2 class="h2" id="suites-title">Explore the app suite</h2>
-        <p class="sec-p">Manage your home, learn a skill, play a game, or build software. Start with the apps that fit what you want to do.</p>
+        <p class="sec-p">Find tools for software development, everyday household tasks, entertainment, and more.</p>
       </div>
       <a class="btn btn-ghost" href="{{ '/apps/' | relative_url }}">Browse all apps <span aria-hidden="true">→</span></a>
     </div>
     <div class="l-suite-overview">
-      <a class="card" href="{{ '/family-finances/' | relative_url }}"><h3>Household finances <span aria-hidden="true">→</span></h3><p>Import statements, reconcile accounts, and see where your money goes.</p></a>
+      <a class="card" href="{{ '/build-apps/' | relative_url }}"><h3>Software Development Toolset <span aria-hidden="true">→</span></h3><p>Plan tasks, work with your preferred coding agent, run tests, and review changes before opening a pull request.</p></a>
+      <article class="card" id="household">
+        <h3>Household</h3>
+        <p>Set up Google Calendar in Thunderbird, keep shopping lists by store, and review tax documents for a federal estimate.</p>
+        <ul class="l-household-links">
+          <li><a href="{{ '/google-calendar/' | relative_url }}">Calendars</a></li>
+          <li><a href="{{ '/shopping-lists/' | relative_url }}">Shopping lists</a></li>
+          <li><a href="{{ '/family-finances/#estimate' | relative_url }}">Tax estimates</a></li>
+        </ul>
+      </article>
       <a class="card" href="{{ '/games/' | relative_url }}"><h3>Games <span aria-hidden="true">→</span></h3><p>Play role-playing, tabletop, and real-time strategy games.</p></a>
-      <a class="card" href="{{ '/elearning/' | relative_url }}"><h3>eLearning <span aria-hidden="true">→</span></h3><p>Take or author courses with hands-on labs, quizzes, and certificates.</p></a>
       <a class="card" href="{{ '/smart-home/' | relative_url }}"><h3>Smart home <span aria-hidden="true">→</span></h3><p>Work with lights, speakers, TVs, and cameras on your own network.</p></a>
       <a class="card" href="{{ '/security/' | relative_url }}"><h3>Security and privacy <span aria-hidden="true">→</span></h3><p>Use password tools, hardware keys, VPN sandboxes, and private networking.</p></a>
-      <a class="card" href="{{ '/build-apps/' | relative_url }}"><h3>Developer tools <span aria-hidden="true">→</span></h3><p>Plan, build, test, and review changes with your preferred tools and coding agents.</p></a>
+      <a class="card" href="{{ '/elearning/' | relative_url }}"><h3>eLearning <span aria-hidden="true">→</span></h3><p>Take or author courses with hands-on labs, quizzes, and certificates.</p></a>
     </div>
     <div class="l-business">
       <h3>Business apps</h3>
@@ -109,11 +116,11 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
         <h3>Replace everything, slowly</h3>
         <p>One open-source suite on one knowledge graph, growing app by app until it covers the software you rely on. Each replacement is free, keeps your data on your machine and can be reshaped by describing the change.</p>
         <ul class="l-swaps" aria-label="Examples of what RobOS replaces">
+          <li><span>Per-seat developer tools</span><a href="{{ '/build-apps/' | relative_url }}">Software Development Toolset</a></li>
+          <li><span>Calendar, shopping list, and tax apps</span><a href="#household">Household</a></li>
           <li><span>Separate music, movie, and reading apps</span><a href="#media">RobOS media apps</a></li>
-          <li><span>Budgeting and tax-prep apps</span><a href="{{ '/family-finances/' | relative_url }}">Household</a></li>
           <li><span>Vendor smart-home and TV apps</span><a href="{{ '/smart-home/' | relative_url }}">Smart Home &amp; Smart TV</a></li>
           <li><span>Paid course platforms</span><a href="{{ '/elearning/' | relative_url }}">eLearning</a></li>
-          <li><span>Per-seat developer tools</span><a href="{{ '/build-apps/' | relative_url }}">Developer suite</a></li>
         </ul>
         <a class="go" href="{{ '/apps/' | relative_url }}">Browse all {{ site.apps | size }} apps →</a>
       </div>
