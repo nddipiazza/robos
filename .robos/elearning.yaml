@@ -184,6 +184,13 @@ courses:
           - "Complete the practice menu path using arrows, confirm and cancel only."
           - "Use a deliberately long label in the menu and narrow its window."
           - "Reproduce the same keyboard sequence in Warrior Dragon’s throne room."
+      - id: "data-formats"
+        title: "Data formats, JSON and JSON Schema"
+        durationMinutes: 8
+        overview: "See how a game stores information and how it catches a simple data mistake."
+        labSteps:
+          - "Read the three HP cases and predict which one passes the schema."
+          - "Open data/v1/monsters.json in any text editor and find the Slime."
       - id: "schema"
         title: "Change a monster with JSON and JSON Schema"
         durationMinutes: 55

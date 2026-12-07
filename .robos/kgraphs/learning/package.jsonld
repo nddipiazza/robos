@@ -6414,7 +6414,9 @@
         "https://docs.godotengine.org/en/stable/tutorials/editor/external_editor.html",
         "https://cucumber.io/docs/gherkin/reference/",
         "https://behave.readthedocs.io/en/stable/tutorial/",
-        "https://playwright.dev/docs/writing-tests"
+        "https://playwright.dev/docs/writing-tests",
+        "https://json-schema.org/learn/getting-started-step-by-step",
+        "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -6435,17 +6437,17 @@
         },
         {
           "id": "battle",
-          "start": 23,
+          "start": 24,
           "title": "Combat, equipment and progression"
         },
         {
           "id": "quality",
-          "start": 30,
+          "start": 31,
           "title": "Persistence and verification"
         },
         {
           "id": "ship",
-          "start": 38,
+          "start": 39,
           "title": "Review, playtest and ship"
         }
       ],
@@ -6920,6 +6922,38 @@
           ],
           "title": "Make a command menu usable with keys alone",
           "unit": "maps"
+        },
+        {
+          "body": "### Three ways to write down the same thing\n\nA file format is an agreed way to arrange information. A plain-text note can say **Slime has 3 hit points**. A CSV file puts that in a table with a `name` column and an `hp` column, much like a spreadsheet. JSON puts names next to their values. That gives the game a reliable place to look up hit points.\n\n```json\n{ \"name\": \"Slime\", \"hp\": 3 }\n```\n\nRead it as “name is Slime, HP is 3.” The braces group the information about one monster. Square brackets can hold a list of monsters. For this course, the useful distinction is that `3` is a number and `\"3\"` is text. [JSON basics](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON)\n\n### Give the game a checklist\n\n[JSON Schema](https://json-schema.org/learn/getting-started-step-by-step) describes what a JSON file should contain. This small schema says the monster must have an `hp` field and its value must be a whole number.\n\n```json\n{\n  \"type\": \"object\",\n  \"properties\": { \"hp\": { \"type\": \"integer\" } },\n  \"required\": [\"hp\"]\n}\n```\n\n`\"hp\": 3` passes. `\"hp\": \"3\"` fails the rule, and a monster with the HP field missing fails too. A validator reports the mistake before you try the battle. In Warrior Dragon’s `data/v1/monsters.json` the Slime has `hp_min` and `hp_max`, both set to 3. The next lesson changes those two values and checks the result in Godot.",
+          "durationMinutes": 8,
+          "id": "data-formats",
+          "labStepDetails": [
+            {
+              "expected": "The number 3 passes. Text in quotes and missing HP both fail."
+            },
+            {
+              "expected": "You can point to the Slime’s name and to both starting HP values."
+            }
+          ],
+          "labSteps": [
+            "Read the three HP cases and predict which one passes the schema.",
+            "Open data/v1/monsters.json in any text editor and find the Slime."
+          ],
+          "overview": "See how a game stores information and how it catches a simple data mistake.",
+          "quiz": [
+            {
+              "answer": "The Slime’s values in the JSON data file.",
+              "explanation": "The data holds the current values. The schema still describes which values are allowed.",
+              "options": [
+                "The JSON Schema’s rule for HP.",
+                "The Slime’s values in the JSON data file.",
+                "The name of the file format."
+              ],
+              "question": "You want the Slime to start with more HP while still requiring a whole-number value. What do you change?"
+            }
+          ],
+          "title": "Data formats, JSON and JSON Schema",
+          "unit": "world"
         },
         {
           "body": "Open `data/v1/monsters.json` and `schemas/v1/monsters.schema.json`. JSON is the record. JSON Schema says what a valid record looks like: required fields, data types and ranges. Some RobOS docs call these records and links a **knowledge graph**. For this lab, they are files and identifiers: the encounter picks `slime`, then the runtime looks up `slime`. You can read and edit the data in a text editor.\n\nA Slime starts with `hp_min = 3` and `hp_max = 3`. Set both to 5 locally. This gives an exact test without depending on which value a random HP roll selects. Open `BattleOverlay.gd` and put a breakpoint in `start_battle()` where HP is assigned. Inspect the dictionary passed from `BattleTest._ready()`, or use a temporary print. Read the assigned HP rather than counting swings, since dodge and attack ranges vary.\n\n```text\npython -m pip install jsonschema\npython tools/validate_v1_schemas.py\nPowerShell: .\\debug.ps1 -Scene BattleTest -Monster slime -HeroLevel 1\nBash:       ./debug.sh --scene BattleTest --monster slime --hero-level 1\n```\n\nRun these from the game folder. On a Python installation that manages system packages, activate a virtual environment before using pip. Read [JSON Schema’s object reference](https://json-schema.org/understanding-json-schema/reference/object) and [Nystrom’s Type Object chapter](https://gameprogrammingpatterns.com/type-object.html). Generated scripts under `src/generated/v1/` are derived from schemas. For a data-only edit, leave the generator output alone.\n\n### Read the contract like a set of examples\n\nTake the Slime entry and look up the contract for each of these facts: which field identifies the monster, which fields bound HP, and which property holds attack choices. Write down one example that satisfies the schema and one that fails. A syntactically valid JSON number can still be a bad stat. Conversely, a value that sounds harmless in English, such as the string `\"5\"`, can break a reader expecting an integer. Run the real validation and record where it says your field diverged from the contract.\n\nA range has a relationship across two values. A schema’s separate minimum declarations do not automatically prove that `hp_min <= hp_max` in a given row. Read the actual file and runtime to see how that relationship is enforced. Suggest an assertion on your practice branch only if the range stays unchecked by the schema and loader. That observation is more useful than a blind new restriction. Recheck a couple of legitimate existing values before deciding what every monster must support.",
@@ -7962,7 +7996,7 @@
           "unit": "ship"
         }
       ],
-      "robos:modulesCount": 42,
+      "robos:modulesCount": 43,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [
