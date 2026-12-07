@@ -1288,6 +1288,7 @@ func get_screen_contents() -> Dictionary:
 					"facing": n.get("facing", "down"),
 					"shop_id": n.get("shop_id", ""),
 					"inn_cost": n.get("inn_cost", 0),
+					"is_inn": n.has("inn_cost"),
 					"pages": n.get("pages", [])
 				}
 
