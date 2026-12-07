@@ -225,7 +225,7 @@ personas:
     wow_links:
       - { label: "RobOS Dashboards", url: "/robos-dashboards/" }
       - { label: "Zero-trust app mesh between machines", url: "/p2p/" }
-      - { label: "Remote Access security and setup", url: "/security/" }
+      - { label: "Remote Access security and setup", url: "/security/remote-access/" }
     apps: [kube-studio, ci-monitor, deploy-tracker, robos-logs, robos-dashboards, pass-manager]
     read:
       - { label: "Architecture", url: "/architecture/" }
@@ -360,9 +360,9 @@ apps:
   rest-client: { name: "REST API Client", url: "/rest-client/", text: "Request editor and collection runner.", preview: true }
   grpc-client: { name: "gRPC Client", url: "/grpc-client/", text: "Browse protobuf services.", preview: true }
   graphql-client: { name: "GraphQL Client", url: "/graphql-client/", text: "Query editor, variables and schema.", preview: true }
-  pass-manager: { name: "Pass Manager", url: "/pass-manager/", text: "The standard Unix password store, encrypted with GPG." }
+  pass-manager: { name: "Pass Manager", url: "/pass-manager/", text: "Encrypted KeePassXC vault with optional YubiKey unlock." }
   hardware-keys: { name: "Hardware Keys", url: "/physical-keys/", text: "YubiKey and FIDO2 keys for SSH, signing and approvals." }
-  vpn-sandbox: { name: "VPN Sandbox", url: "/security/", text: "Run any app inside an isolated network with a kill switch." }
+  vpn-sandbox: { name: "VPN Sandbox", url: "/vpn-sandbox/", text: "Run selected Linux apps through OpenVPN with a kill switch." }
   app-mesh: { name: "App Mesh & Private Networks", url: "/p2p/", text: "Link RobOS machines across networks with mutual TLS." }
   mcp-manager: { name: "MCP Manager", url: "/mcp-manager/", text: "See, test and assign the MCP servers on this machine." }
   # Everyday and business

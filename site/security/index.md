@@ -1,170 +1,142 @@
 ---
 layout: default
-title: RobOS Remote Access
-seo_title: "Secure app connectivity with RobOS Remote Access"
-description: "How an outbound Cloudflare Tunnel, Google sign-in, and server-side invitations protect access to apps on your RobOS server."
+title: RobOS Security
+description: "Explore RobOS security tools for YubiKey-protected passwords, hardware authentication, remote app access, private networking, and AI prompts."
 permalink: /security/
-extra_css: /assets/remote-access-security.css
-body_class: remote-access-security
-og_image: /assets/security/remote-access.png
-og_image_alt: "RobOS Remote Access showing a recipient’s app invitations and Google Drive permissions"
-og_image_width: 1120
-og_image_height: 660
-schema_type: TechArticle
+extra_css: /assets/security.css
+body_class: security-overview
+og_image: /assets/landing/tiles/security.jpg
+og_image_alt: "RobOS security tools"
+schema_type: CollectionPage
 ---
-<div class="wrap security-layout">
-  <nav class="security-nav" aria-label="On this page">
-    <a href="#connectivity">Connectivity</a>
-    <a href="#sign-in">Sign-in and authorization</a>
-    <a href="#setup">Setup</a>
-    <a href="#robos-server">RobOS server</a>
-    <a href="#cloudflare-setup">Cloudflare</a>
-    <a href="#google-setup">Google</a>
-    <a href="#invite">Invite and verify</a>
-  </nav>
-  <div class="security-content">
-    <header class="security-intro">
-      <p>Security / Remote Access</p>
-      <h1>RobOS Remote Access</h1>
-      <p class="security-lead">Give someone a bookmarkable link to a web app on your RobOS server. Cloudflare carries the traffic, Google verifies the visitor’s email, and RobOS grants access to the invited account. Your server’s inbound ports can stay closed.</p>
-    </header>
-    <section id="connectivity" aria-labelledby="connectivity-heading">
-      <h2 id="connectivity-heading">How traffic reaches your server</h2>
-      <figure class="security-diagram">
-        <figcaption>Browser request path</figcaption>
-        <div class="security-network">
-          <div class="network-node">
-            <strong>Guest browser</strong>
-            <span>Saved app URL</span>
-          </div>
-          <div class="network-arrow"><span>HTTPS</span><i aria-hidden="true"></i></div>
-          <div class="network-node">
-            <strong>Cloudflare edge</strong>
-            <span>Published hostname or Worker</span>
-          </div>
-          <div class="network-arrow"><span>Encrypted tunnel</span><i aria-hidden="true"></i></div>
-          <div class="network-server" role="group" aria-label="RobOS server boundary">
-            <strong class="network-label">RobOS server</strong>
-            <div class="network-server-path">
-              <div class="network-node">
-                <strong>cloudflared</strong>
-                <span>Tunnel connector</span>
-              </div>
-              <div class="network-arrow" aria-label="Forwards to"><i aria-hidden="true"></i></div>
-              <div class="network-node">
-                <strong>Access gateway</strong>
-                <code>127.0.0.1:19408</code>
-              </div>
-              <div class="network-arrow"><span>If allowed</span><i aria-hidden="true"></i></div>
-              <div class="network-node">
-                <strong>RobOS web app</strong>
-                <span>Configured local port</span>
-              </div>
-            </div>
-          </div>
+<div class="wrap security-hub">
+  <header class="page-h">
+    <h1>RobOS Security</h1>
+    <p>Unlock your passwords with a physical key, share a self-hosted app with invited users, and control how your devices and AI tools handle sensitive data.</p>
+    <nav class="app-pills" aria-label="On this page">
+      <a href="#google-docs-sign-in">Google Docs sign-in example</a>
+      <a href="#keys-and-passwords">Passwords and hardware keys</a>
+      <a href="#network-security">Network security</a>
+      <a href="#data-and-agents">Data and AI</a>
+    </nav>
+  </header>
+
+  <section class="security-section" id="google-docs-sign-in" aria-labelledby="google-docs-heading">
+    <article class="card security-story">
+      <div>
+        <p class="eyebrow">RobOS Shopping Lists</p>
+        <h2 id="google-docs-heading">A Google Doc became the front door to our app</h2>
+        <p>We put an <strong>Open Grocery Interactive Add/Remove Form</strong> button at the top of a private shopping-list Doc. On a phone, family members could read the list in Google Docs, then tap the button to open the live app running on our home server.</p>
+        <p><strong>In the first version,</strong> an outbound Cloudflare Quick Tunnel gave the app a temporary HTTPS address. Drive sharing controlled who could open the Doc. The button carried a secret link that RobOS exchanged for a browser session. Anyone who had that link could use it while the tunnel was running.</p>
+        <p><strong>With Google single sign-on (SSO),</strong> the same button points to a stable address on a named tunnel. The gateway offers <strong>Sign in with Google</strong> and checks the verified email against the app’s invitation list. A forwarded link still asks for an invited account. Drive sharing and app invitations can be granted or revoked separately.</p>
+        <div class="security-actions">
+          <a class="btn btn-sm" href="{{ '/security/remote-access/#google-docs' | relative_url }}">Set up the Google Docs launcher</a>
+          <a class="security-link" href="{{ '/blog/robos-shopping-lists-android-pwa-google-gated-voice-sync/' | relative_url }}">Read about the Quick Tunnel prototype</a>
         </div>
-        <div class="tunnel-initiation">
-          <div class="auth-exchange reverse"><strong>Cloudflare</strong><span><small>Outbound connection</small><i aria-hidden="true"></i></span><strong>cloudflared</strong></div>
-          <p>Browser requests travel back through the connection the server initiated. Your router needs no inbound port forwarding.</p>
+      </div>
+      <figure class="security-preview">
+        <a href="{{ '/assets/blog/shopping-lists/06-google-doc-timestamped-table.png' | relative_url }}">
+          <img src="{{ '/assets/blog/shopping-lists/06-google-doc-timestamped-table.png' | relative_url }}" alt="Original Grocery Shopping List document with the Open Grocery Interactive Add/Remove Form link above the shopping list" width="980" height="860" loading="lazy">
+        </a>
+        <figcaption>The original Grocery Doc with the launch button above the list.</figcaption>
+      </figure>
+    </article>
+  </section>
+
+  <section class="security-section" id="keys-and-passwords" aria-labelledby="keys-heading">
+    <h2 id="keys-heading">Passwords and hardware keys</h2>
+    <div class="security-grid">
+      <article class="card">
+        <h3>Pass Manager</h3>
+        <p>Keep passwords, API tokens, and notes in an encrypted KeePassXC vault. With a compatible YubiKey or FIDO2 key, choose touch unlock with a password fallback, touch-only unlock, or require both the key and your master password.</p>
+        <a class="security-link" href="{{ '/pass-manager/' | relative_url }}">Set up a YubiKey-protected vault</a>
+      </article>
+      <article class="card">
+        <h3>RobOS Hardware Keys</h3>
+        <p>Inspect a security key, test physical touch, and manage FIDO2 PINs and passkeys. On Linux, create hardware-backed SSH keys, configure Git commit signing, or enroll a key for touch approval with PAM.</p>
+        <a class="security-link" href="{{ '/physical-keys/' | relative_url }}">Configure and test a physical key</a>
+      </article>
+      <article class="card">
+        <h3>Security Setup</h3>
+        <p>Initialize GPG, the traditional Unix <code>pass</code> store, and an SSH key on Linux. Pass Unlock manages the local unlock session for the password store.</p>
+        <div class="security-actions">
+          <a class="security-link" href="{{ '/security-setup/' | relative_url }}">Set up desktop credentials</a>
+          <a class="security-link" href="{{ '/pass-unlock/' | relative_url }}">Pass Unlock reference</a>
         </div>
-      </figure>
-      <dl class="security-boundaries">
-        <div><dt>Public endpoint</dt><dd>Cloudflare accepts HTTPS for the registered hostname.</dd></div>
-        <div><dt>App gateway</dt><dd>Only the gateway on <code>127.0.0.1:19408</code> receives tunneled requests.</dd></div>
-        <div><dt>Admin interface</dt><dd><code>127.0.0.1:19407</code> stays off the public route. Admins connect locally or over an SSH forward.</dd></div>
-      </dl>
-      <p><a href="https://developers.cloudflare.com/tunnel/configuration/">Cloudflare Tunnel connection requirements</a></p>
-    </section>
-    <section id="sign-in" aria-labelledby="sign-in-heading">
-      <h2 id="sign-in-heading">Who gets through</h2>
-      <figure class="security-diagram">
-        <figcaption>Google sign-in and the RobOS access check</figcaption>
-        <ol class="auth-flow">
-          <li>
-            <div class="auth-exchange"><strong>Browser</strong><span><i aria-hidden="true"></i><small>Open app link</small></span><strong>RobOS</strong></div>
-            <p>RobOS starts sign-in when the visitor selects <strong>Sign in with Google</strong>.</p>
-          </li>
-          <li>
-            <div class="auth-exchange"><strong>Browser</strong><span><i aria-hidden="true"></i><small>Sign in</small></span><strong>Google</strong></div>
-            <p>Google authenticates the visitor and returns an authorization code through the browser.</p>
-          </li>
-          <li>
-            <div class="auth-exchange"><strong>Browser</strong><span><i aria-hidden="true"></i><small>Return code</small></span><strong>RobOS</strong></div>
-            <p>The browser sends the code to the app’s <code>/.robos/access/callback</code> over the same tunnel.</p>
-          </li>
-          <li>
-            <div class="auth-exchange"><strong>RobOS</strong><span><i aria-hidden="true"></i><small>Exchange code</small></span><strong>Google</strong></div>
-            <p>RobOS verifies the signed ID token and checks the verified email against the invitation for this app. A match creates a signed session cookie. Otherwise, access is denied.</p>
-          </li>
-          <li>
-            <div class="auth-exchange"><strong>Browser</strong><span><i aria-hidden="true"></i><small>Send session</small></span><strong>RobOS</strong></div>
-            <p>The gateway checks the session and the current invitation on each request before forwarding to the app. Revoking the invitation ends access, including active streams and WebSockets.</p>
-          </li>
-        </ol>
-      </figure>
-      <p>Google sign-in uses <code>openid</code> and <code>email</code>. Sharing individual Google Drive documents uses a separate, optional connection.</p>
-    </section>
-    <section id="setup" aria-labelledby="setup-heading">
-      <h2 id="setup-heading">Set up a public app link</h2>
-      <div class="security-step" id="robos-server">
-        <h3>1. Start the RobOS service</h3>
-        <p>Start the web app you want to share. From the RobOS checkout on your Linux server, run the installer as the service owner.</p>
-        <pre><code>bash packages/remote-access/install-server.sh
-curl --fail http://127.0.0.1:19407/health</code></pre>
-        <p>The installer starts a systemd user service. Run the Cloudflare connector on the same host.</p>
-      </div>
-      <div class="security-step" id="cloudflare-setup">
-        <h3>2. Connect Cloudflare</h3>
-        <p>Under <strong>Networking → Tunnels</strong>, create a named tunnel. Follow Cloudflare’s instructions to install <code>cloudflared</code> as a service on the RobOS server. Wait for the tunnel to report healthy and keep its connector token private.</p>
-        <h4>Use your own Cloudflare domain</h4>
-        <p>Under the tunnel’s <strong>Routes</strong>, add a <strong>Published application</strong> route for a hostname such as <code>shopping.example.com</code>. Set the Service URL to <code>http://127.0.0.1:19408</code> and leave the HTTP Host Header override empty so the gateway receives the public hostname.</p>
-        <h4>Use a <code>workers.dev</code> hostname</h4>
-        <ol>
-          <li>In <strong>Workers VPC → Services</strong>, make an HTTP VPC Service through your named tunnel. Set the host to <code>127.0.0.1</code> and port to <code>19408</code>. The Worker uses this service through the tunnel directly.</li>
-          <li>Create a Worker on the Free plan, use the RobOS Worker relay as its module code, and bind the VPC Service as <code>ROBOS_GATEWAY</code>.</li>
-          <li>Set <code>ROBOS_PUBLIC_HOST</code> to the Worker’s exact hostname, without the URL scheme or a trailing slash. Deploy and use that hostname in Google and RobOS.</li>
-        </ol>
-        <p>Workers VPC is available on the Free plan during its open beta. Standard Workers limits apply.</p>
-        <ul class="security-links">
-          <li><a href="https://developers.cloudflare.com/tunnel/get-started/">Tunnel setup</a></li>
-          <li><a href="https://developers.cloudflare.com/workers-vpc/get-started/">Workers VPC setup</a></li>
-          <li><a href="https://developers.cloudflare.com/workers-vpc/platform/pricing/">VPC pricing</a></li>
-          <li><a href="https://github.com/nddipiazza/robos/blob/main/packages/remote-access/workers-vpc/worker.mjs">Worker relay source</a></li>
-        </ul>
-      </div>
-      <div class="security-step" id="google-setup">
-        <h3>3. Configure Google sign-in</h3>
-        <ol>
-          <li>Open <strong>Google Auth Platform</strong> in a Google Cloud project. Fill in <strong>Branding</strong> and choose <strong>External</strong> in <strong>Audience</strong> for personal Gmail accounts or users outside your Google Workspace organization.</li>
-          <li>Under <strong>Clients</strong>, create a <strong>Web application</strong>. Add <code>https://shopping.example.com/.robos/access/callback</code> under <strong>Authorized redirect URIs</strong>, using your app’s exact hostname. Add a redirect URI for every app hostname you register.</li>
-          <li>In RobOS Remote Access, open <strong>Settings → Google sign-in for invitees</strong> and save the client ID and secret. The secret belongs on the RobOS server. Google’s test-user list requirement exempts these identity-only scopes.</li>
-        </ol>
-        <ul class="security-links">
-          <li><a href="https://console.cloud.google.com/auth/clients">Google Auth Platform Clients</a></li>
-          <li><a href="https://developers.google.com/identity/openid-connect/openid-connect">Google OpenID Connect</a></li>
-          <li><a href="https://support.google.com/cloud/answer/15549945">Google audience and testing rules</a></li>
-        </ul>
-      </div>
-      <div class="security-step" id="invite">
-        <h3>4. Register, invite, and verify</h3>
-        <ol>
-          <li>In <strong>Web apps → Add or edit a web app</strong>, enter the public hostname and the web app’s local port. Select <strong>Google through RobOS</strong> and choose the app integration. For Shopping Lists, select <strong>Shopping Lists</strong> and use port <code>19225</code>.</li>
-          <li>Under <strong>Create an app invitation</strong>, select the app and add the guest’s Google email. In <strong>Access → By resource</strong>, select the app and copy its link. The guest can save it as a browser bookmark.</li>
-          <li>Test the link in a private browser window, preferably over cellular data. Verify an invited Google account can open it and an uninvited account is denied. Use <strong>Access → By recipient</strong> to review or revoke a grant.</li>
-        </ol>
-        <p>Remote Access grants entry to the app. Check what invited users can see and change inside any general web app before sharing it.</p>
-        <ul class="security-links">
-          <li><a href="{{ '/remote-access/' | relative_url }}">Remote Access app reference</a></li>
-          <li><a href="https://github.com/nddipiazza/robos/tree/main/packages/remote-access#use-cloudflare-access">Use a Cloudflare Access policy</a></li>
-        </ul>
-      </div>
-    </section>
-    <details class="security-screenshot">
-      <summary>See invitations in the Remote Access app</summary>
-      <img src="../assets/security/remote-access.png" alt="Remote Access desktop app showing a Shopping Lists invitation and a separate Grocery document permission for an example user" width="1120" height="660" loading="lazy">
-    </details>
-    <aside class="security-related" id="zero-leak-vpn-app-sandbox" aria-label="Other security guides">
-      <a href="{{ '/security/vpn-sandbox/' | relative_url }}">VPN Sandbox kill-switch proof</a>
-    </aside>
-  </div>
+      </article>
+      <article class="card">
+        <h3>Account sign-in</h3>
+        <p>Git Login Manager checks GitHub CLI sign-in, SSH connectivity, and Git identity. Cloud Accounts manages connected accounts and offers browser sign-in and token checks for Google.</p>
+        <div class="security-actions">
+          <a class="security-link" href="{{ '/git-login-manager/' | relative_url }}">Git Login Manager</a>
+          <a class="security-link" href="{{ '/cloud-accounts/' | relative_url }}">Cloud Accounts</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="security-section" id="network-security" aria-labelledby="network-heading">
+    <h2 id="network-heading">Network security</h2>
+    <div class="security-grid">
+      <article class="card" id="zero-leak-vpn-app-sandbox">
+        <h3>VPN Sandbox</h3>
+        <p>Route selected Linux apps through OpenVPN in their own network namespace. In the live kill-switch test, the kernel blocked the sandbox’s HTTPS, TCP, and UDP probes after OpenVPN stopped.</p>
+        <div class="security-actions">
+          <a class="security-link" href="{{ '/vpn-sandbox/' | relative_url }}">VPN Sandbox app</a>
+          <a class="security-link" href="{{ '/security/vpn-sandbox/' | relative_url }}">See the kill-switch test</a>
+        </div>
+      </article>
+      <article class="card">
+        <h3>VPN Servers</h3>
+        <p>Manage encrypted VPN account credentials and OpenVPN profiles, then test the provider connection before launching an app in the sandbox.</p>
+        <a class="security-link" href="{{ '/vpn-servers/' | relative_url }}">Manage VPN accounts and servers</a>
+      </article>
+      <article class="card">
+        <h3>Private Networks and App Mesh</h3>
+        <p>Connect your RobOS machines and app services across networks. The built-in mesh uses mutual TLS and checks each peer against its pinned certificate fingerprint.</p>
+        <div class="security-actions">
+          <a class="security-link" href="{{ '/p2p/' | relative_url }}">Connect your RobOS devices</a>
+          <a class="security-link" href="{{ '/app-mesh/' | relative_url }}">App Mesh reference</a>
+        </div>
+      </article>
+      <article class="card">
+        <h3>Remote Access</h3>
+        <p>Share a browser link to a self-hosted app without opening an inbound router port. The RobOS gateway checks app invitations, and the desktop app shows which recipients have access.</p>
+        <a class="security-link" href="{{ '/security/remote-access/' | relative_url }}">Read the Cloudflare and Google sign-in guide</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="security-section" id="data-and-agents" aria-labelledby="data-heading">
+    <h2 id="data-heading">Data and AI</h2>
+    <div class="security-grid">
+      <article class="card">
+        <h3>Config Sync</h3>
+        <p>Sync app settings between machines. Recognized credential fields are stripped before upload, and a vault passphrase encrypts the synced files and manifest.</p>
+        <a class="security-link" href="{{ '/config-management/#security' | relative_url }}">How Config Sync protects settings</a>
+      </article>
+      <article class="card">
+        <h3>Prompt Security Guard</h3>
+        <p>Scan prompts for credentials, personal data, and common prompt-injection patterns in supported AI flows. Choose whether to redact matches, block prompts with matches, or record findings in a local audit log.</p>
+        <a class="security-link" href="{{ '/training/harness-and-security/prompt-security-guard/' | relative_url }}">Configure the guard and see where it runs</a>
+      </article>
+      <article class="card">
+        <h3>Temporary agent profiles</h3>
+        <p>Give a command a temporary home directory and environment, then remove that directory when the profile ends. Commands retain the privileges of the account that launched them.</p>
+        <a class="security-link" href="{{ '/training/harness-and-security/agent-profiles/' | relative_url }}">See what a profile isolates</a>
+      </article>
+      <article class="card">
+        <h3>Evidence-based code review</h3>
+        <p>Review changes and test evidence together, with required steps and approvals tied to the commit under review.</p>
+        <a class="security-link" href="{{ '/code-review/evidence-based/' | relative_url }}">Read the review and approval workflow</a>
+      </article>
+    </div>
+  </section>
 </div>
+<script>
+  // Keep bookmarks to sections of the old Security page working.
+  const remoteAccessSections = ['#connectivity', '#sign-in', '#setup', '#robos-server', '#cloudflare-setup', '#google-setup', '#invite'];
+  if (remoteAccessSections.includes(window.location.hash)) {
+    window.location.replace('{{ '/security/remote-access/' | relative_url }}' + window.location.hash);
+  }
+</script>

@@ -1,0 +1,123 @@
+.security-hub {
+  padding-bottom: clamp(48px, 7vw, 84px);
+}
+
+.security-hub .page-h {
+  padding-top: clamp(42px, 7vw, 84px);
+  padding-bottom: 12px;
+}
+
+.security-section {
+  padding: 0;
+  margin-top: clamp(30px, 5vw, 58px);
+}
+
+.security-section h2 {
+  font-size: clamp(1.55rem, 3.3vw, 2.15rem);
+  line-height: 1.18;
+  letter-spacing: -.025em;
+  margin-bottom: 16px;
+}
+
+.security-section [id], .security-section {
+  scroll-margin-top: 82px;
+}
+
+.security-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.security-grid .card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(18px, 3vw, 26px);
+}
+
+.security-grid .card p {
+  margin-bottom: 14px;
+}
+
+.security-grid .card > :last-child {
+  margin-top: auto;
+}
+
+.security-link {
+  color: var(--accent);
+  font-size: .91rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.security-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 18px;
+  align-items: center;
+}
+
+.security-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
+  gap: clamp(20px, 4vw, 44px);
+  align-items: center;
+  padding: clamp(20px, 4vw, 40px);
+}
+
+.security-story .eyebrow {
+  margin-bottom: 8px;
+}
+
+.security-story p:not(.eyebrow) {
+  margin-bottom: 13px;
+  line-height: 1.6;
+}
+
+.security-story strong {
+  color: var(--fg);
+}
+
+.security-story .security-actions {
+  margin-top: 20px;
+}
+
+.security-preview {
+  margin: 0;
+}
+
+.security-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.security-preview figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: .84rem;
+}
+
+@media (max-width: 760px) {
+  .security-grid, .security-story {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .security-overview .nav-in { gap: 8px; }
+  .security-overview .nav-r { gap: 5px; }
+  .security-overview .nav-r .btn-sm { padding-inline: 9px; }
+}
+
+@media (max-width: 360px) {
+  .security-overview .nav-in { padding-inline: 12px; }
+  .security-overview .nav-r a[aria-label="Community Discord Channel"] { display: none; }
+}

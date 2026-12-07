@@ -13,7 +13,7 @@ icon: remote-access.svg
 
 Share bookmarkable links to apps on your RobOS server. The server holds the invitations, Google verifies the visitor’s email, and Cloudflare Tunnel connects outbound so you can keep inbound ports closed.
 
-[Set up Cloudflare, Google sign-in, and your first invitation]({{ '/security/' | relative_url }})
+[Set up Cloudflare, Google sign-in, and your first invitation]({{ '/security/remote-access/' | relative_url }})
 
 ## Source and integration
 
