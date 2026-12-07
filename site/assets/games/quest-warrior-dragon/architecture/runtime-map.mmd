@@ -1,0 +1,25 @@
+%%{init: {"theme":"base","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":38,"rankSpacing":31},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"18px","lineColor":"#48584e","textColor":"#202820","edgeLabelBackground":"#fff9e9"}}}%%
+flowchart TB
+    Project["project.godot"]
+    Title["TitleScreen"]
+    Select["SaveSelect"]
+    Map["Current map scene"]
+    Battle["BattleOverlay<br/>child of the map during combat"]
+    Data["DataManager<br/>content indexed by ID"]
+    State["GameState<br/>adventure progress"]
+    Project -->|F5 starts here| Title
+    Title -->|Confirm| Select
+    Select -->|New game or resume| Map
+    Map -->|Encounter| Battle
+    Project -->|Autoload| Data
+    Project -->|Autoload| State
+    Data -->|Monster records| Map
+    Select -->|Reset or restore| State
+    State -->|Inventory and spawn| Map
+    class Project entry
+    class Title,Select,Map,Battle scene
+    class Data,State data
+    classDef entry fill:#faeec5,stroke:#a97a3e,color:#292218,stroke-width:2px
+    classDef scene fill:#dcebd7,stroke:#52725c,color:#17261b,stroke-width:2px
+    classDef data fill:#e0e6f5,stroke:#596b9b,color:#1b2443,stroke-width:2px
+    classDef check fill:#f7e1d4,stroke:#a35b42,color:#3a231d,stroke-width:2px

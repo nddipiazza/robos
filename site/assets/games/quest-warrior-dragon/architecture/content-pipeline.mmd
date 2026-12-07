@@ -1,0 +1,20 @@
+%%{init: {"theme":"base","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":38,"rankSpacing":31},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"18px","lineColor":"#48584e","textColor":"#202820","edgeLabelBackground":"#fff9e9"}}}%%
+flowchart TB
+    Json["data/v1/monsters.json<br/>Editable records"]
+    Schema["schemas/v1/monsters.schema.json<br/>Record rules"]
+    Gen["Schema generator<br/>Build-time tool"]
+    Model["Generated v1 GDScript model"]
+    Read["DataManager parses JSON<br/>and checks the model round trip"]
+    Index["Monster lookup keyed by strings like slime"]
+    Battle["BattleTest requests slime<br/>BattleOverlay receives the record"]
+    Schema --> Gen --> Model
+    Json --> Read
+    Model --> Read
+    Read --> Index --> Battle
+    class Json,Schema entry
+    class Gen,Model,Read,Index data
+    class Battle scene
+    classDef entry fill:#faeec5,stroke:#a97a3e,color:#292218,stroke-width:2px
+    classDef scene fill:#dcebd7,stroke:#52725c,color:#17261b,stroke-width:2px
+    classDef data fill:#e0e6f5,stroke:#596b9b,color:#1b2443,stroke-width:2px
+    classDef check fill:#f7e1d4,stroke:#a35b42,color:#3a231d,stroke-width:2px

@@ -1,0 +1,22 @@
+%%{init: {"theme":"base","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":38,"rankSpacing":31},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"18px","lineColor":"#48584e","textColor":"#202820","edgeLabelBackground":"#fff9e9"}}}%%
+flowchart TB
+    Map["Map encounter picks a monster"]
+    Prepare["Map suspends movement<br/>and adds BattleOverlay"]
+    Fight["BattleOverlay handles fight input<br/>and resolves the turn"]
+    State["GameState<br/>rewards and adventure stats"]
+    Outcome{"battle_ended(result)"}
+    Return["Map removes overlay<br/>and resumes"]
+    Defeat["Map runs defeat recovery"]
+    Map --> Prepare --> Fight
+    Fight -->|Applies results| State
+    Fight --> Outcome
+    Outcome -->|won or fled| Return
+    Outcome -->|lost| Defeat
+    class Map entry
+    class Prepare,Fight,Return,Defeat scene
+    class State data
+    class Outcome check
+    classDef entry fill:#faeec5,stroke:#a97a3e,color:#292218,stroke-width:2px
+    classDef scene fill:#dcebd7,stroke:#52725c,color:#17261b,stroke-width:2px
+    classDef data fill:#e0e6f5,stroke:#596b9b,color:#1b2443,stroke-width:2px
+    classDef check fill:#f7e1d4,stroke:#a35b42,color:#3a231d,stroke-width:2px

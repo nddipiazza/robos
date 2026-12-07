@@ -102,6 +102,7 @@
 .jrpg pre code { color: var(--jrpg-ink); }
 .jrpg-chapter p > img:only-child { display: block; width: min(100%, 29rem); height: auto; border: 1px solid var(--jrpg-line); }
 .jrpg-chapter p > img:is([src*="/godot-editor-"], [src*="/vscode-"], [src*="/dashboard-milestone-"]) { width: 100%; }
+.jrpg-chapter p > img:only-child[src*="/architecture/"] { width: auto; max-width: 100%; max-height: 42rem; }
 .jrpg-lab, .jrpg-quiz { margin: 1.15rem 0; padding: .95rem 1.15rem; border: 1px solid var(--jrpg-line); background: var(--jrpg-panel); }
 .jrpg-lab ol { padding-left: 1.3rem; margin-bottom: 0; }
 .jrpg-lab li p { font-size: .88rem; color: var(--jrpg-muted); margin: .25em 0 .7em; }
@@ -175,6 +176,7 @@
   .jrpg-chapter p:has(> img:only-child) { break-inside: avoid; break-after: avoid; }
   .jrpg-chapter p > img:only-child { width: auto; max-width: 100%; max-height: 2.65in; }
   .jrpg-chapter p > img:is([src*="/godot-editor-"], [src*="/vscode-"], [src*="/dashboard-milestone-"]) { width: 100%; max-height: none; }
+  .jrpg-chapter p > img:only-child[src*="/architecture/"] { max-height: 5.75in; }
   .jrpg-chapter-head, .jrpg-chapter h3 { break-after: avoid; }
   .jrpg-lab li { break-inside: avoid; }
   .jrpg-lab, .jrpg-quiz { margin: .075in 0; padding: .065in .14in; }

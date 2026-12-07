@@ -76,7 +76,7 @@ courses:
     title: "Godot 4 JRPG Development with Quest: Warrior Dragon"
     topic: "Godot 4 and 2D JRPG development"
     difficulty: "Beginner to Intermediate"
-    duration: "About 30 hours including labs"
+    duration: "About 33 hours including labs"
     gitopsFile: ".robos/elearning.yaml"
     targetApplication: "urn:robos:jrpg:game:quest-warrior-dragon"
     modules:
@@ -136,6 +136,54 @@ courses:
           - "Trace a gold increment from the room to GameState and the save snapshot."
           - "Compare a room-local menu flag and an adventure-wide reward after re-entering the room."
           - "Explain where one proposed new quest flag should live."
+      - id: "architecture-runtime"
+        title: "Read the game’s architecture from startup"
+        durationMinutes: 30
+        overview: "Follow F5 through the title and save screens and see which Godot nodes live across scene changes."
+        labSteps:
+          - "Find run/main_scene and one autoload in project.godot."
+          - "Run from the title to a new adventure and inspect the Remote tree at both points."
+          - "Read SaveSelect._confirm_selection() and compare it with a direct F6 run of ThroneRoom."
+      - id: "architecture-movement"
+        title: "Trace shared movement across two rooms"
+        durationMinutes: 35
+        overview: "Step through GridMovement in the throne room and Charlock B4 to identify behavior the maps share."
+        labSteps:
+          - "Follow the extends lines for ThroneRoom and CharlockCastleB4."
+          - "Start Charlock B4 from DebugLaunch, then try Up and Right from (1, 1)."
+          - "Compare a locked throne-room door attempt in the same base frame."
+      - id: "architecture-content"
+        title: "Follow content from JSON into a running battle"
+        durationMinutes: 30
+        overview: "Trace the Slime record through its schema, generated model, DataManager lookup, and live consumer."
+        labSteps:
+          - "Find the Slime record and compare its key and HP fields with the monster schema."
+          - "Run BattleTest and inspect the result of get_monster and the argument to start_battle."
+          - "On a scratch copy, validate a legal change to both HP bounds and restart the fixture."
+      - id: "architecture-battle"
+        title: "Trace the handoff from a map to battle"
+        durationMinutes: 30
+        overview: "See how a map creates BattleOverlay, transfers input, and handles the fight result."
+        labSteps:
+          - "Read DungeonMap._start_battle() and find the overlay child and battle_ended connection."
+          - "Run BattleTest and trace one Fight press in BattleOverlay."
+          - "Compare the BattleTest exit callback with the DungeonMap result callback."
+      - id: "architecture-save"
+        title: "Follow a save from the room to disk and back"
+        durationMinutes: 30
+        overview: "Trace the values that survive restarting the game and see how a scene restores an opened chest."
+        labSteps:
+          - "Read a copy of a practice save or a checked-in fixture and locate the scene, tile, gold, and openedChests fields."
+          - "Follow _ask_king_save() into save_to_disk(), then find the resume branch in SaveSelect."
+          - "Trace one opened-chest ID from the saved dictionary back to the room’s rebuilt state."
+      - id: "architecture-verification"
+        title: "Observe the same game through a test fixture"
+        durationMinutes: 25
+        overview: "Connect a Gherkin fixture, real input, and an observable response from the running scene."
+        labSteps:
+          - "Read the throne-room door feature and locate one matching Python Given step."
+          - "Read /state in a local debug run before and after a legal step."
+          - "Plan a check for repeating DOOR after the first successful unlock."
       - id: "jrpg-design"
         title: "JRPG game design refresher"
         durationMinutes: 12

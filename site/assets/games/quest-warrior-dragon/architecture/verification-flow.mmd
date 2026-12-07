@@ -1,0 +1,19 @@
+%%{init: {"theme":"base","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":38,"rankSpacing":31},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"18px","lineColor":"#48584e","textColor":"#202820","edgeLabelBackground":"#fff9e9"}}}%%
+flowchart TB
+    Case["Gherkin scenario or manual test<br/>Starting map, cell, facing and pack"]
+    Launch["DebugLaunch creates the fixture"]
+    Input["Keyboard input or game test driver"]
+    Game["The running Godot scene applies the rule"]
+    State["Visible outcome and live state<br/>GameControlServer exposes /state"]
+    Assert["Compare with expected tile<br/>and inventory"]
+    Case --> Launch --> Game
+    Case --> Input --> Game
+    Game --> State --> Assert
+    class Case,Launch entry
+    class Input,Game scene
+    class State data
+    class Assert check
+    classDef entry fill:#faeec5,stroke:#a97a3e,color:#292218,stroke-width:2px
+    classDef scene fill:#dcebd7,stroke:#52725c,color:#17261b,stroke-width:2px
+    classDef data fill:#e0e6f5,stroke:#596b9b,color:#1b2443,stroke-width:2px
+    classDef check fill:#f7e1d4,stroke:#a35b42,color:#3a231d,stroke-width:2px

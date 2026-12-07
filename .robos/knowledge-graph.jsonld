@@ -20429,7 +20429,8 @@
         "https://godotengine.org/download/archive/4.7.2-stable/",
         "https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html",
         "https://marketplace.visualstudio.com/items?itemName=geequlim.godot-tools",
-        "https://marketplace.visualstudio.com/items?itemName=CucumberOpen.cucumber-official"
+        "https://marketplace.visualstudio.com/items?itemName=CucumberOpen.cucumber-official",
+        "https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -20439,33 +20440,38 @@
           "title": "The developer’s loop"
         },
         {
-          "id": "maps",
+          "id": "architecture",
           "start": 8,
+          "title": "How the game fits together"
+        },
+        {
+          "id": "maps",
+          "start": 14,
           "title": "Movement, maps and input"
         },
         {
           "id": "world",
-          "start": 16,
+          "start": 22,
           "title": "Data and the playable world"
         },
         {
           "id": "battle",
-          "start": 26,
+          "start": 32,
           "title": "Combat, equipment and progression"
         },
         {
           "id": "quality",
-          "start": 33,
+          "start": 39,
           "title": "Persistence and verification"
         },
         {
           "id": "ship",
-          "start": 41,
+          "start": 47,
           "title": "Review, playtest and ship"
         }
       ],
       "robos:difficulty": "Beginner to Intermediate",
-      "robos:estimatedDuration": "About 30 hours including labs",
+      "robos:estimatedDuration": "About 33 hours including labs",
       "robos:gitopsFile": ".robos/elearning.yaml",
       "robos:modules": [
         {
@@ -20719,6 +20725,222 @@
           ],
           "title": "Find the owner of mutable game state",
           "unit": "editor"
+        },
+        {
+          "body": "### Start with the scene that actually opens\n\nOpen `games/quest-warrior-dragon/project.godot` and find `run/main_scene`. It points to `TitleScreen.tscn`. Press **F5** from a different scene tab and confirm that the title still opens. This setting tells you more about startup than the name of a folder or the presence of a file called `Main.gd`.\n\n![Project settings start TitleScreen, then SaveSelect passes control to a map. DataManager and GameState remain loaded, and the map creates BattleOverlay when needed.](/assets/games/quest-warrior-dragon/architecture/runtime-map.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/runtime-map.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/runtime-map.mmd)\n\nFollow the left side through one new game. `TitleScreen.gd` advances to `SaveSelect.tscn` after confirmation. `SaveSelect.gd` handles a new adventure in `_confirm_selection()`. It resets `GameState` and queues a scene change to `ThroneRoom.tscn`. For a saved adventure, it restores the selected log and opens the scene named in that record. The title and save screens respond to input while they are active, then hand off to the next scene.\n\n### Keep the current scene and the shared nodes separate in your head\n\nThe `[autoload]` section of `project.godot` lists scripts that Godot adds under `/root` when the project runs. You can watch them in the **Remote** tree. Find `GameState` and `DataManager` at the title, then look again in the throne room. The current scene changed. Those nodes stayed alive. A room can read adventure data without loading the title screen or save menu to get it. [Godot’s autoload guide](https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html)\n\nThe distinction matters when you decide where to keep a value. The current room can own the command cursor. Changing rooms can discard it safely. The adventure needs the hero’s inventory in the next room, so that value is carried through `GameState`. There are also scene-local mirrors. Read the room's assignments when entering and leaving to see when a copy is synchronized. Two names related to a player can be live at the same time.\n\n### Use the diagram to find a useful breakpoint\n\nSuppose the title works and a fresh adventure never reaches the throne room. Put one breakpoint in `SaveSelect._confirm_selection()` and launch with **F5**. Select **BEGIN A NEW QUEST**. Step until you know whether the code chose the new-game branch and reached the call that schedules the scene change. Because the change is deferred, continue before deciding that the active scene stayed put.\n\nNow run the throne room directly with **F6**. Godot still loads the autoloads. It skips the title and save-selection path. A successful direct room run establishes that this particular entry can load the room. If the normal launch still fails, return to the earlier handoff and compare the state each run supplied.\n\nBefore moving on, take a note with three facts. Name the configured first scene, the method that chooses the next scene, and one node that stays under `/root`. For a quick check, pick one of the arrows in the diagram and explain it using a filename and an observation from the running game.",
+          "durationMinutes": 30,
+          "id": "architecture-runtime",
+          "labStepDetails": [
+            {
+              "expected": "The configured entry is TitleScreen.tscn. A shared node such as GameState starts beneath the root."
+            },
+            {
+              "expected": "The active scene changes, while GameState and DataManager remain."
+            },
+            {
+              "expected": "You can name which part of the new-adventure handoff the direct room run skips."
+            }
+          ],
+          "labSteps": [
+            "Find run/main_scene and one autoload in project.godot.",
+            "Run from the title to a new adventure and inspect the Remote tree at both points.",
+            "Read SaveSelect._confirm_selection() and compare it with a direct F6 run of ThroneRoom."
+          ],
+          "overview": "Follow F5 through the title and save screens and see which Godot nodes live across scene changes.",
+          "quiz": [
+            {
+              "answer": "The GameState autoload.",
+              "explanation": "GameState is created as an autoload and is available across the scene changes.",
+              "options": [
+                "The GameState autoload.",
+                "The TitleScreen scene root.",
+                "The save menu selection cursor."
+              ],
+              "question": "What survives the title-to-room scene changes in this trace?"
+            }
+          ],
+          "title": "Read the game’s architecture from startup",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Find out what the base owns\n\nRead `scripts/ThroneRoom.gd` from the first line. It extends `scripts/GridMovement.gd`. Now follow `CharlockCastleB4.gd` through `DungeonMap.gd` to the same base. A new floor built on `DungeonMap.gd` gets the same step acceptance and interpolation while it supplies a different map. The course’s shared movement source is linked near the top of the web guide.\n\n![The map proposes a target, the shared GridMovement base rejects or commits it, and the map handles arrival after interpolation completes.](/assets/games/quest-warrior-dragon/architecture/movement-path.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/movement-path.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/movement-path.mmd)\n\nIn the throne room, `move_hero()` handles the room’s facing and computes a candidate cell with `_hero_tile + dir`. Read its call to `_try_grid_step()`. The caller passes three things. There is a destination cell, a callable for the map's walkability rule, and a camera target for the new cell. You can put a breakpoint in the common method without needing to know how every room decides whether a tile is walkable.\n\nThe order in the base is useful for debugging. First it rejects movement if a step is in progress or the map rejects the candidate. Then it commits `_hero_tile`, remembers the camera endpoints, and starts the step. `_advance_grid_step()` moves the camera between those endpoints using the elapsed frame progress. The method returns true once at arrival. The caller decides what arrival means. For example, DungeonMap calls `_on_step()` to apply dungeon consequences.\n\n### Observe a blocked action in Charlock B4\n\nOpen `DebugLaunch.tscn` in Godot and press **F6**. Choose **Charlock B4** under **Map Positions**, then click **LAUNCH**. The hero begins at `(1, 1)`. Put a breakpoint at the start of `GridMovement._try_grid_step()`. Tap Up. You should see the candidate `(1, 0)` and the original cell `(1, 1)`. Follow the map rule. The base exits before assigning the new cell.\n\nContinue and tap Right. Now the candidate is `(2, 1)`. Step through the accepted assignment and watch the camera position afterward. There is a brief period in which the logical cell has changed while the camera has yet to reach the target. That is expected. Other systems can react at the explicit completion point when they need the hero to have finished the step.\n\n### Use the same trace in a different room\n\nOpen the throne-room preset and walk to the closed door at `(5, 8)` from `(5, 7)`. Reuse the breakpoint. The top frame is the same base function. A different scene supplied the walkability rule. A solid boundary and a locked door both reject a candidate, though the rules behind them differ. Give the hero a key through the debug preset and open the door through the normal command. Then try the same direction again.\n\nWrite down which code answered “can I enter?” and which code committed the movement. If your next task is to add a room, decide which existing map base to extend and which local rule the room needs. Take the tiled-room lab next if you want to apply the base in a scene you build yourself.",
+          "durationMinutes": 35,
+          "id": "architecture-movement",
+          "labStepDetails": [
+            {
+              "expected": "ThroneRoom extends GridMovement directly. CharlockCastleB4 reaches it through DungeonMap."
+            },
+            {
+              "expected": "Up targets a blocked cell at (1, 0). Right commits (2, 1) and completes one shared movement step."
+            },
+            {
+              "expected": "The same base checks a different map rule and leaves the hero in place until the door opens."
+            }
+          ],
+          "labSteps": [
+            "Follow the extends lines for ThroneRoom and CharlockCastleB4.",
+            "Start Charlock B4 from DebugLaunch, then try Up and Right from (1, 1).",
+            "Compare a locked throne-room door attempt in the same base frame."
+          ],
+          "overview": "Step through GridMovement in the throne room and Charlock B4 to identify behavior the maps share.",
+          "quiz": [
+            {
+              "answer": "The walkability rule supplied by the map.",
+              "explanation": "GridMovement calls the provided rule before committing a new logical cell.",
+              "options": [
+                "The interpolation in GridMovement.",
+                "The walkability rule supplied by the map.",
+                "The sprite animation frame."
+              ],
+              "question": "Who determines whether the proposed cell contains a locked door the hero can enter?"
+            }
+          ],
+          "title": "Trace shared movement across two rooms",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Follow a Slime from the file into a battle\n\nOpen `data/v1/monsters.json` and find the entry whose `key` is `slime`. Read the numeric `id`, the string key and the visible name. They coexist in the same record. `DataManager` indexes monsters by the string `key`, and `BattleTest` asks for the record using that key. Knowing which identifier the caller uses saves time when two records have similar names.\n\n![A JSON Schema feeds the generated model. DataManager reads the monster JSON through that model, indexes the data, and supplies the record consumed by BattleTest and BattleOverlay.](/assets/games/quest-warrior-dragon/architecture/content-pipeline.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/content-pipeline.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/content-pipeline.mmd)\n\n`schemas/v1/monsters.schema.json` defines the shape and valid values for those records. The game’s generator turns the schemas into GDScript models in `src/generated/v1/`. When the game starts, `DataManager._load_typed_json()` reads JSON, constructs its generated model, and checks that converting the model back preserves the data. When loading succeeds, `load_all_data()` builds named lookups and emits `EventBus.data_loaded`.\n\nFollow one call downstream. Run `BattleTest.tscn` in Godot with **F6**, or choose Slime in the debug launcher’s **Battle** tab. At the call to `DataManager.get_monster()`, check the key and the returned dictionary. Continue to the call to `start_battle()` on `BattleOverlay` and compare the dictionary. This fixture proves what the real battle receives without relying on a random overworld encounter.\n\n### Match the error to the source of the problem\n\nStart from one of three symptoms. A bad comma prevents the parser from producing a record. A string in an integer field can parse successfully and fail the data contract. A battle with legal values can still feel too easy. The first two are file and validation problems. The third needs evidence from play.\n\nThe size and type of a field belong to the content contract. A hit in a fight changes that battle’s current HP. It never edits the source monster row to represent the wound. When the next fight starts, it can look up the same definition again. This distinction is the reason you can balance an enemy by changing one shared record while keeping two battles’ live state independent.\n\n### Pick the smallest edit that answers a question\n\nIn a scratch copy, set both Slime HP bounds to 5 so the range always starts the enemy at 5. Run `python tools/validate_v1_schemas.py` from the game folder if you have the validator dependencies installed. Restart the game so `DataManager` loads the updated content. Use a breakpoint in `BattleOverlay.start_battle()` to read the actual starting HP. The schema and generated files can stay as they are for a change to valid data.\n\nIf the HP never changes, check for the same checkout in your editor and Godot. Compare the row with the lookup result and the battle assignment. This narrows the problem to a saved file, a load or a runtime transfer. Revert the scratch edit when you finish. The JSON Schema and authoring lessons later in the course go deeper into modifying contracts and using the optional KGraph viewer.",
+          "durationMinutes": 30,
+          "id": "architecture-content",
+          "labStepDetails": [
+            {
+              "expected": "You can distinguish the lookup key slime, the visible name, and the integer HP bounds."
+            },
+            {
+              "expected": "The selected definition reaches the overlay. The overlay owns current combat HP."
+            },
+            {
+              "expected": "Equal bounds give a predictable starting HP. The data-only edit leaves the generated model intact."
+            }
+          ],
+          "labSteps": [
+            "Find the Slime record and compare its key and HP fields with the monster schema.",
+            "Run BattleTest and inspect the result of get_monster and the argument to start_battle.",
+            "On a scratch copy, validate a legal change to both HP bounds and restart the fixture."
+          ],
+          "overview": "Trace the Slime record through its schema, generated model, DataManager lookup, and live consumer.",
+          "quiz": [
+            {
+              "answer": "The Slime row in data/v1/monsters.json.",
+              "explanation": "A data-only edit changes one record. The schema and generated model still describe the same shape.",
+              "options": [
+                "The generated monster GDScript model.",
+                "The Adventure Log save file.",
+                "The Slime row in data/v1/monsters.json."
+              ],
+              "question": "Which file would you edit to give only Slime five starting HP?"
+            }
+          ],
+          "title": "Follow content from JSON into a running battle",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Open the resource the map creates\n\nStart at `DungeonMap._check_encounter()`. Find where it selects a monster and calls `_start_battle()`. That method makes the map stop accepting movement, creates a `BattleOverlay` from its scene resource, adds it as a child, and calls `start_battle()` with the chosen monster key and record. The existing room stays in the tree while the battle runs.\n\n![A map picks a monster and starts BattleOverlay. The overlay applies results to GameState and signals won, fled, or lost back to the map.](/assets/games/quest-warrior-dragon/architecture/battle-lifecycle.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/battle-lifecycle.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/battle-lifecycle.mmd)\n\nOpen the **Remote** tree during an encounter. The map is still present and the overlay sits underneath it. Compare this handoff with title-to-save selection, which changes the current scene. A child overlay can share the map’s life without becoming the active scene in its place. When the battle ends, the caller can free the overlay and return the same room to the player.\n\n### Trace the two directions across the boundary\n\nThe map supplies the opponent and the state needed to begin the encounter. For example, the dungeon copies its current inventory to `GameState` before the overlay uses any herbs. In `BattleOverlay.gd`, `start_battle()` sets up combat state and `_do_fight()` handles the Fight action. During combat, the overlay owns its command selection and the monster’s live HP.\n\nWhen a battle ends, the overlay emits its own `battle_ended(result)` signal with `won`, `fled`, or `lost`. Find the connection in `DungeonMap._start_battle()`. The receiver frees the overlay, copies current values back from `GameState`, and handles the result. The defeat branch asks the map to run its recovery path. The overlay also publishes a combat event through `EventBus`. Follow the payload and the receiver to tell which signal you are inspecting.\n\n### Run one Fight action with a fixed enemy\n\nOpen `scenes/BattleTest.tscn` and run it with **F6**. This fixture starts a battle without walking the world. Break in `BattleOverlay.start_battle()` to read the monster key and initial record. Continue, choose **FIGHT**, and break in `_do_fight()`. Inspect the live enemy HP around the damage application. Compare it with the number reported on screen.\n\nThe fixture's exit callback closes its standalone run after the battle. A map would run its own callback, which is why BattleTest is suited to combat rules and a map run is suited to proving the room regains control. Use both when a change concerns how the battle ends and walking resumes.\n\n### Choose the right piece when something goes wrong\n\nIf an enemy never appears, trace what key the encounter selected and what record arrived in `start_battle()`. If damage is wrong after a valid action, stay in the overlay and read the branch that resolved it. If the victory message appears but the player cannot walk afterward, inspect the signal receiver and the map’s flags. The starting point changes with the first result that went wrong.\n\nWrite a short trace of a single battle using four facts. Name who chose the opponent, who handled a Fight input, which result signal was emitted, and what the caller did after receiving it. Use the combat lessons later in the course when you want to modify the damage calculation itself.",
+          "durationMinutes": 30,
+          "id": "architecture-battle",
+          "labStepDetails": [
+            {
+              "expected": "The map stops movement at the start and handles the result returned by its child."
+            },
+            {
+              "expected": "The selected attack changes live combat state and reports the result on screen."
+            },
+            {
+              "expected": "The fixture exits; the map frees the overlay and can resume walking or run defeat recovery."
+            }
+          ],
+          "labSteps": [
+            "Read DungeonMap._start_battle() and find the overlay child and battle_ended connection.",
+            "Run BattleTest and trace one Fight press in BattleOverlay.",
+            "Compare the BattleTest exit callback with the DungeonMap result callback."
+          ],
+          "overview": "See how a map creates BattleOverlay, transfers input, and handles the fight result.",
+          "quiz": [
+            {
+              "answer": "The map’s battle_ended receiver and movement flags.",
+              "explanation": "The map is responsible for reclaiming control after the overlay announces the outcome.",
+              "options": [
+                "The map’s battle_ended receiver and movement flags.",
+                "The schema for the monster name.",
+                "The title screen’s keyboard handler."
+              ],
+              "question": "Where should you look when victory displays but the hero still cannot walk?"
+            }
+          ],
+          "title": "Trace the handoff from a map to battle",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Find the two boundaries in a saved adventure\n\nOpen `ThroneRoom._cmd_talk_king()`. It copies values such as the current gold, inventory and opened chests from the room into `GameState`. Follow `_ask_king_save()` to the accepted option and the call to `GameState.save_to_disk(\"adventure_log.json\")`. That is the normal king-save path for the example in the diagram.\n\n![ThroneRoom synchronizes adventure values before GameState writes a log. SaveSelect reads the log, GameState restores its fields, and the destination scene rebuilds from them.](/assets/games/quest-warrior-dragon/architecture/save-boundary.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/save-boundary.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/save-boundary.mmd)\n\nThe file records values that can survive a restart. It includes a scene name, spawn, facing, resource totals, equipment and flags. Opening the file in a text editor will never show a live chest Sprite. The room can rebuild that part of the display using the opened-chest identifier and the map’s definition when it loads again.\n\nA checkpoint exported by a test or playthrough is a related path. `GameState.export_state_dict()` accepts a scene and current position. The king save writes an adventure log for the throne room. Before comparing two files, check which method produced them and which position that method represents. A checkpoint taken elsewhere in the game can legitimately name another scene.\n\n### Read a save before you try writing one\n\nUse a copy of a practice log or one of the checked-in fixtures under `data/v1/save-states`. Identify the `scene`, `tile`, `gold` and `openedChests` fields. Find what your file would tell a new scene to restore. Leave your regular `user://saves/adventure_log.json` intact during this reading exercise. The king save writes that filename again when accepted.\n\nFollow the read side in `SaveSelect.gd`. The selected adventure log enters `_confirm_selection()` as a dictionary. The resume branch resets the previous adventure values, then calls `GameState.load_state_dict(data)` before changing scenes. `GameState.normalize_save_keys()` handles spelling variations used by older saves. Follow one field into the live state, then find where the room consumes it during `_ready()`.\n\n### Diagnose a chest that looks closed after reload\n\nUse a scratch adventure or walk through the source path with a read-only fixture. Track one chest ID at four points. Check whether the room marked it open, whether the saved dictionary contains the same ID, whether the loader restored it, and whether the new room used it to redraw the chest. The first false result gives you the next file to examine.\n\nIf the chest looks closed but an additional TAKE gives no reward, the logical flag may be right while the visual restoration is missing. If TAKE gives a second reward, inspect the stored flag and the lookup key. Testing both the visible chest and the inventory afterwards distinguishes the two faults.\n\nFinish with a two-line ownership note. State which values outlive a room and which ones survive closing the process. The save and migration lessons later in the course turn this trace into an actual round-trip check with older and current fixture shapes.",
+          "durationMinutes": 30,
+          "id": "architecture-save",
+          "labStepDetails": [
+            {
+              "expected": "You can name the destination and one chest flag carried by the record."
+            },
+            {
+              "expected": "The live values cross a file boundary and load_state_dict restores them before the destination scene opens."
+            },
+            {
+              "expected": "You can tell whether a failure came from the saved value, the load, or the room applying it."
+            }
+          ],
+          "labSteps": [
+            "Read a copy of a practice save or a checked-in fixture and locate the scene, tile, gold, and openedChests fields.",
+            "Follow _ask_king_save() into save_to_disk(), then find the resume branch in SaveSelect.",
+            "Trace one opened-chest ID from the saved dictionary back to the room’s rebuilt state."
+          ],
+          "overview": "Trace the values that survive restarting the game and see how a scene restores an opened chest.",
+          "quiz": [
+            {
+              "answer": "The opened flag keyed by that chest’s ID.",
+              "explanation": "The room rebuilds the sprite. The persistent flag identifies the already collected reward.",
+              "options": [
+                "The chest sprite node.",
+                "The opened flag keyed by that chest’s ID.",
+                "The last frame drawn by the camera."
+              ],
+              "question": "What does the save need to preserve to keep an opened chest from awarding gold again?"
+            }
+          ],
+          "title": "Follow a save from the room to disk and back",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Start with a state the test can name\n\nOpen `tests/e2e/features/throne_room_open_door_with_key.feature`. It gives the game a concrete scene, a key and a starting tile. The actions move the hero into position and select the normal DOOR command. The last step checks the door and the tile beneath it. You can read the fixture without first understanding the Python test runner.\n\n![A fixture launches a defined game state. Manual or automated input reaches the running scene. The test compares visible behavior and live state against the expected result.](/assets/games/quest-warrior-dragon/architecture/verification-flow.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/verification-flow.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/verification-flow.mmd)\n\nSearch `tests/e2e/features/steps/game_steps.py` for a few words from the Given step. Follow the code that launches a known scene. Then find a When step and the assertion at the end. The feature file describes what should happen, while the step definitions arrange the launch, issue input and observe the running game. This is one way to put the same reproducible notes you would use for manual testing into an executable format.\n\n### Inspect the live state without changing it\n\nWhile your own debug game runs, read the listener address printed by `GameControlServer` in **Output**. It binds to the local machine. Request `/state` on the reported port from a terminal. For example, with the default port in Windows PowerShell:\n\n```powershell\n$game = Invoke-RestMethod 'http://127.0.0.1:8080/state'\n$game.scene_shown\n$game.hero_position\n$game.game_state.inventory\n```\n\nUse the port printed for your own run if it differs. Walk one legal tile and request the same view again. Compare the cell in the response with what you see. If you opened a menu instead, check that the hero’s cell stayed fixed. The state view is an observation of a running instance. Closing Godot ends the listener and the instance.\n\n### Use the smallest tool that can see the failure\n\nA content validator can catch an invalid record before the game launches. A focused movement test can show that a rejected candidate leaves a cell unchanged. A gameplay scenario proves the map, input and interaction exercised together can produce the expected door and inventory state. When the problem is a wrong tile after a special route, choose the fixture that reaches that route first.\n\nFor the unlocked-door scenario, add a manual check for one more fact. Record the key count before and after selecting DOOR, then try again with the door already open. Compare the message, the cell’s passability and the count. The checked-in feature tests the door result. Your additional observation tests consumption. Keep them individually measurable so that a failure report says which behavior changed.\n\n### Hand a second developer a reproducible observation\n\nWrite the scene, starting tile, facing, inventory, input, expected result and observed result on one card. If you also record a screenshot, include the frame where the relevant confirmation or tile is visible. If you ran a Behave dry run, it establishes that the step text binds to step definitions. A real execution supplies the gameplay result.\n\nThis architecture is also useful when working with a coding agent. Give it the same fixture and observation you would give a teammate. Ask it to identify the source path from input to rule to state and show the test result. Then replay the normal input yourself. The testing lessons later in the course cover when a browser-level Playwright check is the right tool.",
+          "durationMinutes": 25,
+          "id": "architecture-verification",
+          "labStepDetails": [
+            {
+              "expected": "You can point to the start scene, starting cell, key, and launch code used by the test."
+            },
+            {
+              "expected": "The scene and cell observations match what happens when the game receives the input."
+            },
+            {
+              "expected": "The expected open tile and unchanged key count are separate, observable facts."
+            }
+          ],
+          "labSteps": [
+            "Read the throne-room door feature and locate one matching Python Given step.",
+            "Read /state in a local debug run before and after a legal step.",
+            "Plan a check for repeating DOOR after the first successful unlock."
+          ],
+          "overview": "Connect a Gherkin fixture, real input, and an observable response from the running scene.",
+          "quiz": [
+            {
+              "answer": "The scenario text can bind to step definitions.",
+              "explanation": "A dry run reads and binds the scenario without exercising the game.",
+              "options": [
+                "The key was consumed during the game run.",
+                "The Godot export served all its browser assets.",
+                "The scenario text can bind to step definitions."
+              ],
+              "question": "What does a Behave dry run by itself establish?"
+            }
+          ],
+          "title": "Observe the same game through a test fixture",
+          "unit": "architecture"
         },
         {
           "body": "### Start with what the player does\n\nA small role-playing game can start with one useful loop: **explore → make a choice → see the result → use what you earned**. In Warrior Dragon, you explore a room, find a key, choose DOOR and open a new route. Outside, a fight gives you the choice to attack, use an item or try to run. Winning can earn gold for better gear or experience toward the next level. A reward matters when it changes a decision the player can make.\n\n### Pictures, rooms and rules\n\n- **Sprite**. A drawing for a character, monster or object. An animation shows several drawings in sequence. Each drawing is a *frame*. A *sprite sheet* puts several frames in one image, so the game can show one part at a time. Warrior Dragon’s `WalkSprite.gd` alternates two frames. A character can animate in place while staying on the same map square. [Godot sprite animation](https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html)\n- **Tile**. A piece of the map, such as floor, wall or water. Tiles make it practical to build a room from a small set of pictures. A movement rule decides which squares the hero may enter. For example, a closed door blocks the hero until the key opens it. [Godot tilemaps](https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html)\n- **HUD and feedback**. The HUD shows information the player needs during play, such as HP. A sound, a line of dialogue or a changed picture signals what just happened. When a door opens, the clearest proof is that the hero can walk through it.\n\n![The Warrior Dragon hero stands in a courtyard of repeating grass, stone, water, and brick tiles.](/assets/games/quest-warrior-dragon/03_tantegel_castle_1f_courtyard.png)\n\nTrace the route past the pool. Grass, stone, and brick repeat across the map. The hero is a separate sprite that moves across those tiles.\n\n### Design one useful room\n\nSketch a start tile, a key chest and a door. Put an obvious reward or route beyond the door. Give the floor, wall and door different shapes so someone can distinguish them at a glance. Sketch two poses for the hero walking in one direction and flip between them. Then ask a friend where they would walk first. If they hesitate, change one clue and ask again. Writing more rooms can wait until this one reads clearly.\n\n### Sketch one decision the player can make\n\nDraw a small room on a piece of paper. Put the hero near the entrance, an interesting object on a route they can see, and a way out with a reason to investigate. Give the player a choice: walk straight to the exit or take a short detour to read a clue. Both paths can fit in a single screen. This lets you study whether the room communicates the objective before adding a combat system.\n\nMark the route with arrows. If a door is locked, write what the player can learn by trying it. Then show where the key or clue is. The room is easier to read when someone can connect a visible obstacle with a nearby action. A blocked exit with no feedback looks like a movement bug. A chest can provide both the key and a little feedback about what to try next.\n\nCompare your sketch to the throne room. The opening conversation provides a goal. The chest, the door and the nearby non-player characters offer a few distinct actions. Follow one action as a learner. When you press a button, what changes on screen? What changes in the saved adventure? Those questions turn a broad design idea into a short list of things to implement.\n\n### Separate the moving pieces from the floor\n\nTiles are repeated pieces drawn at grid locations, often taken from one image. The same grass tile can fill a room with many cells. A sprite represents a moving object or an object with its own pose. A sprite sheet can hold several views or walk frames for the same hero. The `AnimatedSprite2D` later in the course picks frames out of a sheet and plays them in order.\n\nSketch a bill of materials for your room. Floor, wall and corner can all be tiles. The hero and a character who turns to speak make sense as sprites. A chest could be a sprite above a floor tile or a tile changed by the room. Ask whether it needs its own animation or separate interaction state. Choose the simplest art representation that can show the player's result. Keep the chest's open flag somewhere the rules and save code can read it.\n\nRemember that some things a player sees have no tile address. The line of dialogue and the command cursor are drawn over the scene. They use a screen or UI hierarchy instead of moving around the floor. The movement and menu lessons will show why the same arrow key should do one thing at a time when that UI is visible.\n\n### Describe a battle as choices and consequences\n\nA turn-based battle does not need many commands to offer a worthwhile decision. Start with Fight and one alternative, such as spending a potion. Give the opponent a clear response. If Fight leaves the hero low enough that a second enemy hit could finish the battle, the potion is an actual choice. If every enemy is defeated before it acts, the choice exists in the menu but rarely matters.\n\nUse small numbers to reason on paper. Start with 8 HP, an enemy that deals 3, and a potion that restores 4. Play two turns forward. Write which action consumes the potion and when the enemy acts. Then decide which events deserve a message: a hit, an empty inventory, a miss or a victory. A teammate can implement and test those events without needing all the art first.\n\nSeparate tuning from basic behavior. First verify that the turn order and inventory change once each. Then play a handful of fights and compare the number of turns, healing costs and player choices. When a change in damage solves no observed decision problem, a number adjustment may simply hide the reason the fight feels flat.\n\n### Play the room before you polish it\n\nGive a second person the room sketch or a rough playable build. Ask them to get out of the room. Avoid naming the door command or pointing directly at the key. Watch the first thing they try, the first time they backtrack and what they say when the way out is blocked. If the same object is overlooked twice, make the clue or object easier to see and repeat the task.\n\nKeep a brief record of one before and after observation. “They tried the door, saw that a key was needed, then moved to the chest” is more useful than “the player understood the room.” This is the kind of focused playtest Tracy Fullerton describes when turning observations into changes. Read the [Game Design Workshop excerpt](https://www.routledge.com/rsc/downloads/Game_Design_Workshop_Chapter_1.pdf) for the wider method.",
@@ -22077,7 +22299,7 @@
           "unit": "ship"
         }
       ],
-      "robos:modulesCount": 45,
+      "robos:modulesCount": 51,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [
@@ -42463,7 +42685,8 @@
         "https://godotengine.org/download/archive/4.7.2-stable/",
         "https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html",
         "https://marketplace.visualstudio.com/items?itemName=geequlim.godot-tools",
-        "https://marketplace.visualstudio.com/items?itemName=CucumberOpen.cucumber-official"
+        "https://marketplace.visualstudio.com/items?itemName=CucumberOpen.cucumber-official",
+        "https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -42473,33 +42696,38 @@
           "title": "The developer’s loop"
         },
         {
-          "id": "maps",
+          "id": "architecture",
           "start": 8,
+          "title": "How the game fits together"
+        },
+        {
+          "id": "maps",
+          "start": 14,
           "title": "Movement, maps and input"
         },
         {
           "id": "world",
-          "start": 16,
+          "start": 22,
           "title": "Data and the playable world"
         },
         {
           "id": "battle",
-          "start": 26,
+          "start": 32,
           "title": "Combat, equipment and progression"
         },
         {
           "id": "quality",
-          "start": 33,
+          "start": 39,
           "title": "Persistence and verification"
         },
         {
           "id": "ship",
-          "start": 41,
+          "start": 47,
           "title": "Review, playtest and ship"
         }
       ],
       "robos:difficulty": "Beginner to Intermediate",
-      "robos:estimatedDuration": "About 30 hours including labs",
+      "robos:estimatedDuration": "About 33 hours including labs",
       "robos:gitopsFile": ".robos/elearning.yaml",
       "robos:modules": [
         {
@@ -42753,6 +42981,222 @@
           ],
           "title": "Find the owner of mutable game state",
           "unit": "editor"
+        },
+        {
+          "body": "### Start with the scene that actually opens\n\nOpen `games/quest-warrior-dragon/project.godot` and find `run/main_scene`. It points to `TitleScreen.tscn`. Press **F5** from a different scene tab and confirm that the title still opens. This setting tells you more about startup than the name of a folder or the presence of a file called `Main.gd`.\n\n![Project settings start TitleScreen, then SaveSelect passes control to a map. DataManager and GameState remain loaded, and the map creates BattleOverlay when needed.](/assets/games/quest-warrior-dragon/architecture/runtime-map.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/runtime-map.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/runtime-map.mmd)\n\nFollow the left side through one new game. `TitleScreen.gd` advances to `SaveSelect.tscn` after confirmation. `SaveSelect.gd` handles a new adventure in `_confirm_selection()`. It resets `GameState` and queues a scene change to `ThroneRoom.tscn`. For a saved adventure, it restores the selected log and opens the scene named in that record. The title and save screens respond to input while they are active, then hand off to the next scene.\n\n### Keep the current scene and the shared nodes separate in your head\n\nThe `[autoload]` section of `project.godot` lists scripts that Godot adds under `/root` when the project runs. You can watch them in the **Remote** tree. Find `GameState` and `DataManager` at the title, then look again in the throne room. The current scene changed. Those nodes stayed alive. A room can read adventure data without loading the title screen or save menu to get it. [Godot’s autoload guide](https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html)\n\nThe distinction matters when you decide where to keep a value. The current room can own the command cursor. Changing rooms can discard it safely. The adventure needs the hero’s inventory in the next room, so that value is carried through `GameState`. There are also scene-local mirrors. Read the room's assignments when entering and leaving to see when a copy is synchronized. Two names related to a player can be live at the same time.\n\n### Use the diagram to find a useful breakpoint\n\nSuppose the title works and a fresh adventure never reaches the throne room. Put one breakpoint in `SaveSelect._confirm_selection()` and launch with **F5**. Select **BEGIN A NEW QUEST**. Step until you know whether the code chose the new-game branch and reached the call that schedules the scene change. Because the change is deferred, continue before deciding that the active scene stayed put.\n\nNow run the throne room directly with **F6**. Godot still loads the autoloads. It skips the title and save-selection path. A successful direct room run establishes that this particular entry can load the room. If the normal launch still fails, return to the earlier handoff and compare the state each run supplied.\n\nBefore moving on, take a note with three facts. Name the configured first scene, the method that chooses the next scene, and one node that stays under `/root`. For a quick check, pick one of the arrows in the diagram and explain it using a filename and an observation from the running game.",
+          "durationMinutes": 30,
+          "id": "architecture-runtime",
+          "labStepDetails": [
+            {
+              "expected": "The configured entry is TitleScreen.tscn. A shared node such as GameState starts beneath the root."
+            },
+            {
+              "expected": "The active scene changes, while GameState and DataManager remain."
+            },
+            {
+              "expected": "You can name which part of the new-adventure handoff the direct room run skips."
+            }
+          ],
+          "labSteps": [
+            "Find run/main_scene and one autoload in project.godot.",
+            "Run from the title to a new adventure and inspect the Remote tree at both points.",
+            "Read SaveSelect._confirm_selection() and compare it with a direct F6 run of ThroneRoom."
+          ],
+          "overview": "Follow F5 through the title and save screens and see which Godot nodes live across scene changes.",
+          "quiz": [
+            {
+              "answer": "The GameState autoload.",
+              "explanation": "GameState is created as an autoload and is available across the scene changes.",
+              "options": [
+                "The GameState autoload.",
+                "The TitleScreen scene root.",
+                "The save menu selection cursor."
+              ],
+              "question": "What survives the title-to-room scene changes in this trace?"
+            }
+          ],
+          "title": "Read the game’s architecture from startup",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Find out what the base owns\n\nRead `scripts/ThroneRoom.gd` from the first line. It extends `scripts/GridMovement.gd`. Now follow `CharlockCastleB4.gd` through `DungeonMap.gd` to the same base. A new floor built on `DungeonMap.gd` gets the same step acceptance and interpolation while it supplies a different map. The course’s shared movement source is linked near the top of the web guide.\n\n![The map proposes a target, the shared GridMovement base rejects or commits it, and the map handles arrival after interpolation completes.](/assets/games/quest-warrior-dragon/architecture/movement-path.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/movement-path.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/movement-path.mmd)\n\nIn the throne room, `move_hero()` handles the room’s facing and computes a candidate cell with `_hero_tile + dir`. Read its call to `_try_grid_step()`. The caller passes three things. There is a destination cell, a callable for the map's walkability rule, and a camera target for the new cell. You can put a breakpoint in the common method without needing to know how every room decides whether a tile is walkable.\n\nThe order in the base is useful for debugging. First it rejects movement if a step is in progress or the map rejects the candidate. Then it commits `_hero_tile`, remembers the camera endpoints, and starts the step. `_advance_grid_step()` moves the camera between those endpoints using the elapsed frame progress. The method returns true once at arrival. The caller decides what arrival means. For example, DungeonMap calls `_on_step()` to apply dungeon consequences.\n\n### Observe a blocked action in Charlock B4\n\nOpen `DebugLaunch.tscn` in Godot and press **F6**. Choose **Charlock B4** under **Map Positions**, then click **LAUNCH**. The hero begins at `(1, 1)`. Put a breakpoint at the start of `GridMovement._try_grid_step()`. Tap Up. You should see the candidate `(1, 0)` and the original cell `(1, 1)`. Follow the map rule. The base exits before assigning the new cell.\n\nContinue and tap Right. Now the candidate is `(2, 1)`. Step through the accepted assignment and watch the camera position afterward. There is a brief period in which the logical cell has changed while the camera has yet to reach the target. That is expected. Other systems can react at the explicit completion point when they need the hero to have finished the step.\n\n### Use the same trace in a different room\n\nOpen the throne-room preset and walk to the closed door at `(5, 8)` from `(5, 7)`. Reuse the breakpoint. The top frame is the same base function. A different scene supplied the walkability rule. A solid boundary and a locked door both reject a candidate, though the rules behind them differ. Give the hero a key through the debug preset and open the door through the normal command. Then try the same direction again.\n\nWrite down which code answered “can I enter?” and which code committed the movement. If your next task is to add a room, decide which existing map base to extend and which local rule the room needs. Take the tiled-room lab next if you want to apply the base in a scene you build yourself.",
+          "durationMinutes": 35,
+          "id": "architecture-movement",
+          "labStepDetails": [
+            {
+              "expected": "ThroneRoom extends GridMovement directly. CharlockCastleB4 reaches it through DungeonMap."
+            },
+            {
+              "expected": "Up targets a blocked cell at (1, 0). Right commits (2, 1) and completes one shared movement step."
+            },
+            {
+              "expected": "The same base checks a different map rule and leaves the hero in place until the door opens."
+            }
+          ],
+          "labSteps": [
+            "Follow the extends lines for ThroneRoom and CharlockCastleB4.",
+            "Start Charlock B4 from DebugLaunch, then try Up and Right from (1, 1).",
+            "Compare a locked throne-room door attempt in the same base frame."
+          ],
+          "overview": "Step through GridMovement in the throne room and Charlock B4 to identify behavior the maps share.",
+          "quiz": [
+            {
+              "answer": "The walkability rule supplied by the map.",
+              "explanation": "GridMovement calls the provided rule before committing a new logical cell.",
+              "options": [
+                "The interpolation in GridMovement.",
+                "The walkability rule supplied by the map.",
+                "The sprite animation frame."
+              ],
+              "question": "Who determines whether the proposed cell contains a locked door the hero can enter?"
+            }
+          ],
+          "title": "Trace shared movement across two rooms",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Follow a Slime from the file into a battle\n\nOpen `data/v1/monsters.json` and find the entry whose `key` is `slime`. Read the numeric `id`, the string key and the visible name. They coexist in the same record. `DataManager` indexes monsters by the string `key`, and `BattleTest` asks for the record using that key. Knowing which identifier the caller uses saves time when two records have similar names.\n\n![A JSON Schema feeds the generated model. DataManager reads the monster JSON through that model, indexes the data, and supplies the record consumed by BattleTest and BattleOverlay.](/assets/games/quest-warrior-dragon/architecture/content-pipeline.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/content-pipeline.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/content-pipeline.mmd)\n\n`schemas/v1/monsters.schema.json` defines the shape and valid values for those records. The game’s generator turns the schemas into GDScript models in `src/generated/v1/`. When the game starts, `DataManager._load_typed_json()` reads JSON, constructs its generated model, and checks that converting the model back preserves the data. When loading succeeds, `load_all_data()` builds named lookups and emits `EventBus.data_loaded`.\n\nFollow one call downstream. Run `BattleTest.tscn` in Godot with **F6**, or choose Slime in the debug launcher’s **Battle** tab. At the call to `DataManager.get_monster()`, check the key and the returned dictionary. Continue to the call to `start_battle()` on `BattleOverlay` and compare the dictionary. This fixture proves what the real battle receives without relying on a random overworld encounter.\n\n### Match the error to the source of the problem\n\nStart from one of three symptoms. A bad comma prevents the parser from producing a record. A string in an integer field can parse successfully and fail the data contract. A battle with legal values can still feel too easy. The first two are file and validation problems. The third needs evidence from play.\n\nThe size and type of a field belong to the content contract. A hit in a fight changes that battle’s current HP. It never edits the source monster row to represent the wound. When the next fight starts, it can look up the same definition again. This distinction is the reason you can balance an enemy by changing one shared record while keeping two battles’ live state independent.\n\n### Pick the smallest edit that answers a question\n\nIn a scratch copy, set both Slime HP bounds to 5 so the range always starts the enemy at 5. Run `python tools/validate_v1_schemas.py` from the game folder if you have the validator dependencies installed. Restart the game so `DataManager` loads the updated content. Use a breakpoint in `BattleOverlay.start_battle()` to read the actual starting HP. The schema and generated files can stay as they are for a change to valid data.\n\nIf the HP never changes, check for the same checkout in your editor and Godot. Compare the row with the lookup result and the battle assignment. This narrows the problem to a saved file, a load or a runtime transfer. Revert the scratch edit when you finish. The JSON Schema and authoring lessons later in the course go deeper into modifying contracts and using the optional KGraph viewer.",
+          "durationMinutes": 30,
+          "id": "architecture-content",
+          "labStepDetails": [
+            {
+              "expected": "You can distinguish the lookup key slime, the visible name, and the integer HP bounds."
+            },
+            {
+              "expected": "The selected definition reaches the overlay. The overlay owns current combat HP."
+            },
+            {
+              "expected": "Equal bounds give a predictable starting HP. The data-only edit leaves the generated model intact."
+            }
+          ],
+          "labSteps": [
+            "Find the Slime record and compare its key and HP fields with the monster schema.",
+            "Run BattleTest and inspect the result of get_monster and the argument to start_battle.",
+            "On a scratch copy, validate a legal change to both HP bounds and restart the fixture."
+          ],
+          "overview": "Trace the Slime record through its schema, generated model, DataManager lookup, and live consumer.",
+          "quiz": [
+            {
+              "answer": "The Slime row in data/v1/monsters.json.",
+              "explanation": "A data-only edit changes one record. The schema and generated model still describe the same shape.",
+              "options": [
+                "The generated monster GDScript model.",
+                "The Adventure Log save file.",
+                "The Slime row in data/v1/monsters.json."
+              ],
+              "question": "Which file would you edit to give only Slime five starting HP?"
+            }
+          ],
+          "title": "Follow content from JSON into a running battle",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Open the resource the map creates\n\nStart at `DungeonMap._check_encounter()`. Find where it selects a monster and calls `_start_battle()`. That method makes the map stop accepting movement, creates a `BattleOverlay` from its scene resource, adds it as a child, and calls `start_battle()` with the chosen monster key and record. The existing room stays in the tree while the battle runs.\n\n![A map picks a monster and starts BattleOverlay. The overlay applies results to GameState and signals won, fled, or lost back to the map.](/assets/games/quest-warrior-dragon/architecture/battle-lifecycle.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/battle-lifecycle.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/battle-lifecycle.mmd)\n\nOpen the **Remote** tree during an encounter. The map is still present and the overlay sits underneath it. Compare this handoff with title-to-save selection, which changes the current scene. A child overlay can share the map’s life without becoming the active scene in its place. When the battle ends, the caller can free the overlay and return the same room to the player.\n\n### Trace the two directions across the boundary\n\nThe map supplies the opponent and the state needed to begin the encounter. For example, the dungeon copies its current inventory to `GameState` before the overlay uses any herbs. In `BattleOverlay.gd`, `start_battle()` sets up combat state and `_do_fight()` handles the Fight action. During combat, the overlay owns its command selection and the monster’s live HP.\n\nWhen a battle ends, the overlay emits its own `battle_ended(result)` signal with `won`, `fled`, or `lost`. Find the connection in `DungeonMap._start_battle()`. The receiver frees the overlay, copies current values back from `GameState`, and handles the result. The defeat branch asks the map to run its recovery path. The overlay also publishes a combat event through `EventBus`. Follow the payload and the receiver to tell which signal you are inspecting.\n\n### Run one Fight action with a fixed enemy\n\nOpen `scenes/BattleTest.tscn` and run it with **F6**. This fixture starts a battle without walking the world. Break in `BattleOverlay.start_battle()` to read the monster key and initial record. Continue, choose **FIGHT**, and break in `_do_fight()`. Inspect the live enemy HP around the damage application. Compare it with the number reported on screen.\n\nThe fixture's exit callback closes its standalone run after the battle. A map would run its own callback, which is why BattleTest is suited to combat rules and a map run is suited to proving the room regains control. Use both when a change concerns how the battle ends and walking resumes.\n\n### Choose the right piece when something goes wrong\n\nIf an enemy never appears, trace what key the encounter selected and what record arrived in `start_battle()`. If damage is wrong after a valid action, stay in the overlay and read the branch that resolved it. If the victory message appears but the player cannot walk afterward, inspect the signal receiver and the map’s flags. The starting point changes with the first result that went wrong.\n\nWrite a short trace of a single battle using four facts. Name who chose the opponent, who handled a Fight input, which result signal was emitted, and what the caller did after receiving it. Use the combat lessons later in the course when you want to modify the damage calculation itself.",
+          "durationMinutes": 30,
+          "id": "architecture-battle",
+          "labStepDetails": [
+            {
+              "expected": "The map stops movement at the start and handles the result returned by its child."
+            },
+            {
+              "expected": "The selected attack changes live combat state and reports the result on screen."
+            },
+            {
+              "expected": "The fixture exits; the map frees the overlay and can resume walking or run defeat recovery."
+            }
+          ],
+          "labSteps": [
+            "Read DungeonMap._start_battle() and find the overlay child and battle_ended connection.",
+            "Run BattleTest and trace one Fight press in BattleOverlay.",
+            "Compare the BattleTest exit callback with the DungeonMap result callback."
+          ],
+          "overview": "See how a map creates BattleOverlay, transfers input, and handles the fight result.",
+          "quiz": [
+            {
+              "answer": "The map’s battle_ended receiver and movement flags.",
+              "explanation": "The map is responsible for reclaiming control after the overlay announces the outcome.",
+              "options": [
+                "The map’s battle_ended receiver and movement flags.",
+                "The schema for the monster name.",
+                "The title screen’s keyboard handler."
+              ],
+              "question": "Where should you look when victory displays but the hero still cannot walk?"
+            }
+          ],
+          "title": "Trace the handoff from a map to battle",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Find the two boundaries in a saved adventure\n\nOpen `ThroneRoom._cmd_talk_king()`. It copies values such as the current gold, inventory and opened chests from the room into `GameState`. Follow `_ask_king_save()` to the accepted option and the call to `GameState.save_to_disk(\"adventure_log.json\")`. That is the normal king-save path for the example in the diagram.\n\n![ThroneRoom synchronizes adventure values before GameState writes a log. SaveSelect reads the log, GameState restores its fields, and the destination scene rebuilds from them.](/assets/games/quest-warrior-dragon/architecture/save-boundary.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/save-boundary.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/save-boundary.mmd)\n\nThe file records values that can survive a restart. It includes a scene name, spawn, facing, resource totals, equipment and flags. Opening the file in a text editor will never show a live chest Sprite. The room can rebuild that part of the display using the opened-chest identifier and the map’s definition when it loads again.\n\nA checkpoint exported by a test or playthrough is a related path. `GameState.export_state_dict()` accepts a scene and current position. The king save writes an adventure log for the throne room. Before comparing two files, check which method produced them and which position that method represents. A checkpoint taken elsewhere in the game can legitimately name another scene.\n\n### Read a save before you try writing one\n\nUse a copy of a practice log or one of the checked-in fixtures under `data/v1/save-states`. Identify the `scene`, `tile`, `gold` and `openedChests` fields. Find what your file would tell a new scene to restore. Leave your regular `user://saves/adventure_log.json` intact during this reading exercise. The king save writes that filename again when accepted.\n\nFollow the read side in `SaveSelect.gd`. The selected adventure log enters `_confirm_selection()` as a dictionary. The resume branch resets the previous adventure values, then calls `GameState.load_state_dict(data)` before changing scenes. `GameState.normalize_save_keys()` handles spelling variations used by older saves. Follow one field into the live state, then find where the room consumes it during `_ready()`.\n\n### Diagnose a chest that looks closed after reload\n\nUse a scratch adventure or walk through the source path with a read-only fixture. Track one chest ID at four points. Check whether the room marked it open, whether the saved dictionary contains the same ID, whether the loader restored it, and whether the new room used it to redraw the chest. The first false result gives you the next file to examine.\n\nIf the chest looks closed but an additional TAKE gives no reward, the logical flag may be right while the visual restoration is missing. If TAKE gives a second reward, inspect the stored flag and the lookup key. Testing both the visible chest and the inventory afterwards distinguishes the two faults.\n\nFinish with a two-line ownership note. State which values outlive a room and which ones survive closing the process. The save and migration lessons later in the course turn this trace into an actual round-trip check with older and current fixture shapes.",
+          "durationMinutes": 30,
+          "id": "architecture-save",
+          "labStepDetails": [
+            {
+              "expected": "You can name the destination and one chest flag carried by the record."
+            },
+            {
+              "expected": "The live values cross a file boundary and load_state_dict restores them before the destination scene opens."
+            },
+            {
+              "expected": "You can tell whether a failure came from the saved value, the load, or the room applying it."
+            }
+          ],
+          "labSteps": [
+            "Read a copy of a practice save or a checked-in fixture and locate the scene, tile, gold, and openedChests fields.",
+            "Follow _ask_king_save() into save_to_disk(), then find the resume branch in SaveSelect.",
+            "Trace one opened-chest ID from the saved dictionary back to the room’s rebuilt state."
+          ],
+          "overview": "Trace the values that survive restarting the game and see how a scene restores an opened chest.",
+          "quiz": [
+            {
+              "answer": "The opened flag keyed by that chest’s ID.",
+              "explanation": "The room rebuilds the sprite. The persistent flag identifies the already collected reward.",
+              "options": [
+                "The chest sprite node.",
+                "The opened flag keyed by that chest’s ID.",
+                "The last frame drawn by the camera."
+              ],
+              "question": "What does the save need to preserve to keep an opened chest from awarding gold again?"
+            }
+          ],
+          "title": "Follow a save from the room to disk and back",
+          "unit": "architecture"
+        },
+        {
+          "body": "### Start with a state the test can name\n\nOpen `tests/e2e/features/throne_room_open_door_with_key.feature`. It gives the game a concrete scene, a key and a starting tile. The actions move the hero into position and select the normal DOOR command. The last step checks the door and the tile beneath it. You can read the fixture without first understanding the Python test runner.\n\n![A fixture launches a defined game state. Manual or automated input reaches the running scene. The test compares visible behavior and live state against the expected result.](/assets/games/quest-warrior-dragon/architecture/verification-flow.svg)\n\n[Open the diagram](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/verification-flow.svg) · [Mermaid source](https://rowbose.com/assets/games/quest-warrior-dragon/architecture/verification-flow.mmd)\n\nSearch `tests/e2e/features/steps/game_steps.py` for a few words from the Given step. Follow the code that launches a known scene. Then find a When step and the assertion at the end. The feature file describes what should happen, while the step definitions arrange the launch, issue input and observe the running game. This is one way to put the same reproducible notes you would use for manual testing into an executable format.\n\n### Inspect the live state without changing it\n\nWhile your own debug game runs, read the listener address printed by `GameControlServer` in **Output**. It binds to the local machine. Request `/state` on the reported port from a terminal. For example, with the default port in Windows PowerShell:\n\n```powershell\n$game = Invoke-RestMethod 'http://127.0.0.1:8080/state'\n$game.scene_shown\n$game.hero_position\n$game.game_state.inventory\n```\n\nUse the port printed for your own run if it differs. Walk one legal tile and request the same view again. Compare the cell in the response with what you see. If you opened a menu instead, check that the hero’s cell stayed fixed. The state view is an observation of a running instance. Closing Godot ends the listener and the instance.\n\n### Use the smallest tool that can see the failure\n\nA content validator can catch an invalid record before the game launches. A focused movement test can show that a rejected candidate leaves a cell unchanged. A gameplay scenario proves the map, input and interaction exercised together can produce the expected door and inventory state. When the problem is a wrong tile after a special route, choose the fixture that reaches that route first.\n\nFor the unlocked-door scenario, add a manual check for one more fact. Record the key count before and after selecting DOOR, then try again with the door already open. Compare the message, the cell’s passability and the count. The checked-in feature tests the door result. Your additional observation tests consumption. Keep them individually measurable so that a failure report says which behavior changed.\n\n### Hand a second developer a reproducible observation\n\nWrite the scene, starting tile, facing, inventory, input, expected result and observed result on one card. If you also record a screenshot, include the frame where the relevant confirmation or tile is visible. If you ran a Behave dry run, it establishes that the step text binds to step definitions. A real execution supplies the gameplay result.\n\nThis architecture is also useful when working with a coding agent. Give it the same fixture and observation you would give a teammate. Ask it to identify the source path from input to rule to state and show the test result. Then replay the normal input yourself. The testing lessons later in the course cover when a browser-level Playwright check is the right tool.",
+          "durationMinutes": 25,
+          "id": "architecture-verification",
+          "labStepDetails": [
+            {
+              "expected": "You can point to the start scene, starting cell, key, and launch code used by the test."
+            },
+            {
+              "expected": "The scene and cell observations match what happens when the game receives the input."
+            },
+            {
+              "expected": "The expected open tile and unchanged key count are separate, observable facts."
+            }
+          ],
+          "labSteps": [
+            "Read the throne-room door feature and locate one matching Python Given step.",
+            "Read /state in a local debug run before and after a legal step.",
+            "Plan a check for repeating DOOR after the first successful unlock."
+          ],
+          "overview": "Connect a Gherkin fixture, real input, and an observable response from the running scene.",
+          "quiz": [
+            {
+              "answer": "The scenario text can bind to step definitions.",
+              "explanation": "A dry run reads and binds the scenario without exercising the game.",
+              "options": [
+                "The key was consumed during the game run.",
+                "The Godot export served all its browser assets.",
+                "The scenario text can bind to step definitions."
+              ],
+              "question": "What does a Behave dry run by itself establish?"
+            }
+          ],
+          "title": "Observe the same game through a test fixture",
+          "unit": "architecture"
         },
         {
           "body": "### Start with what the player does\n\nA small role-playing game can start with one useful loop: **explore → make a choice → see the result → use what you earned**. In Warrior Dragon, you explore a room, find a key, choose DOOR and open a new route. Outside, a fight gives you the choice to attack, use an item or try to run. Winning can earn gold for better gear or experience toward the next level. A reward matters when it changes a decision the player can make.\n\n### Pictures, rooms and rules\n\n- **Sprite**. A drawing for a character, monster or object. An animation shows several drawings in sequence. Each drawing is a *frame*. A *sprite sheet* puts several frames in one image, so the game can show one part at a time. Warrior Dragon’s `WalkSprite.gd` alternates two frames. A character can animate in place while staying on the same map square. [Godot sprite animation](https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html)\n- **Tile**. A piece of the map, such as floor, wall or water. Tiles make it practical to build a room from a small set of pictures. A movement rule decides which squares the hero may enter. For example, a closed door blocks the hero until the key opens it. [Godot tilemaps](https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html)\n- **HUD and feedback**. The HUD shows information the player needs during play, such as HP. A sound, a line of dialogue or a changed picture signals what just happened. When a door opens, the clearest proof is that the hero can walk through it.\n\n![The Warrior Dragon hero stands in a courtyard of repeating grass, stone, water, and brick tiles.](/assets/games/quest-warrior-dragon/03_tantegel_castle_1f_courtyard.png)\n\nTrace the route past the pool. Grass, stone, and brick repeat across the map. The hero is a separate sprite that moves across those tiles.\n\n### Design one useful room\n\nSketch a start tile, a key chest and a door. Put an obvious reward or route beyond the door. Give the floor, wall and door different shapes so someone can distinguish them at a glance. Sketch two poses for the hero walking in one direction and flip between them. Then ask a friend where they would walk first. If they hesitate, change one clue and ask again. Writing more rooms can wait until this one reads clearly.\n\n### Sketch one decision the player can make\n\nDraw a small room on a piece of paper. Put the hero near the entrance, an interesting object on a route they can see, and a way out with a reason to investigate. Give the player a choice: walk straight to the exit or take a short detour to read a clue. Both paths can fit in a single screen. This lets you study whether the room communicates the objective before adding a combat system.\n\nMark the route with arrows. If a door is locked, write what the player can learn by trying it. Then show where the key or clue is. The room is easier to read when someone can connect a visible obstacle with a nearby action. A blocked exit with no feedback looks like a movement bug. A chest can provide both the key and a little feedback about what to try next.\n\nCompare your sketch to the throne room. The opening conversation provides a goal. The chest, the door and the nearby non-player characters offer a few distinct actions. Follow one action as a learner. When you press a button, what changes on screen? What changes in the saved adventure? Those questions turn a broad design idea into a short list of things to implement.\n\n### Separate the moving pieces from the floor\n\nTiles are repeated pieces drawn at grid locations, often taken from one image. The same grass tile can fill a room with many cells. A sprite represents a moving object or an object with its own pose. A sprite sheet can hold several views or walk frames for the same hero. The `AnimatedSprite2D` later in the course picks frames out of a sheet and plays them in order.\n\nSketch a bill of materials for your room. Floor, wall and corner can all be tiles. The hero and a character who turns to speak make sense as sprites. A chest could be a sprite above a floor tile or a tile changed by the room. Ask whether it needs its own animation or separate interaction state. Choose the simplest art representation that can show the player's result. Keep the chest's open flag somewhere the rules and save code can read it.\n\nRemember that some things a player sees have no tile address. The line of dialogue and the command cursor are drawn over the scene. They use a screen or UI hierarchy instead of moving around the floor. The movement and menu lessons will show why the same arrow key should do one thing at a time when that UI is visible.\n\n### Describe a battle as choices and consequences\n\nA turn-based battle does not need many commands to offer a worthwhile decision. Start with Fight and one alternative, such as spending a potion. Give the opponent a clear response. If Fight leaves the hero low enough that a second enemy hit could finish the battle, the potion is an actual choice. If every enemy is defeated before it acts, the choice exists in the menu but rarely matters.\n\nUse small numbers to reason on paper. Start with 8 HP, an enemy that deals 3, and a potion that restores 4. Play two turns forward. Write which action consumes the potion and when the enemy acts. Then decide which events deserve a message: a hit, an empty inventory, a miss or a victory. A teammate can implement and test those events without needing all the art first.\n\nSeparate tuning from basic behavior. First verify that the turn order and inventory change once each. Then play a handful of fights and compare the number of turns, healing costs and player choices. When a change in damage solves no observed decision problem, a number adjustment may simply hide the reason the fight feels flat.\n\n### Play the room before you polish it\n\nGive a second person the room sketch or a rough playable build. Ask them to get out of the room. Avoid naming the door command or pointing directly at the key. Watch the first thing they try, the first time they backtrack and what they say when the way out is blocked. If the same object is overlooked twice, make the clue or object easier to see and repeat the task.\n\nKeep a brief record of one before and after observation. “They tried the door, saw that a key was needed, then moved to the chest” is more useful than “the player understood the room.” This is the kind of focused playtest Tracy Fullerton describes when turning observations into changes. Read the [Game Design Workshop excerpt](https://www.routledge.com/rsc/downloads/Game_Design_Workshop_Chapter_1.pdf) for the wider method.",
@@ -44111,7 +44555,7 @@
           "unit": "ship"
         }
       ],
-      "robos:modulesCount": 45,
+      "robos:modulesCount": 51,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [

@@ -1,0 +1,21 @@
+%%{init: {"theme":"base","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":38,"rankSpacing":31},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"18px","lineColor":"#48584e","textColor":"#202820","edgeLabelBackground":"#fff9e9"}}}%%
+flowchart TB
+    Input["Direction pressed"]
+    Caller["Map handles input and chooses a target cell"]
+    Step["GridMovement._try_grid_step()"]
+    Check{"Existing move finished<br/>and map allows the cell?"}
+    Block["Stay in the same cell"]
+    Commit["Commit cell and set camera endpoints"]
+    Slide["GridMovement._advance_grid_step()"]
+    Arrival["Map handles arrival"]
+    Input --> Caller --> Step --> Check
+    Check -->|No| Block
+    Check -->|Yes| Commit --> Slide -->|Returns true at arrival| Arrival
+    class Input entry
+    class Caller,Arrival scene
+    class Step,Commit,Slide data
+    class Check,Block check
+    classDef entry fill:#faeec5,stroke:#a97a3e,color:#292218,stroke-width:2px
+    classDef scene fill:#dcebd7,stroke:#52725c,color:#17261b,stroke-width:2px
+    classDef data fill:#e0e6f5,stroke:#596b9b,color:#1b2443,stroke-width:2px
+    classDef check fill:#f7e1d4,stroke:#a35b42,color:#3a231d,stroke-width:2px
