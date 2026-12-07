@@ -411,6 +411,10 @@ func _run_global_pathfinding_audit() -> Dictionary:
 			var dpos := Vector2i(int(d["col"]), int(d["row"]))
 			var dsk := _state_key(mk, dpos)
 			var is_reach := dist.has(dsk)
+			var door_tid := int(_map_grids[mk]["grid"][dpos.y][dpos.x]) if _map_grids.has(mk) else -1
+			if door_tid != 10:
+				# The game only locks tile 10, so any other id would be an open doorway.
+				failures.append("Door '%s' on %s at (%d,%d) is tile %d, not the locked-door tile 10!" % [d.get("id", ""), mk, dpos.x, dpos.y, door_tid])
 			if is_reach:
 				doors_verified += 1
 			else:
@@ -478,6 +482,11 @@ func _run_global_pathfinding_audit() -> Dictionary:
 		var esk := _state_key(mk, ep_pos)
 		if not dist.has(esk):
 			failures.append("World entry point for '%s' (%s) at (%d,%d) is unwalkable or unreachable!" % [raw_mk, mk, ep_pos.x, ep_pos.y])
+
+	# Charlock B7's grey stone blocks are walls (the hero walked through them once).
+	for wall_tid: int in [36, 37, 40, 50, 61, 63]:
+		if _walkable_ids.has(wall_tid):
+			failures.append("Charlock B7 wall tile %d is marked walkable!" % wall_tid)
 
 	return {
 		"start_state": {"map": START_MAP, "col": START_TILE.x, "row": START_TILE.y},
