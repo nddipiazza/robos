@@ -21,6 +21,19 @@ for (const lesson of modules) {
   assert.equal(lesson.quiz.length, 1, lesson.id);
   assert.equal(lesson.quiz[0].options.filter(option => option === lesson.quiz[0].answer).length, 1, lesson.id);
 }
+const units = course['robos:courseUnits'];
+assert.ok(units.length > 0, 'Course must have at least one study unit');
+assert.equal(new Set(units.map(unit => unit.id)).size, units.length);
+let position = 1;
+for (const unit of units) {
+  assert.match(unit.id, /^[a-z][a-z-]+$/);
+  const lessons = modules.filter(lesson => lesson.unit === unit.id);
+  assert.ok(unit.title && lessons.length > 0, unit.id);
+  assert.equal(unit.start, position, unit.id);
+  assert.ok(lessons.every((lesson, index) => lesson === modules[position - 1 + index]), unit.id);
+  position += lessons.length;
+}
+assert.equal(position - 1, modules.length, 'Every lesson must belong to a study unit');
 const siteData = path.join(root, 'site/_data');
 fs.mkdirSync(siteData, { recursive: true });
 fs.writeFileSync(path.join(siteData, 'godot_jrpg_course.json'), JSON.stringify(course, null, 2) + '\n');

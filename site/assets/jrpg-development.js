@@ -75,5 +75,10 @@ for (const chapter of chapterElements) {
   });
 }
 
+const toc = document.querySelector('.jrpg-toc');
+if (window.matchMedia('(max-width: 820px)').matches) toc.open = false;
+const currentLessonLink = links.get(window.location.hash.slice(1));
+if (currentLessonLink) currentLessonLink.closest('.jrpg-toc-unit').open = true;
+
 progressPanel.hidden = false;
 updateProgress();

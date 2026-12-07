@@ -2,7 +2,7 @@
 layout: default
 title: "Godot 4 JRPG Development with Quest: Warrior Dragon"
 permalink: /games/quest-warrior-dragon/development-guide/
-description: "Learn Godot 4 and GDScript in 20 hands-on RobOS eLearning lessons using the real Quest: Warrior Dragon game. Study grid movement, JSON Schema, turn-based battle, saves, testing and export with or without a coding agent."
+description: "Learn Godot 4 and GDScript through hands-on RobOS eLearning lessons using the real Quest: Warrior Dragon game. Study grid movement, JSON Schema, turn-based battle, saves, testing and export with or without a coding agent."
 body_class: jrpg-page
 extra_css: /assets/jrpg-development.css
 schema_type: Course
@@ -11,6 +11,7 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
 ---
 {% assign course = site.data.godot_jrpg_course %}
 {% assign chapters = course['robos:modules'] %}
+{% assign units = course['robos:courseUnits'] %}
 {% assign game_assets = '/assets/games/quest-warrior-dragon/' | relative_url %}
 <div class="jrpg">
   <header class="jrpg-hero">
@@ -27,7 +28,7 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
           <li>{{ chapters.size }} lessons</li><li>{{ course['robos:estimatedDuration'] | escape }}</li><li>GDScript</li>
         </ul>
         <div class="jrpg-actions">
-          <a class="jrpg-button" href="#setup">Start lesson 1 <span aria-hidden="true">↓</span></a>
+          <a class="jrpg-button" href="#rapid-review">Start rapid-fire review <span aria-hidden="true">↓</span></a>
           <a class="jrpg-button jrpg-outline" href="{{ '/games/quest-warrior-dragon/development-guide/godot-4-jrpg-development-guide.pdf' | relative_url }}">Download PDF</a>
         </div>
       </div>
@@ -48,11 +49,19 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
       <nav aria-label="Lessons">
         <details class="jrpg-toc" open>
           <summary>Table of contents</summary>
-          <ol>
-            {% for chapter in chapters %}
-              <li><a href="#{{ chapter.id | escape }}">{{ chapter.title | escape }}</a></li>
+          <div class="jrpg-toc-units">
+            {% for unit in units %}
+              {% assign unit_chapters = chapters | where: "unit", unit.id %}
+              <details class="jrpg-toc-unit"{% if forloop.first %} open{% endif %}>
+                <summary>{{ unit.title | escape }}</summary>
+                <ol start="{{ unit.start }}">
+                {% for chapter in unit_chapters %}
+                  <li><a href="#{{ chapter.id | escape }}">{{ chapter.title | escape }}</a></li>
+                {% endfor %}
+                </ol>
+              </details>
             {% endfor %}
-          </ol>
+          </div>
           <a class="jrpg-reading-link" href="#reading">Reading and references</a>
         </details>
       </nav>
@@ -61,15 +70,27 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
     <div class="jrpg-lessons">
       <section class="jrpg-intro" aria-labelledby="how-to-study">
         <h2 id="how-to-study">How to take the course</h2>
-        <p>Follow the lessons in order on a practice branch. Each one gives you a running example, a lab with observable results, and a question that checks the programming idea. The last lab takes you through a complete change, from a testable brief to a packaged build.</p>
+        <p>Start with the <a href="#rapid-review">Godot 4 Rapid-Fire Review</a>. It shows how to open the actual project, choose an editor, make a change and see it run. Each lesson ends with a lab and a question. Keep notes with the starting state, what you tried and the result.</p>
+        <ul class="jrpg-routes">
+          <li><strong>New to Godot?</strong> Take the <a href="#unit-editor">editor and GDScript unit</a> first, then work through the units in order.</li>
+          <li><strong>Already shipping games?</strong> Do the rapid-fire drill, then start with <a href="#unit-world">data and the playable world</a> or <a href="#unit-battle">combat and progression</a>.</li>
+          <li><strong>Fixing a bug today?</strong> Start with <a href="#debugger">the debugger</a> and <a href="#regression-case">the Charlock regression</a>. For a release, go straight to <a href="#export-web">the export smoke test</a>.</li>
+        </ul>
         <div class="jrpg-tracks">
           <div><h3>Work by hand</h3><p>Read the named file, predict the outcome, make the smallest change and run the check. Keep a note of what broke and how you found it.</p></div>
-          <div><h3>Work with a coding agent</h3><p>Give your agent the lesson’s file, expected result and one change to make. Ask for the actual diff and test output. Run the check and explain the outcome yourself. Lesson 19 includes a worked brief.</p></div>
+          <div><h3>Work with a coding agent</h3><p>Give your agent the lesson’s file, expected result and one change to make. Ask for the actual diff and test output. Run the check and explain the outcome yourself. The <a href="#agent">agent review lesson</a> includes a worked brief.</p></div>
         </div>
         <p>Use this web guide or open <strong>Godot 4 JRPG Development with Quest: Warrior Dragon</strong> in <a href="{{ '/elearning/' | relative_url }}">RobOS eLearning</a>. With a source checkout, set <code>ROBOS_GRAPH_ROOT</code> to the checkout’s <code>.robos</code> directory before launching the app. Web progress is stored in this browser.</p>
         <p><a href="https://github.com/nddipiazza/robos/tree/main/games/quest-warrior-dragon">Game source and development files</a></p>
       </section>
       {% for chapter in chapters %}
+      {% if chapter.unit != current_unit %}
+        {% assign current_unit = chapter.unit %}
+        {% assign unit = units | where: "id", current_unit | first %}
+        <section class="jrpg-unit-heading" id="unit-{{ unit.id | escape }}" aria-labelledby="unit-title-{{ unit.id | escape }}">
+          <h2 id="unit-title-{{ unit.id | escape }}">{{ unit.title | escape }}</h2>
+        </section>
+      {% endif %}
       <section class="jrpg-chapter" id="{{ chapter.id | escape }}" data-lesson>
         <header class="jrpg-chapter-head">
           <p class="jrpg-kicker">Lesson {{ forloop.index }} <span>◆</span> {{ chapter.durationMinutes }} min</p>
@@ -128,10 +149,16 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
       </section>
       {% endfor %}
       <section class="jrpg-references jrpg-chapter" id="reading">
-        <p class="jrpg-kicker">Reading and references</p>
-        <h2>What to read next</h2>
+        <h2>Reading and references</h2>
+        <h3>Books and technical references</h3>
         <ul>
           {% for item in course['robos:readingList'] %}
+          <li><a href="{{ item.url | escape }}">{{ item.title | escape }}</a><p>{{ item.author | escape }}. {{ item.description | escape }}</p></li>
+          {% endfor %}
+        </ul>
+        <h3>Course design examples</h3>
+        <ul>
+          {% for item in course['robos:readerExamples'] %}
           <li><a href="{{ item.url | escape }}">{{ item.title | escape }}</a><p>{{ item.author | escape }}. {{ item.description | escape }}</p></li>
           {% endfor %}
         </ul>
