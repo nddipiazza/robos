@@ -136,6 +136,13 @@ courses:
           - "Trace a gold increment from the room to GameState and the save snapshot."
           - "Compare a room-local menu flag and an adventure-wide reward after re-entering the room."
           - "Explain where one proposed new quest flag should live."
+      - id: "jrpg-design"
+        title: "JRPG game design refresher"
+        durationMinutes: 12
+        overview: "Learn what you’re looking at when you walk through a room or enter a fight."
+        labSteps:
+          - "Walk around the first room and identify a sprite, a repeated tile, and a movement rule."
+          - "Sketch a room with a key chest and a door. Draw two walking poses for the hero."
       - id: "movement"
         title: "Follow a key from input to a committed tile"
         durationMinutes: 50

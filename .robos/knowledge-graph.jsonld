@@ -20422,7 +20422,9 @@
         "https://behave.readthedocs.io/en/stable/tutorial/",
         "https://playwright.dev/docs/writing-tests",
         "https://json-schema.org/learn/getting-started-step-by-step",
-        "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON"
+        "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON",
+        "https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html",
+        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -20438,22 +20440,22 @@
         },
         {
           "id": "world",
-          "start": 14,
+          "start": 15,
           "title": "Data and the playable world"
         },
         {
           "id": "battle",
-          "start": 24,
+          "start": 25,
           "title": "Combat, equipment and progression"
         },
         {
           "id": "quality",
-          "start": 31,
+          "start": 32,
           "title": "Persistence and verification"
         },
         {
           "id": "ship",
-          "start": 39,
+          "start": 40,
           "title": "Review, playtest and ship"
         }
       ],
@@ -20712,6 +20714,38 @@
           ],
           "title": "Find the owner of mutable game state",
           "unit": "editor"
+        },
+        {
+          "body": "### Start with what the player does\n\nA small role-playing game can start with one useful loop: **explore → make a choice → see the result → use what you earned**. In Warrior Dragon, you explore a room, find a key, choose DOOR and open a new route. Outside, a fight gives you the choice to attack, use an item or try to run. Winning can earn gold for better gear or experience toward the next level. A reward matters when it changes a decision the player can make.\n\n### Pictures, rooms and rules\n\n- **Sprite**. A drawing for a character, monster or object. An animation shows several drawings in sequence. Each drawing is a *frame*. A *sprite sheet* puts several frames in one image, so the game can show one part at a time. Warrior Dragon’s `WalkSprite.gd` alternates two frames. A character can animate in place while staying on the same map square. [Godot sprite animation](https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html)\n- **Tile**. A piece of the map, such as floor, wall or water. Tiles make it practical to build a room from a small set of pictures. A movement rule decides which squares the hero may enter. For example, a closed door blocks the hero until the key opens it. [Godot tilemaps](https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html)\n- **HUD and feedback**. The HUD shows information the player needs during play, such as HP. A sound, a line of dialogue or a changed picture signals what just happened. When a door opens, the clearest proof is that the hero can walk through it.\n\n### Design one useful room\n\nSketch a start tile, a key chest and a door. Put an obvious reward or route beyond the door. Give the floor, wall and door different shapes so someone can distinguish them at a glance. Sketch two poses for the hero walking in one direction and flip between them. Then ask a friend where they would walk first. If they hesitate, change one clue and ask again. Writing more rooms can wait until this one reads clearly.",
+          "durationMinutes": 12,
+          "id": "jrpg-design",
+          "labStepDetails": [
+            {
+              "expected": "You can explain which parts draw the room and which rule stops the hero at a wall or closed door."
+            },
+            {
+              "expected": "A second person can point to the intended path and pick out what moves when you switch between the two poses."
+            }
+          ],
+          "labSteps": [
+            "Walk around the first room and identify a sprite, a repeated tile, and a movement rule.",
+            "Sketch a room with a key chest and a door. Draw two walking poses for the hero."
+          ],
+          "overview": "Learn what you’re looking at when you walk through a room or enter a fight.",
+          "quiz": [
+            {
+              "answer": "Check the rule that decides whether the door square is walkable.",
+              "explanation": "The picture shows what the door looks like. The movement rule determines whether the hero can enter its square.",
+              "options": [
+                "Add another frame to the hero’s walking animation.",
+                "Check the rule that decides whether the door square is walkable.",
+                "Increase the player’s battle rewards."
+              ],
+              "question": "The door artwork changes to an open doorway, but the hero still bumps into it. What should you check first?"
+            }
+          ],
+          "title": "JRPG game design refresher",
+          "unit": "maps"
         },
         {
           "body": "In **Project Settings → Input Map**, expand `move_down`. Open `_handle_move_input()` in `scripts/ThroneRoom.gd` and follow its call to `move_hero(dir)`. The direction expresses intent. A target tile is the current tile plus that direction. Walkability is checked before translating the sprite. `_update_hero_movement(delta)` advances the visual step over time.\n\nUse the debug launcher from the game directory. These commands place the hero at the same cell on each run.\n\n```text\nPowerShell: .\\debug.ps1 -Scene ThroneRoom -Tile 5,5 -Facing down\nBash:       ./debug.sh --scene ThroneRoom --tile 5,5 --facing down\n```\n\nAt a breakpoint in `move_hero`, inspect the logical cell, the candidate and the moving flag. Walk down twice toward the door, then press down again. Facing can change when movement is blocked. Room screens can interpolate at a different speed from the overworld, so describe the collision in cells first. If one press seems to move twice, tap the key and watch for repeated sampling of a held action. Put your trace at the step boundary, where one accepted move can be counted.\n\n### Slow one full step down\n\nUse one tap with the same facing and initial cell twice. Note which line commits `_hero_tile` and which lines merely pan the camera. The hero’s displayed position can look fixed in the center while the world moves around it. On a bad step, note whether the character turns to face the obstacle and whether the camera stays still. Those results can be correct at the same time: a bump can change facing without authorizing entry.\n\nNext, hold the key for a second. In `_update_hero_movement`, look for the branch that asks for another direction when the current move finishes. Part of the developer’s work is deciding if held keys should give continuous grid strides or one step per press. Changing to `is_action_just_pressed()` everywhere would break continuous walking. Select the right behavior for the owning mode. A menu may want taps, while the field can accept a held direction after each finished step.\n\nWrite three state pairs for your notebook: legal step, blocked step, and a held direction through a short corridor. They should describe committed positions in order so another developer can replay them.",
@@ -22002,7 +22036,7 @@
           "unit": "ship"
         }
       ],
-      "robos:modulesCount": 43,
+      "robos:modulesCount": 44,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [
@@ -42381,7 +42415,9 @@
         "https://behave.readthedocs.io/en/stable/tutorial/",
         "https://playwright.dev/docs/writing-tests",
         "https://json-schema.org/learn/getting-started-step-by-step",
-        "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON"
+        "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON",
+        "https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html",
+        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -42397,22 +42433,22 @@
         },
         {
           "id": "world",
-          "start": 14,
+          "start": 15,
           "title": "Data and the playable world"
         },
         {
           "id": "battle",
-          "start": 24,
+          "start": 25,
           "title": "Combat, equipment and progression"
         },
         {
           "id": "quality",
-          "start": 31,
+          "start": 32,
           "title": "Persistence and verification"
         },
         {
           "id": "ship",
-          "start": 39,
+          "start": 40,
           "title": "Review, playtest and ship"
         }
       ],
@@ -42671,6 +42707,38 @@
           ],
           "title": "Find the owner of mutable game state",
           "unit": "editor"
+        },
+        {
+          "body": "### Start with what the player does\n\nA small role-playing game can start with one useful loop: **explore → make a choice → see the result → use what you earned**. In Warrior Dragon, you explore a room, find a key, choose DOOR and open a new route. Outside, a fight gives you the choice to attack, use an item or try to run. Winning can earn gold for better gear or experience toward the next level. A reward matters when it changes a decision the player can make.\n\n### Pictures, rooms and rules\n\n- **Sprite**. A drawing for a character, monster or object. An animation shows several drawings in sequence. Each drawing is a *frame*. A *sprite sheet* puts several frames in one image, so the game can show one part at a time. Warrior Dragon’s `WalkSprite.gd` alternates two frames. A character can animate in place while staying on the same map square. [Godot sprite animation](https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html)\n- **Tile**. A piece of the map, such as floor, wall or water. Tiles make it practical to build a room from a small set of pictures. A movement rule decides which squares the hero may enter. For example, a closed door blocks the hero until the key opens it. [Godot tilemaps](https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html)\n- **HUD and feedback**. The HUD shows information the player needs during play, such as HP. A sound, a line of dialogue or a changed picture signals what just happened. When a door opens, the clearest proof is that the hero can walk through it.\n\n### Design one useful room\n\nSketch a start tile, a key chest and a door. Put an obvious reward or route beyond the door. Give the floor, wall and door different shapes so someone can distinguish them at a glance. Sketch two poses for the hero walking in one direction and flip between them. Then ask a friend where they would walk first. If they hesitate, change one clue and ask again. Writing more rooms can wait until this one reads clearly.",
+          "durationMinutes": 12,
+          "id": "jrpg-design",
+          "labStepDetails": [
+            {
+              "expected": "You can explain which parts draw the room and which rule stops the hero at a wall or closed door."
+            },
+            {
+              "expected": "A second person can point to the intended path and pick out what moves when you switch between the two poses."
+            }
+          ],
+          "labSteps": [
+            "Walk around the first room and identify a sprite, a repeated tile, and a movement rule.",
+            "Sketch a room with a key chest and a door. Draw two walking poses for the hero."
+          ],
+          "overview": "Learn what you’re looking at when you walk through a room or enter a fight.",
+          "quiz": [
+            {
+              "answer": "Check the rule that decides whether the door square is walkable.",
+              "explanation": "The picture shows what the door looks like. The movement rule determines whether the hero can enter its square.",
+              "options": [
+                "Add another frame to the hero’s walking animation.",
+                "Check the rule that decides whether the door square is walkable.",
+                "Increase the player’s battle rewards."
+              ],
+              "question": "The door artwork changes to an open doorway, but the hero still bumps into it. What should you check first?"
+            }
+          ],
+          "title": "JRPG game design refresher",
+          "unit": "maps"
         },
         {
           "body": "In **Project Settings → Input Map**, expand `move_down`. Open `_handle_move_input()` in `scripts/ThroneRoom.gd` and follow its call to `move_hero(dir)`. The direction expresses intent. A target tile is the current tile plus that direction. Walkability is checked before translating the sprite. `_update_hero_movement(delta)` advances the visual step over time.\n\nUse the debug launcher from the game directory. These commands place the hero at the same cell on each run.\n\n```text\nPowerShell: .\\debug.ps1 -Scene ThroneRoom -Tile 5,5 -Facing down\nBash:       ./debug.sh --scene ThroneRoom --tile 5,5 --facing down\n```\n\nAt a breakpoint in `move_hero`, inspect the logical cell, the candidate and the moving flag. Walk down twice toward the door, then press down again. Facing can change when movement is blocked. Room screens can interpolate at a different speed from the overworld, so describe the collision in cells first. If one press seems to move twice, tap the key and watch for repeated sampling of a held action. Put your trace at the step boundary, where one accepted move can be counted.\n\n### Slow one full step down\n\nUse one tap with the same facing and initial cell twice. Note which line commits `_hero_tile` and which lines merely pan the camera. The hero’s displayed position can look fixed in the center while the world moves around it. On a bad step, note whether the character turns to face the obstacle and whether the camera stays still. Those results can be correct at the same time: a bump can change facing without authorizing entry.\n\nNext, hold the key for a second. In `_update_hero_movement`, look for the branch that asks for another direction when the current move finishes. Part of the developer’s work is deciding if held keys should give continuous grid strides or one step per press. Changing to `is_action_just_pressed()` everywhere would break continuous walking. Select the right behavior for the owning mode. A menu may want taps, while the field can accept a held direction after each finished step.\n\nWrite three state pairs for your notebook: legal step, blocked step, and a held direction through a short corridor. They should describe committed positions in order so another developer can replay them.",
@@ -43961,7 +44029,7 @@
           "unit": "ship"
         }
       ],
-      "robos:modulesCount": 43,
+      "robos:modulesCount": 44,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [

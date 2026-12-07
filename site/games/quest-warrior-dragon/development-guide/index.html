@@ -99,6 +99,11 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
         </header>
         {{ chapter.body | markdownify }}
         {% case chapter.id %}
+        {% when 'jrpg-design' %}
+        <figure class="jrpg-lesson-shot">
+          <img src="{{ game_assets }}03_tantegel_castle_1f_courtyard.png" alt="The Warrior Dragon hero beside a pool in a castle courtyard made of repeated floor and wall tiles" loading="lazy">
+          <figcaption>In the courtyard, the hero and chests are individual sprites. Brick, stone and water repeat across the map.</figcaption>
+        </figure>
         {% when 'chests-doors' %}
         <figure class="jrpg-lesson-shot">
           <img src="{{ game_assets }}02_throne_room_chests_and_key.png" alt="The throne room command menu with TAKE highlighted at a chest" loading="lazy">
