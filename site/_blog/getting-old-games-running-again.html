@@ -3,8 +3,9 @@ title: "Getting old games running again"
 nav_label: "Getting old games running"
 date: 2026-12-07 07:47:00 -0600
 date_label: "Dec 7, 2026"
-summary: "Get a rough build running, play it yourself, and send the coding agent a voice memo while the problems are still fresh."
-description: "A practical way to bring archived games back into active development, from a rough playable build to testing scenes and recording voice feedback."
+last_modified_at: 2026-12-07 07:55:00 -0600
+summary: "Build a playable remake, record the AI beating it with regular game controls, then play through the rough spots yourself."
+description: "How we bring old games back, record the AI playing Quest: Warrior Dragon from a fresh save to the ending, and review the run in RobOS Game Playthrough."
 og_image: /assets/blog/starfall-command-hold-for-dawn/bridge-patrols.webp
 og_image_alt: "Riflemen patrol river crossings in Starfall Command’s Hold for Dawn mission"
 og_image_width: 1280
@@ -15,12 +16,34 @@ og_image_height: 720
 
   <p>That got me thinking about old games sitting in archives. I’d like to get some of them running again so people can play them and there’s a live project to work on. We’re trying that with <a href="{{ '/games/quest-warrior-dragon/' | relative_url }}">Quest: Warrior Dragon</a> and <a href="{{ '/games/starfall-command/' | relative_url }}">Starfall Command</a>. Both are still in development.</p>
 
-  <ol>
-    <li><strong>Get a rough remake running.</strong> Build enough of the game to get into a scene and do the thing you came to do. Placeholder art is fine at this point.</li>
-    <li><strong>Work with the coding agent until it’s playable.</strong> Build, try it, fix whatever stops you, and try again. Start with controls, battles, and getting from one screen to the next.</li>
-    <li><strong>Play the rough spots yourself.</strong> Pick a room, fight, or mission and record yourself talking as you play. If you can’t figure out where the next objective is, say where you are and what you expected to see. Send that audio to the agent, then try the scene again after the fix.</li>
-    <li><strong>Play from the start if you have time.</strong> Record another voice memo as you go. A full run catches things you miss when you jump straight into a scene, like arriving at a boss short on supplies.</li>
-  </ol>
+  <h2>Get a playable remake first</h2>
+
+  <p>Start with a small piece you can actually play. For an RPG, have the player walk into town, talk to somebody, get into a fight, and make it back to buy something with the money they earned. Placeholder art is fine. That little loop gives you something to try every time the coding agent changes the movement, menus, or combat.</p>
+
+  <p>Keep building from there until you can get from the opening to the ending. If the next door won’t open or a quest item disappears when you leave a room, give the agent that exact spot to fix. Once there’s a path through the game, make the AI take it.</p>
+
+  <h2 id="watch-the-ai-beat-the-game">Record the AI beating the game</h2>
+
+  <p>Start a new game, hit record, and have the AI play using the same inputs you would. It moves the character, opens menus, talks to people, and picks commands in battle. Give it some goals along the way, like getting the key to leave the castle or saving up for a better weapon. It still has to earn the gold, go to the shop, and buy the thing through the menu.</p>
+
+  <p>Let it crank through the ordinary fights, go back for supplies, and try again when it dies. Record what the game actually shows all the way through the last fight and into the ending. In Quest: Warrior Dragon, you can watch the run go from the king’s throne room to the Dragonlord and the credits. That gives us a path we know someone can play through on that build.</p>
+
+  <figure class="blog-fig video-embed">
+    <iframe src="https://www.youtube-nocookie.com/embed/o6RHKMKD2AU" title="Quest: Warrior Dragon full AI playthrough" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+    <figcaption>The full Quest: Warrior Dragon run. <a href="https://www.youtube.com/watch?v=o6RHKMKD2AU">Watch on YouTube and jump to a chapter.</a></figcaption>
+  </figure>
+
+  <h2>Open the run at any milestone</h2>
+
+  <p>We built <a href="{{ '/game-playthrough/' | relative_url }}">RobOS Game Playthrough</a> so we could use that run again. You can start a run and follow it live, or open a finished one and click through its milestones. Pick the castle gate, a shop visit, or a boss fight and the app plays that part of the recording alongside the checkpoint it saved afterward. You can also export the clips as one video.</p>
+
+  <p>If we change a shop or a fight, we can resume from the checkpoint before it and record that stretch again. When we want to see whether everything still holds together, we run it from the start.</p>
+
+  <h2>Then play the parts you want to fix</h2>
+
+  <p>Pick a room, fight, or mission and talk into a recorder while you play. Say where you are, what you tried, and what you expected to happen. If you keep walking past the person who gives you the next quest, say that while it’s happening. Send the audio to the coding agent and try the scene again after the fix.</p>
+
+  <p>If there’s time, start a fresh game and record yourself talking through the whole thing. When you play straight through, you notice things like how long you’ve been waiting to buy a better weapon or how easy it is to reach a boss short on supplies.</p>
 
   <p>Some changes can go in while you play. If a screen loads its own module when it opens, you can swap that module and see the change the next time you enter. Changes to code that’s already running may still take a restart.</p>
 
