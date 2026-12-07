@@ -233,6 +233,36 @@ function updateTray(live) {
   window.dash.setTray(c.toDataURL('image/png'), sig);
 }
 
+// ── live game events ──────────────────────────────────────────────────────
+// The main process holds the game's /api/v1/events stream open while a run is live and
+// forwards each event here, so a toast appears the moment the hero levels up.
+function onGameEvent(evt) {
+  if (!evt) return;
+  if (evt.type === 'level_up') showLevelUp(evt.data || {});
+}
+
+function showLevelUp(d) {
+  const gains = [['HP', d.hp_gain], ['MP', d.mp_gain]].filter(([, v]) => v > 0).map(([k, v]) => `${k} +${v}`);
+  const lines = [gains.join('  ') || 'Stats up'];
+  if (d.spell) lines.push(`Learned <b>${esc(String(d.spell).toUpperCase())}</b>`);
+  const meta = [d.hp_max != null ? `HP ${d.hp_max}` : '', d.mp_max != null ? `MP ${d.mp_max}` : '', d.scene || '']
+    .filter(Boolean).join(' · ');
+  if (meta) lines.push(`<span class="muted">${esc(meta)}</span>`);
+  showToast(`Level up! Level ${d.level}`, lines.join('<br>'));
+}
+
+function showToast(title, html, ms = 7000) {
+  const box = $('toasts');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<div class="toast-title">${esc(title)}</div><div class="toast-body">${html}</div>`;
+  el.addEventListener('click', () => el.remove());
+  box.appendChild(el);
+  while (box.children.length > 4) box.firstElementChild.remove();
+  setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 400); }, ms);
+}
+
 // ── poll loop ─────────────────────────────────────────────────────────────
 async function tick() {
   state.run = await window.dash.runStatus();
@@ -253,6 +283,7 @@ async function tick() {
 async function init() {
   state.config = await window.dash.config();
   state.registry = await window.dash.registry();
+  window.dash.onGameEvent(onGameEvent);
   $('btn-live').addEventListener('click', showLive);
   $('btn-videos').addEventListener('click', () => window.dash.open('videos'));
   $('btn-stop').addEventListener('click', async () => {
@@ -445,6 +476,7 @@ async function startFromDialog(e) {
     until: $('run-until').value,
     headed: $('run-headed').checked,
     sound: $('run-sound').checked,
+    rapid: $('run-rapid').checked,
   };
   const res = await window.dash.startRun(opts);
   if (!res || !res.ok) {

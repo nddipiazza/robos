@@ -616,6 +616,10 @@ func add_exp(amount: int) -> Array:
 			"mp_gain": mg,
 			"spell": spell_id,
 		})
+		# Emitted per level so listeners (GameControlServer's /api/v1/events) see that level's stats.
+		var bus := get_node_or_null("/root/EventBus")
+		if bus:
+			bus.level_up.emit(cur_level + 1, hg, mg, spell_id)
 	if rapid_mode and not gained.is_empty() and bool(rapid_data().get("full_restore_on_level_up", true)):
 		hero_stats["hp"] = int(hero_stats.get("hp_max", 15))
 		hero_stats["mp"] = int(hero_stats.get("mp_max", 0))

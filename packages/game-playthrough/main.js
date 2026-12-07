@@ -166,6 +166,7 @@ async function startRun(opts = {}) {
   if (opts.mode === 'only' && n >= 1) args.push('--only', String(n));
   if (parseInt(opts.until, 10) > 0) args.push('--until', String(parseInt(opts.until, 10)));
   if (opts.archive === false) args.push('--no-archive');
+  if (opts.rapid) args.push('--rapid');
   const env = { ...process.env, PYTHONUNBUFFERED: '1', DW_HEADED: opts.headed ? '1' : '0', DW_E2E_SOUND: opts.sound ? '1' : '0' };
   viewDir = '';
   gamePort = port;
@@ -194,6 +195,79 @@ async function stopRun() {
     try { process.kill(pid, 0); process.kill(pid, 'SIGTERM'); } catch { /* already exited */ }
   }, 20000);
   return { ok: true };
+}
+
+// ── Live game events (Server-Sent Events from the game) ─────────────────
+// The game publishes EventBus signals (level_up, battle_ended, map_changed, ...) on
+// GET /api/v1/events. While a run is live we hold that stream open and forward every
+// event to the window as 'game:event'. Reconnects pass the last boot/id so the game
+// replays what was missed (including events from a game process that restarted).
+const gameEvents = { req: null, port: 0, boot: '', lastId: 0, retryAt: 0 };
+
+function closeGameEvents() {
+  if (gameEvents.req) { try { gameEvents.req.destroy(); } catch { /* closed */ } }
+  gameEvents.req = null;
+  gameEvents.port = 0;
+}
+
+function onGameEvent(evt) {
+  if (evt.boot) gameEvents.boot = evt.boot;
+  if (evt.id) gameEvents.lastId = evt.id;
+  if (win && !win.isDestroyed()) win.webContents.send('game:event', evt);
+}
+
+function openGameEvents(port) {
+  const q = gameEvents.boot ? `?boot=${encodeURIComponent(gameEvents.boot)}&since=${gameEvents.lastId}` : '';
+  gameEvents.port = port;
+  const req = http.get({ host: '127.0.0.1', port, path: `/api/v1/events${q}`, headers: { Accept: 'text/event-stream' } }, (res) => {
+    if (res.statusCode !== 200 || !String(res.headers['content-type'] || '').includes('text/event-stream')) {
+      res.resume();
+      return dropGameEvents(req, 10000);   // an older game build without the stream
+    }
+    res.setEncoding('utf8');
+    let buf = '';
+    res.on('data', (chunk) => {
+      buf += chunk.replace(/\r\n/g, '\n');
+      let cut;
+      while ((cut = buf.indexOf('\n\n')) >= 0) {
+        const frame = buf.slice(0, cut);
+        buf = buf.slice(cut + 2);
+        let type = 'message';
+        const data = [];
+        for (const line of frame.split('\n')) {
+          if (line.startsWith('event:')) type = line.slice(6).trim();
+          else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
+        }
+        if (!data.length) continue;   // heartbeat comment
+        let evt;
+        try { evt = JSON.parse(data.join('\n')); } catch { continue; }
+        if (type === 'hello') {
+          if (evt.boot && evt.boot !== gameEvents.boot) { gameEvents.boot = evt.boot; gameEvents.lastId = 0; }
+          continue;
+        }
+        onGameEvent(evt);
+      }
+    });
+    res.on('end', () => dropGameEvents(req, 1000));
+    res.on('error', () => dropGameEvents(req, 1000));
+  });
+  req.on('error', () => dropGameEvents(req, 1000));
+  gameEvents.req = req;
+}
+
+function dropGameEvents(req, retryMs) {
+  if (gameEvents.req !== req) return;
+  closeGameEvents();
+  gameEvents.retryAt = Date.now() + retryMs;
+}
+
+function syncGameEvents() {
+  if (!viewDir) readLive();   // picks up the port of a run started outside the app
+  const want = !viewDir && gamePort && (runChild || externalDriverAlive()) ? gamePort : 0;
+  if (gameEvents.req && gameEvents.port === want) return;
+  if (gameEvents.req) closeGameEvents();
+  if (!want || Date.now() < gameEvents.retryAt) return;
+  openGameEvents(want);
 }
 
 // ── Export a run to one MP4 ───────────────────────────────────────────────
@@ -632,8 +706,9 @@ if (!gotLock) {
       }, 5000);
     }
     setInterval(() => rebuildTrayMenu(readLive()), 3000);
+    setInterval(syncGameEvents, 1000);
   });
 }
 
 app.on('window-all-closed', () => { /* keep running in the tray */ });
-app.on('before-quit', () => { quitting = true; });
+app.on('before-quit', () => { quitting = true; closeGameEvents(); });

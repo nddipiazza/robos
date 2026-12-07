@@ -15,6 +15,15 @@ var _demo_busy: bool = false
 var _demo_step_counter: int = 0
 var _demo_last_action: String = ""
 
+# Server-Sent Events (GET /api/v1/events): EventBus signals pushed to subscribers as they happen.
+const EVENT_LOG_MAX := 256
+const EVENT_HEARTBEAT_SEC := 10.0
+var _event_clients: Array[StreamPeerTCP] = []
+var _event_log: Array = []
+var _event_seq: int = 0
+var _event_boot: String = ""
+var _event_heartbeat: float = 0.0
+
 static var _chest_registry_cache: Dictionary = {}
 static var _door_registry_cache: Dictionary = {}
 static var _stair_registry_cache: Dictionary = {}
@@ -26,6 +35,7 @@ func _ready() -> void:
 	_load_contract_cache()
 	_determine_port()
 	_start_server()
+	_connect_event_bus()
 
 func _load_contract_cache() -> void:
 	var path := "res://docs/api_contract.json"
@@ -64,7 +74,12 @@ func _start_server() -> void:
 			print("[GameControlServer] Failed to bind port %d: err=%d" % [p, err])
 	push_warning("[GameControlServer] Could not bind HTTP server to any port in range %d-%d" % [active_port, active_port + 9])
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not _event_clients.is_empty():
+		_event_heartbeat += delta / maxf(Engine.time_scale, 0.001)
+		if _event_heartbeat >= EVENT_HEARTBEAT_SEC:
+			_event_heartbeat = 0.0
+			_broadcast_event_text(": ping\n\n")
 	if server and server.is_listening():
 		while server.is_connection_available():
 			var client: StreamPeerTCP = server.take_connection()
@@ -154,6 +169,10 @@ func _process_http_request(client: StreamPeerTCP, raw_req: String) -> void:
 			_handle_contract(client)
 		["GET", "/state"], ["GET", "/api/v1/state"]:
 			_handle_get_state(client)
+		["GET", "/events"], ["GET", "/api/v1/events"]:
+			_handle_event_stream(client, path)
+		["GET", "/events/recent"], ["GET", "/api/v1/events/recent"]:
+			_send_http_response(client, 200, {"boot": _event_boot, "seq": _event_seq, "events": _event_log})
 		["GET", "/screen"], ["GET", "/api/v1/screen"]:
 			_handle_get_screen(client)
 		["POST", "/input"], ["POST", "/api/v1/input"]:
@@ -162,6 +181,82 @@ func _process_http_request(client: StreamPeerTCP, raw_req: String) -> void:
 			await _handle_post_command(client, body_dict)
 		_:
 			_send_http_response(client, 404, {"error": "Endpoint not found: %s %s" % [method, clean_path]})
+
+# ── Event stream ───────────────────────────────────────────────────────────────
+
+func _connect_event_bus() -> void:
+	_event_boot = "%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var bus := get_node_or_null("/root/EventBus")
+	if bus == null:
+		return
+	bus.level_up.connect(func(level: int, hp_gain: int, mp_gain: int, spell: String) -> void:
+		var gs := get_node_or_null("/root/GameState")
+		var data := {"level": level, "hp_gain": hp_gain, "mp_gain": mp_gain, "spell": spell}
+		if gs:
+			var st: Dictionary = gs.hero_stats
+			for k in ["hp_max", "mp_max", "str", "agl", "exp"]:
+				data[k] = st.get(k, 0)
+			data["rapid_mode"] = bool(gs.get("rapid_mode"))
+		var scene := get_tree().current_scene
+		data["scene"] = scene.name if scene else ""
+		publish_event("level_up", data))
+	bus.battle_started.connect(func(m: Dictionary) -> void:
+		publish_event("battle_started", {"monster": str(m.get("id", m.get("name", "")))}))
+	bus.battle_ended.connect(func(victory: bool, exp_gained: int, gold_gained: int) -> void:
+		publish_event("battle_ended", {"victory": victory, "exp": exp_gained, "gold": gold_gained}))
+	bus.map_changed.connect(func(location_id: String, floor_id: String, tile: Vector2i) -> void:
+		publish_event("map_changed", {"location": location_id, "floor": floor_id, "tile": [tile.x, tile.y]}))
+	bus.item_added.connect(func(item_id: String) -> void:
+		publish_event("item_added", {"item": item_id}))
+
+## Records an event and pushes it to every /api/v1/events subscriber.
+func publish_event(type: String, data: Dictionary = {}) -> void:
+	_event_seq += 1
+	var evt := {"id": _event_seq, "boot": _event_boot, "type": type, "t_msec": Time.get_ticks_msec(), "data": data}
+	_event_log.append(evt)
+	if _event_log.size() > EVENT_LOG_MAX:
+		_event_log = _event_log.slice(_event_log.size() - EVENT_LOG_MAX)
+	_broadcast_event_text(_sse_frame(evt))
+
+func _sse_frame(evt: Dictionary) -> String:
+	return "id: %d\nevent: %s\ndata: %s\n\n" % [evt["id"], evt["type"], JSON.stringify(evt)]
+
+func _broadcast_event_text(text: String) -> void:
+	var bytes := text.to_utf8_buffer()
+	var alive: Array[StreamPeerTCP] = []
+	for c in _event_clients:
+		c.poll()
+		if c.get_status() == StreamPeerTCP.STATUS_CONNECTED and c.put_data(bytes) == OK:
+			alive.append(c)
+	_event_clients = alive
+
+## GET /api/v1/events[?boot=<id>&since=<seq>] keeps the connection open as text/event-stream.
+## A new subscriber (no boot) gets only new events. A reconnecting client passes the boot and
+## last id it saw: same boot replays the events after that id, a different boot (the game
+## restarted) replays everything this process has published, so nothing is missed.
+func _handle_event_stream(client: StreamPeerTCP, path: String) -> void:
+	var q := {}
+	if "?" in path:
+		for pair in path.split("?")[1].split("&"):
+			var kv: PackedStringArray = pair.split("=")
+			if kv.size() == 2:
+				q[kv[0]] = kv[1].uri_decode()
+	var headers := "HTTP/1.1 200 OK\r\n"
+	headers += "Content-Type: text/event-stream\r\n"
+	headers += "Cache-Control: no-cache\r\n"
+	headers += "Connection: keep-alive\r\n"
+	headers += "Access-Control-Allow-Origin: *\r\n\r\n"
+	client.put_data(headers.to_utf8_buffer())
+	var hello := {"boot": _event_boot, "seq": _event_seq}
+	var text := "retry: 1000\nevent: hello\ndata: %s\n\n" % JSON.stringify(hello)
+	var boot := str(q.get("boot", ""))
+	if boot != "":
+		var since := int(q.get("since", "0")) if boot == _event_boot else 0
+		for evt in _event_log:
+			if int(evt["id"]) > since:
+				text += _sse_frame(evt)
+	client.put_data(text.to_utf8_buffer())
+	_event_clients.append(client)
 
 func _send_cors_response(client: StreamPeerTCP) -> void:
 	var headers = "HTTP/1.1 200 OK\r\n"
@@ -328,6 +423,23 @@ func _handle_post_command(client: StreamPeerTCP, body: Dictionary) -> void:
 			else:
 				await _simulate_key_hold("cmd_menu", 0.15)
 				_send_http_response(client, 200, {"success": true, "message": "Menu toggle key injected."})
+		"grant_exp", "add_exp":
+			# Debug: award XP through the normal level-up path (emits EventBus.level_up).
+			var gs := get_node_or_null("/root/GameState")
+			if gs == null:
+				_send_http_response(client, 500, {"success": false, "message": "GameState unavailable."})
+				return
+			var amount := int(args.get("amount", 0))
+			var to_level := int(args.get("to_level", 0))
+			if to_level > 0:
+				var entry: Dictionary = gs._level_entry(to_level)
+				if not entry.is_empty():
+					amount = maxi(0, int(entry.get("exp_required", 0)) - int(gs.hero_stats.get("exp", 0)))
+			if amount <= 0:
+				_send_http_response(client, 400, {"success": false, "message": "Pass args.amount > 0 or args.to_level above the current level."})
+				return
+			var gained: Array = gs.add_exp(amount)
+			_send_http_response(client, 200, {"success": true, "exp_added": amount, "levels_gained": gained, "level": int(gs.hero_stats.get("level", 1)), "exp": int(gs.hero_stats.get("exp", 0))})
 		"toggle_tile_debug", "tile_debug":
 			var enable = bool(args.get("enabled", true))
 			var gs := get_node_or_null("/root/GameState")

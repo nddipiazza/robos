@@ -224,6 +224,44 @@ Returns grid snapshot of all currently displayed tiles on screen, including hero
 }
 ```
 
+**Grant Experience (debug):** awards XP through the normal level-up path, so every level gained
+emits `EventBus.level_up` and appears on the event stream. Pass `amount`, or `to_level` to add exactly
+the XP that level needs (Rapid or Classic curve). Alias: `add_exp`.
+```json
+{
+  "command": "grant_exp",
+  "args": { "to_level": 5 }
+}
+```
+Response: `{"success": true, "exp_added": 12, "level": 5, "exp": 22, "levels_gained": [{"level": 4, "hp_gain": 7, "mp_gain": 10, "spell": "hurt", ...}, ...]}`
+
+### 5. Live Event Stream (Server-Sent Events)
+`GET /events` or `GET /api/v1/events`
+
+Holds the connection open as `text/event-stream` and pushes game events as they happen
+(EventBus signals), so tools react without polling. The first frame is `hello` with the game
+process's `boot` id and the current `seq`; a `: ping` comment follows every 10 s.
+
+```
+event: level_up
+id: 4
+data: {"id":4,"boot":"78329-1104343","type":"level_up","t_msec":9032,"data":{"level":5,"hp_gain":4,"mp_gain":4,"spell":"","hp_max":35,"mp_max":18,"str":11,"agl":10,"exp":22,"rapid_mode":true,"scene":"WorldMap"}}
+```
+
+| Event | `data` |
+|---|---|
+| `level_up` | `level`, `hp_gain`, `mp_gain`, `spell` (learned, or `""`), that level's `hp_max`/`mp_max`/`str`/`agl`, `exp`, `rapid_mode`, `scene` (one event per level gained) |
+| `battle_started` | `monster` |
+| `battle_ended` | `victory`, `exp`, `gold` |
+| `map_changed` | `location`, `floor`, `tile` |
+| `item_added` | `item` |
+
+A new subscriber gets only new events. To resume after a dropped connection, reconnect with
+`?boot=<boot>&since=<last id>`: the same boot replays the events after that id, and a different
+boot (the game restarted) replays everything the new process has published (last 256 kept).
+`GET /api/v1/events/recent` returns `{boot, seq, events}` as plain JSON. The RobOS Game Playthrough
+app subscribes to this stream and shows a toast for each `level_up`.
+
 ---
 
 ## 🧪 Integration Testing & Verification

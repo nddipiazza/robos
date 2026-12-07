@@ -14,10 +14,11 @@ RobOS Game Playthrough runs the end-to-end AI playthrough of [Quest: Warrior Dra
 
 ## What it does
 
-- **New run**: play the whole game from the throne room, resume from any milestone that has a checkpoint, or replay a single milestone. Pick the speed (×1 to ×12), stop after a given milestone, and choose whether to show the game window and play its sound.
+- **New run**: play the whole game from the throne room, resume from any milestone that has a checkpoint, or replay a single milestone. Pick the speed (×1 to ×12), stop after a given milestone, choose whether to show the game window and play its sound, and tick **Rapid Mode** to play with the game's low-grind level-up system. Videos are recorded when the game window is hidden (it runs on a virtual display).
 - **Live view**: the current milestone and the AI's objective, hero stats, the current battle, equipment and pack, the AI's inputs, the brain's event log, and a game screenshot every 1.5 seconds.
 - **Milestones**: all 74 milestones in order. Ones the AI had to grind for are named "Grind + ...". Click a finished milestone to play its video and see the checkpoint saved right after it.
 - **Runs**: the current run and every archived run, with status, milestones reached, battles, deaths and time. View any of them in the same screens, and read the output of a run started from the app.
+- **Level-up toasts**: a toast appears the moment the hero gains a level, with the HP and MP gained and any spell learned. The app holds the game's live event stream (`GET /api/v1/events`, Server-Sent Events) open during a run and reconnects if the game restarts, so nothing is polled and no level-up is missed.
 - **Tray icon**: a progress ring that follows the run, with the current milestone, Start a full run, Stop run, and the latest video.
 
 ## Running it

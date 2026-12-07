@@ -164,3 +164,12 @@ dialog#export-dialog::backdrop { background: rgba(0, 0, 0, .55); }
 #export-options label { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 10px; align-items: center; }
 #export-options .est { color: var(--accent); font-variant-numeric: tabular-nums; }
 .small-note { font-size: 11px; }
+
+/* level-up toasts */
+.toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; pointer-events: none; }
+.toast { pointer-events: auto; cursor: pointer; min-width: 220px; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--accent); border-left: 4px solid #ffd54f; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.5); animation: toast-in .3s ease-out; transition: opacity .4s, transform .4s; }
+.toast.leaving { opacity: 0; transform: translateX(30px); }
+.toast-title { font-weight: 700; color: #ffd54f; margin-bottom: 2px; }
+.toast-title::before { content: '\2605  '; }
+.toast-body { font-size: 12px; line-height: 1.5; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(20px) scale(.96); } to { opacity: 1; transform: none; } }

@@ -126,6 +126,7 @@
         <label>Stop after milestone <input id="run-until" type="number" min="0" max="999" value="0"> <span class="muted">0 = to the ending</span></label>
         <label><input id="run-headed" type="checkbox"> Show the game window</label>
         <label><input id="run-sound" type="checkbox"> Game sound</label>
+        <label><input id="run-rapid" type="checkbox"> Rapid Mode <span class="muted">less grinding</span></label>
       </div>
       <p id="run-error" class="violation"></p>
       <div class="dialog-buttons">
@@ -151,5 +152,6 @@
 
   <canvas id="tray-canvas" width="32" height="32" hidden></canvas>
   <script src="app.js"></script>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
 </body>
 </html>

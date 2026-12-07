@@ -259,7 +259,8 @@ An embedded HTTP REST web service (`GameControlServer.gd` autoload) runs when th
   - `GET /contract` — Live OpenAPI 3.0 JSON specification.
   - `GET /api/v1/state` — Full snapshot of active scene, hero position, stats, dialog text, command window, battle info, and encounter RNG.
   - `POST /api/v1/input` — Inject keyboard keys (`z`, `x`, `b`, `up`, `down`, `left`, `right`) or action events (`move_up`, `ui_accept`, etc.).
-  - `POST /api/v1/command` — Direct game actions (`load_scene`, `trigger_encounter`, `teleport`, `open_menu`, `select_command`).
+  - `POST /api/v1/command` — Direct game actions (`load_scene`, `trigger_encounter`, `teleport`, `open_menu`, `select_command`, `grant_exp`).
+  - `GET /api/v1/events` — Server-Sent Events stream of game events (`level_up`, `battle_started`, `battle_ended`, `map_changed`, `item_added`).
 - **Integration Test:** Run `python3 tools/test_web_service.py` to verify web service functionality.
 
 ---

@@ -13,6 +13,12 @@ contextBridge.exposeInMainWorld('dash', {
   open: (rel) => ipcRenderer.invoke('dash:open', rel),
   reveal: (rel) => ipcRenderer.invoke('dash:reveal', rel),
   setTray: (dataUrl, sig) => ipcRenderer.invoke('dash:set-tray', dataUrl, sig),
+  // Live game events streamed from the game's /api/v1/events (level_up, battle_ended, ...).
+  onGameEvent: (cb) => {
+    const fn = (_e, evt) => cb(evt);
+    ipcRenderer.on('game:event', fn);
+    return () => ipcRenderer.removeListener('game:event', fn);
+  },
   // Run control: start / stop the e2e driver, browse earlier runs.
   runStatus: () => ipcRenderer.invoke('run:status'),
   startRun: (opts) => ipcRenderer.invoke('run:start', opts),

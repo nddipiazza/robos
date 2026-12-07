@@ -40,6 +40,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/ScreenContentsResponse'
 
+  /api/v1/events:
+    get:
+      summary: Live Game Event Stream (Server-Sent Events)
+      operationId: streamGameEvents
+      description: Keeps the connection open and pushes EventBus events (level_up, battle_started, battle_ended, map_changed, item_added) as SSE frames. The first frame is `hello` with {boot, seq}. Reconnect with boot and since to replay missed events.
+      parameters:
+        - name: boot
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: text/event-stream of {id, boot, type, t_msec, data} events
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /api/v1/events/recent:
+    get:
+      summary: Recent Game Events
+      operationId: getRecentGameEvents
+      responses:
+        '200':
+          description: Last 256 events as {boot, seq, events}
+          content:
+            application/json:
+              schema:
+                type: object
+
   /api/v1/screen:
     get:
       summary: Get Display Screen Contents

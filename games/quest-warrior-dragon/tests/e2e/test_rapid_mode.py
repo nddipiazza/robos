@@ -8,7 +8,9 @@ Live checks (game launched with --rapid on the World Map):
   * a matched foe offers GAMBLE; GAMBLE x2 doubles its HP and pays XP x2 or more
   * an overpowered hero (level >= cap - margin) gets no GAMBLE and no bonus
   * a foe at its XP cap teaches nothing: slimes stop paying at level 5
+  * every level gained is pushed on the GET /api/v1/events stream (grant_exp debug command)
 """
+import http.client as httpclient
 import json
 import os
 import shutil
@@ -116,6 +118,58 @@ def fight_to_end():
     return int(state()["game_state"]["exp"]) - xp0
 
 
+def read_events(query="", want=1, timeout=8.0):
+    """Opens GET /api/v1/events and returns (hello, [events]) once `want` events arrived or time ran out."""
+    conn = httpclient.HTTPConnection("127.0.0.1", PORT, timeout=timeout)
+    conn.request("GET", "/api/v1/events" + query)
+    res = conn.getresponse()
+    hello, events, frame = None, [], {}
+    end = time.time() + timeout
+    try:
+        while time.time() < end and len(events) < want:
+            line = res.fp.readline().decode("utf-8").rstrip("\r\n")
+            if line.startswith("event:"):
+                frame["event"] = line[6:].strip()
+            elif line.startswith("data:"):
+                frame["data"] = json.loads(line[5:])
+            elif line == "" and "data" in frame:
+                if frame.get("event") == "hello":
+                    hello = frame["data"]
+                else:
+                    events.append(frame["data"])
+                frame = {}
+    except (TimeoutError, OSError):
+        pass
+    finally:
+        conn.close()
+    return res.getheader("Content-Type"), hello, events
+
+
+def event_stream_checks():
+    import threading
+    set_hero(1)
+    got = {}
+    t = threading.Thread(target=lambda: got.update(r=read_events(want=2)))
+    t.start()
+    time.sleep(0.5)
+    r = cmd("grant_exp", to_level=3)
+    t.join()
+    ctype, hello, events = got["r"]
+    check("text/event-stream" in (ctype or ""), "/api/v1/events is a text/event-stream")
+    check(bool(r.get("success")) and int(r.get("level", 0)) == 3, f"grant_exp to_level=3 levels the hero ({r.get('level')})")
+    levels = [e["data"]["level"] for e in events if e.get("type") == "level_up"]
+    check(levels == [2, 3], f"stream pushed one level_up per level gained ({levels})")
+    if len(events) == 2:
+        check(events[1]["data"].get("spell") == "heal", "level 3 event names the spell learned (heal)")
+        check(events[0]["data"]["hp_max"] < events[1]["data"]["hp_max"] or events[1]["data"]["hp_gain"] == 0,
+              "each level_up carries that level's stats")
+        boot, last = hello["boot"], events[-1]["id"]
+        _, _, replay = read_events(f"?boot={boot}&since={events[0]['id']}", want=5, timeout=1.5)
+        check([e["id"] for e in replay] == [last], "a reconnect with boot+since replays only missed events")
+        _, _, fresh = read_events(want=5, timeout=1.5)
+        check(fresh == [], "a new subscriber gets no stale events")
+
+
 def live_checks():
     cmd_line = [GODOT_BIN, "--headless", "--path", PROJECT_DIR, "res://scenes/DebugLaunch.tscn", "--",
                 "--scene", "WorldMap", "--tile", "45,45", f"--web-service-port={PORT}", "--rapid", "--mute"]
@@ -131,6 +185,7 @@ def live_checks():
             time.sleep(0.5)
         gs = state()["game_state"]
         check(bool(gs.get("rapid_mode")), "--rapid starts the game in Rapid Mode")
+        event_stream_checks()
 
         # Matched foe: level 1 vs slime (cap 5, matched up to L2).
         set_hero(1)
