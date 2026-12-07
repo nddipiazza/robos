@@ -29,7 +29,7 @@ schema_type: TechArticle
     <h2 id="remote-access-overview">Share an app and manage who can open it</h2>
     <p class="blog-summary">Cloudflare carries requests to your server over an outbound tunnel. Google verifies the visitor’s email. RobOS checks that email against the server’s invitation list for the specific app on every request.</p>
     <figure class="blog-fig documentary">
-      <img src="{{ '/assets/security/remote-access.png' | relative_url }}" alt="The Remote Access desktop app in By recipient view, showing a Shopping Lists invitation and a separate Grocery document permission" width="1120" height="660" fetchpriority="high">
+      <img src="../assets/security/remote-access.png" alt="The Remote Access desktop app in By recipient view, showing a Shopping Lists invitation and a separate Grocery document permission" width="1120" height="660" fetchpriority="high">
       <figcaption>Use <strong>By resource</strong> to see who has access to a specific app, or <strong>By recipient</strong> to see everything shared with a person. This example uses sample accounts.</figcaption>
     </figure>
     <div class="blog-body">
