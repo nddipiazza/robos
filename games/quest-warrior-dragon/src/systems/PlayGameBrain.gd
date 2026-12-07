@@ -1099,6 +1099,12 @@ func _objective_for_current(state: Dictionary) -> Dictionary:
 			if _count_item("herb") > 0 and _hp() < _hp_max():
 				_pending_item_id = "herb"
 				return {"kind": "use", "label": "free a pack slot", "map": _cur_map(state), "tile": _hero_tile(state), "face": "", "action": "item"}
+			# A quest relic can't be left behind (the Staff of Rain needs the Silver Harp).
+			# Herbs won't go down at full HP, but a Torch is used up in any dungeon: burn the stack.
+			if _is_quest_item(contents) and _count_item("torch") > 0 and _scene_is_dungeon():
+				_pending_item_id = "torch"
+				_log_event("pack", "burning a torch to make room for %s" % citem)
+				return {"kind": "use", "label": "free a pack slot", "map": _cur_map(state), "tile": _hero_tile(state), "face": "", "action": "item"}
 			if not contents.is_empty():
 				# Same rule as the NES game: eight tool slots, no dropping. Leave it.
 				_skip_current("pack full; cannot carry %s" % str(contents.get("item", "?")))
@@ -2107,6 +2113,23 @@ func _count_item(item_id: String) -> int:
 		if _item_matches(it, item_id):
 			n += 1
 	return n
+
+
+func _scene_is_dungeon() -> bool:
+	var sc: Node = _scene()
+	return sc != null and sc.has_method("_update_darkness_mask")
+
+
+func _is_quest_item(contents: Dictionary) -> bool:
+	if str(contents.get("type", "")) in ["quest_item", "quest"]:
+		return true
+	var citem := str(contents.get("item", ""))
+	if citem == "":
+		return false
+	for m in _milestones:
+		if m is Dictionary and str(m.get("requires", "")) == citem:
+			return true
+	return false
 
 
 func _count_pack_tools() -> int:
