@@ -975,6 +975,9 @@ func get_full_scene_state() -> Dictionary:
 	var status_window_info = {
 		"is_showing": bool(scene.get("_status_open")) if scene and scene.get("_status_open") != null else false
 	}
+	var hp_badge = scene.get("_hp_badge") if scene else null
+	if hp_badge is Control and hp_badge.visible:
+		status_window_info["hp_badge"] = str(scene.get("_hp_badge_label").text)
 	var checkpoint_save: Dictionary = {}
 	if gs_node and gs_node.has_method("export_state_dict"):
 		checkpoint_save = gs_node.call("export_state_dict", str(scene_info.get("name", "ThroneRoom")), Vector2i(pos_x, pos_y), facing_str)

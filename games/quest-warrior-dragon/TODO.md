@@ -8,7 +8,7 @@ This document is the comprehensive, canonical tracker of all remaining work requ
 
 | System / Feature Area | Current Status | Parity Gap / Remaining Work |
 | :--- | :---: | :--- |
-| **Overworld & World Map** | 🟡 90% | Missing Staff of Rain Cave & Southern Shrine transitions; Swamp/Barrier damage calculation; step HP regen. |
+| **Overworld & World Map** | 🟡 90% | Missing Staff of Rain Cave & Southern Shrine transitions; Barrier tile damage. |
 | **Dungeon Floors (20+ Maps)** | 🟡 85% | 2 missing Shrines (`StaffOfRainCave`, `RainbowDropCave`); full chest/door audit against registry. |
 | **Combat Engine** | 🟡 80% | Level-up trigger on victory is missing; critical hit & evasion formulas tuning; full spell interaction audit. |
 | **Character Progression & Stats** | 🔴 35% | Level-up stat bump (`levels.json`), spell unlocking on level threshold, and name-derived growth curves missing. |
@@ -297,10 +297,10 @@ This document is the comprehensive, canonical tracker of all remaining work requ
 - [ ] **8.2. Environmental Hazard & Step Damage**
   - **Location**: `scripts/WorldMap.gd`, `scripts/DungeonMap.gd`, `scripts/Castle1F.gd`
   - **Details**:
-    - Stepping on Swamp tile: deals 2 damage per step (unless Erdrick's Armor equipped); screen flashes yellow/green.
-    - Stepping on Barrier/Forcefield tile: deals 15 damage per step (unless Erdrick's Armor equipped); screen flashes red.
-    - Magic Armor step counter: regenerates 1 HP every 4 steps.
-    - Erdrick's Armor step counter: regenerates 1 HP every 1 step.
+    - [x] Stepping on Swamp tile: deals 2 damage per step (unless Erdrick's Armor equipped); the screen pulses red and a LV / HP badge shows the loss (`tests/e2e/test_swamp.py`).
+    - [ ] Stepping on Barrier/Forcefield tile: deals 15 damage per step (unless Erdrick's Armor equipped); screen flashes red.
+    - [x] Magic Armor step counter: regenerates 1 HP every 4 steps.
+    - [x] Erdrick's Armor step counter: regenerates 1 HP every 1 step.
 
 - [ ] **8.3. Town Covered Buildings & Roof Tile Rendering**
   - **Location**: `scripts/DungeonMap.gd`, `scripts/Brecconary.gd`, `scripts/Cantlin.gd`, `scripts/Rimuldar.gd`

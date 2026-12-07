@@ -452,7 +452,7 @@ func _apply_swamp_damage() -> bool:
 	var gs = get_node_or_null("/root/GameState")
 	if not gs:
 		return false
-	if gs.armor == "erdricks_armor" or ("dragonlord_defeated" in gs and gs.dragonlord_defeated):
+	if (gs.armor != "" and gs.equipment_id_for(gs.armor) == "erdricks_armor") or ("dragonlord_defeated" in gs and gs.dragonlord_defeated):
 		return false
 	var hp := int(gs.hero_stats.get("hp", 0))
 	if hp <= 0:
@@ -460,6 +460,7 @@ func _apply_swamp_damage() -> bool:
 	gs.hero_stats["hp"] = maxi(0, hp - SWAMP_DAMAGE)
 	_play_sfx("res://assets/music/mp3/swamp.mp3")
 	_flash_hurt()
+	_show_hp_badge(gs.hero_stats)
 	if int(gs.hero_stats["hp"]) <= 0:
 		_on_defeat()
 		return true
@@ -475,9 +476,45 @@ func _flash_hurt() -> void:
 		_hurt_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_hurt_flash.z_index = 50
 		add_child(_hurt_flash)
-	_hurt_flash.color = Color(1, 0, 0, 0.45)
-	var tw := create_tween()
-	tw.tween_property(_hurt_flash, "color:a", 0.0, 0.25)
+	if _hurt_tween and _hurt_tween.is_valid():
+		_hurt_tween.kill()
+	# Two red pulses in real seconds, so the hit still shows when the game runs time-scaled.
+	_hurt_tween = create_tween().set_speed_scale(1.0 / maxf(Engine.time_scale, 0.01))
+	for _pulse in 2:
+		_hurt_tween.tween_property(_hurt_flash, "color:a", 0.5, 0.06).from(0.0)
+		_hurt_tween.tween_property(_hurt_flash, "color:a", 0.0, 0.12)
+
+var _hurt_tween: Tween = null
+var _hp_badge: Panel = null
+var _hp_badge_label: Label = null
+var _hp_badge_hide_at := 0
+
+## Terrain damage would be invisible without HP on screen: show LV and HP in the top-left
+## corner while the hero is getting hurt, and hide it 2 seconds after the last hit.
+func _show_hp_badge(stats: Dictionary) -> void:
+	if not _hp_badge:
+		var ui := get_node_or_null("UI")
+		if not ui:
+			return
+		_hp_badge = Panel.new()
+		_hp_badge.name = "HpBadge"
+		MenuKit.skin(_hp_badge)
+		_hp_badge.position = Vector2(8, 8)
+		_hp_badge.size = Vector2(150, 36)
+		_hp_badge_label = MenuKit.label("", MenuKit.FONT_SIZE, MenuKit.TEXT)
+		_hp_badge_label.position = Vector2(MenuKit.PAD, 8)
+		_hp_badge.add_child(_hp_badge_label)
+		ui.add_child(_hp_badge)
+	var hp := int(stats.get("hp", 0))
+	var hp_max := int(stats.get("hp_max", 0))
+	_hp_badge_label.text = "LV %d   HP %d/%d" % [int(stats.get("level", 1)), hp, hp_max]
+	_hp_badge_label.add_theme_color_override("font_color", Color(1, 0.4, 0.4) if hp * 4 <= hp_max else MenuKit.TEXT)
+	_hp_badge.size.x = MenuKit.text_width(_hp_badge_label.text) + MenuKit.PAD * 2
+	_hp_badge.visible = true
+	_hp_badge_hide_at = Time.get_ticks_msec() + 2000
+	get_tree().create_timer(2.05, true, false, true).timeout.connect(func():
+		if is_instance_valid(_hp_badge) and Time.get_ticks_msec() >= _hp_badge_hide_at:
+			_hp_badge.visible = false)
 
 func _check_encounter() -> void:
 	var gs = get_node_or_null("/root/GameState")

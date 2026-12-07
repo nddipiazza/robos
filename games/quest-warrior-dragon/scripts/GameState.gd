@@ -453,10 +453,16 @@ func unequip_slot(slot: String) -> void:
 		"shield": shield = ""
 	recompute_derived_stats()
 
-## Erdrick's Armor restores 1 HP per step taken on any map (NES behaviour).
+var _magic_armor_steps := 0
+
+## NES rule: Erdrick's Armor restores 1 HP every step, Magic Armor 1 HP every 4 steps.
 func apply_step_regen() -> void:
-	# NES rule: Magic Armor and Erdrick's Armor both restore 1 HP per step.
-	if armor != "erdricks_armor" and armor != "magic_armor":
+	var armor_id := equipment_id_for(armor) if armor != "" else ""
+	if armor_id == "magic_armor":
+		_magic_armor_steps = (_magic_armor_steps + 1) % 4
+		if _magic_armor_steps != 0:
+			return
+	elif armor_id != "erdricks_armor":
 		return
 	var hp := int(hero_stats.get("hp", 0))
 	var hp_max := int(hero_stats.get("hp_max", 0))
