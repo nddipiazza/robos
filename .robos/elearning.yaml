@@ -101,7 +101,7 @@ courses:
         durationMinutes: 40
         overview: "Find the same room as a saved scene, a GDScript and an instance running in memory."
         labSteps:
-          - "Find the script resource on the ThroneRoom root and set a breakpoint in _ready()."
+          - "Open ThroneRoom.tscn, break in _ready(), and follow the script’s extends line to GridMovement.gd."
           - "Inspect the Remote tree and identify one child created by script."
           - "Create and run the StudyRoom scene with a script-controlled label."
       - id: "gdscript"
@@ -117,7 +117,7 @@ courses:
         durationMinutes: 30
         overview: "Use a breakpoint, the call stack, and one bad input to isolate the failing rule."
         labSteps:
-          - "Break on a legal step and inspect the caller, direction, and target."
+          - "Run DebugLaunch.tscn with F6 and break in GridMovement._try_grid_step() during a legal step."
           - "Run the locked-door case with the same setup."
           - "Write a three-line bug note with input, first incorrect value and file."
       - id: "signals"
@@ -148,17 +148,17 @@ courses:
         durationMinutes: 15
         overview: "Use Warrior Dragon’s assets to paint one room, import two hero frames, and walk across the floor."
         labSteps:
-          - "Turn the Warrior Dragon tilesheet into a TileSet and paint a room."
-          - "Import the first two hero frames and preview the walk animation."
-          - "Run the practice scene and try walking across the floor and into a wall."
+          - "Paint an 8-by-6 room in a TileMapLayer with grass inside a one-tile brick border."
+          - "Slice the two hero frames and attach the practice script that extends GridMovement.gd."
+          - "Run the practice room and tap a direction toward grass, then toward brick."
       - id: "movement"
         title: "Follow a key from input to a committed tile"
         durationMinutes: 50
-        overview: "Trace a legal step and a rejected step in the real throne room."
+        overview: "Trace floor, wall, and door steps through the base used by the throne room and Charlock B4."
         labSteps:
-          - "Trace a legal press from (5, 5) to (5, 6)."
-          - "Attempt the locked door from (5, 7)."
-          - "Compare one tapped move and one held move at a controlled room position."
+          - "Break in GridMovement._try_grid_step() and trace an ordinary floor step."
+          - "Attempt the locked throne-room door from (5, 7)."
+          - "Start Charlock B4 at (1, 1), then try Up and Right through the same breakpoint."
       - id: "coordinates"
         title: "Work in cells, local space and global space"
         durationMinutes: 35

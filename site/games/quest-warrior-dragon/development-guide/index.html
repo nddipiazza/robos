@@ -83,6 +83,7 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
         </div>
         <p>Use this web guide or open <strong>Godot 4 JRPG Development with Quest: Warrior Dragon</strong> in <a href="{{ '/elearning/' | relative_url }}">RobOS eLearning</a>. With a source checkout, set <code>ROBOS_GRAPH_ROOT</code> to the checkout’s <code>.robos</code> directory before launching the app. Web progress is stored in this browser.</p>
         <p><a href="https://github.com/nddipiazza/robos/tree/main/games/quest-warrior-dragon">Game source and development files</a></p>
+        <p class="jrpg-web-only"><a href="https://github.com/nddipiazza/robos/pull/22">Source for the shared movement labs</a></p>
       </section>
       {% for chapter in chapters %}
       {% if chapter.unit != current_unit %}
@@ -97,9 +98,10 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
           <p class="jrpg-kicker">{% unless forloop.first %}Lesson {{ forloop.index0 }} <span>◆</span> {% endunless %}{{ chapter.durationMinutes }} min</p>
           <h2>{{ chapter.title | escape }}</h2>
           <p class="jrpg-overview">{{ chapter.overview | escape }}</p>
+          <a class="jrpg-lab-link" href="#lab-{{ chapter.id | escape }}">Jump to the hands-on lab</a>
         </header>
         {{ chapter.body | markdownify }}
-        <div class="jrpg-lab">
+        <div class="jrpg-lab" id="lab-{{ chapter.id | escape }}">
           <h3>Hands-on lab</h3>
           <ol>
             {% for step in chapter.labSteps %}

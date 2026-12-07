@@ -87,7 +87,10 @@
 .jrpg-tracks p { margin: 0; font-size: .9rem; }
 .jrpg-chapter { margin-top: 2.1rem; padding-top: 2.1rem; border-top: 1px solid var(--jrpg-line); }
 .jrpg-chapter p, .jrpg-intro p { margin-block: 0 1em; }
-.jrpg-chapter > h3 { margin-top: 1.4rem; }
+.jrpg-chapter > p:not(:has(> img:only-child)), .jrpg-chapter > ul, .jrpg-chapter > ol { max-width: 75ch; }
+.jrpg-chapter > h3 { margin-top: 1.65rem; }
+.jrpg-lab-link { display: inline-block; font-size: .86rem; }
+.jrpg-lab { scroll-margin-top: 6rem; }
 .jrpg-chapter table { width: 100%; margin: 1rem 0; border-collapse: collapse; table-layout: fixed; font-size: .88rem; }
 .jrpg-chapter th, .jrpg-chapter td { padding: .55em .65em; border: 1px solid var(--jrpg-line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .jrpg-chapter th { background: var(--jrpg-panel); }
@@ -159,6 +162,8 @@
   .jrpg-unit-heading h2 { font-size: 24pt; }
   .jrpg-chapter { margin: .16in 0 0; padding-top: .13in; }
   .jrpg-chapter > h3 { margin-top: .1in; }
+  .jrpg-chapter > p:not(:has(> img:only-child)), .jrpg-chapter > ul, .jrpg-chapter > ol { max-width: none; }
+  .jrpg-lab-link, .jrpg-web-only { display: none; }
   .jrpg-references { break-before: page; }
   .jrpg-chapter table { margin: .08in 0; font-size: 9pt; }
   .jrpg-chapter tr { break-inside: avoid; }
