@@ -182,7 +182,7 @@ func start_battle(monster_key: String, monster_data: Dictionary) -> void:
 		_hero_hp_max_val  = int(gs.hero_stats.get("hp_max", 15))
 		_hero_mp          = int(gs.hero_stats.get("mp",      0))
 		_hero_mp_max      = int(gs.hero_stats.get("mp_max",  0))
-		_hero_atk         = int(gs.hero_stats.get("atk",     4))
+		_hero_atk         = int(gs.hero_stats.get("atk",     4)) + int(gs.ring_attack_bonus())
 		_hero_def         = int(gs.hero_stats.get("def",     2))
 		_hero_agi         = int(gs.hero_stats.get("agl",     4))
 		_hero_str         = int(gs.hero_stats.get("str",     4))
@@ -228,7 +228,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_show_menu()
 			else:
 				_msg_t = 0.0
-				_msg_lbl.text = _msg_q.pop_front()
+				_msg_lbl.text = _mut_text(_msg_q.pop_front())
 		return
 	if _phase == Phase.PLAYER_MENU and _msg_q.is_empty():
 		if event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
@@ -295,7 +295,17 @@ func _push_msg(text: String) -> void:
 # Immediate: sets text right now — used during combat turns
 func _set_msg(text: String) -> void:
 	_msg_t = 0.0
-	_msg_lbl.text = text
+	_msg_lbl.text = _mut_text(text)
+
+
+func _mut_text(text: String) -> String:
+	var gs := get_node_or_null("/root/GameState")
+	return gs.spell_text(text) if gs else text
+
+
+func _mut_on(id: String) -> bool:
+	var gs := get_node_or_null("/root/GameState")
+	return gs != null and gs.has_mutator(id)
 
 
 func _tick_messages(delta: float) -> void:
@@ -306,9 +316,10 @@ func _tick_messages(delta: float) -> void:
 		_show_menu()
 		return
 	_msg_t += delta
-	if _msg_t >= MSG_DELAY:
+	var delay := MSG_DELAY * (0.4 if _mut_on("fast_text") else 1.0) * (0.5 if _mut_on("speed_hacks") else 1.0)
+	if _msg_t >= delay:
 		_msg_t = 0.0
-		_msg_lbl.text = _msg_q.pop_front()
+		_msg_lbl.text = _mut_text(_msg_q.pop_front())
 
 
 # ── Commands ───────────────────────────────────────────────────────────────
@@ -434,7 +445,7 @@ func _update_spell_cursor() -> void:
 	var rows: Array = []
 	for sp in _known_spells:
 		var cost := int(sp.get("mp_cost", 0))
-		rows.append({"text": str(sp.get("name", "?")), "value": "%dMP" % cost, "disabled": _hero_mp < cost})
+		rows.append({"text": _mut_text(str(sp.get("name", "?"))), "value": "%dMP" % cost, "disabled": _hero_mp < cost})
 	# Right-hand column under the status bar, clear of the monster and its name.
 	MenuKit.render_list(_spell_panel, {"title": "SPELL", "rows": rows, "index": _spell_cursor,
 		"width": 170, "max_rows": 9})
@@ -843,7 +854,9 @@ func _do_enemy_turn() -> void:
 		return
 
 	# Outclassed monsters (hero strength >= 2x theirs) run 25% of turns.
-	if not _mon_is_boss and _hero_str >= 2 * _mon_str and randi() % 4 == 0:
+	# Scared Metal Slimes mutator: an awake Metal Slime runs every turn.
+	var scared : bool = _mon_key == "metal_slime" and _mut_on("scared_metal_slimes")
+	if scared or (not _mon_is_boss and _hero_str >= 2 * _mon_str and randi() % 4 == 0):
 		_set_msg("The %s is running away." % _mon_name)
 		_play_sfx("stairs_down")
 		await _wait_sfx()
@@ -1095,6 +1108,8 @@ func _do_run() -> void:
 	# Blocked when hero_agility * RAND < enemy_agility * RAND * group_factor
 	# (RAND 0-255). Sleeping monsters never block an escape.
 	var factor : float = RUN_GROUP_FACTORS[_mon_run_group - 1]
+	if _mut_on("easy_charlock"):
+		factor = minf(factor, 0.5)
 	var escaped : bool = _mon_asleep or float(_hero_agi * (randi() % 256)) >= float(_mon_agl * (randi() % 256)) * factor
 	if escaped:
 		_phase = Phase.FLED
@@ -1146,6 +1161,10 @@ func _show_spell_anim(spell_name: String) -> void:
 		var img : Image = Image.new()
 		if img.load_png_from_buffer(buf) == OK:
 			_spell_overlay.texture = ImageTexture.create_from_image(img)
+	if _mut_on("disable_spell_flashing"):
+		_play_sfx("cast_spell")
+		await _wait_delay(0.6)
+		return
 	_spell_overlay.modulate = Color(1, 1, 1, 0)
 	_spell_overlay.visible  = true
 	_play_sfx("cast_spell")
@@ -1199,6 +1218,8 @@ func _wait_sfx() -> void:
 # Waits for `secs` seconds or until Enter/Select is pressed
 func _wait_delay(secs: float) -> void:
 	_skip_requested = false
+	if _mut_on("speed_hacks"):
+		secs *= 0.5
 	var timer := get_tree().create_timer(secs)
 	while timer.time_left > 0.0 and not _skip_requested:
 		await get_tree().process_frame

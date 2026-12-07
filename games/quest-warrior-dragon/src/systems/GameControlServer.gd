@@ -213,6 +213,9 @@ func _connect_event_bus() -> void:
 		publish_event("map_changed", {"location": location_id, "floor": floor_id, "tile": [tile.x, tile.y]}))
 	bus.item_added.connect(func(item_id: String) -> void:
 		publish_event("item_added", {"item": item_id}))
+	if bus.has_signal("mutators_changed"):
+		bus.mutators_changed.connect(func(ids: Array) -> void:
+			publish_event("mutators_changed", {"mutators": ids}))
 
 ## Records an event and pushes it to every /api/v1/events subscriber.
 func publish_event(type: String, data: Dictionary = {}) -> void:
@@ -534,6 +537,46 @@ func _handle_post_command(client: StreamPeerTCP, body: Dictionary) -> void:
 					_send_http_response(client, 200, {"success": true, "message": "Used item at index %d" % idx_to_use})
 				else:
 					_send_http_response(client, 400, {"success": false, "message": "Item '%s' not found in inventory." % [item_name if item_name != "" else str(item_index)]})
+		"set_mutators":
+			# args: {"mutators": ["fast_text", ...] or "a,b", "rapid": optional bool}
+			var gs := get_node_or_null("/root/GameState")
+			if gs == null:
+				_send_http_response(client, 500, {"success": false, "message": "GameState unavailable."})
+				return
+			if args.has("rapid"):
+				gs.rapid_mode = bool(args["rapid"])
+			var raw: Variant = args.get("mutators", [])
+			var ids: Array = gs.parse_mutator_list(raw) if raw is String else (raw as Array)
+			gs.set_mutators(ids)
+			_send_http_response(client, 200, {"success": true, "mutators": gs.mutators, "rapid_mode": gs.rapid_mode})
+		"mouse_move":
+			# args: {"x": , "y": } in 512x480 game coordinates; moves the real mouse pointer there.
+			var pos := Vector2(float(args.get("x", 0)), float(args.get("y", 0)))
+			var ev := InputEventMouseMotion.new()
+			ev.position = get_viewport().get_final_transform() * pos
+			ev.global_position = ev.position
+			Input.parse_input_event(ev)
+			_send_http_response(client, 200, {"success": true, "window_position": [ev.position.x, ev.position.y]})
+		"open_shop":
+			# args: {"shop_id": "bre001"}; opens that shop's buy window as talking to the keeper would.
+			var shop_scene := get_tree().current_scene
+			if shop_scene == null or not shop_scene.has_method("_open_shop"):
+				_send_http_response(client, 400, {"success": false, "message": "This scene has no shops."})
+				return
+			shop_scene.call("_open_shop", str(args.get("shop_id", "")))
+			_send_http_response(client, 200, {"success": true, "items": shop_scene.get("_shop_items")})
+		"hover_mutator":
+			# Opens (or with an empty id closes) the mutator description panel, as a mouse hover would.
+			var hud := get_node_or_null("/root/MutatorHUD")
+			if hud == null:
+				_send_http_response(client, 500, {"success": false, "message": "MutatorHUD unavailable."})
+				return
+			var hid := str(args.get("id", ""))
+			if hid == "":
+				hud._hide_panel()
+			else:
+				hud.show_panel(hid)
+			_send_http_response(client, 200, {"success": true, "hud": hud.get_state()})
 		"set_game_state", "set_state":
 			var gs := get_node_or_null("/root/GameState")
 			if gs:
@@ -746,6 +789,8 @@ func get_full_scene_state() -> Dictionary:
 			"king_intro_done": gs_node.get("king_intro_done") if "king_intro_done" in gs_node else false,
 			"demo_mode_enabled": gs_node.get("demo_mode_enabled") if "demo_mode_enabled" in gs_node else false,
 			"rapid_mode": gs_node.get("rapid_mode") if "rapid_mode" in gs_node else false,
+			"mutators": gs_node.get("mutators") if "mutators" in gs_node else [],
+			"mutator_hud": get_node("/root/MutatorHUD").get_state() if has_node("/root/MutatorHUD") else {},
 			"exp_to_next": gs_node.get_exp_to_next_level() if gs_node.has_method("get_exp_to_next_level") else -1
 		}
 	elif PlayerState:
@@ -999,7 +1044,8 @@ func get_full_scene_state() -> Dictionary:
 		"encounter_rng": rng_info,
 		"light_status": light_info,
 		"checkpoint_save_state": checkpoint_save,
-		"ai_engine": ai_telemetry
+		"ai_engine": ai_telemetry,
+		"title_menu": scene.call("get_menu_state") if scene and scene.has_method("get_menu_state") else {}
 	}
 
 # ── Input Event Simulation ─────────────────────────────────────────────────────

@@ -37,6 +37,7 @@ GameState="*res://scripts/GameState.gd"
 TileWalkability="*res://scripts/TileWalkability.gd"
 GameControlServer="*res://src/systems/GameControlServer.gd"
 AIEngine="*res://src/systems/AIEngine.gd"
+MutatorHUD="*res://src/ui/MutatorHUD.gd"
 
 [display]
 

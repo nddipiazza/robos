@@ -17,6 +17,7 @@ NES strategy-guide archive.
 
 - [Quick start](#quick-start)
 - [Rapid Mode](#-rapid-mode-less-grinding)
+- [Mutators](#-mutators)
 - [Development & Environment Setup](#-development--environment-setup)
 - [Project layout](#project-layout)
 - [Architecture at a glance](#architecture-at-a-glance)
@@ -90,7 +91,7 @@ This requires Node.js 20 or newer and runs the pinned
 
 ## ⚡ Rapid Mode (less grinding)
 
-Pick **BEGIN A RAPID QUEST** on the Adventure Log screen (or pass `--rapid`) for modern pacing:
+Rapid Mode is an ON/OFF switch. On the Adventure Log screen, set **RAPID MODE: ON** and pick **BEGIN A NEW QUEST** (or pass `--rapid`). It gives modern pacing:
 
 - **About 10× fewer fights.** A compressed level curve and more gold per fight.
 - **Every fight matters.** Monsters hit 25% harder and have 25% more HP, and a level-up doesn't heal you.
@@ -101,6 +102,37 @@ Pick **BEGIN A RAPID QUEST** on the Adventure Log screen (or pass `--rapid`) for
 - **GAMBLE ×2–×6.** On the first turn against a matched foe, make it ×k tougher for ×k XP.
 
 Tuning lives in `data/v1/rapid_mode.json` (regenerate with `python3 tools/gen_rapid_levels.py`).
+
+## 🧪 Mutators
+
+Mutators are optional rule changes taken from the flags of the community **Dragon Warrior Randomizer**. Open **MUTATORS** on the Adventure Log screen, switch on the ones you want, then begin a new quest. They are saved with the quest.
+
+During play, each active mutator shows as a small icon at the bottom right of the screen. Hold the mouse over an icon to see what it does.
+
+| Mutator | Id | Effect |
+|---|---|---|
+| Fast Leveling (Pace) | `leveling_fast` | Levels need 75% of the usual experience. |
+| Very Fast Leveling (Pace) | `leveling_very_fast` | Levels need half the usual experience. |
+| Speed Hacks (Pace) | `speed_hacks` | Hero walks at double speed and battles move twice as fast. |
+| Fast Text (Pace) | `fast_text` | Dialog appears a whole page at a time. |
+| Summer Sale (Convenience) | `summer_sale` | Weapons, armor and shields cost 35-65% less. |
+| Permanent Repel (Convenience) | `permanent_repel` | Weak monsters never attack. |
+| Permanent Torch (Convenience) | `permanent_torch` | Dark caves are always lit around the hero. |
+| No Keys Needed (Convenience) | `no_keys` | Locked doors open without a Magic Key. |
+| Fighter's Ring Works (Convenience) | `fighters_ring` | The Fighter's Ring adds 2 attack. |
+| Open Charlock (Convenience) | `open_charlock` | The Rainbow Bridge to Charlock is already built. |
+| Easy Charlock (Convenience) | `easy_charlock` | Running away always has at least the best odds. |
+| Scared Metal Slimes (Challenge) | `scared_metal_slimes` | Metal Slimes always run on their turn. |
+| No HURTMORE (Challenge) | `no_hurtmore` | The hero never learns HURTMORE. |
+| Invisible Hero (Challenge) | `invisible_hero` | The hero's sprite is not drawn. |
+| Invisible NPCs (Challenge) | `invisible_npcs` | Townspeople are not drawn. |
+| Death Counter (Cosmetic) | `show_death_counter` | The status window shows how many times you died. |
+| Modern Spell Names (Cosmetic) | `modern_spell_names` | Spells use their modern Dragon Quest names. |
+| Noir Mode (Cosmetic) | `noir_mode` | The game is drawn in black and white. |
+| No Music (Cosmetic) | `disable_music` | Background music is silent; sound effects stay. |
+| No Spell Flashing (Cosmetic) | `disable_spell_flashing` | Spells in battle do not flash the screen. |
+
+Some mutators replace others: Very Fast Leveling and Fast Leveling can't both be on. The list lives in `data/v1/mutators.json`. You can also pass `--mutators a,b` or set `DW_MUTATORS=a,b`.
 
 ## 🛠️ Development & Environment Setup
 

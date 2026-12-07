@@ -223,6 +223,8 @@ func _check_encounter() -> void:
 	var mon_data := _get_monster(mon_key)
 	if mon_data.is_empty():
 		return
+	if gs and gs.repel_blocks(mon_data):
+		return
 	_start_battle(mon_key, mon_data)
 
 func _get_monster(key: String) -> Dictionary:
@@ -456,7 +458,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _hero_moving:
 		var gs = get_node_or_null("/root/GameState")
-		var mult: float = 2.0 if (gs and gs.double_speed) else 1.0
+		var mult: float = 2.0 if (gs and (gs.double_speed or gs.has_mutator("speed_hacks"))) else 1.0
 		_move_t = minf(_move_t + (delta * mult) / MOVE_DURATION, 1.0)
 		_cam_world = _cam_from.lerp(_cam_to, _move_t)
 		if _move_t >= 1.0:
@@ -523,6 +525,9 @@ func _build_background() -> void:
 func _build_hero_sprite() -> void:
 	_hero_ws = WalkSprite.new()
 	_hero_ws.is_hero = true
+	var gs_ih := get_node_or_null("/root/GameState")
+	if gs_ih and gs_ih.has_mutator("invisible_hero"):
+		_hero_ws.modulate.a = 0.0
 	_hero_ws.pixel_scale = 2.0
 	_hero_ws.toggle_time = 0.35
 	_hero_ws.texture = load("res://assets/sprites/rgba/characters-3.png") as Texture2D
@@ -688,6 +693,9 @@ func _build_npcs() -> void:
 		ws.frame1_rect = fr[1]
 		add_child(ws)
 		_npc_sprites.append(ws)
+		var gs_in := get_node_or_null("/root/GameState")
+		if gs_in and gs_in.has_mutator("invisible_npcs"):
+			ws.modulate.a = 0.0
 
 func _play_sfx(path: String) -> void:
 	if not _sfx:
@@ -725,8 +733,10 @@ func _get_current_light_radius() -> int:
 		return 1  # 3x3 square
 	elif _torch_active:
 		return 1  # 3x3 square
-	else:
-		return 0  # 1x1 hero tile square
+	var gs_t := get_node_or_null("/root/GameState")
+	if gs_t and gs_t.has_mutator("permanent_torch"):
+		return 1  # Permanent Torch mutator
+	return 0  # 1x1 hero tile square
 
 func _build_darkness_overlay() -> void:
 	var gs := get_node_or_null("/root/GameState")
@@ -948,6 +958,9 @@ func _open_shop(shop_id: String) -> void:
 		var entry_dict: Dictionary = entry
 		var iid := str(entry_dict.get("item_id", ""))
 		var price := int(entry_dict.get("price", 0))
+		var gs_sale := get_node_or_null("/root/GameState")
+		if gs_sale:
+			price = gs_sale.sale_price(iid, price, str(shop.get("type", "")))
 		var nm: String = str(_item_name_db.get(iid, iid.replace("_", " ").capitalize()))
 		_shop_items.append({"id": iid, "name": nm, "price": price})
 	_shop_index = 0
@@ -1327,9 +1340,12 @@ func _unlock_door_with_key(ft: Vector2i) -> bool:
 		elif it is String and (it == "Magic Key" or it == "magic_key"):
 			key_idx = i
 			break
-	if key_idx < 0:
+	var gs_nk := get_node_or_null("/root/GameState")
+	var free: bool = gs_nk != null and gs_nk.has_mutator("no_keys")
+	if key_idx < 0 and not free:
 		return false
-	_inventory.remove_at(key_idx)
+	if not free:
+		_inventory.remove_at(key_idx)
 	if not _tile_grid.is_empty():
 		_tile_grid[ft.y][ft.x] = 3
 	var gs := get_node_or_null("/root/GameState")
@@ -1697,7 +1713,7 @@ func _cast_radiant(gs: Node, mp: int) -> void:
 	_radiant_steps_left = 200
 	_sync_light_state()
 	_update_darkness_mask()
-	_show_dialog("", ["Thou hast cast Radiant!\nA bright light fills the cavern."])
+	_show_dialog("", ["Thou hast cast RADIANT!\nA bright light fills the cavern."])
 
 func _is_chest_opened(col: int, row: int) -> bool:
 	# Keys are namespaced per map ("<map_key>:<col>,<row>") so chests sharing coordinates
@@ -1864,6 +1880,13 @@ func _do_typing() -> void:
 	if not _is_typing or not _dialog_active:
 		return
 	var full: String = str(_dialog_pages[_current_page])
+	var gs_mut := get_node_or_null("/root/GameState")
+	if gs_mut:
+		full = gs_mut.spell_text(full)
+		_dialog_pages[_current_page] = full
+		if gs_mut.has_mutator("fast_text") and _char_index < full.length():
+			_char_index = full.length()
+			_dialog_label.text = full
 	if _char_index < full.length():
 		_char_index += 1
 		_dialog_label.text = full.substr(0, _char_index)

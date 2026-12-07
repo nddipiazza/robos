@@ -75,6 +75,13 @@ var rapid_mode: bool = false
 var _rapid_cmdline: bool = false   # --rapid / DW_RAPID survive reset_to_new_game
 var _rapid_data: Dictionary = {}
 
+# Mutators (data/v1/mutators.json): optional rule changes modelled on Dragon Warrior
+# Randomizer flags, picked on the New Quest screen (or --mutators a,b / DW_MUTATORS=a,b).
+const MUTATORS_PATH := "res://data/v1/mutators.json"
+var mutators: Array = []
+var _mutators_cmdline: Array = []   # --mutators / DW_MUTATORS survive reset_to_new_game
+var _mutator_data: Dictionary = {}
+
 func _ready() -> void:
 	var demo_env := OS.get_environment("DW_DEMO").to_lower()
 	if demo_env in ["1", "true", "yes"]:
@@ -82,6 +89,9 @@ func _ready() -> void:
 	if OS.get_environment("DW_RAPID").to_lower() in ["1", "true", "yes"]:
 		_rapid_cmdline = true
 		rapid_mode = true
+	if OS.get_environment("DW_MUTATORS") != "":
+		_mutators_cmdline = parse_mutator_list(OS.get_environment("DW_MUTATORS"))
+		set_mutators(_mutators_cmdline)
 	_apply_save_state_override_from_env()
 	_parse_cmdline_args()
 	if initial_scene_override != "":
@@ -135,6 +145,12 @@ func _parse_cmdline_args() -> void:
 		elif arg == "--rapid":
 			_rapid_cmdline = true
 			rapid_mode = true
+		elif arg == "--mutators" and i + 1 < args.size():
+			_mutators_cmdline = parse_mutator_list(str(args[i + 1]))
+			set_mutators(_mutators_cmdline)
+		elif arg.begins_with("--mutators="):
+			_mutators_cmdline = parse_mutator_list(arg.split("=")[1])
+			set_mutators(_mutators_cmdline)
 		elif arg == "--save-state-file" and i + 1 < args.size():
 			_load_save_state_from_path(str(args[i + 1]))
 		elif arg.begins_with("--save-state-file="):
@@ -292,6 +308,8 @@ func _apply_save_state_override(raw: Dictionary) -> void:
 		charlock_passage_found = bool(data.get("charlockPassageFound", false))
 	if data.has("rapidMode"):
 		rapid_mode = bool(data.get("rapidMode", false)) or _rapid_cmdline
+	if data.get("mutators") is Array:
+		set_mutators((data.get("mutators") as Array) + _mutators_cmdline)
 	# Explicit heroAtk/heroDef in a save state win over the equipment formula (debug fixtures rely on this).
 	if not data.has("heroAtk") and not data.has("heroDef"):
 		recompute_derived_stats()
@@ -337,8 +355,9 @@ func load_state_dict(data: Dictionary) -> void:
 ## Resets all persistent state back to a brand-new game, matching the default values
 ## declared above. Used when the player picks "Begin a New Quest" from SaveSelect so
 ## leftover state from a previously-loaded save (or a prior debug run) doesn't leak in.
-func reset_to_new_game(rapid: bool = false) -> void:
+func reset_to_new_game(rapid: bool = false, new_mutators: Array = []) -> void:
 	rapid_mode = rapid or _rapid_cmdline
+	set_mutators(new_mutators + _mutators_cmdline)
 	hero_stats = {
 		"name":   "ERDRICK",
 		"level":  1,
@@ -516,8 +535,130 @@ func _level_entry(level: int) -> Dictionary:
 				if rx >= 0:
 					as_dict = as_dict.duplicate()
 					as_dict["exp_required"] = rx
+			elif level > 1 and exp_required_factor() < 1.0:
+				as_dict = as_dict.duplicate()
+				as_dict["exp_required"] = scale_exp_required(int(as_dict.get("exp_required", 0)))
 			return as_dict
 	return {}
+
+# ── Mutators ─────────────────────────────────────────────────────────────────
+
+func mutator_data() -> Dictionary:
+	if _mutator_data.is_empty():
+		var f := FileAccess.open(MUTATORS_PATH, FileAccess.READ)
+		if f:
+			var parsed: Variant = JSON.parse_string(f.get_as_text())
+			if parsed is Dictionary:
+				_mutator_data = parsed
+	return _mutator_data
+
+## Every mutator definition, in menu order.
+func mutator_defs() -> Array:
+	return mutator_data().get("mutators", [])
+
+func mutator_def(id: String) -> Dictionary:
+	for d in mutator_defs():
+		if d is Dictionary and str(d.get("id", "")) == id:
+			return d
+	return {}
+
+static func parse_mutator_list(text: String) -> Array:
+	var out: Array = []
+	for part in text.split(",", false):
+		var id := part.strip_edges().to_lower()
+		if id != "" and not out.has(id):
+			out.append(id)
+	return out
+
+## Keeps known ids only (in definition order) and drops ids a later pick excludes.
+func set_mutators(ids: Array) -> void:
+	var wanted: Array = []
+	for id in ids:
+		var k := str(id).strip_edges().to_lower()
+		if k != "" and not wanted.has(k):
+			wanted.append(k)
+	var picked: Array = []
+	for d in mutator_defs():
+		var id := str(d.get("id", ""))
+		if wanted.has(id):
+			picked.append(id)
+	for id in picked.duplicate():
+		for ex in mutator_def(str(id)).get("excludes", []):
+			if picked.has(ex) and wanted.find(ex) < wanted.find(id):
+				picked.erase(ex)
+	mutators = picked
+	var bus := get_node_or_null("/root/EventBus")
+	if bus and bus.has_signal("mutators_changed"):
+		bus.mutators_changed.emit(mutators.duplicate())
+
+func has_mutator(id: String) -> bool:
+	return mutators.has(id)
+
+func has_item(item_id: String) -> bool:
+	var want := item_id.to_lower()
+	for it in inventory:
+		var iid := ""
+		var iname := ""
+		if it is Dictionary:
+			iid = str(it.get("id", "")).to_lower()
+			iname = str(it.get("name", "")).to_lower()
+		else:
+			iname = str(it).to_lower()
+		if iid == want or iname.replace("'", "").replace(" ", "_") == want:
+			return true
+	return false
+
+## Fighter's Ring mutator: +2 attack while the ring is carried (applied where attack is read,
+## so explicit heroAtk values in debug save states stay as written).
+func ring_attack_bonus() -> int:
+	return 2 if has_mutator("fighters_ring") and has_item("fighters_ring") else 0
+
+## Leveling-speed mutators: 0.75 (Fast) or 0.5 (Very Fast) of the usual experience.
+func exp_required_factor() -> float:
+	if has_mutator("leveling_very_fast"):
+		return 0.5
+	if has_mutator("leveling_fast"):
+		return 0.75
+	return 1.0
+
+func scale_exp_required(exp_required: int) -> int:
+	var f := exp_required_factor()
+	if f >= 1.0 or exp_required <= 0:
+		return exp_required
+	return maxi(1, int(round(exp_required * f)))
+
+const _SPELL_WORDS := ["HEALMORE", "HURTMORE", "STOPSPELL", "RADIANT", "OUTSIDE", "RETURN", "REPEL", "SLEEP", "HURT"]
+var _spell_regex: RegEx = null
+
+## Modern Spell Names mutator: rewrites upper-case spell names in player-facing text.
+func spell_text(text: String) -> String:
+	if not has_mutator("modern_spell_names") or text == "":
+		return text
+	if _spell_regex == null:
+		_spell_regex = RegEx.new()
+		_spell_regex.compile("\\b(" + "|".join(_SPELL_WORDS) + ")\\b")
+	var renames: Dictionary = mutator_data().get("spell_renames", {})
+	var out := ""
+	var last := 0
+	for m in _spell_regex.search_all(text):
+		out += text.substr(last, m.get_start() - last) + str(renames.get(m.get_string(), m.get_string()))
+		last = m.get_end()
+	return out + text.substr(last)
+
+## Summer Sale mutator: a fixed 35-65% discount per item id; other prices pass through.
+func sale_price(item_id: String, price: int, item_type: String = "") -> int:
+	if not has_mutator("summer_sale"):
+		return price
+	if not (item_type in ["weapon", "armor", "shield"] or equipment_slot(item_id) != ""):
+		return price
+	var pct := 35 + int(abs(hash(item_id)) % 31)
+	return maxi(1, int(round(price * (100 - pct) / 100.0)))
+
+## Permanent Repel: as with REPEL, monsters weaker than the hero's defense stay away.
+func repel_blocks(mon_data: Dictionary) -> bool:
+	if not has_mutator("permanent_repel"):
+		return false
+	return int(mon_data.get("strength", 0)) < int(hero_stats.get("def", 0))
 
 # ── Rapid Mode ───────────────────────────────────────────────────────────────
 
@@ -539,7 +680,7 @@ func _rapid_level_row(level: int) -> Dictionary:
 ## Rapid-curve total XP for `level`, or -1 when the level is not in the table.
 func rapid_exp_required(level: int) -> int:
 	var row := _rapid_level_row(level)
-	return int(row.get("exp_required", -1)) if not row.is_empty() else -1
+	return scale_exp_required(int(row.get("exp_required", -1))) if not row.is_empty() else -1
 
 ## Highest level a monster can teach in Rapid Mode: the last level its home
 ## region suits plus a small margin. Unknown monsters never cap (30).
@@ -628,6 +769,8 @@ func add_exp(amount: int) -> Array:
 		var spell_id := ""
 		if next_entry.get("spell") != null:
 			spell_id = str(next_entry.get("spell"))
+			if spell_id.to_lower() == "hurtmore" and has_mutator("no_hurtmore"):
+				spell_id = ""
 			if spell_id != "" and not spells.has(spell_id):
 				spells.append(spell_id)
 		gained.append({
@@ -684,7 +827,7 @@ func get_exp_to_next_level() -> int:
 							break
 
 	if not lvl_data.is_empty():
-		var req_exp: int = int(lvl_data.get("exp_required", 0))
+		var req_exp: int = scale_exp_required(int(lvl_data.get("exp_required", 0)))
 		return max(0, req_exp - current_exp)
 
 	return -1
@@ -728,6 +871,7 @@ func export_state_dict(scene_name: String = "ThroneRoom", current_tile: Vector2i
 		"torchActive": torch_active,
 		"radiantStepsLeft": radiant_steps_left,
 		"rapidMode": rapid_mode,
+		"mutators": mutators.duplicate(),
 	}
 
 func save_to_disk(filename: String = "adventure_log.json") -> bool:
@@ -770,6 +914,7 @@ func save_to_disk(filename: String = "adventure_log.json") -> bool:
 		"bridgeBuilt": bridge_built,
 		"kingIntroDone": king_intro_done,
 		"rapidMode": rapid_mode,
+		"mutators": mutators.duplicate(),
 	}
 	var f := FileAccess.open(full_path, FileAccess.WRITE)
 	if f == null:

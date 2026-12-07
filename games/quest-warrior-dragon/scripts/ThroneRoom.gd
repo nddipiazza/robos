@@ -346,6 +346,10 @@ func _build_sprites() -> void:
 	_guard_r_ws.pixel_scale  = 2.0
 	_guard_r_ws.name         = "GuardRight"
 	add_child(_guard_r_ws)
+	var gs_in := get_node_or_null("/root/GameState")
+	if gs_in and gs_in.has_mutator("invisible_npcs"):
+		for npc_ws in [_king_ws, _guard_l_ws, _guard_r_ws]:
+			(npc_ws as Node2D).modulate.a = 0.0
 
 	var hero_f0 := FR_UP[0]
 	var hero_f1 := FR_UP[1]
@@ -357,6 +361,9 @@ func _build_sprites() -> void:
 	_hero_ws.is_hero = true
 	_hero_ws.name = "Hero"
 	add_child(_hero_ws)
+	var gs_ih := get_node_or_null("/root/GameState")
+	if gs_ih and gs_ih.has_mutator("invisible_hero"):
+		_hero_ws.modulate.a = 0.0
 
 
 func _update_scene_positions() -> void:
@@ -540,6 +547,11 @@ func _type_page() -> void:
 	_char_index   = 0
 	_typing_timer = 0.0
 	_is_typing    = true
+	var gs_mut := get_node_or_null("/root/GameState")
+	if gs_mut:
+		_dialog_pages[_current_page] = gs_mut.spell_text(_dialog_pages[_current_page])
+		if gs_mut.has_mutator("fast_text"):
+			_finish_typing()
 
 
 func _finish_typing() -> void:
@@ -801,6 +813,9 @@ func _gwaelin_steps_forward() -> void:
 	_gwaelin_ws.pixel_scale  = 2.0
 	_gwaelin_ws.name         = "Gwaelin"
 	add_child(_gwaelin_ws)
+	var gs_ing := get_node_or_null("/root/GameState")
+	if gs_ing and gs_ing.has_mutator("invisible_npcs"):
+		_gwaelin_ws.modulate.a = 0.0
 	# She steps down from beside the throne to the hero's side.
 	_gwaelin_tile = Vector2i(5, 5)
 	_gwaelin_from = Vector2(5 * TILE_SIZE, 4 * TILE_SIZE)
@@ -1013,7 +1028,12 @@ func _cmd_door() -> void:
 				if is_key:
 					key_idx = i
 					break
-			if key_idx >= 0:
+			var gs_nk := get_node_or_null("/root/GameState")
+			if gs_nk and gs_nk.has_mutator("no_keys"):
+				_play_sfx("res://assets/music/mp3/open_door.mp3")
+				unlock_door()
+				_show_dialog("", ["The door clicks open."])
+			elif key_idx >= 0:
 				_use_item(key_idx)
 			else:
 				_show_dialog("", ["The door is locked.\nThou dost need a\nMagic Key to open it."])
@@ -1206,7 +1226,9 @@ func _handle_move_input() -> void:
 
 
 func _update_hero_movement(delta: float) -> void:
-	_move_t    = minf(_move_t + delta / MOVE_DURATION, 1.0)
+	var gs_spd := get_node_or_null("/root/GameState")
+	var spd: float = 2.0 if (gs_spd and gs_spd.has_mutator("speed_hacks")) else 1.0
+	_move_t = minf(_move_t + (delta * spd) / MOVE_DURATION, 1.0)
 	_cam_world = _cam_from.lerp(_cam_to, _move_t)
 	_update_scene_positions()
 	if _move_t >= 1.0:

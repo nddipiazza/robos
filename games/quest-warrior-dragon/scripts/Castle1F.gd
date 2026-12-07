@@ -299,10 +299,12 @@ func _unlock_door_with_key(ft: Vector2i) -> bool:
 		if is_key:
 			key_idx = i
 			break
-	if key_idx < 0:
-		return false
-	_inventory.remove_at(key_idx)
 	var gs := get_node_or_null("/root/GameState")
+	var free: bool = gs != null and gs.has_mutator("no_keys")
+	if key_idx < 0 and not free:
+		return false
+	if not free:
+		_inventory.remove_at(key_idx)
 	if gs:
 		gs.inventory = _inventory.duplicate(true)
 		gs.unlocked_doors[_door_key(ft)] = true
@@ -492,6 +494,9 @@ func _build_hero_sprite() -> void:
 	_hero_ws.toggle_time = 0.5
 	_hero_ws.name        = "Hero"
 	add_child(_hero_ws)
+	var gs_ih := get_node_or_null("/root/GameState")
+	if gs_ih and gs_ih.has_mutator("invisible_hero"):
+		_hero_ws.modulate.a = 0.0
 	# Set initial position immediately so hero doesn't flash at (0,0) on first frame
 	_hero_ws.position = Vector2(VW / 2.0 - 16, VH / 2.0 - 16)
 
@@ -535,6 +540,9 @@ func _build_npc_sprites() -> void:
 			ns = npc
 		_npc_sprites[pos] = ns
 		add_child(ns)
+		var gs_in := get_node_or_null("/root/GameState")
+		if gs_in and gs_in.has_mutator("invisible_npcs"):
+			ns.modulate.a = 0.0
 
 
 
@@ -721,7 +729,9 @@ func _refresh_item_panel() -> void:
 # ── Process ────────────────────────────────────────────────────────────────────
 func _process(delta: float) -> void:
 	if _hero_moving:
-		_move_t    = minf(_move_t + delta / MOVE_DURATION, 1.0)
+		var gs_spd := get_node_or_null("/root/GameState")
+		var spd: float = 2.0 if (gs_spd and gs_spd.has_mutator("speed_hacks")) else 1.0
+		_move_t = minf(_move_t + (delta * spd) / MOVE_DURATION, 1.0)
 		_cam_world = _cam_from.lerp(_cam_to, _move_t)
 		if _move_t >= 1.0:
 			_hero_moving = false
@@ -1017,6 +1027,9 @@ func _open_shop(shop_id: String) -> void:
 		var entry_dict: Dictionary = entry
 		var iid := str(entry_dict.get("item_id", ""))
 		var price := int(entry_dict.get("price", 0))
+		var gs_sale := get_node_or_null("/root/GameState")
+		if gs_sale:
+			price = gs_sale.sale_price(iid, price, str(shop.get("type", "")))
 		var nm: String = str(_item_name_db.get(iid, iid.replace("_", " ").capitalize()))
 		_shop_items.append({"id": iid, "name": nm, "price": price})
 	_shop_index = 0
@@ -1350,6 +1363,13 @@ func _do_typing() -> void:
 	if not _is_typing or not _dialog_active:
 		return
 	var full := _dialog_pages[_current_page]
+	var gs_mut := get_node_or_null("/root/GameState")
+	if gs_mut:
+		full = gs_mut.spell_text(full)
+		_dialog_pages[_current_page] = full
+		if gs_mut.has_mutator("fast_text") and _char_index < full.length():
+			_char_index = full.length()
+			_dialog_label.text = full
 	if _char_index < full.length():
 		_char_index       += 1
 		_dialog_label.text = full.substr(0, _char_index)

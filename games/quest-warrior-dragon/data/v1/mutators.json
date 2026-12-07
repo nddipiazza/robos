@@ -1,0 +1,209 @@
+{
+  "_source": "Optional rule changes picked on the New Quest screen. Each one is modelled on a flag from the community Dragon Warrior Randomizer (DWR, https://dwrandomizer.com), the most common Dragon Warrior 1 mod.",
+  "description": "Mutators stack with Classic or Rapid pace. Ids are saved in the save file under \"mutators\".",
+  "categories": [
+    "Pace",
+    "Convenience",
+    "Challenge",
+    "Cosmetic"
+  ],
+  "mutators": [
+    {
+      "id": "leveling_fast",
+      "name": "Fast Leveling",
+      "glyph": "XP",
+      "category": "Pace",
+      "short": "Levels need 75% of the usual experience.",
+      "long": "Every level needs only three quarters of the usual experience. Stacks with Rapid Mode, whose region caps still stop a hero from out-levelling an area.",
+      "source": "Dragon Warrior Randomizer — Fast Leveling",
+      "excludes": [
+        "leveling_very_fast"
+      ]
+    },
+    {
+      "id": "leveling_very_fast",
+      "name": "Very Fast Leveling",
+      "glyph": "XP+",
+      "category": "Pace",
+      "short": "Levels need half the usual experience.",
+      "long": "Every level needs only half the usual experience. Stacks with Rapid Mode, whose region caps still stop a hero from out-levelling an area.",
+      "source": "Dragon Warrior Randomizer — Very Fast Leveling",
+      "excludes": [
+        "leveling_fast"
+      ]
+    },
+    {
+      "id": "speed_hacks",
+      "name": "Speed Hacks",
+      "glyph": ">>",
+      "category": "Pace",
+      "short": "Hero walks at double speed and battles move twice as fast.",
+      "long": "The hero always walks at double speed, and the pauses between battle messages are halved.",
+      "source": "Dragon Warrior Randomizer — Speed Hacks"
+    },
+    {
+      "id": "fast_text",
+      "name": "Fast Text",
+      "glyph": "Aa",
+      "category": "Pace",
+      "short": "Dialog appears a whole page at a time.",
+      "long": "Dialog pages appear at once instead of letter by letter, and battle messages pass sooner.",
+      "source": "Dragon Warrior Randomizer — Fast Text"
+    },
+    {
+      "id": "summer_sale",
+      "name": "Summer Sale",
+      "glyph": "$",
+      "category": "Convenience",
+      "short": "Weapons, armor and shields cost 35-65% less.",
+      "long": "Every weapon, armor and shield in every shop is discounted by 35 to 65 percent. Each item keeps the same discount for the whole game.",
+      "source": "Dragon Warrior Randomizer — Summer Sale"
+    },
+    {
+      "id": "permanent_repel",
+      "name": "Permanent Repel",
+      "glyph": "Rp",
+      "category": "Convenience",
+      "short": "Weak monsters never attack.",
+      "long": "As if REPEL were always cast: monsters whose strength is below the hero's defense never start a fight.",
+      "source": "Dragon Warrior Randomizer — Permanent Repel"
+    },
+    {
+      "id": "permanent_torch",
+      "name": "Permanent Torch",
+      "glyph": "Tc",
+      "category": "Convenience",
+      "short": "Dark caves are always lit around the hero.",
+      "long": "In dark caves and dungeons the hero always sees at least the tiles next to them, as if carrying a torch.",
+      "source": "Dragon Warrior Randomizer — Permanent Torch"
+    },
+    {
+      "id": "no_keys",
+      "name": "No Keys Needed",
+      "glyph": "Ky",
+      "category": "Convenience",
+      "short": "Locked doors open without a Magic Key.",
+      "long": "The DOOR command opens any locked door without using up a Magic Key.",
+      "source": "Dragon Warrior Randomizer — No Keys"
+    },
+    {
+      "id": "fighters_ring",
+      "name": "Fighter's Ring Works",
+      "glyph": "Rg",
+      "category": "Convenience",
+      "short": "The Fighter's Ring adds 2 attack.",
+      "long": "The Fighter's Ring, which does nothing in the original game, adds 2 to the hero's attack while it is in the inventory.",
+      "source": "Dragon Warrior Randomizer — Fighter's Ring Fix"
+    },
+    {
+      "id": "scared_metal_slimes",
+      "name": "Scared Metal Slimes",
+      "glyph": "Ms",
+      "category": "Challenge",
+      "short": "Metal Slimes always run on their turn.",
+      "long": "A Metal Slime that is awake runs away on every one of its turns, so its large experience reward has to be won before it acts.",
+      "source": "Dragon Warrior Randomizer — Scared Metal Slimes"
+    },
+    {
+      "id": "open_charlock",
+      "name": "Open Charlock",
+      "glyph": "Br",
+      "category": "Convenience",
+      "short": "The Rainbow Bridge to Charlock is already built.",
+      "long": "The Rainbow Bridge to Charlock Castle exists from the start, so the Rainbow Drop is not needed to reach it.",
+      "source": "Dragon Warrior Randomizer — Open Charlock"
+    },
+    {
+      "id": "easy_charlock",
+      "name": "Easy Charlock",
+      "glyph": "Ec",
+      "category": "Convenience",
+      "short": "Running away always has at least the best odds.",
+      "long": "Running from the strongest monsters (the Charlock and late-game groups) is as easy as running from the middle groups.",
+      "source": "Dragon Warrior Randomizer — Easy Charlock"
+    },
+    {
+      "id": "no_hurtmore",
+      "name": "No HURTMORE",
+      "glyph": "Hx",
+      "category": "Challenge",
+      "short": "The hero never learns HURTMORE.",
+      "long": "The level that would teach HURTMORE teaches nothing, so the late game has to be won with the sword.",
+      "source": "Dragon Warrior Randomizer — No HURTMORE"
+    },
+    {
+      "id": "invisible_hero",
+      "name": "Invisible Hero",
+      "glyph": "Ih",
+      "category": "Challenge",
+      "short": "The hero's sprite is not drawn.",
+      "long": "The hero is never drawn on the map. Watch the surroundings to know where you are.",
+      "source": "Dragon Warrior Randomizer — Invisible Hero"
+    },
+    {
+      "id": "invisible_npcs",
+      "name": "Invisible NPCs",
+      "glyph": "In",
+      "category": "Challenge",
+      "short": "Townspeople are not drawn.",
+      "long": "Townspeople, guards and royalty are invisible. They are still there and can still be talked to.",
+      "source": "Dragon Warrior Randomizer — Invisible NPCs"
+    },
+    {
+      "id": "show_death_counter",
+      "name": "Death Counter",
+      "glyph": "Dc",
+      "category": "Cosmetic",
+      "short": "The status window shows how many times you died.",
+      "long": "Adds a DEATHS row to the STATUS window.",
+      "source": "Dragon Warrior Randomizer — Death Counter"
+    },
+    {
+      "id": "modern_spell_names",
+      "name": "Modern Spell Names",
+      "glyph": "Sp",
+      "category": "Cosmetic",
+      "short": "Spells use their modern Dragon Quest names.",
+      "long": "HURT becomes FRIZZ, SLEEP becomes SNOOZE, RADIANT becomes GLOW, STOPSPELL becomes FIZZLE, OUTSIDE becomes EVAC, RETURN becomes ZOOM, REPEL becomes HOLY PROTECTION, HEALMORE becomes MIDHEAL and HURTMORE becomes FRIZZLE.",
+      "source": "Dragon Warrior Randomizer — Modern Spell Names"
+    },
+    {
+      "id": "noir_mode",
+      "name": "Noir Mode",
+      "glyph": "Nr",
+      "category": "Cosmetic",
+      "short": "The game is drawn in black and white.",
+      "long": "Every scene is drawn in black and white.",
+      "source": "Dragon Warrior Randomizer — Noir Mode"
+    },
+    {
+      "id": "disable_music",
+      "name": "No Music",
+      "glyph": "Mu",
+      "category": "Cosmetic",
+      "short": "Background music is silent; sound effects stay.",
+      "long": "All background music is silenced. Sound effects still play.",
+      "source": "Dragon Warrior Randomizer — Disable Music"
+    },
+    {
+      "id": "disable_spell_flashing",
+      "name": "No Spell Flashing",
+      "glyph": "Fl",
+      "category": "Cosmetic",
+      "short": "Spells in battle do not flash the screen.",
+      "long": "Spells cast in battle play their sound without the full-screen flash.",
+      "source": "Dragon Warrior Randomizer — Disable Spell Flashing"
+    }
+  ],
+  "spell_renames": {
+    "HEALMORE": "MIDHEAL",
+    "HURTMORE": "FRIZZLE",
+    "STOPSPELL": "FIZZLE",
+    "RADIANT": "GLOW",
+    "OUTSIDE": "EVAC",
+    "RETURN": "ZOOM",
+    "REPEL": "HOLY PROTECTION",
+    "SLEEP": "SNOOZE",
+    "HURT": "FRIZZ"
+  }
+}

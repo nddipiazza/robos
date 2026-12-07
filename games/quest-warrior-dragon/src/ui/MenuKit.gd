@@ -177,7 +177,6 @@ static func render_list(panel: Panel, opts: Dictionary) -> int:
 	# A list that scrolls keeps a narrow column on the right for its ▲/▼ markers.
 	var marker_w := 10.0 if rows.size() > max_rows else 0.0
 	var right := width - PAD - marker_w
-	var text_w := inner - marker_w - GUTTER - (value_w + COL_GAP if value_w > 0.0 else 0.0)
 	var list_top := y
 
 	if rows.is_empty():
@@ -204,10 +203,13 @@ static func render_list(panel: Panel, opts: Dictionary) -> int:
 			cl.position = Vector2(PAD, y)
 			panel.add_child(cl)
 		var tl := label(str(r.get("text", "")), FONT_SIZE, color)
-		tl.position = Vector2(PAD + GUTTER, y)
-		tl.size = Vector2(text_w, ROW_H)
+		# Clip before sizing: an unclipped Label's minimum width is its full text, which
+		# would widen the box over the value column.
 		tl.clip_text = true
 		tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		tl.position = Vector2(PAD + GUTTER, y)
+		var own_v := text_width(str(r.get("value", "")))
+		tl.size = Vector2(inner - marker_w - GUTTER - (own_v + COL_GAP if own_v > 0.0 else 0.0), ROW_H)
 		panel.add_child(tl)
 		var v := str(r.get("value", ""))
 		if v != "":
@@ -353,6 +355,11 @@ static func render_table(panel: Panel, title: String, rows: Array, width: float 
 
 ## Hero STATUS rows shared by every scene.
 static func status_rows(stats: Dictionary, gold: int, equipment: Dictionary = {}) -> Array:
+	var gs: Node = null
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		gs = (loop as SceneTree).root.get_node_or_null("GameState")
+	var ring := int(gs.ring_attack_bonus()) if gs else 0
 	var rows: Array = [
 		["NAME", str(stats.get("name", "ERDRICK")).to_upper()],
 		["LEVEL", str(stats.get("level", 1))],
@@ -360,11 +367,13 @@ static func status_rows(stats: Dictionary, gold: int, equipment: Dictionary = {}
 		["MP", "%d / %d" % [int(stats.get("mp", 0)), int(stats.get("mp_max", 0))]],
 		["STRENGTH", str(stats.get("str", 0))],
 		["AGILITY", str(stats.get("agl", 0))],
-		["ATTACK", str(stats.get("atk", 0))],
+		["ATTACK", str(int(stats.get("atk", 0)) + ring)],
 		["DEFENSE", str(stats.get("def", 0))],
 		["EXP", str(stats.get("exp", 0))],
 		["GOLD", str(gold)],
 	]
+	if gs and gs.has_mutator("show_death_counter"):
+		rows.append(["DEATHS", str(int(gs.get("deaths")))])
 	for slot in ["weapon", "armor", "shield"]:
 		if equipment.has(slot):
 			rows.append([slot.to_upper(), str(equipment[slot]) if str(equipment[slot]) != "" else "—"])

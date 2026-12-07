@@ -130,6 +130,7 @@ var _inventory: Array = []
 var _hero_gold := 0
 var _opened_chests: Dictionary = {}
 var _bridge_built := false
+var _bridge_real := false   # built with the Rainbow Drop (Open Charlock only shows it)
 var _bridge_rect: TextureRect
 var _bridge_animating := false
 var _bridge_anim_t := 0.0
@@ -141,7 +142,8 @@ func _ready() -> void:
 		_inventory = gs.inventory.duplicate(true)
 		_hero_gold = gs.gold
 		_opened_chests = gs.opened_chests.duplicate(true)
-		_bridge_built = gs.bridge_built
+		_bridge_real = bool(gs.bridge_built)
+		_bridge_built = _bridge_real or gs.has_mutator("open_charlock")
 		# Stepping outside puts the torch out. RADIANT is a step counter on the
 		# NES and keeps ticking out here (see the move handler), so a hero who
 		# lit the Swamp Cave and walks on to the next cave is still lit.
@@ -243,12 +245,16 @@ func _build_map() -> void:
 func _build_hero() -> void:
 	_hero_ws = WalkSprite.new()
 	_hero_ws.is_hero = true
+	var gs_ih := get_node_or_null("/root/GameState")
+	if gs_ih and gs_ih.has_mutator("invisible_hero"):
+		_hero_ws.modulate.a = 0.0
 	_hero_ws.pixel_scale = 2.0
 	_hero_ws.toggle_time = 0.35
 	_hero_ws.texture = load("res://assets/sprites/rgba/characters-3.png") as Texture2D
 	var fr := _facing_frames(_hero_facing)
 	_hero_ws.frame0_rect = fr[0]
 	_hero_ws.frame1_rect = fr[1]
+	_hero_ws.z_index = 2   # above the Rainbow Bridge overlay (z 1)
 	add_child(_hero_ws)
 
 func _build_sfx_player() -> void:
@@ -290,6 +296,7 @@ func _process(delta: float) -> void:
 		if _bridge_anim_t >= BRIDGE_ANIM_DURATION:
 			_bridge_animating = false
 			_bridge_built = true
+			_bridge_real = true
 			_bridge_rect.modulate = Color.WHITE
 			_bridge_rect.visible = true
 			var gs := get_node_or_null("/root/GameState")
@@ -300,7 +307,7 @@ func _process(delta: float) -> void:
 		return
 	if _hero_moving:
 		var gs = get_node_or_null("/root/GameState")
-		var mult: float = 2.0 if (gs and gs.double_speed) else 1.0
+		var mult: float = 2.0 if (gs and (gs.double_speed or gs.has_mutator("speed_hacks"))) else 1.0
 		_move_t = min(_move_t + delta * MOVE_SPEED * mult, 1.0)
 		_cam_world = _cam_from.lerp(_cam_to, _move_t)
 		if _move_t >= 1.0:
@@ -553,6 +560,8 @@ func _check_encounter() -> void:
 	var mon_data: Dictionary = _get_monster(mon_key)
 	if mon_data.is_empty():
 		return
+	if gs and gs.repel_blocks(mon_data):
+		return
 	_start_battle(mon_key, mon_data)
 
 ## Cantlin's gatekeeper. Winning opens the town for good; fleeing (or dying)
@@ -673,7 +682,7 @@ func _on_defeat() -> void:
 	if gs:
 		gs.inventory = _inventory.duplicate(true)
 		gs.opened_chests = _opened_chests.duplicate(true)
-		gs.bridge_built = _bridge_built
+		gs.bridge_built = _bridge_real
 		gs.gold = int(gs.gold) / 2
 		gs.hero_stats["hp"] = gs.hero_stats.get("hp_max", 15)
 		gs.spawn_tile = Vector2i(11, 30)
@@ -1262,6 +1271,13 @@ func _do_typing() -> void:
 	if not _is_typing or not _dialog_active:
 		return
 	var full := _dialog_pages[_current_page]
+	var gs_mut := get_node_or_null("/root/GameState")
+	if gs_mut:
+		full = gs_mut.spell_text(full)
+		_dialog_pages[_current_page] = full
+		if gs_mut.has_mutator("fast_text") and _char_index < full.length():
+			_char_index = full.length()
+			_dialog_label.text = full
 	if _char_index < full.length():
 		_char_index += 1
 		_dialog_label.text = full.substr(0, _char_index)
@@ -1278,7 +1294,7 @@ func _save_state(spawn: Vector2i, facing: String, come_from: String) -> void:
 	gs.inventory = _inventory.duplicate(true)
 	gs.gold = _hero_gold
 	gs.opened_chests = _opened_chests.duplicate(true)
-	gs.bridge_built = _bridge_built
+	gs.bridge_built = _bridge_real
 	gs.spawn_tile = spawn
 	gs.spawn_facing = facing
 	gs.come_from = come_from
