@@ -92,9 +92,10 @@ This requires Node.js 20 or newer and runs the pinned
 
 Pick **BEGIN A RAPID QUEST** on the Adventure Log screen (or pass `--rapid`) for modern pacing:
 
-- **About 10× fewer fights.** A compressed level curve, more gold per fight, and a full heal on level-up.
-- **Outgrown foes teach nothing.** Each monster stops giving XP a few levels after its home lands. Grinding the
-  first area tops out around level 7, so you still travel the world to grow.
+- **About 10× fewer fights.** A compressed level curve and more gold per fight.
+- **Every fight matters.** Monsters hit 25% harder and have 25% more HP, and a level-up doesn't heal you.
+- **Outgrown foes teach nothing.** Each monster stops giving XP once you outgrow its home lands. Grinding the
+  first area tops out at level 5, so you still travel the world to grow.
 - **Bonuses for well-matched fights only.** You earn extra XP for casting spells, taking hits, and landing
   excellent moves, plus a chance at a lucky reward. An overpowered hero gets none.
 - **GAMBLE ×2–×6.** On the first turn against a matched foe, make it ×k tougher for ×k XP.

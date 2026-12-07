@@ -252,7 +252,7 @@ data: {"id":4,"boot":"78329-1104343","type":"level_up","t_msec":9032,"data":{"le
 |---|---|
 | `level_up` | `level`, `hp_gain`, `mp_gain`, `spell` (learned, or `""`), that level's `hp_max`/`mp_max`/`str`/`agl`, `exp`, `rapid_mode`, `scene` (one event per level gained) |
 | `battle_started` | `monster` |
-| `battle_ended` | `victory`, `exp`, `gold` |
+| `battle_ended` | `victory`, `exp`, `gold`, the hero's `hp`/`hp_max` after the fight |
 | `map_changed` | `location`, `floor`, `tile` |
 | `item_added` | `item` |
 

@@ -203,7 +203,12 @@ func _connect_event_bus() -> void:
 	bus.battle_started.connect(func(m: Dictionary) -> void:
 		publish_event("battle_started", {"monster": str(m.get("id", m.get("name", "")))}))
 	bus.battle_ended.connect(func(victory: bool, exp_gained: int, gold_gained: int) -> void:
-		publish_event("battle_ended", {"victory": victory, "exp": exp_gained, "gold": gold_gained}))
+		var ev := {"victory": victory, "exp": exp_gained, "gold": gold_gained}
+		var gs := get_node_or_null("/root/GameState")
+		if gs:
+			ev["hp"] = int(gs.hero_stats.get("hp", 0))
+			ev["hp_max"] = int(gs.hero_stats.get("hp_max", 0))
+		publish_event("battle_ended", ev))
 	bus.map_changed.connect(func(location_id: String, floor_id: String, tile: Vector2i) -> void:
 		publish_event("map_changed", {"location": location_id, "floor": floor_id, "tile": [tile.x, tile.y]}))
 	bus.item_added.connect(func(item_id: String) -> void:

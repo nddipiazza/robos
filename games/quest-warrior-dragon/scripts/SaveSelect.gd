@@ -149,7 +149,7 @@ func _refresh_card() -> void:
 	if str(e.get("kind", "")) == "rapid":
 		MenuKit.render_table(_card_panel, "A RAPID QUEST", [
 			["HERO", "ERDRICK"], ["LEVEL", "1"], ["PACE", "Rapid"], ["FIGHTS", "~10x fewer"],
-			["LEVEL UP", "Full heal"], ["GOLD", "More per fight"], ["BONUS", "Matched foes"],
+			["FOES", "Hit harder"], ["GOLD", "More per fight"], ["BONUS", "Matched foes"],
 			["GAMBLE", "x2 - x6 XP"],
 		], CARD_W, "Outgrown foes teach nothing.")
 		return

@@ -542,12 +542,23 @@ func rapid_xp_allowed(monster_key: String) -> bool:
 		return true
 	return int(hero_stats.get("level", 1)) < rapid_monster_cap(monster_key)
 
+## Rapid Mode foe stat: non-boss monsters get foe_power's extra strength / HP, since
+## with far fewer fights each one has to threaten the hero. stat is "strength" or "hp".
+func rapid_foe_stat(monster_key: String, stat: String, base: int) -> int:
+	if not rapid_mode:
+		return base
+	var fp: Dictionary = rapid_data().get("foe_power", {})
+	if (fp.get("exempt", []) as Array).has(monster_key):
+		return base
+	var pct := int(fp.get(stat + "_pct", 0))
+	return base + int(round(float(base) * float(pct) / 100.0))
+
 ## True when the monster's home region matches the hero's level, so Rapid
 ## bonuses and GAMBLE apply. An overpowered hero is never matched.
 func rapid_is_matched(monster_key: String) -> bool:
 	if not rapid_mode:
 		return false
-	var margin := int(rapid_data().get("cap_margin", 3))
+	var margin := int(rapid_data().get("cap_margin", 1))
 	return int(hero_stats.get("level", 1)) <= rapid_monster_cap(monster_key) - margin
 
 ## XP this monster may actually award: 0 past its cap, and never enough to
@@ -620,7 +631,7 @@ func add_exp(amount: int) -> Array:
 		var bus := get_node_or_null("/root/EventBus")
 		if bus:
 			bus.level_up.emit(cur_level + 1, hg, mg, spell_id)
-	if rapid_mode and not gained.is_empty() and bool(rapid_data().get("full_restore_on_level_up", true)):
+	if rapid_mode and not gained.is_empty() and bool(rapid_data().get("full_restore_on_level_up", false)):
 		hero_stats["hp"] = int(hero_stats.get("hp_max", 15))
 		hero_stats["mp"] = int(hero_stats.get("mp_max", 0))
 	recompute_derived_stats()

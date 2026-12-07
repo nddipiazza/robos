@@ -1657,7 +1657,8 @@ func _worst_hit_for_monsters(keys: Array) -> int:
 		var m: Dictionary = DataManager.get_monster(str(key))
 		if m.is_empty():
 			continue
-		var mon_str := int(m.get("strength", 0))
+		var mon_str := int(_gs().rapid_foe_stat(str(key), "strength", int(m.get("strength", 0)))) \
+			if _gs().has_method("rapid_foe_stat") else int(m.get("strength", 0))
 		var hit := (mon_str + 4) / 6 if my_def >= mon_str else (mon_str - my_def / 2) / 2
 		worst = maxi(worst, maxi(hit, _monster_spell_hit(str(key))))
 	return worst

@@ -6,8 +6,8 @@
 
 Live checks (game launched with --rapid on the World Map):
   * a matched foe offers GAMBLE; GAMBLE x2 doubles its HP and pays XP x2 or more
-  * an overpowered hero (level >= cap - margin) gets no GAMBLE and no bonus
-  * a foe at its XP cap teaches nothing: slimes stop paying at level 5
+  * Rapid foes are tougher (foe_power: +25% HP and strength) and a level-up does not heal
+  * an outgrown foe (level >= cap) teaches nothing and offers no GAMBLE: slimes stop paying at level 3
   * every level gained is pushed on the GET /api/v1/events stream (grant_exp debug command)
 """
 import http.client as httpclient
@@ -46,12 +46,16 @@ def data_checks():
     check(fast[30] < classic[30] / 8, f"rapid L30 needs {fast[30]} XP (classic {classic[30]})")
     check(all(fast[lv] < fast[lv + 1] for lv in range(1, 30)), "rapid curve strictly increases")
     caps = rapid["monster_xp_caps"]
-    check(caps["slime"] <= 6, f"slimes stop paying by L{caps['slime']}")
+    check(caps["slime"] <= 4, f"slimes stop paying by L{caps['slime']}")
     check(caps["slime"] < caps["drakee"] < caps["wolf"] < caps["knight"], "caps rise with the zones")
     # A hero farming the starting zone (slime, red slime, drakee) stops far below max level.
     start_cap = max(caps[k] for k in ("slime", "red_slime", "drakee"))
-    check(start_cap <= 8, f"grinding the first area tops out at L{start_cap}")
+    check(start_cap <= 6, f"grinding the first area tops out at L{start_cap}")
     check(rapid["gamble"]["multipliers"] == [2, 3, 4, 5, 6], "GAMBLE offers x2..x6")
+    fp = rapid.get("foe_power", {})
+    check(fp.get("strength_pct", 0) > 0 and fp.get("hp_pct", 0) > 0, f"Rapid foes are tougher ({fp})")
+    check("dragonlord_form2" in fp.get("exempt", []), "set-piece bosses keep their classic stats")
+    check(not rapid.get("full_restore_on_level_up"), "a level-up does not heal in Rapid Mode")
 
 
 # ── live game ──────────────────────────────────────────────────────────────
@@ -90,9 +94,9 @@ def wait_phase(names, timeout=20.0):
     return battle()
 
 
-def set_hero(level):
+def set_hero(level, strength=140):
     cmd("set_game_state", hero_level=level, hero_exp=0, hero_hp=200, hero_hp_max=200,
-        hero_stats={"str": 140, "atk": 140, "def": 90, "agl": 90})
+        hero_stats={"str": strength, "atk": 140, "def": 90, "agl": 90})
 
 
 def start_fight(monster):
@@ -152,8 +156,11 @@ def event_stream_checks():
     t = threading.Thread(target=lambda: got.update(r=read_events(want=2)))
     t.start()
     time.sleep(0.5)
+    cmd("set_game_state", hero_hp=5)
     r = cmd("grant_exp", to_level=3)
     t.join()
+    hp = int(state()["game_state"].get("hp", 0))
+    check(hp < 20, f"levelling up does not refill HP in Rapid Mode (hp {hp})")
     ctype, hello, events = got["r"]
     check("text/event-stream" in (ctype or ""), "/api/v1/events is a text/event-stream")
     check(bool(r.get("success")) and int(r.get("level", 0)) == 3, f"grant_exp to_level=3 levels the hero ({r.get('level')})")
@@ -187,12 +194,13 @@ def live_checks():
         check(bool(gs.get("rapid_mode")), "--rapid starts the game in Rapid Mode")
         event_stream_checks()
 
-        # Matched foe: level 1 vs slime (cap 5, matched up to L2).
+        # Matched foe: level 1 vs slime (cap 3, matched up to L2).
         set_hero(1)
         b = start_fight("slime")
         check(b.get("gamble_available") and "GAMBLE" in b.get("menu_items", []), "matched slime offers GAMBLE")
         check(bool(b.get("xp_matched")), "level 1 vs slime is a matched fight")
         hp0 = int(b["battle_scene_info"]["monster_hp"])
+        check(hp0 == 4, f"Rapid slime has +25% HP (3 -> {hp0})")
         press("move_down"); press("move_down")
         check(int(battle().get("cursor", -1)) == 4, "GAMBLE sits at menu index 4")
         press("ui_accept")
@@ -206,26 +214,32 @@ def live_checks():
         gained = fight_to_end()
         check(gained >= 2, f"gambled slime paid {gained} XP (base 1, x2 plus bonuses)")
 
-        # Overpowered: level 4 vs slime (cap 5 - margin 3 = 2) -> no GAMBLE, no bonuses.
-        set_hero(4)
+        # Overpowered: level 3 vs slime (cap 3) -> no GAMBLE, no bonuses, no XP.
+        set_hero(3)
         b = start_fight("slime")
         check(not b.get("gamble_available") and "GAMBLE" not in b.get("menu_items", []), "overpowered hero gets no GAMBLE")
-        check(not b.get("xp_matched"), "level 4 vs slime is not matched")
+        check(not b.get("xp_matched"), "level 3 vs slime is not matched")
         gained = fight_to_end()
-        check(gained <= 1, f"overpowered slime paid only base XP ({gained})")
+        check(gained == 0, f"slime teaches a level 3 hero nothing ({gained} XP)")
 
-        # At the cap: level 5 vs slime pays nothing.
-        set_hero(5)
-        start_fight("slime")
-        gained = fight_to_end()
-        check(gained == 0, f"slime teaches a level 5 hero nothing ({gained} XP)")
-
-        # Classic numbers for a stronger foe still pay at level 5 (wolf cap 14).
-        set_hero(5)
+        # A stronger foe still pays at level 5 (wolf cap 12), and the fight is pushed on the event stream.
+        # STR below twice the wolf's, or DQ1 lets it run away (25% a turn) and the fight pays nothing.
+        import threading
+        set_hero(5, strength=60)
+        got = {}
+        t = threading.Thread(target=lambda: got.update(r=read_events(want=2, timeout=40)))
+        t.start()
+        time.sleep(0.5)
         b = start_fight("wolf")
         check(bool(b.get("gamble_available")), "level 5 vs wolf is matched (GAMBLE offered)")
         gained = fight_to_end()
         check(gained > 0, f"wolf pays a level 5 hero {gained} XP")
+        t.join()
+        evs = {e.get("type"): e.get("data", {}) for e in got["r"][2]}
+        check(evs.get("battle_started", {}).get("monster") == "wolf", f"battle_started names the foe ({evs.get('battle_started')})")
+        end = evs.get("battle_ended", {})
+        check(end.get("victory") is True and int(end.get("exp", 0)) == gained and "hp" in end and "hp_max" in end,
+              f"battle_ended carries the XP won and the hero's HP ({end})")
     finally:
         proc.terminate()
         try:

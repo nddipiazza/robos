@@ -26,6 +26,8 @@ var _anim_lock : bool   = false
 var _skip_requested : bool = false   # set by Enter/Select to skip current delay
 
 var _mon_key          : String = ""
+var _won_xp           : int = 0
+var _won_gp           : int = 0
 var _mon_name         : String = ""
 var _mon_hp           : int    = 0
 var _mon_str          : int    = 0
@@ -163,11 +165,16 @@ func start_battle(monster_key: String, monster_data: Dictionary) -> void:
 	_spells_cast      = 0
 	_dmg_taken        = 0
 	_excellents       = 0
+	_won_xp           = 0
+	_won_gp           = 0
 
 	var gs : Node = get_node_or_null("/root/GameState")
 	_rapid            = gs != null and bool(gs.get("rapid_mode"))
 	_xp_matched       = _rapid and gs.has_method("rapid_is_matched") and bool(gs.rapid_is_matched(monster_key))
 	_gamble_available = _xp_matched and not _mon_is_boss and not _gamble_multipliers().is_empty()
+	if _rapid and gs.has_method("rapid_foe_stat"):
+		_mon_str = int(gs.rapid_foe_stat(monster_key, "strength", _mon_str))
+		_mon_hp  = int(gs.rapid_foe_stat(monster_key, "hp", _mon_hp))
 	if _gamble_panel:
 		_gamble_panel.visible = false
 	if gs:
@@ -193,6 +200,9 @@ func start_battle(monster_key: String, monster_data: Dictionary) -> void:
 	_update_status_bar()
 	_push_msg("A %s draws near!" % _mon_name)
 	_push_msg("Command?")
+	var bus : Node = get_node_or_null("/root/EventBus")
+	if bus:
+		bus.battle_started.emit({"id": monster_key, "name": _mon_name})
 
 
 # ── Main loop ──────────────────────────────────────────────────────────────
@@ -585,6 +595,8 @@ func _after_player_act() -> void:
 			else:
 				gs.hero_stats["exp"] = int(gs.hero_stats.get("exp", 0)) + xp
 			gs.gold              = int(gs.gold) + gp
+			_won_xp = xp
+			_won_gp = gp
 			if _mon_key == "dragonlord_form2" and "dragonlord_defeated" in gs:
 				gs.dragonlord_defeated = true
 		var msg := "Thou hast done well!\n%s earns %d XP and %d GP." % [_hero_name(), xp, gp]
@@ -1241,6 +1253,10 @@ func _update_status_bar() -> void:
 
 func _finish() -> void:
 	_stop_music()
+	var bus : Node = get_node_or_null("/root/EventBus")
+	if bus:
+		var won := _phase == Phase.VICTORY
+		bus.battle_ended.emit(won, _won_xp if won else 0, _won_gp if won else 0)
 	match _phase:
 		Phase.VICTORY: emit_signal("battle_ended", "won")
 		Phase.DEFEAT:  emit_signal("battle_ended", "lost")
