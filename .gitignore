@@ -42,6 +42,8 @@ run/
 !site/future/skill-commons-whitepaper.pdf
 !site/contribute/poster/robos-recruitment-poster.pdf
 !site/students/robos-student-project-brief.pdf
+!site/games/quest-warrior-dragon/development-guide/godot-4-jrpg-development-guide.pdf
+site/_data/godot_jrpg_course.json
 _site/
 
 # GraphWorkspace write-ahead journal, lock and per-apply proposal copies. .robos/import-state.json is tracked.

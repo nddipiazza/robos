@@ -16,6 +16,7 @@ keywords: "Quest Warrior Dragon, RobOS 2D JRPG, Dragon Warrior clean-room RPG, G
   <p class="lead">An NES-authentic 8-bit 2D RPG rebuilt from a declarative Knowledge Graph with 100% clean-room procedural pixel art &amp; chiptune audio, an in-engine autonomous Stride AI, chained Cucumber checkpoint tests, and a headless global pathfinding audit proving every tile, chest, door, shrine, and boss in Alefgard is reachable.</p>
   <div class="cta">
     {% include game-download-button.html %}
+    <a class="btn btn-ghost" href="{{ '/games/quest-warrior-dragon/development-guide/' | relative_url }}">Godot 4 development course</a>
     <a class="btn btn-ghost" href="#download">All platforms</a>
     <a class="btn btn-ghost" href="#proof-of-viability">Proof of Viability</a>
     <a class="btn btn-ghost" href="{{ '/games/quest-warrior-dragon/proof-of-viability.html' | relative_url }}">Interactive 20-Slide Tour</a>

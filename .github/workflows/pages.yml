@@ -13,6 +13,8 @@ on:
       - "scripts/check-blog-seo.cjs"
       - "scripts/stage-site-guides.cjs"
       - "scripts/stage-site-data.sh"
+      - "scripts/stage-godot-jrpg-course.cjs"
+      - ".robos/kgraphs/learning/package.jsonld"
       - "scripts/sync-app-docs.js"
       - "packages/*/package.json"
       - ".github/workflows/pages.yml"

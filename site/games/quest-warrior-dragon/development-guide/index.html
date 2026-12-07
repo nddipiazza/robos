@@ -1,0 +1,142 @@
+---
+layout: default
+title: "Godot 4 JRPG Development with Quest: Warrior Dragon"
+permalink: /games/quest-warrior-dragon/development-guide/
+description: "Learn Godot 4 and GDScript in 20 hands-on RobOS eLearning lessons using the real Quest: Warrior Dragon game. Study grid movement, JSON Schema, turn-based battle, saves, testing and export with or without a coding agent."
+body_class: jrpg-page
+extra_css: /assets/jrpg-development.css
+schema_type: Course
+og_image: /assets/games/quest-warrior-dragon/05_world_map_alefgard_overworld.png
+og_image_alt: Quest Warrior Dragon overworld in the running Godot game
+---
+{% assign course = site.data.godot_jrpg_course %}
+{% assign chapters = course['robos:modules'] %}
+{% assign game_assets = '/assets/games/quest-warrior-dragon/' | relative_url %}
+<div class="jrpg">
+  <header class="jrpg-hero">
+    <div class="jrpg-wrap jrpg-hero-grid">
+      <div class="jrpg-hero-copy">
+        <nav class="jrpg-crumbs" aria-label="Breadcrumb">
+          <a href="{{ '/games/' | relative_url }}">Games</a><span aria-hidden="true">/</span>
+          <a href="{{ '/games/quest-warrior-dragon/' | relative_url }}">Quest: Warrior Dragon</a>
+        </nav>
+        <p class="jrpg-kicker">RobOS eLearning <span>◆</span> Godot 4</p>
+        <h1>JRPG<br>development <em>guide</em></h1>
+        <p class="jrpg-deck">Learn to program a 2D role-playing game inside <strong>Quest: Warrior Dragon</strong>. Start with your first scene and finish with a tested change you can hand to another player.</p>
+        <ul class="jrpg-facts" aria-label="Course details">
+          <li>{{ chapters.size }} lessons</li><li>{{ course['robos:estimatedDuration'] | escape }}</li><li>GDScript</li>
+        </ul>
+        <div class="jrpg-actions">
+          <a class="jrpg-button" href="#setup">Start lesson 1 <span aria-hidden="true">↓</span></a>
+          <a class="jrpg-button jrpg-outline" href="{{ '/games/quest-warrior-dragon/development-guide/godot-4-jrpg-development-guide.pdf' | relative_url }}">Download PDF</a>
+        </div>
+      </div>
+      <figure class="jrpg-hero-art">
+        <img src="{{ game_assets }}05_world_map_alefgard_overworld.png" alt="The Quest: Warrior Dragon hero near a castle between the forest and the coast" width="512" height="480" fetchpriority="high">
+        <figcaption>Quest: Warrior Dragon · The overworld in Godot</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <div class="jrpg-wrap jrpg-course">
+    <aside class="jrpg-side" aria-label="Course navigation">
+      <div class="jrpg-progress" hidden>
+        <label for="jrpg-meter">Your progress</label>
+        <progress id="jrpg-meter" value="0" max="{{ chapters.size }}"></progress>
+        <output id="jrpg-progress-count" aria-live="polite">0 of {{ chapters.size }} lessons</output>
+      </div>
+      <nav aria-label="Lessons">
+        <details class="jrpg-toc" open>
+          <summary>Table of contents</summary>
+          <ol>
+            {% for chapter in chapters %}
+              <li><a href="#{{ chapter.id | escape }}">{{ chapter.title | escape }}</a></li>
+            {% endfor %}
+          </ol>
+          <a class="jrpg-reading-link" href="#reading">Reading and references</a>
+        </details>
+      </nav>
+    </aside>
+
+    <div class="jrpg-lessons">
+      <section class="jrpg-intro" aria-labelledby="how-to-study">
+        <h2 id="how-to-study">How to take the course</h2>
+        <p>Follow the lessons in order on a practice branch. Each one gives you a running example, a lab with observable results, and a question that checks the programming idea. The last lab takes you through a complete change, from a testable brief to a packaged build.</p>
+        <div class="jrpg-tracks">
+          <div><h3>Work by hand</h3><p>Read the named file, predict the outcome, make the smallest change and run the check. Keep a note of what broke and how you found it.</p></div>
+          <div><h3>Work with a coding agent</h3><p>Give your agent the lesson’s file, expected result and one change to make. Ask for the actual diff and test output. Run the check and explain the outcome yourself. Lesson 19 includes a worked brief.</p></div>
+        </div>
+        <p>Use this web guide or open <strong>Godot 4 JRPG Development with Quest: Warrior Dragon</strong> in <a href="{{ '/elearning/' | relative_url }}">RobOS eLearning</a>. With a source checkout, set <code>ROBOS_GRAPH_ROOT</code> to the checkout’s <code>.robos</code> directory before launching the app. Web progress is stored in this browser.</p>
+        <p><a href="https://github.com/nddipiazza/robos/tree/main/games/quest-warrior-dragon">Game source and development files</a></p>
+      </section>
+      {% for chapter in chapters %}
+      <section class="jrpg-chapter" id="{{ chapter.id | escape }}" data-lesson>
+        <header class="jrpg-chapter-head">
+          <p class="jrpg-kicker">Lesson {{ forloop.index }} <span>◆</span> {{ chapter.durationMinutes }} min</p>
+          <h2>{{ chapter.title | escape }}</h2>
+          <p class="jrpg-overview">{{ chapter.overview | escape }}</p>
+        </header>
+        {{ chapter.body | markdownify }}
+        {% case chapter.id %}
+        {% when 'chests-doors' %}
+        <figure class="jrpg-lesson-shot">
+          <img src="{{ game_assets }}02_throne_room_chests_and_key.png" alt="The throne room command menu with TAKE highlighted at a chest" loading="lazy">
+          <figcaption>The TAKE command in the throne room. Use the visible command, inventory change and opened-chest state to verify the reward.</figcaption>
+        </figure>
+        {% when 'battle-phases' %}
+        <figure class="jrpg-lesson-shot">
+          <img src="{{ '/assets/elearning/jrpg-kgraph/demo/qwd-battle.png' | relative_url }}" alt="Quest: Warrior Dragon’s battle interface with the hero status, commands and monster" loading="lazy">
+          <figcaption>The battle overlay owns input until the encounter resolves.</figcaption>
+        </figure>
+        {% endcase %}
+        <div class="jrpg-lab">
+          <h3>Hands-on lab</h3>
+          <ol>
+            {% for step in chapter.labSteps %}
+              {% assign detail = chapter.labStepDetails[forloop.index0] %}
+              <li>
+                <label><input type="checkbox" data-lab="{{ forloop.index0 }}" hidden><span>{{ step | escape }}</span></label>
+                <p>{{ detail.expected | escape }}</p>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+        {% for question in chapter.quiz %}
+        <div class="jrpg-quiz">
+          <h3>Check your understanding</h3>
+          <p id="question-{{ chapter.id | escape }}">{{ question.question | escape }}</p>
+          <form data-quiz aria-labelledby="question-{{ chapter.id | escape }}" hidden>
+            {% assign shifted = forloop.parentloop.index0 | modulo: question.options.size %}
+            {% for option in question.options %}
+              {% assign option_index = forloop.index0 | plus: shifted | modulo: question.options.size %}
+              {% assign choice = question.options[option_index] %}
+              <label><input type="radio" name="answer" value="{{ option_index }}"{% if choice == question.answer %} data-correct{% endif %} required><span>{{ choice | escape }}</span></label>
+            {% endfor %}
+            <button type="submit">Check answer</button>
+            <p class="jrpg-feedback" aria-live="polite"></p>
+          </form>
+          <details class="jrpg-answer">
+            <summary>Answer and explanation</summary>
+            <p><strong>{{ question.answer | escape }}</strong> {{ question.explanation | escape }}</p>
+          </details>
+        </div>
+        {% endfor %}
+        {% unless forloop.last %}
+          {% assign next_lesson = chapters[forloop.index] %}
+          <p class="jrpg-next"><a href="#{{ next_lesson.id | escape }}">Next lesson <span aria-hidden="true">→</span></a></p>
+        {% endunless %}
+      </section>
+      {% endfor %}
+      <section class="jrpg-references jrpg-chapter" id="reading">
+        <p class="jrpg-kicker">Reading and references</p>
+        <h2>What to read next</h2>
+        <ul>
+          {% for item in course['robos:readingList'] %}
+          <li><a href="{{ item.url | escape }}">{{ item.title | escape }}</a><p>{{ item.author | escape }}. {{ item.description | escape }}</p></li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="{{ '/assets/jrpg-development.js' | relative_url }}" defer></script>

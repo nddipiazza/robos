@@ -71,3 +71,152 @@ courses:
           - "Verify declarative entries in .robos/elearning.yaml"
           - "Commit changes with dual Git + KGraph sync"
           - "Confirm automated AI documentation update prompt has been addressed"
+
+  - id: "course:godot-jrpg-development"
+    title: "Godot 4 JRPG Development with Quest: Warrior Dragon"
+    topic: "Godot 4 and 2D JRPG development"
+    difficulty: "Beginner to Intermediate"
+    duration: "13 hours of guided work"
+    gitopsFile: ".robos/elearning.yaml"
+    targetApplication: "urn:robos:jrpg:game:quest-warrior-dragon"
+    modules:
+      - id: "setup"
+        title: "Boot the actual game"
+        durationMinutes: 25
+        overview: "Import Quest: Warrior Dragon, run it twice, and record a baseline you can return to."
+        labSteps:
+          - "Run the project from the title screen to a new adventure."
+          - "Quit and launch with F5 again from the same checkout."
+      - id: "scene-tree"
+        title: "Read a scene and its live node tree"
+        durationMinutes: 30
+        overview: "Find the same room as a saved scene, a GDScript and an instance running in memory."
+        labSteps:
+          - "Find the script resource on the ThroneRoom root and set a breakpoint in _ready()."
+          - "Inspect the Remote tree and identify one child created by script."
+      - id: "gdscript"
+        title: "Write and test a typed GDScript function"
+        durationMinutes: 35
+        overview: "Use a small arithmetic function to learn arguments, return types, branching and a standalone test."
+        labSteps:
+          - "Run the scratch script once with an intentionally incorrect expected cell."
+          - "Restore the expectation and add a leftward example from (5, 5)."
+      - id: "movement"
+        title: "Follow a key from input to a committed tile"
+        durationMinutes: 40
+        overview: "Trace a legal step and a rejected step in the real throne room."
+        labSteps:
+          - "Trace a legal press from (5, 5) to (5, 6)."
+          - "Attempt the locked door from (5, 7)."
+      - id: "terrain"
+        title: "Separate the visible map from walkability"
+        durationMinutes: 45
+        overview: "Read the game’s tile IDs, then paint a small Godot TileMapLayer to see what the editor supplies."
+        labSteps:
+          - "Find the locked-door tile ID and compare its handling with a walkable floor."
+          - "Paint two tile types in a practice TileMapLayer, then move the layer offset."
+      - id: "animation"
+        title: "Keep grid movement and sprite feedback in sync"
+        durationMinutes: 35
+        overview: "Use one completed step to explain facing, walk frames, tweening and pixel scaling."
+        labSteps:
+          - "Pause a successful move midway and inspect the camera position and committed cell."
+          - "Count the completion edge for a clean step and a wall bump."
+      - id: "input-ui"
+        title: "Give menus and dialogue ownership of input"
+        durationMinutes: 30
+        overview: "Use the in-game command menu to see how the same keys have different meanings in different modes."
+        labSteps:
+          - "Record the hero’s cell while you move the menu cursor and dismiss the menu."
+          - "Hold left as you dismiss the command menu, then retest with separate taps."
+      - id: "schema"
+        title: "Change a monster with JSON and JSON Schema"
+        durationMinutes: 45
+        overview: "Follow the Slime from authoring data to the live battle overlay by making one reversible change."
+        labSteps:
+          - "Validate and run an isolated Slime battle after changing both HP bounds to 5."
+          - "Set hp_min to the string \"5\", run the validator, then put the data back."
+      - id: "relationships"
+        title: "Check references the schema cannot see"
+        durationMinutes: 40
+        overview: "Write a cross-file check for encounter monster IDs."
+        labSteps:
+          - "List two real monsters referenced by the overworld selection path."
+          - "Run your cross-file check with a misspelled ID in its input."
+      - id: "dialogue"
+        title: "Debug an NPC conversation in place"
+        durationMinutes: 30
+        overview: "Trace one conversation from proximity and facing to pages and control return."
+        labSteps:
+          - "Observe both a successful conversation and TALK facing an empty tile."
+          - "Change one line at the active source and reach it in game."
+      - id: "chests-doors"
+        title: "Make a chest and a locked door survive revisits"
+        durationMinutes: 45
+        overview: "Use the throne room route to learn one-time rewards and keyed interactions."
+        labSteps:
+          - "Take the key, then repeat TAKE on the chest."
+          - "Try DOOR with no key, then with a key from the same cell and facing."
+      - id: "warps"
+        title: "Trace stairs and arrival coordinates"
+        durationMinutes: 40
+        overview: "Prove that a scene transition lands on the intended tile and supports the return trip."
+        labSteps:
+          - "Write and verify a down-and-back stair pair."
+          - "Stand one cell beside a working entry and repeat STAIRS."
+      - id: "battle-phases"
+        title: "Step through a real turn-based battle"
+        durationMinutes: 45
+        overview: "Run BattleTest and connect menu input to phase changes and the battle result."
+        labSteps:
+          - "Trace a nonlethal hit and a killing hit."
+          - "Locate where a normal field battle receives the outcome."
+      - id: "damage"
+        title: "Measure damage and replay a failure"
+        durationMinutes: 40
+        overview: "Separate formulas, random rolls and the final HP update when testing combat."
+        labSteps:
+          - "Record ordinary damage samples in the isolated battle."
+          - "Write a seeded scratch roll and repeat it on the same engine version."
+      - id: "economy"
+        title: "Connect spells, purchases and the difficulty curve"
+        durationMinutes: 45
+        overview: "Check one resource exchange and see how it changes the next trip out of town."
+        labSteps:
+          - "Attempt the same purchase at exact price and price minus one."
+          - "Record HP and MP across a successful HEAL and a rejected cast."
+      - id: "saves"
+        title: "Round-trip a save without losing quest state"
+        durationMinutes: 45
+        overview: "Distinguish templates in res:// from player progress in user://."
+        labSteps:
+          - "Save a disposable slot after opening a chest, restart, then load it."
+          - "Find a normalized field name and trace its value into the runtime."
+      - id: "reachability"
+        title: "Audit which map cells can actually be reached"
+        durationMinutes: 45
+        overview: "Run the map audit and interpret what a breadth-first search proves."
+        labSteps:
+          - "Run the audit and find one reachable goal and shortest-path length."
+          - "Introduce a bad stair reference, rerun and restore it."
+      - id: "testing"
+        title: "Choose the smallest test that catches the bug"
+        durationMinutes: 45
+        overview: "Build evidence at the data, rule and player-input levels."
+        labSteps:
+          - "Reproduce the door scenario through the ordinary menu using the feature file’s starting state."
+          - "Record a red case and its green rerun with exactly one variable changed."
+      - id: "agent"
+        title: "Review a coding agent’s change like a Godot programmer"
+        durationMinutes: 40
+        overview: "Run the same content patch by hand or ask an agent for a reviewable diff, then verify it yourself."
+        labSteps:
+          - "Write the brief and record the expected observation before editing."
+          - "Complete the patch by hand or with an agent, review the exact diff, and reproduce the runtime outcome yourself."
+      - id: "capstone"
+        title: "Ship one small change with evidence"
+        durationMinutes: 60
+        overview: "Build a focused Quest: Warrior Dragon change and hand it to someone else to verify."
+        labSteps:
+          - "Write a reproducible reward scenario and implement the smallest patch."
+          - "Launch the exported build outside the editor and prepare the handoff."

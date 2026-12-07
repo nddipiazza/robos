@@ -147,6 +147,16 @@ node packages/robos-test/demos/build-apps-guide-shots.js --publish /tmp/guide   
 check the guide captions still match. The home-page tile image, `assets/build-apps/planner-tile.jpg`, is a crop of
 the hero slide `03-planner-generated.jpg`.
 
+## Godot 4 JRPG development course
+
+The [Quest: Warrior Dragon course](https://rowbose.com/games/quest-warrior-dragon/development-guide/) reads the native RobOS eLearning lesson records from the learning package.
+The site build stages those records with `scripts/stage-godot-jrpg-course.cjs`.
+Edit the course in the learning package and keep the compatibility graph synchronized.
+
+To refresh the downloadable PDF, build and serve the site, then run
+`node scripts/print-godot-jrpg-guide.cjs http://127.0.0.1:4000`.
+The script uses Playwright Chromium. Set `CHROME_BIN` to use an existing Chromium browser.
+
 ## The future page and whitepaper (`/future/`)
 
 `future/index.md` is the plain-English page, `future/whitepaper.md` is the whitepaper, and

@@ -4,3 +4,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 node scripts/sync-app-docs.js --check
 node scripts/stage-site-guides.cjs
+node scripts/stage-godot-jrpg-course.cjs

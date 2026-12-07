@@ -67,6 +67,11 @@ defaults:
     values:
       sitemap: false
 
+  - scope:
+      path: "games/quest-warrior-dragon/development-guide/godot-4-jrpg-development-guide.pdf"
+    values:
+      sitemap: false
+
 exclude:
   - README.md
 

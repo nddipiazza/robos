@@ -16,6 +16,7 @@ keywords: "RobOS Games, AI-built games, Godot 4 games, Realm of Heroes CRPG, Tab
   <p class="lead">Play role-playing and strategy games, or get friends together for party games on your TV and phones.</p>
   <div class="cta">
     <a class="btn" href="#video-games">Video Games</a>
+    <a class="btn btn-ghost" href="{{ '/games/quest-warrior-dragon/development-guide/' | relative_url }}">Learn Godot 4</a>
     <a class="btn" href="#party-games">Party Games</a>
     <a class="btn btn-ghost" href="https://github.com/nddipiazza/robos/tree/main/games" target="_blank" rel="noopener">View source</a>
   </div>
