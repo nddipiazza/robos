@@ -1,6 +1,7 @@
 ---
 layout: default
 title: RobOS Remote Access
+seo_title: "Secure app connectivity with RobOS Remote Access"
 description: "How an outbound Cloudflare Tunnel, Google sign-in, and server-side invitations protect access to apps on your RobOS server."
 permalink: /security/
 extra_css: /assets/remote-access-security.css
