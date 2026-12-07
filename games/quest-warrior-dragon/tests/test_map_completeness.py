@@ -405,7 +405,7 @@ def capture_slideshow_screenshots(port: int = 0) -> list:
     env["DW_WEB_SERVICE_PORT"] = str(port)
 
     use_xvfb = shutil.which("xvfb-run") is not None and not env.get("DISPLAY")
-    base_cmd = ["godot", "--path", str(GAME_DIR), "--", f"--port={port}"]
+    base_cmd = ["godot", "--audio-driver", "Dummy", "--path", str(GAME_DIR), "--", f"--port={port}"]
     if use_xvfb or shutil.which("xvfb-run") is not None:
         cmd = ["xvfb-run", "-a", "-s", "-screen 0 1024x768x24"] + base_cmd
     else:

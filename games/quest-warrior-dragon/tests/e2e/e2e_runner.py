@@ -137,6 +137,7 @@ def run_scenario(scenario_name, feature_file, display_num):
             godot_bin,
             "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
             "--rendering-driver", "opengl3",
+            "--audio-driver", "Dummy",
             "--position", "0,0",
             "--resolution", f"{WIDTH}x{HEIGHT}",
             "--path", PROJECT_DIR,

@@ -219,6 +219,7 @@ class Playthrough:
         # Silent by default (shared machines, CI); DW_E2E_SOUND=1 lets the game play audio.
         if env.get("DW_E2E_SOUND", "0") != "1":
             cmd.append("--mute")
+            cmd[1:1] = ["--audio-driver", "Dummy"]
         RUNTIME["cmd"] = list(cmd)
         log("Launching: " + " ".join(cmd))
         self.boot_log = open(os.path.join(REPORTS_DIR, "godot.log"), "w", encoding="utf-8")
