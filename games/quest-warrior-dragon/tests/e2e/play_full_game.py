@@ -554,6 +554,8 @@ class Playthrough:
 
 
 def main():
+    # A plain SIGTERM (the Game Playthrough app's Stop) would skip the finally that stops Godot and ffmpeg.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=int(os.environ.get("DW_WEB_SERVICE_PORT", "19260")))
     ap.add_argument("--time-scale", type=float, default=float(os.environ.get("DW_TIME_SCALE", "6")))
