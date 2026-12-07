@@ -77,7 +77,7 @@ keywords: "RobOS apps, app directory, desktop applications, Point of Sale, Auto 
         <img src="{{ '/assets/images/icons/vpn-sandbox.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
         <div>
           <h3>RobOS VPN Sandbox &amp; VPN Servers</h3>
-          <code class="app-pkg">Security Proof · /security/</code>
+          <code class="app-pkg">Security Proof · /security/vpn-sandbox/</code>
           <p>Launch any app inside an isolated Linux network namespace (<code>ip netns</code>) routed through OpenVPN (3,598 IPVanish profiles built in) with a live E2E-proven 3-barrier kernel kill-switch.</p>
         </div>
       </a>

@@ -200,7 +200,7 @@ personas:
       - { label: "Task Implementer", url: "/task-implementer/" }
       - { label: "The knowledge graph (KGraph)", url: "/knowledge-graph/" }
       - { label: "Build a new app with the App Wizard", url: "/new-app-wizard/" }
-      - { label: "Security: sandboxes and the prompt guard", url: "/security/" }
+      - { label: "RobOS VPN Sandbox proof", url: "/security/vpn-sandbox/" }
   lead:
     eyebrow: "Your guide · Tech lead or evaluator"
     title: "Let agents do the labor. Keep humans on the decisions."
@@ -215,7 +215,7 @@ personas:
       - { label: "Set up a team from an existing company", url: "/existing-company-setup/" }
       - { label: "Developer personas for agents", url: "/personas/" }
       - { label: "Code Review Theater", url: "/code-review/" }
-      - { label: "Security and isolation proofs", url: "/security/" }
+      - { label: "RobOS VPN Sandbox proof", url: "/security/vpn-sandbox/" }
       - { label: "Share settings with new teammates", url: "/config-management/" }
   ops:
     eyebrow: "Your guide · DevOps and operations"
@@ -225,7 +225,7 @@ personas:
     wow_links:
       - { label: "RobOS Dashboards", url: "/robos-dashboards/" }
       - { label: "Zero-trust app mesh between machines", url: "/p2p/" }
-      - { label: "Security and isolation proofs", url: "/security/" }
+      - { label: "Remote Access security and setup", url: "/security/" }
     apps: [kube-studio, ci-monitor, deploy-tracker, robos-logs, robos-dashboards, pass-manager]
     read:
       - { label: "Architecture", url: "/architecture/" }

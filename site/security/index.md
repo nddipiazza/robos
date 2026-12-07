@@ -1,116 +1,169 @@
 ---
 layout: default
 title: RobOS Remote Access
-description: "Share bookmarkable links to apps on your RobOS server with an outbound Cloudflare Tunnel, Google sign-in, and revocable invitations. No inbound ports or router forwarding required."
+description: "How an outbound Cloudflare Tunnel, Google sign-in, and server-side invitations protect access to apps on your RobOS server."
 permalink: /security/
-extra_css: /assets/blog.css
+extra_css: /assets/remote-access-security.css
+body_class: remote-access-security
 og_image: /assets/security/remote-access.png
-og_image_alt: "RobOS Remote Access showing one recipient’s app invitations and Google Drive permissions"
+og_image_alt: "RobOS Remote Access showing a recipient’s app invitations and Google Drive permissions"
 og_image_width: 1120
 og_image_height: 660
 schema_type: TechArticle
 ---
-<section class="blog-hero">
-  <div class="wrap">
-    <p class="eyebrow">RobOS Security</p>
-    <h1>RobOS Remote Access</h1>
-    <p class="lead">Give someone a permanent link to an app on your RobOS server. They sign in with Google and can bookmark it in their browser. Your server connects out through Cloudflare Tunnel, so you can keep inbound ports closed.</p>
-  </div>
-  <nav class="blog-jump" aria-label="Remote Access setup">
-    <a href="#robos-server">RobOS Server</a>
-    <a href="#cloudflare-setup">Cloudflare setup</a>
-    <a href="#google-setup">Google setup</a>
+<div class="wrap security-layout">
+  <nav class="security-nav" aria-label="On this page">
+    <a href="#connectivity">Connectivity</a>
+    <a href="#sign-in">Sign-in and authorization</a>
+    <a href="#setup">Setup</a>
+    <a href="#robos-server">RobOS server</a>
+    <a href="#cloudflare-setup">Cloudflare</a>
+    <a href="#google-setup">Google</a>
     <a href="#invite">Invite and verify</a>
   </nav>
-</section>
-
-<div class="blog-feed">
-  <article class="blog-entry" aria-labelledby="remote-access-overview">
-    <h2 id="remote-access-overview">Share an app and manage who can open it</h2>
-    <p class="blog-summary">Cloudflare carries requests to your server over an outbound tunnel. Google verifies the visitor’s email. RobOS checks that email against the server’s invitation list for the specific app on every request.</p>
-    <figure class="blog-fig documentary">
-      <img src="../assets/security/remote-access.png" alt="The Remote Access desktop app in By recipient view, showing a Shopping Lists invitation and a separate Grocery document permission" width="1120" height="660" fetchpriority="high">
-      <figcaption>Use <strong>By resource</strong> to see who has access to a specific app, or <strong>By recipient</strong> to see everything shared with a person. This example uses sample accounts.</figcaption>
-    </figure>
-    <div class="blog-body">
-      <p>For example, invite a family member to Shopping Lists. They open the HTTPS link in Chrome, choose the Google account you invited, and bookmark the link. You can revoke their invitation from RobOS Remote Access. Revocation takes effect for existing sessions as well.</p>
-      <p>Google sign-in uses identity and email only. Sharing a Google Drive document is optional and uses a separate connection. A direct permission on a Grocery Doc is managed independently of an invitation to the Shopping Lists app.</p>
-    </div>
-  </article>
-
-  <article class="blog-entry" id="robos-server">
-    <h2>1. Start Remote Access on your RobOS server</h2>
-    <div class="blog-body">
-      <p>Start the web app you want to share. On the Linux RobOS server, run the Remote Access installer from the RobOS checkout as the service owner.</p>
-      <pre class="blog-log">bash packages/remote-access/install-server.sh
-curl --fail http://127.0.0.1:19407/health</pre>
-      <p>Remote Access runs as a systemd user service. Port <code>19407</code> is for administration over loopback or an SSH forward. Cloudflare should reach only the browser gateway on <code>127.0.0.1:19408</code>. Run <code>cloudflared</code> on the same host and leave inbound router and firewall rules closed.</p>
-    </div>
-    <div class="blog-links">
-      <a href="{{ '/remote-access/' | relative_url }}">Remote Access app reference</a>
-      <a href="https://developers.cloudflare.com/tunnel/configuration/">Cloudflare Tunnel connection requirements</a>
-    </div>
-  </article>
-
-  <article class="blog-entry" id="cloudflare-setup">
-    <h2>2. Connect Cloudflare</h2>
-    <div class="blog-body">
-      <ol>
-        <li>In the Cloudflare dashboard, open <strong>Networking → Tunnels</strong> and create a named tunnel. Choose your server’s operating system and follow Cloudflare’s connector installation instructions. Run the connector as a service and wait for the tunnel to show as healthy. Keep its token private.</li>
-        <li>Choose the permanent hostname you’ll share. Use a hostname on a Cloudflare-managed domain you own, or use a <code>workers.dev</code> hostname for personal sharing without a custom domain.</li>
-      </ol>
-      <h3>Use a domain you own</h3>
-      <p>On the tunnel’s <strong>Routes</strong> page, add a <strong>Published application</strong> route for a hostname such as <code>shopping.example.com</code>. Set the Service URL to <code>http://127.0.0.1:19408</code> and leave the HTTP Host Header override empty so RobOS receives the public hostname.</p>
-      <h3>Use a Workers hostname</h3>
-      <ol>
-        <li>In <strong>Workers VPC → Services</strong>, create an HTTP VPC Service through your named tunnel. Set the host to <code>127.0.0.1</code> and the HTTP port to <code>19408</code>. This route uses the VPC Service as its origin. Leave the tunnel’s published application routes empty if this is the only app using it.</li>
-        <li>In <strong>Workers &amp; Pages</strong>, create a Worker on the Free plan for the app. Use the RobOS Worker relay as its module code. Add a <strong>VPC Service</strong> binding named <code>ROBOS_GATEWAY</code> and select the service you just created.</li>
-        <li>Set the Worker’s <code>ROBOS_PUBLIC_HOST</code> variable to its exact <code>workers.dev</code> hostname, without <code>https://</code> or a trailing slash. Deploy the Worker and use that hostname in the Google and RobOS steps below.</li>
-      </ol>
-      <p>Workers VPC is available on the Free plan during its open beta. Standard Workers limits apply.</p>
-    </div>
-    <div class="blog-links">
-      <a href="https://developers.cloudflare.com/tunnel/get-started/">Cloudflare Tunnel setup</a>
-      <a href="https://developers.cloudflare.com/workers-vpc/get-started/">Workers VPC setup</a>
-      <a href="https://developers.cloudflare.com/workers-vpc/platform/pricing/">Workers VPC pricing</a>
-      <a href="https://github.com/nddipiazza/robos/blob/main/packages/remote-access/workers-vpc/worker.mjs">RobOS Worker relay source</a>
-    </div>
-  </article>
-
-  <article class="blog-entry" id="google-setup">
-    <h2>3. Configure Google sign-in</h2>
-    <div class="blog-body">
-      <ol>
-        <li>In <strong>Google Auth Platform</strong>, create or select a Google Cloud project. Under <strong>Branding</strong>, set the app name and support contact. Under <strong>Audience</strong>, choose <strong>External</strong> to invite personal Gmail accounts or users outside your Google Workspace organization.</li>
-        <li>Under <strong>Clients</strong>, create an OAuth client of type <strong>Web application</strong>. Add <code>https://shopping.example.com/.robos/access/callback</code> under <strong>Authorized redirect URIs</strong>, replacing <code>shopping.example.com</code> with the exact hostname from step 2. Add one redirect URI for each RobOS app hostname. The scheme, host, and path must match.</li>
-        <li>In the RobOS Remote Access desktop app, open <strong>Settings → Google sign-in for invitees</strong>. Enter the Google web client ID and client secret, then select <strong>Save Google sign-in</strong>. Store the client secret here on your server and keep it out of the Worker and any shared documents.</li>
-      </ol>
-      <p>RobOS requests only <code>openid</code> and <code>email</code>. Google exempts those sign-in scopes from its External Testing user-list requirement. Invitations are managed in RobOS.</p>
-    </div>
-    <div class="blog-links">
-      <a href="https://console.cloud.google.com/auth/clients">Google Auth Platform Clients</a>
-      <a href="https://developers.google.com/identity/openid-connect/openid-connect">Google OpenID Connect setup</a>
-      <a href="https://support.google.com/cloud/answer/15549945">Google audience and testing rules</a>
-    </div>
-  </article>
-
-  <article class="blog-entry" id="invite">
-    <h2>4. Register the app, invite someone, and test the link</h2>
-    <div class="blog-body">
-      <ol>
-        <li>In <strong>Web apps → Add or edit a web app</strong>, enter the app name, public hostname, and the app’s local port. Select <strong>Google through RobOS</strong> and the appropriate integration, then save. For Shopping Lists, select the <strong>Shopping Lists</strong> integration and use port <code>19225</code>.</li>
-        <li>Under <strong>Create an app invitation</strong>, select the app and enter the recipient’s Gmail or Google Workspace address. In <strong>Access → By resource</strong>, select the app and choose <strong>Copy link</strong>. Send the link to the recipient to bookmark.</li>
-        <li>Open the link in a private browser window, ideally on a phone using cellular data. Check that it prompts for Google sign-in, the invited account opens the app, and an account without an invitation is denied. Use <strong>Access → By recipient</strong> to review or revoke an invitation.</li>
-      </ol>
-      <p>Before sharing a general web app, verify what an invited person can see and change inside it. Remote Access grants entry to the app. The app controls its own internal roles and permissions.</p>
-    </div>
-    <div class="blog-links">
-      <a href="{{ '/remote-access/' | relative_url }}">Remote Access app reference</a>
-      <a href="https://github.com/nddipiazza/robos/tree/main/packages/remote-access#use-cloudflare-access">Use a Cloudflare Access policy</a>
-    </div>
-  </article>
-
-  <aside class="blog-links" id="zero-leak-vpn-app-sandbox" aria-label="Other security guides">
-    <a href="{{ '/security/vpn-sandbox/' | relative_url }}">Read the VPN Sandbox kill-switch proof</a>
-  </aside>
+  <div class="security-content">
+    <header class="security-intro">
+      <p>Security / Remote Access</p>
+      <h1>RobOS Remote Access</h1>
+      <p class="security-lead">Give someone a bookmarkable link to a web app on your RobOS server. Cloudflare carries the traffic, Google verifies the visitor’s email, and RobOS grants access to the invited account. Your server’s inbound ports can stay closed.</p>
+    </header>
+    <section id="connectivity" aria-labelledby="connectivity-heading">
+      <h2 id="connectivity-heading">How traffic reaches your server</h2>
+      <figure class="security-diagram">
+        <figcaption>Browser request path</figcaption>
+        <div class="security-network">
+          <div class="network-node">
+            <strong>Guest browser</strong>
+            <span>Saved app URL</span>
+          </div>
+          <div class="network-arrow"><span>HTTPS</span><i aria-hidden="true"></i></div>
+          <div class="network-node">
+            <strong>Cloudflare edge</strong>
+            <span>Published hostname or Worker</span>
+          </div>
+          <div class="network-arrow"><span>Encrypted tunnel</span><i aria-hidden="true"></i></div>
+          <div class="network-server" role="group" aria-label="RobOS server boundary">
+            <strong class="network-label">RobOS server</strong>
+            <div class="network-server-path">
+              <div class="network-node">
+                <strong>cloudflared</strong>
+                <span>Tunnel connector</span>
+              </div>
+              <div class="network-arrow" aria-label="Forwards to"><i aria-hidden="true"></i></div>
+              <div class="network-node">
+                <strong>Access gateway</strong>
+                <code>127.0.0.1:19408</code>
+              </div>
+              <div class="network-arrow"><span>If allowed</span><i aria-hidden="true"></i></div>
+              <div class="network-node">
+                <strong>RobOS web app</strong>
+                <span>Configured local port</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="tunnel-initiation">
+          <div class="auth-exchange reverse"><strong>Cloudflare</strong><span><small>Outbound connection</small><i aria-hidden="true"></i></span><strong>cloudflared</strong></div>
+          <p>Browser requests travel back through the connection the server initiated. Your router needs no inbound port forwarding.</p>
+        </div>
+      </figure>
+      <dl class="security-boundaries">
+        <div><dt>Public endpoint</dt><dd>Cloudflare accepts HTTPS for the registered hostname.</dd></div>
+        <div><dt>App gateway</dt><dd>Only the gateway on <code>127.0.0.1:19408</code> receives tunneled requests.</dd></div>
+        <div><dt>Admin interface</dt><dd><code>127.0.0.1:19407</code> stays off the public route. Admins connect locally or over an SSH forward.</dd></div>
+      </dl>
+      <p><a href="https://developers.cloudflare.com/tunnel/configuration/">Cloudflare Tunnel connection requirements</a></p>
+    </section>
+    <section id="sign-in" aria-labelledby="sign-in-heading">
+      <h2 id="sign-in-heading">Who gets through</h2>
+      <figure class="security-diagram">
+        <figcaption>Google sign-in and the RobOS access check</figcaption>
+        <ol class="auth-flow">
+          <li>
+            <div class="auth-exchange"><strong>Browser</strong><span><i aria-hidden="true"></i><small>Open app link</small></span><strong>RobOS</strong></div>
+            <p>RobOS starts sign-in when the visitor selects <strong>Sign in with Google</strong>.</p>
+          </li>
+          <li>
+            <div class="auth-exchange"><strong>Browser</strong><span><i aria-hidden="true"></i><small>Sign in</small></span><strong>Google</strong></div>
+            <p>Google authenticates the visitor and returns an authorization code through the browser.</p>
+          </li>
+          <li>
+            <div class="auth-exchange"><strong>Browser</strong><span><i aria-hidden="true"></i><small>Return code</small></span><strong>RobOS</strong></div>
+            <p>The browser sends the code to the app’s <code>/.robos/access/callback</code> over the same tunnel.</p>
+          </li>
+          <li>
+            <div class="auth-exchange"><strong>RobOS</strong><span><i aria-hidden="true"></i><small>Exchange code</small></span><strong>Google</strong></div>
+            <p>RobOS verifies the signed ID token and checks the verified email against the invitation for this app. A match creates a signed session cookie. Otherwise, access is denied.</p>
+          </li>
+          <li>
+            <div class="auth-exchange"><strong>Browser</strong><span><i aria-hidden="true"></i><small>Send session</small></span><strong>RobOS</strong></div>
+            <p>The gateway checks the session and the current invitation on each request before forwarding to the app. Revoking the invitation ends access, including active streams and WebSockets.</p>
+          </li>
+        </ol>
+      </figure>
+      <p>Google sign-in uses <code>openid</code> and <code>email</code>. Sharing individual Google Drive documents uses a separate, optional connection.</p>
+    </section>
+    <section id="setup" aria-labelledby="setup-heading">
+      <h2 id="setup-heading">Set up a public app link</h2>
+      <div class="security-step" id="robos-server">
+        <h3>1. Start the RobOS service</h3>
+        <p>Start the web app you want to share. From the RobOS checkout on your Linux server, run the installer as the service owner.</p>
+        <pre><code>bash packages/remote-access/install-server.sh
+curl --fail http://127.0.0.1:19407/health</code></pre>
+        <p>The installer starts a systemd user service. Run the Cloudflare connector on the same host.</p>
+      </div>
+      <div class="security-step" id="cloudflare-setup">
+        <h3>2. Connect Cloudflare</h3>
+        <p>Under <strong>Networking → Tunnels</strong>, create a named tunnel. Follow Cloudflare’s instructions to install <code>cloudflared</code> as a service on the RobOS server. Wait for the tunnel to report healthy and keep its connector token private.</p>
+        <h4>Use your own Cloudflare domain</h4>
+        <p>Under the tunnel’s <strong>Routes</strong>, add a <strong>Published application</strong> route for a hostname such as <code>shopping.example.com</code>. Set the Service URL to <code>http://127.0.0.1:19408</code> and leave the HTTP Host Header override empty so the gateway receives the public hostname.</p>
+        <h4>Use a <code>workers.dev</code> hostname</h4>
+        <ol>
+          <li>In <strong>Workers VPC → Services</strong>, make an HTTP VPC Service through your named tunnel. Set the host to <code>127.0.0.1</code> and port to <code>19408</code>. The Worker uses this service through the tunnel directly.</li>
+          <li>Create a Worker on the Free plan, use the RobOS Worker relay as its module code, and bind the VPC Service as <code>ROBOS_GATEWAY</code>.</li>
+          <li>Set <code>ROBOS_PUBLIC_HOST</code> to the Worker’s exact hostname, without the URL scheme or a trailing slash. Deploy and use that hostname in Google and RobOS.</li>
+        </ol>
+        <p>Workers VPC is available on the Free plan during its open beta. Standard Workers limits apply.</p>
+        <ul class="security-links">
+          <li><a href="https://developers.cloudflare.com/tunnel/get-started/">Tunnel setup</a></li>
+          <li><a href="https://developers.cloudflare.com/workers-vpc/get-started/">Workers VPC setup</a></li>
+          <li><a href="https://developers.cloudflare.com/workers-vpc/platform/pricing/">VPC pricing</a></li>
+          <li><a href="https://github.com/nddipiazza/robos/blob/main/packages/remote-access/workers-vpc/worker.mjs">Worker relay source</a></li>
+        </ul>
+      </div>
+      <div class="security-step" id="google-setup">
+        <h3>3. Configure Google sign-in</h3>
+        <ol>
+          <li>Open <strong>Google Auth Platform</strong> in a Google Cloud project. Fill in <strong>Branding</strong> and choose <strong>External</strong> in <strong>Audience</strong> for personal Gmail accounts or users outside your Google Workspace organization.</li>
+          <li>Under <strong>Clients</strong>, create a <strong>Web application</strong>. Add <code>https://shopping.example.com/.robos/access/callback</code> under <strong>Authorized redirect URIs</strong>, using your app’s exact hostname. Add a redirect URI for every app hostname you register.</li>
+          <li>In RobOS Remote Access, open <strong>Settings → Google sign-in for invitees</strong> and save the client ID and secret. The secret belongs on the RobOS server. Google’s test-user list requirement exempts these identity-only scopes.</li>
+        </ol>
+        <ul class="security-links">
+          <li><a href="https://console.cloud.google.com/auth/clients">Google Auth Platform Clients</a></li>
+          <li><a href="https://developers.google.com/identity/openid-connect/openid-connect">Google OpenID Connect</a></li>
+          <li><a href="https://support.google.com/cloud/answer/15549945">Google audience and testing rules</a></li>
+        </ul>
+      </div>
+      <div class="security-step" id="invite">
+        <h3>4. Register, invite, and verify</h3>
+        <ol>
+          <li>In <strong>Web apps → Add or edit a web app</strong>, enter the public hostname and the web app’s local port. Select <strong>Google through RobOS</strong> and choose the app integration. For Shopping Lists, select <strong>Shopping Lists</strong> and use port <code>19225</code>.</li>
+          <li>Under <strong>Create an app invitation</strong>, select the app and add the guest’s Google email. In <strong>Access → By resource</strong>, select the app and copy its link. The guest can save it as a browser bookmark.</li>
+          <li>Test the link in a private browser window, preferably over cellular data. Verify an invited Google account can open it and an uninvited account is denied. Use <strong>Access → By recipient</strong> to review or revoke a grant.</li>
+        </ol>
+        <p>Remote Access grants entry to the app. Check what invited users can see and change inside any general web app before sharing it.</p>
+        <ul class="security-links">
+          <li><a href="{{ '/remote-access/' | relative_url }}">Remote Access app reference</a></li>
+          <li><a href="https://github.com/nddipiazza/robos/tree/main/packages/remote-access#use-cloudflare-access">Use a Cloudflare Access policy</a></li>
+        </ul>
+      </div>
+    </section>
+    <details class="security-screenshot">
+      <summary>See invitations in the Remote Access app</summary>
+      <img src="../assets/security/remote-access.png" alt="Remote Access desktop app showing a Shopping Lists invitation and a separate Grocery document permission for an example user" width="1120" height="660" loading="lazy">
+    </details>
+    <aside class="security-related" id="zero-leak-vpn-app-sandbox" aria-label="Other security guides">
+      <a href="{{ '/security/vpn-sandbox/' | relative_url }}">VPN Sandbox kill-switch proof</a>
+    </aside>
+  </div>
 </div>

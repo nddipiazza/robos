@@ -307,7 +307,7 @@ node --test packages/robos-lib/app-mesh-engine.test.cjs
       <a href="https://github.com/nddipiazza/robos/blob/main/packages/robos-lib/app-mesh-engine.js"><code>robos-lib/app-mesh-engine.js</code> →</a>
       <a href="https://github.com/nddipiazza/robos/blob/main/packages/robos-lib/app-mesh-engine.test.cjs">E2E Zero-Trust tunnel test →</a>
       <a href="{{ '/movie-player/' | relative_url }}">RobOS Movie &amp; Video Player guide →</a>
-      <a href="{{ '/security/' | relative_url }}">Security &amp; Isolation Proofs →</a>
+      <a href="{{ '/security/' | relative_url }}">RobOS Remote Access security →</a>
     </div>
   </article>
 
