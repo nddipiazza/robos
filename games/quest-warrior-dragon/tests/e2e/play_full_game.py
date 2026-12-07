@@ -101,6 +101,16 @@ def load_world_terrain():
         return json.load(f)["terrain"]
 
 
+def _die_with_parent():
+    """Linux: SIGTERM this child if the driver dies (even by SIGKILL), so Xvfb, Godot and
+    ffmpeg are never orphaned recording an empty screen for hours."""
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+    except Exception:
+        pass
+
+
 def start_xvfb(display):
     xvfb = shutil.which("Xvfb") or os.path.expanduser("~/.local/xvfb/usr/bin/Xvfb")
     if not os.path.exists(xvfb):
@@ -113,7 +123,7 @@ def start_xvfb(display):
             pass
     proc = subprocess.Popen(
         [xvfb, display, "-screen", "0", f"{WIDTH}x{HEIGHT}x24", "-ac"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=_die_with_parent,
     )
     time.sleep(1.0)
     return proc
@@ -223,7 +233,8 @@ class Playthrough:
         RUNTIME["cmd"] = list(cmd)
         log("Launching: " + " ".join(cmd))
         self.boot_log = open(os.path.join(REPORTS_DIR, "godot.log"), "w", encoding="utf-8")
-        self.godot = subprocess.Popen(cmd, env=env, stdout=self.boot_log, stderr=subprocess.STDOUT)
+        self.godot = subprocess.Popen(cmd, env=env, stdout=self.boot_log, stderr=subprocess.STDOUT,
+                                      preexec_fn=_die_with_parent)
         self.port = find_and_wait_for_web_service(self.args.port, timeout=60.0)
         if self.port is None:
             raise SystemExit("Game web service never came up")
@@ -247,7 +258,8 @@ class Playthrough:
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-framerate", str(self.args.record_fps),
                "-video_size", f"{WIDTH}x{HEIGHT}", "-i", display,
                "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", self.record_path]
-        self.ffmpeg = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.ffmpeg = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                       preexec_fn=_die_with_parent)
         log(f"Recording screen to {self.record_path} at {self.args.record_fps} fps")
 
     def stop_recording(self, timelapse=True):
@@ -557,6 +569,7 @@ class Playthrough:
 def main():
     # A plain SIGTERM (the Game Playthrough app's Stop) would skip the finally that stops Godot and ffmpeg.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    signal.signal(signal.SIGHUP, lambda *_: sys.exit(129))  # closed terminal: still clean up
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=int(os.environ.get("DW_WEB_SERVICE_PORT", "19260")))
     ap.add_argument("--time-scale", type=float, default=float(os.environ.get("DW_TIME_SCALE", "6")))
