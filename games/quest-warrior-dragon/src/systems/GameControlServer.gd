@@ -422,7 +422,9 @@ func _handle_post_command(client: StreamPeerTCP, body: Dictionary) -> void:
 			if gs:
 				for k in args:
 					var k_str := str(k)
-					if k_str in ["hero_level", "heroLevel"]:
+					if k_str in ["rapid_mode", "rapidMode"]:
+						gs.rapid_mode = bool(args[k])
+					elif k_str in ["hero_level", "heroLevel"]:
 						gs.hero_stats["level"] = int(args[k])
 					elif k_str in ["hero_exp", "heroExp"]:
 						gs.hero_stats["exp"] = int(args[k])
@@ -624,7 +626,9 @@ func get_full_scene_state() -> Dictionary:
 			"unlocked_doors": gs_node.get("unlocked_doors") if "unlocked_doors" in gs_node else {},
 			"bridge_built": gs_node.get("bridge_built") if "bridge_built" in gs_node else false,
 			"king_intro_done": gs_node.get("king_intro_done") if "king_intro_done" in gs_node else false,
-			"demo_mode_enabled": gs_node.get("demo_mode_enabled") if "demo_mode_enabled" in gs_node else false
+			"demo_mode_enabled": gs_node.get("demo_mode_enabled") if "demo_mode_enabled" in gs_node else false,
+			"rapid_mode": gs_node.get("rapid_mode") if "rapid_mode" in gs_node else false,
+			"exp_to_next": gs_node.get_exp_to_next_level() if gs_node.has_method("get_exp_to_next_level") else -1
 		}
 	elif PlayerState:
 		game_state_info = PlayerState.serialize()
@@ -716,12 +720,19 @@ func get_full_scene_state() -> Dictionary:
 		if is_battle_scene:
 			var battle_node = bo if bo != null else scene
 			battle_info["is_battle"] = true
-			var phase_names := ["INTRO", "PLAYER_MENU", "SPELL_SELECT", "PLAYER_ACT", "ENEMY_ACT", "VICTORY", "DEFEAT", "FLED"]
+			var phase_names := ["INTRO", "PLAYER_MENU", "SPELL_SELECT", "PLAYER_ACT", "ENEMY_ACT", "VICTORY", "DEFEAT", "FLED", "GAMBLE_SELECT"]
 			var p_int := int(battle_node.get("_phase")) if battle_node.get("_phase") != null else 0
 			battle_info["phase"] = str(p_int)
 			battle_info["phase_name"] = phase_names[p_int] if p_int >= 0 and p_int < phase_names.size() else str(p_int)
 			var b_cursor := int(battle_node.get("_cursor")) if battle_node.get("_cursor") != null else 0
 			var b_items: Array = battle_node.get("MENU_ITEMS") if battle_node.get("MENU_ITEMS") is Array else ["FIGHT", "SPELL", "ITEM", "RUN"]
+			if battle_node.has_method("_menu_items"):
+				b_items = battle_node.call("_menu_items")
+			# Rapid Mode: GAMBLE is offered (first turn, matched foe); xp_matched = bonuses apply.
+			battle_info["gamble_available"] = bool(battle_node.get("_gamble_available")) if battle_node.get("_gamble_available") != null else false
+			battle_info["gamble_mult"] = int(battle_node.get("_gamble_mult")) if battle_node.get("_gamble_mult") != null else 1
+			battle_info["gamble_cursor"] = int(battle_node.get("_gamble_cursor")) if battle_node.get("_gamble_cursor") != null else 0
+			battle_info["xp_matched"] = bool(battle_node.get("_xp_matched")) if battle_node.get("_xp_matched") != null else false
 			var msg_lbl = battle_node.get("_msg_lbl")
 			battle_info["cursor"] = b_cursor
 			battle_info["selected_command"] = b_items[b_cursor] if b_cursor >= 0 and b_cursor < b_items.size() else "FIGHT"

@@ -38,7 +38,10 @@ func _ready() -> void:
 
 # ── Save discovery ───────────────────────────────────────────────────────────
 func _build_entries() -> Array:
-	var rows: Array = [{"text": "BEGIN A NEW QUEST", "kind": "new", "data": {}}]
+	var rows: Array = [
+		{"text": "BEGIN A NEW QUEST", "kind": "new", "data": {}},
+		{"text": "BEGIN A RAPID QUEST", "kind": "rapid", "data": {}},
+	]
 	var logs := _scan_dir(USER_SAVES_DIR, "")
 	logs.sort_custom(func(a, b): return int(a["mtime"]) > int(b["mtime"]))
 	if not logs.is_empty():
@@ -140,7 +143,15 @@ func _refresh_card() -> void:
 	if str(e.get("kind", "")) == "new":
 		MenuKit.render_table(_card_panel, "A NEW QUEST", [
 			["HERO", "ERDRICK"], ["LEVEL", "1"], ["HP", "15 / 15"], ["GOLD", "0"], ["START", "Tantegel Castle"],
+			["PACE", "Classic"],
 		], CARD_W, "King Lorik awaits thee.")
+		return
+	if str(e.get("kind", "")) == "rapid":
+		MenuKit.render_table(_card_panel, "A RAPID QUEST", [
+			["HERO", "ERDRICK"], ["LEVEL", "1"], ["PACE", "Rapid"], ["FIGHTS", "~10x fewer"],
+			["LEVEL UP", "Full heal"], ["GOLD", "More per fight"], ["BONUS", "Matched foes"],
+			["GAMBLE", "x2 - x6 XP"],
+		], CARD_W, "Outgrown foes teach nothing.")
 		return
 	var d: Dictionary = e.get("data", {})
 	var rows: Array = [
@@ -156,6 +167,7 @@ func _refresh_card() -> void:
 		["SHIELD", _gear_name(str(d.get("heroShield", "")))],
 		["SPELLS", str((d.get("heroSpells", []) as Array).size()) if d.get("heroSpells", []) is Array else "0"],
 		["QUEST", _quest_progress(d)],
+		["PACE", "Rapid" if bool(d.get("rapidMode", false)) else "Classic"],
 	]
 	var footer := ""
 	if str(e.get("kind", "")) == "log":
@@ -248,9 +260,10 @@ func _confirm_selection() -> void:
 	if _music:
 		_music.stop()
 	var gs := get_node_or_null("/root/GameState")
-	if str(entry.get("kind", "")) == "new":
+	var kind := str(entry.get("kind", ""))
+	if kind == "new" or kind == "rapid":
 		if gs:
-			gs.call("reset_to_new_game")
+			gs.call("reset_to_new_game", kind == "rapid")
 		get_tree().change_scene_to_file.call_deferred("res://scenes/ThroneRoom.tscn")
 		return
 	var data: Dictionary = entry.get("data", {})

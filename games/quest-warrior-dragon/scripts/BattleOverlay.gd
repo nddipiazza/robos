@@ -16,7 +16,8 @@ const MENU_ITEMS  : Array = ["FIGHT", "SPELL", "ITEM", "RUN"]
 # cursor layout: 0=FIGHT 1=SPELL 2=ITEM 3=RUN
 # col = cursor & 1,  row = cursor >> 1
 
-enum Phase { INTRO, PLAYER_MENU, SPELL_SELECT, PLAYER_ACT, ENEMY_ACT, VICTORY, DEFEAT, FLED }
+# GAMBLE_SELECT is appended last so the integer values IPC clients see never shift.
+enum Phase { INTRO, PLAYER_MENU, SPELL_SELECT, PLAYER_ACT, ENEMY_ACT, VICTORY, DEFEAT, FLED, GAMBLE_SELECT }
 var _phase     : Phase  = Phase.INTRO
 var _cursor    : int    = 0
 var _msg_q     : Array  = []
@@ -42,6 +43,20 @@ var _mon_resist_stop  : int    = 0       # X/16 chance to shrug off STOPSPELL
 var _mon_resist_hurt  : int    = 0       # X/16 chance to shrug off HURT / HURTMORE
 var _mon_pattern      : Array  = []      # action pattern from monsters.json
 var _last_enemy_action: String = ""
+
+# Rapid Mode (GameState.rapid_mode): matched-foe bonuses and the GAMBLE command.
+# A foe is "matched" while its home region still suits the hero's level; an
+# overpowered hero earns no bonus and cannot GAMBLE.
+const GAMBLE_ITEM        : String = "GAMBLE"
+var _rapid               : bool   = false
+var _xp_matched          : bool   = false
+var _gamble_available    : bool   = false
+var _gamble_mult         : int    = 1
+var _gamble_cursor       : int    = 0
+var _gamble_panel        : Panel
+var _spells_cast         : int    = 0
+var _dmg_taken           : int    = 0
+var _excellents          : int    = 0
 
 var _hero_hp         : int    = 15
 var _hero_hp_max_val : int    = 15
@@ -143,8 +158,18 @@ func start_battle(monster_key: String, monster_data: Dictionary) -> void:
 	_mon_pattern      = monster_data.get("pattern", [])
 	_hero_stopspelled = false
 	_hero_ailment     = ""
+	_gamble_mult      = 1
+	_gamble_cursor    = 0
+	_spells_cast      = 0
+	_dmg_taken        = 0
+	_excellents       = 0
 
 	var gs : Node = get_node_or_null("/root/GameState")
+	_rapid            = gs != null and bool(gs.get("rapid_mode"))
+	_xp_matched       = _rapid and gs.has_method("rapid_is_matched") and bool(gs.rapid_is_matched(monster_key))
+	_gamble_available = _xp_matched and not _mon_is_boss and not _gamble_multipliers().is_empty()
+	if _gamble_panel:
+		_gamble_panel.visible = false
 	if gs:
 		_hero_hp          = int(gs.hero_stats.get("hp",     15))
 		_hero_hp_max_val  = int(gs.hero_stats.get("hp_max", 15))
@@ -196,12 +221,17 @@ func _unhandled_input(event: InputEvent) -> void:
 				_msg_lbl.text = _msg_q.pop_front()
 		return
 	if _phase == Phase.PLAYER_MENU and _msg_q.is_empty():
-		if event.is_action_pressed("move_up") or event.is_action_pressed("move_down") or event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
-			_cursor = _cursor ^ 2   # toggle row: 0↔2, 1↔3
+		if event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+			_cursor = _menu_step(_cursor, 1)
+			_update_menu_cursor()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+			_cursor = _menu_step(_cursor, -1)
 			_update_menu_cursor()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("move_left") or event.is_action_pressed("move_right") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
-			_cursor = _cursor ^ 1   # toggle col: 0↔1, 2↔3
+			if _cursor < 4:
+				_cursor = _cursor ^ 1   # toggle col: 0↔1, 2↔3 (GAMBLE sits alone on row 3)
 			_update_menu_cursor()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("ui_accept") or event.is_action_pressed("cmd_menu"):
@@ -222,6 +252,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			_close_spell_menu()
+	elif _phase == Phase.GAMBLE_SELECT:
+		var mults := _gamble_multipliers()
+		if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+			_gamble_cursor = max(0, _gamble_cursor - 1)
+			_update_gamble_cursor()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+			_gamble_cursor = min(mults.size() - 1, _gamble_cursor + 1)
+			_update_gamble_cursor()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("ui_accept") or event.is_action_pressed("cmd_menu"):
+			get_viewport().set_input_as_handled()
+			_apply_gamble(int(mults[_gamble_cursor]))
+		elif event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_gamble_panel.visible = false
+			_phase = Phase.PLAYER_MENU
+			_set_msg("Command?")
+			_show_menu()
 	elif _phase == Phase.VICTORY or _phase == Phase.DEFEAT or _phase == Phase.FLED:
 		if event.is_action_pressed("ui_accept") or event.is_action_pressed("cmd_menu"):
 			get_viewport().set_input_as_handled()
@@ -260,6 +309,84 @@ func _execute_command() -> void:
 		1: _open_spell_menu()
 		2: _phase = Phase.PLAYER_ACT; _do_item()
 		3: _phase = Phase.PLAYER_ACT; _do_run()
+		4: _open_gamble_menu()
+
+
+# ── Rapid Mode: dynamic command grid and GAMBLE ───────────────────────────
+## FIGHT/SPELL/ITEM/RUN, plus GAMBLE on its own row while it is on offer.
+func _menu_items() -> Array:
+	var items: Array = MENU_ITEMS.duplicate()
+	if _gamble_available:
+		items.append(GAMBLE_ITEM)
+	return items
+
+
+## Vertical move in the command grid. Without GAMBLE this toggles rows (0↔2, 1↔3);
+## with it, rows cycle FIGHT/SPELL → ITEM/RUN → GAMBLE → FIGHT.
+func _menu_step(cur: int, dir: int) -> int:
+	if not _gamble_available:
+		return (cur ^ 2) if cur < 4 else 0
+	if dir > 0:
+		return 4 if cur in [2, 3] else (0 if cur >= 4 else cur + 2)
+	return 4 if cur in [0, 1] else (2 if cur >= 4 else cur - 2)
+
+
+func _gamble_multipliers() -> Array:
+	var gs : Node = get_node_or_null("/root/GameState")
+	if gs == null or not gs.has_method("rapid_data"):
+		return []
+	var g: Variant = gs.rapid_data().get("gamble", {})
+	return (g as Dictionary).get("multipliers", []) if g is Dictionary else []
+
+
+func _gamble_damage_factor() -> float:
+	if _gamble_mult <= 1:
+		return 1.0
+	var gs : Node = get_node_or_null("/root/GameState")
+	var step := 0.25
+	if gs and gs.has_method("rapid_data"):
+		step = float(gs.rapid_data().get("gamble", {}).get("enemy_damage_per_step", 0.25))
+	return 1.0 + step * float(_gamble_mult - 1)
+
+
+func _open_gamble_menu() -> void:
+	if not _gamble_available:
+		_phase = Phase.PLAYER_MENU
+		_show_menu()
+		return
+	_phase = Phase.GAMBLE_SELECT
+	_gamble_cursor = 0
+	_set_msg("Raise the stakes? The %s grows stronger,\nbut victory pays more XP." % _mon_name)
+	_gamble_panel.visible = true
+	_update_gamble_cursor()
+
+
+func _update_gamble_cursor() -> void:
+	var rows: Array = []
+	for m in _gamble_multipliers():
+		rows.append({"text": "x%d XP" % int(m), "value": "HP x%d" % int(m)})
+	MenuKit.render_list(_gamble_panel, {"title": GAMBLE_ITEM, "rows": rows, "index": _gamble_cursor,
+		"width": 170, "max_rows": 6})
+	_gamble_panel.position = Vector2(VW - _gamble_panel.size.x - 8, 44)
+
+
+## Doubles (or more) the foe for that much more XP. Costs no turn.
+func _apply_gamble(mult: int) -> void:
+	_gamble_panel.visible = false
+	_gamble_available = false
+	_gamble_mult = maxi(1, mult)
+	_mon_hp *= _gamble_mult
+	_enemy_sprite.modulate = Color(1.0, 0.72, 0.72)
+	_phase = Phase.PLAYER_ACT
+	_play_sfx("prepare_to_attack")
+	_set_msg("The %s grows fearsome!\nGAMBLE x%d: x%d XP if thou prevailest." % [_mon_name, _gamble_mult, _gamble_mult])
+	await _wait_delay(1.2)
+	if not is_inside_tree():
+		return
+	_cursor = 0
+	_phase = Phase.PLAYER_MENU
+	_set_msg("Command?")
+	_show_menu()
 
 
 func _open_spell_menu() -> void:
@@ -315,6 +442,8 @@ func _cast_spell(sp: Dictionary) -> void:
 		return
 	_phase = Phase.PLAYER_ACT
 	_hero_mp -= cost
+	if str(sp.get("id", "")) in ["heal", "healmore", "hurt", "hurtmore", "sleep", "stopspell"]:
+		_spells_cast += 1
 	var gs : Node = get_node_or_null("/root/GameState")
 	if gs: gs.hero_stats["mp"] = _hero_mp
 	_update_status_bar()
@@ -399,6 +528,7 @@ func _do_fight() -> void:
 	_play_sfx("attack")
 	await _wait_sfx()
 	if excellent:
+		_excellents += 1
 		_set_msg("Excellent move!")
 		await _wait_delay(0.6)
 
@@ -419,6 +549,7 @@ func _do_fight() -> void:
 
 
 func _after_player_act() -> void:
+	_gamble_available = false
 	if _mon_hp <= 0:
 		if _mon_key == "dragonlord_form1":
 			await _dragonlord_transform()
@@ -432,17 +563,33 @@ func _after_player_act() -> void:
 			return
 		var gs : Node = get_node_or_null("/root/GameState")
 		var level_ups : Array = []
+		var xp := _mon_xp
+		var gp := _mon_gp
+		var xp_capped := false
 		if gs:
 			gs.hero_stats["hp"] = _hero_hp
 			gs.hero_stats["mp"] = _hero_mp
+			if _rapid:
+				var reward := _rapid_reward(gs)
+				xp = int(reward["xp"])
+				gp = int(reward["gp"])
+				xp_capped = bool(reward["capped"])
+				if not (reward["lines"] as Array).is_empty():
+					_update_status_bar()
+					_set_msg("\n".join(reward["lines"]))
+					await _wait_delay(1.8)
+					if not is_inside_tree():
+						return
 			if gs.has_method("add_exp"):
-				level_ups = gs.add_exp(_mon_xp)
+				level_ups = gs.add_exp(xp)
 			else:
-				gs.hero_stats["exp"] = int(gs.hero_stats.get("exp", 0)) + _mon_xp
-			gs.gold              = int(gs.gold) + _mon_gp
+				gs.hero_stats["exp"] = int(gs.hero_stats.get("exp", 0)) + xp
+			gs.gold              = int(gs.gold) + gp
 			if _mon_key == "dragonlord_form2" and "dragonlord_defeated" in gs:
 				gs.dragonlord_defeated = true
-		var msg := "Thou hast done well!\n%s earns %d XP and %d GP." % [_hero_name(), _mon_xp, _mon_gp]
+		var msg := "Thou hast done well!\n%s earns %d XP and %d GP." % [_hero_name(), xp, gp]
+		if xp_capped:
+			msg += "\nThis foe can teach thee no more.\nSeek stronger lands!"
 		if _mon_key == "dragonlord_form2":
 			msg = "Thou hast done well in\ndefeating the Dragonlord.\nFrom the hand of the Dragonlord,\n%s obtains the Ball of Light." % _hero_name()
 		for lu in level_ups:
@@ -463,6 +610,106 @@ func _after_player_act() -> void:
 		_anim_lock = false
 		_phase = Phase.ENEMY_ACT
 		_do_enemy_turn()
+
+
+## Rapid Mode victory rewards. Returns {xp, gp, capped, lines}. XP stops once the hero
+## outgrows the foe's home region (so grinding early lands cannot reach max level);
+## bonuses and GAMBLE pay out only against a matched foe.
+func _rapid_reward(gs: Node) -> Dictionary:
+	var out := {"xp": _mon_xp, "gp": _mon_gp, "capped": false, "lines": []}
+	if not gs.rapid_xp_allowed(_mon_key):
+		out["xp"] = 0
+		out["capped"] = true
+		return out
+	var xp := float(_mon_xp * _gamble_mult)
+	var gp := float(_mon_gp) * float(gs.rapid_gold_multiplier())
+	var parts: Array = []
+	if _xp_matched:
+		var b: Dictionary = gs.rapid_data().get("bonuses", {})
+		var pct := 0
+		var gold_pct := 0
+		if _spells_cast > 0:
+			var sp_pct := mini(_spells_cast * int(b.get("spell_pct_per_cast", 10)), int(b.get("spell_pct_max", 30)))
+			pct += sp_pct
+			parts.append("Spellcraft +%d%%" % sp_pct)
+		if _dmg_taken > 0:
+			var grit := mini(int(float(_dmg_taken) * float(b.get("damage_pct_of_hp_max", 50)) / float(maxi(1, _hero_hp_max()))),
+				int(b.get("damage_pct_max", 50)))
+			if grit > 0:
+				pct += grit
+				parts.append("Grit +%d%%" % grit)
+		if _excellents > 0:
+			var ex := mini(_excellents * int(b.get("excellent_pct_per_hit", 25)), int(b.get("excellent_pct_max", 75)))
+			pct += ex
+			parts.append("Excellent move +%d%%" % ex)
+		if randf() < float(b.get("lucky_chance", 0.5)):
+			var lucky := _roll_lucky_reward(gs, b.get("lucky_rewards", []))
+			if not lucky.is_empty():
+				var label := str(lucky.get("label", "Lucky"))
+				if lucky.has("xp_pct"):
+					pct += int(lucky["xp_pct"])
+					parts.append("%s +%d%% XP" % [label, int(lucky["xp_pct"])])
+				elif lucky.has("gold_pct"):
+					gold_pct += int(lucky["gold_pct"])
+					parts.append("%s +%d%% GP" % [label, int(lucky["gold_pct"])])
+				elif lucky.has("hp_pct"):
+					var heal := maxi(1, int(ceil(_hero_hp_max() * float(lucky["hp_pct"]) / 100.0)))
+					_hero_hp = mini(_hero_hp_max(), _hero_hp + heal)
+					gs.hero_stats["hp"] = _hero_hp
+					parts.append("%s +%d HP" % [label, heal])
+				elif lucky.has("mp_pct"):
+					var mana := maxi(1, int(ceil(_hero_mp_max * float(lucky["mp_pct"]) / 100.0)))
+					_hero_mp = mini(_hero_mp_max, _hero_mp + mana)
+					gs.hero_stats["mp"] = _hero_mp
+					parts.append("%s +%d MP" % [label, mana])
+				elif str(lucky.get("item", "")) == "herb":
+					gs.inventory.append({"name": "Herb", "id": "herb", "type": "herb", "desc": "Restores ~23-30 HP."})
+					parts.append(label)
+		xp *= 1.0 + pct / 100.0
+		gp *= 1.0 + gold_pct / 100.0
+	var xp_i := int(gs.rapid_clamp_exp(_mon_key, int(round(xp))))
+	out["xp"] = xp_i
+	out["gp"] = int(round(gp))
+	if _gamble_mult > 1 or not parts.is_empty():
+		var head := "RAPID BONUS! (worthy foe)"
+		if _gamble_mult > 1:
+			head = "GAMBLE x%d WON! (worthy foe)" % _gamble_mult
+		out["lines"] = [head, ", ".join(parts) if not parts.is_empty() else "Thy daring pays off.",
+			"Total: %d XP" % xp_i]
+	return out
+
+
+## Picks one lucky reward the hero can actually use (no MP restore without MP,
+## no Herb when the herb pouch is full).
+func _roll_lucky_reward(gs: Node, rewards: Array) -> Dictionary:
+	var pool: Array = []
+	for r in rewards:
+		if not (r is Dictionary):
+			continue
+		if r.has("mp_pct") and _hero_mp_max <= 0:
+			continue
+		if r.has("hp_pct") and _hero_hp >= _hero_hp_max():
+			continue
+		if str(r.get("item", "")) == "herb" and not _herb_has_room(gs):
+			continue
+		pool.append(r)
+	return pool[randi() % pool.size()] if not pool.is_empty() else {}
+
+
+func _herb_has_room(gs: Node) -> bool:
+	var herbs := 0
+	var other_tools := {}
+	for it in gs.inventory:
+		if not (it is Dictionary):
+			continue
+		var iid := str(it.get("id", it.get("name", ""))).to_lower()
+		if iid == "herb" or iid == "medical herb":
+			herbs += 1
+		elif not (str(it.get("type", "")) in ["weapon", "armor", "shield", "quest"]):
+			other_tools[iid] = true
+	if herbs > 0:
+		return herbs < 6
+	return other_tools.size() < 7
 
 
 # Dragonlord form 1 → form 2 transformation sequence
@@ -568,6 +815,7 @@ func _dragonlord_transform() -> void:
 
 func _do_enemy_turn() -> void:
 	_anim_lock = true
+	_gamble_available = false
 
 	# Check if enemy is asleep — 1/3 chance to wake each turn
 	if _mon_asleep:
@@ -624,7 +872,7 @@ func _do_enemy_turn() -> void:
 			_set_msg("The %s breathes fire!" % _mon_name)
 			_play_sfx("breathe_fire")
 			await _wait_sfx()
-			_apply_hero_damage(dmg)
+			dmg = _apply_hero_damage(dmg)
 			_set_msg("%s takes %d damage from fire!" % [_hero_name(), dmg])
 			await _wait_sfx()
 
@@ -633,7 +881,7 @@ func _do_enemy_turn() -> void:
 			_set_msg("The %s breathes fire!" % _mon_name)
 			_play_sfx("breathe_fire")
 			await _wait_sfx()
-			_apply_hero_damage(dmg)
+			dmg = _apply_hero_damage(dmg)
 			_set_msg("%s takes %d damage from fire!" % [_hero_name(), dmg])
 			await _wait_sfx()
 
@@ -646,7 +894,7 @@ func _do_enemy_turn() -> void:
 				_set_msg("The %s casts HURT!" % _mon_name)
 				_play_sfx("cast_spell")
 				await _wait_sfx()
-				_apply_hero_damage(dmg)
+				dmg = _apply_hero_damage(dmg)
 				_set_msg("%s takes %d damage!" % [_hero_name(), dmg])
 				await _wait_sfx()
 
@@ -659,7 +907,7 @@ func _do_enemy_turn() -> void:
 				_set_msg("The %s casts HURTMORE!" % _mon_name)
 				_play_sfx("cast_spell")
 				await _wait_sfx()
-				_apply_hero_damage(dmg)
+				dmg = _apply_hero_damage(dmg)
 				_set_msg("%s takes %d damage!" % [_hero_name(), dmg])
 				await _wait_sfx()
 
@@ -731,7 +979,7 @@ func _do_enemy_turn() -> void:
 				_set_msg("The %s attacks... but misses!" % _mon_name)
 				await _wait_delay(0.8)
 			else:
-				_apply_hero_damage(dmg)
+				dmg = _apply_hero_damage(dmg)
 				_set_msg("%s takes %d damage!" % [_hero_name(), dmg])
 				await _wait_sfx()
 
@@ -750,13 +998,17 @@ func _wearing_erdricks_armor() -> bool:
 func _wearing_magic_armor() -> bool:
 	return _armor_id() in ["magic_armor", "erdricks_armor"]
 
-func _apply_hero_damage(dmg: int) -> void:
+## Applies enemy damage (scaled up after a GAMBLE) and returns the amount dealt.
+func _apply_hero_damage(dmg: int) -> int:
+	dmg = int(ceil(float(dmg) * _gamble_damage_factor()))
+	_dmg_taken += dmg
 	_play_sfx("receive_damage")
 	_hero_hp = max(0, _hero_hp - dmg)
 	var gs : Node = get_node_or_null("/root/GameState")
 	if gs: gs.hero_stats["hp"] = _hero_hp
 	_flash_hero_damage()
 	_update_status_bar()
+	return dmg
 
 
 
@@ -1128,6 +1380,12 @@ func _build_ui() -> void:
 	MenuKit.skin(_spell_panel)
 	add_child(_spell_panel)   # size/position set dynamically in _rebuild_spell_panel
 
+	# Rapid Mode GAMBLE multiplier list (same spot as the spell list)
+	_gamble_panel         = Panel.new()
+	_gamble_panel.visible = false
+	MenuKit.skin(_gamble_panel)
+	add_child(_gamble_panel)
+
 
 func _show_menu() -> void:
 	_menu_box.visible = true
@@ -1135,7 +1393,9 @@ func _show_menu() -> void:
 
 
 func _update_menu_cursor() -> void:
-	MenuKit.render_grid(_menu_box, MENU_ITEMS, _cursor, 2, "", 92.0)
+	if _cursor >= _menu_items().size():
+		_cursor = 0
+	MenuKit.render_grid(_menu_box, _menu_items(), _cursor, 2, "", 92.0)
 	_menu_box.position = Vector2(VW - _menu_box.size.x - 8, _msg_box.position.y - _menu_box.size.y - 6)
 
 

@@ -67,10 +67,20 @@ var demo_mode_enabled: bool = false
 var encounters_disabled: bool = false
 var double_speed: bool = false
 
+# Rapid Mode (data/v1/rapid_mode.json): modern pacing chosen at "Begin a Rapid Quest"
+# (or --rapid / DW_RAPID=1). Stat gains and spells still come from levels.json.
+const RAPID_MODE_PATH := "res://data/v1/rapid_mode.json"
+var rapid_mode: bool = false
+var _rapid_cmdline: bool = false   # --rapid / DW_RAPID survive reset_to_new_game
+var _rapid_data: Dictionary = {}
+
 func _ready() -> void:
 	var demo_env := OS.get_environment("DW_DEMO").to_lower()
 	if demo_env in ["1", "true", "yes"]:
 		demo_mode_enabled = true
+	if OS.get_environment("DW_RAPID").to_lower() in ["1", "true", "yes"]:
+		_rapid_cmdline = true
+		rapid_mode = true
 	_apply_save_state_override_from_env()
 	_parse_cmdline_args()
 	if initial_scene_override != "":
@@ -121,6 +131,9 @@ func _parse_cmdline_args() -> void:
 			king_intro_done = true
 		elif arg == "--demo" or arg == "-d":
 			demo_mode_enabled = true
+		elif arg == "--rapid":
+			_rapid_cmdline = true
+			rapid_mode = true
 		elif arg == "--save-state-file" and i + 1 < args.size():
 			_load_save_state_from_path(str(args[i + 1]))
 		elif arg.begins_with("--save-state-file="):
@@ -173,6 +186,7 @@ const _SNAKE_SAVE_KEYS := {
 	"opened_chests": "openedChests", "unlocked_doors": "unlockedDoors", "bridge_built": "bridgeBuilt",
 	"gwaelin_rescued": "gwaelinRescued", "gwaelin_returned": "gwaelinReturned",
 	"dragonlord_defeated": "dragonlordDefeated", "golem_defeated": "golemDefeated",
+	"rapid_mode": "rapidMode",
 }
 
 static func normalize_save_keys(data: Dictionary) -> Dictionary:
@@ -272,6 +286,8 @@ func _apply_save_state_override(raw: Dictionary) -> void:
 		dragonlord_defeated = bool(data.get("dragonlordDefeated", false))
 	if data.has("golemDefeated"):
 		golem_defeated = bool(data.get("golemDefeated", false))
+	if data.has("rapidMode"):
+		rapid_mode = bool(data.get("rapidMode", false)) or _rapid_cmdline
 	# Explicit heroAtk/heroDef in a save state win over the equipment formula (debug fixtures rely on this).
 	if not data.has("heroAtk") and not data.has("heroDef"):
 		recompute_derived_stats()
@@ -317,7 +333,8 @@ func load_state_dict(data: Dictionary) -> void:
 ## Resets all persistent state back to a brand-new game, matching the default values
 ## declared above. Used when the player picks "Begin a New Quest" from SaveSelect so
 ## leftover state from a previously-loaded save (or a prior debug run) doesn't leak in.
-func reset_to_new_game() -> void:
+func reset_to_new_game(rapid: bool = false) -> void:
+	rapid_mode = rapid or _rapid_cmdline
 	hero_stats = {
 		"name":   "ERDRICK",
 		"level":  1,
@@ -483,8 +500,74 @@ func _level_entry(level: int) -> Dictionary:
 				if v != null:
 					as_dict[k] = v
 		if lv == level:
+			if rapid_mode and level > 1:
+				var rx := rapid_exp_required(level)
+				if rx >= 0:
+					as_dict = as_dict.duplicate()
+					as_dict["exp_required"] = rx
 			return as_dict
 	return {}
+
+# ── Rapid Mode ───────────────────────────────────────────────────────────────
+
+func rapid_data() -> Dictionary:
+	if _rapid_data.is_empty():
+		var f := FileAccess.open(RAPID_MODE_PATH, FileAccess.READ)
+		if f:
+			var parsed: Variant = JSON.parse_string(f.get_as_text())
+			if parsed is Dictionary:
+				_rapid_data = parsed
+	return _rapid_data
+
+func _rapid_level_row(level: int) -> Dictionary:
+	for row in rapid_data().get("levels", []):
+		if row is Dictionary and int(row.get("level", 0)) == level:
+			return row
+	return {}
+
+## Rapid-curve total XP for `level`, or -1 when the level is not in the table.
+func rapid_exp_required(level: int) -> int:
+	var row := _rapid_level_row(level)
+	return int(row.get("exp_required", -1)) if not row.is_empty() else -1
+
+## Highest level a monster can teach in Rapid Mode: the last level its home
+## region suits plus a small margin. Unknown monsters never cap (30).
+func rapid_monster_cap(monster_key: String) -> int:
+	var caps: Dictionary = rapid_data().get("monster_xp_caps", {})
+	return int(caps.get(monster_key.to_lower(), 30))
+
+## True when a fight against this monster still earns XP (always true in Classic).
+func rapid_xp_allowed(monster_key: String) -> bool:
+	if not rapid_mode:
+		return true
+	return int(hero_stats.get("level", 1)) < rapid_monster_cap(monster_key)
+
+## True when the monster's home region matches the hero's level, so Rapid
+## bonuses and GAMBLE apply. An overpowered hero is never matched.
+func rapid_is_matched(monster_key: String) -> bool:
+	if not rapid_mode:
+		return false
+	var margin := int(rapid_data().get("cap_margin", 3))
+	return int(hero_stats.get("level", 1)) <= rapid_monster_cap(monster_key) - margin
+
+## XP this monster may actually award: 0 past its cap, and never enough to
+## carry the hero past the cap level.
+func rapid_clamp_exp(monster_key: String, amount: int) -> int:
+	if not rapid_mode:
+		return amount
+	if not rapid_xp_allowed(monster_key):
+		return 0
+	var ceiling := rapid_exp_required(rapid_monster_cap(monster_key))
+	if ceiling < 0:
+		return amount
+	return clampi(amount, 0, maxi(0, ceiling - int(hero_stats.get("exp", 0))))
+
+## Gold multiplier for the hero's level (1.0 in Classic).
+func rapid_gold_multiplier() -> float:
+	if not rapid_mode:
+		return 1.0
+	var row := _rapid_level_row(int(hero_stats.get("level", 1)))
+	return float(row.get("gold_multiplier", 1.0)) if not row.is_empty() else 1.0
 
 func _roll_gain(v: Variant) -> int:
 	if v is Array and v.size() >= 2:
@@ -533,6 +616,9 @@ func add_exp(amount: int) -> Array:
 			"mp_gain": mg,
 			"spell": spell_id,
 		})
+	if rapid_mode and not gained.is_empty() and bool(rapid_data().get("full_restore_on_level_up", true)):
+		hero_stats["hp"] = int(hero_stats.get("hp_max", 15))
+		hero_stats["mp"] = int(hero_stats.get("mp_max", 0))
 	recompute_derived_stats()
 	return gained
 
@@ -549,6 +635,10 @@ func get_exp_to_next_level() -> int:
 	var current_level: int = int(hero_stats.get("level", 1))
 	var current_exp: int   = int(hero_stats.get("exp", 0))
 	var next_level := current_level + 1
+
+	if rapid_mode:
+		var rx := rapid_exp_required(next_level)
+		return maxi(0, rx - current_exp) if rx >= 0 else -1
 
 	var lvl_data: Dictionary = {}
 	if DataManager and DataManager.is_loaded:
@@ -610,6 +700,7 @@ func export_state_dict(scene_name: String = "ThroneRoom", current_tile: Vector2i
 		"kingIntroDone": king_intro_done,
 		"torchActive": torch_active,
 		"radiantStepsLeft": radiant_steps_left,
+		"rapidMode": rapid_mode,
 	}
 
 func save_to_disk(filename: String = "adventure_log.json") -> bool:
@@ -650,6 +741,7 @@ func save_to_disk(filename: String = "adventure_log.json") -> bool:
 		"unlockedDoors": unlocked_doors.duplicate(true),
 		"bridgeBuilt": bridge_built,
 		"kingIntroDone": king_intro_done,
+		"rapidMode": rapid_mode,
 	}
 	var f := FileAccess.open(full_path, FileAccess.WRITE)
 	if f == null:

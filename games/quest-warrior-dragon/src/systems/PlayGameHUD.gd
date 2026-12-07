@@ -177,7 +177,7 @@ func _refresh() -> void:
 		var hs: Dictionary = gs.hero_stats
 		var hp := int(hs.get("hp", 0))
 		var hp_max := int(hs.get("hp_max", 1))
-		_stat_lbls["lv"].text = "L%d" % int(hs.get("level", 1))
+		_stat_lbls["lv"].text = ("L%d R" if bool(gs.get("rapid_mode")) else "L%d") % int(hs.get("level", 1))
 		_stat_lbls["hp"].text = "HP %d/%d" % [hp, hp_max]
 		var ratio := float(hp) / float(maxi(1, hp_max))
 		_stat_lbls["hp"].add_theme_color_override("font_color", COL_HP_OK if ratio > 0.5 else (COL_HP_MID if ratio > 0.25 else COL_HP_LOW))

@@ -536,6 +536,8 @@ func _decide_battle_action(state: Dictionary, battle: Dictionary) -> String:
 	var phase_name: String = str(battle.get("phase_name", ""))
 	if bool(battle.get("anim_lock", false)) or phase_name in ["INTRO", "VICTORY", "DEFEAT", "FLED"]:
 		return "ui_accept"
+	if phase_name == "GAMBLE_SELECT":
+		return "ui_cancel"
 	if phase_name == "PLAYER_MENU":
 		var b_info: Dictionary = battle.get("battle_scene_info", {})
 		var h_hp: int = int(b_info.get("hero_hp", 15))
@@ -546,6 +548,8 @@ func _decide_battle_action(state: Dictionary, battle: Dictionary) -> String:
 		var cur_cursor: int = int(battle.get("cursor", 0))
 		if cur_cursor == target_cursor:
 			return "ui_accept"
+		if cur_cursor >= 4:
+			return "move_down"   # Rapid Mode GAMBLE row wraps back to FIGHT
 		if (cur_cursor ^ 2) == target_cursor:
 			return "move_down"
 		return "move_right"

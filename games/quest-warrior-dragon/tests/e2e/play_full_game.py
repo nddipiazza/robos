@@ -161,6 +161,7 @@ class Playthrough:
         self.report = {
             "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "time_scale": args.time_scale,
+            "rapid_mode": bool(args.rapid),
             "milestones": [],
             "violations": self.violations,
         }
@@ -213,6 +214,8 @@ class Playthrough:
             "--scene", "ThroneRoom",
             f"--web-service-port={self.args.port}",
         ])
+        if self.args.rapid:
+            cmd.append("--rapid")   # Rapid Mode level-up system (data/v1/rapid_mode.json)
         # Silent by default (shared machines, CI); DW_E2E_SOUND=1 lets the game play audio.
         if env.get("DW_E2E_SOUND", "0") != "1":
             cmd.append("--mute")
@@ -576,6 +579,8 @@ def main():
                     help="overwrite reports/playthrough instead of moving the previous run to reports/archive/")
     ap.add_argument("--dashboard", choices=["auto", "on", "off"], default=os.environ.get("DW_DASHBOARD", "auto"),
                     help="tray icon + live dashboard on the host display (auto = when --stepped/--record)")
+    ap.add_argument("--rapid", action="store_true", default=os.environ.get("DW_RAPID", "0") == "1",
+                    help="play in Rapid Mode (compressed level curve, zone XP caps, matched-foe bonuses)")
     args = ap.parse_args()
     if args.dashboard == "auto":
         args.dashboard = "on" if (args.stepped or args.record) else "off"

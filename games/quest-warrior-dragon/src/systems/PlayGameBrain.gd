@@ -598,6 +598,9 @@ func _decide_battle(state: Dictionary, battle: Dictionary) -> Dictionary:
 	if bool(battle.get("hero_stopspelled", false)):
 		known = []   # STOPSPELL: casting only wastes the turn
 
+	if phase == "GAMBLE_SELECT":
+		return _tap("ui_cancel")   # the bot never gambles (Rapid Mode)
+
 	if phase == "SPELL_SELECT":
 		var cur := int(battle.get("spell_cursor", 0))
 		var want := -1
@@ -751,6 +754,8 @@ func _decide_battle(state: Dictionary, battle: Dictionary) -> Dictionary:
 	var cur_cursor := int(battle.get("cursor", 0))
 	if cur_cursor == target:
 		return _tap("ui_accept")
+	if cur_cursor >= 4:
+		return _tap("move_down")   # Rapid Mode GAMBLE row wraps back to FIGHT
 	if (cur_cursor ^ 2) == target:
 		return _tap("move_down")
 	return _tap("move_right")
@@ -1411,6 +1416,8 @@ func _pick_grind_cell(state: Dictionary) -> Vector2i:
 	# an inn trip or a milestone has carried us far away, re-pick from where we stand
 	# by *walking* distance so the brain never treks back across the world (through
 	# the Swamp Cave and easy zones) to a cell it happened to choose earlier.
+	if sticky_ok and bool(_gs().get("rapid_mode")) and not _zone_gives_rapid_xp(int(grid[_grind_cell.y][_grind_cell.x])):
+		sticky_ok = false
 	if sticky_ok and _cell_distance(here, _grind_cell) <= 24:
 		return _grind_cell
 	var best := Vector2i(-1, -1)
@@ -1424,12 +1431,19 @@ func _pick_grind_cell(state: Dictionary) -> Vector2i:
 	for z in zones:
 		penalties[int(z)] = 0
 	var hp_max := _hp_max()
+	# Rapid Mode caps the XP of monsters below the hero's level: skip zones that
+	# can no longer teach anything (unless that would leave nothing to pick).
+	var rapid_skip := {}
+	if bool(_gs().get("rapid_mode")):
+		for z in range(14):
+			if not _zone_gives_rapid_xp(z):
+				rapid_skip[z] = true
 	for pass_idx in range(2):
 		for r in range(8):
 			for c in range(8):
 				var cell := Vector2i(c, r)
 				var z := int(grid[r][c])
-				if not penalties.has(z):
+				if not penalties.has(z) or rapid_skip.has(z):
 					continue
 				var penalty: int = penalties[z]
 				if _cell_distance(here, cell) + penalty > best_score:
@@ -1455,6 +1469,11 @@ func _pick_grind_cell(state: Dictionary) -> Vector2i:
 			for z in _zone_tier_for_level(_grind_level() - 2):
 				if not penalties.has(int(z)):
 					penalties[int(z)] = 40
+			if best == Vector2i(-1, -1) and not rapid_skip.is_empty():
+				# Every nearby zone is XP-capped: open the next tiers up.
+				for z in _zone_tier_for_level(_grind_level() + 4):
+					if not penalties.has(int(z)):
+						penalties[int(z)] = 20
 	if best == Vector2i(-1, -1):
 		return _grind_cell if _grind_cell != Vector2i(-1, -1) else Vector2i(2, 2)
 	if sticky_ok and sticky_score <= best_score + 20:
@@ -1468,6 +1487,18 @@ func _pick_grind_cell(state: Dictionary) -> Vector2i:
 	_grind_cell = best
 	_grind_cell_tier = zones.duplicate()
 	return best
+
+
+## Rapid Mode: true when at least one monster of world zone `z` still gives XP.
+func _zone_gives_rapid_xp(z: int) -> bool:
+	_zone_grid()
+	var keys: Array = _zone_data_cache.get("monster_sets", {}).get(str(z), [])
+	if keys.is_empty():
+		return true
+	for k in keys:
+		if _gs().rapid_xp_allowed(str(k)):
+			return true
+	return false
 
 
 func _cell_distance(from: Vector2i, cell: Vector2i) -> int:

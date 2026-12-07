@@ -16,6 +16,7 @@ NES strategy-guide archive.
 ## 📖 Table of contents
 
 - [Quick start](#quick-start)
+- [Rapid Mode](#-rapid-mode-less-grinding)
 - [Development & Environment Setup](#-development--environment-setup)
 - [Project layout](#project-layout)
 - [Architecture at a glance](#architecture-at-a-glance)
@@ -86,6 +87,19 @@ This requires Node.js 20 or newer and runs the pinned
 [`json-schema-to-gdscript` v0.1.0 release artifact](https://github.com/nddipiazza/json-schema-to-gdscript/releases/tag/v0.1.0).
 
 ---
+
+## ⚡ Rapid Mode (less grinding)
+
+Pick **BEGIN A RAPID QUEST** on the Adventure Log screen (or pass `--rapid`) for modern pacing:
+
+- **About 10× fewer fights.** A compressed level curve, more gold per fight, and a full heal on level-up.
+- **Outgrown foes teach nothing.** Each monster stops giving XP a few levels after its home lands. Grinding the
+  first area tops out around level 7, so you still travel the world to grow.
+- **Bonuses for well-matched fights only.** You earn extra XP for casting spells, taking hits, and landing
+  excellent moves, plus a chance at a lucky reward. An overpowered hero gets none.
+- **GAMBLE ×2–×6.** On the first turn against a matched foe, make it ×k tougher for ×k XP.
+
+Tuning lives in `data/v1/rapid_mode.json` (regenerate with `python3 tools/gen_rapid_levels.py`).
 
 ## 🛠️ Development & Environment Setup
 
