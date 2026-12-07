@@ -220,6 +220,30 @@ func _handle_command(client: StreamPeerTCP, body: Dictionary) -> void:
 				_send_json(client, 200, {"success": true, "monster": monster})
 			else:
 				_send_json(client, 400, {"success": false})
+		"battle_auto":
+			if sc and sc.has_method("battle_auto_command") and sc._battle_active:
+				sc.battle_auto_command()
+				_send_json(client, 200, {"success": true, "phase": str(sc._battle_phase)})
+			else:
+				_send_json(client, 400, {"success": false, "error": "No battle"})
+		"set_party_level":
+			if gs:
+				gs.set_party_level(int(args.get("level", 1)))
+				_send_json(client, 200, {"success": true, "level": int(args.get("level", 1))})
+			else:
+				_send_json(client, 400, {"success": false})
+		"set_encounters":
+			if gs:
+				gs.encounters_enabled = bool(args.get("enabled", true))
+				_send_json(client, 200, {"success": true, "enabled": gs.encounters_enabled})
+			else:
+				_send_json(client, 400, {"success": false})
+		"heal_party":
+			if gs:
+				gs.restore_party(true)
+				_send_json(client, 200, {"success": true})
+			else:
+				_send_json(client, 400, {"success": false})
 		"trigger_shop":
 			var sid := int(args.get("shop_id", 1))
 			if sc and sc.has_method("_trigger_shop"):
@@ -275,6 +299,13 @@ func get_full_state() -> Dictionary:
 		btl["enemy_name"] = str(sc._battle_enemy.get("name", ""))
 		btl["enemy_hp"] = int(sc._battle_enemy_hp)
 		btl["msg_text"] = str(sc._battle_msg_label.text) if sc._battle_msg_label else ""
+		btl["queued_actions"] = (sc._btl_round as Array).size()
+		btl["actor"] = int(sc._btl_actor)
+		btl["is_boss"] = bool(sc._btl_is_boss)
+		var elist: Array = []
+		for e in sc._btl_enemies:
+			elist.append({"name": str(e.get("name", "")), "hp": int(e.get("hp", 0)), "hp_max": int(e.get("max_hp", 0)), "alive": int(e.get("hp", 0)) > 0})
+		btl["enemies"] = elist
 
 	var shop_win := {"is_showing": false, "shop_id": 0, "shop_type": "", "cursor_index": 0, "cursor_option": "", "bought_this_visit": false, "welcome_text": "", "items_text": "", "gold_text": ""}
 	if sc and "_shop_active" in sc and sc._shop_active:
@@ -316,7 +347,9 @@ func get_full_state() -> Dictionary:
 			"bridge_built": gs.bridge_built,
 			"lute_obtained": gs.lute_obtained,
 			"battles_won": gs.battles_won,
-			"deaths": gs.deaths
+			"deaths": gs.deaths,
+			"encounters_enabled": gs.encounters_enabled,
+			"has_save": gs.has_save()
 		}
 
 	return {

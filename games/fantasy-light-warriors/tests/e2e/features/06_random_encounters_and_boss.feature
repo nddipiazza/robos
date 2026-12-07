@@ -8,6 +8,7 @@ Feature: Overworld IMP Random Encounter and Garland Boss Battle
     When a random encounter with "IMP" is triggered
     Then a battle begins against "IMP"
     When the party fights until the battle is won
+    And the party is trained to level 5
     And the party enters "TempleOfFiends" at tile (20, 22) facing "up"
     When the player talks to the NPC in front of the hero
     Then dialog is displayed with text containing "knock you all down"

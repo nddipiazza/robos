@@ -135,9 +135,13 @@ func _step_brain() -> void:
 
 	# 2. Handle active battle, shop interior, or dialog
 	if "_battle_active" in sc and sc._battle_active:
-		var ename := str(sc._battle_enemy.get("name", "Enemy"))
-		var ehp := int(sc._battle_enemy_hp)
-		_send_key("ui_accept", "Battle vs %s (HP %d) -> FIGHT/MAGIC" % [ename, ehp])
+		var foes: Array = []
+		for e in sc._btl_enemies:
+			if int(e.get("hp", 0)) > 0:
+				foes.append("%s %d/%d" % [str(e.get("name", "?")), int(e.get("hp", 0)), int(e.get("max_hp", 0))])
+		current_action_description = "Battle vs %s" % (", ".join(foes) if not foes.is_empty() else "enemies")
+		total_inputs_sent += 1
+		sc.battle_auto_command()
 		return
 
 	if "_shop_active" in sc and sc._shop_active:

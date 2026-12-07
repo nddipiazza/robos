@@ -24,7 +24,7 @@ Feature: Checkpoint-Chained Autonomous AI Playthrough to Kill Garland 1
     Given the game state is loaded from checkpoint "08-talk-king-coneria"
     When the in-engine AI plays until milestone 12 "defeat-garland-1"
     Then the game flag "first_encounter_won" is true
-    And the item "HEAL Potion" is present in player inventory
+    And the treasure chest at 2,3 in "temple_of_fiends" has been looted
     And the item "CABIN" is present in player inventory
     And the item "Cap" is present in player inventory
     And Garland is defeated and Princess Sara is rescued

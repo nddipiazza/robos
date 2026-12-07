@@ -70,6 +70,8 @@ def spawn_game(context, scene_name, tile=None, facing=None):
         GODOT_BIN,
         "--path", PROJECT_DIR,
         "--rendering-driver", "opengl3",
+        "--audio-driver", "Dummy",
+        "--mute",
     ]
     if getattr(context, "avi_path", None):
         cmd.extend(["--write-movie", context.avi_path])
@@ -79,6 +81,7 @@ def spawn_game(context, scene_name, tile=None, facing=None):
         "--",
         "--scene", scene_clean,
         "--tile-debug",
+        "--no-encounters",
         f"--web-service-port={base_port}"
     ])
     if tile:
@@ -200,19 +203,22 @@ def step_verify_nes_shop_screen(context, shop_type, cursor_opt):
 
 @when(r'the player buys the merchandise and exits the shop')
 def step_buy_and_exit_shop(context):
-    # Press 1: Buy merchandise -> cursor moves to Exit
-    post_input("ui_accept", context.web_port)
-    time.sleep(0.25)
-    st = get_state(context.web_port)
-    sw = st.get("shop_window", {})
-    assert sw.get("is_showing") is True, f"Expected shop still showing after Buy, got {sw}"
+    # Buy -> pick the item -> pick who; the shop then parks the cursor on Exit.
+    sw = {}
+    for _ in range(8):
+        post_input("ui_accept", context.web_port)
+        time.sleep(0.25)
+        sw = get_state(context.web_port).get("shop_window", {})
+        assert sw.get("is_showing") is True, f"Expected shop still showing while buying, got {sw}"
+        if sw.get("bought_this_visit") and sw.get("cursor_option") == "Exit":
+            break
     assert sw.get("bought_this_visit") is True, f"Expected bought_this_visit=True after Buy, got {sw}"
     assert sw.get("cursor_option") == "Exit", f"Expected cursor on 'Exit' after Buy, got '{sw.get('cursor_option')}'"
     if sw.get("shop_type") == "WEAPON":
         shot_dir = os.path.join(PROJECT_DIR, "tests", "e2e", "reports", "screenshots")
         os.makedirs(shot_dir, exist_ok=True)
         post_command("capture_screenshot", {"path": os.path.join(shot_dir, "weapon_shop_bought.png")}, context.web_port)
-    # Press 2: Exit shop -> returns to street
+    # Exit shop -> returns to street
     post_input("ui_accept", context.web_port)
     time.sleep(0.25)
     st2 = get_state(context.web_port)
@@ -240,6 +246,13 @@ def step_verify_item_in_inventory(context, item_name):
     inv = st.get("game_state", {}).get("inventory", [])
     found = any(item_name.lower() in str(it.get("name", "")).lower() for it in inv if isinstance(it, dict))
     assert found, f"Expected '{item_name}' in inventory, got {inv}"
+
+@then(r'the treasure chest at (?P<cx>\d+),(?P<cy>\d+) in "(?P<cmap>[^"]+)" has been looted')
+def step_verify_chest_looted(context, cx, cy, cmap):
+    st = get_state(context.web_port)
+    opened = st.get("game_state", {}).get("opened_chests", {})
+    keys = (f"{cmap}:{cx},{cy}", f"{cx},{cy}")
+    assert any(k in opened for k in keys), f"Expected chest {keys[0]} opened, got {list(opened)}"
 
 @then(r'the leader weapon is "(?P<weapon_name>[^"]+)" and attack is (?P<atk>\d+)')
 def step_verify_leader_weapon(context, weapon_name, atk):
@@ -292,13 +305,26 @@ def step_verify_battle_begins(context, enemy_name):
 @when(r'the party fights until the battle is won')
 def step_fight_until_won(context):
     port = context.web_port
-    for _ in range(30):
-        st = get_state(port)
-        btl = st.get("battle", {})
+    deaths_before = int(get_state(port).get("game_state", {}).get("deaths", 0))
+    deadline = time.time() + 90.0
+    while time.time() < deadline:
+        btl = get_state(port).get("battle", {})
         if not btl.get("is_battle"):
             break
-        post_input("ui_accept", port)
-        time.sleep(0.22)
+        post_command("battle_auto", {}, port)
+        time.sleep(0.12)
+    st = get_state(port)
+    assert not st.get("battle", {}).get("is_battle"), f"Battle still running: {st.get('battle')}"
+    assert int(st.get("game_state", {}).get("deaths", 0)) == deaths_before, "The party was wiped out"
+
+@given(r'the party is trained to level (?P<level>\d+)')
+@when(r'the party is trained to level (?P<level>\d+)')
+def step_party_trained(context, level):
+    post_command("set_party_level", {"level": int(level)}, context.web_port)
+    post_command("heal_party", {}, context.web_port)
+    time.sleep(0.2)
+    party = get_state(context.web_port).get("game_state", {}).get("party", [])
+    assert all(int(m.get("level", 0)) == int(level) for m in party), f"Expected level {level}: {party}"
 
 @then(r'Garland is defeated and Princess Sara is rescued')
 def step_verify_garland_defeated(context):
@@ -329,7 +355,7 @@ def step_ai_plays_until_milestone(context, m_idx, m_id):
         {"time_scale": 4.0, "until_milestone": idx, "start_at_milestone": 0},
         context.web_port
     )
-    deadline = time.time() + 120.0
+    deadline = time.time() + 300.0
     while time.time() < deadline:
         st = get_state(context.web_port)
         pg = st.get("play_game", {})

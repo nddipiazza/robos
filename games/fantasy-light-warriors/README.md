@@ -23,6 +23,23 @@
   - `06_random_encounters_and_boss.feature`
   - `07_checkpoint_kill_garland_1.feature`
 
+## How to Play
+
+Launch with `godot4 --path games/fantasy-light-warriors`, pick **NEW GAME**, and confirm your four Light Warriors.
+
+| Key | Action |
+|-----|--------|
+| Arrow keys | Walk / move cursor |
+| `Z`, `Enter`, `Space` | Confirm, talk, open chests, enter shops |
+| `X` | Cancel / back |
+| `C` | Field menu: TALK, SEARCH, STATUS, ITEM, MAGIC |
+
+- **Battles**: random encounters on the overworld and in the Temple of Fiends. Each living warrior picks FIGHT, MAGIC, ITEM or RUN, then the round plays out in agility order. Victory splits EXP and gold across the living party; warriors level up with their class's stat growth. Bosses (Garland) cannot be fled.
+- **Shops** (Coneria): weapon, armor, white magic, black magic and item shops use **Buy → item → who** (equipment is equipped on the chosen warrior and the old piece goes to the pack; spells are learned by eligible classes). **Sell** returns half price. The **Inn** (30G) fully restores the party and **saves the game**; the **Clinic** revives fallen warriors.
+- **Field MAGIC / ITEM**: cast CURE outside battle, drink HEAL Potions, or use TENT/CABIN on the overworld (both also save).
+- **Game over**: a wiped party returns to the last inn save (or to Coneria with half gold if you never saved). **CONTINUE** on the title screen resumes the last save.
+- Checkpoint: Coneria gear and spells are enough to beat Garland at level 1–2, but a few overworld fights make it comfortable.
+
 ## Quick Start
 
 ```bash

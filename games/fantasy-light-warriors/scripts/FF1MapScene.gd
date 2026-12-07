@@ -90,6 +90,23 @@ var _battle_enemy_sprite: TextureRect
 var _battle_cursor: int = 0
 var _battle_phase: String = "INACTIVE"
 var _battle_on_victory: Callable = Callable()
+var _btl_backdrop: Panel
+var _btl_enemies: Array = []
+var _btl_cmd_panel: Panel
+var _btl_cmd_labels: Array[Label] = []
+var _btl_target_marker: Label
+var _btl_actor: int = -1
+var _btl_actions: Array = []
+var _btl_round: Array = []
+var _btl_pages: Array = []
+var _btl_list: Array = []
+var _btl_list_cursor: int = 0
+var _btl_pending: Dictionary = {}
+var _btl_target_cursor: int = 0
+var _btl_is_boss: bool = false
+var _btl_fog: Dictionary = {}
+var _btl_evade_bonus: Dictionary = {}
+var _steps_since_battle: int = 0
 
 # Debug Overlay
 var _debug_active: bool = false
@@ -313,14 +330,21 @@ func _build_ui() -> void:
 	_battle_panel.visible = false
 	_ui_layer.add_child(_battle_panel)
 
-	var btl_backdrop := NESWindow.make_panel(Vector2(16, 14), Vector2(276, 190), Color(0.02, 0.02, 0.05, 1.0))
-	_battle_panel.add_child(btl_backdrop)
+	_btl_backdrop = NESWindow.make_panel(Vector2(16, 14), Vector2(276, 190), Color(0.02, 0.02, 0.05, 1.0))
+	_battle_panel.add_child(_btl_backdrop)
+	var btl_backdrop := _btl_backdrop
 
-	_battle_enemy_sprite = TextureRect.new()
-	_battle_enemy_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_battle_enemy_sprite.position = Vector2(78, 28)
-	_battle_enemy_sprite.size = Vector2(120, 120)
-	btl_backdrop.add_child(_battle_enemy_sprite)
+	_btl_target_marker = NESWindow.make_label("▶", Vector2(0, 0), Vector2(16, 24), 18, NESWindow.NES_GOLD)
+	_btl_target_marker.visible = false
+	btl_backdrop.add_child(_btl_target_marker)
+
+	_btl_cmd_panel = NESWindow.make_panel(Vector2(16, 210), Vector2(276, 68), NESWindow.NES_BLUE)
+	_btl_cmd_panel.visible = false
+	_battle_panel.add_child(_btl_cmd_panel)
+	for ci in range(4):
+		var cl := NESWindow.make_label("", Vector2(16 + (ci % 2) * 130, 8 + int(ci / 2) * 28), Vector2(120, 24), 16, NESWindow.NES_WHITE)
+		_btl_cmd_panel.add_child(cl)
+		_btl_cmd_labels.append(cl)
 
 	_battle_enemy_label = NESWindow.make_label("", Vector2(12, 154), Vector2(252, 28), 14, NESWindow.NES_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	btl_backdrop.add_child(_battle_enemy_label)
@@ -457,6 +481,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _shop_active:
 		_handle_shop_input(event)
 		return
+	if _field_mode != "":
+		_handle_field_input(event)
+		return
 	if _dialog_active:
 		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
 			_advance_dialog()
@@ -468,10 +495,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _menu_open:
 		if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
-			_menu_index = (_menu_index - 1 + MENU_ITEMS.size()) % MENU_ITEMS.size()
+			_menu_index = (_menu_index - 1 + _menu_count()) % _menu_count()
 			_update_menu_cursor()
 		elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
-			_menu_index = (_menu_index + 1) % MENU_ITEMS.size()
+			_menu_index = (_menu_index + 1) % _menu_count()
 			_update_menu_cursor()
 		elif event.is_action_pressed("ui_accept"):
 			_execute_command()
@@ -533,12 +560,42 @@ func _load_png_tex(res_path: String) -> Texture2D:
 		return load(res_path)
 	return null
 
-func _update_shop_cursor() -> void:
-	if _shop_hand_cursor:
-		_shop_hand_cursor.position = Vector2(76, 298 + _shop_cursor * 36)
+# ── Coneria shops: Buy → item list → who → purchase; Sell; Inn; Clinic ─────────
+const SHOP_STOCK := {
+	"WEAPON": ["Nunchaku", "Sm.Knife", "Staff", "Rapier", "Hammer"],
+	"ARMOR": ["Cloth", "Wooden Armor", "Chain Mail", "Wooden Shield", "Cap"],
+	"WHITE": ["CURE", "HARM", "FOG", "RUSE"],
+	"BLACK": ["FIRE", "SLEP", "LOCK", "LIT"],
+	"ITEM": ["HEAL Potion", "PURE Potion", "TENT"]
+}
+const SHOP_RECOMMENDED := {"WEAPON": "Rapier", "ARMOR": "Chain Mail", "WHITE": "CURE", "BLACK": "FIRE", "ITEM": "HEAL Potion"}
+const ITEM_PRICES := {"HEAL Potion": 60, "PURE Potion": 75, "TENT": 75, "CABIN": 250}
+const ITEM_DESCS := {"HEAL Potion": "Restores 30 HP.", "PURE Potion": "Cures poison.", "TENT": "Restores 30 HP to all. Use on the world map.", "CABIN": "Restores 60 HP to all. Use on the world map."}
+const INN_PRICE := 30
+const CLINIC_PRICE_PER_LEVEL := 20
+var _shop_mode: String = "MAIN"
+var _shop_list: Array = []
+var _shop_list_cursor: int = 0
+var _shop_pick: String = ""
+var _shop_title: String = ""
+var _shop_catalog: String = ""
+
+func _shop_price(item: String) -> int:
 	var gs := get_node_or_null("/root/GameState")
-	if _shop_gold_label and gs:
-		_shop_gold_label.text = "%d G" % gs.gold
+	if gs.WEAPONS.has(item):
+		return int(gs.WEAPONS[item]["price"])
+	if gs.ARMORS.has(item):
+		return int(gs.ARMORS[item]["price"])
+	if ITEM_PRICES.has(item):
+		return int(ITEM_PRICES[item])
+	var sp: Dictionary = gs.get_spell(item)
+	return int(sp.get("price", 100))
+
+func _shop_catalog_text() -> String:
+	var lines: Array[String] = []
+	for it in SHOP_STOCK.get(_shop_type_str, []):
+		lines.append("%-10s%4dG" % [str(it).substr(0, 10), _shop_price(str(it))])
+	return "\n".join(lines)
 
 func _trigger_shop(shop_id: int) -> void:
 	var gs := get_node_or_null("/root/GameState")
@@ -547,135 +604,253 @@ func _trigger_shop(shop_id: int) -> void:
 	_shop_active = true
 	_shop_id = shop_id
 	_shop_cursor = 0
+	_shop_mode = "MAIN"
 	_shop_bought_this_visit = false
 	_dialog_active = true
 	_dialog_panel.visible = false
 	_hud_panel.visible = false
 	_shop_panel.visible = true
-
-	var speaker_title := "Coneria Weapon Shop"
-	var items_catalog := ""
 	var use_weapon_counter := false
-
 	match shop_id:
 		1:
 			_shop_type_str = "WEAPON"
-			speaker_title = "Coneria Weapon Shop"
+			_shop_title = "Coneria Weapon Shop"
 			use_weapon_counter = true
-			items_catalog = "Nunchaku  10G\nSm.Knife   5G\nStaff      5G\nRapier    10G\nHammer    10G"
 		11:
 			_shop_type_str = "ARMOR"
-			speaker_title = "Coneria Armor Shop"
+			_shop_title = "Coneria Armor Shop"
 			use_weapon_counter = true
-			items_catalog = "Cloth     10G\nWd.Armor  50G\nChain     80G\nLeather   30G\nShield    15G"
 		21:
 			_shop_type_str = "WHITE"
-			speaker_title = "Coneria White Magic Shop"
-			items_catalog = "CURE     100G\nHARM     100G\nFOG      100G\nRUSE     100G"
+			_shop_title = "Coneria White Magic Shop"
 		31:
 			_shop_type_str = "BLACK"
-			speaker_title = "Coneria Black Magic Shop"
-			items_catalog = "FIRE     100G\nSLEP     100G\nLOCK     100G\nLIT      100G"
+			_shop_title = "Coneria Black Magic Shop"
 		51:
 			_shop_type_str = "INN"
-			speaker_title = "Coneria Inn"
-			items_catalog = "Stay:    30G\nRestores all\nHP and MP\novernight."
+			_shop_title = "Coneria Inn"
 		61:
 			_shop_type_str = "ITEM"
-			speaker_title = "Coneria Item Shop"
-			items_catalog = "Heal      60G\nPure      75G\nSoft     800G\nTent      75G"
+			_shop_title = "Coneria Item Shop"
 		_:
 			_shop_type_str = "CLINIC"
-			speaker_title = "Coneria Clinic"
-			items_catalog = "Revive fallen\nLight Warriors\nwith the ORB's\nblessing."
-
+			_shop_title = "Coneria Clinic"
+	match _shop_type_str:
+		"INN":
+			_shop_catalog = "Stay: %dG\nRestores HP\nand MP, and\nrecords your\njourney." % INN_PRICE
+		"CLINIC":
+			_shop_catalog = "Revive a\nfallen\nwarrior:\n%dG x level" % CLINIC_PRICE_PER_LEVEL
+		_:
+			_shop_catalog = _shop_catalog_text()
 	var counter_path := "res://assets/sprites/shops/weapon_counter.png" if use_weapon_counter else "res://assets/sprites/shops/item_counter.png"
 	_shop_counter_tex.texture = _load_png_tex(counter_path)
-
 	_shop_type_label.text = _shop_type_str
 	_shop_welcome_label.text = "Welcome"
-	_shop_items_label.text = items_catalog
-	_speaker_label.text = speaker_title
-	_dialog_label.text = "Welcome to the %s!\n%s" % [speaker_title, items_catalog]
+	_shop_items_label.text = _shop_catalog
+	_speaker_label.text = _shop_title
+	_dialog_label.text = "Welcome to the %s!\n%s" % [_shop_title, _shop_catalog]
 	_dialog_pages = [_dialog_label.text]
 	_current_page = 0
 	_update_shop_cursor()
 
-func _execute_shop_purchase(shop_id: int) -> void:
-	var gs := get_node_or_null("/root/GameState")
-	if not gs:
-		return
-	var summary := ""
-	match shop_id:
-		1: # Coneria Weapon Shop
-			if not gs.bought_weapon_coneria:
-				gs.gold = max(0, gs.gold - 20)
-			if not gs.party.is_empty():
-				gs.party[0]["weapon"] = "Rapier"
-				gs.party[0]["attack"] = 19
-			if gs.party.size() > 2:
-				gs.party[2]["weapon"] = "Hammer"
-				gs.party[2]["attack"] = 14
-			gs.bought_weapon_coneria = true
-			summary = "Bought & Equipped:\nRapier  +9ATK\nHammer  +9ATK\nCost: 20 G"
-		11: # Coneria Armor Shop
-			if not gs.bought_armor_coneria:
-				gs.gold = max(0, gs.gold - 110)
-			if not gs.party.is_empty():
-				gs.party[0]["armor"] = "Chain Mail"
-				gs.party[0]["defense"] = 15
-			if gs.party.size() > 1:
-				gs.party[1]["armor"] = "Leather Armor"
-				gs.party[1]["defense"] = 4
-			gs.bought_armor_coneria = true
-			summary = "Bought & Equipped:\nChain Mail\nLeather Armor\nCost: 110 G"
-		21: # Coneria White Magic Shop
-			if not gs.bought_white_magic_coneria:
-				gs.gold = max(0, gs.gold - 100)
-			if gs.party.size() > 2:
-				var sp_arr: Array = gs.party[2].get("spells", [])
-				if not ("CURE" in sp_arr): sp_arr.append("CURE")
-				if not ("RUSE" in sp_arr): sp_arr.append("RUSE")
-				gs.party[2]["spells"] = sp_arr
-			gs.bought_white_magic_coneria = true
-			summary = "Learned Lv1:\nCURE\nRUSE\nCost: 100 G"
-		31: # Coneria Black Magic Shop
-			if not gs.bought_black_magic_coneria:
-				gs.gold = max(0, gs.gold - 100)
-			if gs.party.size() > 3:
-				var sp_arr: Array = gs.party[3].get("spells", [])
-				if not ("FIRE" in sp_arr): sp_arr.append("FIRE")
-				if not ("LIT" in sp_arr): sp_arr.append("LIT")
-				gs.party[3]["spells"] = sp_arr
-			gs.bought_black_magic_coneria = true
-			summary = "Learned Lv1:\nFIRE\nLIT\nCost: 100 G"
-		51: # Coneria Inn
-			gs.gold = max(0, gs.gold - 30)
-			for m in gs.party:
-				if m is Dictionary:
-					m["hp"] = m.get("hp_max", 35)
-					m["mp"] = m.get("mp_max", 2)
-			gs.used_inn_coneria = true
-			summary = "Rested well!\nAll HP & MP\nrestored!\nCost: 30 G"
-		61: # Coneria Item Shop
-			gs.gold = max(0, gs.gold - 60)
-			if not _has_item("HEAL Potion"):
-				gs.inventory.append({"name": "HEAL Potion", "type": "item", "desc": "Restores 30 HP."})
-			summary = "Purchased:\nHEAL Potion\nCost: 60 G"
-		_:
-			summary = "All four\nLight Warriors\nare healthy!"
-
-	_shop_bought_this_visit = true
-	_shop_welcome_label.text = "Thank you!"
-	_shop_items_label.text = summary
-	_dialog_label.text = "%s: %s" % [_speaker_label.text, summary.replace("\n", " ")]
-	_current_page = 1
-	_shop_cursor = 2 # Move pointing glove cursor to Exit
+func _shop_show(title: String, body: String) -> void:
+	_shop_welcome_label.text = title
+	_shop_items_label.text = body
+	_dialog_label.text = "%s: %s" % [_shop_title, (title + " " + body).replace("\n", " ")]
 	_update_shop_cursor()
+
+func _shop_render_list() -> void:
+	var lines: Array[String] = []
+	for i in range(_shop_list.size()):
+		var it := str(_shop_list[i])
+		var price := _shop_price(it)
+		if _shop_mode == "SELL":
+			price = int(price / 2)
+		lines.append("%s%-9s%4dG" % ["▶" if i == _shop_list_cursor else " ", it.substr(0, 9), price])
+	_shop_show("Sell which?" if _shop_mode == "SELL" else "Buy which?", "\n".join(lines))
+
+func _shop_who_ok(m: Dictionary, item: String) -> bool:
+	var gs := get_node_or_null("/root/GameState")
+	if _shop_type_str in ["WHITE", "BLACK"]:
+		return gs.can_learn(m, item) and not (item in (m.get("spells", []) as Array))
+	return gs.can_equip(m, item)
+
+func _shop_render_who() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var lines: Array[String] = []
+	for i in range(gs.party.size()):
+		var m: Dictionary = gs.party[i]
+		lines.append("%s%s %s" % ["▶" if i == _shop_list_cursor else " ", str(m.get("name", "")), "" if _shop_who_ok(m, _shop_pick) else "(no)"])
+	_shop_show("%s: who?" % _shop_pick, "\n".join(lines))
+
+func _shop_best_member(item: String) -> int:
+	var gs := get_node_or_null("/root/GameState")
+	var best := -1
+	var best_gain := -999
+	for i in range(gs.party.size()):
+		var m: Dictionary = gs.party[i]
+		if not _shop_who_ok(m, item):
+			continue
+		var gain := 1
+		if gs.WEAPONS.has(item):
+			gain = int(gs.WEAPONS[item]["damage"]) - int(gs.WEAPONS.get(str(m.get("weapon", "")), {}).get("damage", 0))
+		elif gs.ARMORS.has(item):
+			var slot := str(gs.ARMORS[item]["slot"])
+			gain = int(gs.ARMORS[item]["absorb"]) - int(gs.ARMORS.get(str(m.get(slot, "")), {}).get("absorb", 0))
+		if gain > best_gain:
+			best_gain = gain
+			best = i
+	return best if best >= 0 else 0
+
+func _shop_set_flag() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	match _shop_type_str:
+		"WEAPON": gs.bought_weapon_coneria = true
+		"ARMOR": gs.bought_armor_coneria = true
+		"WHITE": gs.bought_white_magic_coneria = true
+		"BLACK": gs.bought_black_magic_coneria = true
+		"INN": gs.used_inn_coneria = true
+
+func _shop_done(title: String, body: String) -> void:
+	_shop_bought_this_visit = true
+	_shop_set_flag()
+	_shop_mode = "MAIN"
+	_shop_cursor = 2
+	_current_page = 1
+	_shop_show(title, body)
 	_update_camera_and_sprites()
+
+func _shop_fail(body: String) -> void:
+	_shop_mode = "MAIN"
+	_shop_show("Sorry", body)
+
+func _shop_buy_pressed() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	match _shop_type_str:
+		"INN":
+			if gs.gold < INN_PRICE:
+				_shop_fail("You need\n%d G." % INN_PRICE)
+				return
+			gs.gold -= INN_PRICE
+			gs.restore_party(false)
+			gs.used_inn_coneria = true
+			var spot := _hero_tile
+			if _is_walkable(_hero_tile.x, _hero_tile.y + 1):
+				spot = Vector2i(_hero_tile.x, _hero_tile.y + 1)
+			gs.save_game(name, spot, "down")
+			_shop_done("Good morning", "HP and MP\nrestored.\n\nYour journey\nhas been\nrecorded.")
+		"CLINIC":
+			var fallen: Array = []
+			for m in gs.party:
+				if not gs.is_alive(m):
+					fallen.append(m)
+			if fallen.is_empty():
+				_shop_done("Clinic", "All Light\nWarriors are\nhealthy!")
+				return
+			var m: Dictionary = fallen[0]
+			var cost := CLINIC_PRICE_PER_LEVEL * int(m.get("level", 1))
+			if gs.gold < cost:
+				_shop_fail("Reviving\n%s costs\n%d G." % [str(m.get("name", "")), cost])
+				return
+			gs.gold -= cost
+			m["hp"] = 1
+			_shop_done("Warrior!", "%s\nreturns to\nlife!" % str(m.get("name", "")))
+		_:
+			_shop_list = (SHOP_STOCK.get(_shop_type_str, []) as Array).duplicate()
+			_shop_list_cursor = max(0, _shop_list.find(SHOP_RECOMMENDED.get(_shop_type_str, "")))
+			_shop_mode = "LIST"
+			_shop_render_list()
+
+func _shop_sell_pressed() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	_shop_list = []
+	for it in gs.inventory:
+		if it is Dictionary and str(it.get("type", "")) in ["item", "weapon", "armor"]:
+			_shop_list.append(str(it.get("name", "")))
+	if _shop_list.is_empty() or _shop_type_str in ["INN", "CLINIC"]:
+		_shop_show("Sell", "Nothing to\nsell.")
+		_shop_cursor = 2
+		_update_shop_cursor()
+		return
+	_shop_list_cursor = 0
+	_shop_mode = "SELL"
+	_shop_render_list()
+
+func _shop_list_accept() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var item := str(_shop_list[_shop_list_cursor])
+	if _shop_mode == "SELL":
+		_remove_item(item)
+		var gain := int(_shop_price(item) / 2)
+		gs.gold += gain
+		_shop_mode = "MAIN"
+		_shop_show("Thank you!", "Sold %s\nfor %d G." % [item, gain])
+		return
+	var price := _shop_price(item)
+	if gs.gold < price:
+		_shop_fail("%s costs\n%d G. You\ncan't afford\nit." % [item, price])
+		return
+	if _shop_type_str == "ITEM":
+		gs.gold -= price
+		gs.inventory.append({"name": item, "type": "item", "desc": ITEM_DESCS.get(item, "")})
+		_shop_done("Thank you!", "Bought\n%s.\n%d G left." % [item, gs.gold])
+		return
+	_shop_pick = item
+	_shop_list_cursor = _shop_best_member(item)
+	_shop_mode = "WHO"
+	_shop_render_who()
+
+func _shop_who_accept() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var m: Dictionary = gs.party[_shop_list_cursor]
+	var item := _shop_pick
+	var who := str(m.get("name", ""))
+	if _shop_type_str in ["WHITE", "BLACK"]:
+		var spells: Array = m.get("spells", [])
+		if item in spells:
+			_shop_fail("%s already\nknows %s." % [who, item])
+			return
+		if not gs.can_learn(m, item):
+			_shop_fail("%s can't\nlearn %s." % [who, item])
+			return
+		var lvl := int(gs.get_spell(item).get("level", 1))
+		var same := 0
+		for sname in spells:
+			if int(gs.get_spell(str(sname)).get("level", 1)) == lvl:
+				same += 1
+		if same >= 3:
+			_shop_fail("%s knows 3\nlevel %d spells\nalready." % [who, lvl])
+			return
+		gs.gold -= _shop_price(item)
+		spells.append(item)
+		m["spells"] = spells
+		_shop_done("Thank you!", "%s learned\n%s!" % [who, item])
+		return
+	if not gs.can_equip(m, item):
+		_shop_fail("%s can't\nuse the\n%s." % [who, item])
+		return
+	gs.gold -= _shop_price(item)
+	var slot := "weapon"
+	if gs.ARMORS.has(item):
+		slot = str(gs.ARMORS[item]["slot"])
+	var old := str(m.get(slot, ""))
+	if old != "":
+		gs.inventory.append({"name": old, "type": "weapon" if slot == "weapon" else "armor", "desc": "Spare equipment."})
+	m[slot] = item
+	gs.recompute_member(m)
+	var stat := "ATK %d" % int(m.get("attack", 0)) if slot == "weapon" else "DEF %d" % int(m.get("defense", 0))
+	_shop_done("Thank you!", "%s equips\n%s.\n%s" % [who, item, stat])
+
+func _update_shop_cursor() -> void:
+	if _shop_hand_cursor:
+		_shop_hand_cursor.position = Vector2(76, 298 + _shop_cursor * 36)
+	var gs := get_node_or_null("/root/GameState")
+	if _shop_gold_label and gs:
+		_shop_gold_label.text = "%d G" % gs.gold
 
 func _close_shop() -> void:
 	_shop_active = false
+	_shop_mode = "MAIN"
 	_dialog_active = false
 	_shop_panel.visible = false
 	_dialog_panel.visible = false
@@ -683,24 +858,42 @@ func _close_shop() -> void:
 	_step_out_of_shop()
 
 func _handle_shop_input(event: InputEvent) -> void:
-	if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+	var up := event.is_action_pressed("move_up") or event.is_action_pressed("ui_up")
+	var down := event.is_action_pressed("move_down") or event.is_action_pressed("ui_down")
+	var accept := event.is_action_pressed("ui_accept")
+	var cancel := event.is_action_pressed("ui_cancel")
+	if _shop_mode in ["LIST", "SELL", "WHO"]:
+		var n: int = _shop_list.size()
+		if _shop_mode == "WHO":
+			n = get_node("/root/GameState").party.size()
+		if up or down:
+			_shop_list_cursor = (_shop_list_cursor + (-1 if up else 1) + n) % n
+			if _shop_mode == "WHO":
+				_shop_render_who()
+			else:
+				_shop_render_list()
+		elif cancel:
+			_shop_mode = "MAIN"
+			_shop_show("Welcome", _shop_catalog)
+		elif accept:
+			if _shop_mode == "WHO":
+				_shop_who_accept()
+			else:
+				_shop_list_accept()
+		return
+	if up:
 		_shop_cursor = (_shop_cursor - 1 + SHOP_OPTIONS.size()) % SHOP_OPTIONS.size()
 		_update_shop_cursor()
-	elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+	elif down:
 		_shop_cursor = (_shop_cursor + 1) % SHOP_OPTIONS.size()
 		_update_shop_cursor()
-	elif event.is_action_pressed("ui_cancel"):
+	elif cancel:
 		_close_shop()
-	elif event.is_action_pressed("ui_accept"):
-		if _shop_cursor == 0:
-			_execute_shop_purchase(_shop_id)
-		elif _shop_cursor == 1:
-			_shop_welcome_label.text = "Sell"
-			_shop_items_label.text = "Nothing to\nsell right\nnow."
-			_shop_cursor = 2
-			_update_shop_cursor()
-		else:
-			_close_shop()
+	elif accept:
+		match _shop_cursor:
+			0: _shop_buy_pressed()
+			1: _shop_sell_pressed()
+			_: _close_shop()
 
 func _check_tile_triggers(pos: Vector2i) -> void:
 	var gs := get_node_or_null("/root/GameState")
@@ -756,15 +949,44 @@ func _check_tile_triggers(pos: Vector2i) -> void:
 					get_tree().change_scene_to_file.call_deferred("res://scenes/WorldMap.tscn")
 					return
 
-	# 3. Overworld Random Encounter along road to Temple of Fiends
-	if name == "WorldMap" and gs:
+	# 3. Scripted first IMP on the road, then random encounters (overworld + Temple)
+	if not gs:
+		return
+	_steps_since_battle += 1
+	if name == "WorldMap":
 		gs.overworld_steps += 1
 		if not gs.first_encounter_won and gs.overworld_steps >= 14:
 			_start_battle("IMP", {}, func():
 				gs.first_encounter_won = true
 			)
+			return
+	_maybe_random_encounter(pos)
+
+func _maybe_random_encounter(pos: Vector2i) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if not gs or not gs.encounters_enabled or _steps_since_battle <= ENCOUNTER_GRACE_STEPS:
+		return
+	var table: Array = []
+	if name == "WorldMap":
+		if not gs.first_encounter_won:
+			return
+		var tid := int(_grid[pos.y][pos.x]) & 0x7F
+		if not bool((_tile_defs.get(tid, {}) as Dictionary).get("encounter", false)):
+			return
+		table = _map_data.get("encounterSlots", [])
+	elif name == "TempleOfFiends":
+		if gs.garland_defeated:
+			return
+		table = TEMPLE_ENCOUNTERS
+	if table.is_empty() or randi() % ENCOUNTER_ODDS != 0:
+		return
+	var slot = table[randi() % table.size()]
+	var summary := str(slot.get("summary", "")) if slot is Dictionary else str(slot)
+	_start_formation_from_summary(summary)
 
 func _open_menu() -> void:
+	if _menu_index >= _menu_count():
+		_menu_index = 0
 	_menu_open = true
 	_menu_panel.visible = true
 	_update_menu_cursor()
@@ -773,6 +995,7 @@ func _update_menu_cursor() -> void:
 	for i in range(_menu_item_labels.size()):
 		var prefix := "▶ " if i == _menu_index else "  "
 		_menu_item_labels[i].text = prefix + MENU_ITEMS[i]
+		_menu_item_labels[i].visible = i < _menu_count()
 		_menu_item_labels[i].add_theme_color_override("font_color", NESWindow.NES_GOLD if i == _menu_index else NESWindow.NES_WHITE)
 
 func _execute_command() -> void:
@@ -964,25 +1187,183 @@ func _cmd_status() -> void:
 	_status_open = true
 	_status_panel.visible = true
 
+func _class_abbr(cls: String) -> String:
+	var abbr := {"Fighter": "FI", "Thief": "TH", "Black Belt": "BB", "Red Mage": "RM", "White Mage": "WM", "Black Mage": "BM"}
+	return str(abbr.get(cls, cls.substr(0, 2).to_upper()))
+
+func _menu_count() -> int:
+	return MENU_ITEMS.size() if _debug_active else MENU_ITEMS.size() - 1
+
+# Field MAGIC / ITEM pickers: list → target, drawn in the dialog window.
+var _field_mode: String = ""
+var _field_list: Array = []
+var _field_cursor: int = 0
+var _field_caster: int = -1
+var _field_pick: String = ""
+const FIELD_SPELLS := ["CURE"]
+const FIELD_ITEMS := ["HEAL Potion", "TENT", "CABIN"]
+
+func _field_open(mode: String, title: String, entries: Array, cursor: int = 0) -> void:
+	_field_mode = mode
+	_field_list = entries
+	_field_cursor = clampi(cursor, 0, max(0, entries.size() - 1))
+	_dialog_active = true
+	_dialog_on_done = Callable()
+	_dialog_pages = []
+	_current_page = 0
+	_speaker_label.text = title
+	_dialog_panel.visible = true
+	_field_render()
+
+func _field_render() -> void:
+	var lines: Array[String] = []
+	for i in range(_field_list.size()):
+		lines.append(("▶ " if i == _field_cursor else "   ") + str(_field_list[i].get("label", "")))
+	_dialog_label.text = "\n".join(lines)
+
+func _field_close(msg: String = "") -> void:
+	var speaker := "Magic" if _field_mode.begins_with("MAGIC") else "Items"
+	_field_mode = ""
+	_dialog_active = false
+	_dialog_panel.visible = false
+	_update_camera_and_sprites()
+	if msg != "":
+		_show_dialog(speaker, [msg])
+
+func _field_member_entries() -> Array:
+	var gs := get_node_or_null("/root/GameState")
+	var out: Array = []
+	for i in range(gs.party.size()):
+		var m: Dictionary = gs.party[i]
+		out.append({"label": "%-5s HP %3d/%3d%s" % [str(m.get("name", "")), int(m.get("hp", 0)), int(m.get("hp_max", 0)), "" if gs.is_alive(m) else "  KO"], "value": i})
+	return out
+
+func _field_most_hurt() -> int:
+	var gs := get_node_or_null("/root/GameState")
+	var best := 0
+	var best_missing := -1
+	for i in range(gs.party.size()):
+		var m: Dictionary = gs.party[i]
+		var missing := int(m.get("hp_max", 0)) - int(m.get("hp", 0))
+		if gs.is_alive(m) and missing > best_missing:
+			best_missing = missing
+			best = i
+	return best
+
 func _cmd_item() -> void:
 	var gs := get_node_or_null("/root/GameState")
 	if not gs or gs.inventory.is_empty():
 		_show_dialog("Items", ["Your party carries no items yet."])
 		return
-	var names: Array[String] = []
+	var entries: Array = []
+	var seen := {}
 	for it in gs.inventory:
-		if it is Dictionary:
-			names.append(str(it.get("name", "Item")))
-	_show_dialog("Items", ["Inventory: " + ", ".join(names)])
+		if not (it is Dictionary):
+			continue
+		var n := str(it.get("name", "Item"))
+		if seen.has(n):
+			continue
+		seen[n] = true
+		entries.append({"label": "%s x%d%s" % [n, _count_item(n), "" if n in FIELD_ITEMS else "  (gear)" if (gs.WEAPONS.has(n) or gs.ARMORS.has(n)) else "  (key)"], "value": n})
+	_field_open("ITEM_PICK", "Items", entries)
 
 func _cmd_magic() -> void:
 	var gs := get_node_or_null("/root/GameState")
-	if gs and not gs.party.is_empty():
-		for m in gs.party:
-			if m is Dictionary:
-				m["hp"] = m["hp_max"]
-		_update_camera_and_sprites()
-		_show_dialog("Magic", ["White Mage cast CURE! Party HP restored."])
+	var entries: Array = []
+	for i in range(gs.party.size()):
+		var m: Dictionary = gs.party[i]
+		var spells: Array = m.get("spells", [])
+		if spells.is_empty():
+			continue
+		entries.append({"label": "%-5s MP %d  %s" % [str(m.get("name", "")), int(m.get("mp", 0)), " ".join(spells)], "value": i})
+	if entries.is_empty():
+		_show_dialog("Magic", ["No one in the party knows any magic. Buy spells at the magic shops in Coneria."])
+		return
+	_field_open("MAGIC_CASTER", "Magic: who casts?", entries)
+
+func _field_accept() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if _field_list.is_empty():
+		_field_close()
+		return
+	var v = _field_list[_field_cursor].get("value")
+	match _field_mode:
+		"ITEM_PICK":
+			var item := str(v)
+			if item == "TENT" or item == "CABIN":
+				if name != "WorldMap":
+					_field_close("A %s can only be used on the world map." % item)
+					return
+				var amt := 30 if item == "TENT" else 60
+				_remove_item(item)
+				for m in gs.party:
+					if gs.is_alive(m):
+						m["hp"] = mini(int(m["hp_max"]), int(m["hp"]) + amt)
+						if item == "CABIN":
+							m["mp"] = m["mp_max"]
+				gs.save_game(name, _hero_tile, "down")
+				_field_close("The party rests. HP restored. Your journey has been recorded.")
+			elif item == "HEAL Potion":
+				_field_pick = item
+				_field_open("ITEM_TARGET", "HEAL Potion: on whom?", _field_member_entries(), _field_most_hurt())
+			else:
+				var desc := ""
+				for it in gs.inventory:
+					if it is Dictionary and str(it.get("name", "")) == item:
+						desc = str(it.get("desc", ""))
+				_field_close("%s. %s" % [item, desc if desc != "" else "It can't be used here."])
+		"ITEM_TARGET":
+			var m: Dictionary = gs.party[int(v)]
+			if not gs.is_alive(m):
+				_field_close("%s has fallen. Visit the Clinic." % str(m.get("name", "")))
+				return
+			_remove_item(_field_pick)
+			var before := int(m["hp"])
+			m["hp"] = mini(int(m["hp_max"]), before + 30)
+			_field_close("%s recovers %d HP." % [str(m.get("name", "")), int(m["hp"]) - before])
+		"MAGIC_CASTER":
+			_field_caster = int(v)
+			var caster: Dictionary = gs.party[_field_caster]
+			var entries: Array = []
+			for sname in caster.get("spells", []):
+				entries.append({"label": str(sname) + ("" if str(sname) in FIELD_SPELLS else "  (battle)"), "value": str(sname)})
+			_field_open("MAGIC_SPELL", "%s casts:" % str(caster.get("name", "")), entries)
+		"MAGIC_SPELL":
+			var sname := str(v)
+			var caster: Dictionary = gs.party[_field_caster]
+			if not (sname in FIELD_SPELLS):
+				_field_close("%s can only be cast in battle." % sname)
+			elif not gs.is_alive(caster):
+				_field_close("%s has fallen and can't cast." % str(caster.get("name", "")))
+			elif int(caster.get("mp", 0)) <= 0:
+				_field_close("%s has no MP left. Rest at the Inn." % str(caster.get("name", "")))
+			else:
+				_field_pick = sname
+				_field_open("MAGIC_TARGET", "%s: on whom?" % sname, _field_member_entries(), _field_most_hurt())
+		"MAGIC_TARGET":
+			var caster: Dictionary = gs.party[_field_caster]
+			var m: Dictionary = gs.party[int(v)]
+			if not gs.is_alive(m):
+				_field_close("CURE can't revive %s." % str(m.get("name", "")))
+				return
+			var eff := int(gs.get_spell(_field_pick).get("effectivity", 16))
+			caster["mp"] = int(caster["mp"]) - 1
+			var before := int(m["hp"])
+			m["hp"] = mini(int(m["hp_max"]), before + randi_range(eff, eff * 2))
+			_field_close("%s casts CURE. %s recovers %d HP." % [str(caster.get("name", "")), str(m.get("name", "")), int(m["hp"]) - before])
+
+func _handle_field_input(event: InputEvent) -> void:
+	var n := _field_list.size()
+	if n > 0 and (event.is_action_pressed("move_up") or event.is_action_pressed("ui_up")):
+		_field_cursor = (_field_cursor - 1 + n) % n
+		_field_render()
+	elif n > 0 and (event.is_action_pressed("move_down") or event.is_action_pressed("ui_down")):
+		_field_cursor = (_field_cursor + 1) % n
+		_field_render()
+	elif event.is_action_pressed("ui_accept"):
+		_field_accept()
+	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("cmd_menu"):
+		_field_close()
 
 func _cmd_warp() -> void:
 	if name == "Coneria":
@@ -1025,97 +1406,767 @@ func _advance_dialog() -> void:
 			cb.call()
 
 # ── Turn-Based NES Battle Engine ──────────────────────────────────────────────
+# Party members queue FIGHT / MAGIC / ITEM / RUN, then the round resolves one
+# action per ENTER press in agility order, as in the NES original.
+const BTL_COMMANDS := ["FIGHT", "MAGIC", "ITEM", "RUN"]
+const BTL_MENU_PHASES := ["PLAYER_MENU", "SPELL", "ITEM", "TARGET_ENEMY", "TARGET_ALLY"]
+const BTL_END_PHASES := ["VICTORY", "DEFEAT", "ESCAPED"]
+const TEMPLE_ENCOUNTERS := ["BONE (2-4)", "ZOMBIE (1-3)", "GrIMP (2-3)", "CREEP (1-2)", "SPIDER (1-2), WOLF (1-2)", "BONE (1-2), ZOMBIE (1-2)"]
+const ENCOUNTER_ODDS := 24
+const ENCOUNTER_GRACE_STEPS := 8
+
 func _start_battle(enemy_name: String, override_data: Dictionary = {}, on_victory: Callable = Callable()) -> void:
 	var gs := get_node_or_null("/root/GameState")
 	var edata: Dictionary = override_data
 	if edata.is_empty() and gs:
 		edata = gs.get_enemy_by_name(enemy_name)
-	_battle_enemy = edata
-	_battle_enemy_hp = int(edata.get("hp", 8))
-	_battle_enemy_max_hp = _battle_enemy_hp
+	if edata.is_empty():
+		edata = {"name": enemy_name.to_upper(), "hp": 8, "attack": 4, "accuracy": 2, "defense": 4, "evade": 6, "xp": 6, "gold": 6}
+	_start_battle_formation([edata], on_victory)
+
+func _start_formation_from_summary(summary: String, on_victory: Callable = Callable()) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var list: Array = []
+	for part in summary.split(","):
+		var p := str(part).strip_edges()
+		if p == "":
+			continue
+		var nm := p
+		var lo := 1
+		var hi := 1
+		var paren := p.find("(")
+		if paren >= 0:
+			nm = p.substr(0, paren).strip_edges()
+			var bits := p.substr(paren + 1).replace(")", "").strip_edges().split("-")
+			lo = int(bits[0])
+			hi = int(bits[bits.size() - 1])
+		var cnt := randi_range(lo, hi)
+		for _i in range(cnt):
+			if list.size() < 4 and gs:
+				list.append(gs.get_enemy_by_name(nm))
+	if list.is_empty() and gs:
+		list.append(gs.get_enemy_by_name("IMP"))
+	_start_battle_formation(list, on_victory)
+
+func _enemy_slug(enemy_name: String) -> String:
+	return enemy_name.to_lower().replace(" ", "").replace(".", "")
+
+func _start_battle_formation(enemy_list: Array, on_victory: Callable = Callable()) -> void:
+	for e in _btl_enemies:
+		if is_instance_valid(e["sprite"]):
+			e["sprite"].queue_free()
+	_btl_enemies.clear()
+	var n: int = max(1, enemy_list.size())
+	var sz: float = 120.0 if n == 1 else (96.0 if n == 2 else (80.0 if n == 3 else 64.0))
+	var slot_w: float = 276.0 / n
+	_btl_is_boss = false
+	for i in range(enemy_list.size()):
+		var ed: Dictionary = enemy_list[i]
+		var nm := str(ed.get("name", "IMP"))
+		if nm.to_upper() == "GARLAND":
+			_btl_is_boss = true
+		var spr := TextureRect.new()
+		spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.size = Vector2(sz, sz)
+		spr.position = Vector2(i * slot_w + (slot_w - sz) / 2.0, 22 + (120.0 - sz) / 2.0)
+		var tex := _load_png_tex("res://assets/sprites/enemies/%s.png" % _enemy_slug(nm))
+		if tex == null:
+			tex = _load_png_tex("res://assets/sprites/enemies/imp.png")
+		spr.texture = tex
+		_btl_backdrop.add_child(spr)
+		_btl_enemies.append({"data": ed, "name": nm, "hp": int(ed.get("hp", 8)), "max_hp": int(ed.get("hp", 8)), "sprite": spr, "sleep": 0, "evade_mod": 0})
+	_battle_on_victory = on_victory
 	_battle_active = true
+	_battle_panel.visible = true
+	_btl_fog.clear()
+	_btl_evade_bonus.clear()
+	_btl_round.clear()
+	_btl_actions.clear()
+	_btl_pages.clear()
+	_btl_pending = {}
+	_menu_open = false
+	_menu_panel.visible = false
+	_begin_party_input("%s appeared!" % _btl_formation_text())
+
+func _btl_formation_text() -> String:
+	var counts := {}
+	var order: Array = []
+	for e in _btl_enemies:
+		if int(e["hp"]) <= 0:
+			continue
+		var nm := str(e["name"])
+		if not counts.has(nm):
+			counts[nm] = 0
+			order.append(nm)
+		counts[nm] = int(counts[nm]) + 1
+	var parts: Array[String] = []
+	for nm in order:
+		parts.append(nm if int(counts[nm]) == 1 else "%s x%d" % [nm, int(counts[nm])])
+	return "  ".join(parts)
+
+func _btl_living_enemies() -> Array:
+	var out: Array = []
+	for i in range(_btl_enemies.size()):
+		if int(_btl_enemies[i]["hp"]) > 0:
+			out.append(i)
+	return out
+
+func _btl_retarget(ti: int) -> int:
+	if ti >= 0 and ti < _btl_enemies.size() and int(_btl_enemies[ti]["hp"]) > 0:
+		return ti
+	var alive := _btl_living_enemies()
+	return int(alive[0]) if not alive.is_empty() else -1
+
+func _btl_lowest_ally() -> int:
+	var gs := get_node_or_null("/root/GameState")
+	var best := -1
+	var best_frac := 2.0
+	if gs:
+		for i in range(gs.party.size()):
+			var m: Dictionary = gs.party[i]
+			if not gs.is_alive(m):
+				continue
+			var frac := float(m.get("hp", 0)) / maxf(1.0, float(m.get("hp_max", 1)))
+			if frac < best_frac:
+				best_frac = frac
+				best = i
+	return best
+
+func _btl_ally_frac(i: int) -> float:
+	var gs := get_node_or_null("/root/GameState")
+	if not gs or i < 0 or i >= gs.party.size():
+		return 1.0
+	var m: Dictionary = gs.party[i]
+	return float(m.get("hp", 0)) / max(1.0, float(m.get("hp_max", 1)))
+
+func _sync_primary_enemy() -> void:
+	if _btl_enemies.is_empty():
+		return
+	var idx := _btl_retarget(-1)
+	if idx < 0:
+		idx = 0
+	var e: Dictionary = _btl_enemies[idx]
+	_battle_enemy = e["data"]
+	_battle_enemy_hp = max(0, int(e["hp"]))
+	_battle_enemy_max_hp = int(e["max_hp"])
+	_battle_enemy_sprite = e["sprite"]
+
+func _begin_party_input(msg: String = "") -> void:
+	_btl_actions.clear()
+	_btl_actor = -1
+	_btl_advance_actor(msg)
+
+func _btl_advance_actor(msg: String = "") -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var i := _btl_actor + 1
+	while gs and i < gs.party.size() and not gs.is_alive(gs.party[i]):
+		i += 1
+	if not gs or i >= gs.party.size():
+		_btl_execute_round()
+		return
+	_btl_actor = i
 	_battle_phase = "PLAYER_MENU"
 	_battle_cursor = 0
-	_battle_on_victory = on_victory
-	_battle_panel.visible = true
+	_refresh_battle_ui(msg if msg != "" else "%s: command?" % str(gs.party[i].get("name", "")))
 
-	var spr_slug := str(edata.get("romName", enemy_name)).to_lower().replace(" ", "")
-	var spr_path := "res://assets/sprites/enemies/%s.png" % spr_slug
-	var etex := _load_png_tex(spr_path)
-	if etex == null:
-		etex = _load_png_tex("res://assets/sprites/enemies/imp.png")
-	if etex != null:
-		_battle_enemy_sprite.texture = etex
+func _btl_prev_actor() -> void:
+	if _btl_actions.is_empty():
+		return
+	var last: Dictionary = _btl_actions.pop_back()
+	_btl_actor = int(last["actor"])
+	_battle_phase = "PLAYER_MENU"
+	_battle_cursor = 0
+	_refresh_battle_ui("")
 
-	_refresh_battle_ui("%s approaches! Command: ▶ FIGHT   MAGIC   ITEM   RUN" % str(edata.get("name", enemy_name)))
+func _btl_queue(action: Dictionary) -> void:
+	var a := action.duplicate()
+	a["actor"] = _btl_actor
+	_btl_actions.append(a)
+	_btl_pending = {}
+	_btl_advance_actor()
 
-func _refresh_battle_ui(msg: String) -> void:
-	_battle_enemy_label.text = "%s   HP: %d / %d" % [str(_battle_enemy.get("name", "IMP")), max(0, _battle_enemy_hp), _battle_enemy_max_hp]
+func _btl_back_to_menu(msg: String = "") -> void:
+	_battle_phase = "PLAYER_MENU"
+	_btl_pending = {}
+	_refresh_battle_ui(msg)
+
+func _btl_open_enemy_target() -> void:
+	var alive := _btl_living_enemies()
+	if alive.size() <= 1:
+		_btl_pending["target"] = int(alive[0]) if not alive.is_empty() else -1
+		_btl_queue(_btl_pending)
+		return
+	_battle_phase = "TARGET_ENEMY"
+	_btl_target_cursor = int(alive[0])
+	_refresh_battle_ui("Which enemy?")
+
+func _btl_open_ally_target() -> void:
+	_battle_phase = "TARGET_ALLY"
+	_btl_target_cursor = _btl_lowest_ally()
+	_refresh_battle_ui("On whom?")
+
+func _btl_choose_command(idx: int) -> void:
 	var gs := get_node_or_null("/root/GameState")
-	var plines: Array[String] = []
-	if gs:
-		for m in gs.party:
-			if m is Dictionary:
-				plines.append("%s  %s\nHP: %d/%d  MP: %d" % [
-					str(m.get("name", "ZEST")), str(m.get("class", "Fighter")).substr(0, 6),
-					int(m.get("hp", 35)), int(m.get("hp_max", 35)), int(m.get("mp", 0))
-				])
-	_battle_party_label.text = "\n\n".join(plines)
-	_battle_msg_label.text = msg
+	if not gs:
+		return
+	var m: Dictionary = gs.party[_btl_actor]
+	match BTL_COMMANDS[idx]:
+		"FIGHT":
+			_btl_pending = {"type": "fight"}
+			_btl_open_enemy_target()
+		"MAGIC":
+			var spells: Array = m.get("spells", [])
+			if spells.is_empty():
+				_btl_back_to_menu("%s knows no magic." % str(m.get("name", "")))
+				return
+			if int(m.get("mp", 0)) <= 0:
+				_btl_back_to_menu("%s has no MP left." % str(m.get("name", "")))
+				return
+			_btl_list = spells.duplicate()
+			_btl_list_cursor = 0
+			_battle_phase = "SPELL"
+			_refresh_battle_ui("")
+		"ITEM":
+			if _count_item("HEAL Potion") <= 0:
+				_btl_back_to_menu("No usable items.")
+				return
+			_btl_list = ["HEAL Potion"]
+			_btl_list_cursor = 0
+			_battle_phase = "ITEM"
+			_refresh_battle_ui("")
+		"RUN":
+			_btl_queue({"type": "run"})
+
+func _btl_choose_spell(spell: String) -> void:
+	_btl_pending = {"type": "spell", "spell": spell}
+	match spell:
+		"FIRE", "LIT", "LOCK":
+			_btl_open_enemy_target()
+		"CURE", "FOG":
+			_btl_open_ally_target()
+		_:
+			_btl_queue(_btl_pending)
+
+func _btl_step_target(delta: int) -> void:
+	var alive := _btl_living_enemies()
+	if alive.is_empty():
+		return
+	var pos := alive.find(_btl_target_cursor)
+	pos = (max(0, pos) + delta + alive.size()) % alive.size()
+	_btl_target_cursor = int(alive[pos])
+
+func _btl_step_ally(delta: int) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if not gs:
+		return
+	var n: int = gs.party.size()
+	var i := _btl_target_cursor
+	for _k in range(n):
+		i = (i + delta + n) % n
+		if gs.is_alive(gs.party[i]):
+			_btl_target_cursor = i
+			return
 
 func _handle_battle_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_accept"):
+	var up := event.is_action_pressed("move_up") or event.is_action_pressed("ui_up")
+	var down := event.is_action_pressed("move_down") or event.is_action_pressed("ui_down")
+	var left := event.is_action_pressed("move_left") or event.is_action_pressed("ui_left")
+	var right := event.is_action_pressed("move_right") or event.is_action_pressed("ui_right")
+	var accept := event.is_action_pressed("ui_accept")
+	var cancel := event.is_action_pressed("ui_cancel")
+	if not (up or down or left or right or accept or cancel):
 		return
-	if _battle_phase == "VICTORY":
-		_battle_active = false
-		_battle_phase = "INACTIVE"
-		_battle_panel.visible = false
-		_update_camera_and_sprites()
-		if _battle_on_victory.is_valid():
-			var cb := _battle_on_victory
-			_battle_on_victory = Callable()
-			cb.call()
-		return
-
-	var gs := get_node_or_null("/root/GameState")
-	var logs: Array[String] = []
-	var enemy_def := int(_battle_enemy.get("defense", 4))
-	if gs:
-		for m in gs.party:
-			if _battle_enemy_hp <= 0:
-				break
-			var cname := str(m.get("class", "Fighter"))
-			var spells: Array = m.get("spells", [])
-			if cname == "Black Mage" and ("FIRE" in spells) and int(m.get("mp", 0)) > 0:
-				m["mp"] = int(m.get("mp", 1)) - 1
-				var f_dmg := 24 + (randi() % 12)
-				_battle_enemy_hp -= f_dmg
-				logs.append("%s casts FIRE for %d DMG!" % [str(m.get("name", "MAGE")), f_dmg])
+	match _battle_phase:
+		"PLAYER_MENU":
+			if accept:
+				_btl_choose_command(_battle_cursor)
+			elif cancel:
+				_btl_prev_actor()
 			else:
-				var atk: int = int(m.get("attack", 14))
-				var dmg: int = int(max(4, atk + (randi() % max(4, atk)) - enemy_def))
-				_battle_enemy_hp -= dmg
-				logs.append("%s strikes for %d DMG!" % [str(m.get("name", "HERO")), dmg])
+				if up or down:
+					_battle_cursor = (_battle_cursor + 2) % 4
+				else:
+					_battle_cursor = _battle_cursor ^ 1
+				_refresh_battle_ui(_battle_msg_label.text)
+		"SPELL", "ITEM":
+			if accept:
+				var choice := str(_btl_list[_btl_list_cursor])
+				if _battle_phase == "SPELL":
+					_btl_choose_spell(choice)
+				else:
+					_btl_pending = {"type": "item", "item": choice}
+					_btl_open_ally_target()
+			elif cancel:
+				_btl_back_to_menu()
+			else:
+				var d := -1 if (up or left) else 1
+				_btl_list_cursor = (_btl_list_cursor + d + _btl_list.size()) % _btl_list.size()
+				_refresh_battle_ui("")
+		"TARGET_ENEMY":
+			if accept:
+				_btl_pending["target"] = _btl_target_cursor
+				_btl_queue(_btl_pending)
+			elif cancel:
+				_btl_back_to_menu()
+			else:
+				_btl_step_target(-1 if (up or left) else 1)
+				_refresh_battle_ui("Which enemy?")
+		"TARGET_ALLY":
+			if accept:
+				_btl_pending["target"] = _btl_target_cursor
+				_btl_queue(_btl_pending)
+			elif cancel:
+				_btl_back_to_menu()
+			else:
+				_btl_step_ally(-1 if (up or left) else 1)
+				_refresh_battle_ui("On whom?")
+		"MESSAGES":
+			if accept or cancel:
+				_btl_step()
+		_:
+			if accept or cancel:
+				_btl_next_end_page()
 
-	if _battle_enemy_hp <= 0:
-		_battle_enemy_hp = 0
-		_battle_phase = "VICTORY"
-		var xp_gain: int = int(_battle_enemy.get("xp", 6))
-		var gp_gain: int = int(_battle_enemy.get("gold", 6))
-		if gs:
-			gs.gold += gp_gain
-			gs.battles_won += 1
-			for m in gs.party:
-				m["exp"] = int(m.get("exp", 0)) + xp_gain
-		logs.append("Mostavelous! Defeated %s! Gained %d EXP and %d G! (Press ENTER)" % [
-			str(_battle_enemy.get("name", "Enemy")), xp_gain, gp_gain
-		])
-		_refresh_battle_ui("\n".join(logs))
+# Public: one sensible input for automated play (PlayGameBrain, e2e tests).
+func battle_auto_command() -> void:
+	if not _battle_active:
+		return
+	if _battle_phase in BTL_MENU_PHASES:
+		_battle_phase = "PLAYER_MENU"
+		_btl_auto_choose()
+	elif _battle_phase == "MESSAGES":
+		_btl_step()
 	else:
-		var eatk: int = int(_battle_enemy.get("attack", 4))
-		var pdef: int = int(gs.party[0].get("defense", 2)) if (gs and not gs.party.is_empty()) else 2
-		var edmg: int = int(max(1, eatk - int(pdef / 2)))
-		if gs and not gs.party.is_empty():
-			gs.party[0]["hp"] = max(5, int(gs.party[0].get("hp", 35)) - edmg)
-		logs.append("%s attacks for %d DMG! Press ENTER to continue." % [str(_battle_enemy.get("name", "Enemy")), edmg])
-		_refresh_battle_ui("\n".join(logs))
+		_btl_next_end_page()
+
+func _btl_auto_choose() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if not gs or _btl_actor < 0:
+		return
+	var m: Dictionary = gs.party[_btl_actor]
+	var spells: Array = m.get("spells", [])
+	var mp := int(m.get("mp", 0))
+	var low := _btl_lowest_ally()
+	var low_frac := _btl_ally_frac(low)
+	if mp > 0 and "CURE" in spells and low >= 0 and low_frac < 0.45:
+		_btl_queue({"type": "spell", "spell": "CURE", "target": low})
+		return
+	if low >= 0 and low_frac < 0.3 and _count_item("HEAL Potion") > 0 and not ("CURE" in spells and mp > 0):
+		_btl_queue({"type": "item", "item": "HEAL Potion", "target": low})
+		return
+	if mp > 0 and "HARM" in spells and _btl_has_living_undead():
+		_btl_queue({"type": "spell", "spell": "HARM"})
+		return
+	var tgt := _btl_auto_target()
+	var total_hp := 0
+	for i in _btl_living_enemies():
+		total_hp += int(_btl_enemies[i]["hp"])
+	if mp > 0 and (_btl_is_boss or total_hp > 40):
+		for sp in ["FIRE", "LIT"]:
+			if sp in spells:
+				_btl_queue({"type": "spell", "spell": sp, "target": tgt})
+				return
+	_btl_queue({"type": "fight", "target": tgt})
+
+func _btl_auto_target() -> int:
+	var best := -1
+	for i in _btl_living_enemies():
+		var e: Dictionary = _btl_enemies[i]
+		if str(e["name"]).to_upper() == "GARLAND":
+			return i
+		if best < 0 or int(e["hp"]) < int(_btl_enemies[best]["hp"]):
+			best = i
+	return best
+
+func _btl_has_living_undead() -> bool:
+	for i in _btl_living_enemies():
+		if "Undead" in (_btl_enemies[i]["data"].get("categories", []) as Array):
+			return true
+	return false
+
+func _btl_execute_round() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var order: Array = []
+	for a in _btl_actions:
+		var m: Dictionary = gs.party[int(a["actor"])]
+		a["side"] = "party"
+		a["init"] = int(m.get("agi", 5)) + randi() % 50
+		order.append(a)
+	for i in _btl_living_enemies():
+		var ed: Dictionary = _btl_enemies[i]["data"]
+		order.append({"side": "enemy", "enemy": i, "init": int(ed.get("agility", 6)) + randi() % 50})
+	order.sort_custom(func(x, y): return int(x["init"]) > int(y["init"]))
+	_btl_round = order
+	_btl_actions.clear()
+	_btl_actor = -1
+	_battle_phase = "MESSAGES"
+	_btl_step()
+
+func _btl_step() -> void:
+	if _btl_check_end():
+		return
+	while not _btl_round.is_empty():
+		var act: Dictionary = _btl_round.pop_front()
+		var msg := _btl_resolve(act)
+		if msg != "":
+			_refresh_battle_ui(msg)
+			return
+	if not _btl_check_end():
+		_begin_party_input()
+
+func _btl_check_end() -> bool:
+	if _battle_phase in BTL_END_PHASES:
+		return true
+	var gs := get_node_or_null("/root/GameState")
+	if _btl_living_enemies().is_empty():
+		_btl_victory()
+		return true
+	if gs and gs.party_wiped():
+		_btl_pages.clear()
+		_battle_phase = "DEFEAT"
+		_refresh_battle_ui("The LIGHT WARRIORS have fallen...")
+		return true
+	return false
+
+func _btl_resolve(act: Dictionary) -> String:
+	var gs := get_node_or_null("/root/GameState")
+	if str(act.get("side", "")) == "enemy":
+		return _btl_enemy_turn(int(act["enemy"]))
+	var m: Dictionary = gs.party[int(act["actor"])]
+	if not gs.is_alive(m):
+		return ""
+	var who := str(m.get("name", ""))
+	match str(act.get("type", "")):
+		"fight":
+			var ti := _btl_retarget(int(act.get("target", -1)))
+			if ti < 0:
+				return ""
+			return _btl_party_attack(m, ti)
+		"spell":
+			return _btl_cast(m, act)
+		"item":
+			return _btl_use_item(m, act)
+		"run":
+			if _btl_is_boss:
+				return "%s tries to run...\nThere is no escape!" % who
+			if randi() % 100 < 45 + int(m.get("luck", 5)) * 2:
+				_battle_phase = "ESCAPED"
+				_btl_round.clear()
+				_btl_pages.clear()
+				return "%s finds an opening.\nThe party escaped!" % who
+			return "%s tries to run...\nCouldn't escape!" % who
+	return ""
+
+func _btl_kill_enemy(ti: int) -> String:
+	var e: Dictionary = _btl_enemies[ti]
+	e["hp"] = 0
+	if is_instance_valid(e["sprite"]):
+		e["sprite"].visible = false
+	return "\n%s was slain!" % str(e["name"])
+
+func _btl_party_attack(m: Dictionary, ti: int) -> String:
+	var gs := get_node_or_null("/root/GameState")
+	var e: Dictionary = _btl_enemies[ti]
+	var ed: Dictionary = e["data"]
+	var acc := int(m.get("accuracy", 10))
+	var atk := int(m.get("attack", 5))
+	var hits_max: int = 1 + int(acc / 32)
+	if gs.base_class(str(m.get("class", ""))) == "Black Belt" and str(m.get("weapon", "")) == "":
+		hits_max *= 2
+	var evade: int = max(0, int(ed.get("evade", 6)) + int(e["evade_mod"]))
+	var def_v := int(ed.get("defense", 0))
+	var chance := 168 + acc - evade + (40 if int(e["sleep"]) > 0 else 0)
+	var hits := 0
+	var dmg := 0
+	for _h in range(hits_max):
+		if randi() % 200 < chance:
+			hits += 1
+			dmg += max(1, randi_range(atk, atk * 2) - def_v)
+	var txt := "%s attacks %s.\n" % [str(m.get("name", "")), str(e["name"])]
+	if hits == 0:
+		return txt + "Missed!"
+	e["hp"] = int(e["hp"]) - dmg
+	txt += "%s%d damage." % [("%d hits! " % hits) if hits > 1 else "", dmg]
+	if int(e["hp"]) <= 0:
+		txt += _btl_kill_enemy(ti)
+	return txt
+
+func _btl_pick_party_target() -> int:
+	var gs := get_node_or_null("/root/GameState")
+	var weights := [4, 2, 1, 1]
+	var pool: Array = []
+	var total := 0
+	for i in range(gs.party.size()):
+		if gs.is_alive(gs.party[i]):
+			var w: int = weights[min(i, 3)]
+			pool.append([i, w])
+			total += w
+	if pool.is_empty():
+		return -1
+	var r := randi() % total
+	for p in pool:
+		r -= int(p[1])
+		if r < 0:
+			return int(p[0])
+	return int(pool[0][0])
+
+func _btl_enemy_turn(ei: int) -> String:
+	var gs := get_node_or_null("/root/GameState")
+	var e: Dictionary = _btl_enemies[ei]
+	if int(e["hp"]) <= 0:
+		return ""
+	var ename := str(e["name"])
+	if int(e["sleep"]) > 0:
+		e["sleep"] = int(e["sleep"]) - 1
+		return ("%s is asleep." % ename) if int(e["sleep"]) > 0 else ("%s woke up!" % ename)
+	var ti := _btl_pick_party_target()
+	if ti < 0:
+		return ""
+	var m: Dictionary = gs.party[ti]
+	var ed: Dictionary = e["data"]
+	var acc := int(ed.get("accuracy", 2))
+	var atk := int(ed.get("attack", 4))
+	var hits_max: int = max(1, int(ed.get("hits", 1)))
+	var evade := int(m.get("evade", 50)) + int(_btl_evade_bonus.get(ti, 0))
+	var def_v := int(m.get("defense", 0)) + int(_btl_fog.get(ti, 0))
+	var chance := 168 + acc - evade
+	var hits := 0
+	var dmg := 0
+	for _h in range(hits_max):
+		if randi() % 200 < chance:
+			hits += 1
+			dmg += max(1, randi_range(atk, atk * 2) - def_v)
+	var txt := "%s attacks %s.\n" % [ename, str(m.get("name", ""))]
+	if hits == 0:
+		return txt + "Missed!"
+	m["hp"] = max(0, int(m.get("hp", 0)) - dmg)
+	txt += "%s%d damage." % [("%d hits! " % hits) if hits > 1 else "", dmg]
+	if int(m["hp"]) <= 0:
+		txt += "\n%s has fallen!" % str(m.get("name", ""))
+	return txt
+
+func _btl_ally_or_lowest(ti: int) -> int:
+	var gs := get_node_or_null("/root/GameState")
+	if ti >= 0 and ti < gs.party.size() and gs.is_alive(gs.party[ti]):
+		return ti
+	return _btl_lowest_ally()
+
+func _btl_cast(m: Dictionary, act: Dictionary) -> String:
+	var gs := get_node_or_null("/root/GameState")
+	var spell := str(act.get("spell", ""))
+	var who := str(m.get("name", ""))
+	if int(m.get("mp", 0)) <= 0:
+		return "%s tries to cast %s...\nNo MP left!" % [who, spell]
+	m["mp"] = int(m.get("mp", 0)) - 1
+	var sp: Dictionary = gs.get_spell(spell)
+	var eff := int(sp.get("effectivity", 10))
+	var head := "%s casts %s.\n" % [who, spell]
+	match spell:
+		"CURE":
+			var ti := _btl_ally_or_lowest(int(act.get("target", -1)))
+			if ti < 0:
+				return head + "No effect."
+			var t: Dictionary = gs.party[ti]
+			var amt := randi_range(eff, eff * 2)
+			t["hp"] = min(int(t.get("hp_max", 1)), int(t.get("hp", 0)) + amt)
+			return head + "%s recovers %d HP." % [str(t.get("name", "")), amt]
+		"FOG":
+			var ti := _btl_ally_or_lowest(int(act.get("target", -1)))
+			if ti < 0:
+				return head + "No effect."
+			_btl_fog[ti] = int(_btl_fog.get(ti, 0)) + eff
+			return head + "%s is shrouded in fog.\nDefense up!" % str(gs.party[ti].get("name", ""))
+		"RUSE":
+			var ai := int(act["actor"])
+			_btl_evade_bonus[ai] = int(_btl_evade_bonus.get(ai, 0)) + eff
+			return head + "%s's image blurs.\nEvasion up!" % who
+		"FIRE", "LIT":
+			var ei := _btl_retarget(int(act.get("target", -1)))
+			if ei < 0:
+				return head + "No effect."
+			var e: Dictionary = _btl_enemies[ei]
+			var ed: Dictionary = e["data"]
+			var dmg := randi_range(eff, eff * 2)
+			if spell == "FIRE" and "Fire" in (ed.get("weaknesses", []) as Array):
+				dmg = int(dmg * 1.5)
+			if randi() % 200 >= 148 + int(sp.get("accuracy", 24)) - int(ed.get("magicDefense", 16)):
+				dmg = int(dmg / 2)
+			e["hp"] = int(e["hp"]) - dmg
+			var txt := head + "%s takes %d damage." % [str(e["name"]), dmg]
+			if int(e["hp"]) <= 0:
+				txt += _btl_kill_enemy(ei)
+			return txt
+		"HARM":
+			var lines: Array[String] = []
+			for i in _btl_living_enemies():
+				var e: Dictionary = _btl_enemies[i]
+				if not ("Undead" in (e["data"].get("categories", []) as Array)):
+					continue
+				var dmg := randi_range(eff, eff * 2)
+				e["hp"] = int(e["hp"]) - dmg
+				var line := "%s takes %d." % [str(e["name"]), dmg]
+				if int(e["hp"]) <= 0:
+					_btl_kill_enemy(i)
+					line = "%s takes %d and crumbles." % [str(e["name"]), dmg]
+				lines.append(line)
+			if lines.is_empty():
+				return head + "No effect."
+			return head + "  ".join(lines)
+		"SLEP":
+			var slept: Array[String] = []
+			for i in _btl_living_enemies():
+				var e: Dictionary = _btl_enemies[i]
+				if randi() % 100 < max(10, 80 - int(e["data"].get("magicDefense", 16))):
+					e["sleep"] = randi_range(1, 3)
+					slept.append(str(e["name"]))
+			if slept.is_empty():
+				return head + "Ineffective."
+			return head + "%s fell asleep." % ", ".join(slept)
+		"LOCK":
+			var ei := _btl_retarget(int(act.get("target", -1)))
+			if ei < 0:
+				return head + "No effect."
+			_btl_enemies[ei]["evade_mod"] = int(_btl_enemies[ei]["evade_mod"]) - eff
+			return head + "%s is easier to hit." % str(_btl_enemies[ei]["name"])
+	return head + "Nothing happens."
+
+func _btl_use_item(m: Dictionary, act: Dictionary) -> String:
+	var gs := get_node_or_null("/root/GameState")
+	var item := str(act.get("item", ""))
+	var who := str(m.get("name", ""))
+	if not _remove_item(item):
+		return "%s reaches for a %s...\nNone left!" % [who, item]
+	var ti := _btl_ally_or_lowest(int(act.get("target", -1)))
+	if ti < 0:
+		return "%s uses %s.\nNo effect." % [who, item]
+	var t: Dictionary = gs.party[ti]
+	t["hp"] = min(int(t.get("hp_max", 1)), int(t.get("hp", 0)) + 30)
+	return "%s uses %s.\n%s recovers 30 HP." % [who, item, str(t.get("name", ""))]
+
+func _btl_victory() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var xp := 0
+	var gp := 0
+	for e in _btl_enemies:
+		xp += int(e["data"].get("xp", 0))
+		gp += int(e["data"].get("gold", 0))
+	var living: int = max(1, gs.living_members().size())
+	var each: int = max(1, int(ceil(float(xp) / living)))
+	gs.gold += gp
+	gs.battles_won += 1
+	_btl_pages.clear()
+	for msg in gs.gain_exp(each):
+		_btl_pages.append(str(msg))
+	_battle_phase = "VICTORY"
+	_refresh_battle_ui("All enemies defeated!\nEach survivor gains %d EXP.  Found %d G." % [each, gp])
+
+func _btl_next_end_page() -> void:
+	if not _btl_pages.is_empty():
+		_refresh_battle_ui(str(_btl_pages.pop_front()))
+		return
+	match _battle_phase:
+		"VICTORY":
+			_btl_close(true)
+		"ESCAPED":
+			_btl_close(false)
+		"DEFEAT":
+			_btl_game_over()
+
+func _btl_close(call_cb: bool) -> void:
+	_battle_active = false
+	_battle_phase = "INACTIVE"
+	_battle_panel.visible = false
+	_steps_since_battle = 0
+	_update_camera_and_sprites()
+	var cb := _battle_on_victory
+	_battle_on_victory = Callable()
+	if call_cb and cb.is_valid():
+		cb.call()
+
+func _btl_game_over() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	_battle_active = false
+	_battle_phase = "INACTIVE"
+	_battle_panel.visible = false
+	_battle_on_victory = Callable()
+	if not gs:
+		return
+	var deaths_total := int(gs.deaths) + 1
+	gs.deaths = deaths_total
+	if gs.has_save():
+		var scene := str(gs.load_game())
+		if scene != "":
+			gs.deaths = deaths_total
+			get_tree().change_scene_to_file.call_deferred("res://scenes/%s.tscn" % scene)
+			return
+	gs.restore_party(true)
+	gs.gold = int(gs.gold / 2)
+	gs.spawn_tile = Vector2i(11, 19)
+	gs.spawn_facing = "down"
+	get_tree().change_scene_to_file.call_deferred("res://scenes/Coneria.tscn")
+
+func _refresh_battle_ui(msg: String) -> void:
+	_sync_primary_enemy()
+	var gs := get_node_or_null("/root/GameState")
+	_battle_enemy_label.text = _btl_formation_text()
+	var in_menu := _battle_phase in BTL_MENU_PHASES
+	var plines: Array[String] = []
+	if gs:
+		for i in range(gs.party.size()):
+			var m: Dictionary = gs.party[i]
+			var mark := " "
+			if in_menu and i == _btl_actor:
+				mark = "▶"
+			if _battle_phase == "TARGET_ALLY" and i == _btl_target_cursor:
+				mark = "◆"
+			var hp := int(m.get("hp", 0))
+			var state := "HP %d/%d  MP %d" % [hp, int(m.get("hp_max", 0)), int(m.get("mp", 0))]
+			if hp <= 0:
+				state = "-- FALLEN --"
+			plines.append("%s%s  L%d %s\n   %s" % [mark, str(m.get("name", "")), int(m.get("level", 1)), _class_abbr(str(m.get("class", ""))), state])
+	_battle_party_label.text = "\n\n".join(plines)
+	_btl_cmd_panel.visible = in_menu
+	for i in range(_btl_cmd_labels.size()):
+		var sel := _battle_phase == "PLAYER_MENU" and i == _battle_cursor
+		_btl_cmd_labels[i].text = ("▶" if sel else " ") + BTL_COMMANDS[i]
+		_btl_cmd_labels[i].add_theme_color_override("font_color", NESWindow.NES_GOLD if sel else NESWindow.NES_WHITE)
+	_btl_target_marker.visible = _battle_phase == "TARGET_ENEMY"
+	if _btl_target_marker.visible and _btl_target_cursor >= 0 and _btl_target_cursor < _btl_enemies.size():
+		var spr: TextureRect = _btl_enemies[_btl_target_cursor]["sprite"]
+		_btl_target_marker.position = spr.position + Vector2(-14, spr.size.y / 2.0 - 12)
+	if _battle_phase in ["SPELL", "ITEM"]:
+		var opts: Array[String] = []
+		for i in range(_btl_list.size()):
+			var label := str(_btl_list[i])
+			if _battle_phase == "ITEM":
+				label += " x%d" % _count_item(label)
+			opts.append(("▶" if i == _btl_list_cursor else " ") + label)
+		var head := "Which spell?" if _battle_phase == "SPELL" else "Which item?"
+		if _battle_phase == "SPELL" and gs and _btl_actor >= 0:
+			head += "  (MP %d)" % int(gs.party[_btl_actor].get("mp", 0))
+		msg = head + "\n" + "   ".join(opts)
+	elif msg == "" and _battle_phase == "PLAYER_MENU" and gs and _btl_actor >= 0:
+		msg = "%s: command?" % str(gs.party[_btl_actor].get("name", ""))
+	_battle_msg_label.text = msg
+
+func _count_item(item_name: String) -> int:
+	var gs := get_node_or_null("/root/GameState")
+	var n := 0
+	if gs:
+		for it in gs.inventory:
+			if it is Dictionary and str(it.get("name", "")).to_lower() == item_name.to_lower():
+				n += 1
+	return n
+
+func _remove_item(item_name: String) -> bool:
+	var gs := get_node_or_null("/root/GameState")
+	if not gs:
+		return false
+	for i in range(gs.inventory.size()):
+		var it = gs.inventory[i]
+		if it is Dictionary and str(it.get("name", "")).to_lower() == item_name.to_lower():
+			gs.inventory.remove_at(i)
+			return true
+	return false

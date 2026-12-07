@@ -47,7 +47,7 @@ func _build_ui() -> void:
 	var story_panel := NESWindow.make_panel(Vector2(24, 114), Vector2(276, 292), NESWindow.NES_BLUE)
 	add_child(story_panel)
 
-	var story_lbl := NESWindow.make_label(PROLOGUE_TEXT, Vector2(16, 14), Vector2(244, 264), 13, NESWindow.NES_WHITE)
+	var story_lbl := NESWindow.make_label(PROLOGUE_TEXT, Vector2(16, 12), Vector2(244, 270), 11, NESWindow.NES_WHITE)
 	story_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	story_panel.add_child(story_lbl)
 
@@ -89,7 +89,7 @@ func _build_ui() -> void:
 			tr.size = Vector2(32, 48)
 			preview_panel.add_child(tr)
 
-	var prompt := NESWindow.make_label("PRESS ENTER / START TO BEGIN NEW GAME", Vector2(0, 428), Vector2(VW, 28), 14, NESWindow.NES_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var prompt := NESWindow.make_label("ARROWS SELECT  •  ENTER CONFIRMS", Vector2(0, 428), Vector2(VW, 28), 14, NESWindow.NES_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	prompt.name = "PromptLabel"
 	add_child(prompt)
 
@@ -108,7 +108,10 @@ func _update_cursor() -> void:
 	if _cursor_lbl:
 		_cursor_lbl.position.y = 52 + _selected_index * 36
 	for i in range(_option_labels.size()):
-		_option_labels[i].add_theme_color_override("font_color", NESWindow.NES_GOLD if i == _selected_index else NESWindow.NES_WHITE)
+		var col: Color = NESWindow.NES_GOLD if i == _selected_index else NESWindow.NES_WHITE
+		if i == 1 and not _has_save():
+			col = NESWindow.NES_DIM
+		_option_labels[i].add_theme_color_override("font_color", col)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _advancing:
@@ -119,16 +122,27 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept"):
 		_start_selected_mode()
 
+func _has_save() -> bool:
+	var gs := get_node_or_null("/root/GameState")
+	return gs != null and gs.has_save()
+
 func _start_selected_mode() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if _selected_index == 1:
+		if not _has_save():
+			var prompt := get_node_or_null("PromptLabel") as Label
+			if prompt:
+				prompt.text = "NO SAVED GAME  -  REST AT AN INN TO SAVE"
+			return
+		_advancing = true
+		if _music:
+			_music.stop()
+		var scene: String = gs.load_game()
+		get_tree().change_scene_to_file.call_deferred("res://scenes/%s.tscn" % (scene if scene != "" else "Coneria"))
+		return
 	_advancing = true
 	if _music:
 		_music.stop()
-	var gs := get_node_or_null("/root/GameState")
 	if gs:
 		gs.reset_to_new_game()
-	if _selected_index == 0:
-		get_tree().change_scene_to_file.call_deferred("res://scenes/PartyCreate.tscn")
-	else:
-		if gs:
-			gs.party_created = true
-		get_tree().change_scene_to_file.call_deferred("res://scenes/Coneria.tscn")
+	get_tree().change_scene_to_file.call_deferred("res://scenes/PartyCreate.tscn")

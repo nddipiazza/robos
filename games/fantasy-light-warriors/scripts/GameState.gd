@@ -30,6 +30,7 @@ var tile_debug_enabled: bool = false
 var battles_won: int = 0
 var deaths: int = 0
 var overworld_steps: int = 0
+var encounters_enabled: bool = true
 
 var spawn_tile: Vector2i = Vector2i(-1, -1)
 var spawn_facing: String = "up"
@@ -91,39 +92,209 @@ func get_class_template(class_name_str: String) -> Dictionary:
 func make_party_member(char_name: String, class_name_str: String) -> Dictionary:
 	var tpl := get_class_template(class_name_str)
 	var st: Dictionary = tpl.get("startingStats", {})
+	var cls := str(tpl.get("name", class_name_str))
 	var hp_val := int(st.get("hp", 30))
-	var str_val := int(st.get("str", 10))
 	var agi_val := int(st.get("agi", 10))
-	var int_val := int(st.get("int", 10))
-	var vit_val := int(st.get("vit", 10))
-	var lck_val := int(st.get("luck", 10))
-	var mp_val := int(st.get("mpLv1", 0))
-	var hit_val := int(st.get("hit", 10))
-	var md_val := int(st.get("magicDefense", 15))
-	return {
+	var mp_val := int(st.get("startingMpLv1", st.get("mpLv1", 0)))
+	var m := {
 		"name": char_name.substr(0, 4).to_upper(),
-		"class": str(tpl.get("name", class_name_str)),
-		"sprite_slug": CLASS_SLUGS.get(str(tpl.get("name", class_name_str)), "fighter"),
+		"class": cls,
+		"sprite_slug": CLASS_SLUGS.get(cls, "fighter"),
 		"level": 1,
 		"exp": 0,
 		"hp": hp_val,
 		"hp_max": hp_val,
 		"mp": mp_val,
 		"mp_max": mp_val,
-		"str": str_val,
+		"str": int(st.get("str", 10)),
 		"agi": agi_val,
-		"int": int_val,
-		"vit": vit_val,
-		"luck": lck_val,
-		"attack": int(str_val / 2) + (4 if class_name_str == "Fighter" else 1),
-		"accuracy": hit_val,
-		"defense": 2,
+		"int": int(st.get("int", 10)),
+		"vit": int(st.get("vit", 10)),
+		"luck": int(st.get("luck", 10)),
+		"base_hit": int(st.get("baseHitPercent", st.get("hit", 10))),
+		"attack": 0,
+		"accuracy": 0,
+		"defense": 0,
 		"evade": 48 + agi_val,
-		"magic_defense": md_val,
-		"weapon": "Short Sword" if class_name_str == "Fighter" else ("Knife" if class_name_str == "Thief" else "Staff"),
+		"magic_defense": int(st.get("baseMagicDefense", st.get("magicDefense", 15))),
+		"weapon": STARTING_WEAPON.get(cls, ""),
 		"armor": "Cloth",
+		"shield": "",
 		"spells": []
 	}
+	recompute_member(m)
+	return m
+
+# ── Equipment (NES Coneria stock; damage/absorb values from the FF1 item tables) ──
+const STARTING_WEAPON := {
+	"Fighter": "Sm.Knife", "Thief": "Sm.Knife", "Black Belt": "", "Red Mage": "Sm.Knife",
+	"White Mage": "Staff", "Black Mage": "Staff"
+}
+const WEAPONS := {
+	"Nunchaku": {"damage": 12, "hit": 0, "price": 10, "classes": ["Fighter", "Black Belt"]},
+	"Sm.Knife": {"damage": 5, "hit": 10, "price": 5, "classes": ["Fighter", "Thief", "Red Mage", "Black Mage"]},
+	"Staff": {"damage": 6, "hit": 0, "price": 5, "classes": ["Fighter", "Black Belt", "Red Mage", "White Mage", "Black Mage"]},
+	"Rapier": {"damage": 9, "hit": 5, "price": 10, "classes": ["Fighter", "Thief", "Red Mage"]},
+	"Hammer": {"damage": 9, "hit": 0, "price": 10, "classes": ["Fighter", "White Mage"]},
+	"Short Sword": {"damage": 15, "hit": 10, "price": 550, "classes": ["Fighter", "Thief", "Red Mage"]},
+	"Knife": {"damage": 5, "hit": 10, "price": 5, "classes": ["Fighter", "Thief", "Red Mage", "Black Mage"]}
+}
+const ARMORS := {
+	"Cloth": {"absorb": 1, "slot": "armor", "price": 10, "classes": ["Fighter", "Thief", "Black Belt", "Red Mage", "White Mage", "Black Mage"]},
+	"Wooden Armor": {"absorb": 4, "slot": "armor", "price": 50, "classes": ["Fighter", "Thief", "Black Belt", "Red Mage"]},
+	"Chain Mail": {"absorb": 15, "slot": "armor", "price": 80, "classes": ["Fighter", "Red Mage"]},
+	"Leather Armor": {"absorb": 8, "slot": "armor", "price": 50, "classes": ["Fighter", "Thief", "Black Belt", "Red Mage"]},
+	"Wooden Shield": {"absorb": 2, "slot": "shield", "price": 15, "classes": ["Fighter"]},
+	"Cap": {"absorb": 1, "slot": "helmet", "price": 80, "classes": ["Fighter", "Thief", "Black Belt", "Red Mage", "White Mage", "Black Mage"]}
+}
+const BASE_CLASS := {"Knight": "Fighter", "Ninja": "Thief", "Master": "Black Belt", "Red Wizard": "Red Mage", "White Wizard": "White Mage", "Black Wizard": "Black Mage"}
+const SPELL_SCHOOLS := {"white": ["White Mage", "Red Mage"], "black": ["Black Mage", "Red Mage"]}
+const MAX_LEVEL := 50
+const SAVE_PATH := "user://save.json"
+const TEST_SAVE_PATH := "user://save_e2e.json"
+
+func base_class(cls: String) -> String:
+	return BASE_CLASS.get(cls, cls)
+
+func can_equip(m: Dictionary, item_name: String) -> bool:
+	var cls := base_class(str(m.get("class", "")))
+	if WEAPONS.has(item_name):
+		return cls in WEAPONS[item_name]["classes"]
+	if ARMORS.has(item_name):
+		return cls in ARMORS[item_name]["classes"]
+	return false
+
+func can_learn(m: Dictionary, spell_name: String) -> bool:
+	var sp := get_spell(spell_name)
+	if sp.is_empty():
+		return false
+	return base_class(str(m.get("class", ""))) in SPELL_SCHOOLS.get(str(sp.get("school", "")), [])
+
+func get_spell(spell_name: String) -> Dictionary:
+	for s in spells_data:
+		if str(s.get("name", "")) == spell_name:
+			return s
+	return {}
+
+func recompute_member(m: Dictionary) -> void:
+	var w: Dictionary = WEAPONS.get(str(m.get("weapon", "")), {})
+	var str_val := int(m.get("str", 10))
+	if base_class(str(m.get("class", ""))) == "Black Belt" and w.is_empty():
+		m["attack"] = int(m.get("level", 1)) * 2 + int(str_val / 2) + 1
+	else:
+		m["attack"] = int(w.get("damage", 0)) + int(str_val / 2)
+	m["accuracy"] = int(m.get("base_hit", 10)) + int(w.get("hit", 0))
+	var absorb := 0
+	for slot_key in ["armor", "shield", "helmet"]:
+		absorb += int(ARMORS.get(str(m.get(slot_key, "")), {}).get("absorb", 0))
+	m["defense"] = absorb
+	m["evade"] = 48 + int(m.get("agi", 5))
+
+func is_alive(m: Dictionary) -> bool:
+	return int(m.get("hp", 0)) > 0
+
+func living_members() -> Array:
+	var out: Array = []
+	for m in party:
+		if m is Dictionary and is_alive(m):
+			out.append(m)
+	return out
+
+func party_wiped() -> bool:
+	return living_members().is_empty()
+
+func restore_party(revive: bool = true) -> void:
+	for m in party:
+		if m is Dictionary:
+			if revive or is_alive(m):
+				m["hp"] = int(m.get("hp_max", 30))
+			m["mp"] = int(m.get("mp_max", 0))
+
+func xp_for_level(lv: int) -> int:
+	for row in xp_table:
+		if int(row.get("level", 0)) == lv:
+			return int(row.get("xp", 0))
+	return 999999
+
+func _level_up(m: Dictionary) -> Array:
+	var msgs: Array = []
+	var new_lv := int(m.get("level", 1)) + 1
+	m["level"] = new_lv
+	var tpl := get_class_template(base_class(str(m.get("class", ""))))
+	var growth: Dictionary = {}
+	for g in tpl.get("levelUpGrowth", []):
+		if int(g.get("level", 0)) == new_lv:
+			growth = g
+			break
+	var guaranteed: Array = growth.get("guaranteedStats", [])
+	var stat_keys := {"STR": "str", "AGI": "agi", "INT": "int", "VIT": "vit", "LCK": "luck"}
+	var raised: Array = []
+	for code in stat_keys.keys():
+		if code in guaranteed or randi() % 4 == 0:
+			m[stat_keys[code]] = int(m.get(stat_keys[code], 1)) + 1
+			raised.append(code)
+	var hp_gain := int(int(m.get("vit", 5)) / 4) + 1
+	if bool(growth.get("strongHp", false)):
+		hp_gain += 20 + randi() % 6
+	m["hp_max"] = min(999, int(m.get("hp_max", 30)) + hp_gain)
+	m["hp"] = min(int(m["hp_max"]), int(m.get("hp", 0)) + hp_gain)
+	m["base_hit"] = int(m.get("base_hit", 5)) + int(tpl.get("hitPercentGrowthPerLevel", 1))
+	m["magic_defense"] = int(m.get("magic_defense", 15)) + int(tpl.get("magicDefenseGrowthPerLevel", 1))
+	if 1 in growth.get("mpGains", []) or (int(m.get("mp_max", 0)) > 0 and growth.get("mpGains", []).size() > 0):
+		m["mp_max"] = min(9, int(m.get("mp_max", 0)) + 1)
+		m["mp"] = min(int(m["mp_max"]), int(m.get("mp", 0)) + 1)
+	recompute_member(m)
+	msgs.append("%s reached LEVEL %d!  HP +%d%s" % [str(m.get("name", "")), new_lv, hp_gain, ("  " + " ".join(raised) + " up") if not raised.is_empty() else ""])
+	return msgs
+
+func gain_exp(xp_each: int) -> Array:
+	var msgs: Array = []
+	for m in party:
+		if not (m is Dictionary) or not is_alive(m):
+			continue
+		m["exp"] = int(m.get("exp", 0)) + xp_each
+		while int(m.get("level", 1)) < MAX_LEVEL and int(m["exp"]) >= xp_for_level(int(m.get("level", 1)) + 1):
+			msgs.append_array(_level_up(m))
+	return msgs
+
+func set_party_level(lv: int) -> void:
+	for m in party:
+		if not (m is Dictionary):
+			continue
+		while int(m.get("level", 1)) < min(lv, MAX_LEVEL):
+			m["exp"] = max(int(m.get("exp", 0)), xp_for_level(int(m.get("level", 1)) + 1))
+			_level_up(m)
+	restore_party(true)
+
+func save_path() -> String:
+	return TEST_SAVE_PATH if tile_debug_enabled else SAVE_PATH
+
+func has_save() -> bool:
+	return FileAccess.file_exists(save_path())
+
+func save_game(scene_name: String, hero_pos: Vector2i, facing_str: String) -> bool:
+	var f := FileAccess.open(save_path(), FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(export_checkpoint_dict(scene_name, hero_pos, facing_str), "  "))
+	f.close()
+	return true
+
+func load_game() -> String:
+	if not has_save():
+		return ""
+	var f := FileAccess.open(save_path(), FileAccess.READ)
+	if f == null:
+		return ""
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (parsed is Dictionary):
+		return ""
+	reset_to_new_game()
+	apply_checkpoint_dict(parsed)
+	spawn_tile = Vector2i(int(parsed.get("x", 11)), int(parsed.get("y", 19)))
+	spawn_facing = str(parsed.get("facing", "down"))
+	return str(parsed.get("scene", "Coneria"))
 
 func reset_to_new_game() -> void:
 	gold = 400
@@ -170,6 +341,9 @@ func get_flag(flag_name: String) -> bool:
 func get_enemy_by_name(enemy_name: String) -> Dictionary:
 	var q := enemy_name.strip_edges().to_lower()
 	for e in enemies_data:
+		if str(e.get("name", "")).to_lower() == q:
+			return e
+	for e in enemies_data:
 		var n := str(e.get("name", "")).to_lower()
 		var r := str(e.get("romName", "")).to_lower()
 		if n == q or r == q or q in n:
@@ -204,8 +378,8 @@ func hero_stats_summary() -> Dictionary:
 		"level": leader.get("level", 1),
 		"hp": leader.get("hp", 35),
 		"hp_max": leader.get("hp_max", 35),
-		"mp": party[2].get("mp", 2) if party.size() > 2 else 0,
-		"mp_max": party[2].get("mp_max", 2) if party.size() > 2 else 0,
+		"mp": _first_caster().get("mp", 0),
+		"mp_max": _first_caster().get("mp_max", 0),
 		"str": leader.get("str", 20),
 		"agi": leader.get("agi", 5),
 		"int": leader.get("int", 1),
@@ -215,10 +389,16 @@ func hero_stats_summary() -> Dictionary:
 		"defense": leader.get("defense", 2),
 		"exp": leader.get("exp", 0),
 		"gold": gold,
-		"weapon": leader.get("weapon", "Short Sword"),
+		"weapon": leader.get("weapon", ""),
 		"armor": leader.get("armor", "Cloth"),
 		"spells": spells_all
 	}
+
+func _first_caster() -> Dictionary:
+	for m in party:
+		if m is Dictionary and int(m.get("mp_max", 0)) > 0:
+			return m
+	return {}
 
 func export_checkpoint_dict(scene_name: String, hero_pos: Vector2i, facing_str: String) -> Dictionary:
 	return {
@@ -259,6 +439,9 @@ func apply_checkpoint_dict(data: Dictionary) -> void:
 	gold = int(data.get("gold", 400))
 	if data.has("party") and data["party"] is Array and not (data["party"] as Array).is_empty():
 		party = (data["party"] as Array).duplicate(true)
+		for m in party:
+			if m is Dictionary:
+				_migrate_member(m)
 	if data.has("inventory") and data["inventory"] is Array:
 		inventory = (data["inventory"] as Array).duplicate(true)
 	if data.has("opened_chests") and data["opened_chests"] is Dictionary:
@@ -283,3 +466,14 @@ func apply_checkpoint_dict(data: Dictionary) -> void:
 	battles_won = int(tel.get("battles_won", 0))
 	deaths = int(tel.get("deaths", 0))
 	overworld_steps = int(tel.get("overworld_steps", 0))
+
+func _migrate_member(m: Dictionary) -> void:
+	for k in ["level", "exp", "hp", "hp_max", "mp", "mp_max", "str", "agi", "int", "vit", "luck", "magic_defense"]:
+		if m.has(k):
+			m[k] = int(m[k])
+	if not m.has("base_hit"):
+		var tpl: Dictionary = get_class_template(base_class(str(m.get("class", "Fighter")))).get("startingStats", {})
+		m["base_hit"] = int(tpl.get("baseHitPercent", 5))
+	if not m.has("shield"):
+		m["shield"] = ""
+	recompute_member(m)

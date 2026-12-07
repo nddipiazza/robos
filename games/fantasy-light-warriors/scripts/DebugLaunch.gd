@@ -17,6 +17,7 @@ func _ready() -> void:
 	var facing := ""
 	var tile_debug := false
 	var auto_play := false
+	var no_encounters := false
 	var until_m := 0
 	var i := 0
 	while i < args.size():
@@ -39,6 +40,9 @@ func _ready() -> void:
 			"--tile-debug":
 				tile_debug = true
 				i += 1
+			"--no-encounters":
+				no_encounters = true
+				i += 1
 			"--play-game":
 				auto_play = true
 				i += 1
@@ -55,6 +59,7 @@ func _ready() -> void:
 		if facing != "":
 			gs.spawn_facing = facing
 		gs.tile_debug_enabled = tile_debug
+		gs.encounters_enabled = not no_encounters
 
 	var path: String = SCENE_MAP.get(scene, "res://scenes/%s.tscn" % scene)
 	get_tree().call_deferred("change_scene_to_file", path)
