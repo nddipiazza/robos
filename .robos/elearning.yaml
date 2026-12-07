@@ -344,6 +344,13 @@ courses:
           - "Reproduce the door scenario through the ordinary menu using the feature file’s starting state."
           - "Record a red case and its green rerun with exactly one variable changed."
           - "Match one bug to one assertion at the lowest useful test layer."
+      - id: "gherkin-cucumber-playwright"
+        title: "Gherkin, Cucumber and Playwright in 10 minutes"
+        durationMinutes: 10
+        overview: "Read one door scenario and decide which tool should run the next check."
+        labSteps:
+          - "Open the checked-in door feature and match one line to its Python step definition. Optionally run the dry run."
+          - "Choose a check for a broken course link and a check for a door that spends two keys."
       - id: "regression-case"
         title: "Turn the Charlock wall bug into a regression check"
         durationMinutes: 45

@@ -6411,7 +6411,10 @@
         "https://json-schema.org/understanding-json-schema/",
         "https://jonas.io/courses",
         "https://www.goodreads.com/en/book/show/32879242-sql",
-        "https://docs.godotengine.org/en/stable/tutorials/editor/external_editor.html"
+        "https://docs.godotengine.org/en/stable/tutorials/editor/external_editor.html",
+        "https://cucumber.io/docs/gherkin/reference/",
+        "https://behave.readthedocs.io/en/stable/tutorial/",
+        "https://playwright.dev/docs/writing-tests"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -6442,7 +6445,7 @@
         },
         {
           "id": "ship",
-          "start": 37,
+          "start": 38,
           "title": "Review, playtest and ship"
         }
       ],
@@ -7639,6 +7642,38 @@
           "unit": "quality"
         },
         {
+          "body": "### A scenario is a contract\n\n[Gherkin](https://cucumber.io/docs/gherkin/reference/) is the language of a `.feature` file. **Given** sets up the game, **When** describes the player’s action and **Then** names a result you can check. **And** adds another step of the same kind. Here is the throne-room door rule in plain language:\n\n```gherkin\nFeature: The locked throne-room door\n  Scenario: Spend a key to open the door\n    Given the hero has a Magic Key and is facing the locked door\n    When the player chooses DOOR\n    Then the door becomes walkable\n    And the hero has one fewer Magic Key\n```\n\n### What runs it?\n\n**Cucumber** runs Gherkin by matching step text to functions called *step definitions*. Warrior Dragon uses [Behave](https://behave.readthedocs.io/en/stable/tutorial/), a Python runner that follows the same model. Open `tests/e2e/features/throne_room_open_door_with_key.feature`, then search `tests/e2e/features/steps/game_steps.py` for the DOOR step. The functions launch Godot, send inputs and check state. The example above is a sketch; the checked-in feature has the exact wording and fixtures. With Behave installed, try this from the game folder to check the bindings without starting Godot:\n\n```sh\npython -m behave --dry-run tests/e2e/features/throne_room_open_door_with_key.feature\n```\n\n### Where Playwright fits\n\n[Playwright](https://playwright.dev/docs/writing-tests) drives a browser and checks what a person can do on a web page. Use it to click **Start rapid-fire review** in this guide and assert that the URL ends in `#rapid-review`. For a Godot Web export, it can load the page, send keys to the canvas and report browser errors. The hero and door drawn inside that canvas are game objects. To assert that the key count changed, use the Godot test harness or explicit game-state output.\n\nStart with the check closest to the bug. A broken course link belongs in a browser check. A door that spends two keys belongs in a Godot gameplay scenario.",
+          "durationMinutes": 10,
+          "id": "gherkin-cucumber-playwright",
+          "labStepDetails": [
+            {
+              "expected": "You can point to the step text, the Python function and the state it observes. A dry run checks bindings without launching the game."
+            },
+            {
+              "expected": "The course link is checked in a browser. The key count is checked through the game harness after normal player input."
+            }
+          ],
+          "labSteps": [
+            "Open the checked-in door feature and match one line to its Python step definition. Optionally run the dry run.",
+            "Choose a check for a broken course link and a check for a door that spends two keys."
+          ],
+          "overview": "Read one door scenario and decide which tool should run the next check.",
+          "quiz": [
+            {
+              "answer": "A Gherkin scenario run by Behave that compares the actual key count before and after DOOR.",
+              "explanation": "The check reads the gameplay state on both sides of the action. Browser navigation and a canvas existence check observe other layers.",
+              "options": [
+                "A Playwright check that the guide’s Download PDF link works.",
+                "A Gherkin scenario run by Behave that compares the actual key count before and after DOOR.",
+                "A browser assertion that the Godot Web canvas exists."
+              ],
+              "question": "You want to prove that choosing DOOR spends exactly one key in the native game. Which is the strongest check?"
+            }
+          ],
+          "title": "Gherkin, Cucumber and Playwright in 10 minutes",
+          "unit": "quality"
+        },
+        {
           "body": "### Read the bug from the player’s side\n\nA wall looks blocked. The expected result of pressing toward it is that the hero remains on the same cell. If the player walks through, log the start tile, direction, resulting cell, and exact floor. “Walls are broken” is too broad; a different Charlock floor can use a different map interpretation. Start with the pinned case in `tests/e2e/test_charlock_b7_walls.py` and compare it with the map grid and `data/v1/tile_walkability.json`. Read the assertion before changing anything. It tells you which observable result was protected by the fix.\n\n### Separate decoding from movement\n\nA wrong visual can be an art problem. A correct wall graphic with a walkable tile may point at the tile ID mapping or the lookup for this room. Inspect what the room passes to the rule before modifying a global flag. If you change a tile classification shared by other floors, search for other uses and check at least one adjacent legal tile. A test for a blocked case alone could pass because you accidentally disabled all movement.\n\nWrite a pair of results in a small table: one legal move next to the wall, one rejected move into it. Exercise this paired pattern in a scratch room even if your checkout has a later map layout. The test should call or drive the same walkability and movement path that the shipped scene uses. A manual check that reproduces with normal input is valuable even when you can also call a helper directly.\n\n### Select the next check\n\nUse the whole map audit afterward to catch accidentally disconnected regions. It complements the wall fixture because a hero walking through one extra tile can still leave every required room reachable. In the bug report include the room coordinates and where the first incorrect value entered the movement chain.",
           "durationMinutes": 45,
           "id": "regression-case",
@@ -7927,7 +7962,7 @@
           "unit": "ship"
         }
       ],
-      "robos:modulesCount": 41,
+      "robos:modulesCount": 42,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [
