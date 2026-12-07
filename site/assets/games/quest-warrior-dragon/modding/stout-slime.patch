@@ -1,0 +1,19 @@
+diff --git a/games/quest-warrior-dragon/data/v1/monsters.json b/games/quest-warrior-dragon/data/v1/monsters.json
+index 1dc2eb8..b8d1940 100644
+--- a/games/quest-warrior-dragon/data/v1/monsters.json
++++ b/games/quest-warrior-dragon/data/v1/monsters.json
+@@ -2,11 +2,11 @@
+   {
+     "id": 0,
+     "key": "slime",
+-    "name": "Slime",
++    "name": "Stout Slime",
+     "strength": 5,
+     "agility": 3,
+-    "hp_min": 3,
+-    "hp_max": 3,
++    "hp_min": 5,
++    "hp_max": 5,
+     "xp": 1,
+     "gp_min": 1,
+     "gp_max": 1,

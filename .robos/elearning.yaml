@@ -76,7 +76,7 @@ courses:
     title: "Godot 4 JRPG Development with Quest: Warrior Dragon"
     topic: "Godot 4 and 2D JRPG development"
     difficulty: "Beginner to Intermediate"
-    duration: "About 33 hours including labs"
+    duration: "About 37 hours including labs"
     gitopsFile: ".robos/elearning.yaml"
     targetApplication: "urn:robos:jrpg:game:quest-warrior-dragon"
     modules:
@@ -485,3 +485,51 @@ courses:
           - "Write a reproducible reward scenario and implement the smallest patch."
           - "Launch the exported build outside the editor and prepare the handoff."
           - "Give the capstone handoff to a second person and capture one gap they found."
+      - id: "mod-baseline"
+        title: "Plan a one-monster mod and run the stock battle"
+        durationMinutes: 25
+        overview: "Isolate a practice checkout and capture the ordinary Slime before you edit anything."
+        labSteps:
+          - "Start a clean practice branch and write down the starting commit."
+          - "Run BattleTest.tscn with Run Current Scene."
+          - "Write the two expected outcomes and one control case."
+      - id: "mod-edit"
+        title: "Turn Slime into Stout Slime with one JSON edit"
+        durationMinutes: 30
+        overview: "Change three values in one monster record and follow that record into the battle overlay."
+        labSteps:
+          - "Find the object whose key is slime and change its name and two HP bounds."
+          - "Review the file diff from the repository root."
+          - "Find one encounter list that refers to slime."
+      - id: "mod-validate"
+        title: "Validate a small mod before opening Godot"
+        durationMinutes: 30
+        overview: "Run a JSON syntax check, read the schema, and fix a deliberate type mistake."
+        labSteps:
+          - "Run the JSON parser and repository schema validator on your mod."
+          - "Try a quoted HP value in the practice copy, then run both checks."
+          - "Restore the integer and check the two HP bounds together."
+      - id: "mod-test"
+        title: "Play Stout Slime and verify the actual starting HP"
+        durationMinutes: 35
+        overview: "Read an enemy name and HP in BattleTest, then confirm a second monster still behaves as expected."
+        labSteps:
+          - "Restart BattleTest and check the sprite and label."
+          - "Break in start_battle() immediately after the HP assignment."
+          - "Run a Red Slime control and finish one Stout Slime fight."
+      - id: "mod-iterate"
+        title: "Try a second balance value by hand or with an agent"
+        durationMinutes: 35
+        overview: "Compare 5 HP and 6 HP with the same hero and review the exact change."
+        labSteps:
+          - "State one balance question and the values you will hold steady."
+          - "Change the two bounds in a separate experiment by hand or with a narrowly scoped agent brief."
+          - "Play comparable battles and write which version you would keep."
+      - id: "mod-share"
+        title: "Make a patch someone else can apply and undo"
+        durationMinutes: 35
+        overview: "Package the small change, rehearse applying and reversing it, and write a short handoff."
+        labSteps:
+          - "Record the base commit and generate a patch for the one monster file."
+          - "Apply it in a clean copy and rerun BattleTest."
+          - "Reverse the patch in the practice copy and send the base, steps and result to a peer or keep them with the patch."

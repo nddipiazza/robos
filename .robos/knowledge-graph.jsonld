@@ -20430,7 +20430,10 @@
         "https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html",
         "https://marketplace.visualstudio.com/items?itemName=geequlim.godot-tools",
         "https://marketplace.visualstudio.com/items?itemName=CucumberOpen.cucumber-official",
-        "https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html"
+        "https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html",
+        "https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html",
+        "https://docs.python.org/3/library/json.html#command-line-interface",
+        "https://git-scm.com/docs/git-apply"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -20468,10 +20471,15 @@
           "id": "ship",
           "start": 47,
           "title": "Review, playtest and ship"
+        },
+        {
+          "id": "modding",
+          "start": 52,
+          "title": "Make and share a small mod"
         }
       ],
       "robos:difficulty": "Beginner to Intermediate",
-      "robos:estimatedDuration": "About 33 hours including labs",
+      "robos:estimatedDuration": "About 37 hours including labs",
       "robos:gitopsFile": ".robos/elearning.yaml",
       "robos:modules": [
         {
@@ -22297,9 +22305,225 @@
           ],
           "title": "Ship one small change with evidence",
           "unit": "ship"
+        },
+        {
+          "body": "### Decide what a player should notice\n\nThe first mod changes the ordinary Slime into **Stout Slime** and raises its starting HP from 3 to 5. You can see the new name before taking a turn, then verify the HP with the debugger. It is the same encounter with a different monster definition. You are making a source mod, a small change to a checkout you can run and share as a patch.\n\nWrite a three-line goal before opening the JSON. **Player sees** Stout Slime. **Battle starts** with 5 enemy HP. **Control case** Red Slime still has its original name and 4 HP. Every later step gives you a way to check one of those claims. Keep the normal mode for the comparison because Rapid Mode can substitute its own HP values.\n\n### Give yourself a clean place to work\n\nUse the source checkout you set up in Chapter 0. Open the repository in your code editor, then open `games/quest-warrior-dragon/project.godot` in Godot. If you already have edits in that checkout, make a separate practice checkout so its starting state is clear. Git is useful here because you can look at the exact three changed lines, make a patch, and return to a clean version for comparison.\n\nFrom the repository root, use the terminal to check the workspace and create a branch:\n\n```text\ngit status --short\ngit switch -c mod/stout-slime\ngit rev-parse HEAD\n```\n\nAn empty status means there are no pending files. Save the commit ID in your notes. It identifies the version someone else will need to replay your mod. A clean terminal and the right Godot project matter more here than an elaborate project setup. If you opened a second checkout, compare the folder shown by the editor with the path to `project.godot` before you edit anything.\n\n### Run the smallest scene that proves the change\n\nIn Godot’s **FileSystem** dock, open `scenes/BattleTest.tscn` and choose **Run Current Scene**. The scene chooses the ordinary Slime by default and uses the same battle overlay a map encounter uses. Let the opening text settle until you see the command menu. This is your test fixture, a scene with a short and repeatable starting state. [Godot’s guide to running a scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html)\n\n![The stock BattleTest scene shows the original SLIME name below a blue slime and the Fight command selected.](/assets/games/quest-warrior-dragon/modding/mod-stock-slime.png)\n\nThe label below the sprite shows the enemy’s name. The **HP** at the upper left belongs to your hero. Take a baseline screenshot or write the label and the scene name in your notes. Read the stock starting HP from the Slime row for now. Later you will observe that value in the running overlay, where it belongs.\n\nTry one normal Fight if you want a feel for the original. A miss or an excellent move changes the number of turns it takes. Compare initial state for this exercise so an unlucky roll cannot make the mod look broken. Stop the scene before advancing to the edit.",
+          "durationMinutes": 25,
+          "id": "mod-baseline",
+          "labStepDetails": [
+            {
+              "expected": "You can identify the version you are about to modify."
+            },
+            {
+              "expected": "The ordinary blue Slime appears and the command menu opens."
+            },
+            {
+              "expected": "Stout Slime should start at 5 enemy HP, and Red Slime should still start at 4."
+            }
+          ],
+          "labSteps": [
+            "Start a clean practice branch and write down the starting commit.",
+            "Run BattleTest.tscn with Run Current Scene.",
+            "Write the two expected outcomes and one control case."
+          ],
+          "overview": "Isolate a practice checkout and capture the ordinary Slime before you edit anything.",
+          "quiz": [
+            {
+              "answer": "The stock BattleTest scene before the JSON edit.",
+              "explanation": "The same fixture gives you a before-and-after comparison at the same entry point.",
+              "options": [
+                "The stock BattleTest scene before the JSON edit.",
+                "A screenshot of an unrelated boss.",
+                "The hero HP after a random fight."
+              ],
+              "question": "Which baseline helps you tell whether the mod works?"
+            }
+          ],
+          "title": "Plan a one-monster mod and run the stock battle",
+          "unit": "modding"
+        },
+        {
+          "body": "### Find the record the game already uses\n\nOpen `games/quest-warrior-dragon/data/v1/monsters.json` in VS Code. Search for `\"key\": \"slime\"`. The file is an array of monster objects. Find the braces around that one object. The next entry is Red Slime, which makes it easy to tell if you continued one block too far.\n\nThe key is how encounter lists ask for the monster. The name is what the player sees. Keep `\"key\": \"slime\"` and the original numeric ID. This lets the existing encounters request the same record and the battle overlay find the same sprite. A different name makes your mod visible while those links keep working.\n\n### Change the three values\n\nEdit these fields inside the existing object. The excerpt shows only the values to change. Leave the other properties and the surrounding array in place.\n\n```diff\n-    \"name\": \"Slime\",\n+    \"name\": \"Stout Slime\",\n-    \"hp_min\": 3,\n-    \"hp_max\": 3,\n+    \"hp_min\": 5,\n+    \"hp_max\": 5,\n```\n\nWith both bounds at 5, every normal-mode battle starts at 5 HP. That makes the first check simple. Later, if you want a random starting range, choose two different values and decide what experience the range should produce. A fresh battle roll within a range is a different test than a fixed starting value.\n\nSave the JSON. From the repository root, review the edit:\n\n```text\ngit diff -- games/quest-warrior-dragon/data/v1/monsters.json\n```\n\nLook for three changed values in one object. If the whole file changed, check whether the editor formatted the document on save or changed line endings. Undo that formatting in your practice copy and make the three edits again. A tiny diff is easy to read and easier for someone else to apply on top of their own work.\n\n### Walk the record into the scene\n\nSearch the project for `get_monster(`. `scripts/BattleTest.gd` asks `DataManager` for the record before it starts the overlay. During startup, `DataManager` reads `data/v1/monsters.json` through the generated monster model and indexes its records by key. `BattleOverlay.start_battle()` reads the name and rolls between the two HP bounds. The editable JSON supplies the new values while the loader and the overlay keep doing their ordinary work.\n\nFor one extra connection, open `data/v1/encounter_zones.json` and find `slime` in an encounter’s monster list. The entry refers to the key. The next time that encounter chooses `slime` in this checkout, the overlay will get Stout Slime. Run the fixture first to confirm the change without waiting for a random encounter.\n\nMake a note of what the mod changes and how you know it is small. A reviewer should be able to point to the three lines, tell you which encounters are affected, and explain why Red Slime is a useful control.",
+          "durationMinutes": 30,
+          "id": "mod-edit",
+          "labStepDetails": [
+            {
+              "expected": "The same key now has the name Stout Slime and both bounds equal 5."
+            },
+            {
+              "expected": "Three values changed inside the original Slime object."
+            },
+            {
+              "expected": "You can explain how an existing encounter reaches the edited record."
+            }
+          ],
+          "labSteps": [
+            "Find the object whose key is slime and change its name and two HP bounds.",
+            "Review the file diff from the repository root.",
+            "Find one encounter list that refers to slime."
+          ],
+          "overview": "Change three values in one monster record and follow that record into the battle overlay.",
+          "quiz": [
+            {
+              "answer": "The key slime.",
+              "explanation": "Encounter lists and the loader use the stable key to find the record.",
+              "options": [
+                "The display name Stout Slime.",
+                "The key slime.",
+                "The HP maximum of 5."
+              ],
+              "question": "Which value lets existing encounters continue to find Stout Slime?"
+            }
+          ],
+          "title": "Turn Slime into Stout Slime with one JSON edit",
+          "unit": "modding"
+        },
+        {
+          "body": "### Run the right check for each question\n\nYour editor can underline a broken comma, but there are three separate questions when you edit game data. **Can it be parsed?** JSON syntax answers that. **Are the fields the right shape?** JSON Schema answers that. **Does the running game use the values as you expected?** The battle fixture answers that.\n\nFor hands-on validation, use a terminal whose directory is `games/quest-warrior-dragon`. `python` below means Python 3. If your installation calls it `python3`, use that command consistently. The first command prints formatted JSON. The second runs the game repository’s validator.\n\n```text\npython -m json.tool data/v1/monsters.json\npython tools/validate_v1_schemas.py\n```\n\nIf the validator reports that it cannot import `jsonschema`, install it with `python -m pip install jsonschema` in your development Python environment and rerun. Read the line for `monsters.json` and the final summary. If another dataset already fails on your base checkout, record that baseline separately. The result that matters for this edit is whether the changed monster data passes its schema. [Python JSON command-line reference](https://docs.python.org/3/library/json.html#command-line-interface)\n\n### Make one deliberate mistake, then repair it\n\nOn your practice branch, temporarily change `\"hp_max\": 5` to `\"hp_max\": \"5\"` in the Slime row. The quoted value is valid JSON, so the first command still succeeds. The schema expects an integer there, so the second command should report a type error for the monster’s `hp_max`. Read the field and the complaint before fixing it. Put the numeric 5 back, save, and rerun both checks.\n\nFor comparison, omit a comma between two properties and try the syntax check. A parser complains near the token that follows the missing comma, which is why the reported line can be one below the cause. Put the comma back before running Godot. These two small experiments make validation errors familiar in a file you already understand.\n\n### Read one rule in the real schema\n\nOpen `schemas/v1/monsters.schema.json`. Under `items.properties`, the two HP fields are integers and each has minimum 1. The file tells tools what a valid monster looks like, while the record gives one monster its values. Changing an integer value within those rules takes an edit to the record. If you later wanted a new field that the runtime understood, that would involve the schema, generated model, and code that consumes it.\n\nCheck `hp_min <= hp_max` yourself. The schema checks each field independently. Your check compares the two fields together. For this lesson both are 5, so the relation is easy to verify. The gameplay check still matters. A valid 50 HP Slime would load too, and it would be a very different difficulty change.",
+          "durationMinutes": 30,
+          "id": "mod-validate",
+          "labStepDetails": [
+            {
+              "expected": "The file parses and monsters.json passes its schema."
+            },
+            {
+              "expected": "The JSON parser accepts the string and the schema validator rejects its type."
+            },
+            {
+              "expected": "The validation passes again and hp_min and hp_max are both 5."
+            }
+          ],
+          "labSteps": [
+            "Run the JSON parser and repository schema validator on your mod.",
+            "Try a quoted HP value in the practice copy, then run both checks.",
+            "Restore the integer and check the two HP bounds together."
+          ],
+          "overview": "Run a JSON syntax check, read the schema, and fix a deliberate type mistake.",
+          "quiz": [
+            {
+              "answer": "It is valid JSON text and fails the expected integer type.",
+              "explanation": "JSON accepts strings. The monster schema requires integers for the HP bounds.",
+              "options": [
+                "It creates a JSON syntax error.",
+                "The schema changes to a string automatically.",
+                "It is valid JSON text and fails the expected integer type."
+              ],
+              "question": "What happens if a numeric HP value is written as \"5\"?"
+            }
+          ],
+          "title": "Validate a small mod before opening Godot",
+          "unit": "modding"
+        },
+        {
+          "body": "### See the result in a fresh battle\n\nStop the running game and open `scenes/BattleTest.tscn` again. Use **Run Current Scene**. Startup loads and indexes the monster records for the new game process. Restarting gives you a fresh read of the file. You should see **STOUT SLIME** under the blue sprite and the regular Fight, Spell, Item and Run menu.\n\n![The same BattleTest scene now displays STOUT SLIME under the original blue sprite.](/assets/games/quest-warrior-dragon/modding/mod-stout-slime.png)\n\nAt this point the name proves the new record loaded. To verify HP, open `scripts/BattleOverlay.gd` in Godot. Set a breakpoint in `start_battle()` on the assignment to `_mon_str`, just after `_mon_hp` is assigned. Press Run Current Scene again with **BattleTest** selected. In the debugger inspect `monster_key`, `_mon_name`, and `_mon_hp`. The three values should be `slime`, `Stout Slime`, and `5`. Continue and check that the command menu becomes available. Clear the breakpoint when you finish.\n\n### Run one control and one complete fight\n\nOpen `scenes/DebugLaunch.tscn`, run the scene, choose **Battle Test**, and select **Red Slime**. Use the same breakpoint. Expect `red_slime`, `Red Slime`, and `4`. In both runs, look at enemy HP before selecting Fight. A value read after the first hit measures damage as well as your starting change.\n\nReturn to Stout Slime and play through one fight. Record what the name says, whether damage applies once per action, and whether a result appears. Treat the number of attacks as an observation. Dodges and excellent moves can change it. If you won, check the reward against the normal-mode record, which grants one XP and one gold. The isolated fixture exits after you confirm the result.\n\nIf you want one field check, start a fresh Classic adventure, reach an early overworld encounter area, and play until the key `slime` is selected. That proves the field route consumes the same data. Choose an unused save slot or play the visit without saving. The fixture stays the quick check for HP.\n\n### Diagnose the first observation that disagrees\n\n- **Old name and old HP.** Confirm that Godot and VS Code point to the same checkout. Save the JSON, stop the whole running scene, and start BattleTest again.\n- **New name and a different starting HP.** Confirm both bounds are 5, read the value before combat, and check that you are running in normal mode.\n- **An empty battle or a loader error.** Read the first `DataManager` error in Output. It can name a file and parsing line or a generated-model failure. Fix the earliest reported issue and rerun the validation lesson.\n- **Red Slime changed too.** Compare the two records in Git. A broad replacement can update two objects with similar names. Put the control record back and test both again.\n\nWrite the scene, key, name, starting HP and result in your notes. Another learner should be able to replay the check without knowing your editor layout or how long your fight lasted.",
+          "durationMinutes": 35,
+          "id": "mod-test",
+          "labStepDetails": [
+            {
+              "expected": "The blue sprite is labeled STOUT SLIME."
+            },
+            {
+              "expected": "The running values are key slime, name Stout Slime, and enemy HP 5."
+            },
+            {
+              "expected": "Red Slime starts at 4 HP, and the modded fixture reaches a normal result."
+            }
+          ],
+          "labSteps": [
+            "Restart BattleTest and check the sprite and label.",
+            "Break in start_battle() immediately after the HP assignment.",
+            "Run a Red Slime control and finish one Stout Slime fight."
+          ],
+          "overview": "Read an enemy name and HP in BattleTest, then confirm a second monster still behaves as expected.",
+          "quiz": [
+            {
+              "answer": "Read _mon_hp just after the overlay assigns it.",
+              "explanation": "The overlay value immediately after initialization measures the enemy’s starting HP directly.",
+              "options": [
+                "Read _mon_hp just after the overlay assigns it.",
+                "Read the hero status bar in the screenshot.",
+                "Count the number of Fight presses in one run."
+              ],
+              "question": "Which observation proves the modded enemy starts with five HP?"
+            }
+          ],
+          "title": "Play Stout Slime and verify the actual starting HP",
+          "unit": "modding"
+        },
+        {
+          "body": "### Start by deciding what evidence you want\n\nUse the tested Stout Slime as your reference. Imagine you want the same experiment at 6 HP for one playtest. Your question is simple: **Will one more HP noticeably change the first fight with the same hero setup?** Keep the name, encounter keys, equipment and rewards constant. Make the extra experiment on a separate branch after saving the 5 HP version so you can switch back cleanly.\n\nThe first proof is exact. The fixture should start at 6 HP. The second is about play. With the same normal-mode starting hero, record turns and HP at the end of a handful of Slime fights for the 5 HP and 6 HP versions. Keep notes about misses, excellent moves and escapes. A lucky run is a result, and you can say how much it influenced your impression.\n\n### Work by hand in one editor\n\nFind the single Slime record. Change both bounds to the same candidate value. When you review Source Control, read every changed line and count how many records changed. Run the simple checks from the previous lessons in order: schema, enemy starting HP, control case, play. Decide whether you prefer the change before looking for another axis to tune.\n\nWhen an HP tweak does little, it can be because ordinary damage tends to cross both thresholds in the same number of hits. A change may matter only on a particular damage roll. Use the damage lesson’s method to record attack, defense and actual rolls if you want to explain that result. If a new player spends a whole extra round here, decide if the extra time and enemy response support the experience you wanted.\n\n### Give an optional coding agent the same narrow task\n\nOpen the practice checkout and give the agent a brief you could hand to a teammate. Keep the request small enough to review all of its output. Here is one prompt for the 6 HP experiment:\n\n> In `games/quest-warrior-dragon/data/v1/monsters.json`, find the one object with key `slime`. Change its existing `hp_min` and `hp_max` from 5 to 6. Preserve the key, display name, other properties, and file formatting. Show the diff and the schema-check result. Tell me which play check remains for me to run.\n\nRead the returned diff yourself. Look for both bounds changing on one object. A passing command printed by an agent gives you evidence from that checkout. Your own Godot run gives you the values loaded by your editor. Open the same checkout in the editor and independently read the enemy HP before playing a turn.\n\n### Keep a version you can describe\n\nIf the 6 HP version is less fun, keep the 5 HP patch. You did useful work even if the candidate loses. Your note can say that one HP was tested at the same starting level, list the observations, and give the reason for your decision. If you want to try a new palette or a second encounter, use a separate experiment. You will be able to show which individual change produced the outcome.",
+          "durationMinutes": 35,
+          "id": "mod-iterate",
+          "labStepDetails": [
+            {
+              "expected": "A teammate can see which variable changed and why."
+            },
+            {
+              "expected": "The reviewed diff contains only the two intended bound changes."
+            },
+            {
+              "expected": "Your decision includes starting values, observations and the role of random rolls."
+            }
+          ],
+          "labSteps": [
+            "State one balance question and the values you will hold steady.",
+            "Change the two bounds in a separate experiment by hand or with a narrowly scoped agent brief.",
+            "Play comparable battles and write which version you would keep."
+          ],
+          "overview": "Compare 5 HP and 6 HP with the same hero and review the exact change.",
+          "quiz": [
+            {
+              "answer": "Use the same hero setup and change only the monster’s bounds.",
+              "explanation": "Holding the other inputs steady makes it easier to tell what changing one HP did.",
+              "options": [
+                "Increase the hero’s attack whenever enemy HP changes.",
+                "Use the same hero setup and change only the monster’s bounds.",
+                "Choose different encounters for each version."
+              ],
+              "question": "What makes the 5 HP and 6 HP playtest comparison easier to interpret?"
+            }
+          ],
+          "title": "Try a second balance value by hand or with an agent",
+          "unit": "modding"
+        },
+        {
+          "body": "### Give a friend the change and the starting version\n\nA small source mod is easy to share as a Git patch. It contains the edited lines with enough surrounding context to apply them. Share the base commit, the patch, one screenshot and two sentences on how to test. Your friend can apply it in a clean source checkout and run Godot. This course’s patch goes into the source project before running or making a new export.\n\nFor the 5 HP version, return to the branch with the three original edits. From the repository root, check and commit that one file:\n\n```text\ngit diff --check\ngit add -- games/quest-warrior-dragon/data/v1/monsters.json\ngit diff --cached\ngit commit -m \"mod: make the starting Slime sturdier\"\ngit rev-parse HEAD^\n```\n\nThe last line prints the parent commit if your mod commit directly follows the clean starting point. That value belongs in the handoff. If you split your work across multiple commits, use the clean base and the final revision as the endpoints when generating the patch. Review those endpoints before sharing a patch so it contains all three edits.\n\nCreate a file one folder above your checkout. Git writes the patch itself, which works the same in PowerShell and Bash.\n\n```text\ngit diff --binary --output=../stout-slime.patch HEAD^ HEAD -- games/quest-warrior-dragon/data/v1/monsters.json\n```\n\nYou can compare with the [course’s Stout Slime patch](https://rowbose.com/assets/games/quest-warrior-dragon/modding/stout-slime.patch). The sample was tested from the [course’s baseline revision](https://github.com/nddipiazza/robos/tree/67f6dd6c875f9433b6cf0b06e443427223404d3c/games/quest-warrior-dragon). Use your own commit ID when you share a patch made on a different base.\n\n### Rehearse installing it in a second checkout\n\nOpen a clean practice checkout at the base commit you recorded. Put or download `stout-slime.patch` beside the checkout folder. From its repository root run:\n\n```text\ngit apply --check ../stout-slime.patch\ngit apply ../stout-slime.patch\ngit diff --stat\n```\n\nExpect a change to `games/quest-warrior-dragon/data/v1/monsters.json`. If the check fails, compare the base revision and the current Slime row. Maybe the patch is already applied, or someone edited the same nearby lines. Ask Git to check a matching clean copy. That preserves existing work and makes a failed application easier to diagnose. [Git apply reference](https://git-scm.com/docs/git-apply)\n\nImport or open the receiving copy’s `project.godot`, run `BattleTest.tscn`, and repeat the name and 5 HP checks. If you want to remove the patch from the receiving copy before committing it, run `git apply --reverse --check ../stout-slime.patch` and then `git apply --reverse ../stout-slime.patch`. Observe the restored Slime at 3 HP in a fresh run. If you already committed the mod in a shared branch, use a normal Git revert to record its removal.\n\n### Write the handoff you would want to receive\n\nGive your mod a name, list the checked Godot version and base commit, and name the one changed file. Include the exact reproduction and the expected result. State that a source checkout is needed, so the recipient knows where to put the patch. You can keep the resulting gameplay screenshot next to the patch or in your notes. The screenshot proves the display name, and the starting HP check proves the balance change.\n\nA useful handoff reads like this: “Apply the patch in a clean checkout of the listed base. Open the game in Godot, run BattleTest, and inspect the enemy before attacking. Expect Stout Slime at 5 HP. Red Slime remains at 4 HP. In the receiving practice copy, reverse the patch to restore the original Slime.” If a friend can follow that with no extra directions, the mod is ready to share.",
+          "durationMinutes": 35,
+          "id": "mod-share",
+          "labStepDetails": [
+            {
+              "expected": "The patch contains the three expected changes and identifies the exact file."
+            },
+            {
+              "expected": "The receiving checkout loads Stout Slime at 5 HP."
+            },
+            {
+              "expected": "A fresh run returns to the stock Slime at 3 HP, and another learner can reproduce both cases."
+            }
+          ],
+          "labSteps": [
+            "Record the base commit and generate a patch for the one monster file.",
+            "Apply it in a clean copy and rerun BattleTest.",
+            "Reverse the patch in the practice copy and send the base, steps and result to a peer or keep them with the patch."
+          ],
+          "overview": "Package the small change, rehearse applying and reversing it, and write a short handoff.",
+          "quiz": [
+            {
+              "answer": "The base commit and the steps that show the result.",
+              "explanation": "The base identifies the starting files and the steps verify installation.",
+              "options": [
+                "Only a screenshot of the battle.",
+                "A copy of your personal save directory.",
+                "The base commit and the steps that show the result."
+              ],
+              "question": "What should travel with a source patch?"
+            }
+          ],
+          "title": "Make a patch someone else can apply and undo",
+          "unit": "modding"
         }
       ],
-      "robos:modulesCount": 51,
+      "robos:modulesCount": 57,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [
@@ -42686,7 +42910,10 @@
         "https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html",
         "https://marketplace.visualstudio.com/items?itemName=geequlim.godot-tools",
         "https://marketplace.visualstudio.com/items?itemName=CucumberOpen.cucumber-official",
-        "https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html"
+        "https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html",
+        "https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html",
+        "https://docs.python.org/3/library/json.html#command-line-interface",
+        "https://git-scm.com/docs/git-apply"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -42724,10 +42951,15 @@
           "id": "ship",
           "start": 47,
           "title": "Review, playtest and ship"
+        },
+        {
+          "id": "modding",
+          "start": 52,
+          "title": "Make and share a small mod"
         }
       ],
       "robos:difficulty": "Beginner to Intermediate",
-      "robos:estimatedDuration": "About 33 hours including labs",
+      "robos:estimatedDuration": "About 37 hours including labs",
       "robos:gitopsFile": ".robos/elearning.yaml",
       "robos:modules": [
         {
@@ -44553,9 +44785,225 @@
           ],
           "title": "Ship one small change with evidence",
           "unit": "ship"
+        },
+        {
+          "body": "### Decide what a player should notice\n\nThe first mod changes the ordinary Slime into **Stout Slime** and raises its starting HP from 3 to 5. You can see the new name before taking a turn, then verify the HP with the debugger. It is the same encounter with a different monster definition. You are making a source mod, a small change to a checkout you can run and share as a patch.\n\nWrite a three-line goal before opening the JSON. **Player sees** Stout Slime. **Battle starts** with 5 enemy HP. **Control case** Red Slime still has its original name and 4 HP. Every later step gives you a way to check one of those claims. Keep the normal mode for the comparison because Rapid Mode can substitute its own HP values.\n\n### Give yourself a clean place to work\n\nUse the source checkout you set up in Chapter 0. Open the repository in your code editor, then open `games/quest-warrior-dragon/project.godot` in Godot. If you already have edits in that checkout, make a separate practice checkout so its starting state is clear. Git is useful here because you can look at the exact three changed lines, make a patch, and return to a clean version for comparison.\n\nFrom the repository root, use the terminal to check the workspace and create a branch:\n\n```text\ngit status --short\ngit switch -c mod/stout-slime\ngit rev-parse HEAD\n```\n\nAn empty status means there are no pending files. Save the commit ID in your notes. It identifies the version someone else will need to replay your mod. A clean terminal and the right Godot project matter more here than an elaborate project setup. If you opened a second checkout, compare the folder shown by the editor with the path to `project.godot` before you edit anything.\n\n### Run the smallest scene that proves the change\n\nIn Godot’s **FileSystem** dock, open `scenes/BattleTest.tscn` and choose **Run Current Scene**. The scene chooses the ordinary Slime by default and uses the same battle overlay a map encounter uses. Let the opening text settle until you see the command menu. This is your test fixture, a scene with a short and repeatable starting state. [Godot’s guide to running a scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html)\n\n![The stock BattleTest scene shows the original SLIME name below a blue slime and the Fight command selected.](/assets/games/quest-warrior-dragon/modding/mod-stock-slime.png)\n\nThe label below the sprite shows the enemy’s name. The **HP** at the upper left belongs to your hero. Take a baseline screenshot or write the label and the scene name in your notes. Read the stock starting HP from the Slime row for now. Later you will observe that value in the running overlay, where it belongs.\n\nTry one normal Fight if you want a feel for the original. A miss or an excellent move changes the number of turns it takes. Compare initial state for this exercise so an unlucky roll cannot make the mod look broken. Stop the scene before advancing to the edit.",
+          "durationMinutes": 25,
+          "id": "mod-baseline",
+          "labStepDetails": [
+            {
+              "expected": "You can identify the version you are about to modify."
+            },
+            {
+              "expected": "The ordinary blue Slime appears and the command menu opens."
+            },
+            {
+              "expected": "Stout Slime should start at 5 enemy HP, and Red Slime should still start at 4."
+            }
+          ],
+          "labSteps": [
+            "Start a clean practice branch and write down the starting commit.",
+            "Run BattleTest.tscn with Run Current Scene.",
+            "Write the two expected outcomes and one control case."
+          ],
+          "overview": "Isolate a practice checkout and capture the ordinary Slime before you edit anything.",
+          "quiz": [
+            {
+              "answer": "The stock BattleTest scene before the JSON edit.",
+              "explanation": "The same fixture gives you a before-and-after comparison at the same entry point.",
+              "options": [
+                "The stock BattleTest scene before the JSON edit.",
+                "A screenshot of an unrelated boss.",
+                "The hero HP after a random fight."
+              ],
+              "question": "Which baseline helps you tell whether the mod works?"
+            }
+          ],
+          "title": "Plan a one-monster mod and run the stock battle",
+          "unit": "modding"
+        },
+        {
+          "body": "### Find the record the game already uses\n\nOpen `games/quest-warrior-dragon/data/v1/monsters.json` in VS Code. Search for `\"key\": \"slime\"`. The file is an array of monster objects. Find the braces around that one object. The next entry is Red Slime, which makes it easy to tell if you continued one block too far.\n\nThe key is how encounter lists ask for the monster. The name is what the player sees. Keep `\"key\": \"slime\"` and the original numeric ID. This lets the existing encounters request the same record and the battle overlay find the same sprite. A different name makes your mod visible while those links keep working.\n\n### Change the three values\n\nEdit these fields inside the existing object. The excerpt shows only the values to change. Leave the other properties and the surrounding array in place.\n\n```diff\n-    \"name\": \"Slime\",\n+    \"name\": \"Stout Slime\",\n-    \"hp_min\": 3,\n-    \"hp_max\": 3,\n+    \"hp_min\": 5,\n+    \"hp_max\": 5,\n```\n\nWith both bounds at 5, every normal-mode battle starts at 5 HP. That makes the first check simple. Later, if you want a random starting range, choose two different values and decide what experience the range should produce. A fresh battle roll within a range is a different test than a fixed starting value.\n\nSave the JSON. From the repository root, review the edit:\n\n```text\ngit diff -- games/quest-warrior-dragon/data/v1/monsters.json\n```\n\nLook for three changed values in one object. If the whole file changed, check whether the editor formatted the document on save or changed line endings. Undo that formatting in your practice copy and make the three edits again. A tiny diff is easy to read and easier for someone else to apply on top of their own work.\n\n### Walk the record into the scene\n\nSearch the project for `get_monster(`. `scripts/BattleTest.gd` asks `DataManager` for the record before it starts the overlay. During startup, `DataManager` reads `data/v1/monsters.json` through the generated monster model and indexes its records by key. `BattleOverlay.start_battle()` reads the name and rolls between the two HP bounds. The editable JSON supplies the new values while the loader and the overlay keep doing their ordinary work.\n\nFor one extra connection, open `data/v1/encounter_zones.json` and find `slime` in an encounter’s monster list. The entry refers to the key. The next time that encounter chooses `slime` in this checkout, the overlay will get Stout Slime. Run the fixture first to confirm the change without waiting for a random encounter.\n\nMake a note of what the mod changes and how you know it is small. A reviewer should be able to point to the three lines, tell you which encounters are affected, and explain why Red Slime is a useful control.",
+          "durationMinutes": 30,
+          "id": "mod-edit",
+          "labStepDetails": [
+            {
+              "expected": "The same key now has the name Stout Slime and both bounds equal 5."
+            },
+            {
+              "expected": "Three values changed inside the original Slime object."
+            },
+            {
+              "expected": "You can explain how an existing encounter reaches the edited record."
+            }
+          ],
+          "labSteps": [
+            "Find the object whose key is slime and change its name and two HP bounds.",
+            "Review the file diff from the repository root.",
+            "Find one encounter list that refers to slime."
+          ],
+          "overview": "Change three values in one monster record and follow that record into the battle overlay.",
+          "quiz": [
+            {
+              "answer": "The key slime.",
+              "explanation": "Encounter lists and the loader use the stable key to find the record.",
+              "options": [
+                "The display name Stout Slime.",
+                "The key slime.",
+                "The HP maximum of 5."
+              ],
+              "question": "Which value lets existing encounters continue to find Stout Slime?"
+            }
+          ],
+          "title": "Turn Slime into Stout Slime with one JSON edit",
+          "unit": "modding"
+        },
+        {
+          "body": "### Run the right check for each question\n\nYour editor can underline a broken comma, but there are three separate questions when you edit game data. **Can it be parsed?** JSON syntax answers that. **Are the fields the right shape?** JSON Schema answers that. **Does the running game use the values as you expected?** The battle fixture answers that.\n\nFor hands-on validation, use a terminal whose directory is `games/quest-warrior-dragon`. `python` below means Python 3. If your installation calls it `python3`, use that command consistently. The first command prints formatted JSON. The second runs the game repository’s validator.\n\n```text\npython -m json.tool data/v1/monsters.json\npython tools/validate_v1_schemas.py\n```\n\nIf the validator reports that it cannot import `jsonschema`, install it with `python -m pip install jsonschema` in your development Python environment and rerun. Read the line for `monsters.json` and the final summary. If another dataset already fails on your base checkout, record that baseline separately. The result that matters for this edit is whether the changed monster data passes its schema. [Python JSON command-line reference](https://docs.python.org/3/library/json.html#command-line-interface)\n\n### Make one deliberate mistake, then repair it\n\nOn your practice branch, temporarily change `\"hp_max\": 5` to `\"hp_max\": \"5\"` in the Slime row. The quoted value is valid JSON, so the first command still succeeds. The schema expects an integer there, so the second command should report a type error for the monster’s `hp_max`. Read the field and the complaint before fixing it. Put the numeric 5 back, save, and rerun both checks.\n\nFor comparison, omit a comma between two properties and try the syntax check. A parser complains near the token that follows the missing comma, which is why the reported line can be one below the cause. Put the comma back before running Godot. These two small experiments make validation errors familiar in a file you already understand.\n\n### Read one rule in the real schema\n\nOpen `schemas/v1/monsters.schema.json`. Under `items.properties`, the two HP fields are integers and each has minimum 1. The file tells tools what a valid monster looks like, while the record gives one monster its values. Changing an integer value within those rules takes an edit to the record. If you later wanted a new field that the runtime understood, that would involve the schema, generated model, and code that consumes it.\n\nCheck `hp_min <= hp_max` yourself. The schema checks each field independently. Your check compares the two fields together. For this lesson both are 5, so the relation is easy to verify. The gameplay check still matters. A valid 50 HP Slime would load too, and it would be a very different difficulty change.",
+          "durationMinutes": 30,
+          "id": "mod-validate",
+          "labStepDetails": [
+            {
+              "expected": "The file parses and monsters.json passes its schema."
+            },
+            {
+              "expected": "The JSON parser accepts the string and the schema validator rejects its type."
+            },
+            {
+              "expected": "The validation passes again and hp_min and hp_max are both 5."
+            }
+          ],
+          "labSteps": [
+            "Run the JSON parser and repository schema validator on your mod.",
+            "Try a quoted HP value in the practice copy, then run both checks.",
+            "Restore the integer and check the two HP bounds together."
+          ],
+          "overview": "Run a JSON syntax check, read the schema, and fix a deliberate type mistake.",
+          "quiz": [
+            {
+              "answer": "It is valid JSON text and fails the expected integer type.",
+              "explanation": "JSON accepts strings. The monster schema requires integers for the HP bounds.",
+              "options": [
+                "It creates a JSON syntax error.",
+                "The schema changes to a string automatically.",
+                "It is valid JSON text and fails the expected integer type."
+              ],
+              "question": "What happens if a numeric HP value is written as \"5\"?"
+            }
+          ],
+          "title": "Validate a small mod before opening Godot",
+          "unit": "modding"
+        },
+        {
+          "body": "### See the result in a fresh battle\n\nStop the running game and open `scenes/BattleTest.tscn` again. Use **Run Current Scene**. Startup loads and indexes the monster records for the new game process. Restarting gives you a fresh read of the file. You should see **STOUT SLIME** under the blue sprite and the regular Fight, Spell, Item and Run menu.\n\n![The same BattleTest scene now displays STOUT SLIME under the original blue sprite.](/assets/games/quest-warrior-dragon/modding/mod-stout-slime.png)\n\nAt this point the name proves the new record loaded. To verify HP, open `scripts/BattleOverlay.gd` in Godot. Set a breakpoint in `start_battle()` on the assignment to `_mon_str`, just after `_mon_hp` is assigned. Press Run Current Scene again with **BattleTest** selected. In the debugger inspect `monster_key`, `_mon_name`, and `_mon_hp`. The three values should be `slime`, `Stout Slime`, and `5`. Continue and check that the command menu becomes available. Clear the breakpoint when you finish.\n\n### Run one control and one complete fight\n\nOpen `scenes/DebugLaunch.tscn`, run the scene, choose **Battle Test**, and select **Red Slime**. Use the same breakpoint. Expect `red_slime`, `Red Slime`, and `4`. In both runs, look at enemy HP before selecting Fight. A value read after the first hit measures damage as well as your starting change.\n\nReturn to Stout Slime and play through one fight. Record what the name says, whether damage applies once per action, and whether a result appears. Treat the number of attacks as an observation. Dodges and excellent moves can change it. If you won, check the reward against the normal-mode record, which grants one XP and one gold. The isolated fixture exits after you confirm the result.\n\nIf you want one field check, start a fresh Classic adventure, reach an early overworld encounter area, and play until the key `slime` is selected. That proves the field route consumes the same data. Choose an unused save slot or play the visit without saving. The fixture stays the quick check for HP.\n\n### Diagnose the first observation that disagrees\n\n- **Old name and old HP.** Confirm that Godot and VS Code point to the same checkout. Save the JSON, stop the whole running scene, and start BattleTest again.\n- **New name and a different starting HP.** Confirm both bounds are 5, read the value before combat, and check that you are running in normal mode.\n- **An empty battle or a loader error.** Read the first `DataManager` error in Output. It can name a file and parsing line or a generated-model failure. Fix the earliest reported issue and rerun the validation lesson.\n- **Red Slime changed too.** Compare the two records in Git. A broad replacement can update two objects with similar names. Put the control record back and test both again.\n\nWrite the scene, key, name, starting HP and result in your notes. Another learner should be able to replay the check without knowing your editor layout or how long your fight lasted.",
+          "durationMinutes": 35,
+          "id": "mod-test",
+          "labStepDetails": [
+            {
+              "expected": "The blue sprite is labeled STOUT SLIME."
+            },
+            {
+              "expected": "The running values are key slime, name Stout Slime, and enemy HP 5."
+            },
+            {
+              "expected": "Red Slime starts at 4 HP, and the modded fixture reaches a normal result."
+            }
+          ],
+          "labSteps": [
+            "Restart BattleTest and check the sprite and label.",
+            "Break in start_battle() immediately after the HP assignment.",
+            "Run a Red Slime control and finish one Stout Slime fight."
+          ],
+          "overview": "Read an enemy name and HP in BattleTest, then confirm a second monster still behaves as expected.",
+          "quiz": [
+            {
+              "answer": "Read _mon_hp just after the overlay assigns it.",
+              "explanation": "The overlay value immediately after initialization measures the enemy’s starting HP directly.",
+              "options": [
+                "Read _mon_hp just after the overlay assigns it.",
+                "Read the hero status bar in the screenshot.",
+                "Count the number of Fight presses in one run."
+              ],
+              "question": "Which observation proves the modded enemy starts with five HP?"
+            }
+          ],
+          "title": "Play Stout Slime and verify the actual starting HP",
+          "unit": "modding"
+        },
+        {
+          "body": "### Start by deciding what evidence you want\n\nUse the tested Stout Slime as your reference. Imagine you want the same experiment at 6 HP for one playtest. Your question is simple: **Will one more HP noticeably change the first fight with the same hero setup?** Keep the name, encounter keys, equipment and rewards constant. Make the extra experiment on a separate branch after saving the 5 HP version so you can switch back cleanly.\n\nThe first proof is exact. The fixture should start at 6 HP. The second is about play. With the same normal-mode starting hero, record turns and HP at the end of a handful of Slime fights for the 5 HP and 6 HP versions. Keep notes about misses, excellent moves and escapes. A lucky run is a result, and you can say how much it influenced your impression.\n\n### Work by hand in one editor\n\nFind the single Slime record. Change both bounds to the same candidate value. When you review Source Control, read every changed line and count how many records changed. Run the simple checks from the previous lessons in order: schema, enemy starting HP, control case, play. Decide whether you prefer the change before looking for another axis to tune.\n\nWhen an HP tweak does little, it can be because ordinary damage tends to cross both thresholds in the same number of hits. A change may matter only on a particular damage roll. Use the damage lesson’s method to record attack, defense and actual rolls if you want to explain that result. If a new player spends a whole extra round here, decide if the extra time and enemy response support the experience you wanted.\n\n### Give an optional coding agent the same narrow task\n\nOpen the practice checkout and give the agent a brief you could hand to a teammate. Keep the request small enough to review all of its output. Here is one prompt for the 6 HP experiment:\n\n> In `games/quest-warrior-dragon/data/v1/monsters.json`, find the one object with key `slime`. Change its existing `hp_min` and `hp_max` from 5 to 6. Preserve the key, display name, other properties, and file formatting. Show the diff and the schema-check result. Tell me which play check remains for me to run.\n\nRead the returned diff yourself. Look for both bounds changing on one object. A passing command printed by an agent gives you evidence from that checkout. Your own Godot run gives you the values loaded by your editor. Open the same checkout in the editor and independently read the enemy HP before playing a turn.\n\n### Keep a version you can describe\n\nIf the 6 HP version is less fun, keep the 5 HP patch. You did useful work even if the candidate loses. Your note can say that one HP was tested at the same starting level, list the observations, and give the reason for your decision. If you want to try a new palette or a second encounter, use a separate experiment. You will be able to show which individual change produced the outcome.",
+          "durationMinutes": 35,
+          "id": "mod-iterate",
+          "labStepDetails": [
+            {
+              "expected": "A teammate can see which variable changed and why."
+            },
+            {
+              "expected": "The reviewed diff contains only the two intended bound changes."
+            },
+            {
+              "expected": "Your decision includes starting values, observations and the role of random rolls."
+            }
+          ],
+          "labSteps": [
+            "State one balance question and the values you will hold steady.",
+            "Change the two bounds in a separate experiment by hand or with a narrowly scoped agent brief.",
+            "Play comparable battles and write which version you would keep."
+          ],
+          "overview": "Compare 5 HP and 6 HP with the same hero and review the exact change.",
+          "quiz": [
+            {
+              "answer": "Use the same hero setup and change only the monster’s bounds.",
+              "explanation": "Holding the other inputs steady makes it easier to tell what changing one HP did.",
+              "options": [
+                "Increase the hero’s attack whenever enemy HP changes.",
+                "Use the same hero setup and change only the monster’s bounds.",
+                "Choose different encounters for each version."
+              ],
+              "question": "What makes the 5 HP and 6 HP playtest comparison easier to interpret?"
+            }
+          ],
+          "title": "Try a second balance value by hand or with an agent",
+          "unit": "modding"
+        },
+        {
+          "body": "### Give a friend the change and the starting version\n\nA small source mod is easy to share as a Git patch. It contains the edited lines with enough surrounding context to apply them. Share the base commit, the patch, one screenshot and two sentences on how to test. Your friend can apply it in a clean source checkout and run Godot. This course’s patch goes into the source project before running or making a new export.\n\nFor the 5 HP version, return to the branch with the three original edits. From the repository root, check and commit that one file:\n\n```text\ngit diff --check\ngit add -- games/quest-warrior-dragon/data/v1/monsters.json\ngit diff --cached\ngit commit -m \"mod: make the starting Slime sturdier\"\ngit rev-parse HEAD^\n```\n\nThe last line prints the parent commit if your mod commit directly follows the clean starting point. That value belongs in the handoff. If you split your work across multiple commits, use the clean base and the final revision as the endpoints when generating the patch. Review those endpoints before sharing a patch so it contains all three edits.\n\nCreate a file one folder above your checkout. Git writes the patch itself, which works the same in PowerShell and Bash.\n\n```text\ngit diff --binary --output=../stout-slime.patch HEAD^ HEAD -- games/quest-warrior-dragon/data/v1/monsters.json\n```\n\nYou can compare with the [course’s Stout Slime patch](https://rowbose.com/assets/games/quest-warrior-dragon/modding/stout-slime.patch). The sample was tested from the [course’s baseline revision](https://github.com/nddipiazza/robos/tree/67f6dd6c875f9433b6cf0b06e443427223404d3c/games/quest-warrior-dragon). Use your own commit ID when you share a patch made on a different base.\n\n### Rehearse installing it in a second checkout\n\nOpen a clean practice checkout at the base commit you recorded. Put or download `stout-slime.patch` beside the checkout folder. From its repository root run:\n\n```text\ngit apply --check ../stout-slime.patch\ngit apply ../stout-slime.patch\ngit diff --stat\n```\n\nExpect a change to `games/quest-warrior-dragon/data/v1/monsters.json`. If the check fails, compare the base revision and the current Slime row. Maybe the patch is already applied, or someone edited the same nearby lines. Ask Git to check a matching clean copy. That preserves existing work and makes a failed application easier to diagnose. [Git apply reference](https://git-scm.com/docs/git-apply)\n\nImport or open the receiving copy’s `project.godot`, run `BattleTest.tscn`, and repeat the name and 5 HP checks. If you want to remove the patch from the receiving copy before committing it, run `git apply --reverse --check ../stout-slime.patch` and then `git apply --reverse ../stout-slime.patch`. Observe the restored Slime at 3 HP in a fresh run. If you already committed the mod in a shared branch, use a normal Git revert to record its removal.\n\n### Write the handoff you would want to receive\n\nGive your mod a name, list the checked Godot version and base commit, and name the one changed file. Include the exact reproduction and the expected result. State that a source checkout is needed, so the recipient knows where to put the patch. You can keep the resulting gameplay screenshot next to the patch or in your notes. The screenshot proves the display name, and the starting HP check proves the balance change.\n\nA useful handoff reads like this: “Apply the patch in a clean checkout of the listed base. Open the game in Godot, run BattleTest, and inspect the enemy before attacking. Expect Stout Slime at 5 HP. Red Slime remains at 4 HP. In the receiving practice copy, reverse the patch to restore the original Slime.” If a friend can follow that with no extra directions, the mod is ready to share.",
+          "durationMinutes": 35,
+          "id": "mod-share",
+          "labStepDetails": [
+            {
+              "expected": "The patch contains the three expected changes and identifies the exact file."
+            },
+            {
+              "expected": "The receiving checkout loads Stout Slime at 5 HP."
+            },
+            {
+              "expected": "A fresh run returns to the stock Slime at 3 HP, and another learner can reproduce both cases."
+            }
+          ],
+          "labSteps": [
+            "Record the base commit and generate a patch for the one monster file.",
+            "Apply it in a clean copy and rerun BattleTest.",
+            "Reverse the patch in the practice copy and send the base, steps and result to a peer or keep them with the patch."
+          ],
+          "overview": "Package the small change, rehearse applying and reversing it, and write a short handoff.",
+          "quiz": [
+            {
+              "answer": "The base commit and the steps that show the result.",
+              "explanation": "The base identifies the starting files and the steps verify installation.",
+              "options": [
+                "Only a screenshot of the battle.",
+                "A copy of your personal save directory.",
+                "The base commit and the steps that show the result."
+              ],
+              "question": "What should travel with a source patch?"
+            }
+          ],
+          "title": "Make a patch someone else can apply and undo",
+          "unit": "modding"
         }
       ],
-      "robos:modulesCount": 51,
+      "robos:modulesCount": 57,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [
