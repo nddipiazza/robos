@@ -3,8 +3,8 @@ title: "RobOS Voice"
 package: voice-prompt
 category: ai-agents
 icon: voice-prompt.svg
-summary: "Speech-to-text dictation and spoken replies for the desktop, with a local HTTP API on port 19188."
-description: "Transcribes speech on the machine with a Whisper model and speaks text with Kokoro, Edge-TTS, Piper or Speech Dispatcher. Hands-free wake-word activation is not connected yet."
+summary: "Dictation, spoken replies, and Commander voice commands with local speech and speaker recognition."
+description: "RobOS Voice can use Moonshine or Whisper for local speech recognition and CAM++ to recognize speakers with enrolled voice profiles."
 related:
   - /voice-prompt/
 permalink: /voice-prompt/
@@ -12,7 +12,9 @@ redirect_from:
   - /apps/voice-prompt/
 ---
 
-RobOS Voice turns speech into text and speaks text aloud. A third job, answering short questions by voice, is only partly built. This page is the app summary. Setup, the API and the command-line client are covered in [RobOS Voice](/voice-prompt/reference/).
+RobOS Voice transcribes speech, speaks replies, and runs voice commands. The 2026 assistant update adds support for Moonshine speech recognition on the RobOS server, with Whisper as a fallback, and CAM++ speaker recognition for enrolled voice profiles.
+
+On a connected Android phone in Assistant mode, say “Commander, we’re out of eggs” to add eggs to a shopping list and hear a spoken confirmation. See the [Commander walkthrough]({{ '/blog/commander-voice-assistant-android-and-whisper/' | relative_url }}) for the phone setup, or the [RobOS Voice reference](/voice-prompt/reference/) for the desktop app and its API.
 
 ## The window
 
@@ -20,7 +22,7 @@ The tabs are **Dictation & Context**, **Outgoing Voice (Natural TTS)** and **Rob
 
 - **Dictation & Context.** **Activate Microphone** starts recording. Recognized text streams into the panel, and **Save Voice Prompt** stores it. A context panel shows the focused app, window title, running apps and the active workspace and branch. The default push-to-talk hotkey is `Super+V`, set by `pushToTalkKey` in the voice preferences.
 - **Outgoing Voice.** Choose the engine (Kokoro-82M, Edge-TTS, Piper or Speech Dispatcher), a voice, speed, pitch and volume, and preview with **Speak Out Loud**. "RobOS" is spoken as "Row Bose".
-- **RobOS Desktop Assistant.** The code can detect the wake word `"Commander"` followed by a question and send the question, with the active window and workspace as context, to the AI agent library. Connected **RobOS Assistant** Android phones also send recorded utterances to `/api/assistant/process-audio` for server-side Whisper transcription and `"Commander"` command execution. See [RobOS Voice](/voice-prompt/reference/).
+- **RobOS Desktop Assistant.** The code can detect the wake word `"Commander"` followed by a question and send the question, with the active window and workspace as context, to the AI agent library. Connected **RobOS Assistant** Android phones also send recorded utterances to `/api/assistant/process-audio` for local server transcription and `"Commander"` command execution. See [RobOS Voice](/voice-prompt/reference/).
 
 A floating HUD window shows speech bubbles and command results, and a commands dialog lists the spoken commands that map to RobOS apps and skills.
 
