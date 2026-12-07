@@ -55,6 +55,7 @@ var gwaelin_rescued: bool = false     # Princess Gwaelin found in the Swamp Cave
 var gwaelin_returned: bool = false    # Princess Gwaelin brought back to King Lorik
 var dragonlord_defeated: bool = false # Final boss beaten — the game is won
 var golem_defeated: bool = false      # Cantlin's gatekeeper destroyed — the town is open
+var charlock_passage_found: bool = false # Secret stairs behind Charlock's throne searched out
 var game_completed: bool = false      # Victory reported to King Lorik (credits)
 
 # King Lorik dialogue state
@@ -186,6 +187,7 @@ const _SNAKE_SAVE_KEYS := {
 	"opened_chests": "openedChests", "unlocked_doors": "unlockedDoors", "bridge_built": "bridgeBuilt",
 	"gwaelin_rescued": "gwaelinRescued", "gwaelin_returned": "gwaelinReturned",
 	"dragonlord_defeated": "dragonlordDefeated", "golem_defeated": "golemDefeated",
+	"charlock_passage_found": "charlockPassageFound",
 	"rapid_mode": "rapidMode",
 }
 
@@ -286,6 +288,8 @@ func _apply_save_state_override(raw: Dictionary) -> void:
 		dragonlord_defeated = bool(data.get("dragonlordDefeated", false))
 	if data.has("golemDefeated"):
 		golem_defeated = bool(data.get("golemDefeated", false))
+	if data.has("charlockPassageFound"):
+		charlock_passage_found = bool(data.get("charlockPassageFound", false))
 	if data.has("rapidMode"):
 		rapid_mode = bool(data.get("rapidMode", false)) or _rapid_cmdline
 	# Explicit heroAtk/heroDef in a save state win over the equipment formula (debug fixtures rely on this).
@@ -364,6 +368,7 @@ func reset_to_new_game(rapid: bool = false) -> void:
 	gwaelin_returned = false
 	dragonlord_defeated = false
 	golem_defeated = false
+	charlock_passage_found = false
 	game_completed = false
 	king_intro_done = false
 	recompute_derived_stats()
@@ -713,6 +718,7 @@ func export_state_dict(scene_name: String = "ThroneRoom", current_tile: Vector2i
 		"gwaelinReturned": gwaelin_returned,
 		"dragonlordDefeated": dragonlord_defeated,
 		"golemDefeated": golem_defeated,
+		"charlockPassageFound": charlock_passage_found,
 		"heroSpells": spells.duplicate(true),
 		"items": inventory.duplicate(true),
 		"openedChests": opened_chests.duplicate(true),
@@ -756,6 +762,7 @@ func save_to_disk(filename: String = "adventure_log.json") -> bool:
 		"gwaelinReturned": gwaelin_returned,
 		"dragonlordDefeated": dragonlord_defeated,
 		"golemDefeated": golem_defeated,
+		"charlockPassageFound": charlock_passage_found,
 		"heroSpells": spells.duplicate(true),
 		"items": inventory.duplicate(true),
 		"openedChests": opened_chests.duplicate(true),

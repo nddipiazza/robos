@@ -1773,6 +1773,11 @@ func _navigate(state: Dictionary, cur_map: String, hero: Vector2i, tgt_map: Stri
 
 	if hero == leg_target:
 		if via == "stairs":
+			# Secret stairs (Charlock, behind the throne) must be found with SEARCH first.
+			var here: Node = _scene()
+			if here and here.has_method("is_stair_hidden") and here.is_stair_hidden(hero):
+				_log_event("nav", "searching for hidden stairs at %s" % str(hero))
+				return _open_command("SEARCH")
 			return _open_command("STAIRS")
 		if via.begins_with("step:"):
 			return _tap("move_" + via.substr(5))

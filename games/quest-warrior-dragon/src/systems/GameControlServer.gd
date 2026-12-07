@@ -737,6 +737,7 @@ func get_full_scene_state() -> Dictionary:
 			"gwaelin_returned": gs_node.get("gwaelin_returned") if "gwaelin_returned" in gs_node else false,
 			"dragonlord_defeated": gs_node.get("dragonlord_defeated") if "dragonlord_defeated" in gs_node else false,
 			"golem_defeated": gs_node.get("golem_defeated") if "golem_defeated" in gs_node else false,
+			"charlock_passage_found": gs_node.get("charlock_passage_found") if "charlock_passage_found" in gs_node else false,
 			"game_completed": gs_node.get("game_completed") if "game_completed" in gs_node else false,
 			"spells": gs_node.get("spells") if "spells" in gs_node else [],
 			"opened_chests": gs_node.get("opened_chests") if "opened_chests" in gs_node else {},
@@ -1349,6 +1350,8 @@ func get_screen_contents() -> Dictionary:
 				if st is Dictionary and st.has("tile"):
 					var st_tile: Dictionary = st["tile"]
 					if int(st_tile.get("col", -1)) == c and int(st_tile.get("row", -1)) == r:
+						if scene and scene.has_method("is_stair_hidden") and scene.is_stair_hidden(Vector2i(c, r)):
+							break
 						stairs_data = {
 							"stair_id": str(st.get("id", "")),
 							"facing": str(st.get("facing", "")),

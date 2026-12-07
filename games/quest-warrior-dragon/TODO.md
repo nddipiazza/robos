@@ -166,7 +166,7 @@ This document is the comprehensive, canonical tracker of all remaining work requ
     - `MountainCaveB1` ↔ `MountainCaveB2` (Fighter's Ring, Death Necklace, gold chests).
     - `GarinhamB1` ↔ `B2` ↔ `B3` ↔ `B4` (Silver Harp chest on B4; Cursed Belt on B3; hidden entrance behind northern wall).
     - `SwampCave` (North entrance `(106, 46)`, South entrance `(106, 51)`, Green Dragon boss tile, Princess cell).
-    - `CharlockCastle1F` ↔ `B1` ↔ `B2` ↔ `B3` ↔ `B4` ↔ `B5` ↔ `B6` ↔ `CharlockThroneRoom` (Erdrick's Sword chest on B2 via B4 loop; hidden stairs behind throne on 1F).
+    - `CharlockCastle1F` ↔ `B1` ↔ `B2` ↔ `B3` ↔ `B4` ↔ `B5` ↔ `B6` ↔ `CharlockThroneRoom` (Erdrick's Sword chest on B2 via B4 loop; hidden stairs behind throne on 1F stay barrier until SEARCHed, saved as `charlockPassageFound`).
 
 - [ ] **4.4. Treasure Chest Registry & Loot Persistence**
   - **Location**: `scripts/DungeonMap.gd`, `scripts/Castle1F.gd`, `data/v1/chest_registry.json`
