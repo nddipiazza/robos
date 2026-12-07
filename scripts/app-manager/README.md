@@ -2,6 +2,59 @@
 
 Windows NSIS, Ubuntu `.deb`, Linux AppImage and macOS DMG package the same `packages/app-manager` application. The base download contains the manager and one Electron runtime. Apps, their libraries and game assets are separate downloads. The build enforces a 150 MiB base artifact budget.
 
+## Set up a new computer from a Rowbose server
+
+App Manager opens after the desktop installer. Choose **Use a Rowbose server**, enter the HTTPS setup address from your administrator, and choose **Sign in with Google**. The system browser returns to App Manager after the server checks the verified Google email against its list of trusted users. Review the profile, then choose **Install and configure**.
+
+The profile can select apps from the release catalog, set shared preferences, and register a media server for Audio Player, Movie Player, and eReader. A web app link opens in your browser and uses the app’s own login. For a broader collection of shared settings, publish a Config Sync share and add its Drive folder link to the profile. On the new computer, use **Copy share link**, then open **RobOS Preferences → Config Sync & Sharing → Shared with me** to join it using your own Drive access.
+
+### Configure the setup server
+
+On a Linux RobOS server with Node.js 20 or later, OpenSSL and user systemd, install the client setup service as the RobOS hosting account.
+
+```sh
+bash packages/app-manager/server/install.sh 192.168.1.25
+```
+
+Edit `~/.config/robos/client-setup/profile.json` to set the profile name, catalog app IDs, shared settings, and optional services. Increment its revision when it changes. Supported settings include the desktop theme, toast notifications, notification sounds, and the initial Do Not Disturb preference. For example, the profile can include:
+
+```json
+{
+  "schema": 1,
+  "name": "Home",
+  "revision": 1,
+  "apps": ["robos-preferences", "audio-player", "movie-player", "ereader"],
+  "settings": { "theme": "dark" },
+  "services": [
+    { "type": "media", "name": "Home library", "url": "http://192.168.1.25:19234" },
+    { "type": "web", "name": "Shopping Lists", "url": "https://shopping.example.com/" },
+    { "type": "config-share", "name": "Household settings", "url": "https://drive.google.com/drive/folders/FOLDER_ID" }
+  ]
+}
+```
+
+Media clients must be able to reach the media endpoint, for example over the home LAN or a private network. The profile accepts HTTPS media origins and private IPv4 HTTP media origins. Use HTTPS for browser links and provide stable URLs without embedded credentials.
+
+To enable Google onboarding:
+
+1. In Google Auth Platform, create a **Web application** OAuth client and register the exact callback URI, for example `https://setup.example.com/v1/google/callback`. The setup server requests `openid email`.
+2. Create `~/.config/robos/client-setup/google.json` as a private file with the setup `origin`, `clientId` and `clientSecret`. For example, use `"origin": "https://setup.example.com"`. Give people the origin only.
+3. Create `~/.config/robos/client-setup/trusted-emails.json` as a JSON array such as `["person@gmail.com"]`. Use exact Gmail or Google Workspace account addresses.
+4. Restart with `systemctl --user restart robos-client-setup.service`. Publish the setup hostname through a named Cloudflare Tunnel pointing to `http://127.0.0.1:19409`. Keep the HTTP Host Header override empty. The public listener is bound to loopback and the tunnel connector must run on this host. Publish only the setup hostname.
+
+**Check for updates** retrieves the current server profile. Remove an email from the trusted list to end that account’s setup access, or use `devices` and `revoke DEVICE_ID` to revoke one computer. App Manager keeps its per-device credential in the OS credential store. Service access follows each app’s own permissions.
+
+### Pair an older LAN-only server
+
+Without `google.json`, the service accepts one-time pairing codes on TCP 19406 at the configured LAN address. Each code expires after 15 minutes and includes the server certificate fingerprint. Share it with the installer operator privately.
+
+```sh
+setup="$HOME/.local/share/robos/client-setup"
+"$setup/node" "$setup/server/setup-server.cjs" invite
+```
+
+In **Server setup**, open **Local server with a pairing code**, enter the address and code, then review and apply the profile. **Forget server on this PC** clears the saved pairing. Installed apps and applied settings remain on the computer.
+
 ```sh
 cd packages/app-manager
 npm install
