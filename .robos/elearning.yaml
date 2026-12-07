@@ -80,22 +80,22 @@ courses:
     gitopsFile: ".robos/elearning.yaml"
     targetApplication: "urn:robos:jrpg:game:quest-warrior-dragon"
     modules:
+      - id: "setup"
+        title: "Chapter 0 · Set up Godot and open the game"
+        durationMinutes: 15
+        overview: "Install Godot, open the Warrior Dragon project, and start a new adventure."
+        labSteps:
+          - "Run the project from the title screen to a new adventure."
+          - "Quit and launch with F5 again from the same checkout."
+          - "Record the difference between a project file and local editor cache in your checkout."
       - id: "rapid-review"
         title: "Godot 4 Rapid-Fire Review"
         durationMinutes: 45
         overview: "Open the real project and prove you can edit, run, inspect and undo a change on your own."
         labSteps:
-          - "Import the actual project, open ThroneRoom, and run it using F6."
+          - "Open the imported project, select ThroneRoom, and run it using F6."
           - "Save a one-line print, hit a breakpoint and inspect a live child."
           - "Undo the change and run F5 through the normal starting flow."
-      - id: "setup"
-        title: "Boot the actual game"
-        durationMinutes: 35
-        overview: "Import Quest: Warrior Dragon, run it twice, and record a baseline you can return to."
-        labSteps:
-          - "Run the project from the title screen to a new adventure."
-          - "Quit and launch with F5 again from the same checkout."
-          - "Record the difference between a project file and local editor cache in your checkout."
       - id: "scene-tree"
         title: "Read a scene and its live node tree"
         durationMinutes: 40

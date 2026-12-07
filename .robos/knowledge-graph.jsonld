@@ -20425,7 +20425,9 @@
         "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON",
         "https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html",
         "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html",
-        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html"
+        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html",
+        "https://godotengine.org/download/archive/4.7.2-stable/",
+        "https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -20465,44 +20467,8 @@
       "robos:gitopsFile": ".robos/elearning.yaml",
       "robos:modules": [
         {
-          "body": "### Open the project once\n\nIf you already have the repository, use that checkout. Otherwise clone [RobOS](https://github.com/nddipiazza/robos). Find `games/quest-warrior-dragon/project.godot` inside it. In the Godot Project Manager choose **Import** and select that file. The repository root is where Git works. The folder containing `project.godot` is where Godot resolves `res://`. If you run Godot from a shell, change into the game folder or pass `--path` with the game folder. The course uses the Standard Godot 4 editor and GDScript.\n\nWait for the first import. Open the **FileSystem** dock and double-click `scenes/ThroneRoom.tscn`. The **Scene** dock displays its nodes. Pick the root and use its attached script icon to reach `scripts/ThroneRoom.gd`. The **Inspector** shows properties of the currently selected object. You can do the entire course in this editor.\n\n### A working loop\n\n| When you want to… | Use this |\n| --- | --- |\n| See the normal title and save flow | Run Project (**F5**). |\n| Reproduce a bug in the open room | Open the room’s scene tab and Run Current Scene (**F6**). |\n| Work on a new test scene for a few minutes | Save it with a new name, keep it open and use **F6**. |\n| End a run and change code | Stop (**F8**), save your edit, then repeat the same run. |\n| Check what actually exists after opening a menu | While running, switch the Scene dock to **Remote** and select the live node. |\n| Find why a variable changed | Click the gutter for a breakpoint, then inspect Locals and the call stack in **Debugger**. |\n| See text from `print()` or a parse error | Check **Output** and the first relevant entry in **Debugger → Errors**. |\n\nUse F6 when the scene can run on its own. It loads project autoloads, but it skips setup performed by the title or a previous scene. If a room needs a key, a specific facing, or a save, use this game’s debug launch or enter the room normally. Reproduce in F5 when the bug involves the full route. A clean restart is the fastest reliable check when you change initialization or load data.\n\n### Prefer typing code in VS Code?\n\nKeep the Godot editor open for scene work, imports, and your F5/F6 runs. Open the game folder in VS Code and install [Godot Tools](https://marketplace.visualstudio.com/items?itemName=geequlim.godot-tools) if you want GDScript language features. In Godot go to **Editor → Editor Settings → Text Editor → External**, enable the external editor and point **Exec Path** to the editor launcher. On Windows use the VS Code `code.cmd` launcher. Godot detects flags for standard VS Code. If recognition fails, the [external-editor documentation](https://docs.godotengine.org/en/stable/tutorials/editor/external_editor.html) gives the flags and the automatic script reload setting. Test it by clicking a script in Godot and opening the same file in VS Code. Stop there once you can save a script, run in Godot, and see the change. A separate debugger configuration can wait until you need it.\n\n### Fifteen-minute drill\n\n1. Open `ThroneRoom.tscn` and locate `_ready()` in the attached script. Add `print(\"study: \", get_path())` as the first indented statement. Save and press **F6**. Find the new line in Output.\n2. Click the gutter at that line to add a breakpoint and run again. Inspect the stack, continue, then switch to **Remote** and find a dynamically created child. Stop and remove the print and breakpoint.\n3. Press **F5** and start a disposable save slot. Confirm that the normal way into the room still works. In Git, inspect `git status --short` and `git diff -- games/quest-warrior-dragon/scripts/ThroneRoom.gd` from the repository root. Your temporary code should be gone.\n\nIf you can do the drill, continue with any topic whose prerequisites you know. If you got stuck opening the project, take **Boot the actual game**. If the types and function call were unfamiliar, take **Write and test a typed GDScript function**. If you lost track of which node was running, take the scene tree and debugger lessons before working on movement.",
-          "durationMinutes": 45,
-          "id": "rapid-review",
-          "labStepDetails": [
-            {
-              "expected": "The room runs from the selected scene; you can identify the attached .gd file."
-            },
-            {
-              "expected": "Output, the call stack, and the Remote tree each tell you a different fact about the same run."
-            },
-            {
-              "expected": "The title launches and the temporary script change is absent from git diff."
-            }
-          ],
-          "labSteps": [
-            "Import the actual project, open ThroneRoom, and run it using F6.",
-            "Save a one-line print, hit a breakpoint and inspect a live child.",
-            "Undo the change and run F5 through the normal starting flow."
-          ],
-          "overview": "Open the real project and prove you can edit, run, inspect and undo a change on your own.",
-          "quiz": [
-            {
-              "answer": "The F5 title and save transition into that room.",
-              "explanation": "Reproduce through the path that fails. Running a scene directly skips the earlier setup.",
-              "options": [
-                "The settings for a coding-agent extension.",
-                "The room’s tile art because F6 ran successfully.",
-                "The F5 title and save transition into that room."
-              ],
-              "question": "A room works from F6 but starting a new save from F5 fails before it reaches that room. What should you debug first?"
-            }
-          ],
-          "title": "Godot 4 Rapid-Fire Review",
-          "unit": "editor"
-        },
-        {
-          "body": "Install [Godot 4.7.2 Standard](https://godotengine.org/download/archive/4.7.2-stable/) and Git. Python 3 comes in when you validate data. The engine edition is Standard because the project uses GDScript. On Windows the Godot ZIP includes a console executable. Point a terminal at that executable when you need logs.\n\nOpen a terminal in your clone and start a practice branch. In Godot’s Project Manager choose **Import**, select `games/quest-warrior-dragon/project.godot`, then let it finish scanning. The renderer is already set to Compatibility. All commands from lesson 2 onward use paths relative to the game folder unless a step says otherwise. Press **F5** inside the editor. Use the arrow keys and **Z** or **Enter** on the title and save screens. Start a fresh slot, then release the key after each menu choice. Keep any saves you care about in a different slot.\n\n```sh\ngit clone https://github.com/nddipiazza/robos.git\ncd robos\ngit switch -c study/warrior-dragon\n```\n\nWrite down the Godot version, Git revision (`git rev-parse --short HEAD`), and the first scene you can control. If the editor opens an empty gray window, check **Output** for import errors before changing a script. A clone with the wrong project selected can also launch successfully. Read the title in the editor’s top bar.\n\nFor the debug-launcher labs, put Godot on PATH or set `DW_GODOT_BIN` to its absolute executable path. The PowerShell scripts use that environment variable and the Bash scripts also look for a command named `godot` or `godot4`.\n\n### Keep the checkout boring\n\nFor the first evening you need the Godot editor and the checked-out project. You can postpone Python packages until the JSON lab, export templates until packaging and a scripting extension until you actually want one. If you see a window for C# or get a prompt for a .NET SDK, you probably launched a different Godot edition than needed for this GDScript course.\n\nWhen you create a practice file, keep it in a small folder dedicated to your work. Give it a name you will recognize in `git status`. With the project open, change one existing script under `scripts/` and see the modification in your diff. A subsequent full asset import can create local cache files. `.godot/` is rebuildable editor state. Keep the scene, script, project settings and source assets you actually authored visible to Git. Treat scene and script resource UIDs as project metadata when they belong to tracked assets. Avoid force-adding the whole generated cache to get rid of a warning.\n\nIf import reports a missing asset, write down the exact `res://` path and check whether that file is present before reinstalling the engine. That one check distinguishes an incomplete checkout from an editor issue.",
-          "durationMinutes": 35,
+          "body": "### 1. Get the editor and the source\n\nDownload the **Standard** build of [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) for your operating system. Extract it, then open the editor. Godot’s built-in script editor is enough to start. You can set up other tools when a later lesson calls for them.\n\nUse your existing RobOS source checkout if you have one. Otherwise open the [RobOS repository](https://github.com/nddipiazza/robos), choose **Code → Download ZIP**, and extract it to a folder you can find. If you already use Git, this command gets the source into a folder named `robos`:\n\n```sh\ngit clone --depth 1 https://github.com/nddipiazza/robos.git\n```\n\n### 2. Import Warrior Dragon\n\nIn Godot’s Project Manager choose **Import**. Inside your RobOS folder, select `games/quest-warrior-dragon/project.godot` and open it. Wait for the first scan to import the artwork and audio. When the **FileSystem** dock shows the game files, you’re ready to run it. The project already uses the Compatibility renderer. [Godot Project Manager guide](https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html)\n\n### 3. Make sure it plays\n\nPress **F5**. Use the arrows and **Z** or **Enter** on the title and save screens, then start a new adventure in a spare slot. You should be able to walk around the throne room. Stop the game with **F8** in the editor and run it again. Record the Godot version and the first scene you could play. If you used Git, `git rev-parse --short HEAD` from the repository root shows which revision you started from.\n\nIf the game opens to a blank window, look in **Output** and read the first error. For a missing file, start with the exact `res://` path in the message. The `.godot` folder stores local editor and import files. Your scenes and scripts live in the project folder.\n\nOnce the game runs, continue to **Godot 4 Rapid-Fire Review**. The following lessons give paths relative to `games/quest-warrior-dragon` unless they say otherwise. For a later lab that uses the debug launcher, place Godot on PATH or set `DW_GODOT_BIN` to the full path to its executable.",
+          "durationMinutes": 15,
           "id": "setup",
           "labStepDetails": [
             {
@@ -20520,7 +20486,7 @@
             "Quit and launch with F5 again from the same checkout.",
             "Record the difference between a project file and local editor cache in your checkout."
           ],
-          "overview": "Import Quest: Warrior Dragon, run it twice, and record a baseline you can return to.",
+          "overview": "Install Godot, open the Warrior Dragon project, and start a new adventure.",
           "quiz": [
             {
               "answer": "Before changing the game.",
@@ -20533,7 +20499,43 @@
               "question": "When do you record the known-good baseline?"
             }
           ],
-          "title": "Boot the actual game",
+          "title": "Chapter 0 · Set up Godot and open the game",
+          "unit": "editor"
+        },
+        {
+          "body": "### Find the game files\n\nOpen the Warrior Dragon project you imported in Chapter 0. The repository root is where Git works. The folder containing `project.godot` is where Godot resolves `res://`. When running Godot from a shell, use the game folder or pass `--path` with that folder.\n\nWait for the first import. Open the **FileSystem** dock and double-click `scenes/ThroneRoom.tscn`. The **Scene** dock displays its nodes. Pick the root and use its attached script icon to reach `scripts/ThroneRoom.gd`. The **Inspector** shows properties of the currently selected object. You can do the entire course in this editor.\n\n### A working loop\n\n| When you want to… | Use this |\n| --- | --- |\n| See the normal title and save flow | Run Project (**F5**). |\n| Reproduce a bug in the open room | Open the room’s scene tab and Run Current Scene (**F6**). |\n| Work on a new test scene for a few minutes | Save it with a new name, keep it open and use **F6**. |\n| End a run and change code | Stop (**F8**), save your edit, then repeat the same run. |\n| Check what actually exists after opening a menu | While running, switch the Scene dock to **Remote** and select the live node. |\n| Find why a variable changed | Click the gutter for a breakpoint, then inspect Locals and the call stack in **Debugger**. |\n| See text from `print()` or a parse error | Check **Output** and the first relevant entry in **Debugger → Errors**. |\n\nUse F6 when the scene can run on its own. It loads project autoloads, but it skips setup performed by the title or a previous scene. If a room needs a key, a specific facing, or a save, use this game’s debug launch or enter the room normally. Reproduce in F5 when the bug involves the full route. A clean restart is the fastest reliable check when you change initialization or load data.\n\n### Prefer typing code in VS Code?\n\nKeep the Godot editor open for scene work, imports, and your F5/F6 runs. Open the game folder in VS Code and install [Godot Tools](https://marketplace.visualstudio.com/items?itemName=geequlim.godot-tools) if you want GDScript language features. In Godot go to **Editor → Editor Settings → Text Editor → External**, enable the external editor and point **Exec Path** to the editor launcher. On Windows use the VS Code `code.cmd` launcher. Godot detects flags for standard VS Code. If recognition fails, the [external-editor documentation](https://docs.godotengine.org/en/stable/tutorials/editor/external_editor.html) gives the flags and the automatic script reload setting. Test it by clicking a script in Godot and opening the same file in VS Code. Stop there once you can save a script, run in Godot, and see the change. A separate debugger configuration can wait until you need it.\n\n### Fifteen-minute drill\n\n1. Open `ThroneRoom.tscn` and locate `_ready()` in the attached script. Add `print(\"study: \", get_path())` as the first indented statement. Save and press **F6**. Find the new line in Output.\n2. Click the gutter at that line to add a breakpoint and run again. Inspect the stack, continue, then switch to **Remote** and find a dynamically created child. Stop and remove the print and breakpoint.\n3. Press **F5** and start a disposable save slot. Confirm that the normal way into the room still works. In Git, inspect `git status --short` and `git diff -- games/quest-warrior-dragon/scripts/ThroneRoom.gd` from the repository root. Your temporary code should be gone.\n\nIf you can do the drill, continue with any topic whose prerequisites you know. If you got stuck opening the project, go back to **Chapter 0**. If the types and function call were unfamiliar, take **Write and test a typed GDScript function**. If you lost track of which node was running, take the scene tree and debugger lessons before working on movement.",
+          "durationMinutes": 45,
+          "id": "rapid-review",
+          "labStepDetails": [
+            {
+              "expected": "The room runs from the selected scene; you can identify the attached .gd file."
+            },
+            {
+              "expected": "Output, the call stack, and the Remote tree each tell you a different fact about the same run."
+            },
+            {
+              "expected": "The title launches and the temporary script change is absent from git diff."
+            }
+          ],
+          "labSteps": [
+            "Open the imported project, select ThroneRoom, and run it using F6.",
+            "Save a one-line print, hit a breakpoint and inspect a live child.",
+            "Undo the change and run F5 through the normal starting flow."
+          ],
+          "overview": "Open the real project and prove you can edit, run, inspect and undo a change on your own.",
+          "quiz": [
+            {
+              "answer": "The F5 title and save transition into that room.",
+              "explanation": "Reproduce through the path that fails. Running a scene directly skips the earlier setup.",
+              "options": [
+                "The settings for a coding-agent extension.",
+                "The room’s tile art because F6 ran successfully.",
+                "The F5 title and save transition into that room."
+              ],
+              "question": "A room works from F6 but starting a new save from F5 fails before it reaches that room. What should you debug first?"
+            }
+          ],
+          "title": "Godot 4 Rapid-Fire Review",
           "unit": "editor"
         },
         {
@@ -42455,7 +42457,9 @@
         "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON",
         "https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html",
         "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html",
-        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html"
+        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html",
+        "https://godotengine.org/download/archive/4.7.2-stable/",
+        "https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -42495,44 +42499,8 @@
       "robos:gitopsFile": ".robos/elearning.yaml",
       "robos:modules": [
         {
-          "body": "### Open the project once\n\nIf you already have the repository, use that checkout. Otherwise clone [RobOS](https://github.com/nddipiazza/robos). Find `games/quest-warrior-dragon/project.godot` inside it. In the Godot Project Manager choose **Import** and select that file. The repository root is where Git works. The folder containing `project.godot` is where Godot resolves `res://`. If you run Godot from a shell, change into the game folder or pass `--path` with the game folder. The course uses the Standard Godot 4 editor and GDScript.\n\nWait for the first import. Open the **FileSystem** dock and double-click `scenes/ThroneRoom.tscn`. The **Scene** dock displays its nodes. Pick the root and use its attached script icon to reach `scripts/ThroneRoom.gd`. The **Inspector** shows properties of the currently selected object. You can do the entire course in this editor.\n\n### A working loop\n\n| When you want to… | Use this |\n| --- | --- |\n| See the normal title and save flow | Run Project (**F5**). |\n| Reproduce a bug in the open room | Open the room’s scene tab and Run Current Scene (**F6**). |\n| Work on a new test scene for a few minutes | Save it with a new name, keep it open and use **F6**. |\n| End a run and change code | Stop (**F8**), save your edit, then repeat the same run. |\n| Check what actually exists after opening a menu | While running, switch the Scene dock to **Remote** and select the live node. |\n| Find why a variable changed | Click the gutter for a breakpoint, then inspect Locals and the call stack in **Debugger**. |\n| See text from `print()` or a parse error | Check **Output** and the first relevant entry in **Debugger → Errors**. |\n\nUse F6 when the scene can run on its own. It loads project autoloads, but it skips setup performed by the title or a previous scene. If a room needs a key, a specific facing, or a save, use this game’s debug launch or enter the room normally. Reproduce in F5 when the bug involves the full route. A clean restart is the fastest reliable check when you change initialization or load data.\n\n### Prefer typing code in VS Code?\n\nKeep the Godot editor open for scene work, imports, and your F5/F6 runs. Open the game folder in VS Code and install [Godot Tools](https://marketplace.visualstudio.com/items?itemName=geequlim.godot-tools) if you want GDScript language features. In Godot go to **Editor → Editor Settings → Text Editor → External**, enable the external editor and point **Exec Path** to the editor launcher. On Windows use the VS Code `code.cmd` launcher. Godot detects flags for standard VS Code. If recognition fails, the [external-editor documentation](https://docs.godotengine.org/en/stable/tutorials/editor/external_editor.html) gives the flags and the automatic script reload setting. Test it by clicking a script in Godot and opening the same file in VS Code. Stop there once you can save a script, run in Godot, and see the change. A separate debugger configuration can wait until you need it.\n\n### Fifteen-minute drill\n\n1. Open `ThroneRoom.tscn` and locate `_ready()` in the attached script. Add `print(\"study: \", get_path())` as the first indented statement. Save and press **F6**. Find the new line in Output.\n2. Click the gutter at that line to add a breakpoint and run again. Inspect the stack, continue, then switch to **Remote** and find a dynamically created child. Stop and remove the print and breakpoint.\n3. Press **F5** and start a disposable save slot. Confirm that the normal way into the room still works. In Git, inspect `git status --short` and `git diff -- games/quest-warrior-dragon/scripts/ThroneRoom.gd` from the repository root. Your temporary code should be gone.\n\nIf you can do the drill, continue with any topic whose prerequisites you know. If you got stuck opening the project, take **Boot the actual game**. If the types and function call were unfamiliar, take **Write and test a typed GDScript function**. If you lost track of which node was running, take the scene tree and debugger lessons before working on movement.",
-          "durationMinutes": 45,
-          "id": "rapid-review",
-          "labStepDetails": [
-            {
-              "expected": "The room runs from the selected scene; you can identify the attached .gd file."
-            },
-            {
-              "expected": "Output, the call stack, and the Remote tree each tell you a different fact about the same run."
-            },
-            {
-              "expected": "The title launches and the temporary script change is absent from git diff."
-            }
-          ],
-          "labSteps": [
-            "Import the actual project, open ThroneRoom, and run it using F6.",
-            "Save a one-line print, hit a breakpoint and inspect a live child.",
-            "Undo the change and run F5 through the normal starting flow."
-          ],
-          "overview": "Open the real project and prove you can edit, run, inspect and undo a change on your own.",
-          "quiz": [
-            {
-              "answer": "The F5 title and save transition into that room.",
-              "explanation": "Reproduce through the path that fails. Running a scene directly skips the earlier setup.",
-              "options": [
-                "The settings for a coding-agent extension.",
-                "The room’s tile art because F6 ran successfully.",
-                "The F5 title and save transition into that room."
-              ],
-              "question": "A room works from F6 but starting a new save from F5 fails before it reaches that room. What should you debug first?"
-            }
-          ],
-          "title": "Godot 4 Rapid-Fire Review",
-          "unit": "editor"
-        },
-        {
-          "body": "Install [Godot 4.7.2 Standard](https://godotengine.org/download/archive/4.7.2-stable/) and Git. Python 3 comes in when you validate data. The engine edition is Standard because the project uses GDScript. On Windows the Godot ZIP includes a console executable. Point a terminal at that executable when you need logs.\n\nOpen a terminal in your clone and start a practice branch. In Godot’s Project Manager choose **Import**, select `games/quest-warrior-dragon/project.godot`, then let it finish scanning. The renderer is already set to Compatibility. All commands from lesson 2 onward use paths relative to the game folder unless a step says otherwise. Press **F5** inside the editor. Use the arrow keys and **Z** or **Enter** on the title and save screens. Start a fresh slot, then release the key after each menu choice. Keep any saves you care about in a different slot.\n\n```sh\ngit clone https://github.com/nddipiazza/robos.git\ncd robos\ngit switch -c study/warrior-dragon\n```\n\nWrite down the Godot version, Git revision (`git rev-parse --short HEAD`), and the first scene you can control. If the editor opens an empty gray window, check **Output** for import errors before changing a script. A clone with the wrong project selected can also launch successfully. Read the title in the editor’s top bar.\n\nFor the debug-launcher labs, put Godot on PATH or set `DW_GODOT_BIN` to its absolute executable path. The PowerShell scripts use that environment variable and the Bash scripts also look for a command named `godot` or `godot4`.\n\n### Keep the checkout boring\n\nFor the first evening you need the Godot editor and the checked-out project. You can postpone Python packages until the JSON lab, export templates until packaging and a scripting extension until you actually want one. If you see a window for C# or get a prompt for a .NET SDK, you probably launched a different Godot edition than needed for this GDScript course.\n\nWhen you create a practice file, keep it in a small folder dedicated to your work. Give it a name you will recognize in `git status`. With the project open, change one existing script under `scripts/` and see the modification in your diff. A subsequent full asset import can create local cache files. `.godot/` is rebuildable editor state. Keep the scene, script, project settings and source assets you actually authored visible to Git. Treat scene and script resource UIDs as project metadata when they belong to tracked assets. Avoid force-adding the whole generated cache to get rid of a warning.\n\nIf import reports a missing asset, write down the exact `res://` path and check whether that file is present before reinstalling the engine. That one check distinguishes an incomplete checkout from an editor issue.",
-          "durationMinutes": 35,
+          "body": "### 1. Get the editor and the source\n\nDownload the **Standard** build of [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) for your operating system. Extract it, then open the editor. Godot’s built-in script editor is enough to start. You can set up other tools when a later lesson calls for them.\n\nUse your existing RobOS source checkout if you have one. Otherwise open the [RobOS repository](https://github.com/nddipiazza/robos), choose **Code → Download ZIP**, and extract it to a folder you can find. If you already use Git, this command gets the source into a folder named `robos`:\n\n```sh\ngit clone --depth 1 https://github.com/nddipiazza/robos.git\n```\n\n### 2. Import Warrior Dragon\n\nIn Godot’s Project Manager choose **Import**. Inside your RobOS folder, select `games/quest-warrior-dragon/project.godot` and open it. Wait for the first scan to import the artwork and audio. When the **FileSystem** dock shows the game files, you’re ready to run it. The project already uses the Compatibility renderer. [Godot Project Manager guide](https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html)\n\n### 3. Make sure it plays\n\nPress **F5**. Use the arrows and **Z** or **Enter** on the title and save screens, then start a new adventure in a spare slot. You should be able to walk around the throne room. Stop the game with **F8** in the editor and run it again. Record the Godot version and the first scene you could play. If you used Git, `git rev-parse --short HEAD` from the repository root shows which revision you started from.\n\nIf the game opens to a blank window, look in **Output** and read the first error. For a missing file, start with the exact `res://` path in the message. The `.godot` folder stores local editor and import files. Your scenes and scripts live in the project folder.\n\nOnce the game runs, continue to **Godot 4 Rapid-Fire Review**. The following lessons give paths relative to `games/quest-warrior-dragon` unless they say otherwise. For a later lab that uses the debug launcher, place Godot on PATH or set `DW_GODOT_BIN` to the full path to its executable.",
+          "durationMinutes": 15,
           "id": "setup",
           "labStepDetails": [
             {
@@ -42550,7 +42518,7 @@
             "Quit and launch with F5 again from the same checkout.",
             "Record the difference between a project file and local editor cache in your checkout."
           ],
-          "overview": "Import Quest: Warrior Dragon, run it twice, and record a baseline you can return to.",
+          "overview": "Install Godot, open the Warrior Dragon project, and start a new adventure.",
           "quiz": [
             {
               "answer": "Before changing the game.",
@@ -42563,7 +42531,43 @@
               "question": "When do you record the known-good baseline?"
             }
           ],
-          "title": "Boot the actual game",
+          "title": "Chapter 0 · Set up Godot and open the game",
+          "unit": "editor"
+        },
+        {
+          "body": "### Find the game files\n\nOpen the Warrior Dragon project you imported in Chapter 0. The repository root is where Git works. The folder containing `project.godot` is where Godot resolves `res://`. When running Godot from a shell, use the game folder or pass `--path` with that folder.\n\nWait for the first import. Open the **FileSystem** dock and double-click `scenes/ThroneRoom.tscn`. The **Scene** dock displays its nodes. Pick the root and use its attached script icon to reach `scripts/ThroneRoom.gd`. The **Inspector** shows properties of the currently selected object. You can do the entire course in this editor.\n\n### A working loop\n\n| When you want to… | Use this |\n| --- | --- |\n| See the normal title and save flow | Run Project (**F5**). |\n| Reproduce a bug in the open room | Open the room’s scene tab and Run Current Scene (**F6**). |\n| Work on a new test scene for a few minutes | Save it with a new name, keep it open and use **F6**. |\n| End a run and change code | Stop (**F8**), save your edit, then repeat the same run. |\n| Check what actually exists after opening a menu | While running, switch the Scene dock to **Remote** and select the live node. |\n| Find why a variable changed | Click the gutter for a breakpoint, then inspect Locals and the call stack in **Debugger**. |\n| See text from `print()` or a parse error | Check **Output** and the first relevant entry in **Debugger → Errors**. |\n\nUse F6 when the scene can run on its own. It loads project autoloads, but it skips setup performed by the title or a previous scene. If a room needs a key, a specific facing, or a save, use this game’s debug launch or enter the room normally. Reproduce in F5 when the bug involves the full route. A clean restart is the fastest reliable check when you change initialization or load data.\n\n### Prefer typing code in VS Code?\n\nKeep the Godot editor open for scene work, imports, and your F5/F6 runs. Open the game folder in VS Code and install [Godot Tools](https://marketplace.visualstudio.com/items?itemName=geequlim.godot-tools) if you want GDScript language features. In Godot go to **Editor → Editor Settings → Text Editor → External**, enable the external editor and point **Exec Path** to the editor launcher. On Windows use the VS Code `code.cmd` launcher. Godot detects flags for standard VS Code. If recognition fails, the [external-editor documentation](https://docs.godotengine.org/en/stable/tutorials/editor/external_editor.html) gives the flags and the automatic script reload setting. Test it by clicking a script in Godot and opening the same file in VS Code. Stop there once you can save a script, run in Godot, and see the change. A separate debugger configuration can wait until you need it.\n\n### Fifteen-minute drill\n\n1. Open `ThroneRoom.tscn` and locate `_ready()` in the attached script. Add `print(\"study: \", get_path())` as the first indented statement. Save and press **F6**. Find the new line in Output.\n2. Click the gutter at that line to add a breakpoint and run again. Inspect the stack, continue, then switch to **Remote** and find a dynamically created child. Stop and remove the print and breakpoint.\n3. Press **F5** and start a disposable save slot. Confirm that the normal way into the room still works. In Git, inspect `git status --short` and `git diff -- games/quest-warrior-dragon/scripts/ThroneRoom.gd` from the repository root. Your temporary code should be gone.\n\nIf you can do the drill, continue with any topic whose prerequisites you know. If you got stuck opening the project, go back to **Chapter 0**. If the types and function call were unfamiliar, take **Write and test a typed GDScript function**. If you lost track of which node was running, take the scene tree and debugger lessons before working on movement.",
+          "durationMinutes": 45,
+          "id": "rapid-review",
+          "labStepDetails": [
+            {
+              "expected": "The room runs from the selected scene; you can identify the attached .gd file."
+            },
+            {
+              "expected": "Output, the call stack, and the Remote tree each tell you a different fact about the same run."
+            },
+            {
+              "expected": "The title launches and the temporary script change is absent from git diff."
+            }
+          ],
+          "labSteps": [
+            "Open the imported project, select ThroneRoom, and run it using F6.",
+            "Save a one-line print, hit a breakpoint and inspect a live child.",
+            "Undo the change and run F5 through the normal starting flow."
+          ],
+          "overview": "Open the real project and prove you can edit, run, inspect and undo a change on your own.",
+          "quiz": [
+            {
+              "answer": "The F5 title and save transition into that room.",
+              "explanation": "Reproduce through the path that fails. Running a scene directly skips the earlier setup.",
+              "options": [
+                "The settings for a coding-agent extension.",
+                "The room’s tile art because F6 ran successfully.",
+                "The F5 title and save transition into that room."
+              ],
+              "question": "A room works from F6 but starting a new save from F5 fails before it reaches that room. What should you debug first?"
+            }
+          ],
+          "title": "Godot 4 Rapid-Fire Review",
           "unit": "editor"
         },
         {

@@ -28,7 +28,8 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
           <li>{{ chapters.size }} lessons</li><li>{{ course['robos:estimatedDuration'] | escape }}</li><li>GDScript</li>
         </ul>
         <div class="jrpg-actions">
-          <a class="jrpg-button" href="#rapid-review">Start rapid-fire review <span aria-hidden="true">↓</span></a>
+          <a class="jrpg-button" href="#setup">Start Chapter 0 <span aria-hidden="true">↓</span></a>
+          <a class="jrpg-button jrpg-outline" href="#rapid-review">Start rapid-fire review</a>
           <a class="jrpg-button jrpg-outline" href="{{ '/games/quest-warrior-dragon/development-guide/godot-4-jrpg-development-guide.pdf' | relative_url }}">Download PDF</a>
         </div>
       </div>
@@ -54,7 +55,7 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
               {% assign unit_chapters = chapters | where: "unit", unit.id %}
               <details class="jrpg-toc-unit"{% if forloop.first %} open{% endif %}>
                 <summary>{{ unit.title | escape }}</summary>
-                <ol start="{{ unit.start }}">
+                <ol start="{{ unit.start | minus: 1 }}">
                 {% for chapter in unit_chapters %}
                   <li><a href="#{{ chapter.id | escape }}">{{ chapter.title | escape }}</a></li>
                 {% endfor %}
@@ -70,7 +71,7 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
     <div class="jrpg-lessons">
       <section class="jrpg-intro" aria-labelledby="how-to-study">
         <h2 id="how-to-study">How to take the course</h2>
-        <p>Start with the <a href="#rapid-review">Godot 4 Rapid-Fire Review</a>. It shows how to open the actual project, choose an editor, make a change and see it run. Each lesson ends with a lab and a question. Keep notes with the starting state, what you tried and the result.</p>
+        <p>Use <a href="#setup">Chapter 0</a> to install Godot and get the game running. Then take the <a href="#rapid-review">Godot 4 Rapid-Fire Review</a> to make a small change and see it run. Each lesson ends with a lab and a question. Keep notes with the starting state, what you tried and the result.</p>
         <ul class="jrpg-routes">
           <li><strong>New to Godot?</strong> Take the <a href="#unit-editor">editor and GDScript unit</a> first, then work through the units in order.</li>
           <li><strong>Already shipping games?</strong> Do the rapid-fire drill, then start with <a href="#unit-world">data and the playable world</a> or <a href="#unit-battle">combat and progression</a>.</li>
@@ -93,7 +94,7 @@ og_image_alt: Quest Warrior Dragon overworld in the running Godot game
       {% endif %}
       <section class="jrpg-chapter" id="{{ chapter.id | escape }}" data-lesson>
         <header class="jrpg-chapter-head">
-          <p class="jrpg-kicker">Lesson {{ forloop.index }} <span>◆</span> {{ chapter.durationMinutes }} min</p>
+          <p class="jrpg-kicker">{% unless forloop.first %}Lesson {{ forloop.index0 }} <span>◆</span> {% endunless %}{{ chapter.durationMinutes }} min</p>
           <h2>{{ chapter.title | escape }}</h2>
           <p class="jrpg-overview">{{ chapter.overview | escape }}</p>
         </header>
