@@ -99,6 +99,7 @@
 .jrpg pre code { color: var(--jrpg-ink); }
 .jrpg-lesson-shot { max-width: 27rem; margin: 1.25rem 0; border: 1px solid var(--jrpg-line); }
 .jrpg-lesson-shot img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+#rapid-review p > img { display: block; width: 100%; height: auto; border: 1px solid var(--jrpg-line); }
 .jrpg-lab, .jrpg-quiz { margin: 1.15rem 0; padding: .95rem 1.15rem; border: 1px solid var(--jrpg-line); background: var(--jrpg-panel); }
 .jrpg-lab ol { padding-left: 1.3rem; margin-bottom: 0; }
 .jrpg-lab li p { font-size: .88rem; color: var(--jrpg-muted); margin: .25em 0 .7em; }
@@ -167,6 +168,7 @@
   .jrpg-chapter p { margin-bottom: .52em; }
   .jrpg-chapter h3 { font-size: 11pt; margin-bottom: .16em; }
   .jrpg-chapter-head, .jrpg-lesson-shot, .jrpg pre, .jrpg-quiz { break-inside: avoid; }
+  #rapid-review p:has(> img) { break-inside: avoid; }
   .jrpg-chapter-head, .jrpg-chapter h3 { break-after: avoid; }
   .jrpg-lab li { break-inside: avoid; }
   .jrpg-lab, .jrpg-quiz { margin: .075in 0; padding: .065in .14in; }
