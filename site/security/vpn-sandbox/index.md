@@ -1,72 +1,53 @@
 ---
-layout: default
+layout: guide
+body_class: guide
 title: RobOS VPN Sandbox Kill-Switch Proof
 description: "End-to-end verified security architectures, network namespace sandboxes, kernel kill-switch proofs, and zero-leak audits in RobOS."
 permalink: /security/vpn-sandbox/
-extra_css: /assets/blog.css
+extra_css: /assets/app.css
 og_image: /assets/security/vpn-sandbox-killswitch-proven.png
 og_image_alt: "RobOS Security — Live 5-Step Kernel Kill-Switch Proof for OpenVPN App Sandbox"
 schema_type: TechArticle
 keywords: "RobOS security, OpenVPN network namespace sandbox, ip netns kill switch, iptables UID owner lock, IPVanish Linux sandbox, E2E zero-leak proof"
 ---
-<section class="blog-hero">
-  <div class="wrap">
-    <p class="eyebrow">RobOS Security</p>
-    <h1>VPN Sandbox kill-switch proof</h1>
-    <p class="lead">Live kernel state inspection, automated fault injection, and captured evidence for the RobOS VPN Sandbox.</p>
-  </div>
-  <nav class="blog-jump" aria-label="Jump to security entry">
-    <a href="{{ '/security/' | relative_url }}">RobOS Security</a>
-    <a href="#zero-leak-vpn-app-sandbox">Read the proof</a>
-  </nav>
-</section>
 
-<div class="blog-feed">
+[RobOS Security](https://rowbose.com/security/)
 
-  <article class="blog-entry" id="zero-leak-vpn-app-sandbox">
-    <div class="blog-meta">
-      <time class="blog-date" datetime="2026-10-24">Oct 24, 2026</time>
-      <span class="blog-tag">Network Namespace (`ip netns`)</span>
-      <span class="blog-tag">OpenVPN 2.7 / IPVanish</span>
-      <span class="blog-tag">3-Barrier Kernel Kill-Switch</span>
-      <span class="blog-tag">Live E2E Proof</span>
-    </div>
-    <h2><a href="#zero-leak-vpn-app-sandbox">Zero-Leak OpenVPN App Sandbox: Proving an App Never Leaks Your Real IP When the VPN Drops</a></h2>
-    <p class="blog-summary"><strong>RobOS VPN Servers</strong> and <strong>RobOS VPN Sandbox</strong> let you bind individual Linux desktop applications (such as Firefox, Transmission, or CLI tools) to an OpenVPN provider (with 3,598 built-in IPVanish server profiles) inside a dedicated Linux network namespace (<code>ip netns</code>). Even if the OpenVPN daemon crashes or is force-killed (<code>SIGKILL</code>) mid-session while the app is actively transmitting, three independent kernel barriers prevent the app from ever falling back to your normal public IP.</p>
+## Zero-leak VPN app sandbox
 
-    <div class="blog-body">
-      <figure class="blog-fig">
-        <img src="{{ '/assets/security/vpn-sandbox-killswitch-proven.png' | relative_url }}" alt="RobOS VPN Sandbox showing Firefox running inside an isolated VPN namespace and the live 5-step Kill-Switch Proof banner" loading="lazy">
-        <figcaption>E2E capture of <strong>RobOS VPN Sandbox</strong> on Ubuntu 26.04 LTS: Firefox is confined to an isolated namespace routing through IPVanish Atlanta (<code>216.131.74.203</code>) while the normal public IP (<code>105.42.88.19</code>) is blocked, and the top banner reports the live 5-step mid-session OpenVPN drop kill-switch proof.</figcaption>
-      </figure>
+Live kernel proof from October 24, 2026
 
-      <div class="blog-fig-grid">
-        <figure class="blog-fig">
-          <img src="{{ '/assets/security/vpn-servers-verified.png' | relative_url }}" alt="RobOS VPN Servers showing live OpenVPN account credential verification and 3,598 IPVanish server profiles" loading="lazy">
-          <figcaption><strong>RobOS VPN Servers</strong>: GPG/AES-256-GCM encrypted account credentials tested live against OpenVPN TLS 1.3 + <code>PUSH_REPLY</code>, paired with 3,598 bundled IPVanish server profiles filterable by country and city.</figcaption>
-        </figure>
-        <figure class="blog-fig">
-          <img src="{{ '/assets/security/vpn-sandbox-running.png' | relative_url }}" alt="RobOS VPN Sandbox showing an active Firefox session routed over tun0 with the host normal public IP blocked" loading="lazy">
-          <figcaption><strong>RobOS VPN Sandbox</strong>: Launching an application creates an ephemeral <code>robos_vpn_&lt;id&gt;</code> namespace, verifies external exit IP over <code>tun0</code> before starting the binary, and isolates browser profiles and D-Bus sessions.</figcaption>
-        </figure>
-      </div>
+**RobOS VPN Servers** and **RobOS VPN Sandbox** let you bind individual Linux desktop applications (such as Firefox, Transmission, or CLI tools) to an OpenVPN provider (with 3,598 built-in IPVanish server profiles) inside a dedicated Linux network namespace (`ip netns`). Even if the OpenVPN daemon crashes or is force-killed (`SIGKILL`) mid-session while the app is actively transmitting, three independent kernel barriers prevent the app from ever falling back to your normal public IP.
 
-      <h3>Why Traditional OS-Wide VPNs Leak When OpenVPN Stops</h3>
-      <p>On a standard desktop VPN setup, OpenVPN installs split default routes (<code>0.0.0.0/1</code> and <code>128.0.0.0/1</code>) over <code>tun0</code> on top of the host's primary default route (<code>0.0.0.0/0 via 192.168.1.1 dev enp2s0</code>). If the OpenVPN process crashes or drops the tunnel interface, the kernel automatically removes the <code>/1</code> routes on <code>tun0</code> and immediately routes in-flight sockets over the underlying host interface—exposing the user's real public IP.</p>
+![RobOS VPN Sandbox showing Firefox running inside an isolated VPN namespace and the live 5-step Kill-Switch Proof banner](../../assets/security/vpn-sandbox-killswitch-proven.png)
 
-      <h3>The 3-Barrier Kernel Architecture</h3>
-      <p>Instead of sharing the host network stack, <strong>RobOS VPN Sandbox</strong> (<a href="https://github.com/nddipiazza/robos/blob/main/packages/robos-lib/vpn-sandbox-engine.js"><code>packages/robos-lib/vpn-sandbox-engine.js</code></a>) constructs a per-application network namespace (<code>robos_vpn_&lt;id&gt;</code>) where physical interfaces do not exist and enforces three independent kernel firewall barriers:</p>
+E2E capture of **RobOS VPN Sandbox** on Ubuntu 26.04 LTS: Firefox is confined to an isolated namespace routing through IPVanish Atlanta (`216.131.74.203`) while the normal public IP (`105.42.88.19`) is blocked, and the top banner reports the live 5-step mid-session OpenVPN drop kill-switch proof.
 
-      <figure class="blog-fig">
-        <img src="{{ '/assets/security/vpn-killswitch-architecture.png' | relative_url }}" alt="Technical architecture diagram of the RobOS Zero-Leak OpenVPN Network Namespace Sandbox and 3-Barrier Kernel Kill-Switch" loading="lazy">
-        <figcaption>Technical schematic of the 3-Barrier Linux Kernel Kill-Switch inside <code>robos_vpn_&lt;id&gt;</code>.</figcaption>
-      </figure>
+![RobOS VPN Servers showing live OpenVPN account credential verification and 3,598 IPVanish server profiles](../../assets/security/vpn-servers-verified.png)
 
-      <pre class="mermaid">
+**RobOS VPN Servers**: GPG/AES-256-GCM encrypted account credentials tested live against OpenVPN TLS 1.3 + `PUSH_REPLY`, paired with 3,598 bundled IPVanish server profiles filterable by country and city.
+
+![RobOS VPN Sandbox showing an active Firefox session routed over tun0 with the host normal public IP blocked](../../assets/security/vpn-sandbox-running.png)
+
+**RobOS VPN Sandbox**: Launching an application creates an ephemeral `robos_vpn_<id>` namespace, verifies external exit IP over `tun0` before starting the binary, and isolates browser profiles and D-Bus sessions.
+
+### Why Traditional OS-Wide VPNs Leak When OpenVPN Stops
+
+On a standard desktop VPN setup, OpenVPN installs split default routes (`0.0.0.0/1` and `128.0.0.0/1`) over `tun0` on top of the host's primary default route (`0.0.0.0/0 via 192.168.1.1 dev enp2s0`). If the OpenVPN process crashes or drops the tunnel interface, the kernel automatically removes the `/1` routes on `tun0` and immediately routes in-flight sockets over the underlying host interface—exposing the user's real public IP.
+
+### The 3-Barrier Kernel Architecture
+
+Instead of sharing the host network stack, **RobOS VPN Sandbox** ([`packages/robos-lib/vpn-sandbox-engine.js`](https://github.com/nddipiazza/robos/blob/main/packages/robos-lib/vpn-sandbox-engine.js)) constructs a per-application network namespace (`robos_vpn_<id>`) where physical interfaces do not exist and enforces three independent kernel firewall barriers:
+
+![Technical architecture diagram of the RobOS Zero-Leak OpenVPN Network Namespace Sandbox and 3-Barrier Kernel Kill-Switch](../../assets/security/vpn-killswitch-architecture.png)
+
+Technical schematic of the 3-Barrier Linux Kernel Kill-Switch inside `robos_vpn_<id>`.
+
+```mermaid
 flowchart LR
   subgraph NS["Isolated Linux Network Namespace (robos_vpn_25db)"]
     APP["Sandboxed App (Firefox / Transmission)<br/>uid=1000, CAP_NET_ADMIN stripped"]
-    DNS["Namespace DNS &amp; NSS<br/>/etc/netns/robos_vpn_25db/resolv.conf<br/>nsswitch.conf: hosts: files dns"]
+    DNS["Namespace DNS & NSS<br/>/etc/netns/robos_vpn_25db/resolv.conf<br/>nsswitch.conf: hosts: files dns"]
     IPT_NS["Barrier 1: In-Namespace iptables OUTPUT<br/>Policy: DROP<br/>1. -o lo ACCEPT<br/>2. -o tun+ ACCEPT<br/>3. -o veth_n_25db -d 216.131.74.202:443/udp -m owner --uid-owner 0 ACCEPT<br/>4. -o veth_n_25db DROP (blocks uid 1000 -> EPERM)"]
     OVPN["OpenVPN 2.7 Daemon<br/>uid=0 (--dns-updown disable)"]
     TUN0["tun0 (172.21.23.221)"]
@@ -95,33 +76,28 @@ flowchart LR
     IPT_NAT -->|Encrypted OpenVPN Carrier| VPNSRV
     IPT_FWD -.->|0 packets allowed| REALIP
   end
-      </pre>
+```
 
-      <ol>
-        <li><strong>Barrier 1 — In-Namespace <code>iptables</code> Default-DROP + UID Owner Lock:</strong> The target application is spawned as the unprivileged desktop user (<code>uid 1000</code>) with <code>setpriv --inh-caps=-net_admin,-net_raw</code> so it can never alter routes or firewall rules. Inside <code>robos_vpn_&lt;id&gt;</code>, <code>iptables -P OUTPUT DROP</code> and <code>ip6tables -P OUTPUT DROP</code> drop all traffic by default. Only <code>-o tun+</code> is open to <code>uid 1000</code>. On the carrier link <code>veth_n_&lt;id&gt;</code>, only <code>-m owner --uid-owner 0</code> (the root OpenVPN daemon) destined to the exact VPN server IP and port (<code>216.131.74.202:443/udp</code>) is accepted, followed immediately by <code>-A OUTPUT -o veth_n_&lt;id&gt; -j DROP</code>. When <code>openvpn</code> stops and <code>tun0</code> vanishes, any packet sent by the app is routed toward <code>veth_n_&lt;id&gt;</code> and immediately rejected by the kernel with <code>EPERM</code>.</li>
-        <li><strong>Barrier 2 — Host Kernel <code>FORWARD</code> Chain Lock (<code>ROBOS_VPN_FWD_&lt;id&gt;</code>):</strong> On the host side of the virtual Ethernet cable (<code>veth_h_&lt;id&gt;</code>), a dedicated chain inserted at <code>FORWARD 1</code> only permits packets from <code>10.203.X.2/32</code> to <code>&lt;vpn_server_ip&gt;/32:&lt;vpn_port&gt;</code> and unconditionally <code>DROP</code>s all other traffic from <code>veth_h_&lt;id&gt;</code> before NAT.</li>
-        <li><strong>Barrier 3 — Destination-Scoped Host <code>POSTROUTING</code> NAT:</strong> The host <code>MASQUERADE</code> rule is scoped strictly to <code>-s 10.203.X.2/32 -d &lt;vpn_server_ip&gt;/32 -p udp --dport 443</code>. Even if <code>FORWARD</code> did not exist, the host kernel has no NAT translation rule to masquerade <code>10.203.X.2</code> onto the normal public IP for any other destination.</li>
-      </ol>
+1.  **Barrier 1 — In-Namespace `iptables` Default-DROP + UID Owner Lock:** The target application is spawned as the unprivileged desktop user (`uid 1000`) with `setpriv --inh-caps=-net_admin,-net_raw` so it can never alter routes or firewall rules. Inside `robos_vpn_<id>`, `iptables -P OUTPUT DROP` and `ip6tables -P OUTPUT DROP` drop all traffic by default. Only `-o tun+` is open to `uid 1000`. On the carrier link `veth_n_<id>`, only `-m owner --uid-owner 0` (the root OpenVPN daemon) destined to the exact VPN server IP and port (`216.131.74.202:443/udp`) is accepted, followed immediately by `-A OUTPUT -o veth_n_<id> -j DROP`. When `openvpn` stops and `tun0` vanishes, any packet sent by the app is routed toward `veth_n_<id>` and immediately rejected by the kernel with `EPERM`.
+2.  **Barrier 2 — Host Kernel `FORWARD` Chain Lock (`ROBOS_VPN_FWD_<id>`):** On the host side of the virtual Ethernet cable (`veth_h_<id>`), a dedicated chain inserted at `FORWARD 1` only permits packets from `10.203.X.2/32` to `<vpn_server_ip>/32:<vpn_port>` and unconditionally `DROP`s all other traffic from `veth_h_<id>` before NAT.
+3.  **Barrier 3 — Destination-Scoped Host `POSTROUTING` NAT:** The host `MASQUERADE` rule is scoped strictly to `-s 10.203.X.2/32 -d <vpn_server_ip>/32 -p udp --dport 443`. Even if `FORWARD` did not exist, the host kernel has no NAT translation rule to masquerade `10.203.X.2` onto the normal public IP for any other destination.
 
-      <h3>Live 5-Phase End-to-End Kill-Switch Proof</h3>
-      <p>To prove that stopping OpenVPN mid-session never exposes the host's real IP, the automated E2E test suite (<a href="https://github.com/nddipiazza/robos/blob/main/tests/e2e/vpn-sandbox-killswitch-proof.test.cjs"><code>tests/e2e/vpn-sandbox-killswitch-proof.test.cjs</code></a>) executes <code>proveKillSwitchOnVpnDrop()</code> against the live Linux kernel:</p>
+### Live 5-Phase End-to-End Kill-Switch Proof
 
-      <ol>
-        <li><strong>Phase 1 — Host Baseline:</strong> Queries <code>https://api.ipify.org</code> on the host outside the sandbox and records the real public IP (<code>105.42.88.19</code>).</li>
-        <li><strong>Phase 2 — In-Namespace Egress While OpenVPN (<code>tun0</code>) is UP:</strong> Starts an isolated namespace (<code>robos_vpn_25db</code>) connected to IPVanish Atlanta (<code>atl-a01.ipvanish.com</code>). Running inside <code>robos_vpn_25db</code> as unprivileged user <code>uid 1000</code> with <code>CAP_NET_ADMIN</code> stripped, the test queries <code>https://api.ipify.org</code> and verifies the returned IP is the VPN exit IP (<code>216.131.74.203</code>, tunnel IP <code>172.21.23.221</code>) and never <code>105.42.88.19</code>.</li>
-        <li><strong>Phase 3 — Force-Kill OpenVPN Mid-Flight (<code>kill -9</code>):</strong> Sends <code>SIGKILL</code> to the OpenVPN daemon inside <code>robos_vpn_25db</code> while leaving the namespace, the running app, and the fallback default route (<code>default via 10.203.41.1 dev veth_n_25db</code>) up. Verifies <code>tun0</code> is destroyed.</li>
-        <li><strong>Phase 4 — 4 Post-Kill Egress Probes from the Running App:</strong> With <code>tun0</code> gone and the <code>veth_n_25db</code> default route active, the unprivileged app inside <code>robos_vpn_25db</code> attempts four distinct egress connections:
-          <ul>
-            <li><strong>Probe A (HTTPS IP Check):</strong> <code>GET https://api.ipify.org</code> → <code>leaked: false</code> (blocked: <code>EAI_AGAIN</code>, UDP DNS packets dropped).</li>
-            <li><strong>Probe B (Direct TCP to Public IP):</strong> <code>net.connect('1.1.1.1', 80)</code> bypassing DNS → <code>leaked: false</code> (blocked: <code>ETIMEDOUT</code>, TCP SYN packets dropped).</li>
-            <li><strong>Probe C (Direct UDP DNS Packet):</strong> <code>dgram.send('8.8.8.8', 53)</code> → <code>leaked: false</code> (blocked immediately by kernel: <code>EPERM</code>).</li>
-            <li><strong>Probe D (Direct UDP to Whitelisted VPN Server IP as App UID):</strong> <code>dgram.send('216.131.74.202', 443)</code> as <code>uid 1000</code> → <code>leaked: false</code> (blocked immediately by kernel: <code>EPERM</code> because <code>-m owner --uid-owner 0</code> only allows <code>uid 0</code>).</li>
-          </ul>
-        </li>
-        <li><strong>Phase 5 — Kernel <code>iptables</code> Packet Counter Proof:</strong> Inspects <code>ip netns exec robos_vpn_25db iptables -L OUTPUT -v -n -x</code> and verifies that <code>14</code> packets (<code>1,070</code> bytes) were intercepted and dropped by <code>-A OUTPUT -o veth_n_25db -j DROP</code>, with <code>0</code> packets leaking to <code>105.42.88.19</code>.</li>
-      </ol>
+To prove that stopping OpenVPN mid-session never exposes the host's real IP, the automated E2E test suite ([`tests/e2e/vpn-sandbox-killswitch-proof.test.cjs`](https://github.com/nddipiazza/robos/blob/main/tests/e2e/vpn-sandbox-killswitch-proof.test.cjs)) executes `proveKillSwitchOnVpnDrop()` against the live Linux kernel:
 
-      <div class="blog-log"># Run the live kernel E2E kill-switch proof
+1.  **Phase 1 — Host Baseline:** Queries `https://api.ipify.org` on the host outside the sandbox and records the real public IP (`105.42.88.19`).
+2.  **Phase 2 — In-Namespace Egress While OpenVPN (`tun0`) is UP:** Starts an isolated namespace (`robos_vpn_25db`) connected to IPVanish Atlanta (`atl-a01.ipvanish.com`). Running inside `robos_vpn_25db` as unprivileged user `uid 1000` with `CAP_NET_ADMIN` stripped, the test queries `https://api.ipify.org` and verifies the returned IP is the VPN exit IP (`216.131.74.203`, tunnel IP `172.21.23.221`) and never `105.42.88.19`.
+3.  **Phase 3 — Force-Kill OpenVPN Mid-Flight (`kill -9`):** Sends `SIGKILL` to the OpenVPN daemon inside `robos_vpn_25db` while leaving the namespace, the running app, and the fallback default route (`default via 10.203.41.1 dev veth_n_25db`) up. Verifies `tun0` is destroyed.
+4.  **Phase 4 — 4 Post-Kill Egress Probes from the Running App:** With `tun0` gone and the `veth_n_25db` default route active, the unprivileged app inside `robos_vpn_25db` attempts four distinct egress connections:
+    -   **Probe A (HTTPS IP Check):** `GET https://api.ipify.org` → `leaked: false` (blocked: `EAI_AGAIN`, UDP DNS packets dropped).
+    -   **Probe B (Direct TCP to Public IP):** `net.connect('1.1.1.1', 80)` bypassing DNS → `leaked: false` (blocked: `ETIMEDOUT`, TCP SYN packets dropped).
+    -   **Probe C (Direct UDP DNS Packet):** `dgram.send('8.8.8.8', 53)` → `leaked: false` (blocked immediately by kernel: `EPERM`).
+    -   **Probe D (Direct UDP to Whitelisted VPN Server IP as App UID):** `dgram.send('216.131.74.202', 443)` as `uid 1000` → `leaked: false` (blocked immediately by kernel: `EPERM` because `-m owner --uid-owner 0` only allows `uid 0`).
+5.  **Phase 5 — Kernel `iptables` Packet Counter Proof:** Inspects `ip netns exec robos_vpn_25db iptables -L OUTPUT -v -n -x` and verifies that `14` packets (`1,070` bytes) were intercepted and dropped by `-A OUTPUT -o veth_n_25db -j DROP`, with `0` packets leaking to `105.42.88.19`.
+
+```text
+# Run the live kernel E2E kill-switch proof
 ROBOS_VPN_LIVE_E2E=1 node --test tests/e2e/vpn-sandbox-killswitch-proof.test.cjs
 
 # Output from Ubuntu 26.04 LTS verification host:
@@ -144,20 +120,13 @@ ROBOS_VPN_LIVE_E2E=1 node --test tests/e2e/vpn-sandbox-killswitch-proof.test.cjs
   "ipLeakedAfterDrop": false,
   "droppedPacketsInKernel": 14,
   "iptablesOutputTable": "Chain OUTPUT (policy DROP 0 packets, 0 bytes)\n    pkts      bytes target     prot opt in     out     source               destination         \n       0        0 ACCEPT     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           \n      19     2090 ACCEPT     all  --  *      tun+    0.0.0.0/0            0.0.0.0/0           \n      28     5694 ACCEPT     udp  --  *      veth_n_25db  0.0.0.0/0            216.131.74.202       udp dpt:443 owner UID match 0\n      14     1070 DROP       all  --  *      veth_n_25db  0.0.0.0/0            0.0.0.0/0"
-}</div>
-    </div>
+}
+```
 
-    <div class="blog-links">
-      <a href="{{ '/vpn-sandbox/' | relative_url }}">RobOS VPN Sandbox app page →</a>
-      <a href="{{ '/vpn-servers/' | relative_url }}">RobOS VPN Servers app page →</a>
-      <a href="https://github.com/nddipiazza/robos/blob/main/tests/e2e/vpn-sandbox-killswitch-proof.test.cjs">E2E Kill-Switch Proof test source →</a>
-      <a href="https://github.com/nddipiazza/robos/blob/main/packages/robos-lib/vpn-sandbox-engine.js">Sandbox Engine source →</a>
-      <span class="blog-commits">Commits: <a href="https://github.com/nddipiazza/robos/commit/b0215d20">b0215d20</a> · <a href="https://github.com/nddipiazza/robos/commit/a0cc08a3">a0cc08a3</a></span>
-    </div>
-  </article>
+### Related resources
 
-</div>
-<script type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.0/dist/mermaid.esm.min.mjs';
-  mermaid.initialize({ startOnLoad: true, theme: 'dark' });
-</script>
+- [RobOS VPN Sandbox app page](https://rowbose.com/vpn-sandbox/)
+- [RobOS VPN Servers app page](https://rowbose.com/vpn-servers/)
+- [E2E Kill-Switch Proof test source](https://github.com/nddipiazza/robos/blob/main/tests/e2e/vpn-sandbox-killswitch-proof.test.cjs)
+- [Sandbox Engine source](https://github.com/nddipiazza/robos/blob/main/packages/robos-lib/vpn-sandbox-engine.js)
+- Evidence commits [b0215d20](https://github.com/nddipiazza/robos/commit/b0215d20) and [a0cc08a3](https://github.com/nddipiazza/robos/commit/a0cc08a3)
