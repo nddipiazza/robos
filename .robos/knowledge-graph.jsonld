@@ -20398,6 +20398,703 @@
       "robos:tooltip": "Interactive Guided Tour for Remote Execution Studio",
       "robos:videoPath": "assets/videos/walkthroughs/re-studio-demo.mp4",
       "robos:walkthroughPath": "docs/big-wins/remote-execution-studio.md"
+    },
+    {
+      "@id": "urn:robos:elearning:course:godot-jrpg-development",
+      "@type": [
+        "oslc_am:Resource",
+        "robos:ELearning",
+        "schema:Course"
+      ],
+      "dcterms:description": "Build skills in the real Quest: Warrior Dragon project, from your first scene and GDScript function to schema-validated content, turn-based battle, save/load and a tested export. Every lab can be completed by hand or with an optional coding agent.",
+      "dcterms:references": [
+        "https://www.packtpub.com/en-us/product/godot-4-game-development-projects-9781804610404",
+        "https://github.com/munificent/game-programming-patterns/tree/master/book",
+        "https://www.routledge.com/rsc/downloads/Game_Design_Workshop_Chapter_1.pdf",
+        "https://www.routledge.com/Game-Balance/Romero-Schreiber/p/book/9781498799577",
+        "https://gamebalanceconcepts.wordpress.com/2010/08/18/level-7-advancement-progression-and-pacing/",
+        "https://www.redblobgames.com/pathfinding/a-star/introduction.html",
+        "https://json-schema.org/understanding-json-schema/"
+      ],
+      "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
+      "robos:difficulty": "Beginner to Intermediate",
+      "robos:estimatedDuration": "13 hours of guided work",
+      "robos:gitopsFile": ".robos/elearning.yaml",
+      "robos:modules": [
+        {
+          "body": "Install [Godot 4.7.2 Standard](https://godotengine.org/download/archive/4.7.2-stable/) and Git. Python 3 comes in when you validate data. The engine edition is Standard because the project uses GDScript. On Windows the Godot ZIP includes a console executable. Point a terminal at that executable when you need logs.\n\nOpen a terminal in your clone and start a practice branch. In Godot’s Project Manager choose **Import**, select `games/quest-warrior-dragon/project.godot`, then let it finish scanning. The renderer is already set to Compatibility. All commands from lesson 2 onward use paths relative to the game folder unless a step says otherwise. Press **F5** inside the editor. Use the arrow keys and **Z** or **Enter** on the title and save screens. Start a fresh slot, then release the key after each menu choice. Keep any saves you care about in a different slot.\n\n```sh\ngit clone https://github.com/nddipiazza/robos.git\ncd robos\ngit switch -c study/warrior-dragon\n```\n\nWrite down the Godot version, Git revision (`git rev-parse --short HEAD`), and the first scene you can control. If the editor opens an empty gray window, check **Output** for import errors before changing a script. A clone with the wrong project selected can also launch successfully. Read the title in the editor’s top bar.\n\nFor the debug-launcher labs, put Godot on PATH or set `DW_GODOT_BIN` to its absolute executable path. The PowerShell scripts use that environment variable and the Bash scripts also look for a command named `godot` or `godot4`.",
+          "durationMinutes": 25,
+          "id": "setup",
+          "labStepDetails": [
+            {
+              "expected": "The title and save selection work, then the hero appears in the throne room."
+            },
+            {
+              "expected": "You can reproduce the launch and name the engine version and commit."
+            }
+          ],
+          "labSteps": [
+            "Run the project from the title screen to a new adventure.",
+            "Quit and launch with F5 again from the same checkout."
+          ],
+          "overview": "Import Quest: Warrior Dragon, run it twice, and record a baseline you can return to.",
+          "quiz": [
+            {
+              "answer": "Before changing the game.",
+              "explanation": "A baseline gives a failing revision something concrete to compare against.",
+              "options": [
+                "After applying all lab edits.",
+                "Only when the game crashes.",
+                "Before changing the game."
+              ],
+              "question": "When do you record the known-good baseline?"
+            }
+          ],
+          "title": "Boot the actual game"
+        },
+        {
+          "body": "Open `scenes/ThroneRoom.tscn`. It defines a `Node2D` root, named `ThroneRoom`, and attaches `scripts/ThroneRoom.gd`. The saved tree is small because the script builds much of the room while running. Switch the scene dock to **Remote** while the game is in the room. Expand the live instance and find children that were created by `_ready()`.\n\nA scene is a saved node tree. An instance is the live tree made from it. Break in `ThroneRoom._ready()` and press **F6** with the room tab selected. In this project F5 follows the actual title scene in `project.godot`. F6 runs the currently selected scene and still loads autoloads. Use F5 when proving a title-to-room flow and F6 when you need a quick room probe. Click Continue in the debugger if execution is paused.\n\nAdd a temporary `print(get_path())` inside the existing `_ready()` body. Run the room. The string identifies the live node. Remove the print once you can point to the node in the Remote tree. Read [Bradfield’s Godot introduction](https://subscription.packtpub.com/book/game-development/9781804610404/1/ch01lvl1sec01/chapter-1-introduction-to-godot-40) alongside the [Godot scenes and nodes lesson](https://docs.godotengine.org/en/4.6/getting_started/step_by_step/nodes_and_scenes.html).",
+          "durationMinutes": 30,
+          "id": "scene-tree",
+          "labStepDetails": [
+            {
+              "expected": "The breakpoint hits when the throne room enters the running tree."
+            },
+            {
+              "expected": "Explain where the node comes from and why it is absent from the saved tree."
+            }
+          ],
+          "labSteps": [
+            "Find the script resource on the ThroneRoom root and set a breakpoint in _ready().",
+            "Inspect the Remote tree and identify one child created by script."
+          ],
+          "overview": "Find the same room as a saved scene, a GDScript and an instance running in memory.",
+          "quiz": [
+            {
+              "answer": "The Remote tree while the game is running.",
+              "explanation": "The saved scene and the running instance can have different children.",
+              "options": [
+                "The saved scene in the FileSystem dock.",
+                "The Input Map in Project Settings.",
+                "The Remote tree while the game is running."
+              ],
+              "question": "Which tree shows children created by running GDScript?"
+            }
+          ],
+          "title": "Read a scene and its live node tree"
+        },
+        {
+          "body": "Make a scratch file `study_step.gd` in the game directory. The engine calls `_initialize()` because the script extends `SceneTree`. The test provides a complete input and an exact expected result. Keep this file on your practice branch or outside the production change.\n\n```gdscript\nextends SceneTree\n\nfunc next_cell(tile: Vector2i, direction: Vector2i) -> Vector2i:\n    return tile + direction\n\nfunc _initialize() -> void:\n    var target := next_cell(Vector2i(5, 5), Vector2i.DOWN)\n    if target != Vector2i(5, 6):\n        push_error(\"Expected (5, 6), got %s\" % target)\n        quit(1)\n        return\n    print(\"Movement calculation passed\")\n    quit(0)\n```\n\nFrom `games/quest-warrior-dragon`, run `godot --headless --path . --script res://study_step.gd`. Replace `godot` with your executable path if needed. The type annotation declares what each argument must be. `:=` infers a type from the right-hand side. A grid cell is a `Vector2i` pair, so it retains exact integer columns and rows. Next, change the expected row to 7 and run it again. The deliberate failure proves the test can catch a mistake. Restore the 6, add a leftward case, and inspect `ThroneRoom.move_hero()` for the same target calculation.",
+          "durationMinutes": 35,
+          "id": "gdscript",
+          "labStepDetails": [
+            {
+              "expected": "The process exits with code 1 and names the expected and actual values."
+            },
+            {
+              "expected": "Both cases pass; left produces (4, 5)."
+            }
+          ],
+          "labSteps": [
+            "Run the scratch script once with an intentionally incorrect expected cell.",
+            "Restore the expectation and add a leftward example from (5, 5)."
+          ],
+          "overview": "Use a small arithmetic function to learn arguments, return types, branching and a standalone test.",
+          "quiz": [
+            {
+              "answer": "The row increases.",
+              "explanation": "In screen coordinates, positive Y points down.",
+              "options": [
+                "The column increases.",
+                "The row decreases.",
+                "The row increases."
+              ],
+              "question": "Which coordinate changes for a downward step in Godot’s 2D grid?"
+            }
+          ],
+          "title": "Write and test a typed GDScript function"
+        },
+        {
+          "body": "In **Project Settings → Input Map**, expand `move_down`. Open `_handle_move_input()` in `scripts/ThroneRoom.gd` and follow its call to `move_hero(dir)`. The direction expresses intent. A target tile is the current tile plus that direction. Walkability is checked before translating the sprite. `_update_hero_movement(delta)` advances the visual step over time.\n\nUse the debug launcher from the game directory. These commands place the hero at the same cell on each run.\n\n```text\nPowerShell: .\\debug.ps1 -Scene ThroneRoom -Tile 5,5 -Facing down\nBash:       ./debug.sh --scene ThroneRoom --tile 5,5 --facing down\n```\n\nAt a breakpoint in `move_hero`, inspect the logical cell, the candidate and the moving flag. Walk down twice toward the door, then press down again. Facing can change when movement is blocked. Room screens can interpolate at a different speed from the overworld, so describe the collision in cells first. If one press seems to move twice, tap the key and watch for repeated sampling of a held action. Put your trace at the step boundary, where one accepted move can be counted.",
+          "durationMinutes": 40,
+          "id": "movement",
+          "labStepDetails": [
+            {
+              "expected": "The logical column is still 5 and one row is added."
+            },
+            {
+              "expected": "The hero remains at (5, 7), facing down."
+            }
+          ],
+          "labSteps": [
+            "Trace a legal press from (5, 5) to (5, 6).",
+            "Attempt the locked door from (5, 7)."
+          ],
+          "overview": "Trace a legal step and a rejected step in the real throne room.",
+          "quiz": [
+            {
+              "answer": "The candidate cell must pass the movement rules.",
+              "explanation": "Checking before movement prevents the visual and logical positions from drifting apart.",
+              "options": [
+                "The wall sprite must receive focus.",
+                "The pixel position must cross into the next cell.",
+                "The candidate cell must pass the movement rules."
+              ],
+              "question": "What must happen before the visual walk starts?"
+            }
+          ],
+          "title": "Follow a key from input to a committed tile"
+        },
+        {
+          "body": "Read `data/v1/tile_walkability.json` next to `scripts/TileWalkability.gd`. Then open `WorldMap._is_walkable()` and find the overworld terrain check. A pixel picture tells the player where a wall appears. The rules decide whether a coordinate can be occupied. A gate can draw a new tile and still block movement if its logical state was never updated.\n\nFor a new map, try Godot’s `TileMapLayer`. In an unsaved or practice scene, add a `TileMapLayer` under `Node2D`, create its `TileSet`, set the tile size to match an image you made, and drag the image into the TileSet sources as an atlas. Paint one row of floor tiles and one wall row. Toggle **Debug → Visible Collision Shapes** after enabling a TileSet physics layer and painting a collision polygon on a wall tile. The shipped room uses grid rules, so a lab TileMapLayer is an illustration of the Godot tool, not a replacement for the room’s map representation.\n\nUse the built-in conversion around a transformed TileMapLayer. For screen click coordinates obtained in global canvas space, converting straight to cells can appear correct until someone moves the layer.\n\n```gdscript\nvar cell := tile_layer.local_to_map(tile_layer.to_local(global_point))\nvar center := tile_layer.to_global(tile_layer.map_to_local(cell))\n```\n\n[Godot TileMapLayer reference](https://docs.godotengine.org/en/4.6/classes/class_tilemaplayer.html)",
+          "durationMinutes": 45,
+          "id": "terrain",
+          "labStepDetails": [
+            {
+              "expected": "Explain why a locked door needs a rule in addition to a graphic."
+            },
+            {
+              "expected": "Your local/global conversion still lands in the same painted cell."
+            }
+          ],
+          "labSteps": [
+            "Find the locked-door tile ID and compare its handling with a walkable floor.",
+            "Paint two tile types in a practice TileMapLayer, then move the layer offset."
+          ],
+          "overview": "Read the game’s tile IDs, then paint a small Godot TileMapLayer to see what the editor supplies.",
+          "quiz": [
+            {
+              "answer": "The tile layer expects a point in its own coordinate space.",
+              "explanation": "The layer’s transform includes the offset or scale a parent can apply.",
+              "options": [
+                "Tile IDs are always global positions.",
+                "TileSet collision offsets can only be integers.",
+                "The tile layer expects a point in its own coordinate space."
+              ],
+              "question": "Why convert a global point with to_local before local_to_map?"
+            }
+          ],
+          "title": "Separate the visible map from walkability"
+        },
+        {
+          "body": "Open `scripts/WalkSprite.gd` and `data/v1/sprite_frames.json`. Find which frame or crop the room passes to its sprite setup. View the game at native scale and at an integer multiple. Pixel art should have hard edges. If it blurs, inspect texture filtering and scaling before repainting the atlas.\n\nThe camera can still be panning between tile centers after the logical step has committed. Use time-based interpolation for presentation. Sample movement on the engine’s update, but award a completed-step effect at one transition. For example, `WorldMap._apply_swamp_damage()` is a step effect, so it belongs with a completed world step. Subtracting HP every drawn frame would make identical walks cost different amounts on a fast machine.\n\nIn the throne room, put a breakpoint at the completion edge in `_update_hero_movement`, walk once and count the hits. Then test the door bump. It should still change the facing where appropriate, but it should never fire the step-completed branch. Look at [Godot’s rendering resolution and scaling guide](https://docs.godotengine.org/en/4.6/tutorials/rendering/multiple_resolutions.html) if the map and HUD disagree about scaling.",
+          "durationMinutes": 35,
+          "id": "animation",
+          "labStepDetails": [
+            {
+              "expected": "The camera can be between centers while the hero’s committed logical tile remains an integer pair."
+            },
+            {
+              "expected": "The clean step reaches completion once; the wall bump does not."
+            }
+          ],
+          "labSteps": [
+            "Pause a successful move midway and inspect the camera position and committed cell.",
+            "Count the completion edge for a clean step and a wall bump."
+          ],
+          "overview": "Use one completed step to explain facing, walk frames, tweening and pixel scaling.",
+          "quiz": [
+            {
+              "answer": "At the completed-step boundary.",
+              "explanation": "A step effect belongs to the committed movement event.",
+              "options": [
+                "On every frame the hero is visible.",
+                "On every press even if the tile is blocked.",
+                "At the completed-step boundary."
+              ],
+              "question": "Where should HP loss for a dangerous tile occur?"
+            }
+          ],
+          "title": "Keep grid movement and sprite feedback in sync"
+        },
+        {
+          "body": "Open the throne room command menu with **B**, then press an arrow key. The UI cursor moves; the hero keeps the same cell. Close it with **X** and press the arrow again. Now the action means movement. Read `_process()` in `scripts/ThroneRoom.gd` and find the checks that gate the movement handler. Read `src/ui/MenuKit.gd` for presentation helpers.\n\nIn new Godot UI, try making a small `Control` node with two Buttons. Connect `pressed` in the Node dock. Set a button’s focus on menu open. `Control` can consume events before a scene handler using `_unhandled_input` receives them. The shipped game also polls actions, so prevent its movement branch from running while the modal owns the controls. Consuming an event by itself does not stop another script polling `Input`.\n\n[Robert Nystrom’s Command chapter](https://gameprogrammingpatterns.com/command.html) gives you a reason to bind named actions to game commands. Have both humans and any test automation use the same action path.",
+          "durationMinutes": 30,
+          "id": "input-ui",
+          "labStepDetails": [
+            {
+              "expected": "Navigation changes the highlighted option while the cell stays fixed."
+            },
+            {
+              "expected": "Explain whether your observed second action is a held direction or a second menu activation."
+            }
+          ],
+          "labSteps": [
+            "Record the hero’s cell while you move the menu cursor and dismiss the menu.",
+            "Hold left as you dismiss the command menu, then retest with separate taps."
+          ],
+          "overview": "Use the in-game command menu to see how the same keys have different meanings in different modes.",
+          "quiz": [
+            {
+              "answer": "Polling asks for an action’s state independently of event propagation.",
+              "explanation": "A mode check is still needed for code that independently polls the action.",
+              "options": [
+                "Godot UI buttons always move their parent scene.",
+                "InputMap removes a binding after every key press.",
+                "Polling asks for an action’s state independently of event propagation."
+              ],
+              "question": "Why can polling Input still move the hero after a UI event was handled?"
+            }
+          ],
+          "title": "Give menus and dialogue ownership of input"
+        },
+        {
+          "body": "Open `data/v1/monsters.json` and `schemas/v1/monsters.schema.json`. JSON is the record. JSON Schema says what a valid record looks like: required fields, data types and ranges. Some RobOS docs call these records and links a **knowledge graph**. For this lab, they are files and identifiers: the encounter picks `slime`, then the runtime looks up `slime`. You can read and edit the data in a text editor.\n\nA Slime starts with `hp_min = 3` and `hp_max = 3`. Set both to 5 locally. This gives an exact test without depending on which value a random HP roll selects. Open `BattleOverlay.gd` and put a breakpoint in `start_battle()` where HP is assigned. Inspect the dictionary passed from `BattleTest._ready()`, or use a temporary print. Read the assigned HP rather than counting swings, since dodge and attack ranges vary.\n\n```text\npython -m pip install jsonschema\npython tools/validate_v1_schemas.py\nPowerShell: .\\debug.ps1 -Scene BattleTest -Monster slime -HeroLevel 1\nBash:       ./debug.sh --scene BattleTest --monster slime --hero-level 1\n```\n\nRun these from the game folder. On a Python installation that manages system packages, activate a virtual environment before using pip. Read [JSON Schema’s object reference](https://json-schema.org/understanding-json-schema/reference/object) and [Nystrom’s Type Object chapter](https://gameprogrammingpatterns.com/type-object.html). Generated scripts under `src/generated/v1/` are derived from schemas. For a data-only edit, leave the generator output alone.",
+          "durationMinutes": 45,
+          "id": "schema",
+          "labStepDetails": [
+            {
+              "expected": "The validator passes and the initialized monster has 5 HP."
+            },
+            {
+              "expected": "The invalid type is rejected and the restored data passes."
+            }
+          ],
+          "labSteps": [
+            "Validate and run an isolated Slime battle after changing both HP bounds to 5.",
+            "Set hp_min to the string \"5\", run the validator, then put the data back."
+          ],
+          "overview": "Follow the Slime from authoring data to the live battle overlay by making one reversible change.",
+          "quiz": [
+            {
+              "answer": "The monster JSON record.",
+              "explanation": "A data value can change without making a new allowable shape.",
+              "options": [
+                "The schema’s description string.",
+                "The generated class’s file name.",
+                "The monster JSON record."
+              ],
+              "question": "Which file controls one monster’s HP value?"
+            }
+          ],
+          "title": "Change a monster with JSON and JSON Schema"
+        },
+        {
+          "body": "A typo like `slmie` can match an identifier pattern and still point at nothing. Build a second validation layer after the shape check. Inspect `data/v1/encounter_zones.json` for example monster lists, then `data/v1/worldmap_zones.json` and the runtime lookup in `WorldMap._check_encounter()`. Determine which fields are arrays and which strings are identifiers before writing your loop. In the game, schemas document record shapes while runtime lookups and tests enforce relationships among records.\n\nStart from a set of known keys. If the validator prints both the collection and the invalid value, you can fix the cause before launching Godot.\n\n```python\nkeys = {row[\"key\"] for row in monsters}\nmissing = sorted(set(encounter_keys) - keys)\nif missing:\n    raise SystemExit(f\"Unknown encounter monster keys: {missing}\")\n```\n\nThe example expects `monsters` and `encounter_keys` you read from the JSON structures. First pass the real keys, then inject one invented missing key into a temporary copy or the test input. Avoid changing the runtime’s fallback just to make a miss look harmless. Use the same idea for shop items, chest IDs and stair destinations. [Structuring JSON Schema](https://json-schema.org/understanding-json-schema/structuring) explains `$ref` between schemas; a game record pointing to another record by string is a separate relationship.",
+          "durationMinutes": 40,
+          "id": "relationships",
+          "labStepDetails": [
+            {
+              "expected": "Both IDs resolve to records in monsters.json."
+            },
+            {
+              "expected": "The message names the missing key and the process reports failure."
+            }
+          ],
+          "labSteps": [
+            "List two real monsters referenced by the overworld selection path.",
+            "Run your cross-file check with a misspelled ID in its input."
+          ],
+          "overview": "Write a cross-file check for encounter monster IDs.",
+          "quiz": [
+            {
+              "answer": "The cross-file identifier check.",
+              "explanation": "Correct syntax and type do not guarantee the referenced record exists.",
+              "options": [
+                "JSON parsing, because the string is misspelled.",
+                "A texture import check.",
+                "The cross-file identifier check."
+              ],
+              "question": "A shape-valid encounter refers to slmie but monsters.json has only slime. Which check should fail?"
+            }
+          ],
+          "title": "Check references the schema cannot see"
+        },
+        {
+          "body": "Start in the throne room. Use **TALK** from the command menu while facing a character, then try it from an empty direction. Find the TALK command in `scripts/ThroneRoom.gd` and follow the target lookup. Compare `data/v1/npcs.json` with `data/v1/dialogue.json` and read which path the throne room actually uses for the NPC you select. Different scenes can own special dialogue in code. Before editing a line, prove that the file you plan to change is used by this scene.\n\nTreat text paging like a tiny state machine. One input advances or finishes a page. At the end, control returns to the field. Test the longest line at the game’s ordinary viewport. Dialogue text that fits when the editor window is wide can still clip against a fixed box.\n\nFor a practice edit, make one speaker’s line say something you can recognize, then reproduce it with the same cell and facing. Restore the line and verify the original. [Fullerton’s opening design chapter](https://www.routledge.com/rsc/downloads/Game_Design_Workshop_Chapter_1.pdf) supports a simple playtest here: ask someone to say what they would do next after one conversation without explaining the map to them.",
+          "durationMinutes": 30,
+          "id": "dialogue",
+          "labStepDetails": [
+            {
+              "expected": "Only the valid facing and position selects the intended NPC."
+            },
+            {
+              "expected": "The intended speaker shows the new text, the final page closes, and movement resumes."
+            }
+          ],
+          "labSteps": [
+            "Observe both a successful conversation and TALK facing an empty tile.",
+            "Change one line at the active source and reach it in game."
+          ],
+          "overview": "Trace one conversation from proximity and facing to pages and control return.",
+          "quiz": [
+            {
+              "answer": "That the scene reads that entry for the interaction you are testing.",
+              "explanation": "A project can mix data-defined conversations with special cases in scripts.",
+              "options": [
+                "That it includes the closest matching filename.",
+                "That the line is visible in an unrelated room.",
+                "That the scene reads that entry for the interaction you are testing."
+              ],
+              "question": "What should you confirm before changing a line in dialogue.json?"
+            }
+          ],
+          "title": "Debug an NPC conversation in place"
+        },
+        {
+          "body": "Read `data/v1/chest_registry.json` and `data/v1/door_registry.json`. Start a fresh game. Use **TAKE** while standing on the chest tile at `(6, 5)`. Check the pack before and after. Repeating TAKE must never produce a second key. In `ThroneRoom.gd`, find the read and write of the opened-chest state and where the scene changes the visible tile.\n\nWalk to `(5, 7)` facing down. The door is at `(5, 8)`. In `_cmd_door()`, follow the checks for target and key availability. Then find the state and inventory changes. For a clean negative case, launch the same room without a key. Both a blocked move and an unsuccessful DOOR should leave the inventory and door state intact.\n\n```text\nPowerShell: .\\debug.ps1 -Scene ThroneRoom -Tile 5,7 -Facing down -Items \"Magic Key\"\nBash:       ./debug.sh --scene ThroneRoom --tile 5,7 --facing down --items \"Magic Key\"\n```\n\nMake a state table with three rows: before, just after DOOR, and after trying again. Include inventory count, door flag and move result. Re-enter the room to check persistence.",
+          "durationMinutes": 45,
+          "id": "chests-doors",
+          "labStepDetails": [
+            {
+              "expected": "The pack count increases once."
+            },
+            {
+              "expected": "The no-key attempt leaves the door shut. Success opens it and spends exactly one key."
+            }
+          ],
+          "labSteps": [
+            "Take the key, then repeat TAKE on the chest.",
+            "Try DOOR with no key, then with a key from the same cell and facing."
+          ],
+          "overview": "Use the throne room route to learn one-time rewards and keyed interactions.",
+          "quiz": [
+            {
+              "answer": "Nothing. The opened flag already records the reward.",
+              "explanation": "The opened flag protects the one-time effect across entries.",
+              "options": [
+                "The same reward whenever the tile redraws.",
+                "A second reward when the player leaves and returns.",
+                "Nothing. The opened flag already records the reward."
+              ],
+              "question": "What should the second attempt at the same open chest grant?"
+            }
+          ],
+          "title": "Make a chest and a locked door survive revisits"
+        },
+        {
+          "body": "Open `data/v1/stair_registry.json` and `scripts/DungeonMap.gd`. Trace `_load_stair_entries()` to `_try_stairs()`. Identify the map key, entry cell, destination and exit facing for a matched pair. A floor number in a scene filename is just a name to Godot. Direction and arrival are game data.\n\nUse the throne room’s **STAIRS** action to descend and return. To speed up the experiment, find the entry tile by matching the map and destination in the registry and pass it to the debug launcher. If you land in a wall, pause the destination script. Compare the serialized position, the scene’s spawn override and its walkability. If two maps share coordinates, log their IDs as well as the cells.\n\nOn paper, write each edge as `(map, col, row) → (map, col, row)`, then add a facing arrow. Change a copy of the record to put an arrival out of bounds and explain which end of the edge is invalid. You will run the global map audit in a later lesson.",
+          "durationMinutes": 40,
+          "id": "warps",
+          "labStepDetails": [
+            {
+              "expected": "The expected map, cell and direction match the game on both legs."
+            },
+            {
+              "expected": "The adjacent tile does not trigger the transition."
+            }
+          ],
+          "labSteps": [
+            "Write and verify a down-and-back stair pair.",
+            "Stand one cell beside a working entry and repeat STAIRS."
+          ],
+          "overview": "Prove that a scene transition lands on the intended tile and supports the return trip.",
+          "quiz": [
+            {
+              "answer": "Include the map identifier along with the coordinate.",
+              "explanation": "Coordinates are local to their map.",
+              "options": [
+                "Round the coordinates after a scene change.",
+                "Infer the map from the hero’s facing.",
+                "Include the map identifier along with the coordinate."
+              ],
+              "question": "Two maps both have floor at (5, 6). How can a test distinguish them?"
+            }
+          ],
+          "title": "Trace stairs and arrival coordinates"
+        },
+        {
+          "body": "Run the Slime battle from the data chapter. Open `scripts/BattleOverlay.gd` and note the `Phase` enum. At **FIGHT**, break in `_do_fight()`. Watch the transition from `PLAYER_MENU` to a resolving phase. When the monster survives, follow `_do_enemy_turn()` and return to the menu. On the killing move, follow `VICTORY`. Look for `battle_ended(result)` and identify its sender and receiver in the field path; the consumer decides how play resumes.\n\nHold confirm during an animation, then try a single press at each message. Read where the script accepts a confirmation. A bug here can become two attacks for a single intent, a repeated reward, or a selection moving under an animation. Log phase before, input and phase after.\n\n[Robert Nystrom’s State chapter](https://gameprogrammingpatterns.com/state.html) works through mode-dependent input. An enum and ordinary functions are enough here. Add a state only if you can name the events it accepts and where each event goes.",
+          "durationMinutes": 45,
+          "id": "battle-phases",
+          "labStepDetails": [
+            {
+              "expected": "Only the nonlethal path reaches an enemy turn in that round."
+            },
+            {
+              "expected": "Point to the signal connection and explain what returns control to exploration."
+            }
+          ],
+          "labSteps": [
+            "Trace a nonlethal hit and a killing hit.",
+            "Locate where a normal field battle receives the outcome."
+          ],
+          "overview": "Run BattleTest and connect menu input to phase changes and the battle result.",
+          "quiz": [
+            {
+              "answer": "Victory.",
+              "explanation": "A terminal outcome ends the round before an enemy counter.",
+              "options": [
+                "Enemy turn.",
+                "Another player menu immediately.",
+                "Victory."
+              ],
+              "question": "The hero lands a killing blow. Which phase follows?"
+            }
+          ],
+          "title": "Step through a real turn-based battle"
+        },
+        {
+          "body": "Open `_calc_dmg(atk, def)` and its caller `_do_fight()`. Read both before writing a test. A dodge can produce no hit, an excellent move uses its own calculation, and the ordinary hit uses the helper. If you only watch HP, several rules can explain one number. Collect the inputs, branch, rolled damage and final HP for each sample.\n\nIn a scratch GDScript harness, create `RandomNumberGenerator.new()` and set its `seed` before making rolls. A seed makes reproducing a path easier with a fixed engine version and sequence of calls. Adding an unrelated draw can shift the sequence, so assert bounds and invariants as well as a known sample.\n\nMake a table with defense below attack, defense above attack, an ordinary hit, a miss and a lethal hit. Work out permitted outputs from the code. Use [Schreiber and Romero’s Game Balance](https://www.routledge.com/Game-Balance/Romero-Schreiber/p/book/9781498799577) for a separate question: how often should a player need multiple attacks at this point in the game?",
+          "durationMinutes": 40,
+          "id": "damage",
+          "labStepDetails": [
+            {
+              "expected": "Every sample fits the bounds you derived for its attack and defense inputs."
+            },
+            {
+              "expected": "The same sequence repeats. Changing the call order can change later results."
+            }
+          ],
+          "labSteps": [
+            "Record ordinary damage samples in the isolated battle.",
+            "Write a seeded scratch roll and repeat it on the same engine version."
+          ],
+          "overview": "Separate formulas, random rolls and the final HP update when testing combat.",
+          "quiz": [
+            {
+              "answer": "The two paths use different rules.",
+              "explanation": "Record the branch to know which rule you actually exercised.",
+              "options": [
+                "A miss always makes the game restart.",
+                "The random seed changes the monster schema.",
+                "The two paths use different rules."
+              ],
+              "question": "Why should a damage test distinguish a miss from a normal hit?"
+            }
+          ],
+          "title": "Measure damage and replay a failure"
+        },
+        {
+          "body": "Read `data/v1/spells.json`, `data/v1/shops.json` and `data/v1/weapons.json`. Trace the item shop through `DungeonMap._open_shop()` and `_handle_shop_input()`. Launch Brecconary with a known amount of gold and locate a vendor. Price and stock come from definitions. Gold and inventory are mutable player state. Run the same purchase with exact funds and with one coin less.\n\nTest **HEAL** with enough MP and then with insufficient MP. Record HP and MP before and after. Follow `BattleOverlay._cast_spell()` or `DungeonMap._cmd_spell()`. A capped heal cannot give more than max HP, and a rejected cast should not apply a heal. A tooltip saying “restores HP” proves neither.\n\nWrite a table with battle reward, equipment cost, healing cost and the fights needed between upgrades. Time those fights in game. Where does a new player learn what to buy? [Schreiber’s progression and pacing chapter](https://gamebalanceconcepts.wordpress.com/2010/08/18/level-7-advancement-progression-and-pacing/) gives a way to discuss grinding without guessing from a single hard fight.",
+          "durationMinutes": 45,
+          "id": "economy",
+          "labStepDetails": [
+            {
+              "expected": "Success changes both the pack and gold. Insufficient funds changes neither."
+            },
+            {
+              "expected": "The cast spends MP and respects max HP. The rejection leaves the values intact."
+            }
+          ],
+          "labSteps": [
+            "Attempt the same purchase at exact price and price minus one.",
+            "Record HP and MP across a successful HEAL and a rejected cast."
+          ],
+          "overview": "Check one resource exchange and see how it changes the next trip out of town.",
+          "quiz": [
+            {
+              "answer": "The pack gets the item and gold decreases by precisely its price.",
+              "explanation": "A purchase has two state changes you can observe together.",
+              "options": [
+                "The shop opens on the correct screen.",
+                "The price was valid JSON.",
+                "The pack gets the item and gold decreases by precisely its price."
+              ],
+              "question": "What demonstrates an exact-funds purchase worked?"
+            }
+          ],
+          "title": "Connect spells, purchases and the difficulty curve"
+        },
+        {
+          "body": "Find `scripts/GameState.gd` functions `export_state_dict()`, `normalize_save_keys()` and `save_to_disk()`. Find the consumer in `scripts/SaveSelect.gd`. The content pack defines which chest exists. The save records which chest you opened. A saved flag can survive a scene change after the Node2D that drew it is gone.\n\nUse a disposable adventure log. Open a chest, record its ID and the pack, then save through the game. Close the process, relaunch from the title and load the same slot. Record the state again, including the room and facing. If a flag survives a scene change but disappears on restart, inspect the exported dictionary before trying to repair the visuals.\n\nChoose a versioning rule and a default for a new save field. Include a fixture without the field and one with it. Keep packaged inputs under `res://` and writable per-player state under `user://`. [Godot’s saving games guide](https://docs.godotengine.org/en/4.6/tutorials/io/saving_games.html) shows FileAccess with these paths.",
+          "durationMinutes": 45,
+          "id": "saves",
+          "labStepDetails": [
+            {
+              "expected": "The chest and inventory state survive a process restart."
+            },
+            {
+              "expected": "Explain what an older save without that field will do."
+            }
+          ],
+          "labSteps": [
+            "Save a disposable slot after opening a chest, restart, then load it.",
+            "Find a normalized field name and trace its value into the runtime."
+          ],
+          "overview": "Distinguish templates in res:// from player progress in user://.",
+          "quiz": [
+            {
+              "answer": "Serialization and restoration of the field.",
+              "explanation": "Memory persistence during a session can hide a missing save field.",
+              "options": [
+                "Pixel filtering for the chest image.",
+                "The walking key binding.",
+                "Serialization and restoration of the field."
+              ],
+              "question": "A flag survives walking out and back but disappears after restarting. What is the next boundary to inspect?"
+            }
+          ],
+          "title": "Round-trip a save without losing quest state"
+        },
+        {
+          "body": "Read `tests/test_map_completeness.gd`. The state includes a map key and position. A breadth-first search (BFS) explores adjacent states by distance from the start. Movement edges can cross into other maps at stairs and exits. A visited set prevents loops between stair endpoints.\n\n```sh\ngodot --headless --path . --script res://tests/test_map_completeness.gd\n```\n\nRun from the game directory after importing assets. Read one reported shortest path and explain which type of edge crosses a map boundary. For a negative check, change one stair destination on your practice branch to a nonexistent ID and restore it after observing the report.\n\nRead the audit’s rules for doors and progression. A graph that allows passage through an unlockable door measures connectivity under that assumption. A playthrough verifies whether the player obtains the key in time and can survive the route. [Red Blob Games’ grid pathfinding guide](https://www.redblobgames.com/pathfinding/a-star/introduction.html) shows BFS one frontier at a time.",
+          "durationMinutes": 45,
+          "id": "reachability",
+          "labStepDetails": [
+            {
+              "expected": "You can explain each kind of edge in that route."
+            },
+            {
+              "expected": "Record what the report catches and whether it names the location you edited."
+            }
+          ],
+          "labSteps": [
+            "Run the audit and find one reachable goal and shortest-path length.",
+            "Introduce a bad stair reference, rerun and restore it."
+          ],
+          "overview": "Run the map audit and interpret what a breadth-first search proves.",
+          "quiz": [
+            {
+              "answer": "It tells you about connectivity under the model’s rules.",
+              "explanation": "Combat and player comprehension require different checks.",
+              "options": [
+                "It proves every reachable fight is beatable.",
+                "It proves no player will get lost.",
+                "It tells you about connectivity under the model’s rules."
+              ],
+              "question": "What does a plain reachable-map result tell you about how hard its battles are?"
+            }
+          ],
+          "title": "Audit which map cells can actually be reached"
+        },
+        {
+          "body": "Start from `tests/e2e/features/throne_room_open_door_with_key.feature`. Its setup pins the scene, pack and cell. Its action uses the command menu, and its assertions cover the door and tile. A stronger regression for key use also compares the before/after pack and checks that trying again never consumes a second key. Reproduce the fixture manually with the debug launcher before automating it.\n\nUse three levels of evidence. Data validation catches malformed or wrongly typed files. A small GDScript harness exercises math, movement, or serialization with exact inputs. A player-input scenario catches wiring problems, such as a valid door rule that the command menu never calls. The campaign run in `tests/e2e/play_full_game.py` is useful for milestone ordering. A targeted door check is faster to diagnose.\n\nTake one check red by deliberately breaking the expectation or practice implementation. Confirm the failure message names the behavior. Restore and rerun green. Use the [project’s development guide](https://github.com/nddipiazza/robos/blob/main/games/quest-warrior-dragon/DEVELOPMENT.md) for the automated Cucumber prerequisites. A human replay with the same fixture and two screenshots can establish the behavior for this lab.",
+          "durationMinutes": 45,
+          "id": "testing",
+          "labStepDetails": [
+            {
+              "expected": "From (5, 7) facing down, DOOR opens (5, 8)."
+            },
+            {
+              "expected": "The failure names the check and the green run uses the same fixture."
+            }
+          ],
+          "labSteps": [
+            "Reproduce the door scenario through the ordinary menu using the feature file’s starting state.",
+            "Record a red case and its green rerun with exactly one variable changed."
+          ],
+          "overview": "Build evidence at the data, rule and player-input levels.",
+          "quiz": [
+            {
+              "answer": "Through the real command menu in the target room.",
+              "explanation": "The normal input path exercises the connection between UI, rule and room.",
+              "options": [
+                "Only through another schema validation.",
+                "Only on a full run to the final boss.",
+                "Through the real command menu in the target room."
+              ],
+              "question": "The schema and door unit test pass, but the DOOR menu item does nothing. Where should the next check run?"
+            }
+          ],
+          "title": "Choose the smallest test that catches the bug"
+        },
+        {
+          "body": "Start from the manual workflow in the Slime lesson. Write down your inputs, expected observation and relevant files before delegating. A coding agent can find paths quickly, but it can also edit an unused system with a convincing name. Request the path from the selected scene to the live function and verify it with a breakpoint.\n\n```text\nRead games/quest-warrior-dragon/AGENTS.md.\nTrace BattleTest to the HP assignment for slime.\nChange only slime hp_min and hp_max from 3 to 5.\nRun the schema validator and report the command and output.\nShow the diff and tell me where to observe HP in Godot.\n```\n\nReview `git diff -- data/v1/monsters.json` from the game folder and run the scene yourself. If the agent claims success from the validator alone, ask it to name the remaining runtime check. In the manual track, use the brief as your own ticket and conduct the same review.",
+          "durationMinutes": 40,
+          "id": "agent",
+          "labStepDetails": [
+            {
+              "expected": "The brief names one record, two fields and a proof."
+            },
+            {
+              "expected": "Only two fields change, validation passes, and BattleTest initializes the Slime at 5 HP."
+            }
+          ],
+          "labSteps": [
+            "Write the brief and record the expected observation before editing.",
+            "Complete the patch by hand or with an agent, review the exact diff, and reproduce the runtime outcome yourself."
+          ],
+          "overview": "Run the same content patch by hand or ask an agent for a reviewable diff, then verify it yourself.",
+          "quiz": [
+            {
+              "answer": "Run the relevant scene and observe the live function and behavior.",
+              "explanation": "A test must exercise the intended entry point to prove a player sees the change.",
+              "options": [
+                "Ask the agent to say it is certain.",
+                "Count the edited combat files.",
+                "Run the relevant scene and observe the live function and behavior."
+              ],
+              "question": "An agent edits a similarly named combat subsystem and shows a passing unit test. How do you confirm the playable battle changed?"
+            }
+          ],
+          "title": "Review a coding agent’s change like a Godot programmer"
+        },
+        {
+          "body": "Customize the gold chest at `(7, 2)` in the throne room in your practice branch, then prove it is applied once and survives reload. Start by tracing `_cmd_take()` to `CHEST_ITEMS` in the room script and compare that active value with the registry. Write a ticket with starting inventory, affected chest, one new gold value and the expected result after a second TAKE. Change the amount and the associated display name so the message agrees with the gold the player receives. Use the debug launcher at (7, 2) to save time.\n\nManual track: trace the starting flag, implement the small diff, run the validator if the registry changed, replay the chest twice and reload a disposable save. Agent track: give the same ticket to a coding agent with the live entry point, ask for a small patch, and do the same replay yourself. Make a before/after table so the result can be independently checked.\n\nInstall the matching templates via **Editor → Manage Export Templates** and add a Desktop preset under **Project → Export**. Set the preset’s non-resource include filter to `*.json` if it omits your data. Export to a folder outside the project and launch the build directly. Confirm title → fresh game → TAKE → reload. For Web, select Compatibility, export the neighboring files together and serve them over HTTP. [Godot export guide](https://docs.godotengine.org/en/4.6/tutorials/export/exporting_projects.html)\n\nHand off the diff, test output, an exported build or reproducible export steps, and a 60-second narrated walkthrough. Ask someone to follow the instructions unaided. Record where they hesitated, then fix the instructions or the game.",
+          "durationMinutes": 60,
+          "id": "capstone",
+          "labStepDetails": [
+            {
+              "expected": "The first TAKE grants the chosen amount; the second and reload grant no extra gold."
+            },
+            {
+              "expected": "The build finds its data, and a second person can repeat the scenario from the steps."
+            }
+          ],
+          "labSteps": [
+            "Write a reproducible reward scenario and implement the smallest patch.",
+            "Launch the exported build outside the editor and prepare the handoff."
+          ],
+          "overview": "Build a focused Quest: Warrior Dragon change and hand it to someone else to verify.",
+          "quiz": [
+            {
+              "answer": "Verify the export includes the JSON files the game reads.",
+              "explanation": "Godot may need an explicit export filter for non-resource files.",
+              "options": [
+                "Rewrite the battle UI in a different language.",
+                "Increase the screen resolution.",
+                "Verify the export includes the JSON files the game reads."
+              ],
+              "question": "The editor run works, but the exported build is missing data. What is the first packaging check?"
+            }
+          ],
+          "title": "Ship one small change with evidence"
+        }
+      ],
+      "robos:modulesCount": 20,
+      "robos:namespace": "robos.learning",
+      "robos:package": "learning",
+      "robos:readingList": [
+        {
+          "author": "Chris Bradfield",
+          "description": "Publisher page and sample. Start with the editor and first 2D project before lessons 2–5. Check current API names in Godot’s reference.",
+          "title": "Godot 4 Game Development Projects",
+          "url": "https://www.packtpub.com/en-us/product/godot-4-game-development-projects-9781804610404"
+        },
+        {
+          "author": "Robert Nystrom",
+          "description": "Free author edition. Read Command for input, Type Object for data-defined monsters, and State for turn phases.",
+          "title": "Game Programming Patterns",
+          "url": "https://github.com/munificent/game-programming-patterns/tree/master/book"
+        },
+        {
+          "author": "Tracy Fullerton",
+          "description": "Publisher sample chapter. Bring one concrete question to a playtest and record what the player does before offering help.",
+          "title": "Game Design Workshop",
+          "url": "https://www.routledge.com/rsc/downloads/Game_Design_Workshop_Chapter_1.pdf"
+        },
+        {
+          "author": "Ian Schreiber and Brenda Romero",
+          "description": "Publisher preview and contents. Pair it with Schreiber’s public progression lesson before measuring upgrade costs and combat pacing.",
+          "title": "Game Balance",
+          "url": "https://www.routledge.com/Game-Balance/Romero-Schreiber/p/book/9781498799577"
+        },
+        {
+          "author": "Ian Schreiber",
+          "description": "Free author lesson. Use it to decide whether another battle adds a decision or only delays an upgrade.",
+          "title": "Game Balance Concepts · Progression and Pacing",
+          "url": "https://gamebalanceconcepts.wordpress.com/2010/08/18/level-7-advancement-progression-and-pacing/"
+        },
+        {
+          "author": "Amit Patel",
+          "description": "Interactive reference. Step through the BFS frontier before reading the map audit’s visited set.",
+          "title": "Pathfinding on Grids",
+          "url": "https://www.redblobgames.com/pathfinding/a-star/introduction.html"
+        },
+        {
+          "author": "JSON Schema community",
+          "description": "Free reference. Use the object and structuring chapters during lessons 8–9.",
+          "title": "Understanding JSON Schema",
+          "url": "https://json-schema.org/understanding-json-schema/"
+        }
+      ],
+      "robos:schemaOrgType": "Course",
+      "robos:status": "published",
+      "robos:targetApplication": "urn:robos:jrpg:game:quest-warrior-dragon",
+      "robos:targetAudience": "First-time Godot developers and programmers learning to maintain 2D RPGs",
+      "robos:topic": "Godot 4 and 2D JRPG development",
+      "robos:webUrl": "https://rowbose.com/games/quest-warrior-dragon/development-guide/"
     }
   ],
   "@id": "urn:robos:graph:acme-enterprise-global",
