@@ -143,6 +143,14 @@ courses:
         labSteps:
           - "Walk around the first room and identify a sprite, a repeated tile, and a movement rule."
           - "Sketch a room with a key chest and a door. Draw two walking poses for the hero."
+      - id: "sprite-and-tile-lab"
+        title: "Build a tiled room and walk the hero"
+        durationMinutes: 15
+        overview: "Use Warrior Dragon’s assets to paint one room, import two hero frames, and walk across the floor."
+        labSteps:
+          - "Turn the Warrior Dragon tilesheet into a TileSet and paint a room."
+          - "Import the first two hero frames and preview the walk animation."
+          - "Run the practice scene and try walking across the floor and into a wall."
       - id: "movement"
         title: "Follow a key from input to a committed tile"
         durationMinutes: 50

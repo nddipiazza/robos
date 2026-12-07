@@ -20424,7 +20424,8 @@
         "https://json-schema.org/learn/getting-started-step-by-step",
         "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON",
         "https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html",
-        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html"
+        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html",
+        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -20440,22 +20441,22 @@
         },
         {
           "id": "world",
-          "start": 15,
+          "start": 16,
           "title": "Data and the playable world"
         },
         {
           "id": "battle",
-          "start": 25,
+          "start": 26,
           "title": "Combat, equipment and progression"
         },
         {
           "id": "quality",
-          "start": 32,
+          "start": 33,
           "title": "Persistence and verification"
         },
         {
           "id": "ship",
-          "start": 40,
+          "start": 41,
           "title": "Review, playtest and ship"
         }
       ],
@@ -20745,6 +20746,42 @@
             }
           ],
           "title": "JRPG game design refresher",
+          "unit": "maps"
+        },
+        {
+          "body": "### 1. Paint a room\n\nOpen the existing Warrior Dragon project. Godot imports the game’s PNGs as textures during its first scan. In a new 2D scene, use a `Node2D` root and save it as `PracticeRoom.tscn`. Add a `TileMapLayer` child named `RoomTiles`. In the Inspector, set **Tile Set → New TileSet** and keep the tile size at **16 × 16**.\n\nOpen the **TileSet** panel at the bottom. Drag `assets/tileset.png` from **FileSystem** into the panel and let Godot create the atlas tiles. Switch to the **TileMap** panel to paint. The green grass is the first tile in the top row. Paint an 8-by-6 rectangle with it, starting near the scene origin. Paint the outside edge with the red brick tile, fourth in that same row. [Godot TileSet guide](https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html)\n\n### 2. Import two hero frames\n\nAdd an `AnimatedSprite2D` child of the root named `Hero`. In **Sprite Frames**, choose **New SpriteFrames** and click the resource to open its panel. Rename `default` to `walk`. Choose **Add frames from a Sprite Sheet** and open `assets/sprites/rgba/characters-3.png`. Set frame size to **16 × 16**, separation to **4 × 4**, and offset to **0 × 0**. Click the first two frames at the top left and add them. Their top-left pixels are `(0, 0)` and `(20, 0)`. Turn looping off and set the speed to **6 FPS**. [Godot sprite animation guide](https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html)\n\n### 3. Move one tile per key press\n\nAttach this script to the scene root. It starts the hero two cells in from the painted corner. Each arrow tap proposes a new cell. The move goes through when that cell contains the green grass tile, whose atlas address is `(0, 0)`.\n\n```gdscript\nextends Node2D\n\n@onready var tiles: TileMapLayer = $RoomTiles\n@onready var hero: AnimatedSprite2D = $Hero\nvar cell: Vector2i\n\nfunc _ready() -> void:\n    cell = tiles.get_used_rect().position + Vector2i(2, 2)\n    hero.animation = &\"walk\"\n    place_hero()\n\nfunc _unhandled_key_input(event: InputEvent) -> void:\n    var key := event as InputEventKey\n    if key == null or not key.pressed or key.echo:\n        return\n\n    var step: Vector2i\n    match key.keycode:\n        KEY_LEFT: step = Vector2i.LEFT\n        KEY_RIGHT: step = Vector2i.RIGHT\n        KEY_UP: step = Vector2i.UP\n        KEY_DOWN: step = Vector2i.DOWN\n        _: return\n\n    var destination := cell + step\n    if tiles.get_cell_atlas_coords(destination) == Vector2i(0, 0):\n        cell = destination\n        place_hero()\n        hero.stop()\n        hero.play(&\"walk\")\n\nfunc place_hero() -> void:\n    hero.global_position = tiles.to_global(tiles.map_to_local(cell))\n```\n\nSave and press **F6** with `PracticeRoom.tscn` open. Tap the arrows to cross the grass, then try stepping onto a brick. The hero stays put at the border. If every step is blocked, check that you painted with the first atlas tile and that the starting area is grass. If the sprite shows part of the next pose, recheck the four-pixel separation. This room uses the same two walk frames in all four directions.",
+          "durationMinutes": 15,
+          "id": "sprite-and-tile-lab",
+          "labStepDetails": [
+            {
+              "expected": "An 8-by-6 patio has a grass interior and a brick border."
+            },
+            {
+              "expected": "Only the two complete hero poses appear, with no pixels from a neighboring frame."
+            },
+            {
+              "expected": "One arrow tap moves one grass tile. A brick blocks the step."
+            }
+          ],
+          "labSteps": [
+            "Turn the Warrior Dragon tilesheet into a TileSet and paint a room.",
+            "Import the first two hero frames and preview the walk animation.",
+            "Run the practice scene and try walking across the floor and into a wall."
+          ],
+          "overview": "Use Warrior Dragon’s assets to paint one room, import two hero frames, and walk across the floor.",
+          "quiz": [
+            {
+              "answer": "Whether the painted patch uses the grass tile at atlas address (0, 0).",
+              "explanation": "The movement script checks the tile at the destination. The hero’s frames control how the step looks.",
+              "options": [
+                "Whether the SpriteFrames speed is 6 FPS.",
+                "Whether the painted patch uses the grass tile at atlas address (0, 0).",
+                "Whether the PNG file’s name matches the scene’s name."
+              ],
+              "question": "The walk animation looks right, but the hero can’t move onto a patch you painted. What should you check first?"
+            }
+          ],
+          "title": "Build a tiled room and walk the hero",
           "unit": "maps"
         },
         {
@@ -22036,7 +22073,7 @@
           "unit": "ship"
         }
       ],
-      "robos:modulesCount": 44,
+      "robos:modulesCount": 45,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [
@@ -42417,7 +42454,8 @@
         "https://json-schema.org/learn/getting-started-step-by-step",
         "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON",
         "https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html",
-        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html"
+        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilemaps.html",
+        "https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html"
       ],
       "dcterms:title": "Godot 4 JRPG Development with Quest: Warrior Dragon",
       "robos:courseUnits": [
@@ -42433,22 +42471,22 @@
         },
         {
           "id": "world",
-          "start": 15,
+          "start": 16,
           "title": "Data and the playable world"
         },
         {
           "id": "battle",
-          "start": 25,
+          "start": 26,
           "title": "Combat, equipment and progression"
         },
         {
           "id": "quality",
-          "start": 32,
+          "start": 33,
           "title": "Persistence and verification"
         },
         {
           "id": "ship",
-          "start": 40,
+          "start": 41,
           "title": "Review, playtest and ship"
         }
       ],
@@ -42738,6 +42776,42 @@
             }
           ],
           "title": "JRPG game design refresher",
+          "unit": "maps"
+        },
+        {
+          "body": "### 1. Paint a room\n\nOpen the existing Warrior Dragon project. Godot imports the game’s PNGs as textures during its first scan. In a new 2D scene, use a `Node2D` root and save it as `PracticeRoom.tscn`. Add a `TileMapLayer` child named `RoomTiles`. In the Inspector, set **Tile Set → New TileSet** and keep the tile size at **16 × 16**.\n\nOpen the **TileSet** panel at the bottom. Drag `assets/tileset.png` from **FileSystem** into the panel and let Godot create the atlas tiles. Switch to the **TileMap** panel to paint. The green grass is the first tile in the top row. Paint an 8-by-6 rectangle with it, starting near the scene origin. Paint the outside edge with the red brick tile, fourth in that same row. [Godot TileSet guide](https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html)\n\n### 2. Import two hero frames\n\nAdd an `AnimatedSprite2D` child of the root named `Hero`. In **Sprite Frames**, choose **New SpriteFrames** and click the resource to open its panel. Rename `default` to `walk`. Choose **Add frames from a Sprite Sheet** and open `assets/sprites/rgba/characters-3.png`. Set frame size to **16 × 16**, separation to **4 × 4**, and offset to **0 × 0**. Click the first two frames at the top left and add them. Their top-left pixels are `(0, 0)` and `(20, 0)`. Turn looping off and set the speed to **6 FPS**. [Godot sprite animation guide](https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html)\n\n### 3. Move one tile per key press\n\nAttach this script to the scene root. It starts the hero two cells in from the painted corner. Each arrow tap proposes a new cell. The move goes through when that cell contains the green grass tile, whose atlas address is `(0, 0)`.\n\n```gdscript\nextends Node2D\n\n@onready var tiles: TileMapLayer = $RoomTiles\n@onready var hero: AnimatedSprite2D = $Hero\nvar cell: Vector2i\n\nfunc _ready() -> void:\n    cell = tiles.get_used_rect().position + Vector2i(2, 2)\n    hero.animation = &\"walk\"\n    place_hero()\n\nfunc _unhandled_key_input(event: InputEvent) -> void:\n    var key := event as InputEventKey\n    if key == null or not key.pressed or key.echo:\n        return\n\n    var step: Vector2i\n    match key.keycode:\n        KEY_LEFT: step = Vector2i.LEFT\n        KEY_RIGHT: step = Vector2i.RIGHT\n        KEY_UP: step = Vector2i.UP\n        KEY_DOWN: step = Vector2i.DOWN\n        _: return\n\n    var destination := cell + step\n    if tiles.get_cell_atlas_coords(destination) == Vector2i(0, 0):\n        cell = destination\n        place_hero()\n        hero.stop()\n        hero.play(&\"walk\")\n\nfunc place_hero() -> void:\n    hero.global_position = tiles.to_global(tiles.map_to_local(cell))\n```\n\nSave and press **F6** with `PracticeRoom.tscn` open. Tap the arrows to cross the grass, then try stepping onto a brick. The hero stays put at the border. If every step is blocked, check that you painted with the first atlas tile and that the starting area is grass. If the sprite shows part of the next pose, recheck the four-pixel separation. This room uses the same two walk frames in all four directions.",
+          "durationMinutes": 15,
+          "id": "sprite-and-tile-lab",
+          "labStepDetails": [
+            {
+              "expected": "An 8-by-6 patio has a grass interior and a brick border."
+            },
+            {
+              "expected": "Only the two complete hero poses appear, with no pixels from a neighboring frame."
+            },
+            {
+              "expected": "One arrow tap moves one grass tile. A brick blocks the step."
+            }
+          ],
+          "labSteps": [
+            "Turn the Warrior Dragon tilesheet into a TileSet and paint a room.",
+            "Import the first two hero frames and preview the walk animation.",
+            "Run the practice scene and try walking across the floor and into a wall."
+          ],
+          "overview": "Use Warrior Dragon’s assets to paint one room, import two hero frames, and walk across the floor.",
+          "quiz": [
+            {
+              "answer": "Whether the painted patch uses the grass tile at atlas address (0, 0).",
+              "explanation": "The movement script checks the tile at the destination. The hero’s frames control how the step looks.",
+              "options": [
+                "Whether the SpriteFrames speed is 6 FPS.",
+                "Whether the painted patch uses the grass tile at atlas address (0, 0).",
+                "Whether the PNG file’s name matches the scene’s name."
+              ],
+              "question": "The walk animation looks right, but the hero can’t move onto a patch you painted. What should you check first?"
+            }
+          ],
+          "title": "Build a tiled room and walk the hero",
           "unit": "maps"
         },
         {
@@ -44029,7 +44103,7 @@
           "unit": "ship"
         }
       ],
-      "robos:modulesCount": 44,
+      "robos:modulesCount": 45,
       "robos:namespace": "robos.learning",
       "robos:package": "learning",
       "robos:readerExamples": [
