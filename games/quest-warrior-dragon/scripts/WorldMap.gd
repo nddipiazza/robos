@@ -1,7 +1,7 @@
 ## WorldMap — the Alefgard overworld.
 ## Displays dw1-over2.png as a scrolling background.
 ## Hero walks on the map with tile-based movement.
-extends Node2D
+extends "res://scripts/GridMovement.gd"
 
 const TILE_SIZE := 32
 const MAP_SRC_PX := 1984
@@ -79,13 +79,7 @@ const BATTLE_SCENE := "res://scenes/BattleOverlay.tscn"
 @export var spawn_tile: Vector2i = Vector2i(0x2d, 0x2e)
 @export var spawn_facing: String = "down"
 
-var _hero_tile: Vector2i = Vector2i(0x2d, 0x2e)
 var _hero_facing: Vector2i = Vector2i(0, 1)
-var _hero_moving := false
-var _move_t := 0.0
-var _cam_world := Vector2.ZERO
-var _cam_from := Vector2.ZERO
-var _cam_to := Vector2.ZERO
 
 var _map_sprites: Array = []
 var _hero_ws: WalkSprite
@@ -135,6 +129,10 @@ var _bridge_rect: TextureRect
 var _bridge_animating := false
 var _bridge_anim_t := 0.0
 const BRIDGE_ANIM_DURATION := 2.5  # seconds of rainbow flash
+
+func _init() -> void:
+	_hero_tile = Vector2i(0x2d, 0x2e)
+
 
 func _ready() -> void:
 	var gs := get_node_or_null("/root/GameState")
@@ -308,10 +306,7 @@ func _process(delta: float) -> void:
 	if _hero_moving:
 		var gs = get_node_or_null("/root/GameState")
 		var mult: float = 2.0 if (gs and (gs.double_speed or gs.has_mutator("speed_hacks"))) else 1.0
-		_move_t = min(_move_t + delta * MOVE_SPEED * mult, 1.0)
-		_cam_world = _cam_from.lerp(_cam_to, _move_t)
-		if _move_t >= 1.0:
-			_hero_moving = false
+		if _advance_grid_step(delta * MOVE_SPEED * mult):
 			var gs_regen = get_node_or_null("/root/GameState")
 			if gs_regen and gs_regen.has_method("apply_step_regen"):
 				gs_regen.apply_step_regen()
@@ -346,15 +341,7 @@ func _draw_frame() -> void:
 	_update_debug_overlay()
 
 func _poll_move_input() -> void:
-	var dir := Vector2i.ZERO
-	if Input.is_action_pressed("move_up"):
-		dir = Vector2i(0, -1)
-	elif Input.is_action_pressed("move_down"):
-		dir = Vector2i(0, 1)
-	elif Input.is_action_pressed("move_left"):
-		dir = Vector2i(-1, 0)
-	elif Input.is_action_pressed("move_right"):
-		dir = Vector2i(1, 0)
+	var dir := _movement_direction()
 	if dir == Vector2i.ZERO:
 		return
 	var prev_facing := _hero_facing
@@ -365,21 +352,19 @@ func _poll_move_input() -> void:
 			_hero_ws.set_frames(fr[0], fr[1])
 		_hero_ws.step()
 	var dest := Vector2i(posmod(_hero_tile.x + dir.x, MAP_TILES), posmod(_hero_tile.y + dir.y, MAP_TILES))
-	if not _is_walkable(dest):
+	if not _try_grid_step(dest, _is_walkable, _wrapped_camera_target(dest)):
 		_play_sfx("res://assets/music/mp3/bumping_walls.mp3")
-		return
-	_hero_tile = dest
-	_cam_from = _cam_world
-	var tile_world := _tile_center(dest)
-	var dx := tile_world.x - _cam_from.x
+
+
+func _wrapped_camera_target(tile: Vector2i) -> Vector2:
+	var tile_world := _tile_center(tile)
+	var dx := tile_world.x - _cam_world.x
 	if abs(dx) > MAP_DISPLAY_PX * 0.5:
 		dx -= sign(dx) * float(MAP_DISPLAY_PX)
-	var dy := tile_world.y - _cam_from.y
+	var dy := tile_world.y - _cam_world.y
 	if abs(dy) > MAP_DISPLAY_PX * 0.5:
 		dy -= sign(dy) * float(MAP_DISPLAY_PX)
-	_cam_to = _cam_from + Vector2(dx, dy)
-	_move_t = 0.0
-	_hero_moving = true
+	return _cam_world + Vector2(dx, dy)
 
 func _check_map_trigger() -> void:
 	match _hero_tile:

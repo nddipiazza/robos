@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/GridMovement.gd"
 
 const DungeonMapScript := preload("res://scripts/DungeonMap.gd")
 
@@ -78,7 +78,6 @@ const FR_LEFT  := [Rect2( 40, 0, 16, 16), Rect2( 60, 0, 16, 16)]
 const FR_UP    := [Rect2( 80, 0, 16, 16), Rect2(100, 0, 16, 16)]
 const FR_RIGHT := [Rect2(120, 0, 16, 16), Rect2(140, 0, 16, 16)]
 
-const MOVE_DURATION := 0.12
 
 # Stairs at (30,30) go back up to ThroneRoom; hero respawns at stair tile (9,9)
 const STAIR_UP_DEST := Vector2i(9, 9)
@@ -213,15 +212,9 @@ var _move_enabled  := false
 var _debug_overlay: CanvasLayer
 var _debug_labels:  Array = []
 var _debug_active:  bool  = false
-var _hero_tile     := Vector2i(0, 0)   # set from spawn_tile in _ready()
 var hero_tile: Vector2i:
 	get: return _hero_tile
 	set(v): _hero_tile = v
-var _hero_moving   := false
-var _move_t        := 0.0
-var _cam_from      := Vector2.ZERO
-var _cam_to        := Vector2.ZERO
-var _cam_world     := Vector2.ZERO
 var _hero_facing   := Vector2i(0, -1)
 var hero_facing: Vector2i:
 	get: return _hero_facing
@@ -731,10 +724,7 @@ func _process(delta: float) -> void:
 	if _hero_moving:
 		var gs_spd := get_node_or_null("/root/GameState")
 		var spd: float = 2.0 if (gs_spd and gs_spd.has_mutator("speed_hacks")) else 1.0
-		_move_t = minf(_move_t + (delta * spd) / MOVE_DURATION, 1.0)
-		_cam_world = _cam_from.lerp(_cam_to, _move_t)
-		if _move_t >= 1.0:
-			_hero_moving = false
+		if _advance_grid_step((delta * spd) / MOVE_DURATION):
 			if _move_enabled and not _dialog_active and not _menu_open and not _status_open and not _item_open:
 				_poll_move_input()
 	elif _move_enabled and not _dialog_active and not _menu_open and not _status_open and not _item_open:
@@ -752,13 +742,12 @@ func _draw_frame() -> void:
 
 
 func _poll_move_input() -> void:
-	var dir := Vector2i.ZERO
-	if   Input.is_action_pressed("move_up") or Input.is_action_pressed("ui_up"):    dir = Vector2i(0, -1)
-	elif Input.is_action_pressed("move_down") or Input.is_action_pressed("ui_down"):  dir = Vector2i(0,  1)
-	elif Input.is_action_pressed("move_left") or Input.is_action_pressed("ui_left"):  dir = Vector2i(-1, 0)
-	elif Input.is_action_pressed("move_right") or Input.is_action_pressed("ui_right"): dir = Vector2i(1,  0)
-	if dir == Vector2i.ZERO:
-		return
+	var dir := _movement_direction(true)
+	if dir != Vector2i.ZERO:
+		_try_castle_step(dir)
+
+
+func _try_castle_step(dir: Vector2i) -> void:
 	var new_frames: Array = FR_DOWN
 	if   dir == Vector2i(0, -1): new_frames = FR_UP
 	elif dir == Vector2i(0,  1): new_frames = FR_DOWN
@@ -776,13 +765,7 @@ func _poll_move_input() -> void:
 		_save_state(Vector2i(0x2d, 0x2d), "castle_1f", "down")
 		get_tree().change_scene_to_file.call_deferred("res://scenes/WorldMap.tscn")
 		return
-	if not _is_walkable(dest):
-		return
-	_hero_tile   = dest
-	_cam_from    = _cam_world
-	_cam_to      = _tile_center_world(_hero_tile.x, _hero_tile.y)
-	_move_t      = 0.0
-	_hero_moving = true
+	_try_grid_step(dest, _is_walkable, _tile_center_world(dest.x, dest.y))
 
 
 # ── Input ──────────────────────────────────────────────────────────────────────
@@ -846,36 +829,8 @@ func _handle_move_input(event: InputEvent) -> void:
 			_show_dialog(nd["speaker"], pages)
 		return
 
-	if dir == Vector2i.ZERO:
-		return
-
-	var new_frames: Array = FR_DOWN
-	if   dir == Vector2i(0, -1): new_frames = FR_UP
-	elif dir == Vector2i(0,  1): new_frames = FR_DOWN
-	elif dir == Vector2i(-1, 0): new_frames = FR_LEFT
-	elif dir == Vector2i(1,  0): new_frames = FR_RIGHT
-
-	var prev_facing := _hero_facing
-	_hero_facing     = dir
-	if _hero_ws:
-		if dir != prev_facing:
-			_hero_ws.set_frames(new_frames[0], new_frames[1])
-		_hero_ws.step()
-
-	var dest := _hero_tile + dir
-	# South exit: walking off row 30 cols 11-12 → World Map at Tantegel (0x2D,0x2D)
-	if dest.y >= MAP_H - 1 and dest.x >= 11 and dest.x <= 12:
-		_save_state(Vector2i(0x2d, 0x2d), "castle_1f", "down")
-		get_tree().change_scene_to_file.call_deferred("res://scenes/WorldMap.tscn")
-		return
-	if not _is_walkable(dest):
-		return
-
-	_hero_tile   = dest
-	_cam_from    = _cam_world
-	_cam_to      = _tile_center_world(_hero_tile.x, _hero_tile.y)
-	_move_t      = 0.0
-	_hero_moving = true
+	if dir != Vector2i.ZERO:
+		_try_castle_step(dir)
 
 
 func _handle_dialog_input(event: InputEvent) -> void:
