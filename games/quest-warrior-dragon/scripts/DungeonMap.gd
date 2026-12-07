@@ -1074,9 +1074,13 @@ func _handle_choice_input(event: InputEvent) -> void:
 		if cb.is_valid():
 			cb.call()
 
-func _open_inn(cost: int) -> void:
+func _open_inn(cost: int, speaker: String = "", greeting: Array = []) -> void:
 	_menu_panel.visible = false
 	_menu_open = false
+	if not greeting.is_empty():
+		# The innkeeper says their own line first, then offers the room (or the bath).
+		_show_dialog(speaker, greeting, func(): _open_inn(cost))
+		return
 	if cost == 0:
 		var gs := get_node_or_null("/root/GameState")
 		if gs:
@@ -1263,7 +1267,7 @@ func _cmd_talk() -> void:
 				_open_shop(str(npc.get("shop_id")))
 				return
 			if npc.has("inn_cost"):
-				_open_inn(int(npc.get("inn_cost", 6)))
+				_open_inn(int(npc.get("inn_cost", 6)), str(npc.get("speaker", "")), npc.get("pages", []))
 				return
 			if npc.has("on_talk") and has_method(str(npc.get("on_talk"))):
 				call(str(npc.get("on_talk")))

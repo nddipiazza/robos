@@ -1,5 +1,7 @@
 extends Node2D
 
+const DungeonMapScript := preload("res://scripts/DungeonMap.gd")
+
 # ── Viewport ──────────────────────────────────────────────────────────────────
 const VW            := 512
 const VH            := 480
@@ -1156,8 +1158,14 @@ func _cmd_talk() -> void:
 	if NPC_DIALOGS.has(key):
 		var nd: Dictionary = NPC_DIALOGS[key]
 		var pages : Array[String] = []
-		for p in nd["pages"]:
-			pages.append(p as String)
+		var gs := get_node_or_null("/root/GameState")
+		if gs and "dragonlord_defeated" in gs and gs.dragonlord_defeated:
+			var lines: Array = DungeonMapScript.VICTORY_LAP_LINES
+			var line: String = lines[(ft.x * 7 + ft.y * 3) % lines.size()]
+			pages.append(line % str(gs.hero_stats.get("name", "Erdrick")) if "%s" in line else line)
+		else:
+			for p in nd["pages"]:
+				pages.append(p as String)
 		_show_dialog(nd["speaker"], pages)
 	else:
 		_show_dialog("", ["There is no one there."])
