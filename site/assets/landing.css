@@ -129,12 +129,16 @@
 .l-mosaic-new a{flex:1;aspect-ratio:auto;flex-direction:row;gap:10px;padding:12px}
 .l-mosaic-new b{font-size:1.5rem}
 .l-mosaic-new .l-mosaic-more{border-style:solid;border-width:1px}
-/* The security and private network links share a split tile. */
-.l-mosaic-split{position:relative;display:grid;grid-template-columns:1fr 1fr;aspect-ratio:4/3;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg2);transition:border-color .2s,transform .2s}
+/* Give paired links equal space inside a tile. */
+.l-mosaic-split{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));aspect-ratio:4/3;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg2);transition:border-color .2s,transform .2s}
 .l-mosaic-split:hover{border-color:var(--accent);transform:translateY(-2px)}
 .l-mosaic .l-mosaic-split > a{aspect-ratio:auto;height:100%;border:0;border-radius:0;transform:none}
 .l-mosaic-split > a + a{border-left:1px solid rgba(255,255,255,.35)}
 .l-mosaic-split > a:hover img{opacity:.85}
+.l-mosaic-split > a:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;z-index:1}
+.l-mosaic-games span{padding-inline:6px}
+.l-mosaic-games > a:first-child img{object-position:65% center}
+.l-mosaic-games > a:last-child img{object-position:8% top}
 .l-mosaic-label{position:absolute;left:0;right:0;bottom:0;margin:0;padding:18px 10px 8px;font-size:.8rem;font-weight:600;line-height:1.3;color:#fff;background:linear-gradient(transparent,rgba(10,10,10,.82));pointer-events:none}
 .l-mosaic .l-mosaic-label a{display:inline;aspect-ratio:auto;border:0;border-radius:0;background:none;overflow:visible;color:#ffb38a;pointer-events:auto}
 .l-mosaic .l-mosaic-label a:hover{color:#fff;text-decoration:underline;transform:none}
@@ -292,7 +296,7 @@
   scroll-margin-top: 80px;
 }
 
-.l-household-links {
+.l-suite-links {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
@@ -302,7 +306,7 @@
   font-size: 0.9rem;
 }
 
-.l-household-links a {
+.l-suite-links a {
   color: var(--accent);
   font-weight: 600;
   text-decoration: underline;

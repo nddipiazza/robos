@@ -35,7 +35,10 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
       <li><a href="#household"><img src="{{ '/assets/family-finances/02-accounts.png' | relative_url }}" alt="" width="1440" height="1185"><span>Household · Calendars, shopping lists &amp; taxes</span></a></li>
       <li class="l-mosaic-media"><a href="#media"><img src="{{ '/assets/landing/tiles/media.jpg' | relative_url }}" alt="" width="800" height="600"><span>Music, movies, and books</span></a></li>
       <li><a href="{{ '/voice-prompt/' | relative_url }}"><img src="{{ '/assets/images/screenshots/robos-voice-hud-bubble-command.png' | relative_url }}" alt="" width="760" height="1040"><span>RobOS Voice Assistant <small>2026 · Recognizes your voice</small></span></a></li>
-      <li><a href="{{ '/games/' | relative_url }}"><img src="{{ '/assets/games/tabletop-still-intro.jpg' | relative_url }}" alt="" width="1280" height="720"><span>Games</span></a></li>
+      <li class="l-mosaic-split l-mosaic-games">
+        <a href="{{ '/games/#video-games' | relative_url }}"><img src="{{ '/assets/games/tabletop-still-intro.jpg' | relative_url }}" alt="" width="1280" height="720"><span>Video Games</span></a>
+        <a href="{{ '/games/#party-games' | relative_url }}"><img src="{{ '/assets/games/party-game/finale.jpg' | relative_url }}" alt="" width="1280" height="720"><span>Party Games</span></a>
+      </li>
       <li class="l-mosaic-split"><a href="{{ '/security/' | relative_url }}" aria-label="Passwords, hardware keys and VPN"><img src="{{ '/assets/landing/tiles/security.jpg' | relative_url }}" alt="" width="800" height="600"></a><a href="{{ '/p2p/' | relative_url }}" aria-label="Private mesh across all your machines"><img src="{{ '/assets/landing/tiles/mesh.jpg' | relative_url }}" alt="" width="800" height="600"></a><p class="l-mosaic-label"><a href="{{ '/security/' | relative_url }}">Passwords, hardware keys, VPN</a> &amp; <a href="{{ '/p2p/' | relative_url }}">private mesh</a></p></li>
       <li><a href="{{ '/home-assistant-voice/' | relative_url }}"><img src="{{ '/assets/landing/tiles/home.jpg' | relative_url }}" alt="" width="800" height="600"><span>Smart home: lights, speakers &amp; voice</span></a></li>
       <li><a href="{{ '/mobile/' | relative_url }}"><img src="{{ '/assets/landing/tiles/phone.jpg' | relative_url }}" alt="" width="800" height="600"><span>RobOS Mobile</span></a></li>
@@ -84,13 +87,20 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
       <article class="card" id="household">
         <h3>Household</h3>
         <p>Set up Google Calendar in Thunderbird, keep shopping lists by store, and review tax documents for a federal estimate.</p>
-        <ul class="l-household-links">
+        <ul class="l-suite-links">
           <li><a href="{{ '/google-calendar/' | relative_url }}">Calendars</a></li>
           <li><a href="{{ '/shopping-lists/' | relative_url }}">Shopping lists</a></li>
           <li><a href="{{ '/family-finances/#estimate' | relative_url }}">Tax estimates</a></li>
         </ul>
       </article>
-      <a class="card" href="{{ '/games/' | relative_url }}"><h3>Games <span aria-hidden="true">→</span></h3><p>Play role-playing, tabletop, and real-time strategy games.</p></a>
+      <article class="card">
+        <h3>Games</h3>
+        <p>Play RPGs and strategy games, or get friends together for a game night.</p>
+        <ul class="l-suite-links">
+          <li><a href="{{ '/games/#video-games' | relative_url }}">Video Games</a></li>
+          <li><a href="{{ '/games/#party-games' | relative_url }}">Party Games</a></li>
+        </ul>
+      </article>
       <a class="card" href="{{ '/smart-home/' | relative_url }}"><h3>Smart home <span aria-hidden="true">→</span></h3><p>Work with lights, speakers, TVs, and cameras on your own network.</p></a>
       <a class="card" href="{{ '/security/' | relative_url }}"><h3>Security and privacy <span aria-hidden="true">→</span></h3><p>Use password tools, hardware keys, VPN sandboxes, and private networking.</p></a>
       <a class="card" href="{{ '/elearning/' | relative_url }}"><h3>eLearning <span aria-hidden="true">→</span></h3><p>Take or author courses with hands-on labs, quizzes, and certificates.</p></a>

@@ -15,6 +15,8 @@ body.game{background:#05060a;color:#f3efe6}
 .g-hero .cta{margin-bottom:10px}
 .scroll{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:#c9c2b2;font-size:.8rem;letter-spacing:.2em;text-transform:uppercase}
 .g-sec{padding:70px 0}
+.game-collection{padding:0;scroll-margin-top:80px}
+.game-collection + .game-collection{margin-top:56px}
 .panel-g{background:rgba(8,9,14,.72);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:34px}
 .g-sec .eyebrow{color:var(--accent)}
 .g-sec .h2{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.01em}
@@ -38,11 +40,11 @@ body.game{background:#05060a;color:#f3efe6}
 .hub a{position:relative;display:flex;align-items:flex-end;min-height:420px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background-size:cover;background-position:center;transition:transform .3s,border-color .3s}
 .hub a:hover{transform:translateY(-4px);border-color:var(--accent)}
 .hub a:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 25%,rgba(5,6,10,.92))}
-.hub .in{position:relative;padding:28px}.hub h2{font-family:'Cinzel',serif;font-size:2rem}.hub p{color:#d6d0c1;margin:8px 0 14px}.hub .go{color:var(--accent);font-weight:600}
+.hub .in{position:relative;padding:28px}.hub h2,.hub h3{font-family:'Cinzel',serif;font-size:2rem}.hub p{color:#d6d0c1;margin:8px 0 14px}.hub .go{color:var(--accent);font-weight:600}
 @media(max-width:860px){.shots,.facts,.hub{grid-template-columns:1fr}.shots .wide{grid-column:auto}.g-sec{padding:44px 0}.panel-g{padding:22px}}
 
 /* Starfall Command page */
-.hub.three{grid-template-columns:repeat(3,1fr)}.hub.three a{min-height:380px}.hub.three h2{font-size:1.6rem}
+.hub.three{grid-template-columns:repeat(3,1fr)}.hub.three a{min-height:380px}.hub.three h2,.hub.three h3{font-size:1.6rem}
 .annot{position:relative;margin-top:30px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
 .annot img{display:block;width:100%}
 .annot .pin{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--accent);color:#04101c;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 4px rgba(88,180,255,.28),0 4px 14px rgba(0,0,0,.6)}

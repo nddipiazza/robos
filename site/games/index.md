@@ -13,38 +13,52 @@ keywords: "RobOS Games, AI-built games, Godot 4 games, Realm of Heroes CRPG, Tab
 <section class="g-hero wrap">
   <p class="kicker">Built by agents · Verified on video</p>
   <h1 class="g-title">RobOS Games</h1>
-  <p class="lead">Games designed from a knowledge graph, written by AI agents and tested by playing them on camera. Pick a world.</p>
-  <div class="cta"><a class="btn" href="#worlds">Choose your game</a><a class="btn btn-ghost" href="https://github.com/nddipiazza/robos/tree/main/games" target="_blank" rel="noopener">View source</a></div>
+  <p class="lead">Play role-playing and strategy games, or get friends together for party games on your TV and phones.</p>
+  <div class="cta">
+    <a class="btn" href="#video-games">Video Games</a>
+    <a class="btn" href="#party-games">Party Games</a>
+    <a class="btn btn-ghost" href="https://github.com/nddipiazza/robos/tree/main/games" target="_blank" rel="noopener">View source</a>
+  </div>
   <span class="scroll">Scroll ↓</span>
 </section>
 
-<section class="g-sec" id="worlds">
-  <div class="wrap">
+<div class="g-sec wrap" id="worlds">
+  <section class="game-collection" id="video-games" aria-labelledby="video-games-title">
+    <h2 class="h2" id="video-games-title">Video Games</h2>
     <div class="hub three">
       <a href="{{ '/games/crpg/' | relative_url }}" style="background-image:url('{{ '/assets/games/crpg-bg-poster.jpg' | relative_url }}');--accent:#5ec8e5">
-        <div class="in"><h2>Realm of Heroes CRPG</h2><p>A party-based, real-time-with-pause cRPG in the Infinity Engine tradition. Godot 4.3.</p><span class="go">Enter the realm →</span></div>
+        <div class="in"><h3>Realm of Heroes CRPG</h3><p>A party-based, real-time-with-pause cRPG in the Infinity Engine tradition. Godot 4.3.</p><span class="go">Enter the realm →</span></div>
       </a>
       <a href="{{ '/games/tabletop-rpg/' | relative_url }}" style="background-image:url('{{ '/assets/games/tabletop-still-intro.jpg' | relative_url }}')">
-        <div class="in"><h2>Tabletop RPG</h2><p>A HeroQuest-inspired dungeon crawler with cartridges, fog of war and a Game Master mode.</p><span class="go">Open the box →</span></div>
+        <div class="in"><h3>Tabletop RPG</h3><p>A HeroQuest-inspired dungeon crawler with cartridges, fog of war and a Game Master mode.</p><span class="go">Open the box →</span></div>
       </a>
       <a href="{{ '/games/tabletop-rpg/midterms-2026/' | relative_url }}" style="background-image:url('{{ '/assets/games/storefront/tabletop-rpg-background.jpg' | relative_url }}');--accent:#e0b252">
-        <div class="in"><h2>Midterms 2026</h2><p>Battle for the Hill: a standalone satirical Capitol dungeon adventure. Play in your browser or download the game.</p><span class="go">Enter the Capitol →</span></div>
+        <div class="in"><h3>Midterms 2026</h3><p>Battle for the Hill: a standalone satirical Capitol dungeon adventure. Play in your browser or download the game.</p><span class="go">Enter the Capitol →</span></div>
       </a>
       <a href="{{ '/games/starfall-command/' | relative_url }}" style="background-image:url('{{ '/assets/games/rts/frontier-hunters-live.jpg' | relative_url }}');--accent:#6ee7b7">
-        <div class="in"><h2>Starfall Command</h2><p>29-operation Ashfall Signal campaign with an interactive Play Decision Tree, 19 voiced 3D cutscenes, three skirmish factions, and a Godot map editor.</p><span class="go">Take command →</span></div>
+        <div class="in"><h3>Starfall Command</h3><p>29-operation Ashfall Signal campaign with an interactive Play Decision Tree, 19 voiced 3D cutscenes, three skirmish factions, and a Godot map editor.</p><span class="go">Take command →</span></div>
       </a>
       <a href="{{ '/games/quest-warrior-dragon/' | relative_url }}" style="background-image:url('{{ '/assets/games/quest-warrior-dragon/05_world_map_alefgard_overworld.png' | relative_url }}');--accent:#00bcd4">
-        <div class="in"><h2>Quest: Warrior Dragon</h2><p>An NES-authentic 2D console RPG across 29 maps in Alefgard with in-engine Stride AI and 100% verified BFS map completeness.</p><span class="go">Begin the quest →</span></div>
+        <div class="in"><h3>Quest: Warrior Dragon</h3><p>An NES-authentic 2D console RPG across 29 maps in Alefgard with in-engine Stride AI and 100% verified BFS map completeness.</p><span class="go">Begin the quest →</span></div>
       </a>
       <a href="{{ '/games/fantasy-light-warriors/' | relative_url }}" style="background-image:url('{{ '/assets/elearning/jrpg-kgraph/part2/m7-s3-garland-boss-battle.png' | relative_url }}');--accent:#38bdf8">
-        <div class="in"><h2>Fantasy: Light Warriors (WIP)</h2><p>A clean-room 8-bit 4-hero party JRPG in Godot 4 with 2-step shop interiors, 7 headless Cucumber suites, and a 12-milestone Act I AI playthrough.</p><span class="go">Lead the Light Warriors →</span></div>
-      </a>
-      <a href="{{ '/games/party-game/' | relative_url }}" style="background-image:url('{{ '/assets/games/party-game/finale.jpg' | relative_url }}');--accent:#ec4899">
-        <div class="in"><h2>RobOS Party Game</h2><p>An AI host in a hooded mask runs mini games about your guests on your TVs. Phones are the controllers; the house is the game board.</p><span class="go">Start the party →</span></div>
+        <div class="in"><h3>Fantasy: Light Warriors (WIP)</h3><p>A clean-room 8-bit 4-hero party JRPG in Godot 4 with 2-step shop interiors, 7 headless Cucumber suites, and a 12-milestone Act I AI playthrough.</p><span class="go">Lead the Light Warriors →</span></div>
       </a>
     </div>
-  </div>
-</section>
+  </section>
+
+  <section class="game-collection" id="party-games" aria-labelledby="party-games-title">
+    <h2 class="h2" id="party-games-title">Party Games</h2>
+    <div class="hub">
+      <a href="{{ '/games/party-game/' | relative_url }}" style="background-image:url('{{ '/assets/games/party-game/finale.jpg' | relative_url }}');--accent:#ec4899">
+        <div class="in"><h3>RobOS Party Game</h3><p>An AI host runs trivia and mini games about your guests on the TV. Everyone plays using their phone.</p><span class="go">Start the party →</span></div>
+      </a>
+      <a href="{{ '/game-theater/' | relative_url }}" style="background-image:url('{{ '/assets/blog/game-theater/02-godot-hangman-match.png' | relative_url }}');--accent:#5ec8e5">
+        <div class="in"><h3>Multiplayer Game Theater</h3><p>Create and play browser-based multiplayer games with friends. See how it works with Hangman.</p><span class="go">Explore Game Theater →</span></div>
+      </a>
+    </div>
+  </section>
+</div>
 
 <section class="g-sec">
   <div class="wrap">
