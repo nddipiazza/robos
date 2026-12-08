@@ -5,8 +5,10 @@
 // The server never sees plaintext: it stores each uploaded .kdbx file byte-for-byte and
 // keeps a bounded revision history so any device can roll back or re-import an older copy.
 //
-//   <dataDir>/vaults/<id>/meta.json       vault record + revision index
-//   <dataDir>/vaults/<id>/rev-<n>.kdbx    encrypted database bytes for revision n
+//   <dataDir>/vaults/<id>/meta.json            vault record + revision index
+//   <dataDir>/vaults/<id>/rev-<n>.kdbx         encrypted database bytes for revision n
+//   <dataDir>/vaults/<id>/incoming-<src>.kdbx  a copy edited elsewhere (e.g. a phone through
+//                                              Google Drive) that a desktop must merge
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,6 +19,7 @@ const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_NAME = 120;
 const MAX_DESCRIPTION = 500;
 const MAX_DEVICE = 80;
+const SOURCE_RE = /^[a-z0-9-]{1,40}$/;
 
 class StoreError extends Error {
   constructor(status, message, extra = {}) {
@@ -91,8 +94,29 @@ class VaultStore {
       updatedAt: meta.updatedAt,
       updatedBy: meta.updatedBy || '',
     };
+    out.incoming = (meta.incoming || []).map((i) => ({ ...i }));
+    out.googleDrive = meta.drive ? VaultStore.driveView(meta.drive) : null;
     if (withRevisions) out.revisions = [...meta.revisions].reverse();
     return out;
+  }
+
+  /** Google Drive mirror settings and state that are safe to show to clients. */
+  static driveView(d) {
+    return {
+      enabled: d.enabled !== false,
+      accountId: d.accountId || '',
+      accountEmail: d.accountEmail || '',
+      folderId: d.folderId || '',
+      folderName: d.folderName || '',
+      fileId: d.fileId || '',
+      fileName: d.fileName || '',
+      webViewLink: d.fileId ? `https://drive.google.com/file/d/${d.fileId}/view` : '',
+      syncedRevision: d.syncedRevision || 0,
+      lastAction: d.lastAction || '',
+      lastSyncedAt: d.lastSyncedAt || null,
+      lastCheckedAt: d.lastCheckedAt || null,
+      lastError: d.lastError || '',
+    };
   }
 
   list() {
@@ -152,7 +176,7 @@ class VaultStore {
    * concurrency); otherwise the caller gets 409 with the current record so it can download,
    * merge locally with keepassxc-cli and retry.
    */
-  update(id, { content, baseRevision, device = '' }) {
+  update(id, { content, baseRevision, device = '', resolves = [] }) {
     const meta = this._readMeta(id);
     if (baseRevision == null || baseRevision === '' || !Number.isInteger(Number(baseRevision))) {
       throw new StoreError(428, 'Send If-Match with the revision this upload is based on.', { vault: VaultStore.view(meta) });
@@ -161,8 +185,12 @@ class VaultStore {
       throw new StoreError(409, `The vault changed on the server (now revision ${meta.revision}). Download, merge and retry.`, { vault: VaultStore.view(meta) });
     }
     this._validateContent(content);
+    const resolved = this._dropIncomingFromMeta(meta, resolves);
     const digest = sha256(content);
-    if (digest === meta.sha256) return { meta, unchanged: true };
+    if (digest === meta.sha256) {
+      if (resolved.length) this._writeMeta(meta);
+      return { meta, unchanged: true, resolved };
+    }
 
     const now = new Date().toISOString();
     const rev = meta.revision + 1;
@@ -179,7 +207,76 @@ class VaultStore {
       try { fs.unlinkSync(path.join(this._dir(id), `rev-${dropped.revision}.kdbx`)); } catch {}
     }
     this._writeMeta(meta);
-    return { meta, unchanged: false };
+    return { meta, unchanged: false, resolved };
+  }
+
+  // ── Incoming copies (edited outside RobOS, waiting for a desktop merge) ──
+
+  /** Keep the latest copy from one outside source; a newer copy from it replaces the older. */
+  setIncoming(id, { source, label = '', content }) {
+    if (!SOURCE_RE.test(String(source || ''))) throw new StoreError(400, 'Bad incoming source.');
+    this._validateContent(content);
+    const meta = this._readMeta(id);
+    const digest = sha256(content);
+    writeFileAtomic(path.join(this._dir(id), `incoming-${source}.kdbx`), content);
+    const entry = { id: source, source, label: cleanText(label, MAX_DEVICE), sha256: digest, size: content.length, receivedAt: new Date().toISOString() };
+    meta.incoming = (meta.incoming || []).filter((i) => i.id !== source).concat(entry);
+    this._writeMeta(meta);
+    return entry;
+  }
+
+  readIncoming(id, incomingId) {
+    const meta = this._readMeta(id);
+    const entry = (meta.incoming || []).find((i) => i.id === incomingId);
+    if (!entry) throw new StoreError(404, 'That incoming copy was already merged or discarded.');
+    return { entry, content: fs.readFileSync(path.join(this._dir(id), `incoming-${entry.id}.kdbx`)) };
+  }
+
+  dropIncoming(id, ids) {
+    const meta = this._readMeta(id);
+    const dropped = this._dropIncomingFromMeta(meta, ids);
+    if (dropped.length) this._writeMeta(meta);
+    return dropped;
+  }
+
+  /**
+   * Drop incoming copies by id. An id written as "<id>:<sha256>" only drops the copy with
+   * that hash, so a newer copy that arrived while a desktop was merging the old one is kept.
+   */
+  _dropIncomingFromMeta(meta, ids) {
+    const wanted = new Map();
+    for (const raw of [].concat(ids || [])) {
+      const [iid, sha = ''] = String(raw).split(':');
+      wanted.set(iid, sha);
+    }
+    const dropped = [];
+    meta.incoming = (meta.incoming || []).filter((i) => {
+      if (!wanted.has(i.id)) return true;
+      const sha = wanted.get(i.id);
+      if (sha && sha !== i.sha256) return true;
+      dropped.push(i.id);
+      try { fs.unlinkSync(path.join(this._dir(meta.id), `incoming-${i.id}.kdbx`)); } catch {}
+      return false;
+    });
+    return dropped;
+  }
+
+  // ── Google Drive mirror state (managed by drive-mirror.cjs) ──
+
+  setDrive(id, drive) {
+    const meta = this._readMeta(id);
+    if (drive) meta.drive = drive;
+    else delete meta.drive;
+    this._writeMeta(meta);
+    return meta;
+  }
+
+  patchDrive(id, patch) {
+    const meta = this._readMeta(id);
+    if (!meta.drive) return meta;
+    meta.drive = { ...meta.drive, ...patch };
+    this._writeMeta(meta);
+    return meta;
   }
 
   patch(id, { name, description } = {}) {

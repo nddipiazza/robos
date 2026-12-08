@@ -11,6 +11,11 @@
 #                                                   use 127.0.0.1 behind App Mesh / a tunnel)
 #   ROBOS_PASS_SYNC_TLS_CERT / ROBOS_PASS_SYNC_TLS_KEY   serve HTTPS with this cert and key
 #   ROBOS_PASS_SYNC_MAX_REVISIONS                        revisions kept per vault (default 25)
+#   ROBOS_PASS_SYNC_DRIVE_POLL_SECONDS                   how often mirrored Google Drive files are
+#                                                        checked for phone edits (default 60)
+#
+# Google Drive mirroring uses a Google account signed in on this server in RobOS Preferences →
+# Cloud Suite Accounts (with Google Drive access), through robos-lib (ROBOS_SHARED_LIB).
 set -euo pipefail
 umask 077
 
@@ -43,7 +48,21 @@ fi
 
 mkdir -p "$INSTALL_DIR" "$UNIT_DIR" "$BIN_DIR" "$DATA_DIR"
 chmod 700 "$DATA_DIR"
-install -m 644 "$PKG/server/vault-store.cjs" "$PKG/server/sync-server.cjs" "$INSTALL_DIR/"
+install -m 644 "$PKG/server/vault-store.cjs" "$PKG/server/sync-server.cjs" "$PKG/server/drive-mirror.cjs" "$INSTALL_DIR/"
+
+# robos-lib provides Cloud Accounts (Google sign-in) and the Google Drive client.
+SHARED_LIB="${ROBOS_SHARED_LIB:-}"
+if [ -z "$SHARED_LIB" ]; then
+  if [ -f "$PKG/../robos-lib/cloud-accounts.js" ]; then
+    SHARED_LIB="$(cd "$PKG/../robos-lib" && pwd)"
+  else
+    SHARED_LIB="/usr/local/share/robos/robos-lib"
+  fi
+fi
+if [ ! -f "$SHARED_LIB/cloud-accounts.js" ]; then
+  echo "Note: robos-lib not found at $SHARED_LIB; Google Drive mirroring stays off until it is installed." >&2
+fi
+DRIVE_POLL="${ROBOS_PASS_SYNC_DRIVE_POLL_SECONDS:-60}"
 
 TLS_ENV=""
 if [ -n "${ROBOS_PASS_SYNC_TLS_CERT:-}" ] && [ -n "${ROBOS_PASS_SYNC_TLS_KEY:-}" ]; then
@@ -55,6 +74,7 @@ cat > "$BIN_DIR/robos-pass-sync-server" <<EOF
 #!/usr/bin/env bash
 export ROBOS_PASS_SYNC_PORT="\${ROBOS_PASS_SYNC_PORT:-${PORT}}"
 export ROBOS_PASS_SYNC_DATA_DIR="\${ROBOS_PASS_SYNC_DATA_DIR:-${DATA_DIR}}"
+export ROBOS_SHARED_LIB="\${ROBOS_SHARED_LIB:-${SHARED_LIB}}"
 exec "${NODE_BIN}" "${INSTALL_DIR}/sync-server.cjs" "\$@"
 EOF
 chmod 755 "$BIN_DIR/robos-pass-sync-server"
@@ -73,6 +93,8 @@ Type=simple
 Environment="ROBOS_PASS_SYNC_PORT=${PORT}"
 Environment="ROBOS_PASS_SYNC_HOST=${HOST}"
 Environment="ROBOS_PASS_SYNC_DATA_DIR=${DATA_DIR}"
+Environment="ROBOS_SHARED_LIB=${SHARED_LIB}"
+Environment="ROBOS_PASS_SYNC_DRIVE_POLL_SECONDS=${DRIVE_POLL}"
 ${TLS_ENV}
 ExecStart="${NODE_BIN}" "${INSTALL_DIR}/sync-server.cjs"
 Restart=on-failure
@@ -92,4 +114,6 @@ loginctl enable-linger "${USER:-$(id -un)}" 2>/dev/null || sudo -n loginctl enab
 echo "✓ RobOS Pass Sync Server active on ${HOST}:${PORT} (data: ${DATA_DIR})"
 echo "  Pair Pass Manager: open Sync, enter this server's address and the token from:"
 echo "    robos-pass-sync-server --print-token"
+echo "  Google Drive: sign in with Google on this server (RobOS Preferences → Cloud Suite Accounts),"
+echo "  then use ☁ Drive next to a vault in Pass Manager's Sync panel."
 systemctl --user status robos-pass-sync-server.service --no-pager | head -n 10 || true

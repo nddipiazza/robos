@@ -357,9 +357,95 @@
             <div class="hw-setup-box">
               <div class="section-label first with-action">
                 <span>Vaults on the server</span>
-                <button id="btn-sync-refresh-remote" class="btn-sm">↺ Refresh</button>
+                <span class="label-actions">
+                  <button id="btn-sync-from-drive" class="btn-sm" title="Create a server vault from a .kdbx already in Google Drive">＋ From Google Drive…</button>
+                  <button id="btn-sync-refresh-remote" class="btn-sm">↺ Refresh</button>
+                </span>
               </div>
               <div id="sync-remote-list" class="remote-list"><div class="muted">Connect to a server to see its vaults.</div></div>
+
+              <!-- Create a server vault from a .kdbx in Google Drive -->
+              <div id="sync-drive-import" class="drive-box hidden">
+                <div class="section-label with-action">
+                  <span>New server vault from Google Drive</span>
+                  <button id="btn-drive-import-close" class="btn-sm">Close</button>
+                </div>
+                <p class="drive-hint">Use a <code>.kdbx</code> your phone already opens from Google Drive. The RobOS Server copies it into a new vault and keeps mirroring it, so changes flow both ways.</p>
+                <div class="drive-no-accounts muted hidden"></div>
+                <div class="drive-form">
+                  <div class="form-row">
+                    <label for="drive-import-account">Google account signed in on the RobOS Server</label>
+                    <select id="drive-import-account" class="drive-account-select"></select>
+                  </div>
+                  <div class="form-row">
+                    <label for="drive-import-file">Google Drive link of the .kdbx file</label>
+                    <input id="drive-import-file" type="text" placeholder="https://drive.google.com/file/d/…/view">
+                  </div>
+                  <div class="form-row">
+                    <label for="drive-import-name">Vault name (optional)</label>
+                    <input id="drive-import-name" type="text" placeholder="Defaults to the file name">
+                  </div>
+                  <div class="btn-row-spread">
+                    <button id="btn-drive-import-run" class="btn-primary">Create Server Vault</button>
+                  </div>
+                </div>
+                <div id="drive-import-status" class="sync-msg hidden"></div>
+              </div>
+
+              <!-- Google Drive mirror of one server vault -->
+              <div id="sync-drive" class="drive-box hidden">
+                <div class="section-label with-action">
+                  <span id="sync-drive-title">Google Drive</span>
+                  <button id="btn-drive-close" class="btn-sm">Close</button>
+                </div>
+                <p class="drive-hint">The RobOS Server keeps one <code>.kdbx</code> file in Google Drive in step with this vault, so KeePass apps that open files from Drive (KeePassDX, KeePass2Android, Strongbox, KeePassXC) use the same passwords. Edits made there come back on the next check. If a desktop changed the vault too, Pass Manager merges both the next time it syncs.</p>
+                <div id="drive-status" class="drive-status hidden"></div>
+                <div id="drive-incoming" class="drive-incoming hidden"></div>
+                <div id="drive-status-actions" class="btn-row-spread hidden">
+                  <button id="btn-drive-open" class="btn-sm">↗ Open in Google Drive</button>
+                  <button id="btn-drive-change" class="btn-sm">Change…</button>
+                  <button id="btn-drive-disable" class="btn-sm btn-danger">Stop Mirroring</button>
+                  <button id="btn-drive-check" class="btn-secondary">⟳ Check Drive Now</button>
+                </div>
+                <div class="drive-no-accounts muted hidden"></div>
+                <div id="drive-form" class="drive-form hidden">
+                  <div class="form-row">
+                    <label for="drive-account">Google account signed in on the RobOS Server</label>
+                    <select id="drive-account" class="drive-account-select"></select>
+                  </div>
+                  <label class="radio-line">
+                    <input type="radio" name="drive-mode" value="new" checked>
+                    <span><strong>Save to a file in Drive</strong> (created if it is not there yet)</span>
+                  </label>
+                  <div id="drive-new-fields" class="drive-sub">
+                    <div class="entry-grid">
+                      <div class="form-row">
+                        <label for="drive-folder">Folder link (optional)</label>
+                        <input id="drive-folder" type="text" placeholder="My Drive / RobOS Pass Sync">
+                      </div>
+                      <div class="form-row">
+                        <label for="drive-filename">File name</label>
+                        <input id="drive-filename" type="text" placeholder="Family.kdbx">
+                      </div>
+                    </div>
+                  </div>
+                  <label class="radio-line">
+                    <input type="radio" name="drive-mode" value="existing">
+                    <span><strong>Use a .kdbx already in Drive</strong> (for example the one your phone opens; differences are merged)</span>
+                  </label>
+                  <div id="drive-existing-fields" class="drive-sub hidden">
+                    <div class="form-row">
+                      <label for="drive-file">Google Drive link of the .kdbx file</label>
+                      <input id="drive-file" type="text" placeholder="https://drive.google.com/file/d/…/view">
+                    </div>
+                  </div>
+                  <div class="btn-row-spread">
+                    <button id="btn-drive-cancel" class="btn-sm hidden">Cancel</button>
+                    <button id="btn-drive-save" class="btn-primary">☁ Mirror to Google Drive</button>
+                  </div>
+                </div>
+                <div id="drive-action-status" class="sync-msg hidden"></div>
+              </div>
               <div id="sync-history" class="hidden">
                 <div class="section-label with-action">
                   <span id="sync-history-title">Revision history</span>

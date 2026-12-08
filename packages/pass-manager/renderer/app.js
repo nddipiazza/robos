@@ -790,6 +790,7 @@ const SYNC_STATES = {
   'local-ahead': ['Local changes to upload', 'pill-info', 'warn'],
   'remote-ahead': ['Server has newer changes', 'pill-info', 'warn'],
   diverged: ['Both changed: sync will merge', 'pill-warn', 'warn'],
+  incoming: ['Google Drive changes waiting to merge', 'pill-warn', 'warn'],
   'local-missing': ['Local file missing: sync will download', 'pill-warn', 'warn'],
   'remote-missing': ['Deleted on the server', 'pill-bad', 'bad'],
   unreachable: ['Server unreachable', 'pill-bad', 'bad'],
@@ -808,6 +809,7 @@ function initSyncPanel() {
   $('btn-sync-unlink').addEventListener('click', doSyncUnlink);
   $('btn-sync-refresh-remote').addEventListener('click', refreshRemoteList);
   $('btn-sync-history-close').addEventListener('click', () => { historyVault = null; $('sync-history').classList.add('hidden'); });
+  initDrivePanel();
   $('sync-auto').addEventListener('change', async () => {
     syncSettings = await window.api.syncSaveSettings({ autoSync: $('sync-auto').checked });
   });
@@ -934,7 +936,8 @@ function describeSyncResult(res) {
     case 'restored': return `✓ Restored revision ${res.restoredRevision}; it is now server revision ${rev}. Previous local copy: ${res.backupPath || 'none'}`;
     case 'merged': {
       const total = (res.merges || []).reduce((n, m) => n + m.changes.length, 0);
-      return `✓ Merged ${total} change(s) from the server with yours and uploaded revision ${rev}.`;
+      const fromDrive = (res.merges || []).some((m) => m.source === 'google-drive');
+      return `✓ Merged ${total} change(s) from the server${fromDrive ? ' and the copy edited in Google Drive' : ''} with yours and uploaded revision ${rev}.`;
     }
     default: return '✓ Done.';
   }
@@ -1001,6 +1004,10 @@ async function refreshRemoteList() {
     return;
   }
   renderRemoteList(res.vaults);
+  if (driveVault) {
+    const current = res.vaults.find((v) => v.id === driveVault.id);
+    if (current) { driveVault = current; renderDrive(current); } else closeDrivePanel();
+  }
   if (historyVault) {
     const still = res.vaults.find((v) => v.id === historyVault.id);
     if (still) showHistory(still); else $('sync-history').classList.add('hidden');
@@ -1018,7 +1025,14 @@ function renderRemoteList(vaults) {
   const linkedId = syncLinkState && syncLinkState.link ? syncLinkState.link.vaultId : '';
   for (const v of vaults) {
     const linkedHere = v.id === linkedId || (v.linkedPaths || []).includes(activePath);
-    const nameBox = el('div', { class: 'remote-name' }, [v.name, linkedHere ? el('span', { class: 'pill pill-ok', text: 'Linked to this keystore' }) : null]);
+    const mirrored = v.googleDrive && v.googleDrive.enabled;
+    const waiting = (v.incoming || []).length > 0;
+    const nameBox = el('div', { class: 'remote-name' }, [
+      v.name,
+      linkedHere ? el('span', { class: 'pill pill-ok', text: 'Linked to this keystore' }) : null,
+      mirrored ? el('span', { class: `pill ${v.googleDrive.lastError ? 'pill-bad' : 'pill-info'}`, text: 'Google Drive', title: v.googleDrive.lastError || `${v.googleDrive.folderName || 'Drive'} / ${v.googleDrive.fileName}` }) : null,
+      waiting ? el('span', { class: 'pill pill-warn', text: 'Drive changes to merge' }) : null,
+    ]);
     const main = el('div', { class: 'remote-main' }, [
       nameBox,
       el('div', { class: 'remote-sub', text: `rev ${v.revision} · ${fmtBytes(v.size)} · ${fmtTime(v.updatedAt)}${v.updatedBy ? ' · ' + v.updatedBy : ''}` }),
@@ -1026,6 +1040,7 @@ function renderRemoteList(vaults) {
     const actions = el('div', { class: 'remote-actions' }, [
       linkedHere ? null : el('button', { class: 'btn-sm', text: '🔗 Link', onclick: () => doLinkRemote(v) }),
       el('button', { class: 'btn-sm', text: '✏️ Rename', onclick: () => startRename(v, nameBox) }),
+      el('button', { class: 'btn-sm', text: '☁ Drive', title: 'Mirror this vault to Google Drive', onclick: () => openDrivePanel(v) }),
       el('button', { class: 'btn-sm', text: '🕘 History', onclick: () => showHistory(v) }),
       el('button', { class: 'btn-sm', text: '⇣ Save As…', onclick: () => doDownloadRevision(v, null) }),
       el('button', { class: 'btn-sm btn-danger', text: '🗑', title: 'Delete from server', onclick: () => doDeleteRemote(v) }),
@@ -1110,6 +1125,211 @@ async function doRestoreRevision(v, revision) {
   const res = await window.api.syncRestoreRevision({ vaultId: v.id, revision });
   if (!handleSyncResult(res)) return;
   await refreshSyncLink();
+  refreshRemoteList();
+}
+
+// ── Google Drive mirror (runs on the RobOS Server) ──────────────────────────
+
+let driveVault = null;
+let driveEditing = false;
+let googleAccounts = [];
+let googleAccountsResult = { ok: true };
+
+const DRIVE_ACTIONS = {
+  created: 'Created the file in Google Drive',
+  pushed: 'Sent the latest revision to Google Drive',
+  imported: 'Brought in changes made in Google Drive',
+  incoming: 'Google Drive and a desktop both changed the vault; waiting for a desktop merge',
+  'waiting-merge': 'Waiting for a desktop to merge the Google Drive copy',
+  'in-sync': 'Google Drive and the server match',
+  'up-to-date': 'Google Drive and the server match',
+  invalid: 'The Drive file is not a .kdbx database',
+  disabled: 'Mirroring is off',
+};
+
+function initDrivePanel() {
+  $('btn-drive-close').addEventListener('click', closeDrivePanel);
+  $('btn-drive-save').addEventListener('click', saveDriveMirror);
+  $('btn-drive-check').addEventListener('click', checkDriveNow);
+  $('btn-drive-disable').addEventListener('click', disableDriveMirror);
+  $('btn-drive-open').addEventListener('click', () => {
+    if (driveVault && driveVault.googleDrive) window.api.syncDriveOpen(driveVault.googleDrive.webViewLink);
+  });
+  $('btn-drive-change').addEventListener('click', () => { driveEditing = true; renderDrive(driveVault); });
+  $('btn-drive-cancel').addEventListener('click', () => { driveEditing = false; renderDrive(driveVault); });
+  document.querySelectorAll('input[name="drive-mode"]').forEach((r) => r.addEventListener('change', () => {
+    const existing = document.querySelector('input[name="drive-mode"]:checked').value === 'existing';
+    $('drive-new-fields').classList.toggle('hidden', existing);
+    $('drive-existing-fields').classList.toggle('hidden', !existing);
+  }));
+  $('btn-sync-from-drive').addEventListener('click', openDriveImport);
+  $('btn-drive-import-close').addEventListener('click', () => $('sync-drive-import').classList.add('hidden'));
+  $('btn-drive-import-run').addEventListener('click', runDriveImport);
+}
+
+async function loadGoogleAccounts() {
+  googleAccountsResult = await window.api.syncGoogleAccounts();
+  googleAccounts = googleAccountsResult.ok ? googleAccountsResult.accounts : [];
+  return googleAccounts;
+}
+
+function fillAccountSelect(sel, selectedId) {
+  sel.innerHTML = '';
+  for (const a of googleAccounts) {
+    const opt = el('option', { value: a.id, text: `${a.email || a.label}${a.driveAccess ? '' : ' (no Drive access: sign in again on the server)'}` });
+    if (a.id === selectedId || (!selectedId && a.isDefault)) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+
+function noAccountsMessage() {
+  if (!googleAccountsResult.ok) return googleAccountsResult.error || 'Could not ask the RobOS Server for its Google accounts.';
+  return 'No Google account is signed in on the RobOS Server yet. On the server, open RobOS Preferences → Cloud Suite Accounts and sign in with Google with Google Drive access, then open this again.';
+}
+
+async function openDrivePanel(v) {
+  driveVault = v;
+  driveEditing = false;
+  $('sync-drive-import').classList.add('hidden');
+  $('sync-drive').classList.remove('hidden');
+  $('sync-drive-title').textContent = `Google Drive: ${v.name}`;
+  setMsg('drive-action-status', '');
+  $('drive-folder').value = '';
+  $('drive-file').value = '';
+  $('drive-filename').value = `${v.name}.kdbx`;
+  await loadGoogleAccounts();
+  renderDrive(v);
+  $('sync-drive').scrollIntoView({ block: 'nearest' });
+}
+
+function closeDrivePanel() {
+  driveVault = null;
+  $('sync-drive').classList.add('hidden');
+}
+
+function renderDrive(v) {
+  if (!v) return;
+  const g = v.googleDrive && v.googleDrive.enabled ? v.googleDrive : null;
+  const panel = $('sync-drive');
+  const status = $('drive-status');
+  const noAcc = panel.querySelector('.drive-no-accounts');
+  const showForm = (!g || driveEditing) && googleAccounts.length > 0;
+
+  status.innerHTML = '';
+  status.classList.toggle('hidden', !g);
+  $('drive-status-actions').classList.toggle('hidden', !g || driveEditing);
+  if (g) {
+    status.appendChild(el('div', {}, ['Mirrored to ', el('span', { class: 'drive-path', text: `${g.folderName || 'Google Drive'} / ${g.fileName}` }), ` as ${g.accountEmail}`]));
+    status.appendChild(el('div', { text: `Google Drive has server revision ${g.syncedRevision || '–'} (server is at ${v.revision}). Last checked ${fmtTime(g.lastCheckedAt) || 'never'}.` }));
+    if (g.lastAction) status.appendChild(el('div', { text: DRIVE_ACTIONS[g.lastAction] || g.lastAction }));
+    if (g.lastError) status.appendChild(el('div', { class: 'error', text: g.lastError }));
+  }
+
+  const inc = (v.incoming || []).find((i) => i.id === 'google-drive');
+  const incBox = $('drive-incoming');
+  incBox.innerHTML = '';
+  incBox.classList.toggle('hidden', !inc);
+  if (inc) {
+    const linkedHere = syncLinkState && syncLinkState.link && syncLinkState.link.vaultId === v.id;
+    incBox.appendChild(el('span', { text: `A copy edited in Google Drive (received ${fmtTime(inc.receivedAt)}) is waiting to be merged with the desktop changes. ${linkedHere ? 'Sync Now merges it.' : 'Link this vault to a keystore and sync to merge it.'}` }));
+    if (linkedHere) incBox.appendChild(el('button', { class: 'btn-sm', text: '⟳ Merge Now', onclick: async () => { await doSyncNow(); } }));
+    incBox.appendChild(el('button', { class: 'btn-sm btn-danger', text: 'Discard', onclick: () => discardDriveIncoming(v) }));
+  }
+
+  noAcc.textContent = noAccountsMessage();
+  noAcc.classList.toggle('hidden', googleAccounts.length > 0 || Boolean(g && !driveEditing));
+  $('drive-form').classList.toggle('hidden', !showForm);
+  $('btn-drive-cancel').classList.toggle('hidden', !g);
+  if (showForm) fillAccountSelect($('drive-account'), g ? g.accountId : '');
+}
+
+function describeDriveResult(r, vault) {
+  const g = vault && vault.googleDrive;
+  switch (r && r.action) {
+    case 'created': return `✓ Created ${g.folderName || 'Google Drive'} / ${g.fileName}. Open it from Google Drive in your phone's KeePass app with this vault's master password.`;
+    case 'pushed': return `✓ Sent revision ${g.syncedRevision} to Google Drive.`;
+    case 'imported': return `✓ Brought in the changes made in Google Drive as server revision ${vault.revision}. Sync Now downloads them here.`;
+    case 'incoming': return '⚠ The Google Drive copy differs from the server copy. Sync a linked keystore to merge the two; until then the Drive file is left as it is.';
+    case 'waiting-merge': return 'Waiting for a desktop to merge the Google Drive copy.';
+    case 'in-sync': case 'up-to-date': return '✓ Google Drive and the server match.';
+    case 'invalid': return 'The Drive file is not a .kdbx database any more; it was left alone.';
+    default: return '✓ Done.';
+  }
+}
+
+async function saveDriveMirror() {
+  const existing = document.querySelector('input[name="drive-mode"]:checked').value === 'existing';
+  const body = { vaultId: driveVault.id, accountId: $('drive-account').value };
+  if (existing) body.file = $('drive-file').value.trim();
+  else { body.folder = $('drive-folder').value.trim(); body.fileName = $('drive-filename').value.trim(); }
+  if (existing && !body.file) { setMsg('drive-action-status', 'Paste the Google Drive link of the .kdbx file.', 'bad'); return; }
+  const res = await withBusy($('btn-drive-save'), 'Talking to Google Drive…', () => window.api.syncDriveSet(body));
+  if (!res.ok) { setMsg('drive-action-status', res.error, 'bad'); refreshSyncDot(); return; }
+  driveEditing = false;
+  driveVault = res.vault;
+  setMsg('drive-action-status', describeDriveResult(res.result, res.vault), ['incoming', 'invalid'].includes(res.result.action) ? '' : 'ok');
+  renderDrive(res.vault);
+  await refreshSyncLink();
+  refreshRemoteList();
+}
+
+async function checkDriveNow() {
+  const res = await withBusy($('btn-drive-check'), 'Checking…', () => window.api.syncDriveSync({ vaultId: driveVault.id }));
+  if (!res.ok) { setMsg('drive-action-status', res.error, 'bad'); refreshSyncDot(); refreshRemoteList(); return; }
+  driveVault = res.vault;
+  const waiting = ['incoming', 'waiting-merge', 'invalid'].includes(res.result.action);
+  setMsg('drive-action-status', describeDriveResult(res.result, res.vault), waiting ? '' : 'ok');
+  renderDrive(res.vault);
+  await refreshSyncLink();
+  refreshRemoteList();
+}
+
+async function disableDriveMirror() {
+  const res = await window.api.syncDriveDisable({ vaultId: driveVault.id, name: driveVault.name });
+  if (res.canceled) return;
+  if (!res.ok) { setMsg('drive-action-status', res.error, 'bad'); return; }
+  driveVault = res.vault;
+  setMsg('drive-action-status', 'Stopped mirroring. The file is still in Google Drive.');
+  renderDrive(res.vault);
+  refreshRemoteList();
+}
+
+async function discardDriveIncoming(v) {
+  const res = await window.api.syncDiscardIncoming({ vaultId: v.id, incomingId: 'google-drive' });
+  if (res.canceled) return;
+  if (!res.ok) { setMsg('drive-action-status', res.error, 'bad'); return; }
+  setMsg('drive-action-status', 'Discarded the Google Drive copy. The server copy will be written back to Drive.');
+  await refreshSyncLink();
+  refreshRemoteList();
+}
+
+async function openDriveImport() {
+  closeDrivePanel();
+  const box = $('sync-drive-import');
+  box.classList.remove('hidden');
+  setMsg('drive-import-status', '');
+  await loadGoogleAccounts();
+  const noAcc = box.querySelector('.drive-no-accounts');
+  noAcc.textContent = noAccountsMessage();
+  noAcc.classList.toggle('hidden', googleAccounts.length > 0);
+  box.querySelector('.drive-form').classList.toggle('hidden', googleAccounts.length === 0);
+  fillAccountSelect($('drive-import-account'), '');
+  box.scrollIntoView({ block: 'nearest' });
+}
+
+async function runDriveImport() {
+  const file = $('drive-import-file').value.trim();
+  if (!file) { setMsg('drive-import-status', 'Paste the Google Drive link of the .kdbx file.', 'bad'); return; }
+  const res = await withBusy($('btn-drive-import-run'), 'Copying from Google Drive…', () => window.api.syncDriveCreateVault({
+    accountId: $('drive-import-account').value,
+    file,
+    name: $('drive-import-name').value.trim(),
+  }));
+  refreshSyncDot();
+  if (!res.ok) { setMsg('drive-import-status', res.error, 'bad'); return; }
+  $('drive-import-file').value = '';
+  $('drive-import-name').value = '';
+  setMsg('drive-import-status', `✓ Created server vault "${res.vault.name}" from ${res.vault.googleDrive.fileName}. Click 🔗 Link on it to use it in this keystore, or open it on another device.`, 'ok');
   refreshRemoteList();
 }
 

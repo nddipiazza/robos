@@ -45,6 +45,13 @@ contextBridge.exposeInMainWorld('api', {
   syncRevisions:      (opts) => ipcRenderer.invoke('sync-revisions', opts),
   syncRestoreRevision: (opts) => ipcRenderer.invoke('sync-restore-revision', opts),
   syncDownloadRevision: (opts) => ipcRenderer.invoke('sync-download-revision', opts),
+  syncGoogleAccounts: ()     => ipcRenderer.invoke('sync-google-accounts'),
+  syncDriveSet:       (opts) => ipcRenderer.invoke('sync-drive-set', opts),
+  syncDriveSync:      (opts) => ipcRenderer.invoke('sync-drive-sync', opts),
+  syncDriveDisable:   (opts) => ipcRenderer.invoke('sync-drive-disable', opts),
+  syncDriveCreateVault: (opts) => ipcRenderer.invoke('sync-drive-create-vault', opts),
+  syncDiscardIncoming: (opts) => ipcRenderer.invoke('sync-discard-incoming', opts),
+  syncDriveOpen:      (url)  => ipcRenderer.invoke('sync-drive-open', url),
   onSyncStatus:       (cb)   => {
     const handler = (_, data) => cb(data);
     ipcRenderer.on('kdbx:sync-status', handler);

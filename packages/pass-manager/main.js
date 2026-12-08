@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, clipboard, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -440,4 +440,48 @@ syncHandler('sync-download-revision', async (o) => {
   if (r.canceled || !r.filePath) return { ok: false, canceled: true };
   const dest = r.filePath.endsWith('.kdbx') ? r.filePath : `${r.filePath}.kdbx`;
   return kdbxSync.downloadTo({ vaultId: o.vaultId, revision: o.revision == null ? null : o.revision, destPath: dest, overwrite: true });
+});
+
+// ── Google Drive mirror (configured on the RobOS Server) ────────────────────
+
+syncHandler('sync-google-accounts', () => kdbxSync.googleAccounts());
+syncHandler('sync-drive-set', (o) => kdbxSync.setDriveMirror({
+  vaultId: o.vaultId,
+  accountId: o.accountId,
+  folder: o.folder,
+  fileName: o.fileName,
+  file: o.file,
+}));
+syncHandler('sync-drive-sync', (o) => kdbxSync.syncDriveMirror({ vaultId: o.vaultId }));
+syncHandler('sync-drive-disable', async (o) => {
+  const r = await dialog.showMessageBox(win, {
+    type: 'question',
+    buttons: ['Cancel', 'Stop Mirroring'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Stop Google Drive Mirror',
+    message: `Stop mirroring "${o.name || 'this vault'}" to Google Drive?`,
+    detail: 'The .kdbx file stays in Google Drive but no longer receives changes, and edits made to it are no longer picked up.',
+  });
+  if (r.response !== 1) return { ok: false, canceled: true };
+  return kdbxSync.disableDriveMirror({ vaultId: o.vaultId });
+});
+syncHandler('sync-drive-create-vault', (o) => kdbxSync.createVaultFromDrive({ accountId: o.accountId, file: o.file, name: o.name }));
+syncHandler('sync-discard-incoming', async (o) => {
+  const r = await dialog.showMessageBox(win, {
+    type: 'warning',
+    buttons: ['Cancel', 'Discard'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Discard Google Drive Changes',
+    message: 'Discard the copy edited on Google Drive without merging it?',
+    detail: 'Entries added or changed only in that copy are lost, and the server copy is written back to Google Drive.',
+  });
+  if (r.response !== 1) return { ok: false, canceled: true };
+  return kdbxSync.discardIncoming({ vaultId: o.vaultId, incomingId: o.incomingId });
+});
+ipcMain.handle('sync-drive-open', async (_, url) => {
+  if (!/^https:\/\/drive\.google\.com\//.test(String(url || ''))) return { ok: false, error: 'Not a Google Drive link.' };
+  await shell.openExternal(url);
+  return { ok: true };
 });

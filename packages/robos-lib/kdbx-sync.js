@@ -194,14 +194,31 @@ function createClient(opts = {}) {
       const res = await request('GET', p, { binary: true });
       return { content: res.buffer, revision: Number(res.headers['x-robos-revision']), sha256: res.headers['x-robos-sha256'] || '' };
     },
-    upload: async (id, content, baseRevision) => {
-      const res = await request('PUT', `/api/vaults/${enc(id)}/content`, {
-        body: content,
-        headers: { 'Content-Type': 'application/octet-stream', 'If-Match': `"${baseRevision}"` },
-      });
+    upload: async (id, content, baseRevision, { resolves = [] } = {}) => {
+      const headers = { 'Content-Type': 'application/octet-stream', 'If-Match': `"${baseRevision}"` };
+      if (resolves.length) headers['X-RobOS-Resolves'] = resolves.join(',');
+      const res = await request('PUT', `/api/vaults/${enc(id)}/content`, { body: content, headers });
       return res.json;
     },
     listRevisions: async (id) => (await request('GET', `/api/vaults/${enc(id)}/revisions`)).json.revisions,
+    downloadIncoming: async (id, incomingId) => {
+      const res = await request('GET', `/api/vaults/${enc(id)}/incoming/${enc(incomingId)}/content`, { binary: true });
+      return { content: res.buffer, sha256: res.headers['x-robos-sha256'] || '' };
+    },
+    discardIncoming: async (id, incomingId) => (await request('DELETE', `/api/vaults/${enc(id)}/incoming/${enc(incomingId)}`)).json,
+    // Google Drive mirror (runs on the RobOS Server with a Google account signed in there)
+    googleAccounts: async () => (await request('GET', '/api/google/accounts')).json.accounts,
+    getDrive: async (id) => (await request('GET', `/api/vaults/${enc(id)}/google-drive`)).json.googleDrive,
+    setDrive: async (id, body) => {
+      const res = await request('PUT', `/api/vaults/${enc(id)}/google-drive`, { body: Buffer.from(JSON.stringify(body || {})), headers: { 'Content-Type': 'application/json' } });
+      return res.json;
+    },
+    syncDrive: async (id) => (await request('POST', `/api/vaults/${enc(id)}/google-drive/sync`)).json,
+    disableDrive: async (id) => (await request('DELETE', `/api/vaults/${enc(id)}/google-drive`)).json,
+    createFromDrive: async (body) => {
+      const res = await request('POST', '/api/vaults/from-google-drive', { body: Buffer.from(JSON.stringify(body || {})), headers: { 'Content-Type': 'application/json' } });
+      return res.json.vault;
+    },
   };
 }
 
@@ -268,6 +285,8 @@ async function getStatus({ dbPath = kdbx.getDefaultKdbxPath(), client } = {}) {
   else if (localChanged && !remoteChanged) out.state = 'local-ahead';
   else if (!localChanged && remoteChanged) out.state = 'remote-ahead';
   else out.state = 'diverged';
+  out.incoming = remote.incoming || [];
+  if (localExists && out.incoming.length) out.state = 'incoming';
   return out;
 }
 
@@ -283,38 +302,58 @@ async function publish({ dbPath = kdbx.getDefaultKdbxPath(), name, description =
   return { ok: true, action: 'published', vault, dbPath: resolved };
 }
 
+function mergeFile(resolved, tmpFile, remotePassword) {
+  const merged = kdbx.mergeDatabase({
+    dbPath: resolved,
+    sourcePath: tmpFile,
+    sameCredentials: !remotePassword,
+    sourcePassword: remotePassword,
+  });
+  try { fs.unlinkSync(tmpFile); } catch {}
+  if (!merged.ok) {
+    throw new SyncError(merged.locked
+      ? 'Unlock this keystore so the server changes can be merged into it.'
+      : merged.error, { code: merged.locked ? 'locked' : (merged.needsSourceCredentials ? 'remote-credentials' : 'merge-failed') });
+  }
+  return merged;
+}
+
 /**
- * Merge a server copy into the unlocked local vault and push the result, retrying when
- * another device uploads in between.
+ * Merge the server copy, and any incoming copies edited outside RobOS (a phone through
+ * Google Drive), into the unlocked local vault and push the result, retrying when another
+ * device uploads in between. Incoming copies that were merged are resolved on the server.
  */
-async function mergeAndPush(c, resolved, vaultId, { remotePassword = '' } = {}) {
+async function mergeAndPush(c, resolved, vaultId, { remotePassword = '', incoming = [] } = {}) {
   const tmpDir = fs.mkdtempSync(path.join(path.dirname(resolved), '.robos-sync-'));
   const merges = [];
   try {
+    let pending = incoming;
     for (let attempt = 1; attempt <= MAX_MERGE_ATTEMPTS; attempt++) {
       const remote = await c.download(vaultId);
       const tmpFile = path.join(tmpDir, `remote-r${remote.revision}.kdbx`);
       fs.writeFileSync(tmpFile, remote.content, { mode: 0o600 });
-      const merged = kdbx.mergeDatabase({
-        dbPath: resolved,
-        sourcePath: tmpFile,
-        sameCredentials: !remotePassword,
-        sourcePassword: remotePassword,
-      });
-      try { fs.unlinkSync(tmpFile); } catch {}
-      if (!merged.ok) {
-        throw new SyncError(merged.locked
-          ? 'Unlock this keystore so the server changes can be merged into it.'
-          : merged.error, { code: merged.locked ? 'locked' : (merged.needsSourceCredentials ? 'remote-credentials' : 'merge-failed') });
+      const merged = mergeFile(resolved, tmpFile, remotePassword);
+      merges.push({ source: 'server', revision: remote.revision, changes: merged.changes, summary: merged.summary });
+
+      const resolves = [];
+      for (const inc of pending) {
+        const dl = await c.downloadIncoming(vaultId, inc.id);
+        const incFile = path.join(tmpDir, `incoming-${inc.id}.kdbx`);
+        fs.writeFileSync(incFile, dl.content, { mode: 0o600 });
+        const m = mergeFile(resolved, incFile, remotePassword);
+        merges.push({ source: inc.id, label: inc.label || inc.id, changes: m.changes, summary: m.summary });
+        resolves.push(`${inc.id}:${dl.sha256 || inc.sha256}`);
       }
-      merges.push({ revision: remote.revision, changes: merged.changes, summary: merged.summary });
+
       const content = fs.readFileSync(resolved);
       try {
-        const res = await c.upload(vaultId, content, remote.revision);
+        const res = await c.upload(vaultId, content, remote.revision, { resolves });
         setLink(resolved, makeLink(res.vault, sha256(content)));
-        return { vault: res.vault, merges, unchanged: res.unchanged };
+        return { vault: res.vault, merges, unchanged: res.unchanged, resolved: res.resolved || [] };
       } catch (e) {
         if (e.status !== 409 || attempt === MAX_MERGE_ATTEMPTS) throw e;
+        // Another device uploaded: re-read which incoming copies are still waiting.
+        pending = ((await c.getVault(vaultId)).incoming) || [];
       }
     }
     throw new SyncError('The server copy kept changing during sync. Try again.');
@@ -347,7 +386,13 @@ async function sync({ dbPath = kdbx.getDefaultKdbxPath(), remotePassword = '', c
     const dl = await c.download(link.vaultId);
     writeFileAtomic(resolved, dl.content);
     setLink(resolved, makeLink({ ...remote, revision: dl.revision }, sha256(dl.content)));
-    return { ok: true, action: 'downloaded', vault: remote, dbPath: resolved };
+    return { ok: true, action: 'downloaded', vault: remote, dbPath: resolved, incomingPending: (remote.incoming || []).length };
+  }
+
+  const incoming = remote.incoming || [];
+  if (incoming.length) {
+    const merged = await mergeAndPush(c, resolved, link.vaultId, { remotePassword, incoming });
+    return { ok: true, action: 'merged', vault: merged.vault, merges: merged.merges, resolved: merged.resolved, dbPath: resolved };
   }
 
   const localContent = fs.readFileSync(resolved);
@@ -400,7 +445,7 @@ async function link({ dbPath = kdbx.getDefaultKdbxPath(), vaultId, remotePasswor
     setLink(resolved, makeLink({ ...remote, revision: dl.revision }, sha256(dl.content)));
     return { ok: true, action: 'downloaded', vault: remote, dbPath: resolved };
   }
-  const merged = await mergeAndPush(c, resolved, vaultId, { remotePassword });
+  const merged = await mergeAndPush(c, resolved, vaultId, { remotePassword, incoming: remote.incoming || [] });
   return { ok: true, action: 'merged', vault: merged.vault, merges: merged.merges, dbPath: resolved };
 }
 
@@ -491,6 +536,44 @@ async function listRevisions({ vaultId } = {}) {
   return { ok: true, vaultId, revisions: await createClient().listRevisions(vaultId) };
 }
 
+// ── Google Drive mirror (configured on the RobOS Server) ──────────────────────
+
+async function googleAccounts() {
+  return { ok: true, accounts: await createClient().googleAccounts() };
+}
+
+async function getDriveMirror({ vaultId } = {}) {
+  return { ok: true, vaultId, googleDrive: await createClient().getDrive(vaultId) };
+}
+
+async function setDriveMirror({ vaultId, accountId, folder = '', fileName = '', file = '' } = {}) {
+  if (!vaultId) throw new SyncError('Choose a server vault.');
+  if (!accountId) throw new SyncError('Choose the Google account signed in on the RobOS Server.');
+  const res = await createClient().setDrive(vaultId, { accountId, folder, fileName, file });
+  return { ok: true, result: res.result, vault: res.vault, googleDrive: res.vault.googleDrive };
+}
+
+async function syncDriveMirror({ vaultId } = {}) {
+  const res = await createClient().syncDrive(vaultId);
+  return { ok: true, result: res.result, vault: res.vault, googleDrive: res.vault.googleDrive };
+}
+
+async function disableDriveMirror({ vaultId } = {}) {
+  const res = await createClient().disableDrive(vaultId);
+  return { ok: true, vault: res.vault };
+}
+
+async function createVaultFromDrive({ accountId, file, name = '' } = {}) {
+  if (!accountId) throw new SyncError('Choose the Google account signed in on the RobOS Server.');
+  if (!file) throw new SyncError('Paste the Google Drive link of the .kdbx file.');
+  return { ok: true, vault: await createClient().createFromDrive({ accountId, file, name }) };
+}
+
+async function discardIncoming({ vaultId, incomingId } = {}) {
+  await createClient().discardIncoming(vaultId, incomingId);
+  return { ok: true, discarded: incomingId };
+}
+
 module.exports = {
   DEFAULT_PORT,
   SyncError,
@@ -502,7 +585,10 @@ module.exports = {
   getLink,
   createClient,
   // Raw (throwing) API for scripts and tests
-  raw: { getStatus, publish, sync, link, restoreRevision, downloadTo, testConnection, listRemoteVaults, renameRemoteVault, deleteRemoteVault, listRevisions },
+  raw: {
+    getStatus, publish, sync, link, restoreRevision, downloadTo, testConnection, listRemoteVaults, renameRemoteVault, deleteRemoteVault, listRevisions,
+    googleAccounts, getDriveMirror, setDriveMirror, syncDriveMirror, disableDriveMirror, createVaultFromDrive, discardIncoming,
+  },
   // { ok, error } API for IPC handlers
   getStatus: wrap(getStatus),
   publish: wrap(publish),
@@ -516,4 +602,11 @@ module.exports = {
   renameRemoteVault: wrap(renameRemoteVault),
   deleteRemoteVault: wrap(deleteRemoteVault),
   listRevisions: wrap(listRevisions),
+  googleAccounts: wrap(googleAccounts),
+  getDriveMirror: wrap(getDriveMirror),
+  setDriveMirror: wrap(setDriveMirror),
+  syncDriveMirror: wrap(syncDriveMirror),
+  disableDriveMirror: wrap(disableDriveMirror),
+  createVaultFromDrive: wrap(createVaultFromDrive),
+  discardIncoming: wrap(discardIncoming),
 };

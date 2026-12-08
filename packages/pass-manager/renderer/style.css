@@ -618,3 +618,44 @@ body {
 .sync-link-info code { color: #67e8f9; }
 .rename-input { width: 60%; margin-right: 6px; padding: 3px 6px; font-size: 12.5px; }
 .form-row label.checkbox-line { text-transform: none; letter-spacing: normal; font-size: 12.5px; color: #e6edf3; font-weight: 400; }
+
+/* ── Google Drive mirror ─────────────────────────────────────────────────── */
+.label-actions { display: inline-flex; gap: 6px; text-transform: none; letter-spacing: normal; }
+.drive-box {
+  margin-top: 14px;
+  border-top: 1px solid rgba(0, 188, 212, 0.25);
+  padding-top: 4px;
+}
+.drive-hint { color: #8b949e; font-size: 12px; margin-bottom: 10px; line-height: 1.5; }
+.drive-sub { padding-left: 24px; margin-bottom: 6px; }
+.drive-form select {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  color: #c9d1d9;
+  font-size: 13px;
+  padding: 7px 9px;
+}
+.drive-status {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #c9d1d9;
+  line-height: 1.6;
+}
+.drive-status .drive-path { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #67e8f9; }
+.drive-incoming {
+  margin-top: 10px;
+  background: rgba(210, 153, 34, 0.1);
+  border: 1px solid rgba(210, 153, 34, 0.4);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #e3b341;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.drive-incoming span { flex: 1; }

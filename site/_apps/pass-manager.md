@@ -4,7 +4,7 @@ package: pass-manager
 category: security-vault
 landing: /pass-manager/
 icon: pass-manager.svg
-summary: "KeePassXC (.kdbx) password vault with YubiKey touch unlock, Quick Import All from other databases, and sync through your RobOS Server."
+summary: "KeePassXC (.kdbx) password vault with YubiKey touch unlock, Quick Import All from other databases, and sync through your RobOS Server and Google Drive."
 description: "Create, open, unlock and edit KeePassXC .kdbx keystores, unlock them with a YubiKey FIDO2 touch or a master password, import every entry from another .kdbx in one click, and keep a vault in step across devices with the RobOS Pass Sync server."
 related:
   - /big-wins/
@@ -17,7 +17,7 @@ Pass Manager keeps your passwords in a standard KeePassXC `.kdbx` file (by defau
 
 - `keepassxc-cli` on the PATH (Ubuntu: `apt install keepassxc-minimal` or `keepassxc`).
 - Optional: a FIDO2 security key (YubiKey or Yubico Security Key) for touch unlock.
-- Optional: a RobOS Server running the Pass Sync service, for sync between devices.
+- Optional: a RobOS Server running the Pass Sync service, for sync between devices. To use a vault on your phone through Google Drive, the server also needs a Google account signed in.
 
 ## Use it
 
@@ -64,6 +64,22 @@ In Pass Manager, click **Sync**, enter the server address (for example `192.168.
 - In **History**, **Restore** rolls your keystore back to an older revision. Your other devices get the restored copy on their next sync, and your previous local file is kept next to it.
 
 ![Revision history of a server vault]({{ '/assets/pass-manager/server-sync-history.png' | relative_url }})
+
+### Use it on your phone through Google Drive
+
+The RobOS Server can also keep a copy of a vault in your Google Drive, so the KeePass app on your phone (KeePassDX, KeePass2Android, Strongbox) uses the same passwords.
+
+1. On the RobOS Server, open **RobOS Preferences → Cloud Suite Accounts** and sign in with Google, with Google Drive access.
+2. In Pass Manager, open **Sync** and click **☁ Drive** next to the vault. Keep **Save to a file in Drive** to create `RobOS Pass Sync/<vault>.kdbx` in My Drive. Or choose **Use a .kdbx already in Drive** and paste the link of the file your phone already uses.
+3. On your phone, open that file from Google Drive in your KeePass app and unlock it with the vault's master password.
+
+![Turning on the Google Drive copy]({{ '/assets/pass-manager/google-drive-setup.png' | relative_url }})
+
+Changes you make on the phone reach the server within about a minute, and the server writes changes from your computers back to Drive. If the phone and a computer both changed the vault, the Drive section shows **Drive changes to merge**. Click **Merge Now** (or **Sync Now**) on a computer where the vault is unlocked, and the merged vault goes back to Drive. Until then, nothing in Drive is overwritten.
+
+![Phone and laptop changes waiting to be merged]({{ '/assets/pass-manager/google-drive-incoming.png' | relative_url }})
+
+Already have a `.kdbx` in Drive? **＋ From Google Drive…** turns it into a server vault that your computers can **Link** to.
 
 The full REST API, server settings and HTTPS setup are in the [Pass Manager architecture notes](https://github.com/nddipiazza/robos/blob/main/docs/pass-manager.md).
 
