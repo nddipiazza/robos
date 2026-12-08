@@ -40,7 +40,7 @@ HUB_DATA_GD = ROOT_DIR / "scripts" / "engine" / "RTSCampaignHubData.gd"
 SECTORS = [
     ("01", "Vesper Gate Colony", "vale", "Lead Vale's squad through Vesper Gate and bring that Directorate relay down."),
     ("02", "White Ridge Excavation", "vale", "Build up our base, hold off the Directorate raids, and seize the artifact at White Ridge."),
-    ("03", "Twilight Crossing", "sable", "Defend the bridges and keep the Colony Hub standing until my rescue ship arrives."),
+    ("03", "Twilight Crossing", "sable", "Defend the bridges. Keep at least one building standing until my rescue ship lands."),
     ("04", "Bracken Evacuation Corridor", "aster", "Escort Bracken's colonist trucks up the northern road to the evacuation ships."),
     ("05", "Ashfall Settlement", "vale", "Clear the infected settlement while we have daylight, and defend the barricades after dark."),
     ("06", "Redstone Tectonic Basin", "sable", "Stockpile crystal between lava surges, pull crews to high ground on my mark, and find the missing miners."),
@@ -166,7 +166,7 @@ CLONED_EXISTING_SPEAKERS = {
     "sable": {
         "speaker_name": "Pilot Sable",
         "ref_wav": CAMPAIGN_AUDIO_DIR / "siege.wav",
-        "ref_text": "I'm coming for you, but I need time to reach the outpost. Keep that Colony Hub standing and hold the line.",
+        "ref_text": "I'm coming for you, but I need time to reach the outpost. Keep at least one building standing until I land.",
     },
     "aster": {
         "speaker_name": "Dr. Aster",
