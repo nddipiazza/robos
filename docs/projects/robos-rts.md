@@ -445,7 +445,7 @@ When you cannot afford something, or you are at your supply cap, the game says s
 
 Select a worker and press **B** for Basic or **V** for Advanced when available (**Z** and **X** in Grid). Choose a structure and left-click a valid footprint. The preview turns green where you can build and red where you cannot. Extractors snap to a free aether vent. Press **Esc** or right-click to cancel placement. Press **Esc** again or click Back to return to worker orders.
 
-Hold **Shift** while placing to queue more copies, then release it to exit placement. With a group selected, each unqueued placement assigns the nearest available worker. **Shift + right-click** a deposit to queue harvesting after construction.
+Hold **Alt** or **Shift** while placing to queue more copies, then release the modifier to exit placement. Each queued site goes to a selected worker with the fewest construction orders and waits behind that worker's current tasks. Without a modifier, placement uses the nearest available worker. **Shift + right-click** a deposit to queue harvesting after construction.
 
 When a builder reaches an occupied site, friendly units step aside and then resume their orders. Construction starts once the footprint is clear. If it stays blocked for four game seconds, that build order is canceled without spending resources, and the builder continues its queue.
 

@@ -26,6 +26,14 @@ func _run() -> void:
 	network._apply_message(frame)
 	if sim.tick != Wire.FRAME_TICKS or worker.orders.size() != 1:
 		failures.append("A replayed command frame advances the tick or reapplies its queued move")
+	var second: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(10, 26))
+	var tags := [worker.tag, second.tag]
+	var builds := [[tags, "build_silo", 18.0, 10.0, 0, "", true],
+		[tags, "build_silo", 24.0, 10.0, 0, "", true]]
+	network._apply_message(["frame", sim.tick, builds, "", [], []])
+	if (worker.orders.map(func(entry): return entry.type) != ["move", "build"]
+			or second.orders.map(func(entry): return entry.type) != ["build"]):
+		failures.append("Two queued build commands in one online frame should go to two different workers")
 	network.match_active = true
 	network._apply_message(["frame", sim.tick + Wire.FRAME_TICKS, [], "", [], []])
 	if network.state != "finished" or not network.status_message.contains("synchronization"):

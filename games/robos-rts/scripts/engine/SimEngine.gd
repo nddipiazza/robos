@@ -4158,6 +4158,21 @@ func construction_builder(site: Dictionary) -> Dictionary:
 	var order: Dictionary = builder.orders[0]
 	return builder if order.type == "build" and int(order.get("structure_tag", 0)) == site.tag else {}
 
+func sort_builders(builders: Array[Dictionary], point: Vector2, queue: bool) -> void:
+	var priorities := {}
+	for index in builders.size():
+		var builder := builders[index]
+		var build_count: int = builder.orders.filter(func(order): return order.type == "build").size()
+		priorities[builder.tag] = [build_count if queue else mini(build_count, 1), builder.pos.distance_squared_to(point), index]
+	builders.sort_custom(func(first, second):
+		var a: Array = priorities[first.tag]
+		var b: Array = priorities[second.tag]
+		if a[0] != b[0]:
+			return a[0] < b[0]
+		if a[1] != b[1]:
+			return a[1] < b[1]
+		return a[2] < b[2])
+
 func pioneer_build_order(worker: Dictionary) -> Dictionary:
 	if worker.get("unit_type") != "pioneer" or worker.orders.is_empty():
 		return {}
@@ -6452,6 +6467,12 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 		var merged := _order_archon_merge(valid_units)
 		return {"ok": merged, "accepted": 2 if merged else 0}
 
+	var normalized_command := cmd_type.to_lower()
+	var queued_group_build := queue and valid_units.size() > 1 and normalized_command.begins_with("build_") \
+		and RTSData.get_ability_def(normalized_command).has("structure")
+	if queued_group_build:
+		sort_builders(valid_units, target_pos, true)
+
 	var group_size = valid_units.size()
 	var dynamic_arrival = clampf(0.85 + sqrt(float(group_size)) * 0.65, 0.85, 5.5)
 	var formation: MoveFormation
@@ -6470,7 +6491,9 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 				formation.rings.append(offsets)
 
 	for u in valid_units:
-		var ctype = cmd_type.to_lower()
+		if queued_group_build and accepted > 0:
+			break
+		var ctype = normalized_command
 		var enqueue_for_unit := queue or _queue_after_pioneer_build(u, ctype)
 		if campaign != null and campaign.operation != null:
 			if ctype == "extract_canister":

@@ -692,9 +692,11 @@ func _input(event: InputEvent) -> void:
 			_cancel_training_repeat()
 		if event.keycode == KEY_ALT:
 			reveal_health_bars = event.pressed
+			if not reveal_health_bars and not _shift_held and pending_ability.begins_with("build_"):
+				_clear_repeated_target()
 		elif event.keycode == KEY_SHIFT:
 			_shift_held = event.pressed
-			if not _shift_held:
+			if not _shift_held and not (reveal_health_bars and pending_ability.begins_with("build_")):
 				_clear_repeated_target()
 
 func _clear_held_keys() -> void:
@@ -799,7 +801,8 @@ func _on_mouse_button(mb: InputEventMouseButton) -> void:
 
 	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 		if pending_ability != "":
-			_execute_pending_ability_at(screen_to_world(mpos), mb.shift_pressed, false, mb.alt_pressed, mpos)
+			var queue := mb.shift_pressed or (mb.alt_pressed and pending_ability.begins_with("build_"))
+			_execute_pending_ability_at(screen_to_world(mpos), queue, false, mb.alt_pressed, mpos)
 			return
 		is_box_selecting = true
 		# Godot marks the second press as a double-click. Selection commits on release.
@@ -1452,25 +1455,17 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 			if RTSAudio:
 				RTSAudio.play_ui("ui_error")
 			return
-		var best: Dictionary = {}
-		var best_d := 1e9
-		var best_has_build := false
+		var builders: Array[Dictionary] = []
 		for u in own:
 			if not SimEngine.unit_definition_for(u.unit_type, u.owner).get("abilities", []).has(abil):
 				continue
-			var has_build: bool = u.orders.any(func(order): return order.type == "build")
-			if has_build and u.unit_type == "forager":
+			if u.unit_type == "forager" and u.orders.any(func(order): return order.type == "build"):
 				continue
-			var d: float = u.pos.distance_squared_to(placement.pos)
-			if not queue and has_build != best_has_build and not best.is_empty():
-				if has_build:
-					continue
-			elif d >= best_d:
-				continue
-			best_d = d
-			best = u
-			best_has_build = has_build
-		if not best.is_empty() and _issue_player_command([best["tag"]], abil, placement["pos"], 0, "", queue).ok:
+			builders.append(u)
+		if not queue and not builders.is_empty():
+			SimEngine.sort_builders(builders, placement.pos, false)
+			builders.resize(1)
+		if not builders.is_empty() and _issue_player_command(builders.map(func(unit): return unit.tag), abil, placement.pos, 0, "", queue).ok:
 			_repeating_target = queue
 			if not queue:
 				_close_worker_build_page()
@@ -1478,7 +1473,7 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 			if RTSAudio:
 				RTSAudio.play_ui("ui_build_place")
 			_spawn_marker(placement["pos"], "move")
-		elif best.is_empty() and primary_type() == "forager":
+		elif builders.is_empty() and primary_type() == "forager":
 			push_message("Select a Forager without a structure order.", "warn")
 
 # Validates a structure placement for the local player and snaps aether taps to vents.
