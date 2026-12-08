@@ -21,6 +21,8 @@
       <div id="header-actions">
         <button id="btn-open-kdbx" class="btn-top" title="Open an existing .kdbx archive">Open…</button>
         <button id="btn-new-kdbx" class="btn-top" title="Create a new .kdbx archive">New…</button>
+        <button id="btn-import" class="btn-top hidden" title="Import every entry from another .kdbx database">Import…</button>
+        <button id="btn-sync" class="btn-top" title="Sync this .kdbx with a RobOS Server"><span id="sync-dot" class="sync-dot"></span>Sync</button>
         <button id="btn-lock" class="btn-top hidden" title="Lock .kdbx keystore now">Lock</button>
         <input id="search" type="text" placeholder="Search entries…">
         <button id="btn-add" class="btn-icon" title="New entry">+</button>
@@ -246,6 +248,126 @@
           <div id="form-btns">
             <button id="btn-form-save" class="btn-primary">💾 Save to .kdbx</button>
             <button id="btn-form-cancel" class="btn-secondary">Cancel</button>
+          </div>
+        </div>
+
+        <!-- QUICK IMPORT ALL PANEL -->
+        <div id="panel-import" class="hidden">
+          <div class="setup-wrap wide-wrap">
+            <h2 class="setup-title left">Import All From Another KeePassXC Database</h2>
+            <p class="setup-desc left">
+              Copies every group and entry from another <code>.kdbx</code> file into <strong id="import-target-name">this keystore</strong>.
+              Entries are matched by their KeePass UUID: new ones are added, and when both files hold the same entry the newer edit wins.
+              Nothing is removed from this keystore, and the other file is not changed.
+            </p>
+
+            <div class="section-label">Recent databases</div>
+            <div id="import-candidates" class="candidate-list"></div>
+
+            <div class="section-label">Or choose a file</div>
+            <div class="file-pick-row">
+              <div id="import-source-path" class="unlock-path file-path-box">No database selected</div>
+              <button id="btn-import-browse" class="btn-sm">📂 Browse…</button>
+            </div>
+
+            <div id="import-cred-fields">
+              <label class="checkbox-line">
+                <input type="checkbox" id="import-same-pw">
+                <span>It uses the <strong>same master password</strong> as this keystore</span>
+              </label>
+              <div id="import-pw-row" class="form-row">
+                <label for="import-src-pw">Master password of the database to import</label>
+                <input id="import-src-pw" type="password" placeholder="Leave blank if it is already unlocked here">
+              </div>
+              <div class="form-row">
+                <label>Key file (optional)</label>
+                <div class="file-pick-row">
+                  <div id="import-keyfile" class="unlock-path file-path-box">None</div>
+                  <button id="btn-import-keyfile" class="btn-sm">Choose…</button>
+                  <button id="btn-import-keyfile-clear" class="btn-sm">Clear</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="import-error" class="error hidden"></div>
+            <div class="btn-row-spread">
+              <button id="btn-import-preview" class="btn-secondary" disabled>🔍 Preview Changes</button>
+              <button id="btn-import-run" class="btn-primary" disabled>⇣ Import All</button>
+            </div>
+            <div id="import-result" class="result-box hidden"></div>
+          </div>
+        </div>
+
+        <!-- ROBOS SERVER SYNC PANEL -->
+        <div id="panel-sync" class="hidden">
+          <div class="setup-wrap wide-wrap">
+            <h2 class="setup-title left">RobOS Server Sync</h2>
+            <p class="setup-desc left">
+              Keep this <code>.kdbx</code> in step across your devices through the RobOS Pass Sync service on your RobOS Server.
+              The server stores only the encrypted file and its revision history. When two devices change the vault, Pass Manager merges both sets of changes here, where the vault is unlocked.
+            </p>
+
+            <div class="hw-setup-box">
+              <div class="section-label first">Server connection</div>
+              <div class="entry-grid">
+                <div class="form-row">
+                  <label for="sync-url">RobOS Server address</label>
+                  <input id="sync-url" type="text" placeholder="192.168.1.25:19237">
+                </div>
+                <div class="form-row">
+                  <label for="sync-token">Pass Sync token</label>
+                  <input id="sync-token" type="password" placeholder="From robos-pass-sync-server --print-token">
+                </div>
+              </div>
+              <div class="entry-grid">
+                <div class="form-row">
+                  <label for="sync-device">This device's name</label>
+                  <input id="sync-device" type="text" placeholder="me@laptop">
+                </div>
+                <div class="form-row">
+                  <label>&nbsp;</label>
+                  <label class="checkbox-line inline">
+                    <input type="checkbox" id="sync-auto">
+                    <span>Sync automatically after every change and on unlock</span>
+                  </label>
+                </div>
+              </div>
+              <div class="btn-row-spread">
+                <button id="btn-sync-forget" class="btn-sm btn-danger">Forget Server</button>
+                <button id="btn-sync-save" class="btn-primary">Save &amp; Test Connection</button>
+              </div>
+              <div id="sync-conn-status" class="sync-msg hidden"></div>
+            </div>
+
+            <div class="hw-setup-box">
+              <div class="section-label first">This keystore</div>
+              <div id="sync-link-info" class="sync-link-info">Not linked to a server vault.</div>
+              <div id="sync-remote-pw-row" class="form-row hidden">
+                <label for="sync-remote-pw">Master password of the server copy (it differs from this keystore's)</label>
+                <input id="sync-remote-pw" type="password" placeholder="Server copy master password">
+              </div>
+              <div class="btn-row-spread">
+                <button id="btn-sync-unlink" class="btn-sm hidden">Unlink</button>
+                <button id="btn-sync-publish" class="btn-secondary hidden">⇡ Publish to Server</button>
+                <button id="btn-sync-now" class="btn-primary hidden">⟳ Sync Now</button>
+              </div>
+              <div id="sync-action-status" class="sync-msg hidden"></div>
+            </div>
+
+            <div class="hw-setup-box">
+              <div class="section-label first with-action">
+                <span>Vaults on the server</span>
+                <button id="btn-sync-refresh-remote" class="btn-sm">↺ Refresh</button>
+              </div>
+              <div id="sync-remote-list" class="remote-list"><div class="muted">Connect to a server to see its vaults.</div></div>
+              <div id="sync-history" class="hidden">
+                <div class="section-label with-action">
+                  <span id="sync-history-title">Revision history</span>
+                  <button id="btn-sync-history-close" class="btn-sm">Close</button>
+                </div>
+                <div id="sync-history-list" class="remote-list"></div>
+              </div>
+            </div>
           </div>
         </div>
 

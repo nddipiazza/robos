@@ -22,6 +22,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('btn-db-info').addEventListener('click', openDbInfoPanel);
   $('search').addEventListener('input', onSearch);
   $('btn-lock').addEventListener('click', doLock);
+  $('btn-import').addEventListener('click', openImportPanel);
+  $('btn-sync').addEventListener('click', openSyncPanel);
+  initImportPanel();
+  initSyncPanel();
 
   // Open / Create .kdbx archive buttons
   $('btn-open-kdbx').addEventListener('click', async () => {
@@ -95,6 +99,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   initResizer();
   await loadEntries();
+  refreshSyncDot();
 });
 
 function updateSetupHwFields() {
@@ -139,11 +144,9 @@ function updateHeaderStatus(st) {
   $('unlock-db-path').textContent = st.dbPath || '';
 
   const lockBtn = $('btn-lock');
-  if (!st.initialized || st.locked) {
-    lockBtn.classList.add('hidden');
-  } else {
-    lockBtn.classList.remove('hidden');
-  }
+  const unlockedNow = st.initialized && !st.locked;
+  lockBtn.classList.toggle('hidden', !unlockedNow);
+  $('btn-import').classList.toggle('hidden', !unlockedNow);
 }
 
 async function loadEntries() {
@@ -561,10 +564,553 @@ async function doBindHardwareKeyNow() {
 }
 
 function showPanel(name) {
-  ['empty', 'unlock', 'setup', 'entry', 'form', 'dbinfo'].forEach((p) => {
+  ['empty', 'unlock', 'setup', 'entry', 'form', 'dbinfo', 'import', 'sync'].forEach((p) => {
     const el = $(`panel-${p}`);
     if (el) el.classList.toggle('hidden', p !== name);
   });
+}
+
+// ── Shared helpers ──────────────────────────────────────────────────────────
+
+function fmtBytes(n) {
+  if (!n) return '0 B';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function fmtTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString();
+}
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k === 'onclick') node.addEventListener('click', v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of [].concat(children)) if (c) node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  return node;
+}
+
+function setMsg(id, text, kind = '') {
+  const node = $(id);
+  node.textContent = text || '';
+  node.className = `sync-msg${kind ? ' ' + kind : ''}`;
+  node.classList.toggle('hidden', !text);
+}
+
+/** Re-read the entry tree without leaving the current panel (after an import or sync). */
+async function refreshTree() {
+  const res = await window.api.listEntries();
+  if (res && res.ok && !res.locked) {
+    allEntries = flattenTree(res.tree);
+    renderTree(res.tree);
+  }
+}
+
+// ── Quick Import All from another .kdbx ─────────────────────────────────────
+
+let importSource = '';
+let importKeyFile = '';
+
+function initImportPanel() {
+  $('btn-import-browse').addEventListener('click', async () => {
+    const res = await window.api.chooseImportSource();
+    if (res && res.ok) {
+      setImportSource(res.sourcePath);
+      if (!res.isKdbx) showImportError('That file is not a KeePass 2.x / KeePassXC (.kdbx) database.');
+      else $('import-src-pw').focus();
+    }
+  });
+  $('btn-import-keyfile').addEventListener('click', async () => {
+    const res = await window.api.chooseImportKeyFile();
+    if (res && res.ok) setImportKeyFile(res.keyFile);
+  });
+  $('btn-import-keyfile-clear').addEventListener('click', () => setImportKeyFile(''));
+  $('import-same-pw').addEventListener('change', () => {
+    $('import-pw-row').classList.toggle('hidden', $('import-same-pw').checked);
+  });
+  $('import-src-pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') runImport(false); });
+  $('btn-import-preview').addEventListener('click', () => runImport(true));
+  $('btn-import-run').addEventListener('click', () => runImport(false));
+}
+
+function showImportError(text) {
+  const e = $('import-error');
+  e.textContent = text || '';
+  e.classList.toggle('hidden', !text);
+}
+
+function setImportSource(p) {
+  importSource = p || '';
+  const box = $('import-source-path');
+  box.textContent = importSource || 'No database selected';
+  box.title = importSource;
+  $('btn-import-preview').disabled = !importSource;
+  $('btn-import-run').disabled = !importSource;
+  document.querySelectorAll('.candidate-row').forEach((r) => r.classList.toggle('selected', r.dataset.path === importSource));
+  showImportError('');
+  $('import-result').classList.add('hidden');
+}
+
+function setImportKeyFile(p) {
+  importKeyFile = p || '';
+  $('import-keyfile').textContent = importKeyFile || 'None';
+  $('import-keyfile').title = importKeyFile;
+}
+
+async function openImportPanel() {
+  const st = await window.api.getVaultStatus();
+  updateHeaderStatus(st);
+  if (!st.initialized) { showPanel('setup'); return; }
+  if (st.locked) { renderUnlockPanel(st); showPanel('unlock'); return; }
+  $('import-target-name').textContent = st.dbFileName;
+  $('import-src-pw').value = '';
+  setImportSource(importSource && importSource !== st.dbPath ? importSource : '');
+  showPanel('import');
+  await renderImportCandidates();
+}
+
+async function renderImportCandidates() {
+  const box = $('import-candidates');
+  box.innerHTML = '<div class="muted">Looking for other .kdbx databases…</div>';
+  const res = await window.api.listImportCandidates();
+  box.innerHTML = '';
+  if (!res || !res.ok || !res.candidates.length) {
+    box.appendChild(el('div', { class: 'muted', text: 'No other .kdbx databases opened recently. Browse for one below.' }));
+    return;
+  }
+  for (const c of res.candidates) {
+    const pills = [
+      c.unlocked
+        ? el('span', { class: 'pill pill-ok', text: 'Unlocked · 1-click' })
+        : el('span', { class: 'pill pill-warn', text: 'Locked' }),
+      c.hasFido2Binding ? el('span', { class: 'pill pill-info', text: 'YubiKey' }) : null,
+    ];
+    const action = c.unlocked
+      ? el('button', { class: 'btn-sm', text: '⇣ Import All', onclick: (ev) => { ev.stopPropagation(); setImportSource(c.dbPath); runImport(false); } })
+      : el('button', { class: 'btn-sm', text: 'Select', onclick: (ev) => { ev.stopPropagation(); setImportSource(c.dbPath); $('import-src-pw').focus(); } });
+    const row = el('div', { class: 'candidate-row' + (c.dbPath === importSource ? ' selected' : '') }, [
+      el('div', { class: 'candidate-main' }, [
+        el('div', { class: 'candidate-name' }, [c.dbFileName, ...pills]),
+        el('div', { class: 'candidate-sub', text: `${c.dbPath} · ${fmtBytes(c.sizeBytes)} · ${fmtTime(c.modifiedAt)}`, title: c.dbPath }),
+      ]),
+      action,
+    ]);
+    row.dataset.path = c.dbPath;
+    row.addEventListener('click', () => setImportSource(c.dbPath));
+    box.appendChild(row);
+  }
+}
+
+async function runImport(dryRun) {
+  if (!importSource) { showImportError('Choose a database to import from.'); return; }
+  showImportError('');
+  const runBtn = $('btn-import-run');
+  const prevBtn = $('btn-import-preview');
+  runBtn.disabled = true;
+  prevBtn.disabled = true;
+  const busyBtn = dryRun ? prevBtn : runBtn;
+  const label = busyBtn.textContent;
+  busyBtn.textContent = dryRun ? 'Comparing…' : 'Importing…';
+
+  const res = await window.api.importDatabase({
+    sourcePath: importSource,
+    sourcePassword: $('import-same-pw').checked ? '' : $('import-src-pw').value,
+    sourceKeyFile: importKeyFile,
+    sameCredentials: $('import-same-pw').checked,
+    dryRun,
+  });
+
+  busyBtn.textContent = label;
+  runBtn.disabled = false;
+  prevBtn.disabled = false;
+
+  if (!res.ok) {
+    showImportError(res.error || 'Import failed.');
+    if (res.needsSourceCredentials && !$('import-same-pw').checked) $('import-src-pw').focus();
+    return;
+  }
+  renderImportResult(res);
+  if (!dryRun && res.changed) {
+    $('import-src-pw').value = '';
+    await refreshTree();
+    renderImportCandidates();
+  }
+}
+
+function renderChangeList(changes) {
+  const list = el('ul', { class: 'change-list' });
+  for (const c of changes) {
+    list.appendChild(el('li', {}, [
+      el('span', { class: `kind kind-${c.kind}`, text: c.kind }),
+      c.kind === 'other' ? c.text : `${c.name}${c.uuid ? `  [${c.uuid.slice(0, 8)}]` : ''}`,
+    ]));
+  }
+  return list;
+}
+
+function summaryPills(summary) {
+  const wrap = el('div', { class: 'result-summary' });
+  const labels = { created: ['added', 'pill-ok'], updated: ['updated', 'pill-info'], relocated: ['moved', 'pill-info'], deleted: ['deleted', 'pill-bad'], other: ['other', 'pill-warn'] };
+  for (const [k, [label, cls]] of Object.entries(labels)) {
+    if (summary && summary[k]) wrap.appendChild(el('span', { class: `pill ${cls}`, text: `${summary[k]} ${label}` }));
+  }
+  return wrap;
+}
+
+function renderImportResult(res) {
+  const box = $('import-result');
+  box.innerHTML = '';
+  const title = res.dryRun
+    ? (res.wouldChange ? `Preview: ${res.changes.length} change(s) would be imported` : 'Preview: nothing new to import')
+    : (res.changed ? `✓ ${res.message}` : res.message);
+  box.appendChild(el('div', { class: 'result-title', text: title }));
+  if (res.changes.length) {
+    box.appendChild(summaryPills(res.summary));
+    box.appendChild(renderChangeList(res.changes));
+  }
+  if (res.dryRun && res.wouldChange) {
+    box.appendChild(el('div', { class: 'btn-row-spread' }, [
+      el('button', { class: 'btn-primary', text: '⇣ Import All Now', onclick: () => runImport(false) }),
+    ]));
+  }
+  box.classList.remove('hidden');
+}
+
+// ── RobOS Server sync ───────────────────────────────────────────────────────
+
+const SYNC_STATES = {
+  'in-sync': ['Up to date', 'pill-ok', 'ok'],
+  'local-ahead': ['Local changes to upload', 'pill-info', 'warn'],
+  'remote-ahead': ['Server has newer changes', 'pill-info', 'warn'],
+  diverged: ['Both changed: sync will merge', 'pill-warn', 'warn'],
+  'local-missing': ['Local file missing: sync will download', 'pill-warn', 'warn'],
+  'remote-missing': ['Deleted on the server', 'pill-bad', 'bad'],
+  unreachable: ['Server unreachable', 'pill-bad', 'bad'],
+  unlinked: ['Not linked', 'pill-warn', ''],
+};
+
+let syncSettings = null;
+let syncLinkState = null;
+let historyVault = null;
+
+function initSyncPanel() {
+  $('btn-sync-save').addEventListener('click', saveSyncSettingsAndTest);
+  $('btn-sync-forget').addEventListener('click', forgetSyncServer);
+  $('btn-sync-now').addEventListener('click', doSyncNow);
+  $('btn-sync-publish').addEventListener('click', doSyncPublish);
+  $('btn-sync-unlink').addEventListener('click', doSyncUnlink);
+  $('btn-sync-refresh-remote').addEventListener('click', refreshRemoteList);
+  $('btn-sync-history-close').addEventListener('click', () => { historyVault = null; $('sync-history').classList.add('hidden'); });
+  $('sync-auto').addEventListener('change', async () => {
+    syncSettings = await window.api.syncSaveSettings({ autoSync: $('sync-auto').checked });
+  });
+
+  window.api.onSyncStatus((st) => {
+    if (st.phase === 'syncing') { setSyncDot('busy'); return; }
+    const r = st.result || {};
+    if (r.ok && ['downloaded', 'merged', 'restored'].includes(r.action)) refreshTree();
+    if (!r.ok && st.auto) setMsg('sync-action-status', `Auto-sync: ${r.error}`, 'bad');
+    refreshSyncDot();
+    if (!$('panel-sync').classList.contains('hidden')) refreshSyncLink();
+  });
+}
+
+function setSyncDot(kind, title) {
+  const dot = $('sync-dot');
+  dot.className = `sync-dot${kind ? ' ' + kind : ''}`;
+  if (title) $('btn-sync').title = title;
+}
+
+async function refreshSyncDot() {
+  const st = await window.api.syncStatus();
+  if (!st || !st.configured) { setSyncDot('', 'Sync this .kdbx with a RobOS Server'); return; }
+  const [label, , dot] = SYNC_STATES[st.state] || ['', '', ''];
+  setSyncDot(dot, `RobOS Server sync: ${label}`);
+}
+
+async function openSyncPanel() {
+  showPanel('sync');
+  syncSettings = await window.api.syncGetSettings();
+  if (!syncSettings.ok) {
+    setMsg('sync-conn-status', syncSettings.error, 'bad');
+    return;
+  }
+  $('sync-url').value = syncSettings.serverUrl || '';
+  $('sync-token').value = '';
+  $('sync-token').placeholder = syncSettings.hasToken ? 'Saved (leave blank to keep)' : 'From robos-pass-sync-server --print-token';
+  $('sync-device').value = syncSettings.deviceName || '';
+  $('sync-auto').checked = Boolean(syncSettings.autoSync);
+  setMsg('sync-conn-status', '');
+  setMsg('sync-action-status', '');
+  $('sync-remote-pw-row').classList.add('hidden');
+  await refreshSyncLink();
+  if (syncSettings.serverUrl && syncSettings.hasToken) refreshRemoteList();
+}
+
+async function saveSyncSettingsAndTest() {
+  const btn = $('btn-sync-save');
+  btn.disabled = true;
+  setMsg('sync-conn-status', 'Connecting…');
+  syncSettings = await window.api.syncSaveSettings({
+    serverUrl: $('sync-url').value,
+    token: $('sync-token').value,
+    deviceName: $('sync-device').value,
+    autoSync: $('sync-auto').checked,
+  });
+  if (!syncSettings.ok) {
+    btn.disabled = false;
+    setMsg('sync-conn-status', syncSettings.error, 'bad');
+    return;
+  }
+  $('sync-url').value = syncSettings.serverUrl;
+  $('sync-token').value = '';
+  $('sync-token').placeholder = syncSettings.hasToken ? 'Saved (leave blank to keep)' : 'From robos-pass-sync-server --print-token';
+  const res = await window.api.syncTest();
+  btn.disabled = false;
+  if (res.ok) {
+    setMsg('sync-conn-status', `✓ Connected to ${res.serverUrl}: ${res.vaultCount} vault(s) on the server.`, 'ok');
+    renderRemoteList(res.vaults);
+  } else {
+    setMsg('sync-conn-status', res.error, 'bad');
+  }
+  await refreshSyncLink();
+}
+
+async function forgetSyncServer() {
+  if (!confirm('Forget the saved Pass Sync token and every vault link on this device? Files on disk and on the server are kept.')) return;
+  syncSettings = await window.api.syncForgetServer();
+  $('sync-token').placeholder = 'From robos-pass-sync-server --print-token';
+  $('sync-remote-list').innerHTML = '<div class="muted">Connect to a server to see its vaults.</div>';
+  setMsg('sync-conn-status', 'Token and links removed from this device.');
+  await refreshSyncLink();
+}
+
+async function refreshSyncLink() {
+  const info = $('sync-link-info');
+  const st = await window.api.syncStatus();
+  syncLinkState = st;
+  const configured = st && st.configured;
+  const linked = st && st.link;
+  $('btn-sync-now').classList.toggle('hidden', !configured || !linked);
+  $('btn-sync-unlink').classList.toggle('hidden', !linked);
+  $('btn-sync-publish').classList.toggle('hidden', !configured || Boolean(linked));
+  info.innerHTML = '';
+  if (!st || (!st.ok && !st.link)) {
+    info.textContent = (st && st.error) || 'Sync status is unavailable.';
+    return;
+  }
+  const [label, pillCls, dot] = SYNC_STATES[st.state] || [st.state, 'pill-warn', 'warn'];
+  if (!configured) {
+    info.textContent = 'Connect to a RobOS Server above to sync this keystore.';
+    setSyncDot('');
+    return;
+  }
+  setSyncDot(dot, `RobOS Server sync: ${label}`);
+  if (!linked) {
+    info.appendChild(document.createTextNode('This keystore is not linked to a server vault. Publish it as a new vault, or choose Link on a vault below to merge the two.'));
+    return;
+  }
+  const remoteRev = st.remote ? st.remote.revision : st.link.revision;
+  info.appendChild(el('div', {}, [el('strong', { text: st.link.vaultName || 'Server vault' }), el('span', { class: `pill ${pillCls}`, text: label })]));
+  info.appendChild(el('div', { text: `Server revision ${remoteRev} · last synced here at revision ${st.link.revision}, ${fmtTime(st.link.syncedAt)}` }));
+  if (st.remote && st.remote.updatedBy) info.appendChild(el('div', { text: `Last upload from ${st.remote.updatedBy}, ${fmtTime(st.remote.updatedAt)}` }));
+  if (st.error) info.appendChild(el('div', { class: 'error', text: st.error }));
+}
+
+function describeSyncResult(res) {
+  const rev = res.vault ? res.vault.revision : '';
+  switch (res.action) {
+    case 'published': return `✓ Published as "${res.vault.name}" (revision ${rev}).`;
+    case 'uploaded': return `✓ Uploaded your changes as revision ${rev}.`;
+    case 'downloaded': return `✓ Downloaded revision ${rev} from the server.`;
+    case 'up-to-date': return '✓ Already up to date.';
+    case 'restored': return `✓ Restored revision ${res.restoredRevision}; it is now server revision ${rev}. Previous local copy: ${res.backupPath || 'none'}`;
+    case 'merged': {
+      const total = (res.merges || []).reduce((n, m) => n + m.changes.length, 0);
+      return `✓ Merged ${total} change(s) from the server with yours and uploaded revision ${rev}.`;
+    }
+    default: return '✓ Done.';
+  }
+}
+
+function handleSyncResult(res) {
+  if (res.canceled) return false;
+  if (res.ok) {
+    $('sync-remote-pw').value = '';
+    $('sync-remote-pw-row').classList.add('hidden');
+    setMsg('sync-action-status', describeSyncResult(res), 'ok');
+    return true;
+  }
+  if (res.code === 'remote-credentials') {
+    $('sync-remote-pw-row').classList.remove('hidden');
+    $('sync-remote-pw').focus();
+  }
+  setMsg('sync-action-status', res.error || 'Sync failed.', 'bad');
+  return false;
+}
+
+async function withBusy(btn, label, fn) {
+  const prev = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = label;
+  setSyncDot('busy');
+  try {
+    return await fn();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prev;
+  }
+}
+
+async function doSyncNow() {
+  const res = await withBusy($('btn-sync-now'), 'Syncing…', () => window.api.syncNow({ remotePassword: $('sync-remote-pw').value }));
+  handleSyncResult(res);
+  await refreshSyncLink();
+  refreshRemoteList();
+}
+
+async function doSyncPublish() {
+  const st = await window.api.getVaultStatus();
+  const name = (st.dbFileName || 'vault.kdbx').replace(/\.kdbx$/i, '');
+  const res = await withBusy($('btn-sync-publish'), 'Publishing…', () => window.api.syncPublish({ name }));
+  handleSyncResult(res);
+  await refreshSyncLink();
+  refreshRemoteList();
+}
+
+async function doSyncUnlink() {
+  if (!confirm('Stop syncing this keystore? The local file and the server vault are both kept.')) return;
+  await window.api.syncUnlink();
+  setMsg('sync-action-status', 'Unlinked. This keystore no longer syncs.');
+  await refreshSyncLink();
+  refreshRemoteList();
+}
+
+async function refreshRemoteList() {
+  const res = await window.api.syncListRemote();
+  if (!res.ok) {
+    $('sync-remote-list').innerHTML = '';
+    $('sync-remote-list').appendChild(el('div', { class: 'error', text: res.error }));
+    return;
+  }
+  renderRemoteList(res.vaults);
+  if (historyVault) {
+    const still = res.vaults.find((v) => v.id === historyVault.id);
+    if (still) showHistory(still); else $('sync-history').classList.add('hidden');
+  }
+}
+
+function renderRemoteList(vaults) {
+  const box = $('sync-remote-list');
+  box.innerHTML = '';
+  if (!vaults || !vaults.length) {
+    box.appendChild(el('div', { class: 'muted', text: 'No vaults on this server yet. Publish this keystore to create one.' }));
+    return;
+  }
+  const activePath = vaultStatus ? vaultStatus.dbPath : '';
+  const linkedId = syncLinkState && syncLinkState.link ? syncLinkState.link.vaultId : '';
+  for (const v of vaults) {
+    const linkedHere = v.id === linkedId || (v.linkedPaths || []).includes(activePath);
+    const nameBox = el('div', { class: 'remote-name' }, [v.name, linkedHere ? el('span', { class: 'pill pill-ok', text: 'Linked to this keystore' }) : null]);
+    const main = el('div', { class: 'remote-main' }, [
+      nameBox,
+      el('div', { class: 'remote-sub', text: `rev ${v.revision} · ${fmtBytes(v.size)} · ${fmtTime(v.updatedAt)}${v.updatedBy ? ' · ' + v.updatedBy : ''}` }),
+    ]);
+    const actions = el('div', { class: 'remote-actions' }, [
+      linkedHere ? null : el('button', { class: 'btn-sm', text: '🔗 Link', onclick: () => doLinkRemote(v) }),
+      el('button', { class: 'btn-sm', text: '✏️ Rename', onclick: () => startRename(v, nameBox) }),
+      el('button', { class: 'btn-sm', text: '🕘 History', onclick: () => showHistory(v) }),
+      el('button', { class: 'btn-sm', text: '⇣ Save As…', onclick: () => doDownloadRevision(v, null) }),
+      el('button', { class: 'btn-sm btn-danger', text: '🗑', title: 'Delete from server', onclick: () => doDeleteRemote(v) }),
+    ]);
+    box.appendChild(el('div', { class: 'remote-row' }, [main, actions]));
+  }
+}
+
+async function doLinkRemote(v) {
+  if (!confirm(`Link this keystore to "${v.name}"?\n\nThe server copy is merged into this keystore (nothing is removed) and the result is uploaded.`)) return;
+  setMsg('sync-action-status', `Linking to "${v.name}"…`);
+  setSyncDot('busy');
+  const res = await window.api.syncLink({ vaultId: v.id, remotePassword: $('sync-remote-pw').value });
+  handleSyncResult(res);
+  await refreshSyncLink();
+  refreshRemoteList();
+}
+
+function startRename(v, nameBox) {
+  const input = el('input', { type: 'text', value: v.name, class: 'rename-input' });
+  const save = async () => {
+    const name = input.value.trim();
+    if (!name || name === v.name) { refreshRemoteList(); return; }
+    const res = await window.api.syncRenameRemote({ vaultId: v.id, name });
+    if (!res.ok) setMsg('sync-action-status', res.error, 'bad');
+    await refreshSyncLink();
+    refreshRemoteList();
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') save();
+    if (e.key === 'Escape') refreshRemoteList();
+  });
+  nameBox.innerHTML = '';
+  nameBox.appendChild(input);
+  nameBox.appendChild(el('button', { class: 'btn-sm', text: 'Save', onclick: save }));
+  input.focus();
+  input.select();
+}
+
+async function doDeleteRemote(v) {
+  const res = await window.api.syncDeleteRemote({ vaultId: v.id, name: v.name });
+  if (res.canceled) return;
+  if (res.ok) setMsg('sync-action-status', `Deleted "${v.name}" from the server.`, 'ok');
+  else setMsg('sync-action-status', res.error, 'bad');
+  await refreshSyncLink();
+  refreshRemoteList();
+}
+
+async function doDownloadRevision(v, revision) {
+  const res = await window.api.syncDownloadRevision({ vaultId: v.id, name: v.name, revision });
+  if (res.canceled) return;
+  if (res.ok) setMsg('sync-action-status', `✓ Saved revision ${res.revision} to ${res.dbPath}. Use Import… to pull entries from it.`, 'ok');
+  else setMsg('sync-action-status', res.error, 'bad');
+}
+
+async function showHistory(v) {
+  historyVault = v;
+  $('sync-history').classList.remove('hidden');
+  $('sync-history-title').textContent = `Revision history: ${v.name}`;
+  const box = $('sync-history-list');
+  box.innerHTML = '<div class="muted">Loading…</div>';
+  const res = await window.api.syncRevisions({ vaultId: v.id });
+  box.innerHTML = '';
+  if (!res.ok) { box.appendChild(el('div', { class: 'error', text: res.error })); return; }
+  const linkedHere = syncLinkState && syncLinkState.link && syncLinkState.link.vaultId === v.id;
+  for (const r of res.revisions) {
+    const isLatest = r.revision === v.revision;
+    box.appendChild(el('div', { class: 'remote-row' }, [
+      el('div', { class: 'remote-main' }, [
+        el('div', { class: 'remote-name' }, [`Revision ${r.revision}`, isLatest ? el('span', { class: 'pill pill-ok', text: 'Latest' }) : null]),
+        el('div', { class: 'remote-sub', text: `${fmtTime(r.createdAt)} · ${fmtBytes(r.size)}${r.device ? ' · ' + r.device : ''} · sha256 ${r.sha256.slice(0, 12)}` }),
+      ]),
+      el('div', { class: 'remote-actions' }, [
+        linkedHere && !isLatest ? el('button', { class: 'btn-sm', text: '⟲ Restore', onclick: () => doRestoreRevision(v, r.revision) }) : null,
+        el('button', { class: 'btn-sm', text: '⇣ Save As…', onclick: () => doDownloadRevision(v, r.revision) }),
+      ]),
+    ]));
+  }
+}
+
+async function doRestoreRevision(v, revision) {
+  const res = await window.api.syncRestoreRevision({ vaultId: v.id, revision });
+  if (!handleSyncResult(res)) return;
+  await refreshSyncLink();
+  refreshRemoteList();
 }
 
 (function() {

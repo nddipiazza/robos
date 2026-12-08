@@ -1,10 +1,12 @@
 {
   "name": "robos-pass-manager",
   "version": "0.0.5",
-  "description": "RobOS Pass Manager — GUI for GPG-encrypted password store",
+  "description": "RobOS Pass Manager — KeePassXC (.kdbx) vault with YubiKey unlock, Quick Import All and RobOS Server sync",
   "main": "main.js",
   "scripts": {
-    "start": "electron --no-sandbox --disable-gpu --disable-dev-shm-usage ."
+    "start": "electron --no-sandbox --disable-gpu --disable-dev-shm-usage .",
+    "sync-server": "node server/sync-server.cjs",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
   },
   "dependencies": {
     "electron": "^30.0.0"

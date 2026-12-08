@@ -45,3 +45,86 @@ flowchart LR
    - **Physical YubiKey Touch ONLY** (zero master password)
    - **2FA Composite Key** (`PBKDF2-HMAC-SHA256` combining Master Password + Physical YubiKey Touch)
 4. **Volatile `/dev/shm` Session & USB Unplug Auto-Lock**: Active unlocked session keys live only in `/dev/shm/robos-kdbx-session-<uid>.json` (`0600`) and are wiped immediately when you click **Lock** or unplug your YubiKey from USB.
+
+## Quick Import All From Another `.kdbx`
+
+**Import…** (header, shown while the keystore is unlocked) merges every group and entry of another KeePass 2.x / KeePassXC database into the active keystore with `keepassxc-cli merge`, via `kdbxVault.mergeDatabase()` in `packages/robos-lib/kdbx-vault.js`.
+
+![Import All preview](assets/images/pass-manager/import-all-preview.png)
+
+- **Recent databases** lists other `.kdbx` files you opened in Pass Manager or that sit in the vault folder. A database that is already unlocked in this session shows **Unlocked · 1-click** and imports with a single click, without asking for its password again.
+- For any other file, browse to it, then give its master password, an optional key file, or tick **It uses the same master password**.
+- **Preview Changes** runs `merge --dry-run` and lists every group and entry that would be added, updated, moved or deleted. **Import All** applies the merge.
+- Entries are matched by KeePass UUID. New entries are added and the newer edit wins when both files hold the same entry. Importing twice changes nothing, and the source file is never modified.
+
+## RobOS Server Sync (`robos-pass-sync-server`, `:19237`)
+
+Pass Manager can keep a keystore in step across devices through a CRUD service on your RobOS Server. The server stores only the encrypted `.kdbx` bytes and a revision history. Merging happens on the desktop, where the vault is unlocked.
+
+![RobOS Server sync after a merge](assets/images/pass-manager/server-sync-merged.png)
+
+![Server vault revision history](assets/images/pass-manager/server-sync-history.png)
+
+```mermaid
+sequenceDiagram
+  participant A as Pass Manager (laptop)
+  participant S as RobOS Pass Sync Server :19237
+  participant B as Pass Manager (desk)
+  A->>S: POST /api/vaults (publish, rev 1)
+  B->>S: GET /api/vaults/:id/content (link → download)
+  B->>S: PUT /content If-Match "1" (rev 2)
+  A->>S: PUT /content If-Match "1"
+  S-->>A: 409 Conflict (now rev 2)
+  A->>S: GET /content (rev 2)
+  A->>A: keepassxc-cli merge rev 2 into local
+  A->>S: PUT /content If-Match "2" (rev 3)
+  B->>S: GET /content (fast-forward to rev 3)
+```
+
+### Install the server
+
+On the RobOS Server:
+
+```bash
+bash packages/pass-manager/bin/install-pass-sync-server.sh
+```
+
+```bash
+robos-pass-sync-server --print-token
+```
+
+The installer copies `packages/pass-manager/server/` to `~/.local/share/robos/pass-sync-server`, creates the pairing token in `~/.config/robos/pass-sync-server/server-token` (mode `0600`), and enables the `robos-pass-sync-server.service` systemd user unit. By default it listens on `0.0.0.0:19237` so LAN devices can reach it. Set `ROBOS_PASS_SYNC_HOST=127.0.0.1` to keep it local behind RobOS App Mesh or a tunnel. Set `ROBOS_PASS_SYNC_TLS_CERT` and `ROBOS_PASS_SYNC_TLS_KEY` to serve HTTPS. `ROBOS_PASS_SYNC_MAX_REVISIONS` sets how many revisions are kept per vault (default 25).
+
+### REST API
+
+Every `/api/vaults` request needs `Authorization: Bearer <token>`. After ten wrong tokens in a minute, that address gets `429` for the rest of the minute.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/api/health` | Liveness, no auth |
+| `GET` | `/api/vaults` | List vaults |
+| `POST` | `/api/vaults?name=&description=` | Create a vault; the body is the `.kdbx` bytes (revision 1) |
+| `GET` | `/api/vaults/:id` | Vault record with revision history |
+| `PATCH` | `/api/vaults/:id` | Rename or describe (JSON body) |
+| `DELETE` | `/api/vaults/:id` | Delete the vault and its history (optional `If-Match`) |
+| `GET` | `/api/vaults/:id/content` | Download the latest `.kdbx` (`ETag`, `X-RobOS-Revision`, `X-RobOS-Sha256`) |
+| `PUT` | `/api/vaults/:id/content` | Upload the next revision; requires `If-Match: "<revision>"`. Returns `409` with the current record when another device uploaded first, and `428` when `If-Match` is missing |
+| `GET` | `/api/vaults/:id/revisions` | Revision history, newest first |
+| `GET` | `/api/vaults/:id/revisions/:rev/content` | Download a retained older revision |
+
+Uploads that do not start with the KeePass 2.x signature are rejected with `415`. Uploading bytes identical to the current revision does not create a new revision.
+
+### Use it in Pass Manager
+
+1. Click **Sync** and enter the server address (for example `192.168.1.25:19237`) and the token, then click **Save & Test Connection**. The token is kept in `~/.config/robos/vault/sync-settings.json` (mode `0600`) and is never shown again in the UI.
+2. **Publish to Server** uploads the active keystore as a new server vault. On another device, click **Link** on that vault. If no local file exists the server copy is downloaded; otherwise both are merged so nothing is lost.
+3. **Sync Now** compares the local file and the server revision with the last sync:
+   - only the local file changed → upload
+   - only the server changed → download
+   - both changed → download the server copy, merge it into the unlocked local vault with `keepassxc-cli merge`, and upload the result (retried if another device uploads in between)
+4. **Sync automatically** syncs after every change and after unlocking.
+5. **Vaults on the server** offers the rest of the CRUD operations: **Rename**, **History**, **Save As…** (download any revision as a standalone `.kdbx`) and delete. In **History**, **Restore** rolls the linked keystore back to an older revision. That revision is uploaded as the newest one, other devices pick it up on their next sync, and the previous local file is kept as `<name>.before-restore-<time>.kdbx`.
+
+Merging needs the server copy's credentials. When the server copy has the same master password (the usual case), nothing extra is asked. If the master password was changed on another device, Pass Manager asks for the server copy's password. To trust a self-signed HTTPS certificate, add `"caFile": "/path/to/cert.pem"` to `sync-settings.json`.
+
+Engine: `packages/robos-lib/kdbx-sync.js`. Server: `packages/pass-manager/server/`. Tests: `packages/pass-manager/test/`.

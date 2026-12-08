@@ -16,11 +16,16 @@ if (!gotLock) {
 }
 
 let kdbx = null;
-for (const p of [
-  path.resolve(__dirname, '..', 'robos-lib', 'kdbx-vault'),
-  '/usr/local/share/robos/robos-lib/kdbx-vault',
+let kdbxSync = null;
+for (const dir of [
+  path.resolve(__dirname, '..', 'robos-lib'),
+  '/usr/local/share/robos/robos-lib',
 ]) {
-  try { kdbx = require(p); break; } catch {}
+  try {
+    kdbx = require(path.join(dir, 'kdbx-vault'));
+    try { kdbxSync = require(path.join(dir, 'kdbx-sync')); } catch {}
+    break;
+  } catch {}
 }
 
 let _debugServer = null;
@@ -42,6 +47,44 @@ function sendTouchStatus(payload) {
   if (win && !win.isDestroyed()) {
     win.webContents.send('kdbx:touch-status', payload);
   }
+}
+
+function sendSyncStatus(payload) {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('kdbx:sync-status', payload);
+  }
+}
+
+// ── RobOS Server auto-sync ──────────────────────────────────────────────────
+// After any change to the active vault (and after unlocking it) a linked vault is synced
+// with the RobOS Pass Sync server when "Sync automatically" is on. Runs are serialized.
+
+let syncTimer = null;
+let syncChain = Promise.resolve();
+
+function runSyncSerialized(fn) {
+  const next = syncChain.then(fn, fn);
+  syncChain = next.catch(() => {});
+  return next;
+}
+
+function scheduleAutoSync(delayMs = 1200) {
+  if (!kdbxSync) return;
+  const st = kdbxSync.getSettings();
+  if (!st.autoSync || !st.serverUrl || !st.hasToken || !kdbxSync.getLink(activeDbPath)) return;
+  clearTimeout(syncTimer);
+  const dbPath = activeDbPath;
+  syncTimer = setTimeout(() => {
+    sendSyncStatus({ phase: 'syncing', dbPath, auto: true });
+    runSyncSerialized(() => kdbxSync.sync({ dbPath })).then((result) => {
+      sendSyncStatus({ phase: 'done', dbPath, auto: true, result });
+    });
+  }, delayMs);
+}
+
+function afterChange(res) {
+  if (res && res.ok) scheduleAutoSync();
+  return res;
 }
 
 app.on('second-instance', () => {
@@ -115,22 +158,26 @@ ipcMain.handle('init-store', async (_, opts = {}) => {
 ipcMain.handle('unlock-password', async (_, opts = {}) => {
   const dbPath = opts.dbPath || activeDbPath;
   activeDbPath = path.resolve(dbPath);
-  return kdbx.unlockWithPassword({
+  const res = kdbx.unlockWithPassword({
     dbPath: activeDbPath,
     masterPassword: opts.masterPassword || opts.passphrase || '',
   });
+  if (res.ok) scheduleAutoSync(200);
+  return res;
 });
 
 ipcMain.handle('unlock-hardware-key', async (_, opts = {}) => {
   const dbPath = opts.dbPath || activeDbPath;
   activeDbPath = path.resolve(dbPath);
-  return kdbx.unlockWithHardwareKey({
+  const res = await kdbx.unlockWithHardwareKey({
     dbPath: activeDbPath,
     masterPassword: opts.masterPassword || '',
     pin: opts.pin || '',
     simulate: Boolean(opts.simulate),
     onStatus: (st) => sendTouchStatus(st),
   });
+  if (res.ok) scheduleAutoSync(200);
+  return res;
 });
 
 ipcMain.handle('enroll-hardware-key', async (_, opts = {}) => {
@@ -163,26 +210,26 @@ ipcMain.handle('copy-text', async (_, text) => {
 });
 
 ipcMain.handle('save-entry', async (_, opts = {}) => {
-  return kdbx.saveEntry({
+  return afterChange(kdbx.saveEntry({
     dbPath: activeDbPath,
     entryPath: opts.entryPath,
     username: opts.username || '',
     password: opts.password || opts.value || '',
     url: opts.url || '',
     notes: opts.notes || '',
-  });
+  }));
 });
 
 // Backward-compatible IPC aliases
 ipcMain.handle('add-entry', async (_, { entryPath, value, username, url, notes }) => {
-  return kdbx.saveEntry({
+  return afterChange(kdbx.saveEntry({
     dbPath: activeDbPath,
     entryPath,
     username: username || '',
     password: value || '',
     url: url || '',
     notes: notes || '',
-  });
+  }));
 });
 
 ipcMain.handle('add-multiline', async (_, { entryPath, value }) => {
@@ -200,22 +247,22 @@ ipcMain.handle('add-multiline', async (_, { entryPath, value }) => {
       noteLines.push(line);
     }
   }
-  return kdbx.saveEntry({
+  return afterChange(kdbx.saveEntry({
     dbPath: activeDbPath,
     entryPath,
     username,
     password,
     url,
     notes: noteLines.join('\n').trim(),
-  });
+  }));
 });
 
 ipcMain.handle('delete-entry', async (_, entryPath) => {
-  return kdbx.deleteEntry({ dbPath: activeDbPath, entryPath });
+  return afterChange(kdbx.deleteEntry({ dbPath: activeDbPath, entryPath }));
 });
 
 ipcMain.handle('rename-entry', async (_, { from, to }) => {
-  return kdbx.moveEntry({ dbPath: activeDbPath, from, to });
+  return afterChange(kdbx.moveEntry({ dbPath: activeDbPath, from, to }));
 });
 
 ipcMain.handle('generate-password', async (_, opts = {}) => {
@@ -225,14 +272,14 @@ ipcMain.handle('generate-password', async (_, opts = {}) => {
 ipcMain.handle('generate-entry', async (_, { entryPath, length, username, url, notes }) => {
   const gen = kdbx.generatePassword({ length: length || 32 });
   if (!gen.ok) return gen;
-  return kdbx.saveEntry({
+  return afterChange(kdbx.saveEntry({
     dbPath: activeDbPath,
     entryPath,
     username: username || '',
     password: gen.password,
     url: url || '',
     notes: notes || '',
-  });
+  }));
 });
 
 ipcMain.handle('get-db-info', async () => {
@@ -278,4 +325,119 @@ ipcMain.handle('choose-kdbx-file', async (_, { mode = 'open' } = {}) => {
   activeDbPath = r.filePaths[0];
   kdbx.setActiveKdbxPath(activeDbPath);
   return { ok: true, dbPath: activeDbPath, status: kdbx.getVaultStatus({ dbPath: activeDbPath }) };
+});
+
+// ── Quick Import All from another .kdbx (keepassxc-cli merge) ───────────────
+
+ipcMain.handle('import-list-candidates', () => {
+  return kdbx.listImportCandidates({ dbPath: activeDbPath });
+});
+
+ipcMain.handle('import-choose-source', async () => {
+  const r = await dialog.showOpenDialog(win, {
+    title: 'Import All From Another KeePassXC (.kdbx) Database',
+    defaultPath: kdbx.getDefaultVaultDir(),
+    properties: ['openFile'],
+    filters: [{ name: 'KeePassXC Database (.kdbx)', extensions: ['kdbx'] }],
+  });
+  if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
+  return { ok: true, sourcePath: r.filePaths[0], isKdbx: kdbx.isKdbxFile(r.filePaths[0]) };
+});
+
+ipcMain.handle('import-choose-key-file', async () => {
+  const r = await dialog.showOpenDialog(win, {
+    title: 'Key File of the Database to Import From',
+    properties: ['openFile'],
+  });
+  if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true };
+  return { ok: true, keyFile: r.filePaths[0] };
+});
+
+ipcMain.handle('import-database', async (_, opts = {}) => {
+  const res = kdbx.mergeDatabase({
+    dbPath: activeDbPath,
+    sourcePath: opts.sourcePath,
+    sourcePassword: opts.sourcePassword || '',
+    sourceKeyFile: opts.sourceKeyFile || '',
+    sameCredentials: Boolean(opts.sameCredentials),
+    dryRun: Boolean(opts.dryRun),
+  });
+  if (res.ok && res.changed) scheduleAutoSync();
+  return res;
+});
+
+// ── RobOS Server sync (RobOS Pass Sync server, :19237) ──────────────────────
+
+const syncUnavailable = { ok: false, error: 'RobOS Pass Sync client (robos-lib/kdbx-sync) is not installed.' };
+
+function syncHandler(channel, fn) {
+  ipcMain.handle(channel, async (_, opts = {}) => {
+    if (!kdbxSync) return syncUnavailable;
+    try {
+      return await fn(opts || {});
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+}
+
+function syncAndNotify(fn) {
+  return runSyncSerialized(fn).then((result) => {
+    sendSyncStatus({ phase: 'done', dbPath: activeDbPath, auto: false, result });
+    return result;
+  });
+}
+
+syncHandler('sync-get-settings', () => kdbxSync.getSettings());
+syncHandler('sync-save-settings', (o) => kdbxSync.saveSettings({
+  serverUrl: o.serverUrl,
+  token: o.token,
+  deviceName: o.deviceName,
+  autoSync: o.autoSync,
+}));
+syncHandler('sync-forget-server', () => kdbxSync.forgetServer());
+syncHandler('sync-test', () => kdbxSync.testConnection());
+syncHandler('sync-status', () => kdbxSync.getStatus({ dbPath: activeDbPath }));
+syncHandler('sync-list-remote', () => kdbxSync.listRemoteVaults());
+syncHandler('sync-publish', (o) => syncAndNotify(() => kdbxSync.publish({ dbPath: activeDbPath, name: o.name, description: o.description })));
+syncHandler('sync-link', (o) => syncAndNotify(() => kdbxSync.link({ dbPath: activeDbPath, vaultId: o.vaultId, remotePassword: o.remotePassword })));
+syncHandler('sync-unlink', () => kdbxSync.unlink({ dbPath: activeDbPath }));
+syncHandler('sync-now', (o) => syncAndNotify(() => kdbxSync.sync({ dbPath: activeDbPath, remotePassword: o.remotePassword })));
+syncHandler('sync-rename-remote', (o) => kdbxSync.renameRemoteVault({ vaultId: o.vaultId, name: o.name, description: o.description }));
+syncHandler('sync-delete-remote', async (o) => {
+  const r = await dialog.showMessageBox(win, {
+    type: 'warning',
+    buttons: ['Cancel', 'Delete From Server'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Delete Server Vault',
+    message: `Delete "${o.name || o.vaultId}" and its revision history from the RobOS Server?`,
+    detail: 'Local .kdbx files on this and other devices are kept; they stop syncing.',
+  });
+  if (r.response !== 1) return { ok: false, canceled: true };
+  return kdbxSync.deleteRemoteVault({ vaultId: o.vaultId });
+});
+syncHandler('sync-revisions', (o) => kdbxSync.listRevisions({ vaultId: o.vaultId }));
+syncHandler('sync-restore-revision', async (o) => {
+  const r = await dialog.showMessageBox(win, {
+    type: 'warning',
+    buttons: ['Cancel', `Restore Revision ${o.revision}`],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Restore Server Revision',
+    message: `Roll this keystore back to revision ${o.revision}?`,
+    detail: 'The revision becomes the newest copy on the server and replaces the local file. A copy of the current local file is kept next to it.',
+  });
+  if (r.response !== 1) return { ok: false, canceled: true };
+  return syncAndNotify(() => kdbxSync.restoreRevision({ dbPath: activeDbPath, vaultId: o.vaultId, revision: o.revision }));
+});
+syncHandler('sync-download-revision', async (o) => {
+  const r = await dialog.showSaveDialog(win, {
+    title: 'Save Server Vault Revision As',
+    defaultPath: path.join(kdbx.getDefaultVaultDir(), `${(o.name || 'vault').replace(/[^\w.-]+/g, '-')}-r${o.revision || 'latest'}.kdbx`),
+    filters: [{ name: 'KeePassXC Database (.kdbx)', extensions: ['kdbx'] }],
+  });
+  if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+  const dest = r.filePath.endsWith('.kdbx') ? r.filePath : `${r.filePath}.kdbx`;
+  return kdbxSync.downloadTo({ vaultId: o.vaultId, revision: o.revision == null ? null : o.revision, destPath: dest, overwrite: true });
 });
