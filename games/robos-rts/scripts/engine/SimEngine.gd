@@ -42,6 +42,8 @@ const BUILD_CLEAR_TIMEOUT_TICKS := 4 * TICK_RATE
 const BUILD_CLEAR_RETRY_TICKS := 16
 const TICK_DT: float = 1.0 / float(TICK_RATE)
 const SUPPLY_REQUIRED_NOTICE := "Supply required."
+const CRYSTAL_SHORTAGE := "Not enough crystal."
+const AETHER_SHORTAGE := "Not enough aether."
 const SILO_RAISE_TICKS := TICK_RATE
 const SILO_LOWER_TICKS := TICK_RATE * 3 / 4
 const SILO_TOGGLE_COOLDOWN_TICKS := TICK_RATE
@@ -1380,14 +1382,14 @@ func attachment_block_reason(producer: Dictionary, attachment_type: String) -> S
 	if not can_place_structure(attachment_type, pad) or _ground_mobile_overlaps(pad, float(definition.radius)) \
 		or not is_equal_approx(get_elevation_at(pad), get_elevation_at(producer.pos)):
 		return "The attachment pad is blocked."
-	return _attachment_cost_block_reason(producer.owner, definition)
+	return resource_shortage(producer.owner, definition.crystal_cost, definition.aether_cost)
 
-func _attachment_cost_block_reason(owner: int, definition: Dictionary) -> String:
-	var player: Dictionary = players[owner]
-	if player.crystal < int(definition.crystal_cost):
-		return "Not enough crystal."
-	if player.aether < int(definition.aether_cost):
-		return "Not enough aether."
+func resource_shortage(owner: int, crystal_cost: int, aether_cost: int) -> String:
+	var player: Dictionary = players.get(owner, {})
+	if int(player.get("crystal", 0)) < crystal_cost:
+		return CRYSTAL_SHORTAGE
+	if int(player.get("aether", 0)) < aether_cost:
+		return AETHER_SHORTAGE
 	return ""
 
 func _start_production_attachment(producer: Dictionary, attachment_type: String) -> bool:
@@ -1547,7 +1549,7 @@ func landing_block_reason(producer: Dictionary, position: Vector2, attachment_ty
 	if not can_place_structure(attachment_type, pad) or _ground_mobile_overlaps(pad, float(definition.radius)) \
 		or not is_equal_approx(get_elevation_at(pad), get_elevation_at(position)):
 		return "The attachment pad is blocked."
-	return _attachment_cost_block_reason(producer.owner, definition)
+	return resource_shortage(producer.owner, definition.crystal_cost, definition.aether_cost)
 
 func _land_production(producer: Dictionary, position: Vector2, attachment_type: String) -> void:
 	producer.pos = position
@@ -4240,12 +4242,7 @@ func hub_upgrade_block_reason(hub: Dictionary, ability: String = "upgrade_hub") 
 			return "Requires %s." % RTSData.get_unit_def(requirement).name
 	if hub.production_queue.size() >= PRODUCTION_QUEUE_CAPACITY:
 		return "Colony Hub queue is full."
-	var player: Dictionary = players[hub.owner]
-	if player.crystal < offer.crystal:
-		return "Not enough crystal."
-	if player.aether < offer.aether:
-		return "Not enough aether."
-	return ""
+	return resource_shortage(hub.owner, offer.crystal, offer.aether)
 
 func _enqueue_hub_upgrade(hub: Dictionary, ability: String) -> bool:
 	if not hub_upgrade_block_reason(hub, ability).is_empty():
@@ -8002,7 +7999,7 @@ func pursuit_fighter_block_reason(carrier: Dictionary) -> String:
 		return "Select a Fleet Carrier."
 	if carrier_fighter_count(carrier) + int(carrier.fighter_orders) >= LadderRules.CARRIER_FIGHTER_CAP:
 		return "The hangar has reached its eight-fighter limit."
-	return "Requires 15 crystal." if players[carrier.owner].crystal < LadderRules.CARRIER_FIGHTER_COST else ""
+	return resource_shortage(carrier.owner, LadderRules.CARRIER_FIGHTER_COST, 0)
 
 func _enqueue_pursuit_fighter(carrier: Dictionary) -> bool:
 	if not pursuit_fighter_block_reason(carrier).is_empty():
@@ -8991,9 +8988,7 @@ func brood_worm_block_reason(network: Dictionary) -> String:
 		return "Select a completed Brood Tunnel Network."
 	if tick < int(network.get("brood_worm_ready", 0)):
 		return "The Network is still recovering."
-	if players[network.owner].crystal < 75 or players[network.owner].aether < 75:
-		return "Requires 75 crystal and 75 aether."
-	return ""
+	return resource_shortage(network.owner, 75, 75)
 
 func _summon_brood_worm(network: Dictionary, point: Vector2) -> bool:
 	if not brood_worm_block_reason(network).is_empty() or not point.is_finite() or not can_see_position(network.owner, point):
@@ -9568,8 +9563,9 @@ func carapace_morph_block_reason(unit: Dictionary) -> String:
 	if not has_tech_structure(unit.owner, "blight_spire"):
 		return "Requires a completed Blight Spire."
 	var stock: Dictionary = players[unit.owner]
-	if stock.crystal < CARAPACE_MORPH_OFFER.crystal or stock.aether < CARAPACE_MORPH_OFFER.aether:
-		return "Requires 75 crystal and 50 aether."
+	var shortage := resource_shortage(unit.owner, CARAPACE_MORPH_OFFER.crystal, CARAPACE_MORPH_OFFER.aether)
+	if not shortage.is_empty():
+		return shortage
 	if stock.supply_used + CARAPACE_MORPH_OFFER.supply > stock.supply_cap:
 		return "Requires one additional supply."
 	return ""
@@ -9618,10 +9614,7 @@ func sporeburst_morph_block_reason(unit: Dictionary) -> String:
 	if not has_tech_structure(unit.owner, "spore_nursery"):
 		return "Requires a completed Spore Nursery."
 	var cost := RTSData.get_unit_def("sporeburst")
-	var stock: Dictionary = players[unit.owner]
-	if stock.crystal < cost.crystal_cost or stock.aether < cost.aether_cost:
-		return "Requires 25 crystal and 25 aether."
-	return ""
+	return resource_shortage(unit.owner, cost.crystal_cost, cost.aether_cost)
 
 func brood_morph_block_reason(unit: Dictionary, form: String) -> String:
 	var spec: Dictionary = LadderRules.BROOD_MORPHS[form]
@@ -9635,8 +9628,9 @@ func brood_morph_block_reason(unit: Dictionary, form: String) -> String:
 		if not has_tech_structure(unit.owner, required):
 			return "Requires a completed %s." % RTSData.get_unit_def(required).name
 	var bank: Dictionary = players[unit.owner]
-	if bank.crystal < definition.crystal_cost or bank.aether < definition.aether_cost:
-		return "Requires %d crystal and %d aether." % [definition.crystal_cost, definition.aether_cost]
+	var shortage := resource_shortage(unit.owner, definition.crystal_cost, definition.aether_cost)
+	if not shortage.is_empty():
+		return shortage
 	var extra_supply := brood_morph_supply(form)
 	if bank.supply_used + extra_supply > bank.supply_cap:
 		return "Requires one additional supply."
@@ -9796,11 +9790,9 @@ func _enqueue_unit_production(structure: Dictionary, unit_type: String, larva_ta
 	var v_cost = int(u_def.get("aether_cost", 0))
 	var hatch_count := int(u_def.get("hatch_count", 1))
 	var s_cost := float(u_def.get("supply_cost", 1)) * hatch_count
-	if p["crystal"] < m_cost:
-		emit_signal("notice", structure["owner"], "Not enough crystal.", "error")
-		return false
-	if p["aether"] < v_cost:
-		emit_signal("notice", structure["owner"], "Not enough aether.", "error")
+	var shortage := resource_shortage(structure.owner, m_cost, v_cost)
+	if not shortage.is_empty():
+		notice.emit(structure.owner, shortage, "error")
 		return false
 	# Larva morph into active eggs as soon as the command is accepted.
 	if ladder_rules and consumes_larva and s_cost > 0 and p.supply_used + s_cost > p.supply_cap:
@@ -10282,10 +10274,7 @@ func structure_evolution_block_reason(producer: Dictionary, form: String) -> Str
 	for required in definition.requires:
 		if not has_tech_structure(producer.owner, required):
 			return "Requires a completed %s." % RTSData.get_unit_def(required).name
-	var bank: Dictionary = players[producer.owner]
-	if bank.crystal < definition.crystal_cost or bank.aether < definition.aether_cost:
-		return "Requires %d crystal and %d aether." % [definition.crystal_cost, definition.aether_cost]
-	return ""
+	return resource_shortage(producer.owner, definition.crystal_cost, definition.aether_cost)
 
 func _enqueue_structure_evolution(producer: Dictionary, form: String) -> void:
 	var definition := RTSData.get_unit_def(form)

@@ -1,0 +1,128 @@
+extends SceneTree
+
+var sim: Node
+var battle: Node
+var audio: Node
+var failures: Array[String] = []
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	sim = root.get_node("SimEngine")
+	audio = root.get_node("RTSAudio")
+	audio.cooldown_enabled = false
+	sim.rts_mode = "human"
+	sim.load_scenario_dict({"paused": true, "decor": false, "map": {"width": 96, "height": 80},
+		"units": [{"type": "colony_hub", "owner": 1, "x": 20, "y": 14}]})
+	battle = load("res://scenes/RTSMain.tscn").instantiate()
+	root.add_child(battle)
+	await process_frame
+	if battle.icons and not battle.icons.is_ready:
+		await battle.icons.icons_ready
+		await process_frame
+	_test_bunker()
+	_test_command_card()
+	battle.queue_free()
+	await process_frame
+	print("Bunker click and command card checks: ", "passed" if failures.is_empty() else str(failures))
+	quit(0 if failures.is_empty() else 1)
+
+func _test_bunker() -> void:
+	var center := Vector2(55, 40)
+	var bunker: Dictionary = sim.spawn_unit("field_bunker", 1, center)
+	for i in range(3):
+		sim.spawn_unit("rifleman", 1, center + Vector2(-2 + i * 2, -4))
+	sim.issue_command([bunker.tag], "load_transport")
+	_check(bunker.passengers.size() == 3, "Fixture leaves one bunker slot open")
+	var boarder: Dictionary = sim.spawn_unit("rifleman", 1, center + Vector2(-18, 0))
+	battle.selected_tags.assign([boarder.tag])
+	_click_bunker(bunker, false)
+	sim.step_ticks(300)
+	_check(sim.is_embarked(boarder.tag, 1) and bunker.passengers.size() == 4, "An open bunker still boards infantry")
+
+	var squad: Array[Dictionary] = [
+		sim.spawn_unit("rifleman", 1, center + Vector2(-28, 0)),
+		sim.spawn_unit("rifleman", 1, center + Vector2(-15, -18)),
+		sim.spawn_unit("pioneer", 1, center + Vector2(-14, 17)),
+	]
+	var tags := squad.map(func(unit): return unit.tag)
+	var waypoint := center + Vector2(-9, 0)
+	sim.issue_command(tags, "move", waypoint)
+	battle.selected_tags.assign(tags)
+	_click_bunker(bunker, true)
+	for unit in squad:
+		_check(unit.orders.size() == 2 and unit.orders[0].target_pos == waypoint
+			and unit.orders[1].type == "move" and unit.orders[1].target_pos == center,
+			"Shift-right-click queues a move to the full bunker for %s" % unit.unit_type)
+	sim.step_ticks(800)
+	_check(bunker.passengers.size() == 4, "The full bunker keeps its garrison")
+	for i in range(squad.size()):
+		var unit := squad[i]
+		_check(unit.orders.is_empty() and unit.pos.distance_to(center) < 10.0,
+			"%s settles near the bunker" % unit.unit_type)
+		_check(not sim._is_point_blocked_by_static(unit.pos, unit.radius), "Units stop outside the bunker footprint")
+		for j in range(i):
+			_check(unit.pos.distance_to(squad[j].pos) >= unit.radius + squad[j].radius, "Units spread out around the bunker")
+
+func _test_command_card() -> void:
+	var workshop: Dictionary = sim.spawn_unit("workshop", 1, Vector2(28, 14))
+	battle.selected_tags.assign([workshop.tag])
+	sim.players[1].crystal = 0
+	sim.players[1].aether = 1000
+	_check_shortage(workshop, "Not enough crystal.")
+	sim.players[1].crystal = 1000
+	sim.players[1].aether = 0
+	_check_shortage(workshop, "Not enough aether.")
+
+	var empty_bunker: Dictionary = sim.spawn_unit("field_bunker", 1, Vector2(41, 14))
+	battle.selected_tags.assign([empty_bunker.tag])
+	var unload := _card_button("unload_bunker")
+	_check(not unload.is_empty() and unload.get("dimmed", false), "An empty bunker still dims its Unload button")
+
+	battle.selected_tags.assign([workshop.tag])
+	sim.players[1].aether = 1000
+	_click_card(_card_button("train_howitzer"))
+	_check(workshop.production_queue.size() == 1, "The same button queues the unit once both resources are available")
+
+func _check_shortage(workshop: Dictionary, message: String) -> void:
+	var button := _card_button("train_howitzer")
+	_check(not button.is_empty() and not button.get("dimmed", true), "The unit button stays bright with " + message)
+	var error_dings: int = audio.sfx_counts.get("ui_error", 0)
+	_click_card(button)
+	_check(int(audio.sfx_counts.get("ui_error", 0)) == error_dings + 1, "A shortage plays the error ding")
+	_check(workshop.production_queue.is_empty(), "A shortage leaves the production queue empty")
+	_check(battle.messages.any(func(entry): return entry.text == message and entry.kind == "error"), message)
+
+func _card_button(id: String) -> Dictionary:
+	for button in battle.get_card_buttons():
+		if button.ability_id == id:
+			return button
+	return {}
+
+func _click_card(button: Dictionary) -> void:
+	if button.is_empty():
+		return
+	if battle.hud:
+		_click(MOUSE_BUTTON_LEFT, button.rect.get_center(), false)
+	else:
+		battle._trigger_card_button(button)
+
+func _click_bunker(bunker: Dictionary, shift: bool) -> void:
+	if battle.world_3d:
+		battle.world_3d.set_focus(bunker.pos, 46.0)
+		_click(MOUSE_BUTTON_RIGHT, battle.world_to_screen(bunker.pos, battle.unit_height(bunker) * 0.4), shift)
+	else:
+		battle._issue_smart_right_click(bunker.pos, shift)
+
+func _click(button: MouseButton, point: Vector2, shift: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.position = point
+	event.pressed = true
+	event.shift_pressed = shift
+	battle._unhandled_input(event)
+
+func _check(condition: bool, label: String) -> void:
+	if not condition:
+		failures.append(label)

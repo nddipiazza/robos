@@ -1261,7 +1261,7 @@ func _draw_command_card() -> void:
 		draw_rect(er, Color(C_EDGE.r, C_EDGE.g, C_EDGE.b, 0.55), false, 1.0)
 	for btn in buttons:
 		var r: Rect2 = btn["rect"]
-		var blocked: bool = str(btn["blocked"]) != ""
+		var dimmed: bool = btn.dimmed
 		var pending: bool = main.pending_ability == btn["ability_id"]
 		var hov := r.has_point(hover)
 		_vgrad(r, Color("#2c3441"), Color("#161b22"))
@@ -1288,7 +1288,7 @@ func _draw_command_card() -> void:
 			if remaining > 0:
 				var f := float(remaining) / (LadderRules.MIRAGE_SHADE_COOLDOWN * SimEngine.TICK_RATE)
 				draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * f)), Color(0, 0, 0, 0.6))
-		if blocked:
+		if dimmed:
 			draw_rect(r, Color(0.03, 0.04, 0.06, 0.55))
 		var border := C_EDGE
 		var bw := 1.0
@@ -1310,7 +1310,7 @@ func _draw_command_card() -> void:
 		if hk != "":
 			var badge := Rect2(r.position + Vector2(3, 3), Vector2(31 if hk.length() > 1 else 19, 19))
 			draw_rect(badge, Color(0, 0, 0, 0.72))
-			_text(Vector2(badge.position.x, badge.position.y + 15), hk, 14, C_GOLD if not blocked else C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, badge.size.x)
+			_text(Vector2(badge.position.x, badge.position.y + 15), hk, 14, C_MUTED if dimmed else C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, badge.size.x)
 		if btn.has("squads_left"):
 			var badge := Rect2(r.end - Vector2(22, 22), Vector2(19, 19))
 			draw_rect(badge, Color(0, 0, 0, 0.72))

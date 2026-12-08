@@ -1108,10 +1108,11 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool, screen: Vector2 = Vect
 		if target.unit_type == "field_bunker":
 			var infantry := own.filter(SimEngine.is_bunker_infantry)
 			if not infantry.is_empty() and target.build_progress >= 1.0:
-				if not infantry.any(func(unit): return SimEngine.can_enter_bunker(unit, target)):
-					push_message("Bunker is full. Select it and use Unload Bunker.", "warn")
-				elif _issue_player_command(infantry.map(func(unit): return unit.tag), "enter_bunker", target.pos, target.tag, "", queue).ok:
-					_spawn_marker(target.pos, "move")
+				if infantry.any(func(unit): return SimEngine.can_enter_bunker(unit, target)):
+					if _issue_player_command(infantry.map(func(unit): return unit.tag), "enter_bunker", target.pos, target.tag, "", queue).ok:
+						_spawn_marker(target.pos, "move")
+				else:
+					_issue_ground_move(own, target.pos, queue)
 				return
 		if SimEngine.ladder_rules and target.unit_type == "rampart_transport":
 			var passengers := own.filter(func(unit): return SimEngine.can_enter_rampart(unit, target))
@@ -1177,9 +1178,12 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool, screen: Vector2 = Vect
 			_spawn_marker(target.pos, "move")
 			return
 
-	var mobile := own.filter(func(unit): return not unit.is_structure and not unit.is_immobile).map(func(unit): return unit.tag)
-	if not mobile.is_empty() and _issue_player_command(mobile, "move", wpos, 0, "", queue).ok:
-		_spawn_ground_order_marker(wpos, "move")
+	_issue_ground_move(own, wpos, queue)
+
+func _issue_ground_move(units: Array[Dictionary], point: Vector2, queue: bool) -> void:
+	var mobile := units.filter(func(unit): return not unit.is_structure and not unit.is_immobile).map(func(unit): return unit.tag)
+	if not mobile.is_empty() and _issue_player_command(mobile, "move", point, 0, "", queue).ok:
+		_spawn_ground_order_marker(point, "move")
 
 func _spawn_ground_order_marker(point: Vector2, kind: String) -> void:
 	var surface_offset: float = world_3d.clicked_surface_offset(point) if world_3d else 0.0
@@ -1593,7 +1597,8 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 		return SimEngine.transit_morph_block_reason(pu, adef.id)
 	if adef.has("transit_unit"):
 		if selected_owned().any(func(gate): return SimEngine.transit_deploy_block_reason(gate, adef.transit_unit).is_empty()):
-			return ""
+			var transit_cost := ability_cost(adef)
+			return SimEngine.resource_shortage(local_player, transit_cost.crystal, transit_cost.aether)
 		return SimEngine.transit_deploy_block_reason(pu, adef.transit_unit)
 	if pu["is_structure"] and float(pu["build_progress"]) < 1.0:
 		return "Under construction."
@@ -1649,10 +1654,9 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 		for req in cost["requires"]:
 			if not SimEngine.has_tech_structure(local_player, str(req)):
 				return "Requires %s." % str(RTSData.get_unit_def(str(req)).get("name", req))
-		if int(p.get("crystal", 0)) < int(cost["crystal"]):
-			return "Not enough crystal."
-		if int(p.get("aether", 0)) < int(cost["aether"]):
-			return "Not enough aether."
+		var shortage := SimEngine.resource_shortage(local_player, cost.crystal, cost.aether)
+		if not shortage.is_empty():
+			return shortage
 		if SimEngine.ladder_rules and adef.has("unit") and SimEngine.training_uses_brood_slot(pu, adef.unit) \
 				and float(cost.supply) > 0.0 and float(p.get("supply_used", 0)) + float(cost.supply) > int(p.get("supply_cap", 0)):
 			return "Supply blocked. Build more supply structures."
@@ -1871,6 +1875,7 @@ func _card_button(adef: Dictionary, slot: int, hotkey: String, button_size: floa
 		"hotkey": hotkey,
 		"rect": Rect2(CARD_ORIGIN + offset, Vector2.ONE * button_size),
 		"blocked": blocked,
+		"dimmed": not blocked.is_empty() and blocked not in [SimEngine.CRYSTAL_SHORTAGE, SimEngine.AETHER_SHORTAGE],
 		"cost": ability_cost(adef),
 	}
 	if not SimEngine.Campaign.Mercenaries.find(adef.id).is_empty() and SimEngine.campaign != null:

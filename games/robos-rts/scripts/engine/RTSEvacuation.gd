@@ -152,8 +152,9 @@ func mercenary_block_reason(engine, post: Dictionary, id: String) -> String:
 	if remaining > 0:
 		return "Available in %d:%02d." % [remaining / 60, remaining % 60]
 	var player: Dictionary = engine.players[1]
-	if player.crystal < offer.crystal or player.aether < offer.aether:
-		return "Not enough crystal or aether."
+	var shortage: String = engine.resource_shortage(1, offer.crystal, offer.aether)
+	if not shortage.is_empty():
+		return shortage
 	if player.supply_used + offer.supply > player.supply_cap:
 		return "%d free supply is required." % offer.supply
 	return ""
