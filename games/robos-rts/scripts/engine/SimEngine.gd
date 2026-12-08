@@ -6177,7 +6177,7 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 	if target["hp"] <= 0.0:
 		if mutations != null and mutations.revive(target):
 			return
-		var lost_count: int = 1 + (0 if ladder_rules and target.unit_type == "field_bunker" else target.get("passengers", []).size())
+		var lost_count: int = 1 + (0 if target.unit_type == "field_bunker" else target.get("passengers", []).size())
 		if target.owner != 0 and attacker.owner != target.owner and not target.get("hallucinated", false):
 			if ladder_rules and _qualifies_for_elimination(target):
 				_ladder_last_progress_tick = tick
@@ -6320,7 +6320,7 @@ func _remove_destroyed_unit(unit: Dictionary) -> void:
 		return
 	if unit.is_worker:
 		_release_mining_slot(unit)
-	if ladder_rules and unit.unit_type == "field_bunker" and not unit.get("passengers", []).is_empty():
+	if unit.unit_type == "field_bunker" and not unit.get("passengers", []).is_empty():
 		_drop_ground_squad(unit.passengers, unit.pos, {}, unit.tag)
 	if unit.unit_type == "pursuit_fighter":
 		var carrier: Dictionary = units.get(unit.get("carrier_parent", 0), {})

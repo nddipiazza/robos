@@ -65,6 +65,39 @@ func _test_bunker() -> void:
 		for j in range(i):
 			_check(unit.pos.distance_to(squad[j].pos) >= unit.radius + squad[j].radius, "Units spread out around the bunker")
 
+	_test_bunker_destruction(bunker)
+
+func _test_bunker_destruction(bunker: Dictionary) -> void:
+	var garrison: Array = bunker.passengers.duplicate()
+	if not garrison.is_empty():
+		garrison[0].hp *= 0.5
+	var tags := garrison.map(func(unit): return unit.tag)
+	var health := garrison.map(func(unit): return unit.hp)
+	var supply: float = sim.players[1].supply_used
+	var losses: int = sim.players[1].units_lost
+	var kills: int = sim.players[2].units_killed
+	sim.step_ticks(1)
+	var attacker: Dictionary = sim.spawn_unit("howitzer", 2, bunker.pos + Vector2(9, 0))
+	sim.issue_command([attacker.tag], "hold_fire")
+	var blasts: int = audio.sfx_counts.get("structure_destroyed", 0)
+	sim._apply_damage_to_target(attacker, bunker, bunker.max_hp * 2.0, {}, 1.0)
+	_check(not sim.units.has(bunker.tag), "Lethal damage destroys the bunker")
+	_check(int(audio.sfx_counts.get("structure_destroyed", 0)) == blasts + 1, "The bunker plays the structure explosion sound")
+	if battle.world_3d:
+		_check(battle.world_3d.active_fx.any(func(effect): return effect.kind == "burst"), "The bunker has a visible explosion")
+	_check(bunker.passengers.is_empty(), "The destroyed bunker releases the entire garrison")
+	for i in range(garrison.size()):
+		var unit: Dictionary = garrison[i]
+		_check(sim.units.has(unit.tag) and unit.hp == health[i], "The same infantry emerge alive at their previous health")
+	_check(sim.players[1].supply_used == supply and sim.players[1].units_lost == losses + 1
+		and sim.players[2].units_killed == kills + 1, "Only the bunker counts as a loss")
+	sim.step_ticks(1)
+	for unit in garrison:
+		_check(not sim._is_point_blocked_by_static(unit.pos, unit.radius), "The garrison emerges on clear ground")
+	sim.step_ticks(sim.TICK_RATE * 2)
+	_check(sim.recent_events.any(func(event): return tags.has(event.get("attacker_tag")) and event.get("target_tag") == attacker.tag),
+		"The released troops automatically resume fighting")
+
 func _test_command_card() -> void:
 	var workshop: Dictionary = sim.spawn_unit("workshop", 1, Vector2(28, 14))
 	battle.selected_tags.assign([workshop.tag])
