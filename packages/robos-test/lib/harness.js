@@ -19,6 +19,7 @@ const net  = require('net');
 const { spawn, execSync } = require('child_process');
 const http = require('http');
 const crypto = require('crypto');
+const kdbxFixture = require('./kdbx-fixture');
 
 const REPO_ROOT    = path.resolve(__dirname, '../../..');
 // On the VM, apps are installed as siblings of robos-test under /usr/local/share/robos/.
@@ -198,6 +199,9 @@ function setupHome(homeDir, scenario) {
       { mode: 0o600 });
   }
 
+  // Pass Manager's KeePassXC vault: see lib/kdbx-fixture.js for the `kdbx` scenario key.
+  if (scenario.kdbx) kdbxFixture.setupScenarioVault(homeDir, scenario.kdbx);
+
   if (scenario.settings) {
     fs.writeFileSync(path.join(homeDir, '.config', 'robos', 'settings.json'),
       JSON.stringify(scenario.settings, null, 2));
@@ -371,6 +375,10 @@ async function launchApp(appId, scenarioConfig) {
   const display = process.env.ROBOS_DISPLAY || process.env.XVFB_DISPLAY || (process.env.ROBOS_TEST === '1' || process.env.ROBOS_HEADLESS === '1' ? ':99' : (process.env.DISPLAY || ':99'));
   const electronArgs = [appDir, '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', `--robos-test-owner=${process.pid}`, ...(scenarioConfig.electronArgs || [])];
 
+  // A `kdbx` scenario keeps the app on the sandbox vault, whatever the runner's own
+  // ROBOS_CONFIG_DIR / ROBOS_KDBX_PATH say.
+  const kdbxPaths = scenarioConfig.kdbx ? kdbxFixture.vaultPaths(sandboxHome) : null;
+
   const useRealBinaries = scenarioConfig.useRealBinaries || process.env.ROBOS_REAL_BINARIES === '1';
   const pathEnv = useRealBinaries ? process.env.PATH : `${SANDBOX_BIN}:${process.env.PATH}`;
 
@@ -398,6 +406,7 @@ async function launchApp(appId, scenarioConfig) {
       ROBOS_DEBUG_PORT_REMAP: `${basePort}:${port}`,
       ROBOS_DEBUG_INSTANCE: instance,
       ...(appId === 'voice-prompt' ? { ROBOS_VOICE_PORT: String(port) } : {}),
+      ...(kdbxPaths ? { ROBOS_CONFIG_DIR: kdbxPaths.configDir, ROBOS_KDBX_PATH: kdbxPaths.dbPath } : {}),
       ...(scenarioConfig.env || {}),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -406,7 +415,7 @@ async function launchApp(appId, scenarioConfig) {
   let stderr = '';
   proc.stderr.on('data', d => stderr += d.toString());
 
-  const app = { proc, port, sandboxHome, pid: proc.pid, stderr: () => stderr, keepHome: Boolean(scenarioConfig.home || scenarioConfig.keepHome) };
+  const app = { proc, port, sandboxHome, pid: proc.pid, stderr: () => stderr, keepHome: Boolean(scenarioConfig.home || scenarioConfig.keepHome), kdbxPath: kdbxPaths && kdbxPaths.dbPath };
   _activeApps.add(app);
 
   try {
@@ -449,6 +458,9 @@ async function killApp(app) {
     }
   });
   _releasePort(app.port);
+
+  // The unlock session lives outside the sandbox home, in the user's shared /dev/shm file.
+  if (app.kdbxPath && !app.keepHome) try { kdbxFixture.clearSession(app.kdbxPath); } catch {}
 
   // Clean up sandbox home
   if (!app.keepHome) try { fs.rmSync(app.sandboxHome, { recursive: true, force: true }); } catch {}

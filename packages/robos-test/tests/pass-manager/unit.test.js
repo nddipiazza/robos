@@ -1,121 +1,156 @@
 'use strict';
+/**
+ * Unit tests of Pass Manager's renderer helpers.
+ *
+ * renderer/app.js is a plain browser script, so it is run as-is in a vm context with a
+ * stub window/document, and its top-level functions and constants are read from there.
+ * The .kdbx engine, Quick Import All and the RobOS Pass Sync server are covered by
+ * packages/pass-manager/test/.
+ */
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const path = require('path');
 const fs = require('fs');
-const os = require('os');
+const path = require('path');
+const vm = require('vm');
+const { PACKAGES_DIR } = require('../../lib/harness');
 
-// ── Extract walkStore logic from pass-manager/main.js ────────────────────────
+const RENDERER_DIR = path.join(PACKAGES_DIR, 'pass-manager', 'renderer');
+const APP_JS = fs.readFileSync(path.join(RENDERER_DIR, 'app.js'), 'utf8');
+const INDEX_HTML = fs.readFileSync(path.join(RENDERER_DIR, 'index.html'), 'utf8');
+const HTML_IDS = new Set([...INDEX_HTML.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
 
-function walkStore(dir, prefix = '') {
-  if (!fs.existsSync(dir)) return [];
-  const items = [];
-  for (const name of fs.readdirSync(dir).sort()) {
-    if (name.startsWith('.')) continue;
-    const full = path.join(dir, name);
-    const stat = fs.statSync(full);
-    if (stat.isDirectory()) {
-      const children = walkStore(full, prefix ? prefix + '/' + name : name);
-      items.push({ type: 'dir', name, path: prefix ? prefix + '/' + name : name, children });
-    } else if (name.endsWith('.gpg')) {
-      const entryName = name.slice(0, -4);
-      const entryPath = prefix ? prefix + '/' + entryName : entryName;
-      items.push({ type: 'entry', name: entryName, path: entryPath });
+/** A fake element with just enough of classList for showPanel(). */
+function fakeElement(id) {
+  const classes = new Set(['hidden']);
+  return {
+    id,
+    classList: {
+      toggle(cls, force) { (force ?? !classes.has(cls)) ? classes.add(cls) : classes.delete(cls); },
+      contains: (cls) => classes.has(cls),
+    },
+  };
+}
+
+function loadRenderer() {
+  const elements = new Map();
+  const document = {
+    getElementById(id) {
+      if (!HTML_IDS.has(id)) return null;
+      if (!elements.has(id)) elements.set(id, fakeElement(id));
+      return elements.get(id);
+    },
+  };
+  const ctx = vm.createContext({ window: { addEventListener() {} }, document });
+  vm.runInContext(APP_JS, ctx, { filename: 'renderer/app.js' });
+  // Top-level const/let live in the context's script scope, not on the global object.
+  ctx.SYNC_STATES = vm.runInContext('SYNC_STATES', ctx);
+  return { ctx, elements };
+}
+
+const { ctx: R, elements } = loadRenderer();
+
+describe('pass-manager renderer: DOM wiring', () => {
+  it('every element id app.js looks up exists in index.html', () => {
+    const used = [...new Set([...APP_JS.matchAll(/\$\('([^']+)'\)/g)].map(m => m[1]))];
+    assert.ok(used.length > 50, `found ${used.length} $('id') lookups`);
+    const missing = used.filter(id => !HTML_IDS.has(id));
+    assert.deepStrictEqual(missing, [], `ids missing from index.html: ${missing.join(', ')}`);
+  });
+
+  it('index.html has the setup, unlock, Import… and Sync controls', () => {
+    for (const id of ['panel-setup', 'setup-dbpath', 'setup-pw', 'btn-setup-init',
+      'panel-unlock', 'unlock-pw', 'btn-unlock-pw', 'btn-unlock-hw',
+      'btn-import', 'panel-import', 'btn-sync', 'panel-sync', 'tree-container']) {
+      assert.ok(HTML_IDS.has(id), `#${id} exists`);
     }
-  }
-  return items;
-}
-
-function flattenTree(nodes, result = []) {
-  for (const n of nodes) {
-    if (n.type === 'entry') result.push(n);
-    if (n.children) flattenTree(n.children, result);
-  }
-  return result;
-}
-
-function isCacheActiveFromOutput(output) {
-  return output.split('\n').some(l => {
-    const parts = l.trim().split(/\s+/);
-    return parts[0] === 'S' && parts[1] === 'KEYINFO' && parts[6] === '1';
-  });
-}
-
-// ── Tests ────────────────────────────────────────────────────────────────────
-
-describe('pass-manager unit tests', () => {
-  it('walkStore: returns entries from a populated store', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-test-'));
-    fs.writeFileSync(path.join(tmp, '.gpg-id'), 'test@example.com');
-    fs.writeFileSync(path.join(tmp, 'github.gpg'), 'encrypted');
-    fs.writeFileSync(path.join(tmp, 'email.gpg'), 'encrypted');
-    fs.mkdirSync(path.join(tmp, 'work'));
-    fs.writeFileSync(path.join(tmp, 'work', 'jira.gpg'), 'encrypted');
-
-    const tree = walkStore(tmp);
-    assert.strictEqual(tree.length, 3); // email.gpg, github.gpg, work/
-    assert.deepStrictEqual(tree[0], { type: 'entry', name: 'email', path: 'email' });
-    assert.deepStrictEqual(tree[1], { type: 'entry', name: 'github', path: 'github' });
-    assert.strictEqual(tree[2].type, 'dir');
-    assert.strictEqual(tree[2].name, 'work');
-    assert.strictEqual(tree[2].children.length, 1);
-    assert.deepStrictEqual(tree[2].children[0], { type: 'entry', name: 'jira', path: 'work/jira' });
-
-    fs.rmSync(tmp, { recursive: true });
   });
 
-  it('walkStore: skips dotfiles', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-test-'));
-    fs.writeFileSync(path.join(tmp, '.gpg-id'), 'test@example.com');
-    fs.writeFileSync(path.join(tmp, '.hidden.gpg'), 'encrypted');
-    fs.writeFileSync(path.join(tmp, 'visible.gpg'), 'encrypted');
+  it('showPanel shows exactly the named panel', () => {
+    for (const name of ['setup', 'unlock', 'empty', 'entry', 'form', 'dbinfo', 'import', 'sync']) {
+      R.showPanel(name);
+      const visible = [...elements.values()]
+        .filter(e => e.id.startsWith('panel-') && !e.classList.contains('hidden'))
+        .map(e => e.id);
+      assert.deepStrictEqual(visible, [`panel-${name}`]);
+    }
+    // Every panel showPanel toggles is a real element.
+    assert.strictEqual([...elements.keys()].filter(id => id.startsWith('panel-')).length, 8);
+  });
+});
 
-    const tree = walkStore(tmp);
-    assert.strictEqual(tree.length, 1);
-    assert.strictEqual(tree[0].name, 'visible');
-
-    fs.rmSync(tmp, { recursive: true });
+describe('pass-manager renderer: helpers', () => {
+  it('esc escapes HTML and treats null/undefined as empty', () => {
+    assert.strictEqual(R.esc('<b>"a" & b</b>'), '&lt;b&gt;"a" &amp; b&lt;/b&gt;');
+    assert.strictEqual(R.esc(null), '');
+    assert.strictEqual(R.esc(undefined), '');
+    assert.strictEqual(R.esc(42), '42');
   });
 
-  it('walkStore: skips non-.gpg files', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-test-'));
-    fs.writeFileSync(path.join(tmp, 'notes.txt'), 'text');
-    fs.writeFileSync(path.join(tmp, 'secret.gpg'), 'encrypted');
-
-    const tree = walkStore(tmp);
-    assert.strictEqual(tree.length, 1);
-    assert.strictEqual(tree[0].name, 'secret');
-
-    fs.rmSync(tmp, { recursive: true });
-  });
-
-  it('walkStore: returns empty for nonexistent directory', () => {
-    const tree = walkStore('/tmp/nonexistent-' + Date.now());
-    assert.deepStrictEqual(tree, []);
-  });
-
-  it('flattenTree: flattens nested tree to flat entries', () => {
+  it('flattenTree lists entries depth-first and drops groups', () => {
     const tree = [
-      { type: 'entry', name: 'a', path: 'a' },
-      { type: 'dir', name: 'b', path: 'b', children: [
-        { type: 'entry', name: 'c', path: 'b/c' },
-      ]},
+      { type: 'entry', name: 'wifi-home', path: 'wifi-home' },
+      { type: 'dir', name: 'work', path: 'work', children: [
+        { type: 'dir', name: 'cloud', path: 'work/cloud', children: [
+          { type: 'entry', name: 'aws-prod', path: 'work/cloud/aws-prod' },
+        ] },
+        { type: 'entry', name: 'github-token', path: 'work/github-token' },
+      ] },
+      { type: 'dir', name: 'empty', path: 'empty', children: [] },
     ];
-    const flat = flattenTree(tree);
-    assert.strictEqual(flat.length, 2);
-    assert.strictEqual(flat[0].path, 'a');
-    assert.strictEqual(flat[1].path, 'b/c');
+    assert.deepStrictEqual(Array.from(R.flattenTree(tree), e => e.path), ['wifi-home', 'work/cloud/aws-prod', 'work/github-token']);
+    assert.deepStrictEqual(Array.from(R.flattenTree([])), []);
   });
 
-  it('isCacheActive: detects active cache', () => {
-    // Real gpg-connect-agent output: S KEYINFO <grip> D - - - <cached:1/-> - -
-    // parts[0]=S parts[1]=KEYINFO parts[2]=grip parts[3]=D parts[4]=- parts[5]=- parts[6]=1
-    const output = 'S KEYINFO AAAA1111BBBB2222CCCC3333DDDD4444EEEE5555 D - - 1 - -\nOK\n';
-    assert.strictEqual(isCacheActiveFromOutput(output), true);
+  it('fmtBytes picks B, KB or MB', () => {
+    assert.strictEqual(R.fmtBytes(0), '0 B');
+    assert.strictEqual(R.fmtBytes(undefined), '0 B');
+    assert.strictEqual(R.fmtBytes(512), '512 B');
+    assert.strictEqual(R.fmtBytes(1536), '1.5 KB');
+    assert.strictEqual(R.fmtBytes(3 * 1024 * 1024), '3.0 MB');
   });
 
-  it('isCacheActive: detects inactive cache', () => {
-    const output = 'S KEYINFO AAAA1111BBBB2222CCCC3333DDDD4444EEEE5555 D - - - - -\nOK\n';
-    assert.strictEqual(isCacheActiveFromOutput(output), false);
+  it('fmtTime returns "" for missing or invalid timestamps', () => {
+    assert.strictEqual(R.fmtTime(''), '');
+    assert.strictEqual(R.fmtTime(null), '');
+    assert.strictEqual(R.fmtTime('not a date'), '');
+    const iso = '2026-01-02T03:04:05.000Z';
+    assert.strictEqual(R.fmtTime(iso), new Date(iso).toLocaleString());
+  });
+});
+
+describe('pass-manager renderer: RobOS Server sync messages', () => {
+  it('SYNC_STATES gives a label, pill class and header dot for every sync state', () => {
+    const states = ['in-sync', 'local-ahead', 'remote-ahead', 'diverged', 'local-missing', 'remote-missing', 'unreachable', 'unlinked'];
+    assert.deepStrictEqual(Object.keys(R.SYNC_STATES).sort(), [...states].sort());
+    for (const [state, [label, pill, dot]] of Object.entries(R.SYNC_STATES)) {
+      assert.ok(label, `${state} has a label`);
+      assert.match(pill, /^pill-(ok|info|warn|bad)$/, `${state} pill class`);
+      assert.ok(['', 'ok', 'warn', 'bad'].includes(dot), `${state} dot class`);
+    }
+    assert.strictEqual(R.SYNC_STATES['in-sync'][2], 'ok');
+    assert.strictEqual(R.SYNC_STATES.unreachable[2], 'bad');
+  });
+
+  it('describeSyncResult describes each sync action', () => {
+    const vault = { name: 'Family', revision: 7 };
+    assert.strictEqual(R.describeSyncResult({ action: 'published', vault }), '✓ Published as "Family" (revision 7).');
+    assert.strictEqual(R.describeSyncResult({ action: 'uploaded', vault }), '✓ Uploaded your changes as revision 7.');
+    assert.strictEqual(R.describeSyncResult({ action: 'downloaded', vault }), '✓ Downloaded revision 7 from the server.');
+    assert.strictEqual(R.describeSyncResult({ action: 'up-to-date', vault }), '✓ Already up to date.');
+    assert.strictEqual(
+      R.describeSyncResult({ action: 'restored', vault, restoredRevision: 3, backupPath: '/tmp/x.kdbx.bak' }),
+      '✓ Restored revision 3; it is now server revision 7. Previous local copy: /tmp/x.kdbx.bak');
+    assert.match(R.describeSyncResult({ action: 'restored', vault, restoredRevision: 3 }), /Previous local copy: none$/);
+    assert.strictEqual(R.describeSyncResult({ action: 'something-new' }), '✓ Done.');
+  });
+
+  it('describeSyncResult counts the changes of every merge', () => {
+    const res = {
+      action: 'merged',
+      vault: { revision: 9 },
+      merges: [{ changes: [{}, {}] }, { changes: [{}] }],
+    };
+    assert.strictEqual(R.describeSyncResult(res), '✓ Merged 3 change(s) from the server with yours and uploaded revision 9.');
+    assert.match(R.describeSyncResult({ action: 'merged', vault: { revision: 9 } }), /Merged 0 change/);
   });
 });

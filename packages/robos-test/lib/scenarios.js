@@ -69,6 +69,41 @@ module.exports = {
     gpgAgent: true,
   },
 
+  // ── Pass Manager (KeePassXC .kdbx vault, see lib/kdbx-fixture.js) ─────────
+
+  'kdbx-not-initialized': {
+    name: 'kdbx-not-initialized',
+    description: 'No .kdbx vault yet: Pass Manager shows the setup panel',
+    kdbx: {},
+  },
+
+  'kdbx-locked': {
+    name: 'kdbx-locked',
+    description: 'A .kdbx vault exists but is locked: Pass Manager shows the unlock panel',
+    kdbx: {
+      password: 'robos-test-master-pw',
+      entries: {
+        'work/github-token': { password: 'ghp_fake123', username: 'dev-user', url: 'https://github.com' },
+        'personal/email': 'fake-mail-secret',
+      },
+    },
+  },
+
+  'kdbx-unlocked': {
+    name: 'kdbx-unlocked',
+    description: 'An unlocked .kdbx vault with entries in groups and at the root',
+    kdbx: {
+      password: 'robos-test-master-pw',
+      unlocked: true,
+      entries: {
+        'work/github-token': { password: 'ghp_fake123', username: 'dev-user', url: 'https://github.com', notes: 'Fixture entry' },
+        'work/cloud/aws-prod': { password: 'fake-aws-secret', username: 'deploy-bot' },
+        'personal/email': 'fake-mail-secret',
+        'wifi-home': 'fake-wifi-psk',
+      },
+    },
+  },
+
   'all-broken': {
     name: 'all-broken',
     description: 'Everything is broken — stress test error states',
