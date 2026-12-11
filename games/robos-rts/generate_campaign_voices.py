@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 generate_campaign_voices.py — Pre-generates all Flagship Hub, Console, Cutscene,
-and Pre-Mission Movie character voice audio for RobOS RTS: Shtarcraft.
+and Pre-Mission Movie character voice audio for RobOS RTS: Starfall Command.
 
-Voice Profiles (matching shipped Shtarcraft campaign recordings):
+Voice Profiles (matching shipped Starfall Command campaign recordings):
   - vale  (Captain Vale)       : Cloned from assets/audio/campaign/arrival.wav
   - sable (Pilot Sable)        : Cloned from assets/audio/campaign/siege.wav
   - aster (Dr. Aster)          : Cloned from assets/audio/campaign/evac_settlement.wav
@@ -460,7 +460,7 @@ def wav_duration(path: Path) -> float:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Pre-generate all Shtarcraft campaign hub & cutscene voices.")
+    parser = argparse.ArgumentParser(description="Pre-generate all Starfall Command campaign hub & cutscene voices.")
     parser.add_argument("--force", action="store_true", help="Re-synthesize even if WAV already exists")
     parser.add_argument("--batch-size", type=int, default=8, help="GPU batch size per speaker")
     args = parser.parse_args()

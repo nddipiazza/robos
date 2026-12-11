@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Deterministic Standalone Procedural GLB Generator for Shtarcraft
+ * Deterministic Standalone Procedural GLB Generator for Starfall Command
  * Faction: Aurelian Concord — Light Infantry Psionic Pair
  *
  * Outputs ONLY inside target directory (default __dirname):
@@ -615,7 +615,7 @@ class GLBSceneBuilder {
     const gltf = {
       asset: {
         version: '2.0',
-        generator: 'Shtarcraft-ConcordMirageGenerator-1.0',
+        generator: 'StarfallCommand-ConcordMirageGenerator-1.0',
       },
       scene: 0,
       scenes: [{ name: sceneName, nodes: rootNodes }],

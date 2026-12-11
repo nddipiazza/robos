@@ -1,6 +1,6 @@
 extends Control
 
-# MapEditor.gd — Shtarcraft Map Editor (scenes/MapEditor.tscn)
+# MapEditor.gd — Starfall Command Map Editor (scenes/MapEditor.tscn)
 # Authors RTS maps/scenarios as `scenarios/<slug>.jsonld` in the exact format SimEngine loads:
 # cliff walls, high-ground plateaus, ramps, mineral fields, vespene geysers, unit/structure spawns,
 # player factions & starting resources, and RTSCommanderAI directives with target points.
@@ -212,7 +212,7 @@ func _build_top_bar() -> Control:
 	bar.add_child(h)
 
 	var title = Label.new()
-	title.text = "SHTARCRAFT // MAP EDITOR"
+	title.text = "STARFALL COMMAND // MAP EDITOR"
 	title.add_theme_color_override("font_color", Color("#00bcd4"))
 	h.add_child(title)
 	h.add_child(VSeparator.new())

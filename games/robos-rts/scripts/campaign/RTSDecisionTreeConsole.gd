@@ -1,6 +1,6 @@
 extends Control
 
-# RTSDecisionTreeConsole.gd — Interactive Shtarcraft Play Decision Tree &
+# RTSDecisionTreeConsole.gd — Interactive Starfall Command Play Decision Tree &
 # Wings of Liberty-Style Split-Choice Deck ("Choose Your Side" + Cutscene Theater Router).
 
 signal play_cutscene_requested(cutscene_id: String, return_branch_id: String)

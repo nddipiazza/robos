@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic offline generator for Shtarcraft — Aurelian Concord Air & Support assets
+// Deterministic offline generator for Starfall Command — Aurelian Concord Air & Support assets
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

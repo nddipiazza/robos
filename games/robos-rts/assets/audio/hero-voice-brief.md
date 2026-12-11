@@ -1,4 +1,4 @@
-# Shtarcraft hero voice brief
+# Starfall Command hero voice brief
 
 Record the lines below for two original campaign heroes. Keep each character's voice consistent across takes. Use the given text and filenames. Read only the dialogue.
 

@@ -1,6 +1,6 @@
 extends Control
 
-# RTSHubStage3D.gd — Real-Time 3D Story-Mode Hub Set Engine for Shtarcraft
+# RTSHubStage3D.gd — Real-Time 3D Story-Mode Hub Set Engine for Starfall Command
 # Renders the 3 macro campaign environments and mutates props, Bridge orbital skyboxes,
 # Armory unit floor spawns, Cantina visitors/trophies, and Lab Relic/Crystal state.
 

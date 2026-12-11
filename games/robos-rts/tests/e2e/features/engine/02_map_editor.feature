@@ -1,4 +1,4 @@
-Feature: Shtarcraft Map Editor authors playable RTS maps
+Feature: Starfall Command Map Editor authors playable RTS maps
   As a level designer
   I want to paint terrain, place resources and units, and configure AI directives in the Map Editor
   So that the maps I author save as KGraph JSON-LD scenarios and play identically in the 64Hz engine.

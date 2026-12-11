@@ -1,4 +1,4 @@
-// Deterministic build entry point for Shtarcraft Meridian air, drone-turret, and capital assets.
+// Deterministic build entry point for Starfall Command Meridian air, drone-turret, and capital assets.
 // Outputs watchkeeper.glb, bastion_turret.glb, dreadnought.glb, and manifest.json.
 
 import { createHash } from 'node:crypto';
@@ -112,7 +112,7 @@ export function writeAllAssets(outDir = OUTPUT_DIR) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { manifest } = writeAllAssets();
-  console.log('Generated Shtarcraft Meridian assets:');
+  console.log('Generated Starfall Command Meridian assets:');
   for (const a of manifest.assets) {
     console.log(
       `  - ${a.fileName}: ${a.byteLength} bytes | ${a.triangleCount} tris | radius=${a.measuredMaxRadialXZ}/${a.targetRadius} | minY=${a.bbox.min[1]} | sha256=${a.sha256.slice(0, 16)}...`,

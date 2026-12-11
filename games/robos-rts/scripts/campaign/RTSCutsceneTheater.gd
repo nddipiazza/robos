@@ -443,7 +443,7 @@ func play_movie_spec(spec: Dictionary, mark_as_seen: bool = true) -> void:
 				base_d = maxf(base_d, st.get_length() + 0.45)
 		_total_duration += base_d
 
-	_top_title.text = str(spec.get("title", "SHTARCRAFT"))
+	_top_title.text = str(spec.get("title", "STARFALL COMMAND"))
 	show()
 	if is_visible_in_tree() and _skip_btn:
 		_skip_btn.grab_focus()

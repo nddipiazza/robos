@@ -1,6 +1,6 @@
 extends RefCounted
 
-# RTSHubState.gd — 5-Layer State Machine for the Shtarcraft Story-Mode Hub:
+# RTSHubState.gd — 5-Layer State Machine for the Starfall Command Story-Mode Hub:
 #   1. Macro Hub Location State: Stage 1 (Vesper Saloon) -> Stages 2-6 (MSV Starfall) -> Stage 7 (Cinderfall Forward Camp)
 #   2. Compartment Gating & Tab Alert Badges ("!")
 #   3. Exterior Viewport Planetary Skybox & Lighting Binding (Bridge observation window)

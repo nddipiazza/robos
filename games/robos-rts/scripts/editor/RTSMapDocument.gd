@@ -1,7 +1,7 @@
 extends RefCounted
 class_name RTSMapDocument
 
-# RTSMapDocument.gd — Editable RTS map/scenario model for the Shtarcraft Map Editor.
+# RTSMapDocument.gd — Editable RTS map/scenario model for the Starfall Command Map Editor.
 # Holds a scenario in exactly the shape `SimEngine.load_scenario_dict()` consumes (plus `ramps`),
 # with snapshot-based undo/redo, hit-testing, validation, and JSON-LD (`scenarios/*.jsonld`) I/O.
 

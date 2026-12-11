@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# play.sh — Unified Launcher for RobOS RTS: Shtarcraft
+# play.sh — Unified Launcher for RobOS RTS: Starfall Command
 set -e
 
 if [[ -n "$GODOT_BIN" && -x "$GODOT_BIN" ]]; then
@@ -17,7 +17,7 @@ fi
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-echo "🚀 Launching RobOS RTS: Shtarcraft..."
+echo "🚀 Launching RobOS RTS: Starfall Command..."
 echo "  Engine:  $GODOT"
 echo "  Project: $PROJECT_DIR"
 

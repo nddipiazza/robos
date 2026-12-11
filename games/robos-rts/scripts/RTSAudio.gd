@@ -1,6 +1,6 @@
 extends Node
 
-# RTSAudio.gd — Spatial & UI Sound Effects Manager for RobOS RTS: Shtarcraft
+# RTSAudio.gd — Spatial & UI Sound Effects Manager for RobOS RTS: Starfall Command
 # Loads 16-bit 22050Hz mono PCM .wav assets directly via FileAccess (no .import dependency)
 # and connects to SimEngine combat, melee, ability, production, harvesting, and UI events.
 

@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Deterministic Standalone Procedural GLB Generator for Shtarcraft
+ * Deterministic Standalone Procedural GLB Generator for Starfall Command
  * Faction: Gnarl Brood — Ravager Evolution Pair (Rupture Crawler & Rupture Cocoon)
  *
  * Outputs ONLY inside target directory (default __dirname):
@@ -800,7 +800,7 @@ class GLBSceneBuilder {
     const gltf = {
       asset: {
         version: '2.0',
-        generator: 'Shtarcraft-GnarlRuptureGenerator-1.0',
+        generator: 'StarfallCommand-GnarlRuptureGenerator-1.0',
       },
       scene: 0,
       scenes: [{ name: sceneName, nodes: rootNodes }],

@@ -34,7 +34,7 @@ redirect_from:
 4. **Roku OS TVs & Players (`ECP :8060` + SceneGraph `.zip`)**:
    - Generates a Roku SceneGraph channel bundle (`manifest`, `source/Main.brs`, `components/MainScene.xml`, and `sideload-roku.sh`) and controls the TV with zero-auth Roku External Control Protocol (`http://<TV-IP>:8060/keypress/*`).
 5. **Moonlight / Sunshine 4K 120Hz Full Desktop & Godot 4 Game Streaming**:
-   - Pairs with the native Moonlight client on any Smart TV or Apple TV to stream the full RobOS desktop and Godot 4 games (`Realm of Heroes cRPG`, `Quest: Warrior Dragon`, `Tabletop RPG`, `Shtarcraft RTS`) with full Bluetooth gamepad support.
+   - Pairs with the native Moonlight client on any Smart TV or Apple TV to stream the full RobOS desktop and Godot 4 games (`Realm of Heroes cRPG`, `Quest: Warrior Dragon`, `Tabletop RPG`, `Starfall Command RTS`) with full Bluetooth gamepad support.
 
 ## The 10-Foot Big-Screen Portal (`:19210`)
 

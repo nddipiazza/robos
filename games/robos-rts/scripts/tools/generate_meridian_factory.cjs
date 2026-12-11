@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Shtarcraft Workshop — Meridian Factory Unit Asset Generator
+ * Starfall Command Workshop — Meridian Factory Unit Asset Generator
  * Self-contained, zero-dependency, 100% deterministic glTF 2.0 Binary (.glb) generator.
  *
  * Units generated (Y-up, floor = 0, facing -Z):

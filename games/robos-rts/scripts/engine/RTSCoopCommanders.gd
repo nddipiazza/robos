@@ -3,7 +3,7 @@ extends RefCounted
 # RTSCoopCommanders.gd — Playable Co-op Commanders, Top-Bar Calldowns, Revivable Hero Kit,
 # Allied Global Passives, 90-Point Masteries, and P0-P3 Prestige State Mutators.
 #
-# Commanders (Original Shtarcraft Lore):
+# Commanders (Original Starfall Command Lore):
 # 1. marshal_vale     — Marshal Vale, Renegade Marshal (Meridian Guard / humans)
 # 2. matriarch_vaelis — Brood Matriarch Vaelis, Sovereign of the Brood (Gnarl Brood / monsters)
 # 3. hierarch_neral   — Hierarch Neral, Hierarch of the Concord (Aurelian Concord / aliens)

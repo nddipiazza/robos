@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-generate_sfx.py — Deterministic procedural WAV sound effect generator for RobOS RTS: Shtarcraft.
+generate_sfx.py — Deterministic procedural WAV sound effect generator for RobOS RTS: Starfall Command.
 Generates 16-bit 22050 Hz mono PCM .wav files in assets/audio/sfx/ for all unit weapons
 (gunfire, melee strikes, artillery, beams, acid), abilities, shield hits, deaths, economy, and UI.
 """

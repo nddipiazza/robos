@@ -327,7 +327,7 @@ func _build_top_bar() -> void:
 	_top_bar.add_child(top_trim)
 
 	# Home Crest Button (far left, like SC2's emblem button)
-	var home_btn := _nav_tab_button("home", "◈  SHTARCRAFT", Vector2(24, 10), Vector2(214, 58), _show_home, true)
+	var home_btn := _nav_tab_button("home", "◈  STARFALL", Vector2(24, 10), Vector2(214, 58), _show_home, true)
 	_top_bar.add_child(home_btn)
 	_nav_tabs["home"] = home_btn
 	_menu_buttons["nav_home"] = home_btn
@@ -364,7 +364,7 @@ func _build_top_bar() -> void:
 	_nav_tabs["settings"] = opt_btn
 
 	var quit_btn := _utility_button("QUIT", Vector2(1736, 15), Vector2(156, 48), func():
-		_confirm_replacing_battle("Quit Shtarcraft?", func(): get_tree().quit()), false)
+		_confirm_replacing_battle("Quit Starfall Command?", func(): get_tree().quit()), false)
 	_top_bar.add_child(quit_btn)
 	_menu_buttons["quit"] = quit_btn
 
@@ -456,12 +456,12 @@ func _build_main_page() -> void:
 	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_home)
 
-	# Upper-left sculpted Shtarcraft hero crest (leaves center/right planet & starship wide open)
+	# Upper-left sculpted Starfall Command hero crest (leaves center/right planet & starship wide open)
 	var overline := _label(_home, "ROBOS  ·  SECTOR COMMAND", 16, Color("#7fd6ea"))
 	overline.add_theme_font_override("font", _display_font)
 	overline.position = Vector2(96, 128)
 
-	var headline := _label(_home, "SHTARCRAFT", 82, Color("#eef7ff"))
+	var headline := _label(_home, "STARFALL COMMAND", 68, Color("#eef7ff"))
 	headline.add_theme_font_override("font", _display_font)
 	headline.add_theme_color_override("font_shadow_color", Color(0.02, 0.08, 0.15, 0.92))
 	headline.add_theme_constant_override("shadow_offset_x", 0)
@@ -1497,7 +1497,7 @@ func _build_scenario_page() -> void:
 	ed_over.add_theme_font_override("font", _display_font)
 	ed_over.position = Vector2(28, 22)
 
-	var ed_title := _label(right_panel, "SHTARCRAFT MAP EDITOR", 34, Color("#f2f8ff"))
+	var ed_title := _label(right_panel, "STARFALL MAP EDITOR", 34, Color("#f2f8ff"))
 	ed_title.add_theme_font_override("font", _display_font)
 	ed_title.position = Vector2(28, 46)
 
@@ -1890,7 +1890,7 @@ func _update_status_ticker() -> void:
 	elif RTSNetwork.state != "idle":
 		_status_ticker.text = "Online 1v1  ·  " + RTSNetwork.status_message
 	else:
-		_status_ticker.text = "Shtarcraft Ready  ·  Campaign, Co-op (The Lantern Vault), Versus & Map Editor"
+		_status_ticker.text = "Starfall Command Ready  ·  Campaign, Co-op (The Lantern Vault), Versus & Map Editor"
 
 # ---------------------------------------------------------------------------
 # Navigation & Mode Transitions

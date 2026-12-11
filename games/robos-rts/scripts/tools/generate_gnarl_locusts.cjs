@@ -598,7 +598,7 @@ class SceneBuilder {
     });
 
     const gltf = {
-      asset: { version: '2.0', generator: 'Shtarcraft Gnarl Locust Generator' },
+      asset: { version: '2.0', generator: 'Starfall Command Gnarl Locust Generator' },
       scene: 0,
       scenes: [{ name: 'Scene', nodes: [0] }],
       nodes: gltfNodes,

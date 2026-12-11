@@ -144,7 +144,7 @@ func on_scenario_initialized(kind: String, source_data: Dictionary, extra_meta: 
 		"format": FORMAT_VERSION,
 		"created_at": now_str,
 		"kind": kind,
-		"title": SimEngine.scenario_name if not SimEngine.scenario_name.is_empty() else "Shtarcraft Mission",
+		"title": SimEngine.scenario_name if not SimEngine.scenario_name.is_empty() else "Starfall Command Mission",
 		"setup": {
 			"kind": kind,
 			"source_data": source_data.duplicate(true),

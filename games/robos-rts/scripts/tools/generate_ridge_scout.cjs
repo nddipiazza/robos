@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Shtarcraft — Meridian Guard "Ridge Scout" Low-Poly GLB Generator
+ * Starfall Command — Meridian Guard "Ridge Scout" Low-Poly GLB Generator
  *
  * Deterministically generates `ridge_scout.glb` using only built-in Node.js modules:
  *   - Fast Meridian Guard armored cliff-jumping reconnaissance trooper

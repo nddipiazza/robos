@@ -1,5 +1,5 @@
 ---
-title: Shtarcraft campaign reference
+title: Starfall Command campaign reference
 layout: default
 parent: Projects
 permalink: /projects/robos-rts-campaign/
@@ -8,7 +8,7 @@ description: Interactive cutscene flow tree with all 19 YouTube videos, decision
 
 # Ashfall Signal campaign & cutscene flow tree
 
-The **Ashfall Signal** single-player campaign contains **29 operations** across five sector arcs, **3 permanent narrative & tactical forks**, a four-deck flagship hub (*MSV Starfall*), and **19 real-time 3D voiced cutscenes** wired into the in-game **Play Decision Tree** (`RTSDecisionTreeConsole.gd`). You can also explore the interactive video player directly on [rowbose.com/games/starfall-command/](/games/starfall-command/#decision-tree) and [Shtarcraft Documentation](/games/starfall-command/docs/#flow-tree).
+The **Ashfall Signal** single-player campaign contains **29 operations** across five sector arcs, **3 permanent narrative & tactical forks**, a four-deck flagship hub (*MSV Starfall*), and **19 real-time 3D voiced cutscenes** wired into the in-game **Play Decision Tree** (`RTSDecisionTreeConsole.gd`). You can also explore the interactive video player directly on [rowbose.com/games/starfall-command/](/games/starfall-command/#decision-tree) and [Starfall Command Documentation](/games/starfall-command/docs/#flow-tree).
 
 ## Campaign Cutscene & Play Decision Flow Tree
 

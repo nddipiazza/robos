@@ -1,4 +1,4 @@
-// Meridian Guard PBR Material Palette for Shtarcraft capital, air, and drone assets.
+// Meridian Guard PBR Material Palette for Starfall Command capital, air, and drone assets.
 // Tuned for crisp plane separation and immediate RTS readability under -56 deg directional + sky lighting.
 
 function hexToRgba(hex, alpha = 1.0) {

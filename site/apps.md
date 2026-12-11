@@ -49,12 +49,12 @@ keywords: "RobOS apps, app directory, desktop applications, Point of Sale, Auto 
           <p>Pre-seeded Grocery, Target, and Costco household lists with form-style add/remove buttons, 1-tap staple chips, <code>/shopping-lists</code> AI skill, and two-way Google Docs &amp; Drive sync.</p>
         </div>
       </a>
-      <a class="card app-card" href="{{ '/games/' | relative_url }}" data-s="robos games realm of heroes crpg tabletop rpg heroquest shtarcraft rts godot 4">
+      <a class="card app-card" href="{{ '/games/' | relative_url }}" data-s="robos games realm of heroes crpg tabletop rpg heroquest starfall command rts godot 4">
         <img src="{{ '/assets/images/icons/robos-tabletop.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
         <div>
           <h3>RobOS Games</h3>
           <code class="app-pkg">Showcase · /games/</code>
-          <p>Realm of Heroes party cRPG, the HeroQuest-inspired Tabletop RPG, and Shtarcraft RTS — modeled in the KGraph and tested on camera.</p>
+          <p>Realm of Heroes party cRPG, the HeroQuest-inspired Tabletop RPG, and Starfall Command RTS — modeled in the KGraph and tested on camera.</p>
         </div>
       </a>
       <a class="card app-card" href="{{ '/security/vpn-sandbox/#zero-leak-vpn-app-sandbox' | relative_url }}" data-s="robos vpn sandbox vpn servers openvpn ipvanish network namespace ip netns iptables kill switch zero leak firefox transmission">

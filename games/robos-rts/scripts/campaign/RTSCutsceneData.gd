@@ -319,7 +319,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 		"intro_cinematic":
 			return {
 				"id": "intro_cinematic",
-				"title": "SHTARCRAFT  ·  THE DEAL",
+				"title": "STARFALL COMMAND  ·  THE DEAL",
 				"voice_cue": "intro_deal_1",
 				"planet": HubData.mission_meta(0).planet,
 				"shots": [

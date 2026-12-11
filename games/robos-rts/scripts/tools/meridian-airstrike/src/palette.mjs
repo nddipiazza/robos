@@ -1,4 +1,4 @@
-// Shtarcraft — Meridian Faction PBR Material Library
+// Starfall Command — Meridian Faction PBR Material Library
 // Untextured glTF 2.0 metallic-roughness materials tuned for strong readability at RTS zoom.
 
 export const MERIDIAN_MATERIALS = {

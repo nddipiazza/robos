@@ -890,7 +890,7 @@ func open_console(kind: String, arg1: String = "", arg2: String = "") -> void:
 				active_console = ""
 				var music_ref := get_node_or_null("/root/RTSMusic")
 				var cred := str(music_ref.get("CREDIT")) if music_ref and "CREDIT" in music_ref else "Bloodlines OST"
-				_show_toast("CANTINA JUKEBOX", "NOW PLAYING  ·  SHTARCRAFT ORIGINAL SOUNDTRACK  (" + cred + ")", 5.5)
+				_show_toast("CANTINA JUKEBOX", "NOW PLAYING  ·  STARFALL COMMAND ORIGINAL SOUNDTRACK  (" + cred + ")", 5.5)
 		_:
 			active_console = ""
 	if stage_3d:

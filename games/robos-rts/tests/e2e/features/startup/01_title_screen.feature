@@ -1,7 +1,7 @@
 @title_screen
-Feature: Start and resume Shtarcraft from its title screen
+Feature: Start and resume Starfall Command from its title screen
   Scenario: The menu opens settings and starts a skirmish that can resume
-    Given Shtarcraft is idle on the title screen
+    Given Starfall Command is idle on the title screen
     And the title screen is captured
     When the commander clicks Settings on the title screen
     Then the title shows the "settings" page

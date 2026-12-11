@@ -3029,7 +3029,7 @@ function classifyVoiceCommand(cleanedText, { audioTracks = null, movieTracks = n
 
   // 4. Unified Media playback (works for BOTH Audio and Movie/TV libraries!)
   if ((isPlayLikeVerb && words.length >= 2) || /^(?:listen\s+to|put\s+on)\b/.test(q)) {
-    if (!/\b(?:game|crpg|quest\s+warrior|shtarcraft|starfall|party\s+game)\b/.test(q)) {
+    if (!/\b(?:game|crpg|quest\s+warrior|starfall|party\s+game)\b/.test(q)) {
       return { type: 'play-media', query: cleanedText };
     }
   }

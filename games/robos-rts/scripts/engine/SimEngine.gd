@@ -276,7 +276,7 @@ func _load_startup_scenario() -> void:
 	startup_complete = true
 	var scene := get_tree().current_scene
 	if scene and scene.has_method("waiting_on_title") and scene.waiting_on_title():
-		scenario_name = "Shtarcraft"
+		scenario_name = "Starfall Command"
 		paused = true
 		return
 	var args = OS.get_cmdline_user_args()

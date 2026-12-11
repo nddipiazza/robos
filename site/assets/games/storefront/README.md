@@ -7,7 +7,7 @@ slideshow. They are shared by the four published itch.io storefronts.
 | --- | --- | --- |
 | Quest: Warrior Dragon | Windows v0.0.9 export, demo controller walking the overworld; 20–28 seconds of a Godot movie capture | 768px wide, 40 frames, 24-second loop |
 | Realm of Heroes | Windows v0.0.9 export, VillageSquare fixture and real `user_input/move_to` commands; viewport screenshots sampled during movement | 960px wide, 50 frames, 30-second loop |
-| Shtarcraft | `../rts/frontier-hunters-live.mp4`, 28–37 seconds | 1920px wide, 72 frames, 27.03-second loop |
+| Starfall Command | `../rts/frontier-hunters-live.mp4`, 28–37 seconds | 1920px wide, 72 frames, 27.03-second loop |
 | RobOS Tabletop RPG | `../proof-of-viability-election-2026/election-2026-playthrough.webm`, 8–16 seconds | 960px wide, 48 frames, 24-second loop |
 
 Playback is one-third of the original capture speed, giving viewers more time
@@ -28,7 +28,7 @@ with minimal AI work, and links to `https://rowbose.com/#build` for context
 engineering and app development. Game-specific graph scope and available AI
 playthrough links live in `site/_data/games.json`; Rowbose game pages render
 the same explanation through `_includes/game-kgraph.html`. Playthrough links
-are provided for Quest, Tabletop and Shtarcraft. Realm has no published
+are provided for Quest, Tabletop and Starfall Command. Realm has no published
 full-playthrough link yet.
 
 The `*-itch.css` files are prepared for the account's Custom CSS feature, which

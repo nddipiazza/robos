@@ -4,13 +4,13 @@ layout: default
 parent: Projects
 permalink: /projects/robos-rts/
 nav_order: 4
-description: "Play the Ashfall Signal campaign or skirmish across three maps and three factions. Learn Shtarcraft's controls, tech paths, map editor and test tools."
+description: "Play the Ashfall Signal campaign or skirmish across three maps and three factions. Learn Starfall Command's controls, tech paths, map editor and test tools."
 ---
 
-# RobOS RTS: Shtarcraft
+# RobOS RTS: Starfall Command
 {: .no_toc }
 
-Shtarcraft is a Godot 4.3 real-time strategy game. Play the 29-operation **Ashfall Signal** single-player campaign with its interactive **Play Decision Tree** and **19 real-time 3D voiced cutscenes**, or skirmish against the AI on Frontier Hunters, Iron Narrows, or Glassline Basin. Pick Meridian Guard, Gnarl Brood, or Aurelian Concord independently for either side in skirmish. The deterministic simulation runs at 64 ticks per second and supports interactive play, scripted bots, and headless tests. Visit [rowbose.com/games/starfall-command/](/games/starfall-command/) and [Shtarcraft Documentation](/games/starfall-command/docs/) for the interactive video theater.
+Starfall Command is a Godot 4.3 real-time strategy game. Play the 29-operation **Ashfall Signal** single-player campaign with its interactive **Play Decision Tree** and **19 real-time 3D voiced cutscenes**, or skirmish against the AI on Frontier Hunters, Iron Narrows, or Glassline Basin. Pick Meridian Guard, Gnarl Brood, or Aurelian Concord independently for either side in skirmish. The deterministic simulation runs at 64 ticks per second and supports interactive play, scripted bots, and headless tests. Visit [rowbose.com/games/starfall-command/](/games/starfall-command/) and [Starfall Command Documentation](/games/starfall-command/docs/) for the interactive video theater.
 {: .fs-6 }
 
 <details open markdown="block">
@@ -20,7 +20,7 @@ Shtarcraft is a Godot 4.3 real-time strategy game. Play the 29-operation **Ashfa
 {:toc}
 </details>
 
-![Shtarcraft title screen with Skirmish, Scenarios, Map Editor and Settings](/assets/blog/starfall-command-100-point-roadmap/title-screen.webp){: .robos-zoomable-img }
+![Starfall Command title screen with Skirmish, Scenarios, Map Editor and Settings](/assets/blog/starfall-command-100-point-roadmap/title-screen.webp){: .robos-zoomable-img }
 
 ## Campaign Cutscene & Play Decision Flow Tree
 
@@ -107,7 +107,7 @@ flowchart TD
 
 ## Run it
 
-Shtarcraft opens on a title screen. Choose **Campaign** for Ashfall Signal, **Skirmish** for 1 vs. AI, **Scenarios** for practice and showcases, or **Map Editor** to create a battlefield. **Settings** contains sound, overhead health bars, mouse edge scrolling and a choice of Standard or Grid command hotkeys. Grid uses **QWERT**, **ASDFG**, **ZXCVB**, and **UHJKL** when the card needs a fourth row. Hotkeys named below use the Standard layout. Navigate with the mouse or the arrow keys and **Enter**. **Esc** returns from a setup page.
+Starfall Command opens on a title screen. Choose **Campaign** for Ashfall Signal, **Skirmish** for 1 vs. AI, **Scenarios** for practice and showcases, or **Map Editor** to create a battlefield. **Settings** contains sound, overhead health bars, mouse edge scrolling and a choice of Standard or Grid command hotkeys. Grid uses **QWERT**, **ASDFG**, **ZXCVB**, and **UHJKL** when the card needs a fourth row. Hotkeys named below use the Standard layout. Navigate with the mouse or the arrow keys and **Enter**. **Esc** returns from a setup page.
 
 The official soundtrack is [*Bloodlines* by Pathless Land](https://pathlessland.bandcamp.com/album/bloodlines-2), used with permission from [Mattowarrior](https://www.youtube.com/user/Mattowarrior777). The first recording is the landing-page theme. Matches shuffle the instrumental gameplay edits and the approved instrumental version of Shadows on the Green. The cantina **Jukebox** cycles the original Bloodlines recordings with vocals and shows a scrollable lyric sheet for the current song. It has Previous, Pause/Resume and Next controls; songs advance automatically. Leaving the cantina restores the normal playlist. **Music volume** in Settings controls music separately from sound effects; dialogue ducks the music.
 
@@ -684,7 +684,7 @@ When something of yours is hit, the minimap pings and the game says so; **Space*
 
 ## Controls
 
-[100-point Shtarcraft roadmap](/projects/starfall-sc2-roadmap/)
+[100-point Starfall Command roadmap](/projects/starfall-sc2-roadmap/)
 
 | Input | Action |
 |:---|:---|

@@ -1,11 +1,11 @@
 ---
-title: "Shtarcraft 100-point roadmap"
+title: "Starfall Command 100-point roadmap"
 layout: default
 permalink: /projects/starfall-sc2-roadmap/
-description: "The completed 100-point Shtarcraft roadmap for battlefield controls, faction technology, skirmish AI and simulation hardening."
+description: "The completed 100-point Starfall Command roadmap for battlefield controls, faction technology, skirmish AI and simulation hardening."
 ---
 
-# Shtarcraft 100-point roadmap
+# Starfall Command 100-point roadmap
 
 All 100 items shipped in [`801e8895`](https://github.com/nddipiazza/robos/commit/801e889558100575837d4288052720e08d508bf7). For controls and faction tech, see the [player guide](/projects/robos-rts/). The [engineering post](/blog/starfall-command-100-point-roadmap/) covers the gameplay tests and the final paid skirmish replays.
 

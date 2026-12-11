@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-generate_unit_voices.py — AI Voice Dialogue Generator for RobOS RTS: Shtarcraft.
+generate_unit_voices.py — AI Voice Dialogue Generator for RobOS RTS: Starfall Command.
 
-Synthesizes spoken dialogue lines for Shtarcraft units across their interactions:
+Synthesizes spoken dialogue lines for Starfall Command units across their interactions:
   - select   (clicked / selected in-game)
   - move     (ordered to move or gather)
   - attack   (ordered to attack or engaging an enemy with a witty line)

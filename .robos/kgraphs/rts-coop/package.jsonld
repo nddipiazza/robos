@@ -522,13 +522,13 @@
       "robos:package": "rts-coop"
     },
     {
-      "@id": "urn:robos:rts-coop:game:shtarcraft",
+      "@id": "urn:robos:rts-coop:game:starfall-command",
       "@type": [
         "robos:PCGame",
         "schema:VideoGame"
       ],
-      "dcterms:description": "Two-commander deterministic 64Hz Co-op defense mode in Shtarcraft featuring three asymmetric Co-op Commanders (Marshal Vale, Brood Matriarch Vaelis, Hierarch Neral), Top-Bar orbital/arkship calldowns, playable revivable Hero units, allied global synergy passives, 90-point Mastery Power Sets, and P0-P3 Prestige Talents.",
-      "dcterms:title": "RobOS RTS: Shtarcraft — Co-op Commanders",
+      "dcterms:description": "Two-commander deterministic 64Hz Co-op defense mode in Starfall Command featuring three asymmetric Co-op Commanders (Marshal Vale, Brood Matriarch Vaelis, Hierarch Neral), Top-Bar orbital/arkship calldowns, playable revivable Hero units, allied global synergy passives, 90-point Mastery Power Sets, and P0-P3 Prestige Talents.",
+      "dcterms:title": "RobOS RTS: Starfall Command — Co-op Commanders",
       "robos:commanders": [
         {
           "@id": "urn:robos:rts-coop:commander:marshal-vale"

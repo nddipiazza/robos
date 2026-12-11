@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Deterministic standalone glTF 2.0 binary (.glb) generator for Shtarcraft
+ * Deterministic standalone glTF 2.0 binary (.glb) generator for Starfall Command
  * Aurelian Concord tech structures:
  *   1. concord_core.glb     — Powered 3x3 research structure (~7.0w x 3.8h x 7.0d),
  *                             radial ivory plates with gold ribs, central hovering
@@ -709,7 +709,7 @@ class GLBSceneBuilder {
 // ---------------------------------------------------------------------------
 
 function createConcordMaterials(scene) {
-  // Surf_TEAM: Shtarcraft Player 1 Blue (#4f8cf0) default for visible blue team panels
+  // Surf_TEAM: Starfall Command Player 1 Blue (#4f8cf0) default for visible blue team panels
   const Surf_TEAM = scene.addMaterial({
     name: 'Surf_TEAM',
     baseColorHex: '#3c7ef0',

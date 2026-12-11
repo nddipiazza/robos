@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Deterministic Standalone Procedural GLB Generator for Shtarcraft
+ * Deterministic Standalone Procedural GLB Generator for Starfall Command
  * Faction: Aurelian Concord — Veil Covert Branch (Dark Templar & Dark Shrine Counterparts)
  *
  * Outputs ONLY inside target directory (default __dirname):
@@ -650,7 +650,7 @@ class GLBSceneBuilder {
     const gltf = {
       asset: {
         version: '2.0',
-        generator: 'Shtarcraft-ConcordVeilGenerator-1.0',
+        generator: 'StarfallCommand-ConcordVeilGenerator-1.0',
       },
       scene: 0,
       scenes: [{ name: sceneName, nodes: rootNodes }],

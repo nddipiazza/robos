@@ -61,7 +61,7 @@ def confirm_title_replacement(context):
         confirm_leave(context, headings[state["page"]])
 
 
-@given("Shtarcraft is idle on the title screen")
+@given("Starfall Command is idle on the title screen")
 @given("Starfall Command is idle on the title screen")
 def fresh_title(context):
     title_page(context, "main")

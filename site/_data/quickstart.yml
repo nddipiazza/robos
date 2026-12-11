@@ -303,7 +303,7 @@ extras:
       apps: [crpg-builder, crpg-editor, game-playthrough, agents-manager]
       links:
         - { label: "Create your own game (cRPG)", url: "/projects/crpg-realm/create-your-own-game/" }
-        - { label: "Shtarcraft: campaign decision tree, map editor and gameplay tests", url: "/games/starfall-command/" }
+        - { label: "Starfall Command: campaign decision tree, map editor and gameplay tests", url: "/games/starfall-command/" }
         - { label: "Quest: Warrior Dragon AI playthrough", url: "/games/quest-warrior-dragon/#ai-playthrough" }
     party:
       apps: [party-game]
@@ -381,7 +381,7 @@ apps:
   party-game: { name: "Party Game", url: "/games/party-game/", text: "An AI host runs mini games about your guests on your TVs." }
   crpg: { name: "Realm of Heroes", url: "/games/crpg/", text: "Party-based RPG with real-time-with-pause combat." }
   tabletop-rpg: { name: "Tabletop RPG", url: "/games/tabletop-rpg/", text: "A board-game style dungeon crawler with quests and fog of war." }
-  robos-rts: { name: "Shtarcraft", url: "/games/starfall-command/", text: "29-operation RTS campaign, interactive cutscene decision tree, and AI skirmishes." }
+  robos-rts: { name: "Starfall Command", url: "/games/starfall-command/", text: "29-operation RTS campaign, interactive cutscene decision tree, and AI skirmishes." }
   quest-warrior-dragon: { name: "Quest: Warrior Dragon", url: "/games/quest-warrior-dragon/", text: "A retro console RPG across 29 maps." }
   # Game tools
   robos-tabletop: { name: "Tabletop Studio", url: "/robos-tabletop/", text: "Quests, heroes, monsters and boards, then launch the game." }
