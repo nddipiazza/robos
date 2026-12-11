@@ -7,7 +7,8 @@ const path = require('node:path');
 const icons = require('./icons.cjs');
 const common = require('./common.cjs');
 const { install, remove } = require('./source-shortcuts.cjs');
-const { missingDeps } = require('./deps.cjs');
+const { missingDeps, setupNeeded, markSetUp } = require('./deps.cjs');
+const { list } = require('./source-shortcuts.cjs');
 const { decodePng, pngSize } = require('../../packages/app-manager/lib/win-icon.cjs');
 
 const APP = { id: 'camera-watch', label: 'Camera Watch', group: 'Developer tools', description: 'Watch cameras', libs: () => ['robos-lib'] };
@@ -57,7 +58,7 @@ test('Linux: menu entry, desktop icon, hicolor icons and GNOME folder share one 
   const home = tempHome(), sys = stubSystem(), env = { XDG_CURRENT_DESKTOP: 'ubuntu:GNOME' };
   install({ ids: ['camera-watch'], desktop: true, platform: 'linux', home, env, sys, apps: [APP], log: () => {} });
   const entry = fs.readFileSync(path.join(home, '.local/share/applications/robos-source-camera-watch.desktop'), 'utf8');
-  assert.match(entry, /^Name=RobOS Camera Watch \(From Source\)$/m);
+  assert.match(entry, /^Name=Camera Watch \*FS$/m);
   assert.match(entry, /^StartupWMClass=robos-source-camera-watch$/m);
   assert.match(entry, /^Icon=robos-source-camera-watch$/m);
   assert.match(entry, /--class=robos-source-camera-watch/);
@@ -120,6 +121,30 @@ test('missingDeps ignores electron and finds runtime dependencies not yet instal
   fs.mkdirSync(path.join(dir, 'node_modules/marked'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'node_modules/marked/package.json'), '{}');
   assert.deepStrictEqual(missingDeps(dir), ['diff']);
+});
+
+test('setupNeeded runs setup again after a pull changes package.json, not on every launch', () => {
+  const dir = tempHome(), pkg = { dependencies: { marked: '1' } };
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+  assert.deepStrictEqual(setupNeeded(dir), ['marked']);
+  fs.mkdirSync(path.join(dir, 'node_modules/marked'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'node_modules/marked/package.json'), '{}');
+  // Set up before stamps existed: stamped as it is, not reinstalled.
+  assert.deepStrictEqual(setupNeeded(dir), []);
+  assert.deepStrictEqual(setupNeeded(dir), []);
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ dependencies: { marked: '2' } }));
+  assert.deepStrictEqual(setupNeeded(dir), ['package.json changed']);
+  markSetUp(dir);
+  assert.deepStrictEqual(setupNeeded(dir), []);
+});
+
+test('list --json reports each app with its GNOME name and whether this clone has its entry', () => {
+  const home = tempHome(), sys = stubSystem(), env = {}, lines = [];
+  install({ ids: ['camera-watch'], platform: 'linux', home, env, sys, apps: [APP], log: () => {} });
+  list({ platform: 'linux', home, env, apps: [APP, { ...APP, id: 'other-app', label: 'RobOS Other' }], log: line => lines.push(line), json: true });
+  const { repo, apps } = JSON.parse(lines.join(''));
+  assert.strictEqual(repo, common.repo);
+  assert.deepStrictEqual(apps.map(app => [app.id, app.name, app.shortcut]), [['camera-watch', 'Camera Watch *FS', true], ['other-app', 'Other *FS', false]]);
 });
 
 test('shortcuts all run the shared Electron; the manifest records Node and the libraries to set up', () => {

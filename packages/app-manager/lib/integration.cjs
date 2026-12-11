@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { ID } = require('./catalog.cjs');
+const { ID, appName } = require('./catalog.cjs');
 const { gnome, MANAGER_ENTRY } = require('./gnome.cjs');
 const { ensureAppIco, removeIcons } = require('./win-icon.cjs');
 const quoteShell = value => "'" + value.replace(/'/g, "'\\''") + "'";
@@ -40,7 +40,7 @@ function integration({ locations, executable, host, packaged, shell, platform = 
       if (remove) { fs.rmSync(bundle, { recursive: true, force: true }); return; }
       fs.mkdirSync(path.join(bundle, 'Contents/MacOS'), { recursive: true });
       fs.mkdirSync(path.join(bundle, 'Contents/Resources'), { recursive: true });
-      fs.writeFileSync(path.join(bundle, 'Contents/Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleName</key><string>${xml(item.label)}</string><key>CFBundleDisplayName</key><string>${xml(item.label)}</string><key>CFBundleIdentifier</key><string>com.rowbose.robos.${item.id}</string><key>CFBundleExecutable</key><string>launch</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleIconFile</key><string>icon.icns</string></dict></plist>\n`);
+      fs.writeFileSync(path.join(bundle, 'Contents/Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleName</key><string>${xml(appName(item.label))}</string><key>CFBundleDisplayName</key><string>${xml(appName(item.label))}</string><key>CFBundleIdentifier</key><string>com.rowbose.robos.${item.id}</string><key>CFBundleExecutable</key><string>launch</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleIconFile</key><string>icon.icns</string></dict></plist>\n`);
       fs.writeFileSync(path.join(bundle, 'Contents/MacOS/launch'), `#!/bin/sh\nexec ${[executable, ...command([`--app=${item.id}`])].map(quoteShell).join(' ')} "$@"\n`, { mode: 0o755 });
       const icon = path.resolve(path.dirname(executable), '../Resources/icon.icns');
       if (fs.existsSync(icon)) fs.copyFileSync(icon, path.join(bundle, 'Contents/Resources/icon.icns'));
@@ -63,7 +63,7 @@ function integration({ locations, executable, host, packaged, shell, platform = 
     const icon = ['icon.svg', 'icon.png'].map(name => path.join(installed, name)).find(fs.existsSync) || 'application-x-executable';
     // StartupWMClass is what ties a running window to this entry's dock icon; app-host
     // guarantees the window carries it. TryExec hides the entry if RobOS itself is removed.
-    fs.writeFileSync(path.join(locations.shortcuts, managedEntry(item.id)), `[Desktop Entry]\nVersion=1.5\nType=Application\nName=${desktopValue(item.label)}\nComment=${desktopValue(item.description || 'RobOS application')}\nTryExec=${desktopValue(executable)}\nExec=${quoteDesktop(executable)} ${exec.join(' ')}\nIcon=${desktopValue(icon)}\nTerminal=false\nStartupNotify=true\nStartupWMClass=robos-${item.id}\nCategories=${MENU_CATEGORIES[item.group] || 'Utility'};\nKeywords=RobOS;\nX-RobOS-App=true\nActions=Uninstall;\n\n[Desktop Action Uninstall]\nName=Uninstall ${desktopValue(item.label)}\nExec=${[executable, ...command([`--remove=${item.id}`])].map(quoteDesktop).join(' ')}\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(locations.shortcuts, managedEntry(item.id)), `[Desktop Entry]\nVersion=1.5\nType=Application\nName=${desktopValue(appName(item.label))}\nComment=${desktopValue(item.description || 'RobOS application')}\nTryExec=${desktopValue(executable)}\nExec=${quoteDesktop(executable)} ${exec.join(' ')}\nIcon=${desktopValue(icon)}\nTerminal=false\nStartupNotify=true\nStartupWMClass=robos-${item.id}\nCategories=${MENU_CATEGORIES[item.group] || 'Utility'};\nKeywords=RobOS;\nX-RobOS-App=true\nActions=Uninstall;\n\n[Desktop Action Uninstall]\nName=Uninstall ${desktopValue(appName(item.label))}\nExec=${[executable, ...command([`--remove=${item.id}`])].map(quoteDesktop).join(' ')}\n`, { mode: 0o755 });
   }
   function removeAll() {
     if (platform === 'win32' || platform === 'darwin') fs.rmSync(locations.shortcuts, { recursive: true, force: true });
@@ -117,6 +117,12 @@ function integration({ locations, executable, host, packaged, shell, platform = 
     fs.copyFileSync(path.join(__dirname, '../icon.png'), icon);
     fs.writeFileSync(path.join(locations.shortcuts, MANAGER_ENTRY), `[Desktop Entry]\nVersion=1.5\nType=Application\nName=RobOS App Manager\nComment=Choose, download, launch and remove RobOS apps\nTryExec=${desktopValue(locations.image)}\nExec=${quoteDesktop(locations.image)}\nIcon=${desktopValue(icon)}\nTerminal=false\nStartupNotify=true\nStartupWMClass=robos-app-manager\nCategories=Utility;\nKeywords=RobOS;\n`, { mode: 0o755 });
   }
-  return { shortcut, writeEntry, removeAll, installManager, pinManager, adoptSystemManager, removeManager };
+  // GNOME can drop a folder entry written before it has noticed the new .desktop file, so
+  // folder membership is re-applied once the Shell has caught up (after installs, at start).
+  function refreshFolder(items) {
+    if (platform === 'win32' || platform === 'darwin') return;
+    for (const item of items) if (item.kind === 'app' && ID.test(item.id)) desktop.addToFolder(managedEntry(item.id));
+  }
+  return { shortcut, writeEntry, refreshFolder, removeAll, installManager, pinManager, adoptSystemManager, removeManager };
 }
 module.exports = { integration, quoteDesktop };

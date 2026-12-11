@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const repo = path.resolve(__dirname, '../..');
-const { ID, ORIGIN, packagesTag, validateCatalog } = require('../../packages/app-manager/lib/catalog.cjs');
+const { ID, appName, ORIGIN, packagesTag, validateCatalog } = require('../../packages/app-manager/lib/catalog.cjs');
 const { validateArchive } = require('../../packages/app-manager/lib/download.cjs');
 const tools = name => require(path.join(repo, 'packages/app-manager/node_modules', name));
 const ignored = new Set(['node_modules', '.git', '.godot', '__pycache__', 'run', 'test', 'tests', 'demos', 'coverage']);
@@ -50,7 +50,6 @@ function dependencies(id, root = repo) {
 function sourceCatalog(root = repo, platform = process.platform) {
   const icons = require(path.join(root, 'packages/robos-icons')).getAllIcons();
   const exclude = new Set(['app-manager', 'app-launcher', 'robos-desktop', 'pass-unlock']);
-  if (platform !== 'linux') exclude.add('gnome-desktop-installer');
   return fs.readdirSync(path.join(root, 'packages')).flatMap(id => {
     const dir = path.join(root, 'packages', id);
     if (exclude.has(id) || !fs.existsSync(path.join(dir, 'package.json'))) return [];
@@ -61,7 +60,7 @@ function sourceCatalog(root = repo, platform = process.platform) {
       /game|crpg|tabletop/.test(id) || icon?.category === 'Game Development' ? 'Games & game tools' : /agent|claude|ai-|context|prompt/.test(id) ? 'AI & agents' :
         /System|Security|Internet/.test(icon?.category || '') ? 'System & security' : 'Developer tools';
     return [{ id: id === 'robos-graph' ? 'knowledge-graph-explorer' : id, sourceId: id, kind: 'app',
-      label: id === 'robos-graph' ? 'Knowledge Graph Explorer' : icon?.label || id, iconSvg: icon?.iconSvg || null, group, description: pkg.description || '' }];
+      label: id === 'robos-graph' ? 'Knowledge Graph Explorer' : appName(icon?.label || id), iconSvg: icon?.iconSvg || null, group, description: pkg.description || '' }];
   });
 }
 // npm packages such as esbuild hard-link files on Unix. tar records those as links,

@@ -14,9 +14,17 @@ function sharedElectron() {
   try { delete require.cache[require.resolve(pkg)]; const bin = require(pkg); return require('node:fs').existsSync(bin) ? bin : null; } catch { return null; }
 }
 
-/** "RobOS Dev Central (From Source)": Start menu and GNOME search find every app by typing "RobOS". */
-const displayName = label => `${/^robos\b/i.test(label) ? label : `RobOS ${label}`} (From Source)`;
-const fileName = label => displayName(label).replace(/[<>:"/\\|?*]/g, '_');
+/**
+ * GNOME: "Dev Central *FS". The app grid shows only a dozen or so characters, so the name is
+ * the app's own (no "RobOS" prefix) and a short "*FS" marks the from-source copy; search still
+ * finds every entry by typing "RobOS", "Source" or "FS" (see Keywords).
+ * Windows / macOS: "RobOS Dev Central (From Source)", so Start menu search finds every app by "RobOS".
+ */
+const displayName = (label, platform = process.platform) => {
+  const name = String(label).replace(/^RobOS\s+/i, '').trim() || String(label);
+  return platform === 'linux' ? `${name} *FS` : `RobOS ${name} (From Source)`;
+};
+const fileName = (label, platform) => displayName(label, platform).replace(/[<>:"/\\|?*]/g, '_');
 // Windows groups a taskbar button with the shortcut whose AppUserModelID matches the window's.
 const appUserModelId = id => `com.rowbose.robos.source.${id}`;
 // GNOME ties a window to a desktop entry by WM_CLASS (X11) / app_id (Wayland) = StartupWMClass.

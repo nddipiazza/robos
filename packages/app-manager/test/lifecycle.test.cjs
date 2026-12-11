@@ -194,6 +194,8 @@ test('GNOME entries tie windows to their icon and place apps in the RobOS menu f
   // A startup refresh keeps the entry current without undoing a user's folder changes.
   const placed = desktop.calls.length; native.writeEntry({ id: 'one', label: 'Renamed' });
   assert.match(fs.readFileSync(file, 'utf8'), /Name=Renamed\n/); assert.equal(desktop.calls.length, placed);
+  native.writeEntry({ id: 'one', label: 'RobOS Camera Watch' });
+  assert.match(fs.readFileSync(file, 'utf8'), /^Name=Camera Watch\n/m, 'GNOME menus drop the RobOS prefix');
   native.shortcut({ id: 'one', label: 'One' }, true);
   assert.equal(fs.existsSync(file), false);
   const [, match] = desktop.calls.find(([name]) => name === 'unpin');

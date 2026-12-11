@@ -36,6 +36,8 @@ if (process.platform === 'linux') {
   app.setName(common.wmClass(id));
   app.setName = () => {};
   if (app.setDesktopName) app.setDesktopName(`${common.wmClass(id)}.desktop`);
+  // App Manager (and others) name their own desktop entry; this window belongs to the *FS one.
+  app.setDesktopName = () => {};
 } else app.setName(name);
 
 if (process.platform === 'win32') {
@@ -58,11 +60,11 @@ if (fs.existsSync(png)) {
 }
 if (windowIcon) app.on('browser-window-created', (_event, window) => { try { window.setIcon(windowIcon); } catch {} });
 
-const { missingDeps, installDeps } = require('./deps.cjs');
+const { setupNeeded, installDeps } = require('./deps.cjs');
 let manifest = {};
 try { manifest = JSON.parse(fs.readFileSync(path.join(common.locations().data, 'source-shortcuts.json'), 'utf8')); } catch {}
 const libs = (manifest.apps?.[id]?.libs || []).filter(lib => common.ID.test(lib)).map(lib => path.join(common.repo, 'packages', lib));
-const pending = [dir, ...libs].filter(packageDir => missingDeps(packageDir).length);
+const pending = [dir, ...libs].filter(packageDir => setupNeeded(packageDir).length);
 if (pending.length) setUp(pending);
 else start();
 
@@ -82,7 +84,7 @@ function setUp(pending) {
       body{margin:0;padding:18px 20px;font:14px system-ui,sans-serif;background:#0d1117;color:#e6edf3;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}
       h1{font-size:16px;margin:0 0 4px} p{margin:0 0 12px;color:#8b949e} p.err{color:#ff7b72}
       pre{flex:1;margin:0;overflow:auto;background:#010409;border:1px solid #30363d;border-radius:6px;padding:10px;font:12px ui-monospace,Consolas,monospace;white-space:pre-wrap;color:#8b949e}
-      </style></head><body><h1 id="h"></h1><p id="s">Installing its dependencies. This happens once; the app opens when it is done.</p><pre id="o"></pre>
+      </style></head><body><h1 id="h"></h1><p id="s">Installing its dependencies. This happens on first launch and after a pull changes them; the app opens when it is done.</p><pre id="o"></pre>
       <script>document.getElementById('h').textContent=${JSON.stringify(`Setting up ${title}`)};
       const o=document.getElementById('o');window.out=t=>{o.textContent+=t;o.scrollTop=o.scrollHeight};
       window.fail=m=>{const s=document.getElementById('s');s.className='err';s.textContent=m};</script></body></html>`;
@@ -100,7 +102,7 @@ function setUp(pending) {
       if (code !== 0) break;
     }
     log.end();
-    const still = pending.flatMap(packageDir => missingDeps(packageDir).map(dep => `${path.basename(packageDir)}/${dep}`));
+    const still = pending.flatMap(packageDir => setupNeeded(packageDir).map(dep => `${path.basename(packageDir)}/${dep}`));
     if (code === 0 && !still.length) { app.relaunch(); app.exit(0); return; }
     call('fail', code === 0 ? `npm finished but these are still missing: ${still.join(', ')}. Log: ${logFile}`
       : `npm install failed (exit ${code}). Check that Node.js and npm are installed, then open the app again. Log: ${logFile}`);
@@ -117,5 +119,10 @@ function start() {
       app.on('before-quit', () => server.close());
     });
     app.on('window-all-closed', () => app.quit());
-  } else require(path.join(dir, pkg.main || 'main.js'));
+  } else {
+    // --app=<id> was for this host. App Manager reads --app= as "host this installed app", so
+    // the app's own main.js must not see it.
+    process.argv = process.argv.filter(arg => !arg.startsWith('--app='));
+    require(path.join(dir, pkg.main || 'main.js'));
+  }
 }

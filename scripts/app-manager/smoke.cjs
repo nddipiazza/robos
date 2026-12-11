@@ -35,13 +35,14 @@ async function main() {
   try {
     application = await electron.launch({ executablePath, args: ['--no-sandbox', '--disable-gpu', '--enable-logging=stderr'], env, timeout: 30000 });
     application.on('close', () => { applicationClosed = true; });
-    await application.evaluate(({ dialog }, port) => {
+    await application.evaluate((_electron, port) => {
       const original = globalThis.fetch;
       globalThis.fetch = (url, options) => original(`http://127.0.0.1:${port}/${String(url).split('/').pop()}`, options);
-      globalThis.robosSmokeConfirmations = [];
-      dialog.showMessageBox = async (_window, options) => { globalThis.robosSmokeConfirmations.push(options.message); return { response: 1 }; };
     }, server.address().port);
     const window = await application.firstWindow(); await window.waitForSelector('#refresh');
+    // Confirmations are in-window questions: answer the way a person does, by pressing the button.
+    const asks = () => window.evaluate(() => Number(document.body.dataset.asks || 0));
+    const confirm = async () => { await window.locator('#ask [data-answer="1"]').click(); };
     await window.locator('#refresh').click(); await window.getByText('Sample Notes', { exact: true }).waitFor();
     const narrate = async text => { steps.push(text); await window.evaluate(text => {
       let card = document.getElementById('smoke-caption'); if (!card) { card = document.createElement('div'); card.id = 'smoke-caption'; card.setAttribute('role', 'status'); document.body.append(card); }
@@ -55,7 +56,7 @@ async function main() {
     if (Object.keys(state.installed).join() !== 'smoke-one') throw new Error('An unselected app was installed');
     await narrate('The selected app is installed and has a native menu entry.');
     const locations = require('../../packages/app-manager/lib/paths.cjs').paths({ platform: process.platform, home: temporary, env });
-    const shortcut = process.platform === 'win32' ? path.join(locations.shortcuts, 'smoke-one/Sample Notes.lnk') :
+    const shortcut = process.platform === 'win32' ? path.join(locations.shortcuts, 'smoke-one/RobOS Sample Notes.lnk') :
       process.platform === 'darwin' ? path.join(locations.shortcuts, 'smoke-one.app') : path.join(locations.shortcuts, 'robos-managed-smoke-one.desktop');
     if (!fs.existsSync(shortcut)) throw new Error('Missing native menu entry');
     await window.screenshot({ path: path.join(output, 'installed.png') });
@@ -74,7 +75,7 @@ async function main() {
     else { try { execFileSync('pkill', ['-P', String(application.process().pid), '-f', '--', '--app=smoke-one']); } catch {} }
     await new Promise(resolve => setTimeout(resolve, 500));
     await narrate('Uninstall the app and remove its native menu entry.');
-    await window.getByRole('button', { name: 'Uninstall', exact: true }).click();
+    await window.getByRole('button', { name: 'Uninstall', exact: true }).click(); await confirm();
     try { await window.getByRole('button', { name: 'Open', exact: true }).waitFor({ state: 'detached', timeout: 10000 }); }
     catch (error) { throw new Error(`${error.message}\nUI status: ${await window.locator('#notice').innerText()}`); }
     const removedState = await window.evaluate(() => window.robosManager.state());
@@ -91,10 +92,10 @@ async function main() {
     await narrate('Select both installed apps and uninstall them with one confirmation.');
     await window.getByRole('checkbox', { name: 'Select Sample Notes', exact: true }).check();
     await window.getByRole('checkbox', { name: 'Select Sample Register', exact: true }).check();
-    const beforeBatch = await application.evaluate(() => globalThis.robosSmokeConfirmations.length);
-    await window.locator('#uninstall').click(); await window.getByText('Selected apps were uninstalled.', { exact: true }).waitFor();
+    const beforeBatch = await asks();
+    await window.locator('#uninstall').click(); await confirm(); await window.getByText('Selected apps were uninstalled.', { exact: true }).waitFor();
     await expectApps([]);
-    if (await application.evaluate(() => globalThis.robosSmokeConfirmations.length) !== beforeBatch + 1) throw new Error('Batch removal asked for more than one confirmation');
+    if (await asks() !== beforeBatch + 1) throw new Error('Batch removal asked for more than one confirmation');
     await narrate('Select the entire library, including apps hidden by the search filter.');
     await window.locator('#search').fill('Notes'); await window.locator('#select-library').click();
     await window.getByText('3 apps selected', { exact: true }).waitFor();
@@ -102,17 +103,17 @@ async function main() {
     await window.getByText('Selected apps are ready to open.', { exact: true }).waitFor(); await expectApps(Object.keys(labels));
     await window.screenshot({ path: path.join(output, 'all-installed.png') });
     await narrate('Uninstall the entire library while keeping App Manager available.');
-    await window.locator('#installed').click(); const beforeAll = await application.evaluate(() => globalThis.robosSmokeConfirmations.length);
-    await window.locator('#uninstall-all').click();
+    await window.locator('#installed').click(); const beforeAll = await asks();
+    await window.locator('#uninstall-all').click(); await confirm();
     await window.getByText('All RobOS apps were uninstalled. App Manager is ready to install apps again.', { exact: true }).waitFor();
     await expectApps([]);
     if (!fs.existsSync(locations.root)) throw new Error('Uninstall all apps removed the manager data directory');
-    if (await application.evaluate(() => globalThis.robosSmokeConfirmations.length) !== beforeAll + 1) throw new Error('Uninstall all apps asked for more than one confirmation');
+    if (await asks() !== beforeAll + 1) throw new Error('Uninstall all apps asked for more than one confirmation');
     await narrate('Install an app again, then remove RobOS and its whole managed library.');
     await window.locator('#browse').click(); await window.getByRole('checkbox', { name: 'Select Sample Calendar', exact: true }).check();
     await window.locator('#install').click(); await window.getByText('Selected apps are ready to open.', { exact: true }).waitFor();
     const personal = path.join(temporary, '.config/robos/personal-settings.json'); fs.writeFileSync(personal, '{}');
-    const closed = application.waitForEvent('close'); await window.locator('#remove-all').click(); await closed;
+    const closed = application.waitForEvent('close'); await window.locator('#remove-all').click(); await confirm(); await closed;
     if (fs.existsSync(locations.root)) throw new Error('Uninstall RobOS left managed app files');
     if (process.platform === 'win32' && fs.existsSync(locations.shortcuts)) throw new Error('Uninstall RobOS left Start menu entries');
     if (process.platform === 'darwin' && (fs.existsSync(locations.shortcuts) || fs.existsSync(locations.macManager))) throw new Error('Uninstall RobOS left its Mac applications');

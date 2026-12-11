@@ -14,6 +14,7 @@
       <button id="browse" class="nav active"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="12" y="3" width="5" height="5" rx="1"/><rect x="3" y="12" width="5" height="5" rx="1"/><rect x="12" y="12" width="5" height="5" rx="1"/></svg>All apps</button>
       <button id="installed" class="nav"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-9"/></svg>Installed<span id="count">0</span></button>
       <button id="updates" class="nav"><svg viewBox="0 0 20 20"><path d="M16 8a6 6 0 1 0 0 5M16 3v5h-5"/></svg>Updates<span id="update-count">0</span></button>
+      <button id="source" class="nav" title="Menu entries that run each app from your git clone of RobOS"><svg viewBox="0 0 20 20"><path d="m7 6-4 4 4 4M13 6l4 4-4 4"/></svg>Run from source<span id="source-count"></span></button>
     </nav>
     <div class="aside-bottom"><span id="platform"></span><button id="remove-all">Uninstall RobOS…</button></div>
   </aside>
@@ -25,9 +26,10 @@
       <button id="select-library">Select all apps</button>
       <button id="uninstall-all" hidden>Uninstall all apps…</button>
     </div>
+    <div id="source-bar" hidden><span>Clone</span><code id="source-clone"></code><button id="source-change">Change…</button></div>
     <div id="notice" role="status" aria-live="polite"></div>
     <section class="app-list" aria-label="App catalog">
-      <div class="columns"><label class="app-column"><input id="select-all" type="checkbox" aria-label="Select visible apps"><span>Application</span></label><span>Installed</span><span>Available</span><span class="align-right">Download</span><span class="actions-column">Actions</span></div>
+      <div class="columns"><label class="app-column"><input id="select-all" type="checkbox" aria-label="Select visible apps"><span>Application</span></label><span id="col-installed">Installed</span><span id="col-available">Available</span><span id="col-size" class="align-right">Download</span><span class="actions-column">Actions</span></div>
       <div id="tree" aria-label="RobOS app groups"><p class="empty">Loading app catalog…</p></div>
     </section>
     <footer>
@@ -36,6 +38,9 @@
       <div id="progress-area" hidden><label id="progress-label" for="progress">Preparing…</label><progress id="progress" max="100"></progress><button id="cancel">Cancel</button></div>
     </footer>
   </main>
+  <div id="ask" class="ask" role="dialog" aria-modal="true" aria-labelledby="ask-message" hidden>
+    <div class="ask-card"><h2 id="ask-message"></h2><p id="ask-detail"></p><div id="ask-buttons" class="ask-buttons"></div></div>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

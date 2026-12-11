@@ -1,6 +1,9 @@
 'use strict';
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const VERSION = /^[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?$/;
+// Menus show the app's own name: "RobOS" is already the folder, the keyword and the dock group,
+// and GNOME's app grid cuts labels off after a dozen or so characters.
+const appName = label => String(label).replace(/^RobOS\s+/i, '').trim() || String(label);
 const ORIGIN = 'https://github.com/nddipiazza/robos/releases/download/';
 // GitHub release assets cannot hold folders, so each platform's catalog and app packages
 // live in their own release. The main release keeps only what people download by hand.
@@ -23,6 +26,7 @@ function validateCatalog(doc, platform = process.platform, arch = process.arch) 
         typeof item.group !== 'string' || !Array.isArray(item.dependencies) || !item.dependencies.every(id => ID.test(id)))
       throw new Error('Invalid catalog component');
     assetURL(item.url, doc.version, platform, arch); ids.add(item.id);
+    item.label = appName(item.label);
   }
   const byId = new Map(doc.components.map(item => [item.id, item]));
   for (const item of doc.components) for (const dep of item.dependencies) if (!byId.has(dep)) throw new Error(`Missing dependency: ${dep}`);
@@ -43,4 +47,4 @@ function plan(doc, selected, installed) {
   }
   selected.forEach(visit); return result;
 }
-module.exports = { ID, VERSION, ORIGIN, packagesTag, assetURL, validateCatalog, plan };
+module.exports = { ID, VERSION, appName, ORIGIN, packagesTag, assetURL, validateCatalog, plan };
