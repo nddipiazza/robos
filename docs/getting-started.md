@@ -120,9 +120,24 @@ scripts/install-local.sh dev-central  # one app
 scripts/install-local.sh --uninstall  # remove the entries again
 ```
 
+## Run apps from your clone on GNOME (developer workflow)
+
+You cloned RobOS and want every app you work on in the app grid, running your code, with nothing to reinstall after a `git pull`:
+
+```bash
+git clone https://github.com/nddipiazza/robos.git ~/source/robos
+node ~/source/robos/scripts/source-shortcuts/source-shortcuts.cjs install app-manager
+```
+
+That adds **App Manager \*FS** to the app grid (the first run also downloads the shared Electron once). Open it, choose **Run from source**, pick your clone (App Manager finds `~/source/robos*`, `~/src`, `~/code` and `~/robos*` on its own), and press **Add \*FS** on the apps you want, or select several and use **Add \*FS for selected**. Each app appears as `<App> *FS` in a **RobOS (From Source)** app-grid folder.
+
+- After `git pull`, just reopen the app: it runs the new code. If the pull changed the app's `package.json`, a small window installs its dependencies first.
+- App Manager rewrites your \*FS entries each time it starts, so renamed apps and new icons show up on their own. Apps added to the repo appear in the **Run from source** list.
+- Run your \*FS apps from a worktree (`git worktree add ~/source/robos-apps main`) if you rebase in your main checkout: the entries run whatever is checked out where they point.
+
 ## Add "(From Source)" shortcuts on Windows, GNOME or macOS
 
-`scripts/source-shortcuts/source-shortcuts.cjs` adds an entry for apps in your clone, named `<App> *FS` on GNOME (the app grid shows few characters) and `RobOS <App> (From Source)` on Windows and macOS,: to the Start menu on Windows, to a **RobOS (From Source)** folder in the GNOME app grid, or to `~/Applications/RobOS (From Source)` on macOS. Add `--desktop` to put an icon on the desktop as well. Each entry starts the app from your clone on one shared Electron, which the script installs once in `scripts/source-shortcuts`. Nothing else is installed up front: the first time you open an app, a small setup window installs that app's dependencies and then opens it. Its icon is the app's own icon in the menu, on the desktop, on the taskbar or dock button and on the window.
+`scripts/source-shortcuts/source-shortcuts.cjs` adds an entry for apps in your clone, named `<App> *FS` on GNOME (the app grid shows few characters) and `RobOS <App> (From Source)` on Windows and macOS: to the Start menu on Windows, to a **RobOS (From Source)** folder in the GNOME app grid, or to `~/Applications/RobOS (From Source)` on macOS. Add `--desktop` to put an icon on the desktop as well. Each entry starts the app from your clone on one shared Electron, which the script installs once in `scripts/source-shortcuts`. Nothing else is installed up front: the first time you open an app, a small setup window installs that app's dependencies and then opens it. Its icon is the app's own icon in the menu, on the desktop, on the taskbar or dock button and on the window.
 
 ```bash
 node scripts/source-shortcuts/source-shortcuts.cjs list                            # apps and existing shortcuts

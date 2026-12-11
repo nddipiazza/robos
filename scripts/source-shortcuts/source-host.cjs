@@ -36,6 +36,8 @@ if (process.platform === 'linux') {
   app.setName(common.wmClass(id));
   app.setName = () => {};
   if (app.setDesktopName) app.setDesktopName(`${common.wmClass(id)}.desktop`);
+  // App Manager (and others) name their own desktop entry; this window belongs to the *FS one.
+  app.setDesktopName = () => {};
 } else app.setName(name);
 
 if (process.platform === 'win32') {
@@ -117,5 +119,10 @@ function start() {
       app.on('before-quit', () => server.close());
     });
     app.on('window-all-closed', () => app.quit());
-  } else require(path.join(dir, pkg.main || 'main.js'));
+  } else {
+    // --app=<id> was for this host. App Manager reads --app= as "host this installed app", so
+    // the app's own main.js must not see it.
+    process.argv = process.argv.filter(arg => !arg.startsWith('--app='));
+    require(path.join(dir, pkg.main || 'main.js'));
+  }
 }

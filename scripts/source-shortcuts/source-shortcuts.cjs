@@ -32,7 +32,22 @@ function catalog(root = common.repo) {
   return sourceCatalog(root).map(item => ({ id: item.sourceId, catalogId: item.id, label: item.label, group: item.group, description: item.description, iconSvg: item.iconSvg,
     // Sibling packages the app loads by path (robos-lib, robos-ui, …); their npm dependencies
     // are set up on first launch along with the app's. Same scan App Manager packages apps by.
-    libs: () => dependencies(item.id, root).filter(lib => fs.existsSync(path.join(root, 'packages', lib, 'package.json'))) }));
+    libs: () => dependencies(item.id, root).filter(lib => fs.existsSync(path.join(root, 'packages', lib, 'package.json'))) }))
+    .concat(appManager(root));
+}
+
+/**
+ * App Manager is not a catalog app (it installs them), but a developer runs it from the clone
+ * too: "App Manager *FS" is the one entry to add by hand, and its "Run from source" view adds
+ * the rest.
+ */
+function appManager(root) {
+  const dir = path.join(root, 'packages/app-manager');
+  if (!fs.existsSync(path.join(dir, 'main.js'))) return [];
+  let iconSvg = null;
+  try { iconSvg = require(path.join(root, 'packages/robos-icons')).getAllIcons().find(icon => icon.appId === 'app-manager')?.iconSvg || null; } catch {}
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+  return [{ id: 'app-manager', catalogId: 'app-manager', label: 'App Manager', group: 'System & security', description: pkg.description || '', iconSvg, libs: () => [] }];
 }
 
 // ── Desktop Entry escaping (same rules as packages/app-manager/lib/integration.cjs) ──
