@@ -28,11 +28,11 @@ const COLUMNS = {
   modified: { label: 'Modified', width: 150, sort: 'date' },
   accessed: { label: 'Accessed', width: 150, sort: 'date' },
 };
-const DEFAULT_COLUMNS = ['title', 'username', 'password', 'url', 'notes', 'modified'];
+const DEFAULT_COLUMNS = ['title', 'username', 'password', 'url', 'notes', 'created', 'modified'];
 
 const prefs = Object.assign(
   {
-    sortCol: 'modified',
+    sortCol: 'created',
     sortDir: 'desc',
     columns: DEFAULT_COLUMNS.slice(),
     widths: {},
@@ -46,7 +46,7 @@ const prefs = Object.assign(
 );
 prefs.columns = (prefs.columns || []).filter(c => COLUMNS[c]);
 if (!prefs.columns.length) prefs.columns = DEFAULT_COLUMNS.slice();
-if (!COLUMNS[prefs.sortCol]) prefs.sortCol = 'modified';
+if (!COLUMNS[prefs.sortCol]) prefs.sortCol = 'created';
 
 function savePrefs() {
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
