@@ -24,9 +24,11 @@ Every map scene consists of:
 - For grid-based scenes, use `assets/sprites/rgba/tiles.png`.
 
 ### 2. Script Blueprint
-Set viewport and grid constants:
+Use `DungeonMap.gd` for a town that fits the existing dungeon and town runner. For a standalone map, extend `GridMovement.gd` and set its viewport and grid constants:
 
 ```gdscript
+extends "res://scripts/GridMovement.gd"
+
 const TILE_SIZE := 16
 const MAP_PX    := 1984
 const MAP_TILES := 124
@@ -36,6 +38,8 @@ const VH        := 240
 @export var spawn_tile   : Vector2i = Vector2i(10, 10)
 @export var spawn_facing : String   = "down"
 ```
+
+Keep the map's input gates, walkability, camera target, and transition rules in its script. Use the inherited `_movement_direction()` to sample a held direction and pass the map's candidate, walkability method, and camera destination to `_try_grid_step()`. Call `_advance_grid_step(delta / MOVE_DURATION)` while moving. Run arrival effects on the frame it returns true. See `WorldMap.gd` for a wrapping map and `ThroneRoom.gd` for a bounded room.
 
 ### 3. Scene Entry & Transition Wiring
 In `_ready()`:
