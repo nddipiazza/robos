@@ -20,7 +20,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const common = require('./common.cjs');
 const icons = require('./icons.cjs');
-const { missingDeps } = require('./deps.cjs');
+const { setupNeeded } = require('./deps.cjs');
 const { parseList, formatList } = require('../../packages/app-manager/lib/gnome.cjs');
 
 const MENU_CATEGORIES = { 'Everyday & business': 'Office', 'Games & game tools': 'Game', 'AI & agents': 'Development',
@@ -29,7 +29,7 @@ const MENU_CATEGORIES = { 'Everyday & business': 'Office', 'Games & game tools':
 /** Every Electron app in packages/, named the way App Manager names it. */
 function catalog(root = common.repo) {
   const { sourceCatalog, dependencies } = require('../app-manager/publish-catalog.cjs');
-  return sourceCatalog(root).map(item => ({ id: item.sourceId, label: item.label, group: item.group, description: item.description,
+  return sourceCatalog(root).map(item => ({ id: item.sourceId, catalogId: item.id, label: item.label, group: item.group, description: item.description, iconSvg: item.iconSvg,
     // Sibling packages the app loads by path (robos-lib, robos-ui, …); their npm dependencies
     // are set up on first launch along with the app's. Same scan App Manager packages apps by.
     libs: () => dependencies(item.id, root).filter(lib => fs.existsSync(path.join(root, 'packages', lib, 'package.json'))) }));
@@ -266,21 +266,34 @@ function remove({ ids = [], platform = process.platform, home = os.homedir(), en
   return { removed };
 }
 
-function list({ platform = process.platform, home = os.homedir(), env = process.env, apps = catalog(), log = console.log } = {}) {
+function list({ platform = process.platform, home = os.homedir(), env = process.env, apps = catalog(), log = console.log, json = false } = {}) {
   const manifest = readManifest(common.locations({ platform, home, env }));
-  for (const app of apps) {
+  const rows = apps.map(app => {
     const dir = path.join(common.repo, 'packages', app.id);
-    // "setup" = dependencies get installed the first time the app is opened.
+    // "setup" = dependencies get installed the next time the app is opened.
     const libs = manifest.apps[app.id]?.libs || [];
-    const deps = [dir, ...libs.map(lib => path.join(common.repo, 'packages', lib))].some(d => missingDeps(d).length) ? 'setup' : 'ready';
-    const mark = manifest.apps[app.id] ? (manifest.apps[app.id].desktop ? 'menu+desktop' : 'menu') : '-';
-    log(`${app.id.padEnd(34)} ${deps}  ${mark.padEnd(12)}  ${common.displayName(app.label)}`);
+    const ready = ![dir, ...libs.map(lib => path.join(common.repo, 'packages', lib))].some(d => setupNeeded(d).length);
+    // Only entries that run from this clone count; another clone's entries are its own.
+    const record = manifest.apps[app.id]?.repo === common.repo ? manifest.apps[app.id] : null;
+    return { app, ready, record };
+  });
+  // Machine-readable form for App Manager's "Run from source" view.
+  if (json) {
+    log(JSON.stringify({ repo: common.repo, apps: rows.map(({ app, ready, record }) => ({ id: app.id, catalogId: app.catalogId || app.id,
+      label: app.label, name: common.displayName(app.label, platform), group: app.group, description: app.description || '',
+      iconSvg: typeof app.iconSvg === 'string' && app.iconSvg.length < 16000 ? app.iconSvg : null,
+      ready, shortcut: !!record, desktop: !!record?.desktop })) }));
+    return;
+  }
+  for (const { app, ready, record } of rows) {
+    const mark = record ? (record.desktop ? 'menu+desktop' : 'menu') : '-';
+    log(`${app.id.padEnd(34)} ${ready ? 'ready' : 'setup'}  ${mark.padEnd(12)}  ${common.displayName(app.label, platform)}`);
   }
 }
 
 function main(argv) {
   const flags = new Set(argv.filter(arg => arg.startsWith('--')));
-  const known = new Set(['--desktop', '--dry-run', '--help']);
+  const known = new Set(['--desktop', '--dry-run', '--help', '--json']);
   const bad = [...flags].filter(flag => !known.has(flag));
   const [command = 'install', ...ids] = argv.filter(arg => !arg.startsWith('--'));
   if (flags.has('--help') || bad.length || !['install', 'remove', 'list'].includes(command)) {
@@ -290,11 +303,12 @@ function main(argv) {
             --desktop     also put an icon on the desktop
             --dry-run     only print what would be installed
   remove    Delete the entries, desktop icons and icon files this script created (all when no IDs).
-  list      Show every app, "ready" or "setup" (installs on first launch), and which shortcuts exist.`);
+  list      Show every app, "ready" or "setup" (installs on first launch), and which shortcuts exist.
+            --json        as JSON (what App Manager reads for its "Run from source" view)`);
     if (bad.length) console.error(`Unknown option: ${bad.join(', ')}`);
     return flags.has('--help') && !bad.length ? 0 : 2;
   }
-  if (command === 'list') { list(); return 0; }
+  if (command === 'list') { list({ json: flags.has('--json') }); return 0; }
   if (command === 'remove') { remove({ ids }); return 0; }
   console.log(`RobOS (From Source) shortcuts for ${common.repo}`);
   const { menu } = install({ ids, desktop: flags.has('--desktop'), dryRun: flags.has('--dry-run') });

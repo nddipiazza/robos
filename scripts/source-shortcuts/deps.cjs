@@ -14,6 +14,32 @@ function missingDeps(dir) {
     !fs.existsSync(path.join(dir, 'node_modules', name, 'package.json')));
 }
 
+// Hash of package.json at the last successful setup, so a pull that bumps a dependency's
+// version (not only one that adds a dependency) sets the app up again on its next launch.
+const STAMP = 'node_modules/.robos-source-deps';
+const manifestHash = dir => { try { return require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(dir, 'package.json'))).digest('hex'); } catch { return null; } };
+function markSetUp(dir) {
+  const hash = manifestHash(dir);
+  if (hash && fs.existsSync(path.join(dir, 'node_modules'))) try { fs.writeFileSync(path.join(dir, STAMP), hash); } catch {}
+}
+
+/**
+ * Why packages/<id> needs `npm install` before it runs: its missing dependencies, or
+ * ['package.json changed'] when every dependency is present but package.json differs from the
+ * last setup. A package set up before stamps existed is stamped now rather than reinstalled.
+ */
+function setupNeeded(dir) {
+  const missing = missingDeps(dir);
+  if (missing.length) return missing;
+  let pkg;
+  try { pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')); } catch { return []; }
+  if (!Object.keys(pkg.dependencies || {}).some(name => name !== 'electron')) return [];
+  let stamp = null;
+  try { stamp = fs.readFileSync(path.join(dir, STAMP), 'utf8').trim(); } catch {}
+  if (stamp === null) { markSetUp(dir); return []; }
+  return stamp === manifestHash(dir) ? [] : ['package.json changed'];
+}
+
 /**
  * npm install in `dir`. A package with no node_modules yet gets runtime dependencies only
  * (--omit=dev); one that has some keeps its dev dependencies, which --omit=dev would prune.
@@ -40,8 +66,8 @@ function installDeps(dir, { onOutput = () => {}, nodeDir = null, env = process.e
     child.stdout.on('data', data => onOutput(String(data)));
     child.stderr.on('data', data => onOutput(String(data)));
     child.on('error', error => { onOutput(`${error.message}\n`); resolve(1); });
-    child.on('close', code => resolve(code ?? 1));
+    child.on('close', code => { if (code === 0) markSetUp(dir); resolve(code ?? 1); });
   });
 }
 
-module.exports = { missingDeps, installDeps };
+module.exports = { missingDeps, setupNeeded, markSetUp, installDeps };

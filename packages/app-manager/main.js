@@ -8,6 +8,7 @@ const { paths } = require('./lib/paths.cjs');
 const { integration } = require('./lib/integration.cjs');
 const { Manager } = require('./lib/manager.cjs');
 const { activeApps } = require('./lib/leases.cjs');
+const { source: sourceMode } = require('./lib/source.cjs');
 const locations = paths();
 const id = process.argv.find(arg => arg.startsWith('--app='))?.slice(6);
 if (id) {
@@ -99,6 +100,21 @@ if (id) {
         return manager.install(ids);
       });
       ipcMain.handle('manager:cancel', () => manager.cancel());
+      // Run from source: "<App> *FS" entries that run each app from a git clone (lib/source.cjs).
+      const source = sourceMode({ root: locations.root });
+      ipcMain.handle('source:state', () => source.state());
+      ipcMain.handle('source:use', async (_event, dir) => {
+        if (dir === undefined) {
+          const found = source.detectClones();
+          const { canceled, filePaths } = await dialog.showOpenDialog(window, { title: 'Choose your RobOS clone', properties: ['openDirectory'],
+            defaultPath: found[0] || path.join(os.homedir(), 'source') });
+          if (canceled || !filePaths[0]) return source.state();
+          dir = filePaths[0];
+        }
+        source.use(dir);
+        return source.state();
+      });
+      ipcMain.handle('source:set', async (_event, ids, on) => { await source.set(ids, !!on); return source.state(); });
       ipcMain.handle('manager:uninstall', (_event, id) => remove(id));
       ipcMain.handle('manager:uninstall-all', () => remove([], true));
       ipcMain.handle('manager:launch', (_event, id) => launchApp(id));
@@ -150,6 +166,7 @@ if (id) {
         const { registerSnapshotIPC, startDebugServer } = require('/usr/local/share/robos/robos-lib/dom-snapshot');
         registerSnapshotIPC(window); startDebugServer(window, 19207, 'app-manager');
       } catch { /* Shared diagnostics are optional in standalone builds. */ }
+      source.refresh().catch(error => logger.warn({ err: error }, 'Could not refresh *FS entries'));
       const requested = removeRequested(process.argv); if (requested) await remove(requested);
     }).catch(error => { dialog.showErrorBox('RobOS App Manager', error.stack || error.message); app.quit(); });
     app.on('window-all-closed', () => app.quit());
