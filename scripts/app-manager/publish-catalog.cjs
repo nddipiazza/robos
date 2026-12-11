@@ -50,7 +50,6 @@ function dependencies(id, root = repo) {
 function sourceCatalog(root = repo, platform = process.platform) {
   const icons = require(path.join(root, 'packages/robos-icons')).getAllIcons();
   const exclude = new Set(['app-manager', 'app-launcher', 'robos-desktop', 'pass-unlock']);
-  if (platform !== 'linux') exclude.add('gnome-desktop-installer');
   return fs.readdirSync(path.join(root, 'packages')).flatMap(id => {
     const dir = path.join(root, 'packages', id);
     if (exclude.has(id) || !fs.existsSync(path.join(dir, 'package.json'))) return [];
