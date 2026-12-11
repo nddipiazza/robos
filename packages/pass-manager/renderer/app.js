@@ -564,10 +564,12 @@ async function doBindHardwareKeyNow() {
 }
 
 function showPanel(name) {
-  ['empty', 'unlock', 'setup', 'entry', 'form', 'dbinfo', 'import', 'sync'].forEach((p) => {
+  ['empty', 'unlock', 'setup', 'entry', 'form', 'dbinfo', 'sync'].forEach((p) => {
     const el = $(`panel-${p}`);
     if (el) el.classList.toggle('hidden', p !== name);
   });
+  // A locked or missing vault can't take an import, so drop the popup if it is open.
+  if ((name === 'unlock' || name === 'setup') && isImportModalOpen()) closeImportModal();
 }
 
 // ── Shared helpers ──────────────────────────────────────────────────────────
@@ -638,6 +640,28 @@ function initImportPanel() {
   $('import-src-pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') runImport(false); });
   $('btn-import-preview').addEventListener('click', () => runImport(true));
   $('btn-import-run').addEventListener('click', () => runImport(false));
+
+  // The import screen is a popup over the app: close it with ✕, Close, Esc or a click outside it.
+  $('btn-import-close-x').addEventListener('click', closeImportModal);
+  $('btn-import-close').addEventListener('click', closeImportModal);
+  $('import-modal').addEventListener('mousedown', (e) => {
+    if (e.target === $('import-modal')) closeImportModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isImportModalOpen()) {
+      e.preventDefault();
+      closeImportModal();
+    }
+  });
+}
+
+function isImportModalOpen() {
+  return !$('import-modal').classList.contains('hidden');
+}
+
+function closeImportModal() {
+  $('import-modal').classList.add('hidden');
+  $('import-src-pw').value = '';
 }
 
 function showImportError(text) {
@@ -672,7 +696,7 @@ async function openImportPanel() {
   $('import-target-name').textContent = st.dbFileName;
   $('import-src-pw').value = '';
   setImportSource(importSource && importSource !== st.dbPath ? importSource : '');
-  showPanel('import');
+  $('import-modal').classList.remove('hidden');
   await renderImportCandidates();
 }
 

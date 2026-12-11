@@ -251,53 +251,6 @@
           </div>
         </div>
 
-        <!-- QUICK IMPORT ALL PANEL -->
-        <div id="panel-import" class="hidden">
-          <div class="setup-wrap wide-wrap">
-            <h2 class="setup-title left">Import All From Another KeePassXC Database</h2>
-            <p class="setup-desc left">
-              Copies every group and entry from another <code>.kdbx</code> file into <strong id="import-target-name">this keystore</strong>.
-              Entries are matched by their KeePass UUID: new ones are added, and when both files hold the same entry the newer edit wins.
-              Nothing is removed from this keystore, and the other file is not changed.
-            </p>
-
-            <div class="section-label">Recent databases</div>
-            <div id="import-candidates" class="candidate-list"></div>
-
-            <div class="section-label">Or choose a file</div>
-            <div class="file-pick-row">
-              <div id="import-source-path" class="unlock-path file-path-box">No database selected</div>
-              <button id="btn-import-browse" class="btn-sm">📂 Browse…</button>
-            </div>
-
-            <div id="import-cred-fields">
-              <label class="checkbox-line">
-                <input type="checkbox" id="import-same-pw">
-                <span>It uses the <strong>same master password</strong> as this keystore</span>
-              </label>
-              <div id="import-pw-row" class="form-row">
-                <label for="import-src-pw">Master password of the database to import</label>
-                <input id="import-src-pw" type="password" placeholder="Leave blank if it is already unlocked here">
-              </div>
-              <div class="form-row">
-                <label>Key file (optional)</label>
-                <div class="file-pick-row">
-                  <div id="import-keyfile" class="unlock-path file-path-box">None</div>
-                  <button id="btn-import-keyfile" class="btn-sm">Choose…</button>
-                  <button id="btn-import-keyfile-clear" class="btn-sm">Clear</button>
-                </div>
-              </div>
-            </div>
-
-            <div id="import-error" class="error hidden"></div>
-            <div class="btn-row-spread">
-              <button id="btn-import-preview" class="btn-secondary" disabled>🔍 Preview Changes</button>
-              <button id="btn-import-run" class="btn-primary" disabled>⇣ Import All</button>
-            </div>
-            <div id="import-result" class="result-box hidden"></div>
-          </div>
-        </div>
-
         <!-- ROBOS SERVER SYNC PANEL -->
         <div id="panel-sync" class="hidden">
           <div class="setup-wrap wide-wrap">
@@ -485,6 +438,61 @@
       </div>
     </div>
   </div>
+  <!-- QUICK IMPORT ALL POPUP -->
+  <div id="import-modal" class="modal-backdrop hidden">
+    <div id="panel-import" class="modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+      <div class="modal-header">
+        <h2 id="import-modal-title" class="setup-title left">Import All From Another KeePassXC Database</h2>
+        <button id="btn-import-close-x" class="modal-close" title="Close (Esc)" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="setup-desc left">
+          Copies every group and entry from another <code>.kdbx</code> file into <strong id="import-target-name">this keystore</strong>.
+          Entries are matched by their KeePass UUID: new ones are added, and when both files hold the same entry the newer edit wins.
+          Nothing is removed from this keystore, and the other file is not changed.
+        </p>
+
+        <div class="section-label">Recent databases</div>
+        <div id="import-candidates" class="candidate-list"></div>
+
+        <div class="section-label">Or choose a file</div>
+        <div class="file-pick-row">
+          <div id="import-source-path" class="unlock-path file-path-box">No database selected</div>
+          <button id="btn-import-browse" class="btn-sm">📂 Browse…</button>
+        </div>
+
+        <div id="import-cred-fields">
+          <label class="checkbox-line">
+            <input type="checkbox" id="import-same-pw">
+            <span>It uses the <strong>same master password</strong> as this keystore</span>
+          </label>
+          <div id="import-pw-row" class="form-row">
+            <label for="import-src-pw">Master password of the database to import</label>
+            <input id="import-src-pw" type="password" placeholder="Leave blank if it is already unlocked here">
+          </div>
+          <div class="form-row">
+            <label>Key file (optional)</label>
+            <div class="file-pick-row">
+              <div id="import-keyfile" class="unlock-path file-path-box">None</div>
+              <button id="btn-import-keyfile" class="btn-sm">Choose…</button>
+              <button id="btn-import-keyfile-clear" class="btn-sm">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="import-error" class="error hidden"></div>
+        <div class="btn-row-spread">
+          <button id="btn-import-preview" class="btn-secondary" disabled>🔍 Preview Changes</button>
+          <button id="btn-import-run" class="btn-primary" disabled>⇣ Import All</button>
+        </div>
+        <div id="import-result" class="result-box hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-import-close" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
