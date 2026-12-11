@@ -12,36 +12,24 @@ schema_type: CollectionPage
 <div class="wrap security-hub">
   <header class="page-h">
     <h1>RobOS Security</h1>
-    <p>Unlock your passwords with a physical key, share a self-hosted app with invited users, and control how your devices and AI tools handle sensitive data.</p>
+    <p>RobOS keeps your credentials, devices, network traffic, and AI prompts under your control. Passwords unlock with a physical key, self-hosted apps are shared only with invited accounts, and sensitive data is encrypted or stripped before it leaves your machine.</p>
+    <ul class="security-summary" aria-label="Security features at a glance">
+      <li><a href="#keys-and-passwords"><strong>Hardware-key unlock</strong><span>Open your KeePassXC vault with a YubiKey or FIDO2 touch, with or without a master password.</span></a></li>
+      <li><a href="#keys-and-passwords"><strong>Hardware-backed SSH and signing</strong><span>Create FIDO2 SSH keys, sign Git commits, and require a key touch for PAM approval.</span></a></li>
+      <li><a href="#network-security"><strong>Invite-only remote access</strong><span>Share an app through an outbound tunnel; the gateway checks each Google sign-in against the invitation list.</span></a></li>
+      <li><a href="#network-security"><strong>Per-app VPN kill switch</strong><span>Run selected apps in their own network namespace; the kernel blocks their traffic if OpenVPN stops.</span></a></li>
+      <li><a href="#network-security"><strong>Mutual-TLS device mesh</strong><span>Connect your machines with certificate-pinned peers across networks.</span></a></li>
+      <li><a href="#data-and-agents"><strong>Encrypted settings sync</strong><span>Credential fields are stripped and synced files are encrypted with your vault passphrase.</span></a></li>
+      <li><a href="#data-and-agents"><strong>Prompt Security Guard</strong><span>Redact or block credentials, personal data, and prompt-injection patterns in AI flows.</span></a></li>
+      <li><a href="#data-and-agents"><strong>Agent profiles and code review</strong><span>Run commands in a throwaway home directory, and tie review approvals to the commit under test.</span></a></li>
+    </ul>
     <nav class="app-pills" aria-label="On this page">
-      <a href="#google-docs-sign-in">Google Docs sign-in example</a>
       <a href="#keys-and-passwords">Passwords and hardware keys</a>
       <a href="#network-security">Network security</a>
       <a href="#data-and-agents">Data and AI</a>
+      <a href="#google-docs-sign-in">Google Docs sign-in example</a>
     </nav>
   </header>
-
-  <section class="security-section" id="google-docs-sign-in" aria-labelledby="google-docs-heading">
-    <article class="card security-story">
-      <div>
-        <p class="eyebrow">RobOS Shopping Lists</p>
-        <h2 id="google-docs-heading">A Google Doc became the front door to our app</h2>
-        <p>We put an <strong>Open Grocery Interactive Add/Remove Form</strong> button at the top of a private shopping-list Doc. On a phone, family members could read the list in Google Docs, then tap the button to open the live app running on our home server.</p>
-        <p><strong>In the first version,</strong> an outbound Cloudflare Quick Tunnel gave the app a temporary HTTPS address. Drive sharing controlled who could open the Doc. The button carried a secret link that RobOS exchanged for a browser session. Anyone who had that link could use it while the tunnel was running.</p>
-        <p><strong>With Google single sign-on (SSO),</strong> the same button points to a stable address on a named tunnel. The gateway offers <strong>Sign in with Google</strong> and checks the verified email against the app’s invitation list. A forwarded link still asks for an invited account. Drive sharing and app invitations can be granted or revoked separately.</p>
-        <div class="security-actions">
-          <a class="btn btn-sm" href="{{ '/security/remote-access/#google-docs' | relative_url }}">Set up the Google Docs launcher</a>
-          <a class="security-link" href="{{ '/blog/robos-shopping-lists-android-pwa-google-gated-voice-sync/' | relative_url }}">Read about the Quick Tunnel prototype</a>
-        </div>
-      </div>
-      <figure class="security-preview">
-        <a href="{{ '/assets/blog/shopping-lists/06-google-doc-timestamped-table.png' | relative_url }}">
-          <img src="{{ '/assets/blog/shopping-lists/06-google-doc-timestamped-table.png' | relative_url }}" alt="Original Grocery Shopping List document with the Open Grocery Interactive Add/Remove Form link above the shopping list" width="980" height="860" loading="lazy">
-        </a>
-        <figcaption>The original Grocery Doc with the launch button above the list.</figcaption>
-      </figure>
-    </article>
-  </section>
 
   <section class="security-section" id="keys-and-passwords" aria-labelledby="keys-heading">
     <h2 id="keys-heading">Passwords and hardware keys</h2>
@@ -131,6 +119,28 @@ schema_type: CollectionPage
         <a class="security-link" href="{{ '/code-review/evidence-based/' | relative_url }}">Read the review and approval workflow</a>
       </article>
     </div>
+  </section>
+
+  <section class="security-section" id="google-docs-sign-in" aria-labelledby="google-docs-heading">
+    <article class="card security-story">
+      <div>
+        <p class="eyebrow">RobOS Shopping Lists</p>
+        <h2 id="google-docs-heading">A Google Doc became the front door to our app</h2>
+        <p>We put an <strong>Open Grocery Interactive Add/Remove Form</strong> button at the top of a private shopping-list Doc. On a phone, family members could read the list in Google Docs, then tap the button to open the live app running on our home server.</p>
+        <p><strong>In the first version,</strong> an outbound Cloudflare Quick Tunnel gave the app a temporary HTTPS address. Drive sharing controlled who could open the Doc. The button carried a secret link that RobOS exchanged for a browser session. Anyone who had that link could use it while the tunnel was running.</p>
+        <p><strong>With Google single sign-on (SSO),</strong> the same button points to a stable address on a named tunnel. The gateway offers <strong>Sign in with Google</strong> and checks the verified email against the app’s invitation list. A forwarded link still asks for an invited account. Drive sharing and app invitations can be granted or revoked separately.</p>
+        <div class="security-actions">
+          <a class="btn btn-sm" href="{{ '/security/remote-access/#google-docs' | relative_url }}">Set up the Google Docs launcher</a>
+          <a class="security-link" href="{{ '/blog/robos-shopping-lists-android-pwa-google-gated-voice-sync/' | relative_url }}">Read about the Quick Tunnel prototype</a>
+        </div>
+      </div>
+      <figure class="security-preview">
+        <a href="{{ '/assets/blog/shopping-lists/06-google-doc-timestamped-table.png' | relative_url }}">
+          <img src="{{ '/assets/blog/shopping-lists/06-google-doc-timestamped-table.png' | relative_url }}" alt="Original Grocery Shopping List document with the Open Grocery Interactive Add/Remove Form link above the shopping list" width="980" height="860" loading="lazy">
+        </a>
+        <figcaption>The original Grocery Doc with the launch button above the list.</figcaption>
+      </figure>
+    </article>
   </section>
 </div>
 <script>
