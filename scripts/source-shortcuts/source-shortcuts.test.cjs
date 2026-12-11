@@ -57,7 +57,7 @@ test('Linux: menu entry, desktop icon, hicolor icons and GNOME folder share one 
   const home = tempHome(), sys = stubSystem(), env = { XDG_CURRENT_DESKTOP: 'ubuntu:GNOME' };
   install({ ids: ['camera-watch'], desktop: true, platform: 'linux', home, env, sys, apps: [APP], log: () => {} });
   const entry = fs.readFileSync(path.join(home, '.local/share/applications/robos-source-camera-watch.desktop'), 'utf8');
-  assert.match(entry, /^Name=RobOS Camera Watch \(From Source\)$/m);
+  assert.match(entry, /^Name=Camera Watch \*FS$/m);
   assert.match(entry, /^StartupWMClass=robos-source-camera-watch$/m);
   assert.match(entry, /^Icon=robos-source-camera-watch$/m);
   assert.match(entry, /--class=robos-source-camera-watch/);

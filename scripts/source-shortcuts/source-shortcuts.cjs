@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Start menu / app grid / Applications entries (and optional desktop icons) that run each
-// RobOS app from this git clone. Every entry is named "RobOS <App> (From Source)" and uses
+// RobOS app from this git clone. Entries are named "<App> *FS" on GNOME and
+// "RobOS <App> (From Source)" on Windows/macOS (common.displayName), and use
 // the app's own icon on the menu entry, the desktop icon, the taskbar/dock and the window.
 //
 //   node scripts/source-shortcuts/source-shortcuts.cjs install [app-id ...] [--desktop] [--dry-run]
@@ -122,14 +123,14 @@ function linuxApp(app, { dir, electron, loc, desktopDir }) {
   }
   if (fs.existsSync(svg)) { const file = path.join(loc.icons, `scalable/apps/${name}.svg`); write(file, fs.readFileSync(svg)); files.push(file); }
   const entry = ['[Desktop Entry]', 'Version=1.5', 'Type=Application',
-    `Name=${desktopValue(common.displayName(app.label))}`, `GenericName=${desktopValue(app.label)}`,
+    `Name=${desktopValue(common.displayName(app.label, 'linux'))}`, `GenericName=${desktopValue(app.label)}`,
     `Comment=${desktopValue(app.description || `${app.label}, run from ${common.repo}`)}`,
     `TryExec=${desktopValue(electron)}`,
     // --class sets WM_CLASS before main.js runs; source-host.cjs keeps it that way.
     `Exec=${[electron, '--no-sandbox', `--class=${common.wmClass(app.id)}`, common.host, `--app=${app.id}`].map(quoteExec).join(' ')}`,
     `Path=${desktopValue(dir)}`, `Icon=${name}`, 'Terminal=false', 'StartupNotify=true',
     `StartupWMClass=${common.wmClass(app.id)}`, `Categories=${MENU_CATEGORIES[app.group] || 'Utility'};`,
-    'Keywords=RobOS;Source;Dev;', `X-RobOS-Source-App=${app.id}`, ''].join('\n');
+    'Keywords=RobOS;Source;Dev;FS;', `X-RobOS-Source-App=${app.id}`, ''].join('\n');
   const menuFile = path.join(loc.menu, `${common.wmClass(app.id)}.desktop`);
   write(menuFile, entry, 0o755); files.push(menuFile);
   if (desktopDir) {
@@ -140,13 +141,13 @@ function linuxApp(app, { dir, electron, loc, desktopDir }) {
 }
 
 function macApp(app, { dir, electron, loc, desktopDir }) {
-  const bundle = path.join(loc.menu, `${common.fileName(app.label)}.app`);
+  const bundle = path.join(loc.menu, `${common.fileName(app.label, 'darwin')}.app`);
   rm(bundle);
   const plist = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>${xml(common.displayName(app.label))}</string>
-  <key>CFBundleDisplayName</key><string>${xml(common.displayName(app.label))}</string>
+  <key>CFBundleName</key><string>${xml(common.displayName(app.label, 'darwin'))}</string>
+  <key>CFBundleDisplayName</key><string>${xml(common.displayName(app.label, 'darwin'))}</string>
   <key>CFBundleIdentifier</key><string>${common.appUserModelId(app.id)}</string>
   <key>CFBundleExecutable</key><string>launch</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -161,7 +162,7 @@ function macApp(app, { dir, electron, loc, desktopDir }) {
   if (fs.existsSync(png)) write(path.join(bundle, 'Contents/Resources/icon.icns'), icons.pngToIcns(fs.readFileSync(png)));
   const files = [bundle];
   if (desktopDir) {
-    const link = path.join(desktopDir, `${common.fileName(app.label)}.app`);
+    const link = path.join(desktopDir, `${common.fileName(app.label, 'darwin')}.app`);
     rm(link);
     try { fs.mkdirSync(desktopDir, { recursive: true }); fs.symlinkSync(bundle, link); files.push(link); } catch {}
   }
@@ -173,8 +174,8 @@ function windowsLink(app, { dir, electron, loc, desktopDir }) {
   const icon = fs.existsSync(png) ? icons.ensureIco(png, loc.icons, common.icoName(app.id)) : electron;
   const base = { target: electron, args: `"${common.host}" --app=${app.id}`, cwd: dir,
     description: `${app.label}, run from ${common.repo}`, icon, appUserModelId: common.appUserModelId(app.id) };
-  const links = [{ ...base, file: path.join(loc.menu, `${common.fileName(app.label)}.lnk`) }];
-  if (desktopDir) links.push({ ...base, file: path.join(desktopDir, `${common.fileName(app.label)}.lnk`) });
+  const links = [{ ...base, file: path.join(loc.menu, `${common.fileName(app.label, 'win32')}.lnk`) }];
+  if (desktopDir) links.push({ ...base, file: path.join(desktopDir, `${common.fileName(app.label, 'win32')}.lnk`) });
   return { links, icon: icon === electron ? null : icon };
 }
 
@@ -200,7 +201,7 @@ function install({ ids = [], desktop = false, dryRun = false, platform = process
     const old = manifest.apps[app.id];
     // A desktop icon, once asked for, is kept when the entry is refreshed later.
     const wantDesktop = desktop || !!old?.desktop;
-    if (dryRun) { log(`would install ${common.displayName(app.label)}${wantDesktop ? ' (+ desktop icon)' : ''}`); continue; }
+    if (dryRun) { log(`would install ${common.displayName(app.label, platform)}${wantDesktop ? ' (+ desktop icon)' : ''}`); continue; }
     const options = { dir, electron, loc, desktopDir: wantDesktop ? desktopFor() : null };
     let files;
     if (platform === 'win32') {
@@ -236,7 +237,7 @@ function install({ ids = [], desktop = false, dryRun = false, platform = process
     for (const app of done) sys.run(lsregister, ['-f', manifest.apps[app.id].files[0]]);
   }
   writeManifest(loc, manifest);
-  for (const app of done) log(`  ✓ ${common.displayName(app.label)}`);
+  for (const app of done) log(`  ✓ ${common.displayName(app.label, platform)}`);
   return { done, menu: loc.menu };
 }
 
@@ -251,7 +252,7 @@ function remove({ ids = [], platform = process.platform, home = os.homedir(), en
     for (const file of record.files) rm(file);
     if (platform === 'win32') icons.removeIcos(loc.icons, common.icoName(id));
     delete manifest.apps[id]; removed.push(id);
-    log(`  ✗ ${common.displayName(record.label)}`);
+    log(`  ✗ ${common.displayName(record.label, platform)}`);
   }
   if (platform === 'linux' && removed.length) {
     sys.run('gtk-update-icon-cache', ['-f', '-t', loc.icons]);
@@ -284,7 +285,7 @@ function main(argv) {
   const [command = 'install', ...ids] = argv.filter(arg => !arg.startsWith('--'));
   if (flags.has('--help') || bad.length || !['install', 'remove', 'list'].includes(command)) {
     console.log(`Usage: node scripts/source-shortcuts/source-shortcuts.cjs <install|remove|list> [app-id ...] [--desktop] [--dry-run]
-  install   Add "RobOS <App> (From Source)" to the Start menu / app grid / ~/Applications (all apps when no IDs).
+  install   Add "<App> *FS" (GNOME) or "RobOS <App> (From Source)" to the app grid / Start menu / ~/Applications (all apps when no IDs).
             Takes seconds: each app's dependencies are installed the first time it is opened.
             --desktop     also put an icon on the desktop
             --dry-run     only print what would be installed
