@@ -25,7 +25,7 @@ test('runs the clone\'s script to list, add, remove and refresh *FS entries', as
   const home = temp(), root = temp(), clone = fakeClone(path.join(home, 'source/robos-source-apps')), calls = [];
   const shortcuts = new Set(['pass-manager']);
   const run = async (node, args, cwd) => {
-    calls.push([node, path.relative(clone, args[0]), ...args.slice(1), cwd === clone]);
+    calls.push([node, path.relative(clone, args[0]).split(path.sep).join('/'), ...args.slice(1), cwd === clone]);
     const [command, ...ids] = args.slice(1);
     if (command === 'list') return JSON.stringify({ apps: ['pass-manager', 'dev-central'].map(id => ({ id, shortcut: shortcuts.has(id) })) });
     for (const id of ids) command === 'install' ? shortcuts.add(id) : shortcuts.delete(id);
