@@ -96,8 +96,8 @@
     },
     "intro_m03_surface": {
       "speaker": "sable",
-      "text": "Defend the bridges and keep the Colony Hub standing until my rescue ship arrives.",
-      "duration": 4.433,
+      "text": "Defend the bridges. Keep at least one building standing until my rescue ship lands.",
+      "duration": 4.505,
       "path": "res://assets/audio/campaign/hub/intro_m03_surface.wav"
     },
     "intro_m04_orbit": {

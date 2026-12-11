@@ -202,7 +202,7 @@ static func landing_point(mission_index: int) -> Vector2:
 const SURFACE_CALLOUTS := [
 	"Lead Vale's squad through Vesper Gate and bring that Directorate relay down.",
 	"Build up our base, hold off the Directorate raids, and seize the artifact at White Ridge.",
-	"Defend the bridges and keep the Colony Hub standing until my rescue ship arrives.",
+	"Defend the bridges. Keep at least one building standing until my rescue ship lands.",
 	"Escort Bracken's colonist trucks up the northern road to the evacuation ships.",
 	"Clear the infected settlement while we have daylight, and defend the barricades after dark.",
 	"Stockpile crystal between lava surges, pull crews to high ground on my mark, and find the missing miners.",

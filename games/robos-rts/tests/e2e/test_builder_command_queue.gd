@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_mixed_selection()
 	_test_cancel_active()
 	_test_cancel_pending()
+	await _test_group_placement()
 	if DisplayServer.get_name() != "headless":
 		await _test_cancel_input()
 	print("Builder command queue: ", "passed" if failures.is_empty() else failures)
@@ -155,6 +156,60 @@ func _test_cancel_pending() -> void:
 	_check(sim.issue_command([worker.tag], "cancel_construction").ok and sim.players[1].crystal == crystal, "Cancelling an unstarted foundation neither charges nor refunds resources")
 	_check(worker.orders.size() == 1 and worker.orders[0].type == "move", "Pending-site cancellation retains the queued destination")
 
+func _test_group_placement() -> void:
+	sim.reset_state(42, 96, 80)
+	sim.paused = true
+	sim.players[1].crystal = 1000
+	var workers: Array[Dictionary] = []
+	for index in range(5):
+		var start := Vector2(33 - index * 3, 28)
+		var worker: Dictionary = sim.spawn_unit("pioneer", 1, start)
+		sim.issue_command([worker.tag], "move", start + Vector2(0, 6))
+		workers.append(worker)
+	sim.step_ticks(1)
+	var battle = load("res://scenes/RTSMain.tscn").instantiate()
+	root.add_child(battle)
+	if battle.icons and not battle.icons.is_ready:
+		await battle.icons.icons_ready
+	if battle.world_3d:
+		battle.world_3d.set_focus(Vector2(38, 28), 50.0)
+	await process_frame
+	battle.selected_tags.assign(workers.map(func(worker): return worker.tag))
+	battle.pending_ability = "build_silo"
+	var sites := [Vector2(38, 22), Vector2(45, 22), Vector2(51, 26), Vector2(38, 30), Vector2(45, 30)]
+	_send_input({"type": "key", "key": "Alt"})
+	for site in sites:
+		_place_building(battle, site, true, false)
+	_send_input({"type": "key", "key": "Alt", "pressed": false})
+	_check(battle.pending_ability.is_empty(), "Releasing Alt exits repeated build placement")
+	var assigned_sites: Array[Vector2] = []
+	for worker in workers:
+		var types: Array = worker.orders.map(func(order): return order.type)
+		_check(types == ["move", "build"], "Each Pioneer gets one site behind its current task")
+		if types == ["move", "build"]:
+			assigned_sites.append(worker.orders[1].target_pos)
+	for site in sites:
+		_check(assigned_sites.any(func(assigned): return assigned.distance_to(site) < 0.1), "Each Alt-click is assigned once")
+
+	battle.pending_ability = "build_silo"
+	_send_input({"type": "key", "key": "Shift"})
+	_place_building(battle, Vector2(51, 34), false, true)
+	_send_input({"type": "key", "key": "Shift", "pressed": false})
+	_check(workers.filter(func(worker): return worker.orders.size() == 3).size() == 1,
+		"A sixth site queues behind one of the already assigned workers")
+	sim.step_ticks(12 * sim.TICK_RATE)
+	for entry in assigned_sites:
+		var progress: float = _site(entry).get("build_progress", 0.0)
+		_check(progress > 0.0 and progress < 1.0, "All five assigned sites build in parallel")
+	battle.queue_free()
+	await process_frame
+
+func _place_building(battle: Node, site: Vector2, alt: bool, shift: bool) -> void:
+	var screen: Vector2 = battle.world_to_screen(site)
+	for pressed in [true, false]:
+		_send_input({"type": "mouse_button", "button": MOUSE_BUTTON_LEFT, "x": screen.x, "y": screen.y,
+			"pressed": pressed, "alt": alt, "shift": shift})
+
 func _test_cancel_input() -> void:
 	var worker := _fixture()
 	var mineral: Dictionary = sim.spawn_resource("crystal_field", Vector2(42, 38))
@@ -219,6 +274,8 @@ func _test_cancel_input() -> void:
 	_send_input({"type": "key", "key": "Escape"})
 	_send_input({"type": "key", "key": "Escape", "pressed": false})
 	_check(not sim.units.has(site_tag), "Escape cancels a selected foundation")
+	if not battle.icons.is_ready:
+		await battle.icons.icons_ready
 	battle.queue_free()
 	await process_frame
 

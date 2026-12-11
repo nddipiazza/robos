@@ -649,6 +649,10 @@ func _test_defense() -> void:
 	_check(rifle_order.ok, "The garrison can spend starting crystal on reinforcements")
 	_advance(40)
 	_check(sim.players[1].upgrades.weapons == 0 and armory.production_queue[0].progress == 40.0, "Research advances on the evacuation clock")
+	var attacker: Dictionary = sim.spawn_unit("skitterling", 2, hub.pos + Vector2(-6, 0))
+	sim._apply_damage_to_target(attacker, hub, hub.max_hp * 2.0, {}, 1.0)
+	sim._remove_destroyed_unit(attacker)
+	var standing: Array = sim.units.values().filter(func(u): return u.owner == 1 and u.is_structure).map(func(u): return u.pos)
 	var wave_sizes: Array[int] = []
 	for index in Campaign.WAVES.size():
 		sim.tick = int(Campaign.WAVES[index].at) * sim.TICK_RATE - 2
@@ -656,6 +660,11 @@ func _test_defense() -> void:
 		_check(_view().waves_sent == index, "Wave %d waits for its scheduled tick" % (index + 1))
 		sim.step_ticks(1)
 		wave_sizes.append(_view().last_wave_size)
+		if index == 0:
+			_check(_view().status == "playing" and sim.units.values().any(func(unit):
+				return (unit.owner == 2 and not unit.orders.is_empty()
+					and unit.orders[0].type == "attack_move" and unit.orders[0].target_pos in standing)
+			), "After the Hub falls, the first wave attacks a surviving building")
 	_check(wave_sizes == [5, 9, 12, 16, 21, 26, 33, 35, 38, 40, 42, 44, 44, 42, 41, 41, 46],
 		"Seventeen waves ramp up and continue in closer intervals before evacuation: %s" % str(wave_sizes))
 	# The live Brutal playthrough covers combat. Isolate the transport trigger and flight here.
@@ -665,7 +674,8 @@ func _test_defense() -> void:
 	sim.tick = (Campaign.RESCUE_AT - 1) * sim.TICK_RATE
 	_check(_view().rescue_in == 1 and _view().rescue_tag == 0, "The Rampart waits for the evacuation timer")
 	_advance(15)
-	_check(_view().status == "victory" and _view().rescue_tag > 0 and sim.units.has(hub.tag), "Base holds through extraction (%s at %ds, hub HP %.0f)" % [_view().status, sim.sim_time, hub.hp])
+	_check(_view().status == "victory" and _view().rescue_tag > 0 and not sim.units.has(hub.tag),
+		"The rescue ship can land and win after the Hub is destroyed (%s at %ds)" % [_view().status, sim.sim_time])
 	if _view().rescue_tag > 0:
 		var ship := _unit_named("rescue_rampart")
 		_check(not ship.is_empty() and ship.pos.distance_to(Campaign.LANDING_ZONE) <= 2.0, "Rescue ship physically reaches the landing zone")
@@ -787,8 +797,15 @@ func _test_terminal_states() -> void:
 	# Isolate the mission loss rule from the timing of weapon cooldowns.
 	var enemy: Dictionary = sim.spawn_unit("skitterling", 2, hub.pos + Vector2(-6, 0))
 	sim._apply_damage_to_target(enemy, hub, hub.max_hp * 2.0, {}, 1.0)
+	var last_building: Dictionary = sim.spawn_unit("silo", 1, Vector2(134, 151), "", 0.25)
+	for unit in sim.units.values():
+		if unit.owner == 1 and unit.is_structure and unit.tag != last_building.tag:
+			sim._apply_damage_to_target(enemy, unit, unit.max_hp * 2.0, {}, 1.0)
 	_advance(1)
-	_check(_view().status == "defeat", "Losing the original Colony Hub fails the defense mission")
+	_check(_view().status == "playing", "The mission continues while even a single building is under construction")
+	sim._apply_damage_to_target(enemy, last_building, last_building.max_hp * 2.0, {}, 1.0)
+	_advance(1)
+	_check(_view().status == "defeat" and not _army().is_empty(), "Losing the final building fails the defense mission even with surviving troops")
 	var end_tick: int = sim.tick
 	_advance(2)
 	_check(sim.tick == end_tick and not sim.issue_command(_army(), "move", Vector2(45, 63)).ok, "Completed campaign freezes and rejects commands")

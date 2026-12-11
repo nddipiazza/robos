@@ -168,7 +168,7 @@ const CUES := {
 	"quarantine_mireweavers": ["Captain Vale", "Optional objective. Hunt down the Mireweavers for Brood research. They surface after dark, so bring a squad.", 9.5, Vector2.INF],
 	"quarantine_complete": ["Captain Vale", "The last building is clear. It’s safe to bring the settlers home.", 5.0, Vector2.INF],
 	"dig_secured": ["Captain Vale", "Artifact secured. Get it to the evacuation outpost. The Brood are already on the move.", 6.0, Vector2.INF],
-	"siege": ["Pilot Sable", "I'm coming for you, but I need time to reach the outpost. Keep that Colony Hub standing and hold the line.", 7.5, Vector2(120, 120)],
+	"siege": ["Pilot Sable", "I'm coming for you, but I need time to reach the outpost. Keep at least one building standing until I land.", 7.5, Vector2(120, 120)],
 	"distress_north": ["Corporal Rook", "Militia pinned down beyond the north bridge. If you've got a squad to spare, we can still get them out.", 7.0, Vector2.INF],
 	"distress_ruins": ["Captain Vale", "Another distress call from the lowland ruins. Send help before the Brood cut them off.", 6.0, Vector2.INF],
 	"distress_west": ["Corporal Rook", "Last militia squad is up the road from the west bridge. Their signal is fading.", 5.5, Vector2.INF],
@@ -905,17 +905,22 @@ func _step_recovery(engine) -> void:
 		_finish(engine, true, "The White Ridge artifact was secured.", "dig_secured")
 
 func _step_defense(engine) -> void:
-	var hub: Dictionary = engine.units.get(tags_by_id.get("evac_hub", 0), {})
-	if hub.is_empty():
-		_finish(engine, false, "The outpost's Colony Hub was destroyed.")
+	var outpost := _named(engine, "evac_hub")
+	if outpost.is_empty():
+		for unit in engine.units.values():
+			if unit.owner == 1 and unit.is_structure and unit.hp > 0.0:
+				outpost = unit
+				break
+	if outpost.is_empty():
+		_finish(engine, false, "All of your buildings were destroyed.")
 		return
 	_collect_supply_caches(engine, DEFENSE_CACHE_SITES)
 	_recover_artifacts(engine)
-	_step_stranded_squads(engine, hub.pos)
+	_step_stranded_squads(engine, outpost.pos)
 	if difficulty in ["hard", "brutal"]:
-		_step_defense_escalation(engine, hub.pos)
+		_step_defense_escalation(engine, outpost.pos)
 	if waves_sent < WAVES.size() and engine.tick >= int(WAVES[waves_sent].at) * _tick_rate:
-		_send_wave(engine, hub.pos)
+		_send_wave(engine, outpost.pos)
 	if rescue_tag == 0 and engine.tick >= RESCUE_AT * _tick_rate:
 		var ship: Dictionary = engine.spawn_unit("rampart_transport", 1, RESCUE_ENTRY, "rescue_rampart")
 		rescue_tag = ship.tag
@@ -1138,7 +1143,8 @@ func snapshot(engine, viewer: int = 0) -> Dictionary:
 		rescue_in = maxi(0, ceili(float(RESCUE_AT * _tick_rate - engine.tick) / _tick_rate))
 		if viewer == 0 and waves_sent < WAVES.size():
 			next_wave_in = ceili(float(int(WAVES[waves_sent].at) * _tick_rate - engine.tick) / _tick_rate)
-		primary = "Protect the Colony Hub until rescue arrives" if rescue_tag == 0 else "Protect the landing zone"
+		primary = "Hold the outpost until rescue arrives" if rescue_tag == 0 else "Protect the landing zone"
+		mission_note = "Keep at least one building standing until rescue lands"
 		if rescue_tag != 0:
 			markers.append(_marker(LANDING_ZONE, "Landing zone"))
 		bonus = "Rescue stranded squads"
