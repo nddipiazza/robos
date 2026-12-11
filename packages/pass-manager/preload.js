@@ -9,7 +9,18 @@ contextBridge.exposeInMainWorld('api', {
   unlockWithPassword: (opts) => ipcRenderer.invoke('unlock-password', opts),
   unlockWithHardwareKey: (opts) => ipcRenderer.invoke('unlock-hardware-key', opts),
   enrollHardwareKey:  (opts) => ipcRenderer.invoke('enroll-hardware-key', opts),
+  loadVault:          (opts) => ipcRenderer.invoke('load-vault', opts),
   getEntry:           (p)    => ipcRenderer.invoke('get-entry', p),
+  revealPassword:     (ref)  => ipcRenderer.invoke('reveal-password', ref),
+  revealAllPasswords: ()     => ipcRenderer.invoke('reveal-all-passwords'),
+  copyField:          (opts) => ipcRenderer.invoke('copy-field', opts),
+  openUrl:            (ref)  => ipcRenderer.invoke('open-url', ref),
+  windowAction:       (a)    => ipcRenderer.invoke('window-action', a),
+  onClipboardCleared: (cb)   => {
+    const handler = () => cb();
+    ipcRenderer.on('clipboard-cleared', handler);
+    return () => ipcRenderer.removeListener('clipboard-cleared', handler);
+  },
   copyEntry:          (p)    => ipcRenderer.invoke('copy-entry', p),
   copyText:           (txt)  => ipcRenderer.invoke('copy-text', txt),
   saveEntry:          (opts) => ipcRenderer.invoke('save-entry', opts),
@@ -21,7 +32,7 @@ contextBridge.exposeInMainWorld('api', {
   generateEntry:      (opts) => ipcRenderer.invoke('generate-entry', opts),
   getDbInfo:          ()     => ipcRenderer.invoke('get-db-info'),
   openUnlockDialog:   ()     => ipcRenderer.invoke('open-unlock-dialog'),
-  lockStore:          ()     => ipcRenderer.invoke('lock-store'),
+  lockStore:          (opts) => ipcRenderer.invoke('lock-store', opts),
   getLockStatus:      ()     => ipcRenderer.invoke('get-lock-status'),
   chooseKdbxFile:     (opts) => ipcRenderer.invoke('choose-kdbx-file', opts),
   // Quick Import All from another .kdbx

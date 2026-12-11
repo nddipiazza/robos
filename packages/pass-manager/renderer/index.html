@@ -3,288 +3,249 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';">
-  <title>RobOS Pass Manager — KeePassXC (.kdbx) &amp; Physical Key Studio</title>
+  <title>Pass Manager</title>
   <link rel="stylesheet" href="style.css">
   <script src="/usr/local/share/robos/robos-icons/builtin-apps-browser.js"></script>
 </head>
 <body>
   <div id="app">
-    <!-- Top Header -->
-    <div id="header">
-      <div class="header-left">
-        <span class="app-logo" id="app-logo-icon">🔐</span>
-        <span id="header-title">Pass Manager</span>
-        <span class="header-sep">/</span>
-        <span id="active-kdbx-pill" class="kdbx-filename" title="Active .kdbx single-file archive">robos-passwords.kdbx</span>
+    <!-- Toolbar -->
+    <div id="toolbar" role="toolbar">
+      <div class="tb-group">
+        <button id="btn-open-kdbx" class="tb-btn" data-icon="open" title="Open database (Ctrl+O)"></button>
+        <button id="btn-new-kdbx" class="tb-btn" data-icon="newdb" title="New database (Ctrl+Shift+N)"></button>
+        <button id="btn-lock" class="tb-btn" data-icon="lock" title="Lock database (Ctrl+L)"></button>
       </div>
-
-      <div id="header-actions">
-        <button id="btn-open-kdbx" class="btn-top" title="Open an existing .kdbx archive">Open…</button>
-        <button id="btn-new-kdbx" class="btn-top" title="Create a new .kdbx archive">New…</button>
-        <button id="btn-import" class="btn-top hidden" title="Import every entry from another .kdbx database">Import…</button>
-        <button id="btn-sync" class="btn-top" title="Sync this .kdbx with a RobOS Server"><span id="sync-dot" class="sync-dot"></span>Sync</button>
-        <button id="btn-lock" class="btn-top hidden" title="Lock .kdbx keystore now">Lock</button>
-        <input id="search" type="text" placeholder="Search name, group, user, URL…">
-        <button id="btn-add" class="btn-icon" title="New entry">+</button>
-        <button id="btn-db-info" class="btn-icon" title="KeePassXC Database Info &amp; YubiKey Binding">⚙</button>
-        <button id="btn-refresh" class="btn-icon" title="Refresh">↺</button>
+      <div class="tb-sep"></div>
+      <div class="tb-group needs-unlock">
+        <button id="btn-add" class="tb-btn" data-icon="add" title="New entry (Ctrl+N)"></button>
+        <button id="btn-edit" class="tb-btn needs-entry" data-icon="edit" title="Edit entry (Ctrl+E)"></button>
+        <button id="btn-delete" class="tb-btn needs-entry" data-icon="delete" title="Delete entry (Del)"></button>
+      </div>
+      <div class="tb-sep"></div>
+      <div class="tb-group needs-unlock">
+        <button id="btn-copy-user" class="tb-btn needs-entry" data-icon="user" title="Copy username (Ctrl+B)"></button>
+        <button id="btn-copy-pw" class="tb-btn needs-entry" data-icon="key" title="Copy password (Ctrl+C)"></button>
+        <button id="btn-open-url" class="tb-btn needs-entry" data-icon="link" title="Open URL (Ctrl+Shift+U)"></button>
+      </div>
+      <div class="tb-sep"></div>
+      <div class="tb-group">
+        <button id="btn-import" class="tb-btn needs-unlock" data-icon="import" title="Import all from another database"></button>
+        <button id="btn-sync" class="tb-btn" data-icon="sync" title="Sync with RobOS Server"><span id="sync-dot" class="sync-dot"></span></button>
+        <button id="btn-db-info" class="tb-btn needs-unlock" data-icon="settings" title="Database settings (Ctrl+Shift+,)"></button>
+      </div>
+      <div class="tb-spacer"></div>
+      <div id="search-wrap" class="needs-unlock">
+        <span class="search-icon" data-icon="search"></span>
+        <input id="search" type="text" placeholder="Search (Ctrl+F)…" spellcheck="false" autocomplete="off">
+        <button id="btn-search-clear" class="search-clear hidden" title="Clear search (Esc)">×</button>
       </div>
     </div>
 
-    <!-- Live YubiKey Touch Banner -->
+    <!-- Security key touch prompt -->
     <div id="touch-banner" class="touch-banner hidden">
       <span class="pulse-dot"></span>
-      <span id="touch-banner-text">Touch the flashing gold contact on your YubiKey now...</span>
+      <span id="touch-banner-text">Touch your security key now…</span>
     </div>
 
-    <!-- Main layout -->
-    <div id="main">
-      <!-- Sidebar: groups & entries (sortable list, or tree) -->
-      <div id="sidebar">
-        <div class="sidebar-header">
-          <span>GROUPS &amp; ENTRIES</span>
-          <div class="view-toggle" role="group" aria-label="View">
-            <button id="btn-view-list" class="view-btn active" title="List view">☰ List</button>
-            <button id="btn-view-tree" class="view-btn" title="Group tree view">📁 Tree</button>
+    <div id="views">
+      <!-- DATABASE VIEW: group tree | entry table, preview below -->
+      <div id="view-browser" class="view hidden">
+        <div id="browser-top">
+          <div id="group-pane" class="pane">
+            <div id="group-tree" class="tree" tabindex="0" role="tree" aria-label="Groups"></div>
+          </div>
+          <div class="splitter-v" id="splitter-groups"></div>
+          <div id="entry-pane" class="pane">
+            <div id="search-banner" class="search-banner hidden"></div>
+            <div id="entry-table-wrap" tabindex="0">
+              <table id="entry-table" role="grid">
+                <colgroup id="entry-cols"></colgroup>
+                <thead><tr id="entry-head"></tr></thead>
+                <tbody id="entry-body"></tbody>
+              </table>
+              <div id="entry-empty" class="table-empty hidden"></div>
+            </div>
           </div>
         </div>
-        <div id="list-controls" class="list-controls">
-          <div class="list-controls-row">
-            <select id="list-sort" title="Sort entries by">
-              <option value="created">Recently added</option>
-              <option value="modified">Recently modified</option>
-              <option value="name">Name</option>
-              <option value="group">Group</option>
-              <option value="username">Username</option>
-              <option value="url">URL</option>
-            </select>
-            <button id="btn-sort-dir" class="btn-icon sort-dir" title="Reverse sort order">↓</button>
+        <div class="splitter-h" id="splitter-preview"></div>
+        <div id="preview" class="pane">
+          <div id="preview-header">
+            <span id="preview-icon" class="preview-icon" data-icon="key"></span>
+            <span id="preview-title"></span>
+            <span id="preview-sub" class="muted"></span>
           </div>
-          <div class="list-controls-row">
-            <select id="list-group" title="Show entries from one group">
-              <option value="">All groups</option>
-            </select>
+          <div id="preview-tabs" class="tabs" role="tablist">
+            <button class="tab active" data-tab="general" role="tab">General</button>
+            <button class="tab" data-tab="advanced" role="tab">Advanced</button>
           </div>
-          <div id="list-count" class="list-count"></div>
+          <div id="preview-general" class="preview-body">
+            <div class="kv-grid">
+              <div class="k">Username</div>
+              <div class="v"><span id="pv-username" class="copyable" title="Double-click to copy"></span></div>
+              <div class="k">Password</div>
+              <div class="v pw-line">
+                <span id="pv-password" class="copyable mono" title="Double-click to copy"></span>
+                <button id="pv-toggle-pw" class="mini-btn" data-icon="eye" title="Show password"></button>
+              </div>
+              <div class="k">URL</div>
+              <div class="v"><a id="pv-url" href="#" title="Open URL (Ctrl+Shift+U)"></a></div>
+              <div class="k">Expiration</div>
+              <div class="v" id="pv-expires"></div>
+              <div class="k">Tags</div>
+              <div class="v" id="pv-tags"></div>
+            </div>
+            <div class="notes-col">
+              <div class="k">Notes</div>
+              <pre id="pv-notes" class="notes-box"></pre>
+            </div>
+          </div>
+          <div id="preview-advanced" class="preview-body hidden">
+            <div class="kv-grid">
+              <div class="k">UUID</div>
+              <div class="v mono" id="pv-uuid"></div>
+              <div class="k">Group</div>
+              <div class="v" id="pv-group"></div>
+              <div class="k">Created</div>
+              <div class="v" id="pv-created"></div>
+              <div class="k">Modified</div>
+              <div class="v" id="pv-modified"></div>
+              <div class="k">Accessed</div>
+              <div class="v" id="pv-accessed"></div>
+              <div class="k">History</div>
+              <div class="v" id="pv-history"></div>
+            </div>
+            <div class="notes-col">
+              <div class="k">Attributes</div>
+              <div id="pv-attributes" class="attr-box"></div>
+              <div class="k">Attachments</div>
+              <div id="pv-attachments" class="attr-box"></div>
+            </div>
+          </div>
+          <div id="preview-group" class="preview-body hidden">
+            <div class="kv-grid">
+              <div class="k">Entries</div>
+              <div class="v" id="pg-count"></div>
+              <div class="k">Notes</div>
+              <div class="v" id="pg-notes"></div>
+            </div>
+          </div>
         </div>
-        <div id="tree-container"></div>
       </div>
 
-      <div class="panel-resizer" id="panel-resizer"></div>
-
-      <!-- Right panel -->
-      <div id="panel">
-        <!-- Empty state -->
-        <div id="panel-empty" class="hidden">
-          <div class="empty-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#00bcd4" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          </div>
-          <div class="empty-text">KeePassXC Keystore Unlocked — Select an entry or click <strong>+</strong> to add one</div>
-        </div>
-
-        <!-- UNLOCK PANEL (when .kdbx exists but is locked) -->
-        <div id="panel-unlock" class="hidden">
-          <div class="unlock-card">
-            <div class="unlock-header">
-              <div class="unlock-icon">🔐</div>
-              <div>
-                <h2 class="setup-title">Unlock KeePassXC Keystore</h2>
-                <div id="unlock-db-path" class="unlock-path">~/.config/robos/vault/robos-passwords.kdbx</div>
-              </div>
-            </div>
-
-            <!-- Physical Key 1-Touch Unlock Box -->
-            <div id="unlock-hw-section" class="hw-unlock-box">
-              <div class="hw-disc-mini" id="unlock-touch-disc" title="Click and touch your physical YubiKey">
-                <span>TOUCH</span>
-              </div>
-              <div class="hw-unlock-info">
-                <div class="hw-unlock-title" id="unlock-hw-title">Physical Key (YubiKey FIDO2 <code>hmac-secret</code>)</div>
-                <div class="hw-unlock-sub" id="unlock-hw-desc">
-                  Touch your YubiKey's gold contact to unwrap the 256-bit AES-GCM vault key directly from hardware.
-                </div>
-                <div class="hw-btn-row">
-                  <button id="btn-unlock-hw" class="btn-gold">
-                    👆 Touch YubiKey to Unlock Keystore
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="divider-label"><span>OR UNLOCK WITH MASTER PASSWORD</span></div>
-
-            <div class="form-row">
-              <label for="unlock-pw">Master Password</label>
-              <input id="unlock-pw" type="password" placeholder="Enter KeePassXC Master Password">
-            </div>
-            <div id="unlock-pin-wrap" class="form-row hidden">
-              <label for="unlock-pin">FIDO2 PIN (Only if PIN is set on YubiKey)</label>
-              <input id="unlock-pin" type="password" placeholder="Optional FIDO2 PIN">
-            </div>
-            <div id="unlock-error" class="error hidden"></div>
-
-            <div class="btn-row-spread">
-              <button id="btn-unlock-pw" class="btn-primary">🔓 Unlock with Password</button>
+      <!-- UNLOCK -->
+      <div id="view-unlock" class="view center-view hidden">
+        <div class="dialog-card">
+          <h2 class="dialog-title">Unlock Database</h2>
+          <div id="unlock-db-path" class="path-line"></div>
+          <div class="form-row">
+            <label for="unlock-pw">Enter password:</label>
+            <div class="input-with-btn">
+              <input id="unlock-pw" type="password" autocomplete="off">
+              <button id="btn-toggle-unlock-pw" class="mini-btn" data-icon="eye" title="Show password"></button>
             </div>
           </div>
-        </div>
-
-        <!-- SETUP PANEL (Create New .kdbx Archive) -->
-        <div id="panel-setup" class="hidden">
-          <div class="setup-wrap">
-            <div class="setup-icon">🗄️</div>
-            <h2 class="setup-title">Create KeePassXC (<code>.kdbx</code>) Keystore</h2>
-            <p class="setup-desc">
-              Creates a standard single-file encrypted <strong>KeePassXC <code>.kdbx</code></strong> archive (AES-256 / Argon2id) that can be unlocked with your <strong>Physical YubiKey</strong> (`FIDO2 hmac-secret`), a Master Password, or both.
-            </p>
-
-            <div class="form-row">
-              <label for="setup-dbpath">Keystore Archive Path (<code>.kdbx</code>)</label>
-              <input id="setup-dbpath" type="text" placeholder="~/.config/robos/vault/robos-passwords.kdbx">
-            </div>
-
-            <div class="hw-setup-box">
-              <label class="checkbox-line">
-                <input type="checkbox" id="setup-enroll-hw" checked>
-                <span><strong>Bind Physical Security Key (YubiKey FIDO2 <code>hmac-secret</code>)</strong> — allow unlocking this <code>.kdbx</code> archive by physically touching your YubiKey</span>
-              </label>
-
-              <div id="setup-hw-modes" class="hw-modes-group">
-                <label class="radio-line">
-                  <input type="radio" name="setup-hw-mode" value="either" checked>
-                  <span><strong>1-Touch Physical Key OR Master Password</strong> (Recommended: unlock with a single YubiKey touch, keep password as backup)</span>
-                </label>
-                <label class="radio-line">
-                  <input type="radio" name="setup-hw-mode" value="hw-only">
-                  <span><strong>Physical YubiKey Touch ONLY</strong> (Zero master password — only your physical key's hardware secret can open this archive)</span>
-                </label>
-                <label class="radio-line">
-                  <input type="radio" name="setup-hw-mode" value="2fa">
-                  <span><strong>2FA Composite Key (Master Password + Physical YubiKey Touch)</strong> (Requires both password and physical touch)</span>
-                </label>
-              </div>
-            </div>
-
-            <div id="setup-pw-fields">
-              <div class="form-row">
-                <label for="setup-pw">Master Password</label>
-                <input id="setup-pw" type="password" placeholder="Enter Master Password">
-              </div>
-              <div class="form-row">
-                <label for="setup-pw2">Confirm Master Password</label>
-                <input id="setup-pw2" type="password" placeholder="Confirm Master Password">
-              </div>
-            </div>
-
-            <div id="setup-error" class="error hidden"></div>
-            <div id="setup-progress" class="setup-progress hidden">⏳ Creating .kdbx archive &amp; enrolling YubiKey…</div>
-            <button id="btn-setup-init" class="btn-primary setup-btn">🔑 Create KeePassXC Keystore</button>
-          </div>
-        </div>
-
-        <!-- ENTRY VIEW -->
-        <div id="panel-entry" class="hidden">
-          <div id="entry-path-bar">
+          <div class="hwkey-row">
             <div>
-              <span id="entry-path"></span>
-              <div id="entry-uuid" class="entry-uuid"></div>
+              <div class="hwkey-title" id="unlock-hw-title">Security key</div>
+              <div class="hwkey-desc muted" id="unlock-hw-desc"></div>
             </div>
-            <div id="entry-actions">
-              <button id="btn-copy-user" class="btn-sm">👤 Copy User</button>
-              <button id="btn-copy-pw" class="btn-sm">📋 Copy Password</button>
-              <button id="btn-edit" class="btn-sm">✏️ Edit</button>
-              <button id="btn-delete" class="btn-sm btn-danger">🗑 Delete</button>
-            </div>
+            <button id="btn-unlock-hw" class="btn">Unlock with Security Key</button>
           </div>
-
-          <div class="entry-grid">
-            <div class="field-block">
-              <label>Username / Login</label>
-              <input id="user-display" type="text" readonly placeholder="(none)">
-            </div>
-            <div class="field-block">
-              <label>URL / Endpoint</label>
-              <input id="url-display" type="text" readonly placeholder="(none)">
-            </div>
+          <div id="unlock-pin-wrap" class="form-row hidden">
+            <label for="unlock-pin">Security key PIN:</label>
+            <input id="unlock-pin" type="password">
           </div>
-
-          <div id="password-row">
-            <label>Password / Secret Value</label>
-            <div id="pw-wrap">
-              <input id="pw-display" type="password" readonly>
-              <button id="btn-toggle-pw" class="btn-icon-sm" title="Show / Hide Password">👁</button>
-            </div>
-          </div>
-
-          <div id="meta-row">
-            <label>Notes &amp; Additional Attributes</label>
-            <pre id="meta-display"></pre>
+          <div id="unlock-error" class="error hidden"></div>
+          <div class="dialog-buttons">
+            <button id="btn-unlock-pw" class="btn btn-default">Unlock</button>
           </div>
         </div>
+      </div>
 
-        <!-- ADD / EDIT ENTRY FORM -->
-        <div id="panel-form" class="hidden">
-          <div id="form-title">New KeePassXC Entry</div>
+      <!-- CREATE DATABASE -->
+      <div id="view-setup" class="view center-view hidden">
+        <div class="dialog-card wide">
+          <h2 class="dialog-title">Create Database</h2>
+          <p class="muted small">A standard KeePass 2 (.kdbx) file, encrypted with AES-256 and Argon2. It can be unlocked with a master password, a FIDO2 security key, or both.</p>
           <div class="form-row">
-            <label for="form-path">Group / Entry Path (e.g. <code>work/github</code> or <code>cloud/aws-prod</code>)</label>
-            <input id="form-path" type="text" placeholder="folder/entry-name">
+            <label for="setup-dbpath">File:</label>
+            <input id="setup-dbpath" type="text" spellcheck="false">
           </div>
-
-          <div class="entry-grid">
+          <fieldset class="group-box">
+            <legend>
+              <label class="check"><input type="checkbox" id="setup-enroll-hw" checked> Add a FIDO2 security key (YubiKey)</label>
+            </legend>
+            <div id="setup-hw-modes">
+              <label class="radio"><input type="radio" name="setup-hw-mode" value="either" checked> Security key <em>or</em> master password</label>
+              <label class="radio"><input type="radio" name="setup-hw-mode" value="hw-only"> Security key only (no master password)</label>
+              <label class="radio"><input type="radio" name="setup-hw-mode" value="2fa"> Security key <em>and</em> master password</label>
+            </div>
+          </fieldset>
+          <div id="setup-pw-fields">
             <div class="form-row">
-              <label for="form-username">Username / Login</label>
-              <input id="form-username" type="text" placeholder="user@example.com">
+              <label for="setup-pw">Password:</label>
+              <input id="setup-pw" type="password">
             </div>
             <div class="form-row">
-              <label for="form-url">URL</label>
-              <input id="form-url" type="text" placeholder="https://github.com">
+              <label for="setup-pw2">Confirm password:</label>
+              <input id="setup-pw2" type="password">
             </div>
           </div>
+          <div id="setup-error" class="error hidden"></div>
+          <div id="setup-progress" class="progress-line hidden"></div>
+          <div class="dialog-buttons">
+            <button id="btn-setup-init" class="btn btn-default">Create</button>
+          </div>
+        </div>
+      </div>
 
-          <div class="form-row">
-            <div class="pw-label-row">
-              <label for="form-pw">Password / Secret</label>
-              <div class="gen-inline">
-                <span>Len:</span>
-                <input id="form-gen-len" type="number" value="32" min="8" max="128" class="len-input">
-                <button type="button" id="btn-gen-inline" class="btn-sm">🎲 Generate Password</button>
-              </div>
+      <!-- ADD / EDIT ENTRY -->
+      <div id="view-form" class="view page-view hidden">
+        <div class="page-header">
+          <span id="form-title" class="page-title">Add Entry</span>
+        </div>
+        <div class="page-body">
+          <div class="form-grid">
+            <label for="form-title-input">Title:</label>
+            <input id="form-title-input" type="text" spellcheck="false">
+            <label for="form-group">Group:</label>
+            <select id="form-group"></select>
+            <label for="form-username">Username:</label>
+            <input id="form-username" type="text" spellcheck="false">
+            <label for="form-pw">Password:</label>
+            <div class="input-with-btn">
+              <input id="form-pw" type="password" spellcheck="false" class="mono">
+              <button type="button" id="btn-toggle-form-pw" class="mini-btn" data-icon="eye" title="Show password"></button>
+              <button type="button" id="btn-gen-inline" class="mini-btn" data-icon="dice" title="Generate password"></button>
+              <input id="form-gen-len" type="number" value="32" min="8" max="128" class="len-input" title="Generated length">
             </div>
-            <div id="pw-wrap">
-              <input id="form-pw" type="password" placeholder="Enter or generate password">
-              <button type="button" id="btn-toggle-form-pw" class="btn-icon-sm">👁</button>
-            </div>
-            <div id="form-entropy" class="entropy-hint"></div>
+            <span></span>
+            <div id="form-entropy" class="pw-meter"><div id="form-entropy-bar"></div><span id="form-entropy-text" class="muted small"></span></div>
+            <label for="form-url">URL:</label>
+            <input id="form-url" type="text" spellcheck="false">
+            <label for="form-notes" class="top">Notes:</label>
+            <textarea id="form-notes" rows="8"></textarea>
           </div>
-
-          <div class="form-row">
-            <label for="form-pw2">Confirm Password</label>
-            <input id="form-pw2" type="password" placeholder="Confirm password">
-          </div>
-
-          <div class="form-row">
-            <label for="form-notes">Notes</label>
-            <textarea id="form-notes" rows="4" placeholder="Optional notes, recovery codes, or custom metadata..."></textarea>
-          </div>
-
           <div id="form-error" class="error hidden"></div>
-          <div id="form-btns">
-            <button id="btn-form-save" class="btn-primary">💾 Save to .kdbx</button>
-            <button id="btn-form-cancel" class="btn-secondary">Cancel</button>
-          </div>
         </div>
+        <div class="page-footer">
+          <button id="btn-form-cancel" class="btn">Cancel</button>
+          <button id="btn-form-save" class="btn btn-default">OK</button>
+        </div>
+      </div>
 
-        <!-- ROBOS SERVER SYNC PANEL -->
-        <div id="panel-sync" class="hidden">
-          <div class="setup-wrap wide-wrap">
-            <h2 class="setup-title left">RobOS Server Sync</h2>
-            <p class="setup-desc left">
+        <!-- ROBOS SERVER SYNC -->
+        <div id="view-sync" class="view page-view hidden">
+          <div class="page-header"><span class="page-title">RobOS Server Sync</span><button class="btn page-close" data-close-page title="Back to database (Esc)">Close</button></div>
+          <div class="page-body">
+            <p class="muted small">
               Keep this <code>.kdbx</code> in step across your devices through the RobOS Pass Sync service on your RobOS Server.
               The server stores only the encrypted file and its revision history. When two devices change the vault, Pass Manager merges both sets of changes here, where the vault is unlocked.
             </p>
 
-            <div class="hw-setup-box">
-              <div class="section-label first">Server connection</div>
+            <div class="group-box">
+              <div class="section-label">Server connection</div>
               <div class="entry-grid">
                 <div class="form-row">
                   <label for="sync-url">RobOS Server address</label>
@@ -302,40 +263,40 @@
                 </div>
                 <div class="form-row">
                   <label>&nbsp;</label>
-                  <label class="checkbox-line inline">
+                  <label class="check">
                     <input type="checkbox" id="sync-auto">
                     <span>Sync automatically after every change and on unlock</span>
                   </label>
                 </div>
               </div>
               <div class="btn-row-spread">
-                <button id="btn-sync-forget" class="btn-sm btn-danger">Forget Server</button>
-                <button id="btn-sync-save" class="btn-primary">Save &amp; Test Connection</button>
+                <button id="btn-sync-forget" class="btn btn-danger">Forget Server</button>
+                <button id="btn-sync-save" class="btn btn-default">Save &amp; Test Connection</button>
               </div>
               <div id="sync-conn-status" class="sync-msg hidden"></div>
             </div>
 
-            <div class="hw-setup-box">
-              <div class="section-label first">This keystore</div>
+            <div class="group-box">
+              <div class="section-label">This keystore</div>
               <div id="sync-link-info" class="sync-link-info">Not linked to a server vault.</div>
               <div id="sync-remote-pw-row" class="form-row hidden">
                 <label for="sync-remote-pw">Master password of the server copy (it differs from this keystore's)</label>
                 <input id="sync-remote-pw" type="password" placeholder="Server copy master password">
               </div>
               <div class="btn-row-spread">
-                <button id="btn-sync-unlink" class="btn-sm hidden">Unlink</button>
-                <button id="btn-sync-publish" class="btn-secondary hidden">⇡ Publish to Server</button>
-                <button id="btn-sync-now" class="btn-primary hidden">⟳ Sync Now</button>
+                <button id="btn-sync-unlink" class="btn hidden">Unlink</button>
+                <button id="btn-sync-publish" class="btn hidden">Publish to Server</button>
+                <button id="btn-sync-now" class="btn btn-default hidden">Sync Now</button>
               </div>
               <div id="sync-action-status" class="sync-msg hidden"></div>
             </div>
 
-            <div class="hw-setup-box">
-              <div class="section-label first with-action">
+            <div class="group-box">
+              <div class="section-label with-action">
                 <span>Vaults on the server</span>
                 <span class="label-actions">
-                  <button id="btn-sync-from-drive" class="btn-sm" title="Create a server vault from a .kdbx already in Google Drive">＋ From Google Drive…</button>
-                  <button id="btn-sync-refresh-remote" class="btn-sm">↺ Refresh</button>
+                  <button id="btn-sync-from-drive" class="btn" title="Create a server vault from a .kdbx already in Google Drive">From Google Drive…</button>
+                  <button id="btn-sync-refresh-remote" class="btn">Refresh</button>
                 </span>
               </div>
               <div id="sync-remote-list" class="remote-list"><div class="muted">Connect to a server to see its vaults.</div></div>
@@ -344,7 +305,7 @@
               <div id="sync-drive-import" class="drive-box hidden">
                 <div class="section-label with-action">
                   <span>New server vault from Google Drive</span>
-                  <button id="btn-drive-import-close" class="btn-sm">Close</button>
+                  <button id="btn-drive-import-close" class="btn">Close</button>
                 </div>
                 <p class="drive-hint">Use a <code>.kdbx</code> your phone already opens from Google Drive. The RobOS Server copies it into a new vault and keeps mirroring it, so changes flow both ways.</p>
                 <div class="drive-no-accounts muted hidden"></div>
@@ -362,7 +323,7 @@
                     <input id="drive-import-name" type="text" placeholder="Defaults to the file name">
                   </div>
                   <div class="btn-row-spread">
-                    <button id="btn-drive-import-run" class="btn-primary">Create Server Vault</button>
+                    <button id="btn-drive-import-run" class="btn btn-default">Create Server Vault</button>
                   </div>
                 </div>
                 <div id="drive-import-status" class="sync-msg hidden"></div>
@@ -372,16 +333,16 @@
               <div id="sync-drive" class="drive-box hidden">
                 <div class="section-label with-action">
                   <span id="sync-drive-title">Google Drive</span>
-                  <button id="btn-drive-close" class="btn-sm">Close</button>
+                  <button id="btn-drive-close" class="btn">Close</button>
                 </div>
                 <p class="drive-hint">The RobOS Server keeps one <code>.kdbx</code> file in Google Drive in step with this vault, so KeePass apps that open files from Drive (KeePassDX, KeePass2Android, Strongbox, KeePassXC) use the same passwords. Edits made there come back on the next check. If a desktop changed the vault too, Pass Manager merges both the next time it syncs.</p>
                 <div id="drive-status" class="drive-status hidden"></div>
                 <div id="drive-incoming" class="drive-incoming hidden"></div>
                 <div id="drive-status-actions" class="btn-row-spread hidden">
-                  <button id="btn-drive-open" class="btn-sm">↗ Open in Google Drive</button>
-                  <button id="btn-drive-change" class="btn-sm">Change…</button>
-                  <button id="btn-drive-disable" class="btn-sm btn-danger">Stop Mirroring</button>
-                  <button id="btn-drive-check" class="btn-secondary">⟳ Check Drive Now</button>
+                  <button id="btn-drive-open" class="btn">Open in Google Drive</button>
+                  <button id="btn-drive-change" class="btn">Change…</button>
+                  <button id="btn-drive-disable" class="btn btn-danger">Stop Mirroring</button>
+                  <button id="btn-drive-check" class="btn">Check Drive Now</button>
                 </div>
                 <div class="drive-no-accounts muted hidden"></div>
                 <div id="drive-form" class="drive-form hidden">
@@ -389,7 +350,7 @@
                     <label for="drive-account">Google account signed in on the RobOS Server</label>
                     <select id="drive-account" class="drive-account-select"></select>
                   </div>
-                  <label class="radio-line">
+                  <label class="radio">
                     <input type="radio" name="drive-mode" value="new" checked>
                     <span><strong>Save to a file in Drive</strong> (created if it is not there yet)</span>
                   </label>
@@ -405,7 +366,7 @@
                       </div>
                     </div>
                   </div>
-                  <label class="radio-line">
+                  <label class="radio">
                     <input type="radio" name="drive-mode" value="existing">
                     <span><strong>Use a .kdbx already in Drive</strong> (for example the one your phone opens; differences are merged)</span>
                   </label>
@@ -416,8 +377,8 @@
                     </div>
                   </div>
                   <div class="btn-row-spread">
-                    <button id="btn-drive-cancel" class="btn-sm hidden">Cancel</button>
-                    <button id="btn-drive-save" class="btn-primary">☁ Mirror to Google Drive</button>
+                    <button id="btn-drive-cancel" class="btn hidden">Cancel</button>
+                    <button id="btn-drive-save" class="btn btn-default">Mirror to Google Drive</button>
                   </div>
                 </div>
                 <div id="drive-action-status" class="sync-msg hidden"></div>
@@ -425,7 +386,7 @@
               <div id="sync-history" class="hidden">
                 <div class="section-label with-action">
                   <span id="sync-history-title">Revision history</span>
-                  <button id="btn-sync-history-close" class="btn-sm">Close</button>
+                  <button id="btn-sync-history-close" class="btn">Close</button>
                 </div>
                 <div id="sync-history-list" class="remote-list"></div>
               </div>
@@ -433,43 +394,60 @@
           </div>
         </div>
 
-        <!-- DATABASE INFO & PHYSICAL KEY BINDING PANEL -->
-        <div id="panel-dbinfo" class="hidden">
-          <div class="setup-wrap" style="max-width: 620px;">
-            <h2 class="setup-title" style="text-align:left;">KeePassXC Database Info &amp; YubiKey Binding</h2>
-            <p class="setup-desc" style="text-align:left; margin-bottom:14px;">
-              Inspect cryptographic parameters of the active <code>.kdbx</code> single-file archive and bind your physical YubiKey.
-            </p>
-            <pre id="dbinfo-pre" class="meta-box"></pre>
-
-            <div class="hw-setup-box" style="margin-top:16px;">
-              <h3 style="font-size:14px; color:#e6edf3; margin-bottom:6px;">🔑 Bind / Re-Bind Physical Security Key (FIDO2 <code>hmac-secret</code>)</h3>
-              <p style="font-size:12px; color:#8b949e; margin-bottom:10px;">
-                Enrolling your connected YubiKey generates a hardware-bound FIDO2 credential and wraps the <code>.kdbx</code> vault key with AES-256-GCM under the YubiKey's 256-bit <code>hmac-secret</code> output.
-              </p>
-              <label class="checkbox-line">
-                <input type="checkbox" id="bind-2fa">
-                <span>Require <strong>BOTH Master Password + Physical YubiKey Touch (2FA)</strong> on unlock</span>
-              </label>
-              <div class="btn-row-spread" style="margin-top:10px;">
-                <button id="btn-bind-hw-now" class="btn-gold">👆 Enroll Connected YubiKey on This .kdbx (Touch Key)</button>
+        <!-- DATABASE SETTINGS -->
+        <div id="view-dbinfo" class="view page-view hidden">
+          <div class="page-header"><span class="page-title">Database Settings</span><button class="btn page-close" data-close-page title="Back to database (Esc)">Close</button></div>
+          <div class="page-body">
+            <div class="section-label">General</div>
+            <table id="dbinfo-table" class="info-table"></table>
+            <pre id="dbinfo-pre" class="hidden"></pre>
+            <fieldset class="group-box">
+              <legend>FIDO2 security key</legend>
+              <div id="dbinfo-key" class="small"></div>
+              <p class="muted small">Enrolling a key creates a FIDO2 credential on it and wraps this database's key with AES-256-GCM under the key's <code>hmac-secret</code>. You can then unlock with one touch.</p>
+              <label class="check"><input type="checkbox" id="bind-2fa"> Require the master password as well as the key</label>
+              <div class="dialog-buttons left">
+                <button id="btn-bind-hw-now" class="btn">Enroll Connected Key…</button>
               </div>
-              <div id="bind-status" class="setup-progress hidden"></div>
-            </div>
+              <div id="bind-status" class="progress-line hidden"></div>
+            </fieldset>
           </div>
         </div>
-      </div>
+    </div>
+
+    <!-- Status bar -->
+    <div id="statusbar">
+      <span id="status-msg"></span>
+      <span class="status-spacer"></span>
+      <span id="status-count"></span>
+      <span id="status-db" class="status-cell"></span>
+      <span id="status-lock" class="status-cell"></span>
     </div>
   </div>
+
+  <!-- Entry context menu -->
+  <div id="context-menu" class="menu hidden" role="menu"></div>
+
+  <!-- Keyboard shortcuts (Ctrl+/) -->
+  <div id="shortcuts-modal" class="modal-backdrop hidden">
+    <div class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+      <div class="modal-header">
+        <h2 id="shortcuts-title" class="dialog-title">Keyboard Shortcuts</h2>
+        <button class="modal-close" data-close-shortcuts title="Close (Esc)" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body"><table id="shortcuts-table" class="info-table"></table></div>
+    </div>
+  </div>
+
   <!-- QUICK IMPORT ALL POPUP -->
   <div id="import-modal" class="modal-backdrop hidden">
     <div id="panel-import" class="modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
       <div class="modal-header">
-        <h2 id="import-modal-title" class="setup-title left">Import All From Another KeePassXC Database</h2>
+        <h2 id="import-modal-title" class="dialog-title">Import From Another Database</h2>
         <button id="btn-import-close-x" class="modal-close" title="Close (Esc)" aria-label="Close">✕</button>
       </div>
       <div class="modal-body">
-        <p class="setup-desc left">
+        <p class="muted small">
           Copies every group and entry from another <code>.kdbx</code> file into <strong id="import-target-name">this keystore</strong>.
           Entries are matched by their KeePass UUID: new ones are added, and when both files hold the same entry the newer edit wins.
           Nothing is removed from this keystore, and the other file is not changed.
@@ -480,12 +458,12 @@
 
         <div class="section-label">Or choose a file</div>
         <div class="file-pick-row">
-          <div id="import-source-path" class="unlock-path file-path-box">No database selected</div>
-          <button id="btn-import-browse" class="btn-sm">📂 Browse…</button>
+          <div id="import-source-path" class="path-box">No database selected</div>
+          <button id="btn-import-browse" class="btn">Browse…</button>
         </div>
 
         <div id="import-cred-fields">
-          <label class="checkbox-line">
+          <label class="check">
             <input type="checkbox" id="import-same-pw">
             <span>It uses the <strong>same master password</strong> as this keystore</span>
           </label>
@@ -496,22 +474,22 @@
           <div class="form-row">
             <label>Key file (optional)</label>
             <div class="file-pick-row">
-              <div id="import-keyfile" class="unlock-path file-path-box">None</div>
-              <button id="btn-import-keyfile" class="btn-sm">Choose…</button>
-              <button id="btn-import-keyfile-clear" class="btn-sm">Clear</button>
+              <div id="import-keyfile" class="path-box">None</div>
+              <button id="btn-import-keyfile" class="btn">Choose…</button>
+              <button id="btn-import-keyfile-clear" class="btn">Clear</button>
             </div>
           </div>
         </div>
 
         <div id="import-error" class="error hidden"></div>
         <div class="btn-row-spread">
-          <button id="btn-import-preview" class="btn-secondary" disabled>🔍 Preview Changes</button>
-          <button id="btn-import-run" class="btn-primary" disabled>⇣ Import All</button>
+          <button id="btn-import-preview" class="btn" disabled>Preview Changes</button>
+          <button id="btn-import-run" class="btn btn-default" disabled>Import All</button>
         </div>
         <div id="import-result" class="result-box hidden"></div>
       </div>
       <div class="modal-footer">
-        <button id="btn-import-close" class="btn-secondary">Close</button>
+        <button id="btn-import-close" class="btn">Close</button>
       </div>
     </div>
   </div>

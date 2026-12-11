@@ -891,6 +891,165 @@ function readEntryMeta(resolvedDbPath, secret) {
   }
 }
 
+/**
+ * Parse a full KeePass XML export into groups and entries, with every field the desktop view
+ * needs (passwords included), so the whole vault can be held in memory after one
+ * `keepassxc-cli export` instead of a `show` per click. History and the Recycle Bin are skipped.
+ * Paths match `keepassxc-cli ls -R -f` (root group name dropped, groups joined with "/").
+ */
+function parseVaultXml(xml) {
+  const recycleMatch = /<RecycleBinUUID>([^<]*)<\/RecycleBinUUID>/.exec(xml);
+  const recycleUuid = recycleMatch ? recycleMatch[1].trim() : '';
+  const dbNameMatch = /<Meta>[\s\S]*?<DatabaseName>([^<]*)<\/DatabaseName>/.exec(xml);
+  const rootStart = xml.indexOf('<Root>');
+  const body = rootStart >= 0 ? xml.slice(rootStart) : xml;
+
+  const TIME_TAGS = { CreationTime: 'created', LastModificationTime: 'modified', LastAccessTime: 'accessed', ExpiryTime: 'expiryTime' };
+  const tokenRe = /<(\/?)(Group|Entry|History|UUID|Name|Notes|String|Key|Value|Binary|Tags|Expires|UsageCount|CreationTime|LastModificationTime|LastAccessTime|ExpiryTime)(?:\s[^>]*?)?(\/?)>|([^<]+)/g;
+  const groups = [];
+  const groupList = [];
+  const entries = [];
+  let entry = null;
+  let historyDepth = 0;
+  let historyCount = 0;
+  let field = null;
+  let text = '';
+  let strKey = '';
+  let container = null;
+  let rootName = '';
+
+  const groupSkipped = () => groups.some(g => g.skip);
+  const groupPathOf = () => groups.slice(1).map(g => g.name).join('/');
+  let m;
+  while ((m = tokenRe.exec(body))) {
+    const [, close, tag, selfClose, chunk] = m;
+    if (chunk !== undefined) { if (field) text += chunk; continue; }
+
+    if (tag === 'History') {
+      if (!close && !selfClose) historyDepth++;
+      else if (close) historyDepth--;
+      continue;
+    }
+    if (historyDepth > 0) {
+      if (tag === 'Entry' && close) historyCount++;
+      continue;
+    }
+
+    if (!close) {
+      if (tag === 'Group' && !selfClose) {
+        groups.push({ name: '', uuid: '', notes: '', skip: false, created: null, modified: null });
+        continue;
+      }
+      if (tag === 'Entry' && !selfClose) {
+        entry = {
+          uuid: '', title: '', username: '', password: '', url: '', notes: '', tags: '',
+          created: null, modified: null, accessed: null, expires: false, expiryTime: null,
+          usageCount: 0, attributes: {}, attachments: [],
+        };
+        historyCount = 0;
+        continue;
+      }
+      if ((tag === 'String' || tag === 'Binary') && !selfClose) { container = tag; strKey = ''; continue; }
+      if (selfClose) continue;
+      field = tag; text = '';
+      continue;
+    }
+
+    if (tag === 'String' || tag === 'Binary') { container = null; strKey = ''; continue; }
+    if (tag === 'Group') {
+      const g = groups[groups.length - 1];
+      if (g && groups.length === 1) rootName = g.name;
+      if (g && groups.length > 1 && !groupSkipped()) {
+        groupList.push({ path: groupPathOf(), name: g.name, uuid: g.uuid, notes: g.notes, created: g.created, modified: g.modified });
+      }
+      groups.pop();
+      continue;
+    }
+    if (tag === 'Entry') {
+      if (entry && !groupSkipped()) {
+        const groupPath = groupPathOf();
+        entry.group = groupPath;
+        entry.path = groupPath ? `${groupPath}/${entry.title}` : entry.title;
+        entry.name = entry.title;
+        entry.historyCount = historyCount;
+        entry.uuidHex = uuidToHex(entry.uuid);
+        entries.push(entry);
+      }
+      entry = null;
+      continue;
+    }
+    const value = decodeXmlText(text);
+    if (field === tag) field = null;
+    text = '';
+    const g = groups[groups.length - 1];
+    if (entry) {
+      if (tag === 'UUID') entry.uuid = value.trim();
+      else if (TIME_TAGS[tag]) entry[TIME_TAGS[tag]] = parseKdbxTime(value);
+      else if (tag === 'Expires') entry.expires = /^true$/i.test(value.trim());
+      else if (tag === 'UsageCount') entry.usageCount = parseInt(value, 10) || 0;
+      else if (tag === 'Tags') entry.tags = value;
+      else if (tag === 'Key' && container === 'Binary') entry.attachments.push(value);
+      else if (tag === 'Key' && container === 'String') strKey = value;
+      else if (tag === 'Value' && container === 'String') {
+        if (strKey === 'Title') entry.title = value;
+        else if (strKey === 'UserName') entry.username = value;
+        else if (strKey === 'Password') entry.password = value;
+        else if (strKey === 'URL') entry.url = value;
+        else if (strKey === 'Notes') entry.notes = value;
+        else if (strKey) entry.attributes[strKey] = value;
+        strKey = '';
+      }
+    } else if (g) {
+      if (tag === 'Name') {
+        g.name = value;
+        if (groups.length === 2 && value === 'Recycle Bin') g.skip = true;
+      } else if (tag === 'UUID') {
+        g.uuid = value.trim();
+        if (recycleUuid && g.uuid === recycleUuid && groups.length > 1) g.skip = true;
+      } else if (tag === 'Notes') g.notes = value;
+      else if (tag === 'CreationTime') g.created = parseKdbxTime(value);
+      else if (tag === 'LastModificationTime') g.modified = parseKdbxTime(value);
+    }
+  }
+  groupList.sort((a, b) => a.path.localeCompare(b.path));
+  return {
+    databaseName: dbNameMatch ? decodeXmlText(dbNameMatch[1]) : '',
+    rootName,
+    groups: groupList,
+    entries,
+  };
+}
+
+function uuidToHex(b64) {
+  try {
+    const buf = Buffer.from(String(b64 || ''), 'base64');
+    return buf.length === 16 ? buf.toString('hex') : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Read the whole unlocked vault with a single `keepassxc-cli export` (one key derivation).
+ */
+function loadVault({ dbPath = getDefaultKdbxPath() } = {}) {
+  const resolved = path.resolve(dbPath);
+  if (!fs.existsSync(resolved)) {
+    return { ok: false, notInitialized: true, error: 'KeePassXC (.kdbx) keystore is not initialized yet.' };
+  }
+  const secret = getUnlockedSecret(resolved);
+  if (!secret) return { ok: true, locked: true, groups: [], entries: [] };
+  let mtimeMs = 0;
+  try { mtimeMs = fs.statSync(resolved).mtimeMs; } catch {}
+  try {
+    const xml = runKeepassCli(['export', '-q', '-f', 'xml', resolved], `${secret}\n`, 60000);
+    return { ok: true, locked: false, dbPath: resolved, mtimeMs, ...parseVaultXml(xml) };
+  } catch (e) {
+    const msg = (e.stderr || e.stdout || e.message || '').toString().trim();
+    return { ok: false, error: msg || 'Failed to read the .kdbx database.' };
+  }
+}
+
 function listEntries({ dbPath = getDefaultKdbxPath() } = {}) {
   const resolved = path.resolve(dbPath);
   if (!fs.existsSync(resolved)) {
@@ -1010,6 +1169,9 @@ function saveEntry({
   password = '',
   url = '',
   notes = '',
+  knownExists,
+  knownGroupExists = false,
+  newTitle = '',
 }) {
   const resolved = path.resolve(dbPath);
   const secret = getUnlockedSecret(resolved);
@@ -1018,25 +1180,37 @@ function saveEntry({
   const cleanPath = String(entryPath || '').replace(/^\/+|\/+$/g, '').trim();
   if (!cleanPath) return { ok: false, error: 'Entry path is required.' };
 
-  ensureGroupsExist(resolved, secret, cleanPath);
+  // Callers holding the vault in memory can say what already exists, which saves a
+  // keepassxc-cli run (one key derivation) per group level and one for the existence check.
+  if (!knownGroupExists) ensureGroupsExist(resolved, secret, cleanPath);
 
-  // Check if entry already exists
   let exists = false;
-  try {
-    runKeepassCli(['show', '-q', resolved, cleanPath], `${secret}\n`);
-    exists = true;
-  } catch {}
+  if (typeof knownExists === 'boolean') {
+    exists = knownExists;
+  } else {
+    try {
+      runKeepassCli(['show', '-q', resolved, cleanPath], `${secret}\n`);
+      exists = true;
+    } catch {}
+  }
 
   const cmd = exists ? 'edit' : 'add';
   const args = [cmd, '-q', '-p'];
   if (username !== undefined) args.push('-u', username);
   if (url !== undefined) args.push('--url', url);
   if (notes !== undefined) args.push('--notes', notes);
+  // Renaming an existing entry in the same edit (keeps its UUID and history).
+  let finalPath = cleanPath;
+  if (exists && newTitle && !newTitle.includes('/')) {
+    args.push('-t', newTitle);
+    const slash = cleanPath.lastIndexOf('/');
+    finalPath = slash >= 0 ? `${cleanPath.slice(0, slash)}/${newTitle}` : newTitle;
+  }
   args.push(resolved, cleanPath);
 
   try {
     runKeepassCli(args, `${secret}\n${password}\n`);
-    return { ok: true, entryPath: cleanPath, updated: exists };
+    return { ok: true, entryPath: finalPath, updated: exists };
   } catch (e) {
     const msg = (e.stderr || e.stdout || e.message || '').toString().trim();
     return { ok: false, error: msg || `Failed to ${cmd} entry ${cleanPath}` };
@@ -1083,6 +1257,41 @@ function moveEntry({ dbPath = getDefaultKdbxPath(), from, to, fromPath, toPath }
     deleteEntry({ dbPath: resolved, entryPath: src });
   }
   return { ok: true, from: src, to: dst };
+}
+
+/**
+ * Rename an entry and/or move it to another group in place (keeps its UUID and history),
+ * using `keepassxc-cli edit --title` and `keepassxc-cli mv`.
+ */
+function relocateEntry({ dbPath = getDefaultKdbxPath(), from, title, group, knownGroupExists = false }) {
+  const resolved = path.resolve(dbPath);
+  const secret = getUnlockedSecret(resolved);
+  if (!secret) return { ok: false, locked: true, error: 'Keystore is locked.' };
+  const src = String(from || '').replace(/^\/+|\/+$/g, '').trim();
+  if (!src) return { ok: false, error: 'Entry path is required.' };
+  const slash = src.lastIndexOf('/');
+  const curGroup = slash >= 0 ? src.slice(0, slash) : '';
+  const curTitle = slash >= 0 ? src.slice(slash + 1) : src;
+  const newTitle = String(title == null ? curTitle : title).trim();
+  const newGroup = String(group == null ? curGroup : group).replace(/^\/+|\/+$/g, '').trim();
+  if (!newTitle) return { ok: false, error: 'Title is required.' };
+  if (newTitle.includes('/')) return { ok: false, error: 'A title cannot contain "/".' };
+  let current = src;
+  try {
+    if (newTitle !== curTitle) {
+      runKeepassCli(['edit', '-q', '-t', newTitle, resolved, current], `${secret}\n`);
+      current = curGroup ? `${curGroup}/${newTitle}` : newTitle;
+    }
+    if (newGroup !== curGroup) {
+      if (newGroup && !knownGroupExists) ensureGroupsExist(resolved, secret, `${newGroup}/x`);
+      runKeepassCli(['mv', '-q', resolved, current, newGroup || '/'], `${secret}\n`);
+      current = newGroup ? `${newGroup}/${newTitle}` : newTitle;
+    }
+    return { ok: true, entryPath: current };
+  } catch (e) {
+    const msg = (e.stderr || e.stdout || e.message || '').toString().trim();
+    return { ok: false, error: msg || `Failed to rename ${src}`, entryPath: current };
+  }
 }
 
 function generatePassword({ length = 32, lower = true, upper = true, numeric = true, special = true } = {}) {
@@ -1347,10 +1556,13 @@ module.exports = {
   lockDatabase,
   listEntries,
   parseEntryMetaFromXml,
+  parseVaultXml,
+  loadVault,
   getEntry,
   saveEntry,
   deleteEntry,
   moveEntry,
+  relocateEntry,
   generatePassword,
   getDatabaseInfo,
   isKdbxBuffer,
