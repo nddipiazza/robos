@@ -33,14 +33,6 @@ keywords: "RobOS apps, app directory, desktop applications, Point of Sale, Auto 
       <span class="muted small">End-to-end applications built on the RobOS KGraph, verified by automated browser &amp; gameplay suites</span>
     </div>
     <div class="grid2" style="display:grid;gap:14px">
-      <a class="card app-card" href="{{ '/auto-center/' | relative_url }}" data-s="robos auto center auto-center vehicle owner maintenance invoice ocr nhtsa recall remedies repair shop floor profit reports">
-        <img src="{{ '/assets/images/icons/auto-center.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
-        <div>
-          <h3>RobOS Auto Center</h3>
-          <code class="app-pkg">Walkthrough · /auto-center/</code>
-          <p>Owner vehicle care and invoice scans, private Git-backed repair shop workflows, shop-floor &amp; per-job profit reports, and source-backed NHTSA recall remedies.</p>
-        </div>
-      </a>
       <a class="card app-card" href="{{ '/family-finances/' | relative_url }}" data-s="robos household family finances checking savings credit card loan statement reconciliation spending categories split transactions w-2 1099 pdf tax estimate opentaxsolver tenforty">
         <img src="{{ '/assets/images/icons/household.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
         <div>
@@ -119,6 +111,14 @@ keywords: "RobOS apps, app directory, desktop applications, Point of Sale, Auto 
           <h3>RobOS Point of Sale</h3>
           <code class="app-pkg">Walkthrough · /point-of-sale/</code>
           <p>Touchscreen cash register for retail stores, cafés and bars: self-checkout kiosk, barcode gun &amp; webcam QR scanning, cash drawer Z-reports and an open checkout API.</p>
+        </div>
+      </a>
+      <a class="card app-card" href="{{ '/auto-center/' | relative_url }}" data-s="robos auto center auto-center vehicle owner maintenance invoice ocr nhtsa recall remedies repair shop floor profit reports">
+        <img src="{{ '/assets/images/icons/auto-center.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
+        <div>
+          <h3>RobOS Auto Center</h3>
+          <code class="app-pkg">Walkthrough · /auto-center/</code>
+          <p>Owner vehicle care and invoice scans, private Git-backed repair shop workflows, shop-floor &amp; per-job profit reports, and source-backed NHTSA recall remedies.</p>
         </div>
       </a>
     </div>
