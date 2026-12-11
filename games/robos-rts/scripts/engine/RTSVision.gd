@@ -21,6 +21,14 @@ var _players := {}
 var _disks := {}
 var _high_cells := PackedByteArray()
 var _sweeps: Array[Dictionary] = []
+var _shared_allies: Array[int] = []
+
+func configure_coop_vision(allies: Array[int], pre_explore_terrain: bool = true) -> void:
+	_shared_allies = allies.duplicate()
+	if pre_explore_terrain:
+		for pid in _shared_allies:
+			if _players.has(pid):
+				(_players[pid] as PlayerSight).cells.fill(EXPLORED)
 
 func _init(width: float, height: float, players: Array) -> void:
 	size = Vector2i(ceili(width / CELL_SIZE), ceili(height / CELL_SIZE))
@@ -112,17 +120,26 @@ func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = []
 		sight.covered_rows.fill(0)
 	var structures: Array = []
 	for unit in units.values():
-		var sight: PlayerSight = _players.get(unit.owner)
-		if sight == null or unit.hp <= 0.0 or unit.get("dread_in_transit", false) or unit.get("gas_extracting", false):
+		if unit.hp <= 0.0 or unit.get("dread_in_transit", false) or unit.get("gas_extracting", false):
 			continue
 		if unit.is_structure:
 			structures.append(unit)
+		var viewers: Array = []
+		if not _shared_allies.is_empty() and (int(unit.owner) in _shared_allies or str(unit.unit_type) == "lantern_temple"):
+			for aid in _shared_allies:
+				if _players.has(aid):
+					viewers.append(_players[aid])
+		elif _players.has(unit.owner):
+			viewers.append(_players[unit.owner])
+		if viewers.is_empty():
+			continue
 		var center := _cell(unit.pos)
 		var sees_high: bool = has_elevation and (unit.flight_height > 0.0 or unit.get("vision_over_cliffs", false)
 			or _high_cells[center.y * size.x + center.x] != 0)
-		_cover(sight, center, unit.sight_range, sees_high)
-		if unit.has("sky_zone"):
-			_cover(sight, _cell(unit.sky_zone.pos), float(unit.sky_zone.radius), has_elevation)
+		for sight in viewers:
+			_cover(sight, center, unit.sight_range, sees_high)
+			if unit.has("sky_zone"):
+				_cover(sight, _cell(unit.sky_zone.pos), float(unit.sky_zone.radius), has_elevation)
 
 	for station in watch_stations:
 		if _players.has(station.owner):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record live 60 FPS Starfall Command combat fixtures with soundtrack and gameplay audio."""
+"""Record live 60 FPS Shtarcraft combat fixtures with soundtrack and gameplay audio."""
 from __future__ import annotations
 
 import argparse
@@ -129,14 +129,14 @@ def write_library(output: Path, roster: dict, clips: list[dict]) -> None:
     )
     (output / "index.html").write_text(f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starfall Command Combat Showcase</title>
+<title>Shtarcraft Combat Showcase</title>
 <style>
 body{{margin:0;background:#10151b;color:#f2f5f8;font:16px system-ui}}
 main{{max-width:1100px;margin:3rem auto;padding:0 1.5rem}}
 select{{display:block;margin:.55rem 0 1.3rem;padding:.55rem;background:#242f3b;color:inherit;max-width:100%;font:inherit}}
 video{{width:100%;aspect-ratio:16/9;background:#05090d;border:1px solid #354453}}
 </style>
-<main><h1>Starfall Command Combat Showcase</h1>
+<main><h1>Shtarcraft Combat Showcase</h1>
 <label for="encounter">Choose an encounter</label>
 <select id="encounter">{groups}</select>
 <video controls playsinline preload="metadata" aria-label="Gameplay recording"></video>

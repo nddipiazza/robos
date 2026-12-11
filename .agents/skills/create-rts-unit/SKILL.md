@@ -1,11 +1,11 @@
 ---
 name: create-rts-unit
-description: Create or update a playable RTS unit in RobOS RTS (Starfall Command), including unit stats, weapon definitions, procedural combat SFX, and AI-synthesized voice dialogue audio for unit selection, movement, job completion, and witty attack callouts.
+description: Create or update a playable RTS unit in RobOS RTS (Shtarcraft), including unit stats, weapon definitions, procedural combat SFX, and AI-synthesized voice dialogue audio for unit selection, movement, job completion, and witty attack callouts.
 ---
 
 # Create Playable RTS Unit (`create-rts-unit`)
 
-Create or update a playable RTS unit in **RobOS RTS: Starfall Command** (`games/robos-rts`), complete with:
+Create or update a playable RTS unit in **RobOS RTS: Shtarcraft** (`games/robos-rts`), complete with:
 1. **Deterministic 64Hz Simulation Stats & Weapons** (`scripts/engine/RTSData.gd` & `scripts/engine/SimEngine.gd`)
 2. **3D Procedural Mesh & Visual Silhouette** (`scripts/RTSWorld3D.gd` & `scripts/RTSIcons.gd`)
 3. **Weapon & Ability Combat SFX** (`generate_sfx.py` -> `assets/audio/sfx/<sfx>.wav`)

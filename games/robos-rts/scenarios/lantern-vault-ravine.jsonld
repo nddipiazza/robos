@@ -1,0 +1,534 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/ns/kgraph#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#"
+  },
+  "@id": "urn:robos:rts:scenario:lantern-vault-ravine",
+  "@type": "robos:RTSTestScenario",
+  "name": "The Lantern Vault",
+  "mode": "coop",
+  "fog_of_war": true,
+  "map": {
+    "width": 480,
+    "height": 480,
+    "terrain_style": "basalt",
+    "terrain_grid": "res://assets/terrain/lantern-vault-ravine-terrain.json",
+    "expansions": [
+      {
+        "x": 246.0,
+        "y": 152.0
+      },
+      {
+        "x": 328.0,
+        "y": 234.0
+      }
+    ],
+    "drop_zones": [
+      [
+        138.0,
+        226.0
+      ],
+      [
+        252.0,
+        344.0
+      ],
+      [
+        296.0,
+        184.0
+      ],
+      [
+        208.0,
+        270.0
+      ]
+    ]
+  },
+  "raid_lanes": {
+    "SW": {
+      "name": "Southwest Main Ramp",
+      "entry": [
+        24.0,
+        456.0
+      ],
+      "battery": [
+        146.0,
+        334.0
+      ],
+      "formation": [
+        0.707,
+        0.707
+      ],
+      "rock_id": "",
+      "air_only": false,
+      "base_anchor": [
+        52.0,
+        428.0
+      ],
+      "creep_slots": [
+        [
+          96.0,
+          384.0
+        ],
+        [
+          116.0,
+          364.0
+        ],
+        [
+          138.0,
+          342.0
+        ],
+        [
+          154.0,
+          326.0
+        ]
+      ]
+    },
+    "NW": {
+      "name": "Northwest Causeway",
+      "entry": [
+        24.0,
+        24.0
+      ],
+      "battery": [
+        148.0,
+        144.0
+      ],
+      "formation": [
+        0.707,
+        -0.707
+      ],
+      "rock_id": "nw_lane_rock",
+      "air_only": false,
+      "base_anchor": [
+        52.0,
+        52.0
+      ],
+      "creep_slots": [
+        [
+          88.0,
+          86.0
+        ],
+        [
+          106.0,
+          104.0
+        ],
+        [
+          122.0,
+          120.0
+        ]
+      ]
+    },
+    "SE": {
+      "name": "Southeast Causeway",
+      "entry": [
+        456.0,
+        456.0
+      ],
+      "battery": [
+        336.0,
+        332.0
+      ],
+      "formation": [
+        0.707,
+        -0.707
+      ],
+      "rock_id": "se_lane_rock",
+      "air_only": false,
+      "base_anchor": [
+        428.0,
+        428.0
+      ],
+      "creep_slots": [
+        [
+          392.0,
+          388.0
+        ],
+        [
+          376.0,
+          372.0
+        ],
+        [
+          360.0,
+          356.0
+        ]
+      ]
+    },
+    "NE": {
+      "name": "Northeast Broken Bridge",
+      "entry": [
+        454.0,
+        26.0
+      ],
+      "formation": [
+        0.707,
+        0.707
+      ],
+      "rock_id": "",
+      "air_only": true,
+      "base_anchor": [
+        426.0,
+        54.0
+      ],
+      "creep_slots": []
+    }
+  },
+  "monolith_guards": [
+    {
+      "id": "monolith_nw",
+      "x": 174.0,
+      "y": 56.0
+    },
+    {
+      "id": "monolith_sw",
+      "x": 70.0,
+      "y": 316.0
+    },
+    {
+      "id": "monolith_se",
+      "x": 440.0,
+      "y": 344.0
+    }
+  ],
+  "players": {
+    "1": {
+      "crystal": 50,
+      "aether": 0,
+      "faction": "humans"
+    },
+    "2": {
+      "crystal": 50,
+      "aether": 0,
+      "faction": "humans"
+    },
+    "3": {
+      "crystal": 0,
+      "aether": 0,
+      "faction": "monsters"
+    }
+  },
+  "resources": [
+    {
+      "type": "crystal_field",
+      "x": 152.4,
+      "y": 240.1,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 149.8,
+      "y": 236.5,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 148.0,
+      "y": 232.5,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 147.1,
+      "y": 228.2,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 147.1,
+      "y": 223.8,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 148.0,
+      "y": 219.5,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 149.8,
+      "y": 215.5,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 152.4,
+      "y": 211.9,
+      "amount": 1800
+    },
+    {
+      "type": "aether_vent",
+      "x": 159.2,
+      "y": 247.8,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 159.2,
+      "y": 204.2,
+      "amount": 2250
+    },
+    {
+      "type": "crystal_field",
+      "x": 267.6,
+      "y": 326.1,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 264.3,
+      "y": 329.1,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 260.3,
+      "y": 331.3,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 256.1,
+      "y": 332.6,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 251.6,
+      "y": 333.0,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 247.1,
+      "y": 332.4,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 242.9,
+      "y": 330.9,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 239.1,
+      "y": 328.5,
+      "amount": 1800
+    },
+    {
+      "type": "aether_vent",
+      "x": 274.6,
+      "y": 318.5,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 230.9,
+      "y": 322.3,
+      "amount": 2250
+    },
+    {
+      "type": "crystal_field",
+      "x": 233.0,
+      "y": 137.5,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 236.8,
+      "y": 134.8,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 241.3,
+      "y": 133.1,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 246.0,
+      "y": 132.5,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 250.7,
+      "y": 133.1,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 255.2,
+      "y": 134.8,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 259.0,
+      "y": 137.5,
+      "amount": 1800
+    },
+    {
+      "type": "aether_vent",
+      "x": 225.6,
+      "y": 143.8,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 266.4,
+      "y": 143.8,
+      "amount": 2250
+    },
+    {
+      "type": "crystal_field",
+      "x": 342.5,
+      "y": 221.0,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 345.2,
+      "y": 224.8,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 346.9,
+      "y": 229.3,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 347.5,
+      "y": 234.0,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 346.9,
+      "y": 238.7,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 345.2,
+      "y": 243.2,
+      "amount": 1800
+    },
+    {
+      "type": "crystal_field",
+      "x": 342.5,
+      "y": 247.0,
+      "amount": 1800
+    },
+    {
+      "type": "aether_vent",
+      "x": 336.2,
+      "y": 213.6,
+      "amount": 2250
+    },
+    {
+      "type": "aether_vent",
+      "x": 336.2,
+      "y": 254.4,
+      "amount": 2250
+    }
+  ],
+  "units": [
+    {
+      "type": "lantern_temple",
+      "owner": 0,
+      "id": "lantern_temple",
+      "x": 252.0,
+      "y": 226.0
+    },
+    {
+      "type": "colony_hub",
+      "owner": 1,
+      "x": 168.0,
+      "y": 226.0
+    },
+    {
+      "type": "pioneer",
+      "owner": 1,
+      "count": 12,
+      "x": 157.0,
+      "y": 222.0,
+      "spread": 2.2,
+      "auto_harvest": true
+    },
+    {
+      "type": "colony_hub",
+      "owner": 2,
+      "x": 252.0,
+      "y": 312.0
+    },
+    {
+      "type": "pioneer",
+      "owner": 2,
+      "count": 12,
+      "x": 248.0,
+      "y": 323.0,
+      "spread": 2.2,
+      "auto_harvest": true
+    },
+    {
+      "type": "basalt_debris",
+      "owner": 4,
+      "id": "nw_lane_rock",
+      "x": 140.0,
+      "y": 136.0,
+      "radius": 7.6,
+      "hp": 2000
+    },
+    {
+      "type": "basalt_debris",
+      "owner": 4,
+      "id": "se_lane_rock",
+      "x": 344.0,
+      "y": 340.0,
+      "radius": 7.6,
+      "hp": 2000
+    },
+    {
+      "type": "basalt_debris",
+      "owner": 4,
+      "id": "exp_north_rock",
+      "x": 246.0,
+      "y": 152.0,
+      "radius": 5.2,
+      "hp": 1200
+    },
+    {
+      "type": "basalt_debris",
+      "owner": 4,
+      "id": "exp_east_rock",
+      "x": 328.0,
+      "y": 234.0,
+      "radius": 5.2,
+      "hp": 1200
+    },
+    {
+      "type": "rift_monolith",
+      "owner": 3,
+      "id": "monolith_nw",
+      "x": 174.0,
+      "y": 56.0
+    },
+    {
+      "type": "rift_monolith",
+      "owner": 3,
+      "id": "monolith_sw",
+      "x": 70.0,
+      "y": 316.0
+    },
+    {
+      "type": "rift_monolith",
+      "owner": 3,
+      "id": "monolith_se",
+      "x": 440.0,
+      "y": 344.0
+    }
+  ]
+}

@@ -16,8 +16,8 @@
       "shots": 6,
       "trigger": "New Campaign Start",
       "mission": "Leads into Opening II & Operation 01",
-      "consequence": "Forges Corporal Rook's Mk-IV penal suit in Sub-Level 09 Crucible and sets up Chancellor Morrow's hidden kill-switch.",
-      "summary": "Convict 626 (Corporal Rook) is welded into permanent Mk-IV penal power armor inside Blackgate Penitentiary's Sub-Level 09 Crucible by Chancellor Morrow."
+      "consequence": "Forges Corporal Trychus's Mk-IV penal suit in Sub-Level 09 Crucible and sets up Chancellor Morrow's hidden kill-switch.",
+      "summary": "Convict 626 (Corporal Trychus) is welded into permanent Mk-IV penal power armor inside Blackgate Penitentiary's Sub-Level 09 Crucible by Chancellor Morrow."
     },
     {
       "num": "02",
@@ -46,7 +46,7 @@
       "badge": "Act I",
       "kind": "story",
       "title": "Act I: Old Times",
-      "subtitle": "Rook Reunion & White Ridge Relic Contract",
+      "subtitle": "Trychus Reunion & White Ridge Relic Contract",
       "youtube_id": "cdKZqZd4yhE",
       "youtube_url": "https://www.youtube.com/watch?v=cdKZqZd4yhE",
       "poster": "/assets/games/starfall-command/cutscenes/03-act-1-old-times.webp",
@@ -55,7 +55,7 @@
       "trigger": "Clear Op 01: Cut the Signal",
       "mission": "Unlocks Op 02: The White Ridge Job",
       "consequence": "Forms the Meridian relic-recovery partnership and opens White Ridge base construction.",
-      "summary": "After toppling the Vesper Gate relay, Corporal Rook strides into the saloon in Mk-IV Breacher armor with a lucrative science foundation contract to seize the Aurelian Relic at White Ridge."
+      "summary": "After toppling the Vesper Gate relay, Corporal Trychus strides into the saloon in Mk-IV Breacher armor with a lucrative science foundation contract to seize the Aurelian Relic at White Ridge."
     },
     {
       "num": "04",
@@ -278,7 +278,7 @@
       "trigger": "Clear Rift of Silence (All 5 Relic Shards)",
       "mission": "Unlocks Cinderfall Landing",
       "consequence": "Seals the joint invasion pact with Marshal Arden's fleet and commits MSV Starfall to the volcanic Cinderfall drop.",
-      "summary": "Tensions erupt in The Rust & Thruster over allying with Marshal Arden's fleet until Captain Vale short-circuits Rook's power armor with 50,000 volts from the jukebox conduit and seals the Cinderfall invasion pact."
+      "summary": "Tensions erupt in The Rust & Thruster over allying with Marshal Arden's fleet until Captain Vale short-circuits Trychus's power armor with 50,000 volts from the jukebox conduit and seals the Cinderfall invasion pact."
     },
     {
       "num": "15",
@@ -298,7 +298,7 @@
       "trigger": "Clear Cinderfall Landing",
       "mission": "Choose Into the Deep OR Skybreaker",
       "consequence": "Opens Decision Split III: whichever Brood vector you destroy is permanently removed from Operation 29: The Last Charge.",
-      "summary": "At the volcanic Cinderfall forward trench camp, Marshal Arden and Corporal Rook lay out the final tactical choice: flood the Brood's subterranean lava tunnels or shatter their orbital flyer platforms."
+      "summary": "At the volcanic Cinderfall forward trench camp, Marshal Arden and Corporal Trychus lay out the final tactical choice: flood the Brood's subterranean lava tunnels or shatter their orbital flyer platforms."
     },
     {
       "num": "16",
@@ -308,7 +308,7 @@
       "badge": "Choice III · Path A",
       "kind": "outcome_a",
       "branch_id": "cinderfall",
-      "ally": "Corporal Rook",
+      "ally": "Corporal Trychus",
       "option_label": "Flood Brood Tunnels",
       "title": "Choice III Outcome A: Fire in the Belly",
       "subtitle": "Into the Deep — Magma Floods the Worm Network",
@@ -379,8 +379,8 @@
       "shots": 3,
       "trigger": "Win Op 29: The Last Charge",
       "mission": "Campaign Victory Epilogue",
-      "consequence": "Completes Ashfall Signal, breaks Corporal Rook's Blackgate kill-switch deal, and unlocks full Service Record replay.",
-      "summary": "Dr. Aster triggers the 100% Aurelian Relic nova across Cinderfall, Captain Vale and Corporal Rook break Chancellor Morrow's Blackgate penal-seal standoff in the crater, and Sable's Ramparts descend through a golden sunrise."
+      "consequence": "Completes Ashfall Signal, breaks Corporal Trychus's Blackgate kill-switch deal, and unlocks full Service Record replay.",
+      "summary": "Dr. Aster triggers the 100% Aurelian Relic nova across Cinderfall, Captain Vale and Corporal Trychus break Chancellor Morrow's Blackgate penal-seal standoff in the crater, and Sable's Ramparts descend through a golden sunrise."
     }
   ]
 }

@@ -1,6 +1,6 @@
 extends Node
 
-# RTSAudio.gd — Spatial & UI Sound Effects Manager for RobOS RTS: Starfall Command
+# RTSAudio.gd — Spatial & UI Sound Effects Manager for RobOS RTS: Shtarcraft
 # Loads 16-bit 22050Hz mono PCM .wav assets directly via FileAccess (no .import dependency)
 # and connects to SimEngine combat, melee, ability, production, harvesting, and UI events.
 
@@ -147,6 +147,11 @@ const SOUND_FILES: Dictionary = {
 	"ui_error": "res://assets/audio/sfx/ui_error.wav",
 	"alert_under_attack": "res://assets/audio/sfx/alert_under_attack.wav",
 	"alert_supply_required": "res://assets/audio/sfx/alert_supply_required.wav",
+	"coop_wave_warning": "res://assets/audio/sfx/coop_wave_warning.wav",
+	"coop_wave_incoming": "res://assets/audio/sfx/coop_wave_incoming.wav",
+	"coop_drop_alert": "res://assets/audio/sfx/coop_drop_alert.wav",
+	"coop_boss_horn": "res://assets/audio/sfx/coop_boss_horn.wav",
+	"coop_objective_clear": "res://assets/audio/sfx/coop_objective_clear.wav",
 	"match_victory": "res://assets/audio/sfx/match_victory.wav",
 	"match_defeat": "res://assets/audio/sfx/match_defeat.wav",
 	"mission_end": "res://assets/audio/sfx/mission_end.wav"
@@ -302,6 +307,11 @@ const SOUND_VOLUME_OFFSET_DB: Dictionary = {
 	"ui_error": -2.0,
 	"alert_under_attack": 0.5,
 	"alert_supply_required": 1.0,
+	"coop_wave_warning": 0.5,
+	"coop_wave_incoming": 1.0,
+	"coop_drop_alert": 1.0,
+	"coop_boss_horn": 1.5,
+	"coop_objective_clear": 0.5,
 	"match_victory": 1.0,
 	"match_defeat": 0.5,
 	"mission_end": 1.0
@@ -309,6 +319,11 @@ const SOUND_VOLUME_OFFSET_DB: Dictionary = {
 
 const SOUND_MIN_INTERVAL_SEC: Dictionary = {
 	"alert_supply_required": 2.0,
+	"coop_wave_warning": 0.45,
+	"coop_wave_incoming": 0.45,
+	"coop_drop_alert": 0.45,
+	"coop_boss_horn": 0.60,
+	"coop_objective_clear": 0.35,
 	"sentry_fire": 0.085,
 	"sentry_impact": 0.08,
 	"rifle_fire": 0.035,
@@ -382,6 +397,9 @@ var _pitch_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _last_weapon_attack_tick: int = -1
 var _last_weapon_attack_pos: Vector2 = Vector2.INF
 var _last_match_outcome_tick: int = -1
+var _last_coop_cue_tick: int = -1
+var _last_coop_cue_text: String = ""
+var _last_coop_voice_tick: int = -1
 var _played_mission_end_campaign: Variant = null
 
 var sfx_counts: Dictionary = {}
@@ -692,6 +710,10 @@ func reset_stats() -> void:
 	_last_auto_attack_voice_sec = -999.0
 	_last_weapon_attack_tick = -1
 	_last_weapon_attack_pos = Vector2.INF
+	_last_match_outcome_tick = -1
+	_last_coop_cue_tick = -1
+	_last_coop_cue_text = ""
+	_last_coop_voice_tick = -1
 	_played_mission_end_campaign = null
 
 func play_character_dialogue(unit: Dictionary, category: String, force: bool = false) -> Dictionary:
@@ -1149,23 +1171,139 @@ func _on_militia_recruited(owner_id: int) -> void:
 		play_ui("unit_ready")
 
 func _on_sim_notice(owner_id: int, text: String, kind: String) -> void:
+	if has_node("/root/RTSReplay") and bool(get_node("/root/RTSReplay").call("is_seeking")):
+		return
 	var lower_text: String = text.to_lower()
 	var cur_tick: int = SimEngine.tick if SimEngine != null else 0
-	if lower_text.find("wins by") != -1 or lower_text.find("draw") != -1:
-		if _last_match_outcome_tick == cur_tick:
+	var matches_listener: bool = (owner_id == 1) if local_player_id == 0 else (owner_id == local_player_id)
+	var is_campaign: bool = SimEngine != null and SimEngine.campaign != null
+	if not is_campaign:
+		if lower_text.find("wins by") != -1:
+			if _last_match_outcome_tick == cur_tick:
+				return
+			_last_match_outcome_tick = cur_tick
+			var winner_id: int = int(SimEngine.match_state.get("winner", 0)) if SimEngine != null else 0
+			var local_won: bool = (winner_id in [1, 2]) if (SimEngine != null and SimEngine.is_coop()) else (winner_id == local_player_id)
+			play_ui("match_victory" if local_won else "match_defeat")
 			return
-		_last_match_outcome_tick = cur_tick
-		var winner_id: int = int(SimEngine.match_state.get("winner", 0)) if SimEngine != null else 0
-		if winner_id == local_player_id:
-			play_ui("match_victory")
-		else:
-			play_ui("match_defeat")
+		if matches_listener and (lower_text == "victory" or lower_text == "defeat" or lower_text == "draw" or lower_text.begins_with("defeat —")):
+			if _last_match_outcome_tick == cur_tick:
+				return
+			_last_match_outcome_tick = cur_tick
+			play_ui("match_victory" if lower_text == "victory" else "match_defeat")
+			return
+	if matches_listener and _handle_coop_wave_notice(text, cur_tick):
 		return
 	if owner_id == local_player_id:
 		if text == SimEngine.SUPPLY_REQUIRED_NOTICE:
 			play_ui("alert_supply_required")
 		elif kind == "error":
 			play_ui("ui_error")
+
+func _speak_coop_advisor(category: String, cur_tick: int, high_priority: bool) -> void:
+	if not high_priority and _last_coop_voice_tick >= 0 and (cur_tick - _last_coop_voice_tick) >= 0 and (cur_tick - _last_coop_voice_tick) < 160:
+		return
+	var entry: Dictionary = play_unit_dialogue("sanctuary_advisor", category, true)
+	if not entry.is_empty() and high_priority:
+		_last_coop_voice_tick = cur_tick
+
+func _handle_coop_wave_notice(text: String, cur_tick: int) -> bool:
+	var is_wave_warning: bool = text.begins_with("Incoming assault · ")
+	var is_wave_spawn: bool = text.begins_with("Wave ") or text.begins_with("Air assault · ")
+	var is_boss_only: bool = text.begins_with("Vault Borer detected")
+	var is_drop_alert: bool = (
+		text.find("Drop pods incoming") != -1
+		or text.find("drop transports inbound") != -1
+		or text.find("warp-in signatures detected") != -1
+	)
+	var is_boss_down: bool = (text == "Vault Borer eliminated!")
+	var is_rocks_breached: bool = text.find("rocks destroyed — approach open!") != -1
+	var is_temple_attack: bool = (text == "The Lantern Temple is under attack!")
+	var is_monolith_down: bool = text.begins_with("Rift Monolith shattered")
+	var is_monolith_found: bool = (text == "Rift Monolith discovered!" or text == "Rift Monoliths revealed on tactical map!")
+
+	if not (
+		is_wave_warning or is_wave_spawn or is_boss_only or is_drop_alert
+		or is_boss_down or is_rocks_breached or is_temple_attack
+		or is_monolith_down or is_monolith_found
+	):
+		return false
+
+	if _last_coop_cue_tick == cur_tick and _last_coop_cue_text == text:
+		return true
+	_last_coop_cue_tick = cur_tick
+	_last_coop_cue_text = text
+
+	if is_wave_warning:
+		play_ui("coop_wave_warning")
+		_speak_coop_advisor("wave_warning", cur_tick, false)
+		return true
+
+	if is_wave_spawn:
+		var has_boss: bool = text.find("Vault Borer") != -1
+		var has_sw: bool = text.find("Southwest Main Ramp") != -1
+		var has_nw: bool = text.find("Northwest Causeway") != -1
+		var has_se: bool = text.find("Southeast Causeway") != -1
+		var has_ne: bool = text.find("Northeast Broken Bridge") != -1
+		var lane_count: int = int(has_sw) + int(has_nw) + int(has_se) + int(has_ne)
+		if has_boss:
+			play_ui("coop_boss_horn")
+			_speak_coop_advisor("boss_spawn", cur_tick, true)
+		elif has_sw and has_nw and has_se:
+			play_ui("coop_wave_incoming")
+			_speak_coop_advisor("wave_final", cur_tick, true)
+		elif text.begins_with("Air assault · ") or (has_ne and lane_count == 1):
+			play_ui("coop_drop_alert")
+			_speak_coop_advisor("wave_air", cur_tick, true)
+		elif lane_count >= 2:
+			play_ui("coop_wave_incoming")
+			_speak_coop_advisor("wave_split", cur_tick, true)
+		elif has_nw:
+			play_ui("coop_wave_incoming")
+			_speak_coop_advisor("wave_nw", cur_tick, true)
+		elif has_se:
+			play_ui("coop_wave_incoming")
+			_speak_coop_advisor("wave_se", cur_tick, true)
+		else:
+			play_ui("coop_wave_incoming")
+			_speak_coop_advisor("wave_sw", cur_tick, true)
+		return true
+
+	if is_boss_only:
+		play_ui("coop_boss_horn")
+		_speak_coop_advisor("boss_spawn", cur_tick, true)
+		return true
+
+	if is_drop_alert:
+		play_ui("coop_drop_alert")
+		_speak_coop_advisor("wave_drop", cur_tick, true)
+		return true
+
+	if is_boss_down:
+		play_ui("coop_objective_clear")
+		_speak_coop_advisor("boss_down", cur_tick, false)
+		return true
+
+	if is_rocks_breached:
+		play_ui("coop_wave_incoming")
+		_speak_coop_advisor("rocks_breached", cur_tick, false)
+		return true
+
+	if is_temple_attack:
+		play_ui("alert_under_attack")
+		_speak_coop_advisor("temple_damaged", cur_tick, false)
+		return true
+
+	if is_monolith_down:
+		play_ui("coop_objective_clear")
+		return true
+
+	if is_monolith_found:
+		if _last_coop_voice_tick != cur_tick:
+			play_ui("coop_wave_warning", -2.5)
+		return true
+
+	return false
 
 func _on_scenario_loaded(_scenario_name: String) -> void:
 	for player in _world_players:
@@ -1176,6 +1314,9 @@ func _on_scenario_loaded(_scenario_name: String) -> void:
 	_last_weapon_attack_pos = Vector2.INF
 	_played_mission_end_campaign = null
 	_last_match_outcome_tick = -1
+	_last_coop_cue_tick = -1
+	_last_coop_cue_text = ""
+	_last_coop_voice_tick = -1
 
 func _on_mission_ended(_won: bool) -> void:
 	play_mission_end()

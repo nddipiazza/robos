@@ -52,8 +52,8 @@
 - [Tabletop RPG Docs](https://rowbose.com/games/tabletop-rpg/docs/): Engine guide, cartridge format, and editor documentation
 - [Tabletop RPG Proof of Viability](https://rowbose.com/games/tabletop-rpg/proof-of-viability.html): Autonomous verification report for Quest 1
 - [Tabletop RPG Election 2026 Proof of Viability](https://rowbose.com/games/tabletop-rpg/proof-of-viability-election-2026.html): Autonomous verification report for Election 2026: Battle for the Hill
-- [Starfall Command (RobOS RTS)](https://rowbose.com/games/starfall-command/): 29-operation RTS campaign with interactive Play Decision Tree, 19 voiced 3D cutscenes, three factions, and map editor in Godot 4
-- [Starfall Command Documentation](https://rowbose.com/games/starfall-command/docs/): Campaign cutscene flow tree with all 19 YouTube videos, faction guides, map editor, and bot SDK
+- [Shtarcraft (RobOS RTS)](https://rowbose.com/games/starfall-command/): 29-operation RTS campaign with interactive Play Decision Tree, 19 voiced 3D cutscenes, three factions, and map editor in Godot 4
+- [Shtarcraft Documentation](https://rowbose.com/games/starfall-command/docs/): Campaign cutscene flow tree with all 19 YouTube videos, faction guides, map editor, and bot SDK
 - [Quest: Warrior Dragon](https://rowbose.com/games/quest-warrior-dragon/): Clean-room NES-authentic 2D JRPG in Godot 4
 - [Quest: Warrior Dragon Docs](https://rowbose.com/games/quest-warrior-dragon/docs/): Player guide, AI route planner, and reachability verification
 - [Quest: Warrior Dragon AI Playthrough](https://rowbose.com/games/quest-warrior-dragon/ai-playthrough/): Full 70-milestone autonomous playthrough from throne room to Dragonlord

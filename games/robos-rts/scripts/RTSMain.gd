@@ -11,16 +11,40 @@ const RTSHudScript = preload("res://scripts/RTSHud.gd")
 const GameInput = preload("res://scripts/RTSGameInput.gd")
 const MatchMenu = preload("res://scripts/RTSMatchMenu.gd")
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
+const CoopCommanders = preload("res://scripts/engine/RTSCoopCommanders.gd")
 
 # Screen layout (1920x1080 virtual canvas)
 const HUD_TOP := 844.0
+const HERO_CARD_RECT := Rect2(26.0, 700.0, 252.0, 86.0)
 const MINIMAP := Rect2(26.0, 876.0, 252.0, 189.0)
 const SEL_PANEL := Rect2(304.0, 856.0, 1236.0, 212.0)
 const CARD_ORIGIN := Vector2(1560.0, 862.0)
 const CARD_BTN := 64.0
 const CARD_GAP := 6.0
-const IDLE_BTN := Rect2(26.0, 786.0, 96.0, 48.0)
-const IDLE_PRODUCTION_BTN := Rect2(130.0, 786.0, 148.0, 48.0)
+const TOP_HUD_STRIP_Y := 794.0
+const IDLE_PRODUCTION_BTN := Rect2(26.0, 794.0, 156.0, 42.0)
+const IDLE_BTN := Rect2(1304.0, 798.0, 154.0, 40.0)
+const ALL_ARMY_BTN := Rect2(1466.0, 798.0, 154.0, 40.0)
+const HUD_TIMER_RECT := Rect2(1628.0, 798.0, 134.0, 40.0)
+const HUD_APM_RECT := Rect2(1770.0, 798.0, 134.0, 40.0)
+const REPLAY_BAR_RECT := Rect2(304.0, 798.0, 994.0, 40.0)
+const REPLAY_RESTART_BTN := Rect2(308.0, 803.0, 44.0, 30.0)
+const REPLAY_REW_BTN := Rect2(356.0, 803.0, 54.0, 30.0)
+const REPLAY_BACK_BTN := Rect2(414.0, 803.0, 44.0, 30.0)
+const REPLAY_PLAY_BTN := Rect2(462.0, 803.0, 52.0, 30.0)
+const REPLAY_FWD10_BTN := Rect2(518.0, 803.0, 44.0, 30.0)
+const REPLAY_FWD_BTN := Rect2(566.0, 803.0, 44.0, 30.0)
+const REPLAY_NEXT_BTN := Rect2(614.0, 803.0, 50.0, 30.0)
+const REPLAY_SLOW_BTN := Rect2(668.0, 803.0, 24.0, 30.0)
+const REPLAY_SPEED_BTN := Rect2(694.0, 803.0, 46.0, 30.0)
+const REPLAY_FAST_BTN := Rect2(742.0, 803.0, 24.0, 30.0)
+const REPLAY_SCRUB_RECT := Rect2(772.0, 803.0, 276.0, 30.0)
+const REPLAY_CAM_BTN := Rect2(1054.0, 803.0, 84.0, 30.0)
+const REPLAY_VISION_BTN := Rect2(1142.0, 803.0, 76.0, 30.0)
+const REPLAY_LOG_BTN := Rect2(1222.0, 803.0, 70.0, 30.0)
+const REPLAY_LOG_PANEL := Rect2(1414.0, 68.0, 490.0, 396.0)
+const REPLAY_FILTERS := ["key", "all", "macro", "combat", "p1", "p2"]
+const REPLAY_SPEEDS := [0.25, 0.5, 1.0, 1.4, 2.0, 4.0, 8.0, 16.0]
 const CONTROL_GROUP_KEYS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
 const CAMERA_KEYS := [KEY_F3, KEY_F4, KEY_F9, KEY_F11]
 const GRID_KEYS := "QWERTASDFGZXCVBUHJKL"
@@ -106,17 +130,27 @@ var show_names: bool = false
 var hud_hidden: bool = false
 var banner_ttl: float = 0.0
 var _attack_msg_cd: float = 0.0
+var _rock_alert_cd: float = 0.0
 var _last_group_press: Dictionary = {}
 var _camera_bookmarks: Dictionary = {}
 var _last_base_tag := 0
 var _saturation := {}
 var _saturation_refresh := 0.0
 var _worker_rally_previews := {}
+var _ui_action_times: Array[float] = []
+var _ui_total_actions := 0
+var _local_peak_apm := 0
+var replay_log_open: bool = true
+var replay_log_filter: String = "key"
+var replay_follow_player: int = 0
+var replay_scrub_dragging: bool = false
+var _last_human_cam_tick: int = -1
 
 func _ready() -> void:
 	SimEngine.scenario_loaded.connect(_on_scenario_loaded)
 	SimEngine.notice.connect(_on_notice)
 	SimEngine.unit_damaged.connect(_on_unit_damaged)
+	SimEngine.rock_attacked.connect(_on_rock_attacked)
 	SimEngine.archon_merged.connect(_on_archon_merged)
 	SimEngine.ability_triggered.connect(_inherit_growth_node_groups)
 	_training_repeat_timer.one_shot = true
@@ -161,6 +195,10 @@ func _ready() -> void:
 	RTSNetwork.ready_for_match()
 
 func _issue_player_command(tags: Array, command: String, point := Vector2.ZERO, target := 0, extra := "", queue := false) -> Dictionary:
+	if SimEngine.replay_playing or observer_player >= 0:
+		return {"ok": false, "error": "Observing match."}
+	if RTSCoop.active():
+		return RTSCoop.issue_order(tags, command, point, target, extra, queue)
 	if RTSNetwork.match_active:
 		return RTSNetwork.issue_order(tags, command, point, target, extra, queue)
 	return SimEngine.issue_command(tags, command, point, target, extra, queue)
@@ -192,7 +230,9 @@ func _restore_title_view() -> void:
 func _on_scenario_loaded(_name: String) -> void:
 	if match_menu:
 		match_menu.reset_views()
-	if RTSNetwork.match_active:
+	if RTSCoop.active() or SimEngine.is_coop():
+		local_player = RTSCoop.seat()
+	elif RTSNetwork.match_active:
 		local_player = RTSNetwork.seat
 	elif SimEngine.campaign != null or not SimEngine.match_state.is_empty():
 		local_player = 1
@@ -216,13 +256,23 @@ func _on_scenario_loaded(_name: String) -> void:
 	_last_base_tag = 0
 	_saturation_refresh = 0.0
 	_worker_rally_previews.clear()
+	_ui_action_times.clear()
+	_ui_total_actions = 0
+	_local_peak_apm = 0
 	messages.clear()
 	alerts.clear()
 	attack_history.clear()
 	_attack_cursor = -1
 	_attack_msg_cd = 0.0
+	_rock_alert_cd = 0.0
 	_tracked_tag = 0
-	observer_player = 0 if RTSNetwork.watching_ai else -1
+	observer_player = 0 if (RTSNetwork.watching_ai or RTSCoop.watching_ai or SimEngine.replay_playing) else -1
+	_last_human_cam_tick = -1
+	if not RTSReplay.is_seeking():
+		replay_log_open = SimEngine.replay_playing
+		replay_log_filter = "key"
+		replay_follow_player = 0
+		replay_scrub_dragging = false
 	if RTSAudio and observer_player >= 0:
 		RTSAudio.local_player_id = observer_player
 	click_markers.clear()
@@ -236,8 +286,81 @@ func _on_scenario_loaded(_name: String) -> void:
 			_select_all_army()
 
 func _on_notice(owner_id: int, text: String, kind: String) -> void:
+	if observer_player >= 0:
+		if kind == "error" or text.begins_with("That command"):
+			return
+		if (observer_player == 0 and owner_id == 1 and kind in ["warn", "danger", "info"]) or (observer_player > 0 and owner_id == observer_player):
+			push_message(text, kind)
+			if SimEngine.is_coop() and not RTSReplay.is_seeking():
+				_spawn_coop_wave_pings(text)
+		return
 	if owner_id == local_player:
 		push_message(text, kind)
+		if SimEngine.is_coop() and not RTSReplay.is_seeking():
+			_spawn_coop_wave_pings(text)
+
+func _coop_lane_ping_points(text: String) -> Array[Vector2]:
+	var pts: Array[Vector2] = []
+	var lane_defaults := {
+		"SW": {"name": "Southwest Main Ramp", "pos": Vector2(46.0, 434.0)},
+		"NW": {"name": "Northwest Causeway", "pos": Vector2(46.0, 46.0)},
+		"SE": {"name": "Southeast Causeway", "pos": Vector2(434.0, 434.0)},
+		"NE": {"name": "Northeast Broken Bridge", "pos": Vector2(432.0, 48.0)},
+	}
+	var mission_lanes: Dictionary = SimEngine.coop_mission.lanes if (SimEngine.coop_mission != null) else {}
+	for lid in ["SW", "NW", "SE", "NE"]:
+		var def_entry: Dictionary = lane_defaults[lid]
+		var lname: String = str(mission_lanes.get(lid, {}).get("name", def_entry["name"]))
+		if text.find(lname) != -1:
+			var lpos: Vector2 = def_entry["pos"]
+			if mission_lanes.has(lid) and mission_lanes[lid].has("entry"):
+				var raw_entry: Vector2 = mission_lanes[lid]["entry"]
+				var dir_center: Vector2 = (Vector2(242.0, 238.0) - raw_entry).normalized()
+				lpos = raw_entry + dir_center * 22.0
+			pts.append(lpos)
+	if text.find("Central Sanctuary") != -1:
+		pts.append(Vector2(242.0, 238.0))
+	return pts
+
+func _spawn_coop_wave_pings(text: String) -> void:
+	if (
+		text.find("Drop pods incoming") != -1
+		or text.find("drop transports inbound") != -1
+		or text.find("warp-in signatures detected") != -1
+		or text == "The Lantern Temple is under attack!"
+	):
+		_attack_msg_cd = maxf(_attack_msg_cd, 4.5)
+		if text == "The Lantern Temple is under attack!":
+			var t_tag: int = int(SimEngine.match_state.get("temple_tag", 0))
+			var t_pos: Vector2 = SimEngine.units.get(t_tag, {}).get("pos", Vector2(242.0, 238.0))
+			alerts.append({"pos": t_pos, "ttl": 4.5, "max": 4.5, "kind": "boss"})
+		return
+	var is_warn: bool = text.begins_with("Incoming assault · ")
+	var is_spawn: bool = text.begins_with("Wave ") or text.begins_with("Air assault · ") or text.begins_with("Vault Borer detected")
+	if not is_warn and not is_spawn:
+		return
+	var pts: Array[Vector2] = _coop_lane_ping_points(text)
+	if pts.is_empty():
+		return
+	var kind: String = "wave_warn" if is_warn else ("boss" if text.find("Vault Borer") != -1 else "wave")
+	var ttl: float = 3.6 if is_warn else 5.2
+	for pt in pts:
+		var dup := false
+		for a in alerts:
+			if str(a.get("kind", "")) == kind and (a["pos"] as Vector2).distance_to(pt) < 20.0 and float(a["ttl"]) > ttl * 0.55:
+				dup = true
+				break
+		if not dup:
+			alerts.append({"pos": pt, "ttl": ttl, "max": ttl, "kind": kind})
+		if is_spawn:
+			click_markers.append({"pos": pt, "kind": "wave_ping", "ttl": 2.4, "max": 2.4, "height": 1.2})
+			for i in range(attack_history.size() - 1, -1, -1):
+				if attack_history[i].distance_to(pt) < 24.0:
+					attack_history.remove_at(i)
+			attack_history.push_front(pt)
+			if attack_history.size() > 6:
+				attack_history.pop_back()
+			_attack_cursor = -1
 
 func _on_resource_depleted(owner_id: int, resource_type: String) -> void:
 	if owner_id == local_player:
@@ -251,7 +374,11 @@ func _on_dialogue_spoken(unit_type: String, _category: String, _line_id: String,
 	push_message("%s: \"%s\"" % [u_name, text], "info")
 
 func _on_unit_damaged(owner_id: int, pos: Vector2) -> void:
-	if owner_id != local_player:
+	var watched := observer_player if observer_player >= 0 else local_player
+	if watched == 0:
+		if not (owner_id in [1, 2]):
+			return
+	elif owner_id != watched:
 		return
 	for a in alerts:
 		if a["pos"].distance_to(pos) < 22.0 and a["ttl"] > 1.0:
@@ -265,10 +392,53 @@ func _on_unit_damaged(owner_id: int, pos: Vector2) -> void:
 		attack_history.pop_back()
 	_attack_cursor = -1
 	if _attack_msg_cd <= 0.0:
-		push_message("Your forces are under attack!", "warn")
+		push_message(("AI Commander %d under attack!" % owner_id) if observer_player >= 0 else "Your forces are under attack!", "warn")
 		if RTSAudio:
 			RTSAudio.play_ui("alert_under_attack")
 		_attack_msg_cd = 10.0
+
+func _on_rock_attacked(rock_tag: int, attacker_owner: int, pos: Vector2) -> void:
+	if SimEngine.is_coop():
+		if attacker_owner != 3:
+			return
+	else:
+		if attacker_owner <= 0 or (observer_player < 0 and attacker_owner == local_player):
+			return
+		if not SimEngine.can_see_position(viewing_player(), pos):
+			return
+	var has_fresh_ping := false
+	for a in alerts:
+		if str(a.get("kind", "")) == "rock" and (a["pos"] as Vector2).distance_to(pos) < 18.0 and float(a["ttl"]) > 2.8:
+			has_fresh_ping = true
+			break
+	if not has_fresh_ping:
+		alerts.append({"pos": pos, "ttl": 4.2, "max": 4.2, "kind": "rock", "rock_tag": rock_tag})
+	var has_world_ping := false
+	for cm in click_markers:
+		if str(cm.get("kind", "")) == "rock_ping" and (cm["pos"] as Vector2).distance_to(pos) < 12.0 and float(cm["ttl"]) > 1.1:
+			has_world_ping = true
+			break
+	if not has_world_ping:
+		click_markers.append({"pos": pos, "kind": "rock_ping", "ttl": 1.8, "max": 1.8, "height": 1.2})
+	for i in range(attack_history.size() - 1, -1, -1):
+		if attack_history[i].distance_to(pos) < 22.0:
+			attack_history.remove_at(i)
+	attack_history.push_front(pos)
+	if attack_history.size() > 6:
+		attack_history.pop_back()
+	_attack_cursor = -1
+	if _rock_alert_cd <= 0.0:
+		var rock: Dictionary = SimEngine.units.get(rock_tag, {})
+		var rid := str(rock.get("id", ""))
+		var rock_label := "the rocks"
+		if rid == "nw_lane_rock":
+			rock_label = "the Northwest Causeway rocks"
+		elif rid == "se_lane_rock":
+			rock_label = "the Southeast Causeway rocks"
+		push_message("Enemy forces are attacking %s!" % rock_label, "warn")
+		if RTSAudio:
+			RTSAudio.play_ui("alert_under_attack")
+		_rock_alert_cd = 10.0
 
 func push_message(text: String, kind: String = "info") -> void:
 	for m in messages:
@@ -284,6 +454,9 @@ func push_message(text: String, kind: String = "info") -> void:
 func focus_on_base() -> void:
 	if not world_3d:
 		return
+	if RTSCoop.watching_ai and SimEngine.is_coop():
+		_focus_camera(Vector2(218.0, 260.0), 118.0)
+		return
 	var best: Dictionary = {}
 	for u in SimEngine.units.values():
 		if u["owner"] != local_player:
@@ -295,9 +468,9 @@ func focus_on_base() -> void:
 		if best.is_empty():
 			best = u
 	if best.is_empty():
-		_focus_camera(Vector2(SimEngine.map_width * 0.5, SimEngine.map_height * 0.5), 56.0)
+		_focus_camera(Vector2(SimEngine.map_width * 0.5, SimEngine.map_height * 0.5), 86.0 if SimEngine.is_coop() else 56.0)
 	else:
-		_focus_camera(best["pos"] + Vector2(9.0, -1.0), 40.0)
+		_focus_camera(best["pos"] + Vector2(6.0 if SimEngine.is_coop() else 9.0, -1.0), 84.0 if SimEngine.is_coop() else 40.0)
 
 func _focus_camera(position: Vector2, height: float = -1.0) -> void:
 	_tracked_tag = 0
@@ -441,7 +614,33 @@ func hover_pos() -> Vector2:
 # Frame loop
 # ---------------------------------------------------------------------------
 func _process(delta: float) -> void:
-	if RTSNetwork.watching_ai and observer_player > 0 and world_3d:
+	if world_3d and not SimEngine.replay_playing and RTSReplay.recording_active and not RTSCoop.watching_ai and not RTSNetwork.watching_ai:
+		if SimEngine.tick != _last_human_cam_tick and SimEngine.tick % 8 == 0:
+			_last_human_cam_tick = SimEngine.tick
+			RTSReplay.record_camera_state(local_player, world_3d.get_focus(), selected_tags)
+
+	var manual_arrow_pan: bool = (
+		Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
+		or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN)
+	)
+	if replay_follow_player > 0 and (manual_arrow_pan or mid_dragging or mm_dragging):
+		replay_follow_player = 0
+		push_message("Camera: Free Spectator", "info")
+
+	if (SimEngine.replay_playing or RTSCoop.watching_ai) and replay_follow_player in [1, 2] and world_3d:
+		var follow_cam: Vector2 = RTSReplay.get_player_camera(replay_follow_player) if SimEngine.replay_playing else RTSCommanderAI.camera_center(replay_follow_player)
+		if follow_cam.is_finite():
+			var smooth_pan: Vector2 = world_3d.get_focus().lerp(follow_cam, minf(1.0, delta * 14.0))
+			_focus_camera(smooth_pan, 52.0)
+		var follow_sel: Array = RTSReplay.get_player_selection(replay_follow_player) if SimEngine.replay_playing else RTSCommanderAI.active_selection_for(replay_follow_player)
+		var valid_sel: Array[int] = []
+		for raw_t in follow_sel:
+			var t: int = int(raw_t)
+			if SimEngine.units.has(t) and float(SimEngine.units[t].get("hp", 0.0)) > 0.0:
+				valid_sel.append(t)
+		if not valid_sel.is_empty():
+			selected_tags = valid_sel
+	elif RTSNetwork.watching_ai and observer_player > 0 and world_3d:
 		var commander_camera: Vector2 = RTSNetwork.commander_cameras[observer_player - 1]
 		if commander_camera.is_finite():
 			var pan: Vector2 = world_3d.get_focus().lerp(commander_camera, minf(1.0, delta * 12.0))
@@ -459,6 +658,7 @@ func _process(delta: float) -> void:
 				_worker_rally_previews[unit.tag] = deposit
 		_saturation_refresh = 0.25
 	_attack_msg_cd = maxf(0.0, _attack_msg_cd - delta)
+	_rock_alert_cd = maxf(0.0, _rock_alert_cd - delta)
 	banner_ttl = maxf(0.0, banner_ttl - delta)
 	for i in range(messages.size() - 1, -1, -1):
 		messages[i]["ttl"] -= delta
@@ -526,6 +726,8 @@ func primary_unit() -> Dictionary:
 
 func selected_owned() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if observer_player >= 0:
+		return out
 	for t in selected_tags:
 		var u: Dictionary = SimEngine.units.get(t, {})
 		if not u.is_empty() and u["owner"] == local_player and not u.get("campaign_scripted", false) and not u.get("campaign_autonomous", false) and u.unit_type != "pursuit_fighter":
@@ -577,6 +779,8 @@ func _select_tags(tags: Array) -> void:
 		var pu := primary_unit()
 		if not pu.is_empty() and int(pu.get("owner", 0)) == local_player:
 			RTSAudio.play_character_dialogue(pu, "select")
+	if not selected_tags.is_empty():
+		_record_ui_action()
 
 func _on_archon_merged(first_tag: int, second_tag: int, archon_tag: int) -> void:
 	if not selected_tags.has(first_tag) and not selected_tags.has(second_tag):
@@ -606,10 +810,106 @@ func _inspect_deposit(position: Vector2) -> void:
 
 func idle_workers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if observer_player >= 0:
+		return out
 	for u in SimEngine.units.values():
 		if u.owner == local_player and u.hp > 0.0 and u.is_worker and u.orders.is_empty() and int(u.cargo_amount) == 0:
 			out.append(u)
 	return out
+
+func display_idle_workers() -> Array[Dictionary]:
+	if observer_player < 0:
+		return idle_workers()
+	var out: Array[Dictionary] = []
+	var owners: Array = [observer_player] if observer_player in [1, 2] else [1, 2]
+	for u in SimEngine.units.values():
+		if int(u.owner) in owners and u.hp > 0.0 and u.is_worker and u.orders.is_empty() and int(u.cargo_amount) == 0:
+			out.append(u)
+	return out
+
+func army_units(ungrouped_only: bool = false) -> Array[Dictionary]:
+	var assigned := {}
+	if ungrouped_only and observer_player < 0:
+		for members in control_groups.values():
+			for tag in members:
+				assigned[tag] = true
+	var owners: Array = [local_player] if observer_player < 0 else ([observer_player] if observer_player in [1, 2] else [1, 2])
+	var out: Array[Dictionary] = []
+	for unit in SimEngine.units.values():
+		if (int(unit.owner) in owners and unit.hp > 0.0 and not unit.is_worker and not unit.is_structure
+				and not unit.get("campaign_scripted", false) and not unit.get("campaign_autonomous", false)
+				and not assigned.has(unit.tag) and unit.unit_type != "pursuit_fighter"):
+			out.append(unit)
+	return out
+
+func _record_ui_action() -> void:
+	if observer_player >= 0 or SimEngine.paused or SimEngine.tick <= 0:
+		return
+	var now_sec := SimEngine.sim_time
+	if not _ui_action_times.is_empty() and absf(now_sec - _ui_action_times.back()) < 0.04:
+		return
+	_ui_action_times.append(now_sec)
+	var cutoff := maxf(0.0, now_sec - 15.0)
+	while not _ui_action_times.is_empty() and _ui_action_times.front() < cutoff:
+		_ui_action_times.pop_front()
+	_ui_total_actions += 1
+
+func apm_stats() -> Dictionary:
+	var buckets: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
+	var now_sec := SimEngine.sim_time
+	var now_tick := SimEngine.tick
+	if now_tick <= 0:
+		return {"current": 0, "average": 0, "peak": 0, "total": 0, "buckets": buckets, "ai_pair": []}
+	var window_sec := clampf(now_sec, 6.0, 15.0)
+	var cutoff_tick := maxi(0, now_tick - 15 * SimEngine.TICK_RATE)
+	var cutoff_sec := maxf(0.0, now_sec - 15.0)
+	if observer_player >= 0:
+		var owners: Array = [observer_player] if observer_player in [1, 2] else [1, 2]
+		var recent := 0
+		var total := 0
+		var peak := 0
+		var ai_pair: Array[int] = []
+		for pid in owners:
+			var ticks_arr: Array = SimEngine.player_action_ticks.get(pid, [])
+			var pid_recent := 0
+			for t in ticks_arr:
+				var ti := int(t)
+				if ti >= cutoff_tick:
+					pid_recent += 1
+					var age_sec := maxf(0.0, float(now_tick - ti) * SimEngine.TICK_DT)
+					var b_idx := clampi(7 - int(floor(age_sec / (15.0 / 8.0))), 0, 7)
+					buckets[b_idx] += 1
+			recent += pid_recent
+			total += int(SimEngine.player_total_actions.get(pid, 0))
+			peak += int(SimEngine.player_peak_apm.get(pid, 0))
+			ai_pair.append(roundi(float(pid_recent) * 60.0 / window_sec))
+		var divisor := float(maxi(1, owners.size()))
+		var cur_ai := roundi((float(recent) * 60.0 / window_sec) / divisor)
+		var avg_ai := roundi((float(total) * 60.0 / maxf(6.0, now_sec)) / divisor)
+		var peak_ai := roundi(float(peak) / divisor)
+		return {"current": cur_ai, "average": avg_ai, "peak": maxi(peak_ai, cur_ai), "total": total, "buckets": buckets, "ai_pair": ai_pair}
+
+	while not _ui_action_times.is_empty() and _ui_action_times.front() < cutoff_sec:
+		_ui_action_times.pop_front()
+	var recent_local := _ui_action_times.size()
+	for ts in _ui_action_times:
+		var age_u := maxf(0.0, now_sec - float(ts))
+		var bu := clampi(7 - int(floor(age_u / (15.0 / 8.0))), 0, 7)
+		buckets[bu] += 1
+	var sim_ticks: Array = SimEngine.player_action_ticks.get(local_player, [])
+	for t in sim_ticks:
+		var ti := int(t)
+		if ti >= cutoff_tick:
+			recent_local += 1
+			var age_s := maxf(0.0, float(now_tick - ti) * SimEngine.TICK_DT)
+			var bs := clampi(7 - int(floor(age_s / (15.0 / 8.0))), 0, 7)
+			buckets[bs] += 1
+	var cur_apm := roundi(float(recent_local) * 60.0 / window_sec)
+	var total_local := int(SimEngine.player_total_actions.get(local_player, 0)) + _ui_total_actions
+	var avg_apm := roundi(float(total_local) * 60.0 / maxf(6.0, now_sec))
+	if cur_apm > _local_peak_apm:
+		_local_peak_apm = cur_apm
+	return {"current": cur_apm, "average": avg_apm, "peak": _local_peak_apm, "total": total_local, "buckets": buckets, "ai_pair": []}
 
 func idle_producers() -> Array[Dictionary]:
 	var idle: Array[Dictionary] = []
@@ -644,32 +944,32 @@ func _select_idle_production(all: bool) -> void:
 	_select_tags([tags[next]])
 	_focus_camera(idle[next].pos)
 
-func _select_all_army(ungrouped_only: bool = false) -> void:
-	var assigned := {}
-	if ungrouped_only:
-		for members in control_groups.values():
-			for tag in members:
-				assigned[tag] = true
+func _select_all_army(ungrouped_only: bool = false, focus_if_selected: bool = false) -> void:
+	var units := army_units(ungrouped_only)
 	var tags: Array[int] = []
-	for unit in SimEngine.units.values():
-		if (unit.owner == local_player and unit.hp > 0.0 and not unit.is_worker and not unit.is_structure
-				and not unit.get("campaign_scripted", false) and not unit.get("campaign_autonomous", false)
-				and not assigned.has(unit.tag) and unit.unit_type != "pursuit_fighter"):
-			tags.append(unit.tag)
+	var centroid := Vector2.ZERO
+	for unit in units:
+		tags.append(int(unit.tag))
+		centroid += Vector2(unit.pos)
 	if not tags.is_empty():
+		var already_selected := focus_if_selected and tags.size() == selected_tags.size() and tags.all(func(t): return selected_tags.has(t))
 		pending_ability = ""
 		_select_tags(tags)
+		if already_selected and world_3d:
+			_focus_camera(centroid / float(tags.size()))
 	elif ungrouped_only:
 		push_message("No ungrouped army units.", "info")
+	elif focus_if_selected:
+		push_message("No combat army units deployed.", "info")
 
 func _select_all_idle_workers() -> void:
-	var idle := idle_workers()
+	var idle := display_idle_workers()
 	if not idle.is_empty():
 		pending_ability = ""
 		_select_tags(idle.map(func(worker): return worker.tag))
 
 func _select_next_idle_worker() -> void:
-	var idle := idle_workers()
+	var idle := display_idle_workers()
 	if idle.is_empty():
 		return
 	var cur := -1
@@ -753,12 +1053,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_mouse_button(event as InputEventMouseButton)
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
+		if replay_scrub_dragging and SimEngine.replay_playing:
+			var s_frac: float = clampf((mm.position.x - REPLAY_SCRUB_RECT.position.x) / maxf(1.0, REPLAY_SCRUB_RECT.size.x), 0.0, 1.0)
+			RTSReplay.seek_to_tick(roundi(s_frac * float(RTSReplay.total_ticks())))
+			return
 		if is_box_selecting:
 			box_end_screen = mm.position
 		if mm_dragging and MINIMAP.grow(10.0).has_point(mm.position):
+			replay_follow_player = 0
 			_focus_camera(minimap_to_world(mm.position))
 		if mid_dragging:
 			_tracked_tag = 0
+			replay_follow_player = 0
 			var scale_px: float = world_3d.cam_height / 700.0
 			world_3d.pan(Vector2(-mm.relative.x, -mm.relative.y * 1.5) * scale_px)
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -767,12 +1073,20 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_mouse_button(mb: InputEventMouseButton) -> void:
 	var mpos: Vector2 = mb.position
 
+	if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+		replay_scrub_dragging = false
+
+	if SimEngine.replay_playing and mb.pressed and not hud_hidden and _handle_replay_hud_click(mpos, mb.button_index == MOUSE_BUTTON_LEFT):
+		return
+
 	if mb.pressed and hud and not hud_hidden:
-		if FACTION_CARD.has_point(mpos):
+		if not RTSNetwork.watching_ai and not RTSCoop.watching_ai and FACTION_CARD.has_point(mpos):
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				technology_open = not technology_open
 			return
 		if technology_open and hud.technology_bounds.has_point(mpos):
+			return
+		if CoopCommanders.is_active(SimEngine) and _handle_coop_commander_hud_click(mpos, mb.button_index == MOUSE_BUTTON_LEFT):
 			return
 
 	if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
@@ -794,7 +1108,7 @@ func _on_mouse_button(mb: InputEventMouseButton) -> void:
 			_complete_box_selection(box_start_screen, box_end_screen, mb.shift_pressed, _box_pick_type or mb.ctrl_pressed or mb.meta_pressed)
 		return
 
-	if mpos.y >= IDLE_BTN.position.y and _hud_hit(mb, mpos):
+	if mpos.y >= TOP_HUD_STRIP_Y and _hud_hit(mb, mpos):
 		return
 	if mpos.y >= HUD_TOP:
 		return
@@ -822,7 +1136,7 @@ func _hud_hit(mb: InputEventMouseButton, mpos: Vector2) -> bool:
 	if MINIMAP.grow(6.0).has_point(mpos):
 		_last_group_press.clear()
 		if left:
-			if pending_ability in ["attack", "move", "patrol", "rally", "rally_worker", "recon_sweep", "defensive_recall", "ping"]:
+			if pending_ability in ["attack", "move", "patrol", "rally", "rally_worker", "recon_sweep", "defensive_recall", "ping"] or pending_ability in CoopCommanders.CALLDOWN_COMMANDS:
 				_execute_pending_ability_at(minimap_to_world(mpos), mb.shift_pressed, true)
 			elif world_3d and not _jump_to_attack_pin(mpos):
 				mm_dragging = true
@@ -834,13 +1148,29 @@ func _hud_hit(mb: InputEventMouseButton, mpos: Vector2) -> bool:
 				_issue_smart_right_click(minimap_to_world(mpos), mb.shift_pressed)
 		return true
 
-	if left and idle_workers().size() > 0 and IDLE_BTN.has_point(mpos):
-		if mb.ctrl_pressed or mb.meta_pressed:
-			_select_all_idle_workers()
-		else:
-			_select_next_idle_worker()
+	if SimEngine.replay_playing and _handle_replay_hud_click(mpos, left):
+		return true
+
+	if IDLE_BTN.has_point(mpos):
+		if left:
+			_record_ui_action()
+			if not display_idle_workers().is_empty():
+				if mb.ctrl_pressed or mb.meta_pressed:
+					_select_all_idle_workers()
+				else:
+					_select_next_idle_worker()
+			else:
+				push_message("All workers are active.", "info")
+		return true
+	if ALL_ARMY_BTN.has_point(mpos):
+		if left:
+			_record_ui_action()
+			_select_all_army(mb.shift_pressed, true)
+		return true
+	if HUD_TIMER_RECT.has_point(mpos) or HUD_APM_RECT.has_point(mpos):
 		return true
 	if left and IDLE_PRODUCTION_BTN.has_point(mpos) and not idle_producers().is_empty():
+		_record_ui_action()
 		_select_idle_production(mb.ctrl_pressed or mb.meta_pressed)
 		return true
 
@@ -869,10 +1199,11 @@ func _hud_hit(mb: InputEventMouseButton, mpos: Vector2) -> bool:
 				return true
 
 	if left:
-		for g in hud.group_tab_rects().keys():
-			if hud.group_tab_rects()[g].has_point(mpos):
-				_handle_group_input(int(g), mb.ctrl_pressed or mb.meta_pressed, mb.shift_pressed, mb.alt_pressed)
-				return true
+		if not SimEngine.replay_playing:
+			for g in hud.group_tab_rects().keys():
+				if hud.group_tab_rects()[g].has_point(mpos):
+					_handle_group_input(int(g), mb.ctrl_pressed or mb.meta_pressed, mb.shift_pressed, mb.alt_pressed)
+					return true
 		_last_group_press.clear()
 		var cells: Array = hud.selection_cells()
 		for c in cells:
@@ -944,8 +1275,10 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, pick_typ
 		return
 
 	var box_units: Array[Dictionary] = []
+	var viewer_box := viewing_player()
 	for u in SimEngine.units.values():
-		if u["owner"] != local_player or u.get("campaign_scripted", false) or u.get("campaign_autonomous", false) or u.unit_type == "pursuit_fighter":
+		var allowed_owner: bool = (u["owner"] == local_player) if observer_player < 0 else ((u["owner"] in [1, 2]) if observer_player == 0 else u["owner"] == observer_player)
+		if not allowed_owner or u.get("campaign_scripted", false) or u.get("campaign_autonomous", false) or u.unit_type == "pursuit_fighter" or not SimEngine.can_see_unit(viewer_box, u):
 			continue
 		var sp2 := _unit_screen(u, unit_height(u) * 0.4)
 		if rect.has_point(sp2):
@@ -1102,12 +1435,13 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool, screen: Vector2 = Vect
 		return
 
 	var workers := own.filter(func(unit): return unit.is_worker and not unit.is_immobile).map(func(unit): return unit.tag)
-	if not target.is_empty() and target.owner == local_player:
+	if not target.is_empty():
 		var tunnel_units := own.filter(func(unit): return SimEngine.can_enter_brood_tunnel(unit, target))
 		if not tunnel_units.is_empty():
 			if _issue_player_command(tunnel_units.map(func(unit): return unit.tag), "enter_brood_tunnel", target.pos, target.tag, "", queue).ok:
 				_spawn_marker(target.pos, "move")
 			return
+	if not target.is_empty() and target.owner == local_player:
 		if target.unit_type == "field_bunker":
 			var infantry := own.filter(SimEngine.is_bunker_infantry)
 			if not infantry.is_empty() and target.build_progress >= 1.0:
@@ -1164,7 +1498,8 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool, screen: Vector2 = Vect
 				return
 
 	if not target.is_empty():
-		if target["owner"] != local_player:
+		var hostile_or_rock: bool = target["owner"] != local_player and (not SimEngine.is_coop() or own.any(func(u): return SimEngine._attack_allegiance_allows(u, target, false)))
+		if hostile_or_rock:
 			if _issue_player_command(tags, "attack_target", target.pos, target.tag, "", queue).ok:
 				_spawn_attack_marker(target)
 			else:
@@ -1198,6 +1533,15 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 		var position := wpos.clamp(Vector2.ZERO, Vector2(SimEngine.map_width, SimEngine.map_height))
 		_spawn_marker(position, "ping")
 		return
+	if pending_ability in CoopCommanders.CALLDOWN_COMMANDS:
+		var anchor_tag := _coop_command_anchor_tag(local_player)
+		if anchor_tag > 0 and _issue_player_command([anchor_tag], pending_ability, wpos).ok:
+			pending_ability = ""
+			_spawn_marker(wpos, "attack")
+		else:
+			var reason := CoopCommanders.calldown_block_reason(SimEngine, local_player, pending_ability)
+			push_message(reason if not reason.is_empty() else "Choose visible ground within the battlefield.", "warn")
+		return
 	var own := selected_owned()
 	if own.is_empty():
 		pending_ability = ""
@@ -1229,7 +1573,7 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 		pending_ability = abil if _repeating_target else ""
 		var ability_tags: Array = []
 		for u in own:
-			var unit_abilities: Array = RTSData.get_unit_def(u.unit_type).get("abilities", [])
+			var unit_abilities: Array = u.get("abilities", RTSData.get_unit_def(u.unit_type).get("abilities", []))
 			if unit_abilities.has(abil) or (abil == "patrol" and unit_abilities.has("move")) \
 					or (abil == "move" and u.is_structure and (u.flight_height > 0.0 or u.get("crawler_uprooted", false))):
 				ability_tags.append(u["tag"])
@@ -1273,11 +1617,13 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 			push_message("Choose a visible point within the Scribe's cast range.", "warn")
 	elif abil in ["fungal_grasp", "microbial_shroud", "launch_locusts", "locust_swoop", "blinding_cloud",
 			"seed_growth_node", "spread_growth_node", "revelation", "seed_stasis_ward", "time_warp", "flagship_recall",
-			"agent_emp", "agent_strike", "sky_defender_mode", "deploy_bastion_turret", "dreadnought_jump"]:
+			"agent_emp", "agent_strike", "sky_defender_mode", "deploy_bastion_turret", "dreadnought_jump",
+			"vaelis_leaping_strike", "vaelis_psionic_shift", "vaelis_kinetic_blast", "vaelis_crushing_grip",
+			"deploy_point_defense_drone", "plant_sentinel_mine", "bulwark_burrow_charge"]:
 		if _issue_player_command(tags, abil, wpos, 0, "", queue).ok:
 			pending_ability = ""
 		else:
-			push_message("Choose a valid point for this ability.", "warn")
+			push_message("Choose a valid visible point in range for this ability.", "warn")
 	elif abil == "summon_brood_worm":
 		if _issue_player_command(tags, abil, wpos).ok:
 			pending_ability = ""
@@ -1297,7 +1643,7 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 			push_message("Choose a visible enemy unit with energy in Feedback range.", "warn")
 	elif abil in ["contaminate_production", "caustic_spray", "neural_tether", "siphon_structure", "wyrm_grasp",
 			"parasitic_cloud", "transfuse_brood", "gravity_lift", "agent_snipe", "vortex_lock", "sentinel_missiles",
-			"systems_jammer", "armor_breaker", "dreadnought_beam"]:
+			"systems_jammer", "armor_breaker", "dreadnought_beam", "crownspire_disintegration"]:
 		var target := _order_target_at(wpos, screen)
 		if not target.is_empty() and _issue_player_command(tags, abil, target.pos, target.tag).ok:
 			pending_ability = ""
@@ -1740,7 +2086,7 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 			if SimEngine.brood_tunnel_cargo_count(pu) <= 0:
 				return "Tunnel cargo is empty."
 		"scribe_feedback":
-			if not selected_owned().any(func(unit): return unit.unit_type == "storm_scribe" and unit.energy >= 50.0):
+			if not selected_owned().any(func(unit): return unit.unit_type in ["storm_scribe", "lattice_archon"] and unit.energy >= 50.0):
 				return "Requires 50 energy."
 		"merge_archon":
 			if selected_owned().filter(SimEngine.can_merge_archon_unit).size() < 2:
@@ -1782,6 +2128,8 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 			if pu.unit_type == "field_bunker" and not pu.get("passengers", []).any(func(unit): return RTSData.get_unit_def(unit.unit_type).has("weapon")):
 				return "Load Riflemen or Breachers to fire."
 		"deploy_prospector":
+			if CoopCommanders.has_commander(SimEngine, local_player, "marshal_vale") and CoopCommanders.seat_prestige(SimEngine, local_player) == 1:
+				return "Backwater Marshal (P1) disables Prospectors."
 			if not selected_owned().any(func(unit): return unit.get("hub_operations", false) and SimEngine.can_use_hub_power(unit)):
 				return "Requires 50 energy from an upgraded Colony Hub."
 		"recon_sweep", "reinforce_supply":
@@ -1860,6 +2208,50 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 		"surge":
 			if not selected_owned().any(func(unit): return SimEngine.surge_block_reason(unit).is_empty()):
 				return SimEngine.surge_block_reason(pu)
+		"vaelis_leaping_strike", "vaelis_psionic_shift", "vaelis_kinetic_blast", "vaelis_crushing_grip", "vaelis_assimilation_aura", "vaelis_immobilization_wave":
+			var ready_tick: int = int(pu.get("cd_" + adef.id, 0))
+			if adef.id == "vaelis_immobilization_wave":
+				ready_tick = maxi(ready_tick, int(pu.get("vaelis_wave_ready", 0)))
+			if ready_tick > SimEngine.tick:
+				return "%s ready in %ds." % [str(adef.get("name", "Ability")), ceili(float(ready_tick - SimEngine.tick) / float(SimEngine.TICK_RATE))]
+		"deploy_point_defense_drone":
+			var pdd_rem: int = int(pu.get("pdd_ready_tick", 0)) - SimEngine.tick
+			if pdd_rem > 0:
+				return "Point Defense Drone ready in %ds." % ceili(float(pdd_rem) / float(SimEngine.TICK_RATE))
+		"vale_afterburners":
+			if not selected_owned().any(func(unit): return int(unit.get("afterburners_ready_tick", 0)) <= SimEngine.tick):
+				var ab_rem: int = maxi(1, int(pu.get("afterburners_ready_tick", 0)) - SimEngine.tick)
+				return "Afterburners ready in %ds." % ceili(float(ab_rem) / float(SimEngine.TICK_RATE))
+		"plant_sentinel_mine":
+			if not selected_owned().any(func(unit): return unit.unit_type == "rail_skimmer" and int(unit.get("mine_plant_ready_tick", 0)) <= SimEngine.tick):
+				var m_rem: int = maxi(1, int(pu.get("mine_plant_ready_tick", 0)) - SimEngine.tick)
+				return "Sentinel Mine ready in %ds." % ceili(float(m_rem) / float(SimEngine.TICK_RATE))
+		"research_vale_optics", "research_vale_afterburners":
+			var up_k := "vale_optics" if adef.id == "research_vale_optics" else "vale_afterburners"
+			var p_owner: Dictionary = SimEngine.players.get(local_player, {})
+			if int(p_owner.get("upgrades", {}).get(up_k, 0)) > 0:
+				return "Already researched."
+			var r_cost := CoopCommanders.adjust_research_cost_and_time(SimEngine, local_player, 100, 100, 30.0)
+			if int(p_owner.get("crystal", 0)) < int(r_cost["crystal"]):
+				return "Requires %d crystal." % int(r_cost["crystal"])
+			if int(p_owner.get("aether", 0)) < int(r_cost["aether"]):
+				return "Requires %d aether." % int(r_cost["aether"])
+		"crawler_frenzy":
+			if not selected_owned().any(func(unit): return unit.unit_type == "bile_crawler" and int(unit.get("frenzy_ready_tick", 0)) <= SimEngine.tick):
+				var f_rem: int = maxi(1, int(pu.get("frenzy_ready_tick", 0)) - SimEngine.tick)
+				return "Metabolic Frenzy ready in %ds." % ceili(float(f_rem) / float(SimEngine.TICK_RATE))
+		"bulwark_burrow_charge":
+			if not selected_owned().any(func(unit): return unit.unit_type == "carapace_bulwark" and int(unit.get("burrow_charge_ready_tick", 0)) <= SimEngine.tick):
+				var bc_rem: int = maxi(1, int(pu.get("burrow_charge_ready_tick", 0)) - SimEngine.tick)
+				return "Burrow Charge ready in %ds." % ceili(float(bc_rem) / float(SimEngine.TICK_RATE))
+		"sunblade_whirlwind":
+			if not selected_owned().any(func(unit): return unit.unit_type in ["sunblade", "unbound_fanatic"] and int(unit.get("whirlwind_ready_tick", 0)) <= SimEngine.tick):
+				var ww_rem: int = maxi(1, int(pu.get("whirlwind_ready_tick", 0)) - SimEngine.tick)
+				return "Whirlwind ready in %ds." % ceili(float(ww_rem) / float(SimEngine.TICK_RATE))
+		"crownspire_disintegration":
+			if not selected_owned().any(func(unit): return unit.unit_type == "crownspire" and int(unit.get("disintegration_ready_tick", 0)) <= SimEngine.tick):
+				var ds_rem: int = maxi(1, int(pu.get("disintegration_ready_tick", 0)) - SimEngine.tick)
+				return "Disintegration ready in %ds." % ceili(float(ds_rem) / float(SimEngine.TICK_RATE))
 	return ""
 
 func _card_button(adef: Dictionary, slot: int, hotkey: String, button_size: float, blocked: String) -> Dictionary:
@@ -1925,7 +2317,8 @@ func _worker_card_buttons(worker: Dictionary, grid: bool) -> Array[Dictionary]:
 					continue
 				adef = RTSData.get_ability_def(id).duplicate()
 				adef.name = "%s %s" % [layout.verb, adef.name]
-				if advanced and not SimEngine.has_tech_structure(local_player, layout.tech):
+				var vale_p3_skip := CoopCommanders.has_commander(SimEngine, local_player, "marshal_vale") and CoopCommanders.seat_prestige(SimEngine, local_player) == 3
+				if advanced and not vale_p3_skip and not SimEngine.has_tech_structure(local_player, layout.tech):
 					blocked = "Requires a completed %s." % RTSData.get_unit_def(layout.tech).name
 				hotkey = adef.hotkey
 			"halt_construction", "cancel_construction":
@@ -1952,7 +2345,9 @@ func _worker_build_offered(id: String) -> bool:
 	if not SimEngine.campaign_allows_ability(local_player, id):
 		return false
 	var structure: String = RTSData.get_ability_def(id).structure
-	return SimEngine.ladder_rules or not RTSData.get_unit_def(structure).get("ladder_only", false) or (SimEngine.campaign != null and structure in SimEngine.campaign.roster.structures)
+	if CoopCommanders.blocks_structure_build(SimEngine, local_player, structure):
+		return false
+	return SimEngine.ladder_rules or CoopCommanders.is_active(SimEngine) or not RTSData.get_unit_def(structure).get("ladder_only", false) or (SimEngine.campaign != null and structure in SimEngine.campaign.roster.structures)
 
 func get_card_buttons() -> Array[Dictionary]:
 	var buttons: Array[Dictionary] = []
@@ -1973,7 +2368,7 @@ func get_card_buttons() -> Array[Dictionary]:
 		var back := {"id": "hallucination_back", "name": "Back", "desc": "Return to Warden orders."}
 		buttons.append(_card_button(back, 14, "Esc", CARD_BTN, ""))
 		return buttons
-	var abils: Array = SimEngine.unit_definition_for(pu.unit_type, pu.owner).get("abilities", [])
+	var abils: Array = pu.get("abilities", []).duplicate() if (CoopCommanders.is_active(SimEngine) and pu.has("abilities")) else SimEngine.unit_definition_for(pu.unit_type, pu.owner).get("abilities", [])
 	if pu.get("campaign_agent", false):
 		abils = abils.filter(func(id): return id != "agent_cloak") + ["hold_fire"]
 	if SimEngine.ladder_rules:
@@ -2005,7 +2400,9 @@ func get_card_buttons() -> Array[Dictionary]:
 			abils = abils.filter(func(id): return id not in unavailable)
 		else:
 			abils.erase("upgrade_hub" if pu.get("hub_operations", false) else "deploy_prospector")
-	elif SimEngine.ladder_rules and pu.unit_type == "brood_nest":
+		if CoopCommanders.has_commander(SimEngine, local_player, "marshal_vale") and CoopCommanders.seat_prestige(SimEngine, local_player) == 1:
+			abils.erase("deploy_prospector")
+	elif (SimEngine.ladder_rules or CoopCommanders.has_commander(SimEngine, local_player, "marshal_vale") or CoopCommanders.has_commander(SimEngine, local_player, "matriarch_vaelis")) and pu.unit_type == "brood_nest":
 		match pu.get("structure_form", "brood_nest"):
 			"brood_nest":
 				abils = abils + ["evolve_brood_lair"]
@@ -2110,7 +2507,7 @@ func _trigger_card_button(btn: Dictionary, shift: bool = false) -> void:
 	var tags: Array = []
 	for u in selected_owned():
 		var def: Dictionary = RTSData.get_unit_def(u.unit_type)
-		if def.get("abilities", []).has(abil_id) \
+		if (u.get("abilities", []) as Array).has(abil_id) or def.get("abilities", []).has(abil_id) \
 			or (abil_id == "end_pulsar_beam" and u.unit_type == "sunseer" and u.get("pulsar_active", false)) \
 			or (adef.has("structure_evolution") and SimEngine.structure_evolution_block_reason(u, adef.structure_evolution).is_empty()) \
 			or (abil_id == "cancel_carapace_morph" and u.has("carapace_morph_until")) \
@@ -2285,6 +2682,8 @@ func _recall_group(g: int) -> void:
 	_last_group_press[g] = now
 
 func _set_local_player(player: int) -> void:
+	if RTSCoop.active() and player != RTSCoop.seat():
+		return
 	if RTSNetwork.match_active and player != RTSNetwork.seat:
 		return
 	if player == local_player:
@@ -2337,19 +2736,38 @@ func _handle_hotkey(ke: InputEventKey) -> void:
 			push_message("Audio %s." % ("muted" if is_muted else "unmuted"), "info")
 		return
 
+	if ke.keycode >= KEY_1 and ke.keycode <= KEY_4 and ke.alt_pressed and not (ke.ctrl_pressed or ke.meta_pressed) and CoopCommanders.is_active(SimEngine):
+		var tb_btns := coop_topbar_buttons()
+		var idx_tb: int = ke.keycode - KEY_1
+		if idx_tb >= 0 and idx_tb < tb_btns.size():
+			_trigger_coop_calldown(str(tb_btns[idx_tb]["id"]))
+			return
+	if ke.keycode in [KEY_QUOTELEFT, KEY_F5] and not (ke.ctrl_pressed or ke.meta_pressed or ke.alt_pressed) and CoopCommanders.is_active(SimEngine):
+		if coop_hero_seat() > 0:
+			_select_or_focus_coop_hero()
+			return
+
 	if ke.keycode >= KEY_0 and ke.keycode <= KEY_9:
 		var grp: int = ke.keycode - KEY_0
+		if SimEngine.replay_playing and grp in [0, 1, 2] and not (ke.ctrl_pressed or ke.meta_pressed or ke.shift_pressed or ke.alt_pressed):
+			_set_replay_follow_player(grp)
+			return
 		_handle_group_input(grp, ke.ctrl_pressed or ke.meta_pressed, ke.shift_pressed, ke.alt_pressed)
 		return
 	_last_group_press.clear()
 	if CAMERA_KEYS.has(ke.keycode):
+		if SimEngine.is_coop() and ke.keycode == KEY_F3 and not (ke.ctrl_pressed or ke.meta_pressed or ke.alt_pressed) and not _camera_bookmarks.has(KEY_F3):
+			var temple_tag := int(SimEngine.match_state.get("temple_tag", 0))
+			if SimEngine.units.has(temple_tag):
+				_focus_camera(SimEngine.units[temple_tag].pos, 88.0)
+			return
 		if not ke.alt_pressed:
 			_camera_bookmark(ke.keycode, ke.ctrl_pressed or ke.meta_pressed)
 		return
 
 	match ke.keycode:
 		KEY_PAUSE, KEY_F12:
-			if not RTSNetwork.match_active and SimEngine.match_state.get("status") != "finished":
+			if not RTSNetwork.match_active and not RTSCoop.active() and SimEngine.match_state.get("status") != "finished":
 				SimEngine.paused = not SimEngine.paused
 			return
 		KEY_BACKSPACE:
@@ -2434,6 +2852,39 @@ func _handle_hotkey(ke: InputEventKey) -> void:
 					RTSAudio.local_player_id = observer_player
 				_prune_control_groups()
 			return
+		KEY_C:
+			if SimEngine.replay_playing or RTSCoop.watching_ai:
+				_set_replay_follow_player((replay_follow_player + 1) % 3)
+				return
+		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT:
+			if not RTSNetwork.match_active and not RTSCoop.active():
+				var faster: bool = ke.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]
+				_step_replay_speed(1 if faster else -1)
+			return
+		KEY_L:
+			if SimEngine.replay_playing:
+				replay_log_open = not replay_log_open
+				return
+		KEY_P:
+			if SimEngine.replay_playing:
+				RTSReplay.set_rewinding(false)
+				SimEngine.paused = not SimEngine.paused
+				return
+		KEY_R:
+			if SimEngine.replay_playing:
+				RTSReplay.toggle_rewind()
+				push_message("Replay: Rewinding" if RTSReplay.rewinding else "Replay: Rewind stopped", "info")
+				return
+		KEY_N:
+			if SimEngine.replay_playing:
+				RTSReplay.step_to_next_action(replay_log_filter)
+				return
+		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
+			if SimEngine.replay_playing:
+				var span_sec: int = 10 if ke.shift_pressed else 30
+				var delta_ticks: int = (-span_sec if ke.keycode == KEY_BRACKETLEFT else span_sec) * SimEngine.TICK_RATE
+				RTSReplay.seek_to_tick(SimEngine.tick + delta_ticks)
+				return
 		KEY_SPACE:
 			_jump_to_attack()
 			return
@@ -2521,6 +2972,20 @@ func apply_ui_state(d: Dictionary) -> Dictionary:
 	if d.has("focus"):
 		var f: Dictionary = d["focus"]
 		_focus_camera(Vector2(float(f.get("x", 64.0)), float(f.get("y", 48.0))), float(f.get("height", world_3d.cam_height)))
+	if d.has("replay_log_open"):
+		replay_log_open = bool(d["replay_log_open"])
+	if d.has("replay_filter"):
+		replay_log_filter = str(d["replay_filter"])
+	if d.has("replay_follow_player"):
+		_set_replay_follow_player(int(d["replay_follow_player"]))
+	if d.has("replay_speed"):
+		SimEngine.sim_speed = clampf(float(d["replay_speed"]), 0.25, 16.0)
+	if d.has("replay_rewind"):
+		RTSReplay.set_rewinding(bool(d["replay_rewind"]))
+	if d.has("replay_next_action") and bool(d["replay_next_action"]):
+		RTSReplay.step_to_next_action(replay_log_filter)
+	if d.has("replay_seek_tick"):
+		RTSReplay.seek_to_tick(int(d["replay_seek_tick"]))
 	var st := ui_state()
 	if d.has("project"):
 		var pts: Array = []
@@ -2541,6 +3006,7 @@ func ui_state() -> Dictionary:
 	var f: Vector2 = world_3d.get_focus() if world_3d else Vector2.ZERO
 	return {
 		"match_menu_visible": match_menu != null and match_menu.panel.visible,
+		"match_menu_buttons": match_menu.visible_button_centers() if match_menu != null else {},
 		"confirmation": match_menu.confirmation_title() if match_menu else "",
 		"online_status": RTSNetwork.state, "online_seat": RTSNetwork.seat,
 		"scorecard_visible": match_menu != null and match_menu.result_panel.visible,
@@ -2550,6 +3016,48 @@ func ui_state() -> Dictionary:
 		"map_preview": match_menu.map_preview.preview_state() if match_menu != null and match_menu.map_preview else {},
 		"setup_unlimited_resources": match_menu != null and match_menu.deposit_rules.selected == 0,
 		"observer_player": observer_player,
+		"coop_watching_ai": RTSCoop.watching_ai,
+		"replay_playing": SimEngine.replay_playing,
+		"sim_speed": SimEngine.sim_speed,
+		"replay_seeking": RTSReplay.is_seeking(),
+		"replay_rewinding": RTSReplay.rewinding,
+		"replay_follow_player": replay_follow_player,
+		"replay_checkpoint_count": RTSReplay.checkpoint_count(),
+		"replay_total_ticks": RTSReplay.total_ticks(),
+		"replay_action_count": RTSReplay.playback_actions.size(),
+		"replay_camera_event_count": RTSReplay.playback_cameras.size(),
+		"replay_player_cameras": {
+			"1": [RTSReplay.get_player_camera(1).x, RTSReplay.get_player_camera(1).y] if RTSReplay.get_player_camera(1).is_finite() else [],
+			"2": [RTSReplay.get_player_camera(2).x, RTSReplay.get_player_camera(2).y] if RTSReplay.get_player_camera(2).is_finite() else [],
+		},
+		"replay_log_open": replay_log_open,
+		"replay_log_filter": replay_log_filter,
+		"replay_visible_actions": RTSReplay.recent_feed_window(replay_log_filter, 9, 3) if SimEngine.replay_playing else [],
+		"replay_controls": {
+			"restart": [REPLAY_RESTART_BTN.get_center().x, REPLAY_RESTART_BTN.get_center().y],
+			"rewind": [REPLAY_REW_BTN.get_center().x, REPLAY_REW_BTN.get_center().y],
+			"back_10": [REPLAY_BACK_BTN.get_center().x, REPLAY_BACK_BTN.get_center().y],
+			"play_pause": [REPLAY_PLAY_BTN.get_center().x, REPLAY_PLAY_BTN.get_center().y],
+			"fwd_10": [REPLAY_FWD10_BTN.get_center().x, REPLAY_FWD10_BTN.get_center().y],
+			"fwd_30": [REPLAY_FWD_BTN.get_center().x, REPLAY_FWD_BTN.get_center().y],
+			"next_action": [REPLAY_NEXT_BTN.get_center().x, REPLAY_NEXT_BTN.get_center().y],
+			"speed_down": [REPLAY_SLOW_BTN.get_center().x, REPLAY_SLOW_BTN.get_center().y],
+			"speed": [REPLAY_SPEED_BTN.get_center().x, REPLAY_SPEED_BTN.get_center().y],
+			"speed_up": [REPLAY_FAST_BTN.get_center().x, REPLAY_FAST_BTN.get_center().y],
+			"scrubber": [REPLAY_SCRUB_RECT.position.x, REPLAY_SCRUB_RECT.position.y, REPLAY_SCRUB_RECT.size.x, REPLAY_SCRUB_RECT.size.y],
+			"player_camera": [REPLAY_CAM_BTN.get_center().x, REPLAY_CAM_BTN.get_center().y],
+			"vision": [REPLAY_VISION_BTN.get_center().x, REPLAY_VISION_BTN.get_center().y],
+			"toggle_log": [REPLAY_LOG_BTN.get_center().x, REPLAY_LOG_BTN.get_center().y],
+		},
+		"idle_worker_count": display_idle_workers().size(),
+		"army_unit_count": army_units().size(),
+		"apm": apm_stats(),
+		"hud_top_right_controls": {
+			"idle_workers": [IDLE_BTN.get_center().x, IDLE_BTN.get_center().y],
+			"all_army": [ALL_ARMY_BTN.get_center().x, ALL_ARMY_BTN.get_center().y],
+			"timer": [HUD_TIMER_RECT.get_center().x, HUD_TIMER_RECT.get_center().y],
+			"apm": [HUD_APM_RECT.get_center().x, HUD_APM_RECT.get_center().y],
+		},
 		"health_bar_mode": health_bar_mode,
 		"health_bars_revealed": reveal_health_bars,
 		"inspected_deposit": inspected_deposit().get("tag", 0),
@@ -2585,10 +3093,130 @@ func ui_state() -> Dictionary:
 		"recent_income": SimEngine.recent_income(local_player),
 		"camera_follow_tag": _tracked_tag,
 		"attack_history": attack_history.map(func(pos): return [pos.x, pos.y]),
+		"rock_alerts": alerts.filter(func(a): return str(a.get("kind", "")) == "rock").map(func(a): return [a.pos.x, a.pos.y]),
 		"worker_saturation": SimEngine.worker_saturation(local_player),
 		"control_groups": control_groups.keys().size(),
 		"control_group_members": control_groups.duplicate(true)
 	}
+
+func replay_filter_chip_rects() -> Dictionary:
+	var out: Dictionary = {}
+	var chip_w: float = 73.0
+	var cx: float = REPLAY_LOG_PANEL.position.x + 12.0
+	var cy: float = REPLAY_LOG_PANEL.position.y + 38.0
+	for fid in REPLAY_FILTERS:
+		out[fid] = Rect2(cx, cy, chip_w, 24.0)
+		cx += chip_w + 5.0
+	return out
+
+func replay_log_row_rect(row_idx: int) -> Rect2:
+	return Rect2(REPLAY_LOG_PANEL.position.x + 10.0, REPLAY_LOG_PANEL.position.y + 70.0 + float(row_idx) * 26.0, REPLAY_LOG_PANEL.size.x - 20.0, 24.0)
+
+func format_speed_label(spd: float) -> String:
+	if absf(spd - 0.25) < 0.03:
+		return "0.25×"
+	if absf(spd - roundf(spd)) > 0.05:
+		return "%.1f×" % spd
+	return "%.0f×" % spd
+
+func _step_replay_speed(direction: int, wrap: bool = false) -> void:
+	var speeds: Array = REPLAY_SPEEDS if SimEngine.replay_playing else [1.0, 1.4, 2.0, 4.0, 8.0]
+	var cur_idx: int = 0
+	for si in range(speeds.size()):
+		if SimEngine.sim_speed >= float(speeds[si]) - 0.04:
+			cur_idx = si
+	var next_idx: int = posmod(cur_idx + direction, speeds.size()) if wrap else clampi(cur_idx + direction, 0, speeds.size() - 1)
+	SimEngine.sim_speed = float(speeds[next_idx])
+	push_message("Game speed: %s" % format_speed_label(SimEngine.sim_speed), "info")
+
+func _set_replay_follow_player(pid: int) -> void:
+	var clamped_pid: int = clampi(pid, 0, 2)
+	if clamped_pid > 0 and not SimEngine.players.has(clamped_pid):
+		clamped_pid = 0
+	replay_follow_player = clamped_pid
+	if replay_follow_player == 0:
+		push_message("Camera: Free Spectator", "info")
+		return
+	var pname: String = str(SimEngine.players.get(replay_follow_player, {}).get("name", "Player %d" % replay_follow_player))
+	var pcam: Vector2 = RTSReplay.get_player_camera(replay_follow_player) if SimEngine.replay_playing else RTSCommanderAI.camera_center(replay_follow_player)
+	if pcam.is_finite() and world_3d:
+		_focus_camera(pcam, 52.0)
+	push_message("Camera locked: P%d (%s) — WASD / Arrows for Free Cam" % [replay_follow_player, pname], "info")
+
+func _handle_replay_hud_click(mpos: Vector2, left: bool) -> bool:
+	if REPLAY_BAR_RECT.has_point(mpos):
+		if not left:
+			return true
+		if REPLAY_RESTART_BTN.has_point(mpos):
+			RTSReplay.seek_to_tick(0)
+			return true
+		if REPLAY_REW_BTN.has_point(mpos):
+			RTSReplay.toggle_rewind()
+			return true
+		if REPLAY_BACK_BTN.has_point(mpos):
+			RTSReplay.seek_to_tick(SimEngine.tick - 10 * SimEngine.TICK_RATE)
+			return true
+		if REPLAY_PLAY_BTN.has_point(mpos):
+			if RTSReplay.rewinding:
+				RTSReplay.set_rewinding(false)
+				SimEngine.paused = false
+			else:
+				SimEngine.paused = not SimEngine.paused
+			return true
+		if REPLAY_FWD10_BTN.has_point(mpos):
+			RTSReplay.seek_to_tick(SimEngine.tick + 10 * SimEngine.TICK_RATE)
+			return true
+		if REPLAY_FWD_BTN.has_point(mpos):
+			RTSReplay.seek_to_tick(SimEngine.tick + 30 * SimEngine.TICK_RATE)
+			return true
+		if REPLAY_NEXT_BTN.has_point(mpos):
+			RTSReplay.step_to_next_action(replay_log_filter)
+			return true
+		if REPLAY_SLOW_BTN.has_point(mpos):
+			_step_replay_speed(-1, false)
+			return true
+		if REPLAY_SPEED_BTN.has_point(mpos):
+			_step_replay_speed(1, true)
+			return true
+		if REPLAY_FAST_BTN.has_point(mpos):
+			_step_replay_speed(1, false)
+			return true
+		if REPLAY_SCRUB_RECT.has_point(mpos):
+			replay_scrub_dragging = true
+			var frac: float = clampf((mpos.x - REPLAY_SCRUB_RECT.position.x) / maxf(1.0, REPLAY_SCRUB_RECT.size.x), 0.0, 1.0)
+			RTSReplay.seek_to_tick(roundi(frac * float(RTSReplay.total_ticks())))
+			return true
+		if REPLAY_CAM_BTN.has_point(mpos):
+			_set_replay_follow_player((replay_follow_player + 1) % 3)
+			return true
+		if REPLAY_VISION_BTN.has_point(mpos):
+			observer_player = (maxi(0, observer_player) + 1) % 3
+			if RTSAudio:
+				RTSAudio.local_player_id = observer_player
+			return true
+		if REPLAY_LOG_BTN.has_point(mpos):
+			replay_log_open = not replay_log_open
+			return true
+		return true
+	if replay_log_open and REPLAY_LOG_PANEL.has_point(mpos):
+		if not left:
+			return true
+		var chips: Dictionary = replay_filter_chip_rects()
+		for fid in chips:
+			if (chips[fid] as Rect2).has_point(mpos):
+				replay_log_filter = str(fid)
+				return true
+		var rows: Array = RTSReplay.recent_feed_window(replay_log_filter, 9, 3)
+		for ri in range(rows.size()):
+			if replay_log_row_rect(ri).has_point(mpos):
+				var row: Dictionary = rows[ri]
+				RTSReplay.seek_to_tick(int(row.get("tick", SimEngine.tick)))
+				var foc: Array = row.get("focus", [])
+				if replay_follow_player == 0 and foc.size() >= 2 and (float(foc[0]) != 0.0 or float(foc[1]) != 0.0):
+					_focus_camera(Vector2(float(foc[0]), float(foc[1])))
+				return true
+		return true
+	return false
 
 # Synthetic input for scripted demos and UI tests: goes through the same handlers as real input.
 func inject_input(d: Dictionary) -> void:
@@ -3178,6 +3806,14 @@ func _draw_click_markers() -> void:
 	for m in click_markers:
 		var t: float = 1.0 - float(m["ttl"]) / float(m["max"])
 		var sp := world_to_screen(m["pos"], m.height)
+		if str(m["kind"]) in ["rock_ping", "wave_ping"]:
+			var is_wave := str(m["kind"]) == "wave_ping"
+			var base_col := Color(1.0, 0.42, 0.12) if is_wave else Color(1.0, 0.16, 0.14)
+			var rcol := Color(base_col.r, base_col.g, base_col.b, (1.0 - t) * 0.95)
+			_ellipse(sp, lerpf(18.0, 64.0 if is_wave else 56.0, t), rcol, 3.2)
+			var t2 := fposmod(t + 0.45, 1.0)
+			_ellipse(sp, lerpf(14.0, 52.0 if is_wave else 46.0, t2), Color(1.0, 0.56 if is_wave else 0.28, 0.20, (1.0 - t2) * 0.78), 2.2)
+			continue
 		var col := Color("#4ade80")
 		match str(m["kind"]):
 			"ping", "boost": col = Color("#b093ff")
@@ -3345,7 +3981,12 @@ func _draw_unit_bars(u: Dictionary, font: Font) -> void:
 		var count: int = SimEngine.transport_slots_used(u) if SimEngine.ladder_rules else u.get("passengers", []).size()
 		var capacity: int = RTSData.get_unit_def(u.unit_type).transport_capacity
 		_draw_count_badge(sp_head - Vector2(0, 26), "%d/%d" % [count, capacity], font, Color("#5eead4") if count > 0 else Color("#a8b4c2"))
-	var is_own: bool = u["owner"] == local_player
+	var viewer := viewing_player()
+	var u_owner := int(u["owner"])
+	var is_own: bool = u_owner == viewer
+	var is_neutral: bool = u_owner == 0
+	var passive_ally: bool = is_own and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
+	var is_ally: bool = passive_ally or (not is_own and not is_neutral and viewer > 0 and not SimEngine.is_hostile(viewer, u_owner))
 	var bar_w := clampf(float(u["radius"]) * 26.0, 30.0, 104.0)
 	var bar_h := 4.0
 	var x0 := sp_head.x - bar_w * 0.5
@@ -3362,13 +4003,18 @@ func _draw_unit_bars(u: Dictionary, font: Font) -> void:
 			_bar(Rect2(x0, y, bar_w, bar_h), clampf(u["shields"] / u["max_shields"], 0.0, 1.0), Color("#5ab8f5"))
 			y -= bar_h + 1.0
 		var ratio := clampf(u["hp"] / maxf(1.0, u["max_hp"]), 0.0, 1.0)
-		var passive_ally: bool = is_own and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
-		var hp_col := Color("#38bdf8") if passive_ally else (Color("#4ade80") if is_own else Color("#ef6b5c"))
-		if is_own and ratio <= 0.25:
-			hp_col = Color("#ef4444")
-		elif is_own and ratio <= 0.5:
-			hp_col = Color("#f5b941")
+		var hp_col := Color("#ff282e")
+		if is_neutral:
+			hp_col = Color("#f5b841")
+		elif is_ally:
+			hp_col = Color("#14e09b") if ratio > 0.35 else Color("#38bdf8")
+		elif is_own:
+			hp_col = Color("#22e568") if ratio > 0.5 else (Color("#a3e635") if ratio > 0.25 else Color("#facc15"))
 		_bar(Rect2(x0, y, bar_w, bar_h), ratio, hp_col)
+		if u_owner > 0:
+			var team_sw := RTSData.get_player_color(u_owner)
+			draw_rect(Rect2(x0 - 6.0, y - 1.0, 5.0, bar_h + 2.0), Color(0, 0, 0, 0.88))
+			draw_rect(Rect2(x0 - 5.0, y, 3.5, bar_h), team_sw)
 
 	if producing:
 		var q: Dictionary = u["production_queue"][0]
@@ -3450,3 +4096,188 @@ func _draw_build_tile(tile: Rect2, color: Color, fill: float, width: float) -> v
 		draw_colored_polygon(points, Color(color, fill))
 	points.append(points[0])
 	draw_polyline(points, color, width)
+
+# ---------------------------------------------------------------------------
+# Co-op Commanders Top-Bar Deck & Playable Hero HUD Helpers
+# ---------------------------------------------------------------------------
+
+func coop_hud_seat() -> int:
+	if SimEngine.replay_playing or RTSCoop.watching_ai or observer_player >= 0:
+		if int(replay_follow_player) in [1, 2]:
+			return int(replay_follow_player)
+		if int(observer_player) in [1, 2]:
+			return int(observer_player)
+		return 1
+	return local_player
+
+func coop_topbar_seat() -> int:
+	if not CoopCommanders.is_active(SimEngine):
+		return 0
+	var seat: int = coop_hud_seat()
+	var cid: String = CoopCommanders.seat_commander_id(SimEngine, seat)
+	var tb: Dictionary = CoopCommanders.get_commander_def(cid).get("top_bar", {})
+	var cds: Array = tb.get("calldowns", [])
+	if cds.is_empty() and (SimEngine.replay_playing or RTSCoop.watching_ai or observer_player == 0):
+		if int(replay_follow_player) not in [1, 2] and int(observer_player) not in [1, 2]:
+			var other: int = 2 if seat == 1 else 1
+			var ocid: String = CoopCommanders.seat_commander_id(SimEngine, other)
+			var otb: Dictionary = CoopCommanders.get_commander_def(ocid).get("top_bar", {})
+			if not (otb.get("calldowns", []) as Array).is_empty():
+				return other
+	return seat
+
+func coop_hero_seat() -> int:
+	if not CoopCommanders.is_active(SimEngine):
+		return 0
+	var seat: int = coop_hud_seat()
+	if CoopCommanders.has_commander(SimEngine, seat, "matriarch_vaelis"):
+		return seat
+	if SimEngine.replay_playing or RTSCoop.watching_ai or observer_player == 0:
+		if int(replay_follow_player) not in [1, 2] and int(observer_player) not in [1, 2]:
+			return CoopCommanders.any_allied_commander(SimEngine, "matriarch_vaelis")
+	return 0
+
+func coop_topbar_buttons() -> Array[Dictionary]:
+	var buttons: Array[Dictionary] = []
+	if not CoopCommanders.is_active(SimEngine):
+		return buttons
+	var seat: int = coop_topbar_seat()
+	if seat <= 0:
+		return buttons
+	var sr: Dictionary = CoopCommanders.seat_runtime(SimEngine, seat)
+	if sr.is_empty():
+		return buttons
+	var cid: String = str(sr.get("commander_id", ""))
+	var cdef: Dictionary = CoopCommanders.get_commander_def(cid)
+	var tb: Dictionary = cdef.get("top_bar", {})
+	var raw_list: Array = tb.get("calldowns", [])
+	if raw_list.is_empty():
+		return buttons
+	var btn_w: float = 132.0
+	var btn_h: float = 44.0
+	var gap: float = 6.0
+	var total_w: float = float(raw_list.size()) * btn_w + float(maxi(0, raw_list.size() - 1)) * gap
+	var start_x: float = 950.0 - total_w * 0.5
+	var cds_map: Dictionary = sr.get("cooldowns", {})
+	var cur_energy: float = float(sr.get("energy", 0.0))
+	for i in range(raw_list.size()):
+		var raw_cd: Dictionary = raw_list[i]
+		var cmd_id: String = str(raw_cd.get("id", ""))
+		var spec: Dictionary = CoopCommanders.calldown_effective_spec(SimEngine, seat, cmd_id)
+		var ready_tick: int = int(cds_map.get(cmd_id, 0))
+		var rem_ticks: int = maxi(0, ready_tick - SimEngine.tick)
+		var rem_sec: float = float(rem_ticks) / float(SimEngine.TICK_RATE)
+		var cd_total: float = maxf(1.0, float(spec.get("cooldown", 60.0)))
+		var init_coolup: float = float(spec.get("initial_coolup", 0.0))
+		if SimEngine.sim_time < init_coolup + 1.0 and init_coolup > 0.0:
+			cd_total = maxf(cd_total, init_coolup)
+		var e_cost: float = float(spec.get("energy", 0.0))
+		var blocked: String = CoopCommanders.calldown_block_reason(SimEngine, seat, cmd_id)
+		buttons.append({
+			"seat": seat,
+			"id": cmd_id,
+			"spec": spec,
+			"rect": Rect2(start_x + float(i) * (btn_w + gap), 30.0, btn_w, btn_h),
+			"hotkey": "Alt+%d" % (i + 1),
+			"rem_sec": rem_sec,
+			"cd_frac": clampf(rem_sec / cd_total, 0.0, 1.0) if rem_sec > 0.0 else 0.0,
+			"energy_cost": e_cost,
+			"energy_ok": cur_energy >= e_cost,
+			"ready": blocked.is_empty(),
+			"blocked": blocked,
+		})
+	return buttons
+
+func coop_topbar_deck_rect() -> Rect2:
+	var btns: Array[Dictionary] = coop_topbar_buttons()
+	if btns.is_empty():
+		return Rect2()
+	var left_x: float = (btns[0]["rect"] as Rect2).position.x - 12.0
+	var right_x: float = (btns[-1]["rect"] as Rect2).end.x + 12.0
+	var w: float = maxf(296.0, right_x - left_x)
+	return Rect2(950.0 - w * 0.5, 4.0, w, 75.0)
+
+func _coop_command_anchor_tag(seat: int) -> int:
+	var pu: Dictionary = primary_unit()
+	if not pu.is_empty() and int(pu.get("owner", 0)) == seat and float(pu.get("hp", 0.0)) > 0.0:
+		return int(pu.get("tag", 0))
+	var fallback_tag: int = 0
+	for u in SimEngine.units.values():
+		if int(u.get("owner", 0)) != seat or float(u.get("hp", 0.0)) <= 0.0:
+			continue
+		if bool(u.get("is_town_hall", false)) and float(u.get("build_progress", 0.0)) >= 1.0:
+			return int(u.get("tag", 0))
+		if fallback_tag == 0:
+			fallback_tag = int(u.get("tag", 0))
+	return fallback_tag
+
+func _trigger_coop_calldown(cmd_id: String) -> void:
+	if SimEngine.replay_playing or RTSCoop.watching_ai or observer_player >= 0:
+		push_message("Observer view — Top-Bar calldowns are controlled by the active commander.", "info")
+		return
+	var reason: String = CoopCommanders.calldown_block_reason(SimEngine, local_player, cmd_id)
+	if not reason.is_empty():
+		push_message(reason, "error")
+		if RTSAudio:
+			RTSAudio.play_ui("ui_error")
+		return
+	var spec: Dictionary = CoopCommanders.calldown_effective_spec(SimEngine, local_player, cmd_id)
+	if spec.is_empty():
+		return
+	_record_ui_action()
+	_repeating_target = false
+	if str(spec.get("target", "point")) == "none":
+		var anchor: int = _coop_command_anchor_tag(local_player)
+		if anchor > 0 and _issue_player_command([anchor], cmd_id).ok:
+			pending_ability = ""
+			if RTSAudio:
+				RTSAudio.play_ui("ui_select")
+	else:
+		pending_ability = "" if pending_ability == cmd_id else cmd_id
+		if RTSAudio:
+			RTSAudio.play_ui("ui_select")
+
+func _select_or_focus_coop_hero() -> void:
+	var h_seat: int = coop_hero_seat()
+	if h_seat <= 0:
+		return
+	var sr: Dictionary = CoopCommanders.seat_runtime(SimEngine, h_seat)
+	var htag: int = int(sr.get("hero_tag", 0))
+	_record_ui_action()
+	if htag > 0 and SimEngine.units.has(htag):
+		var hero: Dictionary = SimEngine.units[htag]
+		var hpos: Vector2 = hero.get("pos", Vector2.ZERO)
+		var can_control: bool = not SimEngine.replay_playing and not RTSCoop.watching_ai and observer_player < 0 and h_seat == local_player
+		if can_control:
+			if selected_tags.size() == 1 and selected_tags[0] == htag:
+				_focus_camera(hpos)
+			else:
+				_select_tags([htag])
+				pending_ability = ""
+		else:
+			_focus_camera(hpos)
+		return
+	for u in SimEngine.units.values():
+		if int(u.get("owner", 0)) == h_seat and str(u.get("unit_type", "")) in ["brood_nest", "brood_lair", "brood_hive"] and float(u.get("hp", 0.0)) > 0.0:
+			var npos: Vector2 = u.get("pos", Vector2.ZERO)
+			_focus_camera(npos)
+			break
+	var rem_ticks: int = maxi(0, int(sr.get("hero_respawn_tick", 0)) - SimEngine.tick)
+	if rem_ticks > 0:
+		push_message("Matriarch Vaelis emerging at Brood Nest in %ds." % ceili(float(rem_ticks) / float(SimEngine.TICK_RATE)), "info")
+
+func _handle_coop_commander_hud_click(mpos: Vector2, is_left: bool) -> bool:
+	for btn in coop_topbar_buttons():
+		var r: Rect2 = btn["rect"]
+		if r.has_point(mpos):
+			if is_left:
+				_trigger_coop_calldown(str(btn["id"]))
+			return true
+	var deck_r: Rect2 = coop_topbar_deck_rect()
+	if deck_r.size.x > 0.0 and deck_r.has_point(mpos):
+		return true
+	if coop_hero_seat() > 0 and HERO_CARD_RECT.has_point(mpos):
+		if is_left:
+			_select_or_focus_coop_hero()
+		return true
+	return false

@@ -42,6 +42,7 @@ static func register(data: Node) -> void:
 	data.units.seer_neral.speed = 5.25
 	data.units.seer_neral.sight_range = 21.0
 	data.units.seer_neral.name = "Seer Neral"
+	data.units.commander_rook.name = "Corporal Trychus"
 	data.units.seer_neral.abilities = ["move", "stop", "hold_position", "attack", "phase_step"]
 	data.units.seer_neral.abilities.append("seer_prison")
 	data.units.captain_vale.abilities.append("commander_shot")

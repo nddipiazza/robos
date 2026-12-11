@@ -144,7 +144,7 @@ const MISSION_META := [
 		"sector": "Tarsus Freight Line",
 		"planet_name": "TARSUS",
 		"credits": 115000,
-		"contact": "Corporal Rook",
+		"contact": "Corporal Trychus",
 		"portrait": "rook",
 		"voice_cue": "intro_m09_surface",
 		"tech_unit": "rail_skimmer",

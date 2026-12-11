@@ -4,13 +4,13 @@ layout: default
 parent: Projects
 permalink: /projects/robos-rts/
 nav_order: 4
-description: "Play the Ashfall Signal campaign or skirmish across three maps and three factions. Learn Starfall Command's controls, tech paths, map editor and test tools."
+description: "Play the Ashfall Signal campaign or skirmish across three maps and three factions. Learn Shtarcraft's controls, tech paths, map editor and test tools."
 ---
 
-# RobOS RTS: Starfall Command
+# RobOS RTS: Shtarcraft
 {: .no_toc }
 
-Starfall Command is a Godot 4.3 real-time strategy game. Play the 29-operation **Ashfall Signal** single-player campaign with its interactive **Play Decision Tree** and **19 real-time 3D voiced cutscenes**, or skirmish against the AI on Frontier Hunters, Iron Narrows, or Glassline Basin. Pick Meridian Guard, Gnarl Brood, or Aurelian Concord independently for either side in skirmish. The deterministic simulation runs at 64 ticks per second and supports interactive play, scripted bots, and headless tests. Visit [rowbose.com/games/starfall-command/](/games/starfall-command/) and [Starfall Command Documentation](/games/starfall-command/docs/) for the interactive video theater.
+Shtarcraft is a Godot 4.3 real-time strategy game. Play the 29-operation **Ashfall Signal** single-player campaign with its interactive **Play Decision Tree** and **19 real-time 3D voiced cutscenes**, or skirmish against the AI on Frontier Hunters, Iron Narrows, or Glassline Basin. Pick Meridian Guard, Gnarl Brood, or Aurelian Concord independently for either side in skirmish. The deterministic simulation runs at 64 ticks per second and supports interactive play, scripted bots, and headless tests. Visit [rowbose.com/games/starfall-command/](/games/starfall-command/) and [Shtarcraft Documentation](/games/starfall-command/docs/) for the interactive video theater.
 {: .fs-6 }
 
 <details open markdown="block">
@@ -20,7 +20,7 @@ Starfall Command is a Godot 4.3 real-time strategy game. Play the 29-operation *
 {:toc}
 </details>
 
-![Starfall Command title screen with Skirmish, Scenarios, Map Editor and Settings](/assets/blog/starfall-command-100-point-roadmap/title-screen.webp){: .robos-zoomable-img }
+![Shtarcraft title screen with Skirmish, Scenarios, Map Editor and Settings](/assets/blog/starfall-command-100-point-roadmap/title-screen.webp){: .robos-zoomable-img }
 
 ## Campaign Cutscene & Play Decision Flow Tree
 
@@ -87,7 +87,7 @@ flowchart TD
 | --- | --- | --- | --- | --- |
 | `01` | Opening I | **The Deal** (Blackgate Suit-Up) | New Campaign Start | [▶ Watch (0:52)](https://www.youtube.com/watch?v=Euw8UcExaQM) |
 | `02` | Opening II | **Public Enemy** (Vesper Saloon) | Chained after Opening I | [▶ Watch (0:41)](https://www.youtube.com/watch?v=kjfUX5ndS2Y) |
-| `03` | Act I | **Old Times** (Rook Reunion) | Clear *Cut the Signal* | [▶ Watch (0:24)](https://www.youtube.com/watch?v=cdKZqZd4yhE) |
+| `03` | Act I | **Old Times** (Trychus Reunion) | Clear *Cut the Signal* | [▶ Watch (0:24)](https://www.youtube.com/watch?v=cdKZqZd4yhE) |
 | `04` | Act II | **Escape from Dawn Reach** | Clear *Hold for Dawn* | [▶ Watch (0:33)](https://www.youtube.com/watch?v=fJfslgNxXuc) |
 | `05` | Choice I Dilemma | **Fate of the Haven Colonies** | Clear *Ashfall Quarantine* | [▶ Watch (0:26)](https://www.youtube.com/watch?v=OcTxBuxamQs) |
 | `06` | Choice I · Path A | **A Good Man** (Haven Saved) | Win *Sanctuary Skies* | [▶ Watch (0:17)](https://www.youtube.com/watch?v=kIDkTsw_RXw) |
@@ -107,7 +107,7 @@ flowchart TD
 
 ## Run it
 
-Starfall Command opens on a title screen. Choose **Campaign** for Ashfall Signal, **Skirmish** for 1 vs. AI, **Scenarios** for practice and showcases, or **Map Editor** to create a battlefield. **Settings** contains sound, overhead health bars, mouse edge scrolling and a choice of Standard or Grid command hotkeys. Grid uses **QWERT**, **ASDFG**, **ZXCVB**, and **UHJKL** when the card needs a fourth row. Hotkeys named below use the Standard layout. Navigate with the mouse or the arrow keys and **Enter**. **Esc** returns from a setup page.
+Shtarcraft opens on a title screen. Choose **Campaign** for Ashfall Signal, **Skirmish** for 1 vs. AI, **Scenarios** for practice and showcases, or **Map Editor** to create a battlefield. **Settings** contains sound, overhead health bars, mouse edge scrolling and a choice of Standard or Grid command hotkeys. Grid uses **QWERT**, **ASDFG**, **ZXCVB**, and **UHJKL** when the card needs a fourth row. Hotkeys named below use the Standard layout. Navigate with the mouse or the arrow keys and **Enter**. **Esc** returns from a setup page.
 
 The official soundtrack is [*Bloodlines* by Pathless Land](https://pathlessland.bandcamp.com/album/bloodlines-2), used with permission from [Mattowarrior](https://www.youtube.com/user/Mattowarrior777). The first recording is the landing-page theme. Matches shuffle the instrumental gameplay edits and the approved instrumental version of Shadows on the Green. The cantina **Jukebox** cycles the original Bloodlines recordings with vocals and shows a scrollable lyric sheet for the current song. It has Previous, Pause/Resume and Next controls; songs advance automatically. Leaving the cantina restores the normal playlist. **Music volume** in Settings controls music separately from sound effects; dialogue ducks the music.
 
@@ -156,7 +156,7 @@ To start over, open **Campaign → More → New Campaign** and confirm. This cle
 - **Vaultbreaker.** Move infantry to the Helix Drill and defend it as it cuts open the vault. With the drill selected, right-click a visible enemy to redirect the beam or press **S** to resume cutting. Howitzers can cover both approaches. Seek three guarded Concord relics for bonus research.
 - **Scrapyard Contract.** Gather or recover 6,000 Crystal to hire a mercenary company. Destroy the Directorate’s salvage yards to slow its competing bid, then take down its fortress. Three Concord relics are optional.
 - **Glass Knife.** Keep Shade Agent Voss alive while taking down three facilities. Enemy detectors can expose the agent’s cloak. Use **R** for a precision shot and **N** to mark a field strike. Support troops and another strike charge arrive between facilities.
-- **Blackgate Breakout.** Keep Shade Agent Rook alive and lead allied squads through three prison checkpoints. Destroy either optional cell block to free a squad of prisoners who join the fight.
+- **Blackgate Breakout.** Keep Shade Agent Trychus alive and lead allied squads through three prison checkpoints. Destroy either optional cell block to free a squad of prisoners who join the fight.
 
 The campaign also includes the remaining colony, Directorate, prophecy, relic and finale operations. [The complete campaign reference](/projects/robos-rts-campaign/) lists their objectives, branch requirements and test commands. Existing saves keep their mission identities; the new operations appear as their prerequisites are completed.
 
@@ -684,7 +684,7 @@ When something of yours is hit, the minimap pings and the game says so; **Space*
 
 ## Controls
 
-[100-point Starfall Command roadmap](/projects/starfall-sc2-roadmap/)
+[100-point Shtarcraft roadmap](/projects/starfall-sc2-roadmap/)
 
 | Input | Action |
 |:---|:---|

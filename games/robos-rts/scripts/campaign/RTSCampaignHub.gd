@@ -165,7 +165,7 @@ func _populate_vesper_saloon(room: Control, snap: Dictionary) -> void:
 	if int(snap.saloon_substage) >= 1:
 		var sub_lbl := "Artifact Crate & Extraction" if int(snap.saloon_substage) >= 2 else "White Ridge Contract"
 		_add_hotspot(
-			room, Rect2(560, 440, 310, 340), "Corporal Rook", sub_lbl,
+			room, Rect2(560, 440, 310, 340), "Corporal Trychus", sub_lbl,
 			Vector2(-65, -125), Vector2(0, -25), func(): _speak_ephemeral("rook_saloon")
 		)
 	_add_hotspot(
@@ -271,7 +271,7 @@ func _populate_cantina_ship(room: Control, snap: Dictionary) -> void:
 		Vector2(45, -108), Vector2(0, -12), func(): open_console("cantina")
 	)
 	_add_hotspot(
-		room, Rect2(740, 430, 280, 370), "Corporal Rook", "Cantina Cutscene",
+		room, Rect2(740, 430, 280, 370), "Corporal Trychus", "Cantina Cutscene",
 		Vector2(-55, -145), Vector2(0, -35), func(): trigger_cutscene("cantina_rook")
 	)
 	_add_hotspot(
@@ -890,7 +890,7 @@ func open_console(kind: String, arg1: String = "", arg2: String = "") -> void:
 				active_console = ""
 				var music_ref := get_node_or_null("/root/RTSMusic")
 				var cred := str(music_ref.get("CREDIT")) if music_ref and "CREDIT" in music_ref else "Bloodlines OST"
-				_show_toast("CANTINA JUKEBOX", "NOW PLAYING  ·  STARFALL COMMAND ORIGINAL SOUNDTRACK  (" + cred + ")", 5.5)
+				_show_toast("CANTINA JUKEBOX", "NOW PLAYING  ·  SHTARCRAFT ORIGINAL SOUNDTRACK  (" + cred + ")", 5.5)
 		_:
 			active_console = ""
 	if stage_3d:

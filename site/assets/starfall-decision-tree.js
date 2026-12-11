@@ -63,7 +63,7 @@
         if (iframe.getAttribute('src') !== wantSrc) {
           iframe.setAttribute('src', wantSrc);
         }
-        iframe.setAttribute('title', 'Starfall Command Cutscene ' + c.num + ' — ' + c.title);
+        iframe.setAttribute('title', 'Shtarcraft Cutscene ' + c.num + ' — ' + c.title);
       }
 
       if (badgeEl) badgeEl.textContent = 'CUTSCENE ' + c.num + ' / 19 · ' + c.stage;

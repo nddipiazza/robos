@@ -1,6 +1,6 @@
-name: "Starfall Command · Bug report"
+name: "Shtarcraft · Bug report"
 description: "Report a broken command, incorrect result, crash or interface issue."
-title: "[Starfall][Bug] "
+title: "[Shtarcraft][Bug] "
 labels: [bug]
 body:
   - type: input

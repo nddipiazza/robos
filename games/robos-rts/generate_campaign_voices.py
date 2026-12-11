@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
 generate_campaign_voices.py — Pre-generates all Flagship Hub, Console, Cutscene,
-and Pre-Mission Movie character voice audio for RobOS RTS: Starfall Command.
+and Pre-Mission Movie character voice audio for RobOS RTS: Shtarcraft.
 
-Voice Profiles (matching shipped Starfall Command campaign recordings):
+Voice Profiles (matching shipped Shtarcraft campaign recordings):
   - vale  (Captain Vale)       : Cloned from assets/audio/campaign/arrival.wav
   - sable (Pilot Sable)        : Cloned from assets/audio/campaign/siege.wav
   - aster (Dr. Aster)          : Cloned from assets/audio/campaign/evac_settlement.wav
-  - rook  (Corporal Rook)      : Cloned from assets/audio/campaign/camp_siege.wav
+  - rook  (Corporal Trychus)   : Qwen3-TTS VoiceDesign reference -> 0.6B-Base clone (buff Southern convict maniac)
   - vane  (Quartermaster Vane) : Qwen3-TTS VoiceDesign reference -> 0.6B-Base clone
   - vance (Anchor Kade Vance)  : Qwen3-TTS VoiceDesign reference -> 0.6B-Base clone
   - helm  (Starfall Helm)      : Qwen3-TTS VoiceDesign reference -> 0.6B-Base clone
@@ -46,7 +46,7 @@ SECTORS = [
     ("06", "Redstone Tectonic Basin", "sable", "Stockpile crystal between lava surges, pull crews to high ground on my mark, and find the missing miners."),
     ("07", "Talion Sunken Temple", "vale", "Push to the sunken shrine ahead of the Brood and break the relic's Concord guardians."),
     ("08", "Sanctuary Orbital Ring", "aster", "Shatter all three orbital shield links so our interceptors can bring down the Purifier warship."),
-    ("09", "Tarsus Freight Line", "rook", "Recover those abandoned Rail Skimmers and stop eight Directorate freight trains across the depot lines."),
+    ("09", "Tarsus Freight Line", "rook", "Hotwire them big ol' Rail Skimmers, boys, and let's derail eight Directorate freight trains in a blaze of screamin' steel!"),
     ("10", "Verdant Canopy", "aster", "Escort Pioneers to the jungle vents and bring seven Aether canisters safely back to the Hub."),
     ("11", "Aurelia Sealed Vault", "vale", "Reclaim the Helix laser drill and hold every approach while it cuts open the Concord vault."),
 ]
@@ -155,6 +155,18 @@ DESIGNED_SPEAKERS = {
             "with calm dangerous charisma and frontier cadence."
         ),
     },
+    "rook": {
+        "speaker_name": "Corporal Trychus",
+        "ref_text": (
+            "Hell yeah, boys! They welded this big ol' iron suit straight onto my bones, "
+            "and I am just tickled pink to paint these walls red! Point me at somethin' breathin' so I can blow it sky-high!"
+        ),
+        "instruct": (
+            "Huge musclebound Southern American army convict soldier in his late thirties, ultra-deep booming chesty bass-baritone "
+            "with a thick Texas and Deep South redneck drawl, heavy gravelly cigar-smoke growl, swaggering alpha-male bravado, "
+            "and an unhinged grinning homicidal maniac edge itching to blow everything sky-high."
+        ),
+    },
 }
 
 CLONED_EXISTING_SPEAKERS = {
@@ -172,11 +184,6 @@ CLONED_EXISTING_SPEAKERS = {
         "speaker_name": "Dr. Aster",
         "ref_wav": CAMPAIGN_AUDIO_DIR / "evac_settlement.wav",
         "ref_text": "You made it. The trucks will head north as soon as we're loaded. Keep the road open.",
-    },
-    "rook": {
-        "speaker_name": "Corporal Rook",
-        "ref_wav": CAMPAIGN_AUDIO_DIR / "camp_siege.wav",
-        "ref_text": "White Ridge militia calling. Directorate infantry are closing on our outpost. Anyone on this channel, we could use a hand.",
     },
 }
 
@@ -229,11 +236,11 @@ def build_voice_lines() -> list[dict]:
     # Part 1 ("The Deal: Blackgate Crucible" — 6 shots) + Part 2 ("Public Enemy: Vesper Saloon Whiskey" — 4 shots)
     add("intro_deal_1", "chancellor", "They say a man never truly knows himself, until his freedom has been taken away. I wonder, Prisoner Six Two Six... how well do you know yourself?")
     add("intro_deal_2", "adjutant", "Prisoner Six Two Six. Step forward onto the crucible platform. Stand clear for neural binding.")
-    add("intro_deal_3", "chancellor", "Convict Six Two Six. Murderer. Pirate. Traitor. Today, Corporal Rook, you go free. Though as you will soon learn... even freedom has a price.")
+    add("intro_deal_3", "chancellor", "Convict Six Two Six. Murderer. Pirate. Traitor. Today, Corporal Trychus, you go free. Though as you will soon learn... even freedom has a price.")
     add("intro_deal_4", "chancellor", "You will carry your prison with you. That armor will be your new cell. Make no mistake, war is coming to Vesper Gate, with all its glory, and all its horror.")
     add("intro_deal_5", "adjutant", "Combat suit sealed... and locked.")
-    add("intro_deal_6", "rook", "Hell... it's about damn time.")
-    add("intro_deal_7", "vale", "Directorate leash is cut, Rook! Sable's Rampart is right outside. Grab a rifle, we're dropping into Vesper Gate!")
+    add("intro_deal_6", "rook", "Hell... it's about damn time I got to kill somethin' again.")
+    add("intro_deal_7", "vale", "Directorate leash is cut, Trychus! Sable's Rampart is right outside. Grab a rifle, we're dropping into Vesper Gate!")
 
     add("saloon_open_1", "vale", "Three weeks since the Directorate locked down Vesper Gate. Every convoy grounded, every subspace channel dead... and nothing left in this dustbowl but warm rye whiskey.")
     add("saloon_open_2", "vance", "Directorate Security reminds all Vesper citizens: insurgent leader Captain Vale remains a wanted fugitive. All outer settlements will report to the Vesper Gate relay for mandatory relocation.")
@@ -241,12 +248,12 @@ def build_voice_lines() -> list[dict]:
     add("saloon_open_4", "vale", "Broadcast's over. Pull up the Vesper Gate sector map, Sable, and rally the rifles. It's time we cut their signal.")
 
     add("intro_open_1", "vance", "Frontier News Special Report: Directorate garrisons have locked down the Vesper Gate subspace relay. Martial curfew is now total, and all off-world distress calls have been silenced.")
-    add("intro_open_2", "rook", "Don't buy the broadcast, Vale. They cut that relay so Vesper Gate can't call for help while Directorate convoys haul our people away.")
+    add("intro_open_2", "rook", "Don't buy that hogwash on the screen, Vale! Them Directorate bastards cut the relay so nobody hears Vesper Gate screamin', let's go crack some skulls!")
     add("intro_open_3", "vane", "Mark Four combat suit pressurized. Neosteel chestplate locked and sealed. Rifles are loaded and hot, suit's all yours, Captain.")
     add("intro_open_4", "vale", "Seal the visor. Six rifles, one drop. We smash their roadblock, free the convoy, and tear that Directorate relay to the ground. On the Rampart, move!")
     add("intro_open_5", "sable", "Touching down on the Vesper Gate highway! Directorate roadblock dead ahead, ramp is green, Captain, go, go, go!")
 
-    add("cantina_early_1", "rook", "Welcome to the Vesper safehouse, Commander. Check the Job Board or hit Deploy whenever you're ready to roll out.")
+    add("cantina_early_1", "rook", "Welcome to the Vesper hideout, Hoss! Grab a bounty off the Job Board or hit Deploy so I can start turnin' Directorate boys into red mist!")
     add("intro_vesper_01", "sable", "Skimming low under Directorate radar. Vesper Gate outskirts right ahead, prepare for combat drop.")
     add("intro_vesper_02", "sable", "Approaching the White Ridge excavation zone. Pioneers and base rigs are touching down at the staging camp.")
     add("intro_vesper_03", "sable", "Gnarl Brood signatures closing on Dawn Reach from every canyon! Hold that outpost until my Rampart can get back for extraction!")
@@ -261,9 +268,9 @@ def build_voice_lines() -> list[dict]:
     add("cinderfall_camp_1", "arden", "Welcome to Cinderfall, Vale. Starfall is holding orbital defense overhead while we dig in here. Hit the tunnels or shatter their sky platforms before we charge the Relic!")
 
     # Full Campaign Story & Play Decision-Tree 3D Cutscenes (Wings of Liberty parity)
-    add("old_times_1", "rook", "Well, well. Look who's still kickin' up dust on Vesper Four. Good to see you, Vale. Been a long nine years since the Frontier Guild.")
-    add("old_times_2", "rook", "Check out this holo-scan. An independent science foundation will pay top credit for every Aurelian Relic we pull out from under the Directorate's nose, starting at White Ridge.")
-    add("old_times_3", "vale", "Same old Rook, always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge.")
+    add("old_times_1", "rook", "Well, butter my butt and call me a biscuit! Look who's still kickin' up dust on Vesper Four! Damn good to see ya, Vale, been nine long years in a cage without killin' nobody fun!")
+    add("old_times_2", "rook", "Feast your eyes on this here holo-scan, brother. Some egghead foundation's payin' fat stacks for every Aurelian Relic we rip outta Directorate hands, startin' with a bloodbath at White Ridge!")
+    add("old_times_3", "vale", "Same old Trychus, always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge.")
 
     add("escape_dawn_1", "sable", "Hold on! Gnarl Brood swarms just tore through the outer perimeter! All squads on the Rampart, we are lifting off right now!")
     add("escape_dawn_2", "helm", "M S V Starfall dropping out of F T L! Point-defense batteries locked on pursuing Needlewings, clearing an approach corridor for you, Captain!")
@@ -291,14 +298,14 @@ def build_voice_lines() -> list[dict]:
     add("media_blitz_1", "vance", "Wait, our studio teleprompters are being overridden! Security! That's Chancellor Morrow's own classified recording ordering the abandonment of Dawn Reach!")
     add("media_blitz_2", "vale", "Every world in the Directorate just heard the truth from Morrow's own mouth. Watch those statues fall, Sable. The capital is waking up.")
 
-    add("bar_fight_1", "rook", "Have you lost your damn mind, Vale?! Allying with Marshal Arden's fleet and dropping straight onto Cinderfall?! That's a suicide run and you know it!")
-    add("bar_fight_2", "vale", "Stand down, Rook! You've had too much rye and you're tearing up my cantina. Don't make me unplug that tin suit of yours!")
+    add("bar_fight_1", "rook", "Have you lost your ever-lovin' mind, Vale?! Shackin' up with Marshal Arden's brasshats and droppin' straight into Cinderfall?! Hell, I love a good slaughter, boy, even when it's ours!")
+    add("bar_fight_2", "vale", "Stand down, Trychus! You've had too much rye and you're tearing up my cantina. Don't make me unplug that tin suit of yours!")
     add("bar_fight_3", "vale", "Fifty thousand volts off the jukebox main line says brawl's over! Cool off on the deckplates, Corporal. We're finishing what we started.")
     add("bar_fight_4", "arden", "Your crew certainly has fire, Captain Vale. All five Relic shards are aboard, and my fleet awaits your jump coordinates to Cinderfall.")
 
     add("dilemma_cinder_1", "arden", "We hold the volcanic beachhead, Vale, but the Brood will crush the Relic before it reaches full charge unless we cripple one of their main assault vectors today.")
-    add("dilemma_cinder_2", "rook", "Two ways to bleed them, boss. Take a strike team Into the Deep to flood their subterranean lava tunnels, or run Skybreaker to blow their orbital flyer platforms out of the sky! Your call!")
-    add("cinder_tunnels_1", "rook", "Seismic charges detonated, punch it, Sable! Half the planet's magma just drowned every tunnel network beneath Cinderfall! Nothing's crawling up under our walls now!")
+    add("dilemma_cinder_2", "rook", "Two ways to butcher these bugs, Hoss! Take my boys Into the Deep and drown 'em boilin' alive in magma, or run Skybreaker and rain flaming meat from the clouds! Pick your poison!")
+    add("cinder_tunnels_1", "rook", "Seismic charges popped, punch it, darlin'! Woo-wee, listen to 'em sizzle! Half the planet's magma just cooked every creepy-crawly bastard under Cinderfall!")
     add("cinder_sky_1", "sable", "Reactor cores critical, pulling clear! All four orbital platforms are burning up through the clouds, taking the Brood's heavy leviathans straight down with them!")
 
     add("fire_fury_1", "vale", "Look around you! Half of us started this war as outlaws, refugees, and Directorate enemies, yet here we stand together at the edge of hell!")
@@ -306,8 +313,8 @@ def build_voice_lines() -> list[dict]:
     add("fire_fury_3", "arden", "All batteries, lock onto the crater rim! Swarm signatures breaching the ash cloud. For the free frontier, open fire!")
 
     add("showdown_end_1", "aster", "Harmonic charge at one hundred percent! Triggering the Aurelian Relic nova, everyone brace for shockwave!")
-    add("showdown_end_2", "rook", "Chancellor Morrow wired my suit from Blackgate, boss... one trigger pull and my penal seal unlocks. Damn it, Vale... they told me freedom had a price.")
-    add("showdown_end_3", "vale", "We choose our own fate, Rook. Nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home.")
+    add("showdown_end_2", "rook", "Chancellor Morrow wired a kill-switch right into my chestplate, boss... one squeeze on your trigger and this big dumb redneck's free to paint hell red. Funny thing, Vale... they told me freedom had a price.")
+    add("showdown_end_3", "vale", "We choose our own fate, Trychus. Nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home.")
     add("ui_decision_tree", "vale", "Pulling up the campaign decision matrix. Every choice we make shapes who stands beside us at Cinderfall.")
 
     # Legacy 7-shot cues preserved in manifest
@@ -325,7 +332,7 @@ def build_voice_lines() -> list[dict]:
 
     add("armory_intro_1", "vane", "Welcome to Bay Seven, Commander. Every credit you pull off Directorate contracts goes straight into heavier steel and hotter barrels.")
     add("armory_intro_2", "vane", "Step up to the Armory Console whenever you're ready to refit infantry suits, walkers, or starfighters.")
-    add("cantina_intro_1", "rook", "Jukebox is warm, F R N is spinning propaganda on the screen, and the Rim's best mercenary crews are waiting at the holo-table.")
+    add("cantina_intro_1", "rook", "Jukebox is thumpin', whiskey's burnin', and the meanest cutthroats on the Rim are lined up at my table ready to stack bodies for cash!")
     add("lab_intro_1", "aster", "Gnarl Brood tissue adapts under fire, and Concord crystal matrices store immense harmonic energy. Bring me samples from the field and we will turn both to our advantage.")
 
     add("arc1_1", "vance", "Subspace traffic is pouring out of Vesper Gate tonight after Captain Vale's raiders toppled the central Directorate relay tower.")
@@ -337,10 +344,10 @@ def build_voice_lines() -> list[dict]:
     add("arc4_1", "vale", "The vault seal is down, the Directorate line is broken, and the frontier worlds answer to no one but themselves.")
     add("arc4_2", "sable", "All colonies reporting clear skies, Commander. It was an honor flying the Ashfall Signal with you.")
 
-    # C. Cantina Corporal Rook Cutscene (Intro + 11 per-sector lines)
-    add("cantina_rook_1", "rook", "Half the frontier mercs on this deck owe Vale their lives. Put credits on the table and they'll drop into hell beside us.")
+    # C. Cantina Corporal Trychus Cutscene (Intro + 11 per-sector lines)
+    add("cantina_rook_1", "rook", "Half the meanest killers on this deck owe Vale their hides. Slap some cold hard cash on the table, brother, and we'll paint the whole sector red for ya!")
     for num, sector, _, _ in SECTORS:
-        add(f"rook_sector_{num}", "rook", f"Next drop at {sector} won't be a parade. Hit Bay Seven for plating upgrades before we launch.")
+        add(f"rook_sector_{num}", "rook", f"Next drop at {sector} is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!")
 
     # D. Bridge Strategic Briefing (Vale lines for non-Vale mission cues + 11 Sable course lines)
     add("vale_bridge_03", "vale", "Gnarl Brood packs are converging on Dawn Reach. Hold those bridges until Sable's Rampart can pull everyone out.")
@@ -361,9 +368,9 @@ def build_voice_lines() -> list[dict]:
         spoken_sum = _clean_spoken_summary(upg_summary)
         add(f"tech_{upg_id}", "vane", f"{upg_name} installed across the fleet. {spoken_sum}")
 
-    # G. All 6 Mercenary Contracts (Corporal Rook)
+    # G. All 6 Mercenary Contracts (Corporal Trychus)
     for merc_id, merc_name in mercs:
-        add(f"hire_{merc_id}", "rook", f"{merc_name} just docked in Bay Seven. Their dropships are standing by on our Contract Post frequency.")
+        add(f"hire_{merc_id}", "rook", f"{merc_name} just slammed into Bay Seven, locked, loaded, and mean as hell! Give the word on the Contract Post and let 'em loose!")
 
     # H. All 20 Laboratory Breakthroughs (Dr. Aster)
     for perk_id, perk_name in perks:
@@ -377,8 +384,8 @@ def build_voice_lines() -> list[dict]:
     add("ui_armory_warden_walker", "vane", "Warden Walker. All-terrain combat mech packing twin autocannons and escort missiles.")
     add("ui_armory_rampart_transport", "vane", "Rampart Dropship. Armored orbital transport that gets our squads in and out alive.")
     add("ui_armory_breacher", "vane", "Breacher shock armor. Concussive shells that crack heavy plating and stall enemy columns.")
-    add("ui_cantina_board", "rook", "Contract board is live. Every mercenary company listed here is cleared for orbital drop.")
-    add("ui_jukebox", "rook", "Now that's a classic frontier tune. Turn it up.")
+    add("ui_cantina_board", "rook", "Mercenary board's wide open, sugar! Every trigger-happy maniac on this list is itching to drop from orbit and make a mess!")
+    add("ui_jukebox", "rook", "Hell yeah, crank that sumbitch up! Good killin' music right there!")
     add("ui_lab_console", "aster", "Research console online. Select a xenobiology or relic tier to review.")
     add("ui_lab_brood", "aster", "Remarkable carapace density on this Gnarl Brood specimen. Let's put those samples to work.")
     add("ui_lab_concord", "aster", "The Aurelian relic is resonating cleanly. Ready to channel its harmonic lattice.")
@@ -453,7 +460,7 @@ def wav_duration(path: Path) -> float:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Pre-generate all Starfall Command campaign hub & cutscene voices.")
+    parser = argparse.ArgumentParser(description="Pre-generate all Shtarcraft campaign hub & cutscene voices.")
     parser.add_argument("--force", action="store_true", help="Re-synthesize even if WAV already exists")
     parser.add_argument("--batch-size", type=int, default=8, help="GPU batch size per speaker")
     args = parser.parse_args()
@@ -560,7 +567,7 @@ def main() -> None:
             "vale": {"name": "Captain Vale", "source": "res://assets/audio/campaign/arrival.wav"},
             "sable": {"name": "Pilot Sable", "source": "res://assets/audio/campaign/siege.wav"},
             "aster": {"name": "Dr. Aster", "source": "res://assets/audio/campaign/evac_settlement.wav"},
-            "rook": {"name": "Corporal Rook", "source": "res://assets/audio/campaign/camp_siege.wav"},
+            "rook": {"name": "Corporal Trychus", "source": "Qwen3-TTS VoiceDesign (Buff Southern Convict Maniac)"},
             "vane": {"name": "Quartermaster Vane", "source": "Qwen3-TTS VoiceDesign (Bay 07 Chief Engineer)"},
             "vance": {"name": "Anchor Kade Vance", "source": "Qwen3-TTS VoiceDesign (FRN Interstellar Anchor)"},
             "helm": {"name": "Starfall Helm", "source": "Qwen3-TTS VoiceDesign (MSV Starfall Navigation)"},

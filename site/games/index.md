@@ -2,13 +2,13 @@
 layout: game
 title: Games
 permalink: /games/
-description: "Games built by AI agents inside RobOS, including Starfall Command with three-faction AI skirmishes and a Godot map editor, and RobOS Party Game on your TVs."
+description: "Games built by AI agents inside RobOS, including Shtarcraft with three-faction AI skirmishes and a Godot map editor, and RobOS Party Game on your TVs."
 bg_video: /assets/games/tabletop-bg.mp4
 bg_poster: /assets/games/tabletop-bg-poster.jpg
 accent: "#e0b252"
 og_image_alt: "RobOS Games — Games built by AI agents in Godot 4"
 schema_type: CollectionPage
-keywords: "RobOS Games, AI-built games, Godot 4 games, Realm of Heroes CRPG, Tabletop RPG, Starfall Command RTS, Quest Warrior Dragon JRPG, RobOS Party Game, AI party game, autonomous game testing"
+keywords: "RobOS Games, AI-built games, Godot 4 games, Realm of Heroes CRPG, Tabletop RPG, Shtarcraft RTS, Quest Warrior Dragon JRPG, RobOS Party Game, AI party game, autonomous game testing"
 ---
 <section class="g-hero wrap">
   <p class="kicker">Built by agents · Verified on video</p>
@@ -37,7 +37,7 @@ keywords: "RobOS Games, AI-built games, Godot 4 games, Realm of Heroes CRPG, Tab
         <div class="in"><h3>Midterms 2026</h3><p>Battle for the Hill: a standalone satirical Capitol dungeon adventure. Play in your browser or download the game.</p><span class="go">Enter the Capitol →</span></div>
       </a>
       <a href="{{ '/games/starfall-command/' | relative_url }}" style="background-image:url('{{ '/assets/games/rts/frontier-hunters-live.jpg' | relative_url }}');--accent:#6ee7b7">
-        <div class="in"><h3>Starfall Command</h3><p>29-operation Ashfall Signal campaign with an interactive Play Decision Tree, 19 voiced 3D cutscenes, three skirmish factions, and a Godot map editor.</p><span class="go">Take command →</span></div>
+        <div class="in"><h3>Shtarcraft</h3><p>29-operation Ashfall Signal campaign with an interactive Play Decision Tree, 19 voiced 3D cutscenes, three skirmish factions, and a Godot map editor.</p><span class="go">Take command →</span></div>
       </a>
       <a href="{{ '/games/quest-warrior-dragon/' | relative_url }}" style="background-image:url('{{ '/assets/games/quest-warrior-dragon/05_world_map_alefgard_overworld.png' | relative_url }}');--accent:#00bcd4">
         <div class="in"><h3>Quest: Warrior Dragon</h3><p>An NES-authentic 2D console RPG across 29 maps in Alefgard with in-engine Stride AI and 100% verified BFS map completeness.</p><span class="go">Begin the quest →</span></div>

@@ -1,4 +1,4 @@
-# AGENTS.md: `robos-rts` (Starfall Command)
+# AGENTS.md: `robos-rts` (Shtarcraft)
 
 An open-source deterministic 64Hz Real-Time Strategy (RTS) game and engine built on **Godot 4.3**, featuring a **2.5D Angled 3D Perspective Camera**, **3 Asymmetric Factions (Humans, Monsters, Aliens)**, and an **HTTP/JSON observation / action / step bot API (`:18095`)** used identically for Cucumber E2E testing and custom AI bots.
 
@@ -67,4 +67,4 @@ Omit `--headless` to exercise the gameplay camera's screen-to-world build target
 - Control server extras: `/ui`, `/input`, `/pause`, `/camera` focus mode, `/scenario` slug `default`. Scenarios may set `paused` and `decor`.
 - `./capture_screenshots.py` regenerates `docs/assets/images/robos-rts` from the running game.
 - Naming: keep all names original; do not reintroduce names or terms from commercial RTS games.
-- For each new campaign map, check the starting base at gameplay zoom and test it with Starfall's actual footprints. Leave open worker routes to crystals and aether, space to build after reinforcements arrive, and clear paths from production buildings to the map's main exits.
+- For each new campaign map, check the starting base at gameplay zoom and test it with Shtarcraft's actual footprints. Leave open worker routes to crystals and aether, space to build after reinforcements arrive, and clear paths from production buildings to the map's main exits.

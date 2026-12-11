@@ -81,7 +81,7 @@ function buildStabilizerPad() {
 function buildOperationsHullPart() {
   const p = new Part();
 
-  // 1. Shared blocky Starfall Command Hub footprint (radius <= 4.2)
+  // 1. Shared blocky Shtarcraft Hub footprint (radius <= 4.2)
   p.merge(chamferBoxY('ArmorDark', 6.40, 6.20, 0.0, 0.34, 1.38, 0.06));
   p.merge(chamferBoxY('DarkTrim', 6.12, 5.92, 0.34, 0.44, 1.30, 0.0));
 

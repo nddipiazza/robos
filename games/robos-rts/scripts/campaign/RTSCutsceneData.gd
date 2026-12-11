@@ -208,7 +208,7 @@ const SURFACE_CALLOUTS := [
 	"Stockpile crystal between lava surges, pull crews to high ground on my mark, and find the missing miners.",
 	"Push to the sunken shrine ahead of the Brood and break the relic's Concord guardians.",
 	"Shatter all three orbital shield links so our interceptors can bring down the Purifier warship.",
-	"Recover those abandoned Rail Skimmers and stop eight Directorate freight trains across the depot lines.",
+	"Hotwire them big ol' Rail Skimmers, boys, and let's derail eight Directorate freight trains in a blaze of screamin' steel!",
 	"Escort Pioneers to the jungle vents and bring seven Aether canisters safely back to the Hub.",
 	"Reclaim the Helix laser drill and hold every approach while it cuts open the Concord vault.",
 ]
@@ -243,7 +243,7 @@ static func _portrait_for_speaker(speaker_name: String) -> String:
 		return "sable"
 	if "aster" in low:
 		return "aster"
-	if "rook" in low:
+	if "trychus" in low or "rook" in low:
 		return "rook"
 	return ""
 
@@ -319,7 +319,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 		"intro_cinematic":
 			return {
 				"id": "intro_cinematic",
-				"title": "STARFALL COMMAND  ·  THE DEAL",
+				"title": "SHTARCRAFT  ·  THE DEAL",
 				"voice_cue": "intro_deal_1",
 				"planet": HubData.mission_meta(0).planet,
 				"shots": [
@@ -351,7 +351,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"telemetry": "NEURAL INTERFACE  ·  CMC-IV TORSO CUIRASS",
 						"speaker": "CHANCELLOR MORROW",
 						"portrait": "",
-						"line": "Convict 626. Murderer. Pirate. Traitor. Today, Corporal Rook, you go free. Though as you'll soon learn... even freedom has a price.",
+						"line": "Convict 626. Murderer. Pirate. Traitor. Today, Corporal Trychus, you go free. Though as you'll soon learn... even freedom has a price.",
 					},
 					{
 						"kind": "deal_4_pauldrons",
@@ -378,10 +378,10 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"duration": 5.0,
 						"voice_cue": "intro_deal_6",
 						"sfx_cues": [[3.55, "silo_gate"], [3.85, "beacon_ready"]],
-						"telemetry": "CONVICT 626  ·  CORPORAL ROOK",
-						"speaker": "CORPORAL ROOK",
+						"telemetry": "CONVICT 626  ·  CORPORAL TRYCHUS",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "",
-						"line": "Hell... it's about damn time.",
+						"line": "Hell... it's about damn time I got to kill somethin' again.",
 					},
 				],
 			}
@@ -506,10 +506,10 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 					},
 				],
 			}
-		"cantina_rook":
+		"cantina_rook", "cantina_trychus":
 			return {
-				"id": "cantina_rook",
-				"title": "CANTINA  ·  CORPORAL ROOK",
+				"id": id,
+				"title": "CANTINA  ·  CORPORAL TRYCHUS",
 				"voice_cue": "cantina_rook_1",
 				"planet": meta.planet,
 				"shots": [
@@ -518,9 +518,9 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"duration": 5.4,
 						"voice_cue": "cantina_rook_1",
 						"telemetry": "MSV STARFALL  //  DECK 04 CANTINA",
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "Half the frontier mercs on this deck owe Vale their lives. Put credits on the table and they'll drop into hell beside us.",
+						"line": "Half the meanest killers on this deck owe Vale their hides. Slap some cold hard cash on the table, brother, and we'll paint the whole sector red for ya!",
 					},
 					{
 						"kind": "diorama_3d",
@@ -528,9 +528,9 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"duration": 5.2,
 						"voice_cue": "rook_sector_%s" % ("%02d" % (clampi(next_idx, 0, 10) + 1)),
 						"telemetry": "TACTICAL PROJECTION  //  %s" % str(meta.sector).to_upper(),
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "Next drop at %s won't be a parade. Hit Bay 07 for plating upgrades before we launch." % str(meta.sector),
+						"line": "Next drop at %s is gonna be a real sweet bloodbath, Hoss! Swing by Bay 07 for thicker iron before we go crackin' skulls!" % str(meta.sector),
 					},
 				],
 			}
@@ -605,9 +605,9 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"duration": 5.6,
 						"voice_cue": "cantina_early_1" if early_vesper else "cantina_intro_1",
 						"telemetry": "VESPER IV  //  OUTSKIRTS RESISTANCE SAFEHOUSE" if early_vesper else "MSV STARFALL  //  CREW LOUNGE & CONTRACT BOARD",
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "Welcome to the Vesper safehouse, Commander. Check the Job Board or hit Deploy whenever you're ready to roll out." if early_vesper else "Jukebox is warm, FRN's spinning propaganda on the screen, and the Rim's best mercenary crews are waiting at the holo-table.",
+						"line": "Welcome to the Vesper hideout, Hoss! Grab a bounty off the Job Board or hit Deploy so I can start turnin' Directorate boys into red mist!" if early_vesper else "Jukebox is thumpin', whiskey's burnin', and the meanest cutthroats on the Rim are lined up at my table ready to stack bodies for cash!",
 					},
 				],
 			}
@@ -668,9 +668,9 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"duration": 5.4,
 						"voice_cue": "hire_%s" % merc_id,
 						"telemetry": "DOCKING RING 03  //  %s ABOARD" % m_name.to_upper(),
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "%s just docked in Bay 07. Their dropships are standing by on our Contract Post frequency." % m_name,
+						"line": "%s just slammed into Bay 07, locked, loaded, and mean as hell! Give the word on the Contract Post and let 'em loose!" % m_name,
 					},
 				],
 			}
@@ -705,23 +705,23 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 				"shots": [
 					{
 						"kind": "story_oldtimes_1_enter",
-						"duration": 6.0,
+						"duration": 6.4,
 						"voice_cue": "old_times_1",
 						"sfx_cues": [[0.25, "silo_gate"], [1.85, "siege_mobilize"]],
 						"telemetry": "VESPER OUTPOST SALOON  ·  REUNION",
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "Well, well. Look who's still kickin' up dust on Vesper Four. Good to see you, Vale. Been a long nine years since the Frontier Guild.",
+						"line": "Well, butter my butt and call me a biscuit! Look who's still kickin' up dust on Vesper Four! Damn good to see ya, Vale—been nine long years in a cage without killin' nobody fun!",
 					},
 					{
 						"kind": "story_oldtimes_2_holo",
-						"duration": 6.4,
+						"duration": 6.6,
 						"voice_cue": "old_times_2",
 						"sfx_cues": [[0.20, "beacon_ready"]],
 						"telemetry": "WHITE RIDGE ARTIFACT CONTRACT  ·  RELIC HOLO-SCAN",
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "Check out this holo-scan. An independent science foundation will pay top credit for every Aurelian Relic we pull out from under the Directorate's nose—starting at White Ridge.",
+						"line": "Feast your eyes on this here holo-scan, brother. Some egghead foundation's payin' fat stacks for every Aurelian Relic we rip outta Directorate hands—startin' with a bloodbath at White Ridge!",
 					},
 					{
 						"kind": "story_oldtimes_3_toast",
@@ -731,7 +731,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"telemetry": "MERIDIAN PARTNERSHIP  ·  NEXT DROP: WHITE RIDGE",
 						"speaker": "CAPTAIN VALE",
 						"portrait": "vale",
-						"line": "Same old Rook—always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge.",
+						"line": "Same old Trychus—always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge.",
 					},
 				],
 			}
@@ -1064,13 +1064,13 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 				"shots": [
 					{
 						"kind": "story_brawl_1_shout",
-						"duration": 5.8,
+						"duration": 6.0,
 						"voice_cue": "bar_fight_1",
 						"sfx_cues": [[0.35, "silo_gate"]],
 						"telemetry": "DECK 04 CANTINA  ·  CREW CONFRONTATION",
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "Have you lost your damn mind, Vale?! Allying with Marshal Arden's fleet and dropping straight onto Cinderfall?! That's a suicide run and you know it!",
+						"line": "Have you lost your ever-lovin' mind, Vale?! Shackin' up with Marshal Arden's brasshats and droppin' straight into Cinderfall?! Hell, I love a good slaughter, boy, even when it's ours!",
 					},
 					{
 						"kind": "story_brawl_2_swing",
@@ -1080,7 +1080,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"telemetry": "THE RUST & THRUSTER  ·  CANTINA BRAWL",
 						"speaker": "CAPTAIN VALE",
 						"portrait": "vale",
-						"line": "Stand down, Rook! You've had too much rye and you're tearing up my cantina—don't make me unplug that tin suit of yours!",
+						"line": "Stand down, Trychus! You've had too much rye and you're tearing up my cantina—don't make me unplug that tin suit of yours!",
 					},
 					{
 						"kind": "story_brawl_3_jukebox_zap",
@@ -1127,9 +1127,9 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"voice_cue": "dilemma_cinder_2",
 						"sfx_cues": [[0.20, "beacon_ready"]],
 						"telemetry": "PLAY DECISION TREE  ·  INTO THE DEEP VS. SKYBREAKER",
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "Two ways to bleed 'em, boss: take a strike team Into the Deep to flood their subterranean lava tunnels, or run Skybreaker to blow their orbital flyer platforms out of the sky! Your call!",
+						"line": "Two ways to butcher these bugs, Hoss! Take my boys Into the Deep and drown 'em boilin' alive in magma, or run Skybreaker and rain flaming meat from the clouds! Pick your poison!",
 					},
 				],
 			}
@@ -1146,9 +1146,9 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"voice_cue": "cinder_tunnels_1",
 						"sfx_cues": [[0.25, "howitzer_fire"], [1.45, "siege_mobilize"]],
 						"telemetry": "SUBTERRANEAN MAGMA FLOOD  ·  BROOD TUNNELS NEUTRALIZED",
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "Seismic charges detonated—punch it, Sable! Half the planet's magma just drowned every tunnel network beneath Cinderfall! Nothing's crawling up under our walls now!",
+						"line": "Seismic charges popped—punch it, darlin'! Woo-wee, listen to 'em sizzle! Half the planet's magma just cooked every creepy-crawly bastard under Cinderfall!",
 					},
 				],
 			}
@@ -1229,13 +1229,13 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 					},
 					{
 						"kind": "story_end_2_standoff",
-						"duration": 6.4,
+						"duration": 6.8,
 						"voice_cue": "showdown_end_2",
 						"sfx_cues": [[2.85, "silo_gate"], [3.65, "shade_snipe_fire"]],
 						"telemetry": "CRATER CAVERN  ·  BREAKING MORROW'S DEAL",
-						"speaker": "CORPORAL ROOK",
+						"speaker": "CORPORAL TRYCHUS",
 						"portrait": "rook",
-						"line": "Chancellor Morrow wired my suit from Blackgate, boss... one trigger pull and my penal seal unlocks. Damn it, Vale... they told me freedom had a price.",
+						"line": "Chancellor Morrow wired a kill-switch right into my chestplate, boss... one squeeze on your trigger and this big dumb redneck's free to paint hell red. Funny thing, Vale... they told me freedom had a price.",
 					},
 					{
 						"kind": "story_end_3_sunrise",
@@ -1245,7 +1245,7 @@ static func hub_cutscene(id: String, ctx: Dictionary = {}) -> Dictionary:
 						"telemetry": "CINDERFALL SUNRISE  ·  FREE FRONTIER CHARTER",
 						"speaker": "CAPTAIN VALE",
 						"portrait": "vale",
-						"line": "We choose our own fate, Rook—nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home.",
+						"line": "We choose our own fate, Trychus—nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home.",
 					},
 				],
 			}
@@ -1329,11 +1329,11 @@ const DECISION_BRANCHES := [
 			"choice_key": "tunnels",
 			"mission_id": "campaign-into-deep",
 			"mission_title": "Into the Deep",
-			"ally": "Corporal Rook",
+			"ally": "Corporal Trychus",
 			"label": "FLOOD BROOD TUNNELS",
 			"portrait": "rook",
 			"color": Color("#ff9848"),
-			"summary": "Lead Vale, Rook, and two specialists underground to arm seismic charges and drown the Brood's subterranean worm network.",
+			"summary": "Lead Vale, Trychus, and two specialists underground to arm seismic charges and drown the Brood's subterranean worm network.",
 			"consequence": "FINALE MODIFIER: Eliminates subterranean tunnel ambushes in 'The Last Charge' · Plays 'Fire in the Belly' 3D Cutscene.",
 			"outcome_cutscene": "outcome_cinderfall_tunnels",
 		},
@@ -1480,7 +1480,7 @@ static func archive_entries() -> Array[Dictionary]:
 		{"id": "frn_broadcast", "title": "FRN Live: Sector News Broadcast", "category": "News Cutscene", "unlocked": true},
 		{"id": "bridge_vale", "title": "Command Bridge: Strategic Briefing", "category": "Hub Cutscene", "unlocked": true},
 		{"id": "armory_intro", "title": "Bay 07: Quartermaster Vane", "category": "Hub Cutscene", "unlocked": true},
-		{"id": "cantina_rook", "title": "Cantina: Corporal Rook", "category": "Hub Cutscene", "unlocked": true},
+		{"id": "cantina_rook", "title": "Cantina: Corporal Trychus", "category": "Hub Cutscene", "unlocked": true},
 		{"id": "lab_intro", "title": "Science Deck: Dr. Aster's Lab", "category": "Hub Cutscene", "unlocked": true},
 	]
 	for idx in Campaign.MISSIONS.size():

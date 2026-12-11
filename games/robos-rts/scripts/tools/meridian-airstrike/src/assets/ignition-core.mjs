@@ -1,5 +1,5 @@
 // Ignition Core (ignition_core.glb)
-// Starfall Command — Meridian Faction
+// Shtarcraft — Meridian Faction
 // Radius: 3.75 | Y-up, floor 0, faces -Z
 // Industrial military fusion plant with nested bronze radiator shielding
 // and central teal containment torus.

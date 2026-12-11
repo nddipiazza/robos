@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Deterministic standalone glTF 2.0 binary (.glb) generator for Starfall Command
+ * Deterministic standalone glTF 2.0 binary (.glb) generator for Shtarcraft
  * Aurelian Concord support & tech structures:
  *   1. aegis_capacitor.glb — Shield Battery analogue (~5.0w x 2.48h x 5.0d, 5x5 footprint),
  *                            low gold and ivory pedestal, unmistakable raised faceted

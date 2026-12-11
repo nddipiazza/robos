@@ -33,6 +33,7 @@ func _run() -> void:
 	_test_captain_vale_voice()
 	_test_shade_hero_voices()
 	_test_mission_end_sfx()
+	_test_coop_wave_audio_cues()
 	await _test_combat_sound_burst()
 	print("PASS test_audio_sfx (%d SFX and %d voice streams verified)" % [audio.SOUND_FILES.size(), audio.voice_streams.size()])
 	quit(0)
@@ -552,3 +553,116 @@ func _test_mission_end_sfx() -> void:
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_progress))
 	OS.set_environment("RTS_CAMPAIGN_PROGRESS_PATH", old_progress)
+
+func _test_coop_wave_audio_cues() -> void:
+	for sfx_key in ["coop_wave_warning", "coop_wave_incoming", "coop_drop_alert", "coop_boss_horn", "coop_objective_clear"]:
+		var st: AudioStreamWAV = audio.get_stream(sfx_key)
+		assert(st != null and st.data.size() > 8000, "Missing or truncated Co-op wave SFX stream: %s" % sfx_key)
+
+	for cat in ["wave_warning", "wave_sw", "wave_nw", "wave_se", "wave_split", "wave_air", "wave_drop", "wave_final", "boss_spawn", "boss_down", "rocks_breached", "temple_damaged"]:
+		var lines: Array = data.get_unit_dialogues("sanctuary_advisor", cat)
+		assert(lines.size() >= 2, "Expected >= 2 Sanctuary Advisor voice lines for %s" % cat)
+		for item in lines:
+			assert(audio.voice_streams.has(str(item.id)), "Missing Sanctuary Advisor voice stream: %s" % str(item.id))
+
+	var coop_scen: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scenarios/lantern-vault-ravine.jsonld"))
+	coop_scen["difficulty"] = "brutal"
+	coop_scen["intensity"] = 0
+	coop_scen["seed"] = 82 # Pattern A
+	audio.local_player_id = 1
+	assert(sim.load_scenario_dict(coop_scen).ok, "Expected Brutal Co-op scenario to load")
+	var temple: Dictionary = sim.units[int(sim.match_state.temple_tag)]
+	temple["max_hp"] = 500000.0
+	temple["hp"] = 500000.0
+
+	# 1. 14s Pre-Wave Warning (166s before 180s Wave 1)
+	audio.reset_stats()
+	sim.coop_mission.seek_clock(sim, 165.0)
+	sim.step_ticks(2 * sim.TICK_RATE)
+	assert(int(audio.sfx_counts.get("coop_wave_warning", 0)) == 1, "Expected coop_wave_warning SFX 14s before Wave 1")
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:wave_warning", 0)) == 1, "Expected Sanctuary Advisor wave_warning voice line")
+
+	# 2. 3:00 (180s) Wave 1 Southwest Main Ramp spawn
+	audio.reset_stats()
+	sim.coop_mission.seek_clock(sim, 179.5)
+	sim.step_ticks(2 * sim.TICK_RATE)
+	assert(int(audio.sfx_counts.get("coop_wave_incoming", 0)) == 1, "Expected coop_wave_incoming SFX on Wave 1 spawn")
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:wave_sw", 0)) == 1, "Expected Sanctuary Advisor wave_sw voice line on SW wave")
+
+	# 3. 8:15 (495s) Wave 6 + Vault Borer emergence & elimination
+	audio.reset_stats()
+	sim.coop_mission.seek_clock(sim, 494.5)
+	sim.step_ticks(2 * sim.TICK_RATE)
+	assert(int(audio.sfx_counts.get("coop_boss_horn", 0)) == 1, "Expected coop_boss_horn SFX on Vault Borer emergence")
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:boss_spawn", 0)) == 1, "Expected Sanctuary Advisor boss_spawn voice line")
+
+	audio.reset_stats()
+	for u in sim.units.values():
+		if str(u.get("unit_type", "")) == "vault_borer":
+			u["hp"] = 0.0
+	sim.step_ticks(3 * sim.TICK_RATE) # > 2.5s after boss_spawn so non-priority boss_down voice plays
+	assert(int(audio.sfx_counts.get("coop_objective_clear", 0)) == 1, "Expected coop_objective_clear SFX when Vault Borer is eliminated")
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:boss_down", 0)) == 1, "Expected Sanctuary Advisor boss_down voice line")
+
+	# 4. 9:00 (540s, Pattern B single flank causeway) & 10:00 (600s, NW + SE split assault) + rock breach callout
+	audio.reset_stats()
+	sim.coop_mission.seek_clock(sim, 539.5)
+	sim.step_ticks(2 * sim.TICK_RATE)
+	assert(int(audio.sfx_counts.get("coop_wave_incoming", 0)) == 1, "Expected coop_wave_incoming SFX on 9:00 flank causeway wave")
+	var flank_spoken: int = int(audio.dialogue_counts.get("sanctuary_advisor:wave_nw", 0)) + int(audio.dialogue_counts.get("sanctuary_advisor:wave_se", 0))
+	assert(flank_spoken == 1, "Expected Sanctuary Advisor wave_nw or wave_se voice line on single causeway wave")
+
+	audio.reset_stats()
+	sim.coop_mission.seek_clock(sim, 599.5)
+	sim.step_ticks(2 * sim.TICK_RATE)
+	assert(int(audio.sfx_counts.get("coop_wave_incoming", 0)) == 1, "Expected coop_wave_incoming SFX on 10:00 NW+SE split wave")
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:wave_split", 0)) == 1, "Expected Sanctuary Advisor wave_split voice line on NW+SE split wave")
+
+	sim.step_ticks(3 * sim.TICK_RATE)
+	audio.reset_stats()
+	for u in sim.units.values():
+		if str(u.get("id", "")) == "nw_lane_rock":
+			u["hp"] = 0.0
+	sim.step_ticks(2)
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:rocks_breached", 0)) == 1, "Expected Sanctuary Advisor rocks_breached voice line when causeway rocks collapse")
+
+	# 5. 15:00 (900s) NE Broken Bridge airborne wave & 15:40 (940s) Central Sanctuary Drop Blitz
+	audio.reset_stats()
+	sim.coop_mission.seek_clock(sim, 899.5)
+	sim.step_ticks(2 * sim.TICK_RATE)
+	assert(int(audio.sfx_counts.get("coop_drop_alert", 0)) == 1, "Expected coop_drop_alert SFX on NE airborne wave")
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:wave_air", 0)) == 1, "Expected Sanctuary Advisor wave_air voice line")
+
+	audio.reset_stats()
+	sim.coop_mission.seek_clock(sim, 939.5)
+	sim.step_ticks(2 * sim.TICK_RATE)
+	assert(int(audio.sfx_counts.get("coop_drop_alert", 0)) == 1, "Expected coop_drop_alert SFX on Central Sanctuary drop blitz")
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:wave_drop", 0)) == 1, "Expected Sanctuary Advisor wave_drop voice line")
+
+	# 6. Lantern Temple under direct attack & 24:40 (1,480s) Final Three-Front Climax Wave
+	sim.step_ticks(3 * sim.TICK_RATE)
+	audio.reset_stats()
+	temple["hp"] = float(temple["hp"]) - 120.0
+	sim.step_ticks(2)
+	assert(int(audio.sfx_counts.get("alert_under_attack", 0)) >= 1, "Expected alert_under_attack SFX when Lantern Temple takes fire")
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:temple_damaged", 0)) == 1, "Expected Sanctuary Advisor temple_damaged voice line")
+
+	audio.reset_stats()
+	sim.coop_mission.seek_clock(sim, 1479.5)
+	sim.step_ticks(2 * sim.TICK_RATE)
+	assert(int(audio.sfx_counts.get("coop_wave_incoming", 0)) == 1, "Expected coop_wave_incoming SFX on 24:40 Final Climax Wave")
+	assert(int(audio.dialogue_counts.get("sanctuary_advisor:wave_final", 0)) == 1, "Expected Sanctuary Advisor wave_final voice line")
+
+	# 7. 26:00 Co-op Victory (for Guest Seat 2 as well!) & Co-op Defeat stingers
+	audio.reset_stats()
+	audio.local_player_id = 2
+	sim.coop_mission.seek_clock(sim, 1559.5)
+	sim.step_ticks(2 * sim.TICK_RATE)
+	assert(int(audio.sfx_counts.get("match_victory", 0)) == 1, "Expected match_victory SFX on Co-op 26:00 victory for Seat 2")
+
+	assert(sim.load_scenario_dict(coop_scen).ok)
+	audio.reset_stats()
+	audio.local_player_id = 1
+	sim.surrender(1)
+	assert(int(audio.sfx_counts.get("match_defeat", 0)) == 1, "Expected match_defeat SFX on Co-op defeat")
+	sim.reset_state(515, 64.0, 64.0)

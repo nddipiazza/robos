@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
+const CoopCommanders = preload("res://scripts/engine/RTSCoopCommanders.gd")
 const ROUTE_CHECK_TICKS := 3 * 64
 const ROUTE_CHECK_DISTANCE_SQUARED := 2.25
 const MAX_RECOVERIES_PER_UPDATE := 4
@@ -1017,13 +1018,32 @@ func _deploy_concord_infantry(pid: int, gate: Dictionary, unit_type: String) -> 
 	var bank: Dictionary = SimEngine.players[pid]
 	if bank.crystal < definition.crystal_cost or bank.aether < definition.aether_cost or bank.supply_used + definition.supply_cost > bank.supply_cap:
 		return false
-	for direction in range(8):
-		var site: Vector2 = gate.pos + Vector2.from_angle(TAU * float(direction) / 8.0) * 6.0
-		if not SimEngine._fast_deployment_site_valid(pid, site, unit_type, [], true):
-			continue
-		var result := RTSCommanderAI.issue_order([gate.tag], "transit_" + unit_type, site)
-		if result.ok or result.get("camera_pending", false):
-			return result.ok
+	var unit_rad := float(definition.get("radius", 1.1))
+	var nav_grid: AStarGrid2D = SimEngine._navigation_grid(unit_rad, false)
+	var center_pt := Vector2(SimEngine.map_width, SimEngine.map_height) * 0.5
+	var center_cell := SimEngine._find_nearest_walkable_cell(nav_grid, center_pt, gate.pos) if nav_grid != null else Vector2i(-1, -1)
+	var warp_anchors: Array[Vector2] = [gate.pos]
+	for u_pwr in SimEngine.units.values():
+		if int(u_pwr.owner) == pid and float(u_pwr.hp) > 0.0 and float(u_pwr.build_progress) >= 1.0 and str(u_pwr.unit_type) in ["resonator", "projected_power_matrix"]:
+			if (u_pwr.pos as Vector2).distance_to(gate.pos) <= 28.0:
+				warp_anchors.append(u_pwr.pos)
+	for anchor in warp_anchors:
+		var out_dir := (center_pt - anchor).normalized()
+		if out_dir.is_zero_approx():
+			out_dir = Vector2.RIGHT
+		for ring in [6.0, 8.5, 11.0]:
+			for direction in range(12):
+				var turn := ((direction + 1) / 2) * (1 if direction % 2 == 1 else -1)
+				var site: Vector2 = anchor + out_dir.rotated(TAU * float(turn) / 12.0) * float(ring)
+				if not SimEngine._fast_deployment_site_valid(pid, site, unit_type, [], true):
+					continue
+				if nav_grid != null and center_cell.x >= 0 and not nav_grid.is_point_solid(center_cell):
+					var s_cell := SimEngine._find_nearest_walkable_cell(nav_grid, site, site, unit_rad, false)
+					if nav_grid.is_point_solid(s_cell) or nav_grid.get_point_path(s_cell, center_cell, false).is_empty():
+						continue
+				var result := RTSCommanderAI.issue_order([gate.tag], "transit_" + unit_type, site)
+				if result.ok or result.get("camera_pending", false):
+					return result.ok
 	return false
 
 func _spend_heartstone_energy(halls: Array, mine: Array) -> void:
@@ -1114,7 +1134,7 @@ func _build(workers: Array, structure_type: String, base: Vector2, exact: bool =
 		return
 	var pid: int = workers[0].owner
 	var extractor: bool = def.get("is_extractor", false)
-	if not extractor and not RTSCommanderAI.look_at(pid, base):
+	if not extractor and exact and not RTSCommanderAI.look_at(pid, base):
 		return
 	var candidate = Vector2.ZERO
 	if exact and not SimEngine.can_see_position(pid, base):
@@ -1143,21 +1163,17 @@ func _build(workers: Array, structure_type: String, base: Vector2, exact: bool =
 				candidate = res.pos
 				break
 	else:
-		for radius in [11.0, 20.0, 29.0, 38.0]:
-			for i in range(16):
-				var angle = TAU * float(i) / 16.0
-				var pos = base + Vector2(cos(angle), sin(angle)) * radius
-				if not RTSCommanderAI.is_on_camera(pid, pos) or not SimEngine.can_see_position(pid, pos):
-					continue
-				if SimEngine.requires_power(structure_type) and not SimEngine.is_powered(workers[0].owner, pos):
-					continue
-				if def.get("requires_living_ground", false) and not SimEngine.has_active_living_ground(pos, pid):
-					continue
-				if SimEngine.can_place_structure(structure_type, pos):
-					candidate = pos
-					break
-			if candidate != Vector2.ZERO:
-				break
+		if RTSCommanderAI.is_on_camera(pid, base):
+			candidate = _find_safe_ai_build_site(pid, structure_type, base, true)
+		if candidate == Vector2.ZERO:
+			var target_site := _find_safe_ai_build_site(pid, structure_type, base, false)
+			if target_site != Vector2.ZERO:
+				if not RTSCommanderAI.look_at(pid, target_site):
+					return
+				candidate = target_site
+			elif SimEngine.requires_power(structure_type) and structure_type != "resonator":
+				_build(workers, "resonator", base, false)
+				return
 	if candidate == Vector2.ZERO:
 		return
 	var builder := {}
@@ -1171,6 +1187,280 @@ func _build(workers: Array, structure_type: String, base: Vector2, exact: bool =
 			closest = distance
 	if not builder.is_empty():
 		RTSCommanderAI.issue_order([builder.tag], "build_" + structure_type, candidate)
+
+func _base_open_direction(pid: int, base: Vector2) -> Vector2:
+	var res_sum := Vector2.ZERO
+	var res_n := 0
+	for res in SimEngine.resources.values():
+		if not SimEngine.deposit_present(res) or not SimEngine.can_see_position(pid, res.pos):
+			continue
+		if (res.pos as Vector2).distance_to(base) <= 26.0:
+			res_sum += (res.pos as Vector2)
+			res_n += 1
+	if res_n > 0:
+		var away := base - (res_sum / float(res_n))
+		if not away.is_zero_approx():
+			return away.normalized()
+	var center := Vector2(SimEngine.map_width, SimEngine.map_height) * 0.5
+	var to_center := center - base
+	return to_center.normalized() if not to_center.is_zero_approx() else Vector2.RIGHT
+
+func _find_safe_ai_build_site(pid: int, structure_type: String, base: Vector2, require_on_camera: bool) -> Vector2:
+	var def: Dictionary = RTSData.get_unit_def(structure_type)
+	if def.is_empty():
+		return Vector2.ZERO
+	var cand_rad := float(def.get("radius", 2.5))
+	var needs_power: bool = SimEngine.requires_power(structure_type)
+	var needs_creep: bool = bool(def.get("requires_living_ground", false))
+	var has_meridian_addon: bool = SimEngine.supports_meridian_attachments(structure_type)
+	var is_pylon: bool = structure_type == "resonator"
+
+	var existing_structs: Array[Dictionary] = []
+	var power_sources: Array[Vector2] = []
+	var extra_halls: Array[Vector2] = []
+	var hall_positions: Array[Vector2] = []
+	for u in SimEngine.units.values():
+		if float(u.get("hp", 0.0)) <= 0.0:
+			continue
+		var u_owner := int(u.get("owner", 0))
+		if u_owner != pid and not SimEngine.can_see_unit(pid, u):
+			continue
+		if u_owner == pid and bool(u.get("is_worker", false)):
+			for ord in u.get("orders", []):
+				if str(ord.get("type", "")) == "build" and int(ord.get("structure_tag", 0)) == 0:
+					var pst := str(ord.get("structure_type", ""))
+					var pdef: Dictionary = RTSData.get_unit_def(pst)
+					var pt: Vector2 = ord.get("target_pos", Vector2.ZERO)
+					if pt != Vector2.ZERO:
+						existing_structs.append({
+							"pos": pt,
+							"radius": float(pdef.get("radius", 2.5)),
+							"is_producer": not (pdef.get("trains", []) as Array).is_empty(),
+						})
+						if SimEngine.supports_meridian_attachments(pst):
+							existing_structs.append({
+								"pos": pt + SimEngine.ATTACHMENT_PAD_OFFSET,
+								"radius": 2.1,
+								"is_producer": false,
+							})
+			continue
+		if not bool(u.get("is_structure", false)) or float(u.get("flight_height", 0.0)) > 0.0 or bool(u.get("crawler_uprooted", false)):
+			continue
+		var utype := str(u.get("unit_type", ""))
+		if u_owner == pid and float(u.get("build_progress", 0.0)) >= 1.0:
+			if utype in ["resonator", "projected_power_matrix"] and (u.pos as Vector2).distance_to(base) <= 58.0:
+				power_sources.append(u.pos)
+			if bool(u.get("is_town_hall", false)):
+				hall_positions.append(u.pos)
+				if (u.pos as Vector2).distance_to(base) > 12.0:
+					extra_halls.append(u.pos)
+		if bool(u.get("is_walkable_structure", false)) and utype != "silo_retracted":
+			continue
+		var udef: Dictionary = RTSData.get_unit_def(utype)
+		existing_structs.append({
+			"pos": u.pos,
+			"radius": float(u.get("radius", 2.5)),
+			"is_producer": u_owner == pid and (not (udef.get("trains", []) as Array).is_empty() or utype == "transit_waystone"),
+		})
+		if u_owner == pid and SimEngine.supports_meridian_attachments(utype):
+			existing_structs.append({
+				"pos": (u.pos as Vector2) + SimEngine.ATTACHMENT_PAD_OFFSET,
+				"radius": 2.1,
+				"is_producer": false,
+			})
+	if hall_positions.is_empty():
+		hall_positions.append(base)
+
+	var mining_lanes: Array[Dictionary] = []
+	for hpt in hall_positions:
+		for res in SimEngine.resources.values():
+			if not SimEngine.deposit_present(res) or not SimEngine.can_see_position(pid, res.pos):
+				continue
+			var rpt: Vector2 = res.pos
+			if rpt.distance_to(hpt) <= 26.0:
+				mining_lanes.append({"a": hpt, "b": rpt, "rad": float(res.get("radius", 1.8))})
+
+	power_sources.sort_custom(func(a: Vector2, b: Vector2): return a.distance_squared_to(base) < b.distance_squared_to(base))
+	var anchors: Array[Vector2] = []
+	if needs_power:
+		for ppt in power_sources:
+			anchors.append(ppt)
+	anchors.append(base)
+	for eh in extra_halls:
+		anchors.append(eh)
+
+	var open_dir := _base_open_direction(pid, base)
+	var nav_grid: AStarGrid2D = SimEngine._navigation_grid(SimEngine.MAX_GROUND_CLEARANCE, false)
+	var escape_cell := _ai_base_escape_cell(nav_grid, base, open_dir)
+
+	# Pass 1: Spacious SC2 SimCity boulevards (5.4-unit streets between every building, 3.8-unit cliff/ramp buffer).
+	# Pass 2: Medium plateau streets (4.2-unit streets > 2 * MAX_GROUND_CLEARANCE).
+	# Pass 3: Compact Skirmish cliff-plateau fallback (3.4-unit streets — still keeps A* lanes open on 128x96 plateaus).
+	var passes := [
+		{"struct_gap": 5.4, "env_gap": 3.8, "pylon_spread": is_pylon and not power_sources.is_empty()},
+		{"struct_gap": 4.2, "env_gap": 2.6, "pylon_spread": false},
+	]
+	if not SimEngine.is_coop():
+		passes.append({"struct_gap": 3.4, "env_gap": 1.8, "pylon_spread": false})
+	for pass_cfg in passes:
+		var min_struct_gap := float(pass_cfg["struct_gap"])
+		var min_env_gap := float(pass_cfg["env_gap"])
+		var want_pylon_spread := bool(pass_cfg["pylon_spread"])
+		for anchor_pt in anchors:
+			var candidates := _generate_simcity_candidates(anchor_pt, open_dir, needs_power)
+			for pos in candidates:
+				if require_on_camera and not RTSCommanderAI.is_on_camera(pid, pos):
+					continue
+				if not SimEngine.can_see_position(pid, pos):
+					continue
+				if SimEngine.is_coop() and _near_coop_temple(pos, 19.0):
+					continue
+				if needs_power and not SimEngine.is_powered(pid, pos):
+					continue
+				if needs_creep and not SimEngine.has_active_living_ground(pos, pid):
+					continue
+				if want_pylon_spread:
+					var too_close_pylon := false
+					var within_grid_chain := false
+					for psrc in power_sources:
+						var dp := pos.distance_to(psrc)
+						if dp < 13.5:
+							too_close_pylon = true
+							break
+						if dp <= 25.0:
+							within_grid_chain = true
+					if too_close_pylon or not within_grid_chain:
+						continue
+				if not _build_site_is_clear_and_connected(
+						structure_type, pos, cand_rad, has_meridian_addon,
+						min_struct_gap, min_env_gap, existing_structs, mining_lanes,
+						nav_grid, escape_cell):
+					continue
+				return pos
+	return Vector2.ZERO
+
+func _generate_simcity_candidates(anchor: Vector2, open_dir: Vector2, needs_power: bool) -> Array[Vector2]:
+	var forward := open_dir.normalized() if not open_dir.is_zero_approx() else Vector2.RIGHT
+	var side := Vector2(-forward.y, forward.x)
+	var raw: Array[Dictionary] = []
+	var max_reach := 17.5 if needs_power else 38.0
+	var step := 5.5
+	var span := int(ceil(max_reach / step))
+	for gx in range(-span, span + 1):
+		for gy in range(-span, span + 1):
+			if gx == 0 and gy == 0:
+				continue
+			var local_off := forward * (float(gx) * step) + side * (float(gy) * step)
+			var dist := local_off.length()
+			if dist < 8.0 or dist > max_reach:
+				continue
+			var pt := anchor + local_off
+			# Keep buildings compactly grouped on the open side of `anchor` (inside the base camera view) while away from minerals.
+			var bias := -float(gx) * 0.45
+			raw.append({"pos": pt, "score": dist + bias})
+	var extra_rings := [10.5, 13.8, 16.6] if needs_power else [11.0, 15.5, 20.0, 26.0, 32.0, 38.0]
+	for r in extra_rings:
+		for i in range(16):
+			var ang := TAU * float(i) / 16.0
+			var off := forward.rotated(ang) * float(r)
+			raw.append({"pos": anchor + off, "score": float(r) - cos(ang) * 0.45 + 0.3})
+	raw.sort_custom(func(a: Dictionary, b: Dictionary): return float(a["score"]) < float(b["score"]))
+	var out: Array[Vector2] = []
+	for item in raw:
+		out.append(item["pos"])
+	return out
+
+func _ai_base_escape_cell(nav_grid: AStarGrid2D, base: Vector2, open_dir: Vector2) -> Vector2i:
+	if nav_grid == null:
+		return Vector2i(-1, -1)
+	for reach in [30.0, 42.0, 22.0]:
+		for ang in [0.0, 0.55, -0.55, 1.15, -1.15, 1.8, -1.8, PI]:
+			var probe := (base + open_dir.rotated(ang) * float(reach)).clamp(
+				Vector2(4.0, 4.0), Vector2(SimEngine.map_width - 4.0, SimEngine.map_height - 4.0))
+			var cell := SimEngine._path_cell(nav_grid, probe)
+			if nav_grid.region.has_point(cell) and not nav_grid.is_point_solid(cell):
+				return cell
+	return Vector2i(-1, -1)
+
+func _build_site_is_clear_and_connected(
+		structure_type: String, pos: Vector2, cand_rad: float, has_meridian_addon: bool,
+		min_struct_gap: float, min_env_gap: float, existing_structs: Array[Dictionary],
+		mining_lanes: Array[Dictionary], nav_grid: AStarGrid2D, escape_cell: Vector2i) -> bool:
+	if not SimEngine.can_place_structure(structure_type, pos):
+		return false
+	var env_r := cand_rad + min_env_gap
+	if pos.x < env_r or pos.y < env_r or pos.x > SimEngine.map_width - env_r or pos.y > SimEngine.map_height - env_r:
+		return false
+	if SimEngine.terrain_grid != null and SimEngine.terrain_grid.overlaps(pos, env_r, false, true):
+		return false
+	if SimEngine.is_cliff_at(pos, env_r) or SimEngine.is_water_at(pos, env_r):
+		return false
+	for obs in SimEngine.terrain_obstacles:
+		if (obs as Rect2).grow(env_r).has_point(pos):
+			return false
+	for rmp in SimEngine.ramps:
+		if (rmp as Rect2).grow(cand_rad + 3.5).has_point(pos):
+			return false
+
+	for lane in mining_lanes:
+		var la: Vector2 = lane["a"]
+		var lb: Vector2 = lane["b"]
+		var closest_pt: Vector2 = Geometry2D.get_closest_point_to_segment(pos, la, lb)
+		if pos.distance_to(closest_pt) < cand_rad + float(lane["rad"]) + 2.6:
+			return false
+
+	var addon_pos := pos + SimEngine.ATTACHMENT_PAD_OFFSET
+	if has_meridian_addon and not SimEngine.can_place_structure("fabrication_module", addon_pos):
+		return false
+
+	for s in existing_structs:
+		var s_pos: Vector2 = s["pos"]
+		var s_rad := float(s["radius"])
+		if pos.distance_to(s_pos) < cand_rad + s_rad + min_struct_gap:
+			return false
+		if has_meridian_addon and addon_pos.distance_to(s_pos) < 2.1 + s_rad + maxf(3.2, min_struct_gap - 1.2):
+			return false
+
+	# Verify open compass exits around the new structure AND A* reachability out to open ground.
+	var open_exits := 0
+	var connected_exit := (nav_grid == null or escape_cell.x < 0)
+	var exit_probe_r := cand_rad + SimEngine.MAX_GROUND_CLEARANCE + 0.6
+	for dir_i in range(8):
+		var ept := pos + Vector2.from_angle(TAU * float(dir_i) / 8.0) * exit_probe_r
+		if SimEngine._map_clamped_position(ept, SimEngine.MAX_GROUND_CLEARANCE) != ept:
+			continue
+		if SimEngine._is_point_blocked_by_static(ept, SimEngine.MAX_GROUND_CLEARANCE, false):
+			continue
+		open_exits += 1
+		if not connected_exit and nav_grid != null:
+			var s_cell := SimEngine._find_nearest_walkable_cell(nav_grid, ept, ept, SimEngine.MAX_GROUND_CLEARANCE, false)
+			if not nav_grid.is_point_solid(s_cell) and not nav_grid.get_point_path(s_cell, escape_cell, false).is_empty():
+				connected_exit = true
+	if open_exits < 4 or not connected_exit:
+		return false
+
+	# Ensure nearby production structures also keep at least 4 open compass exits after placing `pos`.
+	for s2 in existing_structs:
+		if not bool(s2.get("is_producer", false)):
+			continue
+		var p_pos: Vector2 = s2["pos"]
+		var p_rad := float(s2["radius"])
+		if p_pos.distance_to(pos) > p_rad + cand_rad + 14.0:
+			continue
+		var p_open := 0
+		var p_probe_r := p_rad + SimEngine.MAX_GROUND_CLEARANCE + 0.6
+		for p_dir in range(8):
+			var ppt := p_pos + Vector2.from_angle(TAU * float(p_dir) / 8.0) * p_probe_r
+			if ppt.distance_to(pos) < cand_rad + SimEngine.MAX_GROUND_CLEARANCE + 0.4:
+				continue
+			if SimEngine._map_clamped_position(ppt, SimEngine.MAX_GROUND_CLEARANCE) != ppt:
+				continue
+			if SimEngine._is_point_blocked_by_static(ppt, SimEngine.MAX_GROUND_CLEARANCE, false):
+				continue
+			p_open += 1
+		if p_open < 4:
+			return false
+	return true
 
 func _expansion_position(pid: int, base: Vector2, clearance: float = 26.0) -> Vector2:
 	var best = Vector2.ZERO
@@ -2365,3 +2655,1275 @@ func _try_rift_nova(pid: int, engine: Dictionary) -> bool:
 		if value >= 3 and RTSCommanderAI.issue_order([engine.tag], "rift_nova_cast", enemy.pos).ok:
 			return true
 	return false
+
+# ---------------------------------------------------------------------------
+# Co-op Partner AI (The Lantern Vault — 100% Camera-Gated Human Inputs & Fog-of-War SC2 Brain)
+# ---------------------------------------------------------------------------
+const COOP_BATTERY_SPOKES := {
+	"SW": Vector2(132.0, 348.0),
+	"NW": Vector2(134.0, 130.0),
+	"SE": Vector2(350.0, 346.0),
+}
+
+func _near_coop_temple(pos: Vector2, min_dist: float) -> bool:
+	var temple_tag := int(SimEngine.match_state.get("temple_tag", 0))
+	if not SimEngine.units.has(temple_tag):
+		return false
+	var temple: Dictionary = SimEngine.units[temple_tag]
+	if not SimEngine.can_see_unit(1, temple) and not SimEngine.can_see_unit(2, temple):
+		return false
+	return pos.distance_to(temple.pos) < min_dist
+
+func _coop_order_on_fail_cd(cfg: Dictionary, actor_tag: int, cmd: String) -> bool:
+	var cds: Dictionary = cfg.get("fail_cds", {})
+	var key: String = "%d:%s" % [actor_tag, cmd]
+	return SimEngine.tick < int(cds.get(key, 0))
+
+func _coop_dispatch_human_order(pid: int, cfg: Dictionary, tags: Array, command: String,
+		point: Vector2 = Vector2.ZERO, target_tag: int = 0) -> Dictionary:
+	if tags.is_empty():
+		return {"ok": false}
+	var lead_tag: int = int(tags[0])
+	if _coop_order_on_fail_cd(cfg, lead_tag, command):
+		return {"ok": false}
+	var res: Dictionary = RTSCommanderAI.issue_order(tags, command, point, target_tag)
+	if bool(res.get("ok", false)):
+		cfg.erase("pending_order")
+		return res
+	if bool(res.get("camera_pending", false)):
+		cfg["pending_order"] = {
+			"tags": tags.duplicate(),
+			"cmd": command,
+			"pos": point,
+			"target_tag": target_tag,
+			"expires": SimEngine.tick + 192,
+		}
+		cfg["next_tick"] = SimEngine.tick + 16
+		return res
+	var cds: Dictionary = cfg.get("fail_cds", {})
+	cds["%d:%s" % [lead_tag, command]] = SimEngine.tick + 4 * 64
+	cfg["fail_cds"] = cds
+	return res
+
+func _coop_dispatch_harvest(pid: int, cfg: Dictionary, worker: Dictionary, preferred: Dictionary = {}) -> Dictionary:
+	var patch: Dictionary = SimEngine._worker_crystal(worker, preferred)
+	if patch.is_empty() or not SimEngine.can_see_position(pid, patch.pos):
+		return {"ok": false}
+	return _coop_dispatch_human_order(pid, cfg, [worker.tag], "harvest", patch.pos, int(patch.tag))
+
+func _coop_target_expansion(pid: int, hall_type: String = "colony_hub") -> Dictionary:
+	var primary := {"site": Vector2(246.0, 152.0), "rock_id": "exp_north_rock"} if pid == 1 else {"site": Vector2(328.0, 234.0), "rock_id": "exp_east_rock"}
+	var secondary := {"site": Vector2(328.0, 234.0), "rock_id": "exp_east_rock"} if pid == 1 else {"site": Vector2(246.0, 152.0), "rock_id": "exp_north_rock"}
+	for entry in [primary, secondary]:
+		var site: Vector2 = entry["site"]
+		var taken := false
+		for u in SimEngine.units.values():
+			if float(u.get("hp", 0.0)) <= 0.0:
+				continue
+			if int(u.owner) != pid and not SimEngine.can_see_unit(pid, u):
+				continue
+			if bool(u.get("is_town_hall", false)) and (u.pos as Vector2).distance_to(site) < 18.0:
+				taken = true
+				break
+			if int(u.owner) != pid and bool(u.is_worker):
+				for ord in u.orders:
+					if str(ord.get("type", "")) == "build" and str(ord.get("structure_type", "")) in ["colony_hub", "brood_nest", "heartstone"] and (ord.get("target_pos", Vector2.ZERO) as Vector2).distance_to(site) < 18.0:
+						taken = true
+						break
+				if taken:
+					break
+		if taken:
+			continue
+		var rock: Dictionary = {}
+		var rid := str(entry["rock_id"])
+		for u in SimEngine.units.values():
+			if float(u.get("hp", 0.0)) <= 0.0 or not SimEngine.can_see_unit(pid, u):
+				continue
+			if str(u.get("id", "")) == rid:
+				rock = u
+				break
+		if rock.is_empty() and SimEngine.can_see_position(pid, site) and not SimEngine.can_place_structure(hall_type, site):
+			continue
+		return {"site": site, "rock": rock}
+	return {}
+
+func _coop_build_human(pid: int, cfg: Dictionary, workers: Array, structure_type: String, base: Vector2, exact: bool = false) -> bool:
+	if workers.is_empty():
+		return false
+	var def: Dictionary = RTSData.get_unit_def(structure_type)
+	var p: Dictionary = SimEngine.players[pid]
+	if int(p.crystal) < int(def.get("crystal_cost", 0)) or int(p.aether) < int(def.get("aether_cost", 0)):
+		return false
+	if CoopCommanders.blocks_structure_build(SimEngine, pid, structure_type):
+		return false
+	if exact and not SimEngine.can_see_position(pid, base):
+		for w in workers:
+			if not w.orders.is_empty() and str(w.orders[0].get("type", "")) == "move" and (w.orders[0].get("target_pos", Vector2.ZERO) as Vector2).distance_to(base) <= 4.0:
+				return true
+		var scout_builder: Dictionary = {}
+		var best_sd := INF
+		for w in workers:
+			if w.orders.is_empty() or str(w.orders[0].get("type", "")) == "harvest":
+				var sd: float = (w.pos as Vector2).distance_squared_to(base)
+				if sd < best_sd:
+					best_sd = sd
+					scout_builder = w
+		if scout_builder.is_empty():
+			return false
+		var sres: Dictionary = _coop_dispatch_human_order(pid, cfg, [scout_builder.tag], "move", base)
+		return bool(sres.get("ok", false)) or bool(sres.get("camera_pending", false))
+
+	var candidate := Vector2.ZERO
+	var is_extractor: bool = bool(def.get("is_extractor", false))
+	var needs_power: bool = SimEngine.requires_power(structure_type)
+	var needs_creep: bool = bool(def.get("requires_living_ground", false))
+	if exact:
+		if not SimEngine.can_place_structure(structure_type, base):
+			return false
+		candidate = base
+	elif is_extractor:
+		var occupied_vents := {}
+		for u in SimEngine.units.values():
+			if int(u.owner) == pid and bool(u.get("is_extractor", false)):
+				occupied_vents[u.pos] = true
+		for res in SimEngine.resources.values():
+			if str(res.resource_type) != "aether_vent" or occupied_vents.has(res.pos):
+				continue
+			if (res.pos as Vector2).distance_to(base) >= 26.0 or not SimEngine.can_see_position(pid, res.pos):
+				continue
+			if SimEngine.can_place_structure(structure_type, res.pos):
+				candidate = res.pos
+				break
+	else:
+		candidate = _find_safe_ai_build_site(pid, structure_type, base, false)
+		if candidate == Vector2.ZERO and needs_power and structure_type != "resonator":
+			return _coop_build_human(pid, cfg, workers, "resonator", base, false)
+	if candidate == Vector2.ZERO:
+		return false
+	var builder: Dictionary = {}
+	var best_d := INF
+	for worker in workers:
+		if worker.orders.is_empty() or str(worker.orders[0].get("type", "")) == "harvest":
+			var d: float = (worker.pos as Vector2).distance_squared_to(candidate)
+			if d < best_d:
+				best_d = d
+				builder = worker
+	if builder.is_empty():
+		return false
+	var bres: Dictionary = _coop_dispatch_human_order(pid, cfg, [builder.tag], "build_" + structure_type, candidate)
+	return bool(bres.get("ok", false)) or bool(bres.get("camera_pending", false))
+
+func step_coop_partner(pid: int, cfg: Dictionary) -> void:
+	if SimEngine.tick < int(cfg.get("next_tick", 0)):
+		return
+	if cfg.has("pending_order"):
+		var po: Dictionary = cfg["pending_order"]
+		if SimEngine.tick <= int(po.get("expires", 0)):
+			var pres: Dictionary = RTSCommanderAI.issue_order(
+				po.get("tags", []),
+				str(po.get("cmd", "")),
+				po.get("pos", Vector2.ZERO),
+				int(po.get("target_tag", 0))
+			)
+			if bool(pres.get("ok", false)):
+				cfg.erase("pending_order")
+				cfg["next_tick"] = SimEngine.tick + 16
+				return
+			if bool(pres.get("camera_pending", false)):
+				cfg["next_tick"] = SimEngine.tick + 16
+				return
+		var failed_tags: Array = po.get("tags", [])
+		if not failed_tags.is_empty():
+			var cds: Dictionary = cfg.get("fail_cds", {})
+			cds["%d:%s" % [int(failed_tags[0]), str(po.get("cmd", ""))]] = SimEngine.tick + 4 * 64
+			cfg["fail_cds"] = cds
+		RTSCommanderAI.release_completed_pan(pid)
+		cfg.erase("pending_order")
+
+	var difficulty := str(cfg.get("difficulty", "normal"))
+	var cadence: int = {"easy": 48, "normal": 24, "hard": 16}.get(difficulty, 24)
+	cfg["next_tick"] = SimEngine.tick + cadence
+	var cycle_num: int = int(cfg.get("coop_cycle", 0)) + 1
+	cfg["coop_cycle"] = cycle_num
+
+	var mine: Array = []
+	var workers: Array = []
+	var army: Array = []
+	var halls: Array = []
+	var counts: Dictionary = {}
+	var finished_halls := 0
+	var coop_cmd_active: bool = CoopCommanders.is_active(SimEngine)
+	var cid: String = CoopCommanders.seat_commander_id(SimEngine, pid) if coop_cmd_active else ""
+	for u in SimEngine.units.values():
+		if int(u.owner) != pid or float(u.get("hp", 0.0)) <= 0.0:
+			continue
+		mine.append(u)
+		var utype_s: String = str(u.unit_type)
+		counts[utype_s] = int(counts.get(utype_s, 0)) + 1
+		if bool(u.is_worker):
+			if utype_s != "prospector":
+				workers.append(u)
+		elif not bool(u.is_structure):
+			if not coop_cmd_active or utype_s not in ["projected_power_matrix", "point_defense_drone", "drift_sac", "farsight_wisp", "brood_keeper"]:
+				army.append(u)
+		if utype_s in ["colony_hub", "fortified_hub", "operations_hub"] or (coop_cmd_active and bool(u.get("is_town_hall", false))):
+			halls.append(u)
+		elif utype_s == "muster_hall" and float(u.build_progress) >= 1.0:
+			finished_halls += 1
+		elif coop_cmd_active and cid == "matriarch_vaelis" and utype_s == "hatchling_pool" and float(u.build_progress) >= 1.0:
+			finished_halls += 1
+		elif coop_cmd_active and cid == "hierarch_neral" and utype_s in ["waystone", "transit_waystone"] and float(u.build_progress) >= 1.0:
+			finished_halls += 1
+	var home_anchor := Vector2(168.0, 226.0) if pid == 1 else Vector2(252.0, 312.0)
+	halls.sort_custom(func(a, b): return (a.pos as Vector2).distance_squared_to(home_anchor) < (b.pos as Vector2).distance_squared_to(home_anchor))
+
+	# Update fog-compliant SC2 intelligence (visible contacts, on-camera unit details, damage/rock pings).
+	var interest_pts: Array = [home_anchor]
+	if not halls.is_empty():
+		for h in halls:
+			interest_pts.append(h.pos)
+	var temple_tag := int(SimEngine.match_state.get("temple_tag", 0))
+	if SimEngine.units.has(temple_tag):
+		interest_pts.append(SimEngine.units[temple_tag].pos)
+	if not army.is_empty():
+		interest_pts.append(army[0].pos)
+	var intel: Dictionary = RTSCommanderAI.update_sc2_intel(pid, interest_pts)
+	cfg["sc2_intel"] = intel
+
+	# Alternate 50/50 SC2 Macro vs Tactical priority cycles so active combat never starves Silos/production!
+	var macro_first: bool = (cycle_num % 2 == 0)
+	if macro_first:
+		_step_coop_macro_sc2(pid, cfg, difficulty, mine, workers, army, halls, counts, finished_halls, intel)
+		if cfg.has("pending_order"):
+			return
+		_step_coop_tactical_sc2(pid, cfg, army, halls, intel)
+	else:
+		_step_coop_tactical_sc2(pid, cfg, army, halls, intel)
+		if cfg.has("pending_order"):
+			return
+		_step_coop_macro_sc2(pid, cfg, difficulty, mine, workers, army, halls, counts, finished_halls, intel)
+
+func _step_coop_macro_sc2(pid: int, cfg: Dictionary, difficulty: String, mine: Array, workers: Array,
+		army: Array, halls: Array, counts: Dictionary, finished_halls: int, intel: Dictionary) -> void:
+	if halls.is_empty() or not SimEngine.players.has(pid):
+		return
+	var base: Vector2 = halls[0].pos
+	var exp_hall: Dictionary = halls[1] if halls.size() >= 2 else {}
+	var p: Dictionary = SimEngine.players[pid]
+
+	var pending_expo_builder := false
+	for worker in workers:
+		for order in worker.orders:
+			if str(order.get("type", "")) == "build" and int(order.get("structure_tag", 0)) == 0:
+				var st: String = str(order.get("structure_type", ""))
+				counts[st] = int(counts.get(st, 0)) + 1
+				if st in ["colony_hub", "brood_nest", "heartstone"]:
+					pending_expo_builder = true
+			elif str(order.get("type", "")) == "move" and halls.size() < 2:
+				var mgoal: Vector2 = order.get("target_pos", Vector2.ZERO)
+				if mgoal.distance_to(Vector2(246.0, 152.0)) <= 6.0 or mgoal.distance_to(Vector2(328.0, 234.0)) <= 6.0:
+					pending_expo_builder = true
+
+	var coop_cmd_active: bool = CoopCommanders.is_active(SimEngine)
+	var cid: String = CoopCommanders.seat_commander_id(SimEngine, pid) if coop_cmd_active else ""
+	var prestige: int = CoopCommanders.seat_prestige(SimEngine, pid) if coop_cmd_active else 0
+
+	# Priority 2: Colony Hub Orbital / Hub Operations (recon_sweep on stealth threat & deploy_prospector MULEs).
+	var stealth_alert: bool = bool(intel.get("stealth_alert", false))
+	var stealth_pos: Vector2 = intel.get("stealth_pos", Vector2.ZERO)
+	if not coop_cmd_active or cid == "marshal_vale":
+		for hall in halls:
+			if not SimEngine.can_use_hub_power(hall):
+				continue
+			if stealth_alert and stealth_pos != Vector2.ZERO and SimEngine.can_see_position(pid, stealth_pos) and SimEngine.tick >= int(cfg.get("next_recon_tick", 0)):
+				var rres: Dictionary = _coop_dispatch_human_order(pid, cfg, [hall.tag], "recon_sweep", stealth_pos)
+				if bool(rres.get("ok", false)) or bool(rres.get("camera_pending", false)):
+					cfg["next_recon_tick"] = SimEngine.tick + 12 * 64
+					if cfg.has("pending_order"):
+						return
+			if coop_cmd_active and prestige == 1:
+				continue
+			if not bool(hall.get("hub_operations", false)):
+				continue
+			if stealth_alert and float(hall.get("energy", 0.0)) < 100.0:
+				continue
+			var deposit: Dictionary = SimEngine.default_worker_deposit(hall)
+			if not deposit.is_empty() and SimEngine.can_see_position(pid, deposit.pos):
+				var pres: Dictionary = _coop_dispatch_human_order(pid, cfg, [hall.tag], "deploy_prospector", deposit.pos, int(deposit.tag))
+				if bool(pres.get("ok", false)) or bool(pres.get("camera_pending", false)):
+					if cfg.has("pending_order"):
+						return
+
+	# Priority 3: SC2 Multi-Base Gas & Crystal Saturation + Natural Expansion Worker Transfer.
+	var gas_taps: Array = []
+	for u in mine:
+		if (str(u.unit_type) == "aether_tap" or (coop_cmd_active and bool(u.get("is_extractor", false)))) and float(u.build_progress) >= 1.0:
+			gas_taps.append(u)
+	var per_tap := 3 if int(p.aether) < 500 or int(p.crystal) > 400 else 2
+	var max_gas_total := maxi(0, mini(per_tap * gas_taps.size(), workers.size() - 8))
+	var assigned_gas := {}
+	for tap in gas_taps:
+		var tap_count := 0
+		for worker in workers:
+			if assigned_gas.size() >= max_gas_total or tap_count >= per_tap:
+				break
+			if not worker.orders.is_empty() and str(worker.orders[0].get("type", "")) == "build":
+				continue
+			if int(worker.get("harvest_target_tag", 0)) == int(tap.tag):
+				assigned_gas[worker.tag] = true
+				tap_count += 1
+		while tap_count < per_tap and assigned_gas.size() < max_gas_total:
+			var best_w: Dictionary = {}
+			var best_wd := INF
+			for worker in workers:
+				if assigned_gas.has(worker.tag):
+					continue
+				if not worker.orders.is_empty() and str(worker.orders[0].get("type", "")) in ["build", "move"]:
+					continue
+				var wd: float = (worker.pos as Vector2).distance_squared_to(tap.pos)
+				if wd < best_wd:
+					best_wd = wd
+					best_w = worker
+			if best_w.is_empty():
+				break
+			assigned_gas[best_w.tag] = true
+			tap_count += 1
+			if int(best_w.get("harvest_target_tag", 0)) != int(tap.tag):
+				_coop_dispatch_human_order(pid, cfg, [best_w.tag], "harvest", tap.pos, int(tap.tag))
+				if cfg.has("pending_order"):
+					return
+
+	var main_crystal_workers: Array = []
+	var exp_crystal_count := 0
+	for worker in workers:
+		if assigned_gas.has(worker.tag):
+			continue
+		if not worker.orders.is_empty() and str(worker.orders[0].get("type", "")) in ["build", "move"]:
+			continue
+		var h_target: Dictionary = SimEngine.units.get(int(worker.get("harvest_target_tag", 0)), {})
+		if worker.orders.is_empty() or str(h_target.get("unit_type", "")) == "aether_tap" or (coop_cmd_active and bool(h_target.get("is_extractor", false))):
+			var pref_patch: Dictionary = {}
+			if not exp_hall.is_empty() and float(exp_hall.build_progress) >= 1.0 and (worker.pos as Vector2).distance_to(exp_hall.pos) < 44.0:
+				pref_patch = SimEngine.default_worker_deposit(exp_hall)
+			_coop_dispatch_harvest(pid, cfg, worker, pref_patch)
+			if cfg.has("pending_order"):
+				return
+		if not exp_hall.is_empty() and float(exp_hall.build_progress) >= 1.0:
+			if (worker.pos as Vector2).distance_to(exp_hall.pos) < 46.0:
+				exp_crystal_count += 1
+			elif (worker.pos as Vector2).distance_to(base) < 46.0:
+				main_crystal_workers.append(worker)
+
+	if not exp_hall.is_empty() and float(exp_hall.build_progress) >= 1.0 and exp_crystal_count < 8 and main_crystal_workers.size() > 11:
+		var exp_patch: Dictionary = SimEngine.default_worker_deposit(exp_hall)
+		if not exp_patch.is_empty() and SimEngine.can_see_position(pid, exp_patch.pos):
+			_coop_dispatch_human_order(pid, cfg, [main_crystal_workers[0].tag], "harvest", exp_patch.pos, int(exp_patch.tag))
+			if cfg.has("pending_order"):
+				return
+
+	# Priority 4: SC2 Build Order, Natural Expansion & Threat-Driven Tech Transitions.
+	if coop_cmd_active and cid == "matriarch_vaelis":
+		_step_coop_macro_vaelis(pid, cfg, difficulty, mine, workers, army, halls, counts, finished_halls, intel, pending_expo_builder)
+		return
+	if coop_cmd_active and cid == "hierarch_neral":
+		_step_coop_macro_neral(pid, cfg, difficulty, mine, workers, army, halls, counts, finished_halls, intel, pending_expo_builder)
+		return
+
+	var exp_plan: Dictionary = _coop_target_expansion(pid) if halls.size() < 2 else {}
+	var exp_rock_cleared: bool = not exp_plan.is_empty() and (exp_plan["rock"] as Dictionary).is_empty()
+	var want_expo: bool = halls.size() < 2 and exp_rock_cleared and finished_halls >= 1 and SimEngine.sim_time >= 135.0
+	var expansion_reserve: int = 400 if (pending_expo_builder or want_expo) else 0
+	var avail_crystal: int = int(p.crystal) - expansion_reserve
+
+	var air_seen: bool = int(intel.get("air_count", 0)) > 0 or SimEngine.sim_time >= 420.0
+	var need_detection: bool = stealth_alert or SimEngine.sim_time >= 400.0
+	var pending_supply := int(counts.get("silo", 0)) + int(counts.get("silo_retracted", 0))
+	var finished_supply := 0
+	for u in mine:
+		if str(u.unit_type) in ["silo", "silo_retracted"] and float(u.build_progress) >= 1.0:
+			finished_supply += 1
+	var supply_margin: int = 3 if expansion_reserve > 0 else (10 if int(p.supply_cap) >= 65 else (7 if finished_halls >= 2 else 4))
+	var max_concurrent_silos: int = 2 if (int(p.supply_cap) - int(p.supply_used) <= 3 and avail_crystal >= 250) else 1
+
+	var built_step := false
+	if int(p.supply_cap) < 200 and int(p.supply_cap) - int(p.supply_used) <= supply_margin and (pending_supply - finished_supply) < max_concurrent_silos and (not pending_expo_builder or int(p.crystal) >= 500):
+		built_step = _coop_build_human(pid, cfg, workers, "silo", base)
+	elif want_expo and not pending_expo_builder and int(p.crystal) >= 400:
+		var exp_site: Vector2 = exp_plan["site"]
+		built_step = _coop_build_human(pid, cfg, workers, "colony_hub", exp_site, true)
+	elif int(counts.get("muster_hall", 0)) == 0 and avail_crystal >= 150:
+		built_step = _coop_build_human(pid, cfg, workers, "muster_hall", base)
+	elif int(counts.get("aether_tap", 0)) == 0 and avail_crystal >= 75:
+		built_step = _coop_build_human(pid, cfg, workers, "aether_tap", base)
+	elif int(counts.get("aether_tap", 0)) < 2 and finished_halls >= 1 and avail_crystal >= 125:
+		built_step = _coop_build_human(pid, cfg, workers, "aether_tap", base)
+	elif int(counts.get("workshop", 0)) == 0 and finished_halls >= 1 and avail_crystal >= 150 and int(p.aether) >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "workshop", base)
+	elif int(counts.get("muster_hall", 0)) < 2 and avail_crystal >= 200:
+		built_step = _coop_build_human(pid, cfg, workers, "muster_hall", base)
+	elif not exp_hall.is_empty() and float(exp_hall.build_progress) >= 1.0 and int(counts.get("aether_tap", 0)) < 4 and avail_crystal >= 125:
+		built_step = _coop_build_human(pid, cfg, workers, "aether_tap", exp_hall.pos)
+	elif int(counts.get("field_armory", 0)) == 0 and (finished_halls >= 2 or need_detection) and avail_crystal >= 150:
+		built_step = _coop_build_human(pid, cfg, workers, "field_armory", base)
+	elif int(counts.get("sentry_turret", 0)) < (3 if int(intel.get("air_count", 0)) >= 3 else 2) and int(counts.get("field_armory", 0)) >= 1 and need_detection and avail_crystal >= 125:
+		var turret_anchor: Vector2 = exp_hall.pos if (not exp_hall.is_empty() and int(counts.get("sentry_turret", 0)) >= 1) else base
+		built_step = _coop_build_human(pid, cfg, workers, "sentry_turret", turret_anchor)
+	elif int(counts.get("airframe_hangar", 0)) == 0 and ((coop_cmd_active and cid == "marshal_vale" and prestige == 3) or (int(counts.get("workshop", 0)) >= 1 and air_seen)) and avail_crystal >= 150 and int(p.aether) >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "airframe_hangar", base)
+	elif coop_cmd_active and cid == "marshal_vale" and int(counts.get("vehicle_armory", 0)) == 0 and (prestige == 3 or int(counts.get("workshop", 0)) >= 1) and avail_crystal >= 150 and int(p.aether) >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "vehicle_armory", base)
+	elif int(counts.get("muster_hall", 0)) < (5 if (halls.size() >= 2 and SimEngine.sim_time >= 840.0 and avail_crystal >= 500) else (4 if halls.size() >= 2 else 3)) and avail_crystal >= 300:
+		built_step = _coop_build_human(pid, cfg, workers, "muster_hall", base)
+	elif int(counts.get("workshop", 0)) < 2 and halls.size() >= 2 and SimEngine.sim_time >= 840.0 and avail_crystal >= 500 and int(p.aether) >= 250:
+		built_step = _coop_build_human(pid, cfg, workers, "workshop", base)
+	elif int(counts.get("sentry_turret", 0)) < 5 and int(counts.get("field_armory", 0)) >= 1 and SimEngine.sim_time >= 840.0 and avail_crystal >= 400:
+		var late_turret_anchor: Vector2 = exp_hall.pos if (not exp_hall.is_empty() and int(counts.get("sentry_turret", 0)) % 2 == 1) else base
+		built_step = _coop_build_human(pid, cfg, workers, "sentry_turret", late_turret_anchor)
+	if built_step and cfg.has("pending_order"):
+		return
+
+	# Priority 5: Hub Operations Upgrade (all completed Colony Hubs), Worker Production & Lanchester Counter-Unit Production.
+	var want_hub_ops: bool = not (coop_cmd_active and cid == "marshal_vale" and prestige == 1) or stealth_alert
+	if want_hub_ops and finished_halls >= 1 and workers.size() >= 15 and avail_crystal >= 200:
+		for hall in halls:
+			var this_upgraded: bool = bool(hall.get("hub_operations", false)) or (hall.production_queue as Array).any(func(j): return str(j.get("upgrade", "")) == "hub_operations")
+			if not this_upgraded and float(hall.build_progress) >= 1.0 and hall.production_queue.is_empty() and SimEngine.hub_upgrade_block_reason(hall).is_empty():
+				_coop_dispatch_human_order(pid, cfg, [hall.tag], "upgrade_hub")
+				if cfg.has("pending_order"):
+					return
+				break
+
+	var worker_target: int = {"easy": 16, "normal": 18, "hard": 20}.get(difficulty, 18)
+	if halls.size() >= 2:
+		worker_target += 12
+	var free_supply: int = int(p.supply_cap) - int(p.supply_used)
+	for hall in halls:
+		if float(hall.build_progress) >= 1.0 and workers.size() < worker_target and free_supply >= 1 and hall.production_queue.is_empty() and int(p.crystal) - expansion_reserve >= 50:
+			_coop_dispatch_human_order(pid, cfg, [hall.tag], "train_pioneer")
+			if cfg.has("pending_order"):
+				return
+
+	# SC2 Counter-Unit Ratios computed from observed enemy composition:
+	var air_weight: float = float(intel.get("air_weight", 0.0))
+	var armored_weight: float = float(intel.get("armored_weight", 0.0))
+	var light_weight: float = float(intel.get("light_weight", 0.0))
+	var kestrel_goal: int = clampi(3 + int(ceil(air_weight / 1200.0)), 4, 10)
+	var howitzer_goal: int = 8 if (armored_weight > 900.0 or light_weight > 1200.0 or SimEngine.sim_time >= 900.0) else 6
+	var breacher_mod: int = 2 if armored_weight > light_weight + 300.0 else 3
+
+	var howitzer_count := int(counts.get("howitzer", 0)) + int(counts.get("howitzer_emplaced", 0))
+	var kestrel_count := int(counts.get("kestrel_interceptor", 0))
+	for u in mine:
+		if not bool(u.is_structure) or float(u.build_progress) < 1.0 or u.production_queue.size() >= 2:
+			continue
+		var budget_crystal := int(p.crystal) - expansion_reserve
+		free_supply = int(p.supply_cap) - int(p.supply_used)
+		if str(u.unit_type) == "workshop" and u.production_queue.is_empty():
+			if howitzer_count >= 2 and budget_crystal >= 200 and int(p.aether) >= 100 and (int(p.upgrades.get("weapons", 0)) < 3 or int(p.upgrades.get("armor", 0)) < 3):
+				var upg_cmd := "research_weapons" if int(p.upgrades.get("weapons", 0)) <= int(p.upgrades.get("armor", 0)) else "research_armor"
+				var ures: Dictionary = _coop_dispatch_human_order(pid, cfg, [u.tag], upg_cmd)
+				if cfg.has("pending_order"):
+					return
+				if bool(ures.get("ok", false)):
+					continue
+			if howitzer_count < howitzer_goal and free_supply >= 3 and budget_crystal >= 150 and int(p.aether) >= 125:
+				_coop_dispatch_human_order(pid, cfg, [u.tag], "train_howitzer")
+				if cfg.has("pending_order"):
+					return
+		elif str(u.unit_type) == "vehicle_armory" and coop_cmd_active and cid == "marshal_vale" and u.production_queue.is_empty():
+			if int(p.upgrades.get("vale_optics", 0)) == 0 and budget_crystal >= 120 and int(p.aether) >= 120:
+				_coop_dispatch_human_order(pid, cfg, [u.tag], "research_vale_optics")
+				if cfg.has("pending_order"):
+					return
+			elif int(p.upgrades.get("vale_afterburners", 0)) == 0 and budget_crystal >= 120 and int(p.aether) >= 120:
+				_coop_dispatch_human_order(pid, cfg, [u.tag], "research_vale_afterburners")
+				if cfg.has("pending_order"):
+					return
+		elif str(u.unit_type) == "airframe_hangar" and u.production_queue.is_empty():
+			if coop_cmd_active and cid == "marshal_vale" and prestige == 3 and int(counts.get("dreadnought", 0)) < 3 and free_supply >= 6 and budget_crystal >= 400 and int(p.aether) >= 210:
+				_coop_dispatch_human_order(pid, cfg, [u.tag], "train_dreadnought")
+				if cfg.has("pending_order"):
+					return
+			elif kestrel_count < kestrel_goal and free_supply >= 2 and budget_crystal >= 150 and int(p.aether) >= 75:
+				_coop_dispatch_human_order(pid, cfg, [u.tag], "train_kestrel_interceptor")
+				if cfg.has("pending_order"):
+					return
+		elif str(u.unit_type) == "muster_hall":
+			var triage_count: int = int(counts.get("triage_specialist", 0))
+			var torch_count: int = int(counts.get("torchguard", 0))
+			for _qslot in range(2 - u.production_queue.size()):
+				budget_crystal = int(p.crystal) - expansion_reserve
+				free_supply = int(p.supply_cap) - int(p.supply_used)
+				var want_triage: bool = coop_cmd_active and cid == "marshal_vale" and army.size() >= 6 and triage_count < 3 and free_supply >= 2 and int(p.aether) >= 50 and budget_crystal >= 100
+				var want_torch: bool = coop_cmd_active and cid == "marshal_vale" and light_weight > 350.0 and torch_count < 3 and free_supply >= 2 and int(p.aether) >= 35 and budget_crystal >= 135
+				var want_breacher: bool = ((army.size() + u.production_queue.size()) % breacher_mod == 0) and free_supply >= 2 and int(p.aether) >= 25 and budget_crystal >= 100
+				if want_triage:
+					_coop_dispatch_human_order(pid, cfg, [u.tag], "train_triage_specialist")
+					triage_count += 1
+				elif want_torch:
+					_coop_dispatch_human_order(pid, cfg, [u.tag], "train_torchguard")
+					torch_count += 1
+				elif want_breacher:
+					_coop_dispatch_human_order(pid, cfg, [u.tag], "train_breacher")
+				elif free_supply >= 1 and budget_crystal >= (70 if (coop_cmd_active and cid == "marshal_vale" and prestige == 3) else 50):
+					_coop_dispatch_human_order(pid, cfg, [u.tag], "train_rifleman")
+				else:
+					break
+				if cfg.has("pending_order"):
+					return
+
+func _step_coop_tactical_sc2(pid: int, cfg: Dictionary, army: Array, halls: Array, intel: Dictionary) -> void:
+	if army.is_empty() and (not CoopCommanders.is_active(SimEngine) or halls.is_empty()):
+		return
+	var temple_tag := int(SimEngine.match_state.get("temple_tag", 0))
+	if not SimEngine.units.has(temple_tag):
+		return
+	var temple: Dictionary = SimEngine.units[temple_tag]
+	var has_expo: bool = halls.size() >= 2
+
+	# Forward ramp concave before 8:45 (525s); sanctuary inner ring once NW/SE causeways unlock.
+	var sw_post := Vector2(186.0, 274.0) if pid == 1 else Vector2(204.0, 290.0)
+	var guard_pos: Vector2 = sw_post if SimEngine.sim_time < 525.0 else (temple.pos + (Vector2(-46.0, -34.0) if pid == 1 else Vector2(36.0, 46.0)))
+
+	# Inspect only visible / pre-explored rocks and allied structures (never hidden enemy units!).
+	var nw_sealed := false
+	var se_sealed := false
+	var friendly_bases: Array[Vector2] = [temple.pos]
+	for u in SimEngine.units.values():
+		if float(u.get("hp", 0.0)) <= 0.0:
+			continue
+		if int(u.owner) != pid and not SimEngine.can_see_unit(pid, u):
+			continue
+		var uid := str(u.get("id", ""))
+		if uid == "nw_lane_rock":
+			nw_sealed = true
+		elif uid == "se_lane_rock":
+			se_sealed = true
+		elif int(u.owner) in [1, 2] and bool(u.is_structure):
+			friendly_bases.append(u.pos)
+
+	# Evaluate visible + remembered enemy threats from fog-compliant `intel["contacts"]`.
+	var battery_target: Dictionary = {}
+	var best_battery_d := INF
+	var raider_target: Dictionary = {}
+	var best_raider_score := -INF
+	var min_temple_raider_d := INF
+	var live_raiders: Array[Dictionary] = []
+	for contact in intel.get("contacts", []):
+		var cpos: Vector2 = contact.get("pos", Vector2.ZERO)
+		var is_borer: bool = bool(contact.get("is_borer", false))
+		var d_temple: float = cpos.distance_to(temple.pos)
+		var near_base := false
+		for bp in friendly_bases:
+			if cpos.distance_to(bp) <= 68.0:
+				near_base = true
+				break
+		if not is_borer and not near_base:
+			if float(contact.get("flight_height", 0.0)) <= 0.0:
+				if nw_sealed and cpos.x < 138.0 and cpos.y < 134.0:
+					continue
+				if se_sealed and cpos.x > 346.0 and cpos.y > 342.0:
+					continue
+		if d_temple > (180.0 if is_borer else 145.0) and not near_base:
+			continue
+		live_raiders.append(contact)
+		if not is_borer:
+			min_temple_raider_d = minf(min_temple_raider_d, d_temple)
+		var d_seat: float = cpos.distance_to(guard_pos)
+		if is_borer and d_seat < best_battery_d:
+			best_battery_d = d_seat
+			battery_target = contact
+		# Any enemy inside the Central Sanctuary plateau (<= 68 units of Temple) gets absolute defense priority;
+		# outer approaching waves (> 68 units) get a gentle seat-distance tie-breaker (-0.18 * d_seat).
+		var sanctuary_bonus: float = 120.0 if d_temple <= 68.0 else (-d_seat * 0.18)
+		var score: float = (180.0 - d_temple) + sanctuary_bonus + (28.0 if near_base else 0.0) + minf(35.0, float(contact.get("combat_value", 180.0)) / 180.0)
+		if score > best_raider_score:
+			best_raider_score = score
+			raider_target = contact
+
+	# Also check human minimap alerts (`rock_breach` red ping or allied `damage` ping) when the attacker isn't in sight yet!
+	var alert_goal: Vector2 = Vector2.INF
+	for al in intel.get("alerts", []):
+		var apos: Vector2 = al.get("pos", Vector2.ZERO)
+		var akind: String = str(al.get("kind", ""))
+		if akind == "rock_breach":
+			var candidate_stage: Vector2 = apos.move_toward(temple.pos, 22.0)
+			if not alert_goal.is_finite() or apos.distance_to(guard_pos) < alert_goal.distance_to(guard_pos):
+				alert_goal = candidate_stage
+		elif akind == "damage" and apos.distance_to(temple.pos) <= 95.0 and raider_target.is_empty():
+			alert_goal = apos
+
+	# Vision-verified SC2 Boss Recon Search when HUD shows `active_bosses > 0` and our seat hasn't spotted a Borer yet:
+	# Seat 1 sweeps NW -> SW -> SE; Seat 2 sweeps SE -> SW -> NW. A spoke is only marked clear once physically seen empty!
+	var hud_active_bosses: int = int(SimEngine.match_state.get("active_bosses", 0))
+	var boss_search_goal: Vector2 = Vector2.INF
+	if hud_active_bosses == 0:
+		cfg.erase("spoke_cleared_ticks")
+	elif battery_target.is_empty():
+		var spoke_Battery_centers := {"SW": Vector2(146.0, 334.0), "NW": Vector2(148.0, 144.0), "SE": Vector2(336.0, 332.0)}
+		var cleared_map: Dictionary = cfg.get("spoke_cleared_ticks", {})
+		var lane_order: Array = ["NW", "SW", "SE"] if pid == 1 else ["SE", "SW", "NW"]
+		for lid in lane_order:
+			if lid == "NW" and nw_sealed and SimEngine.sim_time < 535.0:
+				continue
+			if lid == "SE" and se_sealed and SimEngine.sim_time < 535.0:
+				continue
+			var b_center: Vector2 = spoke_Battery_centers[lid]
+			var has_contact_near_spoke := false
+			var uninspected_contact_pt := Vector2.INF
+			for r in live_raiders:
+				var rpt: Vector2 = r.get("pos", Vector2.ZERO)
+				if rpt.distance_to(b_center) <= 36.0:
+					has_contact_near_spoke = true
+					if bool(r.get("live_visible", false)) and not bool(r.get("detailed", false)):
+						uninspected_contact_pt = rpt
+					break
+			if uninspected_contact_pt.is_finite():
+				boss_search_goal = uninspected_contact_pt
+				break
+			if SimEngine.can_see_position(pid, b_center) and not has_contact_near_spoke:
+				cleared_map[lid] = SimEngine.tick
+			if SimEngine.tick - int(cleared_map.get(lid, -99999)) > 22 * 64:
+				boss_search_goal = COOP_BATTERY_SPOKES[lid]
+				break
+		cfg["spoke_cleared_ticks"] = cleared_map
+
+	var close_temple_threat: bool = not raider_target.is_empty() and min_temple_raider_d <= 68.0
+
+	# Urgent unspotted Vault Borer takes priority over distant perimeter raiders (> 68 units from Temple)!
+	if boss_search_goal.is_finite() and battery_target.is_empty() and not close_temple_threat and army.size() >= 4:
+		var urgent_search_squad: Array[int] = []
+		for unit in army:
+			if str(unit.unit_type) in ["howitzer_emplaced", "howitzer"]:
+				continue
+			var cur_sg0: Vector2 = unit.orders[0].get("target_pos", Vector2.INF) if not unit.orders.is_empty() else Vector2.INF
+			if unit.orders.is_empty() or not cur_sg0.is_finite() or cur_sg0.distance_to(boss_search_goal) > 16.0:
+				urgent_search_squad.append(int(unit.tag))
+		if not urgent_search_squad.is_empty():
+			_coop_dispatch_human_order(pid, cfg, urgent_search_squad, "attack_move", boss_search_goal)
+		return
+
+	var priority: Dictionary = raider_target if close_temple_threat else (battery_target if not battery_target.is_empty() else raider_target)
+	if CoopCommanders.is_active(SimEngine):
+		_step_coop_commander_powers(pid, cfg, army, halls, priority, battery_target, live_raiders, guard_pos)
+		if cfg.has("pending_order") or army.is_empty():
+			return
+	const SIEGE_TOGGLE_COOLDOWN := 6 * 64
+	if not priority.is_empty():
+		var p_pos: Vector2 = priority.get("pos", temple.pos)
+		var p_tag: int = int(priority.get("tag", 0))
+		var p_live_vis: bool = bool(priority.get("live_visible", false))
+		var priority_temple_d: float = p_pos.distance_to(temple.pos)
+		var standoff_goal: Vector2 = p_pos.move_toward(temple.pos, 22.0)
+		var borer_squad: Array[int] = []
+		var wave_squad: Array[int] = []
+		var engage_borer: bool = (not close_temple_threat) and (not battery_target.is_empty())
+		for unit in army:
+			var can_toggle: bool = (
+				SimEngine.tick - int(unit.get("last_siege_toggle_tick", -9999)) >= SIEGE_TOGGLE_COOLDOWN
+				and SimEngine.tick >= int(unit.get("howitzer_redeploy_tick", 0))
+			)
+			if str(unit.unit_type) in ["howitzer_emplaced", "howitzer"]:
+				var nearest_ground_d := INF
+				for r in live_raiders:
+					if float(r.get("flight_height", 0.0)) <= 0.0:
+						nearest_ground_d = minf(nearest_ground_d, (unit.pos as Vector2).distance_to(r.get("pos", Vector2.ZERO)))
+				if str(unit.unit_type) == "howitzer_emplaced":
+					var holding_active_choke: bool = (unit.pos as Vector2).distance_to(guard_pos) <= 32.0 and priority_temple_d > (unit.pos as Vector2).distance_to(temple.pos) + 12.0 and not engage_borer
+					if can_toggle and nearest_ground_d > 44.0 and not holding_active_choke and (unit.pos as Vector2).distance_to(p_pos) > 54.0:
+						_coop_dispatch_human_order(pid, cfg, [unit.tag], "mobilize")
+						if cfg.has("pending_order"):
+							return
+					continue
+				else:
+					if can_toggle and nearest_ground_d >= 9.0 and nearest_ground_d <= 30.0:
+						_coop_dispatch_human_order(pid, cfg, [unit.tag], "emplace")
+						if cfg.has("pending_order"):
+							return
+						continue
+					var cur_goal_h: Vector2 = unit.orders[0].get("target_pos", Vector2.INF) if not unit.orders.is_empty() else Vector2.INF
+					if unit.orders.is_empty() or (not cur_goal_h.is_finite() and (unit.pos as Vector2).distance_to(standoff_goal) > 16.0) or (cur_goal_h.is_finite() and cur_goal_h.distance_to(standoff_goal) > 14.0):
+						_coop_dispatch_human_order(pid, cfg, [unit.tag], "attack_move", standoff_goal)
+						if cfg.has("pending_order"):
+							return
+					continue
+			if engage_borer:
+				var b_tag: int = int(battery_target.get("tag", 0))
+				var b_live: bool = bool(battery_target.get("live_visible", false))
+				if b_live:
+					if unit.orders.is_empty() or int(unit.orders[0].get("target_tag", 0)) != b_tag:
+						borer_squad.append(int(unit.tag))
+				else:
+					var cur_bg: Vector2 = unit.orders[0].get("target_pos", Vector2.INF) if not unit.orders.is_empty() else Vector2.INF
+					var b_pos: Vector2 = battery_target.get("pos", temple.pos)
+					if unit.orders.is_empty() or not cur_bg.is_finite() or cur_bg.distance_to(b_pos) > 14.0:
+						wave_squad.append(int(unit.tag))
+			else:
+				var cur_goal: Vector2 = unit.orders[0].get("target_pos", Vector2.INF) if not unit.orders.is_empty() else Vector2.INF
+				if (unit.orders.is_empty() and (unit.pos as Vector2).distance_to(p_pos) > 10.0) or (not unit.orders.is_empty() and (not cur_goal.is_finite() or cur_goal.distance_to(p_pos) > 14.0)):
+					wave_squad.append(int(unit.tag))
+		if not borer_squad.is_empty() and engage_borer and bool(battery_target.get("live_visible", false)):
+			_coop_dispatch_human_order(pid, cfg, borer_squad, "attack_target", battery_target.get("pos", p_pos), int(battery_target.get("tag", p_tag)))
+			if cfg.has("pending_order"):
+				return
+		if not wave_squad.is_empty():
+			_coop_dispatch_human_order(pid, cfg, wave_squad, "attack_move", p_pos)
+			if cfg.has("pending_order"):
+				return
+		return
+
+	# Active HUD Vault Borer alert, not yet spotted in fog -> send search/assault squad down unsealed spoke!
+	if boss_search_goal.is_finite() and army.size() >= 4:
+		var search_squad: Array[int] = []
+		for unit in army:
+			if str(unit.unit_type) in ["howitzer_emplaced", "howitzer"]:
+				continue
+			var cur_sg: Vector2 = unit.orders[0].get("target_pos", Vector2.INF) if not unit.orders.is_empty() else Vector2.INF
+			if unit.orders.is_empty() or not cur_sg.is_finite() or cur_sg.distance_to(boss_search_goal) > 16.0:
+				search_squad.append(int(unit.tag))
+		if not search_squad.is_empty():
+			_coop_dispatch_human_order(pid, cfg, search_squad, "attack_move", boss_search_goal)
+			return
+
+	# Respond to red causeway rock-attack alert ping by staging at the inner choke!
+	if alert_goal.is_finite() and army.size() >= 4:
+		var alert_squad: Array[int] = []
+		for unit in army:
+			if str(unit.unit_type) == "howitzer_emplaced":
+				continue
+			var cur_ag: Vector2 = unit.orders[0].get("target_pos", Vector2.INF) if not unit.orders.is_empty() else Vector2.INF
+			if (unit.orders.is_empty() and (unit.pos as Vector2).distance_to(alert_goal) > 12.0) or (not unit.orders.is_empty() and cur_ag.is_finite() and cur_ag.distance_to(alert_goal) > 16.0):
+				alert_squad.append(int(unit.tag))
+		if not alert_squad.is_empty():
+			_coop_dispatch_human_order(pid, cfg, alert_squad, "attack_move", alert_goal)
+			return
+
+	# Between waves: clear natural expansion rocks on camera (`exp_north_rock` / `exp_east_rock`).
+	if not has_expo and SimEngine.sim_time >= 115.0 and army.size() >= (1 if CoopCommanders.has_commander(SimEngine, pid, "matriarch_vaelis") else 4):
+		var hall_type_exp: String = "colony_hub"
+		if CoopCommanders.has_commander(SimEngine, pid, "matriarch_vaelis"):
+			hall_type_exp = "brood_nest"
+		elif CoopCommanders.has_commander(SimEngine, pid, "hierarch_neral"):
+			hall_type_exp = "heartstone"
+		var exp_plan: Dictionary = _coop_target_expansion(pid, hall_type_exp)
+		var exp_rock: Dictionary = exp_plan.get("rock", {}) if not exp_plan.is_empty() else {}
+		if not exp_rock.is_empty() and SimEngine.can_see_unit(pid, exp_rock):
+			var rock_tag := int(exp_rock.tag)
+			var rock_squad: Array[int] = []
+			for unit in army:
+				if str(unit.unit_type) == "howitzer_emplaced":
+					continue
+				if str(unit.unit_type) == "howitzer":
+					if unit.orders.is_empty() and (unit.pos as Vector2).distance_to(guard_pos) > 16.0:
+						_coop_dispatch_human_order(pid, cfg, [unit.tag], "attack_move", guard_pos)
+						if cfg.has("pending_order"):
+							return
+					continue
+				var hitting_rock: bool = (not unit.orders.is_empty() and int(unit.orders[0].get("target_tag", 0)) == rock_tag) or int(unit.get("attack_target_tag", 0)) == rock_tag
+				if not hitting_rock:
+					rock_squad.append(int(unit.tag))
+			if not rock_squad.is_empty():
+				_coop_dispatch_human_order(pid, cfg, rock_squad, "attack_target", exp_rock.pos, rock_tag)
+			return
+
+	# Idle defensive concave staging & Howitzer emplacement.
+	var guard_squad: Array[int] = []
+	for unit in army:
+		var can_toggle_idle: bool = (
+			SimEngine.tick - int(unit.get("last_siege_toggle_tick", -9999)) >= SIEGE_TOGGLE_COOLDOWN
+			and SimEngine.tick >= int(unit.get("howitzer_redeploy_tick", 0))
+		)
+		if str(unit.unit_type) == "howitzer_emplaced":
+			if can_toggle_idle and (unit.pos as Vector2).distance_to(guard_pos) > 48.0:
+				_coop_dispatch_human_order(pid, cfg, [unit.tag], "mobilize")
+				if cfg.has("pending_order"):
+					return
+			continue
+		if str(unit.unit_type) == "howitzer":
+			if can_toggle_idle and unit.orders.is_empty() and (unit.pos as Vector2).distance_to(guard_pos) <= 20.0:
+				_coop_dispatch_human_order(pid, cfg, [unit.tag], "emplace")
+				if cfg.has("pending_order"):
+					return
+			elif unit.orders.is_empty() and (unit.pos as Vector2).distance_to(guard_pos) > 14.0:
+				_coop_dispatch_human_order(pid, cfg, [unit.tag], "attack_move", guard_pos)
+				if cfg.has("pending_order"):
+					return
+			continue
+		if unit.orders.is_empty() and (unit.pos as Vector2).distance_to(guard_pos) > 14.0:
+			guard_squad.append(int(unit.tag))
+	if not guard_squad.is_empty():
+		_coop_dispatch_human_order(pid, cfg, guard_squad, "attack_move", guard_pos)
+
+# ---------------------------------------------------------------------------
+# Co-op Commander Camera-Gated Macro & Top-Bar / Hero AI Brains
+# ---------------------------------------------------------------------------
+
+func _coop_pick_command_anchor(pid: int, army: Array, halls: Array, near_pt: Vector2) -> int:
+	for u in army:
+		if float(u.get("hp", 0.0)) > 0.0 and RTSCommanderAI.is_on_camera(pid, u.pos):
+			return int(u.tag)
+	for h in halls:
+		if float(h.get("hp", 0.0)) > 0.0 and RTSCommanderAI.is_on_camera(pid, h.pos):
+			return int(h.tag)
+	var best_tag: int = 0
+	var best_d: float = INF
+	for u2 in army:
+		if float(u2.get("hp", 0.0)) > 0.0:
+			var d: float = (u2.pos as Vector2).distance_squared_to(near_pt)
+			if d < best_d:
+				best_d = d
+				best_tag = int(u2.tag)
+	if best_tag > 0:
+		return best_tag
+	if not halls.is_empty():
+		return int(halls[0].tag)
+	return 0
+
+func _step_coop_macro_vaelis(pid: int, cfg: Dictionary, difficulty: String, mine: Array, workers: Array,
+		army: Array, halls: Array, counts: Dictionary, _finished_pools: int, intel: Dictionary, pending_expo_builder: bool) -> void:
+	var base: Vector2 = halls[0].pos
+	var exp_hall: Dictionary = halls[1] if halls.size() >= 2 else {}
+	var p: Dictionary = SimEngine.players[pid]
+	var prestige: int = CoopCommanders.seat_prestige(SimEngine, pid)
+	var stealth_alert: bool = bool(intel.get("stealth_alert", false))
+	var air_seen: bool = int(intel.get("air_count", 0)) > 0 or SimEngine.sim_time >= 360.0
+	var need_detection: bool = stealth_alert or SimEngine.sim_time >= 380.0
+
+	var pool_ready: bool = SimEngine.has_tech_structure(pid, "hatchling_pool")
+	var warren_ready: bool = SimEngine.has_tech_structure(pid, "bile_warren")
+	var lair_ready: bool = SimEngine.has_tech_structure(pid, "brood_lair")
+	var spire_ready: bool = SimEngine.has_tech_structure(pid, "blight_spire")
+	var pit_ready: bool = SimEngine.has_tech_structure(pid, "infestation_pit")
+	var hive_ready: bool = SimEngine.has_tech_structure(pid, "brood_hive")
+	var cavern_ready: bool = SimEngine.has_tech_structure(pid, "carapace_cavern")
+
+	var exp_plan: Dictionary = _coop_target_expansion(pid, "brood_nest") if halls.size() < 2 else {}
+	var exp_rock_cleared: bool = not exp_plan.is_empty() and (exp_plan["rock"] as Dictionary).is_empty()
+	var want_expo: bool = halls.size() < 2 and exp_rock_cleared and pool_ready and SimEngine.sim_time >= 125.0
+	var expansion_reserve: int = 300 if (pending_expo_builder or want_expo) else 0
+	var avail_crystal: int = int(p.crystal) - expansion_reserve
+
+	# 1. Supply: train Drift Sacs (or build Brood Pods if no brood slots free).
+	var pending_sacs: int = 0
+	for h_s in halls:
+		for job in h_s.production_queue:
+			if str(job.get("unit_type", "")) == "drift_sac":
+				pending_sacs += 1
+	var supply_margin: int = 6 if int(p.supply_cap) < 80 else 10
+	if int(p.supply_cap) < 200 and int(p.supply_cap) - int(p.supply_used) <= supply_margin and pending_sacs < 2 and int(p.crystal) >= 100:
+		for nest in halls:
+			if float(nest.build_progress) >= 1.0 and int(nest.get("brood_slots", 0)) > 0:
+				var sres: Dictionary = _coop_dispatch_human_order(pid, cfg, [nest.tag], "train_drift_sac")
+				if bool(sres.get("ok", false)) or bool(sres.get("camera_pending", false)):
+					if cfg.has("pending_order"):
+						return
+					break
+
+	# 2. Brood Keeper Larva Injection & Living Ground Spread
+	if pool_ready:
+		for u_k in mine:
+			if str(u_k.unit_type) != "brood_keeper" or float(u_k.get("energy", 0.0)) < 25.0:
+				continue
+			for nest_i in halls:
+				if SimEngine.brood_inject_block_reason(u_k, nest_i).is_empty() and SimEngine.can_see_unit(pid, nest_i):
+					var ires: Dictionary = _coop_dispatch_human_order(pid, cfg, [u_k.tag], "inject_brood", nest_i.pos, int(nest_i.tag))
+					if bool(ires.get("ok", false)) or bool(ires.get("camera_pending", false)):
+						if cfg.has("pending_order"):
+							return
+						break
+			if float(u_k.get("energy", 0.0)) >= 50.0 and int(counts.get("brood_growth_node", 0)) < 5:
+				var creep_pt: Vector2 = (u_k.pos as Vector2).move_toward(Vector2(240.0, 240.0), 10.0)
+				if SimEngine.can_see_position(pid, creep_pt) and SimEngine.has_active_living_ground(creep_pt, pid):
+					_coop_dispatch_human_order(pid, cfg, [u_k.tag], "seed_growth_node", creep_pt)
+					if cfg.has("pending_order"):
+						return
+
+	# 3. Gnarl Brood Build Order, Natural Expansion & Lair/Hive Evolution
+	var built_step := false
+	if want_expo and not pending_expo_builder and int(p.crystal) >= 300:
+		var exp_site: Vector2 = exp_plan["site"]
+		built_step = _coop_build_human(pid, cfg, workers, "brood_nest", exp_site, true)
+	elif int(counts.get("hatchling_pool", 0)) == 0 and avail_crystal >= 200:
+		built_step = _coop_build_human(pid, cfg, workers, "hatchling_pool", base)
+	elif int(counts.get("spore_tap", 0)) == 0 and avail_crystal >= 75:
+		built_step = _coop_build_human(pid, cfg, workers, "spore_tap", base)
+	elif int(counts.get("spore_tap", 0)) < 2 and pool_ready and avail_crystal >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "spore_tap", base)
+	elif pool_ready and int(counts.get("bile_warren", 0)) == 0 and avail_crystal >= 150:
+		built_step = _coop_build_human(pid, cfg, workers, "bile_warren", base)
+	elif not exp_hall.is_empty() and float(exp_hall.build_progress) >= 1.0 and int(counts.get("spore_tap", 0)) < 4 and avail_crystal >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "spore_tap", exp_hall.pos)
+	elif pool_ready and not lair_ready and avail_crystal >= 150 and int(p.aether) >= 100:
+		var evolving_lair: bool = halls.any(func(n): return (n.production_queue as Array).any(func(j): return str(j.get("unit_type", "")) == "brood_lair"))
+		if not evolving_lair and SimEngine.structure_evolution_block_reason(halls[0], "brood_lair").is_empty():
+			var lres: Dictionary = _coop_dispatch_human_order(pid, cfg, [halls[0].tag], "evolve_brood_lair")
+			built_step = bool(lres.get("ok", false)) or bool(lres.get("camera_pending", false))
+	elif pool_ready and int(counts.get("adaptation_chamber", 0)) == 0 and avail_crystal >= 125:
+		built_step = _coop_build_human(pid, cfg, workers, "adaptation_chamber", base)
+	elif pool_ready and need_detection and int(counts.get("spore_watch", 0)) < 2 and avail_crystal >= 100:
+		var sp_anchor: Vector2 = exp_hall.pos if (not exp_hall.is_empty() and int(counts.get("spore_watch", 0)) >= 1) else base
+		built_step = _coop_build_human(pid, cfg, workers, "spore_watch", sp_anchor)
+	elif lair_ready and int(counts.get("blight_spire", 0)) == 0 and (air_seen or SimEngine.sim_time >= 240.0) and avail_crystal >= 200 and int(p.aether) >= 200:
+		built_step = _coop_build_human(pid, cfg, workers, "blight_spire", base)
+	elif lair_ready and prestige != 1 and int(counts.get("tunnel_mouth", 0)) == 0 and avail_crystal >= 150 and int(p.aether) >= 150:
+		built_step = _coop_build_human(pid, cfg, workers, "tunnel_mouth", base)
+	elif lair_ready and int(counts.get("infestation_pit", 0)) == 0 and SimEngine.sim_time >= 360.0 and avail_crystal >= 150 and int(p.aether) >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "infestation_pit", base)
+	elif pit_ready and not hive_ready and avail_crystal >= 200 and int(p.aether) >= 150:
+		var evolving_hive: bool = halls.any(func(n2): return (n2.production_queue as Array).any(func(j2): return str(j2.get("unit_type", "")) == "brood_hive"))
+		if not evolving_hive and SimEngine.structure_evolution_block_reason(halls[0], "brood_hive").is_empty():
+			var hres: Dictionary = _coop_dispatch_human_order(pid, cfg, [halls[0].tag], "evolve_brood_hive")
+			built_step = bool(hres.get("ok", false)) or bool(hres.get("camera_pending", false))
+	elif hive_ready and int(counts.get("carapace_cavern", 0)) == 0 and avail_crystal >= 200 and int(p.aether) >= 200:
+		built_step = _coop_build_human(pid, cfg, workers, "carapace_cavern", base)
+	if built_step and cfg.has("pending_order"):
+		return
+
+	# 4. Erupt 0-cost Abyssal Worm detector/transport near forward staging when off cooldown (unless P1)!
+	if prestige != 1 and int(counts.get("tunnel_mouth", 0)) >= 1 and int(counts.get("brood_tunnel_worm", 0)) < 2:
+		for tm in mine:
+			if str(tm.unit_type) == "tunnel_mouth" and float(tm.build_progress) >= 1.0 and SimEngine.brood_worm_block_reason(tm).is_empty():
+				var worm_base: Vector2 = Vector2(188.0, 266.0) if pid == 1 else Vector2(212.0, 286.0)
+				for wi in range(10):
+					var wpt: Vector2 = worm_base + Vector2.from_angle(float(wi) * 0.628) * (4.0 + float(wi) * 1.5)
+					if SimEngine.can_see_position(pid, wpt) and SimEngine.can_place_structure("brood_tunnel_worm", wpt):
+						_coop_dispatch_human_order(pid, cfg, [tm.tag], "summon_brood_worm", wpt)
+						if cfg.has("pending_order"):
+							return
+						break
+
+	# 5. Foragers, Brood Keepers, Upgrades & Evolved Swarm Production
+	var worker_target: int = {"easy": 16, "normal": 18, "hard": 20}.get(difficulty, 18) + (12 if halls.size() >= 2 else 0)
+	var committed_workers: int = workers.size()
+	var committed_keepers: int = int(counts.get("brood_keeper", 0))
+	var committed_bulwarks: int = int(counts.get("carapace_bulwark", 0))
+	var committed_needlewings: int = int(counts.get("needlewing", 0))
+	var committed_crawlers: int = int(counts.get("bile_crawler", 0))
+	for nest_q in halls:
+		for job_q in nest_q.production_queue:
+			var jut: String = str(job_q.get("unit_type", ""))
+			if jut == "forager":
+				committed_workers += 1
+			elif jut == "brood_keeper":
+				committed_keepers += 1
+			elif jut == "carapace_bulwark":
+				committed_bulwarks += 1
+			elif jut == "needlewing":
+				committed_needlewings += 1
+			elif jut == "bile_crawler":
+				committed_crawlers += 1
+
+	var air_weight: float = float(intel.get("air_weight", 0.0))
+	var needlewing_goal: int = clampi(4 + int(ceil(air_weight / 1000.0)), 4, 10)
+
+	for u_prod in mine:
+		if not bool(u_prod.is_structure) or float(u_prod.build_progress) < 1.0:
+			continue
+		if str(u_prod.unit_type) == "adaptation_chamber" and u_prod.production_queue.is_empty():
+			for upg_v in ["brood_melee", "brood_missiles", "brood_carapace"]:
+				var offer_v: Dictionary = SimEngine.research_offer(pid, upg_v)
+				if not offer_v.is_empty() and avail_crystal >= int(offer_v.crystal) + 100 and int(p.aether) >= int(offer_v.aether) + 75 and SimEngine.research_producer_block_reason(u_prod, upg_v).is_empty():
+					_coop_dispatch_human_order(pid, cfg, [u_prod.tag], "research_" + upg_v)
+					if cfg.has("pending_order"):
+						return
+					break
+		elif str(u_prod.unit_type) == "brood_nest":
+			if pool_ready and committed_keepers < (2 if halls.size() >= 2 else 1) and u_prod.production_queue.size() < 2 and avail_crystal >= 150 and int(p.supply_cap) - int(p.supply_used) >= 2:
+				if _coop_dispatch_human_order(pid, cfg, [u_prod.tag], "train_brood_keeper").get("ok", false):
+					committed_keepers += 1
+				if cfg.has("pending_order"):
+					return
+			var slots_avail: int = mini(2, int(u_prod.get("brood_slots", 0)))
+			for _si in range(slots_avail):
+				var free_sup: int = int(p.supply_cap) - int(p.supply_used)
+				avail_crystal = int(p.crystal) - expansion_reserve
+				if free_sup <= 0 or u_prod.production_queue.size() >= 4:
+					break
+				var train_id: String = ""
+				if committed_workers < worker_target and avail_crystal >= 50:
+					train_id = "forager"
+				elif not pool_ready:
+					break
+				elif cavern_ready and committed_bulwarks < 4 and free_sup >= 6 and avail_crystal >= 275 and int(p.aether) >= 180:
+					train_id = "carapace_bulwark"
+				elif spire_ready and committed_needlewings < needlewing_goal and free_sup >= 2 and avail_crystal >= 100 and int(p.aether) >= 85:
+					train_id = "needlewing"
+				elif warren_ready and committed_crawlers < 8 and free_sup >= 2 and avail_crystal >= 75 and int(p.aether) >= 25:
+					train_id = "bile_crawler"
+				elif avail_crystal >= 50:
+					train_id = "skitterling"
+				if train_id.is_empty():
+					break
+				var tres: Dictionary = _coop_dispatch_human_order(pid, cfg, [u_prod.tag], "train_" + train_id)
+				if bool(tres.get("ok", false)):
+					if train_id == "forager":
+						committed_workers += 1
+					elif train_id == "carapace_bulwark":
+						committed_bulwarks += 1
+					elif train_id == "needlewing":
+						committed_needlewings += 1
+					elif train_id == "bile_crawler":
+						committed_crawlers += 1
+				if cfg.has("pending_order") or not bool(tres.get("ok", false)):
+					if cfg.has("pending_order"):
+						return
+					break
+
+func _step_coop_macro_neral(pid: int, cfg: Dictionary, difficulty: String, mine: Array, workers: Array,
+		army: Array, halls: Array, counts: Dictionary, finished_gates: int, intel: Dictionary, pending_expo_builder: bool) -> void:
+	var base: Vector2 = halls[0].pos
+	var exp_hall: Dictionary = halls[1] if halls.size() >= 2 else {}
+	var p: Dictionary = SimEngine.players[pid]
+	var stealth_alert: bool = bool(intel.get("stealth_alert", false))
+	var air_seen: bool = int(intel.get("air_count", 0)) > 0 or SimEngine.sim_time >= 320.0
+	var need_detection: bool = stealth_alert or SimEngine.sim_time >= 360.0
+
+	var sr: Dictionary = CoopCommanders.seat_runtime(SimEngine, pid)
+	var pm_tag: int = int(sr.get("power_matrix_tag", 0))
+	var has_matrix: bool = pm_tag > 0 and SimEngine.units.has(pm_tag)
+
+	# 1. Project initial Arkship Power Matrix onto the open plateau side away from minerals/gas!
+	if not has_matrix and CoopCommanders.calldown_block_reason(SimEngine, pid, "calldown_power_matrix").is_empty():
+		var open_dir_pm := _base_open_direction(pid, base)
+		var pm_pt: Vector2 = base + open_dir_pm * 13.5
+		if SimEngine.can_see_position(pid, pm_pt):
+			var anchor_pm: int = _coop_pick_command_anchor(pid, army, halls, pm_pt)
+			if anchor_pm > 0:
+				_coop_dispatch_human_order(pid, cfg, [anchor_pm], "calldown_power_matrix", pm_pt)
+				if cfg.has("pending_order"):
+					return
+
+	var core_ready: bool = SimEngine.has_tech_structure(pid, "concord_core")
+	var robo_ready: bool = SimEngine.has_tech_structure(pid, "robotics_foundry")
+	var twilight_ready: bool = SimEngine.has_tech_structure(pid, "twilight_array")
+	var archive_ready: bool = SimEngine.has_tech_structure(pid, "canticle_archive")
+	var star_ready: bool = SimEngine.has_tech_structure(pid, "star_assembly")
+	var fleet_ready: bool = SimEngine.has_tech_structure(pid, "fleet_spire")
+	var gate_count: int = int(counts.get("waystone", 0)) + int(counts.get("transit_waystone", 0))
+
+	var exp_plan: Dictionary = _coop_target_expansion(pid, "heartstone") if halls.size() < 2 else {}
+	var exp_rock_cleared: bool = not exp_plan.is_empty() and (exp_plan["rock"] as Dictionary).is_empty()
+	var want_expo: bool = halls.size() < 2 and exp_rock_cleared and finished_gates >= 1 and SimEngine.sim_time >= 130.0
+	var expansion_reserve: int = 400 if (pending_expo_builder or want_expo) else 0
+	var avail_crystal: int = int(p.crystal) - expansion_reserve
+
+	# 2. Aurelian Concord Build Order (200/200 supply unlocked from 0:00; Resonators provide redundant local power fields)
+	var built_step := false
+	if int(counts.get("resonator", 0)) == 0 and avail_crystal >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "resonator", base)
+	elif want_expo and not pending_expo_builder and int(p.crystal) >= 400:
+		var exp_site: Vector2 = exp_plan["site"]
+		built_step = _coop_build_human(pid, cfg, workers, "heartstone", exp_site, true)
+	elif gate_count == 0 and avail_crystal >= 150:
+		built_step = _coop_build_human(pid, cfg, workers, "waystone", base)
+	elif int(counts.get("aether_prism", 0)) == 0 and avail_crystal >= 75:
+		built_step = _coop_build_human(pid, cfg, workers, "aether_prism", base)
+	elif finished_gates >= 1 and int(counts.get("concord_core", 0)) == 0 and avail_crystal >= 150:
+		built_step = _coop_build_human(pid, cfg, workers, "concord_core", base)
+	elif int(counts.get("aether_prism", 0)) < 2 and finished_gates >= 1 and avail_crystal >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "aether_prism", base)
+	elif gate_count < 2 and avail_crystal >= 175:
+		built_step = _coop_build_human(pid, cfg, workers, "waystone", base)
+	elif gate_count >= 2 and int(counts.get("resonator", 0)) < 2 and avail_crystal >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "resonator", base)
+	elif not exp_hall.is_empty() and float(exp_hall.build_progress) >= 1.0 and int(counts.get("resonator", 0)) < 3 and avail_crystal >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "resonator", exp_hall.pos)
+	elif not exp_hall.is_empty() and float(exp_hall.build_progress) >= 1.0 and int(counts.get("aether_prism", 0)) < 4 and avail_crystal >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "aether_prism", exp_hall.pos)
+	elif core_ready and int(counts.get("robotics_foundry", 0)) == 0 and avail_crystal >= 200 and int(p.aether) >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "robotics_foundry", base)
+	elif int(counts.get("prism_forge", 0)) == 0 and (finished_gates >= 2 or need_detection) and avail_crystal >= 150:
+		built_step = _coop_build_human(pid, cfg, workers, "prism_forge", base)
+	elif need_detection and int(counts.get("prism_forge", 0)) >= 1 and int(counts.get("aegis_relay", 0)) < 2 and avail_crystal >= 150:
+		var rel_anchor: Vector2 = exp_hall.pos if (not exp_hall.is_empty() and int(counts.get("aegis_relay", 0)) >= 1) else base
+		built_step = _coop_build_human(pid, cfg, workers, "aegis_relay", rel_anchor)
+	elif core_ready and int(counts.get("star_assembly", 0)) == 0 and (air_seen or SimEngine.sim_time >= 260.0) and avail_crystal >= 150 and int(p.aether) >= 150:
+		built_step = _coop_build_human(pid, cfg, workers, "star_assembly", base)
+	elif core_ready and int(counts.get("twilight_array", 0)) == 0 and SimEngine.sim_time >= 280.0 and avail_crystal >= 150 and int(p.aether) >= 100:
+		built_step = _coop_build_human(pid, cfg, workers, "twilight_array", base)
+	elif twilight_ready and int(counts.get("canticle_archive", 0)) == 0 and avail_crystal >= 150 and int(p.aether) >= 200:
+		built_step = _coop_build_human(pid, cfg, workers, "canticle_archive", base)
+	elif star_ready and int(counts.get("fleet_spire", 0)) == 0 and SimEngine.sim_time >= 460.0 and avail_crystal >= 300 and int(p.aether) >= 200:
+		built_step = _coop_build_human(pid, cfg, workers, "fleet_spire", base)
+	elif gate_count < (4 if halls.size() >= 2 else 3) and avail_crystal >= 250:
+		built_step = _coop_build_human(pid, cfg, workers, "waystone", base)
+	if built_step and cfg.has("pending_order"):
+		return
+
+	# 3. Heartstone Production Boost, Motes & High Archon Merge
+	for hs in halls:
+		if SimEngine.can_use_production_boost(hs):
+			for prod_b in mine:
+				if bool(prod_b.is_structure) and not prod_b.production_queue.is_empty() and SimEngine.production_boost_target_reason(pid, prod_b).is_empty() and SimEngine.can_see_unit(pid, prod_b):
+					_coop_dispatch_human_order(pid, cfg, [hs.tag], "production_boost", prod_b.pos, int(prod_b.tag))
+					if cfg.has("pending_order"):
+						return
+					break
+
+	var scribes_for_merge: Array[int] = []
+	if int(counts.get("storm_scribe", 0)) >= 4 and int(counts.get("lattice_archon", 0)) < 2:
+		for u_sc in army:
+			if str(u_sc.unit_type) == "storm_scribe" and float(u_sc.get("energy", 0.0)) < 90.0 and SimEngine.can_merge_archon_unit(u_sc):
+				scribes_for_merge.append(int(u_sc.tag))
+		if scribes_for_merge.size() >= 2:
+			_coop_dispatch_human_order(pid, cfg, [scribes_for_merge[0], scribes_for_merge[1]], "merge_archon")
+			if cfg.has("pending_order"):
+				return
+
+	var worker_target: int = {"easy": 16, "normal": 18, "hard": 20}.get(difficulty, 18) + (12 if halls.size() >= 2 else 0)
+	var free_supply: int = int(p.supply_cap) - int(p.supply_used)
+	for hs2 in halls:
+		if float(hs2.build_progress) >= 1.0 and workers.size() < worker_target and free_supply >= 1 and hs2.production_queue.is_empty() and int(p.crystal) - expansion_reserve >= 50:
+			_coop_dispatch_human_order(pid, cfg, [hs2.tag], "train_mote")
+			if cfg.has("pending_order"):
+				return
+
+	# 4. 3-Charge Universal Warp-In Production & Forge Upgrades
+	var air_weight: float = float(intel.get("air_weight", 0.0))
+	var dawn_goal: int = clampi(3 + int(ceil(air_weight / 1100.0)), 3, 8)
+	var bastion_count: int = int(counts.get("bastion_walker", 0))
+	var dawn_count: int = int(counts.get("dawn_interceptor", 0))
+	var crownspire_count: int = int(counts.get("crownspire", 0))
+	var scribe_count: int = int(counts.get("storm_scribe", 0))
+
+	for u_p in mine:
+		if not bool(u_p.is_structure) or float(u_p.build_progress) < 1.0 or u_p.production_queue.size() >= 2:
+			continue
+		if SimEngine.requires_power(str(u_p.unit_type)) and not SimEngine.is_powered(pid, u_p.pos):
+			continue
+		var budget_c: int = int(p.crystal) - expansion_reserve
+		free_supply = int(p.supply_cap) - int(p.supply_used)
+		if str(u_p.unit_type) == "prism_forge" and u_p.production_queue.is_empty():
+			for upg_n in ["concord_ground_weapons", "concord_shields", "concord_ground_armor"]:
+				var offer_n: Dictionary = SimEngine.research_offer(pid, upg_n)
+				if not offer_n.is_empty() and budget_c >= int(offer_n.crystal) + 100 and int(p.aether) >= int(offer_n.aether) + 50:
+					_coop_dispatch_human_order(pid, cfg, [u_p.tag], "research_" + upg_n)
+					if cfg.has("pending_order"):
+						return
+					break
+		elif str(u_p.unit_type) == "robotics_foundry" and u_p.production_queue.is_empty():
+			if need_detection and int(counts.get("farsight_wisp", 0)) == 0 and free_supply >= 1 and budget_c >= 40 and int(p.aether) >= 100:
+				_coop_dispatch_human_order(pid, cfg, [u_p.tag], "train_farsight_wisp")
+			elif robo_ready and bastion_count < 5 and free_supply >= 4 and budget_c >= 360 and int(p.aether) >= 130:
+				_coop_dispatch_human_order(pid, cfg, [u_p.tag], "train_bastion_walker")
+				bastion_count += 1
+			if cfg.has("pending_order"):
+				return
+		elif str(u_p.unit_type) == "star_assembly" and u_p.production_queue.is_empty():
+			if fleet_ready and crownspire_count < 2 and free_supply >= 6 and budget_c >= 520 and int(p.aether) >= 390:
+				_coop_dispatch_human_order(pid, cfg, [u_p.tag], "train_crownspire")
+				crownspire_count += 1
+			elif dawn_count < dawn_goal and free_supply >= 2 and budget_c >= 200 and int(p.aether) >= 130:
+				_coop_dispatch_human_order(pid, cfg, [u_p.tag], "train_dawn_interceptor")
+				dawn_count += 1
+			if cfg.has("pending_order"):
+				return
+		elif str(u_p.unit_type) == "waystone":
+			if archive_ready and scribe_count < 4 and free_supply >= 2 and budget_c >= 70 and int(p.aether) >= 200:
+				_coop_dispatch_human_order(pid, cfg, [u_p.tag], "train_storm_scribe")
+				scribe_count += 1
+			elif core_ready and ((army.size() + u_p.production_queue.size()) % 2 == 0 or air_seen) and free_supply >= 2 and budget_c >= 165 and int(p.aether) >= 65:
+				_coop_dispatch_human_order(pid, cfg, [u_p.tag], "train_skirmisher")
+			elif free_supply >= 2 and budget_c >= 130:
+				_coop_dispatch_human_order(pid, cfg, [u_p.tag], "train_sunblade")
+			if cfg.has("pending_order"):
+				return
+
+func _step_coop_commander_powers(pid: int, cfg: Dictionary, army: Array, halls: Array,
+		priority: Dictionary, battery_target: Dictionary, live_raiders: Array, guard_pos: Vector2) -> void:
+	var cid: String = CoopCommanders.seat_commander_id(SimEngine, pid)
+	var prestige: int = CoopCommanders.seat_prestige(SimEngine, pid)
+	var sr: Dictionary = CoopCommanders.seat_runtime(SimEngine, pid)
+	if sr.is_empty():
+		return
+
+	var has_combat_target: bool = not priority.is_empty() and bool(priority.get("live_visible", false))
+	var p_pos: Vector2 = priority.get("pos", guard_pos) if not priority.is_empty() else guard_pos
+	var p_tag: int = int(priority.get("tag", 0)) if not priority.is_empty() else 0
+	var is_borer_fight: bool = not battery_target.is_empty() and bool(battery_target.get("live_visible", false))
+	if is_borer_fight:
+		p_pos = battery_target.get("pos", p_pos)
+		p_tag = int(battery_target.get("tag", p_tag))
+
+	if cid == "marshal_vale":
+		if has_combat_target and SimEngine.can_see_position(pid, p_pos) and (is_borer_fight or live_raiders.size() >= 3):
+			var anchor_v: int = _coop_pick_command_anchor(pid, army, halls, p_pos)
+			if anchor_v > 0:
+				if CoopCommanders.calldown_block_reason(SimEngine, pid, "calldown_flagship_starfall").is_empty():
+					_coop_dispatch_human_order(pid, cfg, [anchor_v], "calldown_flagship_starfall", p_pos)
+					return
+				if CoopCommanders.calldown_block_reason(SimEngine, pid, "calldown_harrier_strike").is_empty():
+					_coop_dispatch_human_order(pid, cfg, [anchor_v], "calldown_harrier_strike", p_pos)
+					return
+		if has_combat_target:
+			for u_v in army:
+				if str(u_v.unit_type) == "flagship_starfall":
+					if int(u_v.get("pdd_ready_tick", 0)) <= SimEngine.tick and (u_v.pos as Vector2).distance_to(p_pos) <= 16.0 and SimEngine.can_see_position(pid, u_v.pos):
+						_coop_dispatch_human_order(pid, cfg, [u_v.tag], "deploy_point_defense_drone", u_v.pos)
+						if cfg.has("pending_order"):
+							return
+					if p_tag > 0 and SimEngine.units.has(p_tag) and SimEngine.dreadnought_ability_block_reason(u_v, "dreadnought_beam").is_empty() and (u_v.pos as Vector2).distance_to(p_pos) <= 14.0:
+						_coop_dispatch_human_order(pid, cfg, [u_v.tag], "dreadnought_beam", p_pos, p_tag)
+						if cfg.has("pending_order"):
+							return
+
+	elif cid == "matriarch_vaelis":
+		var htag: int = int(sr.get("hero_tag", 0))
+		if htag <= 0 or not SimEngine.units.has(htag) or not has_combat_target:
+			return
+		var hero: Dictionary = SimEngine.units[htag]
+		var hpos: Vector2 = hero.pos
+		if float(hero.get("hp", 0.0)) <= 0.0 or not SimEngine.can_see_position(pid, p_pos):
+			return
+		var nearby_live: int = 0
+		for r_v in live_raiders:
+			if bool(r_v.get("live_visible", false)) and (r_v.get("pos", Vector2.ZERO) as Vector2).distance_to(hpos) <= 22.0:
+				nearby_live += 1
+		if nearby_live >= 2 and SimEngine.tick >= int(hero.get("cd_vaelis_assimilation_aura", 0)):
+			_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_assimilation_aura")
+			return
+		if (nearby_live >= 4 or (is_borer_fight and nearby_live >= 2)) and SimEngine.tick >= maxi(int(hero.get("cd_vaelis_immobilization_wave", 0)), int(hero.get("vaelis_wave_ready", 0))):
+			_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_immobilization_wave")
+			return
+		var dist_to_target: float = hpos.distance_to(p_pos)
+		if prestige == 3:
+			if dist_to_target <= 17.0 and SimEngine.tick >= int(hero.get("cd_vaelis_kinetic_blast", 0)):
+				_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_kinetic_blast", p_pos)
+				return
+			if dist_to_target <= 15.0 and SimEngine.tick >= int(hero.get("cd_vaelis_crushing_grip", 0)):
+				_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_crushing_grip", p_pos)
+				return
+		else:
+			if dist_to_target <= 14.0 and SimEngine.tick >= int(hero.get("cd_vaelis_leaping_strike", 0)):
+				_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_leaping_strike", p_pos)
+				return
+			if dist_to_target <= 13.0 and SimEngine.tick >= int(hero.get("cd_vaelis_psionic_shift", 0)):
+				_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_psionic_shift", p_pos)
+				return
+
+	elif cid == "hierarch_neral":
+		if has_combat_target and SimEngine.can_see_position(pid, p_pos):
+			var anchor_n: int = _coop_pick_command_anchor(pid, army, halls, p_pos)
+			if anchor_n > 0:
+				if (is_borer_fight or live_raiders.size() >= 5) and CoopCommanders.calldown_block_reason(SimEngine, pid, "calldown_solar_barrage").is_empty():
+					_coop_dispatch_human_order(pid, cfg, [anchor_n], "calldown_solar_barrage", p_pos)
+					return
+				if live_raiders.size() >= 3 and not army.is_empty() and CoopCommanders.calldown_block_reason(SimEngine, pid, "calldown_aegis_overcharge").is_empty():
+					var oc_pt: Vector2 = (army[0].pos as Vector2) if prestige == 3 else Vector2.ZERO
+					if prestige != 3 or SimEngine.can_see_position(pid, oc_pt):
+						_coop_dispatch_human_order(pid, cfg, [anchor_n], "calldown_aegis_overcharge", oc_pt)
+						return
+				if (is_borer_fight or live_raiders.size() >= 2) and float(sr.get("energy", 0.0)) >= 60.0 and CoopCommanders.calldown_block_reason(SimEngine, pid, "calldown_orbital_lance").is_empty() and SimEngine.tick >= int(cfg.get("next_lance_tick", 0)):
+					cfg["next_lance_tick"] = SimEngine.tick + 6 * 64
+					_coop_dispatch_human_order(pid, cfg, [anchor_n], "calldown_orbital_lance", p_pos)
+					return
+			for u_n in army:
+				var ut_n: String = str(u_n.unit_type)
+				if ut_n in ["storm_scribe", "lattice_archon"] and live_raiders.size() >= 3 and SimEngine.canticle_storm_block_reason(u_n).is_empty() and (u_n.pos as Vector2).distance_to(p_pos) <= 13.0:
+					_coop_dispatch_human_order(pid, cfg, [u_n.tag], "canticle_storm", p_pos)
+					if cfg.has("pending_order"):
+						return
+				elif ut_n == "crownspire" and p_tag > 0 and SimEngine.units.has(p_tag) and int(u_n.get("disintegration_ready_tick", 0)) <= SimEngine.tick and (u_n.pos as Vector2).distance_to(p_pos) <= 22.0:
+					_coop_dispatch_human_order(pid, cfg, [u_n.tag], "crownspire_disintegration", p_pos, p_tag)
+					if cfg.has("pending_order"):
+						return

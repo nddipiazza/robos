@@ -1,6 +1,6 @@
-name: "Starfall Command · Balance feedback"
+name: "Shtarcraft · Balance feedback"
 description: "Report a matchup, unit, map or strategy that feels too strong or too weak."
-title: "[Starfall][Balance] "
+title: "[Shtarcraft][Balance] "
 body:
   - type: input
     id: build

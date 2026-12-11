@@ -119,3 +119,5 @@ packages:
     title: "RobOS Graphical Dashboards, Layouts & Widget Cards"
     description: "Composable graphical dashboards modeled as layouts of cards from a standard layout catalog where each widget is any RobOS component."
     path: "kgraphs/dashboards/package.jsonld"
+
+  - {"id":"rts-coop","namespace":"robos.rts-coop","title":"rts-coop","path":"kgraphs/rts-coop/package.jsonld"}

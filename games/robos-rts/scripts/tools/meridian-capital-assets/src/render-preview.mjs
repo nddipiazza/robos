@@ -211,7 +211,7 @@ vec3 aces(vec3 x) {
 void main() {
   vec3 N = normalize(vNormal);
   vec3 V = normalize(uCamPos - vWorldPos);
-  // Starfall Command directional sunlight + rim fill
+  // Shtarcraft directional sunlight + rim fill
   vec3 L1 = normalize(vec3(0.48, 0.79, 0.38));
   vec3 L2 = normalize(vec3(-0.62, 0.45, -0.64));
   vec3 H1 = normalize(V + L1);
@@ -440,7 +440,7 @@ for (let row = 0; row < ASSETS.length; row++) {
 
   // 3 columns per asset:
   // Col 0: Close-up Hero 3/4 Front-Port View (showing -Z bow/muzzles, dorsal details, floor zero)
-  // Col 1: Starfall Command RTS Camera Pitch (-56 deg looking down toward -Z/+X!)
+  // Col 1: Shtarcraft RTS Camera Pitch (-56 deg looking down toward -Z/+X!)
   // Col 2: Animated Action Pose (cast / attack) + Rear-Starboard 3/4 angle
   const views = [
     {
@@ -492,7 +492,7 @@ for (let row = 0; row < ASSETS.length; row++) {
 
 ctx.fillStyle = '#f8fafc';
 ctx.font = 'bold 20px Segoe UI, sans-serif';
-ctx.fillText('Starfall Command — Meridian Air, Turret & Capital GLB Verification Sheet (Strict CCW Culling + Exact Radii)', 20, 30);
+ctx.fillText('Shtarcraft — Meridian Air, Turret & Capital GLB Verification Sheet (Strict CCW Culling + Exact Radii)', 20, 30);
 window.__RENDER_DONE = true;
 </script>
 </body>

@@ -1,6 +1,6 @@
-# Starfall Command — Meridian Air, Drone-Turret & Capital Assets
+# Shtarcraft — Meridian Air, Drone-Turret & Capital Assets
 
-Deterministic, zero-dependency Node.js procedural GLB source and binary assets for the **Meridian Guard** faction in *Starfall Command*.
+Deterministic, zero-dependency Node.js procedural GLB source and binary assets for the **Meridian Guard** faction in *Shtarcraft*.
 
 ## Generated Assets
 
@@ -13,7 +13,7 @@ Deterministic, zero-dependency Node.js procedural GLB source and binary assets f
 ## Team-Color & Material Conventions
 
 - Primary team-color geometry is isolated on a named node `TeamColor` (`mesh.name = "TeamColor"`, `material.name = "TeamColor"`), with articulated sub-parts prefixed `TeamColor_*` sharing the `TeamColor` PBR material.
-- Designed specifically for *Starfall Command*'s `-56°` angled perspective RTS camera (`42°` FOV), using beveled hard-surface armor planes, dark obsidian recess channels, steel leading-edge highlights, and luminous cyan/amber tactical accents.
+- Designed specifically for *Shtarcraft*'s `-56°` angled perspective RTS camera (`42°` FOV), using beveled hard-surface armor planes, dark obsidian recess channels, steel leading-edge highlights, and luminous cyan/amber tactical accents.
 
 ## Repeatable Build & Validation
 

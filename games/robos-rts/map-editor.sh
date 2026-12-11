@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# map-editor.sh — Launch the Starfall Command Map Editor
+# map-editor.sh — Launch the Shtarcraft Map Editor
 # Usage: ./map-editor.sh [scenario-slug-or-path]   e.g. ./map-editor.sh siege-canyon-defense
 set -e
 

@@ -1,4 +1,4 @@
-// Procedural Hard-Surface 3D Mesh Builder for Starfall Command — Meridian
+// Procedural Hard-Surface 3D Mesh Builder for Shtarcraft — Meridian
 // Guarantees outward CCW winding, unit-length normals, zero degenerate triangles,
 // and exact mirror symmetry.
 

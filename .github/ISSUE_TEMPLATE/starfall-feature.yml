@@ -1,6 +1,6 @@
-name: "Starfall Command · Feature request"
+name: "Shtarcraft · Feature request"
 description: "Propose a new mechanic, control, mode or quality-of-life improvement."
-title: "[Starfall][Feature] "
+title: "[Shtarcraft][Feature] "
 labels: [enhancement]
 body:
   - type: textarea

@@ -284,7 +284,7 @@ function validateAccessorSchema(json, bin) {
 }
 
 export function runValidation(assetDir = __dirname) {
-  console.log('Running Meridian Starfall Command GLB & Determinism Validation...');
+  console.log('Running Meridian Shtarcraft GLB & Determinism Validation...');
   const freshRun = generateAllBuffers();
 
   for (const spec of ASSET_SPECS) {

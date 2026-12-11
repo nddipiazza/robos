@@ -1,6 +1,6 @@
 extends RefCounted
 
-# RTSHubState.gd — 5-Layer State Machine for the Starfall Command Story-Mode Hub:
+# RTSHubState.gd — 5-Layer State Machine for the Shtarcraft Story-Mode Hub:
 #   1. Macro Hub Location State: Stage 1 (Vesper Saloon) -> Stages 2-6 (MSV Starfall) -> Stage 7 (Cinderfall Forward Camp)
 #   2. Compartment Gating & Tab Alert Badges ("!")
 #   3. Exterior Viewport Planetary Skybox & Lighting Binding (Bridge observation window)
@@ -448,8 +448,8 @@ static func ephemeral_line(speaker_id: String, snap: Dictionary) -> Dictionary:
 	match speaker_id:
 		"rook_saloon":
 			if int(snap.saloon_substage) >= 2:
-				return {"speaker": "CORPORAL ROOK  ·  ARTIFACT CRATE", "voice": "cantina_rook_1", "line": "That White Ridge relic is humming right through the lead lining, Vale. Sable's inbound to Dawn Reach—hold the bridges and we're off this rock!"}
-			return {"speaker": "CORPORAL ROOK  ·  WHITE RIDGE CONTRACT", "voice": "cantina_early_1", "line": "Directorate dug up an ancient Concord artifact at White Ridge, Vale. Hit their excavation before they ship it off-world and we split the bounty!"}
+				return {"speaker": "CORPORAL TRYCHUS  ·  ARTIFACT CRATE", "voice": "cantina_rook_1", "line": "That White Ridge relic's buzzin' right through the lead crate, Vale! Sable's haul-assin' into Dawn Reach—hold them bridges and let's blast our way off this rock!"}
+			return {"speaker": "CORPORAL TRYCHUS  ·  WHITE RIDGE CONTRACT", "voice": "cantina_early_1", "line": "Directorate boys dug up a glowing Concord relic at White Ridge, Vale! Smash their dig site to pieces before they haul it off-world and we split a mountain of cash!"}
 		"voss":
 			return {"speaker": "SHADE AGENT VOSS  ·  COVERT BOOTH", "voice": "voss_cantina_1", "line": "Directorate intelligence keeps its darkest secrets behind Blackgate's walls and black-budget labs. Give the word when you're ready to strike from the shadows."}
 		"lira":
@@ -462,7 +462,7 @@ static func ephemeral_line(speaker_id: String, snap: Dictionary) -> Dictionary:
 		"marshal_badge":
 			return {"speaker": "CAPTAIN VALE'S MARSHAL BADGE", "voice": "", "line": "\"Frontier Marshal — Vesper Sector.\" Tarnished neosteel, kept beside a worn photograph of the outer colonies before the Directorate blackout."}
 		"arcade":
-			return {"speaker": "STARFALL FIGHTER  ·  ARCADE CABINET", "voice": "", "line": "HIGH SCORE: 99,400 (SABLE)  ·  2ND: 64,200 (ROOK)  ·  INSERT CREDIT TO CHALLENGE KESTREL DEEP-SPACE GAUNTLET"}
+			return {"speaker": "STARFALL FIGHTER  ·  ARCADE CABINET", "voice": "", "line": "HIGH SCORE: 99,400 (SABLE)  ·  2ND: 64,200 (TRYCHUS)  ·  INSERT CREDIT TO CHALLENGE KESTREL DEEP-SPACE GAUNTLET"}
 		"trophy_wall":
 			var earned: Array[String] = []
 			var tr: Dictionary = snap.trophies

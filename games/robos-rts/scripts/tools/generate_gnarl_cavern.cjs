@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Starfall Command — Gnarl Brood Carapace Cavern & Carapace Bulwark GLB Generator
+ * Shtarcraft — Gnarl Brood Carapace Cavern & Carapace Bulwark GLB Generator
  *
  * Standalone deterministic procedural glTF 2.0 binary (.glb) generator (zero dependencies):
  *   1. carapace_cavern.glb          — Broad organic Gnarl Brood bio-foundry (radius ~2.5,
@@ -727,7 +727,7 @@ function createGnarlPalette(scene) {
 // ---------------------------------------------------------------------------
 
 function buildCarapaceCavern() {
-  const scene = new GLBScene('StarfallCommand-GnarlCavernGenerator-1.0');
+  const scene = new GLBScene('Shtarcraft-GnarlCavernGenerator-1.0');
   const m = createGnarlPalette(scene);
   const root = scene.addNode({ name: 'CarapaceCavern' });
 
@@ -1205,7 +1205,7 @@ function buildCarapaceCavern() {
 // ---------------------------------------------------------------------------
 
 function buildCarapaceBulwark() {
-  const scene = new GLBScene('StarfallCommand-GnarlCavernGenerator-1.0');
+  const scene = new GLBScene('Shtarcraft-GnarlCavernGenerator-1.0');
   const m = createGnarlPalette(scene);
 
   const root = scene.addNode({ name: 'CarapaceBulwark' });

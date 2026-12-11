@@ -4921,106 +4921,281 @@
     }
   },
   "shade_rook": {
-    "unit_name": "Shade Agent Rook",
-    "voice": "Voice recording",
-    "direction": "Adult man, mid-low register, lightly rough and warm. A disciplined operative with dry humor who sounds like he's used to getting people out of tight spots. Direct, brisk and grounded. Pronounce Rook like the chess piece.",
+    "unit_name": "Shade Agent Trychus",
+    "voice": "Qwen3-TTS VoiceDesign (Buff Southern Convict Maniac)",
+    "direction": "Massive musclebound Southern American army convict soldier, ultra-deep booming bass-baritone with a thick Texas and Deep South redneck drawl, heavy cigar-smoke gravel, swaggering bravado, and a gleeful homicidal maniac edge itching to blow things sky-high.",
     "fallback_unit": "shade_agent",
     "categories": {
       "select": [
         {
           "id": "shade_rook_select_1",
-          "text": "Rook here. What's the word?",
+          "text": "Trychus here! Point me at somethin' I can break!",
           "path": "res://assets/audio/voice/shade_rook_select_1.wav"
         },
         {
           "id": "shade_rook_select_2",
-          "text": "I'm still on the line.",
+          "text": "Big iron's chambered and my trigger finger's twitchin', Hoss!",
           "path": "res://assets/audio/voice/shade_rook_select_2.wav"
         },
         {
           "id": "shade_rook_select_3",
-          "text": "Which way are we going?",
+          "text": "Who's fixin' to die ugly today?",
           "path": "res://assets/audio/voice/shade_rook_select_3.wav"
         },
         {
           "id": "shade_rook_select_4",
-          "text": "Everyone ready to move?",
+          "text": "Y'all gonna give me a target, or do I pick my own?",
           "path": "res://assets/audio/voice/shade_rook_select_4.wav"
         },
         {
           "id": "shade_rook_select_5",
-          "text": "If this is the easy part, don't tell me.",
+          "text": "Man, I love the smell of scorched meat in the mornin'!",
           "path": "res://assets/audio/voice/shade_rook_select_5.wav"
         }
       ],
       "move": [
         {
           "id": "shade_rook_move_1",
-          "text": "Moving up. Stay close.",
+          "text": "Stompin' right on over there!",
           "path": "res://assets/audio/voice/shade_rook_move_1.wav"
         },
         {
           "id": "shade_rook_move_2",
-          "text": "I'll take point.",
+          "text": "Outta my way, boys, big dog's rollin'!",
           "path": "res://assets/audio/voice/shade_rook_move_2.wav"
         },
         {
           "id": "shade_rook_move_3",
-          "text": "Going around the outside.",
+          "text": "Movin' this heavy iron up front!",
           "path": "res://assets/audio/voice/shade_rook_move_3.wav"
         },
         {
           "id": "shade_rook_move_4",
-          "text": "Next corner. On me.",
+          "text": "Save some bodies for me, y'all!",
           "path": "res://assets/audio/voice/shade_rook_move_4.wav"
         }
       ],
       "attack": [
         {
           "id": "shade_rook_attack_1",
-          "text": "I'll keep them busy.",
+          "text": "Come get you some hot lead, darlin'!",
           "path": "res://assets/audio/voice/shade_rook_attack_1.wav"
         },
         {
           "id": "shade_rook_attack_2",
-          "text": "I've got the one up front.",
+          "text": "Yee-haw! Let's turn 'em inside out!",
           "path": "res://assets/audio/voice/shade_rook_attack_2.wav"
         },
         {
           "id": "shade_rook_attack_3",
-          "text": "Taking the shot.",
+          "text": "Chew on high-caliber freedom, ya bastards!",
           "path": "res://assets/audio/voice/shade_rook_attack_3.wav"
         },
         {
           "id": "shade_rook_attack_4",
-          "text": "Stay low. I'm firing.",
+          "text": "Hahaha! Look at 'em scatter when the big gun barks!",
           "path": "res://assets/audio/voice/shade_rook_attack_4.wav"
         },
         {
           "id": "shade_rook_attack_5",
-          "text": "Let's clear the way.",
+          "text": "Paintin' the dirt red\u2014don't stop me now!",
           "path": "res://assets/audio/voice/shade_rook_attack_5.wav"
         }
       ],
       "agent_snipe": [
         {
           "id": "shade_rook_agent_snipe_1",
-          "text": "Steady. Taking the shot.",
+          "text": "Hold real still, sugar... pop goes the melon!",
           "path": "res://assets/audio/voice/shade_rook_agent_snipe_1.wav"
         }
       ],
       "agent_emp": [
         {
           "id": "shade_rook_agent_emp_1",
-          "text": "Pulse away. Move on it.",
+          "text": "Fryin' their shiny little toys\u2014light 'em up!",
           "path": "res://assets/audio/voice/shade_rook_agent_emp_1.wav"
         }
       ],
       "agent_strike": [
         {
           "id": "shade_rook_agent_strike_1",
-          "text": "Strike called. Get back.",
+          "text": "Big boom comin' down from heaven\u2014y'all better duck and laugh!",
           "path": "res://assets/audio/voice/shade_rook_agent_strike_1.wav"
+        }
+      ]
+    }
+  },
+  "sanctuary_advisor": {
+    "unit_name": "Sanctuary Advisor",
+    "voice": "Qwen3-TTS VoiceDesign (Sanctuary Tactical Advisor)",
+    "categories": {
+      "wave_warning": [
+        {
+          "id": "coop_advisor_wave_warning_1",
+          "text": "Commanders, enemy forces are mobilizing toward the temple.",
+          "path": "res://assets/audio/voice/coop_advisor_wave_warning_1.wav"
+        },
+        {
+          "id": "coop_advisor_wave_warning_2",
+          "text": "Hostile signatures detected. Prepare your defenses.",
+          "path": "res://assets/audio/voice/coop_advisor_wave_warning_2.wav"
+        },
+        {
+          "id": "coop_advisor_wave_warning_3",
+          "text": "An enemy assault force is forming on the outer spokes.",
+          "path": "res://assets/audio/voice/coop_advisor_wave_warning_3.wav"
+        }
+      ],
+      "wave_sw": [
+        {
+          "id": "coop_advisor_wave_sw_1",
+          "text": "Enemy assault advancing up the Southwest Main Ramp!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_sw_1.wav"
+        },
+        {
+          "id": "coop_advisor_wave_sw_2",
+          "text": "Hostiles inbound along the southwest ramp!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_sw_2.wav"
+        },
+        {
+          "id": "coop_advisor_wave_sw_3",
+          "text": "Attack wave marching up the main southwest approach!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_sw_3.wav"
+        }
+      ],
+      "wave_nw": [
+        {
+          "id": "coop_advisor_wave_nw_1",
+          "text": "Enemy wave surging down the Northwest Causeway!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_nw_1.wav"
+        },
+        {
+          "id": "coop_advisor_wave_nw_2",
+          "text": "Hostiles advancing from the northwest approach!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_nw_2.wav"
+        }
+      ],
+      "wave_se": [
+        {
+          "id": "coop_advisor_wave_se_1",
+          "text": "Enemy wave surging up the Southeast Causeway!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_se_1.wav"
+        },
+        {
+          "id": "coop_advisor_wave_se_2",
+          "text": "Hostiles advancing from the southeast approach!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_se_2.wav"
+        }
+      ],
+      "wave_split": [
+        {
+          "id": "coop_advisor_wave_split_1",
+          "text": "Multi-front assault! Enemy waves are converging from multiple lanes!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_split_1.wav"
+        },
+        {
+          "id": "coop_advisor_wave_split_2",
+          "text": "Flanking attack! Hostiles advancing on two approaches at once!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_split_2.wav"
+        },
+        {
+          "id": "coop_advisor_wave_split_3",
+          "text": "Split assault inbound along the outer causeways!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_split_3.wav"
+        }
+      ],
+      "wave_air": [
+        {
+          "id": "coop_advisor_wave_air_1",
+          "text": "Airborne Rift forces crossing the Northeast Broken Bridge!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_air_1.wav"
+        },
+        {
+          "id": "coop_advisor_wave_air_2",
+          "text": "Enemy flyers inbound across the northeast chasm!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_air_2.wav"
+        }
+      ],
+      "wave_drop": [
+        {
+          "id": "coop_advisor_wave_drop_1",
+          "text": "Alert! Enemy forces are dropping directly into the Central Sanctuary!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_drop_1.wav"
+        },
+        {
+          "id": "coop_advisor_wave_drop_2",
+          "text": "Perimeter breach! Hostile drop squads landing inside our base!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_drop_2.wav"
+        },
+        {
+          "id": "coop_advisor_wave_drop_3",
+          "text": "Incoming drop assault inside the sanctuary plateau!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_drop_3.wav"
+        }
+      ],
+      "wave_final": [
+        {
+          "id": "coop_advisor_wave_final_1",
+          "text": "All three enemy fronts are converging on the temple! Hold the line, Commanders!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_final_1.wav"
+        },
+        {
+          "id": "coop_advisor_wave_final_2",
+          "text": "Final assault! Every enemy spoke is charging the Lantern Temple at once!",
+          "path": "res://assets/audio/voice/coop_advisor_wave_final_2.wav"
+        }
+      ],
+      "boss_spawn": [
+        {
+          "id": "coop_advisor_boss_spawn_1",
+          "text": "Seismic alert! A Vault Borer has surfaced and is bombarding the Lantern Temple!",
+          "path": "res://assets/audio/voice/coop_advisor_boss_spawn_1.wav"
+        },
+        {
+          "id": "coop_advisor_boss_spawn_2",
+          "text": "Vault Borer detected! Silence it quickly before it shatters the temple!",
+          "path": "res://assets/audio/voice/coop_advisor_boss_spawn_2.wav"
+        },
+        {
+          "id": "coop_advisor_boss_spawn_3",
+          "text": "Heavy siege signatures! Vault Borers are shelling the Lantern Temple!",
+          "path": "res://assets/audio/voice/coop_advisor_boss_spawn_3.wav"
+        }
+      ],
+      "boss_down": [
+        {
+          "id": "coop_advisor_boss_down_1",
+          "text": "The Vault Borer has been destroyed. Well struck, Commanders.",
+          "path": "res://assets/audio/voice/coop_advisor_boss_down_1.wav"
+        },
+        {
+          "id": "coop_advisor_boss_down_2",
+          "text": "Vault Borer eliminated. The Lantern Temple holds.",
+          "path": "res://assets/audio/voice/coop_advisor_boss_down_2.wav"
+        }
+      ],
+      "rocks_breached": [
+        {
+          "id": "coop_advisor_rocks_breached_1",
+          "text": "The causeway rocks have collapsed! That approach is now wide open!",
+          "path": "res://assets/audio/voice/coop_advisor_rocks_breached_1.wav"
+        },
+        {
+          "id": "coop_advisor_rocks_breached_2",
+          "text": "Enemy forces have broken through the causeway rocks! Watch your flanks!",
+          "path": "res://assets/audio/voice/coop_advisor_rocks_breached_2.wav"
+        }
+      ],
+      "temple_damaged": [
+        {
+          "id": "coop_advisor_temple_damaged_1",
+          "text": "The Lantern Temple is taking heavy fire! Defend the sanctuary!",
+          "path": "res://assets/audio/voice/coop_advisor_temple_damaged_1.wav"
+        },
+        {
+          "id": "coop_advisor_temple_damaged_2",
+          "text": "Warning! Enemy forces are damaging the Lantern Temple!",
+          "path": "res://assets/audio/voice/coop_advisor_temple_damaged_2.wav"
         }
       ]
     }

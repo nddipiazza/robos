@@ -1,5 +1,5 @@
 ---
-title: Starfall Command campaign reference
+title: Shtarcraft campaign reference
 layout: default
 parent: Projects
 permalink: /projects/robos-rts-campaign/
@@ -8,7 +8,7 @@ description: Interactive cutscene flow tree with all 19 YouTube videos, decision
 
 # Ashfall Signal campaign & cutscene flow tree
 
-The **Ashfall Signal** single-player campaign contains **29 operations** across five sector arcs, **3 permanent narrative & tactical forks**, a four-deck flagship hub (*MSV Starfall*), and **19 real-time 3D voiced cutscenes** wired into the in-game **Play Decision Tree** (`RTSDecisionTreeConsole.gd`). You can also explore the interactive video player directly on [rowbose.com/games/starfall-command/](/games/starfall-command/#decision-tree) and [Starfall Command Documentation](/games/starfall-command/docs/#flow-tree).
+The **Ashfall Signal** single-player campaign contains **29 operations** across five sector arcs, **3 permanent narrative & tactical forks**, a four-deck flagship hub (*MSV Starfall*), and **19 real-time 3D voiced cutscenes** wired into the in-game **Play Decision Tree** (`RTSDecisionTreeConsole.gd`). You can also explore the interactive video player directly on [rowbose.com/games/starfall-command/](/games/starfall-command/#decision-tree) and [Shtarcraft Documentation](/games/starfall-command/docs/#flow-tree).
 
 ## Campaign Cutscene & Play Decision Flow Tree
 
@@ -75,9 +75,9 @@ flowchart TD
 
 | # | Stage / Fork | Cutscene | Trigger / Operation | Campaign Consequence | YouTube Video |
 | --- | --- | --- | --- | --- | --- |
-| `01` | Opening I | **The Deal** (Blackgate Suit-Up) | New Campaign Start | Welds Corporal Rook into Mk-IV penal armor and plants Morrow's kill-seal. | [▶ Watch (0:52)](https://www.youtube.com/watch?v=Euw8UcExaQM) |
+| `01` | Opening I | **The Deal** (Blackgate Suit-Up) | New Campaign Start | Welds Corporal Trychus into Mk-IV penal armor and plants Morrow's kill-seal. | [▶ Watch (0:52)](https://www.youtube.com/watch?v=Euw8UcExaQM) |
 | `02` | Opening II | **Public Enemy** (Vesper Saloon) | Chained after Opening I | FRN broadcasts Vale's warrant; launches *Cut the Signal*. | [▶ Watch (0:41)](https://www.youtube.com/watch?v=kjfUX5ndS2Y) |
-| `03` | Act I | **Old Times** (Rook Reunion) | Clear *Cut the Signal* | Opens White Ridge Aurelian Relic contract and base building. | [▶ Watch (0:24)](https://www.youtube.com/watch?v=cdKZqZd4yhE) |
+| `03` | Act I | **Old Times** (Trychus Reunion) | Clear *Cut the Signal* | Opens White Ridge Aurelian Relic contract and base building. | [▶ Watch (0:24)](https://www.youtube.com/watch?v=cdKZqZd4yhE) |
 | `04` | Act II | **Escape from Dawn Reach** | Clear *Hold for Dawn* | Boards *MSV Starfall* and unlocks Bridge, Armory, Cantina & Lab. | [▶ Watch (0:33)](https://www.youtube.com/watch?v=fJfslgNxXuc) |
 | `05` | Choice I Dilemma | **Fate of the Haven Colonies** | Clear *Ashfall Quarantine* | Opens Choice Split I: *Sanctuary Skies* vs. *Cinder Haven*. | [▶ Watch (0:26)](https://www.youtube.com/watch?v=OcTxBuxamQs) |
 | `06` | Choice I · Path A | **A Good Man** (Haven Saved) | Win *Sanctuary Skies* | Unlocks Kestrel Interceptor, Duskwing Charter & Sanctuary Banner. | [▶ Watch (0:17)](https://www.youtube.com/watch?v=kIDkTsw_RXw) |

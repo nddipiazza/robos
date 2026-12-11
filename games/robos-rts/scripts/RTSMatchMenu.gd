@@ -52,6 +52,9 @@ var _leave_confirmation: LeaveConfirmation
 var _heading: Label
 var _difficulty_summary: Label
 var _mutator_summary: Label
+var _score_col1: Label
+var _score_col2: Label
+var _coop_speed: OptionButton
 
 func _ready() -> void:
 	layer = 10
@@ -71,6 +74,11 @@ func _ready() -> void:
 		_mutator_summary.modulate = Color("#ffcd77")
 		_mutator_summary.hide()
 		details.hide()
+		_coop_speed = _option(box, "Playback speed (+ / -)", ["1×", "1.4× (Faster)", "2×", "4×", "8×"], 1)
+		_coop_speed.item_selected.connect(func(idx: int):
+			if (SimEngine.is_coop() or SimEngine.replay_playing) and not RTSCoop.active():
+				SimEngine.sim_speed = [1.0, 1.4, 2.0, 4.0, 8.0][clampi(idx, 0, 4)])
+		_coop_speed.get_parent().hide()
 	if layout != Layout.SETTINGS:
 		map_preview = SkirmishPreview.new()
 		map_preview.position = panel.position + Vector2(panel.custom_minimum_size.x + 18, 0)
@@ -83,7 +91,7 @@ func _ready() -> void:
 		map_filter.focus_mode = Control.FOCUS_CLICK
 		map_filter.item_selected.connect(_filter_maps)
 		panel.visibility_changed.connect(func():
-			map_preview.visible = panel.visible and (not in_battle or (SimEngine.campaign == null and not RTSNetwork.match_active))
+			map_preview.visible = panel.visible and (not in_battle or (SimEngine.campaign == null and not RTSNetwork.match_active and not SimEngine.is_coop()))
 			filters.visible = map_preview.visible)
 		_skirmish_options = VBoxContainer.new()
 		_skirmish_options.add_theme_constant_override("separation", 12 if in_battle else 18)
@@ -102,9 +110,9 @@ func _ready() -> void:
 	_resume_button = _button(box, "Resume (F8)", toggle)
 	_show_results = _button(box, "Match results", _open_result)
 	_show_results.hide()
+	_retry_mission = _button(box, "Restart mission", _request_restart_mission)
 	_surrender_button = _button(box, "Surrender", _request_surrender)
 	_editor_button = _button(box, "Map editor", _request_editor)
-	_retry_mission = _button(box, "Restart mission", func(): campaign_restart_requested.emit())
 	_button(box, "Main menu", _request_title)
 	_create_scorecard()
 	SimEngine.match_finished.connect(_open_result)
@@ -221,20 +229,61 @@ func open_title_panel() -> void:
 func confirmation_title() -> String:
 	return _leave_confirmation.title if _leave_confirmation and _leave_confirmation.visible else ""
 
+func visible_button_centers() -> Dictionary:
+	var out := {}
+	if not panel or not panel.visible:
+		return out
+	var stack: Array[Node] = [panel]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is Button and not (node is OptionButton) and not (node is CheckButton) and not (node is LinkButton):
+			var btn := node as Button
+			if btn.is_visible_in_tree():
+				var rect := btn.get_global_rect()
+				out[btn.text] = [rect.get_center().x, rect.get_center().y]
+		for child in node.get_children():
+			stack.append(child)
+	return out
+
 func _has_active_battle() -> bool:
 	if layout != Layout.BATTLE:
 		return SimEngine.resume_from_title
 	return not SimEngine._scenario_finished() and (
 		RTSNetwork.match_active or SimEngine.campaign != null or not SimEngine.units.is_empty())
 
+func _request_restart_mission() -> void:
+	if SimEngine.replay_playing:
+		was_paused = false
+		panel.hide()
+		RTSReplay.seek_to_tick(0)
+		SimEngine.paused = false
+		return
+	if SimEngine.campaign != null:
+		campaign_restart_requested.emit()
+		return
+	if SimEngine.is_coop():
+		if not RTSCoop.can_restart():
+			return
+		if _has_active_battle():
+			_leave_confirmation.ask("Restart mission?", "Restarting will discard progress in the current attempt.", _restart_coop_mission)
+		else:
+			_restart_coop_mission()
+
+func _restart_coop_mission() -> void:
+	if RTSCoop.restart_mission():
+		was_paused = false
+		panel.hide()
+
 func _request_surrender() -> void:
 	_leave_confirmation.ask("Surrender?", "Surrendering will end the current match.", _surrender)
 
 func _surrender() -> void:
-	if RTSNetwork.match_active:
+	if RTSCoop.active():
+		RTSCoop.surrender()
+	elif RTSNetwork.match_active:
 		RTSNetwork.surrender()
 	else:
-		SimEngine.surrender(1)
+		SimEngine.surrender(RTSCoop.seat() if SimEngine.is_coop() else 1)
 	panel.hide()
 	SimEngine.paused = false
 
@@ -249,17 +298,33 @@ func _open_editor() -> void:
 	get_tree().call_deferred("change_scene_to_file", "res://scenes/MapEditor.tscn")
 
 func _request_title() -> void:
-	if not _has_active_battle():
+	if SimEngine.replay_playing or not _has_active_battle():
 		_return_to_title()
 		return
 	var message := "You can resume this battle from the main menu."
-	if RTSNetwork.match_active:
+	if RTSCoop.active():
+		message = "This will leave the networked co-op session (your partner continues with an AI Commander)."
+	elif RTSNetwork.match_active:
 		message = "This will disconnect you from the current online match."
-	elif SimEngine.campaign != null:
+	elif SimEngine.campaign != null or SimEngine.is_coop():
 		message = "You can resume this mission from the main menu."
 	_leave_confirmation.ask("Return to the main menu?", message, _return_to_title)
 
 func _return_to_title() -> void:
+	if SimEngine.replay_playing:
+		RTSReplay.stop_playback()
+		SimEngine.resume_from_title = false
+		SimEngine.paused = true
+		get_tree().call_deferred("change_scene_to_file", "res://scenes/RTSStart.tscn")
+		return
+	if RTSReplay.recording_active and not RTSReplay.recording_saved and SimEngine.tick >= 15 * SimEngine.TICK_RATE:
+		RTSReplay.save_current_replay()
+	if RTSCoop.active():
+		RTSCoop.leave()
+		SimEngine.resume_from_title = false
+		SimEngine.paused = true
+		get_tree().call_deferred("change_scene_to_file", "res://scenes/RTSStart.tscn")
+		return
 	if RTSNetwork.match_active:
 		RTSNetwork.leave_match()
 		SimEngine.resume_from_title = false
@@ -322,8 +387,10 @@ func _create_scorecard() -> void:
 	table.add_theme_constant_override("h_separation", 24)
 	box.add_child(table)
 	_label(table, "Match totals").size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(table, "Commander 1" if RTSNetwork.watching_ai else "You").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_label(table, "Commander 2" if RTSNetwork.watching_ai else ("Opponent" if RTSNetwork.match_active else "AI")).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_score_col1 = _label(table, "Commander 1" if RTSNetwork.watching_ai else "You")
+	_score_col1.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_score_col2 = _label(table, "Commander 2" if RTSNetwork.watching_ai else ("Opponent" if RTSNetwork.match_active else "AI"))
+	_score_col2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var rows := {"crystal_collected": "Crystal collected", "aether_collected": "Aether collected",
 		"units_trained": "Units trained", "units_lost": "Units lost", "structures_built": "Structures completed"}
 	for key in rows:
@@ -349,21 +416,58 @@ func _open_result() -> void:
 		return
 	_leave_confirmation.dismiss()
 	panel.hide()
-	var seat := RTSNetwork.seat if RTSNetwork.match_active and not RTSNetwork.watching_ai else 1
+	var coop := SimEngine.is_coop()
+	var seat := RTSCoop.seat() if coop else (RTSNetwork.seat if RTSNetwork.match_active and not RTSNetwork.watching_ai else 1)
 	var opponent := 3 - seat
-	var outcome := "VICTORY" if state.winner == seat else ("DRAW" if state.winner == 0 else "DEFEAT")
-	if RTSNetwork.watching_ai and state.winner in [1, 2]:
+	if _score_col1 and _score_col2:
+		if coop and RTSCoop.watching_ai:
+			_score_col1.text = "AI Commander 1"
+			_score_col2.text = "AI Commander 2"
+		elif coop:
+			_score_col1.text = "You"
+			_score_col2.text = "AI Partner" if not state.get("ai_seats", []).is_empty() else "Partner"
+		elif RTSNetwork.watching_ai:
+			_score_col1.text = "Commander 1"
+			_score_col2.text = "Commander 2"
+		else:
+			_score_col1.text = "You"
+			_score_col2.text = "Opponent" if RTSNetwork.match_active else "AI"
+	var outcome := "VICTORY" if SimEngine.player_won(seat) else ("DRAW" if state.winner == 0 else "DEFEAT")
+	if not coop and RTSNetwork.watching_ai and state.winner in [1, 2]:
 		outcome = "COMMANDER %d WINS" % state.winner
 	_score_title.text = outcome
 	var seconds := floori(state.finished_tick * SimEngine.TICK_DT)
-	var reason := str(state.reason).capitalize() if state.reason != "all_structures_destroyed" else "Annihilation"
-	_score_detail.text = "%s vs %s   ·   %s   ·   %d:%02d" % [
-		RTSData.get_faction_name(SimEngine.players[seat].faction), RTSData.get_faction_name(SimEngine.players[opponent].faction),
-		reason, seconds / 60, seconds % 60]
+	if coop:
+		var coop_reasons := {
+			"temple_activated": "Lantern Activated",
+			"temple_destroyed": "Lantern Temple Fell",
+			"surrender": "Surrender",
+			"partner_disconnected": "Session Ended",
+			"all_players_disconnected": "Both Disconnected",
+			"partner_structures_destroyed": "Partner Lost All Structures",
+			"all_structures_destroyed": "All Structures Destroyed",
+		}
+		var coop_reason_str: String = str(coop_reasons.get(str(state.reason), str(state.reason).capitalize()))
+		if str(state.reason) in ["partner_structures_destroyed", "all_structures_destroyed"]:
+			var elim := int(state.get("eliminated_seat", 0))
+			if RTSCoop.watching_ai and elim in [1, 2]:
+				coop_reason_str = "Commander %d Lost All Structures" % elim
+			elif elim in [1, 2]:
+				coop_reason_str = "Partner Lost All Structures" if elim != seat else "All Your Structures Destroyed"
+		var diff_str: String = "Brutal+ %d" % int(state.get("intensity", 1)) if int(state.get("intensity", 0)) > 0 else str(state.get("difficulty", "medium")).capitalize()
+		_score_detail.text = "The Lantern Vault (%s)   ·   %s   ·   Wave %d/%d   ·   %d:%02d" % [
+			diff_str, coop_reason_str,
+			int(state.get("wave", 0)), int(state.get("wave_count", 9)), seconds / 60, seconds % 60]
+	else:
+		var reason := str(state.reason).capitalize() if state.reason != "all_structures_destroyed" else "Annihilation"
+		_score_detail.text = "%s vs %s   ·   %s   ·   %d:%02d" % [
+			RTSData.get_faction_name(SimEngine.players[seat].faction), RTSData.get_faction_name(SimEngine.players[opponent].faction),
+			reason, seconds / 60, seconds % 60]
 	for stat in _score_values:
-		_score_values[stat][0].text = str(state.scorecard[str(seat)][stat])
-		_score_values[stat][1].text = str(state.scorecard[str(opponent)][stat])
-	_rematch.visible = state.mode == "1p_vs_ai"
+		_score_values[stat][0].text = str(state.scorecard.get(str(seat), {}).get(stat, 0))
+		_score_values[stat][1].text = str(state.scorecard.get(str(opponent), {}).get(stat, 0))
+	_rematch.text = "Replay from 0:00" if SimEngine.replay_playing else "Rematch (Ctrl+Enter)"
+	_rematch.visible = SimEngine.replay_playing or state.mode == "1p_vs_ai" or (coop and RTSCoop.can_restart())
 	_show_results.show()
 	result_panel.show()
 
@@ -373,29 +477,51 @@ func reset_views() -> void:
 	result_panel.hide()
 	_show_results.hide()
 	var in_campaign := SimEngine.campaign != null
-	var online := RTSNetwork.match_active
-	_heading.text = "ONLINE MATCH" if online else "SKIRMISH"
+	var in_coop := SimEngine.is_coop()
+	var in_replay := SimEngine.replay_playing
+	var online := RTSNetwork.match_active or RTSCoop.active()
+	_heading.text = "REPLAY VIEWER" if in_replay else ("THE LANTERN VAULT" if in_coop else ("ONLINE MATCH" if RTSNetwork.match_active else "SKIRMISH"))
 	var mutator_count := 0
 	var active_difficulty := ""
-	if in_campaign:
+	if in_replay:
+		active_difficulty = "%s  ·  %d logged actions" % [
+			str(RTSReplay.playback_header.get("title", SimEngine.scenario_name)),
+			RTSReplay.playback_actions.size(),
+		]
+	elif in_campaign:
 		var index: int = SimEngine.campaign.mission_index
 		_heading.text = Campaign.MISSIONS[index].title.to_upper()
 		active_difficulty = "Difficulty  ·  %s" % SimEngine.campaign.difficulty.capitalize()
 		mutator_count = SimEngine.campaign.selected_mutators().size()
+	elif in_coop:
+		var cdiff: String = "Brutal+ %d" % int(SimEngine.match_state.get("intensity", 1)) if int(SimEngine.match_state.get("intensity", 0)) > 0 else str(SimEngine.match_state.get("difficulty", "medium")).capitalize()
+		active_difficulty = "Co-op%s  ·  %s" % [" (Watch AI)" if RTSCoop.watching_ai else "", cdiff]
+		mutator_count = SimEngine.match_state.get("mutators", []).size()
 	elif SimEngine.match_state.get("mode") in ["1p_vs_ai", "online_ai_1v1"]:
 		active_difficulty = "Current AI difficulty  ·  %s" % str(SimEngine.match_state.difficulty).capitalize()
 	_difficulty_summary.text = active_difficulty
 	_difficulty_summary.visible = not active_difficulty.is_empty()
 	_mutator_summary.visible = mutator_count > 0
-	_mutator_summary.text = "Mutators  ·  %d active" % mutator_count
+	if in_coop and mutator_count > 0:
+		var mnames := PackedStringArray()
+		for m in SimEngine.match_state.get("mutators", []):
+			mnames.append(str(m.get("name", "")))
+		_mutator_summary.text = "Mutators  ·  " + ", ".join(mnames)
+	else:
+		_mutator_summary.text = "Mutators  ·  %d active" % mutator_count
 	_difficulty_summary.get_parent().visible = _difficulty_summary.visible or _mutator_summary.visible
-	_skirmish_options.visible = not in_campaign and not online
-	_start_button.visible = not in_campaign and not online
-	_surrender_button.visible = not in_campaign and not RTSNetwork.watching_ai
-	_surrender_button.disabled = online and SimEngine._scenario_finished()
-	_editor_button.visible = not in_campaign and not online
-	speed.get_parent().visible = not online
-	_retry_mission.visible = in_campaign
+	_skirmish_options.visible = not in_campaign and not in_coop and not online and not in_replay
+	_start_button.visible = not in_campaign and not in_coop and not online and not in_replay
+	_surrender_button.visible = not in_campaign and not RTSNetwork.watching_ai and not RTSCoop.watching_ai and not in_replay
+	_surrender_button.disabled = (online or in_coop) and SimEngine._scenario_finished()
+	_editor_button.visible = not in_campaign and not in_coop and not online and not in_replay
+	speed.get_parent().visible = not online and not in_replay
+	if _coop_speed:
+		_coop_speed.get_parent().visible = (in_coop or in_replay) and not online
+	_retry_mission.text = "Restart replay" if in_replay else "Restart mission"
+	_retry_mission.visible = in_campaign or in_coop or in_replay
+	_retry_mission.disabled = (in_coop and not in_replay) and not RTSCoop.can_restart()
+	_retry_mission.tooltip_text = "Only the session host can restart a networked co-op mission." if _retry_mission.disabled else ""
 	var map_id: String = SimEngine.match_state.get("map_id", "")
 	if SimEngine.SKIRMISH_MAPS.has(map_id):
 		var map_index := map_option_ids().find(map_id)
@@ -411,7 +537,16 @@ func reset_views() -> void:
 	ai_faction.select(maxi(0, _faction_ids.find(choices.get("2", ""))))
 
 func restart() -> void:
+	if SimEngine.replay_playing:
+		result_panel.hide()
+		was_paused = false
+		RTSReplay.seek_to_tick(0)
+		SimEngine.paused = false
+		return
 	if RTSNetwork.match_active:
+		return
+	if SimEngine.is_coop():
+		RTSCoop.restart_mission()
 		return
 	SimEngine.rematch()
 
@@ -499,22 +634,32 @@ func _on_health_selected(mode: int) -> void:
 
 func toggle() -> void:
 	result_panel.hide()
-	if RTSNetwork.match_active:
+	if RTSNetwork.match_active or RTSCoop.active():
 		panel.visible = not panel.visible
 		if panel.visible:
 			_surrender_button.disabled = SimEngine._scenario_finished()
+			if SimEngine.is_coop():
+				_retry_mission.disabled = not RTSCoop.can_restart()
+				_retry_mission.tooltip_text = "Only the session host can restart a networked co-op mission." if _retry_mission.disabled else ""
 			_resume_button.grab_focus()
 		return
 	if panel.visible:
 		panel.hide()
-		if SimEngine.campaign == null:
+		if SimEngine.campaign == null and not SimEngine.is_coop():
 			SimEngine.sim_speed = float(1 << speed.selected)
 		SimEngine.paused = was_paused
 	else:
+		if _coop_speed and SimEngine.is_coop():
+			var c_speeds := [1.0, 1.4, 2.0, 4.0, 8.0]
+			var best_idx := 0
+			for ci in range(c_speeds.size()):
+				if SimEngine.sim_speed >= c_speeds[ci] - 0.05:
+					best_idx = ci
+			_coop_speed.select(best_idx)
 		was_paused = SimEngine.paused
 		SimEngine.paused = true
 		panel.show()
-		(_resume_button if SimEngine.campaign != null else map_picker).grab_focus()
+		(_resume_button if (SimEngine.campaign != null or SimEngine.is_coop()) else map_picker).grab_focus()
 
 func _start() -> void:
 	var map_id := selected_map_id()

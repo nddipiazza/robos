@@ -1,5 +1,5 @@
 // Sky Sentry & Sky Sentry Defender (sky_sentry.glb & sky_sentry_defender.glb)
-// Starfall Command — Meridian Faction
+// Shtarcraft — Meridian Faction
 // Radius: 1.875 | Y-up, floor 0, faces -Z
 // - sky_sentry.glb: Heavy compact anti-air gunship with broad forward wings (MuzzleLeft, MuzzleRight)
 // - sky_sentry_defender.glb: Same ship with stowed wings and extended ventral targeting cannon (Muzzle)

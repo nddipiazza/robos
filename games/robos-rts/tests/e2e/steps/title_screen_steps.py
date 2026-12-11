@@ -53,9 +53,15 @@ def confirm_leave(context, heading):
 def confirm_title_replacement(context):
     state = menu_state(context)
     if state.get("resume_available"):
-        confirm_leave(context, {"campaign": "Start a campaign mission?", "scenarios": "Start a scenario?"}[state["page"]])
+        headings = {
+            "campaign": "Start a campaign mission?",
+            "scenarios": "Start a scenario?",
+            "coop": "Launch The Lantern Vault?",
+        }
+        confirm_leave(context, headings[state["page"]])
 
 
+@given("Shtarcraft is idle on the title screen")
 @given("Starfall Command is idle on the title screen")
 def fresh_title(context):
     title_page(context, "main")
@@ -74,8 +80,18 @@ def capture_title(context):
 def choose_title(context, choice):
     state = menu_state(context)
     assert state["page"] == "main", state
-    positions = {"Campaign": 398, "Skirmish": 472, "Scenarios": 546, "Map Editor": 620, "Settings": 714}
-    click(context, 275, positions[choice] + (74 if state["resume_available"] else 0))
+    controls = state.get("menu_controls", {})
+    key_map = {
+        "Campaign": "nav_campaign",
+        "Co-op": "nav_coop",
+        "Skirmish": "nav_skirmish",
+        "Scenarios": "nav_scenarios",
+        "Map Editor": "editor",
+        "Settings": "settings",
+    }
+    control_id = key_map[choice]
+    assert control_id in controls, (choice, controls)
+    click(context, *controls[control_id])
 
 
 @given('the title shows the "{page}" page')
@@ -131,9 +147,10 @@ def prepare_branching_profile(context):
 
 @when("the commander selects New Campaign from More")
 def select_new_campaign(context):
-    click(context, 815, 387)
-    key(context, "Down")
-    key(context, "Enter")
+    state = menu_state(context)
+    controls = state.get("menu_controls", {})
+    assert "campaign_new" in controls, state
+    click(context, *controls["campaign_new"])
     wait_for(lambda: menu_state(context), lambda state: state.get("confirmation") == "Start a new campaign?")
 
 
@@ -361,9 +378,14 @@ def remember_match(context):
 
 @when("the commander returns to the title from the battlefield")
 def return_to_title(context):
+    is_coop = context.client.get_observation().get("match", {}).get("mode") == "coop"
     key(context, "F8")
-    for _ in range(3):
-        key(context, "Tab", shift=True)
+    if is_coop:
+        for _ in range(3):
+            key(context, "Tab")
+    else:
+        for _ in range(3):
+            key(context, "Tab", shift=True)
     key(context, "Enter")
     confirm_leave(context, "Return to the main menu?")
     title_page(context, "main")
@@ -423,3 +445,26 @@ def practice_loaded(context):
 @then("the map editor is open")
 def editor_loaded(context):
     wait_for(lambda: context.client.editor("state"), lambda state: state.get("ok"))
+
+
+@when("the commander launches The Lantern Vault from the Co-op lobby")
+def launch_coop_from_lobby(context):
+    state = menu_state(context)
+    assert state.get("page") == "coop", state
+    assert context.client.screenshot(str(context.reports_dir / "coop-lobby.png"))["ok"]
+    controls = state.get("menu_controls", {})
+    assert "coop_play" in controls, state
+    click(context, *controls["coop_play"])
+    if state.get("resume_available"):
+        confirm_leave(context, "Launch The Lantern Vault?")
+
+
+@then("The Lantern Vault is running with an AI partner")
+def coop_running_with_ai(context):
+    wait_for(lambda: menu_state(context), lambda state: "selected" in state)
+    obs = context.client.get_observation()
+    match = obs.get("match", {})
+    assert match.get("mode") == "coop" and match.get("status") == "playing", match
+    assert 2 in match.get("ai_seats", []), match
+    assert any(u["unit_type"] == "lantern_temple" for u in obs.get("units", [])), obs
+    assert not context.client.health()["paused"]

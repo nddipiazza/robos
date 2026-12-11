@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Deterministic Standalone Procedural GLB Generator for Starfall Command
+ * Deterministic Standalone Procedural GLB Generator for Shtarcraft
  * Faction: Aurelian Concord — Industry & Defense Structures
  *
  * Outputs (in target directory, default __dirname):

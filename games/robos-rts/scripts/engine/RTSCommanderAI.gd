@@ -4,10 +4,77 @@ var skirmish_ai = preload("res://scripts/engine/RTSSkirmishAI.gd").new()
 const CommanderView = preload("res://scripts/engine/RTSCommanderView.gd")
 const HOWITZER_REDEPLOY_TICKS := 2 * 64
 const HOWITZER_IDLE_TICKS := 4 * 64
+const ENEMY_MEMORY_TTL_TICKS := 28 * 64
+const ALERT_MEMORY_TTL_TICKS := 14 * 64
 
 var _views := {}
+var _enemy_memory: Dictionary = {}
+var _recent_alerts: Dictionary = {}
 var record_orders := false
 var recorded_orders: Array = []
+var recorded_accepted_orders: int = 0
+
+func _ready() -> void:
+	if not SimEngine.unit_damaged.is_connected(_on_unit_damaged):
+		SimEngine.unit_damaged.connect(_on_unit_damaged)
+	if not SimEngine.rock_attacked.is_connected(_on_rock_attacked):
+		SimEngine.rock_attacked.connect(_on_rock_attacked)
+	if not SimEngine.scenario_loaded.is_connected(_on_scenario_loaded):
+		SimEngine.scenario_loaded.connect(_on_scenario_loaded)
+
+func _on_scenario_loaded(_scenario_name: String) -> void:
+	_views.clear()
+	_enemy_memory.clear()
+	_recent_alerts.clear()
+
+func _push_alert(pid: int, pos: Vector2, kind: String) -> void:
+	if pid <= 0:
+		return
+	var arr: Array = _recent_alerts.get(pid, [])
+	for idx in range(arr.size() - 1, -1, -1):
+		var prev: Dictionary = arr[idx]
+		if SimEngine.tick - int(prev.get("tick", 0)) > ALERT_MEMORY_TTL_TICKS:
+			arr.remove_at(idx)
+		elif (prev.get("pos", Vector2.ZERO) as Vector2).distance_to(pos) <= 16.0 and str(prev.get("kind", "")) == kind:
+			prev["tick"] = SimEngine.tick
+			prev["pos"] = pos
+			_recent_alerts[pid] = arr
+			return
+	arr.append({"pos": pos, "tick": SimEngine.tick, "kind": kind})
+	_recent_alerts[pid] = arr
+
+func _on_unit_damaged(owner_id: int, pos: Vector2) -> void:
+	if SimEngine.is_coop():
+		if owner_id in [1, 2, 4]:
+			_push_alert(1, pos, "damage")
+			_push_alert(2, pos, "damage")
+	elif owner_id in [1, 2, 3]:
+		_push_alert(owner_id, pos, "damage")
+
+func _on_rock_attacked(_rock_tag: int, attacker_owner: int, pos: Vector2) -> void:
+	if SimEngine.is_coop():
+		if attacker_owner == 3:
+			_push_alert(1, pos, "rock_breach")
+			_push_alert(2, pos, "rock_breach")
+	else:
+		for pid in [1, 2, 3]:
+			if pid != attacker_owner and SimEngine.can_see_position(pid, pos):
+				_push_alert(pid, pos, "rock_breach")
+
+func recent_alerts_for(pid: int) -> Array:
+	var arr: Array = _recent_alerts.get(pid, [])
+	for idx in range(arr.size() - 1, -1, -1):
+		if SimEngine.tick - int(arr[idx].get("tick", 0)) > ALERT_MEMORY_TTL_TICKS:
+			arr.remove_at(idx)
+	_recent_alerts[pid] = arr
+	return arr
+
+func _notify_replay_camera(pid: int) -> void:
+	if SimEngine.replay_playing or not has_node("/root/RTSReplay"):
+		return
+	var view := _view(pid)
+	if view.center.is_finite():
+		get_node("/root/RTSReplay").record_camera_state(pid, view.center, view.active_selection)
 
 func _view(pid: int) -> RefCounted:
 	if not _views.has(pid):
@@ -16,7 +83,12 @@ func _view(pid: int) -> RefCounted:
 
 func look_at(pid: int, point: Vector2) -> bool:
 	var difficulty: String = player_directives.get(pid, {}).get("difficulty", "hard")
-	return _view(pid).focus(point, SimEngine.tick, {"easy": 256, "normal": 128, "hard": 64}[difficulty])
+	var view := _view(pid)
+	var prev_center: Vector2 = view.center
+	var ok: bool = view.focus(point, SimEngine.tick, {"easy": 256, "normal": 128, "hard": 64}[difficulty])
+	if view.center != prev_center:
+		_notify_replay_camera(pid)
+	return ok
 
 func sees_enemy(pid: int, enemy: Dictionary) -> bool:
 	# A visible minimap contact can prompt a pan. Read its details on screen.
@@ -27,6 +99,142 @@ func is_on_camera(pid: int, point: Vector2) -> bool:
 
 func camera_center(pid: int) -> Vector2:
 	return _view(pid).center
+
+func camera_rect(pid: int) -> Rect2:
+	var c: Vector2 = camera_center(pid)
+	if not c.is_finite():
+		return Rect2()
+	return Rect2(c - CommanderView.HALF_VIEW, CommanderView.HALF_VIEW * 2.0)
+
+func active_selection_for(pid: int) -> Array:
+	return _view(pid).active_selection
+
+func release_completed_pan(pid: int) -> void:
+	var view := _view(pid)
+	if SimEngine.tick >= view.ready_tick:
+		view.acted(SimEngine.tick)
+
+func update_sc2_intel(pid: int, _interest_points: Array = []) -> Dictionary:
+	var mem: Dictionary = _enemy_memory.get(pid, {})
+	for raw_tag in mem.keys():
+		var t: int = int(raw_tag)
+		var entry: Dictionary = mem[raw_tag]
+		if SimEngine.tick - int(entry.get("tick", 0)) > ENEMY_MEMORY_TTL_TICKS:
+			mem.erase(raw_tag)
+			continue
+		var last_pt: Vector2 = entry.get("pos", Vector2.ZERO)
+		if SimEngine.can_see_position(pid, last_pt):
+			var live_u: Dictionary = SimEngine.units.get(t, {})
+			if live_u.is_empty() or float(live_u.get("hp", 0.0)) <= 0.0 or not SimEngine.can_see_unit(pid, live_u):
+				mem.erase(raw_tag)
+	for e in SimEngine.units.values():
+		if float(e.get("hp", 0.0)) <= 0.0 or bool(e.get("is_destructible_rock", false)):
+			continue
+		if not SimEngine.is_hostile_contact(pid, e) or not SimEngine.can_see_unit(pid, e):
+			continue
+		var epos: Vector2 = e.pos
+		var on_cam: bool = is_on_camera(pid, epos)
+		var prev_entry: Dictionary = mem.get(int(e.tag), {})
+		if on_cam:
+			var w: Dictionary = SimEngine._active_weapon(e)
+			var w_dmg: float = float(w.get("damage", 6.0))
+			var w_per: float = maxf(0.15, float(w.get("period", 1.0)))
+			var dps_est: float = maxf(2.5, w_dmg / w_per)
+			var ehp_est: float = maxf(20.0, float(e.get("hp", 1.0)) + float(e.get("shields", 0.0)) + float(e.get("armor", 0.0)) * 12.0)
+			var utype: String = str(e.get("unit_type", ""))
+			mem[int(e.tag)] = {
+				"tag": int(e.tag),
+				"pos": epos,
+				"unit_type": utype,
+				"attributes": (e.get("attributes", []) as Array).duplicate(),
+				"flight_height": float(e.get("flight_height", 0.0)),
+				"is_borer": (utype == "vault_borer"),
+				"is_structure": bool(e.get("is_structure", false)),
+				"is_worker": bool(e.get("is_worker", false)),
+				"cloaked": bool(e.get("cloaked", false)) or bool(e.get("burrowed", false)),
+				"combat_value": dps_est * ehp_est,
+				"detailed": true,
+				"tick": SimEngine.tick,
+			}
+		else:
+			var entry_out: Dictionary = prev_entry.duplicate() if not prev_entry.is_empty() else {
+				"tag": int(e.tag),
+				"unit_type": "unknown",
+				"attributes": [],
+				"flight_height": 0.0,
+				"is_borer": false,
+				"is_structure": false,
+				"is_worker": false,
+				"cloaked": false,
+				"combat_value": 180.0,
+				"detailed": false,
+			}
+			entry_out["pos"] = epos
+			entry_out["tick"] = SimEngine.tick
+			mem[int(e.tag)] = entry_out
+	_enemy_memory[pid] = mem
+
+	var contacts: Array[Dictionary] = []
+	var spotted_borer: Dictionary = {}
+	var air_weight: float = 0.0
+	var armored_weight: float = 0.0
+	var light_weight: float = 0.0
+	var total_threat: float = 0.0
+	var air_count: int = 0
+	var armored_count: int = 0
+	var light_count: int = 0
+	var stealth_alert: bool = false
+	var stealth_pos: Vector2 = Vector2.ZERO
+	for raw_entry in mem.values():
+		var item: Dictionary = (raw_entry as Dictionary).duplicate()
+		var itag: int = int(item.get("tag", 0))
+		var live_unit: Dictionary = SimEngine.units.get(itag, {})
+		var live_vis: bool = not live_unit.is_empty() and float(live_unit.get("hp", 0.0)) > 0.0 and SimEngine.can_see_unit(pid, live_unit)
+		item["live_visible"] = live_vis
+		if live_vis:
+			item["pos"] = live_unit.pos
+		if bool(item.get("is_structure", false)) or bool(item.get("is_worker", false)):
+			continue
+		contacts.append(item)
+		var val: float = float(item.get("combat_value", 180.0))
+		total_threat += val
+		if bool(item.get("is_borer", false)):
+			if spotted_borer.is_empty() or (live_vis and not bool(spotted_borer.get("live_visible", false))):
+				spotted_borer = item
+		if float(item.get("flight_height", 0.0)) > 0.0:
+			air_weight += val
+			air_count += 1
+		else:
+			var attrs: Array = item.get("attributes", [])
+			if "Armored" in attrs or "Massive" in attrs:
+				armored_weight += val
+				armored_count += 1
+			if "Light" in attrs:
+				light_weight += val
+				light_count += 1
+		if bool(item.get("cloaked", false)):
+			stealth_alert = true
+			stealth_pos = item.get("pos", Vector2.ZERO)
+	var unseen_clue: Dictionary = SimEngine.unseen_weapon_hits.get(pid, {})
+	if not unseen_clue.is_empty() and SimEngine.tick - int(unseen_clue.get("tick", -9999)) <= 6 * 64:
+		var cpos: Vector2 = unseen_clue.get("pos", Vector2.ZERO)
+		if SimEngine.can_see_position(pid, cpos):
+			stealth_alert = true
+			stealth_pos = cpos
+	return {
+		"contacts": contacts,
+		"spotted_borer": spotted_borer,
+		"air_weight": air_weight,
+		"armored_weight": armored_weight,
+		"light_weight": light_weight,
+		"total_threat": total_threat,
+		"air_count": air_count,
+		"armored_count": armored_count,
+		"light_count": light_count,
+		"stealth_alert": stealth_alert,
+		"stealth_pos": stealth_pos,
+		"alerts": recent_alerts_for(pid),
+	}
 
 func observed_enemy_buildings(pid: int) -> Array:
 	var view := _view(pid)
@@ -49,13 +257,20 @@ func observed_enemy_buildings(pid: int) -> Array:
 
 func issue_order(tags: Array, command: String, point := Vector2.ZERO, target_tag := 0,
 		extra := "", queued := false, stay_on_route := false) -> Dictionary:
-	var actor: Dictionary = SimEngine.units.get(int(tags[0]), {}) if not tags.is_empty() else {}
+	var actor: Dictionary = {}
+	for raw_tag in tags:
+		var cand: Dictionary = SimEngine.units.get(int(raw_tag), {})
+		if not cand.is_empty() and float(cand.get("hp", 0.0)) > 0.0:
+			actor = cand
+			break
 	if actor.is_empty():
 		return {"ok": false}
 	var pid: int = actor.owner
 	var view := _view(pid)
 	var ground_move := command in ["move", "attack_move", "patrol"] and target_tag == 0
 	var target_type: String = RTSData.get_ability_def(command).get("target", "none")
+	if command == "calldown_aegis_overcharge" and point != Vector2.ZERO:
+		target_type = "point"
 	var targeted := target_tag != 0 or ground_move or command.begins_with("build_") or target_type != "none"
 	var visible_unit_target := false
 	if target_tag != 0:
@@ -85,6 +300,7 @@ func issue_order(tags: Array, command: String, point := Vector2.ZERO, target_tag
 	if chosen.is_empty():
 		look_at(pid, actor.pos)
 		return {"ok": false, "camera_pending": true}
+	view.active_selection = chosen.duplicate()
 	if targeted and not view.contains(point, SimEngine.tick):
 		if view.contains(actor.pos, SimEngine.tick) and not view.selection_pan:
 			view.acted(SimEngine.tick)
@@ -95,18 +311,25 @@ func issue_order(tags: Array, command: String, point := Vector2.ZERO, target_tag
 	if record_orders:
 		recorded_orders.append([chosen, command, point.x, point.y, target_tag, extra, queued, stay_on_route])
 	if result.ok:
+		if record_orders:
+			recorded_accepted_orders += 1
 		view.acted(SimEngine.tick)
+		_notify_replay_camera(pid)
 	return result
 
 func set_defense_intercept(soldier: Dictionary, center: Vector2, radius_squared: float) -> void:
 	soldier.orders[0]["_defense_intercept"] = {"origin": soldier.pos, "center": center, "radius_squared": radius_squared}
 	if record_orders:
 		recorded_orders.append(["intercept", soldier.tag, center.x, center.y, radius_squared])
+	if SimEngine._sim_tick_phase == "ai" and not SimEngine.replay_playing and has_node("/root/RTSReplay"):
+		get_node("/root/RTSReplay").record_ai_modifier("intercept", int(soldier.tag), center, radius_squared)
 
 func set_attack_arrival(soldier: Dictionary) -> void:
 	soldier.orders[0]["arrival_radius"] = 0.45
 	if record_orders:
 		recorded_orders.append(["arrival", soldier.tag])
+	if SimEngine._sim_tick_phase == "ai" and not SimEngine.replay_playing and has_node("/root/RTSReplay"):
+		get_node("/root/RTSReplay").record_ai_modifier("arrival", int(soldier.tag))
 
 func harvest(worker: Dictionary, preferred: Dictionary = {}) -> Dictionary:
 	var patch := SimEngine._worker_crystal(worker, preferred)
@@ -116,6 +339,26 @@ func harvest(worker: Dictionary, preferred: Dictionary = {}) -> Dictionary:
 
 func set_skirmish_directive(pid: int, difficulty: String, strategy: String) -> void:
 	player_directives[pid] = {"enabled": true, "mode": "skirmish", "difficulty": difficulty, "strategy": strategy}
+
+func set_coop_partner(pid: int, enabled: bool, difficulty: String = "medium") -> void:
+	var mapped := "easy" if difficulty == "easy" else ("hard" if difficulty in ["hard", "brutal", "brutal_plus"] else "normal")
+	player_directives[pid] = {
+		"enabled": enabled,
+		"mode": "coop_partner" if enabled else "idle",
+		"difficulty": mapped,
+		"strategy": "balanced",
+		"use_surge": true,
+	}
+	if SimEngine.is_coop():
+		var seats: Array = []
+		for s in [1, 2]:
+			if is_coop_partner(s):
+				seats.append(s)
+		SimEngine.match_state["ai_seats"] = seats
+
+func is_coop_partner(pid: int) -> bool:
+	var cfg: Dictionary = player_directives.get(pid, {})
+	return bool(cfg.get("enabled", false)) and str(cfg.get("mode", "")) == "coop_partner"
 
 # RTSCommanderAI.gd — Built-in scripted AI director (the same directives are exposed over the bot API)
 # Supports all 3 Factions (Player 1 = Humans, Player 2 = Monsters, Player 3 = Aliens):
@@ -135,6 +378,8 @@ var player_directives: Dictionary = {
 
 func configure_from_scenario(directives: Array) -> void:
 	_views.clear()
+	_enemy_memory.clear()
+	_recent_alerts.clear()
 	player_directives = {
 		1: {"enabled": false, "mode": "idle", "target_pos": Vector2(64.0, 48.0)},
 		2: {"enabled": false, "mode": "idle", "target_pos": Vector2(36.0, 48.0)},
@@ -173,16 +418,30 @@ func step_ai(_dt: float) -> void:
 				var site: Dictionary = SimEngine.match_state.starts[start[str(pid)]]
 				view.center = Vector2(site.x, site.y)
 			else:
+				var fallback_pos: Vector2 = Vector2.INF
 				for unit in SimEngine.units.values():
 					if unit.owner == pid:
-						view.center = unit.pos
-						break
+						if bool(unit.is_structure):
+							view.center = unit.pos
+							break
+						elif not fallback_pos.is_finite():
+							fallback_pos = unit.pos
+				if not view.center.is_finite() and fallback_pos.is_finite():
+					view.center = fallback_pos
+			if view.center.is_finite():
+				_notify_replay_camera(pid)
 		var mode = str(cfg.get("mode", "idle"))
 		match mode:
 			"skirmish":
 				if SimEngine.tick % 16 == 0:
 					_run_howitzer_micro(pid, false)
 				skirmish_ai.step_player(pid, cfg)
+			"coop_partner":
+				var pending_pan: bool = (cfg as Dictionary).has("pending_order")
+				if SimEngine.tick % 16 == 0 and not pending_pan:
+					_run_coop_howitzer_breach_escape(pid)
+					_run_stutter_step_kite(pid, true, true)
+				skirmish_ai.step_coop_partner(pid, cfg)
 			"stutter_step_kite", "kiting":
 				_run_stutter_step_kite(pid, bool(cfg.get("use_surge", true)))
 			"phase_skirmisher_micro", "alien_micro", "phase_micro":
@@ -195,18 +454,33 @@ func step_ai(_dt: float) -> void:
 			"emplace_defend":
 				_run_howitzer_micro(pid, true)
 
-func _run_stutter_step_kite(pid: int, use_surge: bool) -> void:
-	var enemies: Array[Dictionary] = []
+func _run_stutter_step_kite(pid: int, use_surge: bool, current_screen_only: bool = false) -> void:
 	var my_ranged: Array[Dictionary] = []
 	for u in SimEngine.units.values():
-		if u["hp"] <= 0.0:
-			continue
-		if u["owner"] != pid and sees_enemy(pid, u) and not u["is_structure"]:
-			enemies.append(u)
-		elif u["owner"] == pid and u["unit_type"] in ["rifleman", "breacher"]:
-			my_ranged.append(u)
+		if u["hp"] > 0.0 and u["owner"] == pid and u["unit_type"] in ["rifleman", "breacher"]:
+			if not current_screen_only or is_on_camera(pid, u["pos"]):
+				my_ranged.append(u)
+	if my_ranged.is_empty():
+		return
 
-	if enemies.is_empty() or my_ranged.is_empty():
+	var enemies: Array[Dictionary] = []
+	for e in SimEngine.units.values():
+		if e["hp"] <= 0.0 or e["owner"] == pid or e["is_structure"]:
+			continue
+		if not SimEngine.is_hostile_contact(pid, e) or not SimEngine.can_see_unit(pid, e):
+			continue
+		var near_bio: bool = false
+		for bio in my_ranged:
+			if (bio["pos"] as Vector2).distance_squared_to(e["pos"]) <= 25.0 * 25.0:
+				near_bio = true
+				break
+		if not near_bio:
+			continue
+		var visible_on_screen: bool = is_on_camera(pid, e["pos"]) if current_screen_only else sees_enemy(pid, e)
+		if visible_on_screen:
+			enemies.append(e)
+
+	if enemies.is_empty():
 		return
 
 	for u in my_ranged:
@@ -217,7 +491,9 @@ func _run_stutter_step_kite(pid: int, use_surge: bool) -> void:
 			if d < closest_d:
 				closest_d = d
 				closest_e = e
-		if closest_e.is_empty():
+		if closest_e.is_empty() or closest_d > 24.0:
+			continue
+		if not is_on_camera(pid, u["pos"]):
 			continue
 
 		if use_surge and closest_d <= 15.0 and u["surge_timer"] <= 0.0 and u["hp"] > 20.0:
@@ -230,7 +506,9 @@ func _run_stutter_step_kite(pid: int, use_surge: bool) -> void:
 			var kite_pos = u["pos"] + away_dir * 5.0
 			issue_order([u["tag"]], "move", kite_pos)
 		elif u["weapon_cooldown"] <= 0.05 and u["attack_state"] == "idle":
-			issue_order([u["tag"]], "attack_target", closest_e["pos"], closest_e["tag"])
+			var already_targeting: bool = int(u.get("attack_target_tag", 0)) == int(closest_e["tag"]) or (not u["orders"].is_empty() and int(u["orders"][0].get("target_tag", 0)) == int(closest_e["tag"]))
+			if not already_targeting:
+				issue_order([u["tag"]], "attack_target", closest_e["pos"], closest_e["tag"])
 
 func _run_phase_skirmisher_micro(pid: int, fallback_target: Vector2) -> void:
 	var enemies: Array[Dictionary] = []
@@ -325,6 +603,15 @@ func _run_howitzer_micro(pid: int, defend: bool) -> void:
 	for gun in SimEngine.units.values():
 		if gun.owner == pid and gun.unit_type in ["howitzer", "howitzer_emplaced"] and not gun.get("hold_fire", false):
 			_evaluate_howitzer(gun, mortar, defend)
+
+func _run_coop_howitzer_breach_escape(pid: int) -> void:
+	# In Co-op defense, RTSSkirmishAI._step_coop_tactical_sc2 manages Howitzer emplacement posts;
+	# only intervene here if an already-emplaced Howitzer on the active screen is overrun inside mortar minimum range.
+	var mortar: Dictionary = RTSData.get_unit_def("howitzer_emplaced").weapon
+	for gun in SimEngine.units.values():
+		if gun.owner == pid and gun.unit_type == "howitzer_emplaced" and not gun.get("hold_fire", false):
+			if is_on_camera(pid, gun.pos) and SimEngine.tick - int(gun.get("last_siege_toggle_tick", -9999)) >= 6 * 64:
+				_evaluate_howitzer(gun, mortar, true)
 
 func _evaluate_howitzer(gun: Dictionary, mortar: Dictionary, defend: bool) -> void:
 	var deployed: bool = gun.unit_type == "howitzer_emplaced"

@@ -1,6 +1,6 @@
 extends Control
 
-# RTSDecisionTreeConsole.gd — Interactive Starfall Command Play Decision Tree &
+# RTSDecisionTreeConsole.gd — Interactive Shtarcraft Play Decision Tree &
 # Wings of Liberty-Style Split-Choice Deck ("Choose Your Side" + Cutscene Theater Router).
 
 signal play_cutscene_requested(cutscene_id: String, return_branch_id: String)
@@ -22,7 +22,7 @@ var _status_banner: Label
 
 const DAG_NODES := [
 	{"id": "story:intro_cinematic", "col": 0, "row": 0, "title": "Opening: The Deal", "sub": "+ Saloon Whiskey", "kind": "story", "cutscene": "intro_cinematic", "req": ""},
-	{"id": "story:arc_1_vesper", "col": 0, "row": 1, "title": "Act I: Old Times", "sub": "Rook Reunion", "kind": "story", "cutscene": "arc_1_vesper", "req": "campaign-cut-the-signal"},
+	{"id": "story:arc_1_vesper", "col": 0, "row": 1, "title": "Act I: Old Times", "sub": "Trychus Reunion", "kind": "story", "cutscene": "arc_1_vesper", "req": "campaign-cut-the-signal"},
 	{"id": "story:arc_2_dawn", "col": 0, "row": 2, "title": "Escape Dawn Reach", "sub": "Board Starfall", "kind": "story", "cutscene": "arc_2_dawn", "req": "campaign-hold-for-dawn"},
 
 	{"id": "branch:haven", "col": 1, "row": 0, "title": "CHOICE I: HAVEN", "sub": "Save vs. Purge", "kind": "branch", "branch": "haven", "req": "campaign-ashfall"},
@@ -58,12 +58,12 @@ const DAG_EDGES := [
 
 const STORY_DESCRIPTIONS := {
 	"intro_cinematic": "Six-shot 3D Blackgate Penitentiary power-armor suit-up ('The Deal'), chained into Vesper Outpost Saloon ('Public Enemy') to kick off Operation 01.",
-	"arc_1_vesper": "After toppling the Vesper Gate relay, Corporal Rook strides into the saloon in Mk-IV Breacher armor with a lucrative Aurelian Relic contract at White Ridge.",
+	"arc_1_vesper": "After toppling the Vesper Gate relay, Corporal Trychus strides into the saloon in Mk-IV Breacher armor with a lucrative Aurelian Relic contract at White Ridge.",
 	"arc_2_dawn": "As Gnarl Brood swarms overrun Dawn Reach, MSV Starfall drops out of FTL overhead to clear the skies and welcome Vale's crew aboard the flagship.",
 	"neral_crystal_arrival": "Deck lights cut out aboard MSV Starfall as ancient Prelate Seer Neral delivers the Memory Crystal, revealing the apocalyptic fate awaiting a divided sector.",
 	"prophecy_epilogue": "Completing all four Memory Crystal visions reveals the Concord's glorious final stand and cements the Aurelian Relic as the sector's sole salvation.",
 	"rebellion_media_blitz": "Recovering Directorate broadcasts overrides FRN Studio 01 live on air, exposing Chancellor Morrow's betrayal of Dawn Reach and sparking capital uprisings.",
-	"cantina_bar_fight": "Tensions boil over in Deck 04 Cantina until Captain Vale short-circuits Rook's armor with the Jukebox power conduit and seals the Cinderfall alliance with Marshal Arden.",
+	"cantina_bar_fight": "Tensions boil over in Deck 04 Cantina until Captain Vale short-circuits Trychus's armor with the Jukebox power conduit and seals the Cinderfall alliance with Marshal Arden.",
 	"finale_fire_and_fury": "Holding a fallen soldier's dog tags beside the towering 5-piece Aurelian Relic, Captain Vale rallies every outlaw and trooper for thirty minutes of fire and fury.",
 	"arc_4_victory": "The fully charged Aurelian Relic unleashes a planetary nova across Cinderfall; Vale breaks Morrow's kill-order standoff in the crater and walks out into a golden sunrise.",
 }

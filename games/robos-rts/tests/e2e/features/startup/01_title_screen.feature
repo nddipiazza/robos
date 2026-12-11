@@ -1,7 +1,7 @@
 @title_screen
-Feature: Start and resume Starfall Command from its title screen
+Feature: Start and resume Shtarcraft from its title screen
   Scenario: The menu opens settings and starts a skirmish that can resume
-    Given Starfall Command is idle on the title screen
+    Given Shtarcraft is idle on the title screen
     And the title screen is captured
     When the commander clicks Settings on the title screen
     Then the title shows the "settings" page
@@ -17,6 +17,16 @@ Feature: Start and resume Starfall Command from its title screen
     Then the match is paused at the title
     When the commander presses "Enter"
     Then the same match and control group resume
+    When the commander returns to the title from the battlefield
+    Then the title shows the "main" page
+
+  @coop
+  Scenario: Co-op mode in the top navigation bar launches The Lantern Vault with an AI partner
+    Given the title shows the "main" page
+    When the commander clicks Co-op on the title screen
+    Then the title shows the "coop" page
+    When the commander launches The Lantern Vault from the Co-op lobby
+    Then The Lantern Vault is running with an AI partner
     When the commander returns to the title from the battlefield
     Then the title shows the "main" page
 

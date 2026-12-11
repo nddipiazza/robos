@@ -1,0 +1,568 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/ns/sdlc#",
+    "schema": "https://schema.org/",
+    "sh": "http://www.w3.org/ns/shacl#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "dcterms": "http://purl.org/dc/terms/"
+  },
+  "@graph": [
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSFaction",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSFaction",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Organization"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/Organization"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSFactionShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSFaction"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#factionKey"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSCommander",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSCommander",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Person"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/Person"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSCommanderShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSCommander"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#commanderKey"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#belongsToFaction"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#supplyRule"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#hasMasterySet"
+          },
+          "sh:minCount": 3
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#hasPrestigeTalent"
+          },
+          "sh:minCount": 4
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSHeroUnit",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSHeroUnit",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/GamePlayMode"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/GamePlayMode"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSHeroUnitShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSHeroUnit"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#unitKey"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#spawnTimeSec"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#reviveTimeSec"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#reviveLocation"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSTopBarSystem",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSTopBarSystem",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/SoftwareFeature"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/SoftwareFeature"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSTopBarSystemShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSTopBarSystem"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#resourceModel"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#castsCalldown"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSCalldownAbility",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSCalldownAbility",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Action"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/Action"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSCalldownAbilityShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSCalldownAbility"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#abilityKey"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#cooldownSec"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#targetScope"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSGlobalPassive",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSGlobalPassive",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/PropertyValue"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/PropertyValue"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSGlobalPassiveShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSGlobalPassive"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#allyShared"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#triggerCondition"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSStructure",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSStructure",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Place"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/Place"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSStructureShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSStructure"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#structureKey"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#belongsToFaction"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#techTier"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSCombatUnit",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSCombatUnit",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Product"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/Product"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSCombatUnitShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSCombatUnit"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#unitKey"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#belongsToFaction"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#combatDomain"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSUpgrade",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSUpgrade",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Action"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/Action"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSUpgradeShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSUpgrade"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#upgradeKey"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#researchedAt"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSMasteryPowerSet",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSMasteryPowerSet",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/ItemList"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/ItemList"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSMasteryPowerSetShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSMasteryPowerSet"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#setIndex"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#optionA"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#optionB"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#maxPoints"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSPrestigeTalent",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RTSPrestigeTalent",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/DefinedTerm"
+      },
+      "robos:refersFrom": {
+        "@id": "https://schema.org/DefinedTerm"
+      }
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#RTSPrestigeTalentShape",
+      "@type": "sh:NodeShape",
+      "sh:targetClass": {
+        "@id": "https://robos.dev/ns/sdlc#RTSPrestigeTalent"
+      },
+      "sh:property": [
+        {
+          "sh:path": {
+            "@id": "http://purl.org/dc/terms/title"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#prestigeTier"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#buffEffect"
+          },
+          "sh:minCount": 1
+        },
+        {
+          "sh:path": {
+            "@id": "https://robos.dev/ns/sdlc#penaltyEffect"
+          },
+          "sh:minCount": 1
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#belongsToFaction",
+      "@type": "rdf:Property",
+      "rdfs:label": "belongsToFaction",
+      "rdfs:comment": "Links a Co-op Commander, Structure, or CombatUnit to its parent Faction."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#controlsHero",
+      "@type": "rdf:Property",
+      "rdfs:label": "controlsHero",
+      "rdfs:comment": "Links a Co-op Commander to their playable revivable HeroUnit."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#operatesTopBar",
+      "@type": "rdf:Property",
+      "rdfs:label": "operatesTopBar",
+      "rdfs:comment": "Links a Co-op Commander to their orbital or arkship TopBarSystem."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#castsCalldown",
+      "@type": "rdf:Property",
+      "rdfs:label": "castsCalldown",
+      "rdfs:comment": "Links a TopBarSystem to each CalldownAbility it can invoke."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#emitsPassive",
+      "@type": "rdf:Property",
+      "rdfs:label": "emitsPassive",
+      "rdfs:comment": "Links a Co-op Commander to self-scoped or allied-shared GlobalPassive auras."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#trainsUnit",
+      "@type": "rdf:Property",
+      "rdfs:label": "trainsUnit",
+      "rdfs:comment": "Links a production Structure to the CombatUnit nodes it deploys or warps in."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#requiresTech",
+      "@type": "rdf:Property",
+      "rdfs:label": "requiresTech",
+      "rdfs:comment": "Links a Structure or CombatUnit to prerequisite tech-tree Structure nodes."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#researchesUpgrade",
+      "@type": "rdf:Property",
+      "rdfs:label": "researchesUpgrade",
+      "rdfs:comment": "Links a Structure to commander-specific Upgrade nodes researched there."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#modifiesUnit",
+      "@type": "rdf:Property",
+      "rdfs:label": "modifiesUnit",
+      "rdfs:comment": "Links an Upgrade to the CombatUnit nodes whose stats or abilities it enhances."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#morphsInto",
+      "@type": "rdf:Property",
+      "rdfs:label": "morphsInto",
+      "rdfs:comment": "Links a CombatUnit to an evolved or merged CombatUnit form."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#hasMasterySet",
+      "@type": "rdf:Property",
+      "rdfs:label": "hasMasterySet",
+      "rdfs:comment": "Links a Co-op Commander to each of its three 30-point MasteryPowerSet nodes."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#hasPrestigeTalent",
+      "@type": "rdf:Property",
+      "rdfs:label": "hasPrestigeTalent",
+      "rdfs:comment": "Links a Co-op Commander to its P0-P3 PrestigeTalent state mutator nodes."
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#mutatesState",
+      "@type": "rdf:Property",
+      "rdfs:label": "mutatesState",
+      "rdfs:comment": "Links a PrestigeTalent to Commander, TopBar, Hero, Passive, Structure, or Unit nodes it buffs, penalizes, or disables."
+    }
+  ]
+}

@@ -79,6 +79,7 @@ func _run() -> void:
 	check(patch.amount < 50 and neighbor.amount == 50 and sim.players[1].crystal_collected > 0, "Workers must get around a neighboring field to reach their assigned patch")
 	check(minimum_clearance >= -0.01, "Gathering workers must stay outside the deposits")
 	_check_mining_gap(sim)
+	_check_360_dropoff_and_pylon_gas_route(sim)
 
 	var scenario: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scenarios/frontier-hunters.jsonld"))
 	var covered := {}
@@ -140,3 +141,70 @@ func _check_mining_gap(sim: Node) -> void:
 			"The Pioneer mines the third patch and uses the gap on both legs (offset %.1f)" % skew)
 		check(outside_deposits and upper.amount == 50 and lower.amount == 50,
 			"The Pioneer stays outside both neighboring patches and mines only the designated patch")
+
+func _check_360_dropoff_and_pylon_gas_route(sim: Node) -> void:
+	# 1. All 8 directions around a Town Hall (360-degree mineral deposit on the facing side)
+	for faction_pair in [["heartstone", "mote"], ["colony_hub", "pioneer"], ["brood_nest", "forager"]]:
+		var hall_type: String = faction_pair[0]
+		var worker_type: String = faction_pair[1]
+		for dir_idx in range(8):
+			sim.reset_state(77 + dir_idx, 96, 96)
+			var center := Vector2(48.0, 48.0)
+			var hall: Dictionary = sim.spawn_unit(hall_type, 1, center)
+			var ang := float(dir_idx) * (TAU / 8.0)
+			var dir := Vector2.from_angle(ang)
+			var patch: Dictionary = sim.spawn_resource("crystal_field", center + dir * 16.0, 25)
+			var miner: Dictionary = sim.spawn_unit(worker_type, 1, center + dir * 9.0)
+			check(sim.issue_command([miner.tag], "harvest", patch.pos, patch.tag).ok,
+				"%s accepts harvest on side %d of %s" % [worker_type, dir_idx, hall_type])
+			var prev_cargo: int = 0
+			var deposit_pos: Vector2 = Vector2.INF
+			for _t in range(420):
+				sim.step_ticks(1)
+				var cur_cargo: int = int(miner.cargo_amount)
+				if prev_cargo > 0 and cur_cargo == 0:
+					deposit_pos = Vector2(miner.pos)
+					break
+				prev_cargo = cur_cargo
+			check(deposit_pos.is_finite() and int(sim.players[1].crystal_collected) == 5,
+				"%s deposits crystal from side %d of %s" % [worker_type, dir_idx, hall_type])
+			if deposit_pos.is_finite():
+				var deposit_dir: Vector2 = (deposit_pos - center).normalized()
+				check(deposit_dir.dot(dir) >= 0.88,
+					"%s deposits directly on the facing side %d of %s (dot=%.3f)" % [worker_type, dir_idx, hall_type, deposit_dir.dot(dir)])
+
+	# 2. Gas geyser right of Nexus/Heartstone with a Pylon (Resonator) blocking the straight horizontal ray:
+	#    Worker (even when initially entering from above the geyser!) must deposit on the RIGHT side of the
+	#    Heartstone rather than detouring above the Pylon to the TOP of the Heartstone.
+	for pylon_x in [35.4, 37.6]:
+		sim.reset_state(199, 96, 96)
+		var nexus: Dictionary = sim.spawn_unit("heartstone", 1, Vector2(28.0, 48.0))
+		var _pylon: Dictionary = sim.spawn_unit("resonator", 1, Vector2(pylon_x, 47.4))
+		var vent: Dictionary = sim.spawn_resource("aether_vent", Vector2(44.0, 48.0), 300)
+		var prism: Dictionary = sim.spawn_unit("aether_prism", 1, vent.pos)
+		var mote: Dictionary = sim.spawn_unit("mote", 1, Vector2(45.0, 42.0)) # Starts above the geyser!
+		check(sim.issue_command([mote.tag], "harvest", prism.pos, prism.tag).ok, "Mote accepts gas harvest right of Heartstone")
+
+		var prev_gas_cargo := 0
+		var deliveries := 0
+		var min_delivery_y := INF
+		var deposit_sides_ok := true
+		for _t in range(1100):
+			sim.step_ticks(1)
+			var cur_cargo := int(mote.cargo_amount)
+			if cur_cargo > 0:
+				min_delivery_y = minf(min_delivery_y, float(mote.pos.y))
+			if prev_gas_cargo > 0 and cur_cargo == 0:
+				deliveries += 1
+				# Must deposit on the right hemisphere of the Heartstone, never at the top (x ~ 28, y ~ 42)
+				if float(mote.pos.x) < float(nexus.pos.x) + float(nexus.radius) * 0.55:
+					deposit_sides_ok = false
+				if deliveries >= 3:
+					break
+			prev_gas_cargo = cur_cargo
+
+		check(deliveries >= 3 and int(sim.players[1].aether_collected) >= 12,
+			"Gas worker right of Heartstone completes 3+ gas trips around Pylon at x=%.1f (collected=%d)" % [pylon_x, int(sim.players[1].aether_collected)])
+		check(deposit_sides_ok and min_delivery_y > float(nexus.pos.y) - float(nexus.radius) - 0.35,
+			"Gas worker deposits on the right side of Heartstone instead of climbing above Pylon (x=%.1f) to top of Heartstone (min_y=%.2f vs top=%.2f)"
+			% [pylon_x, min_delivery_y, float(nexus.pos.y) - float(nexus.radius) - float(mote.radius)])

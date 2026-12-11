@@ -453,7 +453,7 @@ function validateSingleGLB(buffer, spec) {
 }
 
 export function runFullValidation(baseDir = __dirname) {
-  console.log('=== Starfall Command: Aurelian Concord GLB Validator ===\n');
+  console.log('=== Shtarcraft: Aurelian Concord GLB Validator ===\n');
   let allPassed = true;
 
   // 1. Validate on-disk GLB files

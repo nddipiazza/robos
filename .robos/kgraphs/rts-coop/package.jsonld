@@ -1,0 +1,3279 @@
+{
+  "@context": {
+    "c4": "https://c4model.com/ns#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "oslc": "http://open-services.net/ns/core#",
+    "oslc_am": "http://open-services.net/ns/am#",
+    "oslc_cm": "http://open-services.net/ns/cm#",
+    "oslc_qm": "http://open-services.net/ns/qm#",
+    "oslc_rm": "http://open-services.net/ns/rm#",
+    "pact": "https://pact.io/ns#",
+    "robos": "https://robos.dev/ns/sdlc#",
+    "robos:annotations": {
+      "@id": "robos:annotations",
+      "@type": "@json"
+    },
+    "robos:arguments": {
+      "@id": "robos:arguments",
+      "@type": "@json"
+    },
+    "robos:classification": {
+      "@container": "@set",
+      "@id": "robos:classification",
+      "@type": "@id"
+    },
+    "robos:evidence": {
+      "@container": "@set",
+      "@context": {
+        "line": {
+          "@id": "robos:sourceLine",
+          "@type": "xsd:integer"
+        },
+        "path": "robos:sourcePath",
+        "repository": "robos:sourceRepository",
+        "revision": "robos:sourceRevision",
+        "sha256": "robos:sourceHash",
+        "workingTreeStatus": "robos:workingTreeStatus"
+      },
+      "@id": "robos:evidence"
+    },
+    "robos:inputSchema": {
+      "@id": "robos:inputSchema",
+      "@type": "@json"
+    },
+    "robos:mcpServer": {
+      "@id": "robos:mcpServer",
+      "@type": "@id"
+    },
+    "robos:outputSchema": {
+      "@id": "robos:outputSchema",
+      "@type": "@json"
+    },
+    "robos:parameters": {
+      "@id": "robos:parameters",
+      "@type": "@json"
+    },
+    "robos:promptsProvided": {
+      "@container": "@set",
+      "@id": "robos:promptsProvided",
+      "@type": "@id"
+    },
+    "robos:protocolReference": {
+      "@id": "robos:protocolReference",
+      "@type": "@id"
+    },
+    "robos:provenance": {
+      "@id": "robos:provenance",
+      "@type": "@json"
+    },
+    "robos:relationshipEvidence": {
+      "@container": "@set",
+      "@context": {
+        "condition": "robos:condition",
+        "evidence": {
+          "@container": "@set",
+          "@context": {
+            "line": {
+              "@id": "robos:sourceLine",
+              "@type": "xsd:integer"
+            },
+            "path": "robos:sourcePath",
+            "repository": "robos:sourceRepository",
+            "revision": "robos:sourceRevision",
+            "sha256": "robos:sourceHash",
+            "workingTreeStatus": "robos:workingTreeStatus"
+          },
+          "@id": "robos:evidence"
+        },
+        "note": "dcterms:description",
+        "predicate": {
+          "@id": "robos:predicate",
+          "@type": "@vocab"
+        },
+        "status": "robos:evidenceStatus",
+        "target": {
+          "@id": "robos:target",
+          "@type": "@id"
+        }
+      },
+      "@id": "robos:relationshipEvidence"
+    },
+    "robos:resourcesProvided": {
+      "@container": "@set",
+      "@id": "robos:resourcesProvided",
+      "@type": "@id"
+    },
+    "robos:sourceSummary": {
+      "@id": "robos:sourceSummary",
+      "@type": "@json"
+    },
+    "robos:technologyReference": {
+      "@id": "robos:technologyReference",
+      "@type": "@id"
+    },
+    "robos:toolAnnotations": {
+      "@id": "robos:toolAnnotations",
+      "@type": "@json"
+    },
+    "schema": "https://schema.org/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#"
+  },
+  "@id": "urn:robos:package:rts-coop",
+  "@type": [
+    "robos:KGraphPackage"
+  ],
+  "dcterms:title": "rts-coop",
+  "robos:namespace": "robos.rts-coop",
+  "robos:nodes": [
+    {
+      "@id": "urn:robos:rts-coop:calldown:aegis-overcharge",
+      "@type": [
+        "robos:RTSCalldownAbility",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Applies a 200-damage absorption barrier for 20s to every friendly unit across BOTH allied commanders map-wide (up to 380 barrier / 38s with Mastery 1A; 25-energy 90s-CD targeted AoE on P3).",
+      "dcterms:title": "Aegis Overcharge",
+      "robos:abilityKey": "calldown_aegis_overcharge",
+      "robos:cooldownSec": 180,
+      "robos:energyCost": 50,
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:initialCoolupSec": 0,
+      "robos:modelName": "CalldownAegisOvercharge",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:targetScope": "allied_global"
+    },
+    {
+      "@id": "urn:robos:rts-coop:calldown:flagship-starfall",
+      "@type": [
+        "robos:RTSCalldownAbility",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Calls down Marshal Vale's flagship dreadnought The Starfall (60s timed life, 1500 HP, +2 allied damage aura) armed with Nova Cannon (300 damage), Tactical Jump, and Point Defense Drone.",
+      "dcterms:title": "Flagship Starfall",
+      "robos:abilityKey": "calldown_flagship_starfall",
+      "robos:cooldownSec": 360,
+      "robos:energyCost": 0,
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:initialCoolupSec": 120,
+      "robos:modelName": "CalldownFlagshipStarfall",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:targetScope": "ground_zone_visible"
+    },
+    {
+      "@id": "urn:robos:rts-coop:calldown:harrier-strike",
+      "@type": [
+        "robos:RTSCalldownAbility",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Summons 4 cloaked Dusk Harriers (60s timed life) that strafe the target zone for 75 splash damage on arrival and remain under commander control.",
+      "dcterms:title": "Dusk Harrier Airstrike",
+      "robos:abilityKey": "calldown_harrier_strike",
+      "robos:cooldownSec": 240,
+      "robos:energyCost": 0,
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:initialCoolupSec": 60,
+      "robos:modelName": "CalldownHarrierStrike",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:targetScope": "ground_zone_visible"
+    },
+    {
+      "@id": "urn:robos:rts-coop:calldown:orbital-lance",
+      "@type": [
+        "robos:RTSCalldownAbility",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Fires 5 precision orbital plasma lances from the Arkship dealing 50 AoE damage (+50 vs Armored) per shot (on P3 each shot also warps in a 15s Unbound Fanatic).",
+      "dcterms:title": "Orbital Strike",
+      "robos:abilityKey": "calldown_orbital_lance",
+      "robos:cooldownSec": 5,
+      "robos:energyCost": 50,
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:initialCoolupSec": 0,
+      "robos:modelName": "CalldownOrbitalLance",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:targetScope": "ground_zone_visible"
+    },
+    {
+      "@id": "urn:robos:rts-coop:calldown:power-matrix",
+      "@type": [
+        "robos:RTSCalldownAbility",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Projects a movable 16-radius psionic power and warp-in matrix anywhere on the battlefield (0 energy, 15s CD; on P2 costs 25 energy with 0s CD and teleports all friendly units inside the previous matrix).",
+      "dcterms:title": "Project Power Matrix",
+      "robos:abilityKey": "calldown_power_matrix",
+      "robos:cooldownSec": 15,
+      "robos:energyCost": 0,
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:initialCoolupSec": 0,
+      "robos:modelName": "CalldownPowerMatrix",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:targetScope": "global_map"
+    },
+    {
+      "@id": "urn:robos:rts-coop:calldown:solar-barrage",
+      "@type": [
+        "robos:RTSCalldownAbility",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Channels a 200-shell orbital siege bombardment across a 16-radius target zone over 9s for massive area denial.",
+      "dcterms:title": "Solar Bombardment",
+      "robos:abilityKey": "calldown_solar_barrage",
+      "robos:cooldownSec": 300,
+      "robos:energyCost": 0,
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:initialCoolupSec": 120,
+      "robos:modelName": "CalldownSolarBarrage",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:targetScope": "ground_zone_visible"
+    },
+    {
+      "@id": "urn:robos:rts-coop:commander:hierarch-neral",
+      "@type": [
+        "robos:RTSCommander",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Hierarch of the Aurelian Concord: global power-field commander starting at 200/200 supply with 3-charge universal warp-ins across all production tiers, allied Aegis Ward lethal-damage prevention, and the 200-energy Arkship Conduit.",
+      "dcterms:title": "Hierarch Neral",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:commanderKey": "hierarch_neral",
+      "robos:commanderTitle": "Hierarch of the Concord",
+      "robos:emitsPassive": [
+        {
+          "@id": "urn:robos:rts-coop:passive:aegis-ward"
+        },
+        {
+          "@id": "urn:robos:rts-coop:passive:glory-of-the-concord"
+        },
+        {
+          "@id": "urn:robos:rts-coop:passive:swift-retribution"
+        }
+      ],
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:hasHeroUnit": false,
+      "robos:hasMasterySet": [
+        {
+          "@id": "urn:robos:rts-coop:mastery:neral-set-1"
+        },
+        {
+          "@id": "urn:robos:rts-coop:mastery:neral-set-2"
+        },
+        {
+          "@id": "urn:robos:rts-coop:mastery:neral-set-3"
+        }
+      ],
+      "robos:hasPrestigeTalent": [
+        {
+          "@id": "urn:robos:rts-coop:prestige:neral-p0"
+        },
+        {
+          "@id": "urn:robos:rts-coop:prestige:neral-p1"
+        },
+        {
+          "@id": "urn:robos:rts-coop:prestige:neral-p2"
+        },
+        {
+          "@id": "urn:robos:rts-coop:prestige:neral-p3"
+        }
+      ],
+      "robos:modelName": "CommanderHierarchNeral",
+      "robos:namespace": "robos.rts-coop",
+      "robos:operatesTopBar": {
+        "@id": "urn:robos:rts-coop:topbar:arkship-conduit"
+      },
+      "robos:package": "rts-coop",
+      "robos:supplyRule": "uncapped_200_at_start"
+    },
+    {
+      "@id": "urn:robos:rts-coop:commander:marshal-vale",
+      "@type": [
+        "robos:RTSCommander",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Renegade Marshal of the Meridian Guard: orbital drop-pod macro commander combining instant Provision Silos, Prospector burst harvesting, +15% allied attack-speed Frontier Munitions, Dusk Harrier Airstrikes, and the Flagship Starfall.",
+      "dcterms:title": "Marshal Vale",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:commanderKey": "marshal_vale",
+      "robos:commanderTitle": "Renegade Marshal",
+      "robos:emitsPassive": [
+        {
+          "@id": "urn:robos:rts-coop:passive:frontier-munitions"
+        },
+        {
+          "@id": "urn:robos:rts-coop:passive:orbital-drop-pods"
+        },
+        {
+          "@id": "urn:robos:rts-coop:passive:frontier-ordinance"
+        }
+      ],
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:hasHeroUnit": false,
+      "robos:hasMasterySet": [
+        {
+          "@id": "urn:robos:rts-coop:mastery:vale-set-1"
+        },
+        {
+          "@id": "urn:robos:rts-coop:mastery:vale-set-2"
+        },
+        {
+          "@id": "urn:robos:rts-coop:mastery:vale-set-3"
+        }
+      ],
+      "robos:hasPrestigeTalent": [
+        {
+          "@id": "urn:robos:rts-coop:prestige:vale-p0"
+        },
+        {
+          "@id": "urn:robos:rts-coop:prestige:vale-p1"
+        },
+        {
+          "@id": "urn:robos:rts-coop:prestige:vale-p2"
+        },
+        {
+          "@id": "urn:robos:rts-coop:prestige:vale-p3"
+        }
+      ],
+      "robos:modelName": "CommanderMarshalVale",
+      "robos:namespace": "robos.rts-coop",
+      "robos:operatesTopBar": {
+        "@id": "urn:robos:rts-coop:topbar:marshal-vale-orbital"
+      },
+      "robos:package": "rts-coop",
+      "robos:supplyRule": "instant_orbital_silos_200_cap"
+    },
+    {
+      "@id": "urn:robos:rts-coop:commander:matriarch-vaelis",
+      "@type": [
+        "robos:RTSCommander",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Sovereign of the Gnarl Brood: hero-centric swarm commander leading from the front with Mutating Carapace shields, Assimilation Aura shared resource drops, 27-radius Immobilization Waves, +30% AS Virulent Living Ground, and zero-cost Abyssal Worms.",
+      "dcterms:title": "Brood Matriarch Vaelis",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:commanderKey": "matriarch_vaelis",
+      "robos:commanderTitle": "Sovereign of the Brood",
+      "robos:controlsHero": {
+        "@id": "urn:robos:rts-coop:hero:matriarch-vaelis"
+      },
+      "robos:emitsPassive": [
+        {
+          "@id": "urn:robos:rts-coop:passive:virulent-living-ground"
+        },
+        {
+          "@id": "urn:robos:rts-coop:passive:abyssal-tunnel-logistics"
+        }
+      ],
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:hasHeroUnit": true,
+      "robos:hasMasterySet": [
+        {
+          "@id": "urn:robos:rts-coop:mastery:vaelis-set-1"
+        },
+        {
+          "@id": "urn:robos:rts-coop:mastery:vaelis-set-2"
+        },
+        {
+          "@id": "urn:robos:rts-coop:mastery:vaelis-set-3"
+        }
+      ],
+      "robos:hasPrestigeTalent": [
+        {
+          "@id": "urn:robos:rts-coop:prestige:vaelis-p0"
+        },
+        {
+          "@id": "urn:robos:rts-coop:prestige:vaelis-p1"
+        },
+        {
+          "@id": "urn:robos:rts-coop:prestige:vaelis-p2"
+        },
+        {
+          "@id": "urn:robos:rts-coop:prestige:vaelis-p3"
+        }
+      ],
+      "robos:modelName": "CommanderMatriarchVaelis",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:supplyRule": "drift_sac_swarm_200_cap"
+    },
+    {
+      "@id": "urn:robos:rts-coop:faction:aliens",
+      "@type": [
+        "robos:RTSFaction",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Psionic high-technology armada projecting global warp power matrices, regenerating Aegis shields, and channeling orbital arkship fire.",
+      "dcterms:title": "Aurelian Concord",
+      "robos:evidence": [
+        {
+          "line": 11,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:factionKey": "aliens",
+      "robos:modelName": "AurelianConcordFaction",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop"
+    },
+    {
+      "@id": "urn:robos:rts-coop:faction:humans",
+      "@type": [
+        "robos:RTSFaction",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Frontier human coalition deploying orbital drop pods, Hub Operations, modular Muster Halls, mechanized siege artillery, and capital dreadnoughts.",
+      "dcterms:title": "Meridian Guard",
+      "robos:evidence": [
+        {
+          "line": 9,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:factionKey": "humans",
+      "robos:modelName": "MeridianGuardFaction",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop"
+    },
+    {
+      "@id": "urn:robos:rts-coop:faction:monsters",
+      "@type": [
+        "robos:RTSFaction",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Adaptive biological swarm expanding across virulent living ground, morphing specialized siege organisms, and surging through subterranean tunnel worms.",
+      "dcterms:title": "Gnarl Brood",
+      "robos:evidence": [
+        {
+          "line": 10,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:factionKey": "monsters",
+      "robos:modelName": "GnarlBroodFaction",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop"
+    },
+    {
+      "@id": "urn:robos:rts-coop:game:shtarcraft",
+      "@type": [
+        "robos:PCGame",
+        "schema:VideoGame"
+      ],
+      "dcterms:description": "Two-commander deterministic 64Hz Co-op defense mode in Shtarcraft featuring three asymmetric Co-op Commanders (Marshal Vale, Brood Matriarch Vaelis, Hierarch Neral), Top-Bar orbital/arkship calldowns, playable revivable Hero units, allied global synergy passives, 90-point Mastery Power Sets, and P0-P3 Prestige Talents.",
+      "dcterms:title": "RobOS RTS: Shtarcraft — Co-op Commanders",
+      "robos:commanders": [
+        {
+          "@id": "urn:robos:rts-coop:commander:marshal-vale"
+        },
+        {
+          "@id": "urn:robos:rts-coop:commander:matriarch-vaelis"
+        },
+        {
+          "@id": "urn:robos:rts-coop:commander:hierarch-neral"
+        }
+      ],
+      "robos:evidence": [
+        {
+          "line": 8,
+          "path": "games/robos-rts/project.godot",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:gameEngine": "Godot 4.3",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:repository": "https://github.com/nddipiazza/robos",
+      "robos:sourcePath": "games/robos-rts",
+      "robos:targetPlatform": "Windows, Linux, macOS",
+      "robos:technology": "Godot 4.3 / GDScript / Deterministic 64Hz Simulation"
+    },
+    {
+      "@id": "urn:robos:rts-coop:hero:matriarch-vaelis",
+      "@type": [
+        "robos:RTSHeroUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Playable psionic apex hero (1000 HP, 3 armor) spawning at the primary Brood Nest at 0:30 and reviving automatically in 60s for 0 cost. Passives: Mutating Carapace (30% damage dealt becomes up to 400 shields), Fury (+10% AS/stack up to 5), Chain Reaction (4-bounce attacks). Active kit: Rending Leap (or Kinetic Blast on P3), Psionic Shift (or Crushing Grip on P3), Assimilation Aura (shared ally resource drops), and Immobilization Wave (27-radius 10s stun + AoE burst).",
+      "dcterms:title": "Brood Matriarch Vaelis (Hero Unit)",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:heroAbilities": [
+        "vaelis_leaping_strike",
+        "vaelis_psionic_shift",
+        "vaelis_assimilation_aura",
+        "vaelis_immobilization_wave",
+        "vaelis_kinetic_blast",
+        "vaelis_crushing_grip"
+      ],
+      "robos:modelName": "HeroMatriarchVaelis",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:resourceModel": "cooldown_only",
+      "robos:reviveLocation": {
+        "@id": "urn:robos:rts-coop:structure:brood-nest"
+      },
+      "robos:reviveTimeSec": 60,
+      "robos:spawnTimeSec": 30,
+      "robos:unitKey": "matriarch_vaelis"
+    },
+    {
+      "@id": "urn:robos:rts-coop:mastery:neral-set-1",
+      "@type": [
+        "robos:RTSMasteryPowerSet",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allocates up to 30 points between Aegis Overcharge Duration & Absorption (+3%/pt, max +90% -> 38s / 380 shield) and Aegis Ward Heal (+0.5%/pt, max +15% -> 30% total HP/shields).",
+      "dcterms:title": "Neral Mastery Set 1: Aegis Overcharge vs. Aegis Ward Heal",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxPoints": 30,
+      "robos:modelName": "NeralMasterySet1",
+      "robos:namespace": "robos.rts-coop",
+      "robos:optionA": "Aegis Overcharge Duration & Absorption (+3%/pt, max +90%)",
+      "robos:optionB": "Aegis Ward Restoration (+0.5%/pt, max +15% -> 30% total)",
+      "robos:package": "rts-coop",
+      "robos:setIndex": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:mastery:neral-set-2",
+      "@type": [
+        "robos:RTSMasteryPowerSet",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allocates up to 30 points between Arkship Energy Regen & Cooldown Speed (+1.5%/pt, max +45%) and Warp-In Haste (+2% attack & move speed for 20s/pt, max +60%).",
+      "dcterms:title": "Neral Mastery Set 2: Arkship Energy/CD vs. Warp-In Haste",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxPoints": 30,
+      "robos:modelName": "NeralMasterySet2",
+      "robos:namespace": "robos.rts-coop",
+      "robos:optionA": "Arkship Energy Regen & Cooldown Speed (+1.5%/pt, max +45%)",
+      "robos:optionB": "Warp-In Unit Haste (+2% attack & move speed for 20s/pt, max +60%)",
+      "robos:package": "rts-coop",
+      "robos:setIndex": 2
+    },
+    {
+      "@id": "urn:robos:rts-coop:mastery:neral-set-3",
+      "@type": [
+        "robos:RTSMasteryPowerSet",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allocates up to 30 points between Production Boost Efficiency (+1.5%/pt, max +45%) and Initial & Maximum Arkship Energy (+3/pt, max +90 -> 140 start / 290 cap).",
+      "dcterms:title": "Neral Mastery Set 3: Production Boost vs. Starting/Max Arkship Energy",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxPoints": 30,
+      "robos:modelName": "NeralMasterySet3",
+      "robos:namespace": "robos.rts-coop",
+      "robos:optionA": "Production Boost Efficiency (+1.5%/pt, max +45%)",
+      "robos:optionB": "Initial & Max Arkship Energy (+3/pt, max +90 -> 140/290)",
+      "robos:package": "rts-coop",
+      "robos:setIndex": 3
+    },
+    {
+      "@id": "urn:robos:rts-coop:mastery:vaelis-set-1",
+      "@type": [
+        "robos:RTSMasteryPowerSet",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allocates up to 30 points between Vaelis Ability Cooldown Recovery (+1.5%/pt, max +45%) and Vaelis Base Attack Damage (+1/pt, max +30).",
+      "dcterms:title": "Vaelis Mastery Set 1: Ability Cooldown Recovery vs. Hero Attack Damage",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxPoints": 30,
+      "robos:modelName": "VaelisMasterySet1",
+      "robos:namespace": "robos.rts-coop",
+      "robos:optionA": "Vaelis Ability Cooldown Recovery (+1.5%/pt, max +45%)",
+      "robos:optionB": "Vaelis Base Attack Damage (+1/pt, max +30)",
+      "robos:package": "rts-coop",
+      "robos:setIndex": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:mastery:vaelis-set-2",
+      "@type": [
+        "robos:RTSMasteryPowerSet",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allocates up to 30 points between Combat Unit Aether Cost (-1%/pt, max -30%) and Immobilization Wave Damage (+3.33%/pt, max +100% -> 200 AoE damage).",
+      "dcterms:title": "Vaelis Mastery Set 2: Unit Aether Cost vs. Immobilization Wave Damage",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxPoints": 30,
+      "robos:modelName": "VaelisMasterySet2",
+      "robos:namespace": "robos.rts-coop",
+      "robos:optionA": "Combat Unit Aether Cost (-1%/pt, max -30%)",
+      "robos:optionB": "Immobilization Wave Damage (+3.33%/pt, max +100%)",
+      "robos:package": "rts-coop",
+      "robos:setIndex": 2
+    },
+    {
+      "@id": "urn:robos:rts-coop:mastery:vaelis-set-3",
+      "@type": [
+        "robos:RTSMasteryPowerSet",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allocates up to 30 points between Evolution Cost & Research Time (-2%/pt, max -60%) and Vaelis Primary Ability Damage & Attack Speed (+1%/pt, max +30%).",
+      "dcterms:title": "Vaelis Mastery Set 3: Expedited Evolutions vs. Hero Ability Power & Haste",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxPoints": 30,
+      "robos:modelName": "VaelisMasterySet3",
+      "robos:namespace": "robos.rts-coop",
+      "robos:optionA": "Expedited Evolutions Cost & Time (-2%/pt, max -60%)",
+      "robos:optionB": "Vaelis Primary Ability Damage & Attack Speed (+1%/pt, max +30%)",
+      "robos:package": "rts-coop",
+      "robos:setIndex": 3
+    },
+    {
+      "@id": "urn:robos:rts-coop:mastery:vale-set-1",
+      "@type": [
+        "robos:RTSMasteryPowerSet",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allocates up to 30 points between Research Resource Cost (-2%/pt, max -60%) and Drop-Pod Unit Speed (+2% move & attack speed for 15s/pt, max +60%).",
+      "dcterms:title": "Vale Mastery Set 1: Research Cost vs. Drop-Pod Haste",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxPoints": 30,
+      "robos:modelName": "ValeMasterySet1",
+      "robos:namespace": "robos.rts-coop",
+      "robos:optionA": "Research Resource Cost (-2%/pt, max -60%)",
+      "robos:optionB": "Drop-Pod Unit Speed (+2% move & attack speed for 15s/pt, max +60%)",
+      "robos:package": "rts-coop",
+      "robos:setIndex": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:mastery:vale-set-2",
+      "@type": [
+        "robos:RTSMasteryPowerSet",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allocates up to 30 points between Flagship Starfall Cooldown (-4s/pt, max -120s) and Dusk Harrier Airstrike Cooldown (-4s/pt, max -120s).",
+      "dcterms:title": "Vale Mastery Set 2: Flagship Starfall vs. Harrier Airstrike Cooldown",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxPoints": 30,
+      "robos:modelName": "ValeMasterySet2",
+      "robos:namespace": "robos.rts-coop",
+      "robos:optionA": "Flagship Starfall Cooldown (-4s/pt, max -120s)",
+      "robos:optionB": "Dusk Harrier Airstrike Cooldown (-4s/pt, max -120s)",
+      "robos:package": "rts-coop",
+      "robos:setIndex": 2
+    },
+    {
+      "@id": "urn:robos:rts-coop:mastery:vale-set-3",
+      "@type": [
+        "robos:RTSMasteryPowerSet",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allocates up to 30 points between Triage Secondary Heal (+3%/pt splash heal to a second nearby unit, max +90%) and Mechanical Attack Speed (+1%/pt, max +30%).",
+      "dcterms:title": "Vale Mastery Set 3: Triage Splash Heal vs. Mech Attack Speed",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxPoints": 30,
+      "robos:modelName": "ValeMasterySet3",
+      "robos:namespace": "robos.rts-coop",
+      "robos:optionA": "Triage Secondary Splash Heal (+3%/pt, max +90%)",
+      "robos:optionB": "Mechanical Attack Speed (+1%/pt, max +30%)",
+      "robos:package": "rts-coop",
+      "robos:setIndex": 3
+    },
+    {
+      "@id": "urn:robos:rts-coop:passive:abyssal-tunnel-logistics",
+      "@type": [
+        "robos:RTSGlobalPassive",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Upgrades Tunnel Mouths into the Abyssal Tunnel Network: summons 0-cost Abyssal Worms anywhere in vision every 25s with built-in Detector (16 radius), instant Virulent Living Ground, and shared instant ground transport for both allied commanders.",
+      "dcterms:title": "Abyssal Tunnel Logistics",
+      "robos:allyShared": true,
+      "robos:effect": "0-cost Abyssal Worms with Detector, living ground, and shared ally transport",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "AbyssalTunnelPassive",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:scope": "AlliedGlobal",
+      "robos:triggerCondition": "tunnel_mouth_active"
+    },
+    {
+      "@id": "urn:robos:rts-coop:passive:aegis-ward",
+      "@type": [
+        "robos:RTSGlobalPassive",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allied global lethal-damage prevention aura: when any friendly unit belonging to Hierarch Neral or his Co-op ally takes fatal damage, prevents death, grants 5.0s invulnerability, and restores 15% HP & shields (up to 30% with Mastery 1B; 240s per-unit cooldown).",
+      "dcterms:title": "Aegis Ward",
+      "robos:allyShared": true,
+      "robos:effect": "5s invulnerability + 15%..30% HP/shield heal on fatal blow (240s unit CD)",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "AegisWardPassive",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:scope": "AlliedGlobal",
+      "robos:triggerCondition": "friendly_unit_takes_lethal_damage"
+    },
+    {
+      "@id": "urn:robos:rts-coop:passive:frontier-munitions",
+      "@type": [
+        "robos:RTSGlobalPassive",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allied global combat aura granting +15% attack speed to all friendly combat units controlled by Marshal Vale and his Co-op partner.",
+      "dcterms:title": "Frontier Munitions",
+      "robos:allyShared": true,
+      "robos:effect": "+15% combat unit attack speed for both allied commanders",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "FrontierMunitionsPassive",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:scope": "AlliedGlobal",
+      "robos:triggerCondition": "always_active"
+    },
+    {
+      "@id": "urn:robos:rts-coop:passive:frontier-ordinance",
+      "@type": [
+        "robos:RTSGlobalPassive",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Reduces Mechanical unit Aether costs by 20% and unlocks innate low-cost Surge (5 HP) on Riflemen, Torchguards, and Breachers from 0:00.",
+      "dcterms:title": "Frontier Ordinance & Innate Surge",
+      "robos:allyShared": false,
+      "robos:effect": "-20% Mechanical Aether cost; innate Surge unlocked",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "FrontierOrdinancePassive",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:scope": "Self",
+      "robos:triggerCondition": "always_active"
+    },
+    {
+      "@id": "urn:robos:rts-coop:passive:glory-of-the-concord",
+      "@type": [
+        "robos:RTSGlobalPassive",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Hierarch Neral begins every mission with 200 / 200 maximum supply unlocked from 0:00; Resonators are only needed to power static base structures.",
+      "dcterms:title": "Glory of the Concord",
+      "robos:allyShared": false,
+      "robos:effect": "200/200 starting maximum supply",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "GloryOfTheConcordPassive",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:scope": "Self",
+      "robos:triggerCondition": "mission_start"
+    },
+    {
+      "@id": "urn:robos:rts-coop:passive:orbital-drop-pods",
+      "@type": [
+        "robos:RTSGlobalPassive",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Muster Halls construct 50% faster, combat units train 50% faster and deploy directly to the active rally point via Orbital Drop Pods, and Provision Silos drop instantly from orbit.",
+      "dcterms:title": "Accelerated Production & Orbital Drop Pods",
+      "robos:allyShared": false,
+      "robos:effect": "-50% Muster Hall build & combat unit train time; instant Orbital Silo drop; rally-point drop pods",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "OrbitalDropPodsPassive",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:scope": "Self",
+      "robos:triggerCondition": "unit_trained_or_silo_ordered"
+    },
+    {
+      "@id": "urn:robos:rts-coop:passive:swift-retribution",
+      "@type": [
+        "robos:RTSGlobalPassive",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "All Waystones, Robotics Foundries, and Star Assemblies store up to 3 warp charges and deploy units directly into any friendly Resonator or Projected Power Matrix in 2.0s.",
+      "dcterms:title": "Swift Retribution",
+      "robos:allyShared": false,
+      "robos:effect": "3-charge universal warp-ins across Waystone, Robotics Foundry, and Star Assembly",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "SwiftRetributionPassive",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:scope": "Self",
+      "robos:triggerCondition": "unit_warped_in"
+    },
+    {
+      "@id": "urn:robos:rts-coop:passive:virulent-living-ground",
+      "@type": [
+        "robos:RTSGlobalPassive",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allied global ground aura: all Gnarl Brood living ground grants +30% attack speed and +3.5 HP/s regeneration to BOTH allied commanders' ground units (+60% AS & +7.0 HP/s on P1) and spreads twice as fast.",
+      "dcterms:title": "Virulent Living Ground",
+      "robos:allyShared": true,
+      "robos:effect": "+30% attack speed & +3.5 HP/s regen to both allies' ground units on living ground",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VirulentLivingGroundPassive",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:scope": "AlliedGlobal",
+      "robos:triggerCondition": "friendly_ground_unit_on_living_ground"
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:neral-p0",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Standard Level-15 kit with 200/200 supply, 3-charge universal warp-ins, allied Aegis Ward death-save, and the 200-energy Arkship Conduit.",
+      "dcterms:title": "P0: Hierarch of the Concord",
+      "robos:buffEffect": "Full baseline Level-15 Hierarch of the Concord kit",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "NeralPrestige0",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "None",
+      "robos:prestigeTier": 0
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:neral-p1",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Doubles (+100%) active combat unit ability effectiveness (Whirlwind, Canticle Storm damage & shield restore, Bastion Barrier, Rift Nova damage, Disintegration) and halves High Archon merge time; combat units cost +30% Crystal & Aether.",
+      "dcterms:title": "P1: Valorous Inspirator",
+      "robos:buffEffect": "+100% combat unit active ability effectiveness; -50% Archon merge time",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "NeralPrestige1",
+      "robos:mutatesState": [
+        {
+          "@id": "urn:robos:rts-coop:unit:sunblade"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:storm-scribe"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:high-archon"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:bastion-walker"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:rift-engine"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:crownspire"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "All combat units cost +30% Crystal & Aether",
+      "robos:prestigeTier": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:neral-p2",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Removes Project Power Matrix cooldown (0s) and teleports all of Neral's combat units inside the existing Projected Power Matrix to the new destination while refreshing Warp-In Haste; Project Power Matrix costs 25 Arkship Energy.",
+      "dcterms:title": "P2: Matrix Legate",
+      "robos:buffEffect": "0s Project Power Matrix cooldown + mass combat unit teleport & Warp-In Haste refresh",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "NeralPrestige2",
+      "robos:mutatesState": [
+        {
+          "@id": "urn:robos:rts-coop:calldown:power-matrix"
+        },
+        {
+          "@id": "urn:robos:rts-coop:passive:swift-retribution"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "Project Power Matrix costs 25 Arkship Energy per cast",
+      "robos:prestigeTier": 2
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:neral-p3",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Each Orbital Strike shot warps in a 15s timed-life Unbound Fanatic with Whirlwind cleave and cuts Aegis Overcharge cost (25 energy) and cooldown (90s) by 50%; disables Aegis Ward and converts Aegis Overcharge to a targeted 18-radius AoE.",
+      "dcterms:title": "P3: Arkship Commandant",
+      "robos:buffEffect": "Orbital Strike spawns 5 Unbound Fanatics; -50% Aegis Overcharge cost (25) & cooldown (90s)",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "NeralPrestige3",
+      "robos:mutatesState": [
+        {
+          "@id": "urn:robos:rts-coop:calldown:orbital-lance"
+        },
+        {
+          "@id": "urn:robos:rts-coop:calldown:aegis-overcharge"
+        },
+        {
+          "@id": "urn:robos:rts-coop:passive:aegis-ward"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:unbound-fanatic"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "Disables Aegis Ward completely; Aegis Overcharge becomes targeted AoE",
+      "robos:prestigeTier": 3
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:vaelis-p0",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Standard Level-15 kit combining Brood Matriarch Vaelis, Virulent Living Ground, and the Abyssal Tunnel Network.",
+      "dcterms:title": "P0: Sovereign of the Brood",
+      "robos:buffEffect": "Full baseline Level-15 Sovereign of the Brood kit",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisPrestige0",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "None",
+      "robos:prestigeTier": 0
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:vaelis-p1",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Doubles Virulent Living Ground bonuses to +60% attack speed and +7.0 HP/s regeneration for both allies; disables Abyssal Tunnel Network and Abyssal Worms.",
+      "dcterms:title": "P1: Malevolent Matriarch",
+      "robos:buffEffect": "Doubles Virulent Living Ground (+60% attack speed & +7.0 HP/s regen)",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisPrestige1",
+      "robos:mutatesState": [
+        {
+          "@id": "urn:robos:rts-coop:passive:virulent-living-ground"
+        },
+        {
+          "@id": "urn:robos:rts-coop:passive:abyssal-tunnel-logistics"
+        },
+        {
+          "@id": "urn:robos:rts-coop:structure:abyssal-tunnel-network"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:abyssal-worm"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "Disables Tunnel Mouths and Abyssal Worms",
+      "robos:prestigeTier": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:vaelis-p2",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Expending Fury stacks with Rending Leap or Psionic Shift unleashes lightning arcs dealing 50 air/ground damage and a 2.0s stun per stack; reduces Mutating Carapace shield gain and base Leap/Shift damage by 50%.",
+      "dcterms:title": "P2: Fury Unbound",
+      "robos:buffEffect": "Fury stacks discharge air+ground lightning arcs (50 dmg + 2s stun/stack)",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisPrestige2",
+      "robos:mutatesState": [
+        {
+          "@id": "urn:robos:rts-coop:hero:matriarch-vaelis"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "-50% Mutating Carapace shields and -50% base Leap/Shift damage",
+      "robos:prestigeTier": 2
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:vaelis-p3",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Doubles Assimilation Aura resource drops (+100%) and replaces Rending Leap & Psionic Shift with ranged Kinetic Blast (300 air/ground burst) & Crushing Grip (120 air/ground AoE + 3s stun); reduces Immobilization Wave damage and stun duration by 50%.",
+      "dcterms:title": "P3: Desolate Sovereign",
+      "robos:buffEffect": "+100% Assimilation Aura resource yield; unlocks ranged air/ground Kinetic Blast & Crushing Grip",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisPrestige3",
+      "robos:mutatesState": [
+        {
+          "@id": "urn:robos:rts-coop:hero:matriarch-vaelis"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "-50% Immobilization Wave damage & stun duration",
+      "robos:prestigeTier": 3
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:vale-p0",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Standard Level-15 kit with orbital Prospector economy, -20% Mechanical Aether cost, and full drop-pod mobility.",
+      "dcterms:title": "P0: Renegade Marshal",
+      "robos:buffEffect": "Full baseline Level-15 Renegade Marshal kit",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValePrestige0",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "None",
+      "robos:prestigeTier": 0
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:vale-p1",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Biological combat units gain +100% maximum HP; disables Prospector deployment on Colony Hubs.",
+      "dcterms:title": "P1: Backwater Marshal",
+      "robos:buffEffect": "+100% maximum HP on all Biological combat units",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValePrestige1",
+      "robos:mutatesState": [
+        {
+          "@id": "urn:robos:rts-coop:unit:rifleman"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:torchguard"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:triage-specialist"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:breacher"
+        },
+        {
+          "@id": "urn:robos:rts-coop:structure:colony-hub"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "Disables deploy_prospector on Colony Hubs",
+      "robos:prestigeTier": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:vale-p2",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Afterburners also grants +100% attack speed with -50% cooldown (+50% move speed, costs 10 HP); removes the 20% Mechanical Aether discount.",
+      "dcterms:title": "P2: Rough Rider",
+      "robos:buffEffect": "Afterburners grants +100% attack speed & -50% cooldown",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValePrestige2",
+      "robos:mutatesState": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:afterburners"
+        },
+        {
+          "@id": "urn:robos:rts-coop:passive:frontier-ordinance"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "Removes 20% Mechanical Aether cost reduction; Afterburners costs 10 HP",
+      "robos:prestigeTier": 2
+    },
+    {
+      "@id": "urn:robos:rts-coop:prestige:vale-p3",
+      "@type": [
+        "robos:RTSPrestigeTalent",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Airframe Hangar, Vehicle Armory, and Hub Operations have no tech prerequisites; starships cost -30% Aether and accelerate Top-Bar cooldown recovery by +1% per active air supply; all combat units cost +35% Crystal.",
+      "dcterms:title": "P3: Rebel Raider",
+      "robos:buffEffect": "Bypasses Airframe Hangar & Armory tech reqs; -30% starship Aether cost; +1% Top-Bar CD speed per air supply",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValePrestige3",
+      "robos:mutatesState": [
+        {
+          "@id": "urn:robos:rts-coop:structure:airframe-hangar"
+        },
+        {
+          "@id": "urn:robos:rts-coop:structure:vehicle-armory"
+        },
+        {
+          "@id": "urn:robos:rts-coop:topbar:marshal-vale-orbital"
+        },
+        {
+          "@id": "urn:robos:rts-coop:calldown:harrier-strike"
+        },
+        {
+          "@id": "urn:robos:rts-coop:calldown:flagship-starfall"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:penaltyEffect": "All combat units cost +35% Crystal",
+      "robos:prestigeTier": 3
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:abyssal-tunnel-network",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Subterranean logistics hub capable of erupting free Abyssal Worms anywhere in visible territory with shared allied transport and detection.",
+      "dcterms:title": "Abyssal Tunnel Network",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:evidence": [
+        {
+          "line": 2064,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisAbyssalTunnelNetwork",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:brood-nest"
+        }
+      ],
+      "robos:specialDeployment": "zero_cost_mapwide_abyssal_worms",
+      "robos:structureKey": "tunnel_mouth",
+      "robos:techTier": 2,
+      "robos:trainsUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:abyssal-worm"
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:airframe-hangar",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Starship hangar deploying Kestrel Interceptors, Night Harriers, and Dreadnoughts via orbital entry.",
+      "dcterms:title": "Airframe Hangar",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:evidence": [
+        {
+          "line": 1239,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValeAirframeHangar",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:workshop"
+        }
+      ],
+      "robos:structureKey": "airframe_hangar",
+      "robos:techTier": 3,
+      "robos:trainsUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:kestrel-interceptor"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:night-harrier"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:dreadnought"
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:ambusher-den",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Unlocks Bile Crawler metamorphosis into Spine Ambushers and Seismic Spines range.",
+      "dcterms:title": "Ambusher Den",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:evidence": [
+        {
+          "line": 1981,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisAmbusherDen",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:bile-warren"
+        }
+      ],
+      "robos:structureKey": "ambusher_den",
+      "robos:techTier": 2
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:bile-warren",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Unlocks Bile Crawlers and Adrenal Frenzy Spines.",
+      "dcterms:title": "Bile Warren",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:evidence": [
+        {
+          "line": 2046,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisBileWarren",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:hatchling-pool"
+        }
+      ],
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:crawler-frenzy"
+        }
+      ],
+      "robos:structureKey": "bile_warren",
+      "robos:techTier": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:blight-spire",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Unlocks Needlewings, Vicious Glaive, and Greater Spire morphing into Brood Siege Flyers.",
+      "dcterms:title": "Blight Spire (Greater Spire)",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:evidence": [
+        {
+          "line": 2023,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisBlightSpire",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:brood-nest"
+        }
+      ],
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:vicious-glaive"
+        }
+      ],
+      "robos:structureKey": "blight_spire",
+      "robos:techTier": 2
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:brood-nest",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Primary Gnarl Brood hive structure that gestates and automatically revives Brood Matriarch Vaelis while spawning swarm units.",
+      "dcterms:title": "Brood Nest (Lair / Hive)",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:evidence": [
+        {
+          "line": 1916,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisBroodNest",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:specialDeployment": "gestates_and_revives_matriarch_vaelis",
+      "robos:structureKey": "brood_nest",
+      "robos:techTier": 1,
+      "robos:trainsUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:brood-keeper"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:skitterling"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:bile-crawler"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:needlewing"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:carapace-bulwark"
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:canticle-archive",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "High psionic sanctuary unlocking Storm Scribes, Plasma Surge Canticle Storms, and High Archon fusion.",
+      "dcterms:title": "Canticle Archive",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:evidence": [
+        {
+          "line": 2788,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "NeralCanticleArchive",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:transit-waystone"
+        }
+      ],
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:plasma-surge-storm"
+        }
+      ],
+      "robos:structureKey": "canticle_archive",
+      "robos:techTier": 3
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:carapace-cavern",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Apex evolution cavern unlocking Carapace Bulwarks, Chitinous Plating, Tissue Assimilation, and Chrysalis Rebirth.",
+      "dcterms:title": "Carapace Cavern",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:evidence": [
+        {
+          "line": 1991,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisCarapaceCavern",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:brood-nest"
+        }
+      ],
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:tissue-assimilation"
+        },
+        {
+          "@id": "urn:robos:rts-coop:upgrade:chrysalis-rebirth"
+        }
+      ],
+      "robos:structureKey": "carapace_cavern",
+      "robos:techTier": 3
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:colony-hub",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Primary command structure supporting Hub Operations for Recon Sweep detection and orbital Prospector burst crystal harvesting.",
+      "dcterms:title": "Colony Hub (Hub Operations)",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:evidence": [
+        {
+          "line": 732,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValeColonyHub",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:specialDeployment": "orbital_prospector_and_recon_sweep",
+      "robos:structureKey": "colony_hub",
+      "robos:techTier": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:hatchling-pool",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Unlocks Skitterlings, Brood Keepers, Metabolic Boost, Adrenal Glands, and Shredding Claws.",
+      "dcterms:title": "Hatchling Pool",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:evidence": [
+        {
+          "line": 2037,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "VaelisHatchlingPool",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:brood-nest"
+        }
+      ],
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:shredding-claws"
+        }
+      ],
+      "robos:structureKey": "hatchling_pool",
+      "robos:techTier": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:heartstone",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Primary Concord nexus supporting Mote harvesting, Production Boost, and immediate 200/200 Glory of the Concord supply.",
+      "dcterms:title": "Heartstone",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:evidence": [
+        {
+          "line": 2532,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "NeralHeartstone",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:specialDeployment": "provides_200_max_supply_at_start",
+      "robos:structureKey": "heartstone",
+      "robos:techTier": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:muster-hall",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Infantry barracks constructing in 50% time and deploying trained infantry via Orbital Drop Pods directly to the rally point.",
+      "dcterms:title": "Muster Hall",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:evidence": [
+        {
+          "line": 954,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValeMusterHall",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:stabilizer-medpacks"
+        }
+      ],
+      "robos:specialDeployment": "50pct_fast_build_and_drop_pods",
+      "robos:structureKey": "muster_hall",
+      "robos:techTier": 1,
+      "robos:trainsUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:rifleman"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:torchguard"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:triage-specialist"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:breacher"
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:orbital-silo",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Supply depot dropped directly from orbit that completes instantaneously on placement without occupying a Pioneer.",
+      "dcterms:title": "Orbital Provision Silo",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:evidence": [
+        {
+          "line": 802,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValeOrbitalSilo",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:specialDeployment": "instant_orbital_drop",
+      "robos:structureKey": "silo",
+      "robos:techTier": 1
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:robotics-foundry",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "3-charge robotics warp conduit deploying Farsight Wisps, Bastion Walkers, and Rift Engines directly into any power matrix.",
+      "dcterms:title": "Robotics Foundry (3-Charge Warp)",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:evidence": [
+        {
+          "line": 2657,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "NeralRoboticsFoundry",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:transit-waystone"
+        }
+      ],
+      "robos:specialDeployment": "3_charge_instant_warp_in",
+      "robos:structureKey": "robotics_foundry",
+      "robos:techTier": 2,
+      "robos:trainsUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:farsight-wisp"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:bastion-walker"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:rift-engine"
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:star-assembly",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "3-charge starship warp conduit deploying Dawn Interceptors and Crownspires directly into any power matrix.",
+      "dcterms:title": "Star Assembly (3-Charge Warp)",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:evidence": [
+        {
+          "line": 2604,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "NeralStarAssembly",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:transit-waystone"
+        }
+      ],
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:dual-graviton-lift"
+        },
+        {
+          "@id": "urn:robos:rts-coop:upgrade:crownspire-disintegration"
+        }
+      ],
+      "robos:specialDeployment": "3_charge_instant_warp_in",
+      "robos:structureKey": "star_assembly",
+      "robos:techTier": 2,
+      "robos:trainsUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:dawn-interceptor"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:crownspire"
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:transit-waystone",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "3-charge infantry warp conduit deploying Sunblades, Skirmishers, and Storm Scribes directly into any friendly power matrix.",
+      "dcterms:title": "Transit Waystone",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:evidence": [
+        {
+          "line": 2621,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "NeralTransitWaystone",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:sunblade-whirlwind"
+        },
+        {
+          "@id": "urn:robos:rts-coop:upgrade:trillic-combat-shields"
+        }
+      ],
+      "robos:specialDeployment": "3_charge_instant_warp_in",
+      "robos:structureKey": "transit_waystone",
+      "robos:techTier": 1,
+      "robos:trainsUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:sunblade"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:skirmisher"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:storm-scribe"
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:vehicle-armory",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Heavy ordinance armory researching vehicle/starship plating, Advanced Optics (+1.5 range), and Afterburners.",
+      "dcterms:title": "Vehicle Armory",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:evidence": [
+        {
+          "line": 1133,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValeVehicleArmory",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:workshop"
+        }
+      ],
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:advanced-optics"
+        },
+        {
+          "@id": "urn:robos:rts-coop:upgrade:afterburners"
+        }
+      ],
+      "robos:structureKey": "vehicle_armory",
+      "robos:techTier": 3
+    },
+    {
+      "@id": "urn:robos:rts-coop:structure:workshop",
+      "@type": [
+        "robos:RTSStructure",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Mechanized vehicle factory deploying Rail Skimmers and Howitzers directly to the active rally point via Orbital Drop Pods.",
+      "dcterms:title": "Workshop",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:evidence": [
+        {
+          "line": 1214,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ValeWorkshop",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:requiresTech": [
+        {
+          "@id": "urn:robos:rts-coop:structure:muster-hall"
+        }
+      ],
+      "robos:researchesUpgrade": [
+        {
+          "@id": "urn:robos:rts-coop:upgrade:cerberus-sentinel-mines"
+        },
+        {
+          "@id": "urn:robos:rts-coop:upgrade:rapid-siege-servos"
+        }
+      ],
+      "robos:structureKey": "workshop",
+      "robos:techTier": 2,
+      "robos:trainsUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:rail-skimmer"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:howitzer"
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:rts-coop:topbar:arkship-conduit",
+      "@type": [
+        "robos:RTSTopBarSystem",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Pooled 200-energy orbital Arkship Conduit (50 base starting energy, +17/min base regeneration) powering Project Power Matrix, Orbital Strike, Aegis Overcharge, and Solar Bombardment.",
+      "dcterms:title": "Arkship Conduit",
+      "robos:castsCalldown": [
+        {
+          "@id": "urn:robos:rts-coop:calldown:power-matrix"
+        },
+        {
+          "@id": "urn:robos:rts-coop:calldown:orbital-lance"
+        },
+        {
+          "@id": "urn:robos:rts-coop:calldown:aegis-overcharge"
+        },
+        {
+          "@id": "urn:robos:rts-coop:calldown:solar-barrage"
+        }
+      ],
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxEnergy": 200,
+      "robos:modelName": "NeralArkshipTopBar",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:regenPerMin": 17,
+      "robos:resourceModel": "pooled_energy",
+      "robos:startingEnergy": 50
+    },
+    {
+      "@id": "urn:robos:rts-coop:topbar:marshal-vale-orbital",
+      "@type": [
+        "robos:RTSTopBarSystem",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Cooldown-only orbital command deck invoking Dusk Harrier Airstrikes and the Flagship Starfall without pooled energy.",
+      "dcterms:title": "Vale Orbital Command Deck",
+      "robos:castsCalldown": [
+        {
+          "@id": "urn:robos:rts-coop:calldown:harrier-strike"
+        },
+        {
+          "@id": "urn:robos:rts-coop:calldown:flagship-starfall"
+        }
+      ],
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:maxEnergy": 0,
+      "robos:modelName": "ValeOrbitalTopBar",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:regenPerMin": 0,
+      "robos:resourceModel": "cooldown_only",
+      "robos:startingEnergy": 0
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:abyssal-worm",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Zero-cost subterranean tunnel exit providing 16-radius detection, instant Virulent Living Ground, and two-player instant ground transport.",
+      "dcterms:title": "Abyssal Worm",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 1395,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vaelis_brood_tunnel_worm",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "mapwide_transport_detector",
+      "robos:unitKey": "brood_tunnel_worm"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:bastion-walker",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Heavy frontline walker shredding armored foes and activating an extra damage-absorbing Bastion Barrier.",
+      "dcterms:title": "Bastion Walker",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Neral_bastion_walker",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "heavy_anti_armor_tank",
+      "robos:unitKey": "bastion_walker"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:bile-crawler",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "High-DPS ranged organism with active Frenzy haste that morphs into the Spine Ambusher.",
+      "dcterms:title": "Bile Crawler",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 1395,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vaelis_bile_crawler",
+      "robos:morphsInto": {
+        "@id": "urn:robos:rts-coop:unit:spine-ambusher"
+      },
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "ranged_core",
+      "robos:unitKey": "bile_crawler"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:breacher",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Heavy concussive infantry that slows ground foes and shreds armored targets.",
+      "dcterms:title": "Breacher",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 372,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vale_breacher",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "anti_armor",
+      "robos:unitKey": "breacher"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:brood-keeper",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Hive tender spreading Growth Nodes, injecting larva clutches, and casting Transfuse.",
+      "dcterms:title": "Brood Keeper",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 1395,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vaelis_brood_keeper",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "macro_caster",
+      "robos:unitKey": "brood_keeper"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:brood-siege-flyer",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Long-range aerial siege organism hurling brood-spawning pods from beyond static defense range.",
+      "dcterms:title": "Brood Siege Flyer",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "air",
+      "robos:evidence": [
+        {
+          "line": 1395,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vaelis_brood_siege_flyer",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "aerial_ground_siege",
+      "robos:unitKey": "brood_siege_flyer"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:carapace-bulwark",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Colossal chitinous behemoth featuring Burrow Charge stun-engage, 40% life-leeching cleave, and Chrysalis Rebirth self-revive.",
+      "dcterms:title": "Carapace Bulwark",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 1395,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vaelis_carapace_bulwark",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "apex_melee_tank",
+      "robos:unitKey": "carapace_bulwark"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:crownspire",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Long-range capital siege vessel armed with air/ground lances and single-target 500-damage Disintegration.",
+      "dcterms:title": "Crownspire",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "air",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Neral_crownspire",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "capital_siege_ship",
+      "robos:unitKey": "crownspire"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:dawn-interceptor",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Agile air superiority fighter upgraded with Dual Graviton Lift to suspend two enemy ground units simultaneously.",
+      "dcterms:title": "Dawn Interceptor",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "air",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Neral_dawn_interceptor",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "air_control_fighter",
+      "robos:unitKey": "dawn_interceptor"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:dreadnought",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Heavy capital starship armed with laser batteries, Nova Cannon burst, and global Tactical Jump.",
+      "dcterms:title": "Dreadnought",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "air",
+      "robos:evidence": [
+        {
+          "line": 372,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Vale_dreadnought",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "capital_starship",
+      "robos:unitKey": "dreadnought"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:farsight-wisp",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Permanently cloaked aerial scout and mobile detector.",
+      "dcterms:title": "Farsight Wisp",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "air",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Neral_farsight_wisp",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "cloaked_detector",
+      "robos:unitKey": "farsight_wisp"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:high-archon",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Merged 350-shield psionic titan that retains full Storm Scribe spellcasting (Plasma Surge Canticle Storm & Feedback).",
+      "dcterms:title": "High Archon",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Neral_lattice_archon",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "psionic_caster_titan",
+      "robos:unitKey": "lattice_archon"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:howitzer",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Mobile/emplaced artillery platform upgraded with 0.35s rapid siege transformation servos.",
+      "dcterms:title": "Howitzer",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 372,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Vale_howitzer",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "siege_artillery",
+      "robos:unitKey": "howitzer"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:kestrel-interceptor",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Dual-mode air superiority interceptor capable of landing in ground assault mode.",
+      "dcterms:title": "Kestrel Interceptor",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "air_and_ground",
+      "robos:evidence": [
+        {
+          "line": 372,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Vale_kestrel_interceptor",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "air_superiority_transform",
+      "robos:unitKey": "kestrel_interceptor"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:needlewing",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Agile flyer armed with 5-bounce Vicious Glaives that escalate damage per bounce; morphs into Brood Siege Flyer.",
+      "dcterms:title": "Needlewing",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "air",
+      "robos:evidence": [
+        {
+          "line": 1395,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vaelis_needlewing",
+      "robos:morphsInto": {
+        "@id": "urn:robos:rts-coop:unit:brood-siege-flyer"
+      },
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "fast_air_flanker",
+      "robos:unitKey": "needlewing"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:night-harrier",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Cloaked tactical rotorcraft firing line-splash ground missiles.",
+      "dcterms:title": "Night Harrier",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "air",
+      "robos:evidence": [
+        {
+          "line": 372,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Vale_night_harrier",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "cloaked_ground_strike",
+      "robos:unitKey": "night_harrier"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:rail-skimmer",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "High-speed hover vehicle capable of planting burrowed Sentinel Mines with +33% trigger and blast radius.",
+      "dcterms:title": "Rail Skimmer",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 372,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Vale_rail_skimmer",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "fast_zoner",
+      "robos:unitKey": "rail_skimmer"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:rifleman",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "General-purpose Gauss infantry with innate low-cost Surge.",
+      "dcterms:title": "Rifleman",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 372,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vale_rifleman",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "ranged_dps",
+      "robos:unitKey": "rifleman"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:rift-engine",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Heavy robotics artillery launching high-damage Rift Novas across ground formations.",
+      "dcterms:title": "Rift Engine",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Neral_rift_engine",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "long_range_splash_siege",
+      "robos:unitKey": "rift_engine"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:skirmisher",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Armored ranged walker upgraded to 120 HP with 2x shield regen and in-combat shield regeneration.",
+      "dcterms:title": "Skirmisher",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": true,
+      "robos:modelName": "Neral_skirmisher",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "ranged_anti_armor",
+      "robos:unitKey": "skirmisher"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:skitterling",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Hyper-fast melee swarmer upgraded with +10 HP carapace, +40% adrenal attack speed, and armor-zeroing Shredding Claws.",
+      "dcterms:title": "Skitterling",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 1395,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vaelis_skitterling",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "melee_swarmer",
+      "robos:unitKey": "skitterling"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:spine-ambusher",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Burrowed subterranean artillery impaling enemies along a long linear spine wave.",
+      "dcterms:title": "Spine Ambusher",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:monsters"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 1395,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vaelis_spine_ambusher",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "burrowed_line_siege",
+      "robos:unitKey": "spine_ambusher"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:storm-scribe",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "High psionic caster deploying at +150 energy with Feedback, allied-shield-restoring Canticle Storm, and High Archon merge.",
+      "dcterms:title": "Storm Scribe",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Neral_storm_scribe",
+      "robos:morphsInto": {
+        "@id": "urn:robos:rts-coop:unit:high-archon"
+      },
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "psionic_spellcaster",
+      "robos:unitKey": "storm_scribe"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:sunblade",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Zealous frontline warrior with gap-closing Charge and AoE Whirlwind blade cleave.",
+      "dcterms:title": "Sunblade",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Neral_sunblade",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "melee_cleaver",
+      "robos:unitKey": "sunblade"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:torchguard",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Heavy 200-HP, 3-armor close-quarters infantry with +40% plasma cone radius and innate Surge.",
+      "dcterms:title": "Torchguard",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 372,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vale_torchguard",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "frontline_splash",
+      "robos:unitKey": "torchguard"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:triage-specialist",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Combat medic equipped with Stabilizer Medpacks that heal both Biological and Mechanical units while reducing target damage taken by 25%.",
+      "dcterms:title": "Triage Specialist",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:humans"
+      },
+      "robos:biological": true,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 372,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Vale_triage_specialist",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "healer_support",
+      "robos:unitKey": "triage_specialist"
+    },
+    {
+      "@id": "urn:robos:rts-coop:unit:unbound-fanatic",
+      "@type": [
+        "robos:RTSCombatUnit",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "15s timed-life psionic shock warrior warped in by P3 Orbital Strikes with AoE Whirlwind splash.",
+      "dcterms:title": "Unbound Fanatic",
+      "robos:belongsToFaction": {
+        "@id": "urn:robos:rts-coop:faction:aliens"
+      },
+      "robos:biological": false,
+      "robos:combatDomain": "ground",
+      "robos:evidence": [
+        {
+          "line": 2218,
+          "path": "games/robos-rts/scripts/engine/RTSData.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:mechanical": false,
+      "robos:modelName": "Neral_unbound_fanatic",
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:role": "timed_orbital_shock",
+      "robos:unitKey": "unbound_fanatic"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:advanced-optics",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Increases weapon range of all Marshal Vale ground vehicles and starships by +1.5.",
+      "dcterms:title": "Advanced Optics",
+      "robos:effect": "+1.5 weapon range to vehicles & starships",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "AdvancedOpticsUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:rail-skimmer"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:howitzer"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:kestrel-interceptor"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:night-harrier"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:dreadnought"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:vehicle-armory"
+      },
+      "robos:upgradeKey": "research_vale_optics"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:afterburners",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Unlocks the Afterburners active ability (+100% movement speed for 8s) on all Marshal Vale vehicles and starships.",
+      "dcterms:title": "Afterburners",
+      "robos:effect": "+100% movement speed burst for 8s on vehicles & starships",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "AfterburnersUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:rail-skimmer"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:howitzer"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:kestrel-interceptor"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:night-harrier"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:dreadnought"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:vehicle-armory"
+      },
+      "robos:upgradeKey": "research_vale_afterburners"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:cerberus-sentinel-mines",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allows Rail Skimmers to deploy replenishing burrowed Sentinel Mines with +33% trigger and splash radius.",
+      "dcterms:title": "Expanded Sentinel Mine Bay",
+      "robos:effect": "Rail Skimmer mine deployment +33% trigger & blast radius",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ExpandedSentinelMineBay",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:rail-skimmer"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:workshop"
+      },
+      "robos:upgradeKey": "vale_skimmer_mines"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:chrysalis-rebirth",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Slain Carapace Bulwarks pupate into a Chrysalis and revive at full health (60s per-unit cooldown).",
+      "dcterms:title": "Chrysalis Rebirth",
+      "robos:effect": "60s-cooldown self-revive upon lethal damage",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ChrysalisRebirthUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:carapace-bulwark"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:carapace-cavern"
+      },
+      "robos:upgradeKey": "vaelis_chrysalis_rebirth"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:crawler-frenzy",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Grants Bile Crawlers +2 range and an active Frenzy burst (+50% attack & move speed).",
+      "dcterms:title": "Adrenal Frenzy Spines",
+      "robos:effect": "+2 Bile Crawler range & active +50% AS/MS Frenzy",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "CrawlerFrenzyUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:bile-crawler"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:bile-warren"
+      },
+      "robos:upgradeKey": "vaelis_crawler_frenzy"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:crownspire-disintegration",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Equips Crownspires with an active single-target Disintegration beam dealing 500 damage over 20s.",
+      "dcterms:title": "Disintegration",
+      "robos:effect": "500-damage over 20s single-target Disintegration DoT",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "CrownspireDisintegrationUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:crownspire"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:star-assembly"
+      },
+      "robos:upgradeKey": "neral_disintegration"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:dual-graviton-lift",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Allows Dawn Interceptors to lift and disable two enemy ground units per Graviton Lift cast.",
+      "dcterms:title": "Dual Graviton Beam",
+      "robos:effect": "Dawn Interceptor lifts 2 ground targets simultaneously",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "DualGravitonLiftUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:dawn-interceptor"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:star-assembly"
+      },
+      "robos:upgradeKey": "neral_dual_lift"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:plasma-surge-storm",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Increases Canticle Storm radius by +50%, grants +150 starting caster energy, and restores 50 shields to friendly units standing inside the storm; High Archons retain spellcasting.",
+      "dcterms:title": "Plasma Surge",
+      "robos:effect": "+50% Canticle Storm radius & +50 allied shield restore; High Archon spellcasting",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "PlasmaSurgeStormUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:storm-scribe"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:high-archon"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:canticle-archive"
+      },
+      "robos:upgradeKey": "neral_plasma_surge"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:rapid-siege-servos",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Cuts Howitzer Emplace and Mobilize transformation times to 0.35s.",
+      "dcterms:title": "Rapid Siege Servos",
+      "robos:effect": "0.35s Howitzer siege/mobilize morph",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "RapidSiegeServos",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:howitzer"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:workshop"
+      },
+      "robos:upgradeKey": "vale_rapid_siege"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:shredding-claws",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Skitterling attacks sunder enemy plating, reducing target armor to 0 for 10s.",
+      "dcterms:title": "Shredding Claws",
+      "robos:effect": "Skitterling hits set target armor to 0 for 10s",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ShreddingClawsUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:skitterling"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:hatchling-pool"
+      },
+      "robos:upgradeKey": "vaelis_shredding_claws"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:stabilizer-medpacks",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Increases Triage Specialist heal rate, grants -25% damage taken to healed targets, and enables healing Mechanical vehicles and starships.",
+      "dcterms:title": "Stabilizer Medpacks",
+      "robos:effect": "Heal Biological & Mechanical units; -25% damage taken while healed",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "StabilizerMedpacks",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:triage-specialist"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:muster-hall"
+      },
+      "robos:upgradeKey": "vale_stabilizer_medpacks"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:sunblade-whirlwind",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Unlocks AoE Whirlwind spin cleave on Sunblades in addition to Charge.",
+      "dcterms:title": "Whirlwind",
+      "robos:effect": "AoE melee Whirlwind cleave on Sunblades",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "SunbladeWhirlwindUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:sunblade"
+        },
+        {
+          "@id": "urn:robos:rts-coop:unit:unbound-fanatic"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:transit-waystone"
+      },
+      "robos:upgradeKey": "neral_whirlwind"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:tissue-assimilation",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Carapace Bulwarks heal for 40% of all cleaving melee damage dealt and gain Burrow Charge.",
+      "dcterms:title": "Tissue Assimilation",
+      "robos:effect": "40% melee cleave life-leech + Burrow Charge",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "TissueAssimilationUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:carapace-bulwark"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:carapace-cavern"
+      },
+      "robos:upgradeKey": "vaelis_tissue_assimilation"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:trillic-combat-shields",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Grants Skirmishers +20 max HP, 2x shield regeneration rate, and continuous shield regeneration while in combat.",
+      "dcterms:title": "Trillic Compression Shields",
+      "robos:effect": "+20 HP, 2x shield regen, and in-combat shield regen",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "SkirmisherCombatShieldsUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:skirmisher"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:transit-waystone"
+      },
+      "robos:upgradeKey": "neral_combat_shields"
+    },
+    {
+      "@id": "urn:robos:rts-coop:upgrade:vicious-glaive",
+      "@type": [
+        "robos:RTSUpgrade",
+        "robos:DataModel"
+      ],
+      "dcterms:description": "Needlewing glaives bounce across up to 5 targets with escalating bounce damage.",
+      "dcterms:title": "Vicious Glaive",
+      "robos:effect": "5-target escalating Needlewing bounce attack",
+      "robos:evidence": [
+        {
+          "line": 1,
+          "path": "games/robos-rts/scripts/engine/RTSCoopCommanders.gd",
+          "repository": "https://github.com/nddipiazza/robos"
+        }
+      ],
+      "robos:modelName": "ViciousGlaiveUpgrade",
+      "robos:modifiesUnit": [
+        {
+          "@id": "urn:robos:rts-coop:unit:needlewing"
+        }
+      ],
+      "robos:namespace": "robos.rts-coop",
+      "robos:package": "rts-coop",
+      "robos:researchedAt": {
+        "@id": "urn:robos:rts-coop:structure:blight-spire"
+      },
+      "robos:upgradeKey": "vaelis_vicious_glaive"
+    }
+  ],
+  "robos:package": "rts-coop"
+}

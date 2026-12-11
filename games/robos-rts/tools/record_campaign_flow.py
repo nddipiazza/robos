@@ -67,7 +67,7 @@ def artifacts(output: Path, video: Path, report: dict, duration: float) -> None:
         for event in events if event["event"] in {"mission_awarded", "purchased", "ending"}
     )
     (output / "index.html").write_text(f"""<!doctype html><meta charset="utf-8">
-<title>Starfall Command — campaign flow pilot</title>
+<title>Shtarcraft — campaign flow pilot</title>
 <style>body{{background:#10151b;color:#f2f5f8;font:16px system-ui;max-width:1100px;margin:2rem auto}}
 video{{width:100%}}button{{display:block;background:#202e3a;color:inherit;border:0;margin:.4rem 0;padding:.6rem;cursor:pointer}}</style>
 <h1>Campaign flow pilot</h1><p>Missions auto-completed with all bonuses. Review this one before recording the remaining branches.</p>
@@ -118,7 +118,7 @@ def main() -> None:
     if args.fast:
         print(f"PASS: {report['mission_launches']} missions; {len(report['profile']['upgrades'])} upgrades", flush=True)
         return
-    video = output / "Starfall Command - Campaign Flow Pilot.mp4"
+    video = output / "Shtarcraft - Campaign Flow Pilot.mp4"
     run([args.ffmpeg, "-nostdin", "-v", "warning", "-y", "-i", str(movie),
          "-map", "0:v:0", "-map", "0:a:0", "-c:v", "libx264", "-preset", "fast", "-crf", "19",
          "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(video)],

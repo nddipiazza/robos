@@ -1,6 +1,6 @@
 extends Control
 
-# MapCanvas.gd — Top-down 2D editing surface for the Starfall Command Map Editor.
+# MapCanvas.gd — Top-down 2D editing surface for the Shtarcraft Map Editor.
 # Draws terrain layers, resources, unit spawns, and AI directive targets from an RTSMapDocument,
 # and turns mouse input into tool actions (select/move/resize, paint rects, place, erase, pick target).
 # Wheel zooms around the cursor; middle-drag (or Space + left-drag) pans.

@@ -1,6 +1,6 @@
 extends Control
 
-# RTSHubStage3D.gd — Real-Time 3D Story-Mode Hub Set Engine for Starfall Command
+# RTSHubStage3D.gd — Real-Time 3D Story-Mode Hub Set Engine for Shtarcraft
 # Renders the 3 macro campaign environments and mutates props, Bridge orbital skyboxes,
 # Armory unit floor spawns, Cantina visitors/trophies, and Lab Relic/Crystal state.
 
@@ -419,13 +419,13 @@ func _build_vesper_saloon(snap: Dictionary) -> void:
 	if vale:
 		_bob_nodes.append({"node": vale, "base_y": 0.0, "freq": 1.5, "amp": 0.012, "phase": 0.2})
 
-	# Center Saloon Table + State-Driven Corporal Rook & White Ridge Artifact Crate!
+	# Center Saloon Table + State-Driven Corporal Trychus & White Ridge Artifact Crate!
 	Models.cyl(_world_root, 1.15, 1.15, 0.14, wood_dark, Vector3(-1.4, 0.96, 0.8), Vector3.ZERO, 20)
 	Models.cyl(_world_root, 0.24, 0.36, 0.92, steel_rust, Vector3(-1.4, 0.46, 0.8), Vector3.ZERO, 14)
 
 	var sub := int(snap.saloon_substage)
 	if sub >= 1:
-		# After Cut the Signal: Corporal Rook spawns in heavy Breacher armor at the center table!
+		# After Cut the Signal: Corporal Trychus spawns in heavy Breacher armor at the center table!
 		var rook := _spawn_unit("commander_rook", 1, Vector3(-3.0, 0.0, 0.6), 0.35, 1.24)
 		if rook:
 			_bob_nodes.append({"node": rook, "base_y": 0.0, "freq": 1.3, "amp": 0.012, "phase": 1.4})
@@ -709,7 +709,7 @@ func _build_starfall_cantina(snap: Dictionary) -> void:
 	Models.box(_world_root, Vector3(3.35, 1.95, 0.28), steel, Vector3(1.2, 4.55, -4.8), Vector3(14, -12, 0))
 	Models.box(_world_root, Vector3(3.0, 1.62, 0.30), neon_cyan, Vector3(1.2, 4.55, -4.78), Vector3(14, -12, 0))
 
-	# Mercenary Contract Holo-Table (Front-Left) + Corporal Rook at Center Table
+	# Mercenary Contract Holo-Table (Front-Left) + Corporal Trychus at Center Table
 	Models.cyl(_world_root, 1.35, 1.55, 0.88, steel, Vector3(-3.8, 0.44, 2.1), Vector3.ZERO, 20)
 	Models.ring(_world_root, 1.08, 1.25, neon_cyan, Vector3(-3.8, 0.90, 2.1))
 	Models.cyl(_world_root, 1.25, 1.42, 0.92, steel, Vector3(0.0, 0.46, 0.8), Vector3.ZERO, 20)

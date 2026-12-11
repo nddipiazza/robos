@@ -1,4 +1,4 @@
-"""Render all 19 Starfall Command Play Decision Tree cutscenes as 1920x1080 (16:9) MP4s."""
+"""Render all 19 Shtarcraft Play Decision Tree cutscenes as 1920x1080 (16:9) MP4s."""
 from __future__ import annotations
 
 import argparse
@@ -19,8 +19,8 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "intro_cinematic",
         "node": "story:intro_cinematic",
         "short_title": "Opening I: The Deal",
-        "youtube_title": "Starfall Command Cutscene 01 — Opening I: The Deal (Blackgate Suit-Up)",
-        "summary": "Convict 626 (Corporal Rook) is welded into permanent Mk-IV penal power armor inside Blackgate Penitentiary's Sub-Level 09 Crucible by Chancellor Morrow.",
+        "youtube_title": "Shtarcraft Cutscene 01 — Opening I: The Deal (Blackgate Suit-Up)",
+        "summary": "Convict 626 (Corporal Trychus) is welded into permanent Mk-IV penal power armor inside Blackgate Penitentiary's Sub-Level 09 Crucible by Chancellor Morrow.",
     },
     {
         "num": "02",
@@ -28,7 +28,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "saloon_whiskey_intro",
         "node": "story:intro_cinematic",
         "short_title": "Opening II: Public Enemy",
-        "youtube_title": "Starfall Command Cutscene 02 — Opening II: Public Enemy (Vesper Outpost Saloon)",
+        "youtube_title": "Shtarcraft Cutscene 02 — Opening II: Public Enemy (Vesper Outpost Saloon)",
         "summary": "Inside a dusty Vesper IV frontier saloon, Anchor Kade Vance broadcasts Captain Vale's warrant on FRN before Pilot Sable bursts in with news of Directorate highway patrols, launching Operation 01: Cut the Signal.",
     },
     {
@@ -37,8 +37,8 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "arc_1_vesper",
         "node": "story:arc_1_vesper",
         "short_title": "Act I: Old Times",
-        "youtube_title": "Starfall Command Cutscene 03 — Act I: Old Times (Rook Reunion)",
-        "summary": "After toppling the Vesper Gate relay, Corporal Rook reunites with Captain Vale in the saloon and pitches an independent science foundation contract to seize the Aurelian Relic at White Ridge.",
+        "youtube_title": "Shtarcraft Cutscene 03 — Act I: Old Times (Trychus Reunion)",
+        "summary": "After toppling the Vesper Gate relay, Corporal Trychus reunites with Captain Vale in the saloon and pitches an independent science foundation contract to seize the Aurelian Relic at White Ridge.",
     },
     {
         "num": "04",
@@ -46,7 +46,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "arc_2_dawn",
         "node": "story:arc_2_dawn",
         "short_title": "Act II: Escape Dawn Reach",
-        "youtube_title": "Starfall Command Cutscene 04 — Act II: Escape from Dawn Reach (Board MSV Starfall)",
+        "youtube_title": "Shtarcraft Cutscene 04 — Act II: Escape from Dawn Reach (Board MSV Starfall)",
         "summary": "As Gnarl Brood swarms overrun Dawn Reach, MSV Starfall drops out of FTL overhead to clear pursuing Needlewings, dock Sable's Rampart in Bay 07, and open the four-branch sector star map.",
     },
     {
@@ -55,7 +55,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "dilemma_haven",
         "node": "branch:haven",
         "short_title": "Choice I Dilemma: Fate of Haven",
-        "youtube_title": "Starfall Command Cutscene 05 — Choice I Dilemma: Fate of the Haven Colonies",
+        "youtube_title": "Shtarcraft Cutscene 05 — Choice I Dilemma: Fate of the Haven Colonies",
         "summary": "Aurelian Concord High Executor Selene moves her Purifier warship to glass spore-infected Haven, while Dr. Lira pleads with Captain Vale to shatter the Concord shield links so she can finish an antiserum.",
     },
     {
@@ -64,7 +64,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "outcome_haven_saved",
         "node": "branch:haven:sanctuary",
         "short_title": "Choice I-A: A Good Man (Saved)",
-        "youtube_title": "Starfall Command Cutscene 06 — Choice I Outcome A: A Good Man (Haven Saved)",
+        "youtube_title": "Shtarcraft Cutscene 06 — Choice I Outcome A: A Good Man (Haven Saved)",
         "summary": "After Meridian Kestrels bring down the Purifier's shield links in Sanctuary Skies, High Executor Selene withdraws in respect and Dr. Lira's antiserum cures the Haven settlements.",
     },
     {
@@ -73,7 +73,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "outcome_haven_infested",
         "node": "branch:haven:purge",
         "short_title": "Choice I-B: Haven's Fall (Infested)",
-        "youtube_title": "Starfall Command Cutscene 07 — Choice I Outcome B: Haven's Fall (Infested)",
+        "youtube_title": "Shtarcraft Cutscene 07 — Choice I Outcome B: Haven's Fall (Infested)",
         "summary": "Following the containment purge at Cinder Haven, biohazard klaxons lock down Lab 01 aboard MSV Starfall when bioscans reveal Dr. Lira was already carrying the Gnarl spore virus.",
     },
     {
@@ -82,7 +82,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "neral_crystal_arrival",
         "node": "story:neral_crystal_arrival",
         "short_title": "Prophecy I: Neral's Warning",
-        "youtube_title": "Starfall Command Cutscene 08 — Prophecy I: Shadow of Prophecy (Neral's Warning)",
+        "youtube_title": "Shtarcraft Cutscene 08 — Prophecy I: Shadow of Prophecy (Neral's Warning)",
         "summary": "Deck lights cut out aboard MSV Starfall as cloaked Concord Prelate Seer Neral delivers the Memory Crystal, revealing the apocalyptic shadow that consumes the stars if the Relic fails.",
     },
     {
@@ -91,7 +91,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "dilemma_covert",
         "node": "branch:covert",
         "short_title": "Choice II Dilemma: Ghost vs. Specter",
-        "youtube_title": "Starfall Command Cutscene 09 — Choice II Dilemma: Ghost vs. Specter",
+        "youtube_title": "Shtarcraft Cutscene 09 — Choice II Dilemma: Ghost vs. Specter",
         "summary": "Warden Kael asks Captain Vale to storm Blackgate Prison and recruit his Aether-fueled Specters, while Shade Agent Voss warns on an encrypted link that Kael's Specters are unstable psionic killers.",
     },
     {
@@ -100,7 +100,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "outcome_covert_voss",
         "node": "branch:covert:voss",
         "short_title": "Choice II-A: Phantom Strike (Voss)",
-        "youtube_title": "Starfall Command Cutscene 10 — Choice II Outcome A: Phantom Strike (Agent Voss)",
+        "youtube_title": "Shtarcraft Cutscene 10 — Choice II Outcome A: Phantom Strike (Agent Voss)",
         "summary": "After dismantling Kael's shadow facilities in Glass Knife, Warden Kael ambushes Deck 04 in a psionic rage—only for Shade Agent Voss to neutralize him and pledge the Shade Corps to the Starfall.",
     },
     {
@@ -109,7 +109,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "outcome_covert_blackgate",
         "node": "branch:covert:blackgate",
         "short_title": "Choice II-B: A Better Tomorrow (Kael)",
-        "youtube_title": "Starfall Command Cutscene 11 — Choice II Outcome B: A Better Tomorrow (Blackgate Liberated)",
+        "youtube_title": "Shtarcraft Cutscene 11 — Choice II Outcome B: A Better Tomorrow (Blackgate Liberated)",
         "summary": "After breaching Blackgate Penitentiary, FRN broadcasts dissidents, poets, and scientists walking free as Warden Kael binds his Specter brotherhood to the Meridian Guard.",
     },
     {
@@ -118,7 +118,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "prophecy_epilogue",
         "node": "story:prophecy_epilogue",
         "short_title": "Prophecy II: Echoes of Eternity",
-        "youtube_title": "Starfall Command Cutscene 12 — Prophecy II: Echoes of Eternity",
+        "youtube_title": "Shtarcraft Cutscene 12 — Prophecy II: Echoes of Eternity",
         "summary": "Completing all four Memory Crystal operations witnesses the Concord archive's final stand in Last Light and locks Captain Vale onto assembling every shard of the Aurelian Relic before Cinderfall.",
     },
     {
@@ -127,7 +127,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "rebellion_media_blitz",
         "node": "story:rebellion_media_blitz",
         "short_title": "Rebellion: Media Blitz",
-        "youtube_title": "Starfall Command Cutscene 13 — Airwave Coup: Truth on the Airwaves (Media Blitz)",
+        "youtube_title": "Shtarcraft Cutscene 13 — Airwave Coup: Truth on the Airwaves (Media Blitz)",
         "summary": "Captured Directorate recordings hijack FRN Studio 01 live on air, broadcasting Chancellor Morrow's secret order abandoning Dawn Reach and igniting citizen uprisings across the capital.",
     },
     {
@@ -136,8 +136,8 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "cantina_bar_fight",
         "node": "story:cantina_bar_fight",
         "short_title": "Stage 6: Cantina Bar Fight",
-        "youtube_title": "Starfall Command Cutscene 14 — Stage 6: Cantina Bar Fight & Dangerous Game",
-        "summary": "Tensions erupt in The Rust & Thruster over allying with Marshal Arden's fleet until Captain Vale short-circuits Rook's power armor with 50,000 volts from the jukebox conduit and seals the Cinderfall invasion pact on the bridge.",
+        "youtube_title": "Shtarcraft Cutscene 14 — Stage 6: Cantina Bar Fight & Dangerous Game",
+        "summary": "Tensions erupt in The Rust & Thruster over allying with Marshal Arden's fleet until Captain Vale short-circuits Trychus's power armor with 50,000 volts from the jukebox conduit and seals the Cinderfall invasion pact on the bridge.",
     },
     {
         "num": "15",
@@ -145,8 +145,8 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "dilemma_cinderfall",
         "node": "branch:cinderfall",
         "short_title": "Choice III Dilemma: Gates of Hell",
-        "youtube_title": "Starfall Command Cutscene 15 — Choice III Dilemma: Gates of Hell (Cinderfall Vector)",
-        "summary": "At the volcanic Cinderfall forward trench camp, Marshal Arden and Corporal Rook lay out the final tactical choice: flood the Brood's subterranean lava tunnels (Into the Deep) or shatter their orbital flyer platforms (Skybreaker).",
+        "youtube_title": "Shtarcraft Cutscene 15 — Choice III Dilemma: Gates of Hell (Cinderfall Vector)",
+        "summary": "At the volcanic Cinderfall forward trench camp, Marshal Arden and Corporal Trychus lay out the final tactical choice: flood the Brood's subterranean lava tunnels (Into the Deep) or shatter their orbital flyer platforms (Skybreaker).",
     },
     {
         "num": "16",
@@ -154,7 +154,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "outcome_cinderfall_tunnels",
         "node": "branch:cinderfall:tunnels",
         "short_title": "Choice III-A: Fire in the Belly",
-        "youtube_title": "Starfall Command Cutscene 16 — Choice III Outcome A: Belly of the Beast (Fire in the Belly)",
+        "youtube_title": "Shtarcraft Cutscene 16 — Choice III Outcome A: Belly of the Beast (Fire in the Belly)",
         "summary": "Seismic charges detonate deep beneath Cinderfall, flooding the Brood's subterranean worm network with magma and eliminating tunnel ambushes in the campaign finale.",
     },
     {
@@ -163,7 +163,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "outcome_cinderfall_sky",
         "node": "branch:cinderfall:sky",
         "short_title": "Choice III-B: Shattered Skies",
-        "youtube_title": "Starfall Command Cutscene 17 — Choice III Outcome B: Skybreaker (Shattered Skies)",
+        "youtube_title": "Shtarcraft Cutscene 17 — Choice III Outcome B: Skybreaker (Shattered Skies)",
         "summary": "All four orbital cooling towers go critical above Cinderfall, burning the Brood's sky platforms and heavy air Leviathans out of the upper atmosphere before the finale.",
     },
     {
@@ -172,7 +172,7 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "finale_fire_and_fury",
         "node": "story:finale_fire_and_fury",
         "short_title": "Finale I: Fire and Fury",
-        "youtube_title": "Starfall Command Cutscene 18 — Finale I: Fire and Fury (Cinderfall Trench Speech)",
+        "youtube_title": "Shtarcraft Cutscene 18 — Finale I: Fire and Fury (Cinderfall Trench Speech)",
         "summary": "Standing beside the charging five-piece Aurelian Relic at Operation 29: The Last Charge, Captain Vale and Marshal Arden rally every outlaw, colonist, and trooper for thirty minutes of fire and fury.",
     },
     {
@@ -181,8 +181,8 @@ CUTSCENES: list[dict[str, str]] = [
         "id": "arc_4_victory",
         "node": "story:arc_4_victory",
         "short_title": "Finale II: The Showdown",
-        "youtube_title": "Starfall Command Cutscene 19 — Finale II: The Showdown & Dawn Over Cinderfall",
-        "summary": "Dr. Aster triggers the 100% Aurelian Relic nova across Cinderfall, Captain Vale and Corporal Rook break Chancellor Morrow's Blackgate penal-seal standoff in the crater, and Sable's Ramparts descend through a golden sunrise.",
+        "youtube_title": "Shtarcraft Cutscene 19 — Finale II: The Showdown & Dawn Over Cinderfall",
+        "summary": "Dr. Aster triggers the 100% Aurelian Relic nova across Cinderfall, Captain Vale and Corporal Trychus break Chancellor Morrow's Blackgate penal-seal standoff in the crater, and Sable's Ramparts descend through a golden sunrise.",
     },
 ]
 

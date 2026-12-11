@@ -1,5 +1,5 @@
 // Night Harrier (night_harrier.glb)
-// Starfall Command — Meridian Faction
+// Shtarcraft — Meridian Faction
 // Radius: 1.875 | Y-up, floor 0, faces -Z
 // Armored dual nacelle stealth ground-strike aircraft with clearly separated cockpit
 // and twin multi-tube rocket launchers.

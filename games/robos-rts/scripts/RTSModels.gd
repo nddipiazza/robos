@@ -223,11 +223,25 @@ static func mat(key: String, color: Color, emit: Color = Color.BLACK, emit_energ
 
 static func team_mat(owner_id: int) -> StandardMaterial3D:
 	var c: Color = RTSData.get_player_color(owner_id)
-	return mat("team_%d" % owner_id, c, c, 0.35, 0.25, 0.5)
+	var hex := c.to_html(false)
+	return mat("team_%s" % hex, c, c, 0.44, 0.22, 0.45)
+
+static func team_armor_mat(owner_id: int) -> StandardMaterial3D:
+	var c: Color = RTSData.get_player_color(owner_id)
+	var hex := c.to_html(false)
+	var body := c.darkened(0.18)
+	return mat("teamarmor_%s" % hex, body, c, 0.18, 0.28, 0.48)
+
+static func team_trim_mat(owner_id: int) -> StandardMaterial3D:
+	var c: Color = RTSData.get_player_color(owner_id)
+	var hex := c.to_html(false)
+	var hi := c.lightened(0.28)
+	return mat("teamtrim_%s" % hex, hi, c, 0.12, 0.25, 0.42)
 
 static func team_glow(owner_id: int) -> StandardMaterial3D:
 	var c: Color = RTSData.get_player_color(owner_id)
-	return mat("teamglow_%d" % owner_id, c, c, 2.2, 0.0, 0.3)
+	var hex := c.to_html(false)
+	return mat("teamglow_%s" % hex, c.lightened(0.14), c, 2.35, 0.0, 0.28)
 
 # ---------------------------------------------------------------------------
 # Part helpers
@@ -578,8 +592,227 @@ static func build(model_id: String, owner_id: int) -> Node3D:
 			sph(root, 1.25, plasma, Vector3(0, 1.8, 0))
 			sph(root, 0.56, glow, Vector3(0, 2.15, 0))
 			ring(root, 1.2, 1.38, glow, Vector3(0, 1.08, 0))
+		"lantern_temple": _lantern_temple(root, r, team, glow)
+		"basalt_debris": _basalt_debris(root, r)
+		"rift_monolith": _rift_monolith(root, r, team, glow)
+		"rift_reaver": _rift_reaver(root, team, glow)
+		"rift_destroyer": _rift_destroyer(root, team, glow)
+		"rift_behemoth": _rift_behemoth(root, team, glow)
+		"rift_dominator": _rift_dominator(root, team, glow)
+		"rift_nemesis": _rift_nemesis(root, team, glow)
+		"void_skimmer": _void_skimmer(root, team, glow)
+		"vault_borer": _vault_borer(root, r, glow)
+		"dusk_harrier":
+			var dh := build("night_harrier", owner_id)
+			var trim_m := mat("dusk_gold_trim", VALE_GOLD, VALE_GOLD, 1.35, 0.45, 0.35)
+			box(dh, Vector3(0.45, 0.14, 2.35), trim_m, Vector3(0.15, 0.92, 0.0))
+			return dh
+		"flagship_starfall":
+			var fs := build("dreadnought", owner_id)
+			fs.scale *= 1.32
+			var crest_m := mat("starfall_gold", VALE_GOLD, VALE_GOLD, 1.65, 0.5, 0.3)
+			box(fs, Vector3(1.85, 0.26, 1.10), crest_m, Vector3(0.40, 1.65, 0.0))
+			ring(fs, 0.85, 1.05, glow, Vector3(-0.35, 1.80, 0.0))
+			return fs
+		"point_defense_drone":
+			var pdd_body := mat("pdd_steel", STEEL_DARK, Color.BLACK, 1.0, 0.55, 0.4)
+			cyl(root, 0.48, 0.58, 0.34, pdd_body, Vector3(0, 0.55, 0))
+			ring(root, 0.62, 0.78, team, Vector3(0, 0.55, 0))
+			sph(root, 0.24, glow, Vector3(0, 0.80, 0))
+		"matriarch_vaelis":
+			_matriarch_vaelis(root, team, glow)
+		"projected_power_matrix":
+			var pm_gold := mat("pm_gold", GOLD, Color("#ffd166"), 1.2, 0.55, 0.3)
+			var pm_crystal := mat("pm_crystal", CRYSTAL, CRYSTAL, 2.4, 0.0, 0.2, 0.88)
+			ring(root, 1.15, 1.42, pm_gold, Vector3(0, 0.22, 0))
+			ring(root, 0.68, 0.84, glow, Vector3(0, 1.15, 0))
+			cone(root, 0.46, 1.15, pm_crystal, Vector3(0, 2.05, 0))
+			cone(root, 0.46, 0.95, pm_crystal, Vector3(0, 1.00, 0), Vector3(180, 0, 0))
+		"unbound_fanatic":
+			var uf := build("sunblade", owner_id)
+			var aura_m := mat("fanatic_aura", Color("#7be3ff"), Color("#4ecbff"), 2.4, 0.0, 0.25, 0.55)
+			ring(uf, 0.85, 1.08, aura_m, Vector3(0, 0.32, 0))
+			sph(uf, 0.36, glow, Vector3(0, 1.85, 0))
+			return uf
 		_: box(root, Vector3(r * 1.5, 1.4, r * 1.5), mat("fallback", STEEL), Vector3(0, 0.7, 0))
+	_tint_procedural_body(root, unit_type, owner_id, is_vale)
 	return root
+
+static func _matriarch_vaelis(root: Node3D, team: Material, glow: Material) -> void:
+	var carapace := mat("vaelis_carapace", Color("#3b234a"), Color("#7c3aed"), 0.35, 0.3, 0.45)
+	var psi := mat("vaelis_psi", Color("#d896ff"), Color("#c064ff"), 2.5, 0.0, 0.25)
+	var bone := mat("vaelis_bone", Color("#8a6ba3"), Color.BLACK, 1.0, 0.2, 0.55)
+	caps(root, 0.34, 1.25, carapace, Vector3(0, 1.08, 0))
+	box(root, Vector3(0.55, 0.46, 0.68), team, Vector3(0.06, 1.42, 0))
+	sph(root, 0.28, carapace, Vector3(0.12, 1.98, 0), Vector3(1.1, 1.15, 0.95))
+	box(root, Vector3(0.24, 0.14, 0.34), psi, Vector3(0.32, 2.00, 0))
+	# Crown crest & four sweeping psionic bone-wing blades
+	for side in [-1.0, 1.0]:
+		cone(root, 0.11, 0.62, bone, Vector3(-0.04, 2.30, side * 0.20), Vector3(side * -22.0, 0, 18.0))
+		box(root, Vector3(0.16, 1.65, 0.22), bone, Vector3(-0.28, 1.95, side * 0.72), Vector3(side * -34.0, 0, -24.0))
+		box(root, Vector3(0.10, 1.45, 0.14), psi, Vector3(-0.34, 2.05, side * 0.92), Vector3(side * -34.0, 0, -24.0))
+		box(root, Vector3(0.14, 1.25, 0.18), bone, Vector3(-0.36, 1.35, side * 0.64), Vector3(side * -48.0, 0, -40.0))
+		box(root, Vector3(0.75, 0.14, 0.18), psi, Vector3(0.52, 1.30, side * 0.44), Vector3(0, side * -14.0, -12.0))
+	ring(root, 0.92, 1.10, glow, Vector3(0, 0.14, 0))
+
+static func _basalt_debris(root: Node3D, r: float) -> void:
+	var stone_a := mat("debris_a", Color("#4e5b68"), Color.BLACK, 1.0, 0.12, 0.92)
+	var stone_b := mat("debris_b", Color("#343f4c"), Color.BLACK, 1.0, 0.15, 0.94)
+	var seam := mat("debris_seam", Color("#fbbf24"), Color("#f59e0b"), 1.5, 0.0, 0.35)
+	var s := clampf(r / 3.8, 0.9, 2.2)
+	cyl(root, r * 0.88, r * 0.96, 0.36 * s, stone_b, Vector3(0, 0.18 * s, 0), Vector3.ZERO, 9)
+	var chunks := [
+		[Vector3(-1.05 * s, 0.95 * s, -0.55 * s), Vector3(1.45 * s, 0.95 * s, 1.15 * s), Vector3(14, 22, -10), stone_a],
+		[Vector3(1.15 * s, 0.88 * s, 0.45 * s), Vector3(1.35 * s, 0.88 * s, 1.25 * s), Vector3(-12, -35, 16), stone_b],
+		[Vector3(0.05 * s, 1.32 * s, -0.1 * s), Vector3(1.55 * s, 1.2 * s, 1.3 * s), Vector3(8, 52, 9), stone_a],
+		[Vector3(-0.65 * s, 0.7 * s, 1.15 * s), Vector3(1.15 * s, 0.72 * s, 1.05 * s), Vector3(-18, 15, -14), stone_b],
+		[Vector3(0.85 * s, 0.68 * s, -1.1 * s), Vector3(1.1 * s, 0.7 * s, 0.95 * s), Vector3(16, -24, 12), stone_a],
+	]
+	for entry in chunks:
+		var mi := sph(root, 1.0, entry[3], entry[0], entry[1], 7)
+		mi.rotation_degrees = entry[2]
+	box(root, Vector3(r * 1.1, 0.14 * s, 0.2 * s), seam, Vector3(0.0, 1.08 * s, 0.05 * s), Vector3(10, 32, -8))
+	box(root, Vector3(0.18 * s, 0.14 * s, r * 0.95), seam, Vector3(-0.1 * s, 0.96 * s, 0.0), Vector3(-8, 18, 12))
+
+static func _rift_destroyer(root: Node3D, team: Material, glow: Material) -> void:
+	var shell := mat("rdest_shell", Color("#222b44"), Color.BLACK, 1.0, 0.35, 0.45)
+	var arc := mat("rdest_arc", Color("#38bdf8"), Color("#0284c7"), 2.1, 0.0, 0.2)
+	caps(root, 0.58, 2.0, shell, Vector3(0, 1.35, 0))
+	sph(root, 0.42, arc, Vector3(0.32, 1.75, 0))
+	ring(root, 0.78, 0.94, arc, Vector3(0, 1.85, 0), Vector3(68, 0, 12))
+	ring(root, 0.62, 0.74, team, Vector3(0, 0.55, 0), Vector3.ZERO)
+	for side in [-1.0, 1.0]:
+		box(root, Vector3(0.34, 1.25, 0.28), shell, Vector3(0.15, 1.85, side * 0.82), Vector3(side * -12.0, 0, -14))
+		cone(root, 0.18, 0.95, glow, Vector3(0.65, 1.7, side * 0.82), Vector3(0, 0, -82), 5)
+
+static func _rift_behemoth(root: Node3D, team: Material, glow: Material) -> void:
+	var plate := mat("rbeh_plate", Color("#311b2c"), Color.BLACK, 1.0, 0.4, 0.42)
+	var crimson := mat("rbeh_crim", Color("#fb7185"), Color("#e11d48"), 2.2, 0.0, 0.2)
+	var gold := mat("rbeh_gold", GOLD, Color.BLACK, 1.0, 0.78, 0.28)
+	caps(root, 0.98, 2.75, plate, Vector3(-0.08, 1.95, 0), Vector3(0, 0, -16))
+	sph(root, 0.64, plate, Vector3(0.75, 3.05, 0), Vector3(1.2, 0.9, 1.0))
+	sph(root, 0.42, crimson, Vector3(0.35, 2.15, 0))
+	for side in [-1.0, 1.0]:
+		cyl(root, 0.24, 0.34, 1.65, plate, Vector3(-0.12, 0.82, side * 0.62), Vector3(side * 8.0, 0, 10), 8)
+		sph(root, 0.62, gold, Vector3(0.24, 2.85, side * 1.12), Vector3(1.15, 0.85, 1.0))
+		box(root, Vector3(2.35, 0.18, 0.54), crimson, Vector3(1.65, 1.92, side * 1.08), Vector3(0, side * -14.0, -8))
+	for i in range(5):
+		cone(root, 0.24, 1.35 - float(i) * 0.14, glow, Vector3(-0.2 - float(i) * 0.36, 3.35 - float(i) * 0.22, 0), Vector3(0, 0, 30), 6)
+	ring(root, 0.92, 1.12, team, Vector3(0.05, 2.55, 0), Vector3(0, 0, -16))
+
+static func _rift_nemesis(root: Node3D, team: Material, glow: Material) -> void:
+	var hull := mat("rnem_hull", Color("#1e293b"), Color.BLACK, 1.0, 0.45, 0.38)
+	var wing_glow := mat("rnem_wing", Color("#c084fc"), Color("#7e22ce"), 2.3, 0.0, 0.2)
+	var rig := Node3D.new()
+	rig.position = Vector3(0, 0.4, 0)
+	root.add_child(rig)
+	caps(rig, 0.52, 2.2, hull, Vector3(0, 0.2, 0), Vector3(0, 0, 90))
+	sph(rig, 0.38, wing_glow, Vector3(0.45, 0.28, 0))
+	ring(rig, 0.82, 0.98, team, Vector3(-0.1, 0.25, 0), Vector3(18, 0, 0))
+	for side in [-1.0, 1.0]:
+		box(rig, Vector3(1.35, 0.12, 1.75), hull, Vector3(-0.15, 0.28, side * 1.15), Vector3(side * 16.0, side * -18.0, 0))
+		box(rig, Vector3(1.55, 0.08, 0.32), wing_glow, Vector3(0.15, 0.36, side * 1.65), Vector3(0, side * -14.0, 0))
+		cone(rig, 0.18, 0.95, glow, Vector3(1.15, 0.2, side * 0.52), Vector3(0, 0, -90), 5)
+
+static func _rift_monolith(root: Node3D, r: float, team: Material, glow: Material) -> void:
+	var obsidian := mat("mono_obs", Color("#1e1b2e"), Color.BLACK, 1.0, 0.35, 0.55)
+	var trim := mat("mono_trim", Color("#9f7aea"), Color("#7c3aed"), 1.3, 0.25, 0.35)
+	cyl(root, r * 0.9, r, 0.45, obsidian, Vector3(0, 0.22, 0), Vector3.ZERO, 8)
+	cyl(root, r * 0.64, r * 0.78, 0.4, team, Vector3(0, 0.62, 0), Vector3.ZERO, 8)
+	cyl(root, 0.52, 1.25, 5.4, obsidian, Vector3(0, 3.4, 0), Vector3.ZERO, 4)
+	cone(root, 0.65, 1.6, glow, Vector3(0, 6.7, 0), Vector3.ZERO, 4)
+	for i in range(4):
+		var ang := TAU * float(i) / 4.0 + PI * 0.25
+		var off := Vector3(cos(ang), 0, sin(ang)) * (r * 0.68)
+		box(root, Vector3(0.45, 2.8, 0.45), obsidian, off + Vector3(0, 1.8, 0), Vector3(0, -rad_to_deg(ang), 10))
+		var shard := Node3D.new()
+		shard.name = "Shard%d" % i
+		shard.position = Vector3(cos(ang) * 2.1, 3.0 + float(i % 2) * 0.7, sin(ang) * 2.1)
+		root.add_child(shard)
+		cone(shard, 0.24, 0.95, trim, Vector3.ZERO, Vector3.ZERO, 4)
+	var halo := ring(root, 1.35, 1.55, trim, Vector3(0, 4.4, 0), Vector3.ZERO)
+	halo.name = "Halo"
+
+static func _rift_reaver(root: Node3D, team: Material, glow: Material) -> void:
+	var shell := mat("rr_shell", Color("#2d223b"), Color.BLACK, 1.0, 0.35, 0.45)
+	var gold := mat("rr_gold", GOLD, Color.BLACK, 1.0, 0.75, 0.3)
+	var scythe := mat("rr_scythe", Color("#f472b6"), Color("#ec4899"), 2.0, 0.0, 0.2)
+	caps(root, 0.68, 2.1, shell, Vector3(-0.05, 1.45, 0), Vector3(0, 0, -18))
+	sph(root, 0.46, shell, Vector3(0.55, 2.35, 0), Vector3(1.15, 0.85, 0.95))
+	box(root, Vector3(0.22, 0.14, 0.48), scythe, Vector3(0.92, 2.38, 0))
+	for side in [-1.0, 1.0]:
+		cyl(root, 0.16, 0.24, 1.3, shell, Vector3(-0.1, 0.65, side * 0.42), Vector3(side * 8.0, 0, 10), 8)
+		sph(root, 0.44, gold, Vector3(0.18, 2.15, side * 0.78), Vector3(1.1, 0.8, 0.95))
+		box(root, Vector3(0.95, 0.26, 0.26), shell, Vector3(0.65, 1.72, side * 0.88), Vector3(0, side * -10.0, -12))
+		box(root, Vector3(1.85, 0.1, 0.38), scythe, Vector3(1.45, 1.48, side * 0.82), Vector3(0, side * -16.0, -6))
+	for i in range(4):
+		cone(root, 0.18, 1.05 - float(i) * 0.12, glow, Vector3(-0.15 - float(i) * 0.28, 2.55 - float(i) * 0.18, 0), Vector3(0, 0, 32), 5)
+	ring(root, 0.65, 0.8, team, Vector3(0.05, 2.0, 0), Vector3(0, 0, -18))
+
+static func _rift_dominator(root: Node3D, team: Material, glow: Material) -> void:
+	var m := _alien_mats()
+	var void_core := mat("rd_void", Color("#c084fc"), Color("#9333ea"), 2.2, 0.0, 0.2)
+	var dark_plate := mat("rd_plate", Color("#251f38"), Color.BLACK, 1.0, 0.4, 0.45)
+	var hover := Node3D.new()
+	hover.name = "Hover"
+	hover.position = Vector3(0, 1.15, 0)
+	root.add_child(hover)
+	caps(hover, 0.52, 2.15, dark_plate, Vector3(0, 0.95, 0))
+	sph(hover, 0.36, m[0], Vector3(0.08, 2.15, 0))
+	cone(hover, 0.32, 1.1, m[1], Vector3(-0.12, 2.65, 0), Vector3(0, 0, 22), 5)
+	sph(hover, 0.34, void_core, Vector3(0.32, 1.35, 0))
+	ring(hover, 0.88, 1.04, m[1], Vector3(-0.1, 1.65, 0), Vector3(72, 0, 18))
+	ring(hover, 0.72, 0.82, team, Vector3(0, 0.25, 0), Vector3.ZERO)
+	for side in [-1.0, 1.0]:
+		box(hover, Vector3(0.38, 1.35, 0.32), m[1], Vector3(-0.25, 1.75, side * 0.88), Vector3(side * -14.0, 0, 12))
+		cone(hover, 0.18, 0.75, void_core, Vector3(-0.25, 2.6, side * 0.96), Vector3.ZERO, 4)
+		cyl(hover, 0.1, 0.16, 1.35, dark_plate, Vector3(0.75, 1.25, side * 0.58), Vector3(0, 0, -84), 8)
+		sph(hover, 0.18, glow, Vector3(1.48, 1.2, side * 0.58))
+
+static func _void_skimmer(root: Node3D, team: Material, glow: Material) -> void:
+	var m := _alien_mats()
+	var hull := mat("vs_hull", Color("#312e54"), Color.BLACK, 1.0, 0.45, 0.38)
+	var thruster := mat("vs_thrust", Color("#38bdf8"), Color("#0284c7"), 2.4, 0.0, 0.2)
+	var rig := Node3D.new()
+	rig.name = "FlightRig"
+	rig.position = Vector3(0, 0.35, 0)
+	root.add_child(rig)
+	sph(rig, 0.72, hull, Vector3(0.1, 0, 0), Vector3(1.65, 0.42, 0.85), 16)
+	sph(rig, 0.36, thruster, Vector3(0.42, 0.14, 0), Vector3(1.3, 0.55, 0.85), 12)
+	ring(rig, 0.42, 0.56, m[1], Vector3(-0.15, 0.06, 0), Vector3.ZERO)
+	for side in [-1.0, 1.0]:
+		box(rig, Vector3(1.35, 0.1, 0.95), m[0], Vector3(-0.15, 0.0, side * 0.92), Vector3(side * -8.0, side * -28.0, 0))
+		box(rig, Vector3(0.95, 0.08, 0.24), team, Vector3(-0.1, 0.07, side * 0.88), Vector3(0, side * -28.0, 0))
+		cyl(rig, 0.05, 0.08, 1.25, m[1], Vector3(1.05, -0.05, side * 0.36), Vector3(0, 0, -90), 8)
+		sph(rig, 0.14, glow, Vector3(-0.95, 0.0, side * 0.38))
+
+static func _vault_borer(root: Node3D, r: float, glow: Material) -> void:
+	var m := _bug_mats()
+	var magma := mat("vb_magma", Color("#fb7185"), Color("#e11d48"), 2.1, 0.0, 0.3)
+	sph(root, r * 0.68, m[0], Vector3(-0.1, 1.35, 0), Vector3(1.45, 0.85, 1.05), 18)
+	sph(root, r * 0.42, m[1], Vector3(1.55, 1.2, 0), Vector3(1.15, 0.82, 0.95), 14)
+	sph(root, 0.68, magma, Vector3(-0.55, 2.35, 0), Vector3(1.25, 0.95, 1.0), 14)
+	for side in [-1.0, 1.0]:
+		cone(root, 0.18, 1.15, m[1], Vector3(2.35, 0.95, side * 0.45), Vector3(0, side * -14.0, -82), 6)
+		cyl(root, 0.16, 0.28, 2.3, m[2], Vector3(0.55, 2.55, side * 0.44), Vector3(0, 0, -36), 8)
+		sph(root, 0.2, glow, Vector3(1.45, 3.35, side * 0.44))
+	_legs(root, m[2], 3, 1.05, 2.1, 0.16, 0.78, -0.1, 46.0)
+	for i in range(4):
+		cone(root, 0.2, 1.1, magma, Vector3(-0.2 - float(i) * 0.48, 2.85 - float(i) * 0.12, 0), Vector3(0, 0, 20), 6)
+
+static func _lantern_temple(root: Node3D, r: float, team: Material, glow: Material) -> void:
+	var stone := mat("temple_stone", Color("#333f4e"), Color.BLACK, 1.0, 0.25, 0.85)
+	cyl(root, r * 0.92, r, 0.85, stone, Vector3(0, 0.42, 0), Vector3.ZERO, 6)
+	cyl(root, r * 0.63, r * 0.83, 0.52, team, Vector3(0, 1.03, 0), Vector3.ZERO, 6)
+	cyl(root, r * 0.48, r * 0.65, 0.8, stone, Vector3(0, 1.6, 0), Vector3.ZERO, 6)
+	for index in range(6):
+		var angle := TAU * float(index) / 6.0
+		var offset := Vector3(cos(angle), 0, sin(angle)) * r * 0.68
+		box(root, Vector3(0.75, 3.0, 0.95), stone, offset + Vector3.UP * 2.3, Vector3(0, -rad_to_deg(angle), 12))
+		box(root, Vector3(0.55, 0.45, 0.75), glow, offset + Vector3.UP * 3.84)
+	cone(root, 1.12, 1.9, glow, Vector3(0, 4.15, 0), Vector3.ZERO, 6)
+	cone(root, 1.12, 1.7, glow, Vector3(0, 2.35, 0), Vector3(180, 0, 0), 6)
+	ring(root, 1.65, 1.87, team, Vector3(0, 3.19, 0))
 
 static func _shade_hero_armor(model_id: String) -> StandardMaterial3D:
 	match model_id:
@@ -609,17 +842,121 @@ static func _add_hero_details(root: Node3D, model_id: String) -> void:
 			box(neck, Vector3(0.17, 0.07, 0.08), lens, Vector3(0, 0.20, 0.155))
 			box(back, Vector3(0.31, 0.42, 0.16), armor, Vector3(-0.11, -0.38, -0.22))
 
+const GLB_ARMOR_MATS := {
+	"graphite_primary": true, "meridianarmorlight": true, "meridianarmordark": true,
+	"armormid": true, "armorslate": true, "armordark": true, "ballisticmantle": true,
+	"darkbunkerplating": true, "charcoalarmor": true, "mat_graphitearmor": true,
+	"mat_graphiteworn": true, "brusheddarkalloy": true, "radomecomposite": true,
+	"chitinpurple": true, "chitinridge": true, "chitindark": true, "plumchitin_plates": true,
+	"plumcarapace": true, "violetchitin": true, "deepchitin": true, "darkplum": true,
+	"mat_chitin": true, "mat_chitinbody": true, "mat_chitinridge": true, "mat_chitindark": true,
+	"mat_broodflesh": true, "cocoonsacbase": true,
+	"ivoryhull": true, "concordivory": true, "mat_ivory": true, "mat_ivorylight": true,
+	"mat_indigoarmor": true, "mat_hoodindigo": true, "mat_indigostone": true,
+}
+const GLB_TRIM_MATS := {
+	"steellight": true, "steel_trim": true, "steelstructure": true, "machinedsteeltrim": true,
+	"silveralloy": true, "mat_paletrim": true, "mat_palebright": true, "mat_vanewhite": true,
+}
+const GLB_GLOW_MATS := {
+	"surf_glow": true, "surf_glow_accent": true, "teamcolor_glow": true,
+	"amber_glow": true, "telemetryglow": true, "sensorglow": true,
+}
+const PROCEDURAL_UNTINTED_UNITS := {
+	"resistance_civilian": true, "evacuee": true, "resistance_gate": true, "settlement_truck": true,
+	"gas_altar": true, "vault_gate": true, "shale_barrier": true, "quarantine_barricade": true,
+	"blighted_home": true, "blighted_complex": true, "blighted_colonist": true, "blighted_rifleman": true,
+	"mineral_shield": true, "phase_barrier": true, "rift_nova": true, "basalt_debris": true,
+	"lantern_temple": true, "projected_power_matrix": true,
+}
+
+static func _tint_procedural_body(root: Node3D, unit_type: String, owner_id: int, is_vale: bool) -> void:
+	if owner_id <= 0 or is_vale or PROCEDURAL_UNTINTED_UNITS.has(unit_type):
+		return
+	var armor_m := team_armor_mat(owner_id)
+	var trim_m := team_trim_mat(owner_id)
+	var armor_keys := [
+		"h_suit", "h_armor", "h_armor_heavy", "torchguard_shell", "triage_shell",
+		"skimmer_armor", "warden_armor", "kestrel_hull", "m_chitin", "sporeburst_shell",
+		"a_ivory", "vaelis_carapace", "rr_shell", "rdest_shell", "rbeh_plate",
+		"rd_plate", "rnem_hull", "vs_hull",
+	]
+	var trim_keys := ["h_helm", "m_chitin_light", "vaelis_bone"]
+	var armor_refs: Array = []
+	for k in armor_keys:
+		if _mats.has(k):
+			armor_refs.append(_mats[k])
+	var trim_refs: Array = []
+	for k in trim_keys:
+		if _mats.has(k):
+			trim_refs.append(_mats[k])
+	for part in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := part as MeshInstance3D
+		if mi == null or mi.material_override == null:
+			continue
+		if mi.material_override in armor_refs:
+			mi.material_override = armor_m
+		elif mi.material_override in trim_refs:
+			mi.material_override = trim_m
+
+static func _apply_baked_team_colors(root: Node3D, unit_type: String, owner_id: int, is_vale: bool) -> void:
+	var team := _vale_armor() if is_vale else team_mat(owner_id)
+	var armor_m := _vale_armor() if is_vale else (team_armor_mat(owner_id) if owner_id > 0 else team)
+	var trim_m := _vale_armor() if is_vale else (team_trim_mat(owner_id) if owner_id > 0 else team)
+	var glow := team_glow(owner_id)
+	var tint_full_body := owner_id > 0 and unit_type not in ["phase_barrier", "shale_barrier", "mineral_shield"]
+	for part_node in root.find_children("*", "MeshInstance3D", true, false):
+		var part := part_node as MeshInstance3D
+		if part == null:
+			continue
+		var n := part.name.to_lower()
+		if "surf_gas" in n or "surf_lime" in n or "surf_plume" in n:
+			continue
+		if "surf_team" in n or "teamcolor" in n or "team_color" in n or "teamcrest" in n:
+			part.material_override = team
+			continue
+		if "surf_glow" in n:
+			part.material_override = glow
+			continue
+		if tint_full_body:
+			if ("surf_armor" in n or "surf_heavy" in n or "surf_suit" in n or "surf_hull" in n
+					or "surf_chit" in n or "surf_warm" in n or "surf_ivory" in n or "surf_slate" in n
+					or "surf_shell" in n or "surf_slab" in n or "surf_mid" in n):
+				part.material_override = armor_m
+				continue
+			if "surf_light" in n or "surf_white" in n or "surf_cap" in n or "surf_steel" in n:
+				part.material_override = trim_m
+				continue
+		if part.material_override == null and part.mesh != null and DisplayServer.get_name() != "headless":
+			var surf_count := part.mesh.get_surface_count()
+			for s_idx in range(surf_count):
+				var smat := part.mesh.surface_get_material(s_idx)
+				if smat == null:
+					continue
+				var mname := smat.resource_name.to_lower()
+				if mname.is_empty():
+					continue
+				var chosen: Material = null
+				if GLB_GLOW_MATS.has(mname) or ("team" in mname and "glow" in mname):
+					chosen = glow
+				elif "team" in mname or mname in ["amber_caution", "hazardtrim"]:
+					chosen = team
+				elif tint_full_body and GLB_ARMOR_MATS.has(mname):
+					chosen = armor_m
+				elif tint_full_body and GLB_TRIM_MATS.has(mname):
+					chosen = trim_m
+				if chosen != null:
+					if surf_count == 1:
+						part.material_override = chosen
+					else:
+						part.set_surface_override_material(s_idx, chosen)
+
 static func _build_baked_model(unit_type: String, owner_id: int, is_vale: bool) -> Node3D:
 	var root := instantiate_model(unit_type)
 	if root == null:
 		return null
-	var team := _vale_armor() if is_vale else team_mat(owner_id)
-	var glow := team_glow(owner_id)
 	if unit_type != "mirage_shade":
-		for part in root.find_children("*Surf_TEAM*", "MeshInstance3D", true, false):
-			part.material_override = team
-		for part in root.find_children("*Surf_GLOW*", "MeshInstance3D", true, false):
-			part.material_override = glow
+		_apply_baked_team_colors(root, unit_type, owner_id, is_vale)
 		if unit_type in ["aether_tap", "spore_tap", "aether_prism"]:
 			var gas_core := neon_extractor_core_mat()
 			var gas_plume := neon_gas_sphere_glow_mat(false, 0.62, 2.15)
@@ -637,9 +974,6 @@ static func _build_baked_model(unit_type: String, owner_id: int, is_vale: bool) 
 	else:
 		for part in root.find_children("*", "MeshInstance3D", true, false):
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if is_vale:
-		for part in root.find_children("*Surf_armor*", "MeshInstance3D", true, false):
-			part.material_override = team
 	# glTF exports the carrier's deployable geometry in its visible state.
 	var mast := root.get_node_or_null("PowerMast") as Node3D
 	if mast:

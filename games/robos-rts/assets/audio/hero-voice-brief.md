@@ -1,4 +1,4 @@
-# Starfall Command hero voice brief
+# Shtarcraft hero voice brief
 
 Record the lines below for two original campaign heroes. Keep each character's voice consistent across takes. Use the given text and filenames. Read only the dialogue.
 
@@ -29,28 +29,28 @@ shade_voss_agent_strike_1.wav — Strike marked. Clear the area.
 glass_knife_start.wav — I'm inside. Watch for detectors and hold the support team back until I clear a route.
 ```
 
-## Shade Agent Rook
+## Corporal / Shade Agent Trychus
 
-Adult man, mid-low register, lightly rough and warm. A disciplined operative with dry humor who sounds like he's used to getting people out of tight spots. Direct, brisk and grounded. Pronounce Rook like the chess piece.
+Massive musclebound Southern American army convict soldier, ultra-deep booming bass-baritone with a thick Texas and Deep South redneck drawl, heavy cigar-smoke gravel, swaggering bravado, and a gleeful homicidal maniac edge itching to blow things sky-high.
 
 ```text
-shade_rook_select_1.wav — Rook here. What's the word?
-shade_rook_select_2.wav — I'm still on the line.
-shade_rook_select_3.wav — Which way are we going?
-shade_rook_select_4.wav — Everyone ready to move?
-shade_rook_select_5.wav — If this is the easy part, don't tell me.
-shade_rook_move_1.wav — Moving up. Stay close.
-shade_rook_move_2.wav — I'll take point.
-shade_rook_move_3.wav — Going around the outside.
-shade_rook_move_4.wav — Next corner. On me.
-shade_rook_attack_1.wav — I'll keep them busy.
-shade_rook_attack_2.wav — I've got the one up front.
-shade_rook_attack_3.wav — Taking the shot.
-shade_rook_attack_4.wav — Stay low. I'm firing.
-shade_rook_attack_5.wav — Let's clear the way.
-shade_rook_agent_snipe_1.wav — Steady. Taking the shot.
-shade_rook_agent_emp_1.wav — Pulse away. Move on it.
-shade_rook_agent_strike_1.wav — Strike called. Get back.
+shade_rook_select_1.wav — Trychus here! Point me at somethin' I can break!
+shade_rook_select_2.wav — Big iron's chambered and my trigger finger's twitchin', Hoss!
+shade_rook_select_3.wav — Who's fixin' to die ugly today?
+shade_rook_select_4.wav — Y'all gonna give me a target, or do I pick my own?
+shade_rook_select_5.wav — Man, I love the smell of scorched meat in the mornin'!
+shade_rook_move_1.wav — Stompin' right on over there!
+shade_rook_move_2.wav — Outta my way, boys, big dog's rollin'!
+shade_rook_move_3.wav — Movin' this heavy iron up front!
+shade_rook_move_4.wav — Save some bodies for me, y'all!
+shade_rook_attack_1.wav — Come get you some hot lead, darlin'!
+shade_rook_attack_2.wav — Yee-haw! Let's turn 'em inside out!
+shade_rook_attack_3.wav — Chew on high-caliber freedom, ya bastards!
+shade_rook_attack_4.wav — Hahaha! Look at 'em scatter when the big gun barks!
+shade_rook_attack_5.wav — Paintin' the dirt red—don't stop me now!
+shade_rook_agent_snipe_1.wav — Hold real still, sugar... pop goes the melon!
+shade_rook_agent_emp_1.wav — Fryin' their shiny little toys—light 'em up!
+shade_rook_agent_strike_1.wav — Big boom comin' down from heaven—y'all better duck and laugh!
 ```
 
 The Glass Knife briefing replaces the current temporary recording. Import `glass_knife_start.wav` into `assets/audio/campaign/` and the two heroes' reaction and ability files into `assets/audio/voice/`. Captain Vale already has recorded selection, movement and attack lines in his Chicago commander voice.

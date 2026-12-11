@@ -19,7 +19,7 @@ Posted:
 | 6 | Audio Player | Fixing music tags and cover art with ffmpeg and MusicBrainz | Medium (source: rowbose.com/blog/#audio-player-ai-fix-metadata) |
 | 7 | Quest: Warrior Dragon | Teaching a JRPG engine to play its own game from start to the final boss | https://rowbose.com/games/quest-warrior-dragon/ |
 | 8 | Agent CLIs | We deleted our agent router because nothing used it | Medium (source: rowbose.com/blog/#cli-agents-and-api-mode) |
-| 9 | Starfall Command RTS | A deterministic RTS engine with tests that play the match to victory | https://rowbose.com/games/robos-rts/ |
+| 9 | Shtarcraft RTS | A deterministic RTS engine with tests that play the match to victory | https://rowbose.com/games/robos-rts/ |
 | 10 | Movie Player | A desktop movie player that casts to a Roku | https://rowbose.com/movie-player/ |
 | 11 | Point of Sale | An open-source register and self-checkout for a cafe, bar or shop | https://rowbose.com/point-of-sale/ |
 | 12 | Household | Doing a year of family books and a federal tax estimate locally | Medium (source: rowbose.com/blog/#robos-household-and-tax-prep) |

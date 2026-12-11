@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-generate_sfx.py — Deterministic procedural WAV sound effect generator for RobOS RTS: Starfall Command.
+generate_sfx.py — Deterministic procedural WAV sound effect generator for RobOS RTS: Shtarcraft.
 Generates 16-bit 22050 Hz mono PCM .wav files in assets/audio/sfx/ for all unit weapons
 (gunfire, melee strikes, artillery, beams, acid), abilities, shield hits, deaths, economy, and UI.
 """
@@ -1730,6 +1730,176 @@ def gen_mission_end() -> list[float]:
     return _one_pole_hp(mixed, 32.0)
 
 
+def gen_coop_wave_warning() -> list[float]:
+    """Co-op 14s pre-wave tactical radar warning: crisp dual sonar sweep + rising Sanctuary warning interval (D5 -> F5)."""
+    dur = 0.72
+    n = int(dur * SAMPLE_RATE)
+    out = [0.0] * n
+    # Two crisp radar sweep pings followed by a subtle resonant Sanctuary chime
+    pulses = ((0.00, 587.33, 622.25, 0.24, 0.72), (0.23, 698.46, 783.99, 0.38, 0.90))
+    for onset, f0, f1, pdur, amp in pulses:
+        ph = 0.0
+        for i in range(n):
+            t = i / SAMPLE_RATE - onset
+            if t < 0.0 or t > pdur:
+                continue
+            u = t / pdur
+            f = f0 + (f1 - f0) * (u ** 0.75)
+            ph += 2.0 * math.pi * f / SAMPLE_RATE
+            env = _env_ad(t, 0.005, pdur * 0.95, 1.65)
+            ping = math.sin(ph) * 0.62 + math.sin(ph * 2.003) * 0.24 + math.sin(ph * 3.01) * 0.10
+            sub = math.sin(ph * 0.5) * 0.18 * math.exp(-t * 14.0)
+            out[i] += (ping + sub) * env * amp
+    # Crisp initial radar transient tick
+    noise = _one_pole_hp(_one_pole_lp(_make_pink_noise(n, 9201), 3800.0), 1200.0)
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        tick = (math.exp(-t * 95.0) + (math.exp(-(t - 0.23) * 95.0) if t >= 0.23 else 0.0)) * 0.22
+        out[i] = _soft_clip(out[i] + noise[i] * tick, 1.25)
+    return _one_pole_hp(out, 65.0)
+
+
+def gen_coop_wave_incoming() -> list[float]:
+    """Co-op attack wave spawn stinger: authoritative tactical brass war-horn fifth swell + urgent radar lock."""
+    dur = 0.96
+    n = int(dur * SAMPLE_RATE)
+    out = [0.0] * n
+    # Two-step urgent brass/horn call (A2/E3 -> C3/G3/C4) + crisp tactical alert double-pulse
+    brass_notes = (
+        (0.00, 110.0, 0.42, 0.85),
+        (0.00, 220.0, 0.42, 0.68),
+        (0.00, 329.63, 0.42, 0.42),
+        (0.28, 146.83, 0.62, 0.95),
+        (0.28, 293.66, 0.62, 0.76),
+        (0.28, 440.00, 0.62, 0.50),
+    )
+    for onset, freq, ndur, amp in brass_notes:
+        ph = 0.0
+        for i in range(n):
+            t = i / SAMPLE_RATE - onset
+            if t < 0.0 or t > ndur:
+                continue
+            f_inst = freq * (1.0 - 0.025 * math.exp(-t * 26.0))
+            ph += 2.0 * math.pi * f_inst / SAMPLE_RATE
+            env = _env_ad(t, 0.018, ndur * 0.94, 1.45)
+            horn = (
+                math.sin(ph) * 0.52
+                + math.sin(ph * 2.0) * 0.34
+                + math.sin(ph * 3.0) * 0.22
+                + math.sin(ph * 4.0) * 0.12
+                + math.sin(ph * 5.0) * 0.07
+            )
+            out[i] += _soft_clip(horn * 1.35) * env * amp * 0.46
+    # Overlay crisp high tactical radar double-pip so it cuts cleanly through combat gunfire
+    for pip_t, pf in ((0.015, 880.0), (0.145, 1046.5)):
+        for i in range(n):
+            t = i / SAMPLE_RATE - pip_t
+            if 0.0 <= t <= 0.11:
+                env = _env_ad(t, 0.003, 0.105, 1.7)
+                out[i] += (math.sin(2.0 * math.pi * pf * t) * 0.34 + math.sin(4.0 * math.pi * pf * t) * 0.12) * env
+    pink = _one_pole_lp(_make_pink_noise(n, 9207), 240.0)
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        punch = _env_ad(t, 0.004, 0.22, 2.0) + 0.8 * _env_ad(t - 0.28, 0.004, 0.26, 2.0)
+        out[i] = _soft_clip(out[i] + pink[i] * punch * 0.45, 1.35)
+    return _one_pole_hp(out, 38.0)
+
+
+def gen_coop_drop_alert() -> list[float]:
+    """Co-op Central Sanctuary drop pod / warp-in / air breach klaxon: rapid 3-pulse proximity siren + sub drop thump."""
+    dur = 0.84
+    n = int(dur * SAMPLE_RATE)
+    out = [0.0] * n
+    for idx_p, onset in enumerate((0.00, 0.24, 0.48)):
+        ph = 0.0
+        f_hi = 987.77 + idx_p * 35.0
+        f_lo = 659.25
+        for i in range(n):
+            t = i / SAMPLE_RATE - onset
+            if t < 0.0 or t > 0.21:
+                continue
+            u = t / 0.21
+            f = f_hi - (f_hi - f_lo) * (u ** 0.85)
+            ph += 2.0 * math.pi * f / SAMPLE_RATE
+            env = _env_ad(t, 0.004, 0.20, 1.5)
+            siren = math.sin(ph) * 0.58 + math.sin(ph * 2.0) * 0.28 + math.sin(ph * 3.0) * 0.14
+            out[i] += _soft_clip(siren * 1.4) * env * 0.62
+    # Deep orbital atmospheric entry thump underneath
+    ph_sub = 0.0
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        f_sub = 135.0 * math.exp(-t * 2.4) + 46.0
+        ph_sub += 2.0 * math.pi * f_sub / SAMPLE_RATE
+        sub_env = _env_ad(t, 0.008, 0.62, 1.8)
+        out[i] = _soft_clip(out[i] + math.sin(ph_sub) * sub_env * 0.40, 1.35)
+    return _one_pole_hp(out, 36.0)
+
+
+def gen_coop_boss_horn() -> list[float]:
+    """Co-op Vault Borer emergence dread horn: seismic tectonic rumble + ominous low Rift war-horn roar."""
+    dur = 1.28
+    n = int(dur * SAMPLE_RATE)
+    pink = _make_pink_noise(n, 9241)
+    rumble = _svf_process(
+        [pink[i] * _env_ad(i / SAMPLE_RATE, 0.03, 1.18, 1.35) for i in range(n)],
+        _random_walk_curve(n, 10, 9253, 62.0, 155.0),
+        2.6,
+        "lp",
+    )
+    out = [0.0] * n
+    ph1 = 0.0
+    ph2 = 0.0
+    ph3 = 0.0
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        u = t / dur
+        # Deep menacing minor-second / fifth brass-void bend (C2 65.4 Hz + G2 98 Hz + C#3 tension)
+        bend = 1.0 + 0.045 * math.sin(math.pi * min(1.0, t / 0.42)) - 0.07 * (u ** 1.7)
+        f1 = 65.41 * bend
+        f2 = 98.00 * bend * 1.004
+        f3 = 130.81 * bend * 0.996
+        ph1 += 2.0 * math.pi * f1 / SAMPLE_RATE
+        ph2 += 2.0 * math.pi * f2 / SAMPLE_RATE
+        ph3 += 2.0 * math.pi * f3 / SAMPLE_RATE
+        env = _env_ad(t, 0.045, 1.18, 1.35)
+        growl_mod = 0.82 + 0.18 * math.sin(2.0 * math.pi * 17.5 * t)
+        brass = (
+            math.sin(ph1) * 0.65
+            + math.sin(ph1 * 2.0) * 0.42
+            + math.sin(ph1 * 3.0) * 0.28
+            + math.sin(ph2) * 0.44
+            + math.sin(ph2 * 2.0) * 0.24
+            + math.sin(ph3) * 0.36
+            + math.sin(ph3 * 3.0) * 0.18
+        )
+        horn = _soft_clip(brass * growl_mod * 1.55) * env * 0.62
+        # Initial subterranean rock crack
+        crack = pink[i] * math.exp(-t * 28.0) * 0.48
+        out[i] = _soft_clip(horn + rumble[i] * 0.95 + crack, 1.40)
+    return _one_pole_hp(out, 28.0)
+
+
+def gen_coop_objective_clear() -> list[float]:
+    """Co-op Vault Borer / Rift Monolith eliminated chime: bright Aurelian crystal triad resolution (D5 -> A5 -> D6)."""
+    dur = 0.76
+    n = int(dur * SAMPLE_RATE)
+    out = [0.0] * n
+    notes = ((0.00, 587.33, 0.56, 0.55), (0.09, 880.00, 0.54, 0.52), (0.19, 1174.66, 0.55, 0.60))
+    for onset, freq, ndur, amp in notes:
+        for i in range(n):
+            t = i / SAMPLE_RATE - onset
+            if t < 0.0 or t > ndur:
+                continue
+            env = _env_ad(t, 0.006, ndur * 0.95, 1.65)
+            bell = (
+                math.sin(2.0 * math.pi * freq * t) * 0.62
+                + math.sin(2.0 * math.pi * freq * 2.002 * t) * 0.24
+                + math.sin(2.0 * math.pi * freq * 3.005 * t) * 0.10 * math.exp(-t * 9.0)
+            )
+            out[i] += bell * env * amp
+    return _one_pole_hp([_soft_clip(x, 1.18) for x in out], 80.0)
+
+
 def gen_support_pulse(frequency: float, duration: float) -> list[float]:
     samples = []
     for index in range(int(SAMPLE_RATE * duration)):
@@ -2382,6 +2552,11 @@ GENERATORS = {
     "ui_build_place": (gen_ui_build_place, 0.80),
     "ui_error": (gen_ui_error, 0.75),
     "alert_under_attack": (gen_alert_under_attack, 0.88),
+    "coop_wave_warning": (gen_coop_wave_warning, 0.84),
+    "coop_wave_incoming": (gen_coop_wave_incoming, 0.90),
+    "coop_drop_alert": (gen_coop_drop_alert, 0.88),
+    "coop_boss_horn": (gen_coop_boss_horn, 0.92),
+    "coop_objective_clear": (gen_coop_objective_clear, 0.82),
     "match_victory": (gen_match_victory, 0.88),
     "match_defeat": (gen_match_defeat, 0.85),
     "mission_end": (gen_mission_end, 0.88),

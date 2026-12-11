@@ -5,7 +5,7 @@
   },
   "@type": "BalanceCouncil",
   "@id": "https://rowbose.com/games/starfall-command/#balance-council",
-  "name": "Starfall Command Balance Council",
+  "name": "Shtarcraft Balance Council",
   "issueForm": "https://github.com/nddipiazza/robos/issues/new",
   "steward": {
     "@id": "https://rowbose.com/games/starfall-command/#robos-global-consortium",

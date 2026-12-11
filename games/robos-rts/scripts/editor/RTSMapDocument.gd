@@ -1,7 +1,7 @@
 extends RefCounted
 class_name RTSMapDocument
 
-# RTSMapDocument.gd — Editable RTS map/scenario model for the Starfall Command Map Editor.
+# RTSMapDocument.gd — Editable RTS map/scenario model for the Shtarcraft Map Editor.
 # Holds a scenario in exactly the shape `SimEngine.load_scenario_dict()` consumes (plus `ramps`),
 # with snapshot-based undo/redo, hit-testing, validation, and JSON-LD (`scenarios/*.jsonld`) I/O.
 
@@ -148,6 +148,8 @@ func _init_map_extensions(scenario: Dictionary, map_cfg: Dictionary) -> void:
 	data["difficulty"] = scenario.get("difficulty", "normal")
 	data["strategy"] = scenario.get("strategy", "balanced")
 	data["unlimited_resources"] = scenario.get("unlimited_resources", false)
+	data["terrain_style"] = str(map_cfg.get("terrain_style", ""))
+	data["cliffs"] = map_cfg.get("cliffs", []).duplicate(true)
 	data["starts"] = map_cfg.get("starts", []).duplicate(true)
 	data["expansions"] = map_cfg.get("expansions", []).duplicate(true)
 	data["water_channels"] = map_cfg.get("water_channels", []).duplicate(true)
@@ -685,10 +687,11 @@ func validate() -> Array[String]:
 			continue
 		owners_with_units[int(u["owner"])] = true
 		var faction = str(data["players"].get(str(u["owner"]), {}).get("faction", ""))
-		if str(def.get("faction", "")) != faction:
+		var skip_faction_check: bool = str(data.get("mode", "")) == "coop" and int(u["owner"]) in [0, 3, 4]
+		if not skip_faction_check and int(u["owner"]) > 0 and str(def.get("faction", "")) != faction and str(def.get("faction", "")) != "relic":
 			issues.append("%s is a %s unit but player %d is %s" % [label, def.get("faction", "?"), int(u["owner"]), faction])
-		var rad = float(def.get("radius", 0.85))
-		var walks_cliffs = str(u["type"]) == "spire_walker"
+		var rad = float(u.get("radius", def.get("radius", 0.85)))
+		var walks_cliffs = str(u["type"]) == "spire_walker" or bool(def.get("ignores_cliffs", false)) or float(def.get("flight_height", 0.0)) > 0.0
 		for p in unit_spawn_positions(u):
 			if not bounds.grow(-rad).has_point(p):
 				issues.append("%s spawns outside the map at (%.1f, %.1f)" % [label, p.x, p.y])

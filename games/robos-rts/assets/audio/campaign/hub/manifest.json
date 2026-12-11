@@ -15,8 +15,8 @@
       "source": "res://assets/audio/campaign/evac_settlement.wav"
     },
     "rook": {
-      "name": "Corporal Rook",
-      "source": "res://assets/audio/campaign/camp_siege.wav"
+      "name": "Corporal Trychus",
+      "source": "Qwen3-TTS VoiceDesign (Buff Southern Convict Maniac)"
     },
     "vane": {
       "name": "Quartermaster Vane",
@@ -168,8 +168,8 @@
     },
     "intro_m09_surface": {
       "speaker": "rook",
-      "text": "Recover those abandoned Rail Skimmers and stop eight Directorate freight trains across the depot lines.",
-      "duration": 4.565,
+      "text": "Hotwire them big ol' Rail Skimmers, boys, and let's derail eight Directorate freight trains in a blaze of screamin' steel!",
+      "duration": 8.017,
       "path": "res://assets/audio/campaign/hub/intro_m09_surface.wav"
     },
     "intro_m10_orbit": {
@@ -210,8 +210,8 @@
     },
     "intro_deal_3": {
       "speaker": "chancellor",
-      "text": "Convict Six Two Six. Murderer. Pirate. Traitor. Today, Corporal Rook, you go free. Though as you will soon learn... even freedom has a price.",
-      "duration": 10.897,
+      "text": "Convict Six Two Six. Murderer. Pirate. Traitor. Today, Corporal Trychus, you go free. Though as you will soon learn... even freedom has a price.",
+      "duration": 10.793,
       "path": "res://assets/audio/campaign/hub/intro_deal_3.wav"
     },
     "intro_deal_4": {
@@ -228,14 +228,14 @@
     },
     "intro_deal_6": {
       "speaker": "rook",
-      "text": "Hell... it's about damn time.",
-      "duration": 1.739,
+      "text": "Hell... it's about damn time I got to kill somethin' again.",
+      "duration": 2.784,
       "path": "res://assets/audio/campaign/hub/intro_deal_6.wav"
     },
     "intro_deal_7": {
       "speaker": "vale",
-      "text": "Directorate leash is cut, Rook! Sable's Rampart is right outside. Grab a rifle, we're dropping into Vesper Gate!",
-      "duration": 7.06,
+      "text": "Directorate leash is cut, Trychus! Sable's Rampart is right outside. Grab a rifle, we're dropping into Vesper Gate!",
+      "duration": 7.361,
       "path": "res://assets/audio/campaign/hub/intro_deal_7.wav"
     },
     "saloon_open_1": {
@@ -270,8 +270,8 @@
     },
     "intro_open_2": {
       "speaker": "rook",
-      "text": "Don't buy the broadcast, Vale. They cut that relay so Vesper Gate can't call for help while Directorate convoys haul our people away.",
-      "duration": 5.855,
+      "text": "Don't buy that hogwash on the screen, Vale! Them Directorate bastards cut the relay so nobody hears Vesper Gate screamin', let's go crack some skulls!",
+      "duration": 8.4,
       "path": "res://assets/audio/campaign/hub/intro_open_2.wav"
     },
     "intro_open_3": {
@@ -294,8 +294,8 @@
     },
     "cantina_early_1": {
       "speaker": "rook",
-      "text": "Welcome to the Vesper safehouse, Commander. Check the Job Board or hit Deploy whenever you're ready to roll out.",
-      "duration": 4.788,
+      "text": "Welcome to the Vesper hideout, Hoss! Grab a bounty off the Job Board or hit Deploy so I can start turnin' Directorate boys into red mist!",
+      "duration": 8.842,
       "path": "res://assets/audio/campaign/hub/cantina_early_1.wav"
     },
     "intro_vesper_01": {
@@ -360,20 +360,20 @@
     },
     "old_times_1": {
       "speaker": "rook",
-      "text": "Well, well. Look who's still kickin' up dust on Vesper Four. Good to see you, Vale. Been a long nine years since the Frontier Guild.",
-      "duration": 6.637,
+      "text": "Well, butter my butt and call me a biscuit! Look who's still kickin' up dust on Vesper Four! Damn good to see ya, Vale, been nine long years in a cage without killin' nobody fun!",
+      "duration": 9.355,
       "path": "res://assets/audio/campaign/hub/old_times_1.wav"
     },
     "old_times_2": {
       "speaker": "rook",
-      "text": "Check out this holo-scan. An independent science foundation will pay top credit for every Aurelian Relic we pull out from under the Directorate's nose, starting at White Ridge.",
-      "duration": 8.141,
+      "text": "Feast your eyes on this here holo-scan, brother. Some egghead foundation's payin' fat stacks for every Aurelian Relic we rip outta Directorate hands, startin' with a bloodbath at White Ridge!",
+      "duration": 10.483,
       "path": "res://assets/audio/campaign/hub/old_times_2.wav"
     },
     "old_times_3": {
       "speaker": "vale",
-      "text": "Same old Rook, always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge.",
-      "duration": 7.836,
+      "text": "Same old Trychus, always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge.",
+      "duration": 7.905,
       "path": "res://assets/audio/campaign/hub/old_times_3.wav"
     },
     "escape_dawn_1": {
@@ -504,14 +504,14 @@
     },
     "bar_fight_1": {
       "speaker": "rook",
-      "text": "Have you lost your damn mind, Vale?! Allying with Marshal Arden's fleet and dropping straight onto Cinderfall?! That's a suicide run and you know it!",
-      "duration": 6.694,
+      "text": "Have you lost your ever-lovin' mind, Vale?! Shackin' up with Marshal Arden's brasshats and droppin' straight into Cinderfall?! Hell, I love a good slaughter, boy, even when it's ours!",
+      "duration": 8.948,
       "path": "res://assets/audio/campaign/hub/bar_fight_1.wav"
     },
     "bar_fight_2": {
       "speaker": "vale",
-      "text": "Stand down, Rook! You've had too much rye and you're tearing up my cantina. Don't make me unplug that tin suit of yours!",
-      "duration": 6.872,
+      "text": "Stand down, Trychus! You've had too much rye and you're tearing up my cantina. Don't make me unplug that tin suit of yours!",
+      "duration": 7.184,
       "path": "res://assets/audio/campaign/hub/bar_fight_2.wav"
     },
     "bar_fight_3": {
@@ -534,14 +534,14 @@
     },
     "dilemma_cinder_2": {
       "speaker": "rook",
-      "text": "Two ways to bleed them, boss. Take a strike team Into the Deep to flood their subterranean lava tunnels, or run Skybreaker to blow their orbital flyer platforms out of the sky! Your call!",
-      "duration": 9.756,
+      "text": "Two ways to butcher these bugs, Hoss! Take my boys Into the Deep and drown 'em boilin' alive in magma, or run Skybreaker and rain flaming meat from the clouds! Pick your poison!",
+      "duration": 8.87,
       "path": "res://assets/audio/campaign/hub/dilemma_cinder_2.wav"
     },
     "cinder_tunnels_1": {
       "speaker": "rook",
-      "text": "Seismic charges detonated, punch it, Sable! Half the planet's magma just drowned every tunnel network beneath Cinderfall! Nothing's crawling up under our walls now!",
-      "duration": 8.436,
+      "text": "Seismic charges popped, punch it, darlin'! Woo-wee, listen to 'em sizzle! Half the planet's magma just cooked every creepy-crawly bastard under Cinderfall!",
+      "duration": 8.96,
       "path": "res://assets/audio/campaign/hub/cinder_tunnels_1.wav"
     },
     "cinder_sky_1": {
@@ -576,14 +576,14 @@
     },
     "showdown_end_2": {
       "speaker": "rook",
-      "text": "Chancellor Morrow wired my suit from Blackgate, boss... one trigger pull and my penal seal unlocks. Damn it, Vale... they told me freedom had a price.",
-      "duration": 7.952,
+      "text": "Chancellor Morrow wired a kill-switch right into my chestplate, boss... one squeeze on your trigger and this big dumb redneck's free to paint hell red. Funny thing, Vale... they told me freedom had a price.",
+      "duration": 10.96,
       "path": "res://assets/audio/campaign/hub/showdown_end_2.wav"
     },
     "showdown_end_3": {
       "speaker": "vale",
-      "text": "We choose our own fate, Rook. Nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home.",
-      "duration": 8.542,
+      "text": "We choose our own fate, Trychus. Nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home.",
+      "duration": 9.096,
       "path": "res://assets/audio/campaign/hub/showdown_end_3.wav"
     },
     "ui_decision_tree": {
@@ -666,8 +666,8 @@
     },
     "cantina_intro_1": {
       "speaker": "rook",
-      "text": "Jukebox is warm, F R N is spinning propaganda on the screen, and the Rim's best mercenary crews are waiting at the holo-table.",
-      "duration": 6.214,
+      "text": "Jukebox is thumpin', whiskey's burnin', and the meanest cutthroats on the Rim are lined up at my table ready to stack bodies for cash!",
+      "duration": 8.0,
       "path": "res://assets/audio/campaign/hub/cantina_intro_1.wav"
     },
     "lab_intro_1": {
@@ -726,74 +726,74 @@
     },
     "cantina_rook_1": {
       "speaker": "rook",
-      "text": "Half the frontier mercs on this deck owe Vale their lives. Put credits on the table and they'll drop into hell beside us.",
-      "duration": 5.593,
+      "text": "Half the meanest killers on this deck owe Vale their hides. Slap some cold hard cash on the table, brother, and we'll paint the whole sector red for ya!",
+      "duration": 8.24,
       "path": "res://assets/audio/campaign/hub/cantina_rook_1.wav"
     },
     "rook_sector_01": {
       "speaker": "rook",
-      "text": "Next drop at Vesper Gate Colony won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 5.097,
+      "text": "Next drop at Vesper Gate Colony is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 8.219,
       "path": "res://assets/audio/campaign/hub/rook_sector_01.wav"
     },
     "rook_sector_02": {
       "speaker": "rook",
-      "text": "Next drop at White Ridge Excavation won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 5.454,
+      "text": "Next drop at White Ridge Excavation is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 8.614,
       "path": "res://assets/audio/campaign/hub/rook_sector_02.wav"
     },
     "rook_sector_03": {
       "speaker": "rook",
-      "text": "Next drop at Twilight Crossing won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 4.936,
+      "text": "Next drop at Twilight Crossing is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 7.714,
       "path": "res://assets/audio/campaign/hub/rook_sector_03.wav"
     },
     "rook_sector_04": {
       "speaker": "rook",
-      "text": "Next drop at Bracken Evacuation Corridor won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 5.853,
+      "text": "Next drop at Bracken Evacuation Corridor is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 8.96,
       "path": "res://assets/audio/campaign/hub/rook_sector_04.wav"
     },
     "rook_sector_05": {
       "speaker": "rook",
-      "text": "Next drop at Ashfall Settlement won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 5.033,
+      "text": "Next drop at Ashfall Settlement is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 8.882,
       "path": "res://assets/audio/campaign/hub/rook_sector_05.wav"
     },
     "rook_sector_06": {
       "speaker": "rook",
-      "text": "Next drop at Redstone Tectonic Basin won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 5.494,
+      "text": "Next drop at Redstone Tectonic Basin is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 8.795,
       "path": "res://assets/audio/campaign/hub/rook_sector_06.wav"
     },
     "rook_sector_07": {
       "speaker": "rook",
-      "text": "Next drop at Talion Sunken Temple won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 5.303,
+      "text": "Next drop at Talion Sunken Temple is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 8.782,
       "path": "res://assets/audio/campaign/hub/rook_sector_07.wav"
     },
     "rook_sector_08": {
       "speaker": "rook",
-      "text": "Next drop at Sanctuary Orbital Ring won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 5.453,
+      "text": "Next drop at Sanctuary Orbital Ring is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 8.96,
       "path": "res://assets/audio/campaign/hub/rook_sector_08.wav"
     },
     "rook_sector_09": {
       "speaker": "rook",
-      "text": "Next drop at Tarsus Freight Line won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 5.307,
+      "text": "Next drop at Tarsus Freight Line is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 8.182,
       "path": "res://assets/audio/campaign/hub/rook_sector_09.wav"
     },
     "rook_sector_10": {
       "speaker": "rook",
-      "text": "Next drop at Verdant Canopy won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 4.756,
+      "text": "Next drop at Verdant Canopy is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 7.829,
       "path": "res://assets/audio/campaign/hub/rook_sector_10.wav"
     },
     "rook_sector_11": {
       "speaker": "rook",
-      "text": "Next drop at Aurelia Sealed Vault won't be a parade. Hit Bay Seven for plating upgrades before we launch.",
-      "duration": 5.458,
+      "text": "Next drop at Aurelia Sealed Vault is gonna be a real sweet bloodbath, Hoss! Swing by Bay Seven for thicker iron before we go crackin' skulls!",
+      "duration": 8.951,
       "path": "res://assets/audio/campaign/hub/rook_sector_11.wav"
     },
     "vale_bridge_03": {
@@ -1476,14 +1476,14 @@
     },
     "ui_cantina_board": {
       "speaker": "rook",
-      "text": "Contract board is live. Every mercenary company listed here is cleared for orbital drop.",
-      "duration": 4.486,
+      "text": "Mercenary board's wide open, sugar! Every trigger-happy maniac on this list is itching to drop from orbit and make a mess!",
+      "duration": 8.215,
       "path": "res://assets/audio/campaign/hub/ui_cantina_board.wav"
     },
     "ui_jukebox": {
       "speaker": "rook",
-      "text": "Now that's a classic frontier tune. Turn it up.",
-      "duration": 2.329,
+      "text": "Hell yeah, crank that sumbitch up! Good killin' music right there!",
+      "duration": 4.436,
       "path": "res://assets/audio/campaign/hub/ui_jukebox.wav"
     },
     "ui_lab_console": {
@@ -1525,37 +1525,37 @@
     "hire_merc_roadwardens": {
       "speaker": "rook",
       "text": "Bracken Roadwardens just docked in Bay Seven. Their dropships are standing by on our Contract Post frequency.",
-      "duration": 5.411,
+      "duration": 6.609,
       "path": "res://assets/audio/campaign/hub/hire_merc_roadwardens.wav"
     },
     "hire_merc_ashhounds": {
       "speaker": "rook",
       "text": "Ashfall Hellhounds just docked in Bay Seven. Their dropships are standing by on our Contract Post frequency.",
-      "duration": 5.18,
+      "duration": 7.275,
       "path": "res://assets/audio/campaign/hub/hire_merc_ashhounds.wav"
     },
     "hire_merc_ironbacks": {
       "speaker": "rook",
       "text": "Vesper Ironbacks just docked in Bay Seven. Their dropships are standing by on our Contract Post frequency.",
-      "duration": 5.236,
+      "duration": 6.738,
       "path": "res://assets/audio/campaign/hub/hire_merc_ironbacks.wav"
     },
     "hire_merc_outriders": {
       "speaker": "rook",
       "text": "Tarsus Rail Raiders just docked in Bay Seven. Their dropships are standing by on our Contract Post frequency.",
-      "duration": 5.454,
+      "duration": 6.981,
       "path": "res://assets/audio/campaign/hub/hire_merc_outriders.wav"
     },
     "hire_merc_deadfall": {
       "speaker": "rook",
       "text": "Deadfall Siege Battery just docked in Bay Seven. Their dropships are standing by on our Contract Post frequency.",
-      "duration": 5.372,
+      "duration": 6.898,
       "path": "res://assets/audio/campaign/hub/hire_merc_deadfall.wav"
     },
     "hire_merc_angels": {
       "speaker": "rook",
       "text": "Duskwing Squadron just docked in Bay Seven. Their dropships are standing by on our Contract Post frequency.",
-      "duration": 5.081,
+      "duration": 6.4,
       "path": "res://assets/audio/campaign/hub/hire_merc_angels.wav"
     }
   }

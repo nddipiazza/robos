@@ -1,6 +1,6 @@
 # RobOS Game Server
 
-The RTS service hosts one Starfall Command 1v1 match at a time. It runs the same 64 Hz simulation as the game and sends both clients the same ordered command stream over ENet/UDP. The service handles the lobby and match directly.
+The RTS service hosts one Shtarcraft 1v1 match at a time. It runs the same 64 Hz simulation as the game and sends both clients the same ordered command stream over ENet/UDP. The service handles the lobby and match directly.
 
 ## Host a match
 

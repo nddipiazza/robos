@@ -37,7 +37,7 @@ func _init(engine, campaign, data: Dictionary) -> void:
 		campaign._speak(engine, "scrapyard_contract_start")
 		return
 	var agent: Dictionary = campaign._named(engine, AGENT_ID)
-	agent.name = "Shade Agent Voss" if campaign.mission_index == campaign.COVERT else "Shade Agent Rook"
+	agent.name = "Shade Agent Voss" if campaign.mission_index == campaign.COVERT else "Shade Agent Trychus"
 	agent["hero_profile"] = "shade_voss" if campaign.mission_index == campaign.COVERT else "shade_rook"
 	agent["campaign_agent"] = true
 	agent["campaign_strikes"] = 1 if campaign.mission_index == campaign.COVERT else 2

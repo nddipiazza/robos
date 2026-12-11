@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Deterministic Standalone Procedural GLB Generator for Starfall Command
+ * Deterministic Standalone Procedural GLB Generator for Shtarcraft
  * Faction: Gnarl Brood — Adaptation & Subterranean Ambush Tech Branch
  *
  * Outputs ONLY inside target directory (default __dirname):
@@ -721,7 +721,7 @@ function addBarbedLancetSpine({
 // ---------------------------------------------------------------------------
 
 class GLBSceneBuilder {
-  constructor(generatorTag = 'StarfallCommand-GnarlAdaptationGenerator-1.0') {
+  constructor(generatorTag = 'Shtarcraft-GnarlAdaptationGenerator-1.0') {
     this.generatorTag = generatorTag;
     this.materials = [];
     this.meshes = [];

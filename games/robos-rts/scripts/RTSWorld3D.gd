@@ -206,7 +206,7 @@ func _setup_environment_and_camera() -> void:
 	world_env = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#2b241f")
+	env.background_color = Color("#070e1c") if SimEngine.terrain_style == "basalt" else Color("#2b241f")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#c9d3e3")
 	env.ambient_light_energy = 0.30
@@ -226,7 +226,7 @@ func _setup_environment_and_camera() -> void:
 	add_child(dir_light)
 
 	camera_3d = Camera3D.new()
-	camera_3d.fov = 42.0
+	camera_3d.fov = 28.0 if SimEngine.is_coop() else 42.0
 	camera_3d.near = 1.0
 	camera_3d.far = 1200.0
 	camera_3d.rotation_degrees = Vector3(-CAM_PITCH_DEG, 0.0, 0.0)
@@ -246,6 +246,8 @@ func get_focus() -> Vector2:
 func set_focus(focus: Vector2, height: float = -1.0) -> void:
 	if height > 0.0:
 		cam_height = clampf(height, CAM_MIN_H, CAM_MAX_H)
+	if camera_3d and SimEngine.is_coop():
+		camera_3d.fov = lerpf(28.0, 54.0, clampf((cam_height - 120.0) / 200.0, 0.0, 1.0))
 	var f := Vector2(
 		clampf(focus.x, 12.0, maxf(12.0, SimEngine.map_width - 12.0)),
 		clampf(focus.y, 8.0, maxf(8.0, SimEngine.map_height - 8.0))
@@ -321,6 +323,9 @@ func _on_scenario_loaded(_name: String) -> void:
 	dir_light.light_energy = 0.6
 	dir_light.light_color = Color("#fff0d8")
 	world_env.environment.ambient_light_energy = 0.30
+	world_env.environment.background_color = Color("#070e1c") if SimEngine.terrain_style == "basalt" else Color("#2b241f")
+	if camera_3d:
+		camera_3d.fov = 28.0 if SimEngine.is_coop() else 42.0
 	_fog_revision = -1
 	_living_ground_revision = -1
 	_living_ground_sight_revision = -1
@@ -501,12 +506,13 @@ func _rebuild_static_3d_map() -> void:
 			low = _noise_mat("bracken_grass", Color("#35442a"), Color("#798452"), 0.027, 29.0, 5, 0.6)
 			rock = _noise_mat("bracken_cliff", Color("#423d35"), Color("#857b63"), 0.046, 13.0)
 	else:
-		low = _noise_mat("low_ground", Color("#33452a"), Color("#617243"), 0.012, 46.0)
-		high = _noise_mat("high_ground", Color("#625640"), Color("#b0a283"), 0.014, 40.0)
-		rock = _noise_mat("rock", Color("#3a3029"), Color("#5d4e42"), 0.03, 14.0, 4, 0.6)
-		path = _noise_mat("ramp", Color("#7d6b4b"), Color("#a08c64"), 0.02, 24.0)
-		water = _noise_mat("river_water", Color("#102c4b"), Color("#39718b"), 0.04, 16.0)
-		shore = _noise_mat("river_bank", Color("#34352f"), Color("#8c8772"), 0.08, 10.0)
+		var basalt := SimEngine.terrain_style == "basalt"
+		low = _noise_mat("basalt_ground", Color("#32454d"), Color("#66787b"), 0.019, 44.0) if basalt else _noise_mat("low_ground", Color("#33452a"), Color("#617243"), 0.012, 46.0)
+		high = _noise_mat("basalt_shelf", Color("#465761"), Color("#829396"), 0.014, 40.0) if basalt else _noise_mat("high_ground", Color("#625640"), Color("#b0a283"), 0.014, 40.0)
+		rock = _noise_mat("basalt_cliff", Color("#232c38"), Color("#4c5b68"), 0.034, 17.0, 4, 0.6) if basalt else _noise_mat("rock", Color("#3a3029"), Color("#5d4e42"), 0.03, 14.0, 4, 0.6)
+		path = _noise_mat("basalt_crossing", Color("#545b61"), Color("#828583"), 0.03, 19.0) if basalt else _noise_mat("ramp", Color("#7d6b4b"), Color("#a08c64"), 0.02, 24.0)
+		water = _noise_mat("basalt_water", Color("#0d3743"), Color("#3295a0"), 0.04, 19.0) if basalt else _noise_mat("river_water", Color("#102c4b"), Color("#39718b"), 0.04, 16.0)
+		shore = _noise_mat("basalt_bank", Color("#253f44"), Color("#567276"), 0.07, 10.0) if basalt else _noise_mat("river_bank", Color("#34352f"), Color("#8c8772"), 0.08, 10.0)
 		if not SimEngine.ground_regions.is_empty():
 			ground_material = _noise_mat("campaign_badlands", Color("#261e1d"), Color("#5b3729"), 0.022, 34.0)
 
@@ -520,6 +526,11 @@ func _rebuild_static_3d_map() -> void:
 			_terrain_polygon(region, 0.012, low)
 	if SimEngine.terrain_grid:
 		var road := _noise_mat("bracken_road", Color("#534937"), Color("#84765a"), 0.06, 16.0, 4)
+		if SimEngine.terrain_style == "basalt":
+			ground_material = _noise_mat("ulnar_basalt_deck", Color("#283954"), Color("#4b648b"), 0.042, 24.0)
+			rock = _noise_mat("ulnar_basalt_cliff", Color("#111a2c"), Color("#283956"), 0.048, 15.0)
+			road = _noise_mat("ulnar_basalt_road", Color("#3b5276"), Color("#637ea9"), 0.045, 18.0, 4)
+			water = _get_mat("ulnar_void_chasm", Color("#081022"))
 		if SimEngine.campaign != null and SimEngine.campaign.remaining != null:
 			var tileset: String = SimEngine.campaign.remaining.data.get("tileset", "")
 			if tileset in ["Castanar", "Valhalla", "Korhal", "BraxisAlpha", "Ulnar"]:
@@ -668,6 +679,16 @@ func _rebuild_static_3d_map() -> void:
 			boulder.position = Vector3(px, h - 0.4 + rng.randf() * 0.5, pz)
 			boulder.rotation_degrees = Vector3(rng.randf() * 40.0, rng.randf() * 360.0, rng.randf() * 40.0)
 			terrain_root.add_child(boulder)
+
+	if not SimEngine.cliff_polygons.is_empty():
+		var is_basalt := SimEngine.terrain_style == "basalt"
+		var cliff_ledge := _noise_mat("basalt_cliff_ledge", Color("#2a3746"), Color("#566977"), 0.028, 22.0, 4, 0.55) if is_basalt else rock
+		var cliff_upper := _noise_mat("basalt_cliff_upper", Color("#19222e"), Color("#374655"), 0.032, 18.0, 4, 0.6) if is_basalt else rock
+		var cliff_curb := _get_mat("basalt_cliff_curb", Color("#1c2530"), Color.BLACK, 0.08, 0.92)
+		for poly in SimEngine.cliff_polygons:
+			_build_cliff_massif(poly, rock, cliff_ledge, cliff_upper, cliff_curb, rng)
+	if SimEngine.terrain_style == "basalt" and SimEngine.is_coop():
+		_build_sanctuary_plaza(high, path)
 
 	if SimEngine.campaign != null:
 		_campaign_landmark(assault)
@@ -979,6 +1000,113 @@ func _batch_static_geometry(root: Node3D, chunked: bool = true) -> void:
 		instance.get_parent().remove_child(instance)
 		instance.queue_free()
 
+func _extrude_polygon_tier(polygon: PackedVector2Array, y0: float, y1: float, wall_mat: Material, cap_mat: Material) -> void:
+	if polygon.size() < 3:
+		return
+	var ring := polygon.duplicate()
+	if not Geometry2D.is_polygon_clockwise(ring):
+		ring.reverse()
+	var walls := SurfaceTool.new()
+	walls.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := ring.size()
+	for i in range(n):
+		var p0: Vector2 = ring[i]
+		var p1: Vector2 = ring[(i + 1) % n]
+		var edge := p1 - p0
+		if edge.length_squared() < 0.0001:
+			continue
+		var out_n := Vector3(edge.y, 0.0, -edge.x).normalized()
+		var bl := Vector3(p0.x, y0, p0.y)
+		var br := Vector3(p1.x, y0, p1.y)
+		var tr := Vector3(p1.x, y1, p1.y)
+		var tl := Vector3(p0.x, y1, p0.y)
+		for v in [bl, br, tr, bl, tr, tl]:
+			walls.set_normal(out_n)
+			walls.add_vertex(v)
+	var wall_mi := MeshInstance3D.new()
+	wall_mi.mesh = walls.commit()
+	wall_mi.material_override = wall_mat
+	terrain_root.add_child(wall_mi)
+
+	var indices := Geometry2D.triangulate_polygon(ring)
+	if not indices.is_empty():
+		var cap := SurfaceTool.new()
+		cap.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for idx in indices:
+			var pt: Vector2 = ring[idx]
+			cap.set_normal(Vector3.UP)
+			cap.add_vertex(Vector3(pt.x, y1, pt.y))
+		var cap_mi := MeshInstance3D.new()
+		cap_mi.mesh = cap.commit()
+		cap_mi.material_override = cap_mat
+		terrain_root.add_child(cap_mi)
+
+func _build_cliff_massif(polygon: PackedVector2Array, rock: Material, ledge: Material, upper: Material, curb: Material, rng: RandomNumberGenerator) -> void:
+	_extrude_polygon_tier(polygon, 0.0, 0.42, curb, curb)
+	_extrude_polygon_tier(polygon, 0.40, 3.6, rock, ledge)
+	for inner in Geometry2D.offset_polygon(polygon, -3.4, Geometry2D.JOIN_SQUARE):
+		_extrude_polygon_tier(inner, 3.58, 5.9, rock, upper)
+	for ridge in Geometry2D.offset_polygon(polygon, -11.5, Geometry2D.JOIN_SQUARE):
+		_extrude_polygon_tier(ridge, 5.88, 7.2, rock, ledge)
+		var r_len := ridge.size()
+		for i in range(r_len):
+			var ra: Vector2 = ridge[i]
+			var rb: Vector2 = ridge[(i + 1) % r_len]
+			var r_steps := int(ra.distance_to(rb) / 7.5)
+			for rs_i in range(r_steps):
+				var rt := (float(rs_i) + rng.randf_range(0.2, 0.8)) / float(maxi(1, r_steps))
+				var rp := ra.lerp(rb, rt)
+				var r_rad := rng.randf_range(1.8, 3.1)
+				var crag := MeshInstance3D.new()
+				var csph := SphereMesh.new()
+				csph.radius = r_rad
+				csph.height = r_rad * 1.35
+				csph.radial_segments = 7
+				csph.rings = 4
+				crag.mesh = csph
+				crag.material_override = upper
+				crag.position = Vector3(rp.x, 7.05 + rng.randf_range(-0.2, 0.45), rp.y)
+				crag.rotation_degrees = Vector3(rng.randf() * 25.0, rng.randf() * 360.0, rng.randf() * 25.0)
+				terrain_root.add_child(crag)
+	for rim_ring in Geometry2D.offset_polygon(polygon, -2.5, Geometry2D.JOIN_SQUARE):
+		var rn := rim_ring.size()
+		for i in range(rn):
+			var a: Vector2 = rim_ring[i]
+			var b: Vector2 = rim_ring[(i + 1) % rn]
+			var seg_len := a.distance_to(b)
+			var steps := int(seg_len / 5.2)
+			for s_idx in range(steps):
+				var t := (float(s_idx) + rng.randf_range(0.15, 0.85)) / float(maxi(1, steps))
+				var pos2 := a.lerp(b, t)
+				var rad := rng.randf_range(1.15, 1.75)
+				var boulder := MeshInstance3D.new()
+				var sph := SphereMesh.new()
+				sph.radius = rad
+				sph.height = rad * 1.45
+				sph.radial_segments = 7
+				sph.rings = 4
+				boulder.mesh = sph
+				boulder.material_override = rock
+				boulder.position = Vector3(pos2.x, 3.55 + rng.randf_range(-0.15, 0.35), pos2.y)
+				boulder.rotation_degrees = Vector3(rng.randf() * 28.0, rng.randf() * 360.0, rng.randf() * 28.0)
+				terrain_root.add_child(boulder)
+
+func _build_sanctuary_plaza(shelf_mat: Material, trim_mat: Material) -> void:
+	var temple_pos := Vector2(SimEngine.map_width * 0.5, SimEngine.map_height * 0.45)
+	for u in SimEngine.units.values():
+		if u.get("unit_type", "") == "lantern_temple":
+			temple_pos = u["pos"]
+			break
+	var elev := SimEngine.get_elevation_at(temple_pos)
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in range(8):
+		var ang := PI * 0.125 + TAU * float(i) / 8.0
+		outer.append(temple_pos + Vector2(cos(ang), sin(ang)) * 14.2)
+		inner.append(temple_pos + Vector2(cos(ang), sin(ang)) * 8.6)
+	_extrude_polygon_tier(outer, elev + 0.01, elev + 0.04, trim_mat, trim_mat)
+	_extrude_polygon_tier(inner, elev + 0.035, elev + 0.075, shelf_mat, shelf_mat)
+
 func _scatter_decor() -> void:
 	if not SimEngine.decor_enabled:
 		return
@@ -986,7 +1114,8 @@ func _scatter_decor() -> void:
 	rng.seed = 424242 + int(SimEngine.map_width) * 31 + int(SimEngine.map_height)
 	var keep_out: Array[Vector3] = []
 	for u in SimEngine.units.values():
-		keep_out.append(Vector3(u["pos"].x, u["pos"].y, float(u["radius"]) + 4.5))
+		var extra_clear := 20.5 if (SimEngine.terrain_style == "basalt" and u.get("unit_type", "") == "lantern_temple") else float(u["radius"]) + 4.5
+		keep_out.append(Vector3(u["pos"].x, u["pos"].y, extra_clear))
 	for r in SimEngine.resources.values():
 		keep_out.append(Vector3(r["pos"].x, r["pos"].y, float(r["radius"]) + 3.5))
 
@@ -997,6 +1126,10 @@ func _scatter_decor() -> void:
 	var rock_d := _get_mat("decor_rock_dark", Color("#4d463f"), Color.BLACK, 0.05, 0.95)
 	var shrub := _get_mat("shrub", Color("#46602f"), Color.BLACK, 0.0, 0.9)
 	var glow := Models.mat("decor_crystal", Color("#4fd1ff"), Color("#38bdf8"), 1.0, 0.0, 0.2, 0.92)
+	if SimEngine.terrain_style == "basalt":
+		rock_m = _get_mat("basalt_decor", Color("#60707b"), Color.BLACK, 0.05, 0.95)
+		rock_d = _get_mat("basalt_decor_dark", Color("#404e5b"), Color.BLACK, 0.05, 0.95)
+		shrub = _get_mat("basalt_moss", Color("#415f59"), Color.BLACK, 0.0, 0.9)
 
 	var attempts := int(SimEngine.map_width * SimEngine.map_height / 10.0)
 	var max_decor := int(SimEngine.map_width * SimEngine.map_height / 75.0)
@@ -1005,7 +1138,9 @@ func _scatter_decor() -> void:
 		if placed >= max_decor:
 			break
 		var p := Vector2(rng.randf_range(2.0, SimEngine.map_width - 2.0), rng.randf_range(2.0, SimEngine.map_height - 2.0))
-		if SimEngine.is_water_at(p, 3.0):
+		if SimEngine.is_water_at(p, 3.0) or SimEngine.is_cliff_at(p, 3.0):
+			continue
+		if SimEngine.terrain_grid and (SimEngine.terrain_grid.overlaps(p, 3.2, false, true) or SimEngine.terrain_grid.road_at(clampi(floori(p.x), 0, SimEngine.terrain_grid.size.x - 1), clampi(floori(p.y), 0, SimEngine.terrain_grid.size.y - 1))):
 			continue
 		var on_crossing = false
 		for bridge in SimEngine.land_bridges:
@@ -1037,7 +1172,7 @@ func _scatter_decor() -> void:
 		var node := Node3D.new()
 		node.position = Vector3(p.x, elev, p.y)
 		node.rotation_degrees.y = rng.randf() * 360.0
-		if elev < 1.0 and kind < 0.4:
+		if SimEngine.terrain_style != "basalt" and elev < 1.0 and kind < 0.4:
 			var s := rng.randf_range(0.5, 0.95)
 			Models.cyl(node, 0.2 * s, 0.28 * s, 1.2 * s, pine_trunk, Vector3(0, 0.6 * s, 0), Vector3.ZERO, 6)
 			Models.cone(node, 1.5 * s, 2.4 * s, pine_a, Vector3(0, 2.0 * s, 0), Vector3.ZERO, 7)
@@ -1265,9 +1400,10 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	_sync_landing_orders(local_player)
 
 	# Units and structures
-	var own_ring := Models.mat("ring_own", Color("#3fd97a"), Color("#22c55e"), 0.45, 0.0, 0.5)
-	var ally_ring := Models.mat("ring_ally", Color("#38bdf8"), Color("#0ea5e9"), 0.5, 0.0, 0.48)
-	var foe_ring := Models.mat("ring_foe", Color("#f0645a"), Color("#ef4444"), 0.45, 0.0, 0.5)
+	var own_ring := Models.mat("ring_own", Color("#22e568"), Color("#16a34a"), 0.55, 0.0, 0.45)
+	var ally_ring := Models.mat("ring_ally", Color("#14e09b"), Color("#0ea5e9"), 0.55, 0.0, 0.45)
+	var neutral_ring := Models.mat("ring_neutral", Color("#f5b841"), Color("#d97706"), 0.50, 0.0, 0.48)
+	var foe_ring := Models.mat("ring_foe", Color("#ff282e"), Color("#dc2626"), 0.60, 0.0, 0.45)
 	var human_transforms: Dictionary = {}
 	var planned_sites: Dictionary = {}
 	for u_tag in SimEngine.units.keys():
@@ -1287,9 +1423,11 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		var u_node: Node3D
 		var model_type := SimEngine.unit_model_type(u)
 		var model_owner: int = u.get("disguise_owner", u.owner)
+		var team_hex := RTSData.get_player_color(model_owner).to_html(false)
 		var detail := SimEngine.unit_upgrade_detail(u)
 		if (not unit_nodes.has(u_tag) or unit_nodes[u_tag].get_meta("model_type", "") != model_type
 				or unit_nodes[u_tag].get_meta("model_owner", 0) != model_owner
+				or unit_nodes[u_tag].get_meta("model_color", "") != team_hex
 				or unit_nodes[u_tag].get_meta("upgrade_detail", "") != detail):
 			if unit_nodes.has(u_tag):
 				unit_nodes[u_tag].queue_free()
@@ -1440,10 +1578,12 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 
 		var sel_ring: MeshInstance3D = u_node.get_node_or_null("SelectionRing")
 		if sel_ring:
-			var passive_ally: bool = u["owner"] == local_player and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
+			var u_owner := int(u["owner"])
+			var passive_ally: bool = u_owner == local_player and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
+			var coop_ally: bool = not passive_ally and u_owner > 0 and u_owner != local_player and local_player > 0 and not SimEngine.is_hostile(local_player, u_owner)
 			sel_ring.position.y = 0.08 + silo_depth
 			sel_ring.visible = selected_tags.has(u_tag) or passive_ally
-			sel_ring.material_override = ally_ring if passive_ally else (own_ring if u["owner"] == local_player else foe_ring)
+			sel_ring.material_override = neutral_ring if u_owner == 0 else (ally_ring if (passive_ally or coop_ally) else (own_ring if u_owner == local_player else foe_ring))
 
 		var shield_sphere: MeshInstance3D = u_node.get_node_or_null("ShieldBubble")
 		if shield_sphere:
@@ -1773,8 +1913,9 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 	var rad := float(u["radius"]) / model_scale
 	var model_type := SimEngine.unit_model_type(u)
 	var model_owner: int = u.get("disguise_owner", u.owner)
+	var team_hex := RTSData.get_player_color(model_owner).to_html(false)
 	var detail := SimEngine.unit_upgrade_detail(u)
-	var cache_key = "%s:%s:%s" % [model_type, model_owner, detail]
+	var cache_key = "%s:%s:%s:%s" % [model_type, model_owner, team_hex, detail]
 	var base_model := _attack_model_type(u)
 	var attack := AttackMotion.profile(u.unit_type)
 	if attack.is_empty():
@@ -1858,6 +1999,7 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 	root.set_meta("unit_type", u["unit_type"])
 	root.set_meta("model_type", model_type)
 	root.set_meta("model_owner", model_owner)
+	root.set_meta("model_color", team_hex)
 	root.set_meta("upgrade_detail", detail)
 	root.scale = Vector3.ONE * model_scale
 	if u.unit_type == "resistance_civilian":
@@ -2279,12 +2421,8 @@ func _update_fx(delta: float) -> void:
 				fx.node.rotation.z = -1.65 * t
 
 func _weapon_color(owner_id: int, is_splash: bool) -> Color:
-	if is_splash:
-		return Color("#ffa534") if owner_id != 2 else Color("#b7f23a")
-	match owner_id:
-		1: return Color("#bfe0ff")
-		2: return Color("#a3e635")
-		_: return Color("#ffe27a")
+	var pcol: Color = RTSData.get_player_color(owner_id)
+	return pcol.lightened(0.26) if is_splash else pcol.lightened(0.42)
 
 func _on_weapon_attack(attacker: Dictionary, target: Dictionary, weapon: Dictionary, _hit_shields: bool) -> void:
 	if not SimEngine.can_see_unit(_viewing_player, attacker):

@@ -64,7 +64,7 @@ export function writeAllGlbs(outDir = __dirname) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const generated = writeAllGlbs(__dirname);
-  console.log('Meridian Starfall Command — Deterministic GLB Build Complete:');
+  console.log('Meridian Shtarcraft — Deterministic GLB Build Complete:');
   for (const item of generated) {
     console.log(
       `  - ${item.filename.padEnd(20)} | ${(item.glbBuffer.length / 1024).toFixed(1).padStart(6)} KB | R=${String(item.targetRadius).padEnd(5)} | anims=[${item.animations.join(', ')}] | sha256=${item.sha256.slice(0, 16)}...`

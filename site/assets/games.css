@@ -43,7 +43,7 @@ body.game{background:#05060a;color:#f3efe6}
 .hub .in{position:relative;padding:28px}.hub h2,.hub h3{font-family:'Cinzel',serif;font-size:2rem}.hub p{color:#d6d0c1;margin:8px 0 14px}.hub .go{color:var(--accent);font-weight:600}
 @media(max-width:860px){.shots,.facts,.hub{grid-template-columns:1fr}.shots .wide{grid-column:auto}.g-sec{padding:44px 0}.panel-g{padding:22px}}
 
-/* Starfall Command page */
+/* Shtarcraft page */
 .hub.three{grid-template-columns:repeat(3,1fr)}.hub.three a{min-height:380px}.hub.three h2,.hub.three h3{font-size:1.6rem}
 .annot{position:relative;margin-top:30px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
 .annot img{display:block;width:100%}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Starfall Command — Gnarl Brood Low-Poly GLB Asset Generator
+ * Shtarcraft — Gnarl Brood Low-Poly GLB Asset Generator
  *
  * Deterministically generates two original glTF 2.0 binary (.glb) assets using
  * only built-in Node.js modules (zero external dependencies):
@@ -631,7 +631,7 @@ class GLBSceneBuilder {
 
 function createBroodMaterials(scene, includeSeamGlow = false) {
   // Surf_TEAM: bright, unmistakable team-color surface/material with subtle self-illumination
-  // Default tint matches Starfall Command Gnarl Brood (#e0453a boosted to #f24e42 for zoom clarity)
+  // Default tint matches Shtarcraft Gnarl Brood (#e0453a boosted to #f24e42 for zoom clarity)
   const Surf_TEAM = scene.addMaterial({
     name: 'Surf_TEAM',
     baseColorHex: '#f24e42',

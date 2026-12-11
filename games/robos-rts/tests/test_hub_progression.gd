@@ -54,14 +54,14 @@ func _run() -> void:
 		"Fresh save opens Stage 1 Vesper Outpost Saloon (substage 0)")
 	_check(hub.current_room == "cantina" and not hub._bar_housing.visible,
 		"Stage 1 Saloon is a single room with starship nav bar hidden")
-	_check("Corporal Rook" not in _hotspot_titles(hub._rooms["cantina"]),
-		"Corporal Rook has not yet arrived before Cut the Signal")
+	_check("Corporal Trychus" not in _hotspot_titles(hub._rooms["cantina"]),
+		"Corporal Trychus has not yet arrived before Cut the Signal")
 
 	Campaign.save_completion(_idx_of("campaign-cut-the-signal"))
 	hub.refresh_hub_state()
 	snap = HubState.snapshot()
-	_check(int(snap.saloon_substage) == 1 and "Corporal Rook" in _hotspot_titles(hub._rooms["cantina"]),
-		"Completing Cut the Signal spawns Corporal Rook in Vesper Saloon")
+	_check(int(snap.saloon_substage) == 1 and "Corporal Trychus" in _hotspot_titles(hub._rooms["cantina"]),
+		"Completing Cut the Signal spawns Corporal Trychus in Vesper Saloon")
 
 	Campaign.save_completion(_idx_of("campaign-white-ridge"))
 	hub.refresh_hub_state()

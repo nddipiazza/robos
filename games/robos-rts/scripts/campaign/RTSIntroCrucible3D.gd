@@ -1,7 +1,7 @@
 extends RefCounted
 
 # RTSIntroCrucible3D.gd — High-detail 3D Blackgate Penitentiary Forge Crucible
-# and articulated Prisoner 626 (Corporal Rook) CMC-style Power-Armor Suit-Up Rig
+# and articulated Prisoner 626 (Corporal Trychus) CMC-style Power-Armor Suit-Up Rig
 # for the 7-shot Opening Cinematic ("The Deal").
 
 const Models = preload("res://scripts/RTSModels.gd")

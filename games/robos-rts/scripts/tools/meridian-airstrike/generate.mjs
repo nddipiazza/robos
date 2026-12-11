@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic Self-Contained Generator for Starfall Command — Meridian Assets
+// Deterministic Self-Contained Generator for Shtarcraft — Meridian Assets
 // Generates:
 //   - night_harrier.glb        (radius 1.875)
 //   - sky_sentry.glb           (radius 1.875)

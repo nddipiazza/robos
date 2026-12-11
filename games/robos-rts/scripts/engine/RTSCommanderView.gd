@@ -9,6 +9,7 @@ var ready_tick := 0
 var hold_until := 0
 var selection_pan := false
 var selected := {}
+var active_selection: Array = []
 var buildings := {}
 
 func contains(point: Vector2, tick: int) -> bool:

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Starfall Command — Gnarl Brood Tech Buildings Low-Poly GLB Generator
+ * Shtarcraft — Gnarl Brood Tech Buildings Low-Poly GLB Generator
  *
  * Deterministically generates two original glTF 2.0 binary (.glb) tech structures
  * using only built-in Node.js modules (zero external dependencies):

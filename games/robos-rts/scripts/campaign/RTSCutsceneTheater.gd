@@ -443,7 +443,7 @@ func play_movie_spec(spec: Dictionary, mark_as_seen: bool = true) -> void:
 				base_d = maxf(base_d, st.get_length() + 0.45)
 		_total_duration += base_d
 
-	_top_title.text = str(spec.get("title", "STARFALL COMMAND"))
+	_top_title.text = str(spec.get("title", "SHTARCRAFT"))
 	show()
 	if is_visible_in_tree() and _skip_btn:
 		_skip_btn.grab_focus()
@@ -1486,7 +1486,7 @@ func _stage_intro_briefing() -> void:
 	_world_root.add_child(holo_proj)
 	_fx_items.append({"kind": "spin_holo", "node": holo_proj, "speed": 0.45})
 
-	# Captain Vale & Corporal Rook across the holo-table + background Riflemen prepping weapons
+	# Captain Vale & Corporal Trychus across the holo-table + background Riflemen prepping weapons
 	_spawn_model("rifleman", 1, Vector3(-2.15, 0.0, 0.25), Vector3(1.5, 0.0, -0.1), 1.08, true)
 	_spawn_model("breacher", 1, Vector3(2.15, 0.0, 0.35), Vector3(-1.5, 0.0, -0.1), 1.02)
 	_spawn_model("pioneer", 1, Vector3(-3.8, 0.0, -3.2), Vector3(0.0, 0.0, 0.0), 0.95)

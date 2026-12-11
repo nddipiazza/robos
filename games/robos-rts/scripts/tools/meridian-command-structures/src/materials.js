@@ -1,6 +1,6 @@
 import { hexToLinearRgba } from './math.js';
 
-// Cohesive Meridian Starfall Command PBR material palette.
+// Cohesive Meridian Shtarcraft PBR material palette.
 // Moderate metallic values ensure crisp value separation in both IBL and directional-only RTS renderers.
 export const MATERIAL_LIBRARY = {
   TeamColor: {

@@ -26,6 +26,7 @@ signal terrain_changed
 signal paused_step
 signal notice(owner_id: int, text: String, kind: String)
 signal unit_damaged(owner_id: int, pos: Vector2)
+signal rock_attacked(rock_tag: int, attacker_owner: int, pos: Vector2)
 signal militia_recruited(owner_id: int)
 signal order_path_resolved(unit: Dictionary, order: Dictionary, requested: Vector2, endpoint: Vector2, status: String)
 signal weapon_attack(attacker: Dictionary, target: Dictionary, weapon: Dictionary, hit_shields: bool)
@@ -144,6 +145,10 @@ var weapon_rng := RandomNumberGenerator.new()
 var paused: bool = false
 var network_clock := false
 var network_ai_events: Callable
+var replay_playing: bool = false
+var _sim_tick_phase: String = "outside"
+var _issue_command_depth: int = 0
+var _loading_scenario: bool = false
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
 var ladder_rules := false
 var _ladder_last_progress_tick := 0
@@ -161,6 +166,12 @@ var scenario_name: String = "Starfall Canyon — Humans vs Monsters vs Aliens"
 var mobile_unit_scale := 1.0
 
 var terrain_obstacles: Array[Rect2] = []
+var terrain_style: String = ""
+var cliff_polygons: Array[PackedVector2Array] = []
+var cliff_bounds: Array[Rect2] = []
+var cliff_cells: Dictionary = {}
+var _cliff_interior_cells: Dictionary = {}
+var _cliff_edge_buckets: Dictionary = {}
 var high_ground_zones: Array[Rect2] = []
 var ramps: Array[Rect2] = []
 var _ground_ledges: Array[Rect2] = []
@@ -207,6 +218,9 @@ var units: Dictionary = {}
 var resources: Dictionary = {}
 var spatial_grid: Dictionary = {}
 var _spatial_by_owner: Dictionary = {}
+var _spatial_owner_bounds: Dictionary = {}
+var _spatial_owner_max_radius: Dictionary = {}
+var _spatial_all_bounds: Array[int] = [0, 0, -1, -1]
 var astar_grid: AStarGrid2D = AStarGrid2D.new()
 var nav_dirty: bool = true
 var _navigation_revision := 0
@@ -214,6 +228,9 @@ var _navigation_revision := 0
 var recent_events: Array[Dictionary] = []
 var _defensive_recalls: Dictionary = {}
 var command_history: Array[Dictionary] = []
+var player_action_ticks: Dictionary = {1: [], 2: [], 3: []}
+var player_total_actions: Dictionary = {1: 0, 2: 0, 3: 0}
+var player_peak_apm: Dictionary = {1: 0, 2: 0, 3: 0}
 var _accum_time: float = 0.0
 
 # Map Editor <-> playtest handoff: holds the editor document while RTSMain playtests it.
@@ -223,6 +240,10 @@ var resume_from_title := false
 var campaign_staging_requested := false
 var title_battle_view: Dictionary = {}
 var match_state: Dictionary = {}
+const CoopMission = preload("res://scripts/engine/RTSCoopMission.gd")
+const CoopCommanders = preload("res://scripts/engine/RTSCoopCommanders.gd")
+var coop_mission: RefCounted
+var remote_replica := false
 const Campaign = preload("res://scripts/engine/RTSCampaign.gd")
 const Mutators = preload("res://scripts/engine/RTSCampaignMutators.gd")
 var campaign: Campaign
@@ -255,7 +276,7 @@ func _load_startup_scenario() -> void:
 	startup_complete = true
 	var scene := get_tree().current_scene
 	if scene and scene.has_method("waiting_on_title") and scene.waiting_on_title():
-		scenario_name = "Starfall Command"
+		scenario_name = "Shtarcraft"
 		paused = true
 		return
 	var args = OS.get_cmdline_user_args()
@@ -270,29 +291,241 @@ func _load_startup_scenario() -> void:
 func _process(delta: float) -> void:
 	frame_sim_usec = 0
 	frame_sim_ticks = 0
-	if rts_mode == "backend" or network_clock or paused or _scenario_finished():
+	if replay_playing and has_node("/root/RTSReplay") and bool(get_node("/root/RTSReplay").get("rewinding")):
+		return
+	if rts_mode == "backend" or network_clock or remote_replica or paused or _scenario_finished():
 		return
 	var started = Time.get_ticks_usec()
 	# Keep input/rendering responsive when fast-forward or a slow capture exhausts
 	# the CPU. The fixed simulation tick is unchanged; overload slows wall-clock
 	# playback instead of creating an unbounded catch-up frame.
-	_accum_time = minf(_accum_time + delta * sim_speed, 1.0)
-	var max_steps = 64
+	var fast_speed: bool = sim_speed > 1.05
+	var ultra_speed: bool = sim_speed > 2.05
+	var max_accum: float = maxf(2.5, sim_speed * 1.5) if fast_speed else 1.5
+	_accum_time = minf(_accum_time + delta * sim_speed, max_accum)
+	var max_steps: int = 256 if ultra_speed else (96 if fast_speed else 64)
+	var budget_usec: int = 28000 if ultra_speed else (22000 if fast_speed else 14000)
+	var min_frame_steps: int = mini(3, int(floor(_accum_time / TICK_DT))) if (fast_speed and not ultra_speed) else 1
 	var steps = 0
 	while _accum_time >= TICK_DT and steps < max_steps:
 		_accum_time -= TICK_DT
 		step_ticks(1)
 		steps += 1
-		if Time.get_ticks_usec() - started >= 8000:
+		if steps >= min_frame_steps and Time.get_ticks_usec() - started >= budget_usec:
+			break
+		if Time.get_ticks_usec() - started >= 34000:
 			break
 	frame_sim_usec = Time.get_ticks_usec() - started
 	frame_sim_ticks = steps
+
+func can_checkpoint_replay() -> bool:
+	return campaign == null
+
+func capture_replay_checkpoint() -> Dictionary:
+	var storms_saved: Array[Dictionary] = []
+	for z in canticle_storms:
+		var src_dict: Dictionary = z.get("source", {})
+		storms_saved.append({
+			"pos": z.get("pos", Vector2.ZERO),
+			"ends": int(z.get("ends", 0)),
+			"source_tag": int(src_dict.get("tag", 0)),
+			"source_copy": src_dict.duplicate(true),
+		})
+	var vis_saved: Dictionary = {}
+	if vision != null:
+		var p_map: Dictionary = {}
+		for vpid in vision._players.keys():
+			var sight = vision._players[vpid]
+			p_map[vpid] = {
+				"cells": sight.cells.duplicate(),
+				"last_seen": sight.last_seen.duplicate(),
+				"buildings": sight.buildings.duplicate(true),
+			}
+		vis_saved = {
+			"players": p_map,
+			"sweeps": vision._sweeps.duplicate(true),
+		}
+	var coop_saved: Dictionary = {}
+	if coop_mission != null:
+		coop_saved = {
+			"rng_state": coop_mission.rng.state,
+			"event_cursor": coop_mission.event_cursor,
+			"warned_next": coop_mission.warned_next,
+			"pending_drops": coop_mission.pending_drops.duplicate(true),
+			"bonus_tags": coop_mission.bonus_tags.duplicate(),
+			"active_boss_tags": coop_mission.active_boss_tags.duplicate(),
+			"lane_rock_watch": coop_mission.lane_rock_watch.duplicate(true),
+			"lane_creep_cursor": coop_mission.lane_creep_cursor.duplicate(true),
+			"lane_cleared": coop_mission.lane_cleared.duplicate(true),
+			"next_creep_at": coop_mission.next_creep_at,
+			"next_ability_check": coop_mission.next_ability_check,
+			"applied_upgrade_tier": coop_mission.applied_upgrade_tier,
+		}
+	return {
+		"tick": tick,
+		"sim_time": sim_time,
+		"rng_state": rng.state,
+		"weapon_rng_state": weapon_rng.state,
+		"next_tag": next_tag,
+		"nav_dirty": nav_dirty,
+		"navigation_revision": _navigation_revision,
+		"ladder_last_progress_tick": _ladder_last_progress_tick,
+		"ladder_no_headquarters_since": ladder_no_headquarters_since.duplicate(true),
+		"units": units.duplicate(true),
+		"resources": resources.duplicate(true),
+		"players": players.duplicate(true),
+		"match_state": match_state.duplicate(true),
+		"watch_stations": watch_stations.duplicate(true),
+		"miasma_zones": miasma_zones.duplicate(true),
+		"canticle_storms": storms_saved,
+		"fungal_projectiles": fungal_projectiles.duplicate(true),
+		"fungal_infections": fungal_infections.duplicate(true),
+		"microbial_shrouds": microbial_shrouds.duplicate(true),
+		"neural_tethers": neural_tethers.duplicate(true),
+		"brood_tunnel_cargo": brood_tunnel_cargo.duplicate(true),
+		"blinding_clouds": blinding_clouds.duplicate(true),
+		"parasitic_clouds": parasitic_clouds.duplicate(true),
+		"time_warps": time_warps.duplicate(true),
+		"emp_projectiles": emp_projectiles.duplicate(true),
+		"watchkeeper_missiles": watchkeeper_missiles.duplicate(true),
+		"sentinel_missiles": sentinel_missiles.duplicate(true),
+		"sentry_missiles": sentry_missiles.duplicate(true),
+		"firebombs": firebombs.duplicate(true),
+		"archon_approaches": archon_approaches.duplicate(true),
+		"guardian_shields": guardian_shields.duplicate(true),
+		"caustic_strikes": caustic_strikes.duplicate(true),
+		"unseen_weapon_hits": unseen_weapon_hits.duplicate(true),
+		"lattice_bursts": lattice_bursts.duplicate(true),
+		"ridge_charges": ridge_charges.duplicate(true),
+		"defensive_recalls": _defensive_recalls.duplicate(true),
+		"player_action_ticks": player_action_ticks.duplicate(true),
+		"player_total_actions": player_total_actions.duplicate(true),
+		"player_peak_apm": player_peak_apm.duplicate(true),
+		"income_buckets": _income_buckets.duplicate(true),
+		"living_ground": {
+			"cells": living_ground.cells.duplicate(true),
+			"sources": living_ground._sources.duplicate(true),
+			"decaying": living_ground._decaying.duplicate(true),
+		},
+		"vision": vis_saved,
+		"coop_mission": coop_saved,
+	}
+
+func restore_replay_checkpoint(cp: Dictionary) -> void:
+	tick = int(cp["tick"])
+	sim_time = float(cp["sim_time"])
+	rng.state = int(cp["rng_state"])
+	weapon_rng.state = int(cp["weapon_rng_state"])
+	next_tag = int(cp["next_tag"])
+	nav_dirty = bool(cp["nav_dirty"])
+	_navigation_revision = int(cp["navigation_revision"])
+	_ladder_last_progress_tick = int(cp["ladder_last_progress_tick"])
+	ladder_no_headquarters_since = (cp["ladder_no_headquarters_since"] as Array).duplicate(true)
+	units = (cp["units"] as Dictionary).duplicate(true)
+	resources = (cp["resources"] as Dictionary).duplicate(true)
+	players = (cp["players"] as Dictionary).duplicate(true)
+	match_state = (cp["match_state"] as Dictionary).duplicate(true)
+	watch_stations.assign((cp["watch_stations"] as Array).duplicate(true))
+	miasma_zones.assign((cp["miasma_zones"] as Array).duplicate(true))
+	canticle_storms.clear()
+	for z in cp["canticle_storms"]:
+		var stag: int = int(z.get("source_tag", 0))
+		var src_ref: Dictionary = units.get(stag, (z.get("source_copy", {}) as Dictionary).duplicate(true))
+		canticle_storms.append({
+			"pos": z.get("pos", Vector2.ZERO),
+			"ends": int(z.get("ends", 0)),
+			"source": src_ref,
+		})
+	fungal_projectiles.assign((cp["fungal_projectiles"] as Array).duplicate(true))
+	fungal_infections = (cp["fungal_infections"] as Dictionary).duplicate(true)
+	microbial_shrouds.assign((cp["microbial_shrouds"] as Array).duplicate(true))
+	neural_tethers = (cp["neural_tethers"] as Dictionary).duplicate(true)
+	brood_tunnel_cargo = (cp["brood_tunnel_cargo"] as Dictionary).duplicate(true)
+	blinding_clouds.assign((cp["blinding_clouds"] as Array).duplicate(true))
+	parasitic_clouds.assign((cp["parasitic_clouds"] as Array).duplicate(true))
+	time_warps.assign((cp["time_warps"] as Array).duplicate(true))
+	emp_projectiles.assign((cp["emp_projectiles"] as Array).duplicate(true))
+	watchkeeper_missiles.assign((cp["watchkeeper_missiles"] as Array).duplicate(true))
+	sentinel_missiles.assign((cp["sentinel_missiles"] as Array).duplicate(true))
+	sentry_missiles.assign((cp["sentry_missiles"] as Array).duplicate(true))
+	firebombs.assign((cp["firebombs"] as Array).duplicate(true))
+	archon_approaches = (cp["archon_approaches"] as Dictionary).duplicate(true)
+	guardian_shields = (cp["guardian_shields"] as Dictionary).duplicate(true)
+	caustic_strikes.assign((cp["caustic_strikes"] as Array).duplicate(true))
+	unseen_weapon_hits = (cp["unseen_weapon_hits"] as Dictionary).duplicate(true)
+	lattice_bursts.assign((cp["lattice_bursts"] as Array).duplicate(true))
+	ridge_charges.assign((cp["ridge_charges"] as Array).duplicate(true))
+	_defensive_recalls = (cp["defensive_recalls"] as Dictionary).duplicate(true)
+	player_action_ticks = (cp["player_action_ticks"] as Dictionary).duplicate(true)
+	player_total_actions = (cp["player_total_actions"] as Dictionary).duplicate(true)
+	player_peak_apm = (cp["player_peak_apm"] as Dictionary).duplicate(true)
+	_income_buckets = (cp["income_buckets"] as Dictionary).duplicate(true)
+	var lg: Dictionary = cp["living_ground"]
+	living_ground.cells = (lg["cells"] as Dictionary).duplicate(true)
+	living_ground._sources = (lg["sources"] as Dictionary).duplicate(true)
+	living_ground._decaying = (lg["decaying"] as Dictionary).duplicate(true)
+	living_ground.revision += 1
+	var vis_saved: Dictionary = cp.get("vision", {})
+	if vision != null and not vis_saved.is_empty():
+		var p_map: Dictionary = vis_saved.get("players", {})
+		for vpid in p_map.keys():
+			if vision._players.has(vpid):
+				var sight = vision._players[vpid]
+				var sdata: Dictionary = p_map[vpid]
+				sight.cells = (sdata["cells"] as PackedByteArray).duplicate()
+				sight.last_seen = (sdata["last_seen"] as PackedInt32Array).duplicate()
+				sight.buildings = (sdata["buildings"] as Dictionary).duplicate(true)
+		vision._sweeps.assign((vis_saved.get("sweeps", []) as Array).duplicate(true))
+		vision.revision += 1
+	var coop_saved: Dictionary = cp.get("coop_mission", {})
+	if coop_mission != null and not coop_saved.is_empty():
+		coop_mission.rng.state = int(coop_saved["rng_state"])
+		coop_mission.event_cursor = int(coop_saved["event_cursor"])
+		coop_mission.warned_next = bool(coop_saved["warned_next"])
+		coop_mission.pending_drops.assign((coop_saved["pending_drops"] as Array).duplicate(true))
+		coop_mission.bonus_tags.assign((coop_saved["bonus_tags"] as Array).duplicate())
+		coop_mission.active_boss_tags.assign((coop_saved["active_boss_tags"] as Array).duplicate())
+		coop_mission.lane_rock_watch.assign((coop_saved["lane_rock_watch"] as Array).duplicate(true))
+		coop_mission.lane_creep_cursor = (coop_saved["lane_creep_cursor"] as Dictionary).duplicate(true)
+		coop_mission.lane_cleared = (coop_saved["lane_cleared"] as Dictionary).duplicate(true)
+		coop_mission.next_creep_at = float(coop_saved["next_creep_at"])
+		coop_mission.next_ability_check = float(coop_saved["next_ability_check"])
+		coop_mission.applied_upgrade_tier = int(coop_saved["applied_upgrade_tier"])
+	# Rebuild spatial & static structure indexes without incrementing _navigation_revision or clearing mobile unit paths!
+	_rebuild_ground_ledges()
+	_static_structures.clear()
+	_footprint_bins.clear()
+	_clearance_grids.clear()
+	_detectors.clear()
+	_town_halls.clear()
+	_gas_source_by_tap.clear()
+	_gas_tap_by_vent.clear()
+	for deposit in resources.values():
+		if deposit_present(deposit):
+			_index_footprint(deposit)
+	for u in units.values():
+		if float(u.detection_radius) > 0.0:
+			_detectors.append(u)
+		if bool(u.is_structure) and bool(RTSData.get_unit_def(u.unit_type).get("is_town_hall", false)):
+			_town_halls.append(u)
+		if bool(u.is_extractor):
+			for resource in resources.values():
+				if str(resource.resource_type) == "aether_vent" and (resource.pos as Vector2).distance_squared_to(u.pos) < 1.0:
+					_gas_source_by_tap[u.tag] = resource.tag
+					_gas_tap_by_vent[Vector2i(u.owner, resource.tag)] = u.tag
+		if bool(u["is_structure"]) and not bool(u["is_walkable_structure"]) and float(u.flight_height) <= 0.0 and not bool(u.get("crawler_uprooted", false)):
+			_static_structures.append(u)
+			_index_footprint(u)
+	_fill_navigation_grid(astar_grid, INFANTRY_CLEARANCE, false)
+	_rebuild_spatial_grid()
+	_recompute_supplies()
 
 func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0) -> void:
 	ladder_rules = false
 	_ladder_last_progress_tick = 0
 	ladder_no_headquarters_since = [-1, -1]
 	RTSData.ladder_active = false
+	RTSData.coop_palette = false
 	tick = 0
 	sim_time = 0.0
 	rng_seed = new_seed
@@ -312,6 +545,12 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	spatial_grid.clear()
 	_spatial_by_owner.clear()
 	terrain_obstacles.clear()
+	terrain_style = ""
+	cliff_polygons.clear()
+	cliff_bounds.clear()
+	cliff_cells.clear()
+	_cliff_interior_cells.clear()
+	_cliff_edge_buckets.clear()
 	terrain_grid = null
 	high_ground_zones.clear()
 	ramps.clear()
@@ -351,7 +590,11 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	recent_events.clear()
 	_defensive_recalls.clear()
 	command_history.clear()
+	player_action_ticks = {1: [], 2: [], 3: []}
+	player_total_actions = {1: 0, 2: 0, 3: 0}
+	player_peak_apm = {1: 0, 2: 0, 3: 0}
 	match_state.clear()
+	coop_mission = null
 	campaign = null
 	resume_from_title = false
 	title_battle_view.clear()
@@ -396,6 +639,8 @@ func load_default_scenario() -> void:
 	load_scenario_file("frontier-hunters")
 
 func load_legacy_scenario() -> void:
+	if has_node("/root/RTSCoop"):
+		get_node("/root/RTSCoop").watching_ai = false
 	reset_state(42, 128.0, 96.0)
 	scenario_name = "Starfall Canyon — Humans vs Monsters vs Aliens"
 
@@ -464,6 +709,9 @@ func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: 
 	for id in mutations:
 		if not Mutators.ACTIVE.has(id):
 			return {"ok": false, "error": "Unknown or unavailable mutator: %s" % str(id)}
+	var coop_mode := campaign_index < 0 and str(data.get("mode", "")) == "coop"
+	if not coop_mode and has_node("/root/RTSCoop"):
+		get_node("/root/RTSCoop").watching_ai = false
 	if str(data.get("mode", "")) == "skirmish":
 		return _load_skirmish(data)
 	var s_seed = int(data.get("seed", 42))
@@ -476,10 +724,15 @@ func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: 
 		if w <= 0.0 or h <= 0.0 or not grid.load_grid(str(map_cfg.terrain_grid), Vector2i(w, h)):
 			return {"ok": false, "error": "Invalid scenario terrain grid"}
 	reset_state(s_seed, w, h)
+	_loading_scenario = true
 	mobile_unit_scale = clampf(float(map_cfg.get("mobile_unit_scale", 1.0)), 0.5, 1.0)
 	terrain_grid = grid
+	if coop_mode and not CoopMission.valid_settings(str(data.get("difficulty", "medium")), int(data.get("intensity", 0))):
+		_loading_scenario = false
+		return {"ok": false, "error": "Unsupported co-op difficulty or mutator intensity."}
 	ladder_rules = campaign_index < 0 and data.get("ruleset", "") == LadderRules.ID
 	RTSData.ladder_active = ladder_rules
+	RTSData.coop_palette = coop_mode
 	scenario_name = str(data.get("name", data.get("rdfs:label", "Custom RTS Scenario")))
 	paused = bool(data.get("paused", false))
 	decor_enabled = bool(data.get("decor", true))
@@ -551,18 +804,29 @@ func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: 
 			var spawned = spawn_unit(utype, owner_id, pos, str(u.get("id", "")) if count == 1 else "", float(u.get("build_progress", 1.0)))
 			if campaign_index >= 0 and Campaign.CONSTRUCTION_TIMES.has(utype):
 				spawned.build_total_time = Campaign.CONSTRUCTION_TIMES[utype]
+			if u.has("radius"):
+				spawned["radius"] = float(u.get("radius"))
 			if u.has("hp"):
 				spawned["hp"] = float(u.get("hp"))
+				if coop_mode:
+					spawned["max_hp"] = float(u.get("hp"))
 			if u.has("shields"):
 				spawned["shields"] = float(u.get("shields"))
 			if bool(u.get("burrowed", false)):
 				_set_burrowed(spawned, true)
+			if bool(u.get("hold_position", false)):
+				issue_command([spawned["tag"]], "hold_position")
 			if bool(u.get("auto_harvest", false)):
 				issue_SmartHarvest(spawned["tag"])
 
 	_rebuild_astar_grid()
 	_recompute_supplies()
 	RTSCommanderAI.configure_from_scenario(data.get("directives", []))
+	if coop_mode:
+		coop_mission = CoopMission.new()
+		coop_mission.begin(self, str(data.get("difficulty", "medium")), int(data.get("intensity", 0)), s_seed, data)
+		_rebuild_astar_grid()
+		_recompute_supplies()
 	_start_vision(bool(data.get("fog_of_war", false)))
 	if campaign_index >= 0:
 		campaign = Campaign.new(self, campaign_index, difficulty, data.get("mission", {}), campaign_profile)
@@ -580,6 +844,11 @@ func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: 
 		for structure in _town_halls:
 			if structure.owner == 1 and structure.unit_type == "colony_hub":
 				set_starting_mineral_rally(structure)
+	_loading_scenario = false
+	if has_node("/root/RTSReplay"):
+		var r_kind: String = "coop" if coop_mode else ("campaign" if campaign_index >= 0 else ("title_empty" if units.is_empty() else "scenario"))
+		var r_extra: Dictionary = {"mission_index": campaign_index, "difficulty": difficulty, "mutations": mutations.duplicate(), "campaign_profile": campaign_profile.duplicate(true)} if campaign_index >= 0 else {}
+		get_node("/root/RTSReplay").on_scenario_initialized(r_kind, data, r_extra)
 	emit_signal("scenario_loaded", scenario_name)
 	return {"ok": true, "scenario": scenario_name, "unit_count": units.size()}
 
@@ -654,6 +923,7 @@ func _load_skirmish(data: Dictionary) -> Dictionary:
 		return {"ok": false, "error": "Expected 2–8 starts and a supported difficulty/strategy"}
 	var match_seed = int(data.get("seed", Time.get_unix_time_from_system() * 1000.0 + Time.get_ticks_msec()))
 	reset_state(match_seed, float(map_cfg.get("width", 256)), float(map_cfg.get("height", 256)))
+	_loading_scenario = true
 	_skirmish_source = data.duplicate(true)
 	_skirmish_source["seed"] = match_seed
 	unlimited_resources = bool(data.get("unlimited_resources", true))
@@ -734,6 +1004,9 @@ func _load_skirmish(data: Dictionary) -> Dictionary:
 	if watch_ai:
 		RTSCommanderAI.set_skirmish_directive(1, difficulty, strategy)
 	_start_vision(bool(data.get("fog_of_war", true)))
+	_loading_scenario = false
+	if has_node("/root/RTSReplay"):
+		get_node("/root/RTSReplay").on_scenario_initialized("skirmish", _skirmish_source)
 	emit_signal("scenario_loaded", scenario_name)
 	return {"ok": true, "scenario": scenario_name, "match": match_state.duplicate(true)}
 
@@ -754,6 +1027,8 @@ func _start_vision(enabled: bool) -> void:
 		vision = Vision.new(map_width, map_height, players.keys())
 		if terrain_grid or not high_ground_zones.is_empty() or not ramps.is_empty():
 			vision.configure_elevation(get_elevation_at)
+		if is_coop():
+			vision.configure_coop_vision([1, 2], true)
 	_refresh_vision()
 
 func _configure_watch_stations(map_cfg: Dictionary) -> void:
@@ -834,6 +1109,8 @@ func can_see_unit(player: int, unit: Dictionary) -> bool:
 		return true
 	if int(unit.get("revealed_to", {}).get(player, 0)) > tick:
 		return true
+	if is_coop() and bool(unit.get("is_destructible_rock", false)) and player in [1, 2]:
+		return true
 	if unit.is_structure and _public_ladder_structure(unit):
 		return true
 	if not can_see_position(player, unit.pos):
@@ -873,7 +1150,31 @@ func can_identify_hallucination(player: int, unit: Dictionary) -> bool:
 	return (unit.get("hallucinated", false) and (player == 0 or player == unit.owner
 		or (can_see_position(player, unit.pos) and _position_detected(player, unit.pos))))
 
+func is_coop() -> bool:
+	return match_state.get("mode", "") == "coop"
+
+func is_hostile(a: int, b: int) -> bool:
+	if is_coop():
+		if b == 4 or a == 4:
+			return false
+		if b == 0:
+			return a == 3
+		return a > 0 and b > 0 and ((a == 3) != (b == 3))
+	return a > 0 and b > 0 and a != b
+
+func player_won(player_id: int) -> bool:
+	var winner := int(match_state.get("winner", 0))
+	if is_coop():
+		return winner in [1, 2] and player_id in [1, 2]
+	return winner == player_id
+
 func is_hostile_contact(player: int, unit: Dictionary) -> bool:
+	if is_coop():
+		if bool(unit.get("is_destructible_rock", false)):
+			return player == 3 and str(unit.get("id", "")).ends_with("_lane_rock")
+		if unit.unit_type == "lantern_temple":
+			return player == 3
+		return player > 0 and unit.owner > 0 and ((player == 3) != (unit.owner == 3))
 	return unit.owner > 0 and unit.owner != player and int(unit.get("disguise_owner", -1)) != player
 
 func is_recruitable_neutral(unit: Dictionary) -> bool:
@@ -884,6 +1185,12 @@ func _attack_allegiance_allows(attacker: Dictionary, target: Dictionary, forced:
 		return false
 	if forced:
 		return target.owner == attacker.owner and target.tag != attacker.tag
+	if is_coop():
+		if bool(target.get("is_destructible_rock", false)):
+			return attacker.owner in [1, 2, 3]
+		if target.unit_type == "lantern_temple":
+			return attacker.owner == 3
+		return attacker.owner > 0 and target.owner > 0 and ((attacker.owner == 3) != (target.owner == 3))
 	return target.owner != attacker.owner
 
 func _force_attack_order_matches(attacker: Dictionary, target: Dictionary) -> bool:
@@ -983,7 +1290,9 @@ func radar_contacts(owner: int) -> PackedVector2Array:
 func surrender(player_id: int) -> Dictionary:
 	if match_state.get("status", "") != "playing" or not player_id in [1, 2]:
 		return {"ok": false, "error": "No active match for that player"}
-	_finish_match(3 - player_id, "surrender")
+	if not replay_playing and has_node("/root/RTSReplay"):
+		get_node("/root/RTSReplay").record_surrender(player_id)
+	_finish_match(3 if is_coop() else (3 - player_id), "surrender")
 	return {"ok": true, "match": match_state.duplicate(true)}
 
 func rematch() -> Dictionary:
@@ -1006,9 +1315,16 @@ func _finish_match(winner: int, reason: String) -> void:
 			row[stat] = players[owner][stat]
 		scores[str(owner)] = row
 	match_state["scorecard"] = scores
-	emit_signal("notice", 1, "Victory" if winner == 1 else ("Draw" if winner == 0 else "Defeat"), "info")
-	if match_state.get("mode") == "online_1v1":
-		emit_signal("notice", 2, "Victory" if winner == 2 else ("Draw" if winner == 0 else "Defeat"), "info")
+	if is_coop():
+		var coop_msg := "Victory" if winner in [1, 2] else ("Draw" if winner == 0 else "Defeat")
+		emit_signal("notice", 1, coop_msg, "info")
+		emit_signal("notice", 2, coop_msg, "info")
+	else:
+		emit_signal("notice", 1, "Victory" if winner == 1 else ("Draw" if winner == 0 else "Defeat"), "info")
+		if match_state.get("mode") == "online_1v1":
+			emit_signal("notice", 2, "Victory" if winner == 2 else ("Draw" if winner == 0 else "Defeat"), "info")
+	if has_node("/root/RTSReplay"):
+		get_node("/root/RTSReplay").on_match_finished()
 	emit_signal("match_finished")
 
 func unit_definition_for(unit_type: String, owner_id: int) -> Dictionary:
@@ -1028,23 +1344,26 @@ func unit_definition_for(unit_type: String, owner_id: int) -> Dictionary:
 		return campaign.operation.workshop_definition
 	if unit_type == "workshop" and owner_id == 1 and campaign != null and campaign.mission_index == Campaign.CONTRACT:
 		return campaign.contract.workshop_definition
-	return RTSData.get_unit_def(unit_type)
+	return CoopCommanders.unit_definition_override(self, unit_type, owner_id, RTSData.get_unit_def(unit_type))
 
 func _can_build(worker: Dictionary, structure_type: String, pos: Vector2) -> bool:
 	var def := unit_definition_for(structure_type, worker.owner)
 	if not worker.is_worker or worker.unit_type == "prospector" or not bool(def.get("is_structure", false)) or def.has("attachment_for") or def.get("faction", "") != worker.faction:
 		return false
+	if CoopCommanders.blocks_structure_build(self, worker.owner, structure_type):
+		return false
 	if def.get("campaign_only", false) and (campaign == null or worker.owner != 1):
 		return false
-	if def.get("morph_only", false) or (def.get("ladder_only", false) and not ladder_rules and not (campaign != null and worker.owner == 1 and structure_type in campaign.roster.structures)):
+	if def.get("morph_only", false) or (def.get("ladder_only", false) and not ladder_rules and not CoopCommanders.is_active(self) and not (campaign != null and worker.owner == 1 and structure_type in campaign.roster.structures)):
 		return false
 	if campaign != null and worker.owner == 1 and structure_type not in campaign.roster.structures:
 		return false
-	for required in def.get("requires", []):
-		if not has_tech_structure(worker.owner, str(required)):
+	if not CoopCommanders.bypasses_structure_tech(self, worker.owner, structure_type):
+		for required in def.get("requires", []):
+			if not has_tech_structure(worker.owner, str(required)):
+				return false
+		if not alternative_tech_met(worker.owner, def.get("requires_any", [])):
 			return false
-	if not alternative_tech_met(worker.owner, def.get("requires_any", [])):
-		return false
 	if requires_power(structure_type) and not is_powered(worker.owner, pos):
 		return false
 	if def.get("requires_living_ground", false) and (not can_see_position(worker.owner, pos) or not has_active_living_ground(pos, worker.owner)):
@@ -1076,7 +1395,7 @@ func requires_power(structure_type: String) -> bool:
 
 func is_powered(owner_id: int, pos: Vector2) -> bool:
 	for unit in units.values():
-		if unit.owner == owner_id and (unit.unit_type == "resonator" or unit.unit_type == "lumen_carrier") and power_source_covers(unit, pos):
+		if unit.owner == owner_id and unit.unit_type in ["resonator", "lumen_carrier", "projected_power_matrix"] and power_source_covers(unit, pos):
 			return true
 	return false
 
@@ -1085,6 +1404,8 @@ func power_source_radius(unit: Dictionary) -> float:
 		return 0.0
 	if unit.unit_type == "resonator":
 		return float(RTSData.get_unit_def("resonator").get("power_radius", POWER_RADIUS))
+	if unit.unit_type == "projected_power_matrix":
+		return float(RTSData.get_unit_def("projected_power_matrix").get("power_radius", 16.0))
 	if unit.unit_type == "lumen_carrier" and carrier_power_active(unit):
 		return LadderRules.CARRIER_FIELD_RADIUS if ladder_rules else CARRIER_POWER_RADIUS
 	return 0.0
@@ -1270,6 +1591,8 @@ func can_place_structure(structure_type: String, pos: Vector2, ignore_tag: int =
 	for obs in terrain_obstacles:
 		if obs.grow(radius).has_point(pos):
 			return false
+	if is_cliff_at(pos, radius):
+		return false
 	for u in units.values():
 		if u.tag != ignore_tag and u.is_structure and u.flight_height <= 0.0 and pos.distance_to(u.pos) < radius + float(u.radius) + 1.0:
 			return false
@@ -1362,6 +1685,8 @@ func active_production_slots(producer: Dictionary) -> int:
 		return 0
 	if uses_brood_slots(producer):
 		return queue.size()
+	if int(producer.get("coop_warp_max_charges", 0)) >= 3:
+		return mini(3, queue.size())
 	if queue.size() >= 2 and has_fabrication_module(producer):
 		# Heavy units and research are FIFO barriers. Neither lane can skip a job.
 		if _reactor_compatible_job(queue[0]) and _reactor_compatible_job(queue[1]):
@@ -1575,6 +1900,8 @@ func is_build_tile_blocked(point: Vector2, player: int, allowed_vent: Vector2 = 
 	for obstacle in terrain_obstacles:
 		if obstacle.has_point(point):
 			return true
+	if is_cliff_at(point, 0.0):
+		return true
 	for footprint in _footprint_bins.get(_footprint_bin(point), NO_FOOTPRINTS):
 		if point.distance_squared_to(footprint.pos) >= footprint.radius * footprint.radius:
 			continue
@@ -1586,6 +1913,8 @@ func is_build_tile_blocked(point: Vector2, player: int, allowed_vent: Vector2 = 
 	return false
 
 func _configure_water(map_cfg: Dictionary) -> void:
+	terrain_style = str(map_cfg.get("terrain_style", ""))
+	_configure_cliffs(map_cfg)
 	terrain_tiles = map_cfg.get("terrain_tiles", []).duplicate(true)
 	ground_regions.assign(_map_polygons(map_cfg.get("ground_regions", [])))
 	bridge_decks.assign(_map_polygons(map_cfg.get("bridge_decks", [])))
@@ -1680,6 +2009,107 @@ func merged_terrain_rects(kind: String) -> Array[Rect2]:
 					mask.erase(Vector2i(x + dx, y + dy))
 			result.append(Rect2(x * 4, y * 4, width * 4, height * 4))
 	return result
+
+func _configure_cliffs(map_cfg: Dictionary) -> void:
+	for raw_poly in map_cfg.get("cliffs", []):
+		if not raw_poly is Array:
+			continue
+		var poly := PackedVector2Array()
+		var min_pt := Vector2(INF, INF)
+		var max_pt := Vector2(-INF, -INF)
+		for pt in raw_poly:
+			if pt is Array and pt.size() >= 2:
+				var v := Vector2(float(pt[0]), float(pt[1]))
+				poly.append(v)
+				min_pt = min_pt.min(v)
+				max_pt = max_pt.max(v)
+		if poly.size() >= 3:
+			cliff_polygons.append(poly)
+			cliff_bounds.append(Rect2(min_pt, max_pt - min_pt))
+	if cliff_polygons.is_empty():
+		return
+	var reach := 6.5
+	for poly in cliff_polygons:
+		var n := poly.size()
+		for i in range(n):
+			var a: Vector2 = poly[i]
+			var b: Vector2 = poly[(i + 1) % n]
+			var bx0 := floori((minf(a.x, b.x) - reach) / SPATIAL_CELL_SIZE)
+			var bx1 := floori((maxf(a.x, b.x) + reach) / SPATIAL_CELL_SIZE)
+			var by0 := floori((minf(a.y, b.y) - reach) / SPATIAL_CELL_SIZE)
+			var by1 := floori((maxf(a.y, b.y) + reach) / SPATIAL_CELL_SIZE)
+			var seg := [a, b]
+			for bx in range(bx0, bx1 + 1):
+				for by in range(by0, by1 + 1):
+					var key := Vector2i(bx, by)
+					if not _cliff_edge_buckets.has(key):
+						_cliff_edge_buckets[key] = []
+					_cliff_edge_buckets[key].append(seg)
+	var cols := ceili(map_width / PATH_CELL_SIZE)
+	var rows := ceili(map_height / PATH_CELL_SIZE)
+	for x in range(cols):
+		for y in range(rows):
+			var cell := Vector2i(x, y)
+			var center := Vector2(x + 0.5, y + 0.5) * PATH_CELL_SIZE
+			var inside := false
+			var all_corners := true
+			var corners := [
+				Vector2(x, y) * PATH_CELL_SIZE,
+				Vector2(x + 1, y) * PATH_CELL_SIZE,
+				Vector2(x + 1, y + 1) * PATH_CELL_SIZE,
+				Vector2(x, y + 1) * PATH_CELL_SIZE,
+			]
+			for poly in cliff_polygons:
+				if Geometry2D.is_point_in_polygon(center, poly):
+					inside = true
+					for c in corners:
+						if not Geometry2D.is_point_in_polygon(c, poly):
+							all_corners = false
+							break
+					break
+			if inside:
+				cliff_cells[cell] = true
+				if all_corners:
+					_cliff_interior_cells[cell] = true
+				continue
+			var bucket := Vector2i(floori(center.x / SPATIAL_CELL_SIZE), floori(center.y / SPATIAL_CELL_SIZE))
+			if _cliff_edge_buckets.has(bucket):
+				for seg in _cliff_edge_buckets[bucket]:
+					if Geometry2D.get_closest_point_to_segment(center, seg[0], seg[1]).distance_squared_to(center) <= 0.25:
+						cliff_cells[cell] = true
+						break
+
+func is_cliff_at(pos: Vector2, radius: float = 0.0) -> bool:
+	if cliff_polygons.is_empty():
+		return false
+	var cell := Vector2i(floori(pos.x / PATH_CELL_SIZE), floori(pos.y / PATH_CELL_SIZE))
+	if _cliff_interior_cells.has(cell):
+		return true
+	var bucket := Vector2i(floori(pos.x / SPATIAL_CELL_SIZE), floori(pos.y / SPATIAL_CELL_SIZE))
+	if _cliff_edge_buckets.has(bucket):
+		var r2 := radius * radius
+		for seg in _cliff_edge_buckets[bucket]:
+			if Geometry2D.get_closest_point_to_segment(pos, seg[0], seg[1]).distance_squared_to(pos) <= r2:
+				return true
+		for poly in cliff_polygons:
+			if Geometry2D.is_point_in_polygon(pos, poly):
+				return true
+		return false
+	if cliff_cells.has(cell):
+		for poly in cliff_polygons:
+			if Geometry2D.is_point_in_polygon(pos, poly):
+				return true
+	return false
+
+func _walk_segment_hits_cliff(a: Vector2, b: Vector2, clearance: float) -> bool:
+	if is_cliff_at(b, clearance):
+		return true
+	var bucket := Vector2i(floori((a.x + b.x) * 0.5 / SPATIAL_CELL_SIZE), floori((a.y + b.y) * 0.5 / SPATIAL_CELL_SIZE))
+	if _cliff_edge_buckets.has(bucket):
+		for seg in _cliff_edge_buckets[bucket]:
+			if Geometry2D.segment_intersects_segment(a, b, seg[0], seg[1]) != null:
+				return true
+	return false
 
 func is_water_at(pos: Vector2, radius: float = 0.0) -> bool:
 	if terrain_grid and terrain_grid.overlaps(pos, radius, true, false, true):
@@ -1807,9 +2237,12 @@ func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: Strin
 		"is_town_hall": bool(def.get("is_town_hall", false)),
 		"is_extractor": bool(def.get("is_extractor", false)),
 		"is_walkable_structure": bool(def.get("is_walkable_structure", false)),
+		"is_destructible_rock": bool(def.get("is_destructible_rock", false)),
+		"is_bonus_objective": bool(def.get("is_bonus_objective", false)),
 		"is_worker": bool(def.get("is_worker", false)),
 		"is_immobile": bool(def.get("is_immobile", false)),
-		"cliff_walk": bool(def.get("cliff_walk", false)),
+		"cliff_walk": bool(def.get("cliff_walk", false)) or bool(def.get("ignores_cliffs", false)),
+		"ignores_cliffs": bool(def.get("cliff_walk", false)) or bool(def.get("ignores_cliffs", false)),
 		"vision_over_cliffs": bool(def.get("vision_over_cliffs", false)),
 		"nonblocking": bool(def.get("nonblocking", false)),
 		"armed_structure": bool(def.get("is_structure", false)) and def.has("weapon"),
@@ -1903,7 +2336,9 @@ func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: Strin
 		u["auto_charge"] = true
 		if players.get(owner_id, {}).get("upgrades", {}).get("charge", 0):
 			u.speed = LadderRules.SUNBLADE_UPGRADED_SPEED
-	if ladder_rules and unit_type in ["farsight_wisp", "duskblade"]:
+	if (ladder_rules or CoopCommanders.has_commander(self, owner_id, "hierarch_neral")) and unit_type in ["farsight_wisp", "duskblade"]:
+		u["cloaked"] = true
+	if unit_type == "dusk_harrier":
 		u["cloaked"] = true
 	if unit_type == "bastion_walker":
 		u["auto_bastion_barrier"] = true
@@ -1913,6 +2348,7 @@ func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: Strin
 		u["hallucinated"] = true
 		u["expires_tick"] = tick + LadderRules.HALLUCINATION_SECONDS * TICK_RATE
 	units[tag] = u
+	CoopCommanders.modify_unit_spawn(self, u)
 	if campaign != null and campaign.remaining != null:
 		campaign.remaining.configure_unit(self, u)
 	if campaign != null:
@@ -2051,24 +2487,39 @@ func _scenario_finished() -> bool:
 	return match_state.get("status", "") == "finished" or (campaign != null and campaign.status != "playing")
 
 func _step_single_tick() -> void:
+	if replay_playing and has_node("/root/RTSReplay"):
+		_sim_tick_phase = "replay"
+		get_node("/root/RTSReplay").apply_tick_phase(tick, "pre")
 	tick += 1
 	sim_time = float(tick) * TICK_DT
 
+	_sim_tick_phase = "sim"
 	if nav_dirty:
 		_rebuild_astar_grid()
 		nav_dirty = false
 
 	_rebuild_spatial_grid()
+	if coop_mission != null:
+		_sim_tick_phase = "director"
+		coop_mission.before_tick(self)
+		CoopCommanders.step_tick(self)
+		_sim_tick_phase = "sim"
 
 	if tick % 8 == 0:
 		for tag in guardian_shields.keys():
 			if tick >= int(guardian_shields[tag]):
 				guardian_shields.erase(tag)
 		var ai_started = Time.get_ticks_usec()
-		if network_ai_events.is_valid():
+		if replay_playing and has_node("/root/RTSReplay"):
+			_sim_tick_phase = "replay"
+			get_node("/root/RTSReplay").apply_tick_phase(tick, "ai")
+			_sim_tick_phase = "sim"
+		elif network_ai_events.is_valid():
 			network_ai_events.call()
 		else:
+			_sim_tick_phase = "ai"
 			RTSCommanderAI.step_ai(TICK_DT * 8.0)
+			_sim_tick_phase = "sim"
 		profile_usec.ai += Time.get_ticks_usec() - ai_started
 
 	_update_structures(TICK_DT)
@@ -2178,18 +2629,23 @@ func _step_single_tick() -> void:
 	if not ridge_charges.is_empty():
 		_step_ridge_charges()
 	profile_usec.steering += Time.get_ticks_usec() - steering_started
-	var creep_interval := LadderRules.CREEP_SPREAD_TICKS if ladder_rules else LivingGround.UPDATE_TICKS
+	var creep_interval := LadderRules.CREEP_SPREAD_TICKS if ladder_rules else (maxi(8, LivingGround.UPDATE_TICKS / 2) if CoopCommanders.any_allied_commander(self, "matriarch_vaelis") > 0 else LivingGround.UPDATE_TICKS)
 	if tick % creep_interval == 0:
-		living_ground.update(units, tick, _can_spread_living_ground, LadderRules.CREEP_SPREAD_TICKS if ladder_rules else 0)
+		var vaelis_spread: int = 64 if CoopCommanders.any_allied_commander(self, "matriarch_vaelis") > 0 else 0
+		living_ground.update(units, tick, _can_spread_living_ground, LadderRules.CREEP_SPREAD_TICKS if ladder_rules else vaelis_spread)
 	if not _defensive_recalls.is_empty():
 		_update_defensive_recalls()
 	if tick % VISION_UPDATE_TICKS == 0 and (vision != null or not watch_stations.is_empty()):
 		_refresh_vision()
-	_check_match_result()
+	if coop_mission != null:
+		coop_mission.after_tick(self)
+	else:
+		_check_match_result()
 	if campaign != null:
 		if campaign.mutators != null and campaign.status == "playing":
 			campaign.mutators.step(self)
 		campaign.step(self)
+	_sim_tick_phase = "outside"
 	emit_signal("simulation_ticked", tick)
 
 func _rebuild_astar_grid() -> void:
@@ -2271,6 +2727,17 @@ func _fill_navigation_grid(grid: AStarGrid2D, clearance: float, ignore_cliffs: b
 			else:
 				expanded = expanded.grow_side(SIDE_TOP, crosswise).grow_side(SIDE_BOTTOM, crosswise)
 			_mark_navigation_rect(grid, expanded, cell_size)
+		if not cliff_polygons.is_empty():
+			var cliff_clear := clearance * 0.75
+			for b in cliff_bounds:
+				var expanded_b := b.grow(cliff_clear + cell_size)
+				var first_c := _path_cell(grid, expanded_b.position)
+				var last_c := _path_cell(grid, expanded_b.end)
+				for cx in range(first_c.x, last_c.x + 1):
+					for cy in range(first_c.y, last_c.y + 1):
+						var ccell := Vector2i(cx, cy)
+						if not grid.is_point_solid(ccell) and is_cliff_at(grid.get_point_position(ccell), cliff_clear):
+							grid.set_point_solid(ccell)
 	var water_scale := roundi(PATH_CELL_SIZE / cell_size)
 	for cell in water_cells:
 		grid.fill_solid_region(Rect2i(cell * water_scale, Vector2i.ONE * water_scale).intersection(grid.region))
@@ -2311,7 +2778,7 @@ func _navigation_grid(radius: float, ignore_cliffs: bool, cell_size: float = PAT
 func _has_off_grid_crossing(radius: float, lattice_offset: float) -> bool:
 	# A continuous opening can fall entirely between coarse grid rows or columns.
 	# Check for such a gap before allocating a second grid on a partial route.
-	if terrain_grid or not _ground_ledges.is_empty() or not water_cells.is_empty():
+	if terrain_grid or not _ground_ledges.is_empty() or not water_cells.is_empty() or not cliff_polygons.is_empty():
 		return true
 	if terrain_obstacles.is_empty():
 		return false
@@ -2358,8 +2825,13 @@ func _compute_smooth_path(start_pos: Vector2, end_pos: Vector2, unit_radius: flo
 	if not end_pos.is_finite():
 		return [start_pos]
 	var goal := _project_destination(start_pos, end_pos, unit_radius, ignore_cliffs)
-	if interaction_reach < INF and goal.distance_to(end_pos) >= interaction_reach - 0.12:
-		goal = _interaction_destination(start_pos, end_pos, goal, unit_radius, interaction_reach, ignore_cliffs)
+	if interaction_reach < INF:
+		var goal_in_reach := goal.distance_to(end_pos) < interaction_reach - 0.12
+		if goal_in_reach and _has_clear_line_of_walk(start_pos, goal, unit_radius, ignore_cliffs):
+			return [goal]
+		var target_is_static := _is_point_blocked_by_static(end_pos, unit_radius, ignore_cliffs)
+		if not goal_in_reach or (target_is_static and interaction_reach <= 12.0 and start_pos.distance_squared_to(end_pos) <= 44.0 * 44.0):
+			goal = _interaction_destination(start_pos, end_pos, goal, unit_radius, interaction_reach, ignore_cliffs)
 	if _has_clear_line_of_walk(start_pos, goal, unit_radius, ignore_cliffs):
 		return [goal]
 
@@ -2430,21 +2902,100 @@ func _trace_navigation_grid(grid: AStarGrid2D, start_pos: Vector2, goal: Vector2
 		smoothed.append(start_pos)
 	return smoothed
 
+func _polyline_length(from: Vector2, waypoints: Array) -> float:
+	var total := 0.0
+	var prev := from
+	for pt in waypoints:
+		var v: Vector2 = pt
+		total += prev.distance_to(v)
+		prev = v
+	return total
+
 func _interaction_destination(from: Vector2, target: Vector2, fallback: Vector2, radius: float, reach: float, ignore_cliffs: bool) -> Vector2:
-	# A neighboring deposit can block the direct approach even though the assigned
-	# patch has open gathering space along its sides.
+	# Evaluate all 360-degree sides around a Town Hall, extractor, or mineral patch
+	# (including tight wall-hugging gaps next to adjacent pylons/structures) and pick
+	# the perimeter point with the shortest actual walking path rather than the first
+	# wide detour with an unobstructed straight ray.
 	var angle := (from - target).angle()
-	var first_open := Vector2.INF
-	for i in range(16):
-		var turn := ((i + 1) / 2) * (1 if i % 2 == 1 else -1)
-		var candidate := target + Vector2.from_angle(angle + float(turn) * TAU / 16.0) * (reach - 0.25)
-		if _is_point_blocked_by_static(candidate, radius, ignore_cliffs):
+	var from_blocked := _is_point_blocked_by_static(from, radius, ignore_cliffs)
+	var r_outer := maxf(radius + 0.1, reach - 0.25)
+	var rings: Array[float] = [r_outer]
+	if not from_blocked:
+		var r_inner := maxf(radius + 0.1, reach - 1.25)
+		if r_outer - r_inner >= 0.35:
+			rings.append(r_inner)
+
+	var candidates: Array = []
+	if fallback.is_finite() and fallback.distance_to(target) <= reach - 0.12 and not _is_point_blocked_by_static(fallback, radius, ignore_cliffs):
+		candidates.append([from.distance_to(fallback), fallback])
+
+	const ANGLES := 24
+	for step in range(ANGLES):
+		var turn := ((step + 1) / 2) * (1 if step % 2 == 1 else -1)
+		var dir := Vector2.from_angle(angle + float(turn) * TAU / float(ANGLES))
+		for ring_r in rings:
+			var candidate := target + dir * ring_r
+			if _is_point_blocked_by_static(candidate, radius, ignore_cliffs):
+				continue
+			candidates.append([from.distance_to(candidate), candidate])
+
+	if candidates.is_empty():
+		return fallback
+
+	candidates.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var first_open: Vector2 = candidates[0][1]
+
+	if from_blocked or from.distance_squared_to(target) > 56.0 * 56.0:
+		for entry in candidates:
+			var cand_pt: Vector2 = entry[1]
+			if _has_clear_line_of_walk(from, cand_pt, radius, ignore_cliffs):
+				return cand_pt
+		return first_open
+
+	var best_point := Vector2.INF
+	var best_len := INF
+	var grid := _navigation_grid(radius, ignore_cliffs)
+	var seen_cells: Dictionary = {}
+	var astar_probes := 0
+	for entry in candidates:
+		var euclid: float = float(entry[0])
+		var cand: Vector2 = entry[1]
+		if euclid >= best_len - 0.05:
+			break
+		if _has_clear_line_of_walk(from, cand, radius, ignore_cliffs):
+			best_len = euclid
+			best_point = cand
+			break
+		if grid != null:
+			var ccell: Vector2i = _path_cell(grid, cand)
+			if not grid.is_point_solid(ccell):
+				if seen_cells.has(ccell):
+					continue
+				seen_cells[ccell] = true
+		if astar_probes >= 10:
 			continue
-		if _has_clear_line_of_walk(from, candidate, radius, ignore_cliffs):
-			return candidate
-		if not first_open.is_finite():
-			first_open = candidate
-	return first_open if first_open.is_finite() else fallback
+		astar_probes += 1
+		var cand_path: Array[Vector2] = _trace_navigation_grid(grid, from, cand, radius, ignore_cliffs)
+		var cand_end: Vector2 = cand_path.back()
+		var reaches: bool = cand_end.distance_to(target) <= reach - 0.08
+		if not reaches and astar_probes <= 4:
+			for lattice_offset in [0.0, 0.5]:
+				var narrow_grid: AStarGrid2D = _navigation_grid(radius, ignore_cliffs, NARROW_PATH_CELL_SIZE, lattice_offset)
+				if narrow_grid == null:
+					continue
+				var narrow_path: Array[Vector2] = _trace_navigation_grid(narrow_grid, from, cand, radius, ignore_cliffs)
+				var narrow_end: Vector2 = narrow_path.back()
+				if narrow_end.distance_to(target) <= reach - 0.08:
+					cand_path = narrow_path
+					reaches = true
+					break
+		if reaches:
+			var plen: float = _polyline_length(from, cand_path)
+			if plen < best_len:
+				best_len = plen
+				best_point = cand
+
+	return best_point if best_point.is_finite() else first_open
 
 func _project_destination(from: Vector2, requested: Vector2, radius: float, ignore_cliffs: bool) -> Vector2:
 	var goal := _map_clamped_position(requested, radius)
@@ -2523,13 +3074,16 @@ func _has_clear_line_of_walk(a: Vector2, b: Vector2, radius: float, ignore_cliff
 		if _walk_segment_hits_ledge(a, b, radius):
 			return false
 	var check_water := not water_cells.is_empty()
-	if not check_water and _footprint_bins.is_empty():
+	var check_cliffs := not ignore_cliffs and not cliff_polygons.is_empty()
+	if not check_water and not check_cliffs and _footprint_bins.is_empty():
 		return true
 	var steps := maxi(1, ceili(a.distance_to(b) / WALK_TRACE_STEP))
 	var previous := a
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / float(steps))
 		if check_water and _walk_segment_hits_water(previous, p, radius * 0.5):
+			return false
+		if check_cliffs and _walk_segment_hits_cliff(previous, p, radius * 0.75):
 			return false
 		for footprint in _footprint_bins.get(_footprint_bin(p), NO_FOOTPRINTS):
 			if footprint.get("removed_phase_barrier", false) or (ignore_phase_barriers and footprint.get("unit_type") == "phase_barrier"):
@@ -2612,6 +3166,8 @@ func _is_point_blocked_by_static(p: Vector2, radius: float, ignore_cliffs: bool 
 	if is_water_at(p, radius * 0.5):
 		return true
 	if not ignore_cliffs:
+		if is_cliff_at(p, radius * 0.75):
+			return true
 		for obs in terrain_obstacles:
 			if obs.grow(radius).has_point(p):
 				return true
@@ -2628,46 +3184,112 @@ func _is_point_blocked_by_static(p: Vector2, radius: float, ignore_cliffs: bool 
 func _rebuild_spatial_grid() -> void:
 	spatial_grid.clear()
 	_spatial_by_owner.clear()
+	_spatial_owner_bounds.clear()
+	_spatial_owner_max_radius.clear()
 	_max_unit_radius = 0.0
+	var all_min_x := 2147483647
+	var all_min_y := 2147483647
+	var all_max_x := -2147483648
+	var all_max_y := -2147483648
 	for tag in units.keys():
-		var u = units[tag]
-		_max_unit_radius = maxf(_max_unit_radius, u.radius)
-		var cell = Vector2i(int(floor(u["pos"].x / SPATIAL_CELL_SIZE)), int(floor(u["pos"].y / SPATIAL_CELL_SIZE)))
-		if not spatial_grid.has(cell):
-			spatial_grid[cell] = []
-		spatial_grid[cell].append(tag)
-		if not _spatial_by_owner.has(u.owner):
-			_spatial_by_owner[u.owner] = {}
-		var owner_grid: Dictionary = _spatial_by_owner[u.owner]
-		if not owner_grid.has(cell):
-			owner_grid[cell] = []
-		owner_grid[cell].append(tag)
+		var u: Dictionary = units[tag]
+		var urad := float(u["radius"])
+		var upos: Vector2 = u["pos"]
+		var uowner := int(u["owner"])
+		if urad > _max_unit_radius:
+			_max_unit_radius = urad
+		var cx := floori(upos.x / SPATIAL_CELL_SIZE)
+		var cy := floori(upos.y / SPATIAL_CELL_SIZE)
+		if cx < all_min_x:
+			all_min_x = cx
+		if cy < all_min_y:
+			all_min_y = cy
+		if cx > all_max_x:
+			all_max_x = cx
+		if cy > all_max_y:
+			all_max_y = cy
+		var cell := Vector2i(cx, cy)
+		var all_bucket: Variant = spatial_grid.get(cell)
+		if all_bucket == null:
+			spatial_grid[cell] = [tag]
+		else:
+			(all_bucket as Array).append(tag)
+		var owner_grid: Variant = _spatial_by_owner.get(uowner)
+		if owner_grid == null:
+			var ng := {cell: [tag]}
+			_spatial_by_owner[uowner] = ng
+			_spatial_owner_bounds[uowner] = [cx, cy, cx, cy]
+			_spatial_owner_max_radius[uowner] = urad
+		else:
+			var og: Dictionary = owner_grid
+			var obucket: Variant = og.get(cell)
+			if obucket == null:
+				og[cell] = [tag]
+			else:
+				(obucket as Array).append(tag)
+			var ob: Array = _spatial_owner_bounds[uowner]
+			if cx < int(ob[0]):
+				ob[0] = cx
+			if cy < int(ob[1]):
+				ob[1] = cy
+			if cx > int(ob[2]):
+				ob[2] = cx
+			if cy > int(ob[3]):
+				ob[3] = cy
+			if urad > float(_spatial_owner_max_radius[uowner]):
+				_spatial_owner_max_radius[uowner] = urad
+	_spatial_all_bounds = [all_min_x, all_min_y, all_max_x, all_max_y]
 
 func query_units_in_radius(center: Vector2, radius: float, exclude_owner: int = 0) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var reach := radius + _max_unit_radius
-	var x0 := floori((center.x - reach) / SPATIAL_CELL_SIZE)
-	var x1 := floori((center.x + reach) / SPATIAL_CELL_SIZE)
-	var y0 := floori((center.y - reach) / SPATIAL_CELL_SIZE)
-	var y1 := floori((center.y + reach) / SPATIAL_CELL_SIZE)
-	var grids: Array = [spatial_grid]
-	if exclude_owner != 0:
-		grids.clear()
-		for owner_id in _spatial_by_owner:
-			if owner_id != exclude_owner:
-				grids.append(_spatial_by_owner[owner_id])
-	for grid_value in grids:
-		var grid: Dictionary = grid_value
+	if units.is_empty():
+		return result
+	if exclude_owner == 0:
+		var reach := radius + _max_unit_radius
+		var x0 := maxi(floori((center.x - reach) / SPATIAL_CELL_SIZE), _spatial_all_bounds[0])
+		var x1 := mini(floori((center.x + reach) / SPATIAL_CELL_SIZE), _spatial_all_bounds[2])
+		var y0 := maxi(floori((center.y - reach) / SPATIAL_CELL_SIZE), _spatial_all_bounds[1])
+		var y1 := mini(floori((center.y + reach) / SPATIAL_CELL_SIZE), _spatial_all_bounds[3])
+		if x0 > x1 or y0 > y1:
+			return result
 		for x in range(x0, x1 + 1):
 			for y in range(y0, y1 + 1):
-				var tags: Variant = grid.get(Vector2i(x, y))
+				var tags: Variant = spatial_grid.get(Vector2i(x, y))
 				if tags == null:
 					continue
 				for tag in tags:
 					var unit: Variant = units.get(tag)
 					if unit == null:
 						continue
-					var combined_radius: float = radius + unit.radius
+					var combined_radius: float = radius + float(unit.radius)
+					if center.distance_squared_to(unit.pos) <= combined_radius * combined_radius:
+						result.append(unit)
+		return result
+
+	for owner_id in _spatial_by_owner:
+		if owner_id == exclude_owner:
+			continue
+		var ob: Array = _spatial_owner_bounds[owner_id]
+		var oreach := radius + float(_spatial_owner_max_radius[owner_id])
+		var ox0 := maxi(floori((center.x - oreach) / SPATIAL_CELL_SIZE), int(ob[0]))
+		var ox1 := mini(floori((center.x + oreach) / SPATIAL_CELL_SIZE), int(ob[2]))
+		if ox0 > ox1:
+			continue
+		var oy0 := maxi(floori((center.y - oreach) / SPATIAL_CELL_SIZE), int(ob[1]))
+		var oy1 := mini(floori((center.y + oreach) / SPATIAL_CELL_SIZE), int(ob[3]))
+		if oy0 > oy1:
+			continue
+		var ogrid: Dictionary = _spatial_by_owner[owner_id]
+		for x in range(ox0, ox1 + 1):
+			for y in range(oy0, oy1 + 1):
+				var tags: Variant = ogrid.get(Vector2i(x, y))
+				if tags == null:
+					continue
+				for tag in tags:
+					var unit: Variant = units.get(tag)
+					if unit == null:
+						continue
+					var combined_radius: float = radius + float(unit.radius)
 					if center.distance_squared_to(unit.pos) <= combined_radius * combined_radius:
 						result.append(unit)
 	return result
@@ -2775,7 +3397,10 @@ func _update_structures(dt: float) -> void:
 			if not _start_production_job(u, item):
 				index += 1
 				continue
-			var progress_dt := dt * PRODUCTION_BOOST_RATE if boost_active and (ladder_rules or item.has("unit_type")) else dt
+			var boost_rate := PRODUCTION_BOOST_RATE
+			if CoopCommanders.has_commander(self, u.owner, "hierarch_neral"):
+				boost_rate = 1.0 + (PRODUCTION_BOOST_RATE - 1.0) * (1.0 + 0.015 * float(CoopCommanders.mastery_points(self, u.owner, 2, 0)))
+			var progress_dt := dt * boost_rate if boost_active and (ladder_rules or item.has("unit_type")) else dt
 			item.progress = minf(item.progress + progress_dt, item.total_time)
 			if item.progress < item.total_time or tick < int(item.get("exit_retry_tick", 0)):
 				index += 1
@@ -3011,6 +3636,7 @@ func _try_finish_production(structure: Dictionary, index: int, arrivals: Array[D
 			_ladder_last_progress_tick = tick
 		if deploy_remotely:
 			structure["fast_deployment_until"] = tick + FAST_DEPLOYMENT_COOLDOWN_TICKS
+		CoopCommanders.on_unit_trained_from_structure(self, structure, new_unit)
 		unit_production_finished.emit(new_unit, structure)
 		if deploy_remotely:
 			continue
@@ -3173,6 +3799,11 @@ func _rally_spawn_position(structure: Dictionary, first: Vector2, unit_type: Str
 	# The spatial index is built before production. Account for earlier births
 	# in this tick, including parallel jobs at the same Brood Nest.
 	nearby.append_array(arrivals)
+	var nav_grid: AStarGrid2D = null if flying else _navigation_grid(radius, cliff_walk)
+	var escape_cell := Vector2i(-1, -1)
+	if nav_grid != null:
+		escape_cell = _production_escape_cell(nav_grid, structure, first, direction)
+	var fallback_pos := Vector2.INF
 	for exit_distance in distances:
 		for i in range(16):
 			var turn := ((i + 1) / 2) * (1 if i % 2 == 1 else -1)
@@ -3190,9 +3821,34 @@ func _rally_spawn_position(structure: Dictionary, first: Vector2, unit_type: Str
 				if position.distance_squared_to(other.pos) < clearance * clearance:
 					occupied = true
 					break
-			if not occupied:
-				return position
-	return Vector2.INF
+			if occupied:
+				continue
+			if nav_grid != null and escape_cell.x >= 0:
+				var start_cell := _find_nearest_walkable_cell(nav_grid, position, position, radius, cliff_walk)
+				if nav_grid.is_point_solid(start_cell) or nav_grid.get_point_path(start_cell, escape_cell, false).is_empty():
+					if not fallback_pos.is_finite():
+						fallback_pos = position
+					continue
+			return position
+	return fallback_pos
+
+func _production_escape_cell(grid: AStarGrid2D, structure: Dictionary, first: Vector2, direction: Vector2) -> Vector2i:
+	var s_pos: Vector2 = structure.pos
+	if first.is_finite() and first.distance_to(s_pos) > float(structure.radius) + 10.0:
+		var rally_cell: Vector2i = _find_nearest_walkable_cell(grid, first, s_pos)
+		if grid.region.has_point(rally_cell) and not grid.is_point_solid(rally_cell):
+			return rally_cell
+	var center_dir: Vector2 = (Vector2(map_width, map_height) * 0.5 - s_pos).normalized()
+	if center_dir.is_zero_approx():
+		center_dir = direction
+	for reach in [26.0, 36.0]:
+		for ang in [0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, PI]:
+			var probe: Vector2 = (s_pos + center_dir.rotated(ang) * float(reach)).clamp(
+				Vector2(4.0, 4.0), Vector2(map_width - 4.0, map_height - 4.0))
+			var cell: Vector2i = _path_cell(grid, probe)
+			if grid.region.has_point(cell) and not grid.is_point_solid(cell):
+				return cell
+	return Vector2i(-1, -1)
 
 func _ground_production_exit_open(rim: Vector2, position: Vector2, heading: Vector2, radius: float, cliff_walk: bool) -> bool:
 	if _is_point_blocked_by_static(rim, radius, cliff_walk) or not _has_clear_line_of_walk(rim, position, radius, cliff_walk):
@@ -3268,19 +3924,23 @@ func _update_unit_timers(u: Dictionary, dt: float) -> void:
 
 func _attack_speed_multiplier(unit: Dictionary) -> float:
 	var multiplier := 1.5 if unit.surge_timer > 0.0 else 1.0
+	var coop_cd := float(unit.get("coop_cooldown_multiplier", 1.0))
+	if coop_cd > 0.0 and coop_cd != 1.0:
+		multiplier /= coop_cd
 	if unit.unit_type == "mirage_adept" and players.get(unit.owner, {}).get("upgrades", {}).get("resonant_glaives", 0):
 		multiplier *= 1.45
 	if ladder_rules and unit.unit_type == "skitterling" and players[unit.owner].upgrades.get("adrenal_glands", 0):
 		multiplier *= 1.4
 	if _time_warp_covers(unit):
 		multiplier *= 0.6
+	multiplier *= CoopCommanders.attack_speed_multiplier(self, unit)
 	return multiplier
 
 func _update_unit_orders(u: Dictionary, dt: float) -> void:
 	u["vel"] = Vector2.ZERO
 	if is_recruitable_neutral(u):
 		return
-	if u.unit_type == "dreadnought":
+	if u.unit_type in ["dreadnought", "flagship_starfall"]:
 		if _step_dreadnought_ability(u):
 			return
 		_step_dreadnought_weapon(u)
@@ -3750,7 +4410,36 @@ func _claim_mining_slot(worker: Dictionary, patch: Dictionary) -> bool:
 	worker.harvest_timer = 0.0
 	return true
 
-func _enter_aether_extractor(worker: Dictionary, source: Dictionary, center: Vector2) -> bool:
+func _pick_extractor_exit_pos(worker: Dictionary, extractor: Dictionary) -> Vector2:
+	var fallback: Vector2 = worker.pos
+	if extractor.is_empty():
+		return fallback
+	var hall: Dictionary = {}
+	if not worker.orders.is_empty():
+		var dtag := int(worker.orders[0].get("dropoff_tag", 0))
+		if dtag > 0 and is_dropoff(units.get(dtag, {}), worker.owner):
+			hall = units[dtag]
+	if hall.is_empty():
+		hall = _find_nearest_town_hall(worker.owner, extractor.pos)
+	if hall.is_empty():
+		return fallback
+	var cliff_walk: bool = bool(worker.get("cliff_walk", false))
+	var w_rad: float = float(worker.radius)
+	var exit_dist: float = float(extractor.radius) + w_rad + 0.25
+	var base_angle: float = (hall.pos - extractor.pos).angle()
+	var grid := _navigation_grid(w_rad, cliff_walk)
+	for step in range(13):
+		var turn := ((step + 1) / 2) * (1 if step % 2 == 1 else -1)
+		var cand: Vector2 = extractor.pos + Vector2.from_angle(base_angle + float(turn) * (PI / 10.0)) * exit_dist
+		if _is_point_blocked_by_static(cand, w_rad, cliff_walk):
+			continue
+		if grid != null and grid.is_point_solid(_find_nearest_walkable_cell(grid, cand, cand, w_rad, cliff_walk)):
+			continue
+		return cand
+	return fallback
+
+func _enter_aether_extractor(worker: Dictionary, source: Dictionary, extractor: Dictionary) -> bool:
+	var center: Vector2 = extractor.pos
 	if worker.get("gas_extracting", false):
 		return true
 	if not source.has("gas_queue"):
@@ -3763,7 +4452,7 @@ func _enter_aether_extractor(worker: Dictionary, source: Dictionary, center: Vec
 	if queue.is_empty() or queue.front() != worker.tag or not _claim_mining_slot(worker, source):
 		return false
 	queue.pop_front()
-	worker["gas_exit_pos"] = worker.pos
+	worker["gas_exit_pos"] = _pick_extractor_exit_pos(worker, extractor)
 	worker["gas_extracting"] = true
 	worker.nonblocking = true
 	worker.pos = center
@@ -3783,9 +4472,12 @@ func _deliver_worker_cargo(worker: Dictionary, dt: float, hall_tag: int = 0) -> 
 		return false
 	var player: Dictionary = players[worker.owner]
 	var cargo: String = worker.cargo_type
-	player[cargo] += worker.cargo_amount
-	player[cargo + "_collected"] += worker.cargo_amount
-	_record_income(worker.owner, cargo, worker.cargo_amount)
+	var banked: int = int(worker.cargo_amount)
+	if coop_mission != null and coop_mission.active.has("fractured_deposits") and cargo == "crystal":
+		banked = maxi(1, roundi(float(banked) * 0.75))
+	player[cargo] += banked
+	player[cargo + "_collected"] += banked
+	_record_income(worker.owner, cargo, banked)
 	worker.cargo_amount = 0
 	worker.cargo_type = ""
 	return true
@@ -3927,7 +4619,7 @@ func _process_worker_harvest_order(u: Dictionary, order: Dictionary, dt: float) 
 			u.harvest_timer = 0.0
 			return
 		if is_gas:
-			if not _enter_aether_extractor(u, mining_source if not mining_source.is_empty() else extractor, extractor.pos):
+			if not _enter_aether_extractor(u, mining_source if not mining_source.is_empty() else extractor, extractor):
 				return
 		elif not mining_source.is_empty() and not _claim_mining_slot(u, mining_source):
 			u.harvest_timer = 0.0
@@ -3948,6 +4640,7 @@ func _process_worker_harvest_order(u: Dictionary, order: Dictionary, dt: float) 
 			gather_seconds = LadderRules.AETHER_GATHER_SECONDS if is_gas else LadderRules.CRYSTAL_GATHER_SECONDS
 		if u["harvest_timer"] >= gather_seconds:
 			_release_mining_slot(u)
+			u.path.clear()
 			if ladder_rules and not is_gas:
 				u["harvest_leave_tick"] = tick + ceili(LadderRules.CRYSTAL_LEAVE_SECONDS * TICK_RATE)
 			u.cargo_type = "aether" if is_gas else "crystal"
@@ -3993,6 +4686,9 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 	if struct_tag == 0:
 		var s_def = RTSData.get_unit_def(struct_type)
 		if not _can_build(u, struct_type, build_pos):
+			u.orders.pop_front()
+			return
+		if struct_type == "silo" and CoopCommanders.try_instant_orbital_silo(self, u, build_pos):
 			u.orders.pop_front()
 			return
 		var build_rad = float(s_def.get("radius", 2.0))
@@ -4479,6 +5175,8 @@ func _use_hub_power(hub: Dictionary, command: String, position: Vector2, target_
 		vision.add_sweep(hub.owner, position, radius, tick + duration)
 		_refresh_vision()
 	elif command == "deploy_prospector":
+		if CoopCommanders.has_commander(self, hub.owner, "marshal_vale") and CoopCommanders.seat_prestige(self, hub.owner) == 1:
+			return false
 		var deposit: Dictionary = resources.get(target_tag, {})
 		if not hub.get("hub_operations", false):
 			return false
@@ -4622,11 +5320,14 @@ func _repair_ladder_target(target: Dictionary, player: Dictionary, dt: float) ->
 func can_restore(source: Dictionary, target: Dictionary) -> bool:
 	if not source.has("support") or target.is_empty() or target.tag == source.tag:
 		return false
-	if target.owner != source.owner or target.hp <= 0.0 or target.build_progress < 1.0 or int(target.get("stasis_until", 0)) > tick:
+	var same_or_ally: bool = target.owner == source.owner or (is_coop() and int(source.owner) in [1, 2] and int(target.owner) in [1, 2])
+	if not same_or_ally or target.hp <= 0.0 or target.build_progress < 1.0 or int(target.get("stasis_until", 0)) > tick:
 		return false
 	if source.support.stat == "hp":
-		var reachable: bool = target.flight_height <= 0.0 or (source.unit_type == "rampart_transport" and target.has("gravity_lifted_by"))
-		return not target.is_structure and reachable and target.attributes.has("Biological") and target.hp < target.max_hp
+		var vale_stabilizer: bool = source.unit_type == "triage_specialist" and CoopCommanders.has_commander(self, source.owner, "marshal_vale")
+		var reachable: bool = vale_stabilizer or target.flight_height <= 0.0 or (source.unit_type == "rampart_transport" and target.has("gravity_lifted_by"))
+		var healable_attr: bool = target.attributes.has("Biological") or (vale_stabilizer and target.attributes.has("Mechanical"))
+		return not target.is_structure and reachable and healable_attr and target.hp < target.max_hp
 	if source.unit_type == "aegis_capacitor" and target.is_structure and target.unit_type != "aegis_relay":
 		return false
 	return target.shields < target.max_shields
@@ -4682,6 +5383,16 @@ func _step_support(source: Dictionary, dt: float) -> bool:
 	target[stat] += amount
 	source.energy -= amount / (healing_multiplier * energy_yield)
 	source.support_target_tag = target.tag
+	if triage and CoopCommanders.has_commander(self, source.owner, "marshal_vale"):
+		target["stabilizer_medpack_until"] = tick + 32
+		var m3a := float(CoopCommanders.mastery_points(self, source.owner, 2, 0))
+		if m3a > 0.0:
+			var splash_heal := amount * 0.03 * m3a
+			for cand in query_units_in_radius(source.pos, float(config.range) + float(source.radius)):
+				if cand.tag != target.tag and can_restore(source, cand) and _edge_distance(source, cand) <= float(config.range):
+					cand["hp"] = minf(float(cand["max_hp"]), float(cand["hp"]) + splash_heal)
+					cand["stabilizer_medpack_until"] = tick + 32
+					break
 	if not moving_support:
 		source.vel = Vector2.ZERO
 		if not source.is_structure:
@@ -4869,16 +5580,18 @@ func _prepare_path(u: Dictionary, target_pos: Vector2, tolerance: float, reach: 
 				and _has_clear_line_of_walk(u.pos, target_pos, u.radius, u.get("cliff_walk", false), true):
 			u.path = [target_pos]
 		else:
-			u.path = compute_smooth_path(u.pos, target_pos, u.radius, u.get("cliff_walk", false), reach)
-			if prefer_crystal_gap and u.path.size() > 1:
-				u.path = _prefer_crystal_gap(u.pos, u.radius, u.get("cliff_walk", false), u.path)
+			var cliff_walk: bool = u.get("cliff_walk", false)
+			u.path = compute_smooth_path(u.pos, target_pos, u.radius, cliff_walk, reach)
+			if prefer_crystal_gap and not u.path.is_empty():
+				u.path = _prefer_crystal_gap(u.pos, u.radius, cliff_walk, u.path, target_pos, reach)
 		u["nav_goal"] = target_pos
 		return true
 	return false
 
-func _prefer_crystal_gap(from: Vector2, radius: float, cliff_walk: bool, path: Array) -> Array:
+func _prefer_crystal_gap(from: Vector2, radius: float, cliff_walk: bool, path: Array, target_pos: Vector2 = Vector2.INF, reach: float = INF) -> Array:
 	var goal: Vector2 = path.back()
-	var distance := from.distance_to(goal)
+	var probe_end: Vector2 = target_pos if target_pos.is_finite() else goal
+	var distance := maxf(from.distance_to(goal), from.distance_to(probe_end))
 	if distance > CRYSTAL_LINE_RADIUS * 2.0:
 		return path
 	var best_length := 0.0
@@ -4887,9 +5600,9 @@ func _prefer_crystal_gap(from: Vector2, radius: float, cliff_walk: bool, path: A
 		best_length += previous.distance_to(point)
 		previous = point
 	var patches := {}
-	var probes := maxi(1, ceili(distance / (FOOTPRINT_BIN_SIZE * 0.5)))
+	var probes := maxi(1, ceili(from.distance_to(probe_end) / (FOOTPRINT_BIN_SIZE * 0.5)))
 	for index in range(probes + 1):
-		var bin := _footprint_bin(from.lerp(goal, float(index) / probes))
+		var bin := _footprint_bin(from.lerp(probe_end, float(index) / probes))
 		for footprint in _footprint_bins.get(bin, NO_FOOTPRINTS):
 			if footprint.get("resource_type") == "crystal_field" and deposit_present(footprint):
 				patches[footprint.tag] = footprint
@@ -4906,19 +5619,26 @@ func _prefer_crystal_gap(from: Vector2, radius: float, cliff_walk: bool, path: A
 				continue
 			var center: Vector2 = (first.pos + second.pos) * 0.5
 			var axis := opening.normalized().orthogonal()
-			if axis.dot(goal - from) < 0.0:
+			if axis.dot(probe_end - from) < 0.0:
 				axis = -axis
 			# Enter and leave the gap head on. A single midpoint can clip
 			# the shoulders of either patch on an angled approach.
 			var entry := center - axis * clearance
 			var exit := center + axis * clearance
-			var length := from.distance_to(entry) + entry.distance_to(exit) + exit.distance_to(goal)
-			if length >= best_length or not _has_clear_line_of_walk(from, entry, radius, cliff_walk) \
-					or not _has_clear_line_of_walk(entry, exit, radius, cliff_walk) \
-					or not _has_clear_line_of_walk(exit, goal, radius, cliff_walk):
+			if not _has_clear_line_of_walk(from, entry, radius, cliff_walk) \
+					or not _has_clear_line_of_walk(entry, exit, radius, cliff_walk):
 				continue
-			best = [entry, exit, goal]
-			best_length = length
+			var post_goals: Array[Vector2] = [goal]
+			if target_pos.is_finite():
+				var exit_goal: Vector2 = _project_destination(exit, target_pos, radius, cliff_walk)
+				if (reach == INF or exit_goal.distance_to(target_pos) <= reach - 0.08) and exit_goal.distance_squared_to(goal) > 0.01:
+					post_goals.push_front(exit_goal)
+			for cand_goal in post_goals:
+				var length := from.distance_to(entry) + entry.distance_to(exit) + exit.distance_to(cand_goal)
+				if length >= best_length or not _has_clear_line_of_walk(exit, cand_goal, radius, cliff_walk):
+					continue
+				best = [entry, exit, cand_goal]
+				best_length = length
 	return best
 
 func _apply_group_arrival(u: Dictionary, order: Dictionary) -> void:
@@ -5099,6 +5819,7 @@ func effective_move_speed(unit: Dictionary) -> float:
 			speed = LadderRules.LUMEN_UPGRADED_SPEED
 	if unit.surge_timer > 0.0:
 		speed *= 1.5
+	speed *= CoopCommanders.move_speed_multiplier(self, unit)
 	if unit.charge_timer > 0.0:
 		speed = LadderRules.CHARGE_SPEED if ladder_rules else speed * 1.8
 	if fungal_grasp_active(unit) and not _is_frenzied(unit):
@@ -5495,6 +6216,16 @@ func _clamp_to_walkable(p: Vector2, radius: float, ignore_cliffs: bool = false, 
 				var grid := _navigation_grid(radius, ignore_cliffs)
 				res = grid.get_point_position(_find_nearest_walkable_cell(grid, res, res))
 	if not ignore_cliffs:
+		if not cliff_polygons.is_empty():
+			var cliff_clear := radius * 0.75
+			var touches_cliff := _walk_segment_hits_cliff(previous, res, cliff_clear) if previous.is_finite() else is_cliff_at(res, cliff_clear)
+			if touches_cliff:
+				if previous.is_finite() and not is_cliff_at(previous, cliff_clear):
+					return _slide_along_static(previous, res, radius, ignore_cliffs)
+				if is_cliff_at(res, cliff_clear):
+					var cgrid := _navigation_grid(radius, ignore_cliffs)
+					if cgrid != null:
+						res = cgrid.get_point_position(_find_nearest_walkable_cell(cgrid, res, res))
 		for obs in terrain_obstacles:
 			var exp_rect := obs.grow(radius)
 			if previous.is_finite() and not exp_rect.has_point(previous) and _walk_segment_enters_rect(previous, res, exp_rect):
@@ -6091,7 +6822,10 @@ func _apply_weapon_splash(attacker: Dictionary, direct_tag: int, center: Vector2
 			continue
 		if weapon.get("splash_same_plane", false) and (target.flight_height > 0.0) != air_target:
 			continue
-		var allegiance := friendly_scale if target.owner == attacker.owner else 1.0
+		if is_coop() and target.unit_type == "lantern_temple" and attacker.owner != 3:
+			continue
+		var friendly_splash_target: bool = int(target.owner) == int(attacker.owner) or (is_coop() and not _attack_allegiance_allows(attacker, target, false))
+		var allegiance := friendly_scale if friendly_splash_target else 1.0
 		if allegiance <= 0.0:
 			continue
 		# Both splash bands are measured from the edge of the target's footprint.
@@ -6134,7 +6868,12 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 			dmg += float(bonus_dict[attr])
 	if target.get("hallucinated", false):
 		mult *= 2.0
-	dmg = max(0.5, dmg * mult)
+	var coop_mult := float(attacker.get("coop_damage_multiplier", 1.0)) * CoopCommanders.incoming_damage_multiplier(self, attacker, target, weapon)
+	if coop_mult <= 0.0:
+		return
+	if target.unit_type == "lantern_temple":
+		coop_mult *= float(attacker.get("coop_objective_multiplier", 1.0))
+	dmg = max(0.5, dmg * mult * coop_mult)
 	if not weapon.is_empty() and is_ranged_weapon(weapon):
 		if not guardian_shields.is_empty() and _guardian_covers(target):
 			dmg = maxf(0.5, dmg - LadderRules.GUARDIAN_SHIELD_REDUCTION)
@@ -6144,7 +6883,14 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 	target["out_of_combat_timer"] = 0.0
 	if not campaign_bunker_salvage(target) and target.erase("salvage_finish"):
 		emit_signal("notice", target.owner, "Damage interrupted salvage.", "warn")
-	if target.owner != attacker.owner:
+	if bool(target.get("is_destructible_rock", false)) or str(target.get("unit_type", "")) == "shale_barrier":
+		target["last_rock_hit_tick"] = tick
+		target["last_rock_attacker_owner"] = int(attacker.get("owner", 0))
+		emit_signal("rock_attacked", int(target["tag"]), int(attacker.get("owner", 0)), target["pos"])
+	elif is_coop() and str(target.get("unit_type", "")) == "lantern_temple" and int(attacker.get("owner", 0)) == 3:
+		emit_signal("unit_damaged", 1, target["pos"])
+		emit_signal("unit_damaged", 2, target["pos"])
+	elif target.owner != attacker.owner:
 		emit_signal("unit_damaged", target["owner"], target["pos"])
 
 	var mutations: Mutators = campaign.mutators if campaign != null and not attacker.get("campaign_scripted", false) else null
@@ -6154,6 +6900,9 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 		dmg = mutations.absorb_hit(target, dmg, tick, TICK_RATE)
 		if dmg <= 0.0:
 			return
+	dmg = CoopCommanders.absorb_overcharge_barrier(self, target, dmg)
+	if dmg <= 0.0:
+		return
 	if target.unit_type == "bastion_walker":
 		if target.get("auto_bastion_barrier", false):
 			_activate_bastion_barrier(target)
@@ -6173,8 +6922,11 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 		if target["shields"] >= shield_hit:
 			target["shields"] -= shield_hit
 			attacker["damage_dealt"] += shield_hit
+			if float(attacker.get("coop_life_leech", 0.0)) > 0.0 and attacker.hp > 0.0:
+				attacker.hp = minf(attacker.max_hp, attacker.hp + shield_hit * float(attacker.coop_life_leech))
 			if mutations != null:
 				mutations.on_hit(attacker, target, shield_hit)
+			CoopCommanders.on_weapon_hit(self, attacker, target, shield_hit)
 			return
 		else:
 			var overflow := minf(dmg, shield_hit - target.shields)
@@ -6182,16 +6934,24 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 			target["shields"] = 0.0
 			dmg = overflow
 
-	var armor := 0.0 if bypass_armor else float(target.get("armor", 0.0)) + unit_upgrade_level(target, "armor")
+	var shredded := int(target.get("shredded_armor_until", 0)) > tick
+	var armor := 0.0 if (bypass_armor or shredded) else float(target.get("armor", 0.0)) + unit_upgrade_level(target, "armor")
 	var hp_dmg = max(0.5, dmg - armor + armor_penalty)
 	target["hp"] = max(0.0, target["hp"] - hp_dmg)
 	attacker["damage_dealt"] += hp_dmg
+	var total_dealt: float = previous_hp + previous_shields - target.hp - target.shields
+	if float(attacker.get("coop_life_leech", 0.0)) > 0.0 and total_dealt > 0.0 and attacker.hp > 0.0:
+		attacker.hp = minf(attacker.max_hp, attacker.hp + total_dealt * float(attacker.coop_life_leech))
 	if mutations != null:
-		mutations.on_hit(attacker, target, previous_hp + previous_shields - target.hp - target.shields)
+		mutations.on_hit(attacker, target, total_dealt)
+	CoopCommanders.on_weapon_hit(self, attacker, target, total_dealt)
 
 	if target["hp"] <= 0.0:
 		if mutations != null and mutations.revive(target):
 			return
+		if CoopCommanders.intercept_lethal_damage(self, target):
+			return
+		CoopCommanders.on_unit_killed(self, target, attacker)
 		var lost_count: int = 1 + (0 if target.unit_type == "field_bunker" else target.get("passengers", []).size())
 		if target.owner != 0 and attacker.owner != target.owner and not target.get("hallucinated", false):
 			if ladder_rules and _qualifies_for_elimination(target):
@@ -6434,10 +7194,21 @@ func _escort_engage(unit: Dictionary) -> bool:
 
 func campaign_allows_ability(owner: int, ability_id: String) -> bool:
 	if campaign == null or owner != 1:
+		if is_coop():
+			return ability_id != "call_roadwardens"
 		return ability_id not in ["build_field_bunker", "build_field_armory", "train_torchguard", "call_roadwardens"]
 	return campaign.allows_ability(ability_id, RTSData.get_ability_def(ability_id))
 
 func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vector2.ZERO, target_tag: int = 0, extra: String = "", queue: bool = false, stay_on_route: bool = false, campaign_order: bool = false) -> Dictionary:
+	_issue_command_depth += 1
+	var res: Dictionary = _issue_command_inner(unit_tags, cmd_type, target_pos, target_tag, extra, queue, stay_on_route, campaign_order)
+	_issue_command_depth -= 1
+	if _issue_command_depth == 0 and not _loading_scenario and not replay_playing and _sim_tick_phase in ["outside", "ai"]:
+		if bool(res.get("ok", false)) and int(res.get("accepted", 0)) > 0 and has_node("/root/RTSReplay"):
+			get_node("/root/RTSReplay").record_command(_sim_tick_phase, unit_tags, cmd_type, target_pos, target_tag, extra, queue, stay_on_route, campaign_order)
+	return res
+
+func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vector2.ZERO, target_tag: int = 0, extra: String = "", queue: bool = false, stay_on_route: bool = false, campaign_order: bool = false) -> Dictionary:
 	if _scenario_finished():
 		return {"ok": false, "accepted": 0, "error": "Mission has finished" if campaign != null else "Match has finished"}
 	var accepted: int = 0
@@ -6466,6 +7237,14 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 	if cmd_type == "merge_archon":
 		var merged := _order_archon_merge(valid_units)
 		return {"ok": merged, "accepted": 2 if merged else 0}
+	if cmd_type in CoopCommanders.CALLDOWN_COMMANDS or cmd_type in CoopCommanders.HERO_COMMANDS or cmd_type in CoopCommanders.UNIT_EXTRA_COMMANDS:
+		var coop_accepted := 0
+		for cu in valid_units:
+			if CoopCommanders.execute_command(self, cu, cmd_type, target_pos, target_tag):
+				coop_accepted += 1
+				if cmd_type in CoopCommanders.CALLDOWN_COMMANDS or cmd_type in CoopCommanders.HERO_COMMANDS:
+					break
+		return {"ok": coop_accepted > 0, "accepted": coop_accepted}
 
 	var normalized_command := cmd_type.to_lower()
 	var queued_group_build := queue and valid_units.size() > 1 and normalized_command.begins_with("build_") \
@@ -7273,6 +8052,9 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 				u.attack_state = "idle"
 				u.attack_target_tag = 0
 				u.attack_state_timer = 0.0
+				u["last_siege_toggle_tick"] = tick
+				if emplacing:
+					u["howitzer_contact_tick"] = tick
 				ability_triggered.emit(u, "emplace" if emplacing else "mobilize", u.pos)
 				accepted += 1
 			continue
@@ -7351,6 +8133,11 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 			u["vel"] = Vector2.ZERO
 			u["home_pos"] = u["pos"]
 			accepted += 1
+			continue
+
+		if ctype == "build_silo" and not enqueue_for_unit and CoopCommanders.has_commander(self, u.owner, "marshal_vale"):
+			if accepted == 0 and CoopCommanders.try_instant_orbital_silo(self, u, target_pos):
+				accepted += 1
 			continue
 
 		if not enqueue_for_unit:
@@ -7455,6 +8242,12 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 			})
 			accepted += 1
 
+	if accepted > 0 and tick > 0 and not unit_tags.is_empty():
+		var first_u: Dictionary = units.get(int(unit_tags[0]), {})
+		var act_owner := int(first_u.get("owner", 0))
+		if act_owner in [1, 2, 3]:
+			_record_player_action(act_owner)
+
 	command_history.append({
 		"tick": tick,
 		"cmd": cmd_type,
@@ -7466,6 +8259,33 @@ func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vec
 		command_history.pop_front()
 
 	return {"ok": accepted > 0, "accepted": accepted, "tick": tick}
+
+func _record_player_action(owner_id: int) -> void:
+	if not player_action_ticks.has(owner_id):
+		player_action_ticks[owner_id] = []
+	var arr: Array = player_action_ticks[owner_id]
+	if not arr.is_empty() and int(arr.back()) == tick:
+		return
+	var cutoff := maxi(0, tick - 15 * TICK_RATE)
+	while not arr.is_empty() and int(arr.front()) < cutoff:
+		arr.pop_front()
+	arr.append(tick)
+	player_total_actions[owner_id] = int(player_total_actions.get(owner_id, 0)) + 1
+	var cur := player_current_apm(owner_id)
+	if cur > int(player_peak_apm.get(owner_id, 0)):
+		player_peak_apm[owner_id] = cur
+
+func player_current_apm(owner_id: int) -> int:
+	var arr: Array = player_action_ticks.get(owner_id, [])
+	if arr.is_empty() or tick <= 0:
+		return 0
+	var cutoff := maxi(0, tick - 15 * TICK_RATE)
+	var count := 0
+	for t in arr:
+		if int(t) >= cutoff:
+			count += 1
+	var window_sec := clampf(sim_time, 6.0, 15.0)
+	return roundi(float(count) * 60.0 / window_sec)
 
 func _cancel_queued_build(worker: Dictionary, point: Vector2, structure_type: String) -> bool:
 	if not worker.is_worker:
@@ -7771,7 +8591,8 @@ func _step_miasma() -> void:
 					_apply_damage_to_target(zone.source, target, 9.0, {}, 1.0)
 
 func canticle_storm_block_reason(caster: Dictionary) -> String:
-	if caster.unit_type != "storm_scribe" or caster.is_immobile:
+	var neral_archon: bool = caster.unit_type == "lattice_archon" and CoopCommanders.has_commander(self, caster.owner, "hierarch_neral")
+	if (caster.unit_type != "storm_scribe" and not neral_archon) or caster.is_immobile:
 		return "Select an available Storm Scribe."
 	if not players.get(caster.owner, {}).get("upgrades", {}).get("canticle_storm", 0):
 		return "Requires Canticle Storm research at a Canticle Archive."
@@ -7797,14 +8618,16 @@ func _cast_canticle_storm(caster: Dictionary, point: Vector2) -> bool:
 	return true
 
 func _cast_scribe_feedback(caster: Dictionary, target: Dictionary) -> bool:
-	if caster.unit_type != "storm_scribe" or caster.is_immobile or caster.energy < LadderRules.FEEDBACK_ENERGY:
+	var neral_archon: bool = caster.unit_type == "lattice_archon" and CoopCommanders.has_commander(self, caster.owner, "hierarch_neral")
+	if (caster.unit_type != "storm_scribe" and not neral_archon) or caster.is_immobile or caster.energy < LadderRules.FEEDBACK_ENERGY:
 		return false
 	if (target.is_empty() or target.owner <= 0 or target.owner == caster.owner or target.is_structure or target.energy <= 0.0
 			or target.get("nonblocking", false) or not can_see_unit(caster.owner, target)
 			or _edge_distance(caster, target) > LadderRules.FEEDBACK_RANGE):
 		return false
 	caster.energy -= LadderRules.FEEDBACK_ENERGY
-	var damage: float = target.energy * 0.5
+	var fb_mult := 2.0 if (CoopCommanders.has_commander(self, caster.owner, "hierarch_neral") and CoopCommanders.seat_prestige(self, caster.owner) == 1) else 1.0
+	var damage: float = target.energy * 0.5 * fb_mult
 	target.energy = 0.0
 	_apply_damage_to_target(caster, target, damage, {}, 1.0, true)
 	ability_triggered.emit(caster, "scribe_feedback", target.pos)
@@ -7816,21 +8639,32 @@ func visible_canticle_storms(perspective: int) -> Array[Dictionary]:
 
 func _step_canticle_storms() -> void:
 	var pulse_interval := TICK_RATE / 4
-	var damage := LadderRules.STORM_DAMAGE / (LadderRules.STORM_SECONDS * 4.0)
+	var base_damage := LadderRules.STORM_DAMAGE / (LadderRules.STORM_SECONDS * 4.0)
 	var hit: Dictionary = {}
 	for index in range(canticle_storms.size() - 1, -1, -1):
 		var zone := canticle_storms[index]
 		if tick > int(zone.ends):
 			canticle_storms.remove_at(index)
 		elif tick % pulse_interval == 0:
-			var targets := query_units_in_radius(zone.pos, LadderRules.STORM_RADIUS)
+			var src_owner := int(zone.source.get("owner", 0))
+			var plasma_surge: bool = CoopCommanders.has_commander(self, src_owner, "hierarch_neral")
+			var p1_mult: float = 2.0 if (plasma_surge and CoopCommanders.seat_prestige(self, src_owner) == 1) else 1.0
+			var rad: float = LadderRules.STORM_RADIUS * (1.5 if plasma_surge else 1.0)
+			var dmg: float = base_damage * p1_mult
+			var shield_heal: float = (50.0 * p1_mult) / (LadderRules.STORM_SECONDS * 4.0)
+			var targets := query_units_in_radius(zone.pos, rad)
 			targets.sort_custom(func(a, b): return a.tag < b.tag)
 			for target in targets:
-				if target.is_structure or target.hp <= 0.0 or target.get("nonblocking", false) or hit.has(target.tag):
+				if target.is_structure or target.hp <= 0.0 or target.get("nonblocking", false):
 					continue
-				if target.pos.distance_squared_to(zone.pos) <= LadderRules.STORM_RADIUS ** 2:
-					hit[target.tag] = true
-					_apply_damage_to_target(zone.source, target, damage, {}, 1.0, true)
+				if target.pos.distance_squared_to(zone.pos) <= rad ** 2:
+					if plasma_surge and int(target.owner) in [1, 2]:
+						if float(target.get("max_shields", 0.0)) > 0.0:
+							target["shields"] = minf(float(target["max_shields"]), float(target["shields"]) + shield_heal)
+						continue
+					if not hit.has(target.tag):
+						hit[target.tag] = true
+						_apply_damage_to_target(zone.source, target, dmg, {}, 1.0, true)
 
 func mireweaver_spell_block_reason(caster: Dictionary, spell: String) -> String:
 	if not ladder_rules or caster.unit_type != "mireweaver" or caster.is_immobile or caster.get("burrowed", false):
@@ -7966,7 +8800,8 @@ func _clear_controlled_unit_orders(unit: Dictionary) -> void:
 	unit.erase("choke_yield")
 
 func gravity_lift_block_reason(interceptor: Dictionary) -> String:
-	if not ladder_rules or interceptor.unit_type != "dawn_interceptor" or interceptor.is_immobile:
+	var neral_dawn: bool = CoopCommanders.has_commander(self, interceptor.owner, "hierarch_neral")
+	if (not ladder_rules and not neral_dawn) or interceptor.unit_type != "dawn_interceptor" or interceptor.is_immobile:
 		return "Select an available Dawn Interceptor."
 	return "Requires 50 energy." if interceptor.energy < LadderRules.GRAVITY_LIFT_COST else ""
 
@@ -7993,20 +8828,37 @@ func _begin_gravity_lift(interceptor: Dictionary, target: Dictionary) -> bool:
 	target["gravity_was_immobile"] = target.is_immobile
 	target.is_immobile = true
 	target.flight_height = get_elevation_at(target.pos) + 3.6
+	# Dual Graviton Beam for Hierarch Neral: suspend a second nearby ground target!
+	if CoopCommanders.has_commander(self, interceptor.owner, "hierarch_neral"):
+		for extra_t in query_units_in_radius(target.pos, 7.0):
+			if extra_t.tag == target.tag or extra_t.owner != 3 or extra_t.hp <= 0.0 or extra_t.is_structure or extra_t.flight_height > 0.0:
+				continue
+			if extra_t.attributes.has("Massive") or extra_t.attributes.has("Heroic") or extra_t.has("gravity_lifted_by"):
+				continue
+			_clear_controlled_unit_orders(extra_t)
+			interceptor["gravity_lift_target_2"] = extra_t.tag
+			extra_t["gravity_lifted_by"] = interceptor.tag
+			extra_t["gravity_was_immobile"] = extra_t.is_immobile
+			extra_t.is_immobile = true
+			extra_t.flight_height = get_elevation_at(extra_t.pos) + 3.6
+			break
 	ability_triggered.emit(interceptor, "gravity_lift", target.pos)
 	return true
 
 func _end_gravity_lift(interceptor: Dictionary) -> void:
 	var target: Dictionary = units.get(interceptor.gravity_lift_target, {})
+	var target2: Dictionary = units.get(interceptor.get("gravity_lift_target_2", 0), {})
 	interceptor.erase("gravity_lift_target")
+	interceptor.erase("gravity_lift_target_2")
 	interceptor.erase("gravity_lift_ends")
 	interceptor.is_immobile = false
-	if target.is_empty():
-		return
-	target.flight_height = 0.0
-	target.is_immobile = target.gravity_was_immobile
-	target.erase("gravity_lifted_by")
-	target.erase("gravity_was_immobile")
+	for lifted in [target, target2]:
+		if lifted.is_empty():
+			continue
+		lifted.flight_height = 0.0
+		lifted.is_immobile = lifted.get("gravity_was_immobile", false)
+		lifted.erase("gravity_lifted_by")
+		lifted.erase("gravity_was_immobile")
 
 func prism_alignment_block_reason(ray: Dictionary) -> String:
 	if not ladder_rules or ray.unit_type != "prism_ray":
@@ -8631,7 +9483,8 @@ func _step_flying_locust(locust: Dictionary) -> bool:
 	return false
 
 func can_merge_archon_unit(unit: Dictionary) -> bool:
-	return (ladder_rules and unit.unit_type in ["storm_scribe", "duskblade"] and unit.hp > 0.0
+	var neral_ok: bool = CoopCommanders.has_commander(self, unit.owner, "hierarch_neral")
+	return ((ladder_rules or neral_ok) and unit.unit_type in ["storm_scribe", "duskblade"] and unit.hp > 0.0
 		and not unit.is_immobile and not unit.has("archon_partner") and not unit.get("hallucinated", false))
 
 func _order_archon_merge(selection: Array[Dictionary]) -> bool:
@@ -8698,7 +9551,8 @@ func _step_archon_approaches() -> void:
 		var archon := spawn_unit("lattice_archon", first.owner, point)
 		archon.build_progress = 0.0
 		archon.is_immobile = true
-		archon["archon_warp_finish"] = tick + ceili(LadderRules.ARCHON_WARP_SECONDS * TICK_RATE)
+		var warp_sec: float = LadderRules.ARCHON_WARP_SECONDS * (0.5 if (CoopCommanders.has_commander(self, first.owner, "hierarch_neral") and CoopCommanders.seat_prestige(self, first.owner) == 1) else 1.0)
+		archon["archon_warp_finish"] = tick + ceili(warp_sec * TICK_RATE)
 		archon_merged.emit(tag, second.tag, archon.tag)
 		ability_triggered.emit(archon, "archon_warp", point)
 
@@ -8981,7 +9835,8 @@ func _step_tunnel_squad(mouth: Dictionary) -> void:
 		mouth["tunnel_retry"] = tick + TUNNEL_EXIT_RETRY_TICKS
 
 func _is_brood_tunnel_endpoint(unit: Dictionary) -> bool:
-	return ladder_rules and unit.get("unit_type", "") in ["tunnel_mouth", "brood_tunnel_worm"]
+	var vaelis_ok: bool = CoopCommanders.has_commander(self, int(unit.get("owner", 0)), "matriarch_vaelis") and CoopCommanders.seat_prestige(self, int(unit.get("owner", 0))) != 1
+	return (ladder_rules or vaelis_ok) and unit.get("unit_type", "") in ["tunnel_mouth", "brood_tunnel_worm"]
 
 func brood_tunnel_cargo_count(endpoint: Dictionary) -> int:
 	return brood_tunnel_cargo.get(endpoint.owner, []).size() if _is_brood_tunnel_endpoint(endpoint) else 0
@@ -9000,8 +9855,9 @@ func _lose_brood_tunnel_cargo_if_last(endpoint: Dictionary) -> void:
 		unit_destroyed.emit(passenger)
 
 func can_enter_brood_tunnel(unit: Dictionary, endpoint: Dictionary) -> bool:
+	var ally_ok: bool = _is_friendly_mobile(unit, endpoint.owner) or (CoopCommanders.has_commander(self, int(endpoint.get("owner", 0)), "matriarch_vaelis") and int(unit.get("owner", 0)) in [1, 2] and not bool(unit.get("is_structure", false)))
 	return (_is_brood_tunnel_endpoint(endpoint) and endpoint.hp > 0.0 and endpoint.build_progress >= 1.0
-		and _is_friendly_mobile(unit, endpoint.owner) and unit.flight_height <= 0.0
+		and ally_ok and unit.flight_height <= 0.0
 		and not unit.is_immobile and not unit.get("burrowed", false) and not unit.get("nonblocking", false)
 		and not unit.has("neural_original_owner") and not fungal_grasp_active(unit)
 		and unit.unit_type not in ["brood_larva", "brood_egg"] and brood_tunnel_cargo_count(endpoint) < LadderRules.BROOD_TUNNEL_CAPACITY)
@@ -9011,6 +9867,8 @@ func brood_worm_block_reason(network: Dictionary) -> String:
 		return "Select a completed Brood Tunnel Network."
 	if tick < int(network.get("brood_worm_ready", 0)):
 		return "The Network is still recovering."
+	if CoopCommanders.has_commander(self, network.owner, "matriarch_vaelis"):
+		return ""
 	return resource_shortage(network.owner, 75, 75)
 
 func _summon_brood_worm(network: Dictionary, point: Vector2) -> bool:
@@ -9020,13 +9878,16 @@ func _summon_brood_worm(network: Dictionary, point: Vector2) -> bool:
 	if (not can_place_structure("brood_tunnel_worm", point) or _ground_mobile_overlaps(point, definition.radius)
 			or not _has_clear_line_of_walk(point, point, definition.radius)):
 		return false
-	var worm := spawn_unit("brood_tunnel_worm", network.owner, point, "", 0.0)
+	var free_abyssal: bool = CoopCommanders.has_commander(self, network.owner, "matriarch_vaelis")
+	var worm := spawn_unit("brood_tunnel_worm", network.owner, point, "", 1.0 if free_abyssal else 0.0)
 	worm["auto_summon"] = true
 	worm["armor"] = float(definition.armor) + 2.0
-	worm["construction_cost"] = Vector2i(75, 75)
-	players[network.owner].crystal -= 75
-	players[network.owner].aether -= 75
-	network["brood_worm_ready"] = tick + ceili(LadderRules.BROOD_TUNNEL_WORM_SECONDS * TICK_RATE)
+	worm["construction_cost"] = Vector2i.ZERO if free_abyssal else Vector2i(75, 75)
+	if not free_abyssal:
+		players[network.owner].crystal -= 75
+		players[network.owner].aether -= 75
+	var cd_sec: float = 25.0 if free_abyssal else LadderRules.BROOD_TUNNEL_WORM_SECONDS
+	network["brood_worm_ready"] = tick + ceili(cd_sec * TICK_RATE)
 	ability_triggered.emit(worm, "brood_worm_emerge", point)
 	return true
 
@@ -9459,9 +10320,10 @@ func _step_watchkeeper_missiles() -> void:
 		ability_triggered.emit(shot.source.merged({"visual_target_tag": target.tag}), str(shot.spell) + "_impact", target.pos)
 
 func dreadnought_ability_block_reason(unit: Dictionary, ability: String) -> String:
-	if not ladder_rules or unit.unit_type != "dreadnought" or unit.is_immobile or systems_jammed(unit):
+	var vale_ship: bool = unit.unit_type in ["dreadnought", "flagship_starfall"] and CoopCommanders.has_commander(self, unit.owner, "marshal_vale")
+	if (not ladder_rules and not vale_ship) or unit.unit_type not in ["dreadnought", "flagship_starfall"] or unit.is_immobile or systems_jammed(unit):
 		return "Select an available Dreadnought."
-	if ability == "dreadnought_beam" and not players[unit.owner].upgrades.get("dreadnought_refit", 0):
+	if ability == "dreadnought_beam" and not vale_ship and not players[unit.owner].upgrades.get("dreadnought_refit", 0):
 		return "Research Weapon Refit at the Ignition Core."
 	var ready := int(unit.get("dread_jump_ready" if ability == "dreadnought_jump" else "dread_beam_ready", 0))
 	return "Ability is recharging." if ready > tick else ""
@@ -9514,7 +10376,8 @@ func _step_dreadnought_ability(unit: Dictionary) -> bool:
 		unit.erase("dread_beam")
 		unit.is_immobile = false
 		if not target.is_empty() and not target.get("nonblocking", false) and can_see_unit(unit.owner, target):
-			_apply_damage_to_target(unit, target, 240.0, {}, 1.0, true)
+			var beam_dmg := 300.0 if unit.unit_type == "flagship_starfall" else 240.0
+			_apply_damage_to_target(unit, target, beam_dmg, {}, 1.0, true)
 			ability_triggered.emit(unit.merged({"visual_target_tag": target.tag}), "dreadnought_beam_hit", target.pos)
 	return true
 
@@ -9642,7 +10505,9 @@ func sporeburst_morph_block_reason(unit: Dictionary) -> String:
 func brood_morph_block_reason(unit: Dictionary, form: String) -> String:
 	var spec: Dictionary = LadderRules.BROOD_MORPHS[form]
 	var source_type := str(unit.get("unit_type", ""))
-	if not ladder_rules or (source_type != spec.source and source_type != spec.get("alternate_source")) or unit.is_immobile:
+	var vaelis_ok: bool = CoopCommanders.has_commander(self, unit.owner, "matriarch_vaelis")
+	var valid_src: bool = source_type == spec.source or source_type == spec.get("alternate_source") or (vaelis_ok and form == "brood_siege_flyer" and source_type == "needlewing")
+	if (not ladder_rules and not vaelis_ok) or not valid_src or unit.is_immobile:
 		return "Select an available %s." % RTSData.get_unit_def(spec.source).name
 	if not unit.get("passengers", []).is_empty():
 		return "Unload the passengers before morphing."
@@ -9809,8 +10674,10 @@ func _enqueue_unit_production(structure: Dictionary, unit_type: String, larva_ta
 	var p = players.get(structure["owner"], {})
 	if p.is_empty():
 		return false
-	var m_cost = int(u_def.get("crystal_cost", 50))
-	var v_cost = int(u_def.get("aether_cost", 0))
+	var adj_prod := CoopCommanders.adjust_unit_costs_and_time(self, structure["owner"], unit_type, u_def, int(u_def.get("crystal_cost", 50)), int(u_def.get("aether_cost", 0)), float(u_def.get("build_time", 12.0)))
+	var m_cost: int = int(adj_prod["crystal"])
+	var v_cost: int = int(adj_prod["aether"])
+	var prod_time: float = float(adj_prod["time"])
 	var hatch_count := int(u_def.get("hatch_count", 1))
 	var s_cost := float(u_def.get("supply_cost", 1)) * hatch_count
 	var shortage := resource_shortage(structure.owner, m_cost, v_cost)
@@ -9842,7 +10709,7 @@ func _enqueue_unit_production(structure: Dictionary, unit_type: String, larva_ta
 		"hatch_count": hatch_count,
 		"supply_cost": s_cost,
 		"progress": 0.0,
-		"total_time": float(u_def.get("build_time", 12.0))
+		"total_time": prod_time
 	}
 	if u_def.has("attachment_required"):
 		job["requires_attachment"] = u_def.attachment_required
@@ -10270,15 +11137,19 @@ func _enqueue_research(selected: Dictionary, upgrade: String) -> bool:
 	if not research_block_reason(structure.owner, upgrade).is_empty():
 		return false
 	var offer := research_offer(structure.owner, upgrade)
+	var adj_res := CoopCommanders.adjust_research_cost_and_time(self, structure.owner, int(offer.crystal), int(offer.aether), float(offer.time) * research_time_scale(structure.owner))
+	var r_crystal := int(adj_res["crystal"])
+	var r_aether := int(adj_res["aether"])
+	var r_time := float(adj_res["time"])
 	var player: Dictionary = players[structure.owner]
-	if player.crystal < offer.crystal or player.aether < offer.aether:
+	if player.crystal < r_crystal or player.aether < r_aether:
 		return false
-	player.crystal -= offer.crystal
-	player.aether -= offer.aether
+	player.crystal -= r_crystal
+	player.aether -= r_aether
 	var job := {
 		"upgrade": upgrade, "level": offer.level,
-		"crystal_cost": offer.crystal, "aether_cost": offer.aether,
-		"progress": 0.0, "total_time": offer.time * research_time_scale(structure.owner),
+		"crystal_cost": r_crystal, "aether_cost": r_aether,
+		"progress": 0.0, "total_time": r_time,
 	}
 	if not ladder_rules and not required_attachment.is_empty():
 		job["requires_attachment"] = required_attachment
@@ -10287,7 +11158,8 @@ func _enqueue_research(selected: Dictionary, upgrade: String) -> bool:
 
 func structure_evolution_block_reason(producer: Dictionary, form: String) -> String:
 	var source: String = LadderRules.GNARL_STRUCTURE_EVOLUTIONS[form]
-	if not ladder_rules or producer.get("structure_form", producer.get("unit_type")) != source or producer.build_progress < 1.0:
+	var vaelis_ok: bool = CoopCommanders.has_commander(self, producer.owner, "matriarch_vaelis")
+	if (not ladder_rules and not vaelis_ok) or producer.get("structure_form", producer.get("unit_type")) != source or producer.build_progress < 1.0:
 		return "Requires a completed %s." % RTSData.get_unit_def(source).name
 	if producer.production_queue.any(func(item): return item.get("structure_evolution", false)):
 		return "This structure already has an evolution queued."
@@ -10379,6 +11251,7 @@ func _recompute_supplies() -> void:
 			if not passenger.get("hallucinated", false):
 				players[pid]["supply_used"] += RTSData.get_unit_def(passenger.unit_type).get("supply_cost", 1)
 		players[pid]["supply_cap"] = mini(200, players[pid]["supply_cap"])
+	CoopCommanders.apply_supply_overrides(self)
 
 func is_dropoff(unit: Dictionary, owner_id: int) -> bool:
 	return (not unit.is_empty() and unit.owner == owner_id and unit.build_progress >= 1.0 and unit.hp > 0.0

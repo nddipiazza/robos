@@ -429,7 +429,7 @@ export function serializeSceneToGLB(scene) {
     asset: {
       version: "2.0",
       generator: "Starfall-Meridian-Airstrike-Generator/1.0",
-      copyright: "Original procedural geometry for Starfall Command (Meridian)",
+      copyright: "Original procedural geometry for Shtarcraft (Meridian)",
     },
     scene: 0,
     scenes: [

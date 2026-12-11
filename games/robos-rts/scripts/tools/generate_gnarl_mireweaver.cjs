@@ -1444,7 +1444,7 @@ function packGLB() {
   });
 
   const gltf = {
-    asset: { version: '2.0', generator: 'Starfall Command Mireweaver Deterministic Generator' },
+    asset: { version: '2.0', generator: 'Shtarcraft Mireweaver Deterministic Generator' },
     scene: 0,
     scenes: [{ name: 'MireweaverScene', nodes: [0] }],
     nodes,

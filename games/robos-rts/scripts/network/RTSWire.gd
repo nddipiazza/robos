@@ -168,6 +168,8 @@ static func digest(sim: Node) -> String:
 			unit.get("systems_jammed_until", 0), unit.get("armor_breaker_until", 0), unit.get("dread_beam", {}),
 			unit.get("dread_jump", {}), unit.get("dread_in_transit", false), unit.get("dread_beam_ready", 0), unit.get("dread_jump_ready", 0),
 			unit.get("passengers", []).map(func(passenger): return [passenger.tag, passenger.unit_type, passenger.hp])])
+	if sim.match_state.has("commander_runtime"):
+		state.append(sim.match_state["commander_runtime"])
 	for owner in sim.players:
 		var cargo: Array = sim.brood_tunnel_cargo.get(owner, [])
 		if not cargo.is_empty():

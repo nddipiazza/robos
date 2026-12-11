@@ -252,4 +252,4 @@ func _stop_playlist() -> void:
 	_track = 0
 	for player in _players:
 		player.stop()
-	push_warning("Starfall Command could not load the soundtrack at %s." % _playlist)
+	push_warning("Shtarcraft could not load the soundtrack at %s." % _playlist)

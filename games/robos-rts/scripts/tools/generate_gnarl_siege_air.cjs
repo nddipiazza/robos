@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Deterministic Standalone Procedural GLB Generator for Starfall Command
+ * Deterministic Standalone Procedural GLB Generator for Shtarcraft
  * Faction: Gnarl Brood — Siege Air & Tier-3 Spire Assets
  *
  * Generates three original procedural chitin glTF 2.0 binary (.glb) models:
@@ -596,7 +596,7 @@ class GLBSceneBuilder {
 
     const binChunk = Buffer.concat(this.bufferChunks);
     const gltf = {
-      asset: { version: '2.0', generator: 'StarfallCommand-GnarlSiegeAirGenerator-1.0' },
+      asset: { version: '2.0', generator: 'Shtarcraft-GnarlSiegeAirGenerator-1.0' },
       scene: 0,
       scenes: [{ name: sceneName, nodes: rootNodes }],
       nodes: this.nodes,

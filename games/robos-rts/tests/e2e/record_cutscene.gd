@@ -1,7 +1,7 @@
 extends SceneTree
 
 # record_cutscene.gd — Standalone 1920x1080 widescreen cutscene & Decision Tree
-# renderer for Starfall Command. Runs against an isolated campaign/display prefs
+# renderer for Shtarcraft. Runs against an isolated campaign/display prefs
 # fixture so user saves are never touched.
 
 const FPS := 30

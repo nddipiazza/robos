@@ -69,3 +69,7 @@ site/favicon.ico
 
 # Windows icons App Manager makes from icon.png (packages/app-manager/lib/win-icon.cjs)
 packages/*/icon.ico
+
+# Recorded RTS match replay logs
+games/robos-rts/replays/
+*.rtsreplay.json
