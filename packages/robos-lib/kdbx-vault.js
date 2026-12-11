@@ -776,6 +776,121 @@ function buildTreeFromFlatLines(lines) {
   return root;
 }
 
+function decodeXmlText(s) {
+  return String(s || '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&amp;/g, '&');
+}
+
+/**
+ * KeePass XML times are ISO strings (KDBX 3.x) or base64 of a little-endian int64 count of
+ * seconds since 0001-01-01T00:00:00Z (KDBX 4.x). Returns an ISO string or null.
+ */
+function parseKdbxTime(raw) {
+  const v = String(raw || '').trim();
+  if (!v) return null;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(v)) {
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  }
+  try {
+    const buf = Buffer.from(v, 'base64');
+    if (buf.length !== 8) return null;
+    const secs = Number(buf.readBigInt64LE(0)) - 62135596800;
+    const d = new Date(secs * 1000);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Pull list-view metadata (created / modified times, username, URL, UUID) for every live
+ * entry out of a KeePass XML export. Passwords, notes, history and the Recycle Bin are
+ * skipped; only the fields the list view needs are kept. Paths match `keepassxc-cli ls -R -f`
+ * (root group name dropped, groups joined with "/").
+ */
+function parseEntryMetaFromXml(xml) {
+  const recycleMatch = /<RecycleBinUUID>([^<]*)<\/RecycleBinUUID>/.exec(xml);
+  const recycleUuid = recycleMatch ? recycleMatch[1].trim() : '';
+  const rootStart = xml.indexOf('<Root>');
+  const body = rootStart >= 0 ? xml.slice(rootStart) : xml;
+
+  const tokenRe = /<(\/?)(Group|Entry|History|UUID|Name|String|Key|Value|CreationTime|LastModificationTime)(?:\s[^>]*?)?(\/?)>|([^<]+)/g;
+  const groups = [];          // stack of { name, uuid, skip }
+  let entry = null;           // entry being read (null inside <History>)
+  let historyDepth = 0;
+  let field = null;           // current leaf tag collecting text
+  let text = '';
+  let strKey = '';
+  const out = [];
+
+  const groupSkipped = () => groups.some(g => g.skip);
+  let m;
+  while ((m = tokenRe.exec(body))) {
+    const [, close, tag, selfClose, chunk] = m;
+    if (chunk !== undefined) { if (field) text += chunk; continue; }
+
+    if (tag === 'History') { historyDepth += close ? -1 : (selfClose ? 0 : 1); continue; }
+    if (historyDepth > 0) continue;
+
+    if (!close) {
+      if (tag === 'Group' && !selfClose) { groups.push({ name: '', uuid: '', skip: false }); continue; }
+      if (tag === 'Entry' && !selfClose) { entry = { uuid: '', title: '', username: '', url: '', created: null, modified: null }; continue; }
+      if (selfClose) continue; // empty element: defaults already empty
+      field = tag; text = '';
+      continue;
+    }
+
+    // closing tag
+    if (tag === 'Group') { groups.pop(); continue; }
+    if (tag === 'Entry') {
+      if (entry && !groupSkipped()) {
+        const groupPath = groups.slice(1).map(g => g.name).filter(Boolean).join('/');
+        const p = groupPath ? `${groupPath}/${entry.title}` : entry.title;
+        out.push({ ...entry, path: p, group: groupPath });
+      }
+      entry = null;
+      continue;
+    }
+    const value = decodeXmlText(text);
+    if (field === tag) field = null;
+    const g = groups[groups.length - 1];
+    if (entry) {
+      if (tag === 'UUID') entry.uuid = value.trim();
+      else if (tag === 'CreationTime') entry.created = parseKdbxTime(value);
+      else if (tag === 'LastModificationTime') entry.modified = parseKdbxTime(value);
+      else if (tag === 'Key') strKey = value;
+      else if (tag === 'Value') {
+        if (strKey === 'Title') entry.title = value;
+        else if (strKey === 'UserName') entry.username = value;
+        else if (strKey === 'URL') entry.url = value;
+      }
+    } else if (g) {
+      if (tag === 'Name') {
+        g.name = value;
+        if (groups.length === 2 && value === 'Recycle Bin') g.skip = true;
+      } else if (tag === 'UUID') {
+        g.uuid = value.trim();
+        if (recycleUuid && g.uuid === recycleUuid && groups.length > 1) g.skip = true;
+      }
+    }
+    text = '';
+  }
+  return out;
+}
+
+function readEntryMeta(resolvedDbPath, secret) {
+  try {
+    const xml = runKeepassCli(['export', '-q', '-f', 'xml', resolvedDbPath], `${secret}\n`, 30000);
+    return parseEntryMetaFromXml(xml);
+  } catch {
+    return null;
+  }
+}
+
 function listEntries({ dbPath = getDefaultKdbxPath() } = {}) {
   const resolved = path.resolve(dbPath);
   if (!fs.existsSync(resolved)) {
@@ -791,10 +906,28 @@ function listEntries({ dbPath = getDefaultKdbxPath() } = {}) {
     const lines = out.split('\n').map(l => l.trim()).filter(Boolean);
     const entries = lines.filter(l => l && l !== '[empty]' && !l.endsWith('/') && !l.startsWith('Recycle Bin/') && l !== 'Recycle Bin');
     const tree = buildTreeFromFlatLines(lines);
+    const meta = readEntryMeta(resolved, secret);
+    const byPath = new Map();
+    for (const it of meta || []) if (!byPath.has(it.path)) byPath.set(it.path, it);
+    const items = entries.map(p => {
+      const it = byPath.get(p) || {};
+      const slash = p.lastIndexOf('/');
+      return {
+        path: p,
+        name: slash >= 0 ? p.slice(slash + 1) : p,
+        group: slash >= 0 ? p.slice(0, slash) : '',
+        uuid: it.uuid || '',
+        username: it.username || '',
+        url: it.url || '',
+        created: it.created || null,
+        modified: it.modified || null,
+      };
+    });
     return {
       ok: true,
       locked: false,
       entries,
+      items,
       tree,
       status: getVaultStatus({ dbPath: resolved }),
     };
@@ -1213,6 +1346,7 @@ module.exports = {
   unlockWithHardwareKey,
   lockDatabase,
   listEntries,
+  parseEntryMetaFromXml,
   getEntry,
   saveEntry,
   deleteEntry,

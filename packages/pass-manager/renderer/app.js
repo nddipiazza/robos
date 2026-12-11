@@ -1,7 +1,19 @@
 'use strict';
 
 let allEntries = [];
+let lastTree = [];
 let selectedPath = null;
+
+// Sidebar list view state (persisted between launches).
+const LIST_PREFS_KEY = 'robos-pass-manager:list-view';
+const SORT_DEFAULT_DIR = { created: 'desc', modified: 'desc', name: 'asc', group: 'asc', username: 'asc', url: 'asc' };
+const listPrefs = Object.assign(
+  { view: 'list', sort: 'created', dir: 'desc', group: '' },
+  (() => { try { return JSON.parse(localStorage.getItem(LIST_PREFS_KEY) || '{}'); } catch { return {}; } })()
+);
+function saveListPrefs() {
+  try { localStorage.setItem(LIST_PREFS_KEY, JSON.stringify(listPrefs)); } catch {}
+}
 let currentEntry = null;
 let vaultStatus = null;
 
@@ -21,6 +33,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('btn-add').addEventListener('click', openAddForm);
   $('btn-db-info').addEventListener('click', openDbInfoPanel);
   $('search').addEventListener('input', onSearch);
+  initListControls();
   $('btn-lock').addEventListener('click', doLock);
   $('btn-import').addEventListener('click', openImportPanel);
   $('btn-sync').addEventListener('click', openSyncPanel);
@@ -154,12 +167,14 @@ async function loadEntries() {
   updateHeaderStatus(st);
 
   if (!st.initialized) {
+    $('list-controls').classList.add('hidden');
     $('tree-container').innerHTML = '<div style="padding:10px;color:#8b949e;font-size:12px;">Create or open a .kdbx archive to begin.</div>';
     showPanel('setup');
     return;
   }
 
   if (st.locked) {
+    $('list-controls').classList.add('hidden');
     $('tree-container').innerHTML = '<div style="padding:10px;color:#8b949e;font-size:12px;">🔒 Keystore locked. Touch your YubiKey or enter Master Password to unlock.</div>';
     renderUnlockPanel(st);
     showPanel('unlock');
@@ -172,8 +187,8 @@ async function loadEntries() {
     return;
   }
 
-  allEntries = flattenTree(res.tree);
-  renderTree(res.tree);
+  setEntriesFromResult(res);
+  renderEntries();
   if (selectedPath) {
     await selectEntry(selectedPath);
   } else {
@@ -299,34 +314,242 @@ function renderTree(nodes, container = null) {
       item.className = 'tree-entry' + (node.path === selectedPath ? ' active' : '');
       item.dataset.path = node.path;
       item.innerHTML = `🔑 ${esc(node.name)}`;
+      const meta = allEntries.find(en => en.path === node.path);
+      if (meta && meta.created) item.title = `Added ${fmtTime(meta.created)}`;
       item.addEventListener('click', () => selectEntry(node.path));
       root.appendChild(item);
     }
   }
 }
 
-function onSearch(e) {
-  const q = e.target.value.toLowerCase().trim();
-  if (!q) {
-    loadEntries();
+function onSearch() {
+  renderEntries();
+}
+
+/** Keep the flat item list (with created / modified times) and the group tree from listEntries. */
+function setEntriesFromResult(res) {
+  lastTree = res.tree || [];
+  const flat = flattenTree(lastTree);
+  const byPath = new Map((res.items || []).map(it => [it.path, it]));
+  allEntries = flat.map(n => {
+    const it = byPath.get(n.path) || {};
+    const slash = n.path.lastIndexOf('/');
+    return {
+      path: n.path,
+      name: n.name,
+      group: slash >= 0 ? n.path.slice(0, slash) : '',
+      username: it.username || '',
+      url: it.url || '',
+      created: it.created || null,
+      modified: it.modified || null,
+    };
+  });
+  refreshGroupFilter();
+}
+
+function allGroups() {
+  const groups = new Set();
+  const walk = nodes => {
+    for (const n of nodes || []) {
+      if (n.type === 'dir') { groups.add(n.path); walk(n.children); }
+    }
+  };
+  walk(lastTree);
+  for (const en of allEntries) if (en.group) groups.add(en.group);
+  return [...groups].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+}
+
+function refreshGroupFilter() {
+  const sel = $('list-group');
+  const groups = allGroups();
+  if (listPrefs.group && listPrefs.group !== '/' && !groups.includes(listPrefs.group)) listPrefs.group = '';
+  sel.innerHTML = '';
+  sel.appendChild(el('option', { value: '' }, ['All groups']));
+  if (allEntries.some(en => !en.group)) sel.appendChild(el('option', { value: '/' }, ['(Top level)']));
+  for (const g of groups) {
+    const depth = g.split('/').length - 1;
+    sel.appendChild(el('option', { value: g }, ['  '.repeat(depth) + g.split('/').pop()]));
+  }
+  sel.value = listPrefs.group || '';
+}
+
+function initListControls() {
+  $('btn-view-list').addEventListener('click', () => setView('list'));
+  $('btn-view-tree').addEventListener('click', () => setView('tree'));
+  $('list-sort').addEventListener('change', e => {
+    listPrefs.sort = e.target.value;
+    listPrefs.dir = SORT_DEFAULT_DIR[listPrefs.sort] || 'asc';
+    saveListPrefs();
+    renderEntries();
+  });
+  $('btn-sort-dir').addEventListener('click', () => {
+    listPrefs.dir = listPrefs.dir === 'asc' ? 'desc' : 'asc';
+    saveListPrefs();
+    renderEntries();
+  });
+  $('list-group').addEventListener('change', e => {
+    listPrefs.group = e.target.value;
+    saveListPrefs();
+    renderEntries();
+  });
+  if (!SORT_DEFAULT_DIR[listPrefs.sort]) listPrefs.sort = 'created';
+  if (!['asc', 'desc'].includes(listPrefs.dir)) listPrefs.dir = SORT_DEFAULT_DIR[listPrefs.sort];
+  if (!['list', 'tree'].includes(listPrefs.view)) listPrefs.view = 'list';
+  syncListControls();
+}
+
+function setView(view) {
+  listPrefs.view = view;
+  saveListPrefs();
+  renderEntries();
+}
+
+function syncListControls() {
+  const isList = listPrefs.view === 'list';
+  $('btn-view-list').classList.toggle('active', isList);
+  $('btn-view-tree').classList.toggle('active', !isList);
+  $('list-controls').classList.toggle('hidden', !isList);
+  $('list-sort').value = listPrefs.sort;
+  $('list-group').value = listPrefs.group || '';
+  const asc = listPrefs.dir === 'asc';
+  const dateSort = listPrefs.sort === 'created' || listPrefs.sort === 'modified';
+  $('btn-sort-dir').textContent = asc ? '↑' : '↓';
+  $('btn-sort-dir').title = dateSort
+    ? (asc ? 'Oldest first (click for newest first)' : 'Newest first (click for oldest first)')
+    : (asc ? 'A → Z (click for Z → A)' : 'Z → A (click for A → Z)');
+}
+
+const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+function compareEntries(a, b, key, dir) {
+  const sign = dir === 'asc' ? 1 : -1;
+  let r = 0;
+  if (key === 'created' || key === 'modified') {
+    const ta = a[key] ? Date.parse(a[key]) : NaN;
+    const tb = b[key] ? Date.parse(b[key]) : NaN;
+    // Entries without a timestamp always go last, whichever way the list is sorted.
+    if (Number.isNaN(ta) && !Number.isNaN(tb)) return 1;
+    if (!Number.isNaN(ta) && Number.isNaN(tb)) return -1;
+    if (!Number.isNaN(ta) && !Number.isNaN(tb)) r = (ta - tb) * sign;
+  } else {
+    const va = String(a[key] || '');
+    const vb = String(b[key] || '');
+    // Blank usernames / URLs sink to the bottom (top-level entries still lead a group sort).
+    if (key !== 'group' && !va && vb) return 1;
+    if (key !== 'group' && va && !vb) return -1;
+    r = collator.compare(va, vb) * sign;
+  }
+  if (r) return r;
+  return collator.compare(a.group, b.group) || collator.compare(a.name, b.name);
+}
+
+/** Entries that match the search box and the group filter, in the chosen sort order. */
+function visibleEntries() {
+  const q = $('search').value.toLowerCase().trim();
+  const g = listPrefs.group;
+  let list = allEntries.filter(en => {
+    if (g === '/' && en.group) return false;
+    if (g && g !== '/' && en.group !== g && !en.group.startsWith(g + '/')) return false;
+    if (!q) return true;
+    return [en.path, en.username, en.url].some(v => String(v || '').toLowerCase().includes(q));
+  });
+  list = list.slice().sort((a, b) => compareEntries(a, b, listPrefs.sort, listPrefs.dir));
+  return list;
+}
+
+function fmtRelative(iso) {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return '';
+  const s = Math.round((Date.now() - t) / 1000);
+  if (s < 60) return 'just now';
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.round(h / 24);
+  if (d < 30) return `${d}d ago`;
+  return new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function renderEntries() {
+  syncListControls();
+  const root = $('tree-container');
+  const q = $('search').value.trim();
+  if (listPrefs.view === 'tree' && !q) {
+    $('list-count').textContent = '';
+    renderTree(lastTree);
     return;
   }
-  const filtered = allEntries.filter(en => en.path.toLowerCase().includes(q));
+  if (listPrefs.view === 'tree') {
+    // Searching in tree view: flat matches, as before.
+    root.innerHTML = '';
+    for (const en of visibleEntries()) {
+      const item = document.createElement('div');
+      item.className = 'tree-entry' + (en.path === selectedPath ? ' active' : '');
+      item.dataset.path = en.path;
+      item.innerHTML = `🔑 ${esc(en.path)}`;
+      item.addEventListener('click', () => selectEntry(en.path));
+      root.appendChild(item);
+    }
+    return;
+  }
+  renderList(visibleEntries());
+}
+
+function renderList(list) {
   const root = $('tree-container');
   root.innerHTML = '';
-  for (const en of filtered) {
-    const item = document.createElement('div');
-    item.className = 'tree-entry' + (en.path === selectedPath ? ' active' : '');
-    item.dataset.path = en.path;
-    item.innerHTML = `🔑 ${esc(en.path)}`;
-    item.addEventListener('click', () => selectEntry(en.path));
-    root.appendChild(item);
+  const total = allEntries.length;
+  $('list-count').textContent = list.length === total
+    ? `${total} ${total === 1 ? 'entry' : 'entries'}`
+    : `${list.length} of ${total} entries`;
+  if (!total) {
+    root.innerHTML = '<div style="padding:10px;color:#8b949e;font-size:12px;">No entries yet. Click + to add one.</div>';
+    return;
+  }
+  if (!list.length) {
+    root.innerHTML = '<div style="padding:10px;color:#8b949e;font-size:12px;">No entries match.</div>';
+    return;
+  }
+  const dateKey = listPrefs.sort === 'modified' ? 'modified' : 'created';
+  const dateWord = dateKey === 'modified' ? 'Modified' : 'Added';
+  const showGroupHeadings = listPrefs.sort === 'group';
+  let lastGroup = null;
+  for (const en of list) {
+    if (showGroupHeadings && en.group !== lastGroup) {
+      lastGroup = en.group;
+      root.appendChild(el('div', { class: 'list-group-heading' }, [`📁 ${en.group || '(Top level)'}`]));
+    }
+    const subParts = [];
+    if (!showGroupHeadings && en.group) subParts.push(`📁 ${en.group}`);
+    if (listPrefs.sort === 'url' && en.url) subParts.push(en.url);
+    else if (en.username) subParts.push(en.username);
+    const row = el('div', {
+      class: 'entry-row' + (en.path === selectedPath ? ' active' : ''),
+      title: [
+        en.path,
+        en.username && `User: ${en.username}`,
+        en.url && `URL: ${en.url}`,
+        en.created && `Added: ${fmtTime(en.created)}`,
+        en.modified && `Modified: ${fmtTime(en.modified)}`,
+      ].filter(Boolean).join('\n'),
+    }, [
+      el('div', { class: 'entry-row-main' }, [
+        el('div', { class: 'entry-row-name' }, [`🔑 ${en.name}`]),
+        subParts.length ? el('div', { class: 'entry-row-sub' }, [subParts.join(' · ')]) : null,
+      ].filter(Boolean)),
+      el('div', { class: 'entry-row-date', title: `${dateWord} ${fmtTime(en[dateKey])}` }, [fmtRelative(en[dateKey])]),
+    ]);
+    row.dataset.path = en.path;
+    row.addEventListener('click', () => selectEntry(en.path));
+    root.appendChild(row);
   }
 }
 
 async function selectEntry(entryPath) {
   selectedPath = entryPath;
-  document.querySelectorAll('.tree-entry').forEach(el =>
+  document.querySelectorAll('.tree-entry, .entry-row').forEach(el =>
     el.classList.toggle('active', el.dataset.path === entryPath)
   );
 
@@ -608,8 +831,8 @@ function setMsg(id, text, kind = '') {
 async function refreshTree() {
   const res = await window.api.listEntries();
   if (res && res.ok && !res.locked) {
-    allEntries = flattenTree(res.tree);
-    renderTree(res.tree);
+    setEntriesFromResult(res);
+    renderEntries();
   }
 }
 

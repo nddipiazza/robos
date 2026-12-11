@@ -24,7 +24,7 @@
         <button id="btn-import" class="btn-top hidden" title="Import every entry from another .kdbx database">Import…</button>
         <button id="btn-sync" class="btn-top" title="Sync this .kdbx with a RobOS Server"><span id="sync-dot" class="sync-dot"></span>Sync</button>
         <button id="btn-lock" class="btn-top hidden" title="Lock .kdbx keystore now">Lock</button>
-        <input id="search" type="text" placeholder="Search entries…">
+        <input id="search" type="text" placeholder="Search name, group, user, URL…">
         <button id="btn-add" class="btn-icon" title="New entry">+</button>
         <button id="btn-db-info" class="btn-icon" title="KeePassXC Database Info &amp; YubiKey Binding">⚙</button>
         <button id="btn-refresh" class="btn-icon" title="Refresh">↺</button>
@@ -39,10 +39,33 @@
 
     <!-- Main layout -->
     <div id="main">
-      <!-- Sidebar: group & entry tree -->
+      <!-- Sidebar: groups & entries (sortable list, or tree) -->
       <div id="sidebar">
         <div class="sidebar-header">
           <span>GROUPS &amp; ENTRIES</span>
+          <div class="view-toggle" role="group" aria-label="View">
+            <button id="btn-view-list" class="view-btn active" title="List view">☰ List</button>
+            <button id="btn-view-tree" class="view-btn" title="Group tree view">📁 Tree</button>
+          </div>
+        </div>
+        <div id="list-controls" class="list-controls">
+          <div class="list-controls-row">
+            <select id="list-sort" title="Sort entries by">
+              <option value="created">Recently added</option>
+              <option value="modified">Recently modified</option>
+              <option value="name">Name</option>
+              <option value="group">Group</option>
+              <option value="username">Username</option>
+              <option value="url">URL</option>
+            </select>
+            <button id="btn-sort-dir" class="btn-icon sort-dir" title="Reverse sort order">↓</button>
+          </div>
+          <div class="list-controls-row">
+            <select id="list-group" title="Show entries from one group">
+              <option value="">All groups</option>
+            </select>
+          </div>
+          <div id="list-count" class="list-count"></div>
         </div>
         <div id="tree-container"></div>
       </div>

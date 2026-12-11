@@ -143,9 +143,9 @@ body {
 
 /* Sidebar */
 #sidebar {
-  width: 240px;
-  min-width: 170px;
-  max-width: 420px;
+  width: 300px;
+  min-width: 200px;
+  max-width: 560px;
   flex-shrink: 0;
   background: #161b22;
   overflow-y: auto;
@@ -154,7 +154,11 @@ body {
 }
 
 .sidebar-header {
-  padding: 4px 12px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px 8px 12px;
   font-size: 10.5px;
   font-weight: 700;
   color: #8b949e;
@@ -200,6 +204,44 @@ body {
   user-select: none;
 }
 .tree-entry:hover  { background: #21262d; }
+
+/* View toggle + list controls */
+.view-toggle { display: flex; border: 1px solid #30363d; border-radius: 5px; overflow: hidden; }
+.view-btn {
+  background: #0d1117; border: none; color: #8b949e; cursor: pointer;
+  font-size: 11px; font-weight: 600; padding: 3px 8px; letter-spacing: 0;
+}
+.view-btn + .view-btn { border-left: 1px solid #30363d; }
+.view-btn:hover { color: #e6edf3; }
+.view-btn.active { background: rgba(0, 188, 212, 0.16); color: #67e8f9; }
+
+.list-controls { padding: 0 10px 8px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid #21262d; margin-bottom: 6px; }
+.list-controls.hidden { display: none; }
+.list-controls-row { display: flex; gap: 6px; }
+.list-controls select {
+  flex: 1; min-width: 0;
+  background: #0d1117; border: 1px solid #30363d; border-radius: 5px;
+  color: #c9d1d9; font-size: 12px; padding: 4px 6px; outline: none;
+}
+.list-controls select:focus { border-color: #00bcd4; }
+.btn-icon.sort-dir { font-size: 13px; padding: 2px 9px; }
+.list-count { font-size: 11px; color: #8b949e; }
+
+.entry-row {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; cursor: pointer; border-radius: 5px; user-select: none;
+}
+.entry-row:hover { background: #21262d; }
+.entry-row.active { background: rgba(0, 188, 212, 0.16); }
+.entry-row.active .entry-row-name { color: #67e8f9; }
+.entry-row-main { flex: 1; min-width: 0; }
+.entry-row-name { color: #e6edf3; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-row-sub { color: #8b949e; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+.entry-row-date { color: #8b949e; font-size: 10.5px; white-space: nowrap; padding-top: 2px; }
+.list-group-heading {
+  color: #8b949e; font-size: 10.5px; font-weight: 700; letter-spacing: .4px;
+  padding: 8px 8px 3px; text-transform: none;
+}
 .tree-entry.active { background: rgba(0, 188, 212, 0.16); color: #67e8f9; font-weight: 600; }
 
 /* Right panel */
