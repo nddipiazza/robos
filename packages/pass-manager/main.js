@@ -83,8 +83,77 @@ function scheduleAutoSync(delayMs = 1200) {
 }
 
 function afterChange(res) {
-  if (res && res.ok) scheduleAutoSync();
+  if (res && res.ok) {
+    invalidateVault();
+    scheduleAutoSync();
+  }
   return res;
+}
+
+// ── In-memory vault ─────────────────────────────────────────────────────────
+// The whole unlocked vault is read once with a single `keepassxc-cli export` and kept in
+// this (main) process. The renderer gets every field except passwords; a password crosses
+// over only when it is revealed, copied or edited, and comes straight from this cache.
+// The cache is dropped on lock, after any change, and whenever the .kdbx file changes on disk.
+
+let vaultCache = null;
+
+function invalidateVault() {
+  vaultCache = null;
+}
+
+function fileMtime(p) {
+  try { return fs.statSync(p).mtimeMs; } catch { return 0; }
+}
+
+function getVault({ reload = false } = {}) {
+  const dbPath = path.resolve(activeDbPath);
+  const st = kdbx.getVaultStatus({ dbPath });
+  if (!st.initialized || st.locked) {
+    invalidateVault();
+    return { ok: true, locked: st.locked, notInitialized: !st.initialized, status: st, groups: [], entries: [] };
+  }
+  if (reload || !vaultCache || vaultCache.dbPath !== dbPath || vaultCache.mtimeMs !== fileMtime(dbPath)) {
+    const res = kdbx.loadVault({ dbPath });
+    if (!res.ok || res.locked) {
+      invalidateVault();
+      return { ...res, status: st };
+    }
+    vaultCache = {
+      ...res,
+      byUuid: new Map(res.entries.map(e => [e.uuid, e])),
+    };
+  }
+  return { ok: true, locked: false, status: st, cache: vaultCache };
+}
+
+function publicEntry(e) {
+  const { password, ...rest } = e;
+  return { ...rest, hasPassword: Boolean(password) };
+}
+
+function findCachedEntry(ref) {
+  const v = getVault();
+  if (!v.cache) return null;
+  const key = ref && typeof ref === 'object' ? (ref.uuid || ref.path) : ref;
+  return v.cache.byUuid.get(key) || v.cache.entries.find(e => e.path === key) || null;
+}
+
+// ── Clipboard (cleared after 10 seconds, like KeePassXC) ────────────────────
+
+const CLIPBOARD_CLEAR_MS = 10000;
+let clipboardTimer = null;
+
+function copyToClipboard(text) {
+  const value = String(text || '');
+  clipboard.writeText(value);
+  clearTimeout(clipboardTimer);
+  clipboardTimer = setTimeout(() => {
+    // Only clear it if the user has not copied something else since.
+    try { if (clipboard.readText() === value) clipboard.clear(); } catch {}
+    if (win && !win.isDestroyed()) win.webContents.send('clipboard-cleared');
+  }, CLIPBOARD_CLEAR_MS);
+  return { ok: true, clearsInMs: CLIPBOARD_CLEAR_MS };
 }
 
 app.on('second-instance', () => {
@@ -99,12 +168,12 @@ app.setName('pass-manager');
 app.whenReady().then(() => {
   const iconPng = path.join(__dirname, 'icon.png');
   win = new BrowserWindow({
-    width: 980,
-    height: 660,
-    minWidth: 780,
-    minHeight: 520,
-    title: 'RobOS Pass Manager (KeePassXC .kdbx + Physical Key Studio)',
-    backgroundColor: '#0d1117',
+    width: 1180,
+    height: 760,
+    minWidth: 820,
+    minHeight: 540,
+    title: 'Pass Manager',
+    backgroundColor: '#2b2b2b',
     icon: fs.existsSync(iconPng) ? iconPng : path.join(__dirname, 'icon.svg'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -193,31 +262,134 @@ ipcMain.handle('enroll-hardware-key', async (_, opts = {}) => {
   });
 });
 
-ipcMain.handle('get-entry', async (_, entryPath) => {
+ipcMain.handle('load-vault', (_, opts = {}) => {
+  const v = getVault({ reload: Boolean(opts && opts.reload) });
+  if (!v.cache) return v;
+  const c = v.cache;
+  return {
+    ok: true,
+    locked: false,
+    status: v.status,
+    databaseName: c.databaseName,
+    rootName: c.rootName,
+    groups: c.groups,
+    entries: c.entries.map(publicEntry),
+  };
+});
+
+// Full entry (password included) for the edit form, from memory.
+ipcMain.handle('get-entry', async (_, ref) => {
+  const e = findCachedEntry(ref);
+  if (e) return { ok: true, ...e, entry: { ...e } };
+  const entryPath = ref && typeof ref === 'object' ? ref.path : ref;
   return kdbx.getEntry({ dbPath: activeDbPath, entryPath });
 });
 
-ipcMain.handle('copy-entry', async (_, entryPath) => {
-  const res = kdbx.getEntry({ dbPath: activeDbPath, entryPath });
-  if (!res.ok) return res;
-  clipboard.writeText(res.password || '');
+ipcMain.handle('reveal-all-passwords', () => {
+  const v = getVault();
+  if (!v.cache) return { ok: false, locked: true };
+  return { ok: true, passwords: Object.fromEntries(v.cache.entries.map(e => [e.uuid, e.password || ''])) };
+});
+
+ipcMain.handle('reveal-password', (_, ref) => {
+  const e = findCachedEntry(ref);
+  return e ? { ok: true, password: e.password || '' } : { ok: false, error: 'Entry not found.' };
+});
+
+const COPY_FIELDS = { username: 'username', password: 'password', url: 'url', notes: 'notes', title: 'title' };
+
+ipcMain.handle('copy-field', (_, { ref, field } = {}) => {
+  const e = findCachedEntry(ref);
+  if (!e) return { ok: false, error: 'Entry not found.' };
+  const key = COPY_FIELDS[field];
+  if (!key) return { ok: false, error: `Unknown field: ${field}` };
+  if (!e[key]) return { ok: false, empty: true, error: `This entry has no ${field}.` };
+  return copyToClipboard(e[key]);
+});
+
+ipcMain.handle('copy-entry', async (_, ref) => {
+  const e = findCachedEntry(ref);
+  if (!e) return { ok: false, error: 'Entry not found.' };
+  return copyToClipboard(e.password || '');
+});
+
+ipcMain.handle('copy-text', async (_, text) => copyToClipboard(text));
+
+ipcMain.handle('open-url', async (_, ref) => {
+  const e = findCachedEntry(ref);
+  let url = String((e && e.url) || '').trim();
+  if (!url) return { ok: false, error: 'This entry has no URL.' };
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = `https://${url}`;
+  if (!/^(https?|ftp|ssh|mailto):/i.test(url)) return { ok: false, error: 'Only web, mail, ssh and ftp links can be opened.' };
+  await shell.openExternal(url);
   return { ok: true };
 });
 
-ipcMain.handle('copy-text', async (_, text) => {
-  clipboard.writeText(String(text || ''));
+ipcMain.handle('window-action', (_, action) => {
+  if (!win || win.isDestroyed()) return { ok: false };
+  if (action === 'minimize') win.minimize();
+  else if (action === 'quit') app.quit();
   return { ok: true };
 });
 
 ipcMain.handle('save-entry', async (_, opts = {}) => {
-  return afterChange(kdbx.saveEntry({
-    dbPath: activeDbPath,
-    entryPath: opts.entryPath,
+  const splitPath = (p) => {
+    const i = String(p).lastIndexOf('/');
+    return i >= 0 ? [p.slice(0, i), p.slice(i + 1)] : ['', String(p)];
+  };
+  const fields = {
     username: opts.username || '',
     password: opts.password || opts.value || '',
     url: opts.url || '',
     notes: opts.notes || '',
-  }));
+  };
+  const v = vaultCache && vaultCache.dbPath === path.resolve(activeDbPath) ? vaultCache : null;
+  let entryPath = opts.entryPath;
+  let newTitle = '';
+  let relocated = false;
+
+  // Editing an entry whose title or group changed. A new title alone goes into the same
+  // `edit` run; a new group needs `mv` first. Both keep the entry's UUID and history.
+  if (opts.originalPath && opts.originalPath !== entryPath) {
+    const [fromGroup] = splitPath(opts.originalPath);
+    const [toGroup, toTitle] = splitPath(entryPath);
+    if (fromGroup === toGroup) {
+      newTitle = toTitle;
+      entryPath = opts.originalPath;
+    } else {
+      const moved = kdbx.relocateEntry({
+        dbPath: activeDbPath,
+        from: opts.originalPath,
+        title: toTitle,
+        group: toGroup,
+        knownGroupExists: Boolean(v && (!toGroup || v.groups.some(g => g.path === toGroup))),
+      });
+      if (!moved.ok) return afterChange(moved);
+      entryPath = moved.entryPath;
+      relocated = true;
+    }
+  }
+
+  // What the in-memory vault already knows saves keepassxc-cli runs (each one derives the key).
+  const known = {};
+  if (v) {
+    const [group] = splitPath(entryPath);
+    known.knownExists = relocated || v.entries.some(e => e.path === entryPath);
+    known.knownGroupExists = relocated || !group || v.groups.some(g => g.path === group);
+  }
+  const res = kdbx.saveEntry({ ...known, ...fields, newTitle, dbPath: activeDbPath, entryPath });
+  if (!res.ok) return afterChange(res);
+
+  // An edit of an entry we hold in memory: patch it there instead of re-reading the file.
+  const cached = v && !relocated && res.updated ? v.entries.find(e => e.path === entryPath) : null;
+  if (cached) {
+    const [group, title] = splitPath(res.entryPath);
+    Object.assign(cached, fields, { title, name: title, group, path: res.entryPath, modified: new Date().toISOString() });
+    v.mtimeMs = fileMtime(v.dbPath);
+    scheduleAutoSync();
+    return res;
+  }
+  return afterChange(res);
 });
 
 // Backward-compatible IPC aliases
@@ -291,8 +463,9 @@ ipcMain.handle('get-lock-status', () => {
   return { locked: st.locked, status: st };
 });
 
-ipcMain.handle('lock-store', () => {
-  const res = kdbx.lockDatabase({ dbPath: activeDbPath });
+ipcMain.handle('lock-store', (_, opts = {}) => {
+  invalidateVault();
+  const res = kdbx.lockDatabase({ dbPath: opts && opts.all ? undefined : activeDbPath });
   return res;
 });
 
@@ -362,7 +535,10 @@ ipcMain.handle('import-database', async (_, opts = {}) => {
     sameCredentials: Boolean(opts.sameCredentials),
     dryRun: Boolean(opts.dryRun),
   });
-  if (res.ok && res.changed) scheduleAutoSync();
+  if (res.ok && res.changed) {
+    invalidateVault();
+    scheduleAutoSync();
+  }
   return res;
 });
 
