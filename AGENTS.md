@@ -108,7 +108,7 @@ All apps are Electron + vanilla JavaScript (no React/Vue/Angular framework overh
 | **Work Journal** | Git-backed developer journal with AI activity feed |
 | **Group Manager** | Manage organizations, teams, enterprise directory sync (Okta, Azure AD SCIM, LDAP), company bootstrap, and Team Topologies |
 | **App Wizard** | Greenfield application scaffolding and brownfield codebase ingestion wizard across 9 multi-app archetypes |
-| **Pass Manager** | GUI for GPG-encrypted password store |
+| **Pass Manager** | KeePassXC (`.kdbx`) vault with YubiKey FIDO2 touch unlock, Quick Import All from another `.kdbx` (`keepassxc-cli merge`, dry-run preview), and RobOS Server sync: the RobOS Pass Sync CRUD service (`:19237`, `packages/pass-manager/server`) stores encrypted `.kdbx` revisions and desktops merge concurrent edits (`robos-lib/kdbx-sync.js`). The server can also mirror each vault to a `.kdbx` in Google Drive for phone KeePass apps (`server/drive-mirror.cjs`, using the Cloud Accounts Google sign-in on the server). It imports phone edits and leaves diverged copies for a desktop to merge |
 | **Workflow Studio** | Workflow and issue lifecycle management |
 | **Agent Scheduler** | Background cron-based AI agent jobs |
 | **Task Servers** | Jira / GitHub task server configuration |

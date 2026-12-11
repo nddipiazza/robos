@@ -17,6 +17,7 @@
  *     the 403 rateLimitExceeded (domain usageLimits, status PERMISSION_DENIED) Drive
  *     returns when the OAuth client's quota is used up. `retryAfter` sets Retry-After.
  *   - GET /drive/v3/about returns the signed-in user and a storage quota.
+ *   - files carry md5Checksum (binary files only), like the real Drive.
  *
  *   const drive = await startMockDrive({ users: { 'tok-alex': 'alex@example.com' } });
  *   process.env.ROBOS_GDRIVE_API_BASE = drive.url;
@@ -61,6 +62,8 @@ function startMockDrive({ users = {}, port = 0, inheritDelayMs = 0 } = {}) {
     return {
       kind: 'drive#file', id: f.id, name: f.name, mimeType: f.mimeType, parents: f.parents,
       size: f.content ? String(f.content.length) : undefined, modifiedTime: f.modifiedTime,
+      // Real Drive reports md5Checksum for binary (non-Google-Docs) files.
+      md5Checksum: f.content && f.mimeType !== FOLDER ? crypto.createHash('md5').update(f.content).digest('hex') : undefined,
       owners: [{ emailAddress: f.owner, displayName: f.owner.split('@')[0] }],
     };
   }

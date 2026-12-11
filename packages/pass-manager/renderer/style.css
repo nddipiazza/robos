@@ -503,3 +503,159 @@ body {
 .setup-desc { color: #8b949e; font-size: 12.5px; text-align: center; margin-bottom: 18px; }
 .setup-btn { width: 100%; margin-top: 10px; padding: 10px; font-size: 13.5px; }
 .setup-progress { color: #67e8f9; font-size: 12.5px; text-align: center; margin-top: 8px; }
+
+/* ── Quick Import All & RobOS Server Sync panels ─────────────────────────── */
+.wide-wrap { max-width: 700px; }
+.setup-title.left, .setup-desc.left { text-align: left; }
+.section-label {
+  color: #8b949e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 16px 0 8px;
+}
+.section-label.first { margin-top: 0; }
+.section-label.with-action { display: flex; align-items: center; justify-content: space-between; }
+.muted { color: #8b949e; font-size: 12px; padding: 6px 2px; }
+.btn-primary:disabled, .btn-secondary:disabled, .btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-row-spread { justify-content: flex-end; flex-wrap: wrap; }
+.checkbox-line.inline { margin-top: 6px; }
+
+.candidate-list, .remote-list { display: flex; flex-direction: column; gap: 6px; }
+.candidate-row, .remote-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.candidate-row.selected { border-color: #00bcd4; background: rgba(0, 188, 212, 0.08); }
+.candidate-main, .remote-main { flex: 1; min-width: 0; }
+.candidate-name, .remote-name { color: #e6edf3; font-size: 13px; font-weight: 600; }
+.candidate-sub, .remote-sub {
+  color: #8b949e;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.remote-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.pill {
+  display: inline-block;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.pill-ok { background: rgba(63, 185, 80, 0.15); color: #3fb950; }
+.pill-info { background: rgba(0, 188, 212, 0.15); color: #67e8f9; }
+.pill-warn { background: rgba(210, 153, 34, 0.18); color: #e3b341; }
+.pill-bad { background: rgba(248, 81, 73, 0.15); color: #f85149; }
+
+.file-pick-row { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+.file-path-box {
+  flex: 1;
+  min-width: 0;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 5px;
+  padding: 6px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-box {
+  margin-top: 14px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: #c9d1d9;
+}
+.result-title { font-weight: 700; color: #e6edf3; margin-bottom: 6px; }
+.result-summary { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.change-list {
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+}
+.change-list li { padding: 2px 0; color: #8b949e; }
+.change-list li .kind { display: inline-block; width: 78px; font-weight: 700; }
+.kind-created { color: #3fb950; }
+.kind-updated { color: #67e8f9; }
+.kind-relocated { color: #d2a8ff; }
+.kind-deleted { color: #f85149; }
+.kind-other { color: #8b949e; }
+
+.sync-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #484f58;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+.sync-dot.ok { background: #3fb950; }
+.sync-dot.busy { background: #67e8f9; animation: syncPulse 1s infinite; }
+@keyframes syncPulse { 50% { opacity: 0.3; } }
+.sync-dot.warn { background: #e3b341; }
+.sync-dot.bad { background: #f85149; }
+.sync-msg { font-size: 12px; margin-top: 10px; color: #67e8f9; }
+.sync-msg.bad { color: #f85149; }
+.sync-msg.ok { color: #3fb950; }
+.sync-link-info { font-size: 12.5px; color: #c9d1d9; line-height: 1.6; }
+.sync-link-info code { color: #67e8f9; }
+.rename-input { width: 60%; margin-right: 6px; padding: 3px 6px; font-size: 12.5px; }
+.form-row label.checkbox-line { text-transform: none; letter-spacing: normal; font-size: 12.5px; color: #e6edf3; font-weight: 400; }
+
+/* ── Google Drive mirror ─────────────────────────────────────────────────── */
+.label-actions { display: inline-flex; gap: 6px; text-transform: none; letter-spacing: normal; }
+.drive-box {
+  margin-top: 14px;
+  border-top: 1px solid rgba(0, 188, 212, 0.25);
+  padding-top: 4px;
+}
+.drive-hint { color: #8b949e; font-size: 12px; margin-bottom: 10px; line-height: 1.5; }
+.drive-sub { padding-left: 24px; margin-bottom: 6px; }
+.drive-form select {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  color: #c9d1d9;
+  font-size: 13px;
+  padding: 7px 9px;
+}
+.drive-status {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #c9d1d9;
+  line-height: 1.6;
+}
+.drive-status .drive-path { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #67e8f9; }
+.drive-incoming {
+  margin-top: 10px;
+  background: rgba(210, 153, 34, 0.1);
+  border: 1px solid rgba(210, 153, 34, 0.4);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #e3b341;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.drive-incoming span { flex: 1; }

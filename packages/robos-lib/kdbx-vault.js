@@ -971,6 +971,215 @@ function generatePassword({ length = 32, lower = true, upper = true, numeric = t
   }
 }
 
+// ── Quick Import All / Merge (keepassxc-cli merge) ──────────────────────────
+
+const KDBX_MAGIC = Buffer.from([0x03, 0xd9, 0xa2, 0x9a, 0x67, 0xfb, 0x4b, 0xb5]);
+
+/** True when the buffer starts with the KeePass 2.x (.kdbx) file signature. */
+function isKdbxBuffer(buf) {
+  return Buffer.isBuffer(buf) && buf.length >= KDBX_MAGIC.length && buf.subarray(0, KDBX_MAGIC.length).equals(KDBX_MAGIC);
+}
+
+function isKdbxFile(filePath) {
+  let fd = null;
+  try {
+    fd = fs.openSync(filePath, 'r');
+    const head = Buffer.alloc(KDBX_MAGIC.length);
+    const n = fs.readSync(fd, head, 0, head.length, 0);
+    return n === head.length && isKdbxBuffer(head);
+  } catch {
+    return false;
+  } finally {
+    if (fd !== null) try { fs.closeSync(fd); } catch {}
+  }
+}
+
+const MERGE_ACTIONS = [
+  [/^Creating missing\s+/i, 'created'],
+  [/^Relocating\s+/i, 'relocated'],
+  [/^Overwriting\s+/i, 'updated'],
+  [/^Synchronizing from (?:newer|older) source\s+/i, 'updated'],
+  [/^Deleting (?:child|orphan)\s+/i, 'deleted'],
+];
+
+/**
+ * Parse the change list keepassxc-cli merge prints (one tab-indented line per change),
+ * e.g. "\tCreating missing github [66372f7fd83d4595a56dd2d15963d021]".
+ */
+function parseMergeOutput(out) {
+  const changes = [];
+  for (const raw of String(out || '').split('\n')) {
+    if (!raw.startsWith('\t')) continue;
+    const text = raw.trim();
+    if (!text) continue;
+    let kind = 'other';
+    let rest = text;
+    for (const [re, k] of MERGE_ACTIONS) {
+      if (re.test(text)) { kind = k; rest = text.replace(re, ''); break; }
+    }
+    const m = rest.match(/^(.*?)\s*\[([0-9a-f]{32})\]$/i);
+    changes.push({
+      kind,
+      name: kind === 'other' ? '' : (m ? m[1] : rest),
+      uuid: m ? m[2].toLowerCase() : '',
+      text,
+    });
+  }
+  const summary = { created: 0, updated: 0, relocated: 0, deleted: 0, other: 0 };
+  for (const c of changes) summary[c.kind] += 1;
+  return { changes, summary };
+}
+
+/**
+ * Merge ("Quick Import All") every group and entry of another KeePassXC database into the
+ * unlocked target database. Entries are matched by UUID: new ones are created, newer
+ * copies overwrite older ones, moved ones are relocated and recorded deletions apply.
+ *
+ * Source credentials, in order of preference:
+ *   sameCredentials  → the source uses the target's master password
+ *   sourcePassword / sourceKeyFile
+ *   the source's own unlocked RobOS session (a vault already unlocked in Pass Manager)
+ */
+function mergeDatabase({
+  dbPath = getDefaultKdbxPath(),
+  sourcePath,
+  sourcePassword = '',
+  sourceKeyFile = '',
+  sameCredentials = false,
+  dryRun = false,
+  timeoutMs = 120000,
+} = {}) {
+  const resolved = path.resolve(dbPath);
+  if (!fs.existsSync(resolved)) {
+    return { ok: false, notInitialized: true, error: `Keystore file not found: ${resolved}` };
+  }
+  const secret = getUnlockedSecret(resolved);
+  if (!secret) return { ok: false, locked: true, error: 'Unlock the target keystore before importing into it.' };
+
+  if (!sourcePath) return { ok: false, error: 'Choose a .kdbx database to import from.' };
+  const source = path.resolve(sourcePath);
+  if (source === resolved) return { ok: false, error: 'Choose a different database: a keystore cannot import itself.' };
+  if (!fs.existsSync(source)) return { ok: false, error: `Source database not found: ${source}` };
+  if (!isKdbxFile(source)) return { ok: false, error: `Not a KeePass 2.x / KeePassXC database: ${path.basename(source)}` };
+  if (sourceKeyFile && !fs.existsSync(sourceKeyFile)) {
+    return { ok: false, error: `Key file not found: ${sourceKeyFile}` };
+  }
+
+  let sourceSecret = sourcePassword;
+  let credentialSource = 'password';
+  if (sameCredentials) {
+    credentialSource = 'same';
+  } else if (!sourcePassword && !sourceKeyFile) {
+    const sessionSecret = getUnlockedSecret(source);
+    if (sessionSecret) {
+      sourceSecret = sessionSecret;
+      credentialSource = 'session';
+    } else {
+      return {
+        ok: false,
+        needsSourceCredentials: true,
+        error: `Enter the master password (or key file) of ${path.basename(source)}, or choose "It uses the same master password".`,
+      };
+    }
+  } else if (!sourcePassword) {
+    credentialSource = 'key-file';
+  }
+
+  const args = ['merge'];
+  if (dryRun) args.push('--dry-run');
+  if (sameCredentials) {
+    args.push('-s');
+  } else {
+    if (sourceKeyFile) args.push('--key-file-from', path.resolve(sourceKeyFile));
+    if (!sourceSecret && sourceKeyFile) args.push('--no-password-from');
+  }
+  args.push(resolved, source);
+
+  let stdin = `${secret}\n`;
+  if (!sameCredentials && sourceSecret) stdin += `${sourceSecret}\n`;
+
+  let out = '';
+  try {
+    out = runKeepassCli(args, stdin, timeoutMs);
+  } catch (e) {
+    const msg = (e.stderr || e.stdout || e.message || '').toString().replace(/Enter password to unlock[^\n]*\n?/g, '').trim();
+    if (/invalid credentials|wrong key|HMAC mismatch/i.test(msg)) {
+      return {
+        ok: false,
+        needsSourceCredentials: true,
+        error: credentialSource === 'same'
+          ? `${path.basename(source)} uses a different master password. Untick "It uses the same master password" and enter it.`
+          : `The master password or key file for ${path.basename(source)} is incorrect.`,
+      };
+    }
+    return { ok: false, error: msg ? `keepassxc-cli merge failed: ${msg}` : 'keepassxc-cli merge failed.' };
+  }
+
+  const { changes, summary } = parseMergeOutput(out);
+  const changed = changes.length > 0 && !dryRun && /Successfully merged/i.test(out);
+  return {
+    ok: true,
+    dryRun: Boolean(dryRun),
+    changed,
+    wouldChange: changes.length > 0,
+    changes,
+    summary,
+    credentialSource,
+    dbPath: resolved,
+    sourcePath: source,
+    message: dryRun
+      ? (changes.length ? `${changes.length} change(s) would be imported from ${path.basename(source)}.` : `${path.basename(source)} has nothing new to import.`)
+      : (changed ? `Imported ${changes.length} change(s) from ${path.basename(source)}.` : `${path.basename(source)} had nothing new to import.`),
+  };
+}
+
+/**
+ * Other .kdbx databases the user can import from: recent databases plus any *.kdbx in the
+ * vault directory, flagged with whether they are already unlocked (1-click import).
+ */
+function listImportCandidates({ dbPath = getDefaultKdbxPath() } = {}) {
+  const active = path.resolve(dbPath);
+  const seen = new Set([active]);
+  const candidates = [];
+  const sessions = readVolatileSessions();
+  const add = (p) => {
+    const resolved = path.resolve(p);
+    if (seen.has(resolved)) return;
+    seen.add(resolved);
+    if (!fs.existsSync(resolved) || !isKdbxFile(resolved)) return;
+    let sizeBytes = 0;
+    let modifiedAt = null;
+    try {
+      const st = fs.statSync(resolved);
+      sizeBytes = st.size;
+      modifiedAt = st.mtime.toISOString();
+    } catch {}
+    candidates.push({
+      dbPath: resolved,
+      dbFileName: path.basename(resolved),
+      sizeBytes,
+      modifiedAt,
+      unlocked: Boolean(sessions[resolved]),
+      hasFido2Binding: Boolean(loadFido2Binding(resolved)),
+    });
+  };
+
+  const settingsFile = path.join(getDefaultVaultDir(), 'vault-settings.json');
+  try {
+    const st = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    for (const p of st.recentDatabases || []) add(p);
+  } catch {}
+  for (const p of Object.keys(sessions)) add(p);
+  for (const dir of [getDefaultVaultDir(), path.dirname(active)]) {
+    try {
+      for (const name of fs.readdirSync(dir)) {
+        if (name.toLowerCase().endsWith('.kdbx')) add(path.join(dir, name));
+      }
+    } catch {}
+  }
+  return { ok: true, dbPath: active, candidates };
+}
+
 function getDatabaseInfo({ dbPath = getDefaultKdbxPath() } = {}) {
   const resolved = path.resolve(dbPath);
   const secret = getUnlockedSecret(resolved);
@@ -1010,4 +1219,10 @@ module.exports = {
   moveEntry,
   generatePassword,
   getDatabaseInfo,
+  isKdbxBuffer,
+  isKdbxFile,
+  parseMergeOutput,
+  mergeDatabase,
+  importFromDatabase: mergeDatabase,
+  listImportCandidates,
 };
