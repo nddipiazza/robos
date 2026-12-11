@@ -28,7 +28,7 @@ if (id) {
     const native = integration({ locations, executable, host: path.dirname(__filename), packaged: app.isPackaged, shell });
     // Questions are asked inside the window, never in native dialogs: those block the window,
     // look foreign on GNOME and can't be driven by tests or by an agent operating the app.
-    const pendingAsks = new Map(); let askCount = 0;
+    const pendingAsks = new Map(); let askCount = 0, defaultsRunning = false, closing = false;
     function ask({ message, detail = '', buttons = ['OK'], cancelId = 0, danger = false }) {
       if (!window || window.isDestroyed()) return Promise.resolve(cancelId);
       const id = ++askCount;
@@ -91,7 +91,12 @@ if (id) {
         // Run from a clone (App Manager *FS), a developer picks their apps in Run from source.
         if (process.env.ROBOS_SOURCE_APP || activeApps(locations.root).length) return;
         let ids = [];
+        // A background install the person didn't start: closing the window cancels it (it is
+        // retried next launch) instead of refusing to close.
+        defaultsRunning = true;
         try { ids = await manager.installDefaults(); } catch (error) { logger.warn({ err: error }, 'Could not install default apps'); return; }
+        finally { defaultsRunning = false; }
+        if (closing) return;
         if (!ids.length) return;
         const labels = ids.map(id => manager.installed[id]?.label || id).join(', ');
         if (!window.isDestroyed()) window.webContents.send('manager:notice', `${labels} installed. Back up your RobOS settings, libraries and watch history to Google Drive there.`);
@@ -173,7 +178,17 @@ if (id) {
       window.webContents.on('will-navigate', event => event.preventDefault());
       manager.on('state', state => { if (!window.isDestroyed()) window.webContents.send('manager:state', state); });
       manager.on('progress', value => { if (!window.isDestroyed()) window.webContents.send('manager:progress', value); });
-      window.on('close', event => { if (manager.busy) { event.preventDefault(); window.webContents.send('manager:notice', 'Wait for the operation to finish or cancel the download before closing.'); } });
+      window.on('close', event => {
+        if (!manager.busy) return;
+        event.preventDefault();
+        if (defaultsRunning) {
+          closing = true; manager.cancel();
+          const done = () => { if (!manager.busy) { manager.off('state', done); if (!window.isDestroyed()) window.close(); } };
+          manager.on('state', done); done();
+          return;
+        }
+        window.webContents.send('manager:notice', 'Wait for the operation to finish or cancel the download before closing.');
+      });
       await window.loadFile(path.join(__dirname, 'renderer/index.html'));
       try {
         const { registerSnapshotIPC, startDebugServer } = require('/usr/local/share/robos/robos-lib/dom-snapshot');

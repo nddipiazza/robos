@@ -87,7 +87,12 @@ let _theaterServer = null;
 let _tunnelChild = null;
 const _playerWindows = new Map();
 
-function apiRequest(method, apiPath, body = null) {
+// Resolves once the theater server is listening (or found already running). The window opens
+// first; API calls from it wait here instead of failing while the server starts.
+let theaterServerReady = Promise.resolve();
+
+async function apiRequest(method, apiPath, body = null) {
+  await theaterServerReady;
   return new Promise((resolve, reject) => {
     const payload = body ? Buffer.from(JSON.stringify(body), 'utf8') : null;
     const req = http.request(
@@ -264,9 +269,12 @@ ipcMain.handle('theater:capture-player-window', async (_e, { uid, savePath }) =>
   return { ok: true, bytes: png.length, state };
 });
 
-app.whenReady().then(async () => {
-  await ensureTheaterServerRunning();
-  await _tvBridge.ensurePortalStarted();
+app.whenReady().then(() => {
+  // Open the window right away. Starting the servers (TLS certificate, LAN listeners, the TV
+  // portal) can take a while on some machines and must not hold the window back; the TV
+  // portal is also started on demand when casting.
+  theaterServerReady = ensureTheaterServerRunning();
+  _tvBridge.ensurePortalStarted().catch(() => {});
   createWindow();
 });
 
