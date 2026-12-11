@@ -69,8 +69,8 @@ keywords: "The Skill Commons, AI data center energy, local AI models, reusable c
         </ul>
       </div>
       <figure class="fig-card" style="margin:0">
-        <a href="{{ '/assets/future/assembler-loop.svg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/future/ai/assembler-loop.jpg' | relative_url }}" alt="Five steps. You describe the job in plain language. The small model breaks it into smaller jobs and looks each one up, company knowledge first and then the catalog. Machines then check that the pieces fit and run each piece's own tests. If nothing matches, a person or an AI builds that one piece once, it passes the gate and joins the catalog, and the lookup runs again." width="1600" height="893"></a>
-        <figcaption>The model proposes. Machines check. <a href="{{ '/assets/future/assembler-loop.svg' | relative_url }}" target="_blank" rel="noopener">View exact schematic (SVG)</a>.</figcaption>
+        <a href="{{ '/assets/future/assembler-loop.svg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/future/assembler-loop.svg' | relative_url }}" alt="Huge models build the tools once; small models wield them. On the everyday path, you describe the job in plain language, a small local model breaks it down and intelligently picks proven skills, CLI tools, connectors, workflows, UI blocks, and domain modules from your private company repo first and then the global repo of AI-generated skills and tools. Deterministic machines check inputs, outputs, and permissions and run the compiled tools with their own tests — no huge LLM is needed to build the product. Only when a piece does not exist yet does a huge frontier LLM or human engineer build that one missing piece once; it passes the verification gate and joins the global repo for everyone to reuse." width="1600" height="1004"></a>
+        <figcaption>The model proposes. Machines check. <a href="{{ '/assets/future/assembler-loop.svg' | relative_url }}" target="_blank" rel="noopener">Open full size (SVG)</a>.</figcaption>
       </figure>
     </div>
   </div>
