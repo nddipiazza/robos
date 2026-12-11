@@ -230,45 +230,154 @@ function workedExample(T) {
 // ───────────────────────────── Figure 3 · The assembler loop ─────────────────────────────
 function assemblerLoop(T) {
   const k = kit(T);
-  const W = 1600, H = 660;
+  const W = 1600, H = 1004;
   let s = '';
-  s += k.text(40, 62, 'HOW A SMALL MODEL ASSEMBLES AN APP', { size: 22, weight: 700, fill: T.accent, ls: 3 });
-  s += k.text(40, 114, 'The model proposes. Machines check.', { size: 46, weight: 800 });
 
+  // Header
+  s += k.text(44, 52, 'THE ASSEMBLER LOOP · SMALL LOCAL MODEL + GLOBAL REPO', { size: 19, weight: 700, fill: T.accent, ls: 2.6 });
+  s += k.text(44, 104, 'Huge models build the tools once. Small models wield them.', { size: 42, weight: 800 });
+  s += k.text(44, 142, 'A small local model intelligently combines verified products from the global repo — without an LLM rebuilding the product.', { size: 19.5, fill: T.muted, weight: 500 });
+
+  // Top role brackets (above cards so bottom of step 3 stays clear for repo connectors)
+  const w = 272, gap = 38, x0 = 44, y = 216, h = 204;
+  const cx = (i) => x0 + i * (w + gap) + w / 2;
+  const topBracket = (xa, xb, label, c) =>
+    k.text((xa + xb) / 2, 188, label, { size: 16, weight: 800, fill: c, anchor: 'middle', ls: 1.0 }) +
+    k.path(`M${xa} 208 V198 H${xb} V208`, { stroke: c, sw: 2.6 });
+
+  s += k.text(cx(0), 192, 'YOUR GOAL', { size: 16, weight: 700, fill: T.muted, anchor: 'middle', ls: 1.8 });
+  s += topBracket(x0 + (w + gap) + 6, x0 + 2 * (w + gap) + w - 6, 'SMALL LOCAL MODEL · INTELLIGENTLY SELECTS & WIRES', T.accent);
+  s += topBracket(x0 + 3 * (w + gap) + 6, x0 + 4 * (w + gap) + w - 6, 'MACHINES VERIFY & RUN · NO LLM BUILDING CODE', T.ok);
+
+  // Top row: 5 everyday execution steps
   const stages = [
-    ['person', 'You describe\nthe job', 'in plain language', T.text],
-    ['chip', 'The model breaks\nit down', 'into smaller jobs', T.accent],
-    ['search', 'It looks up\neach job', 'your company first,\nthen the catalog', T.accent],
-    ['shield', 'Machines check\nthe fit', 'do the inputs and\noutputs match?', T.ok],
-    ['check', 'Pieces run\ntheir own tests', 'every skill ships\nwith its tests', T.ok],
+    ['person', 'You describe\nthe job', 'in plain language —\nwhat you need done', T.text],
+    ['chip', 'Small model\nplans wiring', 'splits into tasks; writes\nwiring, not raw code', T.accent],
+    ['search', 'Picks proven\nproducts', 'intelligently selects\ntested skills & tools', T.accent],
+    ['shield', 'Machines check\nthe fit', 'inputs, outputs &\npermissions verified', T.ok],
+    ['check', 'Compiled tools\nrun & pass', 'native speed, own tests;\nno huge LLM needed', T.ok],
   ];
-  const w = 270, gap = 40, x0 = 45, y = 190, h = 214;
+  const arrowColors = [
+    [T.muted, 'muted'],
+    [T.accent, 'accent'],
+    [T.ok, 'ok'],
+    [T.ok, 'ok'],
+  ];
   stages.forEach(([ic, title, sub, c], i) => {
     const x = x0 + i * (w + gap);
-    s += k.box(x, y, w, h, { r: 20, fill: T.panel, stroke: c === T.text ? T.line : c, sw: 2.6 });
-    s += k.circle(x + 36, y + 36, 20, { fill: c === T.text ? T.line : c });
-    s += k.text(x + 36, y + 36, String(i + 1), { size: 22, weight: 800, anchor: 'middle', vcenter: true, fill: c === T.text ? T.text : T.onAccent });
-    s += k.icon(ic, x + w - 72, y + 16, 44, c === T.text ? T.muted : c);
-    s += k.text(x + 24, y + 106, title, { size: 25, weight: 800, lh: 1.15 });
-    s += k.text(x + 24, y + 170, sub, { size: 20, fill: T.muted, lh: 1.25 });
-    if (i < stages.length - 1) s += k.line(x + w + 4, y + h / 2, x + w + gap - 4, y + h / 2, { stroke: T.muted, sw: 3, arrow: 'muted' });
+    const stroke = c === T.text ? T.line : c;
+    s += k.box(x, y, w, h, { r: 20, fill: T.panel, stroke, sw: 2.6 });
+    s += k.circle(x + 34, y + 34, 19, { fill: stroke });
+    s += k.text(x + 34, y + 34, String(i + 1), { size: 21, weight: 800, anchor: 'middle', vcenter: true, fill: c === T.text ? T.text : T.onAccent });
+    s += k.icon(ic, x + w - 66, y + 14, 42, c === T.text ? T.muted : c);
+    s += k.text(x + 22, y + 98, title, { size: 23, weight: 800, lh: 1.18 });
+    s += k.text(x + 22, y + 158, sub, { size: 17.5, fill: T.muted, lh: 1.28 });
+    if (i < stages.length - 1) {
+      const [ac, am] = arrowColors[i];
+      s += k.line(x + w + 4, y + h / 2, x + w + gap - 4, y + h / 2, { stroke: ac, sw: 3, arrow: am });
+    }
   });
-  const xe = x0 + 4 * (w + gap) + w;
-  // brackets: who does what
-  const bracket = (xa, xb, label, c) => k.path(`M${xa} 424 V436 H${xb} V424`, { stroke: c, sw: 3 }) + k.text((xa + xb) / 2, 470, label, { size: 21, weight: 800, fill: c, anchor: 'middle', ls: 1.5 });
-  s += bracket(x0 + (w + gap) + 6, x0 + 2 * (w + gap) + w - 6, "THE MODEL'S JOB", T.accent);
-  s += bracket(x0 + 3 * (w + gap) + 6, xe - 6, 'THE MACHINES\' JOB · NO GUESSING', T.ok);
-  // gap loop
-  const gx = x0 + 2 * (w + gap), gy = 506;
-  s += k.box(gx - 150, gy, w + 300, 108, { r: 20, fill: T.neuSoft, stroke: T.neu, sw: 2.6, dash: '9 6' });
-  s += k.icon('gap', gx - 130, gy + 30, 44, T.neu);
-  s += k.text(gx - 66, gy + 38, 'Nothing matches?', { size: 24, weight: 800, fill: T.neu });
-  s += k.text(gx - 66, gy + 68, 'A person or an AI builds that one piece, once.', { size: 20, fill: T.text });
-  s += k.text(gx - 66, gy + 92, 'It passes the gate and joins the catalog.', { size: 20, fill: T.muted });
-  s += k.path(`M${gx + 135} ${gy} V${y + h + 2}`, { stroke: T.neu, sw: 3, arrow: 'neu', dash: '2 0' });
-  s += k.text(gx + 150, gy - 26, 'then look again', { size: 19, fill: T.neu, weight: 600 });
-  return k.svg(W, H, s, 'How a small local model assembles an app',
-    'Five steps. You describe the job in plain language. The small model breaks it into smaller jobs and looks each one up, company knowledge first and then the catalog. Machines then check that the pieces fit and run each piece\'s own tests. If nothing matches, a person or an AI builds that one piece once, it passes the gate and joins the catalog, and the lookup runs again.');
+
+  // ── Lower plane: Private Repo (left) + Global Repo (center) + Rare Build-Once (right)
+  const py = 524, ph = 364;
+  const privX = 44, privW = 280;
+  const globX = 356, globW = 748;
+  const missX = 1172, missW = 384;
+
+  // Connector highway (y: 420..524, zero crossings)
+  const step3Center = cx(2); // 800
+  const privMid = privX + privW / 2; // 184
+  const missMid = missX + missW / 2; // 1364
+
+  // 1st: Private Repo -> Step 3 (violet)
+  s += k.path(`M${privMid} ${py} V458 H694 V${y + h + 4}`, { stroke: T.private, sw: 3, arrow: 'private' });
+  s += k.text(440, 446, '1st · check private company tools', { size: 16, weight: 700, fill: T.private, anchor: 'middle' });
+
+  // 2nd: Global Repo -> Step 3 (bold cyan primary supply path)
+  s += k.line(step3Center, py, step3Center, y + h + 4, { stroke: T.accent, sw: 4.5, arrow: 'accent' });
+  s += k.pill(step3Center, 488, '2ND · WIELD VERIFIED TOOLS · NO CODEGEN', { size: 14, fill: T.panel, stroke: T.accent, color: T.accent, ls: 0.6, wide: true });
+
+  // Rare gap: Step 3 -> Missing? Build Once (amber dashed)
+  s += k.path(`M906 ${y + h} V458 H${missMid} V${py - 4}`, { stroke: T.neu, sw: 3, dash: '8 5', arrow: 'neu' });
+  s += k.text(1135, 446, 'nothing matches? build just that 1 piece', { size: 16, weight: 700, fill: T.neu, anchor: 'middle' });
+
+  // Left panel: Private Company Repo
+  s += k.box(privX, py, privW, ph, { r: 22, fill: T.privateSoft, stroke: T.private, sw: 2.4 });
+  s += k.icon('graph', privX + 20, py + 20, 34, T.private);
+  s += k.text(privX + 64, py + 43, 'PRIVATE REPO', { size: 18, weight: 800, fill: T.private, ls: 1.4 });
+  s += k.text(privX + 22, py + 78, "Your company's shelf", { size: 19, weight: 700 });
+  s += k.text(privX + 22, py + 102, 'Checked first · stays local', { size: 15.5, fill: T.muted });
+  s += k.brick(privX + 24, py + 136, privW - 48, 76, { label: 'Internal APIs & Data', tag: 'private · schemas', size: 17.5, color: T.private, soft: T.privateSoft });
+  s += k.brick(privX + 24, py + 236, privW - 48, 76, { label: 'Company Policies', tag: 'private · rules', size: 17.5, color: T.private, soft: T.privateSoft });
+  s += k.text(privX + privW / 2, py + 342, 'Never sent to cloud LLMs', { size: 15.5, weight: 600, fill: T.private, anchor: 'middle' });
+
+  // Center panel: GLOBAL REPO OF AI-GENERATED SKILLS & TOOLS
+  s += k.box(globX, py, globW, ph, { r: 22, fill: T.panel, stroke: T.accent, sw: 3 });
+  s += k.icon('globe', globX + 22, py + 18, 36, T.accent);
+  s += k.text(globX + 66, py + 43, 'GLOBAL REPO · AI-GENERATED SKILLS & TOOLS', { size: 16.5, weight: 800, fill: T.accent, ls: 0.7 });
+  s += k.text(globX + globW - 26, py + 43, 'mirrored locally', { size: 14.5, weight: 600, fill: T.muted, anchor: 'end' });
+  s += k.text(globX + 26, py + 78, 'Products built once by huge models & engineers — compiled, tested & reused.', { size: 16, fill: T.text, weight: 500 });
+
+  // 2x3 brick grid of compiled AI-generated products
+  const repoBricks = [
+    ['Skills', 'auth · tax · tz'],
+    ['CLI & Data Tools', 'pdf · csv · img'],
+    ['API Connectors', 'sms · sql · hooks'],
+    ['Workflow Blocks', 'retry · queue · log'],
+    ['UI & Reports', 'charts · forms'],
+    ['Domain Modules', 'pos · crm · bills'],
+  ];
+  const bw = 216, bh = 80, bgx = 24, bgy = 28;
+  repoBricks.forEach(([label, tag], idx) => {
+    const col = idx % 3, row = Math.floor(idx / 3);
+    const bx = globX + 26 + col * (bw + bgx);
+    const by = py + 114 + row * (bh + bgy);
+    s += k.brick(bx, by, bw, bh, { label, tag, size: 18.5, seal: true, color: T.accent, soft: T.accentSoft });
+  });
+  s += k.text(globX + globW / 2, py + 342, 'Typed · sandboxed · signed — small models call them instead of rewriting.', { size: 15, weight: 600, fill: T.muted, anchor: 'middle' });
+
+  // Right panel: Rare path — Huge Frontier LLM builds missing tool once
+  s += k.box(missX, py, missW, ph, { r: 22, fill: T.neuSoft, stroke: T.neu, sw: 2.6, dash: '9 6' });
+  s += k.icon('gap', missX + 20, py + 18, 36, T.neu);
+  s += k.text(missX + 64, py + 43, 'MISSING? BUILD ONCE', { size: 18.5, weight: 800, fill: T.neu, ls: 1.2 });
+  s += k.text(missX + 22, py + 76, 'Rare path — only when no tool exists yet.', { size: 15.5, fill: T.muted });
+
+  // Sub-box 1: Huge Frontier LLM or Engineer
+  const subX = missX + 22, subW = missW - 44;
+  s += k.box(subX, py + 96, subW, 108, { r: 16, fill: T.panel, stroke: T.neu, sw: 2 });
+  s += k.icon('cloud', subX + 14, py + 110, 32, T.neu);
+  s += k.icon('person', subX + 52, py + 110, 32, T.muted);
+  s += k.text(subX + 94, py + 132, 'Huge LLM / Engineer', { size: 18.5, weight: 800 });
+  s += k.text(subX + 16, py + 164, 'Heavy compute builds just that\nONE missing skill or tool.', { size: 15.5, fill: T.muted, lh: 1.26 });
+
+  // Down arrow between sub-box 1 and sub-box 2
+  s += k.line(missMid, py + 204, missMid, py + 230, { stroke: T.neu, sw: 3, arrow: 'neu' });
+
+  // Sub-box 2: Verification Gate
+  s += k.box(subX, py + 234, subW, 108, { r: 16, fill: T.panel, stroke: T.ok, sw: 2.2 });
+  s += k.icon('shield', subX + 14, py + 248, 32, T.ok);
+  s += k.text(subX + 56, py + 270, 'Verification Gate', { size: 18.5, weight: 800, fill: T.ok });
+  s += k.text(subX + 16, py + 302, 'Dedupe · sandbox tests pass ·\ncompiled & signed forever.', { size: 15.5, fill: T.text, lh: 1.26 });
+
+  // Horizontal arrow from Verification Gate -> Global Repo
+  const joinY = py + 288;
+  s += k.line(subX, joinY, globX + globW + 4, joinY, { stroke: T.ok, sw: 3.5, arrow: 'ok' });
+  s += k.text((globX + globW + missX) / 2, joinY - 28, 'joins\nrepo', { size: 14.5, weight: 800, fill: T.ok, anchor: 'middle', lh: 1.15 });
+
+  // ── Bottom contrast strip: Small Model vs Huge LLM
+  const by = 914, bh2 = 68;
+  s += k.box(44, by, 792, bh2, { r: 16, fill: T.accentSoft, stroke: T.accent, sw: 2 });
+  s += k.icon('chip', 64, by + 16, 36, T.accent);
+  s += k.text(114, by + 29, 'SMALL LOCAL MODEL · EVERYDAY WORK', { size: 15.5, weight: 800, fill: T.accent, ls: 1.2 });
+  s += k.text(114, by + 53, 'Intelligently selects & wires finished products — fast, private, zero rebuilding.', { size: 16.5, weight: 500 });
+
+  s += k.box(860, by, 696, bh2, { r: 16, fill: T.neuSoft, stroke: T.neu, sw: 2 });
+  s += k.icon('cloud', 880, by + 16, 36, T.neu);
+  s += k.text(930, by + 29, 'HUGE FRONTIER LLM · BUILD ONCE', { size: 15.5, weight: 800, fill: T.neu, ls: 1.2 });
+  s += k.text(930, by + 53, 'Invents a missing tool once — compiled into the global repo for all.', { size: 16.5, weight: 500 });
+
+  return k.svg(W, H, s, 'How a small local model wields the global repo of AI-generated skills and tools',
+    'Huge models build the tools once; small models wield them. On the everyday path, you describe the job in plain language, a small local model breaks it down and intelligently picks proven skills, CLI tools, connectors, workflows, UI blocks, and domain modules from your private company repo first and then the global repo of AI-generated skills and tools. Deterministic machines check inputs, outputs, and permissions and run the compiled tools with their own tests — no huge LLM is needed to build the product. Only when a piece does not exist yet does a huge frontier LLM or human engineer build that one missing piece once; it passes the verification gate and joins the global repo for everyone to reuse.');
 }
 
 // ───────────────────────────── Figure 4 · A skill's life ─────────────────────────────

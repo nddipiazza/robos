@@ -71,6 +71,7 @@ export function kit(T) {
     gap: (c) => `<rect x="8" y="14" width="32" height="20" rx="5" stroke-dasharray="5 5"/><path d="M24 20v8M20 24h8"/>`,
     cloud: (c) => `<path d="M14 36a9 9 0 0 1 1-18 11 11 0 0 1 21 3 7.5 7.5 0 0 1-1 15z"/>`,
     box: (c) => `<path d="M24 5l17 8v22l-17 8-17-8V13z"/><path d="M7 13l17 8 17-8M24 21v22"/>`,
+    globe: (c) => `<circle cx="24" cy="24" r="17"/><ellipse cx="24" cy="24" rx="8" ry="17"/><path d="M8 18h32M8 30h32"/>`,
   };
   k.icon = (name, x, y, s, color) =>
     `<g transform="translate(${x} ${y}) scale(${s / 48})" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICONS[name](color)}</g>`;

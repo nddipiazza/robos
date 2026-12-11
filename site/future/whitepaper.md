@@ -153,7 +153,7 @@ There is evidence that retrieval lets models cope with very large tool sets. Too
 ## 6. The assembler: what the small model actually does
 
 <figure class="fig">
-<img src="/assets/future/assembler-loop.svg" alt="Five steps. You describe the job in plain language. The small model breaks it into smaller jobs and looks each one up, company knowledge first and then the catalog. Machines then check that the pieces fit and run each piece's own tests. If nothing matches, a person or an AI builds that one piece once, it passes the gate and joins the catalog, and the lookup runs again." />
+<img src="/assets/future/assembler-loop.svg" alt="Huge models build the tools once; small models wield them. On the everyday path, you describe the job in plain language, a small local model breaks it down and intelligently picks proven skills, CLI tools, connectors, workflows, UI blocks, and domain modules from your private company repo first and then the global repo of AI-generated skills and tools. Deterministic machines check inputs, outputs, and permissions and run the compiled tools with their own tests — no huge LLM is needed to build the product. Only when a piece does not exist yet does a huge frontier LLM or human engineer build that one missing piece once; it passes the verification gate and joins the global repo for everyone to reuse." />
 <figcaption><strong>Figure 2.</strong> The assembly loop. The model's job is the two steps in the middle. Everything after it is checked mechanically.</figcaption>
 </figure>
 
