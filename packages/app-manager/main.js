@@ -73,7 +73,8 @@ if (id) {
       // First launch: install the default apps (RobOS Preferences) and open Preferences on
       // cloud backup, so connecting Google Drive is the first thing offered.
       async function setUpDefaults() {
-        if (activeApps(locations.root).length) return;
+        // Run from a clone (App Manager *FS), a developer picks their apps in Run from source.
+        if (process.env.ROBOS_SOURCE_APP || activeApps(locations.root).length) return;
         let ids = [];
         try { ids = await manager.installDefaults(); } catch (error) { logger.warn({ err: error }, 'Could not install default apps'); return; }
         if (!ids.length) return;
