@@ -33,14 +33,6 @@ keywords: "RobOS apps, app directory, desktop applications, Point of Sale, Auto 
       <span class="muted small">End-to-end applications built on the RobOS KGraph, verified by automated browser &amp; gameplay suites</span>
     </div>
     <div class="grid2" style="display:grid;gap:14px">
-      <a class="card app-card" href="{{ '/point-of-sale/' | relative_url }}" data-s="robos point of sale point-of-sale cash register retail cafe bar self-checkout kiosk barcode qr webcam scanner inventory open checkout api">
-        <img src="{{ '/assets/images/icons/point-of-sale.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
-        <div>
-          <h3>RobOS Point of Sale</h3>
-          <code class="app-pkg">Walkthrough · /point-of-sale/</code>
-          <p>Touchscreen cash register for retail stores, cafés and bars: self-checkout kiosk, barcode gun &amp; webcam QR scanning, cash drawer Z-reports and an open checkout API.</p>
-        </div>
-      </a>
       <a class="card app-card" href="{{ '/auto-center/' | relative_url }}" data-s="robos auto center auto-center vehicle owner maintenance invoice ocr nhtsa recall remedies repair shop floor profit reports">
         <img src="{{ '/assets/images/icons/auto-center.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
         <div>
@@ -119,6 +111,14 @@ keywords: "RobOS apps, app directory, desktop applications, Point of Sale, Auto 
           <h3>RobOS App Mesh (Zero-Trust P2P)</h3>
           <code class="app-pkg">P2P &amp; Streaming Guide · /p2p/</code>
           <p>Provider-agnostic Zero-Trust App &amp; IPC Port Mesh (built-in mTLS 1.3, OpenZiti, Tailscale, NetBird, WireGuard) to bridge RobOS app ports and stream 1080p/4K movies across PCs.</p>
+        </div>
+      </a>
+      <a class="card app-card" href="{{ '/point-of-sale/' | relative_url }}" data-s="robos point of sale point-of-sale cash register retail cafe bar self-checkout kiosk barcode qr webcam scanner inventory open checkout api">
+        <img src="{{ '/assets/images/icons/point-of-sale.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
+        <div>
+          <h3>RobOS Point of Sale</h3>
+          <code class="app-pkg">Walkthrough · /point-of-sale/</code>
+          <p>Touchscreen cash register for retail stores, cafés and bars: self-checkout kiosk, barcode gun &amp; webcam QR scanning, cash drawer Z-reports and an open checkout API.</p>
         </div>
       </a>
     </div>
