@@ -98,6 +98,16 @@ progress { accent-color: var(--accent); flex: 1; height: 5px; }
 .source-setup p { margin: 0; color: var(--secondary); }
 .source-setup code { font: 12px ui-monospace, "Ubuntu Mono", Consolas, monospace; }
 .source-setup .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: grid; place-items: center; z-index: 10; }
+.ask-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px 18px; width: min(460px, calc(100vw - 48px)); box-shadow: 0 12px 40px rgb(0 0 0 / .35); }
+.ask-card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+.ask-card p { margin: 0 0 18px; color: var(--secondary); white-space: pre-line; max-height: 50vh; overflow: auto; }
+.ask-card p:empty { display: none; }
+.ask-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.danger { background: #c42b1c; color: #fff; border-color: transparent; font-weight: 600; }
+.danger:hover { background: #c42b1c; filter: brightness(1.08); }
+.source-setup .path-row { display: flex; gap: 8px; width: 100%; }
+.source-setup input[type=text] { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid var(--button-border); border-radius: 5px; background: var(--surface); color: var(--text); font: 12px ui-monospace, "Ubuntu Mono", Consolas, monospace; }
 #smoke-caption { position: fixed; left: 210px; right: 28px; bottom: 92px; background: var(--surface); border: 1px solid var(--line); padding: 12px 18px; z-index: 5; }
 @media (max-width: 1050px) {
   aside { width: 160px; }

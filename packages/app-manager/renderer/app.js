@@ -2,7 +2,7 @@
 const api = window.robosManager, $ = id => document.getElementById(id);
 let state = { installed: {}, busy: false }, selected = new Set(), view = 'all', previewToken = 0;
 // Run from source: the clone, the clones found on this computer and each app's *FS entry.
-let source = { clone: null, candidates: [], apps: [] }, sourceBusy = false;
+let source = { clone: null, candidates: [], apps: [] }, sourceBusy = false, choosingClone = false;
 const bytes = n => n < 1024 ** 2 ? `${Math.ceil(n / 1024)} KB` : `${(n / 1024 ** 2).toFixed(1)} MB`;
 const notice = message => { $('notice').textContent = message; };
 const attempt = async work => { try { return await work(); } catch (error) { notice(error.message.replace(/^Error invoking remote method '[^']+': Error: /, '')); } };
@@ -31,12 +31,19 @@ function renderSourceSetup() {
   const panel = element('div', '', 'source-setup');
   panel.append(element('h2', 'Run apps from your RobOS clone'),
     element('p', 'Each app gets an "*FS" entry in the app grid that runs it straight from your git clone. After a git pull, open the app again to run the new code: nothing to reinstall. An app sets up its own dependencies the first time it opens, and again when a pull changes them.'));
+  const use = dir => changeSource(async () => { const value = await api.sourceUse(dir); choosingClone = false; return value; });
   const choices = element('div', '', 'choices');
-  for (const dir of source.candidates) { const button = element('button', `Use ${shortPath(dir)}`); button.disabled = sourceBusy; button.onclick = () => changeSource(() => api.sourceUse(dir)); choices.append(button); }
-  const pick = element('button', source.candidates.length ? 'Choose another folder…' : 'Choose your clone…'); pick.disabled = sourceBusy;
-  pick.onclick = () => changeSource(() => api.sourceUse()); choices.append(pick);
-  if (!source.candidates.length) panel.append(element('p', 'No clone found in ~/source, ~/src, ~/code or your home folder. Clone github.com/nddipiazza/robos, then choose it here.'));
-  panel.append(choices);
+  for (const dir of source.candidates) { const button = element('button', `Use ${shortPath(dir)}`); button.disabled = sourceBusy; button.onclick = () => use(dir); choices.append(button); }
+  if (!source.candidates.length) panel.append(element('p', 'No clone found in ~/source, ~/src, ~/code or your home folder. Clone github.com/nddipiazza/robos, then enter its folder here.'));
+  // A typed path, not a native folder picker: it stays in this window and anything can fill it in.
+  const row = element('div', '', 'path-row'), input = element('input'); input.type = 'text'; input.id = 'clone-path';
+  input.placeholder = '~/source/robos'; input.value = source.clone ? shortPath(source.clone) : ''; input.setAttribute('aria-label', 'Folder of your RobOS clone');
+  const go = element('button', 'Use this folder'); go.id = 'clone-use'; go.disabled = sourceBusy;
+  go.onclick = () => use(input.value); input.onkeydown = event => { if (event.key === 'Enter') go.click(); };
+  row.append(input, go);
+  if (source.candidates.length) panel.append(choices);
+  panel.append(row);
+  if (source.clone) { const cancel = element('button', 'Cancel', 'subtle'); cancel.onclick = () => { choosingClone = false; render(); }; panel.append(cancel); }
   $('tree').append(panel);
 }
 function checkbox(items) {
@@ -50,7 +57,7 @@ function render() {
   const open = new Map(Array.from($('tree').querySelectorAll('details')).map(node => [node.dataset.group, node.open]));
   $('tree').replaceChildren();
   const order = ['Everyday & business', 'Developer tools', 'AI & agents', 'Games & game tools', 'System & security'];
-  const apps = visible(), groups = [...new Set(apps.map(item => item.group))].sort((a, b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)) || a.localeCompare(b));
+  const apps = view === 'source' && choosingClone ? [] : visible(), groups = [...new Set(apps.map(item => item.group))].sort((a, b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)) || a.localeCompare(b));
   for (const group of groups) {
     const items = apps.filter(item => item.group === group), details = element('details'); details.open = open.get(group) ?? true; details.dataset.group = group;
     const summary = element('summary'), label = element('label');
@@ -85,11 +92,11 @@ function render() {
     }
     $('tree').append(details);
   }
-  if (view === 'source' && !source.clone) renderSourceSetup();
+  if (view === 'source' && (!source.clone || choosingClone)) renderSourceSetup();
   else if (!apps.length) $('tree').append(element('p', view === 'source' ? (sourceBusy ? 'Reading your clone…' : 'No apps match this view.') : state.catalog ? 'No apps match this view.' : 'The app catalog is unavailable. Use Refresh catalog to try again.', 'empty'));
   const fsCount = source.apps.filter(app => app.shortcut).length;
   $('source-count').textContent = fsCount ? fsCount : '';
-  $('source-bar').hidden = view !== 'source' || !source.clone; $('source-clone').textContent = source.clone ? shortPath(source.clone) : ''; $('source-clone').title = source.clone || '';
+  $('source-bar').hidden = view !== 'source' || !source.clone || choosingClone; $('source-clone').textContent = source.clone ? shortPath(source.clone) : ''; $('source-clone').title = source.clone || '';
   $('source-change').disabled = sourceBusy;
   $('source').classList.toggle('active', view === 'source');
   $('col-installed').textContent = view === 'source' ? '*FS entry' : 'Installed';
@@ -137,7 +144,20 @@ $('browse').onclick = () => { if (view === 'source') selected.clear(); view = 'a
 $('installed').onclick = () => { if (view === 'source') selected.clear(); view = 'installed'; render(); };
 $('updates').onclick = () => { if (view === 'source') selected.clear(); view = 'updates'; render(); };
 $('source').onclick = () => { if (view !== 'source') selected.clear(); view = 'source'; render(); changeSource(() => api.sourceState()); };
-$('source-change').onclick = () => changeSource(() => api.sourceUse());
+$('source-change').onclick = () => { choosingClone = true; render(); };
+// In-window questions (confirmations) instead of native dialogs.
+api.onAsk(({ id, message, detail, buttons, cancelId, danger }) => {
+  document.body.dataset.asks = Number(document.body.dataset.asks || 0) + 1;
+  $('ask-message').textContent = message; $('ask-detail').textContent = detail || '';
+  const reply = response => { $('ask').hidden = true; document.removeEventListener('keydown', escape); api.answer(id, response); };
+  const escape = event => { if (event.key === 'Escape') reply(cancelId); };
+  $('ask-buttons').replaceChildren(...buttons.map((text, index) => {
+    const button = element('button', text, index === cancelId || buttons.length === 1 ? (buttons.length === 1 ? 'primary' : '') : danger ? 'danger' : 'primary');
+    button.dataset.answer = index; button.onclick = () => reply(index); return button;
+  }));
+  document.addEventListener('keydown', escape);
+  $('ask').hidden = false; $('ask-buttons').querySelector(`[data-answer="${cancelId}"]`)?.focus();
+});
 $('select-all').onchange = () => { visible().forEach(item => $('select-all').checked ? selected.add(item.id) : selected.delete(item.id)); render(); };
 $('select-library').onclick = () => { selected = new Set(scope().map(item => item.id)); render(); };
 $('clear').onclick = () => { selected.clear(); render(); };

@@ -9,4 +9,5 @@ contextBridge.exposeInMainWorld('robosManager', { state: invoke('state'), refres
   install: invoke('install'), cancel: invoke('cancel'), uninstall: invoke('uninstall'), uninstallAll: invoke('uninstall-all'), launch: invoke('launch'), removeAll: invoke('remove-all'),
   sourceState: () => ipcRenderer.invoke('source:state'), sourceUse: dir => ipcRenderer.invoke('source:use', dir),
   sourceSet: (ids, on) => ipcRenderer.invoke('source:set', ids, on),
+  answer: (id, response) => ipcRenderer.invoke('manager:answer', id, response), onAsk: listen('ask'),
   onState: listen('state'), onProgress: listen('progress'), onNotice: listen('notice') });

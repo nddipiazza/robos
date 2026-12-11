@@ -117,6 +117,12 @@ function integration({ locations, executable, host, packaged, shell, platform = 
     fs.copyFileSync(path.join(__dirname, '../icon.png'), icon);
     fs.writeFileSync(path.join(locations.shortcuts, MANAGER_ENTRY), `[Desktop Entry]\nVersion=1.5\nType=Application\nName=RobOS App Manager\nComment=Choose, download, launch and remove RobOS apps\nTryExec=${desktopValue(locations.image)}\nExec=${quoteDesktop(locations.image)}\nIcon=${desktopValue(icon)}\nTerminal=false\nStartupNotify=true\nStartupWMClass=robos-app-manager\nCategories=Utility;\nKeywords=RobOS;\n`, { mode: 0o755 });
   }
-  return { shortcut, writeEntry, removeAll, installManager, pinManager, adoptSystemManager, removeManager };
+  // GNOME can drop a folder entry written before it has noticed the new .desktop file, so
+  // folder membership is re-applied once the Shell has caught up (after installs, at start).
+  function refreshFolder(items) {
+    if (platform === 'win32' || platform === 'darwin') return;
+    for (const item of items) if (item.kind === 'app' && ID.test(item.id)) desktop.addToFolder(managedEntry(item.id));
+  }
+  return { shortcut, writeEntry, refreshFolder, removeAll, installManager, pinManager, adoptSystemManager, removeManager };
 }
 module.exports = { integration, quoteDesktop };

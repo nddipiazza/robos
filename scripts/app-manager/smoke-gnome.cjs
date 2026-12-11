@@ -88,10 +88,9 @@ async function main() {
   const { _electron: electron } = require(path.join(repo, 'packages/app-manager/node_modules/playwright-core'));
   const startManager = async () => {
     const application = await electron.launch({ executablePath, args: [], timeout: 30000 });
-    await application.evaluate(({ dialog }, port) => {
+    await application.evaluate((_electron, port) => {
       const original = globalThis.fetch;
       globalThis.fetch = (url, options) => original(`http://127.0.0.1:${port}/${String(url).split('/').pop()}`, options);
-      dialog.showMessageBox = async () => ({ response: 1 });
     }, server.address().port);
     const window = await application.firstWindow(); await window.waitForSelector('#refresh');
     return { application, window };
@@ -153,7 +152,7 @@ async function main() {
     ({ application, window } = await startManager());
     const pinned = favorites().includes(MANAGER);
     const closedForRemoval = application.waitForEvent('close');
-    await window.locator('#remove-all').click(); await closedForRemoval;
+    await window.locator('#remove-all').click(); await window.locator('#ask [data-answer="1"]').click(); await closedForRemoval;
     // test-ubuntu-install.sh stands in for the password prompt and records the request.
     const elevated = process.env.ROBOS_PKEXEC_LOG && fs.readFileSync(process.env.ROBOS_PKEXEC_LOG, 'utf8').trim();
     if (process.env.ROBOS_PKEXEC_LOG && elevated !== 'apt-get remove -y robos-app-manager') throw new Error(`Unexpected package removal request: ${elevated}`);
