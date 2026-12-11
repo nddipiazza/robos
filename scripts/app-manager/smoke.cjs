@@ -55,7 +55,7 @@ async function main() {
     if (Object.keys(state.installed).join() !== 'smoke-one') throw new Error('An unselected app was installed');
     await narrate('The selected app is installed and has a native menu entry.');
     const locations = require('../../packages/app-manager/lib/paths.cjs').paths({ platform: process.platform, home: temporary, env });
-    const shortcut = process.platform === 'win32' ? path.join(locations.shortcuts, 'smoke-one/Sample Notes.lnk') :
+    const shortcut = process.platform === 'win32' ? path.join(locations.shortcuts, 'smoke-one/RobOS Sample Notes.lnk') :
       process.platform === 'darwin' ? path.join(locations.shortcuts, 'smoke-one.app') : path.join(locations.shortcuts, 'robos-managed-smoke-one.desktop');
     if (!fs.existsSync(shortcut)) throw new Error('Missing native menu entry');
     await window.screenshot({ path: path.join(output, 'installed.png') });
