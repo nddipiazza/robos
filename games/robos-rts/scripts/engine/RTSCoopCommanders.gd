@@ -874,6 +874,10 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 		return base_def
 	var cid := seat_commander_id(sim, owner_id)
 	if cid == "marshal_vale":
+		if unit_type == "field_armory":
+			var armory := base_def.duplicate()
+			armory["campaign_only"] = false
+			return armory
 		if unit_type == "workshop":
 			var d := base_def.duplicate(true)
 			d["trains"] = ["howitzer", "rail_skimmer", "sentinel_mine", "cinder_runner"]

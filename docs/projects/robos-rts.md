@@ -461,7 +461,7 @@ When a builder reaches an occupied site, friendly units step aside and then resu
 | Pioneer | Aether Tap | B → R | Z → W |
 | Pioneer | Provision Silo | B → S | Z → E |
 | Pioneer | Muster Hall | B → B | Z → A |
-| Pioneer | Field Armory (campaign) | B → E | Z → S |
+| Pioneer | Field Armory (campaign and Marshal Vale co-op) | B → E | Z → S |
 | Pioneer | Field Bunker (campaign) | B → U | Z → Z |
 | Pioneer | Sentry Turret | B → T | Z → X |
 | Pioneer | Workshop | V → F | X → A |

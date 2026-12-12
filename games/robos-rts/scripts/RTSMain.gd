@@ -1821,6 +1821,10 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 			_spawn_marker(placement["pos"], "move")
 		elif builders.is_empty() and primary_type() == "forager":
 			push_message("Select a Forager without a structure order.", "warn")
+		else:
+			push_message("Could not place the %s here." % RTSData.get_unit_def(sdef_id).name, "error")
+			if RTSAudio:
+				RTSAudio.play_ui("ui_error")
 
 # Validates a structure placement for the local player and snaps aether taps to vents.
 func placement_for(structure_id: String, wpos: Vector2) -> Dictionary:
