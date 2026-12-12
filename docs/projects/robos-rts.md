@@ -604,7 +604,7 @@ The Brood Nest supplies workers, ground troops and aircraft. Completed Nests spr
 | Brood Keeper | 125 / 25 | 2 | 145 | 0 | 9 | 8 | Ground and air defense plus Seed Clutch. |
 | Carapace Bulwark | 75 / 50 evolution | 3 | 235 | 0 | 24 | 2.2 | Evolved Crawler with bonus melee damage against Armored targets. |
 | Drift Sac | 100 | 0 | 115 | 0 | — | — | Unarmed flying scout that adds eight supply while alive. |
-| Needlewing | 100 / 100 | 2 | 90 | 0 | 9 | 9 | Fast ground-harassing aircraft. |
+| Needlewing | 100 / 100 | 2 | 90 | 0 | 9 | 9 | Fast aircraft that attacks ground and air targets. |
 
 | Structure | Crystal / aether | Supply | Health | Shield | Role |
 |:---|---:|---:|---:|---:|:---|

@@ -2020,13 +2020,13 @@ var units: Dictionary = {
 	},
 	"needlewing": {
 		"id": "needlewing", "name": "Needlewing", "faction": FACTION_MONSTERS,
-		"blurb": "Fast, light flyer that harasses ground units with venom. Vulnerable to anti-air.",
+		"blurb": "Fast, light flyer that fires venom needles at ground and air targets. Vulnerable to dedicated interceptors.",
 		"attributes": ["Light", "Biological", "Air"], "crystal_cost": 100, "aether_cost": 100,
 		"supply_cost": 2, "build_time": 33.0, "max_hp": 90.0, "radius": 0.95,
 		"speed": 13.0, "sight_range": 25.0, "flight_height": 6.4,
 		"weapon": {"name": "Venom Needles", "sfx": "thorn_volley", "impact_sfx": "acid_splat", "attack_type": "ranged",
 			"damage": 9.0, "bonus": {"Light": 3.0}, "range": 9.0, "period": 0.95,
-			"damage_point": 0.14, "backswing": 0.24, "targets_air": false, "targets_ground": true},
+			"damage_point": 0.14, "backswing": 0.24, "targets_air": true, "targets_ground": true},
 		"abilities": ["move", "stop", "hold_position", "attack"],
 		"dialogues": {
 			"select": [
@@ -3391,7 +3391,7 @@ var abilities: Dictionary = {
 	"research_neural_tether": {"id": "research_neural_tether", "name": "Evolve Neural Tether", "hotkey": "E", "target": "none",
 		"upgrade": "neural_tether", "producer": "infestation_pit"},
 	"train_drift_sac": {"id": "train_drift_sac", "name": "Hatch Drift Sac", "hotkey": "F", "target": "none", "unit": "drift_sac", "desc": "Unarmed flying scout that provides 8 supply while alive."},
-	"train_needlewing": {"id": "train_needlewing", "name": "Hatch Needlewing", "hotkey": "N", "target": "none", "unit": "needlewing", "desc": "Fast flyer that fires venom needles at ground targets."},
+	"train_needlewing": {"id": "train_needlewing", "name": "Hatch Needlewing", "hotkey": "N", "target": "none", "unit": "needlewing", "desc": "Fast flyer that fires venom needles at ground and air targets."},
 	"corrosive_miasma": {"id": "corrosive_miasma", "name": "Corrosive Miasma", "hotkey": "E", "target": "point", "sfx": "corrosive_lob", "desc": "Spend 50 energy to warn an area for one second, then slow and damage enemy ground troops in it for eight seconds. Requires a Blight Spire."},
 	"morph_carapace": {"id": "morph_carapace", "name": "Evolve Carapace Bulwark", "hotkey": "E", "target": "none", "sfx": "brood_inject", "desc": "Evolve into a heavily armored melee unit in six seconds. Requires a Blight Spire."},
 	"cancel_carapace_morph": {"id": "cancel_carapace_morph", "name": "Cancel Evolution", "hotkey": "X", "target": "none", "desc": "Stop the evolution and refund its paid resources and supply."},

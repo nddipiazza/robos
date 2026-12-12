@@ -43,7 +43,9 @@ func _run() -> void:
 			_check(raider.pos.x > 55.0 and worker.hp < worker.max_hp, "Harasser crosses the wall and damages ground targets")
 			var counter: Dictionary = sim.spawn_unit("kestrel_interceptor", 2, Vector2(81, 31))
 			sim.step_ticks(8)
-			_check(not sim.can_attack(raider, counter) and sim.can_attack(counter, raider), "Needlewing cannot return anti-air fire")
+			_check(sim.issue_command([raider.tag], "attack_target", counter.pos, counter.tag).ok, "Needlewing accepts a direct order to attack an interceptor")
+			sim.step_ticks(100)
+			_check(counter.hp < counter.max_hp, "Needlewing damages the interceptor in flight")
 			_check(sim.issue_command([counter.tag], "attack_target", raider.pos, raider.tag).ok, "Dedicated interceptor engages the raider")
 			sim.step_ticks(420)
 			_check(not sim.units.has(raider.tag), "The dedicated counter kills the raider")
@@ -51,8 +53,27 @@ func _run() -> void:
 			sim.step_ticks(560)
 			_check(not sim.units.has(scout.tag) and player.supply_cap == 15 and player.supply_used == 16, "Losing the flyer immediately removes its supply")
 			_check(not sim.issue_command([nest.tag], "train_needlewing").ok, "Supply blocks another combat flier again")
+	_check_coop_needlewing(sim)
 	print("Brood air checks: ", "passed" if failures.is_empty() else failures)
 	quit(0 if failures.is_empty() else 1)
+
+func _check_coop_needlewing(sim: Node) -> void:
+	var session := root.get_node("RTSCoop")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(session.MISSION_PATH))
+	data.merge({"paused": true, "seed": 501, "coop_commanders": {
+		"1": {"commander_id": "matriarch_vaelis"}, "2": {"commander_id": "hierarch_neral"},
+	}}, true)
+	if not _check(sim.load_scenario_dict(data).ok, "The Vaelis co-op fixture loads"):
+		return
+	var position := Vector2(370, 174)
+	var needlewing: Dictionary = sim.spawn_unit("needlewing", 1, position)
+	var ally: Dictionary = sim.spawn_unit("drift_sac", 2, position + Vector2(4, -2))
+	var enemy: Dictionary = sim.spawn_unit("rift_nemesis", 3, position + Vector2(7, 0))
+	sim.issue_command([enemy.tag], "hold_fire")
+	sim.issue_command([needlewing.tag], "hold_position")
+	sim.step_ticks(96)
+	_check(enemy.shields < enemy.max_shields, "Vaelis's Needlewing automatically fires at airborne raiders")
+	_check(ally.hp == ally.max_hp, "The Needlewing leaves allied aircraft alone")
 
 func _unit(sim: Node, type: String) -> Dictionary:
 	for unit in sim.units.values():
