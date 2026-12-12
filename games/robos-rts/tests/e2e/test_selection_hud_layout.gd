@@ -78,8 +78,52 @@ func _run() -> void:
 				_check(hud.records.any(func(record): return record.label.begins_with("Cloaked expedition")), context + " retains the hero description")
 			if fixture.name in ["neral", "neral_statuses", "muster_hall"]:
 				root.get_texture().get_image().save_png(output.path_join("%s-%dx%d.png" % [fixture.name, resolution.x, resolution.y]))
+	await _check_coop_partner_progress(sim, battle, hud)
 	print("Selection HUD layout: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _check_coop_partner_progress(sim: Node, battle: Node, hud: Node) -> void:
+	var scenario: Dictionary = sim.load_scenario_file("lantern-vault-ravine")
+	_check(scenario.ok and sim.is_coop(), "Load the co-op mission for partner inspection")
+	if not scenario.ok:
+		return
+	sim.paused = true
+	var hall: Dictionary = sim.spawn_unit("muster_hall", 2, Vector2(221, 264))
+	var armory: Dictionary = sim.spawn_unit("field_armory", 1, Vector2(211, 265))
+	var site: Dictionary = sim.spawn_unit("workshop", 2, Vector2(225, 277), "ally_construction", 0.6)
+	var enemy: Dictionary = sim.spawn_unit("muster_hall", 3, Vector2(209, 277))
+	hall.production_queue.append({"unit_type": "rifleman", "progress": 10.0, "total_time": 25.0})
+	armory.production_queue.append({"upgrade": "infantry_weapons", "level": 1, "progress": 15.0, "total_time": 30.0})
+	enemy.production_queue.assign(hall.production_queue.duplicate(true))
+	sim._refresh_vision()
+	var cases := [
+		{"unit": hall, "viewer": 1, "label": "Production", "fraction": 0.4},
+		{"unit": armory, "viewer": 2, "label": "Research", "fraction": 0.5},
+		{"unit": site, "viewer": 1, "label": "Under construction", "fraction": 0.6},
+		{"unit": enemy, "viewer": 1, "label": "", "fraction": -1.0},
+	]
+	for fixture in cases:
+		var unit: Dictionary = fixture.unit
+		battle.local_player = fixture.viewer
+		battle._focus_camera(unit.pos, 32.0)
+		await process_frame
+		var click: Vector2 = battle._unit_screen(unit, battle.unit_height(unit) * 0.4)
+		battle._complete_box_selection(click, click, false, false)
+		await RenderingServer.frame_post_draw
+		_check(battle.selected_tags == [unit.tag], "World click selects %s for seat %d" % [unit.name, fixture.viewer])
+		_check(battle.get_card_buttons().is_empty(), "Seat %d has no commands for %s" % [fixture.viewer, unit.name])
+		if fixture.label.is_empty():
+			_check(not hud.records.any(func(record): return record.label == "Production"), "Enemy production remains hidden")
+		else:
+			_check(hud.records.any(func(record): return record.label == fixture.label), "Partner HUD shows " + fixture.label)
+			_check(hud.records.any(func(record): return is_equal_approx(float(record.get("fraction", -1.0)), fixture.fraction)),
+				"Partner HUD shows the actual progress for " + fixture.label)
+			if not unit.production_queue.is_empty():
+				var cancel_click := InputEventMouseButton.new()
+				cancel_click.pressed = true
+				cancel_click.button_index = MOUSE_BUTTON_LEFT
+				battle._hud_hit(cancel_click, hud._production_rect(0).get_center())
+				_check(unit.production_queue.size() == 1, "Clicking the partner's visible queue cannot cancel its job")
 
 func _check(ok: bool, label: String) -> void:
 	if not ok:

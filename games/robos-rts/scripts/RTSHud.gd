@@ -1420,7 +1420,7 @@ func _draw_multi() -> void:
 		if tex:
 			draw_texture_rect(tex, Rect2(r.position + Vector2(4, 2), Vector2(72, 70)), false)
 		var queue: Array = u.production_queue
-		if u.owner == main.local_player and not queue.is_empty():
+		if (u.owner == main.local_player or (u.is_structure and _is_coop_partner(u.owner))) and not queue.is_empty():
 			var badge := Rect2(r.end.x - 24, r.position.y + 4, 20, 20)
 			draw_rect(badge, Color("#111923"))
 			_text(badge.position + Vector2(0, 15), str(queue.size()), 14, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, badge.size.x)
@@ -1523,13 +1523,18 @@ func _draw_reactor_production(queue: Array, active_slots: int) -> void:
 	for index in range(lane_jobs, queue.size()):
 		_draw_production_job(_reactor_job_rect(index, second_job), queue[index], false)
 
+func _is_coop_partner(owner: int) -> bool:
+	return SimEngine.is_coop() and main.local_player in [1, 2] and owner in [1, 2] and owner != main.local_player
+
 func _draw_single(u: Dictionary) -> void:
 	var sp: Rect2 = main.SEL_PANEL
 	var def := SimEngine.unit_definition_for(u.unit_type, u.owner)
 	var is_own: bool = u["owner"] == main.local_player and main.observer_player < 0
 	var can_inspect: bool = is_own or (main.observer_player >= 0 and int(u["owner"]) in [1, 2])
+	var is_partner := _is_coop_partner(u.owner)
+	var can_inspect_production: bool = can_inspect or (is_partner and u.is_structure)
 	var passive_ally: bool = is_own and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
-	var reactor := can_inspect and SimEngine.has_fabrication_module(u)
+	var reactor := can_inspect_production and SimEngine.has_fabrication_module(u)
 	var show_garrison: bool = can_inspect and u.unit_type == "field_bunker" and u.build_progress >= 1.0
 	var pcol := Color("#38bdf8") if passive_ally else RTSData.get_player_color(int(u["owner"]))
 
@@ -1554,9 +1559,9 @@ func _draw_single(u: Dictionary) -> void:
 		sub += "  ·  " + "  ·  ".join(PackedStringArray(attrs))
 	if RTSCoop.watching_ai and int(u["owner"]) in [1, 2]:
 		sub = "AI Commander %d  ·  %s" % [int(u["owner"]), sub]
-	elif passive_ally or (not is_own and int(u["owner"]) != 0 and SimEngine.is_allied(main.local_player, int(u["owner"]))):
+	elif passive_ally or is_partner:
 		sub = "Ally  ·  " + sub
-	elif not is_own and u.owner != 0:
+	elif not is_own and u.owner != 0 and SimEngine.is_hostile(main.local_player, u.owner):
 		sub = "Enemy  ·  " + sub
 	var sub_width := rx - x0 - 12.0
 	var sub_size := clampi(floori(15.0 * sub_width / maxf(sub_width, _text_w(sub, 15))), 11, 15)
@@ -1614,7 +1619,7 @@ func _draw_single(u: Dictionary) -> void:
 	var building: bool = u["is_structure"] and float(u["build_progress"]) < 1.0
 	if building:
 		_text(Vector2(rx, ry + 14), "Under construction", 18, C_TEXT)
-		if is_own and not u.get("auto_summon", false):
+		if can_inspect_production and not u.get("auto_summon", false):
 			var builder := SimEngine.construction_builder(u)
 			var status := "Needs a builder" if builder.is_empty() else "Assigned builder: %s" % builder.name
 			_text(Vector2(rx + 177, ry + 14), status, 15, C_GOLD if builder.is_empty() else C_MUTED)
@@ -1645,7 +1650,7 @@ func _draw_single(u: Dictionary) -> void:
 				if portrait:
 					draw_texture_rect(portrait, slot.grow(-3.0), false)
 		ry += 78.0
-	elif can_inspect and (not def.get("trains", []).is_empty() or not u.production_queue.is_empty() or u.unit_type in ["field_armory", "vehicle_armory", "ignition_core", "specter_academy",
+	elif can_inspect_production and (not def.get("trains", []).is_empty() or not u.production_queue.is_empty() or u.unit_type in ["field_armory", "vehicle_armory", "ignition_core", "specter_academy",
 			"concord_core", "twilight_array", "prism_forge", "robotics_annex", "transit_waystone", "canticle_archive", "veil_sanctum",
 			"research_module", "spine_den", "adaptation_chamber", "carapace_cavern", "infestation_pit", "blight_spire"]):
 		_text(Vector2(rx, ry + 12), "Production" if not def.get("trains", []).is_empty() or u.unit_type == "transit_waystone" else "Research", 15, C_MUTED)
@@ -1795,7 +1800,7 @@ func _draw_single(u: Dictionary) -> void:
 	if is_own and u.unit_type == "workshop" and not building:
 		var upgrades: Dictionary = SimEngine.players[u.owner].upgrades
 		status.append("Weapons %d/%d   ·   Armor %d/%d" % [upgrades.weapons, SimEngine.MAX_UPGRADE_LEVEL, upgrades.armor, SimEngine.MAX_UPGRADE_LEVEL])
-	if is_own and u.has("attachment_tag"):
+	if can_inspect_production and u.has("attachment_tag"):
 		var attachment := SimEngine.production_attachment(u, false)
 		if not attachment.is_empty():
 			var label: String = attachment.name

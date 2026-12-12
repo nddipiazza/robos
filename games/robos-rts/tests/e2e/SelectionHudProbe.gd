@@ -23,7 +23,7 @@ func _text(at: Vector2, value: String, size: int, color: Color = C_TEXT,
 
 func _bar(rect: Rect2, fraction: float, color: Color, label: String = "") -> void:
 	if inside_selection:
-		records.append({"label": "bar: " + label, "rect": rect})
+		records.append({"label": "bar: " + label, "rect": rect, "fraction": fraction})
 	inside_bar = true
 	super._bar(rect, fraction, color, label)
 	inside_bar = false
