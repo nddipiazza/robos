@@ -89,6 +89,7 @@ func _run() -> void:
 	var se_rock: Dictionary = sim.units.values().filter(func(u): return str(u.get("id", "")) == "se_lane_rock")[0]
 	check(sim.match_state.wave == 1 and is_equal_approx(float(nw_rock.hp), 2000.0) and is_equal_approx(float(se_rock.hp), 2000.0), "Wave 1 comes up SW while NW and SE 2,000 HP lane rocks stay untouched.")
 	check(sim.players[1].crystal_collected > 0 and sim.players[2].crystal_collected > 0, "Both main bases harvest crystal smoothly.")
+	_check_moving_wave_marker(sim)
 
 	# 3c. Outer enemy spoke base static-defense creep (and halting when cleared)
 	var before_sw_creep := int(sim.coop_mission.lane_creep_cursor["SW"])
@@ -127,9 +128,12 @@ func _run() -> void:
 	var nemeses: Array = sim.units.values().filter(func(u): return u.unit_type == "rift_nemesis" and u.hp > 0.0)
 	check(not nemeses.is_empty() and float(nemeses[0].flight_height) > 0.0, "15:00 NE Broken Bridge phase launches airborne Rift Nemesis hybrids across the void chasm.")
 	sim.coop_mission.seek_clock(sim, 938.0)
+	var first_drop_tag: int = sim.next_tag
 	sim.step_ticks(7 * sim.TICK_RATE)
-	var hub_drops: Array = sim.units.values().filter(func(u): return u.owner == 3 and not u.is_structure and u.pos.distance_to(Vector2(242, 238)) < 130.0)
+	var hub_drops: Array = sim.units.values().filter(func(u): return u.tag >= first_drop_tag and u.owner == 3 and not u.is_structure and u.pos.distance_to(Vector2(242, 238)) < 130.0)
 	check(not hub_drops.is_empty(), "15:40 Central Hub drop phase deploys enemy drop squads directly onto the plateau drop zones.")
+	check(not hub_drops.is_empty() and hub_drops.all(func(u): return u.get("coop_wave_id", 0) > 0 and u.get("coop_wave_front", -1) >= sim.coop_mission.lanes.size()),
+		"Delayed drop squads and transports retain their event and landing-zone assignments.")
 
 	# 3g. 22:30 (1,350s) Simultaneous Double Vault Borer cross-fire (2,000 Shields / 5,000 HP)
 	_clear_mobile_raiders(sim)
@@ -137,6 +141,9 @@ func _run() -> void:
 	sim.step_ticks(5 * sim.TICK_RATE)
 	var double_borers: Array = sim.units.values().filter(func(u): return u.unit_type == "vault_borer" and u.hp > 0.0)
 	check(double_borers.size() >= 2 and is_equal_approx(float(double_borers[0].max_hp), 5000.0) and is_equal_approx(float(double_borers[0].max_shields), 2000.0), "22:30 spawns simultaneous double Vault Borers (2,000 Shields / 5,000 HP) on NW and SE.")
+
+	check(Mission.active_wave_front_positions(sim.units).size() == 2,
+		"Two sides of the same wave receive individual pins for their escorts and bosses.")
 
 	# 3h. 24:40 (1,480s) Three-Front Climax + Major Hybrids, then 26:00 (1,560s) Victory Trigger!
 	_clear_mobile_raiders(sim)
@@ -264,6 +271,25 @@ func _check_broken_wheel_geometry_and_starts(sim) -> void:
 	for pair in [[Vector2(114, 110), Vector2(174, 56)], [Vector2(124, 356), Vector2(70, 316)], [Vector2(368, 364), Vector2(440, 344)]]:
 		var branch_path: Array = sim.compute_smooth_path(pair[0], pair[1], 0.85)
 		check(not branch_path.is_empty() and branch_path[-1].distance_to(pair[1]) < 14.0, "Perpendicular spoke branch reaches Rift Monolith pocket at %s." % pair[1])
+
+func _check_moving_wave_marker(sim) -> void:
+	var raiders: Array = sim.units.values().filter(func(u): return u.get("coop_wave_id", 0) == 1)
+	var initial := Mission.active_wave_front_positions(sim.units)
+	check(raiders.size() > 1 and initial.size() == 1, "The first wave has unit membership and one pin despite the standing raider garrisons.")
+	if raiders.size() < 2 or initial.size() != 1:
+		return
+	sim.step_ticks(3 * sim.TICK_RATE)
+	var moving := Mission.active_wave_front_positions(sim.units)
+	check(moving.size() == 1 and moving[0].distance_to(initial[0]) > 2.0, "The pin moves as the first wave marches toward the temple.")
+	var survivor: Dictionary = raiders.pop_back()
+	for raider in raiders:
+		raider.hp = 0.0
+		sim._remove_destroyed_unit(raider)
+	var last := Mission.active_wave_front_positions(sim.units)
+	check(last.size() == 1 and last[0].is_equal_approx(survivor.pos), "The pin follows the last survivor after the other wave members die.")
+	survivor.hp = 0.0
+	sim._remove_destroyed_unit(survivor)
+	check(Mission.active_wave_front_positions(sim.units).is_empty(), "The last death removes the pin even though the raider garrisons remain alive.")
 
 func _check_lane_rock_breaches(sim) -> void:
 	var first_hits := {}

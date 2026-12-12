@@ -1285,21 +1285,21 @@ func _draw_minimap_units() -> void:
 			draw_arc(ap, 4.5 + t * 18.0, 0.0, TAU, 26, Color(1.0, 0.78, 0.18, (1.0 - t) * 0.92), 2.2, true)
 			var tw2 := fposmod(t + 0.5, 1.0)
 			draw_arc(ap, 4.0 + tw2 * 14.0, 0.0, TAU, 22, Color(1.0, 0.86, 0.36, (1.0 - tw2) * 0.76), 1.6, true)
-		elif akind in ["wave", "boss"]:
-			var is_boss := (akind == "boss")
-			var c_outer := Color(1.0, 0.16, 0.38, (1.0 - t) * 0.98) if is_boss else Color(1.0, 0.40, 0.10, (1.0 - t) * 0.98)
-			var c_inner := Color(1.0, 0.42, 0.58, (1.0 - fposmod(t + 0.45, 1.0)) * 0.88) if is_boss else Color(1.0, 0.64, 0.18, (1.0 - fposmod(t + 0.45, 1.0)) * 0.88)
-			draw_arc(ap, 5.5 + t * (26.0 if is_boss else 22.0), 0.0, TAU, 30, c_outer, 2.8 if is_boss else 2.5, true)
+		elif akind == "boss":
+			var c_outer := Color(1.0, 0.16, 0.38, (1.0 - t) * 0.98)
 			var tb2 := fposmod(t + 0.45, 1.0)
-			draw_arc(ap, 4.5 + tb2 * (20.0 if is_boss else 17.0), 0.0, TAU, 24, c_inner, 2.1, true)
+			var c_inner := Color(1.0, 0.42, 0.58, (1.0 - tb2) * 0.88)
+			draw_arc(ap, 5.5 + t * 26.0, 0.0, TAU, 30, c_outer, 2.8, true)
+			draw_arc(ap, 4.5 + tb2 * 20.0, 0.0, TAU, 24, c_inner, 2.1, true)
 			var cross_a := clampf((1.0 - t) * 1.3, 0.0, 1.0)
 			var cross_col := Color(c_outer.r, c_outer.g, c_outer.b, cross_a)
 			for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				draw_line(ap + dir * 5.5, ap + dir * 11.5, cross_col, 2.2)
 		else:
 			draw_arc(ap, 5.0 + t * 16.0, 0.0, TAU, 24, Color(1.0, 0.25, 0.2, 1.0 - t), 2.0, true)
-	for i in range(main.attack_history.size()):
-		var ap: Vector2 = main.world_to_minimap(main.attack_history[i])
+	var attack_pins: Array[Vector2] = main.attack_pin_positions()
+	for i in range(attack_pins.size()):
+		var ap: Vector2 = main.world_to_minimap(attack_pins[i])
 		var diamond := PackedVector2Array([ap + Vector2(0, -5), ap + Vector2(5, 0), ap + Vector2(0, 5), ap + Vector2(-5, 0), ap + Vector2(0, -5)])
 		draw_polyline(diamond, C_GOLD if i == main._attack_cursor else C_RED, 1.5, true)
 	for marker in main.click_markers:

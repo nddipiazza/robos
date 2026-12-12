@@ -710,6 +710,22 @@ func _live_mobile_raider_count(sim) -> int:
 			count += 1
 	return count
 
+static func active_wave_front_positions(units: Dictionary) -> Array[Vector2]:
+	var fronts: Dictionary = {}
+	for unit in units.values():
+		var wave_id := int(unit.get("coop_wave_id", 0))
+		if wave_id <= 0 or unit.owner != RAIDERS or unit.hp <= 0.0:
+			continue
+		var front := Vector2i(wave_id, int(unit.get("coop_wave_front", 0)))
+		fronts[front] = fronts.get(front, Vector3.ZERO) + Vector3(unit.pos.x, unit.pos.y, 1.0)
+	var keys := fronts.keys()
+	keys.sort_custom(func(a: Vector2i, b: Vector2i): return a.x > b.x if a.x != b.x else a.y < b.y)
+	var positions: Array[Vector2] = []
+	for key in keys:
+		var sum: Vector3 = fronts[key]
+		positions.append(Vector2(sum.x, sum.y) / sum.z)
+	return positions
+
 func _spawn_lane_unit(sim, lane_id: String, utype: String, slot: int, temple: Dictionary) -> void:
 	if not (utype in ALL_ELITE_TYPES) and _live_mobile_raider_count(sim) >= 140:
 		return
@@ -723,7 +739,7 @@ func _spawn_lane_unit(sim, lane_id: String, utype: String, slot: int, temple: Di
 	var spawn_pt: Vector2 = entry + across * (col * 2.4) + dir_to_temple * (row * 2.8)
 	spawn_pt.x = clampf(spawn_pt.x, 16.0, float(sim.map_width) - 16.0)
 	spawn_pt.y = clampf(spawn_pt.y, 16.0, float(sim.map_height) - 16.0)
-	var raider := _spawn_raider(sim, utype, spawn_pt)
+	var raider := _spawn_raider(sim, utype, spawn_pt, event_cursor + 1, lanes.keys().find(lane_id))
 	if raider.is_empty():
 		return
 	# Section 5 of spec: Attack waves use an Attack-Move (A-Move) command targeted directly at the Temple!
@@ -736,7 +752,7 @@ func _spawn_vault_borer(sim, lane_id: String, tier: int, temple: Dictionary) -> 
 	var t_pos: Vector2 = temple.pos
 	var dir_to_temple: Vector2 = (t_pos - entry).normalized()
 	var spawn_pt: Vector2 = entry + dir_to_temple * 8.0
-	var boss := _spawn_raider(sim, "vault_borer", spawn_pt)
+	var boss := _spawn_raider(sim, "vault_borer", spawn_pt, event_cursor + 1, lanes.keys().find(lane_id))
 	if boss.is_empty():
 		return
 	var bscale := float(tuning.boss_scale) * (1.25 if active.has("seismic_rams") else 1.0)
@@ -765,10 +781,14 @@ func _queue_hub_drop(sim, ev: Dictionary) -> void:
 		warn_msg = "Concord warp-in signatures detected inside Central Sanctuary!"
 	_alert(sim, warn_msg)
 	for z_idx in zone_indices:
-		var pt: Vector2 = drop_zones[clampi(int(z_idx), 0, drop_zones.size() - 1)]
+		var zone := clampi(int(z_idx), 0, drop_zones.size() - 1)
+		var pt: Vector2 = drop_zones[zone]
 		sim.unit_damaged.emit(1, pt)
 		sim.unit_damaged.emit(2, pt)
-		pending_drops.append({"impact_at": sim.sim_time + 3.0, "pos": pt, "tech": tech, "str": strength})
+		pending_drops.append({
+			"impact_at": sim.sim_time + 3.0, "pos": pt, "tech": tech, "str": strength,
+			"wave_id": event_cursor + 1, "front": lanes.size() + zone,
+		})
 
 func _step_pending_drops(sim) -> void:
 	if pending_drops.is_empty():
@@ -782,13 +802,15 @@ func _step_pending_drops(sim) -> void:
 			continue
 		pending_drops.remove_at(i)
 		var pt: Vector2 = drop.pos
+		var wave_id: int = drop.wave_id
+		var front: int = drop.front
 		var faction := str(archetype.faction)
 		if faction == "humans" and units_db.has("rampart_transport"):
-			var tr := _spawn_raider(sim, "rampart_transport", pt + Vector2(6.0, -6.0))
+			var tr := _spawn_raider(sim, "rampart_transport", pt + Vector2(6.0, -6.0), wave_id, front)
 			if not tr.is_empty():
 				sim.issue_command([tr.tag], "move", pt, 0)
 		elif faction == "aliens" and units_db.has("aether_prism"):
-			var pr := _spawn_raider(sim, "aether_prism", pt + Vector2(4.0, -4.0))
+			var pr := _spawn_raider(sim, "aether_prism", pt + Vector2(4.0, -4.0), wave_id, front)
 			if not pr.is_empty():
 				sim.issue_command([pr.tag], "move", pt, 0)
 		var budget := float(STRENGTH_BUDGETS[int(drop.str)]) * 0.55
@@ -796,7 +818,7 @@ func _step_pending_drops(sim) -> void:
 		var squad := _buy_units_from_pool(drop_pool, budget, 8)
 		for idx in range(squad.size()):
 			var ang := TAU * float(idx) / maxf(1.0, float(squad.size()))
-			var unit := _spawn_raider(sim, squad[idx], pt + Vector2(cos(ang), sin(ang)) * 3.2)
+			var unit := _spawn_raider(sim, squad[idx], pt + Vector2(cos(ang), sin(ang)) * 3.2, wave_id, front)
 			if not unit.is_empty():
 				sim.issue_command([unit.tag], "attack", temple.pos, 0)
 
@@ -1034,10 +1056,13 @@ func _stun_and_clear_remaining_raiders(sim) -> void:
 	for tag in to_remove:
 		sim.units.erase(tag)
 
-func _spawn_raider(sim, unit_type: String, position: Vector2) -> Dictionary:
+func _spawn_raider(sim, unit_type: String, position: Vector2, wave_id: int = 0, front: int = 0) -> Dictionary:
 	if not units_db.has(unit_type):
 		return {}
 	var unit: Dictionary = sim.spawn_unit(unit_type, RAIDERS, position)
+	if wave_id > 0:
+		unit["coop_wave_id"] = wave_id
+		unit["coop_wave_front"] = front
 	var health := float(tuning.health)
 	var damage := float(tuning.damage)
 	if active.has("iron_hulls") and unit_type in ALL_ELITE_TYPES:

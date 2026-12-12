@@ -323,44 +323,27 @@ func _coop_lane_ping_points(text: String) -> Array[Vector2]:
 	return pts
 
 func _spawn_coop_wave_pings(text: String) -> void:
-	if (
+	var is_drop: bool = (
 		text.find("Drop pods incoming") != -1
 		or text.find("drop transports inbound") != -1
 		or text.find("warp-in signatures detected") != -1
-		or text == "The Lantern Temple is under attack!"
-	):
+	)
+	if is_drop or text.begins_with("Wave "):
+		alerts.assign(alerts.filter(func(alert): return alert.get("kind") != "wave_warn"))
+	if is_drop or text == "The Lantern Temple is under attack!":
 		_attack_msg_cd = maxf(_attack_msg_cd, 4.5)
 		if text == "The Lantern Temple is under attack!":
 			var t_tag: int = int(SimEngine.match_state.get("temple_tag", 0))
 			var t_pos: Vector2 = SimEngine.units.get(t_tag, {}).get("pos", Vector2(242.0, 238.0))
 			alerts.append({"pos": t_pos, "ttl": 4.5, "max": 4.5, "kind": "boss"})
 		return
-	var is_warn: bool = text.begins_with("Incoming assault · ")
-	var is_spawn: bool = text.begins_with("Wave ") or text.begins_with("Air assault · ") or text.begins_with("Vault Borer detected")
-	if not is_warn and not is_spawn:
+	if not text.begins_with("Incoming assault · "):
 		return
-	var pts: Array[Vector2] = _coop_lane_ping_points(text)
-	if pts.is_empty():
-		return
-	var kind: String = "wave_warn" if is_warn else ("boss" if text.find("Vault Borer") != -1 else "wave")
-	var ttl: float = 3.6 if is_warn else 5.2
-	for pt in pts:
-		var dup := false
-		for a in alerts:
-			if str(a.get("kind", "")) == kind and (a["pos"] as Vector2).distance_to(pt) < 20.0 and float(a["ttl"]) > ttl * 0.55:
-				dup = true
-				break
-		if not dup:
-			alerts.append({"pos": pt, "ttl": ttl, "max": ttl, "kind": kind})
-		if is_spawn:
-			click_markers.append({"pos": pt, "kind": "wave_ping", "ttl": 2.4, "max": 2.4, "height": 1.2})
-			for i in range(attack_history.size() - 1, -1, -1):
-				if attack_history[i].distance_to(pt) < 24.0:
-					attack_history.remove_at(i)
-			attack_history.push_front(pt)
-			if attack_history.size() > 6:
-				attack_history.pop_back()
-			_attack_cursor = -1
+	for pt in _coop_lane_ping_points(text):
+		var duplicate := alerts.any(func(alert):
+			return alert.get("kind") == "wave_warn" and pt.distance_to(alert.pos) < 20.0 and alert.ttl > 2.0)
+		if not duplicate:
+			alerts.append({"pos": pt, "ttl": 3.6, "max": 3.6, "kind": "wave_warn"})
 
 func _on_resource_depleted(owner_id: int, resource_type: String) -> void:
 	if owner_id == local_player:
@@ -505,18 +488,29 @@ func _update_camera_tracking() -> void:
 	elif world_3d.get_focus().distance_squared_to(unit.pos) > 0.001:
 		world_3d.set_focus(unit.pos)
 
+func attack_pin_positions() -> Array[Vector2]:
+	if not SimEngine.is_coop():
+		return attack_history
+	if SimEngine.match_state.get("status") != "playing":
+		return []
+	return SimEngine.CoopMission.active_wave_front_positions(SimEngine.units)
+
 func _jump_to_attack() -> void:
-	if attack_history.is_empty():
+	var pins := attack_pin_positions()
+	if pins.is_empty():
+		pins = attack_history
+	if pins.is_empty():
 		focus_on_base()
 		return
-	_attack_cursor = (_attack_cursor + 1) % attack_history.size()
-	_focus_camera(attack_history[_attack_cursor])
+	_attack_cursor = (_attack_cursor + 1) % pins.size()
+	_focus_camera(pins[_attack_cursor])
 
 func _jump_to_attack_pin(screen_position: Vector2) -> bool:
-	for i in range(attack_history.size()):
-		if screen_position.distance_squared_to(world_to_minimap(attack_history[i])) <= 49.0:
+	var pins := attack_pin_positions()
+	for i in range(pins.size()):
+		if screen_position.distance_squared_to(world_to_minimap(pins[i])) <= 49.0:
 			_attack_cursor = i
-			_focus_camera(attack_history[i])
+			_focus_camera(pins[i])
 			return true
 	return false
 
@@ -3812,13 +3806,10 @@ func _draw_click_markers() -> void:
 	for m in click_markers:
 		var t: float = 1.0 - float(m["ttl"]) / float(m["max"])
 		var sp := world_to_screen(m["pos"], m.height)
-		if str(m["kind"]) in ["rock_ping", "wave_ping"]:
-			var is_wave := str(m["kind"]) == "wave_ping"
-			var base_col := Color(1.0, 0.42, 0.12) if is_wave else Color(1.0, 0.16, 0.14)
-			var rcol := Color(base_col.r, base_col.g, base_col.b, (1.0 - t) * 0.95)
-			_ellipse(sp, lerpf(18.0, 64.0 if is_wave else 56.0, t), rcol, 3.2)
+		if m.kind == "rock_ping":
+			_ellipse(sp, lerpf(18.0, 56.0, t), Color(1.0, 0.16, 0.14, (1.0 - t) * 0.95), 3.2)
 			var t2 := fposmod(t + 0.45, 1.0)
-			_ellipse(sp, lerpf(14.0, 52.0 if is_wave else 46.0, t2), Color(1.0, 0.56 if is_wave else 0.28, 0.20, (1.0 - t2) * 0.78), 2.2)
+			_ellipse(sp, lerpf(14.0, 46.0, t2), Color(1.0, 0.28, 0.20, (1.0 - t2) * 0.78), 2.2)
 			continue
 		var col := Color("#4ade80")
 		match str(m["kind"]):
