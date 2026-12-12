@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_bunker()
 	_test_command_card()
 	_test_structure_card_rows()
+	_test_field_armory_hotkeys()
 	battle.queue_free()
 	await process_frame
 	print("Bunker click and command card checks: ", "passed" if failures.is_empty() else str(failures))
@@ -160,6 +161,33 @@ func _test_structure_card_rows() -> void:
 	if temporary_menu:
 		battle.match_menu.free()
 		battle.match_menu = null
+
+func _test_field_armory_hotkeys() -> void:
+	for ruleset in ["", battle.LadderRules.ID]:
+		var upgrades := ["weapons", "armor"] if ruleset.is_empty() else ["infantry_weapons", "infantry_armor"]
+		for grid in [false, true]:
+			sim.load_scenario_dict({"ruleset": ruleset, "paused": true, "decor": false,
+				"map": {"width": 96, "height": 80}, "players": {"1": {"crystal": 1000, "aether": 1000}}})
+			var temporary_menu := battle.match_menu == null
+			if temporary_menu:
+				battle.match_menu = battle.MatchMenu.new()
+			var old_grid: bool = battle.match_menu.grid_hotkeys
+			battle.match_menu.grid_hotkeys = grid
+			var armory: Dictionary = sim.spawn_unit("field_armory", 1, Vector2(31, 26))
+			battle.selected_tags.assign([armory.tag])
+			var displayed: Array = battle.get_card_buttons().map(func(button): return button.hotkey)
+			_check(displayed.count("E") == 1 and displayed.count("A") == 1, "Field Armory shortcuts are unique")
+			for keycode in [KEY_E, KEY_A]:
+				var event := InputEventKey.new()
+				event.keycode = keycode
+				event.pressed = true
+				battle._handle_hotkey(event)
+			_check(armory.production_queue.map(func(job): return job.get("upgrade")) == upgrades,
+				"Field Armory E queues weapons and A queues armor with Grid %s under ruleset %s" % [grid, ruleset])
+			battle.match_menu.grid_hotkeys = old_grid
+			if temporary_menu:
+				battle.match_menu.free()
+				battle.match_menu = null
 
 func _check_shortage(workshop: Dictionary, message: String) -> void:
 	var button := _card_button("train_howitzer")

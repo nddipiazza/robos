@@ -48,6 +48,8 @@ const REPLAY_SPEEDS := [0.25, 0.5, 1.0, 1.4, 2.0, 4.0, 8.0, 16.0]
 const CONTROL_GROUP_KEYS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
 const CAMERA_KEYS := [KEY_F3, KEY_F4, KEY_F9, KEY_F11]
 const GRID_KEYS := "QWERTASDFGZXCVBUHJKL"
+const FIELD_ARMORY_HOTKEYS := {"research_weapons": "E", "research_armor": "A",
+	"research_infantry_weapons": "E", "research_infantry_armor": "A"}
 const AUTOCAST_COMMANDS := {"repair": "auto_repair", "restore_vitals": "auto_heal",
 	"restore_aegis": "auto_aegis", "charge": "auto_charge", "bastion_barrier": "auto_bastion_barrier",
 	"locust_swoop": "auto_locust_swoop", "build_pursuit_fighter": "auto_build_fighters", "vortex_lock": "auto_vortex_lock",
@@ -2350,6 +2352,17 @@ func _worker_build_offered(id: String) -> bool:
 		return false
 	return SimEngine.ladder_rules or CoopCommanders.is_active(SimEngine) or not RTSData.get_unit_def(structure).get("ladder_only", false) or (SimEngine.campaign != null and structure in SimEngine.campaign.roster.structures)
 
+func _field_armory_grid_slots(abilities: Array) -> Array:
+	var slots := abilities.filter(func(ability): return not FIELD_ARMORY_HOTKEYS.has(ability))
+	for hotkey in ["E", "A"]:
+		var matches := abilities.filter(func(ability): return FIELD_ARMORY_HOTKEYS.get(ability, "") == hotkey)
+		if matches.is_empty():
+			continue
+		var slot := GRID_KEYS.find(hotkey)
+		slots.resize(maxi(slots.size(), slot))
+		slots.insert(slot, matches[0])
+	return slots
+
 func _building_card_slots(unit_type: String, abilities: Array) -> Array:
 	var bottom_row: Array
 	if unit_type in LadderRules.MERIDIAN_MODULE_PRODUCERS:
@@ -2446,7 +2459,8 @@ func get_card_buttons() -> Array[Dictionary]:
 	if pu.is_worker and not pu.get("burrowed", false):
 		abils = abils + ["return_cargo"]
 	abils = abils.filter(func(id): return SimEngine.campaign_allows_ability(local_player, id))
-	var slots := _building_card_slots(pu.unit_type, abils)
+	var field_armory: bool = pu.unit_type == "field_armory"
+	var slots := _field_armory_grid_slots(abils) if grid and field_armory else _building_card_slots(pu.unit_type, abils)
 	var button_size := 48.0 if slots.size() > 15 else CARD_BTN
 	for i in range(mini(20, slots.size())):
 		if slots[i] == null:
@@ -2472,6 +2486,8 @@ func get_card_buttons() -> Array[Dictionary]:
 				adef["hp_cost"] = hp_cost
 				adef["desc"] = "Spend %d HP for +50%% movement and attack speed for 11 seconds." % int(hp_cost)
 		var hotkey := GRID_KEYS[i] if grid else str(adef.get("hotkey", ""))
+		if field_armory and not grid:
+			hotkey = FIELD_ARMORY_HOTKEYS.get(abil_id, hotkey)
 		if adef.get("landing", false):
 			hotkey = adef.hotkey
 		elif abil_id == "cancel_construction":
