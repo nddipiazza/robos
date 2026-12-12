@@ -3258,7 +3258,7 @@ func _rebuild_spatial_grid() -> void:
 				_spatial_owner_max_radius[uowner] = urad
 	_spatial_all_bounds = [all_min_x, all_min_y, all_max_x, all_max_y]
 
-func query_units_in_radius(center: Vector2, radius: float, exclude_owner: int = 0) -> Array[Dictionary]:
+func query_units_in_radius(center: Vector2, radius: float, exclude_owner: int = 0, hostile_only: bool = false) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if units.is_empty():
 		return result
@@ -3284,9 +3284,15 @@ func query_units_in_radius(center: Vector2, radius: float, exclude_owner: int = 
 						result.append(unit)
 		return result
 
+	var coop_scan := hostile_only and is_coop()
 	for owner_id in _spatial_by_owner:
 		if owner_id == exclude_owner:
 			continue
+		# Raiders still scan the neutral lane rocks and the temple. Keep the
+		# contact check at the call site for disguises and exceptional targets.
+		if hostile_only and (not coop_scan or exclude_owner != CoopMission.RAIDERS):
+			if owner_id <= 0 or (coop_scan and owner_id != CoopMission.RAIDERS):
+				continue
 		var ob: Array = _spatial_owner_bounds[owner_id]
 		var oreach := radius + float(_spatial_owner_max_radius[owner_id])
 		var ox0 := maxi(floori((center.x - oreach) / SPATIAL_CELL_SIZE), int(ob[0]))
@@ -6105,28 +6111,26 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 		var steer_force: Vector2 = Vector2.ZERO
 		var mineral_walking := mineral_walkers.has(tag)
 		var flying: bool = u.flight_height > 0.0
-		for neighbor in neighbors:
-			var n: Dictionary = neighbor
-			if n["tag"] == tag or flying != (n.flight_height > 0.0) or not _shares_burrow_collision_layer(u, n) or n.get("nonblocking", false) or n.get("campaign_road_vehicle", false):
-				continue
-			if n["is_structure"] and n["is_walkable_structure"]:
-				continue
-			# Mineral walking is a pair rule. Neither mobile gets to push the other.
-			if not n.is_structure and (mineral_walking or mineral_walkers.has(n.tag)):
-				continue
-
-			var neighbor_position: Vector2 = n["pos"]
-			var delta_p: Vector2 = position - neighbor_position
-			var dist: float = delta_p.length()
-			var min_sep: float = radius + float(n["radius"])
-			if dist < 0.001:
-				var angle = float((u["tag"] * 73) % 360) * PI / 180.0
-				delta_p = Vector2(cos(angle), sin(angle))
-				dist = 0.01
-
-			var normal = delta_p / dist
-
-			if is_moving and (not n.is_structure or flying):
+		if is_moving:
+			for n in neighbors:
+				if n.tag == tag or flying != (n.flight_height > 0.0) or (n.is_structure and (not flying or n.is_walkable_structure)):
+					continue
+				var neighbor_position: Vector2 = n.pos
+				var delta_p := position - neighbor_position
+				var min_sep: float = radius + n.radius
+				var steering_reach := min_sep * 2.0 + 0.0001
+				if delta_p.length_squared() > steering_reach * steering_reach or n.get("nonblocking", false) \
+						or n.get("campaign_road_vehicle", false) or not _shares_burrow_collision_layer(u, n):
+					continue
+				# Mineral walking is a pair rule. Neither mobile gets to push the other.
+				if not n.is_structure and (mineral_walking or mineral_walkers.has(n.tag)):
+					continue
+				var dist := delta_p.length()
+				if dist < 0.001:
+					var angle := float((tag * 73) % 360) * PI / 180.0
+					delta_p = Vector2(cos(angle), sin(angle))
+					dist = 0.01
+				var normal := delta_p / dist
 				if not flying and n.owner == owner_id and n.attack_state == "idle" and not n.is_immobile and not u.has("choke_yield") and not n.has("choke_yield") and not u.has("build_site_yield") and not n.has("build_site_yield") and tick % 4 == int(tag) % 4 and dist < min_sep * 2.0:
 					_start_choke_yield(u, n, desired_vel.normalized(), mineral_walkers)
 				if dist < min_sep * 1.55:
@@ -6173,15 +6177,17 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 		var mineral_walking := mineral_walkers.has(tag)
 		var flying: bool = u.flight_height > 0.0
 		for n in neighbors:
-			if n["tag"] <= u["tag"] or flying != (n.flight_height > 0.0) or not _shares_burrow_collision_layer(u, n) or n.get("nonblocking", false) or n.get("campaign_road_vehicle", false):
+			if n.tag <= tag or flying != (n.flight_height > 0.0) or (n.is_structure and n.is_walkable_structure):
 				continue
-			if n["is_structure"] and n["is_walkable_structure"]:
+			var diff: Vector2 = u.pos - n.pos
+			var min_dist: float = (u.radius + n.radius) * 0.92
+			var collision_reach := min_dist + 0.0001
+			if diff.length_squared() > collision_reach * collision_reach or n.get("nonblocking", false) \
+					or n.get("campaign_road_vehicle", false) or not _shares_burrow_collision_layer(u, n):
 				continue
 			if not n.is_structure and (mineral_walking or mineral_walkers.has(n.tag)):
 				continue
-			var diff: Vector2 = u["pos"] - n["pos"]
-			var dist: float = diff.length()
-			var min_dist: float = (u["radius"] + n["radius"]) * 0.92
+			var dist := diff.length()
 			if dist < min_dist:
 				var nrm = diff / dist if dist > 0.001 else Vector2.RIGHT
 				var pen = min_dist - dist
@@ -6479,29 +6485,54 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 	if guard_post.is_finite() and not range_only:
 		scan_radius = maxf(scan_radius, GUARD_ACQUISITION_RADIUS)
 	var focus_triage: bool = campaign != null and campaign.difficulty == "brutal" and u.owner == 2
+	var favors_nearest: bool = u.unit_type == "sporeburst" or (ladder_rules and u.unit_type == "needlewing")
+	var ground_min_range := float(wpn.get("min_range", 0.0))
+	var air_min_range := float(air_weapon.get("min_range", 0.0))
+	var ground_priorities: Dictionary = wpn.get("target_priority", {})
+	var air_priorities: Dictionary = air_weapon.get("target_priority", {})
+	var owner: int = u.owner
+	var position: Vector2 = u.pos
+	var radius: float = u.radius
 
-	var candidates = query_units_in_radius(u["pos"], scan_radius, u["owner"])
+	var candidates = query_units_in_radius(u["pos"], scan_radius, u["owner"], true)
 	var best: Dictionary = {}
 	var best_score: float = -999999.0
 
 	for c in candidates:
-		if not is_hostile_contact(u.owner, c) or c["hp"] <= 0.0:
-			continue
-		# The optional monuments are deliberate targets. Attack-move keeps
-		# the squad on the mission route after it clears their guards.
-		if c.unit_type == "propaganda_statue":
+		# Optional monuments are deliberate targets and never interrupt attack-move.
+		if c.hp <= 0.0 or c.unit_type == "propaganda_statue":
 			continue
 		var use_air_weapon: bool = not air_weapon.is_empty() and c.flight_height > 0.0
+		var reach := air_range if use_air_weapon else wpn_range
+		var minimum := air_min_range if use_air_weapon else ground_min_range
+		var d_edge := maxf(0.0, position.distance_to(c.pos) - (radius + float(c.radius)))
+		if d_edge < minimum or (range_only and d_edge > reach):
+			continue
+
+		var score := -d_edge
+		if not favors_nearest:
+			var priority := 200.0
+			if c.is_structure:
+				priority = 20.0
+			elif c.is_worker:
+				priority = 100.0
+			if d_edge <= reach:
+				priority += 50.0
+				if focus_triage and c.unit_type == "triage_specialist":
+					priority += 175.0
+				var preferences := air_priorities if use_air_weapon else ground_priorities
+				for attr in preferences:
+					if c.attributes.has(attr):
+						priority += float(preferences[attr])
+			score = priority + float(c.get("target_priority", 0)) - d_edge * 2.5 - (c.hp / c.max_hp) * 10.0
+		# The score is independent of eligibility. In a swarm, most contacts
+		# lose on priority without needing weapon, pursuit or visibility checks.
+		if not (score > best_score) or not is_hostile_contact(owner, c):
+			continue
 		var candidate_weapon := air_weapon if use_air_weapon else wpn
-		var reach: float = air_range if use_air_weapon else wpn_range
 		if not _can_hit_with_weapon(u, candidate_weapon, c):
 			continue
 		if u.unit_type == "sporeburst" and c.is_structure and not u.get("target_structures", false):
-			continue
-		var d_edge = _edge_distance(u, c)
-		if d_edge < float(candidate_weapon.get("min_range", 0.0)):
-			continue
-		if range_only and d_edge > reach:
 			continue
 		if d_edge > reach and guard_post.is_finite():
 			var guard_reach: float = _guard_chase_radius(u) - 0.25 + reach + u.radius + c.radius
@@ -6518,29 +6549,12 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 			if blocked.revision == _navigation_revision and reach <= float(blocked.range) \
 					and u.pos.distance_squared_to(blocked.origin) < 9.0 and c.pos.distance_squared_to(blocked.target) < 2.25:
 				continue
-
-		var prio = 200.0
-		if c["is_structure"]:
-			prio = 20.0
-		elif c["is_worker"]:
-			prio = 100.0
-		if d_edge <= reach:
-			prio += 50.0
-			if focus_triage and c.unit_type == "triage_specialist":
-				prio += 175.0
-			var preferences: Dictionary = candidate_weapon.get("target_priority", {})
-			for attr in preferences:
-				if c.attributes.has(attr):
-					prio += float(preferences[attr])
-		var score = prio + float(c.get("target_priority", 0)) - d_edge * 2.5 - (c["hp"] / c["max_hp"]) * 10.0
-		if u.unit_type == "sporeburst" or (ladder_rules and u.unit_type == "needlewing"):
-			score = -d_edge
-		# Only candidates that can win the current priority check need a fog query.
-		if score > best_score and can_see_unit(u.owner, c):
-			if u.unit_type == "howitzer_emplaced" and RTSCommanderAI.controls_howitzers(u.owner) and not _howitzer_splash_is_safe(u, c, wpn):
-				continue
-			best_score = score
-			best = c
+		if not can_see_unit(owner, c):
+			continue
+		if u.unit_type == "howitzer_emplaced" and RTSCommanderAI.controls_howitzers(owner) and not _howitzer_splash_is_safe(u, c, wpn):
+			continue
+		best_score = score
+		best = c
 
 	return best
 

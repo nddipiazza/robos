@@ -43,6 +43,7 @@ func _run() -> void:
 	for batch in army_batches:
 		if batch.multimesh.visible_instance_count != 80:
 			failures.append("Missing army instances")
+	_test_swarm_batches(sim, world, failures)
 	_test_production_dock(sim, world, failures)
 	_test_campaign_pickups(sim, world, failures)
 	_test_uprising_grenade(sim, world, failures)
@@ -52,6 +53,39 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 	quit(0 if failures.is_empty() else 1)
+
+func _test_swarm_batches(sim: Node, world: Node3D, failures: Array) -> void:
+	sim.load_scenario_dict({"paused": true, "decor": false, "map": {"width": 320, "height": 180}})
+	var near := Vector2(40, 40)
+	var far := Vector2(270, 130)
+	var first: Dictionary = sim.spawn_unit("skitterling", 1, near)
+	var distant: Dictionary = sim.spawn_unit("skitterling", 1, far)
+	var selected: Array[int] = []
+	world.set_focus(near, 35)
+	world.sync_3d_entities(selected, sim.TICK_DT)
+	var model: Node3D = world.unit_nodes.get(first.tag)
+	var key: String = model.get_meta("mesh_batch", "") if model else ""
+	var batches: Array = world._unit_batches.get(key, [])
+	if batches.is_empty() or not model.has_meta("blade_rig"):
+		failures.append("A Skitterling must share body geometry and keep its claw animation")
+		return
+	if world.unit_nodes.has(distant.tag):
+		failures.append("A distant Skitterling allocated a model before entering the camera margin")
+	for i in range(79):
+		sim.spawn_unit("skitterling", 1, near + Vector2(i % 10, i / 10) * 2.0)
+	world.sync_3d_entities(selected, sim.TICK_DT)
+	if world._unit_batches.get(key, []).size() != batches.size():
+		failures.append("A swarm added draw batches as it grew")
+	for batch in batches:
+		if batch.multimesh.visible_instance_count != 80:
+			failures.append("A swarm batch is missing visible Skitterlings")
+	world.set_focus(far, 35)
+	world.sync_3d_entities(selected, sim.TICK_DT)
+	for batch in batches:
+		if batch.multimesh.visible_instance_count != 1:
+			failures.append("A swarm batch retained instances outside the camera margin")
+	if not world.unit_nodes.has(distant.tag) or model.visible:
+		failures.append("Moving the camera did not reveal the distant Skitterling and hide the swarm")
 
 func _test_shade_hero_models(sim: Node, world: Node3D, failures: Array) -> void:
 	sim.load_scenario_dict({"paused": true, "map": {"width": 72, "height": 64}})

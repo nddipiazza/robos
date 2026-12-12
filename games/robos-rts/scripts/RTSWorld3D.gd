@@ -18,6 +18,11 @@ const MAX_ACTIVE_FX := 192
 const DESTRUCTION_SMOKE := Color(0.15, 0.17, 0.19, 0.32)
 const FOG_ALPHA := [255, 152, 0]
 const CAMPAIGN_PICKUP_KINDS := ["crystal_cache", "aether_cache", "artifact", "brood_sample"]
+# These swarm models use whole-body poses, so all their geometry can share batches.
+const BATCHED_SWARM_MODELS := [
+	"skitterling", "needlewing", "skirmisher", "rift_reaver", "rift_destroyer",
+	"rift_behemoth", "rift_nemesis",
+]
 const WALK_LEGS := [&"LeftLeg", &"RightLeg"]
 const AttackMotion = preload("res://scripts/RTSAttackMotion.gd")
 const BladeMelee = preload("res://scripts/RTSBladeMelee.gd")
@@ -1404,9 +1409,16 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	var ally_ring := Models.mat("ring_ally", Color("#14e09b"), Color("#0ea5e9"), 0.55, 0.0, 0.45)
 	var neutral_ring := Models.mat("ring_neutral", Color("#f5b841"), Color("#d97706"), 0.50, 0.0, 0.48)
 	var foe_ring := Models.mat("ring_foe", Color("#ff282e"), Color("#dc2626"), 0.60, 0.0, 0.45)
-	var human_transforms: Dictionary = {}
+	var selected_by_tag: Dictionary = {}
+	for tag in selected_tags:
+		selected_by_tag[tag] = true
+	var batch_transforms: Dictionary = {}
 	var planned_sites: Dictionary = {}
-	for u_tag in SimEngine.units.keys():
+	# Keep a camera margin for edge shadows, and defer building distant models.
+	var focus := get_focus()
+	var view_reach := cam_height * 1.5 + 12.0
+	var view_reach_squared := view_reach * view_reach
+	for u_tag in SimEngine.units:
 		var u: Dictionary = SimEngine.units[u_tag]
 		if local_player > 0 and u.owner == local_player and u.is_worker:
 			for order in u.orders:
@@ -1415,7 +1427,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 					if not planned_sites.has(point):
 						planned_sites[point] = true
 						_sync_build_blueprint(u, order)
-		if not SimEngine.can_see_unit(local_player, u):
+		if focus.distance_squared_to(u.pos) > view_reach_squared or not SimEngine.can_see_unit(local_player, u):
 			if unit_nodes.has(u_tag):
 				unit_nodes[u_tag].hide()
 			_last_pos.erase(u_tag)
@@ -1439,12 +1451,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			if u_node.get_meta("unit_type") != u.unit_type:
 				u_node.set_meta("unit_type", u.unit_type)
 
-		# A generous camera margin retains edge shadows while preventing units
-		# across the map from participating in every directional shadow pass.
-		u_node.visible = _effect_near_view(u["pos"])
-		if not u_node.visible:
-			_last_pos.erase(u_tag)
-			continue
+		u_node.show()
 
 		var elev := SimEngine.unit_visual_elevation(u)
 		var silo_depth := _silo_depth(SimEngine.silo_lowered_fraction(u)) if u.has("silo_transition") else 0.0
@@ -1582,10 +1589,11 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		if sel_ring:
 			var u_owner := int(u["owner"])
 			var passive_ally: bool = u_owner == local_player and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
-			var coop_ally: bool = not passive_ally and u_owner > 0 and u_owner != local_player and local_player > 0 and not SimEngine.is_hostile(local_player, u_owner)
-			sel_ring.position.y = 0.08 + silo_depth
-			sel_ring.visible = selected_tags.has(u_tag) or passive_ally
-			sel_ring.material_override = neutral_ring if u_owner == 0 else (ally_ring if (passive_ally or coop_ally) else (own_ring if u_owner == local_player else foe_ring))
+			sel_ring.visible = selected_by_tag.has(u_tag) or passive_ally
+			if sel_ring.visible:
+				var coop_ally: bool = u_owner > 0 and u_owner != local_player and local_player > 0 and not SimEngine.is_hostile(local_player, u_owner)
+				sel_ring.position.y = 0.08 + silo_depth
+				sel_ring.material_override = neutral_ring if u_owner == 0 else (ally_ring if (passive_ally or coop_ally) else (own_ring if u_owner == local_player else foe_ring))
 
 		var shield_sphere: MeshInstance3D = u_node.get_node_or_null("ShieldBubble")
 		if shield_sphere:
@@ -1595,6 +1603,8 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		var attack_pose := Transform3D.IDENTITY
 		if u_node.has_meta("blade_rig"):
 			BladeMelee.sync(u_node, u, u_node.get_meta("blade_rig"), anim_time)
+			if model and u_node.has_meta("mesh_batch"):
+				attack_pose = model.transform
 		elif u_node.has_meta("attack_profile") and not u_node.has_meta("robotics_animation"):
 			var profile: Dictionary = u_node.get_meta("attack_profile")
 			var age := anim_time - float(u_node.get_meta("attack_time", -100.0))
@@ -1610,9 +1620,9 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		var transforming_howitzer := _sync_howitzer_transform(u_node, u, u_tag, model_owner)
 		var key: String = u_node.get_meta("mesh_batch", "")
 		if not key.is_empty() and not transforming_howitzer:
-			if not human_transforms.has(key):
-				human_transforms[key] = [[], [], []]
-			var poses: Array = human_transforms[key]
+			if not batch_transforms.has(key):
+				batch_transforms[key] = [[], [], []]
+			var poses: Array = batch_transforms[key]
 			if u_node.has_meta("leg_pivots"):
 				_append_walk_pose(poses, u_node, u_tag, travel, delta, attack_pose)
 			else:
@@ -1630,7 +1640,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			build_blueprints[point].queue_free()
 			build_blueprints.erase(point)
 
-	_sync_human_batches(human_transforms)
+	_sync_unit_batches(batch_transforms)
 	_animate_campaign_beacons()
 	_update_canticle_fx()
 	_update_neural_tether_fx()
@@ -1877,7 +1887,7 @@ func _sync_production_thrusters(node: Node3D, unit: Dictionary, elevation: float
 		var flicker := 0.90 + 0.10 * sin(anim_time * 27.0 + float(unit.tag))
 		thrusters.scale.y = clampf(clearance, 0.04, 1.0) * flicker
 
-func _sync_human_batches(transforms: Dictionary) -> void:
+func _sync_unit_batches(transforms: Dictionary) -> void:
 	for key in transforms:
 		if not _unit_batches.has(key):
 			var batches: Array = []
@@ -1924,7 +1934,9 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 		attack = AttackMotion.profile(base_model)
 	var attack_anchors: Array[Vector3] = []
 	var root: Node3D
-	if u.faction == "humans" and u.unit_type not in ["resistance_civilian", "ridge_scout"] and base_model not in Models.LIVE_ANIMATED_MODELS:
+	var batchable: bool = (u.faction == "humans" and u.unit_type not in ["resistance_civilian", "ridge_scout"]) \
+		or base_model in BATCHED_SWARM_MODELS
+	if batchable and base_model not in Models.LIVE_ANIMATED_MODELS:
 		root = Node3D.new()
 		root.set_meta("mesh_batch", cache_key)
 		if not _unit_mesh_cache.has(cache_key):
@@ -1952,6 +1964,12 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 			}
 			model.free()
 		attack_anchors = _unit_mesh_cache[cache_key].attack_anchors
+		if base_model in BATCHED_SWARM_MODELS and BladeMelee.supports(base_model, attack):
+			# The claw animation poses an empty pivot while the body stays batched.
+			var pose := Node3D.new()
+			pose.name = "AttackModel"
+			root.add_child(pose)
+			root.set_meta("blade_rig", BladeMelee.bind(pose, base_model, rad, attack))
 		if _unit_mesh_cache[cache_key].pivots.size() == WALK_LEGS.size():
 			root.set_meta("leg_pivots", _unit_mesh_cache[cache_key].pivots)
 		var siege_gun: Dictionary = _unit_mesh_cache[cache_key].siege_gun
