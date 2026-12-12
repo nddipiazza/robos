@@ -161,6 +161,10 @@ func start_match(difficulty: String, intensity: int, seed_value: int = -1, watch
 	if not can_start():
 		return false
 	var effective_cmds: Dictionary = commanders.duplicate(true) if not commanders.is_empty() else configured_commanders.duplicate(true)
+	var conflict := SimEngine.CoopCommanders.commander_conflict(effective_cmds)
+	if not conflict.is_empty():
+		_set_status(conflict)
+		return false
 	if has_node("/root/RTSReplay"):
 		get_node("/root/RTSReplay").stop_playback()
 	if not active():

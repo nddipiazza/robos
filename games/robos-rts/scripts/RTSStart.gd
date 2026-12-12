@@ -720,6 +720,7 @@ func _build_coop_page() -> void:
 		_menu_buttons["coop_cmd_" + cid] = cbtn
 
 		var fac_lbl := _label(cbtn, str(cdef["faction_label"]).to_upper() + "  ·  LVL 15", 12, Color(str(cdef["accent"])).lightened(0.25))
+		fac_lbl.name = "Faction"
 		fac_lbl.add_theme_font_override("font", _display_font)
 		fac_lbl.position = Vector2(14, 10)
 		fac_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1069,7 +1070,8 @@ func _select_coop_editing_seat(seat_num: int) -> void:
 	_refresh_coop_state()
 
 func _select_coop_commander(commander_id: String) -> void:
-	if not CoopCommanders.COMMANDERS.has(commander_id):
+	var other_key := "seat_%d_commander" % (3 - _coop_editing_seat)
+	if not CoopCommanders.COMMANDERS.has(commander_id) or commander_id == _coop_profile.get(other_key):
 		return
 	var key := "seat_1_commander" if _coop_editing_seat == 1 else "seat_2_commander"
 	_coop_profile[key] = commander_id
@@ -1112,6 +1114,8 @@ func _refresh_coop_commander_ui() -> void:
 		sbtn.add_theme_color_override("font_color", Color.WHITE if on else Color("#b6cfdf"))
 
 	var active_cid: String = _active_editing_commander_id()
+	var other_seat := 3 - _coop_editing_seat
+	var reserved_cid := s2_id if other_seat == 2 else s1_id
 	var active_def: Dictionary = CoopCommanders.get_commander_def(active_cid)
 	var active_cfg: Dictionary = _coop_profile.get("configs", {}).get(active_cid, {"prestige": 0, "mastery": CoopCommanders.default_mastery()})
 	var active_prestige: int = clampi(int(active_cfg.get("prestige", 0)), 0, 3)
@@ -1123,6 +1127,12 @@ func _refresh_coop_commander_ui() -> void:
 		var cdef: Dictionary = CoopCommanders.get_commander_def(str(cid))
 		var acc_c := Color(str(cdef["accent"]))
 		var sel: bool = (str(cid) == active_cid)
+		var taken: bool = str(cid) == reserved_cid
+		cbtn.disabled = taken
+		cbtn.tooltip_text = "Already selected for Seat %d." % other_seat if taken else ""
+		var faction_label := cbtn.get_node("Faction") as Label
+		faction_label.text = str(cdef["faction_label"]).to_upper() + ("  ·  SEAT %d PICK" % other_seat if taken else "  ·  LVL 15")
+		cbtn.add_theme_stylebox_override("disabled", _sc2_box(Color("#121820"), Color("#33424c"), 1, 1, 5))
 		cbtn.add_theme_stylebox_override("normal", _sc2_box(
 			Color(acc_c.r * 0.22, acc_c.g * 0.22, acc_c.b * 0.28, 0.96) if sel else Color(0.04, 0.08, 0.13, 0.90),
 			acc_c if sel else Color("#2b4b60"), 1, 4 if sel else 1, 5))

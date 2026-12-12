@@ -25,6 +25,7 @@ func _run() -> void:
 	# 1. Profile & 90-Point Mastery Normalization
 	var norm_m: Array = CoopCommanders.normalize_mastery([[40, 20], [-5, 99], [12, 18]])
 	_check(norm_m == [[30, 0], [0, 30], [12, 18]], "Mastery normalization strictly enforces 3 x 30 = 90 point cap.")
+	_check_unique_commander_picks(sim, coop, replay)
 
 	# 2. Marshal Vale (P0) + Hierarch Neral (P2 Matrix Legate): Starting Bases, Supply, Orbital Silos, Drop Pods, Top-Bars & Allied Passives
 	var cfg_vale_neral := {
@@ -333,6 +334,32 @@ func _run() -> void:
 	else:
 		printerr("FAILED %d Co-op Commander checks." % failures.size())
 		quit(1)
+
+func _check_unique_commander_picks(sim, coop, replay) -> void:
+	var duplicate := {"1": {"commander_id": "marshal_vale", "prestige": 1}, 2: {"commander_id": "marshal_vale", "prestige": 3}}
+	var previous_units: int = sim.units.size()
+	_check(not coop.start_match("medium", 0, 501, false, duplicate) and coop.status.contains("both seats"),
+		"The lobby rejects matching commander IDs even at different prestige tiers.")
+	var scenario: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(coop.MISSION_PATH))
+	scenario["coop_commanders"] = duplicate
+	var result: Dictionary = sim.load_scenario_dict(scenario)
+	_check(not result.ok and result.error.contains("both seats") and sim.units.size() == previous_units,
+		"Direct scenario loads reject a duplicate pair before replacing the existing battle.")
+
+	var profile := CoopCommanders.default_profile()
+	profile.seat_1_commander = "hierarch_neral"
+	profile.configs.marshal_vale.prestige = 2
+	var restored := CoopCommanders.build_lobby_payload(profile)
+	_check(restored["1"].commander_id == "hierarch_neral" and restored["2"].commander_id == "marshal_vale" and restored["2"].prestige == 2,
+		"An old duplicate profile retains Seat 1 and uses the alternate commander's saved prestige for Seat 2.")
+	var partial := CoopCommanders.normalize_match_commanders({2: {"commander_id": "marshal_vale"}})
+	_check(partial["1"].commander_id == "hierarch_neral" and partial["2"].commander_id == "marshal_vale",
+		"A partial loadout fills the open seat with a different commander.")
+
+	var saved := {"kind": "coop", "setup": {"coop_commanders": {"1": duplicate["1"], "2": duplicate[2]}}}
+	_check(replay.start_playback(saved).ok and CoopCommanders.seat_commander_id(sim, 1) == "marshal_vale" and CoopCommanders.seat_commander_id(sim, 2) == "marshal_vale",
+		"Older replays retain their recorded mirrored commanders.")
+	replay.stop_playback()
 
 func _audit_ai_window(sim, replay, rts_data, seconds: int, mid_sec: int = 48) -> Dictionary:
 	var fog_violations: int = 0

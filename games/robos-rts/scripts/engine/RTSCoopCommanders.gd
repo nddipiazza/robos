@@ -416,6 +416,31 @@ static func normalize_seat_config(raw: Variant, fallback_id: String = "marshal_v
 		"mastery": mastery,
 	}
 
+static func normalize_match_commanders(raw: Dictionary) -> Dictionary:
+	var seat2: Variant = raw.get("2", raw.get(2, {}))
+	var seat2_pick := str(seat2.get("commander_id", "")) if seat2 is Dictionary else ""
+	var cfg1 := normalize_seat_config(raw.get("1", raw.get(1, {})), "hierarch_neral" if seat2_pick == "marshal_vale" else "marshal_vale")
+	var cfg2 := normalize_seat_config(seat2, "marshal_vale" if cfg1.commander_id == "hierarch_neral" else "hierarch_neral")
+	return {"1": cfg1, "2": cfg2}
+
+static func commander_conflict(raw: Variant) -> String:
+	if not raw is Dictionary or raw.is_empty():
+		return ""
+	var commanders := normalize_match_commanders(raw)
+	var cid: String = commanders["1"].commander_id
+	if cid == commanders["2"].commander_id:
+		return "%s is selected for both seats. Choose a different commander for one seat." % get_commander_def(cid).name
+	return ""
+
+static func _profile_commander_ids(profile: Dictionary) -> Array[String]:
+	var s1 := str(profile.get("seat_1_commander", "marshal_vale"))
+	var s2 := str(profile.get("seat_2_commander", "hierarch_neral"))
+	if not COMMANDERS.has(s1):
+		s1 = "marshal_vale"
+	if not COMMANDERS.has(s2) or s1 == s2:
+		s2 = "marshal_vale" if s1 == "hierarch_neral" else "hierarch_neral"
+	return [s1, s2]
+
 static func default_profile() -> Dictionary:
 	var cfgs: Dictionary = {}
 	for cid in COMMANDER_ORDER:
@@ -444,10 +469,9 @@ static func load_profile() -> Dictionary:
 	var intensity: Variant = p.get("intensity")
 	if intensity is float or intensity is int:
 		base["intensity"] = clampi(int(intensity), 1, 6)
-	var s1 := str(p.get("seat_1_commander", "marshal_vale"))
-	var s2 := str(p.get("seat_2_commander", "hierarch_neral"))
-	base["seat_1_commander"] = s1 if COMMANDERS.has(s1) else "marshal_vale"
-	base["seat_2_commander"] = s2 if COMMANDERS.has(s2) else "hierarch_neral"
+	var picks := _profile_commander_ids(p)
+	base["seat_1_commander"] = picks[0]
+	base["seat_2_commander"] = picks[1]
 	var raw_cfgs: Dictionary = p.get("configs", {}) if p.get("configs") is Dictionary else {}
 	for cid in COMMANDER_ORDER:
 		var cdict: Dictionary = raw_cfgs.get(cid, {}) if raw_cfgs.get(cid) is Dictionary else {}
@@ -464,8 +488,9 @@ static func save_profile(profile: Dictionary) -> void:
 		f.close()
 
 static func build_lobby_payload(profile: Dictionary) -> Dictionary:
-	var s1_id := str(profile.get("seat_1_commander", "marshal_vale"))
-	var s2_id := str(profile.get("seat_2_commander", "hierarch_neral"))
+	var picks := _profile_commander_ids(profile)
+	var s1_id := picks[0]
+	var s2_id := picks[1]
 	var cfgs: Dictionary = profile.get("configs", {})
 	var c1: Dictionary = (cfgs.get(s1_id, {}) as Dictionary).duplicate(true)
 	c1["commander_id"] = s1_id
@@ -573,14 +598,12 @@ static func calldown_block_reason(sim, owner_id: int, cmd_id: String) -> String:
 static func setup_match(sim, raw_commanders: Variant, legacy_vale_surge: bool = false) -> void:
 	if not (raw_commanders is Dictionary) or (raw_commanders as Dictionary).is_empty():
 		return
-	var raw_dict: Dictionary = raw_commanders
-	var cfg1 := normalize_seat_config(raw_dict.get("1", raw_dict.get(1, {})), "marshal_vale")
-	var cfg2 := normalize_seat_config(raw_dict.get("2", raw_dict.get(2, {})), "marshal_vale")
-	sim.match_state["coop_commanders"] = {"1": cfg1, "2": cfg2}
+	var commanders := normalize_match_commanders(raw_commanders)
+	sim.match_state["coop_commanders"] = commanders
 
 	var seats_rt: Dictionary = {}
 	for seat in [1, 2]:
-		var cfg: Dictionary = cfg1 if seat == 1 else cfg2
+		var cfg: Dictionary = commanders[str(seat)]
 		var cid: String = str(cfg["commander_id"])
 		var prestige: int = int(cfg["prestige"])
 		var mastery: Array = cfg["mastery"]

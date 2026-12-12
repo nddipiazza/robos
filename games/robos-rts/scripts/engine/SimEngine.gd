@@ -710,6 +710,10 @@ func load_scenario_dict(data: Dictionary, campaign_index: int = -1, difficulty: 
 		if not Mutators.ACTIVE.has(id):
 			return {"ok": false, "error": "Unknown or unavailable mutator: %s" % str(id)}
 	var coop_mode := campaign_index < 0 and str(data.get("mode", "")) == "coop"
+	if coop_mode and not (replay_playing and get_node("/root/RTSReplay").loading_replay):
+		var conflict := CoopCommanders.commander_conflict(data.get("coop_commanders"))
+		if not conflict.is_empty():
+			return {"ok": false, "error": conflict}
 	if not coop_mode and has_node("/root/RTSCoop"):
 		get_node("/root/RTSCoop").watching_ai = false
 	if str(data.get("mode", "")) == "skirmish":
