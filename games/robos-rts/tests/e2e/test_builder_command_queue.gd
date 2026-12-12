@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_mixed_selection()
 	_test_cancel_active()
 	_test_cancel_pending()
+	_test_replace_pending()
 	await _test_group_placement()
 	if DisplayServer.get_name() != "headless":
 		await _test_cancel_input()
@@ -151,10 +152,24 @@ func _test_cancel_pending() -> void:
 	var worker := _fixture(false)
 	var crystal: int = sim.players[1].crystal
 	sim.issue_command([worker.tag], "build_silo", Vector2(75, 60))
-	sim.issue_command([worker.tag], "move", MOVE_TO)
-	_check(worker.orders.size() == 2, "Move also waits for a not-yet-started building")
+	sim.issue_command([worker.tag], "move", MOVE_TO, 0, "", true)
+	_check(worker.orders.map(func(order): return order.type) == ["build", "move"],
+		"Shift-queued movement waits for a not-yet-started building")
 	_check(sim.issue_command([worker.tag], "cancel_construction").ok and sim.players[1].crystal == crystal, "Cancelling an unstarted foundation neither charges nor refunds resources")
 	_check(worker.orders.size() == 1 and worker.orders[0].type == "move", "Pending-site cancellation retains the queued destination")
+
+func _test_replace_pending() -> void:
+	var worker := _fixture(false)
+	var distant_site := Vector2(75, 60)
+	var crystal: int = sim.players[1].crystal
+	_check(sim.issue_command([worker.tag], "build_silo", distant_site, 0, "", true).ok, "The Pioneer accepts a queued foundation")
+	sim.step_ticks(8)
+	_check(worker.orders.size() == 1 and worker.orders[0].get("structure_tag", 0) == 0, "The Pioneer is still on the way to the foundation")
+	_check(sim.issue_command([worker.tag], "move", MOVE_TO).ok and worker.orders.size() == 1 and worker.orders[0].type == "move",
+		"A normal move replaces construction before the foundation starts")
+	sim.step_ticks(10 * sim.TICK_RATE)
+	_check(_site(distant_site).is_empty() and sim.players[1].crystal == crystal, "Replacing a pending build leaves no foundation and costs nothing")
+	_check(worker.orders.is_empty() and worker.pos.distance_to(MOVE_TO) < 2.0, "The Pioneer reaches the new destination")
 
 func _test_group_placement() -> void:
 	sim.reset_state(42, 96, 80)

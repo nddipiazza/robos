@@ -4883,7 +4883,9 @@ func pioneer_build_order(worker: Dictionary) -> Dictionary:
 	return order if order.type == "build" else {}
 
 func _queue_after_pioneer_build(worker: Dictionary, command: String) -> bool:
-	if pioneer_build_order(worker).is_empty():
+	var order := pioneer_build_order(worker)
+	var site: Dictionary = units.get(order.get("structure_tag", 0), {})
+	if not can_resume_construction(worker, site):
 		return false
 	return command.begins_with("build_") or command in ["build", "resume_construction", "move", "attack", "attack_move", "attack_target", "force_attack", "harvest", "return_cargo", "repair", "follow", "patrol", "hold_position", "enter_bunker", "enter_rampart", "enter_brood_tunnel", "extract_canister"]
 
