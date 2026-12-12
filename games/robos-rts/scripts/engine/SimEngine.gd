@@ -1365,12 +1365,11 @@ func _can_build(worker: Dictionary, structure_type: String, pos: Vector2) -> boo
 		return false
 	if campaign != null and worker.owner == 1 and structure_type not in campaign.roster.structures:
 		return false
-	if not CoopCommanders.bypasses_structure_tech(self, worker.owner, structure_type):
-		for required in def.get("requires", []):
-			if not has_tech_structure(worker.owner, str(required)):
-				return false
-		if not alternative_tech_met(worker.owner, def.get("requires_any", [])):
+	for required in def.get("requires", []):
+		if not has_tech_structure(worker.owner, str(required)):
 			return false
+	if not alternative_tech_met(worker.owner, def.get("requires_any", [])):
+		return false
 	if requires_power(structure_type) and not is_powered(worker.owner, pos):
 		return false
 	if def.get("requires_living_ground", false) and (not can_see_position(worker.owner, pos) or not has_active_living_ground(pos, worker.owner)):

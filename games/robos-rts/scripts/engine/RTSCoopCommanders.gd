@@ -159,7 +159,7 @@ const COMMANDERS := {
 			{
 				"tier": 3,
 				"name": "P3 · Rebel Raider",
-				"advantage": "Airframe Hangar & Vehicle Armory skip tech reqs; starships cost -30% Aether and speed up Top-Bar CDs (+1%/supply).",
+				"advantage": "Workshop, Airframe Hangar, and Vehicle Armory need no tech prerequisites. Starships cost 30% less Aether and speed up Top-Bar cooldowns (+1% per supply).",
 				"disadvantage": "All combat units cost +35% more Crystal.",
 			},
 		],
@@ -919,19 +919,28 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 			var armory := base_def.duplicate()
 			armory["campaign_only"] = false
 			return armory
-		if unit_type == "workshop":
-			var d := base_def.duplicate(true)
-			d["trains"] = ["howitzer", "rail_skimmer", "sentinel_mine", "cinder_runner"]
-			var abilities: Array = d.abilities
-			abilities.erase("research_weapons")
-			abilities.erase("research_armor")
-			abilities.append_array(["attach_research_module", "research_infernal_catalyst",
-				"research_smart_servos", "research_drilling_claws"])
-			return d
-		if unit_type == "airframe_hangar":
-			var d2 := base_def.duplicate(true)
-			d2["trains"] = ["kestrel_interceptor", "night_harrier", "dreadnought", "rampart_transport"]
-			return d2
+		if unit_type in ["workshop", "airframe_hangar", "vehicle_armory"]:
+			var rebel_raider := seat_prestige(sim, owner_id) == 3
+			if unit_type == "vehicle_armory" and not rebel_raider:
+				return base_def
+			var structure := base_def.duplicate(true)
+			if unit_type == "workshop":
+				structure["trains"] = ["howitzer", "rail_skimmer", "sentinel_mine", "cinder_runner"]
+				var abilities: Array = structure.abilities
+				abilities.erase("research_weapons")
+				abilities.erase("research_armor")
+				abilities.append_array(["attach_research_module", "research_infernal_catalyst",
+					"research_smart_servos", "research_drilling_claws"])
+				if rebel_raider:
+					structure["blurb"] = "Builds ground vehicles and accepts a Research Module for vehicle upgrades."
+			elif unit_type == "airframe_hangar":
+				structure["trains"] = ["kestrel_interceptor", "night_harrier", "dreadnought", "rampart_transport"]
+				if rebel_raider:
+					structure["blurb"] = "Builds Kestrel Interceptors, Night Harriers, Dreadnoughts, and Rampart Transports."
+			if rebel_raider:
+				structure["requires"] = []
+				structure.erase("requires_any")
+			return structure
 	elif cid == "matriarch_vaelis":
 		if unit_type == "brood_nest":
 			var d3 := base_def.duplicate(true)
@@ -951,12 +960,6 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 			d6["trains"] = ["dawn_interceptor", "prism_ray", "horizon_lancer", "fleet_carrier", "sunseer", "crownspire"]
 			return d6
 	return base_def
-
-static func bypasses_structure_tech(sim, owner_id: int, structure_type: String) -> bool:
-	if has_commander(sim, owner_id, "marshal_vale") and seat_prestige(sim, owner_id) == 3:
-		if structure_type in ["airframe_hangar", "vehicle_armory", "workshop"]:
-			return true
-	return false
 
 static func blocks_structure_build(sim, owner_id: int, structure_type: String) -> bool:
 	if has_commander(sim, owner_id, "matriarch_vaelis") and seat_prestige(sim, owner_id) == 1:
