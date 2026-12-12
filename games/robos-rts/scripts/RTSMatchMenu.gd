@@ -455,9 +455,8 @@ func _open_result() -> void:
 			elif elim in [1, 2]:
 				coop_reason_str = "Partner Lost All Structures" if elim != seat else "All Your Structures Destroyed"
 		var diff_str: String = "Brutal+ %d" % int(state.get("intensity", 1)) if int(state.get("intensity", 0)) > 0 else str(state.get("difficulty", "medium")).capitalize()
-		_score_detail.text = "The Lantern Vault (%s)   ·   %s   ·   Wave %d/%d   ·   %d:%02d" % [
-			diff_str, coop_reason_str,
-			int(state.get("wave", 0)), int(state.get("wave_count", 9)), seconds / 60, seconds % 60]
+		_score_detail.text = "The Lantern Vault (%s)   ·   %s   ·   %d:%02d" % [
+			diff_str, coop_reason_str, seconds / 60, seconds % 60]
 	else:
 		var reason := str(state.reason).capitalize() if state.reason != "all_structures_destroyed" else "Annihilation"
 		_score_detail.text = "%s vs %s   ·   %s   ·   %d:%02d" % [

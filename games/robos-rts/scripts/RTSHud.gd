@@ -216,7 +216,7 @@ func _draw_coop_objective(state: Dictionary) -> void:
 	var next: String = "Final holdout until 26:00"
 	if int(state.next_wave_at) > 0:
 		next = "%s in %s" % [str(state.next_wave_lanes), _fmt_time(maxf(0, ceilf(float(state.next_wave_at) - SimEngine.sim_time)))]
-	_text(Vector2(40, 154), "Wave %d/%d  ·  %s" % [int(state.wave), int(state.wave_count), next], 15, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 584)
+	_text(Vector2(40, 154), next, 15, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 584)
 	var row_y := 178
 	if active_bosses > 0:
 		var warning := "active. Move clear of marked blasts." if state.get("borer_storm_blasts", false) else "bombarding the Lantern Temple!"
