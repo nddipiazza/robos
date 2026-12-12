@@ -563,7 +563,7 @@ static func calldown_block_reason(sim, owner_id: int, cmd_id: String) -> String:
 # Match Setup & Starting Base Conversion
 # ---------------------------------------------------------------------------
 
-static func setup_match(sim, raw_commanders: Variant) -> void:
+static func setup_match(sim, raw_commanders: Variant, legacy_vale_surge: bool = false) -> void:
 	if not (raw_commanders is Dictionary) or (raw_commanders as Dictionary).is_empty():
 		return
 	var raw_dict: Dictionary = raw_commanders
@@ -618,13 +618,14 @@ static func setup_match(sim, raw_commanders: Variant) -> void:
 		"chrysalis_cocoons": {},
 	}
 
+	sim.match_state["legacy_vale_surge"] = legacy_vale_surge
 	for seat in [1, 2]:
-		_convert_seat_starting_base(sim, seat)
+		_convert_seat_starting_base(sim, seat, legacy_vale_surge)
 
 	sim._rebuild_astar_grid()
 	sim._recompute_supplies()
 
-static func _convert_seat_starting_base(sim, seat: int) -> void:
+static func _convert_seat_starting_base(sim, seat: int, legacy_vale_surge: bool) -> void:
 	var sr := seat_runtime(sim, seat)
 	if sr.is_empty() or not sim.players.has(seat):
 		return
@@ -652,7 +653,7 @@ static func _convert_seat_starting_base(sim, seat: int) -> void:
 				remove_tags.append(int(u.tag))
 
 	if cid == "marshal_vale":
-		p["surge_efficiency"] = true
+		p["surge_efficiency"] = legacy_vale_surge
 		upg["concussive_shells"] = 1
 		upg["combat_shields"] = 1
 		for u in sim.units.values():
@@ -874,6 +875,11 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 		return base_def
 	var cid := seat_commander_id(sim, owner_id)
 	if cid == "marshal_vale":
+		if unit_type == "pioneer":
+			var pioneer := base_def.duplicate()
+			if not pioneer.abilities.has("build_vehicle_armory"):
+				pioneer["abilities"] = pioneer.abilities + ["build_vehicle_armory"]
+			return pioneer
 		if unit_type == "field_armory":
 			var armory := base_def.duplicate()
 			armory["campaign_only"] = false
@@ -881,6 +887,11 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 		if unit_type == "workshop":
 			var d := base_def.duplicate(true)
 			d["trains"] = ["howitzer", "rail_skimmer", "sentinel_mine", "cinder_runner"]
+			var abilities: Array = d.abilities
+			abilities.erase("research_weapons")
+			abilities.erase("research_armor")
+			abilities.append_array(["attach_research_module", "research_infernal_catalyst",
+				"research_smart_servos", "research_drilling_claws"])
 			return d
 		if unit_type == "airframe_hangar":
 			var d2 := base_def.duplicate(true)

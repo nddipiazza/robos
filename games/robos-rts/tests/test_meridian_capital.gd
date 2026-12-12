@@ -25,7 +25,7 @@ func _run() -> void:
 	_step(25.0)
 	_check(not sim.issue_command([hangar.tag], "train_dreadnought").ok, "Dreadnought also requires an Ignition Core")
 	var core: Dictionary = sim.spawn_unit("ignition_core", 1, Vector2(25, 56))
-	_check(sim.issue_command([hangar.tag], "train_dreadnought").ok and sim.issue_command([hangar.tag], "research_systems_jamming").ok,
+	_check(sim.issue_command([hangar.tag], "train_dreadnought").ok and sim.issue_command([sim.production_attachment(hangar).tag], "research_systems_jamming").ok,
 		"Hangar queues the capital ship and the jamming research")
 	_check(sim.issue_command([core.tag], "research_dreadnought_refit").ok, "Ignition Core researches Weapon Refit")
 	_step(90.0 + 80.0 / 1.4 + 0.1)

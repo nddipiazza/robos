@@ -112,7 +112,7 @@ func _test_ground_strike(hangar: Dictionary, core: Dictionary) -> void:
 	_check(not sim.issue_command([hangar.tag], "train_night_harrier").ok, "Night Harrier requires an attached Research Module")
 	_check(sim.issue_command([hangar.tag], "attach_research_module").ok, "Hangar accepts a Research Module")
 	_step(25.0)
-	_check(sim.issue_command([hangar.tag], "research_harrier_cloaking").ok and sim.issue_command([hangar.tag], "train_night_harrier").ok,
+	_check(sim.issue_command([sim.production_attachment(hangar).tag], "research_harrier_cloaking").ok and sim.issue_command([hangar.tag], "train_night_harrier").ok,
 		"Stealth research and Night Harrier training use the Hangar module")
 	_check(sim.issue_command([core.tag], "research_sky_ballistics").ok, "Ignition Core unlocks longer Sky Sentry deployment")
 	_step(110.0 / 1.4 + 0.1)

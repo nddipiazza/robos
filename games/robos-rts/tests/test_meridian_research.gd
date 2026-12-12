@@ -29,8 +29,10 @@ func _run() -> void:
 	_check(not sim.issue_command([hall.tag], "research_stim_injectors").ok, "Infantry tech requires a module")
 	_check(sim.issue_command([hall.tag], "attach_research_module").ok, "Muster Hall starts a Research Module")
 	_step(25.0)
-	_check(sim.issue_command([hall.tag], "research_stim_injectors").ok and sim.issue_command([hall.tag], "research_combat_shields").ok
-		and sim.issue_command([hall.tag], "research_concussive_shells").ok, "Infantry tech can queue")
+	var module: Dictionary = sim.production_attachment(hall)
+	_check(not sim.issue_command([hall.tag], "research_stim_injectors").ok, "An attached Hall cannot issue research on its own")
+	_check(sim.issue_command([module.tag], "research_stim_injectors").ok and sim.issue_command([module.tag], "research_combat_shields").ok
+		and sim.issue_command([module.tag], "research_concussive_shells").ok, "Infantry tech queues on the Research Module")
 	_check(sim.issue_command([engineering.tag], "research_infantry_weapons").ok and sim.issue_command([engineering.tag], "research_infantry_armor").ok,
 		"Field Armory can queue both infantry upgrades")
 	_step(Rules.MERIDIAN_GROUP_TIMES[0])

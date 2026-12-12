@@ -387,7 +387,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"hold_until": int(MISSION_DURATION),
 	}
 	if scenario.has("coop_commanders") and scenario["coop_commanders"] is Dictionary and not (scenario["coop_commanders"] as Dictionary).is_empty():
-		CoopCommanders.setup_match(sim, scenario["coop_commanders"])
+		CoopCommanders.setup_match(sim, scenario["coop_commanders"], bool(scenario.get("legacy_vale_surge", false)))
 	var init_structs := commander_structure_counts(sim)
 	sim.match_state["commander_had_structures"] = {1: int(init_structs[1]) > 0, 2: int(init_structs[2]) > 0}
 	sim.match_state["eliminated_seat"] = 0

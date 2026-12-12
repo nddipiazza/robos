@@ -1212,7 +1212,7 @@ func _find_safe_ai_build_site(pid: int, structure_type: String, base: Vector2, r
 	var cand_rad := float(def.get("radius", 2.5))
 	var needs_power: bool = SimEngine.requires_power(structure_type)
 	var needs_creep: bool = bool(def.get("requires_living_ground", false))
-	var has_meridian_addon: bool = SimEngine.supports_meridian_attachments(structure_type)
+	var has_meridian_addon: bool = SimEngine.supports_meridian_attachments(structure_type, pid)
 	var is_pylon: bool = structure_type == "resonator"
 
 	var existing_structs: Array[Dictionary] = []
@@ -1237,7 +1237,7 @@ func _find_safe_ai_build_site(pid: int, structure_type: String, base: Vector2, r
 							"radius": float(pdef.get("radius", 2.5)),
 							"is_producer": not (pdef.get("trains", []) as Array).is_empty(),
 						})
-						if SimEngine.supports_meridian_attachments(pst):
+						if SimEngine.supports_meridian_attachments(pst, pid):
 							existing_structs.append({
 								"pos": pt + SimEngine.ATTACHMENT_PAD_OFFSET,
 								"radius": 2.1,
@@ -1262,7 +1262,7 @@ func _find_safe_ai_build_site(pid: int, structure_type: String, base: Vector2, r
 			"radius": float(u.get("radius", 2.5)),
 			"is_producer": u_owner == pid and (not (udef.get("trains", []) as Array).is_empty() or utype == "transit_waystone"),
 		})
-		if u_owner == pid and SimEngine.supports_meridian_attachments(utype):
+		if u_owner == pid and SimEngine.supports_meridian_attachments(utype, pid):
 			existing_structs.append({
 				"pos": (u.pos as Vector2) + SimEngine.ATTACHMENT_PAD_OFFSET,
 				"radius": 2.1,
@@ -3113,12 +3113,13 @@ func _step_coop_macro_sc2(pid: int, cfg: Dictionary, difficulty: String, mine: A
 
 	var howitzer_count := int(counts.get("howitzer", 0)) + int(counts.get("howitzer_emplaced", 0))
 	var kestrel_count := int(counts.get("kestrel_interceptor", 0))
+	var research_site := "field_armory" if coop_cmd_active and cid == "marshal_vale" else "workshop"
 	for u in mine:
 		if not bool(u.is_structure) or float(u.build_progress) < 1.0 or u.production_queue.size() >= 2:
 			continue
 		var budget_crystal := int(p.crystal) - expansion_reserve
 		free_supply = int(p.supply_cap) - int(p.supply_used)
-		if str(u.unit_type) == "workshop" and u.production_queue.is_empty():
+		if u.unit_type == research_site and u.production_queue.is_empty():
 			if howitzer_count >= 2 and budget_crystal >= 200 and int(p.aether) >= 100 and (int(p.upgrades.get("weapons", 0)) < 3 or int(p.upgrades.get("armor", 0)) < 3):
 				var upg_cmd := "research_weapons" if int(p.upgrades.get("weapons", 0)) <= int(p.upgrades.get("armor", 0)) else "research_armor"
 				var ures: Dictionary = _coop_dispatch_human_order(pid, cfg, [u.tag], upg_cmd)
@@ -3126,6 +3127,7 @@ func _step_coop_macro_sc2(pid: int, cfg: Dictionary, difficulty: String, mine: A
 					return
 				if bool(ures.get("ok", false)):
 					continue
+		if str(u.unit_type) == "workshop" and u.production_queue.is_empty():
 			if howitzer_count < howitzer_goal and free_supply >= 3 and budget_crystal >= 150 and int(p.aether) >= 125:
 				_coop_dispatch_human_order(pid, cfg, [u.tag], "train_howitzer")
 				if cfg.has("pending_order"):

@@ -1642,12 +1642,16 @@ func _finish_silo_transition(silo: Dictionary) -> bool:
 func production_attachment_pad(producer: Dictionary) -> Vector2:
 	return producer.pos + ATTACHMENT_PAD_OFFSET
 
-func supports_meridian_attachments(structure_type: String) -> bool:
-	return structure_type in LadderRules.MERIDIAN_MODULE_PRODUCERS if ladder_rules else structure_type == "muster_hall"
+func supports_meridian_attachments(structure_type: String, owner_id: int = 0) -> bool:
+	if ladder_rules:
+		return structure_type in LadderRules.MERIDIAN_MODULE_PRODUCERS
+	return structure_type == "muster_hall" or (structure_type == "workshop" and CoopCommanders.has_commander(self, owner_id, "marshal_vale"))
 
 func _meridian_attachment_compatible(producer: Dictionary, attachment_type: String) -> bool:
 	var definition := RTSData.get_unit_def(attachment_type)
-	return (supports_meridian_attachments(producer.get("unit_type", "")) and definition.has("attachment_for")
+	var producer_type := str(producer.get("unit_type", ""))
+	return (supports_meridian_attachments(producer_type, producer.get("owner", 0)) and definition.has("attachment_for")
+		and (ladder_rules or producer_type != "workshop" or attachment_type == "research_module")
 		and producer.faction == definition.get("faction") and players.has(producer.owner))
 
 func _attachment_link_valid(producer: Dictionary, attachment: Dictionary) -> bool:
@@ -1747,7 +1751,7 @@ func _unlink_attachment(attachment: Dictionary) -> void:
 
 func _orphan_attachment(attachment: Dictionary) -> void:
 	_unlink_attachment(attachment)
-	if ladder_rules:
+	if module_owns_research(attachment.owner):
 		attachment.production_queue.clear()
 	if attachment.build_progress < 1.0:
 		_confirm_waiting_attack_loss(attachment)
@@ -1773,7 +1777,7 @@ func lift_block_reason(producer: Dictionary) -> String:
 	var attachment := production_attachment(producer, false)
 	if not attachment.is_empty() and attachment.build_progress < 1.0:
 		return "Finish or cancel the attachment before lifting."
-	if ladder_rules and not attachment.is_empty() and not attachment.production_queue.is_empty():
+	if module_owns_research(producer.owner) and not attachment.is_empty() and not attachment.production_queue.is_empty():
 		return "Finish or cancel the module research before lifting."
 	return ""
 
@@ -1820,7 +1824,7 @@ func _set_producer_airborne(producer: Dictionary, airborne: bool) -> void:
 	nav_dirty = true
 
 func _detached_module_at_pad(producer: Dictionary, center: Vector2, tolerance: float, attachment_type: String = "") -> Dictionary:
-	if not supports_meridian_attachments(producer.unit_type):
+	if not supports_meridian_attachments(producer.unit_type, producer.owner):
 		return {}
 	var pad := center + ATTACHMENT_PAD_OFFSET
 	var best := {}
@@ -7645,10 +7649,12 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			if not reason.is_empty():
 				notice.emit(u.owner, reason, "warn")
 				continue
+			var accelerated := bool(players[u.owner].upgrades.get("smart_servos", 0))
 			var duration := FIGHTER_TRANSITION_TICKS
 			if ladder_rules:
-				var accelerated := bool(players[u.owner].upgrades.get("smart_servos", 0))
 				duration = ceili((LadderRules.KESTREL_SERVOS_SECONDS if accelerated else LadderRules.KESTREL_MODE_SECONDS) * TICK_RATE)
+			elif accelerated and CoopCommanders.has_commander(self, u.owner, "marshal_vale"):
+				duration = ceili(LadderRules.KESTREL_SERVOS_SECONDS * TICK_RATE)
 			u.fighter_mode_started = tick
 			u.fighter_mode_until = tick + duration
 			u.is_immobile = true
@@ -10984,7 +10990,8 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 		return {}
 	var factory_research: Dictionary = LadderRules.FACTORY_RESEARCH.get(upgrade, {})
 	if not factory_research.is_empty():
-		return factory_research if ladder_rules and not upgrades.get(upgrade, 0) else {}
+		var offered := ladder_rules or (CoopCommanders.has_commander(self, owner_id, "marshal_vale") and upgrade != "mag_accelerator")
+		return factory_research if offered and not upgrades.get(upgrade, 0) else {}
 	if upgrade == "burrow":
 		return LadderRules.BURROW_RESEARCH if ladder_rules and not upgrades.get(upgrade, 0) else {}
 	if upgrade in ["tunneling_claws", "glial_reconstitution"]:
@@ -11092,21 +11099,32 @@ func _research_module_parent(module: Dictionary) -> Dictionary:
 	var parent: Dictionary = units.get(int(module.get("attachment_parent_tag", 0)), {})
 	return parent if _attachment_link_valid(parent, module) and not parent.has("flight_transition") else {}
 
+func module_owns_research(owner_id: int) -> bool:
+	return ladder_rules or CoopCommanders.has_commander(self, owner_id, "marshal_vale")
+
 func research_module_abilities(module: Dictionary) -> Array:
 	var parent := _research_module_parent(module)
 	if parent.is_empty():
 		return []
-	var abilities: Array = RTSData.get_unit_def(parent.unit_type).get("abilities", [])
+	var abilities: Array = unit_definition_for(parent.unit_type, parent.owner).get("abilities", [])
 	return abilities.filter(func(id): return RTSData.get_ability_def(id).get("requires_attachment") == "research_module")
 
 func research_producer_block_reason(selected: Dictionary, upgrade: String) -> String:
 	var ability: Dictionary = RTSData.get_ability_def("research_" + upgrade)
+	var required_attachment := str(ability.get("requires_attachment", ""))
+	# Older replays recorded research commands against the production building.
+	var require_module_selection: bool = (module_owns_research(selected.get("owner", 0))
+		and (not replay_playing or selected.get("unit_type") == "research_module"))
 	var structure := selected
-	if ladder_rules and selected.get("unit_type") == "research_module":
-		if ability.get("requires_attachment") != "research_module":
-			return "This research does not belong to a Research Module."
+	if require_module_selection and required_attachment == "research_module":
+		if selected.get("unit_type") != "research_module":
+			return "Select the attached Research Module to start research."
+		if selected.build_progress < 1.0 or selected.hp <= 0.0 or ability.id not in research_module_abilities(selected):
+			return "Requires a completed Research Module attached to the matching building."
 		structure = _research_module_parent(selected)
 	var producer_matches: bool = structure.get("unit_type") == ability.get("producer") or (structure.get("unit_type") == "field_armory" and upgrade in ["weapons", "armor"])
+	if not replay_playing and upgrade in ["weapons", "armor"] and CoopCommanders.has_commander(self, selected.get("owner", 0), "marshal_vale"):
+		producer_matches = structure.get("unit_type") == "field_armory"
 	if campaign != null and campaign.remaining != null and structure.get("unit_type") == "prism_forge" and upgrade in ["weapons", "armor"]:
 		producer_matches = true
 	if structure.is_empty() or not producer_matches or structure.build_progress < 1.0 or structure.flight_height > 0.0 or structure.has("flight_transition"):
@@ -11119,9 +11137,8 @@ func research_producer_block_reason(selected: Dictionary, upgrade: String) -> St
 			return "Requires a completed %s." % RTSData.get_unit_def(required).name
 	if requires_power(structure.unit_type) and not is_powered(structure.owner, structure.pos):
 		return "The structure needs a friendly power field."
-	var required_attachment := str(ability.get("requires_attachment", ""))
-	var queue_owner := structure
-	if not required_attachment.is_empty():
+	var queue_owner := selected
+	if not require_module_selection and not required_attachment.is_empty():
 		var attachment := production_attachment(structure)
 		if attachment.get("unit_type") != required_attachment:
 			return "Requires a completed Research Module."
@@ -11155,7 +11172,7 @@ func _enqueue_research(selected: Dictionary, upgrade: String) -> bool:
 		"crystal_cost": r_crystal, "aether_cost": r_aether,
 		"progress": 0.0, "total_time": r_time,
 	}
-	if not ladder_rules and not required_attachment.is_empty():
+	if structure.unit_type != "research_module" and not required_attachment.is_empty():
 		job["requires_attachment"] = required_attachment
 	structure.production_queue.append(job)
 	return true

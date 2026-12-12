@@ -2375,10 +2375,10 @@ func get_card_buttons() -> Array[Dictionary]:
 	var abils: Array = pu.get("abilities", []).duplicate() if (CoopCommanders.is_active(SimEngine) and pu.has("abilities")) else SimEngine.unit_definition_for(pu.unit_type, pu.owner).get("abilities", [])
 	if pu.get("campaign_agent", false):
 		abils = abils.filter(func(id): return id != "agent_cloak") + ["hold_fire"]
-	if SimEngine.ladder_rules:
+	if SimEngine.module_owns_research(pu.owner):
 		if pu.unit_type == "research_module":
 			abils = SimEngine.research_module_abilities(pu)
-		elif SimEngine.supports_meridian_attachments(pu.unit_type):
+		elif SimEngine.supports_meridian_attachments(pu.unit_type, pu.owner):
 			abils = abils.filter(func(id): return RTSData.get_ability_def(id).get("requires_attachment") != "research_module")
 	if pu.get("hallucinated", false):
 		abils = ["move", "stop", "hold_position", "attack"] if RTSData.get_unit_def(pu.unit_type).has("weapon") else ["move", "stop", "hold_position"]
@@ -2390,8 +2390,10 @@ func get_card_buttons() -> Array[Dictionary]:
 		abils = ["cancel_carapace_morph"]
 	elif pu.is_structure and pu.flight_height > 0.0:
 		abils = ["move", "stop", "land"]
-		if SimEngine.supports_meridian_attachments(pu.unit_type):
-			abils += ["land_research_module", "land_fabrication_module"]
+		if SimEngine.supports_meridian_attachments(pu.unit_type, pu.owner):
+			abils.append("land_research_module")
+			if SimEngine.ladder_rules or pu.unit_type == "muster_hall":
+				abils.append("land_fabrication_module")
 	elif pu.get("crawler_uprooted", false):
 		abils = ["move", "stop", "crawler_root"]
 	elif pu.unit_type == "spore_seer" and pu.is_immobile:
@@ -2533,7 +2535,7 @@ func _train_on_best(abil_id: String, count: int, skip_full_queues: bool = false)
 	var upgrade := str(ability.get("upgrade", ""))
 	var unit_type := str(ability.get("unit", ""))
 	for u in selected_owned():
-		var abilities: Array = SimEngine.research_module_abilities(u) if SimEngine.ladder_rules and u.unit_type == "research_module" \
+		var abilities: Array = SimEngine.research_module_abilities(u) if u.unit_type == "research_module" and SimEngine.module_owns_research(u.owner) \
 			else SimEngine.unit_definition_for(u.unit_type, u.owner).get("abilities", [])
 		if not abilities.has(abil_id):
 			continue
@@ -4083,7 +4085,7 @@ func _draw_build_ghost() -> void:
 		var pad := SimEngine.production_attachment_pad({"pos": c})
 		var pad_radius: float = RTSData.get_unit_def(_landing_preview.attachment).radius
 		_draw_build_tile(Rect2(pad - Vector2.ONE * pad_radius, Vector2.ONE * pad_radius * 2.0), outline, 0.16, 2.0)
-	if not landing and SimEngine.supports_meridian_attachments(sid) and (SimEngine.campaign_allows_ability(local_player, "attach_research_module") or SimEngine.campaign_allows_ability(local_player, "attach_fabrication_module")):
+	if not landing and SimEngine.supports_meridian_attachments(sid, local_player) and (SimEngine.campaign_allows_ability(local_player, "attach_research_module") or SimEngine.campaign_allows_ability(local_player, "attach_fabrication_module")):
 		var pad := SimEngine.production_attachment_pad({"pos": c})
 		var pad_radius: float = RTSData.get_unit_def("research_module").radius
 		var pad_clear: bool = SimEngine.can_see_position(local_player, pad) \

@@ -56,12 +56,71 @@ func _run() -> void:
 		sim.step_ticks(48 * sim.TICK_RATE)
 		_check(sim.units.values().any(func(unit): return unit.owner == 1 and unit.unit_type == "field_armory" and unit.build_progress == 1.0),
 			"The Pioneer completes the Field Armory")
+		_test_research_modules(sim, battle, site)
 
 	battle.queue_free()
 	await process_frame
 	coop.leave()
 	print("Co-op Field Armory: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
+	_check(not sim.players[1].surge_efficiency, "Efficient Surge must be researched in a new co-op match")
+	sim.players[1].crystal = 2000
+	sim.players[1].aether = 2000
+	var modules: Array[Dictionary] = []
+	var abilities := ["research_surge_efficiency", "research_infernal_catalyst"]
+	for i in range(abilities.size()):
+		var type: String = ["muster_hall", "workshop"][i]
+		var ability: String = abilities[i]
+		var producer := _spawn_with_room_for_module(sim, type, base)
+		if producer.is_empty():
+			_check(false, "Fixture has a clear pad for the " + type)
+			return
+		battle.selected_tags.assign([producer.tag])
+		var attach := _find_button(battle, "attach_research_module")
+		_check(not attach.is_empty() and attach.get("blocked") == "", "The building offers its Research Module")
+		if not attach.is_empty():
+			battle._trigger_card_button(attach)
+		var module: Dictionary = sim.production_attachment(producer, false)
+		if module.is_empty():
+			_check(false, "The building starts its attached Research Module")
+			return
+		modules.append(module)
+		sim.step_ticks(ceili(float(module.build_total_time) * sim.TICK_RATE) + 1)
+		_check(_find_button(battle, ability).is_empty() and not sim.issue_command([producer.tag], ability).ok,
+			"The production building cannot initiate the module upgrade")
+		if type == "workshop":
+			_check(_find_button(battle, "research_weapons").is_empty() and not sim.issue_command([producer.tag], "research_weapons").ok,
+				"Global weapons research does not belong to the Workshop")
+		battle.selected_tags.assign([module.tag])
+		var research := _find_button(battle, ability)
+		_check(not research.is_empty() and research.get("blocked") == "", "The attached module offers " + ability)
+		if not research.is_empty():
+			battle._trigger_card_button(research)
+		_check(module.production_queue.size() == 1 and producer.production_queue.is_empty(),
+			"%s queues on the selected module independently of the production building" % ability)
+	_check(not sim.issue_command([modules[0].tag], abilities[1]).ok, "The Hall's module cannot run Workshop research")
+	var armory: Dictionary = sim.units.values().filter(func(unit): return unit.owner == 1 and unit.unit_type == "field_armory").front()
+	battle.selected_tags.assign([armory.tag])
+	for ability in ["research_weapons", "research_armor"]:
+		_check(not _find_button(battle, ability).is_empty(), "The Field Armory still offers global weapons and armor")
+	sim.step_ticks(100 * sim.TICK_RATE)
+	_check(sim.players[1].surge_efficiency and sim.players[1].upgrades.get("infernal_catalyst") == 1,
+		"Both module upgrades complete")
+
+func _spawn_with_room_for_module(sim: Node, type: String, base: Vector2) -> Dictionary:
+	for distance in [10.0, 15.0, 20.0, 25.0]:
+		for spoke in range(16):
+			var point := base + Vector2.from_angle(spoke * TAU / 16.0) * float(distance)
+			if not sim.can_place_structure(type, point) or not sim.can_place_structure("research_module", point + sim.ATTACHMENT_PAD_OFFSET):
+				continue
+			var producer: Dictionary = sim.spawn_unit(type, 1, point)
+			sim._refresh_vision()
+			if sim.attachment_block_reason(producer, "research_module").is_empty():
+				return producer
+			sim._remove_destroyed_unit(producer)
+	return {}
 
 func _find_button(battle: Node, ability: String) -> Dictionary:
 	for button in battle.get_card_buttons():
