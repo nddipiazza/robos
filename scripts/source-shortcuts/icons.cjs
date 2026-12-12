@@ -66,19 +66,44 @@ function pngToIcns(png) {
 /**
  * Writes <into>/<name>-<hash>.ico from a PNG and returns its path. Windows caches shortcut
  * icons by path and never notices the file changing, so a changed icon gets a new name.
- * Older icons with the same name are removed.
+ * Keep older files when refreshing from a running app because pinned copies may still use them.
  */
-function ensureIco(pngPath, into, name) {
+function ensureIco(pngPath, into, name, { prune = true } = {}) {
   const source = fs.readFileSync(pngPath);
   const hash = crypto.createHash('sha1').update('ico2:').update(source).digest('hex').slice(0, 10);
   const ico = path.join(into, `${name}-${hash}.ico`);
-  if (!fs.existsSync(ico)) {
+  const expected = pngToIco(source);
+  let existing;
+  try { existing = fs.readFileSync(ico); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (!existing?.equals(expected)) {
     fs.mkdirSync(into, { recursive: true });
-    fs.writeFileSync(`${ico}.tmp`, pngToIco(source));
-    fs.renameSync(`${ico}.tmp`, ico);
+    const temporary = `${ico}.${crypto.randomUUID()}.tmp`;
+    try {
+      fs.writeFileSync(temporary, expected);
+      fs.renameSync(temporary, ico);
+    } finally {
+      fs.rmSync(temporary, { force: true });
+    }
   }
-  removeIcos(into, name, ico);
+  if (prune) removeIcos(into, name, ico);
   return ico;
+}
+
+function repairWindowsShortcutIcons(shell, files, workingDir, icon, appUserModelId) {
+  const samePath = (a, b) => !!a && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+  const failures = [];
+  for (const file of files) {
+    if (!file.toLowerCase().endsWith('.lnk') || !fs.existsSync(file)) continue;
+    try {
+      const current = shell.readShortcutLink(file);
+      if (!samePath(current.cwd, workingDir)) continue;
+      if (samePath(current.icon, icon) && current.iconIndex === 0 && current.appUserModelId === appUserModelId) continue;
+      if (!shell.writeShortcutLink(file, 'update', { icon, iconIndex: 0, appUserModelId })) failures.push(file);
+    } catch {
+      failures.push(file);
+    }
+  }
+  if (failures.length) throw new Error(`Could not repair shortcut icons for ${failures.join(', ')}`);
 }
 function removeIcos(into, name, keep = null) {
   let files = [];
@@ -91,4 +116,4 @@ function removeIcos(into, name, keep = null) {
   }
 }
 
-module.exports = { HICOLOR_SIZES, encodePng, scaledPngs, pngToIcns, ensureIco, removeIcos };
+module.exports = { HICOLOR_SIZES, encodePng, scaledPngs, pngToIcns, ensureIco, repairWindowsShortcutIcons, removeIcos };

@@ -12,7 +12,7 @@
 //   macOS    the app's icon on the Dock tile
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, shell } = require('electron');
 const common = require('./common.cjs');
 
 const id = (process.argv.find(arg => arg.startsWith('--app=')) || '').slice('--app='.length);
@@ -50,19 +50,28 @@ if (typeof app.setAppPath === 'function') app.setAppPath(dir);
 process.chdir(dir);
 
 const png = path.join(dir, 'icon.png');
+const locations = common.locations();
+let manifest = {};
+try { manifest = JSON.parse(fs.readFileSync(path.join(locations.data, 'source-shortcuts.json'), 'utf8')); } catch {}
 let windowIcon = null;
 if (fs.existsSync(png)) {
   if (process.platform === 'win32') {
     // Windows wants an .ico (with small sizes) for the taskbar button and Alt+Tab.
-    try { windowIcon = require('./icons.cjs').ensureIco(png, common.locations().icons, common.icoName(id)); } catch {}
+    try {
+      const { ensureIco, repairWindowsShortcutIcons } = require('./icons.cjs');
+      windowIcon = ensureIco(png, locations.icons, common.icoName(id), { prune: false });
+      const installed = manifest.apps?.[id];
+      if (installed?.repo === common.repo) {
+        app.whenReady().then(() => repairWindowsShortcutIcons(shell, installed.files, dir, windowIcon, common.appUserModelId(id)))
+          .catch(error => console.warn('source-host:', error.message));
+      }
+    } catch (error) { console.warn('source-host:', error.message); }
   } else if (process.platform === 'linux') windowIcon = png; // Electron needs a raster image here.
   else app.whenReady().then(() => { try { app.dock?.setIcon(png); } catch {} });
 }
 if (windowIcon) app.on('browser-window-created', (_event, window) => { try { window.setIcon(windowIcon); } catch {} });
 
 const { setupNeeded, installDeps } = require('./deps.cjs');
-let manifest = {};
-try { manifest = JSON.parse(fs.readFileSync(path.join(common.locations().data, 'source-shortcuts.json'), 'utf8')); } catch {}
 const libs = (manifest.apps?.[id]?.libs || []).filter(lib => common.ID.test(lib)).map(lib => path.join(common.repo, 'packages', lib));
 const pending = [dir, ...libs].filter(packageDir => setupNeeded(packageDir).length);
 if (pending.length) setUp(pending);

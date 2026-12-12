@@ -54,6 +54,37 @@ test('ico is named by content hash and replaces older ones', () => {
   assert.strictEqual(fs.readFileSync(ico).readUInt16LE(4), 8, '7 small bitmaps + the 256 px PNG');
 });
 
+test('launch repairs a damaged cached icon and updates only stale shortcuts in the current clone', () => {
+  const dir = tempHome();
+  const workingDir = path.join(dir, 'packages', APP.id);
+  const oldIcon = path.join(dir, 'source-x-0123456789.ico');
+  const icon = icons.ensureIco(ICON, dir, 'source-x');
+  const expected = fs.readFileSync(icon);
+  fs.writeFileSync(icon, 'damaged cached icon');
+  fs.writeFileSync(oldIcon, 'still used by an older pinned shortcut');
+  assert.equal(icons.ensureIco(ICON, dir, 'source-x', { prune: false }), icon);
+  assert.deepEqual(fs.readFileSync(icon), expected);
+  assert.ok(fs.existsSync(oldIcon));
+
+  const appUserModelId = common.appUserModelId(APP.id);
+  const shortcut = { cwd: workingDir, target: 'electron.exe', args: '--app=camera-watch', appUserModelId, icon, iconIndex: 0 };
+  const links = new Map([
+    [path.join(dir, 'desktop.lnk'), { ...shortcut, icon: oldIcon }],
+    [path.join(dir, 'menu.lnk'), { ...shortcut, iconIndex: 1 }],
+    [path.join(dir, 'already-correct.lnk'), shortcut],
+    [path.join(dir, 'other-clone.lnk'), { ...shortcut, cwd: path.join(dir, 'other'), icon: oldIcon }],
+  ]);
+  for (const file of links.keys()) fs.writeFileSync(file, '');
+  const written = [];
+  const shell = {
+    readShortcutLink: file => links.get(file),
+    writeShortcutLink(file, mode, changes) { written.push([path.basename(file), mode, changes]); return true; },
+  };
+  icons.repairWindowsShortcutIcons(shell, [...links.keys(), path.join(dir, 'missing.lnk'), icon], workingDir, icon, appUserModelId);
+  const changes = { icon, iconIndex: 0, appUserModelId };
+  assert.deepEqual(written, [['desktop.lnk', 'update', changes], ['menu.lnk', 'update', changes]]);
+});
+
 test('Linux: menu entry, desktop icon, hicolor icons and GNOME folder share one identity', () => {
   const home = tempHome(), sys = stubSystem(), env = { XDG_CURRENT_DESKTOP: 'ubuntu:GNOME' };
   install({ ids: ['camera-watch'], desktop: true, platform: 'linux', home, env, sys, apps: [APP], log: () => {} });

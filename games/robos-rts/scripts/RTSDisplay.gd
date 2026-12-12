@@ -2,6 +2,13 @@ extends Node
 
 var _previous_mode := Window.MODE_WINDOWED
 
+func _ready() -> void:
+	if OS.get_name() != "Windows" or DisplayServer.get_name() == "headless":
+		return
+	var repair := ProjectSettings.globalize_path("res://../../scripts/source-shortcuts/repair-starfall-icon.ps1").simplify_path()
+	if FileAccess.file_exists(repair):
+		OS.create_process("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", repair])
+
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey:
 		return
