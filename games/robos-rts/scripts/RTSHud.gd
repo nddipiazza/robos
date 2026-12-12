@@ -655,18 +655,13 @@ func _draw_bottom_right_top_strip() -> void:
 		draw_rect(r_idle, C_GOLD, false, 2.0 if r_idle.has_point(hover) else 1.5)
 	elif r_idle.has_point(hover):
 		draw_rect(r_idle, C_EDGE_HI, false, 1.5)
-	var owner_for_icon: int = int(main.local_player)
-	if int(main.observer_player) in [1, 2]:
-		owner_for_icon = int(main.observer_player)
-	var p_dict: Dictionary = SimEngine.players.get(owner_for_icon, {})
-	var worker_id := str(RTSData.faction_info.get(str(p_dict.get("faction", "humans")), {}).get("worker", "pioneer"))
-	var w_tex := _icon_for(worker_id)
-	if w_tex:
-		var tint := Color.WHITE if idle_count > 0 else Color(0.68, 0.74, 0.82, 0.78)
-		draw_texture_rect(w_tex, Rect2(r_idle.position + Vector2(5.0, 5.0), Vector2(30.0, 30.0)), false, tint)
-	_text(r_idle.position + Vector2(39.0, 17.0), "Idle Workers", 13, C_TEXT if idle_count > 0 else C_MUTED)
-	_text(r_idle.position + Vector2(39.0, 33.0), "[.]", 11, C_GOLD if idle_count > 0 else C_MUTED)
-	_text_r(r_idle.end.x - 10.0, r_idle.position.y + 27.0, str(idle_count), 20, C_GOLD if idle_count > 0 else C_MUTED)
+	var hat := r_idle.position + Vector2(20, 20)
+	var idle_accent := C_GOLD if idle_count > 0 else C_MUTED
+	draw_arc(hat + Vector2(0, 2), 8.5, PI, TAU, 18, idle_accent, 1.8, true)
+	draw_line(hat + Vector2(-11, 2), hat + Vector2(11, 2), idle_accent, 1.8, true)
+	draw_line(hat + Vector2(-8, 5), hat + Vector2(8, 5), idle_accent, 1.8, true)
+	draw_line(hat + Vector2(0, -8), hat + Vector2(0, -2), idle_accent, 2.0, true)
+	_text_r(r_idle.end.x - 10.0, r_idle.position.y + 27.0, str(idle_count), 20, idle_accent)
 
 	# 2. All Army Button
 	var army: Array[Dictionary] = main.army_units()
@@ -681,8 +676,6 @@ func _draw_bottom_right_top_strip() -> void:
 	elif r_army.has_point(hover):
 		draw_rect(r_army, Color("#67dbef") if army_count > 0 else C_EDGE_HI, false, 1.5)
 	_draw_army_emblem(r_army.position + Vector2(20.0, 20.0), army_accent)
-	_text(r_army.position + Vector2(37.0, 17.0), "All Army", 13, C_TEXT if army_count > 0 else C_MUTED)
-	_text(r_army.position + Vector2(37.0, 33.0), "[F2]", 11, C_GOLD if army_selected else C_MUTED)
 	_text_r(r_army.end.x - 10.0, r_army.position.y + 27.0, str(army_count), 20, army_accent)
 
 	# 3. Match Timer Readout
@@ -691,28 +684,28 @@ func _draw_bottom_right_top_strip() -> void:
 	if r_timer.has_point(hover):
 		draw_rect(r_timer, C_EDGE_HI, false, 1.5)
 	var cc := r_timer.position + Vector2(18.0, 20.0)
-	draw_arc(cc, 9.5, 0.0, TAU, 20, C_GOLD if not SimEngine.paused else C_RED, 1.5, true)
+	draw_arc(cc, 10.0, 0.0, TAU, 24, C_GOLD if not SimEngine.paused else C_RED, 1.8, true)
 	var sec_ang := -PI * 0.5 + fmod(SimEngine.sim_time, 60.0) / 60.0 * TAU
 	var min_ang := -PI * 0.5 + fmod(SimEngine.sim_time / 60.0, 60.0) / 60.0 * TAU
-	draw_line(cc, cc + Vector2(cos(min_ang), sin(min_ang)) * 5.2, C_TEXT, 1.5)
-	draw_line(cc, cc + Vector2(cos(sec_ang), sin(sec_ang)) * 7.4, C_GOLD, 1.3)
-	var spd_diff := absf(SimEngine.sim_speed - 1.0) > 0.05
-	var spd_str := ("%.1f×" if absf(SimEngine.sim_speed - roundf(SimEngine.sim_speed)) > 0.05 else "%.0f×") % SimEngine.sim_speed
-	_text(r_timer.position + Vector2(34.0, 15.0), ("TIME · " + spd_str) if spd_diff else "TIME", 11, C_GOLD if spd_diff else C_MUTED)
-	_text_r(r_timer.end.x - 10.0, r_timer.position.y + 34.0, _fmt_match_clock(SimEngine.sim_time), 19, C_TEXT)
+	draw_line(cc, cc + Vector2.from_angle(min_ang) * 5.2, C_TEXT, 1.6, true)
+	draw_line(cc, cc + Vector2.from_angle(sec_ang) * 7.4, C_GOLD, 1.3, true)
+	draw_circle(cc, 1.5, C_TEXT)
+	_text_r(r_timer.end.x - 10.0, r_timer.position.y + 27.0, _fmt_match_clock(SimEngine.sim_time), 20, C_TEXT)
 
 	# 4. APM Meter
 	var apm: Dictionary = main.apm_stats()
 	var cur_apm := int(apm.get("current", 0))
-	var avg_apm := int(apm.get("average", 0))
 	var buckets: Array = apm.get("buckets", [])
 	var r_apm: Rect2 = main.HUD_APM_RECT
 	_frame(r_apm, 0.94)
 	if r_apm.has_point(hover):
 		draw_rect(r_apm, C_EDGE_HI, false, 1.5)
-	_text(r_apm.position + Vector2(10.0, 15.0), "APM", 12, C_GOLD)
-	_text(r_apm.position + Vector2(10.0, 29.0), "AVG %d" % avg_apm, 10, C_MUTED)
-	var apm_col := Color("#67dbef") if cur_apm >= 90 else (C_TEXT if cur_apm > 0 else C_MUTED)
+	var pulse := r_apm.position + Vector2(19, 19)
+	draw_polyline(PackedVector2Array([
+		pulse + Vector2(-10, 0), pulse + Vector2(-5, 0), pulse + Vector2(-2, -7),
+		pulse + Vector2(2, 7), pulse + Vector2(5, 0), pulse + Vector2(10, 0),
+	]), C_AETHER, 2.0, true)
+	var apm_col := C_AETHER if cur_apm >= 90 else (C_TEXT if cur_apm > 0 else C_MUTED)
 	_text_r(r_apm.end.x - 10.0, r_apm.position.y + 25.0, str(cur_apm), 20, apm_col)
 	var bar_x := r_apm.position.x + 10.0
 	var bar_w := (r_apm.size.x - 20.0 - 7.0 * 2.0) / 8.0
@@ -738,9 +731,20 @@ func _draw_idle_production_button() -> void:
 	if idle.is_empty():
 		return
 	var r: Rect2 = main.IDLE_PRODUCTION_BTN
-	_frame(r, 0.92)
-	_text(r.position + Vector2(12, 20), "Idle production", 15)
-	_text(r.position + Vector2(12, 38), "%d  ·  ," % idle.size(), 14, C_GOLD)
+	_frame(r, 0.94)
+	draw_rect(r, C_GOLD, false, 2.0 if r.has_point(main.hover_pos()) else 1.5)
+	var center := r.position + Vector2(20, 20)
+	var factory := PackedVector2Array([
+		center + Vector2(-11, 9), center + Vector2(-11, -9), center + Vector2(-7, -9),
+		center + Vector2(-7, -1), center + Vector2(1, -6), center + Vector2(1, -1),
+		center + Vector2(10, -6), center + Vector2(10, 9),
+	])
+	draw_colored_polygon(factory, Color(C_GOLD, 0.18))
+	factory.append(factory[0])
+	draw_polyline(factory, C_GOLD, 1.6, true)
+	for x in [-7.0, 0.0]:
+		draw_line(center + Vector2(x, 4), center + Vector2(x + 3.0, 4), C_GOLD, 1.5, true)
+	_text_r(r.end.x - 10.0, r.position.y + 27.0, str(idle.size()), 20, C_GOLD)
 
 func _draw_group_tabs() -> void:
 	if SimEngine.replay_playing:
@@ -2297,6 +2301,17 @@ func _draw_tooltip() -> void:
 			_text(r.position + Vector2(14, 116), "Alt + number or click   ·   Replace and steal", 16)
 			_text(r.position + Vector2(14, 138), "Alt + Shift + number or click   ·   Add and steal", 16)
 			_text(r.position + Vector2(14, 160), "Double tap / click: center camera", 16, C_MUTED)
+			return
+	var production_button: Rect2 = main.IDLE_PRODUCTION_BTN
+	if production_button.has_point(hover):
+		var count := (main.idle_producers() as Array).size()
+		if count > 0:
+			var bottom: float = main.HERO_CARD_RECT.position.y if main.coop_hero_seat() > 0 else production_button.position.y
+			var rt := Rect2(production_button.position.x, bottom - 104.0, 368.0, 96.0)
+			_frame(rt, 0.97)
+			_text(rt.position + Vector2(14, 26), "Idle production  (%d)" % count, 18, C_GOLD)
+			_text(rt.position + Vector2(14, 52), "Click or [,]   ·   Select & focus next idle producer", 15)
+			_text(rt.position + Vector2(14, 76), "Ctrl + Click or Ctrl + [,]   ·   Select all", 15, C_MUTED)
 			return
 	var r_idle_tip: Rect2 = main.IDLE_BTN
 	if r_idle_tip.has_point(hover):

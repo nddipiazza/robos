@@ -41,7 +41,7 @@ def release_shift(context):
 
 @when("the commander clicks the idle production button")
 def click_idle_production(context):
-    click(context, 175, 802)
+    click(context, 67, 818)
 
 
 @then("both Nest rally routes are reset")
