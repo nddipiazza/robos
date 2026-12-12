@@ -55,6 +55,7 @@ func _run() -> void:
 		check(state.bonus_total == 3 and state.bonus_destroyed == 0 and (state.revealed_monoliths as Array).is_empty(), "Three Rift Monoliths start hidden in fog of war.")
 		if difficulty == "easy":
 			_check_broken_wheel_geometry_and_starts(sim)
+			_check_lane_rock_breaches(sim)
 
 	# 3. Brutal 26:00 Script Verification (SW Waves, 8:15 Vault Borer, 9:00 NW/SE Rock Breakers + Monolith Reveal, Storm Defense, Creep, NE Chasm + Drops, 22:30 Double Boss, 24:40 Tech 7 Climax, 26:00 Victory)
 	data.difficulty = "brutal"
@@ -263,6 +264,31 @@ func _check_broken_wheel_geometry_and_starts(sim) -> void:
 	for pair in [[Vector2(114, 110), Vector2(174, 56)], [Vector2(124, 356), Vector2(70, 316)], [Vector2(368, 364), Vector2(440, 344)]]:
 		var branch_path: Array = sim.compute_smooth_path(pair[0], pair[1], 0.85)
 		check(not branch_path.is_empty() and branch_path[-1].distance_to(pair[1]) < 14.0, "Perpendicular spoke branch reaches Rift Monolith pocket at %s." % pair[1])
+
+func _check_lane_rock_breaches(sim) -> void:
+	var first_hits := {}
+	var destroyed_at := {}
+	var on_rock_hit := func(tag: int, owner: int, _pos: Vector2) -> void:
+		if owner == 3 and sim.units.has(tag) and not first_hits.has(tag):
+			first_hits[tag] = sim.sim_time
+	var on_destroyed := func(unit: Dictionary) -> void:
+		if first_hits.has(unit.tag):
+			destroyed_at[unit.tag] = sim.sim_time
+	sim.rock_attacked.connect(on_rock_hit)
+	sim.unit_destroyed.connect(on_destroyed)
+	var rocks: Array = sim.units.values().filter(func(u): return str(u.get("id", "")).ends_with("_lane_rock"))
+	sim.coop_mission.seek_clock(sim, 538.0)
+	sim.step_ticks(31 * sim.TICK_RATE)
+	sim.rock_attacked.disconnect(on_rock_hit)
+	sim.unit_destroyed.disconnect(on_destroyed)
+
+	for rock in rocks:
+		var duration := float(destroyed_at.get(rock.tag, INF)) - float(first_hits.get(rock.tag, 0.0))
+		check(duration > 0.0 and duration <= 6.0, "Casual raiders break %s within six game seconds of their first hit (%.2fs)." % [rock.id, duration])
+	var temple: Dictionary = sim.units[sim.match_state.temple_tag]
+	for entry in [Vector2(24, 24), Vector2(456, 456)]:
+		var path: Array = sim.compute_smooth_path(entry, temple.pos, 0.85)
+		check(not path.is_empty() and path[-1].distance_to(temple.pos) < 18.0, "Destroyed causeway rocks open a path from %s to the Lantern Temple." % entry)
 
 func _clear_mobile_raiders(sim) -> void:
 	var tags: Array[int] = []

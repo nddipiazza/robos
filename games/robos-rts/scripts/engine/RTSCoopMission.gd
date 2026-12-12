@@ -25,6 +25,7 @@ const RAIDERS := 3
 const MISSION_DURATION := 1560.0
 const MONOLITH_REVEAL_TIME := 540.0
 const MONOLITH_REVEAL_DIST := 37.5
+const LANE_ROCK_BREAK_SECONDS := 4
 
 const DIFFICULTIES := {
 	"easy": {
@@ -374,6 +375,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"difficulty": difficulty, "difficulty_label": str(tuning.label),
 		"intensity": intensity, "seed": seed_value,
 		"pattern": "B" if pattern_b else "A",
+		"fast_lane_rock_breaking": bool(scenario.get("fast_lane_rock_breaking", true)),
 		"enemy_faction": str(archetype.faction),
 		"enemy_archetype": str(archetype.name),
 		"mutators": roll.mutators, "mutation_score": roll.score, "ai_seats": [],

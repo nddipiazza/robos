@@ -182,6 +182,7 @@ func sync_recording_metadata() -> void:
 			setup["coop_commanders"] = (SimEngine.match_state["coop_commanders"] as Dictionary).duplicate(true)
 			setup["legacy_vale_surge"] = bool(SimEngine.match_state.get("legacy_vale_surge", false))
 		setup["enemy_faction"] = str(SimEngine.match_state.get("enemy_faction", ""))
+		setup["fast_lane_rock_breaking"] = bool(SimEngine.match_state.get("fast_lane_rock_breaking", false))
 		var diff_label: String = ("Brutal+ %d" % intensity) if intensity > 0 else diff.capitalize()
 		recording_header["title"] = "The Lantern Vault — %s (%s)" % [
 			"Watch AI Co-op" if watch_ai else "Co-op Mission",
@@ -741,6 +742,7 @@ func _reload_playback_scenario() -> Dictionary:
 			var watch_ai: bool = bool(setup.get("watching_ai", true))
 			RTSCoop.watching_ai = true
 			mdata.merge({"difficulty": diff, "intensity": intensity, "seed": seed_val, "paused": true}, true)
+			mdata["fast_lane_rock_breaking"] = bool(setup.get("fast_lane_rock_breaking", false))
 			if setup.has("coop_commanders") and setup["coop_commanders"] is Dictionary:
 				mdata["coop_commanders"] = (setup["coop_commanders"] as Dictionary).duplicate(true)
 				mdata["legacy_vale_surge"] = bool(setup.get("legacy_vale_surge", true))

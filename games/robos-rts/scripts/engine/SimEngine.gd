@@ -1171,11 +1171,14 @@ func player_won(player_id: int) -> bool:
 func is_hostile_contact(player: int, unit: Dictionary) -> bool:
 	if is_coop():
 		if bool(unit.get("is_destructible_rock", false)):
-			return player == 3 and str(unit.get("id", "")).ends_with("_lane_rock")
+			return player == CoopMission.RAIDERS and _is_lane_rock(unit)
 		if unit.unit_type == "lantern_temple":
 			return player == 3
 		return player > 0 and unit.owner > 0 and ((player == 3) != (unit.owner == 3))
 	return unit.owner > 0 and unit.owner != player and int(unit.get("disguise_owner", -1)) != player
+
+func _is_lane_rock(unit: Dictionary) -> bool:
+	return bool(unit.get("is_destructible_rock", false)) and str(unit.get("id", "")).ends_with("_lane_rock")
 
 func is_recruitable_neutral(unit: Dictionary) -> bool:
 	return unit.get("owner", -1) == 0 and unit.get("campaign_reserve", false)
@@ -6950,6 +6953,12 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 	var shredded := int(target.get("shredded_armor_until", 0)) > tick
 	var armor := 0.0 if (bypass_armor or shredded) else float(target.get("armor", 0.0)) + unit_upgrade_level(target, "armor")
 	var hp_dmg = max(0.5, dmg - armor + armor_penalty)
+	if attacker.owner == CoopMission.RAIDERS and bool(match_state.get("fast_lane_rock_breaking", false)) and _is_lane_rock(target):
+		if not target.has("lane_rock_breach_tick"):
+			target["lane_rock_breach_tick"] = tick + CoopMission.LANE_ROCK_BREAK_SECONDS * TICK_RATE
+		elif tick >= int(target.lane_rock_breach_tick):
+			# Collapse on a hit so an interrupted wave never destroys the rocks remotely.
+			hp_dmg = maxf(hp_dmg, target.hp)
 	target["hp"] = max(0.0, target["hp"] - hp_dmg)
 	attacker["damage_dealt"] += hp_dmg
 	var total_dealt: float = previous_hp + previous_shields - target.hp - target.shields
