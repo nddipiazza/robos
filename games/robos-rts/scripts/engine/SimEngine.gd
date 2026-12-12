@@ -1643,6 +1643,8 @@ func _finish_silo_transition(silo: Dictionary) -> bool:
 	if silo.unit_type == form:
 		return false
 	_morph_unit_in_place(silo, form)
+	if silo.has("abilities"):
+		silo["abilities"] = unit_definition_for(form, silo.owner).get("abilities", []).duplicate()
 	return true
 
 func production_attachment_pad(producer: Dictionary) -> Vector2:

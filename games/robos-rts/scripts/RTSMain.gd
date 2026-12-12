@@ -2396,7 +2396,9 @@ func get_card_buttons() -> Array[Dictionary]:
 		var back := {"id": "hallucination_back", "name": "Back", "desc": "Return to Warden orders."}
 		buttons.append(_card_button(back, 14, "Esc", CARD_BTN, ""))
 		return buttons
-	var abils: Array = pu.get("abilities", []).duplicate() if (CoopCommanders.is_active(SimEngine) and pu.has("abilities")) else SimEngine.unit_definition_for(pu.unit_type, pu.owner).get("abilities", [])
+	# Older co-op snapshots may still hold a Silo abilities from its previous form.
+	var use_runtime_abilities: bool = CoopCommanders.is_active(SimEngine) and pu.has("abilities") and pu.unit_type not in ["silo", "silo_retracted"]
+	var abils: Array = pu.abilities.duplicate() if use_runtime_abilities else SimEngine.unit_definition_for(pu.unit_type, pu.owner).get("abilities", [])
 	if pu.get("campaign_agent", false):
 		abils = abils.filter(func(id): return id != "agent_cloak") + ["hold_fire"]
 	if SimEngine.module_owns_research(pu.owner):

@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_command_card()
 	_test_structure_card_rows()
 	_test_field_armory_hotkeys()
+	_test_coop_silo_toggle()
 	battle.queue_free()
 	await process_frame
 	print("Bunker click and command card checks: ", "passed" if failures.is_empty() else str(failures))
@@ -188,6 +189,42 @@ func _test_field_armory_hotkeys() -> void:
 			if temporary_menu:
 				battle.match_menu.free()
 				battle.match_menu = null
+
+func _test_coop_silo_toggle() -> void:
+	var coop := root.get_node("RTSCoop")
+	sim.startup_complete = true
+	var commanders := {"1": {"commander_id": "marshal_vale"}, "2": {"commander_id": "hierarch_neral"}}
+	if not coop.start_match("medium", 0, 501, false, commanders):
+		_check(false, "The co-op Silo fixture can start a match")
+		return
+	sim.paused = true
+	var silo: Dictionary = sim.spawn_unit("silo", 1, Vector2(208, 400))
+	var raised_abilities: Array = silo.abilities.duplicate()
+	battle.selected_tags.assign([silo.tag])
+	_click_card(_card_button("retract_silo"))
+	sim.step_ticks(sim.SILO_LOWER_TICKS)
+	_check(silo.unit_type == "silo_retracted" and silo.abilities.has("extend_silo"), "Lowering a co-op Silo updates its abilities")
+	var raise := _card_button("extend_silo")
+	_check(not raise.is_empty() and not raise.blocked.is_empty() and _card_button("retract_silo").is_empty(),
+		"The lowered Silo shows Raise during its cooldown")
+	sim.step_ticks(sim.SILO_TOGGLE_COOLDOWN_TICKS)
+	# Simulate a lowered Silo from an older co-op snapshot.
+	silo.abilities = raised_abilities
+	if battle.world_3d:
+		battle.world_3d.set_focus(silo.pos, 48.0)
+		battle.selected_tags.clear()
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = battle.world_to_screen(silo.pos)
+		for pressed in [true, false]:
+			event.pressed = pressed
+			battle._unhandled_input(event)
+		_check(battle.selected_tags.has(silo.tag), "The lowered Silo remains selectable on the battlefield")
+	_click_card(_card_button("extend_silo"))
+	sim.step_ticks(sim.SILO_RAISE_TICKS)
+	_check(silo.unit_type == "silo" and silo.abilities.has("retract_silo") and not silo.is_walkable_structure,
+		"Clicking Raise closes the gate even with stale co-op abilities")
+	coop.leave()
 
 func _check_shortage(workshop: Dictionary, message: String) -> void:
 	var button := _card_button("train_howitzer")
