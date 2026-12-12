@@ -554,6 +554,12 @@ func after_tick(sim) -> void:
 	if str(state.get("status", "")) != "playing":
 		return
 
+	var temple: Dictionary = sim.units.get(int(state.temple_tag), {})
+	var cur_temple_hp := float(temple.get("hp", 0.0))
+	if cur_temple_hp <= 0.0:
+		on_temple_destroyed(sim)
+		return
+
 	_update_monolith_reveals_and_counts(sim, state)
 
 	for i in range(lane_rock_watch.size() - 1, -1, -1):
@@ -576,11 +582,9 @@ func after_tick(sim) -> void:
 			_alert(sim, "Vault Borer eliminated!")
 	state["active_bosses"] = live_bosses
 
-	var temple: Dictionary = sim.units.get(int(state.temple_tag), {})
 	var prev_temple_hp := float(state.get("temple_hp", 0.0))
-	var cur_temple_hp := float(temple.get("hp", 0.0))
 	state.temple_hp = cur_temple_hp
-	if not temple.is_empty() and cur_temple_hp > 0.0 and cur_temple_hp < prev_temple_hp - 0.5 and sim.sim_time >= next_temple_alert_at:
+	if cur_temple_hp < prev_temple_hp - 0.5 and sim.sim_time >= next_temple_alert_at:
 		next_temple_alert_at = sim.sim_time + 24.0
 		_alert(sim, "The Lantern Temple is under attack!")
 	var struct_counts := commander_structure_counts(sim)
@@ -591,9 +595,7 @@ func after_tick(sim) -> void:
 	state["commander_had_structures"] = had_structs
 	var p1_lost_base: bool = bool(had_structs.get(1, had_structs.get("1", false))) and int(struct_counts[1]) == 0
 	var p2_lost_base: bool = bool(had_structs.get(2, had_structs.get("2", false))) and int(struct_counts[2]) == 0
-	if not temple.is_empty() and state.temple_hp <= 0.0:
-		sim._finish_match(RAIDERS, "temple_destroyed")
-	elif p1_lost_base or p2_lost_base:
+	if p1_lost_base or p2_lost_base:
 		var elim_seat := 0 if (p1_lost_base and p2_lost_base) else (2 if p2_lost_base else 1)
 		state["eliminated_seat"] = elim_seat
 		if elim_seat == 2:
@@ -608,6 +610,12 @@ func after_tick(sim) -> void:
 	elif sim.sim_time >= float(state.hold_until):
 		_stun_and_clear_remaining_raiders(sim)
 		sim._finish_match(1, "temple_activated")
+
+func on_temple_destroyed(sim) -> void:
+	if sim.match_state.get("status") != "playing":
+		return
+	sim.match_state["temple_hp"] = 0.0
+	sim._finish_match(RAIDERS, "temple_destroyed")
 
 func _execute_scheduled_event(sim, ev: Dictionary, temple: Dictionary) -> void:
 	var kind := str(ev.kind)

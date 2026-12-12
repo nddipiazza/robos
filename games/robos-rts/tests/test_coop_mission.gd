@@ -154,6 +154,7 @@ func _run() -> void:
 	sim.coop_mission.seek_clock(sim, 1558.0)
 	sim.step_ticks(4 * sim.TICK_RATE)
 	check(sim.match_state.status == "finished" and sim.match_state.reason == "temple_activated" and sim.player_won(1) and sim.player_won(2), "Surviving to 26:00 triggers shared victory.")
+	_check_temple_defeat(sim, data)
 
 	# 4. Solo Launch + AI Partner Macro From (1 Hub, 12 Pioneers, 50 Crystal, 0 Aether)
 	var coop := root.get_node("RTSCoop")
@@ -240,6 +241,33 @@ func _run() -> void:
 	if failures.is_empty():
 		print("PASS: 480x480 Broken-Wheel terrain grid, 12-worker/50-crystal start, unblocked SW & rock-gated NW/SE spokes, 3 storm-defended Rift Monoliths, 26:00 race-archetype director, Hub drops, escalating Vault Borers, AI Partner, and Watch AI Play verified!")
 	quit(0 if failures.is_empty() else 1)
+
+func _check_temple_defeat(sim, scenario: Dictionary) -> void:
+	check(sim.load_scenario_dict(scenario).ok, "Reload The Lantern Vault for the temple defeat check.")
+	var temple: Dictionary = sim.units[sim.match_state.temple_tag]
+	var raider: Dictionary = sim.spawn_unit("rifleman", 3, temple.pos + Vector2(8, 0))
+	var results := [0]
+	var on_finished := func() -> void: results[0] += 1
+	sim.match_finished.connect(on_finished)
+
+	check(sim._execute_weapon_hit(raider, temple) and sim.match_state.status == "playing", "A nonlethal hit leaves the mission running.")
+	temple.hp = 1.0
+	var impact_tick: int = sim.tick
+	check(sim._execute_weapon_hit(raider, temple) and not sim.units.has(temple.tag), "The lethal weapon hit removes the temple.")
+	check(sim.match_state.status == "finished" and sim.match_state.reason == "temple_destroyed"
+		and sim.match_state.finished_tick == impact_tick and sim.match_state.temple_hp == 0.0
+		and sim.match_state.winner == 3 and not sim.player_won(1) and not sim.player_won(2) and results[0] == 1,
+		"Destroying the temple immediately signals defeat for both commanders.")
+	sim.step_ticks(4)
+	check(sim.tick == impact_tick and results[0] == 1, "Temple defeat stops the clock and emits a single result.")
+	sim.match_finished.disconnect(on_finished)
+
+	check(sim.load_scenario_dict(scenario).ok, "Reload The Lantern Vault for the activation cutoff check.")
+	sim.coop_mission.seek_clock(sim, float(sim.match_state.hold_until) - sim.TICK_DT)
+	sim.units.erase(sim.match_state.temple_tag)
+	sim.step_ticks(1)
+	check(sim.match_state.status == "finished" and sim.match_state.reason == "temple_destroyed",
+		"A missing temple takes priority over activation at the hold timer cutoff.")
 
 func _check_broken_wheel_geometry_and_starts(sim) -> void:
 	check(sim.map_width == 480.0 and sim.map_height == 480.0 and sim.terrain_grid != null, "Map uses the 480x480 (192x192 SC2 tile) RTSTerrainGrid.")

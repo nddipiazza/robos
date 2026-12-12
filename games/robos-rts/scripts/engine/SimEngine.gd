@@ -7194,6 +7194,8 @@ func _remove_destroyed_unit(unit: Dictionary) -> void:
 		if campaign.quarantine != null:
 			campaign.quarantine.on_death(self, campaign, dead)
 	unit_destroyed.emit(dead)
+	if coop_mission != null and int(dead.tag) == int(match_state.get("temple_tag", 0)):
+		coop_mission.on_temple_destroyed(self)
 
 func _detonate_sporeburst(unit: Dictionary, contact_tag: int = 0) -> void:
 	if not units.has(unit.tag) or unit.get("detonated", false):
