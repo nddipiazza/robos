@@ -1889,7 +1889,7 @@ func _draw_command_card() -> void:
 	var origin: Vector2 = main.CARD_ORIGIN
 	var buttons: Array = main.get_card_buttons()
 	var button_size: float = main.CARD_BTN if buttons.is_empty() else buttons[0].rect.size.x
-	var rows: int = 4 if buttons.size() > 15 else 3
+	var rows: int = 4 if button_size < main.CARD_BTN else 3
 	var step: float = button_size + main.CARD_GAP
 	var card_w: float = 5.0 * step - main.CARD_GAP
 	var card_h: float = rows * step - main.CARD_GAP

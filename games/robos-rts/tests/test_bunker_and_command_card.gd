@@ -23,6 +23,7 @@ func _run() -> void:
 		await process_frame
 	_test_bunker()
 	_test_command_card()
+	_test_structure_card_rows()
 	battle.queue_free()
 	await process_frame
 	print("Bunker click and command card checks: ", "passed" if failures.is_empty() else str(failures))
@@ -117,6 +118,48 @@ func _test_command_card() -> void:
 	sim.players[1].aether = 1000
 	_click_card(_card_button("train_howitzer"))
 	_check(workshop.production_queue.size() == 1, "The same button queues the unit once both resources are available")
+
+func _test_structure_card_rows() -> void:
+	sim.load_scenario_dict({"ruleset": battle.LadderRules.ID, "paused": true, "decor": false,
+		"map": {"width": 112, "height": 80}, "players": {"1": {"crystal": 1000, "aether": 1000}}})
+	var temporary_menu := battle.match_menu == null
+	if temporary_menu:
+		battle.match_menu = battle.MatchMenu.new()
+	var old_grid: bool = battle.match_menu.grid_hotkeys
+	var producers := ["muster_hall", "workshop", "airframe_hangar", "colony_hub"]
+	var bottom_y: float = battle.CARD_ORIGIN.y + 2 * (battle.CARD_BTN + battle.CARD_GAP)
+	for i in range(producers.size()):
+		var type: String = producers[i]
+		var building: Dictionary = sim.spawn_unit(type, 1, Vector2(20 + 16 * i, 30))
+		battle.selected_tags.assign([building.tag])
+		var commands := ["attach_research_module", "attach_fabrication_module", "lift"]
+		var standard_keys := ["X", "C", "L"]
+		var grid_keys := ["Z", "X", "B"]
+		if type == "colony_hub":
+			commands = ["upgrade_hub", "fortify_hub"]
+			standard_keys = ["B", "P"]
+			grid_keys = ["Z", "X"]
+		for grid in [false, true]:
+			battle.match_menu.grid_hotkeys = grid
+			var keys := grid_keys if grid else standard_keys
+			for j in range(commands.size()):
+				var button := _card_button(commands[j])
+				_check(not button.is_empty() and button.rect.position.y == bottom_y and button.hotkey == keys[j],
+					"%s places %s on the bottom row with %s" % [type, commands[j], keys[j]])
+		var training: Array = battle.get_card_buttons().filter(func(button): return button.def.has("unit"))
+		_check(not training.is_empty() and training.all(func(button): return button.rect.position.y < bottom_y),
+			"%s keeps unit creation above the bottom row" % type)
+		if type == "muster_hall":
+			_click_card(_card_button("attach_research_module"))
+			_check(not sim.production_attachment(building, false).is_empty(), "The bottom-row Research Module button starts an attachment")
+		elif type == "colony_hub":
+			_click_card(_card_button("upgrade_hub"))
+			_check(building.production_queue.any(func(job): return job.get("upgrade") == "hub_operations"),
+				"The bottom-row Hub Operations button starts the upgrade")
+	battle.match_menu.grid_hotkeys = old_grid
+	if temporary_menu:
+		battle.match_menu.free()
+		battle.match_menu = null
 
 func _check_shortage(workshop: Dictionary, message: String) -> void:
 	var button := _card_button("train_howitzer")

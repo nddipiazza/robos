@@ -2350,6 +2350,20 @@ func _worker_build_offered(id: String) -> bool:
 		return false
 	return SimEngine.ladder_rules or CoopCommanders.is_active(SimEngine) or not RTSData.get_unit_def(structure).get("ladder_only", false) or (SimEngine.campaign != null and structure in SimEngine.campaign.roster.structures)
 
+func _building_card_slots(unit_type: String, abilities: Array) -> Array:
+	var bottom_row: Array
+	if unit_type in LadderRules.MERIDIAN_MODULE_PRODUCERS:
+		bottom_row = ["attach_research_module", "attach_fabrication_module", null, null, "lift"]
+	elif unit_type == "colony_hub":
+		bottom_row = ["upgrade_hub", "fortify_hub", null, null, null]
+	else:
+		return abilities
+	if not bottom_row.any(func(ability): return ability in abilities):
+		return abilities
+	var slots := abilities.filter(func(ability): return ability not in bottom_row)
+	slots.resize(10 if slots.size() <= 10 else 15)
+	return slots + bottom_row.map(func(ability): return ability if ability in abilities else null)
+
 func get_card_buttons() -> Array[Dictionary]:
 	var buttons: Array[Dictionary] = []
 	var pu := primary_unit()
@@ -2432,9 +2446,12 @@ func get_card_buttons() -> Array[Dictionary]:
 	if pu.is_worker and not pu.get("burrowed", false):
 		abils = abils + ["return_cargo"]
 	abils = abils.filter(func(id): return SimEngine.campaign_allows_ability(local_player, id))
-	var button_size := 48.0 if abils.size() > 15 else CARD_BTN
-	for i in range(mini(20, abils.size())):
-		var abil_id := str(abils[i])
+	var slots := _building_card_slots(pu.unit_type, abils)
+	var button_size := 48.0 if slots.size() > 15 else CARD_BTN
+	for i in range(mini(20, slots.size())):
+		if slots[i] == null:
+			continue
+		var abil_id := str(slots[i])
 		var adef := RTSData.get_ability_def(abil_id)
 		if abil_id == "salvage" and SimEngine.campaign_bunker_salvage(pu):
 			adef = adef.duplicate()
