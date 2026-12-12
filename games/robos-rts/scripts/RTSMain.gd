@@ -8,6 +8,8 @@ const CampaignHud = preload("res://scripts/RTSCampaignHud.gd")
 const NO_SELECTION: Array[int] = []
 const RTSIconsScript = preload("res://scripts/RTSIcons.gd")
 const RTSHudScript = preload("res://scripts/RTSHud.gd")
+const RECON_SWEEP_TURN_SECONDS := 2.5
+const RECON_SWEEP_COLOR := Color("#73e3ff")
 const GameInput = preload("res://scripts/RTSGameInput.gd")
 const MatchMenu = preload("res://scripts/RTSMatchMenu.gd")
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
@@ -3475,8 +3477,42 @@ func _draw_offscreen_checkpoint_indicator(font: Font, point: Vector2, label: Str
 func _draw_recon_sweeps() -> void:
 	if SimEngine.vision == null:
 		return
+	var cursor := hover_pos()
+	if pending_ability == "recon_sweep" and cursor.y < HUD_TOP:
+		var target := screen_to_world(cursor)
+		if target.is_finite():
+			_draw_range_ring(target, SimEngine.recon_sweep_radius(), Color(RECON_SWEEP_COLOR, 0.65), 2.0)
 	for sweep in SimEngine.vision.sweeps_for(viewing_player()):
-		_draw_range_ring(sweep.pos, sweep.radius, RTSData.get_player_color(sweep.owner) if SimEngine.ladder_rules else Color("#6fb6ff"))
+		if SimEngine.tick >= int(sweep.expires):
+			continue
+		var starts := int(sweep.get("starts", -1))
+		if starts < 0:
+			_draw_range_ring(sweep.pos, sweep.radius, Color("#6fb6ff"))
+			continue
+		# Guests receive ticks in snapshots. Give the beam a smooth local rotation.
+		var spin_time: float = world_3d.anim_time if SimEngine.remote_replica else (SimEngine.tick - starts) * SimEngine.TICK_DT
+		_draw_recon_scan(sweep.pos, sweep.radius, spin_time, (int(sweep.expires) - SimEngine.tick) * SimEngine.TICK_DT)
+
+func _draw_recon_scan(position: Vector2, radius: float, spin_time: float, remaining: float) -> void:
+	var fade := minf(remaining * 3.0, 1.0)
+	_draw_range_ring(position, radius, Color(RECON_SWEEP_COLOR, 0.72 * fade), 2.0)
+	_draw_range_ring(position, radius * 0.5, Color(RECON_SWEEP_COLOR, 0.22 * fade))
+	var heading := fposmod(spin_time, RECON_SWEEP_TURN_SECONDS) * TAU / RECON_SWEEP_TURN_SECONDS - PI * 0.5
+	var trailing_edge := heading - PI * 0.4
+	var center := world_to_screen(position, 0.2)
+	var trailing_point := world_to_screen(position + Vector2.from_angle(trailing_edge) * radius, 0.2)
+	var trailing_tint := Color(RECON_SWEEP_COLOR, 0.0)
+	for segment in range(1, 13):
+		var progress := float(segment) / 12.0
+		var point := world_to_screen(position + Vector2.from_angle(lerpf(trailing_edge, heading, progress)) * radius, 0.2)
+		var tint := Color(RECON_SWEEP_COLOR, 0.25 * progress * progress * fade)
+		draw_polygon(PackedVector2Array([center, trailing_point, point]),
+			PackedColorArray([Color(RECON_SWEEP_COLOR, 0.10 * fade), trailing_tint, tint]))
+		trailing_point = point
+		trailing_tint = tint
+	draw_line(center, trailing_point, Color(RECON_SWEEP_COLOR, 0.30 * fade), 8.0, true)
+	draw_line(center, trailing_point, Color("#d0f7ff", 0.92 * fade), 2.5, true)
+	draw_circle(center, 4.0, Color("#d0f7ff", 0.9 * fade), true, -1.0, true)
 
 func _draw_radar_contacts() -> void:
 	for beacon in selected_owned():

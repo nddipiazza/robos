@@ -630,6 +630,7 @@ func _pack_state() -> PackedByteArray:
 	return var_to_bytes({
 		"tick": SimEngine.tick, "match": SimEngine.match_state, "players": SimEngine.players,
 		"units": entities, "deposits": deposits, "events": SimEngine.recent_events.slice(-40),
+		"sweeps": SimEngine.vision._sweeps if SimEngine.vision != null else [],
 	}).compress(FileAccess.COMPRESSION_DEFLATE)
 
 @rpc("authority", "call_remote", "unreliable", 2)
@@ -700,6 +701,11 @@ func _apply_snapshot(match_id: int, number: int, payload: PackedByteArray) -> vo
 				_frame_altitudes[tag] = unit.flight_height
 				unit.flight_height = previous.flight_height
 	SimEngine.units = state.units
+	if SimEngine.vision != null:
+		var sweeps: Array = state.get("sweeps", [])
+		if not sweeps.is_empty() or not SimEngine.vision._sweeps.is_empty():
+			SimEngine.vision._sweeps.assign(sweeps)
+			SimEngine._update_vision_cells()
 	for blast in SimEngine.active_borer_blasts():
 		if int(blast.starts) > previous_tick:
 			var source: Dictionary = SimEngine.units.get(blast.source.tag, blast.source)

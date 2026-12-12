@@ -50,8 +50,8 @@ func configure_elevation(elevation_at: Callable) -> void:
 	for sight in _players.values():
 		sight.high_deltas.resize((size.x + 1) * size.y)
 
-func add_sweep(owner: int, position: Vector2, radius: float, expires: int, detects: bool = true) -> void:
-	_sweeps.append({"owner": owner, "pos": position, "radius": radius, "expires": expires, "detects": detects})
+func add_sweep(owner: int, position: Vector2, radius: float, expires: int, detects: bool = true, starts: int = -1) -> void:
+	_sweeps.append({"owner": owner, "pos": position, "radius": radius, "expires": expires, "detects": detects, "starts": starts})
 
 func sweeps_for(owner: int) -> Array[Dictionary]:
 	return _sweeps.filter(func(sweep): return sweep.owner == owner)

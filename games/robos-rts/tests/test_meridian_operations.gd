@@ -68,7 +68,8 @@ func _test_radar_and_reinforcement(orbital: Dictionary) -> void:
 	orbital.energy = 100.0
 	_check(sim.issue_command([orbital.tag], "recon_sweep", intruder.pos).ok and sim.can_see_unit(1, intruder)
 		and sim.can_see_unit(1, cloaked) and sim.radar_contacts(1).is_empty(), "Recon Sweep provides vision and cloak detection")
-	_check(sim.vision.sweeps_for(1)[0].radius == Rules.LADDER_SWEEP_RADIUS, "Sweep uses the ladder radius")
+	_check(sim.vision.sweeps_for(1)[0].radius == 40.0 and sim.can_see_position(1, intruder.pos + Vector2(36, 0)),
+		"Ladder Recon Sweep reveals out to the wider 40-unit radius")
 	var silo: Dictionary = sim.spawn_unit("silo", 1, Vector2(32, 66))
 	silo.hp = 197.0
 	_check(sim.issue_command([orbital.tag], "reinforce_supply", silo.pos, silo.tag).ok and silo.hp == 500.0

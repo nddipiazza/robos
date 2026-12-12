@@ -111,7 +111,7 @@ const DEFENSIVE_RECALL_COST := 50.0
 const DEFENSIVE_RECALL_RADIUS := 8.0
 const DEFENSIVE_RECALL_TICKS := 3 * TICK_RATE
 const FAST_DEPLOYMENT_COOLDOWN_TICKS := 20 * TICK_RATE
-const SWEEP_RADIUS := 16.0
+const SWEEP_RADIUS := 24.0
 const SWEEP_TICKS := 10 * TICK_RATE
 const SALVAGE_TICKS := 5 * TICK_RATE
 const REINFORCED_SUPPLY := 8
@@ -1061,6 +1061,9 @@ func _refresh_vision() -> void:
 				break
 			owner = unit.owner
 		station.owner = owner
+	_update_vision_cells()
+
+func _update_vision_cells() -> void:
 	if vision != null:
 		var started := Time.get_ticks_usec()
 		vision.update(units, tick, watch_stations, WATCH_STATION_SIGHT,
@@ -5198,15 +5201,17 @@ func _finish_defensive_recall(source: Dictionary, position: Vector2, tags: Array
 		_rebuild_spatial_grid()
 	return arrivals.size()
 
+func recon_sweep_radius() -> float:
+	return LadderRules.LADDER_SWEEP_RADIUS if ladder_rules else SWEEP_RADIUS
+
 func _use_hub_power(hub: Dictionary, command: String, position: Vector2, target_tag: int) -> bool:
 	if not can_use_hub_power(hub):
 		return false
 	if command == "recon_sweep":
 		if vision == null or not position.is_finite() or not Rect2(0, 0, map_width, map_height).has_point(position):
 			return false
-		var radius := LadderRules.LADDER_SWEEP_RADIUS if ladder_rules else SWEEP_RADIUS
 		var duration := ceili(LadderRules.LADDER_SWEEP_SECONDS * TICK_RATE) if ladder_rules else SWEEP_TICKS
-		vision.add_sweep(hub.owner, position, radius, tick + duration)
+		vision.add_sweep(hub.owner, position, recon_sweep_radius(), tick + duration, true, tick)
 		_refresh_vision()
 	elif command == "deploy_prospector":
 		if CoopCommanders.has_commander(self, hub.owner, "marshal_vale") and CoopCommanders.seat_prestige(self, hub.owner) == 1:

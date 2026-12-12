@@ -34,6 +34,11 @@ func _run() -> void:
 	check(sim.issue_command([hub.tag, backup.tag], "recon_sweep", enemy.pos).accepted == 1, "A group issues one sweep")
 	check(hub.energy == 0.0 and backup.energy == 50.0, "Only the casting hub spends energy")
 	check(sim.can_see_unit(1, enemy) and sim.vision.sweeps_for(2).is_empty(), "A sweep reveals uphill targets for its owner")
+	var sweep: Dictionary = sim.vision.sweeps_for(1).front()
+	var far_edge: Vector2 = enemy.pos + Vector2(21, 0)
+	check(sweep.radius == 24.0 and sweep.starts == sim.tick, "The sweep starts a timed scan with a 24-unit radius")
+	check(sim.can_see_position(1, far_edge) and sim.vision.sweep_detects(1, far_edge), "The wider area grants sight and detection beyond the old radius")
+	check(not sim.can_see_position(1, enemy.pos + Vector2(30, 0)), "The sweep leaves positions beyond its radius in fog")
 	var cap: int = sim.players[1].supply_cap
 	check(sim.issue_command([hub.tag, backup.tag], "reinforce_supply", silo.pos, silo.tag).accepted == 1, "The other hub spends energy to reinforce the Silo")
 	check(sim.players[1].supply_cap == cap + 8 and backup.energy == 0.0, "Reinforcement adds eight supply")
@@ -42,6 +47,7 @@ func _run() -> void:
 	check(silo.unit_type == "silo_retracted" and sim.players[1].supply_cap == cap + 8, "Reinforcement survives a Silo morph")
 	sim.step_ticks(640)
 	check(not sim.can_see_unit(1, enemy) and sim.vision.sweeps_for(1).is_empty(), "A sweep expires after ten seconds")
+	check(not sim.can_see_position(1, far_edge) and not sim.vision.sweep_detects(1, far_edge), "Sight and detection expire at the wider edge")
 	check(hub.energy > 0.0 and hub.energy < 50.0, "Hub energy regenerates over simulation time")
 
 	var crystal: int = sim.players[1].crystal
