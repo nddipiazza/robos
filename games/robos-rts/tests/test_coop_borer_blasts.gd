@@ -1,0 +1,98 @@
+extends SceneTree
+
+const Mission = preload("res://scripts/engine/RTSCoopMission.gd")
+const Wire = preload("res://scripts/network/RTSWire.gd")
+var failures: Array[String] = []
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	await process_frame
+	var sim := root.get_node("SimEngine")
+	var coop := root.get_node("RTSCoop")
+	var replay := root.get_node("RTSReplay")
+	var scenario: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(coop.MISSION_PATH))
+	scenario.merge({"difficulty": "brutal", "seed": 501, "paused": true}, true)
+	if not sim.load_scenario_dict(scenario).ok:
+		printerr("Could not load The Lantern Vault.")
+		quit(1)
+		return
+	var temple: Dictionary = sim.units[sim.match_state.temple_tag]
+	var initial_temple_hp: float = temple.hp
+	sim.coop_mission._spawn_vault_borer(sim, "SW", 1, temple)
+	var boss_tag: int = sim.coop_mission.active_boss_tags[0]
+	var boss: Dictionary = sim.units[boss_tag]
+	sim.step_ticks(1)
+	var warnings: Array = sim.pending_borer_blasts()
+	if warnings.is_empty():
+		printerr("The Vault Borer did not warn at spawn.")
+		quit(1)
+		return
+	var first: Dictionary = warnings[0]
+	_check(first.pos == temple.pos and int(first.starts) - sim.tick == Mission.BORER_WARNING_SECONDS * sim.TICK_RATE,
+		"The first blast gives the Lantern Temple a full warning")
+	_check(sim.active_borer_blasts().is_empty() and sim._active_weapon(boss).is_empty(), "The warning has no instant damage or ordinary weapon fire")
+	var battle: Node = load("res://scenes/RTSMain.tscn").instantiate()
+	root.add_child(battle)
+	var markers: Array = battle._area_attack_warnings()
+	_check(markers.size() == 1 and markers[0].remaining == Mission.BORER_WARNING_SECONDS
+		and markers[0].radius == Mission.BORER_BLAST_RADIUS, "The battlefield shows the radius and countdown from the scheduled blast")
+	battle.free()
+	var snapshot: Dictionary = bytes_to_var(coop._pack_state().decompress_dynamic(32 * 1024 * 1024, FileAccess.COMPRESSION_DEFLATE))
+	_check(snapshot.match.borer_blasts == warnings, "The co-op snapshot carries the blast position and timing to both players")
+
+	var checkpoint: Dictionary = sim.capture_replay_checkpoint()
+	sim.step_ticks(int(first.starts) - sim.tick - 1)
+	_check(temple.hp == initial_temple_hp, "The temple takes no damage before impact")
+	sim.step_ticks(1)
+	_check(not sim.active_borer_blasts().is_empty() and temple.hp < initial_temple_hp, "The storm strikes the temple at the marked time")
+	var impact_digest := Wire.digest(sim)
+	sim.restore_replay_checkpoint(checkpoint)
+	sim.step_ticks(int(first.starts) - sim.tick)
+	_check(Wire.digest(sim) == impact_digest, "Rewinding through the warning reproduces the impact")
+
+	boss = sim.units[boss_tag]
+	temple = sim.units[sim.match_state.temple_tag]
+	sim.step_ticks(int(boss.borer_blast_ready_tick) - sim.tick - 1)
+	var temple_after_first: float = temple.hp
+	var spot: Vector2 = boss.pos + Vector2(14, 0)
+	var attacker: Dictionary = sim.spawn_unit("howitzer", 1, spot)
+	var idle: Dictionary = sim.spawn_unit("rifleman", 1, boss.pos + Vector2(2, 0))
+	var ally_air: Dictionary = sim.spawn_unit("kestrel_interceptor", 2, spot + Vector2(0, 4))
+	var building: Dictionary = sim.spawn_unit("silo", 2, spot + Vector2(0, -5))
+	var raider: Dictionary = sim.spawn_unit("rift_reaver", 3, spot + Vector2(4, 0))
+	for unit in [attacker, idle, ally_air, building, raider]:
+		unit.hold_fire = true
+	sim._apply_damage_to_target(attacker, boss, 10.0, {}, 1.0, true)
+	sim.step_ticks(1)
+	var retaliation: Dictionary = sim.pending_borer_blasts()[0]
+	_check(retaliation.pos == attacker.pos and retaliation.pos != idle.pos, "The next warning targets the actual attacker instead of a closer idle unit")
+	attacker.pos = spot + Vector2(24, 0)
+	var unit_health := [attacker.hp, ally_air.hp, building.hp, raider.hp + raider.shields]
+	sim.step_ticks(int(retaliation.starts) - sim.tick)
+	_check(attacker.hp == unit_health[0] and temple.hp == temple_after_first, "The warning stays fixed and the attacker can dodge it")
+	_check(ally_air.hp < unit_health[1] and building.hp < unit_health[2] and raider.hp + raider.shields < unit_health[3],
+		"The impact damages air units, structures, and raiders in the marked area")
+	var building_after_impact: float = building.hp
+	sim.step_ticks(sim.TICK_RATE)
+	_check(building.hp < building_after_impact, "The storm keeps dealing damage after the first pulse")
+	sim.step_ticks(int(boss.borer_blast_ready_tick) - sim.tick)
+	var next: Dictionary = sim.pending_borer_blasts()[0]
+	_check(next.pos == temple.pos, "The next blast returns to the temple once attacks stop")
+	sim._apply_damage_to_target(attacker, boss, 20000.0, {}, 1.0, true)
+	sim.step_ticks(1)
+	_check(sim.pending_borer_blasts().is_empty() and sim.match_state.borer_blasts.is_empty(), "Destroying a Borer cancels its pending warning")
+
+	var recorded: Dictionary = replay.build_replay_payload()
+	_check(recorded.get("setup", {}).get("borer_storm_blasts", false), "New co-op replays record the blast rule")
+	var legacy := {"kind": "coop", "setup": {}}
+	_check(replay.start_playback(legacy).ok and not sim.match_state.borer_storm_blasts, "Older replays use the original Borer rules")
+	replay.stop_playback()
+	print("Vault Borer blast checks: ", "passed" if failures.is_empty() else failures)
+	quit(int(not failures.is_empty()))
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failures.append(message)
+		printerr("FAIL: ", message)

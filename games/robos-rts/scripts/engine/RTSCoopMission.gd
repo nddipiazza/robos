@@ -26,6 +26,11 @@ const MISSION_DURATION := 1560.0
 const MONOLITH_REVEAL_TIME := 540.0
 const MONOLITH_REVEAL_DIST := 37.5
 const LANE_ROCK_BREAK_SECONDS := 4
+const BORER_WARNING_SECONDS := 4
+const BORER_STORM_SECONDS := 4
+const BORER_BLAST_INTERVAL_SECONDS := 9
+const BORER_BLAST_RADIUS := 8.0
+const BORER_BLAST_DAMAGE := 225.0
 
 const DIFFICULTIES := {
 	"easy": {
@@ -263,6 +268,11 @@ static func valid_settings(difficulty: String, intensity: int) -> bool:
 	return (difficulty in DIFFICULTIES and intensity == 0) or (difficulty == "brutal_plus" and intensity >= 1 and intensity <= 6)
 
 func sync_after_replica_promotion(sim) -> void:
+	if sim.match_state.get("borer_storm_blasts", false):
+		active_boss_tags.clear()
+		for unit in sim.units.values():
+			if unit.has("borer_blast_ready_tick"):
+				active_boss_tags.append(int(unit.tag))
 	while event_cursor < schedule.size() and float(schedule[event_cursor].at) <= sim.sim_time:
 		event_cursor += 1
 	warned_next = false
@@ -377,6 +387,8 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"pattern": "B" if pattern_b else "A",
 		"fast_lane_rock_breaking": bool(scenario.get("fast_lane_rock_breaking", true)),
 		"harrier_orbital_entry": bool(scenario.get("harrier_orbital_entry", true)),
+		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
+		"borer_blasts": [],
 		"enemy_faction": str(archetype.faction),
 		"enemy_archetype": str(archetype.name),
 		"mutators": roll.mutators, "mutation_score": roll.score, "ai_seats": [],
@@ -556,6 +568,10 @@ func after_tick(sim) -> void:
 		return
 
 	var temple: Dictionary = sim.units.get(int(state.temple_tag), {})
+	if not temple.is_empty() and state.get("borer_storm_blasts", false):
+		_step_borer_blasts(sim, temple)
+		if state.status != "playing":
+			return
 	var cur_temple_hp := float(temple.get("hp", 0.0))
 	if cur_temple_hp <= 0.0:
 		on_temple_destroyed(sim)
@@ -641,7 +657,8 @@ func _execute_scheduled_event(sim, ev: Dictionary, temple: Dictionary) -> void:
 	elif kind == "air_followup":
 		_alert(sim, "Air assault · %s" % _describe_event(ev))
 	elif kind == "boss_only":
-		_alert(sim, "Vault Borer detected in %s — bombarding the Lantern Temple!" % str(lanes[str(bosses[0].lane)].name))
+		var warning := "storm blasts incoming!" if sim.match_state.get("borer_storm_blasts", false) else "bombarding the Lantern Temple!"
+		_alert(sim, "Vault Borer detected in %s — %s" % [lanes[str(bosses[0].lane)].name, warning])
 
 func _spawn_archetype_force(sim, spec: Dictionary, temple: Dictionary) -> void:
 	var lane_id := str(spec.get("lane", "SW"))
@@ -774,9 +791,12 @@ func _spawn_vault_borer(sim, lane_id: String, tier: int, temple: Dictionary) -> 
 	boss["coop_siege_post"] = lane.battery
 	boss["coop_temple_tag"] = int(temple.tag)
 	active_boss_tags.append(int(boss.tag))
-	# March partway up the spoke (~20 tiles from plateau) and lock artillery onto the Lantern Temple!
-	sim.issue_command([boss.tag], "move", lane.battery, 0, "", false)
-	sim.issue_command([boss.tag], "attack", temple.pos, int(temple.tag), "", true)
+	sim.issue_command([boss.tag], "move", lane.battery)
+	if sim.match_state.get("borer_storm_blasts", false):
+		boss["borer_blast_ready_tick"] = sim.tick
+		boss["borer_recent_hits"] = {}
+	else:
+		sim.issue_command([boss.tag], "attack", temple.pos, int(temple.tag), "", true)
 
 func _queue_hub_drop(sim, ev: Dictionary) -> void:
 	var zone_indices: Array = ev.get("zones", [0])
@@ -970,7 +990,7 @@ func _step_monolith_and_boss_abilities(sim) -> void:
 					u["coop_storm_ready"] = sim.sim_time + 11.0
 					sim.canticle_storms.append({"pos": near_enemy.pos, "source": u, "ends": sim.tick + int(4.0 * sim.TICK_RATE)})
 					sim.ability_triggered.emit(u, "canticle_storm", near_enemy.pos)
-		elif u.unit_type == "vault_borer":
+		elif u.unit_type == "vault_borer" and not u.has("borer_blast_ready_tick"):
 			# Keep Vault Borer anchored at its siege post bombarding the Lantern Temple
 			var post: Vector2 = u.get("coop_siege_post", u.pos)
 			if not temple.is_empty() and u.pos.distance_to(post) <= 14.0 and u.orders.is_empty():
@@ -986,6 +1006,61 @@ func _step_monolith_and_boss_abilities(sim) -> void:
 						hit_any = true
 				if hit_any:
 					u["coop_slam_ready"] = sim.sim_time + 5.0
+
+func _step_borer_blasts(sim, temple: Dictionary) -> void:
+	var blasts: Array = sim.match_state.borer_blasts
+	for i in range(blasts.size() - 1, -1, -1):
+		var blast: Dictionary = blasts[i]
+		var boss: Dictionary = sim.units.get(blast.source.tag, {})
+		if sim.tick >= int(blast.ends) or (sim.tick <= int(blast.starts) and boss.is_empty()):
+			blasts.remove_at(i)
+			continue
+		var age: int = sim.tick - int(blast.starts)
+		if age < 0 or age % (sim.TICK_RATE / 4) != 0:
+			continue
+		var source: Dictionary = blast.source if boss.is_empty() else boss
+		if age == 0:
+			sim.ability_triggered.emit(source, "canticle_storm", blast.pos)
+		var targets: Array = sim.query_units_in_radius(blast.pos, BORER_BLAST_RADIUS)
+		targets.sort_custom(func(a, b): return a.tag < b.tag)
+		for target in targets:
+			if (target.hp > 0.0 and not target.get("nonblocking", false)
+					and (target.pos as Vector2).distance_squared_to(blast.pos) <= BORER_BLAST_RADIUS ** 2):
+				sim._apply_damage_to_target(source, target, BORER_BLAST_DAMAGE / (BORER_STORM_SECONDS * 4.0), {}, 1.0, true)
+				if sim.match_state.status != "playing":
+					return
+
+	for tag in active_boss_tags:
+		var boss: Dictionary = sim.units.get(tag, {})
+		if not boss.has("borer_blast_ready_tick") or sim.tick < int(boss.borer_blast_ready_tick) or sim.systems_jammed(boss):
+			continue
+		var target := _borer_blast_target(sim, boss, temple)
+		var starts: int = sim.tick + BORER_WARNING_SECONDS * sim.TICK_RATE
+		blasts.append({"pos": target.pos, "radius": BORER_BLAST_RADIUS, "starts": starts, "ends": starts + BORER_STORM_SECONDS * sim.TICK_RATE,
+			"source": {"tag": boss.tag, "owner": RAIDERS, "pos": boss.pos, "hp": 0.0, "unit_type": "vault_borer",
+				"damage_dealt": 0.0, "kills": 0, "coop_damage_multiplier": boss.coop_damage_multiplier,
+				"coop_objective_multiplier": boss.get("coop_objective_multiplier", 1.0)}})
+		boss.borer_blast_ready_tick = sim.tick + BORER_BLAST_INTERVAL_SECONDS * sim.TICK_RATE
+
+func _borer_blast_target(sim, boss: Dictionary, temple: Dictionary) -> Dictionary:
+	var hits: Dictionary = boss.borer_recent_hits
+	var earliest: int = sim.tick - BORER_WARNING_SECONDS * sim.TICK_RATE
+	for tag in hits.keys():
+		if int(hits[tag]) < earliest or not sim.units.has(tag):
+			hits.erase(tag)
+	var best := temple
+	var best_distance := INF
+	for unit in sim.units.values():
+		if int(unit.owner) not in [1, 2] or float(unit.hp) <= 0.0:
+			continue
+		var winding_up: bool = unit.attack_state == "windup" and int(unit.attack_target_tag) == int(boss.tag)
+		if not hits.has(unit.tag) and not winding_up:
+			continue
+		var distance: float = (unit.pos as Vector2).distance_squared_to(boss.pos)
+		if distance < best_distance or (distance == best_distance and int(unit.tag) < int(best.tag)):
+			best = unit
+			best_distance = distance
+	return best
 
 func _pick_storm_point_near(sim, center: Vector2, radius: float) -> Vector2:
 	var near := _nearest_player_unit(sim, center, radius, true)

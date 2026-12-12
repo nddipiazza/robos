@@ -219,7 +219,8 @@ func _draw_coop_objective(state: Dictionary) -> void:
 	_text(Vector2(40, 154), "Wave %d/%d  ·  %s" % [int(state.wave), int(state.wave_count), next], 15, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 584)
 	var row_y := 178
 	if active_bosses > 0:
-		_text(Vector2(40, row_y), "ALERT  ·  %d Vault Borer%s bombarding the Lantern Temple!" % [active_bosses, "s" if active_bosses > 1 else ""], 15, C_RED)
+		var warning := "active. Move clear of marked blasts." if state.get("borer_storm_blasts", false) else "bombarding the Lantern Temple!"
+		_text(Vector2(40, row_y), "ALERT  ·  %d Vault Borer%s %s" % [active_bosses, "s" if active_bosses > 1 else "", warning], 15, C_RED)
 		row_y += 24
 	if has_bonus:
 		var bonus_done: int = int(state.get("bonus_destroyed", 0))
@@ -1071,6 +1072,12 @@ func _draw_minimap() -> void:
 	if main.world_3d.fog_texture:
 		draw_texture_rect_region(main.world_3d.fog_texture, mm, Rect2(Vector2.ZERO, map_cells))
 	_draw_minimap_units()
+	for blast in SimEngine.pending_borer_blasts():
+		var center: Vector2 = main.world_to_minimap(blast.pos)
+		var radius := maxf(4.0, float(blast.radius) * mm.size.x / SimEngine.map_width)
+		var remaining: float = (int(blast.starts) - SimEngine.tick) * SimEngine.TICK_DT / SimEngine.CoopMission.BORER_WARNING_SECONDS
+		draw_circle(center, radius, Color(1.0, 0.28, 0.15, 0.35))
+		draw_arc(center, radius, -PI / 2.0, -PI / 2.0 + TAU * remaining, 24, Color("#ffb276"), 2.0, true)
 	minimap_draw_ms = (Time.get_ticks_usec() - started) / 1000.0
 
 func _draw_minimap_terrain(canvas: Node2D) -> void:

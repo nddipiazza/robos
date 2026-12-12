@@ -168,6 +168,8 @@ static func digest(sim: Node) -> String:
 			unit.get("systems_jammed_until", 0), unit.get("armor_breaker_until", 0), unit.get("dread_beam", {}),
 			unit.get("dread_jump", {}), unit.get("dread_in_transit", false), unit.get("dread_beam_ready", 0), unit.get("dread_jump_ready", 0),
 			unit.get("passengers", []).map(func(passenger): return [passenger.tag, passenger.unit_type, passenger.hp])])
+		if unit.has("borer_blast_ready_tick"):
+			state.append([unit.borer_blast_ready_tick, unit.borer_recent_hits])
 	if sim.match_state.has("commander_runtime"):
 		state.append(sim.match_state["commander_runtime"])
 	for owner in sim.players:
@@ -178,6 +180,8 @@ static func digest(sim: Node) -> String:
 		state.append([charge.source.tag, charge.pos.x, charge.pos.y, charge.burst_tick])
 	for zone in sim.canticle_storms:
 		state.append([zone.source.tag, zone.pos.x, zone.pos.y, zone.ends])
+	for blast in sim.match_state.get("borer_blasts", []):
+		state.append([blast.source.tag, blast.pos, blast.starts, blast.ends])
 	for shot in sim.fungal_projectiles:
 		state.append([shot.source.tag, shot.pos.x, shot.pos.y, shot.impact])
 	for zone in sim.microbial_shrouds:

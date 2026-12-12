@@ -6350,7 +6350,7 @@ func can_attack(attacker: Dictionary, target: Dictionary) -> bool:
 	return _can_hit_with_weapon(attacker, _active_weapon(attacker, target), target)
 
 func _active_weapon(unit: Dictionary, target: Dictionary = {}) -> Dictionary:
-	if unit.has("vehicle_transition") or unit.has("sky_transition") or systems_jammed(unit):
+	if unit.has("borer_blast_ready_tick") or unit.has("vehicle_transition") or unit.has("sky_transition") or systems_jammed(unit):
 		return {}
 	if unit.unit_type == "sunseer" and not unit.get("pulsar_active", false):
 		return {}
@@ -6950,6 +6950,9 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 			dmg -= blocked
 			if dmg <= 0.0:
 				return
+
+	if target.has("borer_recent_hits") and attacker.get("owner", 0) in [1, 2]:
+		target.borer_recent_hits[int(attacker.get("tag", 0))] = tick
 
 	# Aegis Shields absorb damage before HP
 	var armor_penalty := 2.0 if not bypass_armor and int(target.get("armor_breaker_until", 0)) > tick else 0.0
@@ -8676,9 +8679,20 @@ func _cast_scribe_feedback(caster: Dictionary, target: Dictionary) -> bool:
 	ability_triggered.emit(caster, "scribe_feedback", target.pos)
 	return true
 
-func visible_canticle_storms(perspective: int) -> Array[Dictionary]:
-	return canticle_storms.filter(func(zone):
+func pending_borer_blasts() -> Array:
+	if match_state.get("status", "") != "playing":
+		return []
+	return match_state.get("borer_blasts", []).filter(func(blast): return tick < int(blast.starts) and units.has(blast.source.tag))
+
+func active_borer_blasts() -> Array:
+	if match_state.get("status", "") != "playing":
+		return []
+	return match_state.get("borer_blasts", []).filter(func(blast): return tick >= int(blast.starts) and tick < int(blast.ends))
+
+func visible_canticle_storms(perspective: int) -> Array:
+	var visible := canticle_storms.filter(func(zone):
 		return zone.source.owner == perspective or can_see_position(perspective, zone.pos))
+	return visible + active_borer_blasts()
 
 func _step_canticle_storms() -> void:
 	var pulse_interval := TICK_RATE / 4

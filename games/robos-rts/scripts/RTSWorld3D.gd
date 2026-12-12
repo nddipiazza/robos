@@ -2794,7 +2794,7 @@ func _on_unit_phased(from_pos: Vector2, to_pos: Vector2, tag: int) -> void:
 		_spawn_burst(Vector3(p.x, SimEngine.get_elevation_at(p) + 1.3, p.y), Color(0.4, 0.85, 1.0, 0.9), 0.9, 0.4, 2.6)
 
 func _update_canticle_fx() -> void:
-	if SimEngine.canticle_storms.is_empty() or _skip_transient_fx():
+	if (SimEngine.canticle_storms.is_empty() and SimEngine.match_state.get("borer_blasts", []).is_empty()) or _skip_transient_fx():
 		_storm_visual_pulse = -1
 		return
 	var pulse := floori(SimEngine.tick / 9.0)
@@ -2807,11 +2807,11 @@ func _update_canticle_fx() -> void:
 			continue
 		for strike in range(3):
 			var angle := pulse * 2.4 + strike * TAU / 3.0
-			var point: Vector2 = zone.pos + Vector2.from_angle(angle) * radius * (0.3 + 0.2 * strike)
+			var point: Vector2 = zone.pos + Vector2.from_angle(angle) * float(zone.get("radius", radius)) * (0.3 + 0.2 * strike)
 			var base := Vector3(point.x, SimEngine.get_elevation_at(point) + 0.15, point.y)
 			var elbow := base + Vector3(cos(angle) * 0.52, 1.1, sin(angle) * 0.52)
 			var tip := base + Vector3(sin(angle) * 0.7, 3.1, cos(angle) * 0.7)
-			var tint := Color(0.55, 0.75, 1.0, 0.84)
+			var tint := Color("#d8a9ff") if zone.has("starts") else Color(0.55, 0.75, 1.0, 0.84)
 			_spawn_weapon_streak(base, elbow, tint, 0.11, 0.13)
 			_spawn_weapon_streak(elbow, tip, tint, 0.085, 0.13)
 

@@ -3559,8 +3559,10 @@ func _draw_canticle_storms() -> void:
 	var radius := SimEngine.canticle_storm_radius()
 	var color := Color("#9fc6ff")
 	for zone in SimEngine.visible_canticle_storms(viewing_player()):
-		_draw_range_ring(zone.pos, radius, color, 2.5)
-		_draw_range_ring(zone.pos, radius * 0.90, Color(color, 0.48), 1.5)
+		var zone_radius := float(zone.get("radius", radius))
+		var tint := Color("#d8a9ff") if zone.has("starts") else color
+		_draw_range_ring(zone.pos, zone_radius, tint, 2.5)
+		_draw_range_ring(zone.pos, zone_radius * 0.90, Color(tint, 0.48), 1.5)
 	if pending_ability == "canticle_storm" and hover_pos().y < HUD_TOP:
 		_draw_range_ring(screen_to_world(hover_pos()), radius, Color(color, 0.75), 2.0)
 
@@ -3732,6 +3734,12 @@ func _area_attack_warnings() -> Array:
 		var key := Vector3(warning.position[0], warning.position[1], warning.radius)
 		if not by_impact.has(key) or warning.remaining < by_impact[key].remaining:
 			by_impact[key] = warning
+	for blast in SimEngine.pending_borer_blasts():
+		var key := Vector3(blast.pos.x, blast.pos.y, blast.radius)
+		var remaining: float = (int(blast.starts) - SimEngine.tick) * SimEngine.TICK_DT
+		if not by_impact.has(key) or remaining < by_impact[key].remaining:
+			by_impact[key] = {"position": [blast.pos.x, blast.pos.y], "radius": blast.radius, "inner_radius": blast.radius * 0.9,
+				"remaining": remaining, "fraction": remaining / SimEngine.CoopMission.BORER_WARNING_SECONDS, "borer_blast": true}
 	return by_impact.values()
 
 func _area_attack_warning(attacker: Dictionary) -> Dictionary:
@@ -3758,6 +3766,14 @@ func _draw_area_attack_warning(warning: Dictionary) -> void:
 	var countdown := maxi(1, ceili(SPLASH_RING_SEGMENTS * fraction))
 	_draw_splash_ring(position, warning.radius, Color("#ea624b"), 2.0, countdown)
 	_draw_splash_ring(position, warning.inner_radius, Color("#ffb276"), 1.5)
+	if warning.get("borer_blast", false):
+		var anchor := world_to_screen(position, 0.5) - Vector2(32, 0)
+		var label := "%.1fs" % warning.remaining
+		var font := ThemeDB.fallback_font
+		var badge := Rect2(anchor + Vector2(6, -18), Vector2(52, 24))
+		draw_rect(badge, Color(0.11, 0.06, 0.05, 0.9))
+		draw_rect(badge, Color("#ea624b"), false, 1.0)
+		draw_string(font, anchor, label, HORIZONTAL_ALIGNMENT_CENTER, 64, 18, Color("#ffd6ae"))
 
 func _draw_splash_ring(position: Vector2, radius: float, color: Color, width: float, countdown: int = 0) -> void:
 	var camera: Camera3D = world_3d.camera_3d
