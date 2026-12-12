@@ -59,9 +59,24 @@ func _run() -> void:
 		if sim.can_see_position(1, cand_s) and sim.can_place_structure("silo", cand_s):
 			silo_pt = cand_s
 			break
+	var reach: float = float(rts_data.get_unit_def("silo").radius) + float(vale_pioneer.radius) + 1.5
+	_check(vale_pioneer.pos.distance_to(silo_pt) > reach, "The construction site starts out of the Pioneer's reach.")
 	var silo_res: Dictionary = sim.issue_command([vale_pioneer.tag], "build_silo", silo_pt)
-	_check(bool(silo_res.get("ok", false)) and int(sim.players[1].supply_cap) == cap_before + 8,
-		"Marshal Vale deploys instant Orbital Provision Silos (+8 supply immediately without occupying Pioneer).")
+	_check(silo_res.ok and vale_pioneer.orders.front().type == "build", "Orbital Silo placement orders the Pioneer to travel.")
+	sim.step_ticks(1)
+	_check(sim.players[1].supply_cap == cap_before and sim.players[1].crystal == 600,
+		"An Orbital Silo spends no crystal and gives no supply before the Pioneer arrives.")
+	for _tick in range(10 * sim.TICK_RATE):
+		if vale_pioneer.pos.distance_to(silo_pt) <= reach:
+			break
+		sim.step_ticks(1)
+	_check(vale_pioneer.pos.distance_to(silo_pt) <= reach, "The Pioneer reaches the Orbital Silo site.")
+	sim.step_ticks(1)
+	var silos: Array = sim.units.values().filter(func(unit): return unit.unit_type == "silo" and unit.pos == silo_pt)
+	_check(silos.size() == 1 and silos[0].build_progress == 1.0 and silos[0].build_total_time == 0.0,
+		"The Orbital Silo completes on the first tick in construction range.")
+	_check(sim.players[1].supply_cap == cap_before + 8 and sim.players[1].crystal == 600 - rts_data.get_unit_def("silo").crystal_cost
+		and vale_pioneer.orders.is_empty(), "The completed Silo grants supply, charges once, and releases its builder.")
 
 	# Orbital Drop-Pod Deployment directly to Rally Point + Drop-Pod Haste + Frontier Munitions Allied Passive
 	var hall_pt := (vale_hub.pos as Vector2) + Vector2(15.0, -10.0)

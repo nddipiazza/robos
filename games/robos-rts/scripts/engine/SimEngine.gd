@@ -2268,7 +2268,7 @@ func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: Strin
 		"harvest_target_tag": 0,
 		"energy": _starting_energy(unit_type),
 		"build_progress": build_progress,
-		"build_total_time": construction_time(unit_type) if def.get("is_structure", false) else float(def.get("build_time", 20.0)),
+		"build_total_time": construction_time(unit_type, owner_id) if def.get("is_structure", false) else float(def.get("build_time", 20.0)),
 		"production_queue": [],
 		"rally_route": [],
 		"kills": 0,
@@ -4688,9 +4688,6 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 		if not _can_build(u, struct_type, build_pos):
 			u.orders.pop_front()
 			return
-		if struct_type == "silo" and CoopCommanders.try_instant_orbital_silo(self, u, build_pos):
-			u.orders.pop_front()
-			return
 		var build_rad = float(s_def.get("radius", 2.0))
 		var in_reach: bool = u["pos"].distance_to(build_pos) <= build_rad + u["radius"] + 1.5
 		if in_reach or order.has("clear_deadline"):
@@ -4703,13 +4700,23 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 			if p["crystal"] >= m_cost and p["aether"] >= v_cost:
 				p["crystal"] -= m_cost
 				p["aether"] -= v_cost
-				var s_unit = spawn_unit(struct_type, u["owner"], build_pos, "", 0.0)
+				var orbital_silo := struct_type == "silo" and construction_time(struct_type, u.owner) == 0.0
+				var s_unit = spawn_unit(struct_type, u["owner"], build_pos, "", 1.0 if orbital_silo else 0.0)
 				if not s_unit.is_walkable_structure:
 					# Prevent moves later in this tick from entering the new foundation.
 					_index_footprint(s_unit)
+				s_unit["construction_cost"] = Vector2i(m_cost, v_cost)
+				if orbital_silo:
+					p["structures_built"] += 1
+					u.orders.pop_front()
+					u.path.clear()
+					u.vel = Vector2.ZERO
+					ability_triggered.emit(s_unit, "orbital_drop_pod", build_pos)
+					notice.emit(u.owner, "Orbital Provision Silo deployed.", "info")
+					structure_construction_finished.emit(s_unit)
+					return
 				order["structure_tag"] = s_unit["tag"]
 				s_unit["builder_tag"] = u.tag
-				s_unit["construction_cost"] = Vector2i(m_cost, v_cost)
 				# Alien Motes summon in structures automatically and are immediately free!
 				if u["unit_type"] == "mote":
 					s_unit["auto_summon"] = true
@@ -8135,11 +8142,6 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			accepted += 1
 			continue
 
-		if ctype == "build_silo" and not enqueue_for_unit and CoopCommanders.has_commander(self, u.owner, "marshal_vale"):
-			if accepted == 0 and CoopCommanders.try_instant_orbital_silo(self, u, target_pos):
-				accepted += 1
-			continue
-
 		if not enqueue_for_unit:
 			_release_mining_slot(u)
 			u.erase("choke_yield")
@@ -11216,7 +11218,9 @@ func _cancel_training(structure: Dictionary, index: int) -> bool:
 	_recompute_supplies()
 	return true
 
-func construction_time(unit_type: String) -> float:
+func construction_time(unit_type: String, owner_id: int = 0) -> float:
+	if unit_type == "silo" and CoopCommanders.has_commander(self, owner_id, "marshal_vale"):
+		return 0.0
 	if campaign != null and Campaign.CONSTRUCTION_TIMES.has(unit_type):
 		return Campaign.CONSTRUCTION_TIMES[unit_type]
 	return float(RTSData.get_unit_def(unit_type).get("build_time", 20.0))

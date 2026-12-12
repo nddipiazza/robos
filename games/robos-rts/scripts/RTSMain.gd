@@ -1908,7 +1908,7 @@ func ability_cost(adef: Dictionary) -> Dictionary:
 	if adef.has("transit_unit"):
 		duration = 0.0
 	elif adef.has("structure"):
-		duration = SimEngine.construction_time(def_id)
+		duration = SimEngine.construction_time(def_id, local_player)
 	return {
 		"crystal": int(d.get("crystal_cost", 0)),
 		"aether": int(d.get("aether_cost", 0)),

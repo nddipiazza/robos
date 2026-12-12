@@ -924,13 +924,19 @@ func _build_coop_page() -> void:
 
 	_build_coop_mastery_modal()
 	_refresh_coop_commander_ui()
-	_select_coop_difficulty("medium")
-	_select_coop_intensity(1)
+	_coop_intensity = int(_coop_profile.intensity)
+	_select_coop_difficulty(str(_coop_profile.difficulty), false)
 	_select_coop_partner_mode("solo")
 	_coop.hide()
 
-func _select_coop_difficulty(diff_id: String) -> void:
+func _select_coop_difficulty(diff_id: String, save_choice: bool = true) -> void:
+	if not _coop_diff_buttons.has(diff_id):
+		diff_id = "medium"
 	_coop_diff_id = diff_id
+	if save_choice:
+		_coop_profile["difficulty"] = _coop_diff_id
+		_coop_profile["intensity"] = _coop_intensity
+		_persist_coop_profile()
 	for entry in COOP_DIFFICULTIES:
 		var id: String = entry[0]
 		var btn: Button = _coop_diff_buttons[id]
@@ -950,11 +956,7 @@ func _select_coop_difficulty(diff_id: String) -> void:
 
 func _select_coop_intensity(level: int) -> void:
 	_coop_intensity = clampi(level, 1, 6)
-	if _coop_diff_id != "brutal_plus":
-		_select_coop_difficulty("brutal_plus")
-		return
-	_update_coop_mutator_ui()
-	_refresh_coop_state()
+	_select_coop_difficulty("brutal_plus")
 
 func _update_coop_mutator_ui() -> void:
 	var bp := (_coop_diff_id == "brutal_plus")

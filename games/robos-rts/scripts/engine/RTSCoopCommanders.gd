@@ -55,11 +55,11 @@ const COMMANDERS := {
 		"faction_label": "Meridian Guard",
 		"accent": "#46cbe8",
 		"archetype": "Orbital Drop-Pod Macro & Tactical Fleet",
-		"summary": "Deploys instant Orbital Silos, drops combat units straight to the frontline from orbit in half the time, and calls down cloaked Dusk Harriers and the Flagship Starfall.",
+		"summary": "Completes Orbital Silos when a Pioneer reaches the build site, drops combat units to the frontline in half the time, and calls down cloaked Dusk Harriers and the Flagship Starfall.",
 		"allied_passive_title": "Frontier Munitions (Allied Global)",
 		"allied_passive_desc": "+15% combat unit attack speed for BOTH allied commanders.",
 		"kit_highlights": [
-			"Orbital Drop Pods: -50% Muster Hall & unit train time; instant Orbital Silos",
+			"Orbital Drop Pods: -50% Muster Hall & unit train time; Orbital Silos finish on arrival",
 			"Top-Bar: Dusk Harrier Airstrike (4 cloaked craft) & Flagship Starfall",
 			"Stabilizer Medpacks: Triage Specialists heal Biological & Mechanical units",
 		],
@@ -419,6 +419,8 @@ static func default_profile() -> Dictionary:
 	return {
 		"seat_1_commander": "marshal_vale",
 		"seat_2_commander": "hierarch_neral",
+		"difficulty": "medium",
+		"intensity": 1,
 		"configs": cfgs,
 	}
 
@@ -431,6 +433,10 @@ static func load_profile() -> Dictionary:
 	if not (parsed is Dictionary):
 		return base
 	var p: Dictionary = parsed
+	base["difficulty"] = str(p.get("difficulty", base.difficulty))
+	var intensity: Variant = p.get("intensity")
+	if intensity is float or intensity is int:
+		base["intensity"] = clampi(int(intensity), 1, 6)
 	var s1 := str(p.get("seat_1_commander", "marshal_vale"))
 	var s2 := str(p.get("seat_2_commander", "hierarch_neral"))
 	base["seat_1_commander"] = s1 if COMMANDERS.has(s1) else "marshal_vale"
@@ -906,29 +912,6 @@ static func blocks_structure_build(sim, owner_id: int, structure_type: String) -
 	if has_commander(sim, owner_id, "matriarch_vaelis") and seat_prestige(sim, owner_id) == 1:
 		if structure_type in ["tunnel_mouth", "brood_tunnel_worm"]:
 			return true
-	return false
-
-static func try_instant_orbital_silo(sim, worker: Dictionary, build_pos: Vector2) -> bool:
-	var owner_id := int(worker.get("owner", 0))
-	if not has_commander(sim, owner_id, "marshal_vale"):
-		return false
-	if not sim._can_build(worker, "silo", build_pos):
-		return false
-	var p: Dictionary = sim.players.get(owner_id, {})
-	var s_def: Dictionary = sim.get_node("/root/RTSData").get_unit_def("silo")
-	var m_cost := int(s_def.get("crystal_cost", 100))
-	if int(p.get("crystal", 0)) < m_cost:
-		sim.notice.emit(owner_id, "Not enough crystal for Orbital Silo.", "error")
-		return false
-	p["crystal"] -= m_cost
-	var silo: Dictionary = sim.spawn_unit("silo", owner_id, build_pos, "", 1.0)
-	if not silo.is_empty():
-		p["structures_built"] = int(p.get("structures_built", 0)) + 1
-		sim.nav_dirty = true
-		sim._recompute_supplies()
-		sim.ability_triggered.emit(silo, "orbital_drop_pod", build_pos)
-		sim.notice.emit(owner_id, "Orbital Provision Silo deployed.", "info")
-		return true
 	return false
 
 static func adjust_unit_costs_and_time(sim, owner_id: int, unit_type: String, u_def: Dictionary, crystal_cost: int, aether_cost: int, train_time: float) -> Dictionary:
