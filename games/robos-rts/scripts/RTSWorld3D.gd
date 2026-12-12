@@ -1464,6 +1464,8 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			bob = absf(sin(anim_time * 13.0 + float(u_tag))) * 0.09
 		u_node.position = Vector3(u["pos"].x, elev + bob - silo_depth, u["pos"].y)
 		u_node.rotation.y = -float(u["facing"])
+		if ut == "dusk_harrier":
+			_sync_harrier_reentry(u_node, u)
 		if u.unit_type in ["captain_vale", "commander_rook", "engineer_holt", "doctor_aster"]:
 			u_node.rotation.z = PI * 0.5 if u.get("campaign_incapacitated", false) else 0.0
 		if u.has("attachment_parent_tag") or u_node.has_node("ProductionDock"):
@@ -2937,7 +2939,46 @@ func _render_meridian_capital_ability(unit: Dictionary, ability: String, point: 
 				_spawn_weapon_streak(_model_anchor(unit.tag, "SiegeMuzzle", from), to, Color("#ffd896"), 0.68, 0.28)
 			_spawn_burst(to, Color("#ffbc59"), 1.8, 0.48, 2.6, Vector3.UP, true)
 
+func _sync_harrier_reentry(node: Node3D, unit: Dictionary) -> void:
+	var plume := node.get_node_or_null("ReentryPlume") as Node3D
+	var dive := smoothstep(3.4, 30.0, float(unit.flight_height))
+	node.rotation.z = -0.72 * dive
+	if not plume and dive > 0.0:
+		plume = Node3D.new()
+		plume.name = "ReentryPlume"
+		plume.position = Vector3(-1.5, 0.65, 0.0)
+		node.add_child(plume)
+		var exhaust := Models.mat("harrier_reentry", Color("#fd9d48"), Color("#ff8734"), 1.8, 0.0, 0.55, 0.55)
+		var core := Models.mat("harrier_reentry_core", Color("#effbff"), Color("#79d8ff"), 2.4)
+		for side in [-1.0, 1.0]:
+			var trail := Models.cone(plume, 0.28, 4.6, exhaust, Vector3(-2.3, 0.0, side * 0.59), Vector3(0.0, 0.0, PI * 0.5))
+			var flame := Models.cone(plume, 0.15, 1.8, core, Vector3(-0.9, 0.0, side * 0.59), Vector3(0.0, 0.0, PI * 0.5))
+			trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if plume:
+		plume.visible = dive > 0.0
+		plume.scale.x = maxf(0.01, dive) * (0.92 + sin(anim_time * 34.0) * 0.08)
+
+func _render_harrier_impact(unit: Dictionary, point: Vector2) -> void:
+	if _skip_transient_fx() or not _effect_near_view(point) or not SimEngine.can_see_position(_viewing_player, point):
+		return
+	var ground := Vector3(point.x, SimEngine.get_elevation_at(point), point.y)
+	var source := Vector3(unit.pos.x, unit.flight_height + 0.45, unit.pos.y)
+	_spawn_weapon_streak(source, ground, Color("#ffdd99"), 0.22, 0.18)
+	_spawn_burst(ground + Vector3.UP * 0.55, Color("#ffb25b"), 1.3, 0.32, 2.45, Vector3.UP, true)
+	_spawn_scorch(ground, 2.4)
+	if active_fx.size() < MAX_ACTIVE_FX:
+		var tint := Color(1.0, 0.68, 0.32, 0.8)
+		var radius := SimEngine.CoopMission.CoopCommanders.HARRIER_IMPACT_RADIUS
+		var wave := Models.ring(fx_root, radius - 0.42, radius, _fx_mat(tint), ground + Vector3.UP * 0.13)
+		wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		active_fx.append({"node": wave, "mat": wave.material_override, "ttl": 0.36, "max": 0.36,
+			"kind": "burst", "col": tint, "grow": 1.0, "drift": Vector3.ZERO})
+
 func _on_visual_ability(unit: Dictionary, ability: String, p: Vector2) -> void:
+	if ability == "harrier_strike_impact":
+		_render_harrier_impact(unit, p)
+		return
 	if ability in ["emplace", "mobilize", "mobile_mode"]:
 		var emplacing := ability == "emplace"
 		_howitzer_transforms[int(unit.tag)] = {

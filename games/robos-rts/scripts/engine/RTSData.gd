@@ -3635,7 +3635,7 @@ var abilities: Dictionary = {
 	"rally": {"id": "rally", "name": "Set Rally Point", "hotkey": "Y", "target": "point", "desc": "Set where new units move, follow or gather. Shift-click to add a waypoint."},
 	# Co-op Commander Top-Bar Calldowns, Hero Abilities & Commander Unit Upgrades
 	"calldown_harrier_strike": {"id": "calldown_harrier_strike", "name": "Dusk Harrier Airstrike", "hotkey": "Z", "target": "point", "sfx": "laser_pulse",
-		"desc": "Summon 4 cloaked Dusk Harriers (60s) that strafe target visible ground for 75 AoE damage."},
+		"desc": "Call down 4 cloaked Dusk Harriers (60s). Their orbital dive strafes enemy ground units in three waves for up to 75 damage."},
 	"calldown_flagship_starfall": {"id": "calldown_flagship_starfall", "name": "Flagship Starfall", "hotkey": "X", "target": "point", "sfx": "structure_complete",
 		"desc": "Call down Marshal Vale's 1,500-HP Flagship Starfall (60s) with Command Aura, Nova Cannon, Tactical Jump & Point Defense Drone."},
 	"calldown_power_matrix": {"id": "calldown_power_matrix", "name": "Project Power Matrix", "hotkey": "Z", "target": "point", "sfx": "phase_step",

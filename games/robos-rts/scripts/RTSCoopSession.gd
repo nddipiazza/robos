@@ -37,6 +37,7 @@ var _pending_snapshot := 0
 var _chunks: Array[PackedByteArray] = []
 var _received_chunks := 0
 var _frame_targets: Dictionary = {}
+var _frame_altitudes: Dictionary = {}
 var _blend_remaining := 0.0
 var _last_event := 0
 var _command_budget: Dictionary = {}
@@ -291,6 +292,7 @@ func _close(message: String, end_reason: String = "partner_disconnected") -> voi
 	_join_ticket = ""
 	_joined_dedicated = false
 	_frame_targets.clear()
+	_frame_altitudes.clear()
 	_chunks.clear()
 	watching_ai = false
 	role = ""
@@ -300,6 +302,9 @@ func _continue_after_host_drop() -> void:
 	for tag in _frame_targets:
 		if SimEngine.units.has(tag):
 			SimEngine.units[tag].pos = _frame_targets[tag]
+	for tag in _frame_altitudes:
+		if SimEngine.units.has(tag):
+			SimEngine.units[tag].flight_height = _frame_altitudes[tag]
 	for u in SimEngine.units.values():
 		if not u.has("path"):
 			u["path"] = []
@@ -323,6 +328,7 @@ func _continue_after_host_drop() -> void:
 	_join_ticket = ""
 	_joined_dedicated = false
 	_frame_targets.clear()
+	_frame_altitudes.clear()
 	_chunks.clear()
 	role = ""
 	if SimEngine.coop_mission != null:
@@ -459,6 +465,7 @@ func _begin_match(new_run: int, difficulty: String, intensity: int, seed_value: 
 	_pending_snapshot = 0
 	_chunks.clear()
 	_frame_targets.clear()
+	_frame_altitudes.clear()
 	_blend_remaining = 0.0
 	ready_to_play = false
 	_set_status("Waiting for commanders to load…")
@@ -672,6 +679,7 @@ func _apply_snapshot(match_id: int, number: int, payload: PackedByteArray) -> vo
 				SimEngine.nav_dirty = true
 			SimEngine.unit_destroyed.emit(SimEngine.units[tag])
 	_frame_targets.clear()
+	_frame_altitudes.clear()
 	for tag in state.units:
 		var unit: Dictionary = state.units[tag]
 		var previous: Dictionary = SimEngine.units.get(tag, {})
@@ -683,6 +691,9 @@ func _apply_snapshot(match_id: int, number: int, payload: PackedByteArray) -> vo
 			if previous.pos.distance_to(unit.pos) < 10.0 and state.match.status == "playing":
 				_frame_targets[tag] = unit.pos
 				unit.pos = previous.pos
+			if previous.has("harrier_descent") and state.match.status == "playing":
+				_frame_altitudes[tag] = unit.flight_height
+				unit.flight_height = previous.flight_height
 	SimEngine.units = state.units
 	_blend_remaining = SNAPSHOT_INTERVAL
 	var prev_event := _last_event
@@ -693,7 +704,10 @@ func _apply_snapshot(match_id: int, number: int, payload: PackedByteArray) -> vo
 		if ev_key <= prev_event:
 			continue
 		_last_event = maxi(_last_event, ev_key)
-		if event.has("from") and event.has("to") and event.has("weapon"):
+		if event.get("type") == "harrier_strike_impact":
+			var source := {"pos": Vector2(event.from[0], event.from[1]), "flight_height": float(event.height)}
+			SimEngine.ability_triggered.emit(source, "harrier_strike_impact", Vector2(event.to[0], event.to[1]))
+		elif event.has("from") and event.has("to") and event.has("weapon"):
 			var from_pt := Vector2(event.from[0], event.from[1])
 			var to_pt := Vector2(event.to[0], event.to[1])
 			SimEngine.projectile_fired.emit(from_pt, to_pt, str(event.weapon), bool(event.get("splash", false)), int(event.get("owner", 0)))
@@ -709,4 +723,8 @@ func _interpolate_units(delta: float) -> void:
 		if SimEngine.units.has(tag):
 			var unit: Dictionary = SimEngine.units[tag]
 			unit.pos = unit.pos.lerp(_frame_targets[tag], fraction)
+	for tag in _frame_altitudes:
+		if SimEngine.units.has(tag):
+			var unit: Dictionary = SimEngine.units[tag]
+			unit.flight_height = lerpf(unit.flight_height, _frame_altitudes[tag], fraction)
 	_blend_remaining -= delta

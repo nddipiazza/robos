@@ -1031,6 +1031,10 @@ func _on_projectile_fired(from_pos: Vector2, to_pos: Vector2, weapon_name: Strin
 
 func _on_ability_triggered(unit: Dictionary, ability_id: String, pos: Vector2) -> void:
 	var ab_id: String = ability_id.to_lower()
+	if ab_id == "harrier_strike_impact":
+		if SimEngine.can_see_position(local_player_id, pos):
+			play_at("explosion_splash", pos, -3.0, 0.05)
+		return
 	if ab_id == "sentry_missile_impact":
 		play_at("sentry_impact", pos, -6.5, 0.04)
 		return

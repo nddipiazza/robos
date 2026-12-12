@@ -3945,7 +3945,7 @@ func _attack_speed_multiplier(unit: Dictionary) -> float:
 
 func _update_unit_orders(u: Dictionary, dt: float) -> void:
 	u["vel"] = Vector2.ZERO
-	if is_recruitable_neutral(u):
+	if is_recruitable_neutral(u) or u.has("harrier_descent"):
 		return
 	if u.unit_type in ["dreadnought", "flagship_starfall"]:
 		if _step_dreadnought_ability(u):
@@ -6672,6 +6672,16 @@ func _emit_weapon_fire(attacker: Dictionary, primary_target: Dictionary, wpn: Di
 	emit_signal("weapon_attack", attacker, primary_target, wpn, hit_shields)
 	emit_signal("projectile_fired", attacker["pos"], primary_target["pos"], str(wpn.get("name", "")), splash, attacker["owner"])
 
+func emit_harrier_impact(harrier: Dictionary, point: Vector2) -> void:
+	recent_events.append({
+		"tick": tick, "type": "harrier_strike_impact", "attacker_tag": harrier.tag,
+		"from": [harrier.pos.x, harrier.pos.y], "to": [point.x, point.y],
+		"height": harrier.flight_height,
+	})
+	if recent_events.size() > 80:
+		recent_events.pop_front()
+	ability_triggered.emit(harrier, "harrier_strike_impact", point)
+
 func _launch_sentry_volley(attacker: Dictionary, target: Dictionary, weapon: Dictionary, damage: float, bonuses: Dictionary, attacks: int) -> void:
 	var distance: float = attacker.pos.distance_to(target.pos)
 	var flight_ticks := ceili(clampf(0.17 + distance / 75.0, 0.19, 0.43) * TICK_RATE)
@@ -7423,7 +7433,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 				transition.orders.append({"type": ctype, "pos": target_pos, "tag": target_tag, "queue": queue})
 				accepted += 1
 			continue
-		if u.has("locust_descent"):
+		if u.has("locust_descent") or u.has("harrier_descent"):
 			continue
 		var underground_move: bool = u.get("burrow_mobile", false) and ctype in ["move", "stop"]
 		var underground_attack: bool = u.unit_type == "spine_ambusher" \

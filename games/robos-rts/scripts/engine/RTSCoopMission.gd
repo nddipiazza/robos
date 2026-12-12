@@ -376,6 +376,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"intensity": intensity, "seed": seed_value,
 		"pattern": "B" if pattern_b else "A",
 		"fast_lane_rock_breaking": bool(scenario.get("fast_lane_rock_breaking", true)),
+		"harrier_orbital_entry": bool(scenario.get("harrier_orbital_entry", true)),
 		"enemy_faction": str(archetype.faction),
 		"enemy_archetype": str(archetype.name),
 		"mutators": roll.mutators, "mutation_score": roll.score, "ai_seats": [],

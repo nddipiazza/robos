@@ -44,6 +44,13 @@ const UNIT_EXTRA_COMMANDS := [
 const VALE_BIO_UNITS := ["rifleman", "torchguard", "triage_specialist", "breacher"]
 const VALE_MECH_GROUND := ["rail_skimmer", "sentinel_mine", "howitzer", "howitzer_emplaced", "cinder_runner", "cinder_guard", "vortex_rover", "atlas_walker", "atlas_walker_precision"]
 const VALE_STARSHIPS := ["kestrel_interceptor", "night_harrier", "dreadnought", "rampart_transport", "sky_sentry", "sky_sentry_defender", "dusk_harrier", "flagship_starfall"]
+const HARRIER_APPROACH := Vector2(0.8, 0.6)
+const HARRIER_APPROACH_DISTANCE := 27.0
+const HARRIER_ENTRY_HEIGHT := 38.0
+const HARRIER_DESCENT_TICKS := 112
+const HARRIER_IMPACT_TICKS := [36, 60, 84]
+const HARRIER_IMPACT_RADIUS := 9.0
+const HARRIER_STRIKE_DAMAGE := 75.0
 
 const COMMANDERS := {
 	"marshal_vale": {
@@ -79,7 +86,7 @@ const COMMANDERS := {
 					"energy": 0.0,
 					"cooldown": 240.0,
 					"initial_coolup": 60.0,
-					"desc": "Summon 4 cloaked Dusk Harriers (60s) that strafe target zone for 75 AoE damage.",
+					"desc": "Call down 4 cloaked Dusk Harriers (60s). Their orbital dive strafes enemy ground units in three waves for up to 75 damage.",
 				},
 				{
 					"id": "calldown_flagship_starfall",
@@ -613,6 +620,7 @@ static func setup_match(sim, raw_commanders: Variant, legacy_vale_surge: bool = 
 		"assimilation_auras": [],
 		"solar_barrages": [],
 		"orbital_lances": [],
+		"harrier_strikes": [],
 		"disintegrations": {},
 		"whirlwinds": {},
 		"chrysalis_cocoons": {},
@@ -1299,16 +1307,7 @@ static func _cast_topbar_calldown(sim, owner_id: int, anchor: Dictionary, cmd: S
 
 	match cmd:
 		"calldown_harrier_strike":
-			for e in sim.query_units_in_radius(target_pos, 9.0):
-				if int(e.get("owner", 0)) == 3 and float(e.get("hp", 0.0)) > 0.0 and float(e.get("flight_height", 0.0)) <= 0.0:
-					sim._apply_damage_to_target(anchor, e, 75.0, {}, 1.0, false)
-			for i in range(4):
-				var ang := float(i) * PI * 0.5 + 0.35
-				var pt := (target_pos + Vector2.from_angle(ang) * 3.8).clamp(Vector2(6, 6), Vector2(sim.map_width - 6, sim.map_height - 6))
-				var harrier: Dictionary = sim.spawn_unit("dusk_harrier", owner_id, pt)
-				if not harrier.is_empty():
-					harrier["cloaked"] = true
-					harrier["expires_tick"] = sim.tick + 60 * sim.TICK_RATE
+			_launch_harrier_strike(sim, owner_id, anchor, target_pos)
 			sim.notice.emit(owner_id, "Dusk Harrier wing inbound!", "info")
 
 		"calldown_flagship_starfall":
@@ -1398,6 +1397,73 @@ static func _cast_topbar_calldown(sim, owner_id: int, anchor: Dictionary, cmd: S
 	sr["cooldowns"] = cds
 	sim.ability_triggered.emit(anchor, cmd, target_pos if target_pos.is_finite() else anchor.pos)
 	return true
+
+static func _launch_harrier_strike(sim, owner_id: int, anchor: Dictionary, target_pos: Vector2) -> void:
+	var orbital_entry := bool(sim.match_state.get("harrier_orbital_entry", true))
+	if not orbital_entry:
+		_damage_harrier_impact(sim, anchor, target_pos, HARRIER_STRIKE_DAMAGE)
+	var low := Vector2(6, 6)
+	var high := Vector2(sim.map_width - 6, sim.map_height - 6)
+	var approach := HARRIER_APPROACH
+	if target_pos.x < low.x + HARRIER_APPROACH_DISTANCE * approach.x:
+		approach.x = -approach.x
+	if target_pos.y < low.y + HARRIER_APPROACH_DISTANCE * approach.y:
+		approach.y = -approach.y
+	var tags: Array[int] = []
+	for i in range(4):
+		var destination := (target_pos + Vector2.from_angle(float(i) * TAU / 4.0 + 0.35) * 3.8).clamp(low, high)
+		var origin := (destination - approach * HARRIER_APPROACH_DISTANCE).clamp(low, high) if orbital_entry else destination
+		var harrier: Dictionary = sim.spawn_unit("dusk_harrier", owner_id, origin)
+		if harrier.is_empty():
+			continue
+		harrier["expires_tick"] = sim.tick + 60 * sim.TICK_RATE + (HARRIER_DESCENT_TICKS if orbital_entry else 0)
+		if orbital_entry:
+			harrier["harrier_descent"] = {"from": origin, "to": destination, "cruise_height": harrier.flight_height}
+			harrier["flight_height"] = HARRIER_ENTRY_HEIGHT + float(i % 2) * 2.0
+			harrier["facing"] = approach.angle()
+			harrier["is_immobile"] = true
+			harrier["nonblocking"] = true
+			tags.append(int(harrier.tag))
+	if orbital_entry:
+		sim.match_state.commander_runtime.harrier_strikes.append({
+			"tags": tags, "target": target_pos, "approach": approach, "start": sim.tick, "next_impact": 0,
+		})
+
+static func _step_harrier_strikes(sim, strikes: Array) -> void:
+	for index in range(strikes.size() - 1, -1, -1):
+		var strike: Dictionary = strikes[index]
+		var elapsed: int = sim.tick - strike.start
+		var progress := 1.0 - pow(1.0 - clampf(float(elapsed) / HARRIER_DESCENT_TICKS, 0.0, 1.0), 1.45)
+		var firing_harrier: Dictionary = {}
+		for i in range(strike.tags.size()):
+			var harrier: Dictionary = sim.units.get(strike.tags[i], {})
+			if harrier.is_empty():
+				continue
+			var descent: Dictionary = harrier.harrier_descent
+			harrier.pos = (descent.from as Vector2).lerp(descent.to, progress)
+			harrier.flight_height = lerpf(HARRIER_ENTRY_HEIGHT + float(i % 2) * 2.0, descent.cruise_height, progress)
+			if elapsed >= HARRIER_DESCENT_TICKS:
+				harrier.erase("harrier_descent")
+				harrier.is_immobile = false
+				harrier.erase("nonblocking")
+				harrier.home_pos = descent.to
+			if firing_harrier.is_empty() or i == int(strike.next_impact):
+				firing_harrier = harrier
+		if firing_harrier.is_empty() or elapsed >= HARRIER_DESCENT_TICKS:
+			strikes.remove_at(index)
+			continue
+		var pulse: int = strike.next_impact
+		if pulse < HARRIER_IMPACT_TICKS.size() and elapsed >= HARRIER_IMPACT_TICKS[pulse]:
+			var point: Vector2 = strike.target + strike.approach * (float(pulse - 1) * 3.0)
+			point = point.clamp(Vector2.ONE, Vector2(sim.map_width - 1.0, sim.map_height - 1.0))
+			_damage_harrier_impact(sim, firing_harrier, point, HARRIER_STRIKE_DAMAGE / HARRIER_IMPACT_TICKS.size())
+			sim.emit_harrier_impact(firing_harrier, point)
+			strike.next_impact += 1
+
+static func _damage_harrier_impact(sim, source: Dictionary, point: Vector2, damage: float) -> void:
+	for enemy in sim.query_units_in_radius(point, HARRIER_IMPACT_RADIUS):
+		if enemy.owner == 3 and enemy.hp > 0.0 and enemy.flight_height <= 0.0:
+			sim._apply_damage_to_target(source, enemy, damage, {}, 1.0)
 
 static func _cast_vaelis_ability(sim, owner_id: int, hero: Dictionary, cmd: String, target_pos: Vector2) -> bool:
 	if str(hero.get("unit_type", "")) != "matriarch_vaelis" or float(hero.get("hp", 0.0)) <= 0.0:
@@ -1712,6 +1778,7 @@ static func step_tick(sim) -> void:
 		return
 	var rt: Dictionary = sim.match_state["commander_runtime"]
 	var seats: Dictionary = rt["seats"]
+	_step_harrier_strikes(sim, rt.get("harrier_strikes", []))
 
 	# 1. Per-seat energy regeneration, P3 Vale air cooldown acceleration, & Vaelis Hero spawn/revival
 	for seat in [1, 2]:

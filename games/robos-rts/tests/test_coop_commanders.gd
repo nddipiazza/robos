@@ -135,9 +135,17 @@ func _run() -> void:
 	target_foe["max_hp"] = 2500.0
 	target_foe["hp"] = 2500.0
 	sim.step_ticks(1)
+	var strike_point: Vector2 = target_foe.pos
+	var before_strike: float = target_foe.hp
+	var impact_heights: Array[float] = []
+	var on_harrier_impact := func(source: Dictionary, ability: String, _point: Vector2) -> void:
+		if ability == "harrier_strike_impact":
+			impact_heights.append(float(source.flight_height))
 	_check(bool(sim.issue_command([vale_hub.tag], "calldown_harrier_strike", target_foe.pos).get("ok", false)), "Vale casts Dusk Harrier Airstrike.")
-	var harriers: int = sim.units.values().filter(func(u): return int(u.owner) == 1 and str(u.unit_type) == "dusk_harrier" and bool(u.get("cloaked", false))).size()
-	_check(harriers == 4 and float(target_foe.hp) < 2500.0, "Harrier Strike deals arrival AoE damage and deploys 4 cloaked Dusk Harriers.")
+	var harriers: Array = sim.units.values().filter(func(u): return int(u.owner) == 1 and str(u.unit_type) == "dusk_harrier" and bool(u.get("cloaked", false)))
+	_check(harriers.size() == 4 and harriers.all(func(u): return u.flight_height > 30.0 and u.pos.distance_to(strike_point) > 20.0),
+		"Four cloaked Harriers enter from high altitude outside the strike zone.")
+	_check(is_equal_approx(target_foe.hp, before_strike), "Harrier Strike waits for the incoming wing before dealing damage.")
 	sim.units.erase(spotter_vale.tag)
 
 	_check(bool(sim.issue_command([vale_hub.tag], "calldown_flagship_starfall", drop_rally).get("ok", false)), "Vale calls down Flagship Starfall.")
@@ -155,6 +163,16 @@ func _run() -> void:
 	_check(bool(sim.issue_command([neral_hall.tag], "calldown_aegis_overcharge").get("ok", false)), "Neral casts global Aegis Overcharge.")
 	_check(float(dropped_rifleman.get("aegis_overcharge_hp", 0.0)) >= 300.0 and float(neral_sunblade.get("aegis_overcharge_hp", 0.0)) >= 300.0,
 		"Aegis Overcharge shields both allied commanders' units (scaled by Mastery 1A).")
+	sim.ability_triggered.connect(on_harrier_impact)
+	sim.step_ticks(45)
+	_check(impact_heights.size() == 1 and target_foe.hp < before_strike and harriers.all(func(u): return u.has("harrier_descent")),
+		"The first ground impact lands while the wing is still descending.")
+	sim.step_ticks(sim.TICK_RATE * 2 - 45)
+	sim.ability_triggered.disconnect(on_harrier_impact)
+	_check(impact_heights.size() == 3 and impact_heights[0] > impact_heights[1] and impact_heights[1] > impact_heights[2],
+		"The wing strafes three times at decreasing altitude.")
+	_check(harriers.all(func(u): return not u.has("harrier_descent") and not u.is_immobile and is_equal_approx(u.flight_height, 3.4) and u.pos.distance_to(strike_point) < 9.0),
+		"All four Harriers finish at combat altitude and can take orders.")
 	_check(bool(sim.issue_command([neral_hall.tag], "calldown_solar_barrage", target_foe.pos).get("ok", false)), "Neral unleashes Solar Bombardment.")
 	coop.leave()
 
