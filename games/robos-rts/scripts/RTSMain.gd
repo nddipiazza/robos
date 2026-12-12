@@ -565,10 +565,13 @@ func _mouse_edge_direction() -> Vector2:
 		var window := get_window()
 		if not window.has_focus():
 			return Vector2.ZERO
-		# Use client pixels so black bars from aspect-ratio scaling still reach the edge.
-		var id := window.get_window_id()
-		cursor = Vector2(DisplayServer.mouse_get_position() - DisplayServer.window_get_position(id))
-		bounds = Rect2(Vector2.ZERO, Vector2(DisplayServer.window_get_size(id)))
+		cursor = Vector2(DisplayServer.mouse_get_position())
+		# Windows fullscreen leaves a one-pixel border outside the client area.
+		if RTSDisplay.is_fullscreen():
+			var screen := window.current_screen
+			bounds = Rect2(Vector2(DisplayServer.screen_get_position(screen)), Vector2(DisplayServer.screen_get_size(screen)))
+		else:
+			bounds = Rect2(Vector2(window.position), Vector2(window.size))
 	if not bounds.has_point(cursor):
 		return Vector2.ZERO
 	return Vector2(
