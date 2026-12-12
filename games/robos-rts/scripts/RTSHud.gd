@@ -917,13 +917,14 @@ func _draw_coop_hero_card() -> void:
 			_text(Vector2(pip.position.x, pip.position.y + 13.5), key_lbl, 11, Color.WHITE if cd_ok else C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, pip.size.x)
 	else:
 		var initial_done: bool = bool(sr.get("hero_initial_spawned", false))
-		var total_sec: float = 60.0 if initial_done else 30.0
+		var spawn_sec: int = int(SimEngine.match_state.get("vaelis_initial_spawn_seconds", CoopCommanders.VAELIS_INITIAL_SPAWN_SECONDS))
+		var total_sec: float = float(CoopCommanders.VAELIS_REVIVE_SECONDS if initial_done else spawn_sec)
 		var resp_tick: int = int(sr.get("hero_respawn_tick", 0))
 		var rem_s: float = maxf(0.0, float(resp_tick - SimEngine.tick) / float(SimEngine.TICK_RATE))
 		var prog: float = clampf(1.0 - rem_s / maxf(1.0, total_sec), 0.0, 1.0)
 		var state_lbl: String = "REVIVING AT NEST" if initial_done else "GESTATING AT NEST"
 		_text(r.position + Vector2(72.0, 42.0), state_lbl, 12, C_GOLD)
-		_bar(Rect2(r.position.x + 72.0, r.position.y + 50.0, 170.0, 16.0), prog, accent, "%ds remaining" % ceili(rem_s))
+		_bar(Rect2(r.position.x + 72.0, r.position.y + 50.0, 170.0, 16.0), prog, accent, "%s remaining" % _fmt_time(ceilf(rem_s)))
 
 func _draw_coop_calldown_target(prompt_y: float) -> void:
 	var cmd_id: String = main.pending_ability

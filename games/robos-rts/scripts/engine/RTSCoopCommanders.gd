@@ -11,6 +11,9 @@ extends RefCounted
 const PROFILE_PATH := "user://coop_commanders_profile.json"
 const COMMANDER_ORDER := ["marshal_vale", "matriarch_vaelis", "hierarch_neral"]
 
+const VAELIS_INITIAL_SPAWN_SECONDS := 240
+const VAELIS_REVIVE_SECONDS := 60
+
 const CALLDOWN_COMMANDS := [
 	"calldown_harrier_strike",
 	"calldown_flagship_starfall",
@@ -189,8 +192,8 @@ const COMMANDERS := {
 		"hero": {
 			"unit_type": "matriarch_vaelis",
 			"name": "Matriarch Vaelis",
-			"spawn_sec": 30.0,
-			"revive_sec": 60.0,
+			"spawn_sec": VAELIS_INITIAL_SPAWN_SECONDS,
+			"revive_sec": VAELIS_REVIVE_SECONDS,
 		},
 		"mastery_sets": [
 			{
@@ -595,11 +598,12 @@ static func calldown_block_reason(sim, owner_id: int, cmd_id: String) -> String:
 # Match Setup & Starting Base Conversion
 # ---------------------------------------------------------------------------
 
-static func setup_match(sim, raw_commanders: Variant, legacy_vale_surge: bool = false) -> void:
+static func setup_match(sim, raw_commanders: Variant, legacy_vale_surge: bool, vaelis_initial_spawn_seconds: int) -> void:
 	if not (raw_commanders is Dictionary) or (raw_commanders as Dictionary).is_empty():
 		return
 	var commanders := normalize_match_commanders(raw_commanders)
 	sim.match_state["coop_commanders"] = commanders
+	sim.match_state["vaelis_initial_spawn_seconds"] = vaelis_initial_spawn_seconds
 
 	var seats_rt: Dictionary = {}
 	for seat in [1, 2]:
@@ -632,7 +636,7 @@ static func setup_match(sim, raw_commanders: Variant, legacy_vale_surge: bool = 
 			"cooldowns": cooldowns,
 			"cd_frac_accum": 0.0,
 			"hero_tag": 0,
-			"hero_respawn_tick": 30 * sim.TICK_RATE if cid == "matriarch_vaelis" else -1,
+			"hero_respawn_tick": vaelis_initial_spawn_seconds * sim.TICK_RATE if cid == "matriarch_vaelis" else -1,
 			"hero_initial_spawned": false,
 			"power_matrix_tag": 0,
 		}
@@ -1266,8 +1270,8 @@ static func on_unit_killed(sim, victim: Dictionary, _killer: Dictionary) -> void
 		var sr := seat_runtime(sim, v_owner)
 		if not sr.is_empty():
 			sr["hero_tag"] = 0
-			sr["hero_respawn_tick"] = sim.tick + 60 * sim.TICK_RATE
-			sim.notice.emit(v_owner, "Brood Matriarch Vaelis fell in battle · Regenerating at Brood Nest (60s).", "warn")
+			sr["hero_respawn_tick"] = sim.tick + VAELIS_REVIVE_SECONDS * sim.TICK_RATE
+			sim.notice.emit(v_owner, "Brood Matriarch Vaelis fell in battle · Regenerating at Brood Nest (%ds)." % VAELIS_REVIVE_SECONDS, "warn")
 
 	# 2. Vaelis Assimilation Aura Shared Resource Drops
 	if v_owner == 3 and not bool(victim.get("is_structure", false)):
@@ -1835,7 +1839,7 @@ static func step_tick(sim) -> void:
 			var htag := int(sr.get("hero_tag", 0))
 			if htag > 0 and not sim.units.has(htag):
 				sr["hero_tag"] = 0
-				sr["hero_respawn_tick"] = sim.tick + 60 * sim.TICK_RATE
+				sr["hero_respawn_tick"] = sim.tick + VAELIS_REVIVE_SECONDS * sim.TICK_RATE
 			elif int(sr.get("hero_tag", 0)) == 0 and int(sr.get("hero_respawn_tick", -1)) >= 0 and sim.tick >= int(sr.get("hero_respawn_tick", 0)):
 				var nest := _find_primary_brood_nest(sim, seat)
 				if not nest.is_empty():

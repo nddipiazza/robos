@@ -181,6 +181,7 @@ func sync_recording_metadata() -> void:
 		if SimEngine.match_state.has("coop_commanders"):
 			setup["coop_commanders"] = (SimEngine.match_state["coop_commanders"] as Dictionary).duplicate(true)
 			setup["legacy_vale_surge"] = bool(SimEngine.match_state.get("legacy_vale_surge", false))
+			setup["vaelis_initial_spawn_seconds"] = int(SimEngine.match_state["vaelis_initial_spawn_seconds"])
 		setup["enemy_faction"] = str(SimEngine.match_state.get("enemy_faction", ""))
 		setup["fast_lane_rock_breaking"] = bool(SimEngine.match_state.get("fast_lane_rock_breaking", false))
 		setup["harrier_orbital_entry"] = bool(SimEngine.match_state.get("harrier_orbital_entry", false))
@@ -748,6 +749,7 @@ func _reload_playback_scenario() -> Dictionary:
 			if setup.has("coop_commanders") and setup["coop_commanders"] is Dictionary:
 				mdata["coop_commanders"] = (setup["coop_commanders"] as Dictionary).duplicate(true)
 				mdata["legacy_vale_surge"] = bool(setup.get("legacy_vale_surge", true))
+				mdata["vaelis_initial_spawn_seconds"] = int(setup.get("vaelis_initial_spawn_seconds", 30))
 			res = SimEngine.load_scenario_dict(mdata)
 			if bool(res.get("ok", false)):
 				SimEngine.match_state["watching_ai"] = watch_ai

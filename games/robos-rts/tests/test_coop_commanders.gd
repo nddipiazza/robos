@@ -26,6 +26,7 @@ func _run() -> void:
 	var norm_m: Array = CoopCommanders.normalize_mastery([[40, 20], [-5, 99], [12, 18]])
 	_check(norm_m == [[30, 0], [0, 30], [12, 18]], "Mastery normalization strictly enforces 3 x 30 = 90 point cap.")
 	_check_unique_commander_picks(sim, coop, replay)
+	_check_vaelis_gestation(sim, coop, replay)
 
 	# 2. Marshal Vale (P0) + Hierarch Neral (P2 Matrix Legate): Starting Bases, Supply, Orbital Silos, Drop Pods, Top-Bars & Allied Passives
 	var cfg_vale_neral := {
@@ -183,11 +184,16 @@ func _run() -> void:
 		"2": {"commander_id": "hierarch_neral", "prestige": 3, "mastery": [[15, 15], [15, 15], [15, 15]]},
 	}
 	_check(coop.start_match("medium", 0, 502, false, cfg_vaelis_p3), "Start Co-op match with Brood Matriarch Vaelis (P0) + Hierarch Neral (P3).")
+	# Keep Neral's calldowns available for manual ability checks when the first wave arrives.
+	commander.set_coop_partner(2, false)
 	_check(sim.players[1].faction == "monsters", "Seat 1 starts as Gnarl Brood (monsters) with Brood Nest & Living Ground.")
-	sim.step_ticks(31 * sim.TICK_RATE)
+	sim.coop_mission.seek_clock(sim, 240.0 - 2.0 * sim.TICK_DT)
+	sim.step_ticks(1)
 	var sr_vaelis: Dictionary = CoopCommanders.seat_runtime(sim, 1)
+	_check(int(sr_vaelis.get("hero_tag", 0)) == 0, "Vaelis stays in gestation until 4:00.")
+	sim.step_ticks(1)
 	var hero_tag: int = int(sr_vaelis.get("hero_tag", 0))
-	_check(hero_tag > 0 and sim.units.has(hero_tag), "Brood Matriarch Vaelis emerges from Brood Nest at 0:30.")
+	_check(hero_tag > 0 and sim.units.has(hero_tag), "Brood Matriarch Vaelis emerges from Brood Nest at 4:00.")
 	var vaelis: Dictionary = sim.units[hero_tag]
 
 	# Virulent Living Ground Allied Global Passive on Seat 2 ground unit
@@ -213,8 +219,8 @@ func _run() -> void:
 	_check(int(sim.players[1].crystal) > c1_before and int(sim.players[2].crystal) > c2_before and int(sim.players[2].aether) > a2_before,
 		"Assimilation Aura enemy kills grant bonus Crystal and Aether to BOTH allied commanders.")
 
-	# Immobilization Wave after 120s coolup
-	sim.step_ticks(92 * sim.TICK_RATE)
+	# Immobilization Wave unlocks 35 seconds after Vaelis emerges.
+	sim.step_ticks(int(vaelis["vaelis_wave_ready"]) - sim.tick)
 	var stun_foe: Dictionary = sim.spawn_unit("skirmisher", 3, (vaelis.pos as Vector2) + Vector2(10.0, 0.0))
 	stun_foe["max_hp"] = 600.0
 	stun_foe["hp"] = 600.0
@@ -303,6 +309,7 @@ func _run() -> void:
 	_check(trapped_units == 0, "Zero AI ground units are trapped inside base structure pockets (trapped=%d)." % trapped_units)
 
 	# Deterministic Replay + Checkpointed Rewind Verification with Co-op Commanders
+	_check(int(payload.setup.get("vaelis_initial_spawn_seconds", -1)) == 240, "Co-op recordings store Vaelis gestation of 4:00.")
 	var play_res: Dictionary = replay.start_playback(payload)
 	_check(bool(play_res.get("ok", false)), "Start Replay Playback for Vaelis + Neral Co-op Commander match.")
 	sim.step_ticks(96 * sim.TICK_RATE)
@@ -359,6 +366,24 @@ func _check_unique_commander_picks(sim, coop, replay) -> void:
 	var saved := {"kind": "coop", "setup": {"coop_commanders": {"1": duplicate["1"], "2": duplicate[2]}}}
 	_check(replay.start_playback(saved).ok and CoopCommanders.seat_commander_id(sim, 1) == "marshal_vale" and CoopCommanders.seat_commander_id(sim, 2) == "marshal_vale",
 		"Older replays retain their recorded mirrored commanders.")
+	replay.stop_playback()
+
+func _check_vaelis_gestation(sim, coop, replay) -> void:
+	var commanders := {"1": {"commander_id": "matriarch_vaelis"}, "2": {"commander_id": "hierarch_neral"}}
+	for difficulty in ["easy", "hard", "brutal", "brutal_plus"]:
+		var intensity := 1 if difficulty == "brutal_plus" else 0
+		_check(coop.start_match(difficulty, intensity, 502, false, commanders), "Start %s with Vaelis." % difficulty)
+		var sr := CoopCommanders.seat_runtime(sim, 1)
+		sim.coop_mission.seek_clock(sim, 240.0 - 2.0 * sim.TICK_DT)
+		sim.step_ticks(1)
+		_check(int(sr.get("hero_tag", 0)) == 0, "Vaelis remains in gestation before 4:00 on %s." % difficulty)
+		sim.step_ticks(1)
+		_check(sim.units.has(int(sr.get("hero_tag", 0))), "Vaelis emerges at 4:00 on %s." % difficulty)
+
+	var legacy := {"kind": "coop", "setup": {"coop_commanders": commanders}}
+	_check(replay.start_playback(legacy).ok, "Load a replay recorded before the Vaelis spawn delay.")
+	var sr := CoopCommanders.seat_runtime(sim, 1)
+	_check(int(sr.get("hero_respawn_tick", -1)) == 30 * sim.TICK_RATE, "Older replays retain the 0:30 arrival.")
 	replay.stop_playback()
 
 func _audit_ai_window(sim, replay, rts_data, seconds: int, mid_sec: int = 48) -> Dictionary:
