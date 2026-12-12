@@ -1830,18 +1830,18 @@ func placement_for(structure_id: String, wpos: Vector2) -> Dictionary:
 	var def: Dictionary = RTSData.get_unit_def(structure_id)
 	var r: float = float(def.get("radius", 2.0))
 	var pos := wpos
-	if not SimEngine.can_see_position(local_player, pos):
+	if not SimEngine.has_explored_position(local_player, pos):
 		return {"ok": false, "pos": pos, "reason": "Scout this location before building."}
 	if def.get("is_extractor", false):
 		var best_d := 7.0
 		var found := false
 		for res in SimEngine.resources.values():
-			if res["resource_type"] == "aether_vent" and SimEngine.can_see_position(local_player, res.pos):
+			if res["resource_type"] == "aether_vent" and SimEngine.has_explored_position(local_player, res.pos):
 				var d: float = wpos.distance_to(res["pos"])
 				if d < best_d:
 					var taken := false
 					for u in SimEngine.units.values():
-						if u.is_extractor and u["pos"].distance_to(res["pos"]) < 1.0:
+						if u.is_extractor and u["pos"].distance_to(res["pos"]) < 1.0 and SimEngine.can_see_unit(local_player, u):
 							taken = true
 					if not taken:
 						best_d = d
@@ -1870,7 +1870,7 @@ func placement_for(structure_id: String, wpos: Vector2) -> Dictionary:
 	return _check_planned_placement(structure_id, pos, r)
 
 func _check_planned_placement(structure_id: String, position: Vector2, radius: float) -> Dictionary:
-	if not SimEngine.can_place_structure(structure_id, position):
+	if not SimEngine.can_place_structure(structure_id, position, 0, local_player):
 		return {"ok": false, "pos": position, "reason": "Cannot build there."}
 	for worker in SimEngine.units.values():
 		if not worker.is_worker or worker.owner != local_player:
@@ -4103,7 +4103,7 @@ func _draw_build_ghost() -> void:
 	for y in range(cells.y):
 		for x in range(cells.x):
 			var tile := origin + Vector2(x, y) * step
-			var color := blocked_color if SimEngine.is_build_tile_blocked(tile + step * 0.5, local_player, vent) else outline
+			var color := blocked_color if SimEngine.is_build_tile_blocked(tile + step * 0.5, local_player, vent, landing) else outline
 			_draw_build_tile(Rect2(tile, step), color, 0.16, 1.0)
 	_draw_build_tile(Rect2(origin, Vector2.ONE * r * 2.0), outline, 0.0, 2.0)
 	if vent.is_finite():

@@ -1085,6 +1085,9 @@ func _spawn_route_blockers(map_cfg: Dictionary) -> void:
 func can_see_position(player: int, pos: Vector2) -> bool:
 	return vision == null or player == 0 or vision.state_at(player, pos) == Vision.VISIBLE
 
+func has_explored_position(player: int, pos: Vector2) -> bool:
+	return pos.is_finite() and (vision == null or player == 0 or vision.state_at(player, pos) != Vision.UNEXPLORED)
+
 func has_living_ground(position: Vector2, owner: int = 0) -> bool:
 	return living_ground.covers(position, owner)
 
@@ -1353,7 +1356,7 @@ func unit_definition_for(unit_type: String, owner_id: int) -> Dictionary:
 		return campaign.contract.workshop_definition
 	return CoopCommanders.unit_definition_override(self, unit_type, owner_id, RTSData.get_unit_def(unit_type))
 
-func _can_build(worker: Dictionary, structure_type: String, pos: Vector2) -> bool:
+func _can_build(worker: Dictionary, structure_type: String, pos: Vector2, visible_to: int = 0) -> bool:
 	var def := unit_definition_for(structure_type, worker.owner)
 	if not worker.is_worker or worker.unit_type == "prospector" or not bool(def.get("is_structure", false)) or def.has("attachment_for") or def.get("faction", "") != worker.faction:
 		return false
@@ -1372,9 +1375,9 @@ func _can_build(worker: Dictionary, structure_type: String, pos: Vector2) -> boo
 		return false
 	if requires_power(structure_type) and not is_powered(worker.owner, pos):
 		return false
-	if def.get("requires_living_ground", false) and (not can_see_position(worker.owner, pos) or not has_active_living_ground(pos, worker.owner)):
+	if def.get("requires_living_ground", false) and not has_active_living_ground(pos, worker.owner):
 		return false
-	return can_place_structure(structure_type, pos)
+	return can_place_structure(structure_type, pos, 0, visible_to)
 
 func alternative_tech_met(owner_id: int, alternatives: Array) -> bool:
 	return alternatives.is_empty() or alternatives.any(func(required): return has_tech_structure(owner_id, str(required)))
@@ -1575,7 +1578,7 @@ func town_hall_resource_block_reason(structure_type: String, pos: Vector2) -> St
 			return "Leave more room between the Colony Hub and the crystal fields."
 	return ""
 
-func can_place_structure(structure_type: String, pos: Vector2, ignore_tag: int = 0) -> bool:
+func can_place_structure(structure_type: String, pos: Vector2, ignore_tag: int = 0, visible_to: int = 0) -> bool:
 	var def = RTSData.get_unit_def(structure_type)
 	if def.is_empty() or not pos.is_finite() or not town_hall_resource_block_reason(structure_type, pos).is_empty():
 		return false
@@ -1600,7 +1603,9 @@ func can_place_structure(structure_type: String, pos: Vector2, ignore_tag: int =
 	if is_cliff_at(pos, radius):
 		return false
 	for u in units.values():
-		if u.tag != ignore_tag and u.is_structure and u.flight_height <= 0.0 and pos.distance_to(u.pos) < radius + float(u.radius) + 1.0:
+		if (u.tag != ignore_tag and u.is_structure and u.flight_height <= 0.0
+				and pos.distance_to(u.pos) < radius + float(u.radius) + 1.0
+				and (visible_to == 0 or can_see_unit(visible_to, u))):
 			return false
 	for res in resources.values():
 		if not deposit_present(res):
@@ -1902,8 +1907,9 @@ func _land_production(producer: Dictionary, position: Vector2, attachment_type: 
 	elif not attachment_type.is_empty():
 		_build_production_attachment(producer, attachment_type)
 
-func is_build_tile_blocked(point: Vector2, player: int, allowed_vent: Vector2 = Vector2.INF) -> bool:
-	if not can_see_position(player, point) or is_water_at(point):
+func is_build_tile_blocked(point: Vector2, player: int, allowed_vent: Vector2 = Vector2.INF, require_sight: bool = false) -> bool:
+	var revealed := can_see_position(player, point) if require_sight else has_explored_position(player, point)
+	if not revealed or is_water_at(point):
 		return true
 	if not Rect2(0, 0, map_width, map_height).has_point(point):
 		return true
@@ -4697,11 +4703,12 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 
 	if struct_tag == 0:
 		var s_def = RTSData.get_unit_def(struct_type)
-		if not _can_build(u, struct_type, build_pos):
-			u.orders.pop_front()
-			return
 		var build_rad = float(s_def.get("radius", 2.0))
 		var in_reach: bool = u["pos"].distance_to(build_pos) <= build_rad + u["radius"] + 1.5
+		# Check visible blockers while traveling and the full footprint when the worker arrives.
+		if not _can_build(u, struct_type, build_pos, 0 if in_reach else int(u.owner)):
+			u.orders.pop_front()
+			return
 		if in_reach or order.has("clear_deadline"):
 			if not _clear_build_footprint(u, order, build_pos, build_rad):
 				return
@@ -8019,7 +8026,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			var stype_check = ctype.trim_prefix("build_") if ctype != "build" else extra
 			if queue and u.unit_type == "forager" and u.orders.any(func(order): return order.type == "build"):
 				continue
-			if not _can_build(u, stype_check, target_pos):
+			if not _can_build(u, stype_check, target_pos, u.owner):
 				continue
 
 		if enqueue_for_unit and ctype in ["stop", "hold_position"]:

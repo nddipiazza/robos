@@ -76,6 +76,7 @@ func _run() -> void:
 	sim.load_legacy_scenario()
 	check(sim.vision == null and sim.get_observation(1).units.size() == sim.units.size(), "Legacy scenarios keep the original visibility")
 	_test_building_snapshot(sim)
+	_test_construction_in_fog(sim)
 	print("Scouting integration checks: ", "passed" if failures.is_empty() else failures)
 	quit(0 if failures.is_empty() else 1)
 
@@ -103,3 +104,42 @@ func _test_building_snapshot(sim: Node) -> void:
 	sim._refresh_vision()
 	memory = sim.remembered_buildings(1)
 	check(memory.size() == 1 and memory[0].build_progress == 1.0 and memory[0].facing == 1.2, "Rescouting refreshes the snapshot")
+
+func _test_construction_in_fog(sim: Node) -> void:
+	var site := Vector2(64, 30)
+	var occupied := Vector2(61, 40)
+	var vent := Vector2(72, 24)
+	var unknown := Vector2(99, 55)
+	sim.load_scenario_dict({"fog_of_war": true, "paused": true, "decor": false, "map": {"width": 112, "height": 72},
+		"players": {"1": {"crystal": 400}}, "resources": [{"type": "aether_vent", "x": vent.x, "y": vent.y}]})
+	var builder: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(22, 27))
+	var scout: Dictionary = sim.spawn_unit("pioneer", 1, site)
+	sim._refresh_vision()
+	check(sim.can_see_position(1, site) and sim.can_see_position(1, vent), "The scout sees the construction site and vent")
+	scout.pos = Vector2(22, 40)
+	sim._refresh_vision()
+	check(not sim.can_see_position(1, site) and not sim.can_see_position(1, vent), "The sites are back under fog")
+	var enemy: Dictionary = sim.spawn_unit("silo", 2, occupied)
+	sim._refresh_vision()
+
+	var battle: Node = load("res://scenes/RTSMain.tscn").instantiate()
+	root.add_child(battle)
+	check(battle.placement_for("silo", site).ok and not sim.is_build_tile_blocked(site, 1), "The build preview accepts explored ground in fog")
+	var gas: Dictionary = battle.placement_for("aether_tap", vent + Vector2(1, 0))
+	check(gas.ok and gas.pos == vent, "The preview snaps to an explored aether vent in fog")
+	check(not battle.placement_for("silo", unknown).ok, "The build preview rejects unexplored ground")
+	check(not sim.can_see_unit(1, enemy) and battle.placement_for("silo", occupied).ok, "The preview does not reveal a hidden enemy building")
+	check(sim.issue_command([scout.tag], "build_silo", occupied).ok, "A worker can approach an explored site with a hidden blocker")
+
+	battle.selected_tags.assign([builder.tag])
+	battle.pending_ability = "build_silo"
+	battle._execute_pending_ability_at(unknown, false)
+	check(builder.orders.is_empty(), "Clicking unexplored ground leaves the worker idle")
+	battle._execute_pending_ability_at(site, false)
+	check(not builder.orders.is_empty() and builder.orders[0].target_pos == site, "Clicking explored ground sends the Pioneer to the site")
+	sim.step_ticks(14 * sim.TICK_RATE)
+	check(sim.units.values().any(func(unit): return unit.owner == 1 and unit.unit_type == "silo" and unit.pos == site),
+		"The Pioneer places the foundation after reaching the site")
+	check(scout.orders.is_empty() and not sim.units.values().any(func(unit): return unit.owner == 1 and unit.unit_type == "silo" and unit.pos == occupied)
+		and sim.players[1].crystal == 300, "The hidden blocker prevents construction once discovered without spending crystal")
+	battle.free()
