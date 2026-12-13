@@ -47,15 +47,19 @@ func _test_automatic_queue() -> void:
 	var site: Dictionary = sim.units[worker.orders[0].structure_tag]
 	var progress: float = site.build_progress
 	_check(sim.issue_command([worker.tag], "build_silo", SECOND_SITE, 0, "", true).ok, "Another building queues normally")
+	_check(sim.issue_command([worker.tag], "move", MOVE_TO, 0, "", true).ok, "Shift-Move appends to the queue")
+	_check(worker.orders.map(func(order): return order.type) == ["build", "build", "move"], "Explicit queue commands append behind construction")
+	_check(not sim.issue_command([worker.tag], "repair", MOVE_TO).ok and worker.orders.size() == 3, "A rejected command preserves the queue")
 	_check(sim.issue_command([worker.tag], "move", MOVE_TO).ok, "Move accepted without Shift")
+	_check(worker.orders.map(func(order): return order.type) == ["build", "move"], "A regular Move replaces all waiting orders")
 	_check(sim.issue_command([worker.tag], "attack_move", ATTACK_TO).ok, "Attack-move accepted without Shift")
-	_check(worker.orders.map(func(order): return order.type) == ["build", "build", "move", "attack_move"], "Movement appends without dropping any construction or previous destination")
+	_check(worker.orders.map(func(order): return order.type) == ["build", "attack_move"], "Attack-move replaces the previous destination")
 	_check(sim.construction_builder(site).get("tag") == worker.tag, "Pioneer remains assigned to the foundation")
 	sim.step_ticks(sim.TICK_RATE)
 	_check(site.build_progress > progress and worker.orders[0].type == "build", "Construction continues after both movement commands")
-	sim.step_ticks(120 * sim.TICK_RATE)
-	_check(site.build_progress == 1.0 and _site(SECOND_SITE).get("build_progress", 0) == 1.0, "Both buildings finish before movement")
-	_check(worker.orders.is_empty() and worker.pos.distance_to(ATTACK_TO) < 2.0, "Deferred movement and attack-move eventually execute")
+	sim.step_ticks(40 * sim.TICK_RATE)
+	_check(site.build_progress == 1.0 and _site(SECOND_SITE).is_empty(), "Only the active building finishes")
+	_check(worker.orders.is_empty() and worker.pos.distance_to(ATTACK_TO) < 2.0, "The latest order executes once construction finishes")
 	_check(sim.issue_command([worker.tag], "move", MOVE_TO).ok and worker.orders.size() == 1, "Idle Pioneer keeps normal immediate movement")
 
 func _test_construction_movement() -> void:
@@ -105,7 +109,7 @@ func _test_mixed_selection() -> void:
 	_check(soldier.orders.size() == 1 and soldier.orders[0].target_pos == MOVE_TO, "Soldier replaces its old move immediately")
 
 func _test_worker_tasks() -> void:
-	for task in ["harvest", "gas", "fill_gas", "return_cargo", "repair", "follow", "patrol", "hold_position", "attack", "attack_target", "force_attack", "build_silo", "resume_construction", "enter_rampart"]:
+	for task in ["harvest", "gas", "fill_gas", "return_cargo", "repair", "follow", "patrol", "stop", "hold_position", "attack", "attack_target", "force_attack", "build_silo", "resume_construction", "enter_rampart"]:
 		var worker := _fixture(true, task == "enter_rampart")
 		var site: Dictionary = sim.units[worker.orders[0].structure_tag]
 		var crystal: Dictionary = sim.spawn_resource("crystal_field", Vector2(46, 42))
@@ -151,8 +155,10 @@ func _test_worker_tasks() -> void:
 				target = unfinished.tag
 				expected = "build"
 			"enter_rampart": target = transport.tag
+		sim.issue_command([worker.tag], "move", MOVE_TO, 0, "", true)
 		_check(sim.issue_command([worker.tag], command, point, target).ok, "Task is accepted without Shift: " + task)
-		_check(worker.orders.size() == 2 and worker.orders[0].get("structure_tag", 0) == site.tag and worker.orders[1].type == expected, "Task waits behind active construction: " + task)
+		_check(worker.orders.size() == 2 and worker.orders[0].get("structure_tag", 0) == site.tag and worker.orders[1].type == expected,
+			"Task replaces the waiting move and runs after construction: " + task)
 		var progress: float = site.build_progress
 		sim.step_ticks(sim.TICK_RATE)
 		_check(site.build_progress > progress and sim.construction_builder(site).get("tag") == worker.tag, "Task leaves construction running: " + task)
@@ -172,10 +178,12 @@ func _test_cancel_active() -> void:
 	var worker := _fixture()
 	var site: Dictionary = sim.units[worker.orders[0].structure_tag]
 	sim.issue_command([worker.tag], "build_silo", SECOND_SITE, 0, "", true)
-	sim.issue_command([worker.tag], "move", MOVE_TO)
+	sim.issue_command([worker.tag], "move", MOVE_TO, 0, "", true)
 	var tail: Array = worker.orders.slice(1).duplicate(true)
 	var crystal: int = sim.players[1].crystal
-	_check(sim.issue_command([worker.tag], "cancel_construction").ok, "Selected worker can explicitly cancel its building")
+	var coop := root.get_node("RTSCoop")
+	_check(coop._apply_order(1, [worker.tag], "cancel_construction", Vector2.ZERO, 0, "", false).ok,
+		"Selected worker can explicitly cancel its building through the co-op command path")
 	_check(not sim.units.has(site.tag) and worker.orders == tail, "Cancel removes only the active construction, preserving later buildings and movement")
 	_check(sim.players[1].crystal == crystal + 75, "Explicit cancellation refunds 75 percent once")
 	sim.step_ticks(120 * sim.TICK_RATE)
@@ -280,11 +288,12 @@ func _test_cancel_input() -> void:
 		var target: Vector2 = battle.world_to_screen(Vector2(42, 38))
 		for pressed in [true, false]:
 			_send_input({"type": "mouse_button", "button": MOUSE_BUTTON_LEFT, "x": target.x, "y": target.y, "pressed": pressed})
-	_check(worker.orders.map(func(order): return order.type) == ["build", "move", "attack_move"], "M + left click and A + left click queue behind active construction without Shift")
+	_check(worker.orders.map(func(order): return order.type) == ["build", "attack_move"], "A + left click replaces the deferred Move behind construction")
 	var mineral_screen: Vector2 = battle.world_to_screen(mineral.pos)
 	for pressed in [true, false]:
 		_send_input({"type": "mouse_button", "button": MOUSE_BUTTON_RIGHT, "x": mineral_screen.x, "y": mineral_screen.y, "pressed": pressed})
-	_check(worker.orders.map(func(order): return order.type) == ["build", "move", "attack_move", "harvest"] and worker.orders.back().target_tag == mineral.tag, "Right-clicking a mineral patch appends mining without interrupting construction")
+	_check(worker.orders.map(func(order): return order.type) == ["build", "harvest"] and worker.orders.back().target_tag == mineral.tag,
+		"Right-clicking a mineral patch replaces the deferred Attack-Move")
 	var buttons: Array = battle.get_card_buttons().filter(func(button): return button.ability_id == "cancel_construction")
 	_check(buttons.size() == 1 and buttons[0].hotkey == "Esc" and buttons[0].blocked.is_empty(), "Building Pioneer has an enabled Cancel Construction (Esc) command-card button")
 	var old_grid: bool = battle.match_menu.grid_hotkeys
@@ -302,7 +311,7 @@ func _test_cancel_input() -> void:
 			event.global_position = point
 			event.pressed = pressed
 			root.push_input(event, true)
-	_check(not sim.units.has(site_tag) and worker.orders.map(func(order): return order.type) == ["move", "attack_move", "harvest"], "Clicking Cancel preserves both queued moves and mining")
+	_check(not sim.units.has(site_tag) and worker.orders.map(func(order): return order.type) == ["harvest"], "Clicking Cancel leaves the latest order ready to run")
 	worker = _fixture()
 	battle.selected_tags.assign([worker.tag])
 	site_tag = worker.orders[0].structure_tag

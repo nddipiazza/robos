@@ -1995,9 +1995,6 @@ func _glyph(id: String, r: Rect2) -> void:
 		"worker_back":
 			draw_polyline(P.call([[-5, -15], [-20, 0], [-5, 15]]), col, 4.0 * u, true)
 			draw_polyline(P.call([[-19, 0], [18, 0]]), col, 4.0 * u, true)
-		"halt_construction":
-			for x in [-12, 5]:
-				draw_rect(Rect2(c + Vector2(x, -14) * u, Vector2(7, 28) * u), Color("#e06a5e"))
 		"train_pioneer":
 			_person(c, 17.0 * u, Color("#f0a24c"))
 			draw_arc(c + Vector2(0, -8) * u, 8.0 * u, PI, TAU, 16, col, 3.0 * u, true)

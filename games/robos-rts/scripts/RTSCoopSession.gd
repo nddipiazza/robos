@@ -14,7 +14,7 @@ const MAX_SNAPSHOT_BYTES := 4 * 1024 * 1024
 const EXTRA_COOP_ORDERS := [
 	"attack_move", "attack_target", "force_attack", "follow", "enter_bunker",
 	"cancel_training", "undo_queued_order", "reset_rally", "fill_gas",
-	"resume_construction", "cancel_queued_build", "return_cargo", "repair", "unload_bunker",
+	"resume_construction", "cancel_queued_build", "cancel_construction", "return_cargo", "repair", "unload_bunker",
 	"calldown_harrier_strike", "calldown_flagship_starfall",
 	"calldown_power_matrix", "calldown_orbital_lance", "calldown_aegis_overcharge", "calldown_solar_barrage",
 ]

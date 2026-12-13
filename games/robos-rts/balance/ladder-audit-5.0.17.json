@@ -269,7 +269,7 @@
     {"id": "mule_gather", "race": "Terran", "kind": "ability", "starfall": "harvest", "requires": ["mule"], "status": "audit"},
     {"id": "scv_build_basic", "race": "Terran", "kind": "ability", "starfall": "worker_basic", "requires": ["scv"], "status": "audit"},
     {"id": "scv_build_advanced", "race": "Terran", "kind": "ability", "starfall": "worker_advanced", "requires": ["scv"], "status": "audit"},
-    {"id": "scv_halt", "race": "Terran", "kind": "ability", "starfall": "halt_construction", "requires": ["scv"], "status": "audit"},
+    {"id": "scv_halt", "race": "Terran", "kind": "ability", "starfall": null, "requires": ["scv"], "status": "unmapped"},
     {"id": "weapons_free_hold_fire", "race": "Terran", "kind": "ability", "starfall": "hold_fire", "requires": ["ghost"], "status": "audit"},
     {"id": "transport_load_unload", "race": "Terran", "kind": "ability", "starfall": "load_transport", "requires": ["medivac"], "status": "audit"},
     {"id": "detector_passive", "race": "Terran", "kind": "ability", "starfall": "sentry_turret", "requires": ["missile_turret", "raven"], "status": "audit"},

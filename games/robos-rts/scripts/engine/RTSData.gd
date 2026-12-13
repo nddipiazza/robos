@@ -3224,8 +3224,6 @@ var units: Dictionary = {
 var abilities: Dictionary = {
 	"worker_basic": {"id": "worker_basic", "name": "Basic Structures", "hotkey": "B", "target": "none", "desc": "Open the construction menu."},
 	"worker_advanced": {"id": "worker_advanced", "name": "Advanced Structures", "hotkey": "V", "target": "none", "desc": "Open the construction menu."},
-	"halt_construction": {"id": "halt_construction", "name": "Halt Construction", "hotkey": "T", "target": "none",
-		"desc": "Stop building and leave the foundation for a Pioneer to finish."},
 	"move": {"id": "move", "name": "Move", "hotkey": "M", "target": "point", "desc": "Move to a location. Units do not stop for enemies on the way."},
 	"stop": {"id": "stop", "name": "Stop", "hotkey": "S", "target": "none", "desc": "Cancel the current order. Hold Shift to queue the stop."},
 	"hold_position": {"id": "hold_position", "name": "Hold Position", "hotkey": "H", "target": "none", "desc": "Stay in place and only fire at enemies in range. Hold Shift to queue."},

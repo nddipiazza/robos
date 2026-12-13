@@ -2341,7 +2341,6 @@ func _worker_card_buttons(worker: Dictionary, grid: bool) -> Array[Dictionary]:
 	if worker.unit_type == "pioneer":
 		slots[12] = "repair"
 		slots[13] = "cancel_construction"
-		slots[14] = "halt_construction"
 	elif worker.unit_type == "forager" and SimEngine.ladder_rules:
 		slots[12] = "burrow"
 	for slot in range(slots.size()):
@@ -2363,7 +2362,7 @@ func _worker_card_buttons(worker: Dictionary, grid: bool) -> Array[Dictionary]:
 				if advanced and not vale_p3_skip and not SimEngine.has_tech_structure(local_player, layout.tech):
 					blocked = "Requires a completed %s." % RTSData.get_unit_def(layout.tech).name
 				hotkey = adef.hotkey
-			"halt_construction", "cancel_construction":
+			"cancel_construction":
 				adef = RTSData.get_ability_def(id)
 				if not selected_owned().any(_worker_is_building):
 					blocked = "No selected Pioneer is building."
@@ -2379,6 +2378,9 @@ func _worker_card_buttons(worker: Dictionary, grid: bool) -> Array[Dictionary]:
 					adef = adef.duplicate()
 					adef.desc += " Right-click to toggle Auto-Repair."
 					hotkey = "R"
+				elif id == "stop" and SimEngine.pioneer_build_order(worker).get("structure_tag", 0) > 0:
+					adef = adef.duplicate()
+					adef.desc = "Finish the current building, then stop. Hold Shift to append Stop to the queue."
 				blocked = _block_reason(adef, worker)
 		buttons.append(_card_button(adef, slot, "Esc" if id == "cancel_construction" else (GRID_KEYS[slot] if grid else hotkey), CARD_BTN, blocked))
 	return buttons
@@ -2591,11 +2593,6 @@ func _trigger_card_button(btn: Dictionary, shift: bool = false) -> void:
 			return
 		"hallucination", "hallucination_back":
 			_hallucination_open = abil_id == "hallucination"
-			return
-		"halt_construction":
-			var builders := selected_owned().filter(_worker_is_building)
-			_issue_player_command(builders.map(func(unit): return unit.tag), "stop")
-			pending_ability = ""
 			return
 	var target_mode := str(adef.get("target", "none"))
 	if target_mode in ["point", "point_or_unit", "resource", "unit"]:

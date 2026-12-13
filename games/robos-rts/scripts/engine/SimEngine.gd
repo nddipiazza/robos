@@ -4984,7 +4984,7 @@ func _queue_after_pioneer_build(worker: Dictionary, command: String) -> bool:
 	var site: Dictionary = units.get(order.get("structure_tag", 0), {})
 	if not can_resume_construction(worker, site):
 		return false
-	return command.begins_with("build_") or command in ["build", "resume_construction", "move", "attack", "attack_move", "attack_target", "force_attack", "harvest", "return_cargo", "repair", "follow", "patrol", "hold_position", "enter_bunker", "enter_rampart", "enter_brood_tunnel", "extract_canister"]
+	return command.begins_with("build_") or command in ["build", "resume_construction", "move", "attack", "attack_move", "attack_target", "force_attack", "harvest", "return_cargo", "repair", "follow", "patrol", "stop", "hold_position", "enter_bunker", "enter_rampart", "enter_brood_tunnel", "extract_canister"]
 
 func _cancel_pioneer_construction(worker: Dictionary) -> bool:
 	var order := pioneer_build_order(worker)
@@ -7417,12 +7417,15 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 		if queued_group_build and accepted > 0:
 			break
 		var ctype = normalized_command
-		var enqueue_for_unit := queue or _queue_after_pioneer_build(u, ctype)
+		var replace_after_construction := not queue and _queue_after_pioneer_build(u, ctype)
+		var enqueue_for_unit := queue or replace_after_construction
 		if campaign != null and campaign.operation != null:
 			if ctype == "extract_canister":
 				var altar: Dictionary = units.get(target_tag, {})
 				if campaign.operation.can_collect(u, altar) and can_see_unit(1, altar):
-					if not enqueue_for_unit:
+					if replace_after_construction:
+						u.orders.resize(1)
+					elif not enqueue_for_unit:
 						_release_mining_slot(u)
 						u.orders.clear()
 						u.path.clear()
@@ -8091,6 +8094,8 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			if not u.is_worker or u.is_immobile or u.cargo_amount <= 0 or (target_tag > 0 and not is_dropoff(units.get(target_tag, {}), u.owner)):
 				continue
 			var dropoff := {"type": "return_cargo", "target_tag": target_tag}
+			if replace_after_construction:
+				u.orders.resize(1)
 			if enqueue_for_unit:
 				u.orders.append(dropoff)
 			else:
@@ -8121,6 +8126,8 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			if not _can_build(u, stype_check, target_pos, u.owner):
 				continue
 
+		if replace_after_construction:
+			u.orders.resize(1)
 		if enqueue_for_unit and ctype in ["stop", "hold_position"]:
 			u.orders.append({"type": ctype})
 			accepted += 1
