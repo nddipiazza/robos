@@ -62,6 +62,7 @@ var _firebomb_nodes: Array[Node3D] = []
 var _firebomb_bottle_mesh: CylinderMesh
 var _firebomb_flame_mesh: SphereMesh
 var _borer_projectile_nodes: Array[Node3D] = []
+var _borer_motions: Dictionary = {}
 var _flight_fx_last_tick := -1
 var _flight_fx_subtick := 0.0
 var _sentry_dart_mesh: CapsuleMesh
@@ -484,6 +485,7 @@ func _rebuild_static_3d_map() -> void:
 	active_fx.clear()
 	_firebomb_nodes.clear()
 	_borer_projectile_nodes.clear()
+	_borer_motions.clear()
 	_flight_fx_last_tick = -1
 	_flight_fx_subtick = 0.0
 	_last_pos.clear()
@@ -1628,6 +1630,8 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		var transforming_howitzer := _sync_howitzer_transform(u_node, u, u_tag, model_owner)
 		if ut == "matriarch_vaelis":
 			_sync_vaelis_state(u_node, u, u_tag, moving, elev)
+		elif ut == "vault_borer":
+			_sync_vault_borer_state(u_node, u, u_tag)
 		elif not bool(u.get("is_structure", false)):
 			_sync_vaelis_crowd_control(u_node, u, u_tag)
 		var key: String = u_node.get_meta("mesh_batch", "")
@@ -1646,6 +1650,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			unit_nodes.erase(u_tag)
 			_howitzer_transforms.erase(u_tag)
 			_vaelis_motions.erase(u_tag)
+			_borer_motions.erase(u_tag)
 			_last_pos.erase(u_tag)
 	for point in build_blueprints.keys():
 		if not planned_sites.has(point):
@@ -3172,6 +3177,9 @@ func _on_visual_ability(unit: Dictionary, ability: String, p: Vector2) -> void:
 		if not _skip_transient_fx() and _effect_near_view(p):
 			_spawn_burst(_temple_projectile_contact(p), BORER_IMPACT_COLOR, 1.5, 0.38, 2.35, Vector3.UP, true)
 		return
+	if ability in ["vault_borer_emerge", "vault_borer_blast_cast"]:
+		_render_vault_borer_ability(unit, ability, p)
+		return
 	if ability in ["canticle_storm", "scribe_feedback"]:
 		if SimEngine.can_see_unit(_viewing_player, unit):
 			_play_robotics_clip(unit.tag, "cast")
@@ -4031,6 +4039,154 @@ func _sync_vaelis_crowd_control(u_node: Node3D, u: Dictionary, u_tag: int) -> vo
 	if gripped:
 		u_node.position.y += 1.35 + 0.18 * sin(anim_time * 7.5 + float(u_tag))
 		u_node.rotation.z = 0.20 * sin(anim_time * 5.4 + float(u_tag))
+
+# ---------------------------------------------------------------------------
+# Stationary Subterranean Vault Borer (Void Thrasher) — Crater & Body Sync
+# ---------------------------------------------------------------------------
+func _render_vault_borer_ability(unit: Dictionary, ability: String, p: Vector2) -> void:
+	var u_tag := int(unit.get("tag", 0))
+	var b_pos: Vector2 = unit.get("pos", p)
+	if ability == "vault_borer_emerge":
+		_borer_motions[u_tag] = {"kind": "emerge", "start": anim_time, "duration": 0.90}
+		if _skip_transient_fx() or not _effect_near_view(b_pos) or not SimEngine.can_see_position(_viewing_player, b_pos):
+			return
+		var g := Vector3(b_pos.x, SimEngine.get_elevation_at(b_pos), b_pos.y)
+		_spawn_burst(g + Vector3.UP * 1.15, Color(1.0, 0.44, 0.08, 0.96), 2.35, 0.55, 2.8, Vector3.UP * 1.6, true)
+		_spawn_burst(g + Vector3.UP * 2.10, Color(0.76, 0.32, 0.98, 0.88), 1.45, 0.48, 2.4, Vector3.UP * 2.1, true)
+		_spawn_psionic_ring(g + Vector3.UP * 0.18, Color(1.0, 0.52, 0.12, 0.94), 1.45, 1.85, 0.58, 3.4)
+		_spawn_psionic_ring(g + Vector3.UP * 0.24, Color(1.0, 0.82, 0.28, 0.88), 0.90, 1.24, 0.46, 2.8)
+		for i in range(8):
+			var ang := TAU * float(i) / 8.0 + float(u_tag)
+			_spawn_burst(g + Vector3.UP * 0.55, Color(1.0, 0.56, 0.14, 0.92), 0.28, 0.52, 0.45,
+				Vector3(cos(ang) * 5.2, 2.4 + float(i % 3) * 0.9, sin(ang) * 5.2), true)
+	elif ability == "vault_borer_blast_cast":
+		if not _borer_motions.has(u_tag) or str(_borer_motions[u_tag].get("kind", "")) != "emerge":
+			_borer_motions[u_tag] = {"kind": "blast", "start": anim_time, "duration": 0.82}
+		if _skip_transient_fx() or not _effect_near_view(b_pos) or not SimEngine.can_see_position(_viewing_player, b_pos):
+			return
+		var g_cast := Vector3(b_pos.x, SimEngine.get_elevation_at(b_pos), b_pos.y)
+		var fallback_muzzle := g_cast + Vector3.UP * 3.15
+		var muzzle := _model_anchor(u_tag, "Muzzle_Blast", fallback_muzzle)
+		_spawn_burst(muzzle, Color(0.92, 0.48, 1.0, 0.95), 0.95, 0.28, 2.35, Vector3.UP * 0.6, true)
+		_spawn_psionic_ring(g_cast + Vector3.UP * 0.20, Color(1.0, 0.48, 0.10, 0.86), 1.65, 2.05, 0.36, 2.3)
+
+func _sync_vault_borer_state(u_node: Node3D, u: Dictionary, u_tag: int) -> void:
+	var rig_root := u_node.get_node_or_null("AttackModel") as Node3D
+	if rig_root == null:
+		rig_root = u_node
+
+	# 1. Keep the molten ground crater fixed in world orientation even when upper torso aims at targets
+	var crater := rig_root.get_node_or_null("FissureCrater") as Node3D
+	if crater:
+		crater.rotation.y = -u_node.rotation.y
+		var c_light := crater.get_node_or_null("CraterLight") as OmniLight3D
+		if c_light:
+			c_light.light_energy = 1.60 + 0.32 * sin(anim_time * 4.3 + float(u_tag))
+		var outer_rim := crater.get_node_or_null("OuterRim") as Node3D
+		if outer_rim:
+			var s_out := 1.0 + 0.032 * sin(anim_time * 3.6 + float(u_tag))
+			outer_rim.scale = Vector3(s_out, 1.0, s_out)
+		var inner_rim := crater.get_node_or_null("InnerRim") as Node3D
+		if inner_rim:
+			var s_in := 1.0 + 0.055 * cos(anim_time * 5.1 + float(u_tag))
+			inner_rim.scale = Vector3(s_in, 1.0, s_in)
+
+	var body := rig_root.get_node_or_null("ThrasherBody") as Node3D
+	if body == null:
+		return
+	var head := body.get_node_or_null("HeadCrest") as Node3D
+	var arm_l := body.get_node_or_null("ForelimbLeft") as Node3D
+	var arm_r := body.get_node_or_null("ForelimbRight") as Node3D
+	var fore_l := arm_l.get_node_or_null("Forearm") as Node3D if arm_l else null
+	var fore_r := arm_r.get_node_or_null("Forearm") as Node3D if arm_r else null
+	var mand_l := head.get_node_or_null("MandibleLeft") as Node3D if head else null
+	var mand_r := head.get_node_or_null("MandibleRight") as Node3D if head else null
+	var maw_core := head.get_node_or_null("MawCore") as Node3D if head else null
+
+	# 2. Baseline subterranean breathing, mandible flex & arachnid dorsal-leg ripple
+	var t_phase := anim_time * 2.25 + float(u_tag) * 0.7
+	var breath := sin(t_phase)
+	body.position = Vector3(0.0, 0.07 * breath, 0.0)
+	body.rotation_degrees = Vector3(0.0, 2.2 * sin(t_phase * 0.65), -2.8 + 2.4 * breath)
+
+	if head:
+		head.rotation_degrees = Vector3(0.0, 0.0, 3.8 * sin(t_phase - 0.5))
+	if mand_l and mand_r:
+		var m_flare := 6.5 + 5.0 * sin(anim_time * 3.4 + float(u_tag))
+		mand_l.rotation_degrees = Vector3(-m_flare, 0.0, 3.0 * breath)
+		mand_r.rotation_degrees = Vector3(m_flare, 0.0, 3.0 * breath)
+	if maw_core:
+		var maw_s := 0.88 + 0.16 * (0.5 + 0.5 * sin(anim_time * 6.4 + float(u_tag)))
+		maw_core.scale = Vector3(0.95, 1.10, 0.85) * maw_s
+
+	if arm_l and arm_r:
+		var sway := 4.5 * sin(t_phase + 0.8)
+		arm_l.rotation_degrees = Vector3(-sway * 0.6, -sway, 3.5 * breath)
+		arm_r.rotation_degrees = Vector3(sway * 0.6, sway, 3.5 * breath)
+	if fore_l and fore_r:
+		var grip := 4.0 * cos(t_phase * 1.2)
+		fore_l.rotation_degrees = Vector3(0.0, -grip, grip * 0.6)
+		fore_r.rotation_degrees = Vector3(0.0, grip, grip * 0.6)
+
+	for d_i in range(4):
+		var d_leg := body.get_node_or_null("DorsalLeg_%d" % d_i) as Node3D
+		if d_leg:
+			var side_sign := -1.0 if (d_i % 2 == 0) else 1.0
+			var twitch := sin(anim_time * (2.9 + float(d_i) * 0.35) + float(d_i) * 1.45 + float(u_tag))
+			d_leg.rotation_degrees = Vector3(side_sign * 5.8 * twitch, side_sign * -4.2 * cos(t_phase + float(d_i)), 4.6 * twitch)
+
+	# 3. Check active blast heave from either transient motion or freshly-launched pending storm blast
+	var blast_prog := -1.0
+	var flight_ticks := float(SimEngine.CoopMission.BORER_WARNING_SECONDS * SimEngine.TICK_RATE)
+	for blast in SimEngine.pending_borer_blasts():
+		if int(blast.get("source", {}).get("tag", 0)) == u_tag:
+			var ticks_since_launch := flight_ticks - float(int(blast.starts) - SimEngine.tick)
+			if ticks_since_launch >= 0.0 and ticks_since_launch <= 0.85 * float(SimEngine.TICK_RATE):
+				blast_prog = clampf(ticks_since_launch / (0.85 * float(SimEngine.TICK_RATE)), 0.0, 1.0)
+				break
+
+	if _borer_motions.has(u_tag):
+		var m: Dictionary = _borer_motions[u_tag]
+		var dur := maxf(0.08, float(m.get("duration", 0.8)))
+		var mkind := str(m.get("kind", ""))
+		var prog := 1.0 if (SimEngine.paused and mkind == "emerge") else (0.42 if SimEngine.paused else clampf((anim_time - float(m.get("start", 0.0))) / dur, 0.0, 1.0))
+		if not SimEngine.paused and prog >= 1.0:
+			_borer_motions.erase(u_tag)
+		elif mkind == "emerge" and prog < 1.0:
+			var rise := smoothstep(0.0, 0.78, prog)
+			var settle := sin(clampf((prog - 0.65) / 0.35, 0.0, 1.0) * PI) * 0.22
+			body.position.y = lerpf(-3.25, 0.0, rise) + settle
+			body.rotation_degrees.z = lerpf(16.0, -4.0, rise)
+			if arm_l and arm_r:
+				var slam := sin(prog * PI) * 26.0
+				arm_l.rotation_degrees = Vector3(-slam * 0.7, -slam * 0.5, slam)
+				arm_r.rotation_degrees = Vector3(slam * 0.7, slam * 0.5, slam)
+			return
+		elif mkind == "blast":
+			blast_prog = maxf(blast_prog, prog)
+
+	if blast_prog >= 0.0:
+		# Rear horned crest back (0..0.32), then violently lunge & slam giant scythe-arms onto crater rim (0.32..0.72), then recover!
+		var coil := sin(clampf(blast_prog / 0.34, 0.0, 1.0) * PI * 0.5) if blast_prog < 0.34 else 0.0
+		var strike := sin(clampf((blast_prog - 0.28) / 0.52, 0.0, 1.0) * PI) if blast_prog >= 0.28 else 0.0
+		body.position.y += 0.24 * coil - 0.18 * strike
+		body.rotation_degrees.z = 18.0 * coil - 19.0 * strike
+		if head:
+			head.rotation_degrees.z = 14.0 * coil - 16.0 * strike
+		if mand_l and mand_r:
+			var roar_open := 18.0 * maxf(coil, strike)
+			mand_l.rotation_degrees = Vector3(-roar_open, -roar_open * 0.4, 8.0 * strike)
+			mand_r.rotation_degrees = Vector3(roar_open, roar_open * 0.4, 8.0 * strike)
+		if maw_core:
+			maw_core.scale = Vector3(1.45, 1.55, 1.35) * (1.0 + 0.45 * maxf(coil, strike))
+		if arm_l and arm_r:
+			arm_l.rotation_degrees = Vector3(-(18.0 * coil - 22.0 * strike), -(14.0 * coil - 16.0 * strike), 24.0 * coil - 26.0 * strike)
+			arm_r.rotation_degrees = Vector3((18.0 * coil - 22.0 * strike), (14.0 * coil - 16.0 * strike), 24.0 * coil - 26.0 * strike)
+		for d_j in range(4):
+			var dl := body.get_node_or_null("DorsalLeg_%d" % d_j) as Node3D
+			if dl:
+				var sgn := -1.0 if (d_j % 2 == 0) else 1.0
+				dl.rotation_degrees += Vector3(sgn * 16.0 * strike, 0.0, 14.0 * coil - 18.0 * strike)
 
 # ---------------------------------------------------------------------------
 # Projection helpers

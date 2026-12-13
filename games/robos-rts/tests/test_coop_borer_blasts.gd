@@ -23,6 +23,11 @@ func _run() -> void:
 	sim.coop_mission._spawn_vault_borer(sim, "SW", 1, temple)
 	var boss_tag: int = sim.coop_mission.active_boss_tags[0]
 	var boss: Dictionary = sim.units[boss_tag]
+	var boss_spawn_pos: Vector2 = boss.pos
+	_check(boss.is_immobile and is_zero_approx(float(boss.speed)) and boss_spawn_pos.distance_to(sim.coop_mission.lanes["SW"].battery) < 1.0,
+		"The Vault Borer spawns directly at its fixed spoke fissure spot with zero movement speed")
+	_check(not sim.issue_command([boss_tag], "move", temple.pos).ok and boss.orders.is_empty(),
+		"The Vault Borer rejects movement orders")
 	sim.step_ticks(1)
 	var warnings: Array = sim.pending_borer_blasts()
 	if warnings.is_empty():
@@ -56,6 +61,8 @@ func _run() -> void:
 	_check(Wire.digest(sim) == impact_digest, "Rewinding through the warning reproduces the impact")
 
 	boss = sim.units[boss_tag]
+	_check((boss.pos as Vector2).is_equal_approx(boss_spawn_pos),
+		"The Vault Borer never moves from its spawn spot across warning and storm cycles")
 	temple = sim.units[sim.match_state.temple_tag]
 	sim.step_ticks(int(boss.borer_blast_ready_tick) - sim.tick - 1)
 	var temple_after_first: float = temple.hp

@@ -8255,6 +8255,8 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			continue
 		if ctype == "patrol" and (u.is_immobile or u.is_structure or not target_pos.is_finite()):
 			continue
+		if ctype == "move" and bool(RTSData.get_unit_def(u.unit_type).get("is_immobile", false)):
+			continue
 		if ctype == "force_attack":
 			var friendly: Dictionary = units.get(target_tag, {})
 			if not _attack_allegiance_allows(u, friendly, true) or not can_attack(u, friendly):

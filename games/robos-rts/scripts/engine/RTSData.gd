@@ -271,18 +271,19 @@ var units: Dictionary = {
 	"vault_borer": {
 		"id": "vault_borer",
 		"name": "Vault Borer",
-		"blurb": "Colossal void siege boss that plants itself down a spoke and channels long-range artillery lightning onto the Lantern Temple.",
+		"blurb": "Colossal subterranean void siege boss that erupts from a molten fissure down a spoke and channels storm blasts onto the Lantern Temple. Permanently rooted in place.",
 		"faction": FACTION_MONSTERS,
 		"is_structure": false,
 		"is_worker": false,
+		"is_immobile": true,
 		"attributes": ["Armored", "Biological", "Massive", "Heroic"],
 		"max_hp": 3000.0,
 		"max_shields": 1000.0,
 		"armor": 2.0,
 		"radius": 3.2,
-		"speed": 5.6,
+		"speed": 0.0,
 		"sight_range": 42.0,
-		"push_priority": 9,
+		"push_priority": 10,
 		"weapon": {
 			"name": "Void Siege Lightning",
 			"sfx": "howitzer_fire",
@@ -292,13 +293,13 @@ var units: Dictionary = {
 			"damage": 54.0,
 			"bonus": {},
 			"attacks": 1,
-			"range": 145.0,
+			"range": 165.0,
 			"period": 1.90,
 			"damage_point": 0.12,
 			"backswing": 0.28,
 			"splash_radius": 2.8
 		},
-		"abilities": ["move", "stop", "hold_position", "attack"]
+		"abilities": ["stop", "hold_position", "attack"]
 	},
 	# =========================================================================
 	# 0B. CO-OP COMMANDERS: HEROES, FLAGSHIPS & CALLDOWN ENTITIES

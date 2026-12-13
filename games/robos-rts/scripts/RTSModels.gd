@@ -41,7 +41,7 @@ const LIVE_ANIMATED_MODELS := [
 	"cinder_runner", "cinder_guard", "sentinel_mine", "sentinel_mine_armed", "vortex_rover", "atlas_walker",
 	"atlas_walker_precision", "night_harrier", "sky_sentry", "sky_sentry_defender", "watchkeeper", "bastion_turret", "dreadnought",
 	"operations_hub", "fortified_hub", "radar_beacon", "vehicle_armory", "ignition_core",
-	"stasis_ward", "star_assembly", "fleet_spire", "matriarch_vaelis",
+	"stasis_ward", "star_assembly", "fleet_spire", "matriarch_vaelis", "vault_borer",
 ]
 
 # ---------------------------------------------------------------------------
@@ -201,6 +201,69 @@ void fragment() {
 """
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
+	_shader_mats[key] = sm
+	return sm
+
+static func molten_fissure_pool_mat() -> ShaderMaterial:
+	var key := "molten_fissure_pool"
+	if _shader_mats.has(key):
+		return _shader_mats[key]
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+void fragment() {
+	vec2 d = (UV - vec2(0.5)) * 2.0;
+	float r = clamp(length(d), 0.0, 1.0);
+	float ang = atan(d.y, d.x);
+	float n1 = sin(ang * 5.0 + r * 8.0 - TIME * 2.3) * 0.5 + 0.5;
+	float n2 = cos(ang * 9.0 - r * 12.0 + TIME * 1.7) * 0.5 + 0.5;
+	float wave = 0.5 + 0.5 * sin(r * 13.0 - TIME * 3.4 + (n1 - 0.5) * 2.4);
+	vec3 dark_slag = vec3(0.16, 0.02, 0.01);
+	vec3 crimson_lava = vec3(0.78, 0.14, 0.02);
+	vec3 fiery_orange = vec3(1.00, 0.36, 0.04);
+	vec3 amber_highlight = vec3(1.00, 0.62, 0.14);
+	// Organic fiery crater wall glow + darker churning magma center around the stalk
+	float wall_glow = smoothstep(0.30, 0.76, r) * smoothstep(1.0, 0.84, r);
+	vec3 col = mix(dark_slag, crimson_lava, clamp(0.30 + 0.55 * wave + 0.30 * n2, 0.0, 1.0));
+	col = mix(col, fiery_orange, clamp(wall_glow * (0.68 + 0.32 * n1) + wave * 0.36 * (1.0 - r * 0.4), 0.0, 1.0));
+	col = mix(col, amber_highlight, clamp(wall_glow * pow(n1 * wave, 1.35) * 0.72, 0.0, 1.0));
+	ALBEDO = col;
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	_shader_mats[key] = sm
+	return sm
+
+static func molten_fissure_bloom_mat(strength: float = 0.72, exp_k: float = 3.1) -> ShaderMaterial:
+	var key := "molten_fissure_bloom_%.2f_%.2f" % [strength, exp_k]
+	if _shader_mats.has(key):
+		return _shader_mats[key]
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+uniform float strength = 0.72;
+uniform float exp_k = 3.1;
+void fragment() {
+	vec2 d = (UV - vec2(0.5)) * 2.0;
+	float r2 = dot(d, d);
+	float r = sqrt(r2);
+	float falloff = exp(-r2 * exp_k) * smoothstep(1.0, 0.06, r);
+	float pulse = 0.90 + 0.10 * sin(TIME * 3.1);
+	vec3 outer_col = vec3(0.92, 0.20, 0.02);
+	vec3 inner_col = vec3(1.00, 0.46, 0.08);
+	vec3 col = mix(outer_col, inner_col, exp(-r2 * 4.2));
+	ALBEDO = col;
+	ALPHA = clamp(falloff * strength * pulse, 0.0, 1.0);
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.render_priority = 2
+	sm.set_shader_parameter("strength", strength)
+	sm.set_shader_parameter("exp_k", exp_k)
 	_shader_mats[key] = sm
 	return sm
 
@@ -887,19 +950,313 @@ static func _void_skimmer(root: Node3D, team: Material, glow: Material) -> void:
 		cyl(rig, 0.05, 0.08, 1.25, m[1], Vector3(1.05, -0.05, side * 0.36), Vector3(0, 0, -90), 8)
 		sph(rig, 0.14, glow, Vector3(-0.95, 0.0, side * 0.38))
 
-static func _vault_borer(root: Node3D, r: float, glow: Material) -> void:
-	var m := _bug_mats()
-	var magma := mat("vb_magma", Color("#fb7185"), Color("#e11d48"), 2.1, 0.0, 0.3)
-	sph(root, r * 0.68, m[0], Vector3(-0.1, 1.35, 0), Vector3(1.45, 0.85, 1.05), 18)
-	sph(root, r * 0.42, m[1], Vector3(1.55, 1.2, 0), Vector3(1.15, 0.82, 0.95), 14)
-	sph(root, 0.68, magma, Vector3(-0.55, 2.35, 0), Vector3(1.25, 0.95, 1.0), 14)
+static func _vault_borer(root: Node3D, r: float, _glow: Material) -> void:
+	# Subterranean Void Thrasher boss aesthetic:
+	# 1) Deep volcanic molten-orange ground crater with jagged scorched-basalt rim chunks
+	# 2) Tall striated pink-rose/mauve subterranean muscular stalk rising from the molten pit
+	# 3) Angular craggy dark charcoal-slate horned dorsal crest + downward twin fangs
+	# 4) Two colossal wide-arching curved scythe-crusher forelimbs with dusty indigo-violet tips
+	# 5) Four towering dorsal arachnid scythe-legs hooking downward into razor bone-lavender tips
+	var scorched_rock := mat("vb_scorched_rock", Color("#191514"), Color("#2e0f02"), 0.14, 0.06, 0.94)
+	var basalt_tooth := mat("vb_basalt_tooth", Color("#28211e"), Color("#5c1d06"), 0.20, 0.10, 0.88)
+	var ember_rock := mat("vb_ember_rock", Color("#3b1c10"), Color("#c2410c"), 0.55, 0.08, 0.82)
+	var magma_orange := mat("vb_magma_orange", Color("#ea580c"), Color("#dc2626"), 1.55, 0.0, 0.30)
+	var magma_amber := mat("vb_magma_amber", Color("#fb923c"), Color("#f97316"), 1.85, 0.0, 0.24)
+
+	var flesh_dark := mat("vb_flesh_dark", Color("#6b2848"), Color("#3f1028"), 0.24, 0.05, 0.68)
+	var flesh_mid := mat("vb_flesh_mid", Color("#b85d80"), Color("#78254a"), 0.34, 0.05, 0.58)
+	var flesh_bright := mat("vb_flesh_bright", Color("#e28eaa"), Color("#a83e68"), 0.44, 0.04, 0.50)
+	var throat_core := mat("vb_throat_core", Color("#f0abfc"), Color("#a855f7"), 2.25, 0.0, 0.22)
+
+	var chitin_obsidian := mat("vb_chitin_obs", Color("#161b19"), Color.BLACK, 1.0, 0.20, 0.58)
+	var chitin_slate := mat("vb_chitin_slate", Color("#262f2b"), Color("#0d1210"), 0.10, 0.22, 0.50)
+	var chitin_ridge := mat("vb_chitin_ridge", Color("#3c4842"), Color("#161e1b"), 0.12, 0.24, 0.44)
+
+	var claw_violet_mid := mat("vb_claw_violet_mid", Color("#3d3163"), Color("#2b1e4f"), 0.32, 0.22, 0.40)
+	var claw_violet_tip := mat("vb_claw_violet_tip", Color("#6f58b5"), Color("#563d9e"), 0.58, 0.18, 0.34)
+	var dorsal_tip_ivory := mat("vb_dorsal_ivory", Color("#e4ddf5"), Color("#9f86e8"), 0.78, 0.14, 0.28)
+	var eye_glare := mat("vb_eye_glare", Color("#fde68a"), Color("#f97316"), 2.6, 0.0, 0.18)
+
+	# -----------------------------------------------------------------------
+	# 1. Stationary Molten Ground Fissure Crater (stays planted in terrain)
+	# -----------------------------------------------------------------------
+	var crater := Node3D.new()
+	crater.name = "FissureCrater"
+	root.add_child(crater)
+
+	var crater_r := maxf(3.0, r)
+	var bloom_q := quad(crater, Vector2(crater_r * 3.4, crater_r * 3.4), molten_fissure_bloom_mat(0.74, 3.05), Vector3(0.0, 0.05, 0.0), Vector3(-90.0, 0.0, 0.0))
+	bloom_q.name = "GroundBloom"
+	bloom_q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Irregular torn volcanic caldera skirt + churning deep-orange molten fissure pool
+	cyl(crater, crater_r * 0.84, crater_r * 1.18, 0.30, scorched_rock, Vector3(0.0, 0.15, 0.0), Vector3.ZERO, 20)
+	var pool := cyl(crater, crater_r * 0.78, crater_r * 0.78, 0.16, molten_fissure_pool_mat(), Vector3(0.0, 0.23, 0.0), Vector3.ZERO, 28)
+	pool.name = "MagmaPool"
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var outer_rim := ring(crater, crater_r * 0.68, crater_r * 0.84, magma_orange, Vector3(0.0, 0.32, 0.0))
+	outer_rim.name = "OuterRim"
+	outer_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var inner_rim := ring(crater, crater_r * 0.44, crater_r * 0.56, magma_amber, Vector3(0.0, 0.30, 0.0))
+	inner_rim.name = "InnerRim"
+	inner_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Organic jagged upturned basalt slabs & ember-heated inner boulders around crater lip
+	for i in range(14):
+		var ang := TAU * float(i) / 14.0 + sin(float(i) * 2.3) * 0.10
+		var out_dir := Vector2(cos(ang), sin(ang))
+		var slab_r := crater_r * (0.86 + 0.08 * float(i % 3))
+		var slab_h := 0.62 + 0.32 * float((i * 7) % 3)
+		var slab_w := 0.54 + 0.14 * float(i % 2)
+		cyl(crater, 0.12, slab_w, slab_h, basalt_tooth if (i % 2 == 0) else scorched_rock,
+			Vector3(out_dir.x * slab_r, slab_h * 0.38 + 0.08, out_dir.y * slab_r),
+			Vector3(-out_dir.y * 28.0, rad_to_deg(-ang) + 18.0, out_dir.x * 28.0), 5)
+		if i % 2 == 0:
+			sph(crater, 0.36, ember_rock,
+				Vector3(out_dir.x * (crater_r * 0.80), 0.28, out_dir.y * (crater_r * 0.80)),
+				Vector3(1.25, 0.68, 0.92), 7)
+
+	var crater_light := OmniLight3D.new()
+	crater_light.name = "CraterLight"
+	crater_light.position = Vector3(0.38, 1.05, 0.0)
+	crater_light.light_color = Color("#ff5e14")
+	crater_light.light_energy = 1.75
+	crater_light.omni_range = 9.2
+	crater.add_child(crater_light)
+
+	# -----------------------------------------------------------------------
+	# 2. Articulated Subterranean Void Thrasher Upper Body
+	# -----------------------------------------------------------------------
+	var body := Node3D.new()
+	body.name = "ThrasherBody"
+	root.add_child(body)
+
+	# 2A. Tall striated pink-rose/mauve subterranean fleshy stalk rising clearly above the pit
+	cyl(body, 0.96, 1.46, 2.35, flesh_dark, Vector3(0.04, 1.22, 0.0), Vector3(0.0, 0.0, -9.0), 16)
+	cyl(body, 0.84, 1.22, 2.15, flesh_mid, Vector3(0.26, 1.38, 0.0), Vector3(0.0, 0.0, -12.0), 14)
+	sph(body, 0.78, flesh_bright, Vector3(0.64, 1.62, 0.0), Vector3(0.92, 1.42, 0.86), 14)
+
+	# Pronounced diagonal sinew muscle bundles & bone throat-spikes (clearly visible from RTS camera)
+	for s_idx in range(7):
+		var s_ang := lerpf(-1.18, 1.18, float(s_idx) / 6.0)
+		var sx := cos(s_ang) * 0.88 + 0.24
+		var sz := sin(s_ang) * 0.92
+		caps(body, 0.16, 1.95, flesh_bright if (s_idx % 2 == 0) else flesh_mid,
+			Vector3(sx, 1.34, sz), Vector3(sz * 10.0, 0.0, -13.0))
 	for side in [-1.0, 1.0]:
-		cone(root, 0.18, 1.15, m[1], Vector3(2.35, 0.95, side * 0.45), Vector3(0, side * -14.0, -82), 6)
-		cyl(root, 0.16, 0.28, 2.3, m[2], Vector3(0.55, 2.55, side * 0.44), Vector3(0, 0, -36), 8)
-		sph(root, 0.2, glow, Vector3(1.45, 3.35, side * 0.44))
-	_legs(root, m[2], 3, 1.05, 2.1, 0.16, 0.78, -0.1, 46.0)
-	for i in range(4):
-		cone(root, 0.2, 1.1, magma, Vector3(-0.2 - float(i) * 0.48, 2.85 - float(i) * 0.12, 0), Vector3(0, 0, 20), 6)
+		cone(body, 0.13, 0.72, dorsal_tip_ivory, Vector3(1.06, 1.86, side * 0.34), Vector3(0.0, side * -18.0, -58.0), 5)
+		cone(body, 0.11, 0.58, dorsal_tip_ivory, Vector3(0.96, 1.28, side * 0.48), Vector3(0.0, side * -28.0, -68.0), 5)
+		# Exposed pink-mauve muscle sinew at upper shoulder sockets flanking the head crest
+		sph(body, 0.46, flesh_bright, Vector3(0.32, 2.74, side * 0.88), Vector3(1.12, 0.88, 0.86), 10)
+
+	# 2B. Craggy angular dark charcoal-slate armored mantle & segmented dorsal plates (no round ball!)
+	cyl(body, 0.98, 1.34, 1.45, chitin_slate, Vector3(-0.14, 2.72, 0.0), Vector3(0.0, 0.0, -18.0), 7)
+	cyl(body, 0.74, 1.12, 1.28, chitin_obsidian, Vector3(-0.56, 2.42, 0.0), Vector3(0.0, 0.0, 24.0), 6)
+	for p_i in range(4):
+		var px := -0.10 - float(p_i) * 0.38
+		var py := 3.32 - float(p_i) * 0.26
+		cone(body, 0.54 - float(p_i) * 0.07, 0.95, chitin_ridge if (p_i % 2 == 0) else chitin_slate,
+			Vector3(px, py, 0.0), Vector3(0.0, 0.0, 28.0 + float(p_i) * 7.0), 5)
+	for side in [-1.0, 1.0]:
+		# Angular armored deltoid / scapular hoods
+		cyl(body, 0.36, 0.78, 1.18, chitin_slate, Vector3(0.18, 2.86, side * 1.08), Vector3(side * 34.0, 0.0, -14.0), 6)
+		cone(body, 0.24, 0.92, chitin_ridge, Vector3(0.04, 3.36, side * 1.16), Vector3(side * -24.0, 0.0, 14.0), 5)
+
+	# 2C. Towering Ridged Triangular Skull Crest, Slit Eyes & Long Downward Fangs
+	var head := Node3D.new()
+	head.name = "HeadCrest"
+	head.position = Vector3(0.68, 2.82, 0.0)
+	body.add_child(head)
+
+	# Tall sharp 5-faceted rhino/shark-fin dorsal horn spire rising high above shoulders
+	cyl(head, 0.44, 0.96, 1.28, chitin_slate, Vector3(0.12, 0.44, 0.0), Vector3(0.0, 0.0, 6.0), 5)
+	cone(head, 0.66, 2.45, chitin_ridge, Vector3(-0.04, 1.96, 0.0), Vector3(0.0, 0.0, 9.0), 5)
+	# Layered serrated front armor keel running down the face of the horn crest
+	box(head, Vector3(0.24, 2.55, 0.22), chitin_obsidian, Vector3(0.20, 1.32, 0.0), Vector3(0.0, 0.0, 14.0))
+	box(head, Vector3(0.18, 2.10, 0.36), chitin_ridge, Vector3(0.06, 1.38, 0.0), Vector3(0.0, 0.0, 11.0))
+	cone(head, 0.40, 1.18, chitin_obsidian, Vector3(0.50, -0.18, 0.0), Vector3(0.0, 0.0, -148.0), 5)
+
+	var maw_orb := sph(head, 0.28, throat_core, Vector3(0.46, -0.38, 0.0), Vector3(0.95, 1.10, 0.85), 10)
+	maw_orb.name = "MawCore"
+	var muzzle := Node3D.new()
+	muzzle.name = "Muzzle_Blast"
+	muzzle.position = Vector3(0.78, -0.24, 0.0)
+	head.add_child(muzzle)
+
+	for side in [-1.0, 1.0]:
+		# Swept lateral skull horns & brow plates
+		cone(head, 0.24, 1.12, chitin_ridge, Vector3(0.02, 0.32, side * 0.68), Vector3(side * -52.0, side * -16.0, 16.0), 5)
+		cone(head, 0.18, 0.78, chitin_obsidian, Vector3(0.28, -0.04, side * 0.56), Vector3(side * -38.0, side * -12.0, -22.0), 5)
+		# Glowing predatory slit eyes
+		box(head, Vector3(0.28, 0.065, 0.16), eye_glare, Vector3(0.54, 0.02, side * 0.35), Vector3(side * 16.0, side * -24.0, -18.0))
+		# Long downward-curving twin mandibles hanging over the pink fleshy throat
+		var mand := Node3D.new()
+		mand.name = "MandibleLeft" if side < 0.0 else "MandibleRight"
+		mand.position = Vector3(0.50, -0.18, side * 0.28)
+		head.add_child(mand)
+		cone(mand, 0.19, 1.36, chitin_obsidian, Vector3(0.10, -0.60, side * -0.04), Vector3(side * 7.0, 0.0, -168.0), 5)
+		cone(mand, 0.11, 0.68, claw_violet_tip, Vector3(0.16, -1.12, side * -0.08), Vector3(side * 10.0, 0.0, -160.0), 5)
+
+	# 2D. Two Colossal Wide-Sweeping Scythe-Crusher Forelimbs Framing the Crater Rim
+	for s_i in [-1, 1]:
+		var side := float(s_i)
+		var arm := Node3D.new()
+		arm.name = "ForelimbLeft" if s_i < 0 else "ForelimbRight"
+		arm.position = Vector3(0.22, 2.78, side * 1.12)
+		body.add_child(arm)
+
+		# Massive tapered chitin humerus sweeping wide outside the molten crater (no bead spheres!)
+		var elbow_pt := Vector3(0.42, -0.62, side * 1.98)
+		var hum_len := elbow_pt.length()
+		var hum_mi := MeshInstance3D.new()
+		var hum_mesh := CylinderMesh.new()
+		hum_mesh.top_radius = 0.44
+		hum_mesh.bottom_radius = 0.34
+		hum_mesh.height = hum_len
+		hum_mesh.radial_segments = 7
+		hum_mi.mesh = hum_mesh
+		hum_mi.material_override = chitin_slate
+		arm.add_child(hum_mi)
+		var h_dir := elbow_pt.normalized()
+		var h_x := Vector3.UP.cross(h_dir).normalized()
+		var h_z := h_dir.cross(h_x).normalized()
+		hum_mi.transform = Transform3D(Basis(h_x, -h_dir, h_z), elbow_pt * 0.5)
+
+		# Serrated outer humerus ridge & sharp elbow spike
+		box(arm, Vector3(0.52, 0.26, 1.65), chitin_ridge, Vector3(0.20, -0.14, side * 1.04), Vector3(side * 20.0, side * -12.0, -10.0))
+		cone(arm, 0.24, 0.96, chitin_ridge, elbow_pt + Vector3(-0.18, 0.16, side * 0.34), Vector3(side * -68.0, 0.0, 24.0), 5)
+
+		# Colossal curved crusher-scythe forearm sweeping forward & inward around the crater front
+		var forearm := Node3D.new()
+		forearm.name = "Forearm"
+		forearm.position = elbow_pt
+		arm.add_child(forearm)
+
+		var wrist_pt := Vector3(1.18, -1.05, side * -0.34)
+		var fa_len := wrist_pt.length()
+		var fa_mi := MeshInstance3D.new()
+		var fa_mesh := CylinderMesh.new()
+		fa_mesh.top_radius = 0.48
+		fa_mesh.bottom_radius = 0.34
+		fa_mesh.height = fa_len
+		fa_mesh.radial_segments = 7
+		fa_mi.mesh = fa_mesh
+		fa_mi.material_override = chitin_slate
+		forearm.add_child(fa_mi)
+		var f_dir := wrist_pt.normalized()
+		var f_x := Vector3.UP.cross(f_dir).normalized()
+		var f_z := f_dir.cross(f_x).normalized()
+		fa_mi.transform = Transform3D(Basis(f_x, -f_dir, f_z), wrist_pt * 0.5)
+
+		# Broad armored outer scythe keel along the forearm
+		box(forearm, Vector3(1.58, 0.34, 0.48), chitin_ridge, wrist_pt * 0.52 + Vector3(0.0, 0.10, side * 0.14), Vector3(side * -12.0, side * 16.0, -42.0))
+
+		# Long inward-curving indigo-violet chitin scythe blade & razor tip
+		var mid_tip_pt := Vector3(1.86, -1.52, side * -1.06)
+		var mid_vec := mid_tip_pt - wrist_pt
+		var mid_mi := MeshInstance3D.new()
+		var mid_mesh := CylinderMesh.new()
+		mid_mesh.top_radius = 0.34
+		mid_mesh.bottom_radius = 0.18
+		mid_mesh.height = mid_vec.length()
+		mid_mesh.radial_segments = 6
+		mid_mi.mesh = mid_mesh
+		mid_mi.material_override = claw_violet_mid
+		forearm.add_child(mid_mi)
+		var m_dir := mid_vec.normalized()
+		var m_x := Vector3.UP.cross(m_dir).normalized()
+		var m_z := m_dir.cross(m_x).normalized()
+		mid_mi.transform = Transform3D(Basis(m_x, -m_dir, m_z), wrist_pt + mid_vec * 0.5)
+
+		var end_tip_pt := Vector3(2.34, -1.78, side * -1.84)
+		var end_vec := end_tip_pt - mid_tip_pt
+		var tip_mi := MeshInstance3D.new()
+		var tip_mesh := CylinderMesh.new()
+		tip_mesh.top_radius = 0.18
+		tip_mesh.bottom_radius = 0.0
+		tip_mesh.height = end_vec.length()
+		tip_mesh.radial_segments = 6
+		tip_mi.mesh = tip_mesh
+		tip_mi.material_override = claw_violet_tip
+		forearm.add_child(tip_mi)
+		var t_dir := end_vec.normalized()
+		var t_x := Vector3.UP.cross(t_dir).normalized()
+		var t_z := t_dir.cross(t_x).normalized()
+		tip_mi.transform = Transform3D(Basis(t_x, -t_dir, t_z), mid_tip_pt + end_vec * 0.5)
+
+	# 2E. Four Towering Dorsal Arachnid / Mantis Scythe-Legs Arching High Behind Shoulders
+	var dorsal_specs := [
+		{"name": "DorsalLeg_0", "side": -1.0, "origin": Vector3(-0.28, 3.12, -0.58), "knee": Vector3(-0.36, 2.25, -1.24), "tip_base": Vector3(-0.10, 2.48, -2.18), "claw_len": 1.62},
+		{"name": "DorsalLeg_1", "side": 1.0, "origin": Vector3(-0.28, 3.12, 0.58), "knee": Vector3(-0.36, 2.25, 1.24), "tip_base": Vector3(-0.10, 2.48, 2.18), "claw_len": 1.62},
+		{"name": "DorsalLeg_2", "side": -1.0, "origin": Vector3(-0.46, 2.74, -0.96), "knee": Vector3(-0.44, 1.56, -2.08), "tip_base": Vector3(-0.08, 1.72, -3.14), "claw_len": 1.48},
+		{"name": "DorsalLeg_3", "side": 1.0, "origin": Vector3(-0.46, 2.74, 0.96), "knee": Vector3(-0.44, 1.56, 2.08), "tip_base": Vector3(-0.08, 1.72, 3.14), "claw_len": 1.48},
+	]
+	for d_idx in range(dorsal_specs.size()):
+		var spec: Dictionary = dorsal_specs[d_idx]
+		var d_side := float(spec["side"])
+		var d_leg := Node3D.new()
+		d_leg.name = str(spec["name"])
+		d_leg.position = spec["origin"]
+		body.add_child(d_leg)
+
+		var knee_pt: Vector3 = spec["knee"]
+		var ankle_pt: Vector3 = spec["tip_base"]
+		var claw_len := float(spec["claw_len"])
+
+		# Segment 1: steeply rising dorsal femur (tapered bottom -> top)
+		var seg1_len := knee_pt.length()
+		var seg1 := MeshInstance3D.new()
+		var seg1_mesh := CylinderMesh.new()
+		seg1_mesh.top_radius = 0.25
+		seg1_mesh.bottom_radius = 0.16
+		seg1_mesh.height = seg1_len
+		seg1_mesh.radial_segments = 7
+		seg1.mesh = seg1_mesh
+		seg1.material_override = chitin_slate
+		d_leg.add_child(seg1)
+		var dir1 := knee_pt.normalized()
+		var up1 := Vector3.RIGHT if absf(dir1.dot(Vector3.UP)) > 0.96 else Vector3.UP
+		var x1 := up1.cross(dir1).normalized()
+		var z1 := dir1.cross(x1).normalized()
+		seg1.transform = Transform3D(Basis(x1, -dir1, z1), knee_pt * 0.5)
+		cone(d_leg, 0.14, 0.44, chitin_ridge, knee_pt + Vector3(-0.08, 0.14, d_side * 0.06), Vector3(d_side * -24.0, 0.0, 18.0), 5)
+
+		# Segment 2: arching outer tibia
+		var seg2_vec := ankle_pt - knee_pt
+		var seg2 := MeshInstance3D.new()
+		var seg2_mesh := CylinderMesh.new()
+		seg2_mesh.top_radius = 0.16
+		seg2_mesh.bottom_radius = 0.11
+		seg2_mesh.height = seg2_vec.length()
+		seg2_mesh.radial_segments = 7
+		seg2.mesh = seg2_mesh
+		seg2.material_override = chitin_obsidian
+		d_leg.add_child(seg2)
+		var dir2 := seg2_vec.normalized()
+		var up2 := Vector3.RIGHT if absf(dir2.dot(Vector3.UP)) > 0.96 else Vector3.UP
+		var x2 := up2.cross(dir2).normalized()
+		var z2 := dir2.cross(x2).normalized()
+		seg2.transform = Transform3D(Basis(x2, -dir2, z2), knee_pt + seg2_vec * 0.5)
+		cone(d_leg, 0.11, 0.34, chitin_obsidian, ankle_pt + Vector3(0.0, 0.10, d_side * 0.06), Vector3(d_side * -30.0, 0.0, 0.0), 5)
+
+		# Segment 3: long razor-sharp downward-hooking pale ivory-lavender spider claw
+		var hook_dir := Vector3(0.18, -1.0, d_side * 0.12).normalized()
+		var hook_mid := ankle_pt + hook_dir * (claw_len * 0.48)
+		var claw_mi := MeshInstance3D.new()
+		var claw_mesh := CylinderMesh.new()
+		claw_mesh.top_radius = 0.125
+		claw_mesh.bottom_radius = 0.0
+		claw_mesh.height = claw_len
+		claw_mesh.radial_segments = 6
+		claw_mi.mesh = claw_mesh
+		claw_mi.material_override = dorsal_tip_ivory
+		d_leg.add_child(claw_mi)
+		var up3 := Vector3.RIGHT if absf(hook_dir.dot(Vector3.UP)) > 0.96 else Vector3.UP
+		var x3 := up3.cross(-hook_dir).normalized()
+		var z3 := (-hook_dir).cross(x3).normalized()
+		claw_mi.transform = Transform3D(Basis(x3, -hook_dir, z3), hook_mid)
 
 static func _lantern_temple(root: Node3D, r: float, team: Material, glow: Material) -> void:
 	var stone := mat("temple_stone", Color("#333f4e"), Color.BLACK, 1.0, 0.25, 0.85)
@@ -968,7 +1325,7 @@ const PROCEDURAL_UNTINTED_UNITS := {
 	"gas_altar": true, "vault_gate": true, "shale_barrier": true, "quarantine_barricade": true,
 	"blighted_home": true, "blighted_complex": true, "blighted_colonist": true, "blighted_rifleman": true,
 	"mineral_shield": true, "phase_barrier": true, "rift_nova": true, "basalt_debris": true,
-	"lantern_temple": true, "projected_power_matrix": true,
+	"lantern_temple": true, "projected_power_matrix": true, "vault_borer": true,
 }
 
 static func _tint_procedural_body(root: Node3D, unit_type: String, owner_id: int, is_vale: bool) -> void:

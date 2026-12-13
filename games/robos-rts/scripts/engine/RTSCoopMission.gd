@@ -808,10 +808,24 @@ func _spawn_lane_unit(sim, lane_id: String, utype: String, slot: int, temple: Di
 
 func _spawn_vault_borer(sim, lane_id: String, tier: int, temple: Dictionary) -> void:
 	var lane: Dictionary = lanes[lane_id]
-	var entry: Vector2 = lane.entry
+	var battery_pt: Vector2 = lane.battery
 	var t_pos: Vector2 = temple.pos
-	var dir_to_temple: Vector2 = (t_pos - entry).normalized()
-	var spawn_pt: Vector2 = entry + dir_to_temple * 8.0
+	var dir_to_temple: Vector2 = (t_pos - battery_pt).normalized()
+	if dir_to_temple.length_squared() < 0.001:
+		dir_to_temple = Vector2.RIGHT
+	var across: Vector2 = dir_to_temple.orthogonal()
+	var spawn_pt: Vector2 = battery_pt
+	for offset_step in [0.0, 9.0, -9.0, 17.5, -17.5]:
+		var candidate: Vector2 = battery_pt + across * float(offset_step)
+		var occupied := false
+		for existing_tag in active_boss_tags:
+			var existing: Dictionary = sim.units.get(existing_tag, {})
+			if not existing.is_empty() and float(existing.get("hp", 0.0)) > 0.0 and (existing.pos as Vector2).distance_to(candidate) < 7.5:
+				occupied = true
+				break
+		if not occupied:
+			spawn_pt = candidate
+			break
 	var boss := _spawn_raider(sim, "vault_borer", spawn_pt, event_cursor + 1, lanes.keys().find(lane_id))
 	if boss.is_empty():
 		return
@@ -822,10 +836,17 @@ func _spawn_vault_borer(sim, lane_id: String, tier: int, temple: Dictionary) -> 
 	boss.hp = boss.max_hp
 	boss.max_shields = roundf(base_sh * bscale)
 	boss.shields = boss.max_shields
-	boss["coop_siege_post"] = lane.battery
+	boss["is_immobile"] = true
+	boss["speed"] = 0.0
+	boss["vel"] = Vector2.ZERO
+	boss["orders"].clear()
+	boss["path"].clear()
+	boss["home_pos"] = boss.pos
+	boss["facing"] = (t_pos - (boss.pos as Vector2)).angle()
+	boss["coop_siege_post"] = boss.pos
 	boss["coop_temple_tag"] = int(temple.tag)
 	active_boss_tags.append(int(boss.tag))
-	sim.issue_command([boss.tag], "move", lane.battery)
+	sim.ability_triggered.emit(boss, "vault_borer_emerge", boss.pos)
 	if sim.match_state.get("borer_storm_blasts", false):
 		boss["borer_blast_ready_tick"] = sim.tick
 		boss["borer_recent_hits"] = {}
@@ -1069,6 +1090,9 @@ func _step_borer_blasts(sim, temple: Dictionary) -> void:
 		if not boss.has("borer_blast_ready_tick") or sim.tick < int(boss.borer_blast_ready_tick) or sim.systems_jammed(boss):
 			continue
 		var target := _borer_blast_target(sim, boss, temple)
+		var to_target: Vector2 = (target.pos as Vector2) - (boss.pos as Vector2)
+		if to_target.length_squared() > 0.001:
+			boss["facing"] = to_target.angle()
 		var starts: int = sim.tick + BORER_WARNING_SECONDS * sim.TICK_RATE
 		blasts.append({"pos": target.pos, "radius": BORER_BLAST_RADIUS, "starts": starts, "ends": starts + BORER_STORM_SECONDS * sim.TICK_RATE,
 			"temple_target": target.tag == temple.tag,
@@ -1076,6 +1100,7 @@ func _step_borer_blasts(sim, temple: Dictionary) -> void:
 				"damage_dealt": 0.0, "kills": 0, "coop_damage_multiplier": boss.coop_damage_multiplier,
 				"coop_objective_multiplier": boss.get("coop_objective_multiplier", 1.0)}})
 		boss.borer_blast_ready_tick = sim.tick + BORER_BLAST_INTERVAL_SECONDS * sim.TICK_RATE
+		sim.ability_triggered.emit(boss, "vault_borer_blast_cast", target.pos)
 
 func _borer_blast_target(sim, boss: Dictionary, temple: Dictionary) -> Dictionary:
 	var hits: Dictionary = boss.borer_recent_hits
