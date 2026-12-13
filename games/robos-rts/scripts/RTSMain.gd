@@ -23,6 +23,7 @@ const SEL_PANEL := Rect2(304.0, 856.0, 1236.0, 212.0)
 const CARD_ORIGIN := Vector2(1560.0, 862.0)
 const CARD_BTN := 64.0
 const CARD_GAP := 6.0
+const RALLY_CARD_SLOT := 9
 const TOP_HUD_STRIP_Y := 794.0
 const IDLE_BTN := Rect2(26.0, 798.0, 82.0, 40.0)
 const ALL_ARMY_BTN := Rect2(116.0, 798.0, 82.0, 40.0)
@@ -2422,19 +2423,25 @@ func _field_armory_grid_slots(abilities: Array) -> Array:
 		slots.insert(slot, matches[0])
 	return slots
 
-func _building_card_slots(unit_type: String, abilities: Array) -> Array:
-	var bottom_row: Array
-	if unit_type in LadderRules.MERIDIAN_MODULE_PRODUCERS:
+func _building_card_slots(structure: Dictionary, abilities: Array) -> Array:
+	var bottom_row: Array = []
+	if structure.unit_type in LadderRules.MERIDIAN_MODULE_PRODUCERS:
 		bottom_row = ["attach_research_module", "attach_fabrication_module", null, null, "lift"]
-	elif unit_type == "colony_hub":
+	elif structure.unit_type == "colony_hub":
 		bottom_row = ["upgrade_hub", "fortify_hub" if "fortify_hub" in abilities else "reinforce_supply", "recon_sweep", null, null]
-	else:
+	var show_bottom_row := bottom_row.any(func(ability): return ability in abilities)
+	var pin_rally := "rally" in abilities and SimEngine.supports_production_rally(structure)
+	if not pin_rally and not show_bottom_row:
 		return abilities
-	if not bottom_row.any(func(ability): return ability in abilities):
-		return abilities
-	var slots := abilities.filter(func(ability): return ability not in bottom_row)
-	slots.resize(10 if slots.size() <= 10 else 15)
-	return slots + bottom_row.map(func(ability): return ability if ability in abilities else null)
+
+	var slots := abilities.filter(func(ability): return ability not in bottom_row and (not pin_rally or ability != "rally"))
+	if pin_rally:
+		slots.resize(maxi(slots.size(), RALLY_CARD_SLOT))
+		slots.insert(RALLY_CARD_SLOT, "rally")
+	if show_bottom_row:
+		slots.resize(10 if slots.size() <= 10 else 15)
+		slots.append_array(bottom_row.map(func(ability): return ability if ability in abilities else null))
+	return slots
 
 func _unit_card_slots(abilities: Array) -> Array:
 	var special := abilities.filter(func(id): return id not in BASIC_UNIT_ORDERS)
@@ -2535,7 +2542,7 @@ func get_card_buttons() -> Array[Dictionary]:
 	if grid and field_armory:
 		slots = _field_armory_grid_slots(abils)
 	elif pu.is_structure:
-		slots = _building_card_slots(pu.unit_type, abils)
+		slots = _building_card_slots(pu, abils)
 	elif pu.unit_type != "brood_larva":
 		slots = _unit_card_slots(abils)
 	var button_size := 48.0 if slots.size() > 15 else CARD_BTN

@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_command_card()
 	_test_left_selection_controls()
 	_test_structure_card_rows()
+	_test_production_rally_slot()
 	_test_hub_power_rows()
 	_test_rally_during_construction()
 	_test_group_research_modules()
@@ -199,6 +200,31 @@ func _test_structure_card_rows() -> void:
 		battle.match_menu.free()
 		battle.match_menu = null
 
+func _test_production_rally_slot() -> void:
+	sim.load_scenario_dict({"ruleset": battle.LadderRules.ID, "paused": true, "decor": false,
+		"map": {"width": 112, "height": 80}})
+	var data := root.get_node("RTSData")
+	var temporary_menu := battle.match_menu == null
+	if temporary_menu:
+		battle.match_menu = battle.MatchMenu.new()
+	var old_grid: bool = battle.match_menu.grid_hotkeys
+	for unit_type in data.units:
+		var definition: Dictionary = data.get_unit_def(unit_type)
+		if not definition.get("is_structure", false) or not definition.has("trains") or "rally" not in definition.get("abilities", []):
+			continue
+		var building: Dictionary = sim.spawn_unit(unit_type, 1, Vector2(40, 30))
+		battle.selected_tags.assign([building.tag])
+		for grid in [false, true]:
+			battle.match_menu.grid_hotkeys = grid
+			var rally := _card_button("rally")
+			_check(not rally.is_empty() and rally.rect.position == battle.CARD_ORIGIN + Vector2(4, 1) * (rally.rect.size.x + battle.CARD_GAP)
+				and rally.hotkey == ("G" if grid else "Y"),
+				"%s has Rally Point at the far right of the second row" % unit_type)
+	battle.match_menu.grid_hotkeys = old_grid
+	if temporary_menu:
+		battle.match_menu.free()
+		battle.match_menu = null
+
 func _test_hub_power_rows() -> void:
 	var temporary_menu := battle.match_menu == null
 	if temporary_menu:
@@ -247,7 +273,8 @@ func _test_rally_during_construction() -> void:
 		return
 	battle.selected_tags.assign([hall.tag])
 	var rally := _card_button("rally")
-	_check(not rally.is_empty() and rally.get("blocked") == "", "The foundation offers an enabled rally button")
+	_check(not rally.is_empty() and rally.get("blocked") == "" and rally.rect.position == battle.CARD_ORIGIN + Vector2(4, 1) * (battle.CARD_BTN + battle.CARD_GAP),
+		"The foundation offers an enabled rally button in the production rally slot")
 	_check(not _card_button("cancel_construction").is_empty() and _card_button("train_rifleman").is_empty(),
 		"The foundation still offers Cancel Construction and cannot train units")
 
