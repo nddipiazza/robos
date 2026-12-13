@@ -79,10 +79,30 @@ func _run() -> void:
 				_check(hud.records.any(func(record): return record.label.begins_with("Cloaked expedition")), context + " retains the hero description")
 			if fixture.name in ["neral", "neral_statuses", "muster_hall"]:
 				root.get_texture().get_image().save_png(output.path_join("%s-%dx%d.png" % [fixture.name, resolution.x, resolution.y]))
+	await _check_fps_health(hud)
 	await _check_combat_upgrades(sim, battle, hud)
 	await _check_coop_partner_progress(sim, battle, hud)
 	print("Selection HUD layout: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _check_fps_health(hud: Node) -> void:
+	_check(hud.fps_readout.get("value", -1) == hud.live_fps, "The resource bar shows the live render frame rate")
+	_check(hud._fps_region.end.x < hud._resource_regions.crystal.position.x, "The FPS meter sits beside the crystal counter")
+	var readings := [
+		{"fps": 55, "color": Color("#4ade80"), "fill": 55.0 / 60.0},
+		{"fps": 54, "color": hud.C_GOLD, "fill": 0.9},
+		{"fps": 30, "color": hud.C_GOLD, "fill": 0.5},
+		{"fps": 29, "color": hud.C_RED, "fill": 29.0 / 60.0},
+		{"fps": 144, "color": Color("#4ade80"), "fill": 1.0},
+	]
+	for reading in readings:
+		hud.test_fps = reading.fps
+		await process_frame
+		await RenderingServer.frame_post_draw
+		_check(hud.fps_readout.get("value") == reading.fps and hud.fps_readout.get("color") == reading.color
+			and is_equal_approx(float(hud.fps_readout.get("fill", -1.0)), reading.fill),
+			"The FPS meter displays the expected reading, color, and fill at %d FPS" % reading.fps)
+	hud.test_fps = -1
 
 func _check_combat_upgrades(sim: Node, battle: Node, hud: Node) -> void:
 	sim.load_scenario_dict({"ruleset": LadderRules.ID, "paused": true, "decor": false, "map": {"width": 100, "height": 80}})

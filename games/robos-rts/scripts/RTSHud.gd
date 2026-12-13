@@ -1,7 +1,7 @@
 extends Node2D
 
 # RTSHud.gd — screen-space HUD, laid out like a conventional RTS:
-#   top-right   resources for the viewed player (crystal, aether, supply) and the game clock
+#   top-right   frame rate, resources for the viewed player, and the game clock
 #   bottom-left minimap with the camera frustum and under-attack pings
 #   bottom-mid  selection panel: portrait + stats for one unit, an icon grid for a squad,
 #               production queue for structures
@@ -20,6 +20,7 @@ var _minimap_warning_distance := INF
 var _supply_region := Rect2()
 var _speed_region := Rect2()
 var _resource_regions: Dictionary = {}
+var _fps_region := Rect2()
 var _mutator_reveal_started_ms := -1
 var technology_bounds := Rect2(12.0, 64.0, 760.0, 725.0)
 
@@ -72,6 +73,9 @@ const C_GOLD := Color("#e6b83e")
 const C_CRYSTAL := Color("#35d3c0")
 const C_AETHER := Color("#2eff3c")
 const C_RED := Color("#f0645a")
+const FPS_TARGET := 60.0
+const FPS_HEALTHY := 55
+const FPS_LOW := 30
 const COOP_MUTATOR_ICON_SIZE := 48.0
 const COOP_MUTATOR_ICON_GAP := 8.0
 const COOP_MUTATOR_REVEAL_STAGGER_MS := 140
@@ -336,6 +340,8 @@ func _person(c: Vector2, s: float, col: Color) -> void:
 func _draw_resource_bar() -> void:
 	_supply_region = Rect2()
 	_resource_regions.clear()
+	_fps_region = Rect2()
+	var fps := roundi(Engine.get_frames_per_second())
 	var perspective: int = main.viewing_player() if (RTSNetwork.watching_ai or RTSCoop.watching_ai) else main.local_player
 	if perspective == 0:
 		if RTSCoop.watching_ai:
@@ -352,8 +358,11 @@ func _draw_resource_bar() -> void:
 				_fmt_time(SimEngine.sim_time),
 			]
 			_text_r(1896.0, 30.0, summary, 17, C_TEXT)
+			_draw_fps_health(1878.0 - _text_w(summary, 17), fps)
 			return
-		_text_r(1896.0, 31.0, _fmt_time(SimEngine.sim_time), 20, C_MUTED)
+		var observer_clock := _fmt_time(SimEngine.sim_time)
+		_text_r(1896.0, 31.0, observer_clock, 20, C_MUTED)
+		_draw_fps_health(1878.0 - _text_w(observer_clock, 20), fps)
 		return
 	var p: Dictionary = SimEngine.players.get(perspective, {})
 	if p.is_empty():
@@ -392,6 +401,15 @@ func _draw_resource_bar() -> void:
 	_text(Vector2(x - _text_w(crystal_txt, 24), y), crystal_txt, 24)
 	x -= _text_w(crystal_txt, 24) + 24.0
 	_gem(Vector2(x, y - 9.0), 13.0)
+	_draw_fps_health(x - 30.0, fps)
+
+func _draw_fps_health(right: float, fps: int) -> void:
+	const WIDTH := 92.0
+	_fps_region = Rect2(right - WIDTH, 4.0, WIDTH, 38.0)
+	var color := Color("#4ade80") if fps >= FPS_HEALTHY else (C_GOLD if fps >= FPS_LOW else C_RED)
+	_text(_fps_region.position + Vector2(0, 21), "FPS", 14, C_MUTED)
+	_text_r(right, _fps_region.position.y + 21.0, str(fps), 19, color)
+	_bar(Rect2(_fps_region.position + Vector2(0, 28), Vector2(WIDTH, 6)), fps / FPS_TARGET, color)
 
 func _draw_faction_label() -> void:
 	if RTSNetwork.watching_ai or RTSCoop.watching_ai:
@@ -2443,6 +2461,14 @@ func _draw_tooltip(mutator_badges: Array[Dictionary]) -> void:
 		return
 	if _supply_region.has_point(hover):
 		_draw_supply_tooltip()
+		return
+	if _fps_region.has_point(hover):
+		var width := 328.0
+		var panel := Rect2(minf(_fps_region.position.x, 1904.0 - width), _fps_region.end.y + 10.0, width, 69.0)
+		_frame(panel, 0.97)
+		_text(panel.position + Vector2(14, 25), "FPS Health", 18, C_TEXT)
+		_text(panel.position + Vector2(14, 52), "Green %d+   ·   Amber %d–%d   ·   Red below %d" % [
+			FPS_HEALTHY, FPS_LOW, FPS_HEALTHY - 1, FPS_LOW], 14, C_MUTED)
 		return
 	for resource in _resource_regions:
 		var bounds: Rect2 = _resource_regions[resource]
