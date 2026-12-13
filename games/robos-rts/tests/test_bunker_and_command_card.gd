@@ -403,6 +403,7 @@ func _test_coop_silo_toggle() -> void:
 		_check(false, "The co-op Silo fixture can start a match")
 		return
 	sim.paused = true
+	_test_coop_worker_rally()
 	var silo: Dictionary = sim.spawn_unit("silo", 1, Vector2(208, 400))
 	var raised_abilities: Array = silo.abilities.duplicate()
 	battle.selected_tags.assign([silo.tag])
@@ -432,6 +433,33 @@ func _test_coop_silo_toggle() -> void:
 	_test_coop_fighter_switching()
 	_test_coop_infantry_research()
 	coop.leave()
+
+func _test_coop_worker_rally() -> void:
+	var hub: Dictionary = sim.units.values().filter(func(unit): return unit.owner == 1 and unit.unit_type == "colony_hub").front()
+	var deposit: Dictionary = sim.default_worker_deposit(hub)
+	if deposit.is_empty():
+		_check(false, "The co-op hub has a default mining rally")
+		return
+	battle._worker_rally_previews.erase(hub.tag)
+	_check(battle._production_rally_routes(hub).is_empty(), "No ground rally flashes before the mining preview is ready")
+	battle._worker_rally_previews[hub.tag] = deposit
+	var routes: Array = battle._production_rally_routes(hub)
+	_check(routes.size() == 1 and routes[0].waypoints[0].kind == "harvest" and routes[0].waypoints[0].target_tag == deposit.tag,
+		"The starting hub displays just the mining rally")
+	var previous_tags: Array = sim.units.keys()
+	if not sim.issue_command([hub.tag], "train_pioneer").ok:
+		_check(false, "Train a Pioneer at the starting co-op hub")
+		return
+	var train_time: float = hub.production_queue[0].total_time
+	sim.step_ticks(ceili(train_time * sim.TICK_RATE) + 1)
+	var workers: Array = sim.units.values().filter(func(unit): return unit.owner == 1 and unit.is_worker and not previous_tags.has(unit.tag))
+	_check(workers.size() == 1 and workers[0].harvest_target_tag == deposit.tag, "The Pioneer follows the displayed mining rally")
+
+	var destination: Vector2 = sim.default_rally_position(hub)
+	_check(sim.issue_command([hub.tag], "rally", destination).ok, "A player can replace the default mining rally")
+	routes = battle._production_rally_routes(hub)
+	_check(routes.size() == 1 and routes[0].waypoints[0].kind == "move" and routes[0].waypoints[0].pos == destination,
+		"An explicit move rally replaces the cached mining preview immediately")
 
 func _test_coop_infantry_research() -> void:
 	sim.players[1].crystal = 2000

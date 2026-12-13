@@ -4182,19 +4182,12 @@ func _draw_rally_and_orders() -> void:
 			if u.build_progress >= 1.0 and u.detection_radius > 0.0:
 				_draw_range_ring(u.pos, u.detection_radius, Color(0.35, 0.87, 1.0, 0.7))
 			if SimEngine.supports_production_rally(u):
-				var route: Array = u.rally_route
-				if route.is_empty() and u.build_progress >= 1.0:
-					route = [{"kind": "move", "pos": SimEngine.default_rally_position(u)}]
-				_draw_rally_route(route, sp, Color("#fbbf24"))
+				for rally in _production_rally_routes(u):
+					_draw_rally_route(rally.waypoints, sp, rally.color)
 				if u.unit_type == "waystone" and not u.production_queue.is_empty():
 					var deployment: Vector2 = u.production_queue[0].get("deployment_pos", Vector2.INF)
 					if deployment.is_finite():
 						_draw_range_ring(deployment, 1.25, Color("#b093ff"), 2.0)
-				if u.unit_type == "brood_nest":
-					_draw_rally_route(u.worker_rally_route, sp, Color("#5eead4"))
-				var preview: Dictionary = _worker_rally_previews.get(u.tag, {})
-				if not preview.is_empty():
-					_draw_rally_route([{"kind": "harvest", "pos": preview.pos, "target_tag": preview.tag}], sp, Color("#5eead4"))
 			continue
 		if not show_orders:
 			continue
@@ -4235,6 +4228,27 @@ func _draw_rally_and_orders() -> void:
 				draw_line(prev, tp, col, 1.4)
 			draw_circle(tp, 3.0, col)
 			prev = tp
+
+func _production_rally_routes(structure: Dictionary) -> Array[Dictionary]:
+	var routes: Array[Dictionary] = []
+	var separate_worker_rally := structure.has("worker_rally_route")
+	var auto_harvest: bool = not SimEngine.match_state.is_empty() and SimEngine.is_dropoff(structure, structure.owner)
+	var main_route: Array = structure.rally_route
+	var worker_route: Array = structure.get("worker_rally_route", main_route)
+
+	# A worker-only base in a match uses the mining fallback when its rally
+	# is unset. Mixed production still has a default exit for combat units.
+	if main_route.is_empty() and structure.build_progress >= 1.0 and (not auto_harvest or separate_worker_rally):
+		main_route = [{"kind": "move", "pos": SimEngine.default_rally_position(structure)}]
+	if not main_route.is_empty():
+		routes.append({"waypoints": main_route, "color": Color("#fbbf24")})
+	if separate_worker_rally and not worker_route.is_empty():
+		routes.append({"waypoints": worker_route, "color": Color("#5eead4")})
+	elif auto_harvest and worker_route.is_empty():
+		var preview: Dictionary = _worker_rally_previews.get(structure.tag, {})
+		if not preview.is_empty() and not SimEngine.worker_rally_resource(structure.owner, preview.tag).is_empty():
+			routes.append({"waypoints": [{"kind": "harvest", "pos": preview.pos, "target_tag": preview.tag}], "color": Color("#5eead4")})
+	return routes
 
 func _draw_rally_route(route: Array, start: Vector2, base_color: Color) -> void:
 	var last := start
