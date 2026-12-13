@@ -63,6 +63,14 @@ var _firebomb_bottle_mesh: CylinderMesh
 var _firebomb_flame_mesh: SphereMesh
 var _borer_projectile_nodes: Array[Node3D] = []
 var _borer_motions: Dictionary = {}
+const MAX_MINERAL_SPARKS := 768
+var _mineral_sparks: Array[Dictionary] = []
+var _mineral_contact_glints: Array[Dictionary] = []
+var _mineral_spark_emit_at: Dictionary = {}
+var _mineral_spark_rng := RandomNumberGenerator.new()
+var _mineral_spark_batch: MultiMeshInstance3D
+var _mineral_spark_mesh: BoxMesh
+var _mineral_spark_mat: StandardMaterial3D
 var _flight_fx_last_tick := -1
 var _flight_fx_subtick := 0.0
 var _sentry_dart_mesh: CapsuleMesh
@@ -486,6 +494,10 @@ func _rebuild_static_3d_map() -> void:
 	_firebomb_nodes.clear()
 	_borer_projectile_nodes.clear()
 	_borer_motions.clear()
+	_mineral_sparks.clear()
+	_mineral_contact_glints.clear()
+	_mineral_spark_emit_at.clear()
+	_mineral_spark_batch = null
 	_flight_fx_last_tick = -1
 	_flight_fx_subtick = 0.0
 	_last_pos.clear()
@@ -1425,6 +1437,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	var batch_transforms: Dictionary = {}
 	var to_batch_space := units_root.global_transform.affine_inverse()
 	var planned_sites: Dictionary = {}
+	_mineral_contact_glints.clear()
 	# Keep a camera margin for edge shadows, and defer building distant models.
 	var focus := get_focus()
 	var view_reach := cam_height * 1.5 + 12.0
@@ -1595,6 +1608,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			cargo.visible = u.cargo_amount > 0 or u.has("campaign_canister")
 			if cargo.visible:
 				cargo.material_override = Models.mat("verdant_canister", Color("#ac82ed"), Color("#b98bf6"), 0.7) if u.has("campaign_canister") else cargo.get_meta(u.cargo_type)
+			_emit_mineral_harvest_sparks(u, u_tag, elev)
 
 		var sel_ring: MeshInstance3D = u_node.get_node_or_null("SelectionRing")
 		if sel_ring:
@@ -1660,6 +1674,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			_howitzer_transforms.erase(u_tag)
 			_vaelis_motions.erase(u_tag)
 			_borer_motions.erase(u_tag)
+			_mineral_spark_emit_at.erase(u_tag)
 			_last_pos.erase(u_tag)
 	for point in build_blueprints.keys():
 		if not planned_sites.has(point):
@@ -1672,6 +1687,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	_update_canticle_fx()
 	_update_neural_tether_fx()
 	_sync_flight_fx(delta)
+	_sync_mineral_sparks(delta)
 	_update_fx(delta)
 	sync_ms = (Time.get_ticks_usec() - sync_started) / 1000.0
 
@@ -2486,6 +2502,8 @@ func _skip_transient_fx() -> bool:
 	return SimEngine.paused and SimEngine.last_step_count > 6
 
 func _on_paused_step() -> void:
+	_mineral_sparks.clear()
+	_mineral_spark_emit_at.clear()
 	for i in range(active_fx.size() - 1, -1, -1):
 		if active_fx[i]["kind"] != "scorch":
 			if is_instance_valid(active_fx[i]["node"]):
@@ -4220,6 +4238,242 @@ func _sync_vault_borer_state(u_node: Node3D, u: Dictionary, u_tag: int) -> void:
 			if dl:
 				var sgn := -1.0 if (d_j % 2 == 0) else 1.0
 				dl.rotation_degrees += Vector3(sgn * 16.0 * strike, 0.0, 14.0 * coil - 18.0 * strike)
+
+# ---------------------------------------------------------------------------
+# Worker Mineral Harvesting Sparks — Single-Draw MultiMesh Ballistic Emitter
+# ---------------------------------------------------------------------------
+func visible_mineral_spark_count() -> int:
+	if _mineral_spark_batch == null or _mineral_spark_batch.multimesh == null:
+		return 0
+	return _mineral_spark_batch.multimesh.visible_instance_count
+
+func _active_crystal_patch(u: Dictionary) -> Dictionary:
+	if bool(u.get("gas_extracting", false)) or int(u.get("cargo_amount", 0)) > 0:
+		return {}
+	if float(u.get("harvest_timer", 0.0)) <= 0.0:
+		return {}
+	var orders: Array = u.get("orders", [])
+	if orders.is_empty() or str(orders[0].get("type", "")) != "harvest":
+		return {}
+	var src_tag := int(u.get("mining_source_tag", 0))
+	if src_tag <= 0:
+		src_tag = int(orders[0].get("target_tag", u.get("harvest_target_tag", 0)))
+	var patch: Dictionary = SimEngine.resources.get(src_tag, {})
+	if patch.is_empty() or str(patch.get("resource_type", "")) != "crystal_field" or not SimEngine.deposit_present(patch):
+		return {}
+	var u_pos: Vector2 = u.get("pos", Vector2.ZERO)
+	var p_pos: Vector2 = patch.get("pos", u_pos)
+	var reach := float(u.get("radius", 0.55)) + float(patch.get("radius", 1.8)) + 1.55
+	if u_pos.distance_squared_to(p_pos) > reach * reach:
+		return {}
+	return patch
+
+func _emit_mineral_harvest_sparks(u: Dictionary, u_tag: int, elev: float) -> void:
+	var patch := _active_crystal_patch(u)
+	if patch.is_empty():
+		_mineral_spark_emit_at.erase(u_tag)
+		return
+	var u_pos: Vector2 = u.pos
+	var p_pos: Vector2 = patch.pos
+	var to_patch := (p_pos - u_pos).normalized() if p_pos.distance_squared_to(u_pos) > 0.001 else Vector2.from_angle(float(u.get("facing", 0.0)))
+	var tangent := Vector2(-to_patch.y, to_patch.x)
+	var rich := bool(patch.get("rich", false))
+	var phase := anim_time * 14.0 + float(u_tag) * 1.73
+	var sweep := sin(phase) * 0.28
+	var u_rad := float(u.get("radius", 0.5))
+	var p_rad := float(patch.get("radius", 1.8))
+	# Anchor the cutting point directly on the crystal cluster's near facet facing the worker!
+	var contact_2d := p_pos - to_patch * (p_rad * 0.50) + tangent * sweep
+	var floor_y := maxf(elev, SimEngine.get_elevation_at(contact_2d))
+	var contact_3d := Vector3(contact_2d.x, floor_y + 0.72 + 0.16 * cos(phase * 1.25), contact_2d.y)
+	var tool_2d := u_pos + to_patch * (u_rad * 0.82) + tangent * (sweep * 0.25)
+	var tool_3d := Vector3(tool_2d.x, elev + 0.74, tool_2d.y)
+
+	var ut := str(u.get("unit_type", "pioneer"))
+	var beam_col := Color(1.0, 0.68, 0.12, 0.82)
+	if ut == "mote":
+		beam_col = Color(0.12, 0.88, 1.0, 0.85)
+	elif ut == "forager":
+		beam_col = Color(0.95, 0.76, 0.18, 0.72)
+
+	var flash_pulse := 0.5 + 0.5 * sin(anim_time * 38.0 + float(u_tag) * 3.1)
+	_mineral_contact_glints.append({
+		"contact": contact_3d,
+		"tool": tool_3d,
+		"draw_beam": ut != "forager",
+		"beam_col": beam_col,
+		"flash_col": Color(1.0, 0.86, 0.28, 0.92 + 0.08 * flash_pulse) if not rich else Color(1.0, 0.78, 0.16, 0.96),
+		"flash_scale": 0.11 + 0.06 * flash_pulse,
+	})
+
+	if SimEngine.paused:
+		var has_worker_sparks := false
+		for sp in _mineral_sparks:
+			if int(sp.get("worker", 0)) == u_tag:
+				has_worker_sparks = true
+				break
+		if not has_worker_sparks:
+			_mineral_spark_rng.seed = int(SimEngine.tick) * 131 + u_tag * 977
+			for s_i in range(8):
+				_spawn_single_mineral_spark(u_tag, contact_3d, to_patch, floor_y, rich, ut, 0.03 + float(s_i) * 0.042)
+		return
+
+	var next_at := float(_mineral_spark_emit_at.get(u_tag, 0.0))
+	if anim_time < next_at:
+		return
+	_mineral_spark_emit_at[u_tag] = anim_time + _mineral_spark_rng.randf_range(0.040, 0.068)
+	var burst_count := _mineral_spark_rng.randi_range(2, 4)
+	for _i in range(burst_count):
+		_spawn_single_mineral_spark(u_tag, contact_3d, to_patch, floor_y, rich, ut, 0.0)
+
+func _spawn_single_mineral_spark(
+	u_tag: int, origin: Vector3, to_patch: Vector2, floor_y: float,
+	rich: bool, unit_type: String, pre_age: float
+) -> void:
+	if _mineral_sparks.size() >= MAX_MINERAL_SPARKS:
+		_mineral_sparks.pop_front()
+	var back_angle := (-to_patch).angle() + _mineral_spark_rng.randf_range(-1.35, 1.35)
+	var h_speed := _mineral_spark_rng.randf_range(2.4, 5.8)
+	var v_speed := _mineral_spark_rng.randf_range(2.6, 5.4)
+	var vel := Vector3(cos(back_angle) * h_speed, v_speed, sin(back_angle) * h_speed)
+	var ttl := _mineral_spark_rng.randf_range(0.24, 0.42)
+	var roll := _mineral_spark_rng.randf()
+	var col: Color
+	if roll < 0.38:
+		# Bright golden-yellow welding spark
+		col = Color(1.0, 0.84, 0.16, 1.0)
+	elif roll < 0.72:
+		# Fiery welding orange-amber spark
+		col = Color(1.0, 0.46, 0.04, 1.0)
+	else:
+		# Saturated glittering crystal chip (rich gold vs electric cyan)
+		if rich:
+			col = Color(1.0, 0.72, 0.06, 1.0)
+		elif unit_type == "mote":
+			col = Color(0.16, 0.92, 1.0, 1.0)
+		else:
+			col = Color(0.08, 0.86, 1.0, 1.0)
+	var pos := origin + Vector3(
+		_mineral_spark_rng.randf_range(-0.09, 0.09),
+		_mineral_spark_rng.randf_range(-0.08, 0.12),
+		_mineral_spark_rng.randf_range(-0.09, 0.09)
+	)
+	var spark := {
+		"worker": u_tag,
+		"pos": pos,
+		"vel": vel,
+		"floor_y": floor_y + 0.05,
+		"age": 0.0,
+		"ttl": ttl,
+		"col": col,
+		"width": _mineral_spark_rng.randf_range(0.046, 0.074),
+		"length": _mineral_spark_rng.randf_range(0.18, 0.36),
+	}
+	if pre_age > 0.0:
+		_step_mineral_spark_physics(spark, minf(pre_age, ttl * 0.88))
+	_mineral_sparks.append(spark)
+
+func _step_mineral_spark_physics(spark: Dictionary, dt: float) -> void:
+	var pos: Vector3 = spark["pos"]
+	var vel: Vector3 = spark["vel"]
+	var floor_y := float(spark["floor_y"])
+	vel.y -= 15.2 * dt
+	pos += vel * dt
+	if pos.y <= floor_y and vel.y < 0.0:
+		pos.y = floor_y
+		vel.y = -vel.y * 0.44
+		vel.x *= 0.74
+		vel.z *= 0.74
+	spark["pos"] = pos
+	spark["vel"] = vel
+	spark["age"] = float(spark["age"]) + dt
+
+func _ensure_mineral_spark_batch(required_count: int) -> MultiMesh:
+	if _mineral_spark_mesh == null:
+		_mineral_spark_mesh = BoxMesh.new()
+		_mineral_spark_mesh.size = Vector3.ONE
+		_mineral_spark_mat = StandardMaterial3D.new()
+		_mineral_spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mineral_spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mineral_spark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+		_mineral_spark_mat.vertex_color_use_as_albedo = true
+		_mineral_spark_mat.vertex_color_is_srgb = true
+		_mineral_spark_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if _mineral_spark_batch == null or not is_instance_valid(_mineral_spark_batch):
+		_mineral_spark_batch = MultiMeshInstance3D.new()
+		_mineral_spark_batch.name = "MineralHarvestSparks"
+		_mineral_spark_batch.material_override = _mineral_spark_mat
+		_mineral_spark_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mm_new := MultiMesh.new()
+		mm_new.transform_format = MultiMesh.TRANSFORM_3D
+		mm_new.use_colors = true
+		mm_new.mesh = _mineral_spark_mesh
+		mm_new.instance_count = maxi(128, required_count)
+		mm_new.visible_instance_count = 0
+		_mineral_spark_batch.multimesh = mm_new
+		fx_root.add_child(_mineral_spark_batch)
+	var mm := _mineral_spark_batch.multimesh
+	if mm.instance_count < required_count:
+		mm.instance_count = maxi(128, int(pow(2.0, ceil(log(float(required_count)) / log(2.0)))))
+	return mm
+
+func _sync_mineral_sparks(delta: float) -> void:
+	if not SimEngine.paused and delta > 0.0:
+		var sim_dt := delta * clampf(SimEngine.sim_speed, 0.5, 4.0)
+		for i in range(_mineral_sparks.size() - 1, -1, -1):
+			var sp: Dictionary = _mineral_sparks[i]
+			_step_mineral_spark_physics(sp, sim_dt)
+			if float(sp["age"]) >= float(sp["ttl"]):
+				_mineral_sparks.remove_at(i)
+
+	var total_needed := _mineral_sparks.size() + _mineral_contact_glints.size() * 2
+	if total_needed <= 0:
+		if _mineral_spark_batch != null and is_instance_valid(_mineral_spark_batch) and _mineral_spark_batch.multimesh != null:
+			_mineral_spark_batch.multimesh.visible_instance_count = 0
+		return
+
+	var mm := _ensure_mineral_spark_batch(total_needed)
+	var cursor := 0
+
+	# 1. Cutter-to-crystal contact beams & hot impact glints
+	for glint in _mineral_contact_glints:
+		var c_pos: Vector3 = glint["contact"]
+		var t_pos: Vector3 = glint["tool"]
+		var span := t_pos.distance_to(c_pos)
+		if bool(glint.get("draw_beam", true)) and span > 0.04:
+			var b_dir := (c_pos - t_pos) / span
+			var b_up := Vector3.RIGHT if absf(b_dir.y) > 0.96 else Vector3.UP
+			var b_x := b_up.cross(b_dir).normalized()
+			var b_y := b_dir.cross(b_x).normalized()
+			var beam_basis := Basis(b_x * 0.042, b_y * 0.042, b_dir * span)
+			mm.set_instance_transform(cursor, Transform3D(beam_basis, (t_pos + c_pos) * 0.5))
+			mm.set_instance_color(cursor, glint["beam_col"])
+			cursor += 1
+		var fs := float(glint["flash_scale"])
+		var flash_basis := Basis.from_scale(Vector3(fs, fs, fs)).rotated(Vector3.UP, anim_time * 9.0)
+		mm.set_instance_transform(cursor, Transform3D(flash_basis, c_pos))
+		mm.set_instance_color(cursor, glint["flash_col"])
+		cursor += 1
+
+	# 2. Ballistic velocity-aligned flying sparks
+	for sp in _mineral_sparks:
+		var t := clampf(float(sp["age"]) / maxf(0.01, float(sp["ttl"])), 0.0, 1.0)
+		var fade := 1.0 - t * t
+		var vel: Vector3 = sp["vel"]
+		var speed := vel.length()
+		var dir := (vel / speed) if speed > 0.05 else Vector3.UP
+		var up_ref := Vector3.RIGHT if absf(dir.y) > 0.96 else Vector3.UP
+		var sx := up_ref.cross(dir).normalized()
+		var sy := dir.cross(sx).normalized()
+		var w := float(sp["width"]) * (1.0 - 0.45 * t)
+		var l := float(sp["length"]) * clampf(0.55 + speed * 0.14, 0.45, 1.35) * (1.0 - 0.35 * t)
+		var spark_basis := Basis(sx * w, sy * w, dir * l)
+		mm.set_instance_transform(cursor, Transform3D(spark_basis, sp["pos"]))
+		var col: Color = sp["col"]
+		mm.set_instance_color(cursor, Color(col.r, col.g, col.b, col.a * fade))
+		cursor += 1
+
+	mm.visible_instance_count = cursor
 
 # ---------------------------------------------------------------------------
 # Projection helpers

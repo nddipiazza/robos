@@ -50,6 +50,7 @@ func _run() -> void:
 	_test_sunblade_swings(sim, world, failures)
 	_test_shade_hero_models(sim, world, failures)
 	_test_expansion_vent_cover(sim, world, failures)
+	_test_mineral_harvest_sparks(sim, world, failures)
 	print(JSON.stringify({"map_vertices": baseline, "same_frame_reloads": 3, "army_units": 80, "body_batches": army_draws, "failures": failures}))
 	world.queue_free()
 	await process_frame
@@ -298,3 +299,36 @@ func _test_sunblade_swings(sim: Node, world: Node3D, failures: Array) -> void:
 		world.sync_3d_entities(selected, sim.TICK_DT)
 	if not rig.samples.is_empty() or (rig.has("trail") and rig.trail.visible):
 		failures.append("Sunblade trail did not fade after the swing")
+
+func _test_mineral_harvest_sparks(sim: Node, world: Node3D, failures: Array) -> void:
+	sim.load_scenario_dict({"paused": false, "decor": false, "map": {"width": 96, "height": 96}})
+	var _hub: Dictionary = sim.spawn_unit("colony_hub", 1, Vector2(36, 48))
+	var patch: Dictionary = sim.spawn_resource("crystal_field", Vector2(54, 48), 1500)
+	var worker: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(40, 48))
+	var selected: Array[int] = []
+	world.set_focus(patch.pos, 30.0)
+	sim.step_ticks(1)
+	sim.issue_command([worker.tag], "harvest", patch.pos, patch.tag)
+	world.sync_3d_entities(selected, sim.TICK_DT, 1)
+	if world.visible_mineral_spark_count() != 0:
+		failures.append("Approaching worker emitted mineral sparks before reaching the crystal patch")
+		return
+	var saw_sparks := false
+	for _t in range(260):
+		sim.step_ticks(1)
+		world.anim_time += sim.TICK_DT
+		world.sync_3d_entities(selected, sim.TICK_DT, 1)
+		if float(worker.get("harvest_timer", 0.0)) > 0.0 and int(worker.get("cargo_amount", 0)) == 0:
+			if world.visible_mineral_spark_count() >= 3:
+				saw_sparks = true
+				break
+	if not saw_sparks:
+		failures.append("Actively mining worker did not emit batched 3D mineral sparks")
+		return
+	sim.issue_command([worker.tag], "stop")
+	for _t2 in range(45):
+		sim.step_ticks(1)
+		world.anim_time += 0.02
+		world.sync_3d_entities(selected, 0.02, 1)
+	if world.visible_mineral_spark_count() != 0:
+		failures.append("Mineral sparks did not fade out after worker stopped harvesting")
