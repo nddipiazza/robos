@@ -76,7 +76,8 @@ static func match_setup(sim: Node) -> Array:
 static func compatibility_digest(sim: Node) -> String:
 	var definitions: Node = sim.get_node("/root/RTSData")
 	var map_id: String = sim.match_state.map_id
-	var data: Array = [VERSION, sim.skirmish_map_config(map_id), definitions.units, definitions.abilities, definitions.faction_info]
+	var data: Array = [VERSION, sim.skirmish_map_config(map_id), definitions.units, definitions.abilities, definitions.faction_info,
+		sim.CONSTRUCTION_WORK_REACH, sim.CONSTRUCTION_SHIFT_MIN_TICKS, sim.CONSTRUCTION_SHIFT_MAX_TICKS]
 	if sim.ladder_rules:
 		data.append([LadderRules.ID, LadderRules.MINERAL_STOCK, LadderRules.GAS_STOCK, LadderRules.UNITS,
 			sim.RIDGE_CHARGE_RANGE, sim.RIDGE_CHARGE_RADIUS, sim.RIDGE_CHARGE_DELAY_TICKS, sim.RIDGE_CHARGE_COOLDOWN_TICKS,

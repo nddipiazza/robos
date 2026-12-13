@@ -70,6 +70,9 @@ const INCOME_WINDOW := 60
 const CRYSTAL_LINE_RADIUS := 26.0
 const CRYSTAL_QUEUE_RECHECK_TICKS := TICK_RATE / 4
 const CONSTRUCTION_REFUND := 0.75
+const CONSTRUCTION_WORK_REACH := 1.8
+const CONSTRUCTION_SHIFT_MIN_TICKS := 13 * TICK_RATE / 2
+const CONSTRUCTION_SHIFT_MAX_TICKS := 17 * TICK_RATE / 2
 const REPAIR_HP_PER_SECOND := 12.0
 const AUTO_REPAIR_RADIUS := 8.0
 const MAX_RALLY_WAYPOINTS := 8
@@ -4768,10 +4771,9 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 			u.path.clear()
 			return
 		s_unit["builder_tag"] = u.tag
-		var dist = _edge_distance(u, s_unit)
-		if dist <= 1.8:
-			u["vel"] = Vector2.ZERO
-			u["facing"] = (s_unit["pos"] - u["pos"]).angle()
+		if _edge_distance(u, s_unit) <= CONSTRUCTION_WORK_REACH:
+			u.vel = Vector2.ZERO
+			u.facing = (s_unit.pos - u.pos).angle()
 			if _advance_construction(s_unit, dt):
 				players[u["owner"]]["structures_built"] += 1
 				if ladder_rules and _qualifies_for_elimination(s_unit):
@@ -4782,8 +4784,45 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 				u["orders"].pop_front()
 				if s_unit.is_extractor and u.orders.is_empty() and not worker_rally_resource(u.owner, s_unit.tag).is_empty():
 					issue_command([u.tag], "harvest", s_unit.pos, s_unit.tag)
+			elif u.unit_type == "pioneer":
+				_shift_construction_position(u, s_unit, order, dt)
 		else:
-			_approach_target(u, s_unit["pos"], dt)
+			order.erase("work_station")
+			_approach_target(u, s_unit.pos, dt)
+
+func _shift_construction_position(worker: Dictionary, site: Dictionary, order: Dictionary, dt: float) -> void:
+	if not worker.path.is_empty():
+		worker.path.clear()
+	var next_shift := int(order.get("next_work_shift", -1))
+	if tick >= next_shift:
+		# Derive the random choices locally so construction motion doesn't
+		# consume the streams used by combat or scenario events.
+		var shift_rng := RandomNumberGenerator.new()
+		shift_rng.seed = hash([rng_seed, worker.tag, site.tag, tick])
+		order["next_work_shift"] = tick + shift_rng.randi_range(CONSTRUCTION_SHIFT_MIN_TICKS, CONSTRUCTION_SHIFT_MAX_TICKS)
+		if next_shift < 0:
+			return
+		order.erase("work_station")
+		var position: Vector2 = worker.pos
+		var center: Vector2 = site.pos
+		var angle := (position - center).angle()
+		var station_radius: float = worker.radius + site.radius + 1.2
+		var direction := -1.0 if shift_rng.randi_range(0, 1) == 0 else 1.0
+		for offset in [PI / 4.0, -PI / 4.0, PI / 8.0, -PI / 8.0]:
+			var point := center + Vector2.from_angle(angle + offset * direction) * station_radius
+			if _map_clamped_position(point, worker.radius).is_equal_approx(point) and _has_clear_line_of_walk(position, point, worker.radius):
+				order["work_station"] = point
+				order["work_shift_end"] = tick + 2 * TICK_RATE
+				break
+	if not order.has("work_station"):
+		return
+	var offset: Vector2 = order.work_station - worker.pos
+	if tick >= int(order.work_shift_end) or offset.length_squared() < 0.01:
+		order.erase("work_station")
+		return
+	var speed := effective_move_speed(worker) * 0.65
+	worker.vel = offset.limit_length(speed * dt) / dt
+	worker.facing = offset.angle()
 
 func _clear_build_footprint(builder: Dictionary, order: Dictionary, point: Vector2, radius: float) -> bool:
 	var occupants := query_units_in_radius(point, radius).filter(func(unit):

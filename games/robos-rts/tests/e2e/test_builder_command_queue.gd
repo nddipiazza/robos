@@ -15,6 +15,7 @@ func _run() -> void:
 	sim = root.get_node("SimEngine")
 	root.get_node("RTSCommanderAI").configure_from_scenario([])
 	_test_automatic_queue()
+	_test_construction_movement()
 	_test_worker_tasks()
 	_test_gather_after_build()
 	_test_mixed_selection()
@@ -56,6 +57,44 @@ func _test_automatic_queue() -> void:
 	_check(site.build_progress == 1.0 and _site(SECOND_SITE).get("build_progress", 0) == 1.0, "Both buildings finish before movement")
 	_check(worker.orders.is_empty() and worker.pos.distance_to(ATTACK_TO) < 2.0, "Deferred movement and attack-move eventually execute")
 	_check(sim.issue_command([worker.tag], "move", MOVE_TO).ok and worker.orders.size() == 1, "Idle Pioneer keeps normal immediate movement")
+
+func _test_construction_movement() -> void:
+	var first := _construction_trace(42)
+	_check(first == _construction_trace(42), "A seed reproduces the builder's work movements")
+	_check(first != _construction_trace(501), "A different seed changes when or where the builder moves")
+	_check(first.any(func(point): return point.distance_squared_to(first[0]) > 1.0), "A working Pioneer moves to another spot around the foundation")
+	var constrained := _construction_trace(42, true)
+	_check(constrained.all(func(point): return point.is_equal_approx(constrained[0])), "A Pioneer stays in place when both sides are blocked")
+
+func _construction_trace(seed: int, constrained: bool = false) -> Array[Vector2]:
+	var map := {"width": 96, "height": 80}
+	if constrained:
+		map["obstacles"] = [
+			{"x": 27, "y": 25, "w": 13, "h": 3.1},
+			{"x": 27, "y": 31.9, "w": 13, "h": 3.1},
+		]
+	sim.load_scenario_dict({"seed": seed, "paused": true, "map": map})
+	var worker: Dictionary = sim.spawn_unit("pioneer", 1, SITE - Vector2(4, 0))
+	if not _check(sim.issue_command([worker.tag], "build_silo", SITE).ok, "The worker accepts the movement test's build site"):
+		return [worker.pos]
+	sim.step_ticks(2)
+	var site := _site(SITE)
+	if not _check(not site.is_empty(), "The movement test's foundation was placed"):
+		return [worker.pos]
+	var positions: Array[Vector2] = [worker.pos]
+	var clearance: float = worker.radius + site.radius
+	var build_ticks := ceili(site.build_total_time * sim.TICK_RATE)
+	var shift_inside_reach := true
+	for _tick in range(build_ticks - 2):
+		sim.step_ticks(1)
+		var radius: float = worker.pos.distance_to(SITE)
+		shift_inside_reach = shift_inside_reach and radius >= clearance - 0.01 and radius <= clearance + sim.CONSTRUCTION_WORK_REACH
+		positions.append(worker.pos)
+	_check(shift_inside_reach, "The worker stays clear of the footprint and within construction reach")
+	_check(site.build_progress < 1.0, "The building does not finish early while the worker moves")
+	sim.step_ticks(1)
+	_check(site.build_progress == 1.0, "The builder finishes on time whether or not there is space to move")
+	return positions
 
 func _test_mixed_selection() -> void:
 	var worker := _fixture()
@@ -303,6 +342,7 @@ func _site(point: Vector2) -> Dictionary:
 			return unit
 	return {}
 
-func _check(ok: bool, message: String) -> void:
+func _check(ok: bool, message: String) -> bool:
 	if not ok:
 		failures.append(message)
+	return ok
