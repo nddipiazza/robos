@@ -39,11 +39,6 @@ def release_shift(context):
     assert not menu_state(context)["pending_ability"]
 
 
-@when("the commander clicks the idle production button")
-def click_idle_production(context):
-    click(context, 67, 818)
-
-
 @then("both Nest rally routes are reset")
 def reset_rallies(context):
     nest = brood_nest(context)

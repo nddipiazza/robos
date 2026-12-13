@@ -23,6 +23,7 @@ func _run() -> void:
 		await process_frame
 	_test_bunker()
 	_test_command_card()
+	_test_left_selection_controls()
 	_test_structure_card_rows()
 	_test_rally_during_construction()
 	_test_group_research_modules()
@@ -123,6 +124,37 @@ func _test_command_card() -> void:
 	sim.players[1].aether = 1000
 	_click_card(_card_button("train_howitzer"))
 	_check(workshop.production_queue.size() == 1, "The same button queues the unit once both resources are available")
+
+func _test_left_selection_controls() -> void:
+	sim.load_scenario_dict({"paused": true, "decor": false, "map": {"width": 112, "height": 80}})
+	var first: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(24, 32))
+	var second: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(28, 32))
+	var busy: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(32, 32))
+	var rifleman: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(36, 32))
+	var hall: Dictionary = sim.spawn_unit("muster_hall", 1, Vector2(44, 32))
+	sim.issue_command([busy.tag], "move", Vector2(32, 42))
+	var idle_center: Vector2 = battle.IDLE_BTN.get_center()
+	var army_center: Vector2 = battle.ALL_ARMY_BTN.get_center()
+	_check(idle_center.x < army_center.x and idle_center.x >= battle.MINIMAP.position.x and army_center.x <= battle.MINIMAP.end.x,
+		"Idle Workers and Select All Army share the left strip above the minimap")
+	battle.selected_tags.clear()
+	_click(MOUSE_BUTTON_LEFT, idle_center, false)
+	_check(battle.selected_tags == [first.tag], "Clicking the leftmost button selects an idle worker")
+	_click(MOUSE_BUTTON_LEFT, idle_center, false, true)
+	_check(battle.selected_tags == [first.tag, second.tag], "Ctrl-click selects all idle workers and skips the busy worker")
+	_click(MOUSE_BUTTON_LEFT, army_center, false)
+	_check(battle.selected_tags == [rifleman.tag], "Clicking the adjacent button selects the army")
+	if battle.hud:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		_check(not battle._hud_hit(click, Vector2(1533, 818)) and not battle._hud_hit(click, Vector2(1623, 818)),
+			"The old right-side button locations contain no selection controls")
+	var comma := InputEventKey.new()
+	comma.keycode = KEY_COMMA
+	comma.pressed = true
+	battle._handle_hotkey(comma)
+	_check(battle.selected_tags == [hall.tag], "Comma still finds idle production")
 
 func _test_structure_card_rows() -> void:
 	sim.load_scenario_dict({"ruleset": battle.LadderRules.ID, "paused": true, "decor": false,
@@ -414,12 +446,13 @@ func _click_bunker(bunker: Dictionary, shift: bool) -> void:
 	else:
 		battle._issue_smart_right_click(bunker.pos, shift)
 
-func _click(button: MouseButton, point: Vector2, shift: bool) -> void:
+func _click(button: MouseButton, point: Vector2, shift: bool, ctrl: bool = false) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = button
 	event.position = point
 	event.pressed = true
 	event.shift_pressed = shift
+	event.ctrl_pressed = ctrl
 	battle._unhandled_input(event)
 
 func _check(condition: bool, label: String) -> void:

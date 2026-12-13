@@ -24,9 +24,8 @@ const CARD_ORIGIN := Vector2(1560.0, 862.0)
 const CARD_BTN := 64.0
 const CARD_GAP := 6.0
 const TOP_HUD_STRIP_Y := 794.0
-const IDLE_PRODUCTION_BTN := Rect2(26.0, 798.0, 82.0, 40.0)
-const IDLE_BTN := Rect2(1492.0, 798.0, 82.0, 40.0)
-const ALL_ARMY_BTN := Rect2(1582.0, 798.0, 82.0, 40.0)
+const IDLE_BTN := Rect2(26.0, 798.0, 82.0, 40.0)
+const ALL_ARMY_BTN := Rect2(116.0, 798.0, 82.0, 40.0)
 const HUD_TIMER_RECT := Rect2(1672.0, 798.0, 126.0, 40.0)
 const HUD_APM_RECT := Rect2(1806.0, 798.0, 98.0, 40.0)
 const REPLAY_BAR_RECT := Rect2(304.0, 798.0, 994.0, 40.0)
@@ -1202,10 +1201,6 @@ func _hud_hit(mb: InputEventMouseButton, mpos: Vector2) -> bool:
 			_select_all_army(mb.shift_pressed, true)
 		return true
 	if HUD_TIMER_RECT.has_point(mpos) or HUD_APM_RECT.has_point(mpos):
-		return true
-	if left and IDLE_PRODUCTION_BTN.has_point(mpos) and not idle_producers().is_empty():
-		_record_ui_action()
-		_select_idle_production(mb.ctrl_pressed or mb.meta_pressed)
 		return true
 
 	if (left or right) and hud and not hud_hidden and observer_player < 0 and selected_tags.size() == 1:

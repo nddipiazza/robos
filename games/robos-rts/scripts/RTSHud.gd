@@ -77,8 +77,7 @@ func _draw() -> void:
 	_draw_faction_label()
 	_draw_banner()
 	_draw_messages()
-	_draw_bottom_right_top_strip()
-	_draw_idle_production_button()
+	_draw_battle_strip()
 	_draw_group_tabs()
 	_speed_region = Rect2()
 	_draw_bottom_panel()
@@ -617,7 +616,7 @@ func _draw_caption() -> void:
 		draw_string(cap_font, Vector2(x, proof_y), GameControlServer.bdd_proof_text, HORIZONTAL_ALIGNMENT_CENTER, width, 16, Color("#8ff2ae"))
 
 # ---------------------------------------------------------------------------
-# Bottom-right top strip (Idle Workers, All Army, Match Timer, APM) & groups
+# Selection controls, match stats, and control groups
 # ---------------------------------------------------------------------------
 func _fmt_match_clock(sec: float) -> String:
 	var s := maxi(0, int(sec))
@@ -643,10 +642,9 @@ func _draw_army_emblem(c: Vector2, col: Color) -> void:
 	draw_line(c + Vector2(-3.5, 5.5), c + Vector2(0.0, 1.5), col, 1.5)
 	draw_line(c + Vector2(0.0, 1.5), c + Vector2(3.5, 5.5), col, 1.5)
 
-func _draw_bottom_right_top_strip() -> void:
+func _draw_battle_strip() -> void:
 	var hover: Vector2 = main.hover_pos()
 
-	# 1. Idle Workers Button
 	var idle: Array[Dictionary] = main.display_idle_workers()
 	var idle_count := idle.size()
 	var r_idle: Rect2 = main.IDLE_BTN
@@ -663,7 +661,6 @@ func _draw_bottom_right_top_strip() -> void:
 	draw_line(hat + Vector2(0, -8), hat + Vector2(0, -2), idle_accent, 2.0, true)
 	_text_r(r_idle.end.x - 10.0, r_idle.position.y + 27.0, str(idle_count), 20, idle_accent)
 
-	# 2. All Army Button
 	var army: Array[Dictionary] = main.army_units()
 	var army_count := army.size()
 	var sel_arr: Array = main.selected_tags
@@ -678,7 +675,6 @@ func _draw_bottom_right_top_strip() -> void:
 	_draw_army_emblem(r_army.position + Vector2(20.0, 20.0), army_accent)
 	_text_r(r_army.end.x - 10.0, r_army.position.y + 27.0, str(army_count), 20, army_accent)
 
-	# 3. Match Timer Readout
 	var r_timer: Rect2 = main.HUD_TIMER_RECT
 	_frame(r_timer, 0.94)
 	if r_timer.has_point(hover):
@@ -692,7 +688,6 @@ func _draw_bottom_right_top_strip() -> void:
 	draw_circle(cc, 1.5, C_TEXT)
 	_text_r(r_timer.end.x - 10.0, r_timer.position.y + 27.0, _fmt_match_clock(SimEngine.sim_time), 20, C_TEXT)
 
-	# 4. APM Meter
 	var apm: Dictionary = main.apm_stats()
 	var cur_apm := int(apm.get("current", 0))
 	var buckets: Array = apm.get("buckets", [])
@@ -725,26 +720,6 @@ func group_tab_rects() -> Dictionary:
 		var g: int = main.CONTROL_GROUP_KEYS[i]
 		out[g] = Rect2(main.SEL_PANEL.position.x + float(i) * 78.0, main.HUD_TOP - 38.0, 72.0, 30.0)
 	return out
-
-func _draw_idle_production_button() -> void:
-	var idle: Array = main.idle_producers()
-	if idle.is_empty():
-		return
-	var r: Rect2 = main.IDLE_PRODUCTION_BTN
-	_frame(r, 0.94)
-	draw_rect(r, C_GOLD, false, 2.0 if r.has_point(main.hover_pos()) else 1.5)
-	var center := r.position + Vector2(20, 20)
-	var factory := PackedVector2Array([
-		center + Vector2(-11, 9), center + Vector2(-11, -9), center + Vector2(-7, -9),
-		center + Vector2(-7, -1), center + Vector2(1, -6), center + Vector2(1, -1),
-		center + Vector2(10, -6), center + Vector2(10, 9),
-	])
-	draw_colored_polygon(factory, Color(C_GOLD, 0.18))
-	factory.append(factory[0])
-	draw_polyline(factory, C_GOLD, 1.6, true)
-	for x in [-7.0, 0.0]:
-		draw_line(center + Vector2(x, 4), center + Vector2(x + 3.0, 4), C_GOLD, 1.5, true)
-	_text_r(r.end.x - 10.0, r.position.y + 27.0, str(idle.size()), 20, C_GOLD)
 
 func _draw_group_tabs() -> void:
 	if SimEngine.replay_playing:
@@ -2303,21 +2278,11 @@ func _draw_tooltip() -> void:
 			_text(r.position + Vector2(14, 138), "Alt + Shift + number or click   ·   Add and steal", 16)
 			_text(r.position + Vector2(14, 160), "Double tap / click: center camera", 16, C_MUTED)
 			return
-	var production_button: Rect2 = main.IDLE_PRODUCTION_BTN
-	if production_button.has_point(hover):
-		var count := (main.idle_producers() as Array).size()
-		if count > 0:
-			var bottom: float = main.HERO_CARD_RECT.position.y if main.coop_hero_seat() > 0 else production_button.position.y
-			var rt := Rect2(production_button.position.x, bottom - 104.0, 368.0, 96.0)
-			_frame(rt, 0.97)
-			_text(rt.position + Vector2(14, 26), "Idle production  (%d)" % count, 18, C_GOLD)
-			_text(rt.position + Vector2(14, 52), "Click or [,]   ·   Select & focus next idle producer", 15)
-			_text(rt.position + Vector2(14, 76), "Ctrl + Click or Ctrl + [,]   ·   Select all", 15, C_MUTED)
-			return
 	var r_idle_tip: Rect2 = main.IDLE_BTN
 	if r_idle_tip.has_point(hover):
 		var ic := (main.display_idle_workers() as Array).size()
-		var rt := Rect2(r_idle_tip.position.x - 40.0, r_idle_tip.position.y - 104.0, 340.0, 96.0)
+		var bottom: float = main.HERO_CARD_RECT.position.y if main.coop_hero_seat() > 0 else r_idle_tip.position.y
+		var rt := Rect2(r_idle_tip.position.x, bottom - 104.0, 340.0, 96.0)
 		_frame(rt, 0.97)
 		_text(rt.position + Vector2(14, 26), "Idle Workers  (%d)" % ic, 18, C_GOLD)
 		_text(rt.position + Vector2(14, 52), "Click or [.]   ·   Select & focus next idle worker", 15)
@@ -2326,7 +2291,8 @@ func _draw_tooltip() -> void:
 	var r_army_tip: Rect2 = main.ALL_ARMY_BTN
 	if r_army_tip.has_point(hover):
 		var ac := (main.army_units() as Array).size()
-		var rt := Rect2(r_army_tip.position.x - 100.0, r_army_tip.position.y - 126.0, 368.0, 118.0)
+		var bottom: float = main.HERO_CARD_RECT.position.y if main.coop_hero_seat() > 0 else r_army_tip.position.y
+		var rt := Rect2(r_army_tip.position.x, bottom - 126.0, 368.0, 118.0)
 		_frame(rt, 0.97)
 		_text(rt.position + Vector2(14, 26), "Select All Army  (%d units)" % ac, 18, C_GOLD)
 		_text(rt.position + Vector2(14, 52), "Click or [F2]   ·   Select all combat units", 15)
@@ -2417,7 +2383,7 @@ func _draw_tooltip() -> void:
 		h += 26.0
 	h += 12.0
 	var card_right: float = main.CARD_ORIGIN.x + 5.0 * main.CARD_BTN + 4.0 * main.CARD_GAP
-	var strip_top: float = (main.IDLE_BTN as Rect2).position.y
+	var strip_top: float = (main.HUD_TIMER_RECT as Rect2).position.y
 	var r := Rect2(card_right - w, strip_top - 10.0 - h, w, h)
 	draw_rect(Rect2(r.position + Vector2(3, 3), r.size), Color(0, 0, 0, 0.45))
 	draw_rect(r, Color("#10141a", 0.97))

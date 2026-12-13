@@ -55,7 +55,7 @@ Feature: Tactical commands and camera options
       """
     When the commander presses "Comma"
     Then the commander has selected "nest"
-    When the commander clicks the idle production button
+    When the commander presses "Comma"
     Then the commander has selected "hall"
     When the commander presses "Ctrl+Comma"
     Then the commander has selected "nest,hall"

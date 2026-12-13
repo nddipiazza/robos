@@ -413,7 +413,7 @@ The direct checks cover all slots, box selection, structures, ownership, destroy
 
 ![Control group tabs above the selection panel and the idle worker button at the left]({{ '/assets/images/robos-rts/12-control-groups-idle-workers.jpg' | relative_url }}){: .robos-zoomable-img }
 
-*Control group slots sit above the selection panel. The idle worker button at the left appears only while a Pioneer has nothing to do; **.** selects the next one.*
+*Control group slots sit above the selection panel. Idle Workers and Select All Army sit above the minimap. Press **.** to select the next idle worker.*
 
 ### Commands, costs and tooltips
 
