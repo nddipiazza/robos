@@ -44,7 +44,7 @@ var units: Dictionary = {
 	"basalt_debris": {
 		"id": "basalt_debris",
 		"name": "Collapsed Basalt",
-		"blurb": "Fractured basalt rockfall blocking a causeway or expansion site. Force-attack to clear.",
+		"blurb": "Destructible basalt rockfall blocking a causeway or expansion site.",
 		"faction": "relic",
 		"is_structure": true,
 		"is_destructible_rock": true,

@@ -1186,11 +1186,16 @@ func player_won(player_id: int) -> bool:
 func is_hostile_contact(player: int, unit: Dictionary) -> bool:
 	if is_coop():
 		if bool(unit.get("is_destructible_rock", false)):
-			return player == CoopMission.RAIDERS and _is_lane_rock(unit)
+			if player == CoopMission.RAIDERS:
+				return _is_lane_rock(unit)
+			return _auto_targets_expansion_rocks(player) and str(unit.get("id", "")).begins_with("exp_")
 		if unit.unit_type == "lantern_temple":
 			return player == 3
 		return player > 0 and unit.owner > 0 and ((player == 3) != (unit.owner == 3))
 	return unit.owner > 0 and unit.owner != player and int(unit.get("disguise_owner", -1)) != player
+
+func _auto_targets_expansion_rocks(player: int) -> bool:
+	return player in [1, 2] and is_coop() and match_state.get("auto_target_expansion_rocks", true)
 
 func _is_lane_rock(unit: Dictionary) -> bool:
 	return bool(unit.get("is_destructible_rock", false)) and str(unit.get("id", "")).ends_with("_lane_rock")
@@ -3294,13 +3299,14 @@ func query_units_in_radius(center: Vector2, radius: float, exclude_owner: int = 
 		return result
 
 	var coop_scan := hostile_only and is_coop()
+	var expansion_rocks := coop_scan and _auto_targets_expansion_rocks(exclude_owner)
 	for owner_id in _spatial_by_owner:
 		if owner_id == exclude_owner:
 			continue
-		# Raiders still scan the neutral lane rocks and the temple. Keep the
-		# contact check at the call site for disguises and exceptional targets.
+		# Check the neutral buckets when looking for lane or expansion rocks.
 		if hostile_only and (not coop_scan or exclude_owner != CoopMission.RAIDERS):
-			if owner_id <= 0 or (coop_scan and owner_id != CoopMission.RAIDERS):
+			var neutral_rock_owner: bool = expansion_rocks and owner_id in [0, 4]
+			if not neutral_rock_owner and (owner_id <= 0 or (coop_scan and owner_id != CoopMission.RAIDERS)):
 				continue
 		var ob: Array = _spatial_owner_bounds[owner_id]
 		var oreach := radius + float(_spatial_owner_max_radius[owner_id])
@@ -6543,8 +6549,10 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 	var radius: float = u.radius
 
 	var candidates = query_units_in_radius(u["pos"], scan_radius, u["owner"], true)
+	var expansion_rocks := _auto_targets_expansion_rocks(owner)
 	var best: Dictionary = {}
 	var best_score: float = -999999.0
+	var best_priority_class := -1
 
 	for c in candidates:
 		# Optional monuments are deliberate targets and never interrupt attack-move.
@@ -6573,9 +6581,10 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 					if c.attributes.has(attr):
 						priority += float(preferences[attr])
 			score = priority + float(c.get("target_priority", 0)) - d_edge * 2.5 - (c.hp / c.max_hp) * 10.0
-		# The score is independent of eligibility. In a swarm, most contacts
-		# lose on priority without needing weapon, pursuit or visibility checks.
-		if not (score > best_score) or not is_hostile_contact(owner, c):
+		# Expansion rocks are a fallback. A valid hostile wins even if the rock is closer.
+		var priority_class := 0 if expansion_rocks and c.get("is_destructible_rock", false) else 1
+		if priority_class < best_priority_class or (priority_class == best_priority_class and score <= best_score) \
+				or not is_hostile_contact(owner, c):
 			continue
 		var candidate_weapon := air_weapon if use_air_weapon else wpn
 		if not _can_hit_with_weapon(u, candidate_weapon, c):
@@ -6601,6 +6610,7 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 			continue
 		if u.unit_type == "howitzer_emplaced" and RTSCommanderAI.controls_howitzers(owner) and not _howitzer_splash_is_safe(u, c, wpn):
 			continue
+		best_priority_class = priority_class
 		best_score = score
 		best = c
 
