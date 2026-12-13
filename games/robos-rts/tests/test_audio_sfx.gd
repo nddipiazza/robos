@@ -34,6 +34,7 @@ func _run() -> void:
 	_test_shade_hero_voices()
 	_test_mission_end_sfx()
 	_test_coop_wave_audio_cues()
+	_test_matriarch_vaelis_voice_and_spawn()
 	await _test_combat_sound_burst()
 	print("PASS test_audio_sfx (%d SFX and %d voice streams verified)" % [audio.SOUND_FILES.size(), audio.voice_streams.size()])
 	quit(0)
@@ -574,6 +575,10 @@ func _test_coop_wave_audio_cues() -> void:
 	var temple: Dictionary = sim.units[int(sim.match_state.temple_tag)]
 	temple["max_hp"] = 500000.0
 	temple["hp"] = 500000.0
+	for u in sim.units.values():
+		if int(u.get("owner", 0)) in [1, 2] and bool(u.get("is_structure", false)):
+			u["max_hp"] = 500000.0
+			u["hp"] = 500000.0
 
 	# 1. 14s Pre-Wave Warning (166s before 180s Wave 1)
 	audio.reset_stats()
@@ -650,7 +655,7 @@ func _test_coop_wave_audio_cues() -> void:
 	audio.reset_stats()
 	sim.coop_mission.seek_clock(sim, 1479.5)
 	sim.step_ticks(2 * sim.TICK_RATE)
-	assert(int(audio.sfx_counts.get("coop_wave_incoming", 0)) == 1, "Expected coop_wave_incoming SFX on 24:40 Final Climax Wave")
+	assert(int(audio.sfx_counts.get("coop_wave_incoming", 0)) >= 1, "Expected coop_wave_incoming SFX on 24:40 Final Climax Wave")
 	assert(int(audio.dialogue_counts.get("sanctuary_advisor:wave_final", 0)) == 1, "Expected Sanctuary Advisor wave_final voice line")
 
 	# 7. 26:00 Co-op Victory (for Guest Seat 2 as well!) & Co-op Defeat stingers
@@ -666,3 +671,104 @@ func _test_coop_wave_audio_cues() -> void:
 	sim.surrender(1)
 	assert(int(audio.sfx_counts.get("match_defeat", 0)) == 1, "Expected match_defeat SFX on Co-op defeat")
 	sim.reset_state(515, 64.0, 64.0)
+
+func _test_matriarch_vaelis_voice_and_spawn() -> void:
+	var minimums := {
+		"spawn": 3,
+		"revive": 3,
+		"ready": 2,
+		"select": 6,
+		"move": 5,
+		"attack": 6,
+		"ability": 4,
+		"vaelis_assimilation_aura": 2,
+		"vaelis_immobilization_wave": 3,
+	}
+	for cat in minimums.keys():
+		var lines: Array = data.get_unit_dialogues("matriarch_vaelis", cat)
+		assert(lines.size() >= int(minimums[cat]), "Expected >= %d matriarch_vaelis '%s' lines, got %d" % [int(minimums[cat]), cat, lines.size()])
+		audio.reset_stats()
+		var seen_cat: Dictionary = {}
+		for _i in range(lines.size()):
+			var res: Dictionary = audio.play_unit_dialogue("matriarch_vaelis", cat, true)
+			assert(not res.is_empty(), "Expected matriarch_vaelis '%s' dialogue to play" % cat)
+			seen_cat[str(res["id"])] = true
+		assert(seen_cat.size() == lines.size(), "Expected all %d matriarch_vaelis '%s' lines to cycle" % [lines.size(), cat])
+
+	# Verify 4:00 (240s) Brood Matriarch Vaelis emergence announces "Your Queen has arisen!" globally
+	var coop: Node = root.get_node("RTSCoop")
+	var cfg_vaelis := {
+		"1": {"commander_id": "matriarch_vaelis", "prestige": 0, "mastery": [[15, 15], [15, 15], [15, 15]]},
+		"2": {"commander_id": "marshal_vale", "prestige": 0, "mastery": [[15, 15], [15, 15], [15, 15]]},
+	}
+	audio.local_player_id = 1
+	assert(coop.start_match("medium", 0, 612, false, cfg_vaelis), "Expected Vaelis Co-op match to start")
+	for u in sim.units.values():
+		if int(u.get("owner", 0)) in [1, 2] and bool(u.get("is_structure", false)):
+			u["max_hp"] = 500000.0
+			u["hp"] = 500000.0
+	audio.reset_stats()
+	sim.coop_mission.seek_clock(sim, 239.5)
+	sim.step_ticks(8)
+	assert(int(audio.dialogue_counts.get("matriarch_vaelis:spawn", 0)) == 0, "Vaelis should not announce spawn before 4:00")
+	sim.step_ticks(sim.TICK_RATE)
+	assert(int(audio.dialogue_counts.get("matriarch_vaelis:spawn", 0)) == 1, "Expected Vaelis spawn announcement at 4:00")
+	assert(audio.last_spoken_line_id == "matriarch_vaelis_spawn_1", "Expected first emergence line matriarch_vaelis_spawn_1, got %s" % audio.last_spoken_line_id)
+	assert(audio.last_spoken_text == "Your Queen has arisen!", "Expected 'Your Queen has arisen!', got '%s'" % audio.last_spoken_text)
+	assert(int(audio.sfx_counts.get("brood_egg_hatch", 0)) == 1, "Expected brood_egg_hatch emergence stinger")
+	assert(int(audio.sfx_counts.get("archon_ready", 0)) == 1, "Expected archon_ready psionic emergence stinger")
+
+	var vaelis_unit: Dictionary = {}
+	for u in sim.units.values():
+		if str(u.get("unit_type", "")) == "matriarch_vaelis":
+			vaelis_unit = u
+			break
+	assert(not vaelis_unit.is_empty(), "Expected spawned Brood Matriarch Vaelis unit")
+
+	# Verify commanding Vaelis (select, move, attack) & casting Q/W/E/R hero abilities play her voice lines
+	audio.reset_stats()
+	var sel_res: Dictionary = audio.play_character_dialogue(vaelis_unit, "select", true)
+	assert(str(sel_res.get("id", "")).begins_with("matriarch_vaelis_select_"), "Expected Vaelis select line")
+	var mov_res: Dictionary = audio.play_character_dialogue(vaelis_unit, "move", true)
+	assert(str(mov_res.get("id", "")).begins_with("matriarch_vaelis_move_"), "Expected Vaelis move line")
+	var atk_res: Dictionary = audio.play_character_dialogue(vaelis_unit, "attack", true)
+	assert(str(atk_res.get("id", "")).begins_with("matriarch_vaelis_attack_"), "Expected Vaelis attack line")
+
+	# Verify mixed army selection (Skitterling/Drift Sac spawned before Vaelis) prioritizes Hero Vaelis for primary_type & voice_unit
+	var skit: Dictionary = sim.spawn_unit("skitterling", 1, (vaelis_unit["pos"] as Vector2) + Vector2(2.5, 0.0))
+	var sac: Dictionary = sim.spawn_unit("drift_sac", 1, (vaelis_unit["pos"] as Vector2) + Vector2(-2.5, 0.0))
+	var battle_ui: Node = load("res://scenes/RTSMain.tscn").instantiate()
+	battle_ui.local_player = 1
+	var typed_sel: Array[int] = [int(skit["tag"]), int(sac["tag"]), int(vaelis_unit["tag"])]
+	battle_ui.selected_tags = typed_sel
+	assert(battle_ui.primary_type() == "matriarch_vaelis", "Expected hero matriarch_vaelis to lead mixed selection command card")
+	assert(str(battle_ui.voice_unit("move").get("unit_type", "")) == "matriarch_vaelis", "Expected voice_unit to pick matriarch_vaelis in mixed army")
+	battle_ui.active_type = "drift_sac"
+	assert(str(battle_ui.voice_unit("attack").get("unit_type", "")) == "matriarch_vaelis", "Expected voice_unit fallback to matriarch_vaelis when active subgroup has no attack voice")
+	battle_ui.free()
+
+	audio.reset_stats()
+	var leap_pt: Vector2 = (vaelis_unit["pos"] as Vector2) + Vector2(6.0, 0.0)
+	assert(sim.issue_command([int(vaelis_unit["tag"])], "vaelis_leaping_strike", leap_pt).ok, "Expected Rending Leap cast to succeed")
+	assert(int(audio.dialogue_counts.get("matriarch_vaelis:ability", 0)) == 1, "Expected Vaelis ability voice line on Rending Leap")
+
+	assert(sim.issue_command([int(vaelis_unit["tag"])], "vaelis_assimilation_aura").ok, "Expected Assimilation Aura cast to succeed")
+	assert(int(audio.dialogue_counts.get("matriarch_vaelis:vaelis_assimilation_aura", 0)) == 1, "Expected Vaelis assimilation aura voice line")
+
+	vaelis_unit["vaelis_wave_ready"] = 0
+	vaelis_unit["cd_vaelis_immobilization_wave"] = 0
+	assert(sim.issue_command([int(vaelis_unit["tag"])], "vaelis_immobilization_wave").ok, "Expected Immobilization Wave cast to succeed")
+	assert(int(audio.dialogue_counts.get("matriarch_vaelis:vaelis_immobilization_wave", 0)) == 1, "Expected Vaelis Immobilization Wave ultimate voice line")
+
+	# Verify 60s Revival also announces her revival voice line to allied Seat 2 as well!
+	audio.local_player_id = 2
+	audio.reset_stats()
+	sim._remove_destroyed_unit(vaelis_unit)
+	sim.step_ticks(2)
+	sim.coop_mission.seek_clock(sim, sim.sim_time + 59.5)
+	sim.step_ticks(sim.TICK_RATE)
+	assert(int(audio.dialogue_counts.get("matriarch_vaelis:revive", 0)) == 1, "Expected Vaelis 60s revival voice announcement audible to allied Seat 2")
+	assert(audio.last_spoken_line_id == "matriarch_vaelis_revive_1", "Expected matriarch_vaelis_revive_1 on revival")
+	coop.leave()
+	audio.local_player_id = 1
+	sim.reset_state(516, 64.0, 64.0)

@@ -328,6 +328,13 @@ func _coop_lane_ping_points(text: String) -> Array[Vector2]:
 	return pts
 
 func _spawn_coop_wave_pings(text: String) -> void:
+	if text.begins_with("Brood Matriarch Vaelis has emerged") or text == "Brood Matriarch Vaelis has revived!":
+		for u in SimEngine.units.values():
+			if str(u.get("unit_type", "")) == "matriarch_vaelis" and float(u.get("hp", 0.0)) > 0.0:
+				var vpos: Vector2 = u.get("pos", Vector2(242.0, 238.0))
+				alerts.append({"pos": vpos, "ttl": 4.2, "max": 4.2, "kind": "hero_spawn"})
+				break
+		return
 	var is_drop: bool = (
 		text.find("Drop pods incoming") != -1
 		or text.find("drop transports inbound") != -1
@@ -718,6 +725,9 @@ func primary_type() -> String:
 		return ""
 	if active_type != "" and types.has(active_type):
 		return active_type
+	for ut in types:
+		if bool(RTSData.get_unit_def(ut).get("hero", false)):
+			return ut
 	return types[0]
 
 func primary_unit() -> Dictionary:
@@ -727,6 +737,26 @@ func primary_unit() -> Dictionary:
 		if not u.is_empty() and u["unit_type"] == pt:
 			return u
 	return {}
+
+func voice_unit(category: String = "select") -> Dictionary:
+	var pu := primary_unit()
+	if not pu.is_empty() and int(pu.get("owner", 0)) == local_player:
+		var p_prof: String = str(pu.get("hero_profile", pu.get("voice_profile", pu.get("unit_type", ""))))
+		if not RTSData.get_unit_dialogues(p_prof, category).is_empty():
+			return pu
+	var fallback: Dictionary = {}
+	for t in selected_tags:
+		var u: Dictionary = SimEngine.units.get(t, {})
+		if u.is_empty() or int(u.get("owner", 0)) != local_player:
+			continue
+		var u_prof: String = str(u.get("hero_profile", u.get("voice_profile", u.get("unit_type", ""))))
+		if RTSData.get_unit_dialogues(u_prof, category).is_empty():
+			continue
+		if bool(u.get("hero", false)) or bool(RTSData.get_unit_def(str(u.get("unit_type", ""))).get("hero", false)):
+			return u
+		if fallback.is_empty():
+			fallback = u
+	return fallback if not fallback.is_empty() else pu
 
 func selected_owned() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -780,9 +810,9 @@ func _select_tags(tags: Array) -> void:
 	active_type = ""
 	if not selected_tags.is_empty() and RTSAudio:
 		RTSAudio.play_ui("ui_select")
-		var pu := primary_unit()
-		if not pu.is_empty() and int(pu.get("owner", 0)) == local_player:
-			RTSAudio.play_character_dialogue(pu, "select")
+		var vu := voice_unit("select")
+		if not vu.is_empty() and int(vu.get("owner", 0)) == local_player:
+			RTSAudio.play_character_dialogue(vu, "select")
 	if not selected_tags.is_empty():
 		_record_ui_action()
 
@@ -1273,9 +1303,9 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, pick_typ
 			selected_tags.append(clicked["tag"])
 		if not selected_tags.is_empty() and RTSAudio:
 			RTSAudio.play_ui("ui_select")
-			var pu := primary_unit()
-			if not pu.is_empty() and int(pu.get("owner", 0)) == local_player:
-				RTSAudio.play_character_dialogue(pu, "select")
+			var vu1 := voice_unit("select")
+			if not vu1.is_empty() and int(vu1.get("owner", 0)) == local_player:
+				RTSAudio.play_character_dialogue(vu1, "select")
 		return
 
 	var box_units: Array[Dictionary] = []
@@ -1295,24 +1325,25 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, pick_typ
 			selected_tags.append(u["tag"])
 	if not selected_tags.is_empty() and RTSAudio:
 		RTSAudio.play_ui("ui_select")
-		var pu2 := primary_unit()
-		if not pu2.is_empty() and int(pu2.get("owner", 0)) == local_player:
-			RTSAudio.play_character_dialogue(pu2, "select")
+		var vu2 := voice_unit("select")
+		if not vu2.is_empty() and int(vu2.get("owner", 0)) == local_player:
+			RTSAudio.play_character_dialogue(vu2, "select")
 
 func _spawn_marker(pos: Vector2, kind: String, height: float = 0.1) -> void:
 	var duration := 5.0 if kind == "ping" else 0.7
 	click_markers.append({"pos": pos, "kind": kind, "ttl": duration, "max": duration, "height": height})
 	if RTSAudio:
-		var pu := primary_unit()
-		var own_unit := not pu.is_empty() and int(pu.get("owner", 0)) == local_player
 		if kind == "attack":
 			RTSAudio.play_ui("ui_command_attack")
-			if own_unit:
-				RTSAudio.play_character_dialogue(pu, "attack")
+			var vu_atk := voice_unit("attack")
+			if not vu_atk.is_empty() and int(vu_atk.get("owner", 0)) == local_player:
+				RTSAudio.play_character_dialogue(vu_atk, "attack")
 		elif kind in ["move", "gather", "rally", "patrol"]:
 			RTSAudio.play_ui("ui_command_move")
-			if own_unit and kind in ["move", "gather"]:
-				RTSAudio.play_character_dialogue(pu, "move")
+			if kind in ["move", "gather", "patrol"]:
+				var vu_mov := voice_unit("move")
+				if not vu_mov.is_empty() and int(vu_mov.get("owner", 0)) == local_player:
+					RTSAudio.play_character_dialogue(vu_mov, "move")
 
 func _spawn_attack_marker(target: Dictionary) -> void:
 	var height := 0.1
@@ -2605,8 +2636,14 @@ func _trigger_card_button(btn: Dictionary, shift: bool = false) -> void:
 			or (abil_id == "cancel_construction" and u.unit_type == primary_type()):
 			tags.append(u["tag"])
 	var result := _issue_player_command(tags, abil_id, Vector2.ZERO, 0, "", shift and abil_id in ["stop", "hold_position"])
-	if adef.get("attachment", false) and result.ok and RTSAudio:
-		RTSAudio.play_ui("ui_build_place")
+	if result.ok and RTSAudio:
+		if adef.get("attachment", false):
+			RTSAudio.play_ui("ui_build_place")
+		elif abil_id == "hold_position":
+			RTSAudio.play_ui("ui_command_move")
+			var vu_hold := voice_unit("move")
+			if not vu_hold.is_empty() and int(vu_hold.get("owner", 0)) == local_player:
+				RTSAudio.play_character_dialogue(vu_hold, "move")
 
 func _research_module_producer(selection: Array[Dictionary]) -> Dictionary:
 	for producer in selection:

@@ -1874,7 +1874,9 @@ static func step_tick(sim) -> void:
 						sr["hero_initial_spawned"] = true
 						sr["hero_respawn_tick"] = -1
 						sim.ability_triggered.emit(hero, "vaelis_spawn", spawn_pt)
-						sim.notice.emit(seat, "Brood Matriarch Vaelis has emerged from the Brood Nest!" if first_time else "Brood Matriarch Vaelis has revived!", "info")
+						var vaelis_notice: String = "Brood Matriarch Vaelis has emerged from the Brood Nest!" if first_time else "Brood Matriarch Vaelis has revived!"
+						for notify_seat in [1, 2]:
+							sim.notice.emit(notify_seat, vaelis_notice, "info")
 
 	# 2. Virulent Living Ground Healing Pulse + Skirmisher In-Combat Shield Regen (every 16 ticks = 0.25s)
 	if sim.tick % 16 == 0:

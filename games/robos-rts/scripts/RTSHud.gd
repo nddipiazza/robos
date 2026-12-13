@@ -1305,6 +1305,12 @@ func _draw_minimap_units() -> void:
 			var cross_col := Color(c_outer.r, c_outer.g, c_outer.b, cross_a)
 			for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				draw_line(ap + dir * 5.5, ap + dir * 11.5, cross_col, 2.2)
+		elif akind == "hero_spawn":
+			var h_outer := Color(0.84, 0.34, 1.0, (1.0 - t) * 0.96)
+			var th2 := fposmod(t + 0.48, 1.0)
+			var h_inner := Color(1.0, 0.84, 0.36, (1.0 - th2) * 0.86)
+			draw_arc(ap, 5.0 + t * 23.0, 0.0, TAU, 28, h_outer, 2.6, true)
+			draw_arc(ap, 4.0 + th2 * 17.0, 0.0, TAU, 24, h_inner, 1.9, true)
 		else:
 			draw_arc(ap, 5.0 + t * 16.0, 0.0, TAU, 24, Color(1.0, 0.25, 0.2, 1.0 - t), 2.0, true)
 	var attack_pins: Array[Vector2] = main.attack_pin_positions()

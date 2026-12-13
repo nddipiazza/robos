@@ -68,3 +68,9 @@ Omit `--headless` to exercise the gameplay camera's screen-to-world build target
 - `./capture_screenshots.py` regenerates `docs/assets/images/robos-rts` from the running game.
 - Naming: keep all names original; do not reintroduce names or terms from commercial RTS games.
 - For each new campaign map, check the starting base at gameplay zoom and test it with Starfall Command's actual footprints. Leave open worker routes to crystals and aether, space to build after reinforcements arrive, and clear paths from production buildings to the map's main exits.
+
+## Delivery & From-Source Launcher Availability
+
+- **Merge to `main` immediately**: As soon as a requested change or feature is verified by automated tests, immediately commit, rebase/merge onto `origin/main`, and push to `origin/main`. Never leave completed work stranded in uncommitted working trees or isolated worktrees/branches.
+- **Keep the `(From Source)` launcher ready to play**: The **`RobOS Starfall Command (From Source)`** Start Menu and Desktop shortcuts launch Godot directly against the primary `main` checkout (`games/robos-rts`). Always ensure the primary `main` checkout is updated to the latest commit and run `godot --headless --import --path games/robos-rts` when adding or updating assets so launching **RobOS Starfall Command (From Source)** immediately reflects all completed work.
+- **No huge files in Git**: Never commit large binaries, raw recordings, or `.rtsreplay.json` files.

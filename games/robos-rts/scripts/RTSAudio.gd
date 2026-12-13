@@ -160,7 +160,9 @@ const SOUND_FILES: Dictionary = {
 const SOUND_ALIASES: Dictionary = {
 	"gunfire": "rifle_fire",
 	"melee_attack": "claw_slash",
-	"melee_strike": "melee_hit"
+	"melee_strike": "melee_hit",
+	"surge_inject": "surge_activate",
+	"howitzer_fire": "mortar_fire"
 }
 
 const SOUND_VARIANTS: Dictionary = {
@@ -703,6 +705,7 @@ func reset_stats() -> void:
 	last_spoken_text = ""
 	recent_dialogues.clear()
 	_last_play_time_sec.clear()
+	_dialogue_cursors.clear()
 	_variant_cursors.clear()
 	_world_sound_window_ms = 0
 	_world_sounds_in_window = 0
@@ -714,6 +717,7 @@ func reset_stats() -> void:
 	_last_coop_cue_tick = -1
 	_last_coop_cue_text = ""
 	_last_coop_voice_tick = -1
+	_dialogue_cursors.erase("matriarch_vaelis:spawn")
 	_played_mission_end_campaign = null
 
 func play_character_dialogue(unit: Dictionary, category: String, force: bool = false) -> Dictionary:
@@ -1031,6 +1035,8 @@ func _on_projectile_fired(from_pos: Vector2, to_pos: Vector2, weapon_name: Strin
 
 func _on_ability_triggered(unit: Dictionary, ability_id: String, pos: Vector2) -> void:
 	var ab_id: String = ability_id.to_lower()
+	if ab_id == "vaelis_spawn":
+		return
 	if ab_id == "harrier_strike_impact":
 		if SimEngine.can_see_position(local_player_id, pos):
 			play_at("explosion_splash", pos, -3.0, 0.05)
@@ -1117,6 +1123,19 @@ func _on_ability_triggered(unit: Dictionary, ability_id: String, pos: Vector2) -
 				sfx_key = ab_id
 	if sfx_key != "":
 		play_at(sfx_key, pos, 0.0, 0.035)
+	var can_hear_vaelis_ability: bool = (int(unit.get("owner", 0)) == local_player_id) or (local_player_id == 0 and int(unit.get("owner", 0)) in [1, 2] and _compute_spatial_db(pos) > -79.0)
+	if str(unit.get("unit_type", "")) == "matriarch_vaelis" and can_hear_vaelis_ability:
+		if ab_id == "vaelis_immobilization_wave":
+			play_unit_dialogue("matriarch_vaelis", "vaelis_immobilization_wave", true)
+			return
+		elif ab_id == "vaelis_assimilation_aura":
+			play_unit_dialogue("matriarch_vaelis", "vaelis_assimilation_aura", true)
+			return
+		elif ab_id in ["vaelis_leaping_strike", "vaelis_psionic_shift", "vaelis_kinetic_blast", "vaelis_crushing_grip"]:
+			var now_ab_sec: float = float(Time.get_ticks_msec()) * 0.001
+			if not cooldown_enabled or (now_ab_sec - _last_voice_time_sec >= 1.35):
+				play_unit_dialogue("matriarch_vaelis", "ability", not cooldown_enabled)
+			return
 	if unit.get("campaign_agent", false) and unit.owner == local_player_id and ab_id in ["agent_snipe", "agent_emp", "agent_strike"]:
 		play_character_dialogue(unit, ab_id)
 	if ab_id in ["restore_vitals", "inject_brood", "phase_barrier"] and unit.owner == local_player_id:
@@ -1212,6 +1231,8 @@ func _speak_coop_advisor(category: String, cur_tick: int, high_priority: bool) -
 		_last_coop_voice_tick = cur_tick
 
 func _handle_coop_wave_notice(text: String, cur_tick: int) -> bool:
+	var is_vaelis_spawn: bool = text.begins_with("Brood Matriarch Vaelis has emerged")
+	var is_vaelis_revive: bool = (text == "Brood Matriarch Vaelis has revived!")
 	var is_wave_warning: bool = text.begins_with("Incoming assault · ")
 	var is_wave_spawn: bool = text.begins_with("Wave ") or text.begins_with("Air assault · ")
 	var is_boss_only: bool = text.begins_with("Vault Borer detected")
@@ -1227,7 +1248,8 @@ func _handle_coop_wave_notice(text: String, cur_tick: int) -> bool:
 	var is_monolith_found: bool = (text == "Rift Monolith discovered!" or text == "Rift Monoliths revealed on tactical map!")
 
 	if not (
-		is_wave_warning or is_wave_spawn or is_boss_only or is_drop_alert
+		is_vaelis_spawn or is_vaelis_revive
+		or is_wave_warning or is_wave_spawn or is_boss_only or is_drop_alert
 		or is_boss_down or is_rocks_breached or is_temple_attack
 		or is_monolith_down or is_monolith_found
 	):
@@ -1237,6 +1259,14 @@ func _handle_coop_wave_notice(text: String, cur_tick: int) -> bool:
 		return true
 	_last_coop_cue_tick = cur_tick
 	_last_coop_cue_text = text
+
+	if is_vaelis_spawn or is_vaelis_revive:
+		play_ui("brood_egg_hatch", 0.5)
+		play_ui("archon_ready", -2.0)
+		var v_entry: Dictionary = play_unit_dialogue("matriarch_vaelis", "spawn" if is_vaelis_spawn else "revive", true)
+		if not v_entry.is_empty():
+			_last_coop_voice_tick = cur_tick
+		return true
 
 	if is_wave_warning:
 		play_ui("coop_wave_warning")
@@ -1321,6 +1351,7 @@ func _on_scenario_loaded(_scenario_name: String) -> void:
 	_last_coop_cue_tick = -1
 	_last_coop_cue_text = ""
 	_last_coop_voice_tick = -1
+	_dialogue_cursors.erase("matriarch_vaelis:spawn")
 
 func _on_mission_ended(_won: bool) -> void:
 	play_mission_end()

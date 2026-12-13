@@ -5199,5 +5199,199 @@
         }
       ]
     }
+  },
+  "matriarch_vaelis": {
+    "unit_name": "Brood Matriarch Vaelis",
+    "voice": "Qwen3-TTS VoiceDesign (Sovereign of the Brood)",
+    "categories": {
+      "spawn": [
+        {
+          "id": "matriarch_vaelis_spawn_1",
+          "text": "Your Queen has arisen!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_spawn_1.wav"
+        },
+        {
+          "id": "matriarch_vaelis_spawn_2",
+          "text": "Bow before the Brood\u2014your Queen has arisen!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_spawn_2.wav"
+        },
+        {
+          "id": "matriarch_vaelis_spawn_3",
+          "text": "Awaken, my brood! Your Sovereign walks the battlefield!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_spawn_3.wav"
+        }
+      ],
+      "revive": [
+        {
+          "id": "matriarch_vaelis_revive_1",
+          "text": "Death cannot hold me. Your Queen rises anew!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_revive_1.wav"
+        },
+        {
+          "id": "matriarch_vaelis_revive_2",
+          "text": "Flesh reforged and fury unbroken\u2014your Queen returns!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_revive_2.wav"
+        },
+        {
+          "id": "matriarch_vaelis_revive_3",
+          "text": "Did they think a grave could cage the Sovereign of the Brood?",
+          "path": "res://assets/audio/voice/matriarch_vaelis_revive_3.wav"
+        }
+      ],
+      "ready": [
+        {
+          "id": "matriarch_vaelis_ready_1",
+          "text": "Your Queen has arisen!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_ready_1.wav"
+        },
+        {
+          "id": "matriarch_vaelis_ready_2",
+          "text": "The Brood obeys my will.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_ready_2.wav"
+        }
+      ],
+      "select": [
+        {
+          "id": "matriarch_vaelis_select_1",
+          "text": "Speak. Your Queen is listening.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_select_1.wav"
+        },
+        {
+          "id": "matriarch_vaelis_select_2",
+          "text": "The hive pulses with my fury.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_select_2.wav"
+        },
+        {
+          "id": "matriarch_vaelis_select_3",
+          "text": "Point me toward the prey.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_select_3.wav"
+        },
+        {
+          "id": "matriarch_vaelis_select_4",
+          "text": "Every claw in this brood answers to me.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_select_4.wav"
+        },
+        {
+          "id": "matriarch_vaelis_select_5",
+          "text": "Their minds already tremble before us.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_select_5.wav"
+        },
+        {
+          "id": "matriarch_vaelis_select_6",
+          "text": "What requires a Sovereign's touch?",
+          "path": "res://assets/audio/voice/matriarch_vaelis_select_6.wav"
+        }
+      ],
+      "move": [
+        {
+          "id": "matriarch_vaelis_move_1",
+          "text": "Your Queen advances.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_move_1.wav"
+        },
+        {
+          "id": "matriarch_vaelis_move_2",
+          "text": "The swarm follows in my wake.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_move_2.wav"
+        },
+        {
+          "id": "matriarch_vaelis_move_3",
+          "text": "Swift as a shadow.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_move_3.wav"
+        },
+        {
+          "id": "matriarch_vaelis_move_4",
+          "text": "Claiming new hunting grounds.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_move_4.wav"
+        },
+        {
+          "id": "matriarch_vaelis_move_5",
+          "text": "I go where the slaughter calls.",
+          "path": "res://assets/audio/voice/matriarch_vaelis_move_5.wav"
+        }
+      ],
+      "attack": [
+        {
+          "id": "matriarch_vaelis_attack_1",
+          "text": "Tear them limb from limb!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_attack_1.wav"
+        },
+        {
+          "id": "matriarch_vaelis_attack_2",
+          "text": "Feed their bones to the brood!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_attack_2.wav"
+        },
+        {
+          "id": "matriarch_vaelis_attack_3",
+          "text": "Carve open their ranks!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_attack_3.wav"
+        },
+        {
+          "id": "matriarch_vaelis_attack_4",
+          "text": "Savor their terror\u2014strike!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_attack_4.wav"
+        },
+        {
+          "id": "matriarch_vaelis_attack_5",
+          "text": "None defy the Queen and live!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_attack_5.wav"
+        },
+        {
+          "id": "matriarch_vaelis_attack_6",
+          "text": "Shatter their shells!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_attack_6.wav"
+        }
+      ],
+      "ability": [
+        {
+          "id": "matriarch_vaelis_ability_1",
+          "text": "Nowhere to run!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_ability_1.wav"
+        },
+        {
+          "id": "matriarch_vaelis_ability_2",
+          "text": "Crushed beneath my claws!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_ability_2.wav"
+        },
+        {
+          "id": "matriarch_vaelis_ability_3",
+          "text": "Psionic fury, unbound!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_ability_3.wav"
+        },
+        {
+          "id": "matriarch_vaelis_ability_4",
+          "text": "Break before your Queen!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_ability_4.wav"
+        }
+      ],
+      "vaelis_assimilation_aura": [
+        {
+          "id": "matriarch_vaelis_assimilation_1",
+          "text": "Drink deep\u2014harvest their essence for the brood!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_assimilation_1.wav"
+        },
+        {
+          "id": "matriarch_vaelis_assimilation_2",
+          "text": "Every fallen foe feeds our hives!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_assimilation_2.wav"
+        }
+      ],
+      "vaelis_immobilization_wave": [
+        {
+          "id": "matriarch_vaelis_immob_wave_1",
+          "text": "Kneel before your Queen!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_immob_wave_1.wav"
+        },
+        {
+          "id": "matriarch_vaelis_immob_wave_2",
+          "text": "Still your hearts\u2014none shall move!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_immob_wave_2.wav"
+        },
+        {
+          "id": "matriarch_vaelis_immob_wave_3",
+          "text": "Freeze in terror before the Sovereign!",
+          "path": "res://assets/audio/voice/matriarch_vaelis_immob_wave_3.wav"
+        }
+      ]
+    }
   }
 }
