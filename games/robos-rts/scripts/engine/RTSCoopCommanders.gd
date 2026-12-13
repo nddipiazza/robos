@@ -551,6 +551,10 @@ static func mastery_points(sim, owner_id: int, set_idx_zero_based: int, opt_zero
 	var pair: Array = sets[set_idx_zero_based]
 	return int(pair[opt_zero_based]) if opt_zero_based >= 0 and opt_zero_based < pair.size() else 0
 
+static func _vale_calldown_cooldown(cd: Dictionary, mastery_pair: Array) -> float:
+	var option := 0 if cd["id"] == "calldown_flagship_starfall" else 1
+	return maxf(60.0, float(cd["cooldown"]) - 4.0 * float(mastery_pair[option]))
+
 static func calldown_effective_spec(sim, owner_id: int, cmd_id: String) -> Dictionary:
 	var sr := seat_runtime(sim, owner_id)
 	if sr.is_empty():
@@ -565,10 +569,7 @@ static func calldown_effective_spec(sim, owner_id: int, cmd_id: String) -> Dicti
 			continue
 		var out := cd.duplicate(true)
 		if cid == "marshal_vale":
-			if cmd_id == "calldown_flagship_starfall":
-				out["cooldown"] = maxf(60.0, float(out["cooldown"]) - 4.0 * float(mastery_points(sim, owner_id, 1, 0)))
-			elif cmd_id == "calldown_harrier_strike":
-				out["cooldown"] = maxf(60.0, float(out["cooldown"]) - 4.0 * float(mastery_points(sim, owner_id, 1, 1)))
+			out["cooldown"] = _vale_calldown_cooldown(cd, sr["mastery"][1])
 		elif cid == "hierarch_neral":
 			var cd_speed := 1.0 + 0.015 * float(mastery_points(sim, owner_id, 1, 0))
 			out["cooldown"] = float(out["cooldown"]) / cd_speed
@@ -629,7 +630,9 @@ static func setup_match(sim, raw_commanders: Variant, legacy_vale_surge: bool, v
 		var cooldowns: Dictionary = {}
 		for cd in tb.get("calldowns", []):
 			var init_sec := float(cd.get("initial_coolup", 0.0))
-			cooldowns[str(cd["id"])] = int(round(init_sec * float(sim.TICK_RATE)))
+			if cid == "marshal_vale" and sim.match_state.get("vale_full_starting_cooldowns", true):
+				init_sec = _vale_calldown_cooldown(cd, mastery[1])
+			cooldowns[str(cd["id"])] = sim.tick + int(round(init_sec * float(sim.TICK_RATE)))
 		seats_rt[str(seat)] = {
 			"commander_id": cid,
 			"prestige": prestige,

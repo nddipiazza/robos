@@ -57,6 +57,15 @@ func _run() -> void:
 			vale_hub = u
 		elif int(u.owner) == 2 and bool(u.get("is_town_hall", false)):
 			neral_hall = u
+	var battle: Node = load("res://scenes/RTSMain.tscn").instantiate()
+	var vale_buttons: Array = battle.coop_topbar_buttons()
+	_check(vale_buttons.size() == 2 and not vale_buttons[0].ready and not vale_buttons[1].ready
+		and vale_buttons[0].rem_sec == 180.0 and vale_buttons[1].rem_sec == 300.0
+		and vale_buttons[0].cd_frac == 1.0 and vale_buttons[1].cd_frac == 1.0,
+		"Vale's top bar starts both powers at full cooldown with mastery applied.")
+	for cmd in ["calldown_harrier_strike", "calldown_flagship_starfall"]:
+		_check(not sim.issue_command([vale_hub.tag], cmd, vale_hub.pos).ok, "Vale cannot cast %s at match start." % cmd)
+	_check(replay.build_replay_payload().setup.get("vale_full_starting_cooldowns", false), "New replays preserve Vale's starting cooldown rule.")
 	var cap_before: int = int(sim.players[1].supply_cap)
 	sim.players[1]["crystal"] = 600
 	var silo_pt := (vale_hub.pos as Vector2) + Vector2(14.0, 10.0)
@@ -135,7 +144,19 @@ func _run() -> void:
 	_check(bool(sim.issue_command([neral_hall.tag], "calldown_power_matrix", pm2_pos).get("ok", false)), "Neral P2 recasts Project Power Matrix with 0s cooldown.")
 	_check((neral_sunblade.pos as Vector2).distance_to(pm2_pos) <= 9.0, "Neral P2 Matrix Legate teleports combat units from previous matrix to new matrix.")
 
-	sim.step_ticks(115 * sim.TICK_RATE) # Finish 120s initial coolups
+	sim.coop_mission.seek_clock(sim, 180.0 - sim.TICK_DT)
+	_check(not sim.issue_command([vale_hub.tag], "calldown_harrier_strike", vale_hub.pos).ok, "Harrier Strike stays blocked one tick before expiry.")
+	sim.step_ticks(1)
+	vale_buttons = battle.coop_topbar_buttons()
+	_check(vale_buttons.size() == 2 and vale_buttons[0].ready and not vale_buttons[1].ready,
+		"Harrier Strike unlocks independently when its starting cooldown expires.")
+
+	sim.coop_mission.seek_clock(sim, 300.0 - sim.TICK_DT)
+	_check(not sim.issue_command([vale_hub.tag], "calldown_flagship_starfall", vale_hub.pos).ok, "The Starfall stays blocked one tick before expiry.")
+	sim.step_ticks(1)
+	vale_buttons = battle.coop_topbar_buttons()
+	_check(vale_buttons.size() == 2 and vale_buttons[0].ready and vale_buttons[1].ready, "The Starfall also unlocks when its starting cooldown expires.")
+	battle.free()
 	var spotter_vale: Dictionary = sim.spawn_unit("rifleman", 1, drop_rally)
 	var target_foe: Dictionary = sim.spawn_unit("carapace_bulwark", 3, drop_rally + Vector2(3.0, 0.0))
 	target_foe["max_hp"] = 2500.0
@@ -372,6 +393,10 @@ func _check_unique_commander_picks(sim, coop, replay) -> void:
 	var saved := {"kind": "coop", "setup": {"coop_commanders": {"1": duplicate["1"], "2": duplicate[2]}}}
 	_check(replay.start_playback(saved).ok and CoopCommanders.seat_commander_id(sim, 1) == "marshal_vale" and CoopCommanders.seat_commander_id(sim, 2) == "marshal_vale",
 		"Older replays retain their recorded mirrored commanders.")
+	var legacy_cooldowns: Dictionary = CoopCommanders.seat_runtime(sim, 1).get("cooldowns", {})
+	_check(legacy_cooldowns.get("calldown_harrier_strike") == 60 * sim.TICK_RATE
+		and legacy_cooldowns.get("calldown_flagship_starfall") == 120 * sim.TICK_RATE,
+		"Older replays retain Vale's original 60- and 120-second opening timers.")
 	replay.stop_playback()
 
 func _check_vaelis_gestation(sim, coop, replay) -> void:

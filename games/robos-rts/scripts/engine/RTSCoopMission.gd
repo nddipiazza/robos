@@ -387,6 +387,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"pattern": "B" if pattern_b else "A",
 		"fast_lane_rock_breaking": bool(scenario.get("fast_lane_rock_breaking", true)),
 		"harrier_orbital_entry": bool(scenario.get("harrier_orbital_entry", true)),
+		"vale_full_starting_cooldowns": bool(scenario.get("vale_full_starting_cooldowns", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_blasts": [],
 		"enemy_faction": str(archetype.faction),
