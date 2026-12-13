@@ -75,6 +75,7 @@ func _run() -> void:
 	battle.hover_override = battle.FACTION_CARD.get_center()
 	_check(hud.hovered_commander_prestige().is_empty(), "The base commander has no prestige tooltip")
 	_check_vale_calldown_shortcuts(sim, battle)
+	await _check_minimap_warnings(sim, battle)
 	coop.leave()
 	battle.queue_free()
 	await process_frame
@@ -103,6 +104,55 @@ func _check_vale_calldown_shortcuts(sim: Node, battle: Node) -> void:
 		_check(battle.pending_ability == shortcut.id, str(shortcut.label) + " targets " + str(shortcut.id))
 		battle._unhandled_input(event)
 		_check(battle.pending_ability.is_empty(), "Pressing the shortcut again cancels targeting")
+
+func _check_minimap_warnings(sim: Node, battle: Node) -> void:
+	battle.alerts.clear()
+	battle._spawn_coop_wave_pings("Incoming assault · Northwest Causeway")
+	var incoming: Array = battle.alerts.filter(func(alert): return alert.get("kind") == "wave_warn")
+	_check(incoming.size() == 1, "Incoming assault creates one minimap warning")
+	if not incoming.is_empty():
+		await _hover_minimap_point(battle, incoming[0].pos)
+		_check(battle.hud._minimap_warning == {"title": "Incoming attack wave", "detail": "Northwest Causeway"},
+			"Hovering the early warning identifies the incoming wave's route")
+	battle.alerts.clear()
+	var raider: Dictionary = sim.spawn_unit("rifleman", 3, Vector2(310, 115))
+	raider["coop_wave_id"] = 100
+	await _hover_minimap_point(battle, raider.pos)
+	_check(battle.hud._minimap_warning.get("title") == "Enemy attack wave", "The red diamond identifies an active wave")
+	raider.pos += Vector2(0, 60)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	_check(battle.hud._minimap_warning.is_empty(), "The old pin position stops showing the wave tooltip")
+	await _hover_minimap_point(battle, raider.pos)
+	_check(battle.hud._minimap_warning.get("title") == "Enemy attack wave", "The tooltip follows the moving wave pin")
+	sim.units.erase(raider.tag)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	_check(battle.hud._minimap_warning.is_empty(), "Defeating the final wave member clears the tooltip")
+
+	var rock: Dictionary = sim.units.values().filter(func(unit): return unit.id == "nw_lane_rock").front()
+	battle._on_rock_attacked(rock.tag, 3, rock.pos)
+	await _hover_minimap_point(battle, rock.pos)
+	_check(battle.hud._minimap_warning.get("title") == "Rocks under attack"
+		and "Northwest Causeway" in battle.hud._minimap_warning.get("detail", ""), "The rock warning identifies the threatened rocks")
+	battle.alerts.clear()
+
+	var temple: Dictionary = sim.units[sim.match_state.temple_tag]
+	sim.coop_mission._spawn_vault_borer(sim, "SW", 1, temple)
+	sim.step_ticks(1)
+	await _hover_minimap_point(battle, temple.pos)
+	_check(battle.hud._minimap_warning.get("title") == "Vault Borer blast"
+		and "Hits the Lantern Temple in" in battle.hud._minimap_warning.get("detail", ""), "The blast tooltip gives the temple impact countdown")
+	battle.hover_override = Vector2(400, 500)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	_check(battle.hud._minimap_warning.is_empty(), "Moving off the minimap dismisses the warning")
+	battle.hover_override = null
+
+func _hover_minimap_point(battle: Node, point: Vector2) -> void:
+	battle.hover_override = battle.world_to_minimap(point)
+	await process_frame
+	await RenderingServer.frame_post_draw
 
 func _check_stack(sim: Node, battle: Node, minimum: int, maximum: int) -> Array:
 	var effects: Array = sim.match_state.get("mutators", [])

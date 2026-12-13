@@ -14,6 +14,9 @@ var draw_ms: float = 0.0
 var minimap_draw_ms: float = 0.0
 var _minimap_viewport: SubViewport
 var _terrain_grid_minimap: ImageTexture
+var _minimap_hover := Vector2.INF
+var _minimap_warning: Dictionary = {}
+var _minimap_warning_distance := INF
 var _supply_region := Rect2()
 var _speed_region := Rect2()
 var _resource_regions: Dictionary = {}
@@ -1083,6 +1086,10 @@ func _draw_bottom_panel() -> void:
 func _draw_minimap() -> void:
 	var started := Time.get_ticks_usec()
 	var mm: Rect2 = main.MINIMAP
+	var cursor: Vector2 = main.hover_pos()
+	_minimap_hover = cursor if mm.has_point(cursor) else Vector2.INF
+	_minimap_warning.clear()
+	_minimap_warning_distance = INF
 	draw_rect(mm.grow(6.0), Color("#07090c"))
 	draw_rect(mm.grow(6.0), C_EDGE_HI, false, 1.5)
 	draw_texture_rect(_minimap_texture(), mm, false)
@@ -1095,10 +1102,35 @@ func _draw_minimap() -> void:
 	for blast in SimEngine.pending_borer_blasts():
 		var center: Vector2 = main.world_to_minimap(blast.pos)
 		var radius := maxf(4.0, float(blast.radius) * mm.size.x / SimEngine.map_width)
-		var remaining: float = (int(blast.starts) - SimEngine.tick) * SimEngine.TICK_DT / SimEngine.CoopMission.BORER_WARNING_SECONDS
+		var seconds: float = (int(blast.starts) - SimEngine.tick) * SimEngine.TICK_DT
+		var remaining: float = seconds / SimEngine.CoopMission.BORER_WARNING_SECONDS
 		draw_circle(center, radius, Color(1.0, 0.28, 0.15, 0.35))
 		draw_arc(center, radius, -PI / 2.0, -PI / 2.0 + TAU * remaining, 24, Color("#ffb276"), 2.0, true)
+		if _minimap_hover.is_finite():
+			var impact := "Hits the Lantern Temple in %.1fs." if blast.get("temple_target", false) else "Hits this area in %.1fs."
+			_consider_minimap_warning(center, radius, "Vault Borer blast", impact % seconds)
 	minimap_draw_ms = (Time.get_ticks_usec() - started) / 1000.0
+
+func _consider_minimap_warning(center: Vector2, radius: float, title: String, detail: String) -> void:
+	if not _minimap_hover.is_finite():
+		return
+	var distance := _minimap_hover.distance_squared_to(center)
+	if distance > maxf(7.0, radius + 2.0) ** 2 or distance > _minimap_warning_distance:
+		return
+	_minimap_warning_distance = distance
+	_minimap_warning = {"title": title, "detail": detail}
+
+func _draw_minimap_warning_tooltip() -> void:
+	var width := 316.0
+	var title: String = _minimap_warning.title
+	var detail: String = _minimap_warning.detail
+	var line_height := font.get_multiline_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, width - 28.0, 15).y
+	var height := 47.0 + line_height
+	var bottom: float = main.HERO_CARD_RECT.position.y if main.coop_hero_seat() > 0 else main.TOP_HUD_STRIP_Y
+	var rect := Rect2(main.MINIMAP.position.x, bottom - height - 8.0, width, height)
+	_frame(rect, 0.97)
+	_text(rect.position + Vector2(14, 25), title, 18, C_GOLD)
+	draw_multiline_string(font, rect.position + Vector2(14, 48), detail, HORIZONTAL_ALIGNMENT_LEFT, width - 28.0, 15, -1, C_TEXT)
 
 func _draw_minimap_terrain(canvas: Node2D) -> void:
 	var mm: Rect2 = main.MINIMAP
@@ -1244,7 +1276,10 @@ func _draw_minimap_units() -> void:
 			)
 			if rock_under_attack:
 				var pulse := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.016)
-				draw_circle(up, 8.0 + pulse * 3.0, Color(1.0, 0.14, 0.12, 0.30 + 0.20 * pulse))
+				var radius := 8.0 + pulse * 3.0
+				draw_circle(up, radius, Color(1.0, 0.14, 0.12, 0.30 + 0.20 * pulse))
+				if _minimap_hover.is_finite():
+					_consider_minimap_warning(up, radius, "Rocks under attack", main.rock_attack_message(u.tag))
 				var rock_col := Color("#ff2419").lerp(Color("#ffb0a8"), pulse)
 				draw_rect(Rect2(up - Vector2(4.2, 3.2), Vector2(8.4, 6.4)), rock_col)
 				draw_rect(Rect2(up - Vector2(4.2, 3.2), Vector2(8.4, 6.4)), Color("#550505"), false, 1.3)
@@ -1273,6 +1308,7 @@ func _draw_minimap_units() -> void:
 		var marker: Vector2 = main.world_to_minimap(contact)
 		draw_line(marker - Vector2(0, 4), marker, C_RED, 1.5, true)
 		draw_circle(marker + Vector2(0, 2), 1.0, C_RED)
+		_consider_minimap_warning(marker, 4.0, "Radar contact", "Enemy presence detected by radar.")
 
 	if main.campaign_hud and main.campaign_hud.state.get("status") == "playing":
 		for objective in main.campaign_hud.state.markers:
@@ -1301,46 +1337,73 @@ func _draw_minimap_units() -> void:
 		var t: float = 1.0 - float(a["ttl"]) / float(a["max"])
 		var ap: Vector2 = main.world_to_minimap(a["pos"])
 		var akind: String = str(a.get("kind", ""))
+		var title := "Under attack"
+		var radius := 5.0 + t * 16.0
 		if akind == "rock":
-			draw_arc(ap, 5.0 + t * 22.0, 0.0, TAU, 28, Color(1.0, 0.14, 0.12, (1.0 - t) * 0.98), 2.6, true)
+			title = "Rocks under attack"
+			var outer := 5.0 + t * 22.0
 			var t2 := fposmod(t + 0.45, 1.0)
-			draw_arc(ap, 4.5 + t2 * 18.0, 0.0, TAU, 24, Color(1.0, 0.28, 0.22, (1.0 - t2) * 0.88), 2.0, true)
+			var inner := 4.5 + t2 * 18.0
+			radius = maxf(11.5, maxf(outer, inner))
+			draw_arc(ap, outer, 0.0, TAU, 28, Color(1.0, 0.14, 0.12, (1.0 - t) * 0.98), 2.6, true)
+			draw_arc(ap, inner, 0.0, TAU, 24, Color(1.0, 0.28, 0.22, (1.0 - t2) * 0.88), 2.0, true)
 			var tick_a := clampf((1.0 - t) * 1.25, 0.0, 1.0)
 			var tick_col := Color(1.0, 0.20, 0.16, tick_a)
 			for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				draw_line(ap + dir * 6.5, ap + dir * 11.5, tick_col, 2.0)
 		elif akind == "wave_warn":
-			draw_arc(ap, 4.5 + t * 18.0, 0.0, TAU, 26, Color(1.0, 0.78, 0.18, (1.0 - t) * 0.92), 2.2, true)
+			title = "Incoming attack wave"
+			var outer := 4.5 + t * 18.0
 			var tw2 := fposmod(t + 0.5, 1.0)
-			draw_arc(ap, 4.0 + tw2 * 14.0, 0.0, TAU, 22, Color(1.0, 0.86, 0.36, (1.0 - tw2) * 0.76), 1.6, true)
+			var inner := 4.0 + tw2 * 14.0
+			radius = maxf(outer, inner)
+			draw_arc(ap, outer, 0.0, TAU, 26, Color(1.0, 0.78, 0.18, (1.0 - t) * 0.92), 2.2, true)
+			draw_arc(ap, inner, 0.0, TAU, 22, Color(1.0, 0.86, 0.36, (1.0 - tw2) * 0.76), 1.6, true)
 		elif akind == "boss":
+			title = "Objective under attack"
 			var c_outer := Color(1.0, 0.16, 0.38, (1.0 - t) * 0.98)
 			var tb2 := fposmod(t + 0.45, 1.0)
 			var c_inner := Color(1.0, 0.42, 0.58, (1.0 - tb2) * 0.88)
-			draw_arc(ap, 5.5 + t * 26.0, 0.0, TAU, 30, c_outer, 2.8, true)
-			draw_arc(ap, 4.5 + tb2 * 20.0, 0.0, TAU, 24, c_inner, 2.1, true)
+			var outer := 5.5 + t * 26.0
+			var inner := 4.5 + tb2 * 20.0
+			radius = maxf(11.5, maxf(outer, inner))
+			draw_arc(ap, outer, 0.0, TAU, 30, c_outer, 2.8, true)
+			draw_arc(ap, inner, 0.0, TAU, 24, c_inner, 2.1, true)
 			var cross_a := clampf((1.0 - t) * 1.3, 0.0, 1.0)
 			var cross_col := Color(c_outer.r, c_outer.g, c_outer.b, cross_a)
 			for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				draw_line(ap + dir * 5.5, ap + dir * 11.5, cross_col, 2.2)
 		elif akind == "hero_spawn":
+			title = "Commander arrived"
 			var h_outer := Color(0.84, 0.34, 1.0, (1.0 - t) * 0.96)
 			var th2 := fposmod(t + 0.48, 1.0)
 			var h_inner := Color(1.0, 0.84, 0.36, (1.0 - th2) * 0.86)
-			draw_arc(ap, 5.0 + t * 23.0, 0.0, TAU, 28, h_outer, 2.6, true)
-			draw_arc(ap, 4.0 + th2 * 17.0, 0.0, TAU, 24, h_inner, 1.9, true)
+			var outer := 5.0 + t * 23.0
+			var inner := 4.0 + th2 * 17.0
+			radius = maxf(outer, inner)
+			draw_arc(ap, outer, 0.0, TAU, 28, h_outer, 2.6, true)
+			draw_arc(ap, inner, 0.0, TAU, 24, h_inner, 1.9, true)
 		else:
-			draw_arc(ap, 5.0 + t * 16.0, 0.0, TAU, 24, Color(1.0, 0.25, 0.2, 1.0 - t), 2.0, true)
+			draw_arc(ap, radius, 0.0, TAU, 24, Color(1.0, 0.25, 0.2, 1.0 - t), 2.0, true)
+		if _minimap_hover.is_finite():
+			_consider_minimap_warning(ap, radius, title, str(a.get("message", "Friendly forces are under attack here.")))
 	var attack_pins: Array[Vector2] = main.attack_pin_positions()
+	var wave_pin := SimEngine.is_coop()
 	for i in range(attack_pins.size()):
 		var ap: Vector2 = main.world_to_minimap(attack_pins[i])
 		var diamond := PackedVector2Array([ap + Vector2(0, -5), ap + Vector2(5, 0), ap + Vector2(0, 5), ap + Vector2(-5, 0), ap + Vector2(0, -5)])
 		draw_polyline(diamond, C_GOLD if i == main._attack_cursor else C_RED, 1.5, true)
+		if _minimap_hover.distance_squared_to(ap) < _minimap_warning_distance:
+			var title := "Enemy attack wave" if wave_pin else "Recent attack"
+			var detail := "Tracks the advancing enemy force. Click to focus." if wave_pin else "Click to return to this fight."
+			_consider_minimap_warning(ap, 5.0, title, detail)
 	for marker in main.click_markers:
 		if marker.kind == "ping":
 			var pos: Vector2 = main.world_to_minimap(marker.pos)
 			var fraction: float = marker.ttl / marker.max
-			draw_arc(pos, lerpf(14.0, 5.0, fraction), 0.0, TAU, 20, Color(0.69, 0.58, 1.0, fraction), 2.0, true)
+			var radius := lerpf(14.0, 5.0, fraction)
+			draw_arc(pos, radius, 0.0, TAU, 20, Color(0.69, 0.58, 1.0, fraction), 2.0, true)
+			_consider_minimap_warning(pos, radius, "Map ping", "Marked location.")
 
 	# Recorded / Live Player Camera Viewport Boxes (P1 Blue, P2 Teal)
 	if SimEngine.replay_playing or RTSCoop.watching_ai:
@@ -2360,6 +2423,9 @@ func _draw_commander_prestige_tooltip(prestige: Dictionary) -> void:
 
 func _draw_tooltip(mutator_badges: Array[Dictionary]) -> void:
 	var hover: Vector2 = main.hover_pos()
+	if not _minimap_warning.is_empty():
+		_draw_minimap_warning_tooltip()
+		return
 	var prestige := hovered_commander_prestige()
 	if not prestige.is_empty():
 		_draw_commander_prestige_tooltip(prestige)

@@ -306,7 +306,7 @@ func _spawn_coop_wave_pings(text: String) -> void:
 		for u in SimEngine.units.values():
 			if str(u.get("unit_type", "")) == "matriarch_vaelis" and float(u.get("hp", 0.0)) > 0.0:
 				var vpos: Vector2 = u.get("pos", Vector2(242.0, 238.0))
-				alerts.append({"pos": vpos, "ttl": 4.2, "max": 4.2, "kind": "hero_spawn"})
+				alerts.append({"pos": vpos, "ttl": 4.2, "max": 4.2, "kind": "hero_spawn", "message": text})
 				break
 		return
 	var is_drop: bool = (
@@ -321,7 +321,7 @@ func _spawn_coop_wave_pings(text: String) -> void:
 		if text == "The Lantern Temple is under attack!":
 			var t_tag: int = int(SimEngine.match_state.get("temple_tag", 0))
 			var t_pos: Vector2 = SimEngine.units.get(t_tag, {}).get("pos", Vector2(242.0, 238.0))
-			alerts.append({"pos": t_pos, "ttl": 4.5, "max": 4.5, "kind": "boss"})
+			alerts.append({"pos": t_pos, "ttl": 4.5, "max": 4.5, "kind": "boss", "message": text})
 		return
 	if not text.begins_with("Incoming assault · "):
 		return
@@ -329,7 +329,8 @@ func _spawn_coop_wave_pings(text: String) -> void:
 		var duplicate := alerts.any(func(alert):
 			return alert.get("kind") == "wave_warn" and pt.distance_to(alert.pos) < 20.0 and alert.ttl > 2.0)
 		if not duplicate:
-			alerts.append({"pos": pt, "ttl": 3.6, "max": 3.6, "kind": "wave_warn"})
+			alerts.append({"pos": pt, "ttl": 3.6, "max": 3.6, "kind": "wave_warn",
+				"message": text.trim_prefix("Incoming assault · ")})
 
 func _on_resource_depleted(owner_id: int, resource_type: String) -> void:
 	if owner_id == local_player:
@@ -352,7 +353,8 @@ func _on_unit_damaged(owner_id: int, pos: Vector2) -> void:
 	for a in alerts:
 		if a["pos"].distance_to(pos) < 22.0 and a["ttl"] > 1.0:
 			return
-	alerts.append({"pos": pos, "ttl": 4.0, "max": 4.0})
+	var message := ("AI Commander %d under attack!" % owner_id) if observer_player >= 0 else "Your forces are under attack!"
+	alerts.append({"pos": pos, "ttl": 4.0, "max": 4.0, "message": message})
 	for i in range(attack_history.size() - 1, -1, -1):
 		if attack_history[i].distance_to(pos) < 22.0:
 			attack_history.remove_at(i)
@@ -361,7 +363,7 @@ func _on_unit_damaged(owner_id: int, pos: Vector2) -> void:
 		attack_history.pop_back()
 	_attack_cursor = -1
 	if _attack_msg_cd <= 0.0:
-		push_message(("AI Commander %d under attack!" % owner_id) if observer_player >= 0 else "Your forces are under attack!", "warn")
+		push_message(message, "warn")
 		if RTSAudio:
 			RTSAudio.play_ui("alert_under_attack")
 		_attack_msg_cd = 10.0
@@ -380,8 +382,11 @@ func _on_rock_attacked(rock_tag: int, attacker_owner: int, pos: Vector2) -> void
 		if str(a.get("kind", "")) == "rock" and (a["pos"] as Vector2).distance_to(pos) < 18.0 and float(a["ttl"]) > 2.8:
 			has_fresh_ping = true
 			break
+	var message := ""
+	if not has_fresh_ping or _rock_alert_cd <= 0.0:
+		message = rock_attack_message(rock_tag)
 	if not has_fresh_ping:
-		alerts.append({"pos": pos, "ttl": 4.2, "max": 4.2, "kind": "rock", "rock_tag": rock_tag})
+		alerts.append({"pos": pos, "ttl": 4.2, "max": 4.2, "kind": "rock", "rock_tag": rock_tag, "message": message})
 	var has_world_ping := false
 	for cm in click_markers:
 		if str(cm.get("kind", "")) == "rock_ping" and (cm["pos"] as Vector2).distance_to(pos) < 12.0 and float(cm["ttl"]) > 1.1:
@@ -397,19 +402,22 @@ func _on_rock_attacked(rock_tag: int, attacker_owner: int, pos: Vector2) -> void
 		attack_history.pop_back()
 	_attack_cursor = -1
 	if _rock_alert_cd <= 0.0:
-		var rock: Dictionary = SimEngine.units.get(rock_tag, {})
-		var rid := str(rock.get("id", ""))
-		var rock_label := "the rocks"
-		if rid == "nw_lane_rock":
-			rock_label = "the Northwest Causeway rocks"
-		elif rid == "se_lane_rock":
-			rock_label = "the Southeast Causeway rocks"
-		elif rid in SimEngine.CoopMission.MAIN_RAMP_ROCK_IDS:
-			rock_label = "the Southwest Main Ramp rocks"
-		push_message("Enemy forces are attacking %s!" % rock_label, "warn")
+		push_message(message, "warn")
 		if RTSAudio:
 			RTSAudio.play_ui("alert_under_attack")
 		_rock_alert_cd = 10.0
+
+func rock_attack_message(rock_tag: int) -> String:
+	var rock: Dictionary = SimEngine.units.get(rock_tag, {})
+	var rid := str(rock.get("id", ""))
+	var rock_label := "the rocks"
+	if rid == "nw_lane_rock":
+		rock_label = "the Northwest Causeway rocks"
+	elif rid == "se_lane_rock":
+		rock_label = "the Southeast Causeway rocks"
+	elif rid in SimEngine.CoopMission.MAIN_RAMP_ROCK_IDS:
+		rock_label = "the Southwest Main Ramp rocks"
+	return "Enemy forces are attacking %s!" % rock_label
 
 func push_message(text: String, kind: String = "info") -> void:
 	for m in messages:
