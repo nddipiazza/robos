@@ -377,6 +377,9 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		temple.hp = temple.max_hp
 
 	_populate_outer_enemy_bases_and_monoliths(sim, scenario)
+	var expansion_vent_rocks := bool(scenario.get("expansion_vent_rocks", true))
+	if expansion_vent_rocks:
+		_spawn_expansion_vent_rocks(sim, difficulty, intensity)
 	schedule = _build_wave_schedule()
 
 	var first_wave := _next_wave_summary(0)
@@ -387,6 +390,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"pattern": "B" if pattern_b else "A",
 		"fast_lane_rock_breaking": bool(scenario.get("fast_lane_rock_breaking", true)),
 		"auto_target_expansion_rocks": bool(scenario.get("auto_target_expansion_rocks", true)),
+		"expansion_vent_rocks": expansion_vent_rocks,
 		"harrier_orbital_entry": bool(scenario.get("harrier_orbital_entry", true)),
 		"vale_full_starting_cooldowns": bool(scenario.get("vale_full_starting_cooldowns", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
@@ -410,6 +414,19 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 	var init_structs := commander_structure_counts(sim)
 	sim.match_state["commander_had_structures"] = {1: int(init_structs[1]) > 0, 2: int(init_structs[2]) > 0}
 	sim.match_state["eliminated_seat"] = 0
+
+func _spawn_expansion_vent_rocks(sim, difficulty: String, intensity: int) -> void:
+	var health := 1000.0 if intensity > 0 or difficulty in ["hard", "brutal"] else 500.0
+	for vent in sim.resources.values():
+		if vent.resource_type != "aether_vent" or not str(vent.id).begins_with("exp_"):
+			continue
+		var rock: Dictionary = sim.spawn_unit("basalt_debris", 4, vent.pos, str(vent.id) + "_rock")
+		rock.name = "Aether Vent Rock"
+		rock.radius = vent.radius
+		rock.max_hp = health
+		rock.hp = health
+		rock["covered_vent_tag"] = int(vent.tag)
+		vent["covering_rock_tag"] = int(rock.tag)
 
 func _build_wave_schedule() -> Array[Dictionary]:
 	var shift := float(tuning.early_shift)

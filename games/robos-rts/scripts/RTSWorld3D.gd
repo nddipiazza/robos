@@ -1373,6 +1373,9 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 				var frac := clampf(float(r["amount"]) / 1500.0, 0.25, 1.0)
 				rn.scale = Vector3(1.0, 0.45 + 0.55 * frac, 1.0)
 		else:
+			rn.visible = not SimEngine.units.has(r.get("covering_rock_tag", 0))
+			if not rn.visible:
+				continue
 			var is_capped := false
 			for cv in capped_vents:
 				if cv.distance_squared_to(r_pos) <= 1.25:

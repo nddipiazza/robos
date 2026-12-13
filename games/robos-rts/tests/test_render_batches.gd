@@ -49,10 +49,32 @@ func _run() -> void:
 	_test_uprising_grenade(sim, world, failures)
 	_test_sunblade_swings(sim, world, failures)
 	_test_shade_hero_models(sim, world, failures)
+	_test_expansion_vent_cover(sim, world, failures)
 	print(JSON.stringify({"map_vertices": baseline, "same_frame_reloads": 3, "army_units": 80, "body_batches": army_draws, "failures": failures}))
 	world.queue_free()
 	await process_frame
 	quit(0 if failures.is_empty() else 1)
+
+func _test_expansion_vent_cover(sim: Node, world: Node3D, failures: Array) -> void:
+	var path := "res://scenarios/lantern-vault-ravine.jsonld"
+	sim.load_scenario_dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	var rocks: Array = sim.units.values().filter(func(u): return u.has("covered_vent_tag"))
+	if rocks.is_empty():
+		failures.append("The co-op map has no vent cover to render")
+		return
+	var rock: Dictionary = rocks[0]
+	var selected: Array[int] = []
+	world.set_focus(rock.pos, 35.0)
+	world.sync_3d_entities(selected, 0.016, 1)
+	var cover: Node3D = world.unit_nodes.get(rock.tag)
+	var vent: Node3D = world.resource_nodes.get(rock.covered_vent_tag)
+	if cover == null or not cover.visible or _vertex_count(cover) <= 0 or vent == null or vent.visible:
+		failures.append("The rock must render where the vent is covered")
+		return
+	sim._apply_mutation_damage(rock, rock.hp)
+	world.sync_3d_entities(selected, 0.016, 1)
+	if world.unit_nodes.has(rock.tag) or not vent.visible:
+		failures.append("Destroying vent cover must reveal the geyser model")
 
 func _test_swarm_batches(sim: Node, world: Node3D, failures: Array) -> void:
 	sim.load_scenario_dict({"paused": true, "decor": false, "map": {"width": 320, "height": 180}})

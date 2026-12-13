@@ -370,12 +370,14 @@
     },
     {
       "type": "aether_vent",
+      "id": "exp_north_vent_1",
       "x": 225.6,
       "y": 143.8,
       "amount": 2250
     },
     {
       "type": "aether_vent",
+      "id": "exp_north_vent_2",
       "x": 266.4,
       "y": 143.8,
       "amount": 2250
@@ -424,12 +426,14 @@
     },
     {
       "type": "aether_vent",
+      "id": "exp_east_vent_1",
       "x": 336.2,
       "y": 213.6,
       "amount": 2250
     },
     {
       "type": "aether_vent",
+      "id": "exp_east_vent_2",
       "x": 336.2,
       "y": 254.4,
       "amount": 2250

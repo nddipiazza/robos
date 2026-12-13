@@ -1236,7 +1236,8 @@ func remembered_buildings(player: int) -> Array:
 	if vision == null:
 		return []
 	return vision.buildings_for(player).filter(func(building):
-		return not can_see_position(player, building.pos) and not _public_ladder_structure(building))
+		return not can_see_position(player, building.pos) and not _public_ladder_structure(building) \
+			and building.get("model_type") != "aether_vent_rock")
 
 func _capture_building_appearance(player: int, building: Dictionary) -> Dictionary:
 	if not can_see_unit(player, building):
@@ -2227,6 +2228,8 @@ func unit_upgrade_detail(unit: Dictionary) -> String:
 	return ""
 
 func unit_model_type(unit: Dictionary) -> String:
+	if unit.has("covered_vent_tag"):
+		return "aether_vent_rock"
 	if unit.unit_type == "civilian_habitat" and unit.owner == 2:
 		return "blighted_home"
 	if unit.has("silo_transition"):

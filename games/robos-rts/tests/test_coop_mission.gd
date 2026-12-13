@@ -43,6 +43,14 @@ func _run() -> void:
 	data.seed = 81
 	var expected_first_wave := {"easy": 270, "medium": 240, "hard": 210, "brutal": 180}
 	var expected_speed := {"easy": 1.4, "medium": 1.4, "hard": 1.4, "brutal": 1.4}
+	data.difficulty = "brutal_plus"
+	data.intensity = 1
+	check(sim.load_scenario_dict(data).ok, "Brutal+ scenario loads with gas rocks.")
+	_check_expansion_vent_rocks(sim, 1000.0)
+	data.expansion_vent_rocks = false
+	check(sim.load_scenario_dict(data).ok, "Legacy replay setup can load without gas rocks.")
+	check(sim.units.values().all(func(u): return not u.has("covered_vent_tag")), "Legacy setup preserves the original expansion layout.")
+	data.erase("expansion_vent_rocks")
 	for difficulty in ["easy", "medium", "hard", "brutal"]:
 		data.difficulty = difficulty
 		data.intensity = 0
@@ -53,6 +61,7 @@ func _run() -> void:
 		check(int(state.next_wave_at) == int(expected_first_wave[difficulty]), "First wave timestamp matches difficulty on " + difficulty)
 		check(is_equal_approx(float(state.temple_max_hp), 5000.0), "Lantern Temple has 5,000 HP baseline.")
 		check(state.bonus_total == 3 and state.bonus_destroyed == 0 and (state.revealed_monoliths as Array).is_empty(), "Three Rift Monoliths start hidden in fog of war.")
+		_check_expansion_vent_rocks(sim, 1000.0 if difficulty in ["hard", "brutal"] else 500.0)
 		if difficulty == "easy":
 			_check_broken_wheel_geometry_and_starts(sim)
 			_check_lane_rock_breaches(sim)
@@ -268,6 +277,29 @@ func _check_temple_defeat(sim, scenario: Dictionary) -> void:
 	sim.step_ticks(1)
 	check(sim.match_state.status == "finished" and sim.match_state.reason == "temple_destroyed",
 		"A missing temple takes priority over activation at the hold timer cutoff.")
+
+func _check_expansion_vent_rocks(sim, expected_hp: float) -> void:
+	var rocks: Array = sim.units.values().filter(func(u): return u.has("covered_vent_tag"))
+	check(rocks.size() == 4, "Each expansion has two independently covered vents.")
+	var covered_tags: Dictionary = {}
+	for rock in rocks:
+		var vent: Dictionary = sim.resources.get(rock.covered_vent_tag, {})
+		check(vent.get("resource_type") == "aether_vent" and str(vent.get("id", "")).begins_with("exp_") and rock.pos == vent.get("pos"), "Gas rocks sit on expansion vents.")
+		check(rock.hp == expected_hp and rock.max_hp == expected_hp, "An expansion vent rock starts with %.0f HP on %s." % [expected_hp, sim.match_state.difficulty])
+		check(not sim.can_place_structure("aether_tap", rock.pos), "An intact rock blocks its vent.")
+		covered_tags[rock.covered_vent_tag] = true
+	check(covered_tags.size() == 4, "The blocked vents are distinct.")
+	var starting_vents: Array = sim.resources.values().filter(func(r): return r.resource_type == "aether_vent" and not str(r.id).begins_with("exp_"))
+	check(starting_vents.size() == 4 and starting_vents.all(func(r): return sim.can_place_structure("aether_tap", r.pos)), "Both starting bases have two clear vents.")
+	if sim.match_state.difficulty != "medium":
+		return
+	var allied_unit: Dictionary = sim.units.values().filter(func(u): return u.owner == 1 and u.is_worker)[0]
+	for index in rocks.size():
+		var rock: Dictionary = rocks[index]
+		sim._apply_damage_to_target(allied_unit, rock, expected_hp, {}, 1.0, true)
+		check(not sim.units.has(rock.tag) and sim.can_place_structure("aether_tap", rock.pos), "Clearing %s opens its vent for extraction." % rock.id)
+		if index + 1 < rocks.size():
+			check(not sim.can_place_structure("aether_tap", rocks[index + 1].pos), "Clearing one rock leaves the next vent covered.")
 
 func _check_broken_wheel_geometry_and_starts(sim) -> void:
 	check(sim.map_width == 480.0 and sim.map_height == 480.0 and sim.terrain_grid != null, "Map uses the 480x480 (192x192 SC2 tile) RTSTerrainGrid.")

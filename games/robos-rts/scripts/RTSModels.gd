@@ -594,6 +594,7 @@ static func build(model_id: String, owner_id: int) -> Node3D:
 			ring(root, 1.2, 1.38, glow, Vector3(0, 1.08, 0))
 		"lantern_temple": _lantern_temple(root, r, team, glow)
 		"basalt_debris": _basalt_debris(root, r)
+		"aether_vent_rock": _basalt_debris(root, RTSData.RESOURCE_RADIUS.aether_vent)
 		"rift_monolith": _rift_monolith(root, r, team, glow)
 		"rift_reaver": _rift_reaver(root, team, glow)
 		"rift_destroyer": _rift_destroyer(root, team, glow)

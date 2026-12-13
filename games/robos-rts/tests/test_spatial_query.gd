@@ -72,7 +72,7 @@ func _test_coop_expansion_rock_attacks(sim: Node, failures: Array) -> void:
 	var idle: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(22, 18))
 	var moving: Dictionary = sim.spawn_unit("rifleman", 2, Vector2(72, 65))
 	var north: Dictionary = sim.spawn_unit("basalt_debris", 4, Vector2(33, 18), "exp_north_rock")
-	var east: Dictionary = sim.spawn_unit("basalt_debris", 4, Vector2(92, 65), "exp_east_rock")
+	var east: Dictionary = sim.spawn_unit("basalt_debris", 4, Vector2(92, 65), "exp_east_vent_1_rock")
 	var causeway: Dictionary = sim.spawn_unit("basalt_debris", 4, Vector2(22, 8), "nw_lane_rock")
 	north.hp = 30.0
 	east.hp = 30.0

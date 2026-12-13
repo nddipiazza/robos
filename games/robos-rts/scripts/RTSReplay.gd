@@ -187,6 +187,7 @@ func sync_recording_metadata() -> void:
 		setup["enemy_faction"] = str(SimEngine.match_state.get("enemy_faction", ""))
 		setup["fast_lane_rock_breaking"] = bool(SimEngine.match_state.get("fast_lane_rock_breaking", false))
 		setup["auto_target_expansion_rocks"] = bool(SimEngine.match_state.get("auto_target_expansion_rocks", false))
+		setup["expansion_vent_rocks"] = bool(SimEngine.match_state.get("expansion_vent_rocks", false))
 		setup["harrier_orbital_entry"] = bool(SimEngine.match_state.get("harrier_orbital_entry", false))
 		setup["borer_storm_blasts"] = bool(SimEngine.match_state.get("borer_storm_blasts", false))
 		setup["borer_air_targetable"] = bool(SimEngine.match_state.get("borer_air_targetable", false))
@@ -457,7 +458,11 @@ func _on_rock_attacked(rock_tag: int, attacker_owner: int, pos: Vector2) -> void
 		var lane_lbl: String = "NW Causeway Rocks" if rid == "nw_lane_rock" else "SE Causeway Rocks"
 		record_milestone("rock_alert", "Enemy attacking %s" % lane_lbl, pos)
 	elif attacker_owner in [1, 2] and rid.begins_with("exp_"):
-		var exp_lbl: String = "North Expansion Rocks" if rid == "exp_north_rock" else "East Expansion Rocks"
+		var exp_lbl: String = str(rock.get("name", "Expansion Rocks"))
+		if rid == "exp_north_rock":
+			exp_lbl = "North Expansion Rocks"
+		elif rid == "exp_east_rock":
+			exp_lbl = "East Expansion Rocks"
 		record_milestone("rock_clear", "Clearing %s" % exp_lbl, pos)
 
 func on_match_finished() -> void:
@@ -751,6 +756,7 @@ func _reload_playback_scenario() -> Dictionary:
 			mdata.merge({"difficulty": diff, "intensity": intensity, "seed": seed_val, "paused": true}, true)
 			mdata["fast_lane_rock_breaking"] = bool(setup.get("fast_lane_rock_breaking", false))
 			mdata["auto_target_expansion_rocks"] = bool(setup.get("auto_target_expansion_rocks", false))
+			mdata["expansion_vent_rocks"] = bool(setup.get("expansion_vent_rocks", false))
 			mdata["harrier_orbital_entry"] = bool(setup.get("harrier_orbital_entry", false))
 			mdata["borer_storm_blasts"] = bool(setup.get("borer_storm_blasts", false))
 			mdata["borer_air_targetable"] = bool(setup.get("borer_air_targetable", false))
