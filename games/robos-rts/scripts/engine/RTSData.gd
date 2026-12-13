@@ -1187,7 +1187,7 @@ var units: Dictionary = {
 	"research_module": {
 		"id": "research_module",
 		"name": "Research Module",
-		"blurb": "Lets its Muster Hall research Efficient Surge. Uses the same pad as a Fabrication Module.",
+		"blurb": "Unlocks upgrades for its attached production structure. Uses the same pad as a Fabrication Module.",
 		"faction": FACTION_HUMANS,
 		"is_structure": true,
 		"attachment_for": "muster_hall",
@@ -3282,7 +3282,7 @@ var abilities: Dictionary = {
 		"sfx": "ridge_charge_throw", "desc": "Throw a charge that bursts after two seconds and knocks back nearby ground troops."},
 	"train_breacher": {"id": "train_breacher", "name": "Train Breacher", "hotkey": "D", "target": "none", "unit": "breacher"},
 	"attach_fabrication_module": {"id": "attach_fabrication_module", "name": "Build Fabrication Module", "hotkey": "C", "target": "none", "structure": "fabrication_module", "attachment": true, "desc": "Build on the east pad for two simultaneous light infantry jobs."},
-	"attach_research_module": {"id": "attach_research_module", "name": "Build Research Module", "hotkey": "X", "target": "none", "structure": "research_module", "attachment": true, "desc": "Build on the east pad to research Efficient Surge."},
+	"attach_research_module": {"id": "attach_research_module", "name": "Build Research Module", "hotkey": "X", "target": "none", "structure": "research_module", "attachment": true, "desc": "Build on the east pad to unlock upgrades for this production structure."},
 	"lift": {"id": "lift", "name": "Lift", "hotkey": "L", "target": "none", "desc": "Take off and pause production. Finished attachments stay on the ground."},
 	"land": {"id": "land", "name": "Land", "hotkey": "L", "target": "point", "desc": "Fly to a clear landing site and resume production. Land beside a compatible module to reconnect."},
 	"land_research_module": {"id": "land_research_module", "name": "Land with Research Module", "hotkey": "X", "target": "point", "landing": true, "structure": "research_module", "desc": "Land and start building a Research Module, or reconnect to an existing one for free."},

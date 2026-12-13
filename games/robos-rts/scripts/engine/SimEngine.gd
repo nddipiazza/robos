@@ -1664,13 +1664,14 @@ func production_attachment_pad(producer: Dictionary) -> Vector2:
 func supports_meridian_attachments(structure_type: String, owner_id: int = 0) -> bool:
 	if ladder_rules:
 		return structure_type in LadderRules.MERIDIAN_MODULE_PRODUCERS
-	return structure_type == "muster_hall" or (structure_type == "workshop" and CoopCommanders.has_commander(self, owner_id, "marshal_vale"))
+	return structure_type == "muster_hall" or (structure_type in ["workshop", "airframe_hangar"]
+		and CoopCommanders.has_commander(self, owner_id, "marshal_vale"))
 
 func _meridian_attachment_compatible(producer: Dictionary, attachment_type: String) -> bool:
 	var definition := RTSData.get_unit_def(attachment_type)
 	var producer_type := str(producer.get("unit_type", ""))
 	return (supports_meridian_attachments(producer_type, producer.get("owner", 0)) and definition.has("attachment_for")
-		and (ladder_rules or producer_type != "workshop" or attachment_type == "research_module")
+		and (ladder_rules or producer_type == "muster_hall" or attachment_type == "research_module")
 		and producer.faction == definition.get("faction") and players.has(producer.owner))
 
 func _attachment_link_valid(producer: Dictionary, attachment: Dictionary) -> bool:
@@ -10519,7 +10520,9 @@ func _dreadnought_in_firing_range(unit: Dictionary, target: Dictionary) -> bool:
 		and _edge_distance(unit, target) <= weapon_range_against(unit, target))
 
 func harrier_cloak_block_reason(harrier: Dictionary) -> String:
-	if not ladder_rules or harrier.unit_type != "night_harrier" or harrier.is_immobile:
+	if harrier.unit_type != "night_harrier" or harrier.is_immobile:
+		return "Select an available Night Harrier."
+	if not ladder_rules and not CoopCommanders.has_commander(self, harrier.owner, "marshal_vale"):
 		return "Select an available Night Harrier."
 	if harrier.get("cloaked", false):
 		return ""
@@ -11092,7 +11095,9 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 		return {"level": level + 1, "crystal": price, "aether": price, "supply": 0,
 			"time": LadderRules.MERIDIAN_GROUP_TIMES[level], "requires": ["vehicle_armory"] if level > 0 and upgrade.begins_with("infantry_") else []}
 	if LadderRules.MERIDIAN_SUPPORT_RESEARCH.has(upgrade):
-		return LadderRules.MERIDIAN_SUPPORT_RESEARCH[upgrade] if ladder_rules and not upgrades.get(upgrade, 0) else {}
+		var offered := ladder_rules or (upgrade in CoopCommanders.VALE_HARRIER_RESEARCH
+			and CoopCommanders.has_commander(self, owner_id, "marshal_vale"))
+		return LadderRules.MERIDIAN_SUPPORT_RESEARCH[upgrade] if offered and not upgrades.get(upgrade, 0) else {}
 	if ladder_rules and upgrade in ["weapons", "armor"]:
 		return {}
 	var factory_research: Dictionary = LadderRules.FACTORY_RESEARCH.get(upgrade, {})

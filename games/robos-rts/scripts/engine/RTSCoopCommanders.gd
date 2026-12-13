@@ -50,6 +50,7 @@ const UNIT_EXTRA_COMMANDS := [
 const VALE_BIO_UNITS := ["rifleman", "torchguard", "triage_specialist", "breacher"]
 const VALE_MECH_GROUND := ["rail_skimmer", "sentinel_mine", "howitzer", "howitzer_emplaced", "cinder_runner", "cinder_guard", "vortex_rover", "atlas_walker", "atlas_walker_precision"]
 const VALE_STARSHIPS := ["kestrel_interceptor", "night_harrier", "dreadnought", "rampart_transport", "sky_sentry", "sky_sentry_defender", "dusk_harrier", "flagship_starfall"]
+const VALE_HARRIER_RESEARCH := ["harrier_cloaking", "harrier_rotors"]
 const HARRIER_APPROACH := Vector2(0.8, 0.6)
 const HARRIER_APPROACH_DISTANCE := 27.0
 const HARRIER_ENTRY_HEIGHT := 38.0
@@ -948,6 +949,9 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 					structure["blurb"] = "Builds ground vehicles and accepts a Research Module for vehicle upgrades."
 			elif unit_type == "airframe_hangar":
 				structure["trains"] = ["kestrel_interceptor", "night_harrier", "dreadnought", "rampart_transport"]
+				structure.abilities.append("attach_research_module")
+				for upgrade in VALE_HARRIER_RESEARCH:
+					structure.abilities.append("research_" + upgrade)
 				if rebel_raider:
 					structure["blurb"] = "Builds Kestrel Interceptors, Night Harriers, Dreadnoughts, and Rampart Transports."
 			if rebel_raider:

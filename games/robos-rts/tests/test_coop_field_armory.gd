@@ -69,9 +69,9 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 	sim.players[1].crystal = 2000
 	sim.players[1].aether = 2000
 	var modules: Array[Dictionary] = []
-	var abilities := ["research_surge_efficiency", "research_infernal_catalyst"]
+	var abilities := ["research_surge_efficiency", "research_infernal_catalyst", "research_harrier_cloaking"]
 	for i in range(abilities.size()):
-		var type: String = ["muster_hall", "workshop"][i]
+		var type: String = ["muster_hall", "workshop", "airframe_hangar"][i]
 		var ability: String = abilities[i]
 		var producer := _spawn_with_room_for_module(sim, type, base)
 		if producer.is_empty():
@@ -80,7 +80,9 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 		battle.selected_tags.assign([producer.tag])
 		var attach := _find_button(battle, "attach_research_module")
 		_check(not attach.is_empty() and attach.get("blocked") == "", "The building offers its Research Module")
-		if not attach.is_empty():
+		if type == "airframe_hangar":
+			_open_hangar_module_with_hotkey(battle)
+		elif not attach.is_empty():
 			battle._trigger_card_button(attach)
 		var module: Dictionary = sim.production_attachment(producer, false)
 		if module.is_empty():
@@ -94,6 +96,9 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 			_check(_find_button(battle, "research_weapons").is_empty() and not sim.issue_command([producer.tag], "research_weapons").ok,
 				"Global weapons research does not belong to the Workshop")
 		battle.selected_tags.assign([module.tag])
+		if type == "airframe_hangar":
+			var rotors := _find_button(battle, "research_harrier_rotors")
+			_check(not rotors.is_empty() and rotors.blocked.is_empty(), "The Hangar's Research Module also offers Hyperflight Rotors")
 		var research := _find_button(battle, ability)
 		_check(not research.is_empty() and research.get("blocked") == "", "The attached module offers " + ability)
 		if not research.is_empty():
@@ -107,7 +112,31 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 		_check(not _find_button(battle, ability).is_empty(), "The Field Armory still offers global weapons and armor")
 	sim.step_ticks(100 * sim.TICK_RATE)
 	_check(sim.players[1].surge_efficiency and sim.players[1].upgrades.get("infernal_catalyst") == 1,
-		"Both module upgrades complete")
+		"The Hall and Workshop upgrades complete")
+	var harrier: Dictionary = sim.spawn_unit("night_harrier", 1, base)
+	_check(sim.players[1].upgrades.get("harrier_cloaking") == 1
+		and sim.issue_command([harrier.tag], "harrier_cloak").ok and harrier.get("cloaked", false),
+		"The Hangar's Research Module unlocks cloaking for Vale's Night Harrier")
+
+func _open_hangar_module_with_hotkey(battle: Node) -> void:
+	var temporary_menu: bool = battle.match_menu == null
+	if temporary_menu:
+		battle.match_menu = battle.MatchMenu.new()
+	var old_grid: bool = battle.match_menu.grid_hotkeys
+	var bottom_y: float = battle.CARD_ORIGIN.y + 2 * (battle.CARD_BTN + battle.CARD_GAP)
+	for grid in [true, false]:
+		battle.match_menu.grid_hotkeys = grid
+		var button := _find_button(battle, "attach_research_module")
+		_check(not button.is_empty() and button.rect.position.y == bottom_y and button.hotkey == ("Z" if grid else "X"),
+			"The Hangar shows the Research Module in the bottom row with the correct hotkey")
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = KEY_X
+	battle._handle_hotkey(event)
+	battle.match_menu.grid_hotkeys = old_grid
+	if temporary_menu:
+		battle.match_menu.free()
+		battle.match_menu = null
 
 func _spawn_with_room_for_module(sim: Node, type: String, base: Vector2) -> Dictionary:
 	for distance in [10.0, 15.0, 20.0, 25.0]:
