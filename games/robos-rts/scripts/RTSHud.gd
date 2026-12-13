@@ -804,7 +804,6 @@ func _draw_coop_topbar() -> void:
 	var seat: int = int(btns[0].get("seat", 1))
 	var sr: Dictionary = CoopCommanders.seat_runtime(SimEngine, seat)
 	var cid: String = str(sr.get("commander_id", ""))
-	var prestige: int = int(sr.get("prestige", 0))
 	var cdef: Dictionary = CoopCommanders.get_commander_def(cid)
 	var accent := Color(str(cdef.get("accent", "#46cbe8")))
 	var hover: Vector2 = main.hover_pos()
@@ -813,17 +812,16 @@ func _draw_coop_topbar() -> void:
 	draw_rect(deck, Color(accent.r, accent.g, accent.b, 0.65), false, 1.4)
 	draw_line(deck.position + Vector2(1, 1), Vector2(deck.end.x - 1, deck.position.y + 1), Color(1, 1, 1, 0.12), 1.0)
 
-	var tb_info: Dictionary = cdef.get("top_bar", {})
-	var deck_title: String = "%s · P%d" % [str(cdef.get("short_name", cdef.get("name", "Commander"))).to_upper(), prestige]
 	var max_e: float = float(sr.get("max_energy", 0.0))
-	var cur_e: float = float(sr.get("energy", 0.0))
 	if max_e > 0.0:
+		var prestige: int = int(sr.get("prestige", 0))
+		var tb_info: Dictionary = cdef.get("top_bar", {})
+		var deck_title: String = "%s · P%d" % [str(cdef.get("short_name", cdef.get("name", "Commander"))).to_upper(), prestige]
 		_text(deck.position + Vector2(12.0, 20.0), "%s  ·  %s" % [deck_title, str(tb_info.get("name", "Conduit")).to_upper()], 12, accent)
 		var bar_w: float = minf(156.0, deck.size.x * 0.36)
 		var e_rect := Rect2(deck.end.x - bar_w - 12.0, deck.position.y + 7.0, bar_w, 15.0)
+		var cur_e: float = float(sr.get("energy", 0.0))
 		_bar(e_rect, clampf(cur_e / max_e, 0.0, 1.0), Color("#3ea8ff"), "%d / %d E" % [int(floor(cur_e)), int(round(max_e))])
-	else:
-		_text(deck.position + Vector2(12.0, 20.0), "%s  ·  %s" % [deck_title, str(tb_info.get("name", "Orbital Deck")).to_upper()], 12, accent)
 
 	for btn in btns:
 		var r: Rect2 = btn["rect"]

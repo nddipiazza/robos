@@ -4280,6 +4280,7 @@ func coop_topbar_buttons() -> Array[Dictionary]:
 	var gap: float = 6.0
 	var total_w: float = float(raw_list.size()) * btn_w + float(maxi(0, raw_list.size() - 1)) * gap
 	var start_x: float = 950.0 - total_w * 0.5
+	var button_y := 30.0 if float(sr.get("max_energy", 0.0)) > 0.0 else 12.0
 	var cds_map: Dictionary = sr.get("cooldowns", {})
 	var cur_energy: float = float(sr.get("energy", 0.0))
 	for i in range(raw_list.size()):
@@ -4299,7 +4300,7 @@ func coop_topbar_buttons() -> Array[Dictionary]:
 			"seat": seat,
 			"id": cmd_id,
 			"spec": spec,
-			"rect": Rect2(start_x + float(i) * (btn_w + gap), 30.0, btn_w, btn_h),
+			"rect": Rect2(start_x + float(i) * (btn_w + gap), button_y, btn_w, btn_h),
 			"hotkey": "Alt+%d" % (i + 1),
 			"rem_sec": rem_sec,
 			"cd_frac": clampf(rem_sec / cd_total, 0.0, 1.0) if rem_sec > 0.0 else 0.0,
@@ -4317,7 +4318,8 @@ func coop_topbar_deck_rect() -> Rect2:
 	var left_x: float = (btns[0]["rect"] as Rect2).position.x - 12.0
 	var right_x: float = (btns[-1]["rect"] as Rect2).end.x + 12.0
 	var w: float = maxf(296.0, right_x - left_x)
-	return Rect2(950.0 - w * 0.5, 4.0, w, 75.0)
+	var bottom_y: float = (btns[0]["rect"] as Rect2).end.y + 5.0
+	return Rect2(950.0 - w * 0.5, 4.0, w, bottom_y - 4.0)
 
 func _coop_command_anchor_tag(seat: int) -> int:
 	var pu: Dictionary = primary_unit()
