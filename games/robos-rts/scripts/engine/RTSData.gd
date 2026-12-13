@@ -3287,8 +3287,8 @@ var abilities: Dictionary = {
 	"land": {"id": "land", "name": "Land", "hotkey": "L", "target": "point", "desc": "Fly to a clear landing site and resume production. Land beside a compatible module to reconnect."},
 	"land_research_module": {"id": "land_research_module", "name": "Land with Research Module", "hotkey": "X", "target": "point", "landing": true, "structure": "research_module", "desc": "Land and start building a Research Module, or reconnect to an existing one for free."},
 	"land_fabrication_module": {"id": "land_fabrication_module", "name": "Land with Fabrication Module", "hotkey": "C", "target": "point", "landing": true, "structure": "fabrication_module", "desc": "Land and start building a Fabrication Module, or reconnect to an existing one for free."},
-	"fighter_assault": {"id": "fighter_assault", "name": "Assault Mode", "hotkey": "D", "target": "none", "sfx": "siege_transform", "desc": "Land on clear ground in 1.5 seconds and arm the ground-only cannons."},
-	"fighter_intercept": {"id": "fighter_intercept", "name": "Interceptor Mode", "hotkey": "E", "target": "none", "sfx": "siege_transform", "desc": "Take off in 1.5 seconds and arm the air-only missiles."},
+	"fighter_assault": {"id": "fighter_assault", "name": "Assault Mode", "hotkey": "D", "target": "none", "sfx": "siege_transform", "desc": "Land on clear ground and arm the ground-only cannons."},
+	"fighter_intercept": {"id": "fighter_intercept", "name": "Interceptor Mode", "hotkey": "E", "target": "none", "sfx": "siege_transform", "desc": "Take off and arm the air-only missiles."},
 	"train_triage_specialist": {"id": "train_triage_specialist", "name": "Train Triage Specialist", "hotkey": "E", "target": "none", "unit": "triage_specialist"},
 	"train_howitzer": {"id": "train_howitzer", "name": "Train Howitzer", "hotkey": "S", "target": "none", "unit": "howitzer"},
 	"train_rail_skimmer": {"id": "train_rail_skimmer", "name": "Build Rail Skimmer", "hotkey": "N", "target": "none", "unit": "rail_skimmer"},
@@ -3775,12 +3775,9 @@ func get_ability_def(ability_id: String) -> Dictionary:
 			"deploy_prospector":
 				definition.hotkey = "E"
 				definition.desc = "Spend 50 energy to deploy a Prospector for 63 seconds. Target visible ground or a crystal field."
-	if ladder_active and ability_id in ["fighter_assault", "fighter_intercept", "train_kestrel_interceptor"]:
+	if ladder_active and ability_id == "train_kestrel_interceptor":
 		definition = definition.duplicate()
-		if ability_id == "train_kestrel_interceptor":
-			definition.hotkey = "V"
-		else:
-			definition.desc = "Switch combat modes in 2.14 seconds, or 1.07 seconds with Smart Servos."
+		definition.hotkey = "V"
 	if ladder_active and ability_id == "salvage":
 		definition = definition.duplicate()
 		definition.name = "Salvage Structure"

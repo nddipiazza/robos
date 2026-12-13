@@ -2491,6 +2491,10 @@ func get_card_buttons() -> Array[Dictionary]:
 			continue
 		var abil_id := str(slots[i])
 		var adef := RTSData.get_ability_def(abil_id)
+		if abil_id in ["fighter_assault", "fighter_intercept"]:
+			adef = adef.duplicate()
+			var seconds: float = SimEngine.fighter_transition_ticks(pu.owner) * SimEngine.TICK_DT
+			adef.desc += " Switches in %ss." % str(snappedf(seconds, 0.001))
 		if abil_id == "salvage" and SimEngine.campaign_bunker_salvage(pu):
 			adef = adef.duplicate()
 			adef["name"] = "Salvage Bunker"

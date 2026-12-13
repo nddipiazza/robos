@@ -150,6 +150,7 @@ func on_scenario_initialized(kind: String, source_data: Dictionary, extra_meta: 
 			"source_data": source_data.duplicate(true),
 			"extra": extra_meta.duplicate(true),
 			"seed": SimEngine.rng_seed,
+			"rapid_fighter_switching": true,
 		},
 		"summary": {},
 	}

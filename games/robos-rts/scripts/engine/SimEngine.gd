@@ -87,7 +87,9 @@ const HUB_POWER_COST := 50.0
 const HUB_OPERATIONS_OFFER := {"crystal": 150, "aether": 50, "supply": 0, "time": 35.0, "requires": ["muster_hall"]}
 const PROSPECTOR_LIFETIME_TICKS := 45 * TICK_RATE
 const TRANSPORT_PICKUP_RADIUS := 6.5
-const FIGHTER_TRANSITION_TICKS := 96
+const FIGHTER_TRANSITION_TICKS := TICK_RATE / 4
+const FIGHTER_SERVOS_TRANSITION_TICKS := TICK_RATE / 8
+const LEGACY_FIGHTER_TRANSITION_TICKS := 96
 const MIASMA_COST := 50.0
 const MIASMA_RANGE := 17.0
 const MIASMA_RADIUS := 6.0
@@ -2487,7 +2489,7 @@ func unit_visual_elevation(unit: Dictionary) -> float:
 		var descent: Dictionary = unit.locust_descent
 		var progress := smoothstep(float(descent.start), float(descent.ends), float(tick))
 		return lerpf(unit.flight_height, get_elevation_at(descent.pos), progress)
-	if ladder_rules and unit.has("fighter_mode_until"):
+	if unit.has("fighter_mode_until"):
 		var landing: bool = unit.unit_type == "kestrel_interceptor"
 		var air_height := float(RTSData.get_unit_def("kestrel_interceptor").flight_height)
 		var ground_height := get_elevation_at(unit.pos)
@@ -7747,14 +7749,8 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			if not reason.is_empty():
 				notice.emit(u.owner, reason, "warn")
 				continue
-			var accelerated := bool(players[u.owner].upgrades.get("smart_servos", 0))
-			var duration := FIGHTER_TRANSITION_TICKS
-			if ladder_rules:
-				duration = ceili((LadderRules.KESTREL_SERVOS_SECONDS if accelerated else LadderRules.KESTREL_MODE_SECONDS) * TICK_RATE)
-			elif accelerated and CoopCommanders.has_commander(self, u.owner, "marshal_vale"):
-				duration = ceili(LadderRules.KESTREL_SERVOS_SECONDS * TICK_RATE)
 			u.fighter_mode_started = tick
-			u.fighter_mode_until = tick + duration
+			u.fighter_mode_until = tick + fighter_transition_ticks(u.owner)
 			u.is_immobile = true
 			u.attack_state = "idle"
 			u.attack_state_timer = 0.0
@@ -10337,6 +10333,17 @@ func _fighter_landing_clear(fighter: Dictionary) -> bool:
 	var point: Vector2 = fighter.pos
 	return not _is_point_blocked_by_static(point, fighter.radius) and not _ground_mobile_overlaps(point, fighter.radius)
 
+func fighter_transition_ticks(owner: int) -> int:
+	var accelerated: bool = players[owner].upgrades.get("smart_servos", 0) != 0 \
+		and (ladder_rules or CoopCommanders.has_commander(self, owner, "marshal_vale"))
+	if replay_playing:
+		var setup: Dictionary = get_node("/root/RTSReplay").playback_header.get("setup", {})
+		if not setup.get("rapid_fighter_switching", false):
+			if accelerated:
+				return ceili(LadderRules.LEGACY_KESTREL_SERVOS_SECONDS * TICK_RATE)
+			return ceili(LadderRules.LEGACY_KESTREL_MODE_SECONDS * TICK_RATE) if ladder_rules else LEGACY_FIGHTER_TRANSITION_TICKS
+	return FIGHTER_SERVOS_TRANSITION_TICKS if accelerated else FIGHTER_TRANSITION_TICKS
+
 func fighter_mode_block_reason(fighter: Dictionary, ability: String) -> String:
 	var expected := "kestrel_interceptor" if ability == "fighter_assault" else "kestrel_assault"
 	if fighter.unit_type != expected:
@@ -10363,6 +10370,10 @@ func _finish_fighter_mode(fighter: Dictionary) -> void:
 	var def: Dictionary = RTSData.get_unit_def(next)
 	fighter.flight_height = float(def.flight_height)
 	fighter.attributes = def.attributes.duplicate()
+	var previous_command := "fighter_assault" if landing else "fighter_intercept"
+	var next_command := "fighter_intercept" if landing else "fighter_assault"
+	var abilities: Array = fighter.get("abilities", def.abilities)
+	fighter["abilities"] = abilities.map(func(id): return next_command if id == previous_command else id)
 
 func rampart_boost_block_reason(transport: Dictionary) -> String:
 	if not ladder_rules or transport.unit_type != "rampart_transport" or transport.is_immobile:

@@ -64,9 +64,9 @@ Feature: Paid aircraft and ground or air targeting
     And the commander clicks the airborne unit "fighter"
     And the commander presses "K"
     And the commander presses "D"
-    Then "fighter" is in "kestrel_interceptor" with 96 switch ticks left
+    Then "fighter" is in "kestrel_interceptor" with 16 switch ticks left
     And the battlefield is captured as "kestrel-landing"
-    When the simulation advances 95 ticks
+    When the simulation advances 15 ticks
     Then "fighter" is in "kestrel_interceptor" with 1 switch ticks left
     When the simulation advances 1 ticks
     Then "fighter" is in "kestrel_assault" with 0 switch ticks left
@@ -76,7 +76,7 @@ Feature: Paid aircraft and ground or air targeting
     And the simulation advances 70 ticks
     Then "ground" has taken damage
     When the commander presses "E"
-    And the simulation advances 96 ticks
+    And the simulation advances 16 ticks
     Then "fighter" is in "kestrel_interceptor" with 0 switch ticks left
     When the commander right-clicks the airborne unit "air"
     And the simulation advances 70 ticks

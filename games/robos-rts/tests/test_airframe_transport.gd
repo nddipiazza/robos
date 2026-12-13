@@ -11,6 +11,7 @@ func _run() -> void:
 	_test_airframe(sim)
 	_test_cargo(sim)
 	_test_fighter_transition(sim)
+	_test_fighter_replay_timing(sim)
 	print("Airframe and transport: ", "passed" if failures.is_empty() else failures)
 	quit(0 if failures.is_empty() else 1)
 
@@ -109,3 +110,25 @@ func _test_fighter_transition(sim: Node) -> void:
 	_check(fighter.unit_type == "kestrel_interceptor" and fighter.flight_height > 0.0 and not fighter.has("fighter_mode_until"),
 		"A footprint placed during the transition prevents an invalid touchdown")
 	_check(sim.units.has(blocker.tag), "Landing failure leaves the blocker intact")
+
+func _test_fighter_replay_timing(sim: Node) -> void:
+	sim.load_scenario_dict({"paused": true, "map": {"width": 96, "height": 64},
+		"units": [{"type": "kestrel_interceptor", "owner": 1, "x": 32, "y": 29}]})
+	var fighter: Dictionary = sim.units.values()[0]
+	_check(sim.issue_command([fighter.tag], "fighter_assault").ok, "Record a new Kestrel switch")
+	sim.step_ticks(16)
+	var replay := root.get_node("RTSReplay")
+	var payload: Dictionary = replay.build_replay_payload()
+	_check(payload.setup.get("rapid_fighter_switching", false), "New recordings store the rapid-switch rule")
+	for ticks in [16, 96]:
+		if ticks == 96:
+			payload.setup.erase("rapid_fighter_switching")
+		if not _check(replay.start_playback(payload).ok, "Load a replay using the %d-tick switch rule" % ticks):
+			return
+		fighter = sim.units.values()[0]
+		sim.step_ticks(ticks - 1)
+		_check(fighter.unit_type == "kestrel_interceptor" and fighter.get("fighter_mode_until") == ticks,
+			"The replay retains its recorded switch duration")
+		sim.step_ticks(1)
+		_check(fighter.unit_type == "kestrel_assault", "Replay landing finishes at tick %d" % ticks)
+		replay.stop_playback()

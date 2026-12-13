@@ -96,16 +96,18 @@ func _test_kestrel() -> void:
 	_check(fighter.max_hp == 135.0 and sim.weapon_range_against(fighter, air) == 22.5
 		and sim.can_attack(fighter, air) and not sim.can_attack(fighter, ground), "Interceptor has its long-range air-only weapon")
 	_check(sim.issue_command([fighter.tag], "fighter_assault").ok, "Interceptor begins landing at a clear position")
-	_step(Rules.KESTREL_MODE_SECONDS * 0.5)
+	sim.step_ticks(8)
 	_check(fighter.flight_height > 0.0 and sim.unit_visual_elevation(fighter) < fighter.flight_height, "Landing animates while the fighter remains an air target")
-	_step(Rules.KESTREL_MODE_SECONDS * 0.5)
+	sim.step_ticks(8)
 	_check(fighter.unit_type == "kestrel_assault" and sim.can_attack(fighter, ground) and not sim.can_attack(fighter, air), "Assault mode arms the ground weapon")
 	sim.players[1].upgrades["ship_weapons"] = 1
 	_check(sim.unit_upgrade_level(fighter, "weapons") == 1, "Assault mode retains the ship upgrade group")
 	sim.players[1].upgrades["smart_servos"] = 1
 	_check(sim.issue_command([fighter.tag], "fighter_intercept").ok, "Assault mode accepts takeoff")
-	_step(Rules.KESTREL_SERVOS_SECONDS)
-	_check(fighter.unit_type == "kestrel_interceptor", "Smart Servos halves the takeoff time")
+	sim.step_ticks(7)
+	_check(fighter.unit_type == "kestrel_assault", "The accelerated takeoff still has a brief transition")
+	sim.step_ticks(1)
+	_check(fighter.unit_type == "kestrel_interceptor", "Smart Servos halves the takeoff time to eight ticks")
 
 func _test_ground_strike(hangar: Dictionary, core: Dictionary) -> void:
 	sim.spawn_unit("silo", 1, Vector2(24, 65))

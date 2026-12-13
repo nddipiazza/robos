@@ -276,7 +276,27 @@ func _test_coop_silo_toggle() -> void:
 	sim.step_ticks(sim.SILO_RAISE_TICKS)
 	_check(silo.unit_type == "silo" and silo.abilities.has("retract_silo") and not silo.is_walkable_structure,
 		"Clicking Raise closes the gate even with stale co-op abilities")
+	_test_coop_fighter_switching()
 	coop.leave()
+
+func _test_coop_fighter_switching() -> void:
+	var fighter: Dictionary = sim.spawn_unit("kestrel_interceptor", 1, Vector2(190, 266))
+	_check(sim.fighter_mode_block_reason(fighter, "fighter_assault").is_empty(), "The co-op fixture has a clear landing site")
+	battle.selected_tags.assign([fighter.tag])
+	var key := InputEventKey.new()
+	key.pressed = true
+	for _cycle in range(2):
+		for landing in [true, false]:
+			var ability := "fighter_assault" if landing else "fighter_intercept"
+			var button := _card_button(ability)
+			_check(not button.is_empty() and button.blocked.is_empty(),
+				"Vale's selected Kestrel can use %s immediately (%s)" % [ability, button.get("blocked", "button absent")])
+			key.keycode = KEY_D if landing else KEY_E
+			battle._handle_hotkey(key)
+			_check(fighter.get("fighter_mode_until") == sim.tick + 16, "Co-op mode shifts take a quarter second")
+			sim.step_ticks(16)
+			_check(fighter.unit_type == ("kestrel_assault" if landing else "kestrel_interceptor")
+				and fighter.abilities.has("vale_afterburners"), "Mode switch preserves the Kestrel tag and Vale's Afterburners")
 
 func _check_shortage(workshop: Dictionary, message: String) -> void:
 	var button := _card_button("train_howitzer")
