@@ -7,7 +7,7 @@ extends RefCounted
 # - 1 rolled enemy race (Meridian Directorate, Gnarl Brood, or Aurelian Concord) + 1 fixed sub-composition archetype
 # - Tech Level 1–7 & Strength Level 1–7 (600 -> 9,600 resource budget) wave synthesis
 # - Pattern A / Pattern B wave & boss script:
-#     * Waves 1–6 (3:00–8:15) surge solely up the unblocked SW Main Ramp (+ 1st Vault Borer at 8:15)
+#     * Waves 1–6 (3:00–8:15) surge up the SW Main Ramp, breaching its rocks (+ 1st Vault Borer at 8:15)
 #     * 9:00 Side-Rock Breakers smash NW/SE 2,000-HP lane rocks & auto-reveal all 3 Rift Monoliths
 #     * 13:35–13:45 2nd Vault Borer + escort
 #     * 15:00–16:55 NE Broken Bridge chasm air/Nemesis assault + Central Hub drop phase
@@ -26,6 +26,7 @@ const MISSION_DURATION := 1560.0
 const MONOLITH_REVEAL_TIME := 540.0
 const MONOLITH_REVEAL_DIST := 37.5
 const LANE_ROCK_BREAK_SECONDS := 4
+const MAIN_RAMP_ROCK_IDS := ["sw_west_lane_rock", "sw_east_lane_rock"]
 const BORER_WARNING_SECONDS := 4
 const BORER_STORM_SECONDS := 4
 const BORER_BLAST_INTERVAL_SECONDS := 9
@@ -359,6 +360,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 	sim.players[RAIDERS].faction = str(archetype.faction)
 
 	var temple: Dictionary = {}
+	var main_ramp_rocks := false
 	for unit in sim.units.values():
 		if unit.unit_type == TEMPLE_TYPE and unit.owner == 0:
 			temple = unit
@@ -370,7 +372,9 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 			bonus_tags.append(int(unit.tag))
 		elif bool(unit.get("is_destructible_rock", false)) and str(unit.get("id", "")).ends_with("_lane_rock"):
 			var rid := str(unit.get("id", ""))
-			var rlabel := "Northwest Causeway" if rid == "nw_lane_rock" else "Southeast Causeway"
+			var lane_id := rid.get_slice("_", 0).to_upper()
+			var rlabel := str(lanes.get(lane_id, {}).get("name", "Lane"))
+			main_ramp_rocks = main_ramp_rocks or rid in MAIN_RAMP_ROCK_IDS
 			lane_rock_watch.append({"tag": int(unit.tag), "pos": Vector2(unit.pos), "label": rlabel})
 	if not temple.is_empty():
 		temple.max_hp = float(tuning.temple_hp)
@@ -389,6 +393,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"intensity": intensity, "seed": seed_value,
 		"pattern": "B" if pattern_b else "A",
 		"fast_lane_rock_breaking": bool(scenario.get("fast_lane_rock_breaking", true)),
+		"main_ramp_rocks": main_ramp_rocks,
 		"auto_target_expansion_rocks": bool(scenario.get("auto_target_expansion_rocks", true)),
 		"expansion_vent_rocks": expansion_vent_rocks,
 		"harrier_orbital_entry": bool(scenario.get("harrier_orbital_entry", true)),
@@ -434,7 +439,7 @@ func _build_wave_schedule() -> Array[Dictionary]:
 	var b_side_second := "SE" if b_side_first == "NW" else "NW"
 	var thrasher2_lane := "SE" if not pattern_b else "NW"
 	var events: Array[Dictionary] = [
-		# Waves 1–6 (3:00–8:15): exclusively up the unblocked SW Main Ramp!
+		# Waves 1–6 (3:00–8:15) use the SW Main Ramp.
 		{"at": 180.0 + shift, "kind": "wave", "spawns": [{"lane": "SW", "tech": 1, "str": 1}]},
 		{"at": (250.0 if pattern_b else 240.0) + shift * 0.75, "kind": "wave", "spawns": [{"lane": "SW", "tech": 2, "str": 2}]},
 		{"at": 360.0 + shift * 0.4, "kind": "wave", "spawns": [{"lane": "SW", "tech": 2, "str": 2, "minor_hybrids": 1}]},
@@ -606,8 +611,9 @@ func after_tick(sim) -> void:
 			var rpos: Vector2 = rw.pos
 			var rlabel := str(rw.label)
 			lane_rock_watch.remove_at(i)
-			sim.rock_attacked.emit(rtag, RAIDERS, rpos)
-			_alert(sim, "%s rocks destroyed — approach open!" % rlabel)
+			if not lane_rock_watch.any(func(rock): return rock.label == rlabel):
+				sim.rock_attacked.emit(rtag, RAIDERS, rpos)
+				_alert(sim, "%s rocks destroyed — approach open!" % rlabel)
 
 	var live_bosses := 0
 	for i in range(active_boss_tags.size() - 1, -1, -1):
@@ -789,7 +795,7 @@ func _spawn_lane_unit(sim, lane_id: String, utype: String, slot: int, temple: Di
 	if raider.is_empty():
 		return
 	# Section 5 of spec: Attack waves use an Attack-Move (A-Move) command targeted directly at the Temple!
-	# Because is_hostile_contact(3, rock) is true for *_lane_rock, NW/SE waves automatically destroy lane rocks en route.
+	# Attack-moving raiders acquire lane rocks as hostile targets en route.
 	sim.issue_command([raider.tag], "attack", t_pos, 0)
 
 func _spawn_vault_borer(sim, lane_id: String, tier: int, temple: Dictionary) -> void:

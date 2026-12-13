@@ -480,6 +480,24 @@
     {
       "type": "basalt_debris",
       "owner": 4,
+      "id": "sw_west_lane_rock",
+      "x": 168.0,
+      "y": 302.0,
+      "radius": 7.6,
+      "hp": 2000
+    },
+    {
+      "type": "basalt_debris",
+      "owner": 4,
+      "id": "sw_east_lane_rock",
+      "x": 178.0,
+      "y": 312.0,
+      "radius": 7.6,
+      "hp": 2000
+    },
+    {
+      "type": "basalt_debris",
+      "owner": 4,
       "id": "nw_lane_rock",
       "x": 140.0,
       "y": 136.0,

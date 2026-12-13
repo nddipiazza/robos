@@ -65,6 +65,8 @@ func _run() -> void:
 		if difficulty == "easy":
 			_check_broken_wheel_geometry_and_starts(sim)
 			_check_lane_rock_breaches(sim)
+		elif difficulty == "brutal":
+			_check_lane_rock_breaches(sim, true)
 
 	# 3. Brutal 26:00 Script Verification (SW Waves, 8:15 Vault Borer, 9:00 NW/SE Rock Breakers + Monolith Reveal, Storm Defense, Creep, NE Chasm + Drops, 22:30 Double Boss, 24:40 Tech 7 Climax, 26:00 Victory)
 	data.difficulty = "brutal"
@@ -91,7 +93,7 @@ func _run() -> void:
 	temple.max_hp = 500000.0
 	temple.hp = temple.max_hp
 
-	# 3b. 3:00 (180s) Wave 1 on unblocked SW Main Ramp; NW & SE rocks remain untouched at 2,000 HP
+	# 3b. 3:00 (180s) Wave 1 enters on the SW Main Ramp; the side rocks remain untouched.
 	sim.coop_mission.seek_clock(sim, 178.0)
 	sim.step_ticks(5 * sim.TICK_RATE)
 	var nw_rock: Dictionary = sim.units.values().filter(func(u): return str(u.get("id", "")) == "nw_lane_rock")[0]
@@ -248,7 +250,7 @@ func _run() -> void:
 	sim.load_default_scenario()
 	check(not coop.watching_ai and sim.is_hostile(1, 2) and sim.match_state.mode == "1p_vs_ai", "Returning to skirmish resets watching_ai and restores standard 1v1 hostility.")
 	if failures.is_empty():
-		print("PASS: 480x480 Broken-Wheel terrain grid, 12-worker/50-crystal start, unblocked SW & rock-gated NW/SE spokes, 3 storm-defended Rift Monoliths, 26:00 race-archetype director, Hub drops, escalating Vault Borers, AI Partner, and Watch AI Play verified!")
+		print("PASS: 480x480 Broken-Wheel terrain grid, 12-worker/50-crystal start, rock-gated SW/NW/SE spokes, 3 storm-defended Rift Monoliths, 26:00 race-archetype director, Hub drops, escalating Vault Borers, AI Partner, and Watch AI Play verified!")
 	quit(0 if failures.is_empty() else 1)
 
 func _check_temple_defeat(sim, scenario: Dictionary) -> void:
@@ -317,10 +319,9 @@ func _check_broken_wheel_geometry_and_starts(sim) -> void:
 		var combat: Array = sim.units.values().filter(func(u): return u.owner == pid and not u.is_structure and not u.is_worker)
 		check(hubs.size() == 1 and workers.size() == 12 and combat.is_empty(), "Player %d starts with only 1 Colony Hub, 12 Pioneers, and 0 pre-built combat units." % pid)
 
-	var sw_path: Array = sim.compute_smooth_path(Vector2(24, 456), temple.pos, 0.85)
-	check(not sw_path.is_empty() and sw_path[-1].distance_to(temple.pos) < 18.0, "Unblocked SW Main Spoke connects off-map surge edge (24,456) straight up the SW ramp to the Lantern Temple at 0:00.")
-
 	var temple_cell: Vector2i = sim._find_nearest_walkable_cell(sim.astar_grid, temple.pos, temple.pos)
+	var sw_cell := Vector2i(int(24.0 / sim.PATH_CELL_SIZE), int(456.0 / sim.PATH_CELL_SIZE))
+	check(sim.astar_grid.get_point_path(sw_cell, temple_cell).is_empty(), "The main ramp rocks seal the southwest ground route at mission start.")
 	var nw_cell := Vector2i(int(24.0 / sim.PATH_CELL_SIZE), int(24.0 / sim.PATH_CELL_SIZE))
 	var se_cell := Vector2i(int(456.0 / sim.PATH_CELL_SIZE), int(456.0 / sim.PATH_CELL_SIZE))
 	var ne_cell := Vector2i(int(454.0 / sim.PATH_CELL_SIZE), int(26.0 / sim.PATH_CELL_SIZE))
@@ -351,7 +352,7 @@ func _check_moving_wave_marker(sim) -> void:
 	sim._remove_destroyed_unit(survivor)
 	check(Mission.active_wave_front_positions(sim.units).is_empty(), "The last death removes the pin even though the raider garrisons remain alive.")
 
-func _check_lane_rock_breaches(sim) -> void:
+func _check_lane_rock_breaches(sim, main_ramp: bool = false) -> void:
 	var first_hits := {}
 	var destroyed_at := {}
 	var on_rock_hit := func(tag: int, owner: int, _pos: Vector2) -> void:
@@ -362,19 +363,28 @@ func _check_lane_rock_breaches(sim) -> void:
 			destroyed_at[unit.tag] = sim.sim_time
 	sim.rock_attacked.connect(on_rock_hit)
 	sim.unit_destroyed.connect(on_destroyed)
-	var rocks: Array = sim.units.values().filter(func(u): return str(u.get("id", "")).ends_with("_lane_rock"))
-	sim.coop_mission.seek_clock(sim, 538.0)
-	sim.step_ticks(31 * sim.TICK_RATE)
+	var rocks: Array = sim.units.values().filter(func(unit):
+		var id := str(unit.get("id", ""))
+		return id.ends_with("_lane_rock") and (id in Mission.MAIN_RAMP_ROCK_IDS) == main_ramp)
+	check(rocks.size() == 2, "The breach test starts with two rock piles.")
+	var start := float(sim.match_state.next_wave_at) - 1.0 if main_ramp else 538.0
+	sim.coop_mission.seek_clock(sim, start)
+	sim.step_ticks((48 if main_ramp else 31) * sim.TICK_RATE)
 	sim.rock_attacked.disconnect(on_rock_hit)
 	sim.unit_destroyed.disconnect(on_destroyed)
 
 	for rock in rocks:
 		var duration := float(destroyed_at.get(rock.tag, INF)) - float(first_hits.get(rock.tag, 0.0))
-		check(duration > 0.0 and duration <= 6.0, "Casual raiders break %s within six game seconds of their first hit (%.2fs)." % [rock.id, duration])
+		check(duration > 0.0 and duration <= 6.0, "Raiders break %s within six game seconds of their first hit (%.2fs)." % [rock.id, duration])
 	var temple: Dictionary = sim.units[sim.match_state.temple_tag]
-	for entry in [Vector2(24, 24), Vector2(456, 456)]:
+	if main_ramp:
+		check(sim.match_state.wave == 1 and sim.units.values().any(func(unit):
+			return unit.get("coop_wave_id", 0) == 1 and unit.pos.distance_to(temple.pos) < 78.0),
+			"The first wave alone breaches the rocks and advances up the main ramp.")
+	var entries := [Vector2(24, 456)] if main_ramp else [Vector2(24, 24), Vector2(456, 456)]
+	for entry in entries:
 		var path: Array = sim.compute_smooth_path(entry, temple.pos, 0.85)
-		check(not path.is_empty() and path[-1].distance_to(temple.pos) < 18.0, "Destroyed causeway rocks open a path from %s to the Lantern Temple." % entry)
+		check(not path.is_empty() and path[-1].distance_to(temple.pos) < 18.0, "Destroyed lane rocks open a path from %s to the Lantern Temple." % entry)
 
 func _clear_mobile_raiders(sim) -> void:
 	var tags: Array[int] = []

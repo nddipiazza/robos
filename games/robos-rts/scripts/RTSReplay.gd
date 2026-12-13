@@ -188,6 +188,7 @@ func sync_recording_metadata() -> void:
 			setup["vaelis_initial_spawn_seconds"] = int(SimEngine.match_state["vaelis_initial_spawn_seconds"])
 		setup["enemy_faction"] = str(SimEngine.match_state.get("enemy_faction", ""))
 		setup["fast_lane_rock_breaking"] = bool(SimEngine.match_state.get("fast_lane_rock_breaking", false))
+		setup["main_ramp_rocks"] = bool(SimEngine.match_state.get("main_ramp_rocks", false))
 		setup["auto_target_expansion_rocks"] = bool(SimEngine.match_state.get("auto_target_expansion_rocks", false))
 		setup["expansion_vent_rocks"] = bool(SimEngine.match_state.get("expansion_vent_rocks", false))
 		setup["harrier_orbital_entry"] = bool(SimEngine.match_state.get("harrier_orbital_entry", false))
@@ -458,6 +459,8 @@ func _on_rock_attacked(rock_tag: int, attacker_owner: int, pos: Vector2) -> void
 	var rid: String = str(rock.get("id", ""))
 	if attacker_owner == 3 and rid.ends_with("_lane_rock"):
 		var lane_lbl: String = "NW Causeway Rocks" if rid == "nw_lane_rock" else "SE Causeway Rocks"
+		if rid in SimEngine.CoopMission.MAIN_RAMP_ROCK_IDS:
+			lane_lbl = "Southwest Main Ramp Rocks"
 		record_milestone("rock_alert", "Enemy attacking %s" % lane_lbl, pos)
 	elif attacker_owner in [1, 2] and rid.begins_with("exp_"):
 		var exp_lbl: String = str(rock.get("name", "Expansion Rocks"))
@@ -759,6 +762,9 @@ func _reload_playback_scenario() -> Dictionary:
 			RTSCoop.watching_ai = true
 			mdata.merge({"difficulty": diff, "intensity": intensity, "seed": seed_val, "paused": true}, true)
 			mdata["fast_lane_rock_breaking"] = bool(setup.get("fast_lane_rock_breaking", false))
+			if not bool(setup.get("main_ramp_rocks", false)):
+				mdata["units"] = mdata.get("units", []).filter(func(unit):
+					return str(unit.get("id", "")) not in SimEngine.CoopMission.MAIN_RAMP_ROCK_IDS)
 			mdata["auto_target_expansion_rocks"] = bool(setup.get("auto_target_expansion_rocks", false))
 			mdata["expansion_vent_rocks"] = bool(setup.get("expansion_vent_rocks", false))
 			mdata["harrier_orbital_entry"] = bool(setup.get("harrier_orbital_entry", false))

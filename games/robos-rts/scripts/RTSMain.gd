@@ -404,6 +404,8 @@ func _on_rock_attacked(rock_tag: int, attacker_owner: int, pos: Vector2) -> void
 			rock_label = "the Northwest Causeway rocks"
 		elif rid == "se_lane_rock":
 			rock_label = "the Southeast Causeway rocks"
+		elif rid in SimEngine.CoopMission.MAIN_RAMP_ROCK_IDS:
+			rock_label = "the Southwest Main Ramp rocks"
 		push_message("Enemy forces are attacking %s!" % rock_label, "warn")
 		if RTSAudio:
 			RTSAudio.play_ui("alert_under_attack")
