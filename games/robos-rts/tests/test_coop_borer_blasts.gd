@@ -83,14 +83,35 @@ func _run() -> void:
 	sim._apply_damage_to_target(attacker, boss, 20000.0, {}, 1.0, true)
 	sim.step_ticks(1)
 	_check(sim.pending_borer_blasts().is_empty() and sim.match_state.borer_blasts.is_empty(), "Destroying a Borer cancels its pending warning")
+	_check_borer_targeting(sim, temple)
 
 	var recorded: Dictionary = replay.build_replay_payload()
-	_check(recorded.get("setup", {}).get("borer_storm_blasts", false), "New co-op replays record the blast rule")
+	var setup: Dictionary = recorded.get("setup", {})
+	_check(setup.get("borer_storm_blasts", false) and setup.get("borer_air_targetable", false), "New co-op replays record the blast and targeting rules")
 	var legacy := {"kind": "coop", "setup": {}}
-	_check(replay.start_playback(legacy).ok and not sim.match_state.borer_storm_blasts, "Older replays use the original Borer rules")
+	_check(replay.start_playback(legacy).ok and not sim.match_state.borer_storm_blasts
+		and not sim.match_state.get("borer_air_targetable", true), "Older replays use the original Borer rules")
 	replay.stop_playback()
 	print("Vault Borer blast checks: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _check_borer_targeting(sim: Node, temple: Dictionary) -> void:
+	sim.coop_mission._spawn_vault_borer(sim, "SW", 1, temple)
+	var borer: Dictionary = sim.units[sim.coop_mission.active_boss_tags.back()]
+	var fighter: Dictionary = sim.spawn_unit("kestrel_interceptor", 1, borer.pos + Vector2(8.0, 0.0))
+	var assault: Dictionary = sim.spawn_unit("kestrel_assault", 2, borer.pos + Vector2(0.0, -8.0))
+	var ground: Dictionary = sim.spawn_unit("rift_reaver", 3, borer.pos + Vector2(8.0, 5.0))
+	assault.hold_fire = true
+	ground.hold_fire = true
+	sim._refresh_vision()
+	_check(borer.flight_height == 0.0 and not sim.can_attack(fighter, ground), "The Borer remains grounded and other ground units stay out of Kestrel fighter targeting")
+	_check(sim.issue_command([fighter.tag], "attack_target", borer.pos, borer.tag).ok, "The airborne Kestrel accepts a direct attack order on the Borer")
+	sim.step_ticks(sim.TICK_RATE)
+	_check(fighter.damage_dealt > 0.0, "The airborne Kestrel's missiles damage the Borer")
+	assault.hold_fire = false
+	_check(sim.issue_command([assault.tag], "attack_target", borer.pos, borer.tag).ok, "Kestrel assault mode still accepts a direct attack on the Borer")
+	sim.step_ticks(sim.TICK_RATE)
+	_check(assault.damage_dealt > 0.0, "Kestrel assault mode still damages the Borer")
 
 func _check(condition: bool, message: String) -> void:
 	if not condition:

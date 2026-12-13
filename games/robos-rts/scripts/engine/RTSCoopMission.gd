@@ -389,6 +389,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"harrier_orbital_entry": bool(scenario.get("harrier_orbital_entry", true)),
 		"vale_full_starting_cooldowns": bool(scenario.get("vale_full_starting_cooldowns", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
+		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
 		"borer_blasts": [],
 		"enemy_faction": str(archetype.faction),
 		"enemy_archetype": str(archetype.name),

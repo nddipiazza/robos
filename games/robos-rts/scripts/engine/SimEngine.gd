@@ -6432,9 +6432,10 @@ func is_ranged_weapon(weapon: Dictionary) -> bool:
 
 func _weapon_can_hit(weapon: Dictionary, target: Dictionary) -> bool:
 	var airborne: bool = target.flight_height > 0.0
-	var tall_ground_unit: bool = ladder_rules and target.unit_type == "spire_walker"
+	var air_target: bool = airborne or (ladder_rules and target.unit_type == "spire_walker") \
+		or (target.unit_type == "vault_borer" and match_state.get("borer_air_targetable", true))
 	var matches_ground: bool = not airborne and weapon.get("targets_ground", true)
-	var matches_air: bool = (airborne or tall_ground_unit) and weapon.get("targets_air", false)
+	var matches_air: bool = air_target and weapon.get("targets_air", false)
 	return target.get("unit_type") != "phase_barrier" and int(target.get("stasis_until", 0)) <= tick \
 		and not target.get("nonblocking", false) and not target.get("train_in_tunnel", false) and not weapon.is_empty() \
 		and (not weapon.get("no_structures", false) or not target.is_structure) \

@@ -187,6 +187,7 @@ func sync_recording_metadata() -> void:
 		setup["fast_lane_rock_breaking"] = bool(SimEngine.match_state.get("fast_lane_rock_breaking", false))
 		setup["harrier_orbital_entry"] = bool(SimEngine.match_state.get("harrier_orbital_entry", false))
 		setup["borer_storm_blasts"] = bool(SimEngine.match_state.get("borer_storm_blasts", false))
+		setup["borer_air_targetable"] = bool(SimEngine.match_state.get("borer_air_targetable", false))
 		var diff_label: String = ("Brutal+ %d" % intensity) if intensity > 0 else diff.capitalize()
 		recording_header["title"] = "The Lantern Vault — %s (%s)" % [
 			"Watch AI Co-op" if watch_ai else "Co-op Mission",
@@ -749,6 +750,7 @@ func _reload_playback_scenario() -> Dictionary:
 			mdata["fast_lane_rock_breaking"] = bool(setup.get("fast_lane_rock_breaking", false))
 			mdata["harrier_orbital_entry"] = bool(setup.get("harrier_orbital_entry", false))
 			mdata["borer_storm_blasts"] = bool(setup.get("borer_storm_blasts", false))
+			mdata["borer_air_targetable"] = bool(setup.get("borer_air_targetable", false))
 			if setup.has("coop_commanders") and setup["coop_commanders"] is Dictionary:
 				mdata["coop_commanders"] = (setup["coop_commanders"] as Dictionary).duplicate(true)
 				mdata["legacy_vale_surge"] = bool(setup.get("legacy_vale_surge", true))
