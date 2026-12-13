@@ -2300,8 +2300,37 @@ func speed_tooltip() -> String:
 	var active := SimEngine.active_living_ground_speed_bonus(unit) > 0.0
 	return "Base %.1f   ·   Living ground +%d%% (%s)" % [unit.speed, bonus, "active" if active else "inactive"]
 
+func hovered_commander_prestige() -> Dictionary:
+	if RTSNetwork.watching_ai or RTSCoop.watching_ai or not main.FACTION_CARD.has_point(main.hover_pos()):
+		return {}
+	var seat: Dictionary = CoopCommanders.seat_runtime(SimEngine, main.local_player)
+	var tier := int(seat.get("prestige", 0))
+	if tier <= 0:
+		return {}
+	var commander: Dictionary = CoopCommanders.get_commander_def(str(seat.get("commander_id", "")))
+	var prestiges: Array = commander.get("prestiges", [])
+	return prestiges[tier] if tier < prestiges.size() else {}
+
+func _draw_commander_prestige_tooltip(prestige: Dictionary) -> void:
+	var card: Rect2 = main.FACTION_CARD
+	var width := 392.0
+	var text_width := width - 28.0
+	var advantage := "Advantage · %s" % str(prestige.advantage)
+	var tradeoff := "Trade-off · %s" % str(prestige.disadvantage)
+	var advantage_height := font.get_multiline_string_size(advantage, HORIZONTAL_ALIGNMENT_LEFT, text_width, 15).y
+	var tradeoff_height := font.get_multiline_string_size(tradeoff, HORIZONTAL_ALIGNMENT_LEFT, text_width, 15).y
+	var r := Rect2(card.position.x, card.end.y + 8.0, width, 58.0 + advantage_height + tradeoff_height)
+	_frame(r, 0.97)
+	_text(r.position + Vector2(14.0, 26.0), str(prestige.name), 18, C_GOLD)
+	draw_multiline_string(font, r.position + Vector2(14.0, 50.0), advantage, HORIZONTAL_ALIGNMENT_LEFT, text_width, 15, -1, C_TEXT)
+	draw_multiline_string(font, r.position + Vector2(14.0, 60.0 + advantage_height), tradeoff, HORIZONTAL_ALIGNMENT_LEFT, text_width, 15, -1, C_MUTED)
+
 func _draw_tooltip(mutator_badges: Array[Dictionary]) -> void:
 	var hover: Vector2 = main.hover_pos()
+	var prestige := hovered_commander_prestige()
+	if not prestige.is_empty():
+		_draw_commander_prestige_tooltip(prestige)
+		return
 	for badge in mutator_badges:
 		if badge.rect.has_point(hover):
 			_draw_coop_mutator_tooltip(badge)

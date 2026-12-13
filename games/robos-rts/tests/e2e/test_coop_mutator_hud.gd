@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Mutators = preload("res://scripts/engine/RTSCoopMutators.gd")
+const Commanders = preload("res://scripts/engine/RTSCoopCommanders.gd")
 
 var failures: Array[String] = []
 
@@ -19,7 +20,8 @@ func _run() -> void:
 	var battle: Node = load("res://scenes/RTSMain.tscn").instantiate()
 	root.add_child(battle)
 	var hud: Node = battle.hud
-	_check(coop.start_match("brutal_plus", 1, 501), "Launch a real Brutal+1 match")
+	var commanders := {"1": {"commander_id": "marshal_vale", "prestige": 3}, "2": {"commander_id": "hierarch_neral"}}
+	_check(coop.start_match("brutal_plus", 1, 501, false, commanders), "Launch a real Brutal+1 match with Vale P3")
 	if not sim.is_coop():
 		printerr(coop.status)
 		quit(1)
@@ -27,6 +29,14 @@ func _run() -> void:
 	sim.paused = true
 	var initial: Array = hud.coop_mutator_badges()
 	_check(initial.size() == 1, "The reveal starts with one icon at the bottom")
+	battle.hover_override = battle.FACTION_CARD.get_center()
+	var expected: Dictionary = Commanders.get_commander_def("marshal_vale").prestiges[3]
+	_check(hud.hovered_commander_prestige() == expected, "Hovering Marshal Vale's card shows Rebel Raider's advantage and trade-off")
+	await process_frame
+	await RenderingServer.frame_post_draw
+	battle.hover_override = Vector2(360, 220)
+	_check(hud.hovered_commander_prestige().is_empty(), "Moving off the commander card dismisses the prestige tooltip")
+	battle.hover_override = null
 	await create_timer(0.85).timeout
 	var badges: Array = _check_stack(sim, battle, 2, 3)
 	var snapshot: Dictionary = bytes_to_var(coop._pack_state().decompress_dynamic(32 * 1024 * 1024, FileAccess.COMPRESSION_DEFLATE))
@@ -59,8 +69,11 @@ func _run() -> void:
 	sim.paused = true
 	await create_timer(0.85).timeout
 	_check_stack(sim, battle, 4, 4)
-	_check(coop.start_match("brutal", 0, 501), "Start a regular Brutal match")
+	commanders["1"]["prestige"] = 0
+	_check(coop.start_match("brutal", 0, 501, false, commanders), "Start a regular Brutal match with base Vale")
 	_check(hud.coop_mutator_badges().is_empty(), "Regular Brutal clears the previous stack")
+	battle.hover_override = battle.FACTION_CARD.get_center()
+	_check(hud.hovered_commander_prestige().is_empty(), "The base commander has no prestige tooltip")
 	coop.leave()
 	battle.queue_free()
 	await process_frame
