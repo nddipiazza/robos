@@ -49,18 +49,6 @@ def confirm_leave(context, heading):
     key(context, "Enter")
 
 
-@when("the commander confirms replacing a paused battle if prompted")
-def confirm_title_replacement(context):
-    state = menu_state(context)
-    if state.get("resume_available"):
-        headings = {
-            "campaign": "Start a campaign mission?",
-            "scenarios": "Start a scenario?",
-            "coop": "Launch The Lantern Vault?",
-        }
-        confirm_leave(context, headings[state["page"]])
-
-
 @given("Starfall Command is idle on the title screen")
 @given("Starfall Command is idle on the title screen")
 def fresh_title(context):
@@ -159,7 +147,7 @@ def confirm_new_campaign(context):
     confirm_leave(context, "Start a new campaign?")
 
 
-@then("the campaign reset clears the archive and paused mission")
+@then("the campaign reset clears the archive and upgrades")
 def reset_campaign_progress(context):
     state = menu_state(context)
     assert state["campaign_operations"] == ["Cut the Signal"], state
@@ -170,7 +158,7 @@ def reset_campaign_progress(context):
 def return_from_opening(context):
     key(context, "Space")
     wait_for(lambda: menu_state(context)["campaign_presentation"], lambda state: not state["cinematic"])
-    pause_campaign(context)
+    return_to_title(context)
 
 
 @then("the bridge offers both colony and relic operations")
@@ -347,16 +335,6 @@ def campaign_first_raid(context):
     assert context.client.health()["manual_step_requests"] == 0
 
 
-@when("the commander leaves the campaign for the title")
-def pause_campaign(context):
-    key(context, "F8")
-    key(context, "Tab")
-    key(context, "Tab")
-    key(context, "Enter")
-    confirm_leave(context, "Return to the main menu?")
-    title_page(context, "main")
-
-
 @when("the commander chooses Iron Narrows and starts from the title")
 def start_iron_narrows(context):
     for name in ("Space", "Down", "Enter"):
@@ -367,26 +345,13 @@ def start_iron_narrows(context):
     wait_for(lambda: menu_state(context), lambda state: "selected" in state)
 
 
-@when("the commander remembers the match and puts a worker in group 1")
-def remember_match(context):
-    observation = context.client.get_observation()
-    context.start_seed = observation["match"]["seed"]
-    worker = next(u for u in observation["units"] if u["owner"] == 1 and u["is_worker"])
-    context.worker_tag = worker["tag"]
-    context.client.ui(control_group={"id": 1, "tags": [context.worker_tag]})
-
-
+@when("the commander leaves the campaign for the title")
 @when("the commander returns to the title from the battlefield")
 def return_to_title(context):
-    is_coop = context.client.get_observation().get("match", {}).get("mode") == "coop"
+    wait_for(lambda: menu_state(context), lambda state: "selected" in state)
     key(context, "F8")
-    if is_coop:
-        for _ in range(3):
-            key(context, "Tab")
-    else:
-        for _ in range(3):
-            key(context, "Tab", shift=True)
-    key(context, "Enter")
+    state = wait_for(lambda: menu_state(context), lambda state: state.get("match_menu_visible"))
+    click(context, *state["match_menu_buttons"]["Main menu"])
     confirm_leave(context, "Return to the main menu?")
     title_page(context, "main")
 
@@ -394,10 +359,9 @@ def return_to_title(context):
 @when("the commander cancels leaving an active campaign")
 def cancel_leave_mission(context):
     key(context, "F8")
-    wait_for(lambda: menu_state(context), lambda state: state["match_menu_visible"])
+    state = wait_for(lambda: menu_state(context), lambda state: state["match_menu_visible"])
     before = context.client.get_observation()["campaign"]
-    for name in ("Tab", "Tab", "Enter"):
-        key(context, name)
+    click(context, *state["match_menu_buttons"]["Main menu"])
     wait_for(lambda: menu_state(context), lambda state: state["confirmation"] == "Return to the main menu?")
     key(context, "Escape")
     wait_for(lambda: menu_state(context), lambda state: state["match_menu_visible"] and not state["confirmation"])
@@ -406,34 +370,16 @@ def cancel_leave_mission(context):
     key(context, "F8")
 
 
-@when("the commander cancels replacing the paused mission")
-def cancel_replacing_mission(context):
-    before = context.client.get_observation()["campaign"]
-    key(context, "Enter")
-    campaign_staging(context, "cantina")
-    prepare_first_operation(context)
-    wait_for(lambda: menu_state(context), lambda state: state["confirmation"] == "Start a campaign mission?")
-    key(context, "Enter")
-    state = wait_for(lambda: menu_state(context), lambda state: not state["confirmation"])
-    assert state["resume_available"]
-    assert context.client.get_observation()["campaign"] == before
-
-
-@then("the match is paused at the title")
-def paused_on_title(context):
-    assert menu_state(context)["resume_available"]
-    before = context.client.health()
-    assert before["paused"]
-    time.sleep(0.2)
-    assert context.client.health()["tick"] == before["tick"]
-
-
-@then("the same match and control group resume")
-def resumed(context):
-    view = wait_for(lambda: menu_state(context), lambda state: "selected" in state)
-    assert view["control_group_members"]["1"] == [context.worker_tag]
-    assert context.client.get_observation()["match"]["seed"] == context.start_seed
-    assert not context.client.health()["paused"]
+@then("the title has no active mission or match")
+def battle_is_closed(context):
+    state = menu_state(context)
+    assert not state["resume_available"]
+    assert "resume" not in state["menu_controls"] and "top_resume" not in state["menu_controls"]
+    health = context.client.health()
+    assert health["paused"] and health["tick"] == 0, health
+    observation = context.client.get_observation()
+    assert not observation.get("match") and not observation.get("campaign"), observation
+    assert not observation["units"] and not observation["resources"], observation
 
 
 @then("Colony Macro Economy is open in the battlefield")
@@ -455,8 +401,6 @@ def launch_coop_from_lobby(context):
     controls = state.get("menu_controls", {})
     assert "coop_play" in controls, state
     click(context, *controls["coop_play"])
-    if state.get("resume_available"):
-        confirm_leave(context, "Launch The Lantern Vault?")
 
 
 @then("The Lantern Vault is running with an AI partner")

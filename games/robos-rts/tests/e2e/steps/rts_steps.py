@@ -17,8 +17,13 @@ def step_load_kgraph_scenario(context, slug: str) -> None:
 
 @given("an RTS test scenario")
 def step_load_inline_scenario(context) -> None:
-    data = json.loads(context.text)
-    res = context.client.load_scenario(data)
+    context.inline_scenario = json.loads(context.text)
+    step_reload_inline_scenario(context)
+
+
+@when("the commander starts a fresh copy of the test scenario")
+def step_reload_inline_scenario(context) -> None:
+    res = context.client.load_scenario(context.inline_scenario)
     assert res.get("ok"), f"Failed to load inline scenario: {res}"
     context.last_obs = context.client.get_observation()
 

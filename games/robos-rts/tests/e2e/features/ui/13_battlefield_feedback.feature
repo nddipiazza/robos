@@ -10,7 +10,7 @@ Feature: RTS command profiles and battlefield feedback
     And the commander clicks Settings on the title screen
     And the commander selects Grid and turns edge scrolling On
     And the commander presses "Escape"
-    And the commander clicks Resume Match on the title
+    And the commander starts a fresh copy of the test scenario
     Then the battle view is ready
     When the commander clicks unit "scout"
     And the commander presses "R"
@@ -21,7 +21,7 @@ Feature: RTS command profiles and battlefield feedback
     And the commander clicks Settings on the title screen
     And the commander selects Standard and turns edge scrolling Off
     And the commander presses "Escape"
-    And the commander clicks Resume Match on the title
+    And the commander starts a fresh copy of the test scenario
     Then the battle view is ready
 
   Scenario: Pause and the temporary health-bar overlay use independent shortcuts

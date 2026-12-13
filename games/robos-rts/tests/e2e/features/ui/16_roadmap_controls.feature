@@ -78,7 +78,7 @@ Feature: Tactical commands and camera options
     And the commander clicks Settings on the title screen
     And the commander chooses fast panning and Shift-only order lines
     And the commander presses "Escape"
-    And the commander clicks Resume Match on the title
+    And the commander starts a fresh copy of the test scenario
     Then the battle view is ready
     And the fast pan setting is active
     And selected order lines are hidden

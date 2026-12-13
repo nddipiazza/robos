@@ -144,8 +144,6 @@ func _receive(message: Array) -> void:
 			_server_setup = message[6]
 			match_active = true
 			SimEngine.network_clock = true
-			SimEngine.title_battle_view = {}
-			SimEngine.resume_from_title = false
 			_deadline = Time.get_ticks_msec() + 32000
 			_set_status("loading", "Loading the battlefield…")
 			if watching_ai:

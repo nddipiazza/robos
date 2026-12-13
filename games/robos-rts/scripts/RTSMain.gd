@@ -195,7 +195,6 @@ func _ready() -> void:
 	match_menu.campaign_restart_requested.connect(campaign_hud.open_restart_picker)
 	health_bar_mode = match_menu.health_bars.selected
 	_on_scenario_loaded(SimEngine.scenario_name)
-	_restore_title_view()
 	RTSNetwork.ready_for_match()
 
 func _issue_player_command(tags: Array, command: String, point := Vector2.ZERO, target := 0, extra := "", queue := false) -> Dictionary:
@@ -206,30 +205,6 @@ func _issue_player_command(tags: Array, command: String, point := Vector2.ZERO, 
 	if RTSNetwork.match_active:
 		return RTSNetwork.issue_order(tags, command, point, target, extra, queue)
 	return SimEngine.issue_command(tags, command, point, target, extra, queue)
-
-func save_title_view() -> void:
-	SimEngine.title_battle_view = {
-		"local_player": local_player,
-		"selected": selected_tags.duplicate(),
-		"active_type": active_type,
-		"groups": control_groups.duplicate(true),
-		"bookmarks": _camera_bookmarks.duplicate(true),
-		"focus": world_3d.get_focus(),
-		"height": world_3d.cam_height,
-	}
-
-func _restore_title_view() -> void:
-	var saved := SimEngine.title_battle_view
-	if saved.is_empty():
-		return
-	_set_local_player(saved.local_player)
-	selected_tags.assign(saved.selected)
-	active_type = saved.active_type
-	control_groups = saved.groups
-	_camera_bookmarks = saved.bookmarks
-	_focus_camera(saved.focus, saved.height)
-	_prune_control_groups()
-	SimEngine.title_battle_view = {}
 
 func _on_scenario_loaded(_name: String) -> void:
 	if match_menu:

@@ -2,7 +2,7 @@ extends Control
 
 # RTSStart.gd — StarCraft II-inspired Launch Stage & Top Mode Navigation Bar
 # Persistent top navigation deck: HOME (Emblem) | CAMPAIGN | CO-OP | VERSUS | CUSTOM
-# Right system cluster: RESUME (when paused) | CINEMATIC | OPTIONS | QUIT
+# Right system cluster: CINEMATIC | OPTIONS | QUIT
 # Home launch stage keeps the orbital planet & capital ship vista open, with
 # sculpted StarCraft II spotlight cards, primary PLAY button, and status ticker.
 
@@ -86,7 +86,6 @@ var _display_font: SystemFont
 
 var _top_bar: Control
 var _nav_tabs: Dictionary = {}
-var _top_resume_btn: Button
 
 var _home: Control
 var _home_primary_btn: Button
@@ -185,7 +184,7 @@ func _ready() -> void:
 		_bypassing = true
 		_change_scene(BATTLE_SCENE)
 		return
-	SimEngine.paused = true
+	_end_battle()
 	SimEngine.scenario_loaded.connect(_on_scenario_loaded)
 
 	_display_font = SystemFont.new()
@@ -214,13 +213,21 @@ func _ready() -> void:
 	if _first_button:
 		_first_button.grab_focus()
 
-	if SimEngine.campaign_staging_requested or (SimEngine.has_meta("open_campaign_hub") and bool(SimEngine.get_meta("open_campaign_hub"))):
+	if SimEngine.campaign_staging_requested:
 		SimEngine.campaign_staging_requested = false
-		if SimEngine.has_meta("open_campaign_hub"):
-			SimEngine.remove_meta("open_campaign_hub")
 		_open_campaign()
 		_enter_campaign()
 		_campaign.check_milestone_cutscene()
+
+func _end_battle() -> void:
+	if RTSReplay.recording_active and not RTSReplay.recording_saved and SimEngine.tick >= 15 * SimEngine.TICK_RATE:
+		RTSReplay.save_current_replay()
+	if RTSCoop.active() or SimEngine.is_coop():
+		RTSCoop.leave()
+	if RTSNetwork.match_active or RTSNetwork.state != "idle":
+		RTSNetwork.leave_match()
+	RTSReplay.on_scenario_initialized("title_empty", {})
+	SimEngine.enter_title()
 
 func waiting_on_title() -> bool:
 	return not _bypassing
@@ -348,10 +355,7 @@ func _build_top_bar() -> void:
 		_menu_buttons["nav_" + tab_id] = tab
 		x += 176.0
 
-	# Right Utility Cluster: RESUME (when available) | CINEMATIC | SETTINGS | QUIT
-	_top_resume_btn = _utility_button("RESUME BATTLE", Vector2(1176, 15), Vector2(208, 48), _resume, true)
-	_top_bar.add_child(_top_resume_btn)
-	_menu_buttons["top_resume"] = _top_resume_btn
+	# Right utility cluster
 
 	var cine_btn := _utility_button("CINEMATIC", Vector2(1400, 15), Vector2(156, 48), _play_standalone_intro, false)
 	_top_bar.add_child(cine_btn)
@@ -362,8 +366,7 @@ func _build_top_bar() -> void:
 	_menu_buttons["settings"] = opt_btn
 	_nav_tabs["settings"] = opt_btn
 
-	var quit_btn := _utility_button("QUIT", Vector2(1736, 15), Vector2(156, 48), func():
-		_confirm_replacing_battle("Quit Starfall Command?", func(): get_tree().quit()), false)
+	var quit_btn := _utility_button("QUIT", Vector2(1736, 15), Vector2(156, 48), func(): get_tree().quit(), false)
 	_top_bar.add_child(quit_btn)
 	_menu_buttons["quit"] = quit_btn
 
@@ -405,9 +408,6 @@ func _refresh_nav_state() -> void:
 		_top_bar.visible = not hub_fullscreen
 	if _bottom_bar:
 		_bottom_bar.visible = not hub_fullscreen
-	if _top_resume_btn:
-		_top_resume_btn.visible = SimEngine.resume_from_title
-		_top_resume_btn.text = "RESUME MISSION" if SimEngine.campaign != null else "RESUME BATTLE"
 	var active_tab := _page
 	if active_tab == "main":
 		active_tab = "home"
@@ -482,14 +482,8 @@ func _build_main_page() -> void:
 	tagline.position = Vector2(98, 308)
 
 	# SC2 Left Primary Action Cluster (oversized glowing amber PLAY button + quick launch)
-	if SimEngine.resume_from_title:
-		var resume_title := "RESUME MISSION" if SimEngine.campaign != null else "RESUME MATCH"
-		_home_primary_btn = _primary_play_button(_home, resume_title, "Return to paused battlefield", Vector2(96, 566), Vector2(364, 78), _resume)
-		_menu_buttons["resume"] = _home_primary_btn
-		_first_button = _home_primary_btn
-	else:
-		_home_primary_btn = _primary_play_button(_home, "CO-OP: LANTERN VAULT", "Launch or configure 2-Commander Defense", Vector2(96, 566), Vector2(364, 78), _open_coop)
-		_first_button = _home_primary_btn
+	_home_primary_btn = _primary_play_button(_home, "CO-OP: LANTERN VAULT", "Launch or configure 2-Commander Defense", Vector2(96, 566), Vector2(364, 78), _open_coop)
+	_first_button = _home_primary_btn
 	_menu_buttons["home_primary"] = _home_primary_btn
 
 	var quick_campaign := _secondary_stage_button(_home, "ENTER CAMPAIGN", Vector2(476, 566), Vector2(228, 78), _open_campaign)
@@ -1321,9 +1315,7 @@ func _launch_coop() -> void:
 	var watch_mode := (not RTSCoop.active()) and (_coop_partner_mode == "watch_ai")
 	var cmd_payload := CoopCommanders.build_lobby_payload(_coop_profile)
 	RTSCoop.configured_commanders = cmd_payload
-	var prompt_title := "Watch AI Play The Lantern Vault?" if watch_mode else "Launch The Lantern Vault?"
-	_confirm_replacing_battle(prompt_title, func():
-		RTSCoop.start_match(diff, intensity, -1, watch_mode, cmd_payload))
+	RTSCoop.start_match(diff, intensity, -1, watch_mode, cmd_payload)
 
 func _open_coop() -> void:
 	_close_transient_views(true)
@@ -1443,12 +1435,10 @@ func _build_online_page() -> void:
 		if RTSNetwork.hosting_ai and RTSNetwork.state == "waiting":
 			RTSNetwork.launch_ai_match()
 		else:
-			_confirm_replacing_battle("Create an AI lobby?", func():
-				RTSNetwork.join_match(_online_address.text, int(_online_port.value), _online_factions[picks[0].selected],
-					_online_code.text, "host_ai", _online_factions[picks[1].selected])))
+			RTSNetwork.join_match(_online_address.text, int(_online_port.value), _online_factions[picks[0].selected],
+				_online_code.text, "host_ai", _online_factions[picks[1].selected]))
 	_online_ai_watch = _menu_button(ai_form, "Join as viewer", "", func():
-		_confirm_replacing_battle("Join as viewer?", func():
-			RTSNetwork.join_match(_online_address.text, int(_online_port.value), "random", _online_code.text, "watch")))
+		RTSNetwork.join_match(_online_address.text, int(_online_port.value), "random", _online_code.text, "watch"))
 	_online.hide()
 
 func _open_online() -> void:
@@ -1463,8 +1453,7 @@ func _open_online() -> void:
 	_online_address.grab_focus()
 
 func _join_online() -> void:
-	_confirm_replacing_battle("Join an online match?", func():
-		RTSNetwork.join_match(_online_address.text, int(_online_port.value), _online_factions[_online_faction.selected], _online_code.text))
+	RTSNetwork.join_match(_online_address.text, int(_online_port.value), _online_factions[_online_faction.selected], _online_code.text)
 
 func _update_online_status(message: String) -> void:
 	if not _online_status:
@@ -1781,10 +1770,9 @@ func _watch_selected_replay() -> void:
 	var path: String = str(_replays_entries[_selected_replay_idx].get("path", ""))
 	if path.is_empty():
 		return
-	_confirm_replacing_battle("Watch Mission Replay?", func():
-		var res: Dictionary = RTSReplay.start_playback(path)
-		if not bool(res.get("ok", false)) and _error:
-			_error.text = str(res.get("error", "Could not start replay.")))
+	var res: Dictionary = RTSReplay.start_playback(path)
+	if not bool(res.get("ok", false)) and _error:
+		_error.text = str(res.get("error", "Could not start replay."))
 
 func _delete_selected_replay() -> void:
 	if _selected_replay_idx < 0 or _selected_replay_idx >= _replays_entries.size():
@@ -1981,7 +1969,7 @@ func _open_archive() -> void:
 
 func _confirm_new_campaign() -> void:
 	_leave_confirmation.ask("Start a new campaign?",
-		"Clear completed missions, credits, research, upgrades, and any paused campaign mission?", _start_new_campaign_and_play_opening)
+		"Clear completed missions, credits, research, and upgrades?", _start_new_campaign_and_play_opening)
 
 func _start_new_campaign_and_play_opening() -> void:
 	_start_new_campaign()
@@ -1993,21 +1981,12 @@ func _start_new_campaign() -> void:
 		_error.text = "Could not reset campaign progress."
 		return
 	CutsceneData.reset_seen()
-	SimEngine.resume_from_title = false
-	SimEngine.title_battle_view.clear()
-	if SimEngine.campaign != null:
-		SimEngine.reset_state()
-		SimEngine.paused = true
-		RTSCommanderAI.configure_from_scenario([])
 	_campaign.mission_console.difficulty_picker.select(Campaign.DIFFICULTIES.find("normal"))
 	for button in _campaign.tech_console._mutator_buttons.values():
 		button.set_pressed_no_signal(false)
 	_enter_campaign(false)
 
 func _play_mission(index: int, difficulty: String, mutators: Array) -> void:
-	_confirm_replacing_battle("Start a campaign mission?", _start_mission.bind(index, difficulty, mutators))
-
-func _start_mission(index: int, difficulty: String, mutators: Array) -> void:
 	if _campaign:
 		_campaign.stop_all_audio()
 	var result := SimEngine.start_campaign(index, difficulty, mutators, Campaign.profile())
@@ -2048,9 +2027,6 @@ func _show_home() -> void:
 		_first_button.grab_focus()
 
 func _play_scenario(slug: String) -> void:
-	_confirm_replacing_battle("Start a scenario?", _start_scenario.bind(slug))
-
-func _start_scenario(slug: String) -> void:
 	if slug == "starfall-canyon":
 		SimEngine.load_legacy_scenario()
 		RTSCommanderAI.configure_from_scenario([])
@@ -2065,26 +2041,12 @@ func _on_scenario_loaded(_name: String) -> void:
 		SimEngine.editor_session.erase("doc")
 	_change_scene(BATTLE_SCENE)
 
-func _resume() -> void:
-	SimEngine.resume_from_title = false
-	SimEngine.paused = false
-	_change_scene(BATTLE_SCENE)
-
 func _change_scene(path: String) -> void:
 	if _menu_theater:
 		_menu_theater.stop_all_media()
 	if not _leaving:
 		_leaving = true
 		get_tree().call_deferred("change_scene_to_file", path)
-
-func _confirm_replacing_battle(heading: String, action: Callable) -> void:
-	if SimEngine.resume_from_title:
-		var message := "Progress in the paused match will be lost."
-		if SimEngine.campaign != null:
-			message = "Progress in the paused mission will be lost."
-		_leave_confirmation.ask(heading, message, action)
-	else:
-		action.call()
 
 func _confirmation_title() -> String:
 	if _leave_confirmation and _leave_confirmation.visible:
@@ -2316,7 +2278,7 @@ func ui_state() -> Dictionary:
 		"selected_replay_title": str(_selected_replay_data.get("title", "")),
 		"selected_replay_actions": int(_selected_replay_data.get("summary", {}).get("action_count", 0)),
 		"menu_controls": _control_centers(),
-		"resume_available": SimEngine.resume_from_title,
+		"resume_available": false,
 		"confirmation": _confirmation_title(),
 		"coop_difficulty": _coop_diff_id,
 		"coop_intensity": _coop_intensity if _coop_diff_id == "brutal_plus" else 0,

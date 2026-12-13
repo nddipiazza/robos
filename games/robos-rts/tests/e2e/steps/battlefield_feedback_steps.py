@@ -5,7 +5,7 @@ from pathlib import Path
 from behave import then, when
 
 from tactical_controls_steps import find_unit
-from title_screen_steps import click, key, menu_state, wait_for
+from title_screen_steps import key, menu_state, wait_for
 
 
 @when("the commander selects {profile} and turns edge scrolling {scrolling}")
@@ -27,12 +27,6 @@ def battle_ready(context):
     wait_for(lambda: menu_state(context), lambda view: "selected" in view)
 
 
-@when("the commander clicks Resume Match on the title")
-def click_resume(context):
-    wait_for(lambda: menu_state(context), lambda view: view.get("page") == "main" and view["resume_available"])
-    click(context, 275, 398)
-
-
 @then('the command card is targeting "{ability}"')
 def pending_ability(context, ability):
     assert menu_state(context)["pending_ability"] == ability
@@ -40,7 +34,8 @@ def pending_ability(context, ability):
 
 @then("moving the mouse to the edge pans the camera")
 def camera_edge(context):
-    edges = (([0, 540], 0, -1), ([1919, 540], 0, 1), ([960, 0], 1, -1), ([960, 1079], 1, 1))
+    # The bottom map edge is just above the command HUD at y=844.
+    edges = (([0, 540], 0, -1), ([1919, 540], 0, 1), ([960, 0], 1, -1), ([960, 843], 1, 1))
     for cursor, axis, direction in edges:
         context.client.focus_camera(48, 32, 40)
         start = menu_state(context)["camera_focus"][axis]

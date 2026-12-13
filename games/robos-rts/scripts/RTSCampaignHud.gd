@@ -111,7 +111,7 @@ func _ready() -> void:
 	_next = _button(buttons, "Continue Campaign", _return_to_staging)
 	_retry = _button(buttons, "Retry mission", open_restart_picker)
 	_button(buttons, "Main menu", _to_title)
-	_button(buttons, "Flagship hub", _to_flagship_hub)
+	_button(buttons, "Flagship hub", _return_to_staging)
 	_build_restart_picker()
 	_theater = CutsceneTheater.new()
 	_theater.play_internal_voice = true
@@ -402,14 +402,6 @@ func _return_to_staging() -> void:
 	_to_title()
 
 func _to_title() -> void:
-	SimEngine.resume_from_title = false
-	SimEngine.title_battle_view.clear()
-	get_tree().change_scene_to_file("res://scenes/RTSStart.tscn")
-
-func _to_flagship_hub() -> void:
-	SimEngine.resume_from_title = false
-	SimEngine.title_battle_view.clear()
-	SimEngine.set_meta("open_campaign_hub", true)
 	get_tree().change_scene_to_file("res://scenes/RTSStart.tscn")
 
 func presentation_state() -> Dictionary:

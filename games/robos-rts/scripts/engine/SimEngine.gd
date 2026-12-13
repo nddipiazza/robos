@@ -244,9 +244,8 @@ var _accum_time: float = 0.0
 # Map Editor <-> playtest handoff: holds the editor document while RTSMain playtests it.
 var editor_session: Dictionary = {}
 var startup_complete := false
-var resume_from_title := false
 var campaign_staging_requested := false
-var title_battle_view: Dictionary = {}
+var _at_title := false
 var match_state: Dictionary = {}
 const CoopMission = preload("res://scripts/engine/RTSCoopMission.gd")
 const CoopCommanders = preload("res://scripts/engine/RTSCoopCommanders.gd")
@@ -284,8 +283,6 @@ func _load_startup_scenario() -> void:
 	startup_complete = true
 	var scene := get_tree().current_scene
 	if scene and scene.has_method("waiting_on_title") and scene.waiting_on_title():
-		scenario_name = "Starfall Command"
-		paused = true
 		return
 	var args = OS.get_cmdline_user_args()
 	for arg in args:
@@ -301,7 +298,7 @@ func _process(delta: float) -> void:
 	frame_sim_ticks = 0
 	if replay_playing and has_node("/root/RTSReplay") and bool(get_node("/root/RTSReplay").get("rewinding")):
 		return
-	if rts_mode == "backend" or network_clock or remote_replica or paused or _scenario_finished():
+	if _at_title or rts_mode == "backend" or network_clock or remote_replica or paused or _scenario_finished():
 		return
 	var started = Time.get_ticks_usec()
 	# Keep input/rendering responsive when fast-forward or a slow capture exhausts
@@ -528,7 +525,15 @@ func restore_replay_checkpoint(cp: Dictionary) -> void:
 	_rebuild_spatial_grid()
 	_recompute_supplies()
 
+func enter_title() -> void:
+	reset_state()
+	scenario_name = "Starfall Command"
+	paused = true
+	_at_title = true
+	RTSCommanderAI.configure_from_scenario([])
+
 func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0) -> void:
+	_at_title = false
 	ladder_rules = false
 	_ladder_last_progress_tick = 0
 	ladder_no_headquarters_since = [-1, -1]
@@ -604,8 +609,6 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	match_state.clear()
 	coop_mission = null
 	campaign = null
-	resume_from_title = false
-	title_battle_view.clear()
 	_skirmish_source = {}
 	vision = null
 	_accum_time = 0.0
@@ -2539,6 +2542,8 @@ func unit_visual_elevation(unit: Dictionary) -> float:
 	return lerpf(transition.from_height, transition.to_height, progress)
 
 func step_ticks(count: int = 1) -> void:
+	if _at_title:
+		return
 	last_step_count = count
 	if paused:
 		emit_signal("paused_step")

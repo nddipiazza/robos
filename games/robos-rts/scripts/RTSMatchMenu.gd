@@ -246,9 +246,7 @@ func visible_button_centers() -> Dictionary:
 	return out
 
 func _has_active_battle() -> bool:
-	if layout != Layout.BATTLE:
-		return SimEngine.resume_from_title
-	return not SimEngine._scenario_finished() and (
+	return layout == Layout.BATTLE and not SimEngine._scenario_finished() and (
 		RTSNetwork.match_active or SimEngine.campaign != null or not SimEngine.units.is_empty())
 
 func _request_restart_mission() -> void:
@@ -301,39 +299,16 @@ func _request_title() -> void:
 	if SimEngine.replay_playing or not _has_active_battle():
 		_return_to_title()
 		return
-	var message := "You can resume this battle from the main menu."
+	var message := "This ends the current battle and discards its progress."
 	if RTSCoop.active():
 		message = "This will leave the networked co-op session (your partner continues with an AI Commander)."
 	elif RTSNetwork.match_active:
 		message = "This will disconnect you from the current online match."
 	elif SimEngine.campaign != null or SimEngine.is_coop():
-		message = "You can resume this mission from the main menu."
+		message = "This ends the current mission and discards progress in this attempt."
 	_leave_confirmation.ask("Return to the main menu?", message, _return_to_title)
 
 func _return_to_title() -> void:
-	if SimEngine.replay_playing:
-		RTSReplay.stop_playback()
-		SimEngine.resume_from_title = false
-		SimEngine.paused = true
-		get_tree().call_deferred("change_scene_to_file", "res://scenes/RTSStart.tscn")
-		return
-	if RTSReplay.recording_active and not RTSReplay.recording_saved and SimEngine.tick >= 15 * SimEngine.TICK_RATE:
-		RTSReplay.save_current_replay()
-	if RTSCoop.active():
-		RTSCoop.leave()
-		SimEngine.resume_from_title = false
-		SimEngine.paused = true
-		get_tree().call_deferred("change_scene_to_file", "res://scenes/RTSStart.tscn")
-		return
-	if RTSNetwork.match_active:
-		RTSNetwork.leave_match()
-		SimEngine.resume_from_title = false
-		SimEngine.paused = true
-		get_tree().call_deferred("change_scene_to_file", "res://scenes/RTSStart.tscn")
-		return
-	SimEngine.resume_from_title = not SimEngine.units.is_empty() and not SimEngine._scenario_finished()
-	if SimEngine.resume_from_title:
-		get_parent().save_title_view()
 	SimEngine.paused = true
 	get_tree().call_deferred("change_scene_to_file", "res://scenes/RTSStart.tscn")
 

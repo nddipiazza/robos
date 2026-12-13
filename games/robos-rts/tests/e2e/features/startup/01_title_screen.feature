@@ -1,6 +1,6 @@
 @title_screen
-Feature: Start and resume Starfall Command from its title screen
-  Scenario: The menu opens settings and starts a skirmish that can resume
+Feature: Start and end battles from the title screen
+  Scenario: Leaving a skirmish clears the battlefield and returns to the title
     Given Starfall Command is idle on the title screen
     And the title screen is captured
     When the commander clicks Settings on the title screen
@@ -12,12 +12,11 @@ Feature: Start and resume Starfall Command from its title screen
     Then the title shows the "skirmish" page
     When the commander chooses Iron Narrows and starts from the title
     Then Iron Narrows is running with finite deposits
-    When the commander remembers the match and puts a worker in group 1
-    And the commander returns to the title from the battlefield
-    Then the match is paused at the title
-    When the commander presses "Enter"
-    Then the same match and control group resume
     When the commander returns to the title from the battlefield
+    Then the title has no active mission or match
+    When the commander presses "Enter"
+    Then the title shows the "coop" page
+    When the commander presses "Escape"
     Then the title shows the "main" page
 
   @coop
@@ -29,6 +28,7 @@ Feature: Start and resume Starfall Command from its title screen
     Then The Lantern Vault is running with an AI partner
     When the commander returns to the title from the battlefield
     Then the title shows the "main" page
+    And the title has no active mission or match
 
   @campaign
   Scenario: The first victory unlocks the White Ridge mission
@@ -40,7 +40,6 @@ Feature: Start and resume Starfall Command from its title screen
     When the commander presses "Enter"
     Then campaign staging shows the "cantina"
     When the commander prepares the first available operation
-    And the commander confirms replacing a paused battle if prompted
     Then mission 1 begins with its voiced cinematic
     When the commander skips the cinematic and clears the route
     Then Cut the Signal is complete and five survivors have joined
@@ -65,13 +64,12 @@ Feature: Start and resume Starfall Command from its title screen
     Then the dig site is sending raiders toward the staging base
     When the commander cancels leaving an active campaign
     And the commander leaves the campaign for the title
-    And the commander clicks Campaign on the title screen
+    Then the title has no active mission or match
+    When the commander clicks Campaign on the title screen
     Then the title shows the "campaign" page
     And campaign entry offers "Continue Campaign"
     And opening mission access is [true, true, false]
-    When the commander cancels replacing the paused mission
-    Then the title shows the "campaign" page
-    When the commander presses "Escape"
+    When the commander presses "Enter"
     Then campaign staging shows the "cantina"
     When the commander presses "Escape"
     Then campaign entry offers "Continue Campaign"
@@ -111,7 +109,7 @@ Feature: Start and resume Starfall Command from its title screen
     And the commander confirms starting a new campaign
     Then campaign staging shows the "cantina"
     And opening mission access is [true, false, false]
-    And the campaign reset clears the archive and paused mission
+    And the campaign reset clears the archive and upgrades
     When the commander prepares the first available operation
     Then mission 1 begins with its voiced cinematic
     When the commander skips the campaign opening and returns to the title
@@ -122,7 +120,6 @@ Feature: Start and resume Starfall Command from its title screen
     Then the title shows the "scenarios" page
     When the commander presses "Down"
     And the commander presses "Enter"
-    And the commander confirms replacing a paused battle if prompted
     Then Colony Macro Economy is open in the battlefield
     When the commander returns to the title from the battlefield
     And the commander clicks Map Editor on the title screen
