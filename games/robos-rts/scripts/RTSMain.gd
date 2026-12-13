@@ -1119,6 +1119,10 @@ func _on_mouse_button(mb: InputEventMouseButton) -> void:
 			return
 		if technology_open and hud.technology_bounds.has_point(mpos):
 			return
+		if mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and SimEngine.is_coop():
+			for badge in hud.coop_mutator_badges():
+				if badge.rect.has_point(mpos):
+					return
 		if CoopCommanders.is_active(SimEngine) and _handle_coop_commander_hud_click(mpos, mb.button_index == MOUSE_BUTTON_LEFT):
 			return
 

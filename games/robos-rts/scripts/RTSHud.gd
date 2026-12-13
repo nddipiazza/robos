@@ -17,6 +17,7 @@ var _terrain_grid_minimap: ImageTexture
 var _supply_region := Rect2()
 var _speed_region := Rect2()
 var _resource_regions: Dictionary = {}
+var _mutator_reveal_started_ms := -1
 var technology_bounds := Rect2(12.0, 64.0, 760.0, 725.0)
 
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
@@ -31,6 +32,7 @@ class MinimapTerrain extends Node2D:
 
 func _ready() -> void:
 	SimEngine.scenario_loaded.connect(_invalidate_minimap)
+	SimEngine.scenario_loaded.connect(func(_name): _mutator_reveal_started_ms = -1)
 	SimEngine.terrain_changed.connect(_invalidate_minimap)
 	SimEngine.resource_depleted.connect(func(_owner, type):
 		if type == "crystal_field":
@@ -67,6 +69,11 @@ const C_GOLD := Color("#e6b83e")
 const C_CRYSTAL := Color("#35d3c0")
 const C_AETHER := Color("#2eff3c")
 const C_RED := Color("#f0645a")
+const COOP_MUTATOR_ICON_SIZE := 48.0
+const COOP_MUTATOR_ICON_GAP := 8.0
+const COOP_MUTATOR_REVEAL_STAGGER_MS := 140
+const COOP_MUTATOR_SLIDE_MS := 260.0
+const COOP_MUTATOR_ACCENT := Color("#ffbe73")
 
 func _draw() -> void:
 	var started = Time.get_ticks_usec()
@@ -83,7 +90,9 @@ func _draw() -> void:
 	_draw_bottom_panel()
 	if main.technology_open:
 		_draw_technology_panel()
-	_draw_tooltip()
+	var mutator_badges := coop_mutator_badges()
+	_draw_coop_mutator_badges(mutator_badges)
+	_draw_tooltip(mutator_badges)
 	_draw_caption()
 	_draw_match_status()
 	var topbar_shown: bool = CoopCommanders.is_active(SimEngine) and not main.coop_topbar_buttons().is_empty()
@@ -203,7 +212,7 @@ func _draw_coop_objective(state: Dictionary) -> void:
 	var active_bosses := int(state.get("active_bosses", 0))
 	var bonus_total: int = int(state.get("bonus_total", 0))
 	var has_bonus: bool = bonus_total > 0
-	var frame_height := 116 + (24 if active_bosses > 0 else 0) + (24 if has_bonus else 0) + (33 if not state.mutators.is_empty() else 0)
+	var frame_height := 116 + (24 if active_bosses > 0 else 0) + (24 if has_bonus else 0)
 	var frame := Rect2(24, 68, 616, frame_height)
 	_frame(frame)
 	var remaining := _fmt_time(maxf(0, ceilf(float(state.hold_until) - SimEngine.sim_time)))
@@ -226,12 +235,6 @@ func _draw_coop_objective(state: Dictionary) -> void:
 		var rev_count: int = (state.get("revealed_monoliths", []) as Array).size()
 		var rev_hint := "" if rev_count >= bonus_total else "  (%d/%d located)" % [rev_count, bonus_total]
 		_text(Vector2(40, row_y), "Bonus  ·  Rift Monoliths %d/%d%s" % [bonus_done, bonus_total, rev_hint], 15, C_GOLD if bonus_done >= bonus_total else C_MUTED)
-		row_y += 24
-	if not state.mutators.is_empty():
-		var names: PackedStringArray = []
-		for mutator in state.mutators:
-			names.append(mutator.name)
-		_text(Vector2(40, row_y + 8), " · ".join(names), 15, C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 584)
 
 func _text_r(right: float, y: float, s: String, size: int, col: Color = C_TEXT) -> void:
 	_text(Vector2(right - _text_w(s, size), y), s, size, col)
@@ -903,6 +906,49 @@ func _draw_coop_hero_card() -> void:
 		var state_lbl: String = "REVIVING AT NEST" if initial_done else "GESTATING AT NEST"
 		_text(r.position + Vector2(72.0, 42.0), state_lbl, 12, C_GOLD)
 		_bar(Rect2(r.position.x + 72.0, r.position.y + 50.0, 170.0, 16.0), prog, accent, "%s remaining" % _fmt_time(ceilf(rem_s)))
+
+func coop_mutator_badges() -> Array[Dictionary]:
+	var badges: Array[Dictionary] = []
+	if not SimEngine.is_coop():
+		return badges
+	var chosen: Array = SimEngine.match_state.get("mutators", [])
+	if chosen.is_empty():
+		return badges
+	var now := Time.get_ticks_msec()
+	if _mutator_reveal_started_ms < 0:
+		_mutator_reveal_started_ms = now
+	var anchor := Vector2(main.HUD_APM_RECT.end.x, main.HUD_APM_RECT.position.y - 16.0)
+	var size := Vector2.ONE * COOP_MUTATOR_ICON_SIZE
+	for i in range(chosen.size()):
+		var elapsed := now - _mutator_reveal_started_ms - i * COOP_MUTATOR_REVEAL_STAGGER_MS
+		if elapsed < 0:
+			break
+		var slide := 14.0 * (1.0 - ease(clampf(float(elapsed) / COOP_MUTATOR_SLIDE_MS, 0.0, 1.0), 0.35))
+		var pos := anchor - size + Vector2(0.0, slide - i * (COOP_MUTATOR_ICON_SIZE + COOP_MUTATOR_ICON_GAP))
+		badges.append({"effect": chosen[i], "rect": Rect2(pos, size)})
+	return badges
+
+func _draw_coop_mutator_badges(badges: Array[Dictionary]) -> void:
+	var hover: Vector2 = main.hover_pos()
+	for badge in badges:
+		var r: Rect2 = badge.rect
+		var hovering := r.has_point(hover)
+		_vgrad(r, Color("#312539"), Color("#15131e"))
+		draw_rect(r, COOP_MUTATOR_ACCENT if hovering else Color("#997350"), false, 2.0 if hovering else 1.5)
+		_glyph(str(badge.effect.id), r.grow(-1.0))
+
+func _draw_coop_mutator_tooltip(badge: Dictionary) -> void:
+	var icon: Rect2 = badge.rect
+	var effect: Dictionary = badge.effect
+	var detail := str(effect.detail)
+	var width := 292.0
+	var text_height: float = font.get_multiline_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, width - 28.0, 15).y
+	var height := 46.0 + text_height
+	var top := minf(icon.get_center().y - height * 0.5, main.HUD_TIMER_RECT.position.y - height - 8.0)
+	var r := Rect2(icon.position.x - width - 10.0, top, width, height)
+	_frame(r, 0.97)
+	_text(r.position + Vector2(14.0, 26.0), str(effect.name), 18, COOP_MUTATOR_ACCENT)
+	draw_multiline_string(font, r.position + Vector2(14.0, 48.0), detail, HORIZONTAL_ALIGNMENT_LEFT, width - 28.0, 15, -1, C_TEXT)
 
 func _draw_coop_calldown_target(prompt_y: float) -> void:
 	var cmd_id: String = main.pending_ability
@@ -1996,7 +2042,7 @@ func _glyph(id: String, r: Rect2) -> void:
 		"phase_cloak", "agent_cloak", "harrier_cloak", "research_agent_cloak", "research_harrier_cloaking":
 			draw_arc(c, 18.0 * u, -2.8, 2.8, 24, accent, 3.0 * u, true)
 			draw_arc(c, 11.0 * u, 0.8, 5.4, 18, col, 2.0 * u, true)
-		"agent_snipe", "vortex_lock", "sentinel_missiles", "sky_defender_mode", "dreadnought_beam":
+		"agent_snipe", "vortex_lock", "sentinel_missiles", "sky_defender_mode", "dreadnought_beam", "rapid_salvos":
 			var reticle := Color("#ffbd7a")
 			draw_arc(c, 13.0 * u, 0.0, TAU, 24, reticle, 2.6 * u, true)
 			for direction in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
@@ -2005,7 +2051,7 @@ func _glyph(id: String, r: Rect2) -> void:
 		"agent_emp", "systems_jammer", "armor_breaker":
 			draw_arc(c, 18.0 * u, 0.0, TAU, 24, C_AETHER, 2.5 * u, true)
 			draw_polyline(P.call([[-13, 2], [-7, 2], [-3, -11], [3, 11], [7, -2], [13, -2]]), col, 2.7 * u, true)
-		"agent_strike", "train_tactical_charge":
+		"agent_strike", "train_tactical_charge", "seismic_rams":
 			draw_colored_polygon(P.call([[0, -19], [18, 15], [-18, 15]]), Color("#cf673e"))
 			draw_line(c + Vector2(0, -8) * u, c + Vector2(0, 3) * u, col, 3.5 * u, true)
 			draw_circle(c + Vector2(0, 8) * u, 2.3 * u, col)
@@ -2033,9 +2079,19 @@ func _glyph(id: String, r: Rect2) -> void:
 			var cyan := Color("#89eaff")
 			draw_arc(c, 19.0 * u, 0.0, TAU, 24, cyan, 2.6 * u, true)
 			draw_colored_polygon(P.call([[0, -11], [10, -4], [7, 9], [0, 13], [-7, 9], [-10, -4]]), cyan)
-		"morph_carapace", "morph_rupture_crawler":
+		"morph_carapace", "morph_rupture_crawler", "shroud_carapace":
 			draw_colored_polygon(P.call([[-17, -14], [17, -14], [14, 8], [0, 19], [-14, 8]]), Color("#985987"))
 			draw_polyline(P.call([[-10, 5], [0, -8], [10, 5]]), C_GOLD, 3.0 * u, true)
+		"spiked_shells":
+			draw_colored_polygon(P.call([[-18, -8], [-18, -19], [-8, -13], [0, -22], [8, -13], [18, -19], [18, -8], [13, 8], [0, 19], [-13, 8]]), Color("#b27c5f"))
+			draw_polyline(P.call([[-12, 0], [0, 9], [12, 0]]), Color("#ffd39a"), 3.0 * u, true)
+		"fractured_deposits":
+			_gem(c, 19.0 * u)
+			draw_polyline(P.call([[3, -15], [-6, -3], [5, -1], [-3, 15]]), Color("#122c32"), 4.0 * u, true)
+		"twin_sieges":
+			for x in [-11.0, 7.0]:
+				draw_rect(Rect2(c + Vector2(x - 6, 0) * u, Vector2(16, 13) * u), Color("#a47b69"))
+				draw_line(c + Vector2(x, 2) * u, c + Vector2(x + 7, -14) * u, Color("#ffd39a"), 4.0 * u, true)
 		"cancel_carapace_morph", "cancel_sporeburst_morph", "cancel_mirage_transfer", "cancel_rupture_morph":
 			draw_line(c - Vector2(12, 12) * u, c + Vector2(12, 12) * u, C_RED, 4.0 * u, true)
 			draw_line(c + Vector2(-12, 12) * u, c + Vector2(12, -12) * u, C_RED, 4.0 * u, true)
@@ -2061,15 +2117,15 @@ func _glyph(id: String, r: Rect2) -> void:
 			draw_rect(Rect2(c - Vector2(16, 16) * u, Vector2(32, 14) * u), accent, false, 3.0 * u)
 			draw_line(c + Vector2(0, 7 - 10 * direction) * u, c + Vector2(0, 7 + 10 * direction) * u, col, 3.0 * u)
 			draw_polyline(P.call([[-7, 7 + 3 * direction], [0, 7 + 10 * direction], [7, 7 + 3 * direction]]), col, 3.0 * u, true)
-		"restore_vitals", "restore_aegis":
+		"restore_vitals", "restore_aegis", "living_carapace":
 			draw_rect(Rect2(c - Vector2(6, 18) * u, Vector2(12, 36) * u), Color("#a6f2ba"))
 			draw_rect(Rect2(c - Vector2(18, 6) * u, Vector2(36, 12) * u), Color("#a6f2ba"))
-		"inject_brood":
+		"inject_brood", "deeper_nests":
 			draw_circle(c + Vector2(-8, 5) * u, 7 * u, accent)
 			draw_circle(c + Vector2(8, 5) * u, 7 * u, accent)
 			draw_circle(c - Vector2(0, 8) * u, 8 * u, col)
-		"burrow", "surface", "mine_burrow", "mine_surface":
-			var direction := 1.0 if id in ["burrow", "mine_burrow"] else -1.0
+		"burrow", "surface", "mine_burrow", "mine_surface", "underpass":
+			var direction := 1.0 if id in ["burrow", "mine_burrow", "underpass"] else -1.0
 			draw_line(c - Vector2(17, -13) * u, c + Vector2(17, 13) * u, accent, 3.0 * u)
 			draw_polyline(P.call([[-9, 2 * direction], [0, 10 * direction], [9, 2 * direction]]), col, 3.0 * u, true)
 			draw_line(c - Vector2(0, 12 * direction) * u, c + Vector2(0, 8 * direction) * u, col, 3.0 * u)
@@ -2132,7 +2188,7 @@ func _glyph(id: String, r: Rect2) -> void:
 			draw_arc(c + Vector2(-10, 0) * u, 12.0 * u, 0.0, TAU, 24, Color(0.45, 0.8, 1.0, 0.55), 3.0 * u, true)
 			draw_circle(c + Vector2(11, 0) * u, 12.0 * u, Color("#59c5ff"))
 			draw_circle(c + Vector2(11, 0) * u, 6.0 * u, Color("#d9f3ff"))
-		"charge", "research_charge":
+		"charge", "research_charge", "fleet_claws":
 			for i in range(3):
 				draw_polyline(P.call([[-20 + i * 12, -13], [-8 + i * 12, 0], [-20 + i * 12, 13]]), Color("#ffd24a") if i == 2 else Color("#caa43a"), 5.0 * u)
 		"emplace":
@@ -2244,8 +2300,12 @@ func speed_tooltip() -> String:
 	var active := SimEngine.active_living_ground_speed_bonus(unit) > 0.0
 	return "Base %.1f   ·   Living ground +%d%% (%s)" % [unit.speed, bonus, "active" if active else "inactive"]
 
-func _draw_tooltip() -> void:
+func _draw_tooltip(mutator_badges: Array[Dictionary]) -> void:
 	var hover: Vector2 = main.hover_pos()
+	for badge in mutator_badges:
+		if badge.rect.has_point(hover):
+			_draw_coop_mutator_tooltip(badge)
+			return
 	var speed_detail := speed_tooltip()
 	if not speed_detail.is_empty():
 		var r := Rect2(Vector2(_speed_region.position.x, main.SEL_PANEL.position.y - 85.0), Vector2(310, 75))
