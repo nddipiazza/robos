@@ -68,13 +68,20 @@ func _test_construction_movement() -> void:
 	_check(first != _construction_trace(501), "A different seed changes when or where the builder moves")
 	_check(first.any(func(point): return Vector2(point.x, point.z).distance_to(SITE) < 1.0 and point.y > 1.0),
 		"A working Pioneer flies over the foundation on the way to another work spot")
-	var constrained := _construction_trace(42, true)
-	_check(constrained.all(func(point): return point.is_equal_approx(constrained[0])), "A Pioneer stays in place when the far side is blocked")
+	var constrained_landings: Array[bool] = []
+	_construction_trace(42, true, "silo", constrained_landings)
+	_check(constrained_landings.has(true), "A blocked far side still allows roof work (%s)" % [constrained_landings])
+	var landings: Array[bool] = []
+	for seed in range(40, 56):
+		_construction_trace(seed, false, "silo", landings)
+	var roof_count := landings.count(true)
+	_check(roof_count > landings.size() / 4.0 and roof_count < landings.size() * 0.75,
+		"Across seeds, the builder lands on both the roof and the ground (%d of %d on the roof)" % [roof_count, landings.size()])
 	var extractor := _construction_trace(42, false, "aether_tap")
 	_check(extractor.any(func(point): return Vector2(point.x, point.z).distance_to(SITE) < 1.0 and point.y > 1.0),
 		"A Pioneer can hop across an extractor and the vent underneath it")
 
-func _construction_trace(seed: int, constrained: bool = false, structure_type: String = "silo") -> Array[Vector3]:
+func _construction_trace(seed: int, constrained: bool = false, structure_type: String = "silo", landings: Array[bool] = []) -> Array[Vector3]:
 	var map := {"width": 96, "height": 80}
 	if constrained:
 		map["obstacles"] = [
@@ -97,16 +104,27 @@ func _construction_trace(seed: int, constrained: bool = false, structure_type: S
 	var build_ticks := ceili(site.build_total_time * sim.TICK_RATE)
 	var shift_inside_reach := true
 	for _tick in range(build_ticks - 2):
+		var was_hopping: bool = worker.has("construction_hop")
 		sim.step_ticks(1)
 		var radius: float = worker.pos.distance_to(SITE)
 		var height: float = sim.unit_visual_elevation(worker) - sim.get_elevation_at(worker.pos)
+		var on_roof: bool = worker.has("construction_roof_tag")
+		if was_hopping and not worker.has("construction_hop"):
+			landings.append(on_roof)
 		shift_inside_reach = shift_inside_reach and radius <= clearance + sim.CONSTRUCTION_WORK_REACH \
 			and (radius >= clearance - 0.01 or height > 0.0) and worker.flight_height == 0.0
+		if on_roof and not worker.has("construction_hop"):
+			shift_inside_reach = shift_inside_reach and radius < site.radius and is_equal_approx(height, sim.construction_roof_height(site))
 		positions.append(Vector3(worker.pos.x, height, worker.pos.y))
-	_check(shift_inside_reach, "The worker crosses the footprint only during the hop and remains a ground unit for combat")
+	_check(shift_inside_reach, "The worker stays within build reach and stands at roof height while working on top")
 	_check(site.build_progress < 1.0, "The building does not finish early while the worker moves")
 	sim.step_ticks(1)
 	_check(site.build_progress == 1.0, "The builder finishes on time whether or not there is space to move")
+	sim.step_ticks(2 * sim.TICK_RATE)
+	var harvest_started: bool = structure_type == "aether_tap" and worker.get("gas_extracting", false)
+	_check(not worker.has("construction_roof_tag") and not worker.has("construction_hop")
+		and (harvest_started or not sim._is_point_blocked_by_static(worker.pos, worker.radius)),
+		"The worker leaves the roof after finishing %s at seed %d" % [structure_type, seed])
 	return positions
 
 func _test_mixed_selection() -> void:

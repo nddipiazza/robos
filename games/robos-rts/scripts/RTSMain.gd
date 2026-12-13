@@ -573,8 +573,8 @@ func world_to_screen(wpos: Vector2, y_offset: float = 0.0) -> Vector2:
 
 func _unit_screen(unit: Dictionary, local_height: float, x_offset: float = 0.0) -> Vector2:
 	var position: Vector2 = unit.pos + Vector2(x_offset, 0.0)
-	if (unit.flight_height > 0.0 or unit.has("flight_transition") or unit.has("construction_hop")) and world_3d and world_3d.camera_3d:
-		return world_3d.camera_3d.unproject_position(Vector3(position.x, SimEngine.unit_visual_elevation(unit) + local_height, position.y))
+	if (unit.flight_height > 0.0 or unit.has("flight_transition") or unit.has("construction_hop") or unit.has("construction_roof_tag")) and world_3d and world_3d.camera_3d:
+		return world_3d.camera_3d.unproject_position(Vector3(position.x, world_3d.unit_model_elevation(unit) + local_height, position.y))
 	return world_to_screen(position, local_height)
 
 func screen_to_world(spos: Vector2) -> Vector2:

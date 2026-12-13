@@ -1461,7 +1461,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 
 		u_node.show()
 
-		var elev := SimEngine.unit_visual_elevation(u)
+		var elev := unit_model_elevation(u)
 		var silo_depth := _silo_depth(SimEngine.silo_lowered_fraction(u)) if u.has("silo_transition") else 0.0
 		var travel: float = 0.0 if u.has("construction_hop") else u.pos.distance_to(_last_pos.get(u_tag, u.pos))
 		var moving := travel > 0.004
@@ -1660,6 +1660,47 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	_sync_flight_fx(delta)
 	_update_fx(delta)
 	sync_ms = (Time.get_ticks_usec() - sync_started) / 1000.0
+
+func unit_model_elevation(unit: Dictionary) -> float:
+	if not unit.has("construction_hop") and not unit.has("construction_roof_tag"):
+		return SimEngine.unit_visual_elevation(unit)
+	var hop: Dictionary = unit.get("construction_hop", {})
+	var takeoff := -1.0
+	var landing := -1.0
+	if unit.has("construction_roof_tag"):
+		takeoff = _construction_model_roof_height(unit.construction_roof_tag, hop.get("from", unit.pos))
+	if hop.get("roof_landing", false):
+		landing = _construction_model_roof_height(hop.site_tag, hop.landing)
+	return SimEngine.unit_visual_elevation(unit, takeoff, landing)
+
+func _construction_model_roof_height(site_tag: int, point: Vector2) -> float:
+	var site: Dictionary = SimEngine.units.get(site_tag, {})
+	var model: Node3D = unit_nodes.get(site_tag)
+	if site.is_empty() or not is_instance_valid(model) or not model.has_meta("mesh_batch"):
+		return -1.0
+	var offset := (point - (site.pos as Vector2)).rotated(-float(site.facing))
+	var roof_samples: Dictionary = model.get_meta("construction_roof_samples", {})
+	if not roof_samples.has(offset):
+		# Sample the unscaled model once per work spot, then follow the growing mesh.
+		var height := -1.0
+		for part in _unit_mesh_cache[model.get_meta("mesh_batch")].parts:
+			if part.shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				continue
+			var mesh: Mesh = part.mesh
+			var bounds := mesh.get_aabb()
+			if not Rect2(Vector2(bounds.position.x, bounds.position.z), Vector2(bounds.size.x, bounds.size.z)).has_point(offset):
+				continue
+			var start := Vector3(offset.x, bounds.end.y + 1.0, offset.y)
+			var end := Vector3(offset.x, bounds.position.y - 1.0, offset.y)
+			var faces := mesh.get_faces()
+			for index in range(0, faces.size(), 3):
+				var hit: Variant = Geometry3D.segment_intersects_triangle(start, end, faces[index], faces[index + 1], faces[index + 2])
+				if hit is Vector3:
+					height = maxf(height, hit.y)
+		roof_samples[offset] = height
+		model.set_meta("construction_roof_samples", roof_samples)
+	var surface: float = roof_samples[offset]
+	return surface * _structure_scale(site.build_progress).y if surface >= 0.0 else -1.0
 
 func _structure_scale(progress: float) -> Vector3:
 	return Vector3(1.0, lerpf(0.2, 1.0, clampf(progress, 0.0, 1.0)), 1.0)

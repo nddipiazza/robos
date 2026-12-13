@@ -74,6 +74,7 @@ const CONSTRUCTION_WORK_REACH := 1.8
 const CONSTRUCTION_SHIFT_MIN_TICKS := 13 * TICK_RATE / 2
 const CONSTRUCTION_SHIFT_MAX_TICKS := 17 * TICK_RATE / 2
 const CONSTRUCTION_HOP_SPEED := 9.0
+const CONSTRUCTION_ROOF_LANDING_CHANCE := 0.5
 const REPAIR_HP_PER_SECOND := 12.0
 const AUTO_REPAIR_RADIUS := 8.0
 const MAX_RALLY_WAYPOINTS := 8
@@ -153,6 +154,7 @@ var network_clock := false
 var network_ai_events: Callable
 var replay_playing: bool = false
 var replay_nearest_rally_exit := false
+var replay_construction_roof_landings := false
 var replay_requires_hub_operations := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
@@ -2531,12 +2533,25 @@ func _rebuild_ground_ledges() -> void:
 func unit_elevation(unit: Dictionary) -> float:
 	return float(unit.flight_height) if unit.flight_height > 0.0 else get_elevation_at(unit.pos)
 
-func unit_visual_elevation(unit: Dictionary) -> float:
+func construction_roof_height(site: Dictionary) -> float:
+	return maxf(3.2, float(site.radius) * 1.5) * lerpf(0.2, 1.0, float(site.build_progress))
+
+func unit_visual_elevation(unit: Dictionary, takeoff_height: float = -1.0, landing_height: float = -1.0) -> float:
+	var roof_tag := int(unit.get("construction_roof_tag", 0))
+	var roof_height := 0.0
+	if roof_tag != 0 and units.has(roof_tag):
+		roof_height = takeoff_height if takeoff_height >= 0.0 else construction_roof_height(units[roof_tag])
 	if unit.has("construction_hop"):
 		var hop: Dictionary = unit.construction_hop
 		var progress := clampf(inverse_lerp(float(hop.start), float(hop.finish), float(tick)), 0.0, 1.0)
-		var lift := smoothstep(0.0, 0.28, progress) * (1.0 - smoothstep(0.72, 1.0, progress))
-		return unit_elevation(unit) + lift * float(hop.height)
+		var touch_down := 0.0
+		if hop.get("roof_landing", false) and units.has(hop.site_tag):
+			touch_down = landing_height if landing_height >= 0.0 else construction_roof_height(units[hop.site_tag])
+		var cruise := maxf(float(hop.height), maxf(roof_height, touch_down) + 1.0)
+		var airborne := lerpf(roof_height, cruise, smoothstep(0.0, 0.28, progress))
+		return unit_elevation(unit) + lerpf(airborne, touch_down, smoothstep(0.72, 1.0, progress))
+	if roof_tag != 0:
+		return unit_elevation(unit) + roof_height
 	if unit.has("locust_descent"):
 		var descent: Dictionary = unit.locust_descent
 		var progress := smoothstep(float(descent.start), float(descent.ends), float(tick))
@@ -4045,6 +4060,11 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 		return
 	if u.has("construction_hop") and pioneer_build_order(u).get("structure_tag", 0) != u.construction_hop.site_tag:
 		return
+	if u.has("construction_roof_tag") and not u.has("construction_hop"):
+		var site: Dictionary = units.get(u.construction_roof_tag, {})
+		if pioneer_build_order(u).get("structure_tag", 0) != u.construction_roof_tag or not can_resume_construction(u, site):
+			_leave_construction_roof(u, site)
+			return
 	if u.unit_type in ["dreadnought", "flagship_starfall"]:
 		if _step_dreadnought_ability(u):
 			return
@@ -4882,24 +4902,47 @@ func _maybe_start_construction_hop(worker: Dictionary, site: Dictionary, order: 
 	var station_radius: float = worker.radius + site.radius + 1.2
 	var far_side := (center - position).angle()
 	var variation := shift_rng.randf_range(-PI / 10.0, PI / 10.0)
+	var roof_landing := (not replay_playing or replay_construction_roof_landings) and shift_rng.randf() < CONSTRUCTION_ROOF_LANDING_CHANCE
+	if roof_landing:
+		station_radius = float(site.radius) * shift_rng.randf_range(0.12, 0.38)
+		far_side = shift_rng.randf_range(-PI, PI)
 	for offset in [0.0, PI / 8.0, -PI / 8.0, PI / 4.0, -PI / 4.0]:
 		var landing := center + Vector2.from_angle(far_side + variation + offset) * station_radius
 		var closest := Geometry2D.get_closest_point_to_segment(center, position, landing)
 		if closest.distance_squared_to(center) >= site.radius * site.radius:
 			continue
-		if not _map_clamped_position(landing, worker.radius).is_equal_approx(landing) \
-				or _is_point_blocked_by_static(landing, worker.radius) or _ground_mobile_overlaps(landing, worker.radius, worker.tag) \
-				or not _has_clear_line_of_walk(position, landing, worker.radius, false, false, site.tag):
+		if not _map_clamped_position(landing, worker.radius).is_equal_approx(landing):
 			continue
-		var duration := ceili(position.distance_to(landing) * TICK_RATE / CONSTRUCTION_HOP_SPEED)
+		if not roof_landing and (_is_point_blocked_by_static(landing, worker.radius) or _ground_mobile_overlaps(landing, worker.radius, worker.tag)):
+			continue
+		if not _has_clear_line_of_walk(position, landing, worker.radius, false, false, site.tag):
+			continue
+		var duration := maxi(1, ceili(position.distance_to(landing) * TICK_RATE / CONSTRUCTION_HOP_SPEED))
 		var landing_progress := minf(1.0, float(site.build_progress) + float(duration) * TICK_DT / maxf(1.0, site.build_total_time))
 		if landing_progress >= 1.0:
 			return
 		var roof_height: float = maxf(3.2, float(site.radius) * 1.5) * lerpf(0.2, 1.0, landing_progress)
-		worker["construction_hop"] = {"site_tag": site.tag, "from": position, "landing": landing,
-			"start": tick, "finish": tick + duration, "height": roof_height + 1.0}
-		worker.facing = (landing - position).angle()
+		_start_construction_hop(worker, site.tag, landing, duration, roof_height + 1.0, roof_landing)
 		return
+
+func _start_construction_hop(worker: Dictionary, site_tag: int, landing: Vector2, duration: int, height: float, roof_landing: bool = false) -> void:
+	worker["construction_hop"] = {"site_tag": site_tag, "from": worker.pos, "landing": landing,
+		"start": tick, "finish": tick + duration, "height": height, "roof_landing": roof_landing}
+	worker.facing = (landing - worker.pos).angle()
+
+func _leave_construction_roof(worker: Dictionary, site: Dictionary) -> void:
+	if site.is_empty() and not _is_point_blocked_by_static(worker.pos, worker.radius):
+		worker.erase("construction_roof_tag")
+		return
+	var landing := Vector2.INF
+	if not site.is_empty():
+		landing = _build_site_berth(worker, site.pos, site.radius, {}, site.tag)
+	if not landing.is_finite():
+		var grid := _navigation_grid(worker.radius, false)
+		landing = grid.get_point_position(_find_nearest_walkable_cell(grid, worker.pos, worker.pos))
+	var duration := maxi(1, ceili((worker.pos as Vector2).distance_to(landing) * TICK_RATE / CONSTRUCTION_HOP_SPEED))
+	var height := 1.0 if site.is_empty() else construction_roof_height(site) + 1.0
+	_start_construction_hop(worker, worker.construction_roof_tag, landing, duration, height)
 
 func _step_construction_hop(worker: Dictionary) -> void:
 	var hop: Dictionary = worker.construction_hop
@@ -4910,6 +4953,15 @@ func _step_construction_hop(worker: Dictionary) -> void:
 		worker.pos = (hop.from as Vector2).lerp(landing, progress)
 		return
 
+	if hop.get("roof_landing", false):
+		var site: Dictionary = units.get(hop.site_tag, {})
+		if pioneer_build_order(worker).get("structure_tag", 0) == hop.site_tag and can_resume_construction(worker, site) \
+				and _has_clear_line_of_walk(hop.from, landing, worker.radius, false, false, hop.site_tag):
+			worker.pos = landing
+			worker["construction_roof_tag"] = hop.site_tag
+			worker.erase("construction_hop")
+			return
+	worker.erase("construction_roof_tag")
 	# A newly placed foundation can claim a spot while the builder is airborne.
 	if _is_point_blocked_by_static(landing, worker.radius):
 		landing = _project_destination(hop.from, landing, worker.radius, false)
@@ -4955,14 +5007,16 @@ func _clear_build_footprint(builder: Dictionary, order: Dictionary, point: Vecto
 		unit["build_site_yield"] = {"builder": builder.tag, "order": order, "point": berth, "center": point, "radius": radius}
 	return false
 
-func _build_site_berth(unit: Dictionary, center: Vector2, radius: float, reserved: Dictionary) -> Vector2:
+func _build_site_berth(unit: Dictionary, center: Vector2, radius: float, reserved: Dictionary, vacated_tag: int = 0) -> Vector2:
 	var outward: Vector2 = unit.pos - center
 	var angle := outward.angle() if outward.length_squared() > 0.01 else float(unit.tag % 12) * TAU / 12.0
 	var cliff_walk: bool = unit.get("cliff_walk", false)
 	for offset in [0.75, 2.5, 4.5]:
 		for spoke in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]:
 			var point: Vector2 = center + Vector2.from_angle(angle + float(spoke) * TAU / 12.0) * (radius + unit.radius + offset)
-			if not _has_clear_line_of_walk(unit.pos, point, unit.radius, cliff_walk):
+			if not _has_clear_line_of_walk(unit.pos, point, unit.radius, cliff_walk, false, vacated_tag):
+				continue
+			if vacated_tag != 0 and _is_point_blocked_by_static(point, unit.radius, cliff_walk):
 				continue
 			if reserved.values().any(func(berth): return point.distance_to(berth.pos) < unit.radius + berth.radius + 0.25):
 				continue
@@ -6234,6 +6288,8 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 		if u.has("construction_hop"):
 			_step_construction_hop(u)
 			continue
+		if u.has("construction_roof_tag"):
+			continue
 		if (u.is_structure and u.flight_height <= 0.0 and not u.get("crawler_uprooted", false)) or u.is_immobile or u.get("gas_extracting", false) or u.get("campaign_road_vehicle", false):
 			continue
 		if u.unit_type in ["rift_nova", "mirage_shade"]:
@@ -6316,7 +6372,7 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 		var u: Dictionary = units[tag]
 		if (u.is_structure and u.flight_height <= 0.0 and not u.get("crawler_uprooted", false)) \
 				or (u.get("burrowed", false) and not u.get("burrow_mobile", false)) or u.get("nonblocking", false) \
-				or u.has("construction_hop") or u.get("campaign_road_vehicle", false):
+				or u.has("construction_hop") or u.has("construction_roof_tag") or u.get("campaign_road_vehicle", false):
 			continue
 		# Ground structures never moved between the passes; nearby mobiles moved by less
 		# than a tick. The wider steering query already covers collision contacts.
@@ -6349,7 +6405,7 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 					_move_on_terrain(n, n.pos - nrm * (pen * 0.5))
 
 func _shares_mobile_collision_layer(first: Dictionary, second: Dictionary) -> bool:
-	if first.has("construction_hop") or second.has("construction_hop"):
+	if first.has("construction_hop") or second.has("construction_hop") or first.has("construction_roof_tag") or second.has("construction_roof_tag"):
 		return false
 	if first.get("burrowed", false):
 		return first.get("burrow_mobile", false) and (second.is_structure or second.get("burrow_mobile", false))
