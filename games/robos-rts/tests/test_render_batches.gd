@@ -51,6 +51,7 @@ func _run() -> void:
 	_test_shade_hero_models(sim, world, failures)
 	_test_expansion_vent_cover(sim, world, failures)
 	_test_mineral_harvest_sparks(sim, world, failures)
+	_test_structure_construction_sparks(sim, world, failures)
 	_test_ship_crash_deaths(sim, world, failures)
 	_test_hybrid_2x_models(sim, world, failures)
 	print(JSON.stringify({"map_vertices": baseline, "same_frame_reloads": 3, "army_units": 80, "body_batches": army_draws, "failures": failures}))
@@ -334,6 +335,38 @@ func _test_mineral_harvest_sparks(sim: Node, world: Node3D, failures: Array) -> 
 		world.sync_3d_entities(selected, 0.02, 1)
 	if world.visible_mineral_spark_count() != 0:
 		failures.append("Mineral sparks did not fade out after worker stopped harvesting")
+
+func _test_structure_construction_sparks(sim: Node, world: Node3D, failures: Array) -> void:
+	sim.load_scenario_dict({"paused": false, "decor": false, "map": {"width": 96, "height": 96}, "players": {"1": {"crystal": 800, "aether": 200}}})
+	var worker: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(30, 48))
+	var site_pos := Vector2(52, 48)
+	var selected: Array[int] = []
+	world.set_focus(Vector2(44, 48), 32.0)
+	sim.step_ticks(1)
+	sim.issue_command([worker.tag], "build_silo", site_pos)
+	world.sync_3d_entities(selected, sim.TICK_DT, 1)
+	if world.visible_mineral_spark_count() != 0:
+		failures.append("Approaching builder emitted construction sparks before placing the structure foundation")
+		return
+	var saw_build_sparks := false
+	for _t in range(360):
+		sim.step_ticks(1)
+		world.anim_time += sim.TICK_DT
+		world.sync_3d_entities(selected, sim.TICK_DT, 1)
+		var building_now: bool = sim.units.values().any(func(u): return u.unit_type == "silo" and float(u.build_progress) > 0.0 and float(u.build_progress) < 1.0)
+		if building_now and not worker.has("construction_hop") and world.visible_mineral_spark_count() >= 3:
+			saw_build_sparks = true
+			break
+	if not saw_build_sparks:
+		failures.append("Pioneer actively building a structure did not emit batched 3D welding sparks")
+		return
+	sim.issue_command([worker.tag], "cancel_construction")
+	for _t2 in range(45):
+		sim.step_ticks(1)
+		world.anim_time += 0.02
+		world.sync_3d_entities(selected, 0.02, 1)
+	if world.visible_mineral_spark_count() != 0:
+		failures.append("Construction sparks did not fade out after builder stopped constructing")
 
 func _test_ship_crash_deaths(sim: Node, world: Node3D, failures: Array) -> void:
 	sim.load_scenario_dict({"paused": false, "decor": false, "map": {"width": 120, "height": 120}})

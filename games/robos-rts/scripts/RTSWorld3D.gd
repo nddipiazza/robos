@@ -4981,28 +4981,91 @@ func _active_crystal_patch(u: Dictionary) -> Dictionary:
 		return {}
 	return patch
 
+func _active_construction_site(u: Dictionary) -> Dictionary:
+	if u.has("construction_hop") or u.get("burrowed", false) or float(u.get("hp", 0.0)) <= 0.0:
+		return {}
+	var orders: Array = u.get("orders", [])
+	if orders.is_empty():
+		return {}
+	var ord: Dictionary = orders[0]
+	var otype := str(ord.get("type", ""))
+	if otype == "build":
+		var site_tag := int(ord.get("structure_tag", 0))
+		if site_tag <= 0:
+			return {}
+		var site: Dictionary = SimEngine.units.get(site_tag, {})
+		if site.is_empty() or not bool(site.get("is_structure", false)) or float(site.get("build_progress", 1.0)) >= 1.0 or bool(site.get("auto_summon", false)):
+			return {}
+		if int(u.get("construction_roof_tag", 0)) == site_tag:
+			return site
+		var edge_d := (u.pos as Vector2).distance_to(site.pos) - float(u.get("radius", 0.5)) - float(site.get("radius", 2.0))
+		return site if edge_d <= SimEngine.CONSTRUCTION_WORK_REACH + 0.15 else {}
+	elif otype == "repair":
+		var rep_tag := int(ord.get("target_tag", 0))
+		var rep_site: Dictionary = SimEngine.units.get(rep_tag, {})
+		if rep_site.is_empty() or not bool(rep_site.get("is_structure", false)) or float(rep_site.get("hp", 0.0)) >= float(rep_site.get("max_hp", 0.0)):
+			return {}
+		var rep_edge := (u.pos as Vector2).distance_to(rep_site.pos) - float(u.get("radius", 0.5)) - float(rep_site.get("radius", 2.0))
+		return rep_site if rep_edge <= 1.25 else {}
+	return {}
+
 func _emit_mineral_harvest_sparks(u: Dictionary, u_tag: int, elev: float) -> void:
 	var patch := _active_crystal_patch(u)
-	if patch.is_empty():
+	var site := {} if not patch.is_empty() else _active_construction_site(u)
+	if patch.is_empty() and site.is_empty():
 		_mineral_spark_emit_at.erase(u_tag)
 		return
-	var u_pos: Vector2 = u.pos
-	var p_pos: Vector2 = patch.pos
-	var to_patch := (p_pos - u_pos).normalized() if p_pos.distance_squared_to(u_pos) > 0.001 else Vector2.from_angle(float(u.get("facing", 0.0)))
-	var tangent := Vector2(-to_patch.y, to_patch.x)
-	var rich := bool(patch.get("rich", false))
-	var phase := anim_time * 14.0 + float(u_tag) * 1.73
-	var sweep := sin(phase) * 0.28
-	var u_rad := float(u.get("radius", 0.5))
-	var p_rad := float(patch.get("radius", 1.8))
-	# Anchor the cutting point directly on the crystal cluster's near facet facing the worker!
-	var contact_2d := p_pos - to_patch * (p_rad * 0.50) + tangent * sweep
-	var floor_y := maxf(elev, SimEngine.get_elevation_at(contact_2d))
-	var contact_3d := Vector3(contact_2d.x, floor_y + 0.72 + 0.16 * cos(phase * 1.25), contact_2d.y)
-	var tool_2d := u_pos + to_patch * (u_rad * 0.82) + tangent * (sweep * 0.25)
-	var tool_3d := Vector3(tool_2d.x, elev + 0.74, tool_2d.y)
 
+	var u_pos: Vector2 = u.pos
+	var phase := anim_time * 14.0 + float(u_tag) * 1.73
+	var u_rad := float(u.get("radius", 0.5))
 	var ut := str(u.get("unit_type", "pioneer"))
+	var rich := false
+	var to_target: Vector2
+	var contact_3d: Vector3
+	var tool_3d: Vector3
+	var floor_y: float
+
+	if not patch.is_empty():
+		var p_pos: Vector2 = patch.pos
+		to_target = (p_pos - u_pos).normalized() if p_pos.distance_squared_to(u_pos) > 0.001 else Vector2.from_angle(float(u.get("facing", 0.0)))
+		var tangent := Vector2(-to_target.y, to_target.x)
+		var sweep := sin(phase) * 0.28
+		rich = bool(patch.get("rich", false))
+		var p_rad := float(patch.get("radius", 1.8))
+		# Anchor the cutting point directly on the crystal cluster's near facet facing the worker!
+		var contact_2d := p_pos - to_target * (p_rad * 0.50) + tangent * sweep
+		floor_y = maxf(elev, SimEngine.get_elevation_at(contact_2d))
+		contact_3d = Vector3(contact_2d.x, floor_y + 0.72 + 0.16 * cos(phase * 1.25), contact_2d.y)
+		var tool_2d := u_pos + to_target * (u_rad * 0.82) + tangent * (sweep * 0.25)
+		tool_3d = Vector3(tool_2d.x, elev + 0.74, tool_2d.y)
+	else:
+		var s_pos: Vector2 = site.pos
+		var s_rad := float(site.get("radius", 2.0))
+		var on_roof := int(u.get("construction_roof_tag", 0)) == int(site.get("tag", -1))
+		var sweep_c := sin(phase) * 0.32
+		if on_roof:
+			# Pioneer perched on the rising structure roof welds downward onto the deck plates!
+			to_target = Vector2.from_angle(float(u.get("facing", 0.0)))
+			var r_tan := Vector2(-to_target.y, to_target.x)
+			var roof_contact_2d := u_pos + to_target * (u_rad + 0.44) + r_tan * sweep_c
+			floor_y = elev
+			contact_3d = Vector3(roof_contact_2d.x, elev + 0.16 + 0.08 * absf(cos(phase * 1.2)), roof_contact_2d.y)
+			var r_tool_2d := u_pos + to_target * (u_rad * 0.82) + r_tan * (sweep_c * 0.25)
+			tool_3d = Vector3(r_tool_2d.x, elev + 0.68, r_tool_2d.y)
+		else:
+			# Worker on the perimeter welds across the rising structure's outer armor plates!
+			to_target = (s_pos - u_pos).normalized() if s_pos.distance_squared_to(u_pos) > 0.001 else Vector2.from_angle(float(u.get("facing", 0.0)))
+			var w_tan := Vector2(-to_target.y, to_target.x)
+			var wall_reach := clampf(u_pos.distance_to(s_pos) - s_rad * 0.72, u_rad + 0.36, u_rad + 0.94)
+			var wall_2d := u_pos + to_target * wall_reach + w_tan * sweep_c
+			floor_y = maxf(elev, SimEngine.get_elevation_at(wall_2d))
+			var struct_top_y := SimEngine.get_elevation_at(s_pos) + maxf(0.45, SimEngine.construction_roof_height(site))
+			var weld_y := clampf(elev + 0.72 + 0.18 * cos(phase * 1.25), floor_y + 0.20, maxf(floor_y + 0.24, struct_top_y - 0.06))
+			contact_3d = Vector3(wall_2d.x, weld_y, wall_2d.y)
+			var w_tool_2d := u_pos + to_target * (u_rad * 0.82) + w_tan * (sweep_c * 0.25)
+			tool_3d = Vector3(w_tool_2d.x, elev + 0.74, w_tool_2d.y)
+
 	var beam_col := Color(1.0, 0.68, 0.12, 0.82)
 	if ut == "mote":
 		beam_col = Color(0.12, 0.88, 1.0, 0.85)
@@ -5016,7 +5079,7 @@ func _emit_mineral_harvest_sparks(u: Dictionary, u_tag: int, elev: float) -> voi
 		"draw_beam": ut != "forager",
 		"beam_col": beam_col,
 		"flash_col": Color(1.0, 0.86, 0.28, 0.92 + 0.08 * flash_pulse) if not rich else Color(1.0, 0.78, 0.16, 0.96),
-		"flash_scale": 0.11 + 0.06 * flash_pulse,
+		"flash_scale": 0.12 + 0.06 * flash_pulse,
 	})
 
 	if SimEngine.paused:
@@ -5028,16 +5091,16 @@ func _emit_mineral_harvest_sparks(u: Dictionary, u_tag: int, elev: float) -> voi
 		if not has_worker_sparks:
 			_mineral_spark_rng.seed = int(SimEngine.tick) * 131 + u_tag * 977
 			for s_i in range(8):
-				_spawn_single_mineral_spark(u_tag, contact_3d, to_patch, floor_y, rich, ut, 0.03 + float(s_i) * 0.042)
+				_spawn_single_mineral_spark(u_tag, contact_3d, to_target, floor_y, rich, ut, 0.03 + float(s_i) * 0.042)
 		return
 
 	var next_at := float(_mineral_spark_emit_at.get(u_tag, 0.0))
 	if anim_time < next_at:
 		return
-	_mineral_spark_emit_at[u_tag] = anim_time + _mineral_spark_rng.randf_range(0.040, 0.068)
+	_mineral_spark_emit_at[u_tag] = anim_time + _mineral_spark_rng.randf_range(0.038, 0.066)
 	var burst_count := _mineral_spark_rng.randi_range(2, 4)
 	for _i in range(burst_count):
-		_spawn_single_mineral_spark(u_tag, contact_3d, to_patch, floor_y, rich, ut, 0.0)
+		_spawn_single_mineral_spark(u_tag, contact_3d, to_target, floor_y, rich, ut, 0.0)
 
 func _spawn_single_mineral_spark(
 	u_tag: int, origin: Vector3, to_patch: Vector2, floor_y: float,
