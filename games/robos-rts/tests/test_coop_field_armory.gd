@@ -78,6 +78,10 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 			_check(false, "Fixture has a clear pad for the " + type)
 			return
 		battle.selected_tags.assign([producer.tag])
+		if type == "airframe_hangar":
+			var harrier := _find_button(battle, "train_night_harrier")
+			_check(not harrier.is_empty() and harrier.get("blocked") == "Requires an attached Research Module.",
+				"Night Harrier training requires a Research Module on the Hangar")
 		var attach := _find_button(battle, "attach_research_module")
 		_check(not attach.is_empty() and attach.get("blocked") == "", "The building offers its Research Module")
 		if type == "airframe_hangar":
@@ -105,6 +109,14 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 			battle._trigger_card_button(research)
 		_check(module.production_queue.size() == 1 and producer.production_queue.is_empty(),
 			"%s queues on the selected module independently of the production building" % ability)
+		if type == "airframe_hangar":
+			battle.selected_tags.assign([producer.tag])
+			var train := _find_button(battle, "train_night_harrier")
+			_check(not train.is_empty() and train.get("blocked") == "", "The finished module enables Night Harrier training")
+			if not train.is_empty():
+				battle._trigger_card_button(train)
+			_check(producer.production_queue.any(func(job): return job.get("unit_type") == "night_harrier"),
+				"The command card queues a Night Harrier at the Hangar")
 	_check(not sim.issue_command([modules[0].tag], abilities[1]).ok, "The Hall's module cannot run Workshop research")
 	var armory: Dictionary = sim.units.values().filter(func(unit): return unit.owner == 1 and unit.unit_type == "field_armory").front()
 	battle.selected_tags.assign([armory.tag])
@@ -113,8 +125,10 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 	sim.step_ticks(100 * sim.TICK_RATE)
 	_check(sim.players[1].surge_efficiency and sim.players[1].upgrades.get("infernal_catalyst") == 1,
 		"The Hall and Workshop upgrades complete")
-	var harrier: Dictionary = sim.spawn_unit("night_harrier", 1, base)
-	_check(sim.players[1].upgrades.get("harrier_cloaking") == 1
+	var harriers: Array = sim.units.values().filter(func(unit): return unit.owner == 1 and unit.unit_type == "night_harrier")
+	_check(harriers.size() == 1, "The Hangar completes Night Harrier training")
+	var harrier: Dictionary = harriers.front() if not harriers.is_empty() else {}
+	_check(not harrier.is_empty() and sim.players[1].upgrades.get("harrier_cloaking") == 1
 		and sim.issue_command([harrier.tag], "harrier_cloak").ok and harrier.get("cloaked", false),
 		"The Hangar's Research Module unlocks cloaking for Vale's Night Harrier")
 
