@@ -484,6 +484,11 @@ func _update_camera_tracking() -> void:
 	elif world_3d.get_focus().distance_squared_to(unit.pos) > 0.001:
 		world_3d.set_focus(unit.pos)
 
+func active_vault_borers() -> Array[Dictionary]:
+	if SimEngine.match_state.get("status", "playing") == "finished":
+		return []
+	return SimEngine.CoopMission.active_vault_borers(SimEngine.units)
+
 func attack_pin_positions() -> Array[Vector2]:
 	if not SimEngine.is_coop():
 		return attack_history
@@ -492,7 +497,11 @@ func attack_pin_positions() -> Array[Vector2]:
 	return SimEngine.CoopMission.active_wave_front_positions(SimEngine.units)
 
 func _jump_to_attack() -> void:
-	var pins := attack_pin_positions()
+	var pins := attack_pin_positions().duplicate()
+	for borer in active_vault_borers():
+		var bpos: Vector2 = borer.get("pos", Vector2.INF)
+		if bpos.is_finite() and not pins.any(func(pt: Vector2): return pt.distance_to(bpos) < 8.0):
+			pins.append(bpos)
 	if pins.is_empty():
 		pins = attack_history
 	if pins.is_empty():
@@ -502,6 +511,11 @@ func _jump_to_attack() -> void:
 	_focus_camera(pins[_attack_cursor])
 
 func _jump_to_attack_pin(screen_position: Vector2) -> bool:
+	for borer in active_vault_borers():
+		var bpos: Vector2 = borer.get("pos", Vector2.INF)
+		if bpos.is_finite() and screen_position.distance_squared_to(world_to_minimap(bpos)) <= 100.0:
+			_focus_camera(bpos)
+			return true
 	var pins := attack_pin_positions()
 	for i in range(pins.size()):
 		if screen_position.distance_squared_to(world_to_minimap(pins[i])) <= 49.0:
@@ -2732,7 +2746,18 @@ func _living_tags(tags: Array, owned_only: bool = false, include_embarked: bool 
 		seen[t] = true
 	return out
 
-func _inherit_growth_node_groups(node: Dictionary, ability: String, _pos: Vector2) -> void:
+func _inherit_growth_node_groups(node: Dictionary, ability: String, pos: Vector2) -> void:
+	if ability == "vault_borer_emerge":
+		if not RTSReplay.is_seeking():
+			var bpos: Vector2 = node.get("pos", pos)
+			alerts.append({
+				"pos": bpos,
+				"ttl": 5.0,
+				"max": 5.0,
+				"kind": "borer_spawn",
+				"message": "Vault Borer erupted! Destroy it to stop the bombardment.",
+			})
+		return
 	if ability != "growth_node_seeded" or node.owner != local_player or not node.has("growth_node_parent"):
 		return
 	for members in control_groups.values():
@@ -3391,6 +3416,7 @@ func _draw() -> void:
 			if heartstone.owner == local_player and heartstone.unit_type == "heartstone" and heartstone.build_progress >= 1.0:
 				_draw_range_ring(heartstone.pos, SimEngine.energy_recharge_radius(), Color(0.42, 0.92, 0.70, 0.55))
 	_draw_campaign_markers(font)
+	_draw_vault_borer_map_indicators(font)
 	_draw_mutator_zones(font)
 	for station in SimEngine.watch_stations:
 		if SimEngine.can_see_position(viewing_player(), station.pos):
@@ -3476,6 +3502,93 @@ func _draw_mutator_zones(font: Font) -> void:
 			var label_at := position + Vector2(-width * 0.5, -9)
 			draw_string(font, label_at + Vector2.ONE, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.BLACK)
 			draw_string(font, label_at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, color)
+
+func _draw_vault_borer_map_indicators(font: Font) -> void:
+	var borers := active_vault_borers()
+	if borers.is_empty():
+		return
+	var viewer := viewing_player()
+	var pulse := fposmod(world_3d.anim_time * 0.85, 1.0)
+	var bob := sin(world_3d.anim_time * 3.8) * 4.5
+	var viewport_bounds := Rect2(-120, 42, 2160, HUD_TOP - 32)
+	for borer in borers:
+		var point: Vector2 = borer.get("pos", Vector2.INF)
+		if not point.is_finite():
+			continue
+		var behind_camera := false
+		if world_3d.camera_3d:
+			behind_camera = world_3d.camera_3d.is_position_behind(Vector3(point.x, SimEngine.get_elevation_at(point) + 3.0, point.y))
+		if behind_camera:
+			continue
+		var ground_screen := world_to_screen(point, 0.35)
+		if not viewport_bounds.has_point(ground_screen):
+			continue
+		var visible_live := SimEngine.can_see_unit(viewer, borer)
+		if visible_live:
+			# When the 3D Void Thrasher is in live sight, keep its 3D mesh & molten crater unobstructed
+			# and render a crisp boss crown nameplate cleanly above its overhead shield/HP bar.
+			var crown_anchor := world_to_screen(point, 5.75)
+			var title := "VAULT BORER"
+			var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 32.0
+			var badge := Rect2(crown_anchor.x - tw * 0.5, crown_anchor.y - 26.0, tw, 22.0)
+			draw_rect(badge, Color(0.07, 0.02, 0.04, 0.88))
+			draw_rect(badge, Color(1.0, 0.38, 0.14, 0.90), false, 1.5)
+			var ic_live := badge.position + Vector2(12.0, 11.0)
+			var sigil_live := PackedVector2Array([
+				ic_live + Vector2(0.0, -5.5),
+				ic_live + Vector2(4.4, -1.2),
+				ic_live + Vector2(2.4, 4.4),
+				ic_live + Vector2(0.0, 2.0),
+				ic_live + Vector2(-2.4, 4.4),
+				ic_live + Vector2(-4.4, -1.2),
+			])
+			draw_colored_polygon(sigil_live, Color("#ff8c24"))
+			draw_circle(ic_live + Vector2(0.0, 0.4), 1.3, Color("#f0abfc"))
+			draw_string(font, badge.position + Vector2(22.0, 16.0), title, HORIZONTAL_ALIGNMENT_LEFT, tw - 26.0, 15, Color("#ffe8d6"))
+			continue
+
+		# Hidden in Fog of War: draw pulsing molten-crimson fissure reticle + floating boss beacon until killed
+		_draw_range_ring(point, 4.7, Color(0.05, 0.01, 0.02, 0.78), 6.0)
+		_draw_range_ring(point, 4.7, Color(1.0, 0.32, 0.12, 0.92), 3.2)
+		_draw_range_ring(point, 3.3, Color(1.0, 0.68, 0.20, 0.72), 2.0)
+		_draw_range_ring(point, lerpf(1.6, 4.6, pulse), Color(1.0, 0.38, 0.14, (1.0 - pulse) * 0.82), 2.4)
+		for dir in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			var p_in := world_to_screen(point + dir * 3.9, 0.25)
+			var p_out := world_to_screen(point + dir * 5.6, 0.25)
+			draw_line(p_in, p_out, Color(0.0, 0.0, 0.0, 0.85), 4.4, true)
+			draw_line(p_in, p_out, Color("#ff6a1f"), 2.4, true)
+		var tip := world_to_screen(point, 3.1) + Vector2(0.0, bob)
+		var chevron := PackedVector2Array([
+			tip,
+			tip + Vector2(-11, -15),
+			tip + Vector2(0, -10),
+			tip + Vector2(11, -15),
+		])
+		draw_colored_polygon(chevron, Color("#ff5a1f"))
+		chevron.append(chevron[0])
+		draw_polyline(chevron, Color(0, 0, 0, 0.9), 2.0, true)
+		var label := "VAULT BORER"
+		var text_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 42.0
+		var pill := Rect2(tip.x - text_w * 0.5, tip.y - 52.0, text_w, 34.0)
+		draw_rect(pill, Color(0.07, 0.02, 0.04, 0.93))
+		draw_rect(pill, Color("#ff5a1f"), false, 2.0)
+		var ic := pill.position + Vector2(15.0, 14.0)
+		var sigil := PackedVector2Array([
+			ic + Vector2(0.0, -7.0),
+			ic + Vector2(5.5, -1.5),
+			ic + Vector2(3.0, 5.5),
+			ic + Vector2(0.0, 2.5),
+			ic + Vector2(-3.0, 5.5),
+			ic + Vector2(-5.5, -1.5),
+		])
+		draw_colored_polygon(sigil, Color("#ff8c24"))
+		draw_circle(ic + Vector2(0.0, 0.5), 1.7, Color("#f0abfc"))
+		draw_string(font, pill.position + Vector2(28.0, 19.0), label, HORIZONTAL_ALIGNMENT_LEFT, text_w - 34.0, 17, Color("#ffe8d6"))
+		var max_vit := maxf(1.0, float(borer.get("max_hp", 3000.0)) + float(borer.get("max_shields", 1000.0)))
+		var cur_vit := clampf((float(borer.get("hp", 0.0)) + float(borer.get("shields", 0.0))) / max_vit, 0.0, 1.0)
+		var bar_bg := Rect2(pill.position.x + 8.0, pill.end.y - 8.0, pill.size.x - 16.0, 4.0)
+		draw_rect(bar_bg, Color(0.20, 0.06, 0.08, 0.95))
+		draw_rect(Rect2(bar_bg.position, Vector2(bar_bg.size.x * cur_vit, bar_bg.size.y)), Color("#ff3b30"))
 
 func _draw_campaign_markers(font: Font) -> void:
 	if not campaign_hud or campaign_hud.state.get("status") != "playing":

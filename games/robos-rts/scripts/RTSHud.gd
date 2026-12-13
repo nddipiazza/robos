@@ -1150,6 +1150,60 @@ func _draw_minimap_warning_tooltip() -> void:
 	_text(rect.position + Vector2(14, 25), title, 18, C_GOLD)
 	draw_multiline_string(font, rect.position + Vector2(14, 48), detail, HORIZONTAL_ALIGNMENT_LEFT, width - 28.0, 15, -1, C_TEXT)
 
+func _draw_minimap_vault_borers(mm: Rect2) -> void:
+	var borers: Array[Dictionary] = main.active_vault_borers()
+	if borers.is_empty():
+		return
+	var now_s := float(Time.get_ticks_msec()) * 0.001
+	var sonar := fposmod(now_s * 0.85, 1.0)
+	var breath := 0.5 + 0.5 * sin(now_s * 4.2)
+	for borer in borers:
+		var wpos: Vector2 = borer.get("pos", Vector2.INF)
+		if not wpos.is_finite():
+			continue
+		var bp: Vector2 = main.world_to_minimap(wpos)
+		bp.x = clampf(bp.x, mm.position.x + 7.0, mm.end.x - 7.0)
+		bp.y = clampf(bp.y, mm.position.y + 7.0, mm.end.y - 7.0)
+
+		# Pulsing molten-crimson sonar ring & outer aura
+		draw_arc(bp, 7.2 + sonar * 7.8, 0.0, TAU, 26, Color(1.0, 0.30, 0.10, (1.0 - sonar) * 0.82), 1.9, true)
+		draw_circle(bp, 7.8 + breath * 1.1, Color(1.0, 0.22, 0.10, 0.26 + 0.14 * breath))
+
+		# Cardinal siege crosshair ticks + obsidian boss medallion
+		var tick_col := Color("#ff6b1a").lerp(Color("#ffd166"), breath * 0.45)
+		for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			draw_line(bp + dir * 6.5, bp + dir * 10.2, Color(0, 0, 0, 0.9), 3.0, true)
+			draw_line(bp + dir * 6.5, bp + dir * 9.8, tick_col, 1.8, true)
+		draw_circle(bp, 6.6, Color(0.06, 0.02, 0.04, 0.96))
+		draw_arc(bp, 6.6, 0.0, TAU, 24, Color(0.38, 0.10, 0.12, 0.95), 1.3, true)
+
+		# Live combined HP + Shields vitality arc around the boss medallion
+		var cur_hp := float(borer.get("hp", 0.0))
+		var max_hp := maxf(1.0, float(borer.get("max_hp", 3000.0)))
+		var cur_sh := float(borer.get("shields", 0.0))
+		var max_sh := float(borer.get("max_shields", 1000.0))
+		var vit_ratio := clampf((cur_hp + cur_sh) / maxf(1.0, max_hp + max_sh), 0.0, 1.0)
+		draw_arc(bp, 6.6, -PI * 0.5, -PI * 0.5 + TAU * vit_ratio, 24, Color("#ff2e43").lerp(Color("#ff922b"), 0.45 * breath), 2.1, true)
+
+		# Horned Void-Thrasher boss crest & glowing core inside the medallion
+		var crest := PackedVector2Array([
+			bp + Vector2(0.0, -4.8),
+			bp + Vector2(4.2, -1.0),
+			bp + Vector2(2.4, 3.8),
+			bp + Vector2(0.0, 1.7),
+			bp + Vector2(-2.4, 3.8),
+			bp + Vector2(-4.2, -1.0),
+		])
+		draw_colored_polygon(crest, Color("#ff851b").lerp(Color("#ffd166"), 0.35 * breath))
+		draw_polyline(PackedVector2Array([crest[0], crest[1], crest[2], crest[3], crest[4], crest[5], crest[0]]), Color("#3b0712"), 1.0, true)
+		draw_circle(bp + Vector2(0.0, 0.3), 1.45, Color("#f0abfc"))
+
+		if _minimap_hover.is_finite():
+			var detail := "%d / %d HP · %d / %d Shields. Stationary siege boss — click to focus." % [
+				ceili(cur_hp), int(max_hp), ceili(cur_sh), int(max_sh),
+			]
+			_consider_minimap_warning(bp, 9.5, "Vault Borer (Active Boss)", detail)
+
 func _draw_minimap_terrain(canvas: Node2D) -> void:
 	var mm: Rect2 = main.MINIMAP
 	var sx := mm.size.x / SimEngine.map_width
@@ -1272,6 +1326,8 @@ func _draw_minimap_units() -> void:
 		var up: Vector2 = main.world_to_minimap(building.pos)
 		draw_rect(Rect2(up - Vector2(3, 3), Vector2(6, 6)), C_MUTED, false, 1.0)
 	for u in SimEngine.units.values():
+		if str(u.get("unit_type", "")) == "vault_borer":
+			continue
 		var is_rock := bool(u.get("is_destructible_rock", false))
 		var is_bonus := bool(u.get("is_bonus_objective", false))
 		var visible_to_viewer := SimEngine.can_see_unit(viewer, u)
@@ -1401,6 +1457,16 @@ func _draw_minimap_units() -> void:
 			radius = maxf(outer, inner)
 			draw_arc(ap, outer, 0.0, TAU, 28, h_outer, 2.6, true)
 			draw_arc(ap, inner, 0.0, TAU, 24, h_inner, 1.9, true)
+		elif akind == "borer_spawn":
+			title = "Vault Borer erupted"
+			var b_outer := Color(1.0, 0.30, 0.08, (1.0 - t) * 0.98)
+			var tb_s := fposmod(t + 0.45, 1.0)
+			var b_inner := Color(0.92, 0.38, 1.0, (1.0 - tb_s) * 0.90)
+			var outer := 6.0 + t * 26.0
+			var inner := 4.5 + tb_s * 19.0
+			radius = maxf(12.0, maxf(outer, inner))
+			draw_arc(ap, outer, 0.0, TAU, 30, b_outer, 2.8, true)
+			draw_arc(ap, inner, 0.0, TAU, 24, b_inner, 2.1, true)
 		else:
 			draw_arc(ap, radius, 0.0, TAU, 24, Color(1.0, 0.25, 0.2, 1.0 - t), 2.0, true)
 		if _minimap_hover.is_finite():
@@ -1415,6 +1481,7 @@ func _draw_minimap_units() -> void:
 			var title := "Enemy attack wave" if wave_pin else "Recent attack"
 			var detail := "Tracks the advancing enemy force. Click to focus." if wave_pin else "Click to return to this fight."
 			_consider_minimap_warning(ap, 5.0, title, detail)
+	_draw_minimap_vault_borers(mm)
 	for marker in main.click_markers:
 		if marker.kind == "ping":
 			var pos: Vector2 = main.world_to_minimap(marker.pos)

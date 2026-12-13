@@ -689,6 +689,8 @@ func _apply_snapshot(match_id: int, number: int, payload: PackedByteArray) -> vo
 	for tag in state.units:
 		var unit: Dictionary = state.units[tag]
 		var previous: Dictionary = SimEngine.units.get(tag, {})
+		if previous.is_empty() and str(unit.get("unit_type", "")) == "vault_borer" and float(unit.get("hp", 0.0)) > 0.0 and state.match.status == "playing":
+			SimEngine.ability_triggered.emit(unit, "vault_borer_emerge", unit.pos)
 		if not previous.is_empty():
 			if (bool(unit.get("is_destructible_rock", false)) or str(unit.get("unit_type", "")) == "shale_barrier") and unit.hp < previous.hp:
 				SimEngine.rock_attacked.emit(int(unit.tag), int(unit.get("last_rock_attacker_owner", 3)), unit.pos)

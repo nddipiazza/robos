@@ -40,6 +40,13 @@ func _run() -> void:
 	_check(sim.active_borer_blasts().is_empty() and sim._active_weapon(boss).is_empty(), "The warning has no instant damage or ordinary weapon fire")
 	var battle: Node = load("res://scenes/RTSMain.tscn").instantiate()
 	root.add_child(battle)
+	var live_borer_markers: Array = battle.active_vault_borers()
+	_check(live_borer_markers.size() == 1 and int(live_borer_markers[0].tag) == boss_tag,
+		"The special Vault Borer map indicator appears immediately when the Vault Borer spawns")
+	if battle.world_3d:
+		_check(battle._jump_to_attack_pin(battle.world_to_minimap(boss.pos))
+			and battle.world_3d.get_focus().distance_to(boss.pos) < 1.0,
+			"Clicking the Vault Borer indicator on the minimap focuses the camera on the boss")
 	var markers: Array = battle._area_attack_warnings()
 	_check(markers.size() == 1 and markers[0].remaining == Mission.BORER_WARNING_SECONDS
 		and markers[0].radius == Mission.BORER_BLAST_RADIUS, "The battlefield shows the radius and countdown from the scheduled blast")
@@ -98,6 +105,8 @@ func _run() -> void:
 	sim._apply_damage_to_target(attacker, boss, 20000.0, {}, 1.0, true)
 	sim.step_ticks(1)
 	_check(sim.pending_borer_blasts().is_empty() and sim.match_state.borer_blasts.is_empty(), "Destroying a Borer cancels its pending warning")
+	_check(battle.active_vault_borers().is_empty() and Mission.active_vault_borers(sim.units).is_empty(),
+		"The Vault Borer map indicator disappears as soon as the Vault Borer dies")
 	if world:
 		world._sync_flight_fx(0.0)
 		_check(not world._borer_projectile_nodes.any(func(node): return node.visible), "Canceling a Borer attack hides its bolt")

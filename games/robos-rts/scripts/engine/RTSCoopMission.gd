@@ -786,6 +786,14 @@ static func active_wave_front_positions(units: Dictionary) -> Array[Vector2]:
 		positions.append(Vector2(sum.x, sum.y) / sum.z)
 	return positions
 
+static func active_vault_borers(units: Dictionary) -> Array[Dictionary]:
+	var borers: Array[Dictionary] = []
+	for unit in units.values():
+		if str(unit.get("unit_type", "")) == "vault_borer" and float(unit.get("hp", 0.0)) > 0.0:
+			borers.append(unit)
+	borers.sort_custom(func(a: Dictionary, b: Dictionary): return int(a.get("tag", 0)) < int(b.get("tag", 0)))
+	return borers
+
 func _spawn_lane_unit(sim, lane_id: String, utype: String, slot: int, temple: Dictionary) -> void:
 	if not (utype in ALL_ELITE_TYPES) and _live_mobile_raider_count(sim) >= 140:
 		return
