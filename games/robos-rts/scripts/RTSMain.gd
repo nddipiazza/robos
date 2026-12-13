@@ -562,11 +562,9 @@ func _mouse_edge_direction() -> Vector2:
 			bounds = Rect2(Vector2(window.position), Vector2(window.size))
 	if not bounds.has_point(cursor):
 		return Vector2.ZERO
-	var viewport_y := hover_pos().y
-	var at_map_bottom := viewport_y >= HUD_TOP - EDGE_SCROLL_MARGIN and viewport_y < HUD_TOP
 	return Vector2(
 		float(cursor.x >= bounds.end.x - EDGE_SCROLL_MARGIN) - float(cursor.x < bounds.position.x + EDGE_SCROLL_MARGIN),
-		float(at_map_bottom) - float(cursor.y < bounds.position.y + EDGE_SCROLL_MARGIN))
+		float(cursor.y >= bounds.end.y - EDGE_SCROLL_MARGIN) - float(cursor.y < bounds.position.y + EDGE_SCROLL_MARGIN))
 
 func world_to_screen(wpos: Vector2, y_offset: float = 0.0) -> Vector2:
 	if world_3d and world_3d.camera_3d:

@@ -34,8 +34,7 @@ def pending_ability(context, ability):
 
 @then("moving the mouse to the edge pans the camera")
 def camera_edge(context):
-    # The bottom map edge is just above the command HUD at y=844.
-    edges = (([0, 540], 0, -1), ([1919, 540], 0, 1), ([960, 0], 1, -1), ([960, 843], 1, 1))
+    edges = (([0, 540], 0, -1), ([1919, 540], 0, 1), ([960, 0], 1, -1), ([960, 1079], 1, 1))
     for cursor, axis, direction in edges:
         context.client.focus_camera(48, 32, 40)
         start = menu_state(context)["camera_focus"][axis]

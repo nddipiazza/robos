@@ -38,7 +38,7 @@ func _run() -> void:
 	var size := DisplayServer.screen_get_size(monitor)
 	var settings: Array = battle.match_menu.PAN_SPEEDS
 	var map_bottom: Vector2 = root.get_screen_transform() * Vector2(0.0, battle.HUD_TOP)
-	var bottom_edge := roundi(map_bottom.y) - 4
+	var bottom_edge := origin.y + size.y - 1
 	for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
 		var at := origin + Vector2i(
 			0 if direction.x < 0 else (size.x - 1 if direction.x > 0 else size.x / 2),
@@ -46,8 +46,7 @@ func _run() -> void:
 		_check_pan(battle, at, Vector2(direction).normalized(), float(settings[1]))
 	var middle_x := origin.x + size.x / 2
 	_check_pan(battle, Vector2i(middle_x, bottom_edge - 30), Vector2.ZERO, float(settings[1]))
-	_check_pan(battle, Vector2i(middle_x, bottom_edge + 12), Vector2.ZERO, float(settings[1]))
-	_check_pan(battle, Vector2i(middle_x, origin.y + size.y - 1), Vector2.ZERO, float(settings[1]))
+	_check_pan(battle, Vector2i(middle_x, roundi(map_bottom.y) - 4), Vector2.ZERO, float(settings[1]))
 	_check_pan(battle, origin + size / 2, Vector2.ZERO, float(settings[1]))
 	_check_pan(battle, origin, Vector2(-1, -1).normalized(), float(settings[0]))
 	_check_pan(battle, origin, Vector2(-1, -1).normalized(), float(settings[2]))
@@ -58,16 +57,17 @@ func _run() -> void:
 	await process_frame
 
 	if failures == 0:
-		print("PASS: Native fullscreen edges and corners pan at the configured speed, with bottom panning above the HUD.")
+		print("PASS: Native fullscreen edges and corners pan at the configured speed, with bottom panning at the bottom of the HUD.")
 	quit(0 if failures == 0 else 1)
 
 func _check_pan(battle, cursor: Vector2i, direction: Vector2, speed: float) -> void:
 	battle.world_3d.set_focus(FOCUS, 50.0)
 	battle.match_menu.pan_speed = speed
 	DisplayServer.warp_mouse(cursor - root.position)
+	var actual_cursor := DisplayServer.mouse_get_position()
 	battle._handle_camera_pan(DELTA)
 	var movement: Vector2 = battle.world_3d.get_focus() - FOCUS
 	var expected := direction * DELTA * speed
-	if DisplayServer.mouse_get_position() != cursor or not movement.is_equal_approx(expected):
+	if actual_cursor != cursor or not movement.is_equal_approx(expected):
 		failures += 1
-		printerr("Cursor %s: expected camera movement %s, got %s." % [cursor, expected, movement])
+		printerr("Cursor %s (requested %s): expected camera movement %s, got %s." % [actual_cursor, cursor, expected, movement])
