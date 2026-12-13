@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_bunker()
 	_test_command_card()
 	_test_structure_card_rows()
+	_test_group_research_modules()
 	_test_unit_ability_rows()
 	_test_field_armory_hotkeys()
 	_test_coop_silo_toggle()
@@ -159,6 +160,46 @@ func _test_structure_card_rows() -> void:
 			_click_card(_card_button("upgrade_hub"))
 			_check(building.production_queue.any(func(job): return job.get("upgrade") == "hub_operations"),
 				"The bottom-row Hub Operations button starts the upgrade")
+	battle.match_menu.grid_hotkeys = old_grid
+	if temporary_menu:
+		battle.match_menu.free()
+		battle.match_menu = null
+
+func _test_group_research_modules() -> void:
+	sim.load_scenario_dict({"ruleset": battle.LadderRules.ID, "paused": true, "decor": false,
+		"map": {"width": 112, "height": 80}, "players": {"1": {"crystal": 1000, "aether": 1000}}})
+	var temporary_menu := battle.match_menu == null
+	if temporary_menu:
+		battle.match_menu = battle.MatchMenu.new()
+	var old_grid: bool = battle.match_menu.grid_hotkeys
+	battle.match_menu.grid_hotkeys = false
+	var blocked: Dictionary = sim.spawn_unit("muster_hall", 1, Vector2(20, 30))
+	sim.spawn_unit("silo", 1, sim.production_attachment_pad(blocked))
+	var producers: Array[Dictionary] = [
+		sim.spawn_unit("muster_hall", 1, Vector2(40, 30)),
+		sim.spawn_unit("workshop", 1, Vector2(60, 30)),
+		sim.spawn_unit("airframe_hangar", 1, Vector2(80, 30)),
+	]
+	var tags: Array = [blocked.tag] + producers.map(func(producer): return producer.tag)
+	battle.selected_tags.assign(tags)
+	var key := InputEventKey.new()
+	key.keycode = KEY_X
+	key.pressed = true
+	var cost: Dictionary = root.get_node("RTSData").get_unit_def("research_module")
+
+	for order in range(3):
+		if order == 2:
+			_click_card(_card_button("attach_research_module"))
+		else:
+			battle._handle_hotkey(key)
+		var attached := producers.filter(func(producer): return not sim.production_attachment(producer, false).is_empty())
+		_check(attached.size() == order + 1, "Each Tech Lab input starts one more attachment")
+		_check(sim.players[1].crystal == 1000 - cost.crystal_cost * (order + 1)
+			and sim.players[1].aether == 1000 - cost.aether_cost * (order + 1), "Each Tech Lab input pays for one module")
+	_check(sim.production_attachment(blocked, false).is_empty(), "The blocked pad is skipped")
+	battle._handle_hotkey(key)
+	_check(sim.players[1].crystal == 1000 - cost.crystal_cost * 3, "Tech Lab input with no free pad makes no purchase")
+	_check(battle.selected_tags == tags, "Research Module orders preserve the group selection")
 	battle.match_menu.grid_hotkeys = old_grid
 	if temporary_menu:
 		battle.match_menu.free()

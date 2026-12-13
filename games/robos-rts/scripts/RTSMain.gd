@@ -1925,6 +1925,8 @@ func ability_cost(adef: Dictionary) -> Dictionary:
 	}
 
 func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
+	if adef.id == "attach_research_module" and not _research_module_producer(selected_owned()).is_empty():
+		return ""
 	if int(pu.get(str(adef.id) + "_ready", 0)) > SimEngine.tick:
 		return "%s is recharging." % adef.name
 	if adef.id == "cancel_construction":
@@ -2579,8 +2581,14 @@ func _trigger_card_button(btn: Dictionary, shift: bool = false) -> void:
 		if RTSAudio:
 			RTSAudio.play_ui("ui_select")
 		return
+	var selection := selected_owned()
+	if abil_id == "attach_research_module":
+		var producer := _research_module_producer(selection)
+		if producer.is_empty():
+			return
+		selection.assign([producer])
 	var tags: Array = []
-	for u in selected_owned():
+	for u in selection:
 		var def: Dictionary = RTSData.get_unit_def(u.unit_type)
 		if (u.get("abilities", []) as Array).has(abil_id) or def.get("abilities", []).has(abil_id) \
 			or (abil_id == "end_pulsar_beam" and u.unit_type == "sunseer" and u.get("pulsar_active", false)) \
@@ -2597,6 +2605,15 @@ func _trigger_card_button(btn: Dictionary, shift: bool = false) -> void:
 	var result := _issue_player_command(tags, abil_id, Vector2.ZERO, 0, "", shift and abil_id in ["stop", "hold_position"])
 	if adef.get("attachment", false) and result.ok and RTSAudio:
 		RTSAudio.play_ui("ui_build_place")
+
+func _research_module_producer(selection: Array[Dictionary]) -> Dictionary:
+	for producer in selection:
+		if producer.has("flight_transition") or int(producer.get("stasis_until", 0)) > SimEngine.tick or SimEngine.systems_jammed(producer):
+			continue
+		var definition: Dictionary = SimEngine.unit_definition_for(producer.unit_type, producer.owner)
+		if definition.get("abilities", []).has("attach_research_module") and SimEngine.attachment_block_reason(producer, "research_module").is_empty():
+			return producer
+	return {}
 
 func _train_on_best(abil_id: String, count: int, skip_full_queues: bool = false) -> void:
 	var producers: Array[Dictionary] = []
