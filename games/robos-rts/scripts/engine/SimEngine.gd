@@ -7905,7 +7905,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 				accepted += 1
 			continue
 		if ctype == "reset_rally":
-			if u.is_structure and u.build_progress >= 1.0 and RTSData.get_unit_def(u.unit_type).has("trains"):
+			if supports_production_rally(u):
 				u.rally_route.clear()
 				if u.has("worker_rally_route"):
 					u.worker_rally_route.clear()
@@ -10080,9 +10080,11 @@ func rally_waypoint_position(waypoint: Dictionary) -> Vector2:
 		return units[waypoint.target_tag].pos
 	return waypoint.pos
 
+func supports_production_rally(structure: Dictionary) -> bool:
+	return structure.is_structure and RTSData.get_unit_def(structure.unit_type).has("trains")
+
 func _set_rally(structure: Dictionary, position: Vector2, target_tag: int, append: bool, workers: bool = false) -> bool:
-	if (not structure.is_structure or structure.build_progress < 1.0
-			or (not RTSData.get_unit_def(structure.unit_type).has("trains") and not _is_brood_tunnel_endpoint(structure))):
+	if not supports_production_rally(structure) and not (structure.is_structure and structure.build_progress >= 1.0 and _is_brood_tunnel_endpoint(structure)):
 		return false
 	if workers and structure.unit_type != "brood_nest":
 		return false

@@ -1983,7 +1983,7 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 			var transit_cost := ability_cost(adef)
 			return SimEngine.resource_shortage(local_player, transit_cost.crystal, transit_cost.aether)
 		return SimEngine.transit_deploy_block_reason(pu, adef.transit_unit)
-	if pu["is_structure"] and float(pu["build_progress"]) < 1.0:
+	if pu["is_structure"] and float(pu["build_progress"]) < 1.0 and adef.id not in ["rally", "rally_worker"]:
 		return "Under construction."
 	if not SimEngine.Campaign.Mercenaries.find(adef.id).is_empty():
 		var contract = SimEngine.campaign.roadwarden_contract() if SimEngine.campaign != null else null
@@ -2463,7 +2463,8 @@ func get_card_buttons() -> Array[Dictionary]:
 	if pu.get("hallucinated", false):
 		abils = ["move", "stop", "hold_position", "attack"] if RTSData.get_unit_def(pu.unit_type).has("weapon") else ["move", "stop", "hold_position"]
 	elif pu.is_structure and pu.build_progress < 1.0:
-		abils = ["cancel_construction"]
+		var rally_buttons := abils.filter(func(id): return id in ["rally", "rally_worker"]) if SimEngine.supports_production_rally(pu) else []
+		abils = ["cancel_construction"] + rally_buttons
 	elif pu.has("flight_transition"):
 		abils = []
 	elif pu.has("carapace_morph_until"):
@@ -4064,9 +4065,9 @@ func _draw_rally_and_orders() -> void:
 		if u.is_structure and u.flight_height <= 0.0:
 			if u.build_progress >= 1.0 and u.detection_radius > 0.0:
 				_draw_range_ring(u.pos, u.detection_radius, Color(0.35, 0.87, 1.0, 0.7))
-			if u.build_progress >= 1.0 and RTSData.get_unit_def(u.unit_type).has("trains"):
+			if SimEngine.supports_production_rally(u):
 				var route: Array = u.rally_route
-				if route.is_empty():
+				if route.is_empty() and u.build_progress >= 1.0:
 					route = [{"kind": "move", "pos": SimEngine.default_rally_position(u)}]
 				_draw_rally_route(route, sp, Color("#fbbf24"))
 				if u.unit_type == "waystone" and not u.production_queue.is_empty():

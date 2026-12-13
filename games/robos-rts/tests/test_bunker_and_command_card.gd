@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_bunker()
 	_test_command_card()
 	_test_structure_card_rows()
+	_test_rally_during_construction()
 	_test_group_research_modules()
 	_test_unit_ability_rows()
 	_test_field_armory_hotkeys()
@@ -164,6 +165,50 @@ func _test_structure_card_rows() -> void:
 	if temporary_menu:
 		battle.match_menu.free()
 		battle.match_menu = null
+
+func _test_rally_during_construction() -> void:
+	sim.load_scenario_dict({"paused": true, "decor": false, "map": {"width": 112, "height": 80},
+		"players": {"1": {"crystal": 1000}}, "units": [{"type": "colony_hub", "owner": 1, "x": 14, "y": 18},
+			{"type": "silo", "owner": 1, "x": 25, "y": 20}]})
+	var site := Vector2(40, 30)
+	var builder: Dictionary = sim.spawn_unit("pioneer", 1, site - Vector2(4, 0))
+	sim.issue_command([builder.tag], "build_muster_hall", site)
+	sim.step_ticks(2)
+	var hall: Dictionary = sim.units.get(builder.orders.front().get("structure_tag", 0), {}) if not builder.orders.is_empty() else {}
+	_check(not hall.is_empty() and hall.get("build_progress", 1.0) < 1.0, "The fixture has a Muster Hall under construction")
+	if hall.is_empty():
+		return
+	battle.selected_tags.assign([hall.tag])
+	var rally := _card_button("rally")
+	_check(not rally.is_empty() and rally.get("blocked") == "", "The foundation offers an enabled rally button")
+	_check(not _card_button("cancel_construction").is_empty() and _card_button("train_rifleman").is_empty(),
+		"The foundation still offers Cancel Construction and cannot train units")
+
+	var first := Vector2(55, 30)
+	var goal := Vector2(63, 36)
+	if battle.world_3d:
+		battle.world_3d.set_focus(Vector2(51, 33), 50.0)
+		_click(MOUSE_BUTTON_RIGHT, battle.world_to_screen(first), false)
+	else:
+		battle._issue_smart_right_click(first, false)
+	_check(hall.rally_route.size() == 1 and hall.rally_route[0].pos.distance_to(first) < 0.25,
+		"Right-click sets the unfinished hall's rally")
+	_click_card(rally)
+	_check(battle.pending_ability == "rally", "Clicking the rally button lets the player choose a destination")
+	if battle.world_3d:
+		_click(MOUSE_BUTTON_LEFT, battle.world_to_screen(goal), true)
+	else:
+		battle._execute_pending_ability_at(goal, true)
+	battle.pending_ability = ""
+	_check(hall.rally_route.size() == 2 and hall.rally_route[1].pos.distance_to(goal) < 0.25,
+		"Shift-click adds a rally waypoint before construction finishes")
+	_check(not sim.issue_command([hall.tag], "train_rifleman").ok, "Early rally does not unlock early training")
+	sim.step_ticks(ceili(hall.build_total_time * sim.TICK_RATE) + 1)
+	_check(hall.build_progress == 1.0 and sim.issue_command([hall.tag], "train_rifleman").ok,
+		"The finished hall can train its first Rifleman")
+	sim.step_ticks(50 * sim.TICK_RATE)
+	_check(sim.units.values().any(func(unit): return unit.unit_type == "rifleman" and unit.pos.distance_to(goal) < 2.0),
+		"The first trained unit reaches the rally set during construction")
 
 func _test_group_research_modules() -> void:
 	sim.load_scenario_dict({"ruleset": battle.LadderRules.ID, "paused": true, "decor": false,
