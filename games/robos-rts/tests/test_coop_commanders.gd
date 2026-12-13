@@ -25,6 +25,10 @@ func _run() -> void:
 	# 1. Profile & 90-Point Mastery Normalization
 	var norm_m: Array = CoopCommanders.normalize_mastery([[40, 20], [-5, 99], [12, 18]])
 	_check(norm_m == [[30, 0], [0, 30], [12, 18]], "Mastery normalization strictly enforces 3 x 30 = 90 point cap.")
+	_check(CoopCommanders.normalize_mastery([[12, 6], [7], []]) == [[12, 6], [7, 0], [0, 0]], "Partial allocations keep their points unspent.")
+	var new_profile := CoopCommanders.build_lobby_payload(CoopCommanders.default_profile())
+	_check(new_profile["1"].mastery == [[0, 0], [0, 0], [0, 0]] and new_profile["2"].mastery == new_profile["1"].mastery,
+		"New profiles leave mastery points unspent for both commanders.")
 	_check_unique_commander_picks(sim, coop, replay)
 	_check_vaelis_gestation(sim, coop, replay)
 
@@ -356,9 +360,11 @@ func _check_unique_commander_picks(sim, coop, replay) -> void:
 	var profile := CoopCommanders.default_profile()
 	profile.seat_1_commander = "hierarch_neral"
 	profile.configs.marshal_vale.prestige = 2
+	profile.configs.marshal_vale.mastery = [[12, 8], [0, 0], [2, 5]]
 	var restored := CoopCommanders.build_lobby_payload(profile)
 	_check(restored["1"].commander_id == "hierarch_neral" and restored["2"].commander_id == "marshal_vale" and restored["2"].prestige == 2,
 		"An old duplicate profile retains Seat 1 and uses the alternate commander's saved prestige for Seat 2.")
+	_check(restored["2"].mastery == [[12, 8], [0, 0], [2, 5]], "The lobby uses the saved split even when a set has points left.")
 	var partial := CoopCommanders.normalize_match_commanders({2: {"commander_id": "marshal_vale"}})
 	_check(partial["1"].commander_id == "hierarch_neral" and partial["2"].commander_id == "marshal_vale",
 		"A partial loadout fills the open seat with a different commander.")

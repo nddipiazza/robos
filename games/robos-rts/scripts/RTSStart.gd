@@ -129,9 +129,8 @@ var _coop_masteries_btn: Button
 var _coop_mastery_modal: Control
 var _coop_mastery_cmd_id: String = "marshal_vale"
 var _coop_mastery_cmd_tabs: Dictionary = {}
-var _coop_mastery_sliders: Array[HSlider] = []
-var _coop_mastery_val_a: Array[Label] = []
-var _coop_mastery_val_b: Array[Label] = []
+var _coop_mastery_rows: Array[Dictionary] = []
+var _coop_mastery_left: Label
 
 var _versus_bar: Control
 var _versus_tabs: Dictionary = {}
@@ -692,7 +691,7 @@ func _build_coop_page() -> void:
 		_menu_buttons["coop_seat_%d" % s_idx] = sbtn
 
 	_coop_masteries_btn = Button.new()
-	_coop_masteries_btn.text = "★ MASTERIES (90 PTS)"
+	_coop_masteries_btn.text = "★ MASTERIES"
 	_coop_masteries_btn.position = Vector2(760, 42)
 	_coop_masteries_btn.size = Vector2(300, 38)
 	_coop_masteries_btn.add_theme_font_override("font", _display_font)
@@ -1083,7 +1082,7 @@ func _select_coop_prestige(tier: int) -> void:
 	var cid := _active_editing_commander_id()
 	var cfgs: Dictionary = _coop_profile.get("configs", {})
 	if not cfgs.has(cid):
-		cfgs[cid] = {"prestige": 0, "mastery": CoopCommanders.default_mastery()}
+		cfgs[cid] = {"prestige": 0, "mastery": CoopCommanders.normalize_mastery([])}
 	cfgs[cid]["prestige"] = clampi(tier, 0, 3)
 	_coop_profile["configs"] = cfgs
 	_persist_coop_profile()
@@ -1117,7 +1116,7 @@ func _refresh_coop_commander_ui() -> void:
 	var other_seat := 3 - _coop_editing_seat
 	var reserved_cid := s2_id if other_seat == 2 else s1_id
 	var active_def: Dictionary = CoopCommanders.get_commander_def(active_cid)
-	var active_cfg: Dictionary = _coop_profile.get("configs", {}).get(active_cid, {"prestige": 0, "mastery": CoopCommanders.default_mastery()})
+	var active_cfg: Dictionary = _coop_profile.get("configs", {}).get(active_cid, {"prestige": 0})
 	var active_prestige: int = clampi(int(active_cfg.get("prestige", 0)), 0, 3)
 
 	for cid in CoopCommanders.COMMANDER_ORDER:
@@ -1179,12 +1178,18 @@ func _build_coop_mastery_modal() -> void:
 	_coop_mastery_modal.add_child(backdrop)
 
 	var box := _sc2_panel(_coop_mastery_modal, Vector2(440, 196), Vector2(1040, 636), Color("#f5b841"))
-	var mhead := _label(box, "COMMANDER MASTERIES  ·  LEVEL 15 (3 × 30 POINTS)", 22, Color("#ffe49c"))
+	var mhead := _label(box, "COMMANDER MASTERIES", 22, Color("#ffe49c"))
 	mhead.add_theme_font_override("font", _display_font)
 	mhead.position = Vector2(28, 20)
+	_coop_mastery_left = _label(box, "", 17, Color("#ffe49c"))
+	_coop_mastery_left.position = Vector2(680, 25)
+	_coop_mastery_left.size = Vector2(332, 28)
+	_coop_mastery_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var hint := _label(box, "Share %d points between the two bonuses in each set. Hold Shift to change up to 5 at once." % CoopCommanders.MASTERY_POINTS_PER_SET, 15, Color("#b6ccdc"))
+	hint.position = Vector2(28, 51)
 
 	var tab_row := HBoxContainer.new()
-	tab_row.position = Vector2(28, 58)
+	tab_row.position = Vector2(28, 82)
 	tab_row.add_theme_constant_override("separation", 14)
 	box.add_child(tab_row)
 	for cid in CoopCommanders.COMMANDER_ORDER:
@@ -1199,61 +1204,32 @@ func _build_coop_mastery_modal() -> void:
 		_coop_mastery_cmd_tabs[cid] = tbtn
 		_menu_buttons["coop_mastery_tab_" + cid] = tbtn
 
-	_coop_mastery_sliders.clear()
-	_coop_mastery_val_a.clear()
-	_coop_mastery_val_b.clear()
-	for s_i in range(3):
-		var scard := Panel.new()
-		scard.position = Vector2(28, 114 + s_i * 146)
-		scard.size = Vector2(984, 132)
-		scard.add_theme_stylebox_override("panel", _sc2_box(Color(0.04, 0.08, 0.13, 0.96), Color("#375a73"), 1, 2, 4))
-		box.add_child(scard)
+	_coop_mastery_rows.clear()
+	for set_idx in range(CoopCommanders.MASTERY_SET_COUNT):
+		var card := Panel.new()
+		card.position = Vector2(28, 138 + set_idx * 134)
+		card.size = Vector2(984, 122)
+		card.add_theme_stylebox_override("panel", _sc2_box(Color(0.04, 0.08, 0.13, 0.96), Color("#375a73"), 1, 2, 4))
+		box.add_child(card)
 
-		var title_lbl := _label(scard, "POWER SET %d (30 POINTS)" % (s_i + 1), 15, Color("#8adbf0"))
-		title_lbl.add_theme_font_override("font", _display_font)
-		title_lbl.position = Vector2(18, 10)
-		title_lbl.name = "SetTitle"
+		var heading := _label(card, "", 15, Color("#8adbf0"))
+		heading.add_theme_font_override("font", _display_font)
+		heading.position = Vector2(18, 10)
+		var left := _label(card, "", 15, Color("#ffe49c"))
+		left.position = Vector2(710, 10)
+		left.size = Vector2(256, 24)
+		left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_coop_mastery_rows.append({
+			"heading": heading,
+			"left": left,
+			"options": [
+				_build_mastery_option(card, 18, set_idx, 0, Color("#8adbf0")),
+				_build_mastery_option(card, 500, set_idx, 1, Color("#ffe39a")),
+			],
+		})
 
-		var lbl_a := _label(scard, "", 14, Color("#eef7ff"))
-		lbl_a.position = Vector2(18, 38)
-		lbl_a.size = Vector2(474, 24)
-		lbl_a.clip_text = true
-		_coop_mastery_val_a.append(lbl_a)
-
-		var lbl_b := _label(scard, "", 14, Color("#ffe39a"))
-		lbl_b.position = Vector2(496, 38)
-		lbl_b.size = Vector2(470, 24)
-		lbl_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		lbl_b.clip_text = true
-		_coop_mastery_val_b.append(lbl_b)
-
-		var slider := HSlider.new()
-		slider.min_value = 0
-		slider.max_value = 30
-		slider.step = 1
-		slider.value = 15
-		slider.position = Vector2(18, 72)
-		slider.size = Vector2(720, 28)
-		slider.value_changed.connect(_on_mastery_slider_changed.bind(s_i))
-		scard.add_child(slider)
-		_coop_mastery_sliders.append(slider)
-
-		for preset in [[0, "30 / 0", 760], [15, "15 / 15", 832], [30, "0 / 30", 904]]:
-			var p_val: int = preset[0]
-			var p_txt: String = preset[1]
-			var p_x: int = preset[2]
-			var qbtn := Button.new()
-			qbtn.text = p_txt
-			qbtn.position = Vector2(p_x, 70)
-			qbtn.size = Vector2(64, 32)
-			qbtn.add_theme_font_size_override("font_size", 13)
-			qbtn.pressed.connect(func():
-				slider.value = p_val)
-			scard.add_child(qbtn)
-
-	var reset_btn := _secondary_stage_button(box, "RESET 15 / 15", Vector2(28, 562), Vector2(220, 50), func():
-		var cfgs: Dictionary = _coop_profile.get("configs", {})
-		cfgs[_coop_mastery_cmd_id]["mastery"] = CoopCommanders.default_mastery()
+	var reset_btn := _secondary_stage_button(box, "RESET POINTS", Vector2(28, 562), Vector2(220, 50), func():
+		_coop_profile["configs"][_coop_mastery_cmd_id]["mastery"] = CoopCommanders.normalize_mastery([])
 		_persist_coop_profile()
 		_refresh_mastery_modal_ui())
 	_menu_buttons["coop_mastery_reset"] = reset_btn
@@ -1261,6 +1237,23 @@ func _build_coop_mastery_modal() -> void:
 	var done_btn := _secondary_stage_button(box, "DONE", Vector2(792, 562), Vector2(220, 50), func():
 		_coop_mastery_modal.hide())
 	_menu_buttons["coop_mastery_done"] = done_btn
+
+func _build_mastery_option(card: Panel, x: int, set_idx: int, option_idx: int, accent: Color) -> Dictionary:
+	var title := _label(card, "", 16, accent)
+	title.position = Vector2(x, 42)
+	var amount := _label(card, "", 21, Color("#eef7ff"))
+	amount.position = Vector2(x + 48, 75)
+	amount.size = Vector2(48, 34)
+	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var subtract := _secondary_stage_button(card, "-", Vector2(x, 75), Vector2(48, 34),
+		_change_mastery_points.bind(set_idx, option_idx, -1))
+	subtract.tooltip_text = "Refund one point"
+	var add := _secondary_stage_button(card, "+", Vector2(x + 96, 75), Vector2(48, 34),
+		_change_mastery_points.bind(set_idx, option_idx, 1))
+	add.tooltip_text = "Spend one point"
+	var bonus := _label(card, "", 15, Color("#b6ccdc"))
+	bonus.position = Vector2(x + 158, 80)
+	return {"title": title, "amount": amount, "bonus": bonus, "subtract": subtract, "add": add}
 
 func _open_coop_mastery_modal() -> void:
 	_coop_mastery_cmd_id = _active_editing_commander_id()
@@ -1271,15 +1264,17 @@ func _select_mastery_modal_commander(cid: String) -> void:
 	_coop_mastery_cmd_id = cid
 	_refresh_mastery_modal_ui()
 
-func _on_mastery_slider_changed(val: float, set_idx: int) -> void:
-	var b_pts := clampi(int(round(val)), 0, 30)
-	var a_pts := 30 - b_pts
-	var cfgs: Dictionary = _coop_profile.get("configs", {})
-	if not cfgs.has(_coop_mastery_cmd_id):
-		cfgs[_coop_mastery_cmd_id] = {"prestige": 0, "mastery": CoopCommanders.default_mastery()}
-	var m_arr: Array = CoopCommanders.normalize_mastery(cfgs[_coop_mastery_cmd_id].get("mastery", []))
-	m_arr[set_idx] = [a_pts, b_pts]
-	cfgs[_coop_mastery_cmd_id]["mastery"] = m_arr
+func _change_mastery_points(set_idx: int, option_idx: int, direction: int) -> void:
+	var cfg: Dictionary = _coop_profile["configs"][_coop_mastery_cmd_id]
+	var allocation := CoopCommanders.normalize_mastery(cfg.get("mastery", []))
+	var pair: Array = allocation[set_idx]
+	var limit := CoopCommanders.MASTERY_POINTS_PER_SET - int(pair[1 - option_idx])
+	var step := 5 if Input.is_key_pressed(KEY_SHIFT) else 1
+	var points := clampi(int(pair[option_idx]) + direction * step, 0, limit)
+	if points == pair[option_idx]:
+		return
+	pair[option_idx] = points
+	cfg["mastery"] = allocation
 	_persist_coop_profile()
 	_refresh_mastery_modal_ui()
 
@@ -1298,20 +1293,27 @@ func _refresh_mastery_modal_ui() -> void:
 			Color(0.12, 0.24, 0.35, 0.98) if on else Color(0.05, 0.09, 0.14, 0.88),
 			acc if on else Color("#2f4f63"), 1, 3 if on else 1, 4))
 		tbtn.add_theme_color_override("font_color", Color.WHITE if on else Color("#b6ccdc"))
-	var m_arr: Array = CoopCommanders.normalize_mastery(_coop_profile.get("configs", {}).get(_coop_mastery_cmd_id, {}).get("mastery", []))
-	var msets: Array = cdef.get("mastery_sets", [])
-	for s_i in range(mini(3, msets.size())):
-		var sdef: Dictionary = msets[s_i]
-		var a_pts: int = int(m_arr[s_i][0])
-		var b_pts: int = int(m_arr[s_i][1])
-		var slider: HSlider = _coop_mastery_sliders[s_i]
-		slider.set_value_no_signal(b_pts)
-		var scard: Node = slider.get_parent()
-		var stitle: Label = scard.get_node_or_null("SetTitle")
-		if stitle:
-			stitle.text = str(sdef.get("title", "Power Set %d" % (s_i + 1))).to_upper()
-		_coop_mastery_val_a[s_i].text = "A [%2d pts] %s: %s" % [a_pts, str(sdef["opt_a"]), _format_mastery_bonus(str(sdef["opt_a_fmt"]), float(sdef["opt_a_mult"]), a_pts)]
-		_coop_mastery_val_b[s_i].text = "B [%2d pts] %s: %s" % [b_pts, str(sdef["opt_b"]), _format_mastery_bonus(str(sdef["opt_b_fmt"]), float(sdef["opt_b_mult"]), b_pts)]
+	var allocation := CoopCommanders.normalize_mastery(_coop_profile["configs"][_coop_mastery_cmd_id].get("mastery", []))
+	var msets: Array = cdef["mastery_sets"]
+	var total_left := 0
+	for set_idx in range(_coop_mastery_rows.size()):
+		var row: Dictionary = _coop_mastery_rows[set_idx]
+		var set_def: Dictionary = msets[set_idx]
+		var pair: Array = allocation[set_idx]
+		var left := CoopCommanders.MASTERY_POINTS_PER_SET - int(pair[0]) - int(pair[1])
+		total_left += left
+		row.heading.text = str(set_def["title"]).to_upper()
+		row.left.text = "%d of %d points left" % [left, CoopCommanders.MASTERY_POINTS_PER_SET]
+		for option_idx in range(2):
+			var option: Dictionary = row.options[option_idx]
+			var key := "opt_a" if option_idx == 0 else "opt_b"
+			var points: int = pair[option_idx]
+			option.title.text = str(set_def[key])
+			option.amount.text = str(points)
+			option.bonus.text = _format_mastery_bonus(str(set_def[key + "_fmt"]), float(set_def[key + "_mult"]), points) if points > 0 else "No bonus"
+			option.subtract.disabled = points == 0
+			option.add.disabled = left == 0
+	_coop_mastery_left.text = "%d of %d points unspent" % [total_left, CoopCommanders.MASTERY_MAX_POINTS]
 
 func _launch_coop() -> void:
 	var intensity := _coop_intensity if _coop_diff_id == "brutal_plus" else 0

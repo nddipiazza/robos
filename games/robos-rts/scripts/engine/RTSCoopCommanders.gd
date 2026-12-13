@@ -10,6 +10,9 @@ extends RefCounted
 
 const PROFILE_PATH := "user://coop_commanders_profile.json"
 const COMMANDER_ORDER := ["marshal_vale", "matriarch_vaelis", "hierarch_neral"]
+const MASTERY_SET_COUNT := 3
+const MASTERY_POINTS_PER_SET := 30
+const MASTERY_MAX_POINTS := MASTERY_SET_COUNT * MASTERY_POINTS_PER_SET
 
 const VAELIS_INITIAL_SPAWN_SECONDS := 240
 const VAELIS_REVIVE_SECONDS := 60
@@ -399,10 +402,10 @@ static func default_mastery() -> Array:
 static func normalize_mastery(raw_sets: Variant) -> Array:
 	var out: Array = []
 	var src: Array = raw_sets if raw_sets is Array else []
-	for i in range(3):
-		var pair: Array = src[i] if i < src.size() and src[i] is Array else [15, 15]
-		var a: int = clampi(int(pair[0]) if pair.size() > 0 else 15, 0, 30)
-		var b: int = clampi(int(pair[1]) if pair.size() > 1 else (30 - a), 0, 30 - a)
+	for i in range(MASTERY_SET_COUNT):
+		var pair: Array = src[i] if i < src.size() and src[i] is Array else []
+		var a := clampi(int(pair[0]) if pair.size() > 0 else 0, 0, MASTERY_POINTS_PER_SET)
+		var b := clampi(int(pair[1]) if pair.size() > 1 else 0, 0, MASTERY_POINTS_PER_SET - a)
 		out.append([a, b])
 	return out
 
@@ -412,7 +415,8 @@ static func normalize_seat_config(raw: Variant, fallback_id: String = "marshal_v
 	if not COMMANDERS.has(cid):
 		cid = fallback_id if COMMANDERS.has(fallback_id) else "marshal_vale"
 	var prestige: int = clampi(int(d.get("prestige", 0)), 0, 3)
-	var mastery: Array = normalize_mastery(d.get("mastery", default_mastery()))
+	# Older scenario and replay payloads could omit Masteries entirely.
+	var mastery := normalize_mastery(d.get("mastery", default_mastery()))
 	return {
 		"commander_id": cid,
 		"prestige": prestige,
@@ -449,7 +453,7 @@ static func default_profile() -> Dictionary:
 	for cid in COMMANDER_ORDER:
 		cfgs[cid] = {
 			"prestige": 0,
-			"mastery": default_mastery(),
+			"mastery": normalize_mastery([]),
 		}
 	return {
 		"seat_1_commander": "marshal_vale",
@@ -480,7 +484,7 @@ static func load_profile() -> Dictionary:
 		var cdict: Dictionary = raw_cfgs.get(cid, {}) if raw_cfgs.get(cid) is Dictionary else {}
 		base["configs"][cid] = {
 			"prestige": clampi(int(cdict.get("prestige", 0)), 0, 3),
-			"mastery": normalize_mastery(cdict.get("mastery", default_mastery())),
+			"mastery": normalize_mastery(cdict.get("mastery", [])),
 		}
 	return base
 
