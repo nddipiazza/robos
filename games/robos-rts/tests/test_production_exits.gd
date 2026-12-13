@@ -11,6 +11,7 @@ func _run() -> void:
 	await process_frame
 	sim = root.get_node("SimEngine")
 	sim.unit_production_finished.connect(_record_arrival)
+	_test_near_rally_exit()
 	_test_detour()
 	_test_blocked_exit()
 	_test_parallel_hatching()
@@ -26,6 +27,27 @@ func _record_arrival(unit: Dictionary, _producer: Dictionary) -> void:
 	var position: Vector2 = unit.pos
 	_check(not sim._is_point_blocked_by_static(position, unit.radius), "A ground recruit starts clear of footprints and terrain")
 	arrivals.append({"position": position, "radius": unit.radius, "tick": sim.tick, "unit": unit})
+
+func _test_near_rally_exit() -> void:
+	arrivals.clear()
+	# The north exit opens into a small courtyard. The south exit leads to the open map.
+	sim.load_scenario_dict({"paused": true, "map": {"width": 96, "height": 64, "obstacles": [
+		{"x": 32, "y": 15, "w": 16, "h": 3},
+		{"x": 32, "y": 18, "w": 4, "h": 12},
+		{"x": 44, "y": 18, "w": 4, "h": 12}
+	]}})
+	sim.spawn_unit("colony_hub", 1, Vector2(16, 40))
+	var hall: Dictionary = sim.spawn_unit("muster_hall", 1, Vector2(40, 30))
+	var goal := Vector2(40, 20)
+	_check(sim.issue_command([hall.tag], "rally", goal).ok, "Set the nearby rally in the north courtyard")
+	_check(sim.issue_command([hall.tag], "train_rifleman").ok, "Train a recruit for the nearby rally")
+	sim.step_ticks(27 * sim.TICK_RATE)
+	_check(arrivals.size() == 1, "The recruit deploys to a clear exit")
+	if arrivals.size() == 1:
+		var position: Vector2 = arrivals[0].position
+		_check(position.is_equal_approx(Vector2(40, 25.4)), "The recruit uses the exit facing the nearby rally. Spawn position %s" % position)
+		var unit: Dictionary = arrivals[0].unit
+		_check(unit.orders.is_empty() and unit.pos.distance_to(goal) < 1.5, "The recruit reaches the courtyard rally at %s" % unit.pos)
 
 func _test_detour() -> void:
 	arrivals.clear()

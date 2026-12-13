@@ -152,6 +152,7 @@ var paused: bool = false
 var network_clock := false
 var network_ai_events: Callable
 var replay_playing: bool = false
+var replay_nearest_rally_exit := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
 var _loading_scenario: bool = false
@@ -3679,7 +3680,8 @@ func _try_finish_production(structure: Dictionary, index: int, arrivals: Array[D
 	var deployment: Vector2 = item.get("deployment_pos", Vector2.INF)
 	var deploy_remotely := deployment.is_finite() and fast_deployment_ticks(structure) == 0 and is_powered(structure.owner, structure.pos) \
 		and _fast_deployment_site_valid(structure.owner, deployment, utype, arrivals, true)
-	var spawn_pos := deployment if deploy_remotely else _rally_spawn_position(spawn_origin, first, utype, arrivals)
+	var prefer_rally_exit := not route.is_empty() and (not replay_playing or replay_nearest_rally_exit)
+	var spawn_pos := deployment if deploy_remotely else _rally_spawn_position(spawn_origin, first, utype, arrivals, prefer_rally_exit)
 	if not spawn_pos.is_finite():
 		return false
 	var positions := [spawn_pos]
@@ -3687,7 +3689,7 @@ func _try_finish_production(structure: Dictionary, index: int, arrivals: Array[D
 		var first_birth := {"pos": spawn_pos, "radius": RTSData.get_unit_def(utype).radius, "is_structure": false, "flight_height": 0.0}
 		var occupied := arrivals.duplicate()
 		occupied.append(first_birth)
-		var second := _rally_spawn_position(spawn_origin, first, utype, occupied)
+		var second := _rally_spawn_position(spawn_origin, first, utype, occupied, prefer_rally_exit)
 		if not second.is_finite():
 			return false
 		positions.append(second)
@@ -3853,7 +3855,7 @@ func _fast_deployment_site_valid(owner: int, pos: Vector2, unit_type: String, ar
 			return false
 	return true
 
-func _rally_spawn_position(structure: Dictionary, first: Vector2, unit_type: String, arrivals: Array[Dictionary] = []) -> Vector2:
+func _rally_spawn_position(structure: Dictionary, first: Vector2, unit_type: String, arrivals: Array[Dictionary] = [], prefer_rally_exit: bool = false) -> Vector2:
 	var definition: Dictionary = RTSData.get_unit_def(unit_type)
 	var radius := unit_footprint_radius(definition)
 	var flying: bool = float(definition.get("flight_height", 0.0)) > 0.0
@@ -3873,7 +3875,7 @@ func _rally_spawn_position(structure: Dictionary, first: Vector2, unit_type: Str
 	var nav_grid: AStarGrid2D = null if flying else _navigation_grid(radius, cliff_walk)
 	var escape_cell := Vector2i(-1, -1)
 	if nav_grid != null:
-		escape_cell = _production_escape_cell(nav_grid, structure, first, direction)
+		escape_cell = _production_escape_cell(nav_grid, structure, first, direction, prefer_rally_exit)
 	var fallback_pos := Vector2.INF
 	for exit_distance in distances:
 		for i in range(16):
@@ -3903,9 +3905,11 @@ func _rally_spawn_position(structure: Dictionary, first: Vector2, unit_type: Str
 			return position
 	return fallback_pos
 
-func _production_escape_cell(grid: AStarGrid2D, structure: Dictionary, first: Vector2, direction: Vector2) -> Vector2i:
+func _production_escape_cell(grid: AStarGrid2D, structure: Dictionary, first: Vector2, direction: Vector2, prefer_rally_exit: bool) -> Vector2i:
 	var s_pos: Vector2 = structure.pos
-	if first.is_finite() and first.distance_to(s_pos) > float(structure.radius) + 10.0:
+	# An explicit rally just beyond the footprint can be in an isolated courtyard.
+	var min_rally_distance := float(structure.radius) + (0.0 if prefer_rally_exit else 10.0)
+	if first.is_finite() and first.distance_to(s_pos) > min_rally_distance:
 		var rally_cell: Vector2i = _find_nearest_walkable_cell(grid, first, s_pos)
 		if grid.region.has_point(rally_cell) and not grid.is_point_solid(rally_cell):
 			return rally_cell
