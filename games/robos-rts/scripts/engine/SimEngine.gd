@@ -7303,7 +7303,9 @@ func campaign_allows_ability(owner: int, ability_id: String) -> bool:
 	if campaign == null or owner != 1:
 		if is_coop():
 			return ability_id != "call_roadwardens"
-		return ability_id not in ["build_field_bunker", "build_field_armory", "train_torchguard", "call_roadwardens"]
+		if ability_id == "build_field_bunker":
+			return ladder_rules
+		return ability_id not in ["build_field_armory", "train_torchguard", "call_roadwardens"]
 	return campaign.allows_ability(ability_id, RTSData.get_ability_def(ability_id))
 
 func issue_command(unit_tags: Array, cmd_type: String, target_pos: Vector2 = Vector2.ZERO, target_tag: int = 0, extra: String = "", queue: bool = false, stay_on_route: bool = false, campaign_order: bool = false) -> Dictionary:

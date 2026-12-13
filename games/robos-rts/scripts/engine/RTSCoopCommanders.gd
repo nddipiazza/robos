@@ -910,7 +910,13 @@ static func _apply_optics_range_to_unit(u: Dictionary) -> void:
 			u[wkey] = w
 
 static func unit_definition_override(sim, unit_type: String, owner_id: int, base_def: Dictionary) -> Dictionary:
-	if not is_active(sim) or owner_id not in [1, 2] or base_def.is_empty():
+	if owner_id not in [1, 2] or base_def.is_empty():
+		return base_def
+	if unit_type == "field_bunker" and sim != null and sim.is_coop() and base_def.get("campaign_only", false):
+		var bunker := base_def.duplicate()
+		bunker["campaign_only"] = false
+		return bunker
+	if not is_active(sim):
 		return base_def
 	var cid := seat_commander_id(sim, owner_id)
 	if cid == "marshal_vale":

@@ -40,13 +40,57 @@ func _run() -> void:
 				var rows := tech_rows.filter(func(row): return row.section == "Construction" and row.id == type)
 				_check(rows.size() == 1 and rows[0].state == ("Available" if bypass else "Locked"), "P%d tech tree for %s" % [prestige, type])
 			_test_build(sim, battle, workers[i], type, bypass)
+		if prestige == 0:
+			_test_bunker(sim, battle, workers[3], "Vale co-op")
+
+	coop.leave()
+	sim.load_scenario_dict({
+		"ruleset": preload("res://scripts/engine/RTSLadderRules.gd").ID, "paused": true,
+		"map": {"width": 96, "height": 80}, "players": {"1": {"crystal": 600}},
+	})
+	_test_bunker(sim, battle, sim.spawn_unit("pioneer", 1, Vector2(30, 30)), "Ladder")
 
 	tech.free()
 	battle.queue_free()
 	await process_frame
 	coop.leave()
-	print("Vale construction prerequisites: ", "passed" if failures.is_empty() else failures)
+	print("Vale construction prerequisites and Field Bunker placement: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _test_bunker(sim: Node, battle: Node, worker: Dictionary, mode: String) -> void:
+	battle.selected_tags.assign([worker.tag])
+	battle._close_worker_build_page()
+	var site := _find_site(sim, battle, worker, "field_bunker")
+	_check(site.is_finite(), mode + " has a valid Field Bunker site")
+	if not site.is_finite():
+		return
+	_check(not sim.issue_command([worker.tag], "build_field_bunker", site).ok, mode + " Field Bunker requires a Muster Hall")
+	sim.spawn_unit("muster_hall", int(worker.owner), Vector2(15, 15))
+
+	battle._trigger_card_button(_button(battle, "worker_basic"))
+	var button := _button(battle, "build_field_bunker")
+	_check(not button.is_empty() and button.get("blocked", "").is_empty(), mode + " command card offers the Field Bunker")
+	if button.is_empty():
+		return
+	battle._trigger_card_button(button)
+	_check(battle.pending_ability == "build_field_bunker", mode + " opens Field Bunker placement")
+	if battle.world_3d:
+		battle.world_3d.set_focus(site, 48.0)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = battle.world_to_screen(site)
+		battle._on_mouse_button(click)
+	else:
+		battle._execute_pending_ability_at(site, false)
+	var accepted: bool = worker.orders.any(func(order): return order.get("structure_type") == "field_bunker")
+	_check(accepted and battle.pending_ability.is_empty(), mode + " accepts a click on the Field Bunker preview")
+	if accepted:
+		sim.step_ticks(48 * sim.TICK_RATE)
+		var finished: bool = sim.units.values().any(func(unit):
+			return unit.unit_type == "field_bunker" and unit.pos.distance_to(site) < 0.1 and unit.owner == worker.owner and unit.build_progress == 1.0
+		)
+		_check(finished, mode + " Pioneer completes the Field Bunker")
 
 func _test_build(sim: Node, battle: Node, worker: Dictionary, type: String, bypass: bool) -> void:
 	battle.selected_tags.assign([worker.tag])
