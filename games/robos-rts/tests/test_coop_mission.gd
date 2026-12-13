@@ -47,9 +47,15 @@ func _run() -> void:
 	data.intensity = 1
 	check(sim.load_scenario_dict(data).ok, "Brutal+ scenario loads with gas rocks.")
 	_check_expansion_vent_rocks(sim, 1000.0)
+	_check_objective_vision(sim)
+	var objective_vision: Dictionary = data.objective_vision
+	data.objective_vision = {}
 	data.expansion_vent_rocks = false
 	check(sim.load_scenario_dict(data).ok, "Legacy replay setup can load without gas rocks.")
 	check(sim.units.values().all(func(u): return not u.has("covered_vent_tag")), "Legacy setup preserves the original expansion layout.")
+	check(not sim.can_see_position(1, Vector2(252, 164)) and not sim.can_see_position(2, Vector2(120, 116)),
+		"Legacy setup retains the earlier fog coverage.")
+	data.objective_vision = objective_vision
 	data.erase("expansion_vent_rocks")
 	for difficulty in ["easy", "medium", "hard", "brutal"]:
 		data.difficulty = difficulty
@@ -279,6 +285,31 @@ func _check_temple_defeat(sim, scenario: Dictionary) -> void:
 	sim.step_ticks(1)
 	check(sim.match_state.status == "finished" and sim.match_state.reason == "temple_destroyed",
 		"A missing temple takes priority over activation at the hold timer cutoff.")
+
+func _check_objective_vision(sim) -> void:
+	var outside_side_ramp := Vector2(120, 116)
+	var outer_base := Vector2(52, 52)
+	var rock: Dictionary = sim.units.values().filter(func(unit): return unit.id == "nw_lane_rock")[0]
+	var scout: Dictionary = sim.spawn_unit("rifleman", 3, outside_side_ramp)
+	sim._refresh_vision()
+	for player in [1, 2]:
+		check(sim.can_see_position(player, Vector2(252, 164)) and sim.can_see_position(player, Vector2(173, 307)),
+			"The temple shares live sight beyond the sanctuary and down the main ramp.")
+		check(sim.can_see_unit(player, scout) and sim.can_see_position(player, Vector2(361, 355)),
+			"The intact side ramps share live sight with both commanders.")
+		check(sim.has_explored_position(player, outer_base) and not sim.can_see_position(player, outer_base),
+			"Outer enemy bases remain under fog on the explored terrain.")
+	scout.cloaked = true
+	check(not sim.can_see_unit(1, scout), "Landmark sight does not reveal cloaked enemies.")
+	scout.cloaked = false
+	sim._apply_mutation_damage(rock, rock.hp)
+	sim._refresh_vision()
+	for player in [1, 2]:
+		check(sim.has_explored_position(player, outside_side_ramp) and not sim.can_see_unit(player, scout),
+			"The northwest approach returns to explored fog when its rocks break.")
+		check(not sim.remembered_buildings(player).any(func(building): return building.tag == rock.tag),
+			"Destroyed rocks do not leave a ghost model in the fog.")
+		check(sim.can_see_position(player, Vector2(361, 355)), "The intact southeast rocks still grant sight.")
 
 func _check_expansion_vent_rocks(sim, expected_hp: float) -> void:
 	var rocks: Array = sim.units.values().filter(func(u): return u.has("covered_vent_tag"))

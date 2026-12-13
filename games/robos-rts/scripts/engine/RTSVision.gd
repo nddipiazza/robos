@@ -125,7 +125,8 @@ func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = []
 		if unit.is_structure:
 			structures.append(unit)
 		var viewers: Array = []
-		if not _shared_allies.is_empty() and (int(unit.owner) in _shared_allies or str(unit.unit_type) == "lantern_temple"):
+		if not _shared_allies.is_empty() and (int(unit.owner) in _shared_allies
+				or str(unit.unit_type) == "lantern_temple" or unit.get("shares_coop_vision", false)):
 			for aid in _shared_allies:
 				if _players.has(aid):
 					viewers.append(_players[aid])

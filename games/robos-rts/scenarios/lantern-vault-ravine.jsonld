@@ -8,6 +8,10 @@
   "name": "The Lantern Vault",
   "mode": "coop",
   "fog_of_war": true,
+  "objective_vision": {
+    "temple": 120.0,
+    "lane_rocks": 40.0
+  },
   "map": {
     "width": 480,
     "height": 480,

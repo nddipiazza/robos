@@ -189,6 +189,7 @@ func sync_recording_metadata() -> void:
 		setup["enemy_faction"] = str(SimEngine.match_state.get("enemy_faction", ""))
 		setup["fast_lane_rock_breaking"] = bool(SimEngine.match_state.get("fast_lane_rock_breaking", false))
 		setup["main_ramp_rocks"] = bool(SimEngine.match_state.get("main_ramp_rocks", false))
+		setup["objective_vision"] = SimEngine.match_state.get("objective_vision", {}).duplicate()
 		setup["auto_target_expansion_rocks"] = bool(SimEngine.match_state.get("auto_target_expansion_rocks", false))
 		setup["expansion_vent_rocks"] = bool(SimEngine.match_state.get("expansion_vent_rocks", false))
 		setup["harrier_orbital_entry"] = bool(SimEngine.match_state.get("harrier_orbital_entry", false))
@@ -765,6 +766,7 @@ func _reload_playback_scenario() -> Dictionary:
 			if not bool(setup.get("main_ramp_rocks", false)):
 				mdata["units"] = mdata.get("units", []).filter(func(unit):
 					return str(unit.get("id", "")) not in SimEngine.CoopMission.MAIN_RAMP_ROCK_IDS)
+			mdata["objective_vision"] = setup.get("objective_vision", {})
 			mdata["auto_target_expansion_rocks"] = bool(setup.get("auto_target_expansion_rocks", false))
 			mdata["expansion_vent_rocks"] = bool(setup.get("expansion_vent_rocks", false))
 			mdata["harrier_orbital_entry"] = bool(setup.get("harrier_orbital_entry", false))

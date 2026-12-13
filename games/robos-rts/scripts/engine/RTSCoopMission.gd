@@ -359,6 +359,8 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 	sim.players[RAIDERS].name = "Riftbound Host"
 	sim.players[RAIDERS].faction = str(archetype.faction)
 
+	var objective_vision: Dictionary = scenario.get("objective_vision", {})
+	var rock_sight := float(objective_vision.get("lane_rocks", 0.0))
 	var temple: Dictionary = {}
 	var main_ramp_rocks := false
 	for unit in sim.units.values():
@@ -375,10 +377,15 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 			var lane_id := rid.get_slice("_", 0).to_upper()
 			var rlabel := str(lanes.get(lane_id, {}).get("name", "Lane"))
 			main_ramp_rocks = main_ramp_rocks or rid in MAIN_RAMP_ROCK_IDS
+			if rock_sight > 0.0:
+				unit.sight_range = rock_sight
+				unit["shares_coop_vision"] = true
+				unit.vision_over_cliffs = true
 			lane_rock_watch.append({"tag": int(unit.tag), "pos": Vector2(unit.pos), "label": rlabel})
 	if not temple.is_empty():
 		temple.max_hp = float(tuning.temple_hp)
 		temple.hp = temple.max_hp
+		temple.sight_range = float(objective_vision.get("temple", temple.sight_range))
 
 	_populate_outer_enemy_bases_and_monoliths(sim, scenario)
 	var expansion_vent_rocks := bool(scenario.get("expansion_vent_rocks", true))
@@ -394,6 +401,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"pattern": "B" if pattern_b else "A",
 		"fast_lane_rock_breaking": bool(scenario.get("fast_lane_rock_breaking", true)),
 		"main_ramp_rocks": main_ramp_rocks,
+		"objective_vision": objective_vision,
 		"auto_target_expansion_rocks": bool(scenario.get("auto_target_expansion_rocks", true)),
 		"expansion_vent_rocks": expansion_vent_rocks,
 		"harrier_orbital_entry": bool(scenario.get("harrier_orbital_entry", true)),

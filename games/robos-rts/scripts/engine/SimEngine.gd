@@ -1245,7 +1245,8 @@ func remembered_buildings(player: int) -> Array:
 			and building.get("model_type") != "aether_vent_rock")
 
 func _capture_building_appearance(player: int, building: Dictionary) -> Dictionary:
-	if not can_see_unit(player, building):
+	# Lane rocks that grant vision are public. Their last known model must disappear on destruction.
+	if (player in [1, 2] and building.get("shares_coop_vision", false)) or not can_see_unit(player, building):
 		return {}
 	var appearance := {
 		"model_type": unit_model_type(building),
