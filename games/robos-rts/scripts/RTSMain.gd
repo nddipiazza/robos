@@ -1549,7 +1549,10 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 			_spawn_marker(wpos, "attack")
 		else:
 			var reason := CoopCommanders.calldown_block_reason(SimEngine, local_player, pending_ability)
-			push_message(reason if not reason.is_empty() else "Choose visible ground within the battlefield.", "warn")
+			if reason.is_empty():
+				var spec := CoopCommanders.calldown_effective_spec(SimEngine, local_player, pending_ability)
+				reason = "Choose visible ground within the battlefield." if spec.get("requires_vision", true) else "Choose a point within the battlefield."
+			push_message(reason, "warn")
 		return
 	var own := selected_owned()
 	if own.is_empty():
@@ -4117,17 +4120,12 @@ func _draw_unit_bars(u: Dictionary, font: Font) -> void:
 	var salvage: int = maxi(0, int(u.get("salvage_finish", 0)) - SimEngine.tick)
 	var plagued: bool = u.get("mutation_plagued", false)
 	var plague_carrier: bool = u.get("mutation_carrier", false)
-	if not (health or building or garrison or producing or plagued or plague_carrier or salvage > 0):
+	var lifetime := SimEngine.unit_lifetime_fraction(u) if u.has("expires_tick") else 0.0
+	if not (health or building or garrison or producing or plagued or plague_carrier or salvage > 0 or lifetime > 0.0):
 		return
 	var sp_head := _unit_screen(u, unit_height(u) + 0.6)
 	if sp_head.y > HUD_TOP - 6.0 or sp_head.y < 10.0 or sp_head.x < -40.0 or sp_head.x > 1960.0:
 		return
-	if plagued or plague_carrier:
-		_draw_count_badge(sp_head - Vector2(0, 22), "Plague carrier" if plague_carrier else "Plague", font, Color("#c0e96a"))
-	if garrison:
-		var count: int = SimEngine.transport_slots_used(u) if SimEngine.ladder_rules else u.get("passengers", []).size()
-		var capacity: int = RTSData.get_unit_def(u.unit_type).transport_capacity
-		_draw_count_badge(sp_head - Vector2(0, 26), "%d/%d" % [count, capacity], font, Color("#5eead4") if count > 0 else Color("#a8b4c2"))
 	var viewer := viewing_player()
 	var u_owner := int(u["owner"])
 	var is_own: bool = u_owner == viewer
@@ -4162,6 +4160,22 @@ func _draw_unit_bars(u: Dictionary, font: Font) -> void:
 			var team_sw := RTSData.get_player_color(u_owner)
 			draw_rect(Rect2(x0 - 6.0, y - 1.0, 5.0, bar_h + 2.0), Color(0, 0, 0, 0.88))
 			draw_rect(Rect2(x0 - 5.0, y, 3.5, bar_h), team_sw)
+	var badge_bottom := sp_head.y
+	if lifetime > 0.0:
+		var disguise_hidden: bool = viewer > 0 and not is_own and u.has("disguise_type")
+		var hallucination_hidden: bool = u.get("hallucinated", false) and not SimEngine.can_identify_hallucination(viewer, u)
+		if not (disguise_hidden or hallucination_hidden):
+			y -= bar_h + 2.0
+			_bar(Rect2(x0, y, bar_w, bar_h), lifetime, Color("#b3b3b3"))
+			badge_bottom = y - 2.0
+	if plagued or plague_carrier:
+		var center := Vector2(sp_head.x, minf(sp_head.y - 22.0, badge_bottom - 11.0))
+		_draw_count_badge(center, "Plague carrier" if plague_carrier else "Plague", font, Color("#c0e96a"))
+	if garrison:
+		var count: int = SimEngine.transport_slots_used(u) if SimEngine.ladder_rules else u.get("passengers", []).size()
+		var capacity: int = RTSData.get_unit_def(u.unit_type).transport_capacity
+		var center := Vector2(sp_head.x, minf(sp_head.y - 26.0, badge_bottom - 11.0))
+		_draw_count_badge(center, "%d/%d" % [count, capacity], font, Color("#5eead4") if count > 0 else Color("#a8b4c2"))
 
 	if producing:
 		var q: Dictionary = u["production_queue"][0]

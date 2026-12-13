@@ -166,7 +166,7 @@ func _process_death(engine, dead: Dictionary) -> void:
 			var point: Vector2 = engine._clamp_to_walkable(dead.pos + Vector2(index * 1.6, 0), 0.6)
 			var broodling: Dictionary = engine.spawn_unit("broodling", 2, point)
 			broodling["mutation_spawn"] = true
-			broodling["expires_tick"] = engine.tick + 18 * engine.TICK_RATE
+			engine.set_unit_lifetime(broodling, 18 * engine.TICK_RATE)
 
 func _run_event(engine, id: String) -> void:
 	var interval := 38 if id == "going_nuclear" else 27 if id == "time_warp" else 50
@@ -197,7 +197,7 @@ func _shield_minerals(engine) -> void:
 	for index in mini(2, deposits.size()):
 		var deposit: Dictionary = deposits.pop_at(_rng.randi_range(0, deposits.size() - 1))
 		var shield: Dictionary = engine.spawn_unit("mineral_shield", 0, deposit.pos)
-		shield["expires_tick"] = engine.tick + 35 * engine.TICK_RATE
+		engine.set_unit_lifetime(shield, 35 * engine.TICK_RATE)
 		_shielded_deposits[deposit.tag] = shield.tag
 
 func _add_zone(engine, kind: String, point: Vector2) -> void:

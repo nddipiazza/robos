@@ -104,7 +104,8 @@ const COMMANDERS := {
 					"energy": 0.0,
 					"cooldown": 360.0,
 					"initial_coolup": 120.0,
-					"desc": "Call down Vale's 1,500-HP Flagship (60s) with Nova Cannon, Tactical Jump & PDD.",
+					"requires_vision": false,
+					"desc": "Call down Vale's 1,500-HP Flagship (60s) anywhere on the map. It has Nova Cannon, Tactical Jump & PDD.",
 				},
 			],
 		},
@@ -286,6 +287,7 @@ const COMMANDERS := {
 					"id": "calldown_power_matrix",
 					"name": "Power Matrix",
 					"full_name": "Project Power Matrix",
+					"requires_vision": false,
 					"hotkey": "Z",
 					"target": "point",
 					"energy": 0.0,
@@ -1369,7 +1371,7 @@ static func _cast_topbar_calldown(sim, owner_id: int, anchor: Dictionary, cmd: S
 	if target_mode == "point":
 		if not target_pos.is_finite() or not Rect2(0, 0, sim.map_width, sim.map_height).has_point(target_pos):
 			return false
-		if cmd != "calldown_power_matrix" and not sim.can_see_position(owner_id, target_pos):
+		if spec.get("requires_vision", true) and not sim.can_see_position(owner_id, target_pos):
 			sim.notice.emit(owner_id, "Requires visible target ground.", "warn")
 			return false
 
@@ -1386,7 +1388,7 @@ static func _cast_topbar_calldown(sim, owner_id: int, anchor: Dictionary, cmd: S
 			var flagship: Dictionary = sim.spawn_unit("flagship_starfall", owner_id, pt_f)
 			if flagship.is_empty():
 				return false
-			flagship["expires_tick"] = sim.tick + 60 * sim.TICK_RATE
+			sim.set_unit_lifetime(flagship, 60 * sim.TICK_RATE)
 			sim.notice.emit(owner_id, "The Starfall has entered low orbit!", "info")
 
 		"calldown_power_matrix":
@@ -1487,7 +1489,7 @@ static func _launch_harrier_strike(sim, owner_id: int, anchor: Dictionary, targe
 		var harrier: Dictionary = sim.spawn_unit("dusk_harrier", owner_id, origin)
 		if harrier.is_empty():
 			continue
-		harrier["expires_tick"] = sim.tick + 60 * sim.TICK_RATE + (HARRIER_DESCENT_TICKS if orbital_entry else 0)
+		sim.set_unit_lifetime(harrier, 60 * sim.TICK_RATE + (HARRIER_DESCENT_TICKS if orbital_entry else 0))
 		if orbital_entry:
 			harrier["harrier_descent"] = {"from": origin, "to": destination, "cruise_height": harrier.flight_height}
 			harrier["flight_height"] = HARRIER_ENTRY_HEIGHT + float(i % 2) * 2.0
@@ -1712,7 +1714,7 @@ static func _cast_unit_extra_ability(sim, owner_id: int, u: Dictionary, cmd: Str
 			var pdd: Dictionary = sim.spawn_unit("point_defense_drone", owner_id, pt)
 			if pdd.is_empty():
 				return false
-			pdd["expires_tick"] = sim.tick + 35 * sim.TICK_RATE
+			sim.set_unit_lifetime(pdd, 35 * sim.TICK_RATE)
 			u["pdd_ready_tick"] = sim.tick + 20 * sim.TICK_RATE
 			sim.ability_triggered.emit(u, cmd, pt)
 			return true
@@ -1970,7 +1972,7 @@ static func step_tick(sim) -> void:
 		if bool(lance.get("spawn_fanatics", false)):
 			var fanatic: Dictionary = sim.spawn_unit("unbound_fanatic", l_owner, impact)
 			if not fanatic.is_empty():
-				fanatic["expires_tick"] = sim.tick + 15 * sim.TICK_RATE
+				sim.set_unit_lifetime(fanatic, 15 * sim.TICK_RATE)
 				_start_sunblade_whirlwind(sim, fanatic)
 		sim.projectile_fired.emit(impact + Vector2(-2.0, -14.0), impact, "Orbital Lance", true, l_owner)
 		lance["shots_left"] = int(lance.get("shots_left", 1)) - 1

@@ -955,7 +955,7 @@ func _draw_coop_calldown_target(prompt_y: float) -> void:
 	var spec: Dictionary = CoopCommanders.calldown_effective_spec(SimEngine, main.local_player, cmd_id)
 	var screen: Vector2 = main.hover_pos()
 	var wpos: Vector2 = main.screen_to_world(screen)
-	var visible_ok: bool = cmd_id == "calldown_power_matrix" or SimEngine.can_see_position(main.local_player, wpos)
+	var visible_ok: bool = not spec.get("requires_vision", true) or SimEngine.can_see_position(main.local_player, wpos)
 	var tint := C_GOLD if visible_ok else C_RED
 	var title: String = str(spec.get("full_name", spec.get("name", "Calldown")))
 	var msg: String = ("Deploy %s   ·   Left-click target   ·   Esc to cancel" % title) if visible_ok else "Requires visible ground   ·   Esc to cancel"

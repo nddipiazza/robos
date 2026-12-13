@@ -163,6 +163,14 @@ func _run() -> void:
 	target_foe["hp"] = 2500.0
 	sim.step_ticks(1)
 	var strike_point: Vector2 = target_foe.pos
+	var unexplored := Vector2(14.0, 14.0)
+	var fog_cell: Vector2i = sim.vision._cell(unexplored)
+	# Lantern Vault starts with mapped terrain. Make this cell unknown for the calldown test.
+	sim.vision._players[1].cells[fog_cell.y * sim.vision.size.x + fog_cell.x] = sim.vision.UNEXPLORED
+	_check(not sim.has_explored_position(1, unexplored) and not sim.can_see_position(1, unexplored),
+		"The Starfall fixture targets fully unexplored terrain.")
+	_check(not sim.issue_command([vale_hub.tag], "calldown_harrier_strike", unexplored).ok,
+		"Harrier Strike still requires vision.")
 	var before_strike: float = target_foe.hp
 	var impact_heights: Array[float] = []
 	var on_harrier_impact := func(source: Dictionary, ability: String, _point: Vector2) -> void:
@@ -175,17 +183,23 @@ func _run() -> void:
 	_check(is_equal_approx(target_foe.hp, before_strike), "Harrier Strike waits for the incoming wing before dealing damage.")
 	sim.units.erase(spotter_vale.tag)
 
-	_check(bool(sim.issue_command([vale_hub.tag], "calldown_flagship_starfall", drop_rally).get("ok", false)), "Vale calls down Flagship Starfall.")
+	_check(sim.issue_command([vale_hub.tag], "calldown_flagship_starfall", unexplored).ok, "Vale calls down Flagship Starfall through unexplored fog.")
 	var flagship: Dictionary = {}
 	for u in sim.units.values():
 		if int(u.owner) == 1 and str(u.unit_type) == "flagship_starfall":
 			flagship = u
 			break
-	_check(not flagship.is_empty() and is_equal_approx(float(flagship.max_hp), 1500.0), "Flagship Starfall arrives with 1,500 HP.")
+	_check(not flagship.is_empty() and flagship.pos.is_equal_approx(unexplored) and is_equal_approx(float(flagship.max_hp), 1500.0),
+		"Flagship Starfall arrives at the target with 1,500 HP.")
 	var fs_abils: Array = flagship.get("abilities", [])
 	_check(fs_abils.has("move") and fs_abils.has("dreadnought_beam") and fs_abils.has("dreadnought_jump") and fs_abils.has("deploy_point_defense_drone") and fs_abils.has("vale_afterburners"),
 		"Flagship Starfall retains full base + commander abilities on its Command Card.")
 	_check(bool(sim.issue_command([flagship.tag], "deploy_point_defense_drone", flagship.pos).get("ok", false)), "The Starfall deploys Point Defense Drone.")
+	var drones: Array = sim.units.values().filter(func(u): return int(u.owner) == 1 and u.unit_type == "point_defense_drone")
+	_check(sim.unit_lifetime_fraction(flagship) == 1.0 and harriers.all(func(u): return sim.unit_lifetime_fraction(u) == 1.0)
+		and drones.size() == 1 and sim.unit_lifetime_fraction(drones[0]) == 1.0,
+		"Vale's calldowns start with full lifetime bars.")
+	_check(sim.unit_lifetime_fraction(dropped_rifleman) == 0.0, "Permanent reinforcements have no lifetime bar.")
 
 	_check(bool(sim.issue_command([neral_hall.tag], "calldown_aegis_overcharge").get("ok", false)), "Neral casts global Aegis Overcharge.")
 	_check(float(dropped_rifleman.get("aegis_overcharge_hp", 0.0)) >= 300.0 and float(neral_sunblade.get("aegis_overcharge_hp", 0.0)) >= 300.0,
@@ -195,6 +209,9 @@ func _run() -> void:
 	_check(impact_heights.size() == 1 and target_foe.hp < before_strike and harriers.all(func(u): return u.has("harrier_descent")),
 		"The first ground impact lands while the wing is still descending.")
 	sim.step_ticks(sim.TICK_RATE * 2 - 45)
+	_check(is_equal_approx(sim.unit_lifetime_fraction(flagship), 58.0 / 60.0)
+		and harriers.all(func(u): return sim.unit_lifetime_fraction(u) < 1.0),
+		"Lifetime bars drain with the simulation clock, including during orbital descent.")
 	sim.ability_triggered.disconnect(on_harrier_impact)
 	_check(impact_heights.size() == 3 and impact_heights[0] > impact_heights[1] and impact_heights[1] > impact_heights[2],
 		"The wing strafes three times at decreasing altitude.")

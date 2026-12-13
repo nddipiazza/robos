@@ -852,7 +852,7 @@ func cast_hero(engine, unit: Dictionary, ability: String, point: Vector2, target
 			if engine._is_point_blocked_by_static(point, 1.5):
 				return false
 			var turret: Dictionary = engine.spawn_unit("bastion_turret", 1, point)
-			turret["expires_tick"] = engine.tick + 45 * engine.TICK_RATE
+			engine.set_unit_lifetime(turret, 45 * engine.TICK_RATE)
 	var definition: Dictionary = engine.get_node("/root/RTSData").get_ability_def(ability)
 	unit[ability + "_ready"] = engine.tick + int(definition.cooldown_seconds) * engine.TICK_RATE
 	engine.ability_triggered.emit(unit, ability, point)

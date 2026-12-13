@@ -3635,7 +3635,7 @@ var abilities: Dictionary = {
 	"calldown_harrier_strike": {"id": "calldown_harrier_strike", "name": "Dusk Harrier Airstrike", "hotkey": "Z", "target": "point", "sfx": "laser_pulse",
 		"desc": "Call down 4 cloaked Dusk Harriers (60s). Their orbital dive strafes enemy ground units in three waves for up to 75 damage."},
 	"calldown_flagship_starfall": {"id": "calldown_flagship_starfall", "name": "Flagship Starfall", "hotkey": "X", "target": "point", "sfx": "structure_complete",
-		"desc": "Call down Marshal Vale's 1,500-HP Flagship Starfall (60s) with Command Aura, Nova Cannon, Tactical Jump & Point Defense Drone."},
+		"desc": "Call down Marshal Vale's 1,500-HP Flagship Starfall (60s) anywhere on the map. It has Command Aura, Nova Cannon, Tactical Jump & Point Defense Drone."},
 	"calldown_power_matrix": {"id": "calldown_power_matrix", "name": "Project Power Matrix", "hotkey": "Z", "target": "point", "sfx": "phase_step",
 		"desc": "Project a movable 16-radius psionic power and warp-in matrix anywhere on the map."},
 	"calldown_orbital_lance": {"id": "calldown_orbital_lance", "name": "Orbital Strike", "hotkey": "X", "target": "point", "sfx": "crown_lance",

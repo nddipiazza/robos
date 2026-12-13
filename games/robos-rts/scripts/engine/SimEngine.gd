@@ -2255,6 +2255,17 @@ func unit_footprint_radius(definition: Dictionary) -> float:
 	var scale := 1.0 if definition.get("is_structure", false) else mobile_unit_scale
 	return float(definition.get("radius", 0.85)) * scale
 
+func set_unit_lifetime(unit: Dictionary, duration_ticks: int) -> void:
+	unit["lifetime_started_tick"] = tick
+	unit["expires_tick"] = tick + duration_ticks
+
+func unit_lifetime_fraction(unit: Dictionary) -> float:
+	var start := int(unit.get("lifetime_started_tick", -1))
+	if start < 0:
+		return 0.0
+	var end := int(unit.get("expires_tick", start))
+	return clampf(float(end - tick) / maxi(1, end - start), 0.0, 1.0)
+
 func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: String = "", build_progress: float = 1.0, hallucinated: bool = false) -> Dictionary:
 	var def = RTSData.get_unit_def(unit_type)
 	if def.is_empty():
@@ -2406,10 +2417,10 @@ func spawn_unit(unit_type: String, owner_id: int, pos: Vector2, custom_id: Strin
 	if unit_type == "bastion_walker":
 		u["auto_bastion_barrier"] = true
 	if def.has("lifetime_seconds"):
-		u["expires_tick"] = tick + int(def.lifetime_seconds) * TICK_RATE
+		set_unit_lifetime(u, int(def.lifetime_seconds) * TICK_RATE)
 	if hallucinated:
 		u["hallucinated"] = true
-		u["expires_tick"] = tick + LadderRules.HALLUCINATION_SECONDS * TICK_RATE
+		set_unit_lifetime(u, LadderRules.HALLUCINATION_SECONDS * TICK_RATE)
 	units[tag] = u
 	CoopCommanders.modify_unit_spawn(self, u)
 	if campaign != null and campaign.remaining != null:
@@ -3405,7 +3416,7 @@ func _update_structures(dt: float) -> void:
 						u["growth_node_ready"] = tick + ceili(LadderRules.TUMOR_BUILD_SECONDS * TICK_RATE)
 					if u.unit_type == "stasis_ward":
 						u["cloaked"] = true
-						u["expires_tick"] = tick + LadderRules.STASIS_WARD_LIFETIME * TICK_RATE
+						set_unit_lifetime(u, LadderRules.STASIS_WARD_LIFETIME * TICK_RATE)
 					players[u.owner].structures_built += 1
 					if ladder_rules and _qualifies_for_elimination(u):
 						_ladder_last_progress_tick = tick
@@ -5351,7 +5362,7 @@ func _use_hub_power(hub: Dictionary, command: String, position: Vector2, target_
 		if not landing.is_finite():
 			return false
 		var helper := spawn_unit("prospector", hub.owner, landing)
-		helper["expires_tick"] = tick + (LadderRules.PROSPECTOR_LADDER_SECONDS * TICK_RATE if ladder_rules else PROSPECTOR_LIFETIME_TICKS)
+		set_unit_lifetime(helper, LadderRules.PROSPECTOR_LADDER_SECONDS * TICK_RATE if ladder_rules else PROSPECTOR_LIFETIME_TICKS)
 		if not deposit.is_empty():
 			issue_command([helper.tag], "harvest", deposit.pos, deposit.tag)
 		ability_triggered.emit(helper, command, landing)
