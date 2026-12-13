@@ -51,6 +51,14 @@ const VALE_BIO_UNITS := ["rifleman", "torchguard", "triage_specialist", "breache
 const VALE_MECH_GROUND := ["rail_skimmer", "sentinel_mine", "howitzer", "howitzer_emplaced", "cinder_runner", "cinder_guard", "vortex_rover", "atlas_walker", "atlas_walker_precision"]
 const VALE_STARSHIPS := ["kestrel_interceptor", "night_harrier", "dreadnought", "rampart_transport", "sky_sentry", "sky_sentry_defender", "dusk_harrier", "flagship_starfall"]
 const VALE_HARRIER_RESEARCH := ["harrier_cloaking", "harrier_rotors"]
+const VALE_INFANTRY_RESEARCH := {
+	"medic_injector": {"unit_type": "triage_specialist", "cost": 75, "time": 45.0},
+	"medic_cells": {"unit_type": "triage_specialist", "cost": 75, "time": 45.0},
+	"breacher_shells": {"unit_type": "breacher", "cost": 100, "time": 60.0},
+	"breacher_foam": {"unit_type": "breacher", "cost": 75, "time": 45.0},
+	"torch_nozzles": {"unit_type": "torchguard", "cost": 100, "time": 60.0},
+	"torch_suit": {"unit_type": "torchguard", "cost": 75, "time": 45.0},
+}
 const HARRIER_APPROACH := Vector2(0.8, 0.6)
 const HARRIER_APPROACH_DISTANCE := 27.0
 const HARRIER_ENTRY_HEIGHT := 38.0
@@ -783,6 +791,11 @@ static func modify_unit_spawn(sim, u: Dictionary) -> void:
 		if prestige == 1 and utype in VALE_BIO_UNITS and not bool(u.get("is_worker", false)):
 			u["max_hp"] = float(u["max_hp"]) * 2.0
 			u["hp"] = float(u["max_hp"])
+		if utype in ["triage_specialist", "breacher", "torchguard"]:
+			var upgrades: Dictionary = sim.players[owner_id].upgrades
+			for upgrade in VALE_INFANTRY_RESEARCH:
+				if upgrades.get(upgrade, 0):
+					apply_vale_infantry_upgrade(u, upgrade, true)
 		if utype == "colony_hub" and prestige == 1:
 			abils.erase("deploy_prospector")
 		if utype == "rail_skimmer" and "plant_sentinel_mine" not in abils:
@@ -898,6 +911,27 @@ static func modify_unit_spawn(sim, u: Dictionary) -> void:
 
 	u["abilities"] = abils
 
+static func apply_vale_infantry_upgrade(unit: Dictionary, upgrade: String, newly_spawned: bool = false) -> void:
+	if unit.unit_type != VALE_INFANTRY_RESEARCH[upgrade].unit_type:
+		return
+	match upgrade:
+		"medic_injector":
+			var config: Dictionary = unit.support.duplicate()
+			config.rate *= 1.3
+			unit.support = config
+		"medic_cells":
+			var config: Dictionary = unit.support.duplicate()
+			config["hp_per_energy"] = float(config.get("hp_per_energy", 1.0)) / 0.75
+			config.starting_energy = minf(config.max_energy, config.starting_energy + 25.0)
+			unit.support = config
+			if newly_spawned:
+				unit.energy = config.starting_energy
+		"breacher_foam":
+			unit.max_hp += 25.0
+			unit.hp += 25.0
+		"torch_suit":
+			unit.armor += 2.0
+
 static func _apply_optics_range_to_unit(u: Dictionary) -> void:
 	if bool(u.get("coop_optics_applied", false)):
 		return
@@ -928,6 +962,12 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 			var armory := base_def.duplicate()
 			armory["campaign_only"] = false
 			return armory
+		if unit_type == "muster_hall":
+			var hall := base_def.duplicate()
+			hall.abilities = base_def.abilities.duplicate()
+			for upgrade in VALE_INFANTRY_RESEARCH:
+				hall.abilities.append("research_" + upgrade)
+			return hall
 		if unit_type in ["workshop", "airframe_hangar", "vehicle_armory"]:
 			var rebel_raider := seat_prestige(sim, owner_id) == 3
 			if unit_type == "vehicle_armory" and not rebel_raider:

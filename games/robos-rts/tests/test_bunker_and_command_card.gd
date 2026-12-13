@@ -430,7 +430,67 @@ func _test_coop_silo_toggle() -> void:
 	_check(silo.unit_type == "silo" and silo.abilities.has("retract_silo") and not silo.is_walkable_structure,
 		"Clicking Raise closes the gate even with stale co-op abilities")
 	_test_coop_fighter_switching()
+	_test_coop_infantry_research()
 	coop.leave()
+
+func _test_coop_infantry_research() -> void:
+	sim.players[1].crystal = 2000
+	sim.players[1].aether = 2000
+	var hall: Dictionary = sim.spawn_unit("muster_hall", 1, Vector2(190, 249))
+	sim._build_production_attachment(hall, "research_module")
+	var lab: Dictionary = sim.production_attachment(hall, false)
+	lab.build_progress = 1.0
+	lab.hp = lab.max_hp
+	var medic: Dictionary = sim.spawn_unit("triage_specialist", 1, Vector2(190, 260))
+	var torchguard: Dictionary = sim.spawn_unit("torchguard", 1, Vector2(196, 260))
+	var breacher: Dictionary = sim.spawn_unit("breacher", 1, Vector2(202, 260))
+	var bunker: Dictionary = sim.spawn_unit("field_bunker", 1, Vector2(206, 260))
+	bunker["passengers"] = []
+	sim._embark_ground_unit(bunker.passengers, breacher)
+	var base_hp: float = breacher.max_hp
+	var base_armor: float = torchguard.armor
+	var upgrades := ["medic_injector", "medic_cells", "breacher_shells", "breacher_foam", "torch_nozzles", "torch_suit"]
+	for upgrade in upgrades:
+		var command := "research_" + str(upgrade)
+		battle.selected_tags.assign([hall.tag])
+		_check(_card_button(command).is_empty() and not sim.issue_command([hall.tag], command).ok,
+			"Only the Tech Lab can research " + str(upgrade))
+		battle.selected_tags.assign([lab.tag])
+		var button := _card_button(command)
+		_check(not button.is_empty() and button.get("blocked", "").is_empty(), "Tech Lab offers " + str(upgrade))
+		_click_card(button)
+		if lab.production_queue.is_empty():
+			_check(false, "Clicking queues " + str(upgrade) + " on the Tech Lab")
+			continue
+		var job: Dictionary = lab.production_queue.front()
+		_check(job.upgrade == upgrade and hall.production_queue.is_empty(), "Research uses the Tech Lab's queue")
+		job.progress = float(job.total_time)
+		sim.step_ticks(1)
+		_check(sim.players[1].upgrades.get(upgrade) == 1 and sim.research_offer(1, upgrade).is_empty(),
+			"Research completes once: " + str(upgrade))
+
+	_check(is_equal_approx(medic.support.rate, 14.0 * 1.3) and is_equal_approx(medic.support.get("hp_per_energy", 0.0), 1.0 / 0.75),
+		"Medics in the field gain faster, more efficient healing")
+	var new_medic: Dictionary = sim.spawn_unit("triage_specialist", 1, Vector2(186, 261))
+	_check(is_equal_approx(new_medic.energy, 70.0) and new_medic.support == medic.support,
+		"New Medics start with extra energy and the same healing upgrades")
+	_check(breacher.max_hp == base_hp + 25.0 and breacher.hp == breacher.max_hp, "Garrisoned Breachers get the health upgrade")
+	_check(torchguard.armor == base_armor + 2.0, "Existing Torchguards get the armor upgrade")
+	_test_coop_infantry_splash()
+
+func _test_coop_infantry_splash() -> void:
+	var origin := Vector2(72, 72)
+	var breacher: Dictionary = sim.spawn_unit("breacher", 1, origin)
+	var torchguard: Dictionary = sim.spawn_unit("torchguard", 1, origin)
+	var primary: Dictionary = sim.spawn_unit("rifleman", 3, origin + Vector2(5, 0))
+	var nearby: Dictionary = sim.spawn_unit("rifleman", 3, origin + Vector2(5, 1.25))
+	nearby.pos.y += nearby.radius
+	var ally: Dictionary = sim.spawn_unit("sunblade", 2, origin + Vector2(5, -2))
+	sim._rebuild_spatial_grid()
+	var nearby_hp: float = nearby.hp
+	_check(sim._execute_weapon_hit(breacher, primary) and nearby.slow_timer == 2.0 and ally.slow_timer == 0.0
+		and nearby.hp == nearby_hp, "Shockwave Sabots slow nearby enemies without splash damage")
+	_check(sim._execute_weapon_hit(torchguard, primary) and nearby.hp < nearby_hp, "Wider flame jets hit units outside the original splash width")
 
 func _test_coop_fighter_switching() -> void:
 	var fighter: Dictionary = sim.spawn_unit("kestrel_interceptor", 1, Vector2(190, 266))

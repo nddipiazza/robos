@@ -3683,7 +3683,17 @@ func _try_finish_production(structure: Dictionary, index: int, arrivals: Array[D
 				notice.emit(structure.owner, "%s complete." % str(item.upgrade).capitalize(), "info")
 			_:
 				players[structure.owner].upgrades[item.upgrade] = item.level
-				notice.emit(structure.owner, "%s level %d complete." % [str(item.upgrade).capitalize(), item.level], "info")
+				if CoopCommanders.VALE_INFANTRY_RESEARCH.has(item.upgrade):
+					for unit in units.values():
+						if unit.owner == structure.owner:
+							CoopCommanders.apply_vale_infantry_upgrade(unit, item.upgrade)
+						for passenger in unit.get("passengers", []):
+							if passenger.owner == structure.owner:
+								CoopCommanders.apply_vale_infantry_upgrade(passenger, item.upgrade)
+					var title: String = RTSData.get_ability_def("research_" + item.upgrade).name.trim_prefix("Research ")
+					notice.emit(structure.owner, "%s complete." % title, "info")
+				else:
+					notice.emit(structure.owner, "%s level %d complete." % [str(item.upgrade).capitalize(), item.level], "info")
 		return true
 	var utype: String = item.unit_type
 	var egg_tag := int(item.get("egg_tag", 0))
@@ -6807,10 +6817,19 @@ func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary, shoot
 			and not primary_target.is_structure and primary_target.flight_height <= 0.0 and not primary_target.attributes.has("Massive"):
 		primary_target.slow_timer = maxf(primary_target.slow_timer, LadderRules.CONCUSSIVE_SECONDS)
 
+	if shooter.unit_type == "breacher" and slow_factor > 0.0 and not shooter.get("hallucinated", false) \
+			and players[shooter.owner].upgrades.get("breacher_shells", 0):
+		for target in query_units_in_radius(primary_target.pos, 3.0, shooter.owner, true):
+			if target.tag != primary_target.tag and target.hp > 0.0 and not target.is_structure and target.flight_height <= 0.0 \
+					and not target.attributes.has("Massive") and not _is_frenzied(target):
+				target.slow_timer = maxf(target.slow_timer, 2.0)
+
 	_apply_weapon_splash(attacker, primary_target.tag, primary_target.pos, wpn, base_dmg, [], primary_target.flight_height > 0.0)
 	if wpn.has("bounce_falloff"):
 		_apply_weapon_bounces(attacker, primary_target, wpn, base_dmg)
 	if wpn.has("line_splash_width"):
+		if shooter.unit_type == "torchguard" and players[shooter.owner].upgrades.get("torch_nozzles", 0):
+			wpn = wpn.merged({"line_splash_width": float(wpn.line_splash_width) * 1.4}, true)
 		_apply_line_splash(attacker, primary_target, wpn, base_dmg, bonus_dict)
 	if wpn.has("cone_angle"):
 		_apply_cone_splash(attacker, primary_target, wpn, base_dmg, bonus_dict)
@@ -11220,6 +11239,11 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 		var offered := ladder_rules or (upgrade in CoopCommanders.VALE_HARRIER_RESEARCH
 			and CoopCommanders.has_commander(self, owner_id, "marshal_vale"))
 		return LadderRules.MERIDIAN_SUPPORT_RESEARCH[upgrade] if offered and not upgrades.get(upgrade, 0) else {}
+	if CoopCommanders.VALE_INFANTRY_RESEARCH.has(upgrade):
+		if upgrades.get(upgrade, 0) or not CoopCommanders.has_commander(self, owner_id, "marshal_vale"):
+			return {}
+		var research: Dictionary = CoopCommanders.VALE_INFANTRY_RESEARCH[upgrade]
+		return {"level": 1, "crystal": research.cost, "aether": research.cost, "supply": 0, "time": research.time, "requires": []}
 	if ladder_rules and upgrade in ["weapons", "armor"]:
 		return {}
 	var factory_research: Dictionary = LadderRules.FACTORY_RESEARCH.get(upgrade, {})

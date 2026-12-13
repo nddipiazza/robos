@@ -2059,7 +2059,7 @@ func _glyph(id: String, r: Rect2) -> void:
 			draw_colored_polygon(P.call([[-17, -10], [0, -17], [17, -10], [17, 10], [0, 17], [-17, 10]]), Color("#315979"))
 			draw_polyline(P.call([[-17, -10], [0, -17], [17, -10], [17, 10], [0, 17], [-17, 10], [-17, -10]]), Color("#78dfff"), 2.7 * u, true)
 			draw_line(c - Vector2(12, 0) * u, c + Vector2(12, 0) * u, col, 2.6 * u, true)
-		"lattice_burst":
+		"lattice_burst", "research_breacher_shells":
 			draw_circle(c, 17.0 * u, Color("#392953"))
 			draw_arc(c, 17.0 * u, 0.0, TAU, 32, Color("#c59aff"), 2.2 * u, true)
 			draw_polyline(P.call([[5, -12], [-6, 0], [3, 0], [-5, 12]]), Color("#ffd095"), 2.8 * u, true)
@@ -2072,7 +2072,7 @@ func _glyph(id: String, r: Rect2) -> void:
 			draw_polyline(P.call([[-19, 12], [-7, 0], [0, 7], [20, -13]]), C_GOLD, 4.0 * u, true)
 			draw_polyline(P.call([[10, -13], [20, -13], [20, -3]]), C_GOLD, 4.0 * u, true)
 		"research_armor", "research_concord_ground_armor", "research_infantry_armor", "research_vehicle_plating", \
-				"research_reinforced_structure_armor", "research_combat_shields":
+				"research_reinforced_structure_armor", "research_combat_shields", "research_torch_suit":
 			draw_colored_polygon(P.call([[-16, -16], [16, -16], [16, 5], [0, 20], [-16, 5]]), Color("#6688b7"))
 			draw_polyline(P.call([[-8, 1], [-2, 7], [9, -6]]), col, 3.0 * u, true)
 		"research_concord_shields", "bastion_barrier", "guardian_shield":
@@ -2117,7 +2117,7 @@ func _glyph(id: String, r: Rect2) -> void:
 			draw_rect(Rect2(c - Vector2(16, 16) * u, Vector2(32, 14) * u), accent, false, 3.0 * u)
 			draw_line(c + Vector2(0, 7 - 10 * direction) * u, c + Vector2(0, 7 + 10 * direction) * u, col, 3.0 * u)
 			draw_polyline(P.call([[-7, 7 + 3 * direction], [0, 7 + 10 * direction], [7, 7 + 3 * direction]]), col, 3.0 * u, true)
-		"restore_vitals", "restore_aegis", "living_carapace":
+		"restore_vitals", "restore_aegis", "living_carapace", "research_medic_injector", "research_breacher_foam":
 			draw_rect(Rect2(c - Vector2(6, 18) * u, Vector2(12, 36) * u), Color("#a6f2ba"))
 			draw_rect(Rect2(c - Vector2(18, 6) * u, Vector2(36, 12) * u), Color("#a6f2ba"))
 		"inject_brood", "deeper_nests":
@@ -2145,7 +2145,7 @@ func _glyph(id: String, r: Rect2) -> void:
 		"production_boost", "rampart_boost", "research_harrier_rotors", "research_stim_injectors", "dreadnought_jump":
 			draw_polyline(P.call([[-19, -13], [-5, 0], [-19, 13]]), Color("#b093ff"), 4.0 * u, true)
 			draw_polyline(P.call([[-2, -13], [12, 0], [-2, 13]]), Color("#b093ff"), 4.0 * u, true)
-		"energy_recharge":
+		"energy_recharge", "research_medic_cells":
 			draw_arc(c, 18.0 * u, -PI * 0.82, PI * 0.82, 24, C_AETHER, 2.7 * u, true)
 			draw_colored_polygon(P.call([[3, -15], [-8, 1], [0, 1], [-3, 15], [8, -3], [0, -3]]), C_AETHER)
 		"defensive_recall":
@@ -2252,7 +2252,7 @@ func _glyph(id: String, r: Rect2) -> void:
 		"deploy_point_defense_drone":
 			draw_circle(c, 8.0 * u, Color("#46cbe8"))
 			draw_arc(c, 17.0 * u, -PI * 0.8, -PI * 0.2, 16, C_GOLD, 3.0 * u, true)
-		"vale_afterburners", "research_vale_afterburners", "crawler_frenzy":
+		"vale_afterburners", "research_vale_afterburners", "crawler_frenzy", "research_torch_nozzles":
 			draw_colored_polygon(P.call([[-18, -10], [4, 0], [-18, 10]]), Color("#ff7e6b"))
 			draw_colored_polygon(P.call([[-4, -14], [20, 0], [-4, 14]]), C_GOLD)
 		"plant_sentinel_mine":
