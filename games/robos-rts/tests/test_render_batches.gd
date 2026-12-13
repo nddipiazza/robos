@@ -51,6 +51,7 @@ func _run() -> void:
 	_test_shade_hero_models(sim, world, failures)
 	_test_expansion_vent_cover(sim, world, failures)
 	_test_mineral_harvest_sparks(sim, world, failures)
+	_test_ship_crash_deaths(sim, world, failures)
 	print(JSON.stringify({"map_vertices": baseline, "same_frame_reloads": 3, "army_units": 80, "body_batches": army_draws, "failures": failures}))
 	world.queue_free()
 	await process_frame
@@ -332,3 +333,43 @@ func _test_mineral_harvest_sparks(sim: Node, world: Node3D, failures: Array) -> 
 		world.sync_3d_entities(selected, 0.02, 1)
 	if world.visible_mineral_spark_count() != 0:
 		failures.append("Mineral sparks did not fade out after worker stopped harvesting")
+
+func _test_ship_crash_deaths(sim: Node, world: Node3D, failures: Array) -> void:
+	sim.load_scenario_dict({"paused": false, "decor": false, "map": {"width": 120, "height": 120}})
+	var flagship: Dictionary = sim.spawn_unit("flagship_starfall", 1, Vector2(54, 60))
+	var kestrel: Dictionary = sim.spawn_unit("kestrel_interceptor", 1, Vector2(64, 60))
+	var attacker: Dictionary = sim.spawn_unit("rifleman", 2, Vector2(58, 66))
+	attacker.hold_fire = true
+	var selected: Array[int] = []
+	world.set_focus(Vector2(60, 60), 40.0)
+	sim.step_ticks(1)
+	world.sync_3d_entities(selected, sim.TICK_DT, 1)
+	var start_altitude := float(flagship.flight_height)
+	sim._apply_damage_to_target(attacker, flagship, 9999.0, {}, 1.0, true)
+	sim._apply_damage_to_target(attacker, kestrel, 9999.0, {}, 1.0, true)
+	var crashes: Array = world.active_fx.filter(func(fx): return str(fx.get("kind", "")) == "ship_crash")
+	if crashes.size() != 2:
+		failures.append("Destroyed ships (live capital + batched fighter) must spawn ship_crash wreck sequences")
+		return
+	var cap_crash: Dictionary = crashes[0]
+	var cap_node := cap_crash["node"] as Node3D
+	var cap_pivot := cap_crash["pivot"] as Node3D
+	# Advance into mid-dive and verify the hull plummets & pitches nose-down
+	for _i in range(18):
+		world.sync_3d_entities(selected, 0.03, 1)
+	if cap_node.position.y >= start_altitude - 0.5 or absf(cap_pivot.rotation.z) < 0.15:
+		failures.append("Dying ship did not nosedive downward out of flight posture")
+		return
+	# Advance past ground impact into crashed wreckage stage and verify ground resting altitude + scorch crater
+	for _j in range(30):
+		world.sync_3d_entities(selected, 0.04, 1)
+	var ground_y: float = sim.get_elevation_at(Vector2(cap_node.position.x, cap_node.position.z))
+	var has_scorch: bool = world.active_fx.any(func(fx): return str(fx.get("kind", "")) == "scorch")
+	if not bool(cap_crash.get("crashed", false)) or cap_node.position.y > ground_y + 0.5 or not has_scorch:
+		failures.append("Crashed ship did not slam onto ground elevation and leave a scorch crater")
+		return
+	# Advance past smolder cleanup and verify zero lingering ship_crash FX
+	for _k in range(95):
+		world.sync_3d_entities(selected, 0.05, 1)
+	if world.active_fx.any(func(fx): return str(fx.get("kind", "")) == "ship_crash"):
+		failures.append("Smoldering ship wreck did not clean up after finishing")

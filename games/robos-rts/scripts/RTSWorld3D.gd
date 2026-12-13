@@ -71,6 +71,16 @@ var _mineral_spark_rng := RandomNumberGenerator.new()
 var _mineral_spark_batch: MultiMeshInstance3D
 var _mineral_spark_mesh: BoxMesh
 var _mineral_spark_mat: StandardMaterial3D
+var _wreck_char_dark: StandardMaterial3D
+var _wreck_char_ash: StandardMaterial3D
+var _wreck_ember_breach: StandardMaterial3D
+var _wreck_bio_char: StandardMaterial3D
+var _wreck_bio_ichor: StandardMaterial3D
+var _wreck_fire_mesh: SphereMesh
+var _wreck_fire_outer_mat: StandardMaterial3D
+var _wreck_fire_core_mat: StandardMaterial3D
+var _wreck_bio_fire_mat: StandardMaterial3D
+var _wreck_smoke_mat: StandardMaterial3D
 var _flight_fx_last_tick := -1
 var _flight_fx_subtick := 0.0
 var _sentry_dart_mesh: CapsuleMesh
@@ -2560,6 +2570,8 @@ func _update_fx(delta: float) -> void:
 				fx["node"].position = (fx["origin"] as Vector3) + (fx["drift"] as Vector3) * t
 				fx["mat"].albedo_color = Color(col.r, col.g, col.b, (1.0 - t) * col.a)
 				fx["node"].scale = Vector3.ONE * (float(fx.get("base_scale", 1.0)) * lerpf(1.0, 1.12, t))
+			"ship_crash":
+				_update_ship_crash(fx, t)
 
 func _weapon_color(owner_id: int, is_splash: bool) -> Color:
 	var pcol: Color = RTSData.get_player_color(owner_id)
@@ -3550,6 +3562,8 @@ func _on_unit_destroyed(dead: Dictionary) -> void:
 		"aliens": col = Color(0.5, 0.9, 1.0, 0.9)
 		"neutral": col = Color(0.78, 0.7, 0.62, 0.8)
 	if not _skip_transient_fx():
+		if airborne and dead.unit_type not in ["point_defense_drone", "farsight_wisp", "rift_nova"] and _spawn_ship_crash(dead, base, ground, rad, col):
+			return
 		_keep_robotics_death_animation(dead.tag)
 		_spawn_burst(base + Vector3(0, rad * 0.8, 0), col, rad * (1.2 if dead["is_structure"] else 0.9), 0.55, 2.8)
 		if dead["is_structure"]:
@@ -3557,6 +3571,446 @@ func _on_unit_destroyed(dead: Dictionary) -> void:
 			_spawn_burst(base + Vector3(0, rad * 1.55, 0), DESTRUCTION_SMOKE, rad * 0.6, 1.2, 2.7)
 	if dead["unit_type"] != "shale_barrier" and not airborne:
 		_spawn_scorch(base, rad * (1.1 if dead["is_structure"] else 0.8))
+
+func _ensure_ship_wreck_materials() -> void:
+	if _wreck_char_dark != null:
+		return
+	_wreck_char_dark = StandardMaterial3D.new()
+	_wreck_char_dark.albedo_color = Color("#1d2024")
+	_wreck_char_dark.metallic = 0.18
+	_wreck_char_dark.roughness = 0.88
+
+	_wreck_char_ash = StandardMaterial3D.new()
+	_wreck_char_ash.albedo_color = Color("#32373d")
+	_wreck_char_ash.metallic = 0.22
+	_wreck_char_ash.roughness = 0.80
+
+	_wreck_ember_breach = StandardMaterial3D.new()
+	_wreck_ember_breach.albedo_color = Color("#261510")
+	_wreck_ember_breach.roughness = 0.82
+	_wreck_ember_breach.emission_enabled = true
+	_wreck_ember_breach.emission = Color("#c2410c")
+	_wreck_ember_breach.emission_energy_multiplier = 0.34
+
+	_wreck_bio_char = StandardMaterial3D.new()
+	_wreck_bio_char.albedo_color = Color("#1c2017")
+	_wreck_bio_char.roughness = 0.90
+
+	_wreck_bio_ichor = StandardMaterial3D.new()
+	_wreck_bio_ichor.albedo_color = Color("#2c3e12")
+	_wreck_bio_ichor.roughness = 0.75
+	_wreck_bio_ichor.emission_enabled = true
+	_wreck_bio_ichor.emission = Color("#65a30d")
+	_wreck_bio_ichor.emission_energy_multiplier = 0.35
+
+	_wreck_fire_mesh = SphereMesh.new()
+	_wreck_fire_mesh.radius = 1.0
+	_wreck_fire_mesh.height = 2.0
+	_wreck_fire_mesh.radial_segments = 10
+	_wreck_fire_mesh.rings = 5
+
+	_wreck_fire_outer_mat = _fx_mat(Color(1.0, 0.44, 0.06, 0.88))
+	_wreck_fire_core_mat = _fx_mat(Color(1.0, 0.84, 0.24, 0.94))
+	_wreck_bio_fire_mat = _fx_mat(Color(0.58, 0.94, 0.14, 0.86))
+	_wreck_smoke_mat = _fx_mat(Color(0.19, 0.18, 0.18, 0.72))
+
+func _prepare_crashed_ship_hull(wreck_model: Node3D, is_bio: bool, seed_val: int) -> void:
+	_ensure_ship_wreck_materials()
+	# 1. Stop any idle/hover/death AnimationPlayer so the dying ship never keeps hovering upright
+	for ap_node in wreck_model.find_children("*", "AnimationPlayer", true, false):
+		var ap := ap_node as AnimationPlayer
+		if ap:
+			ap.stop()
+	# 2. Cut engine plumes, shields, selection rings, and active thrusters; char all hull surfaces dark
+	for overlay_name in ["SelectionRing", "ShieldBubble", "TransitRing", "ReentryPlume", "PowerMast", "FlightThrusters"]:
+		var ov := wreck_model.find_child(overlay_name, true, false) as Node3D
+		if ov:
+			ov.hide()
+	var part_idx := 0
+	for mi_node in wreck_model.find_children("*", "MeshInstance3D", true, false):
+		var mi := mi_node as MeshInstance3D
+		if mi == null:
+			continue
+		var n := mi.name.to_lower()
+		var pn := mi.get_parent().name.to_lower() if mi.get_parent() != null else ""
+		if ("plume" in n or "plume" in pn or "thruster" in n or "reentry" in n
+				or "selectionring" in n or "shieldbubble" in n or "transitring" in n
+				or "halo" in n or "portal" in n):
+			mi.hide()
+			continue
+		var bucket := posmod(part_idx + seed_val, 7)
+		part_idx += 1
+		var span := mi.mesh.get_aabb().size.length() if mi.mesh != null else 1.0
+		if is_bio:
+			mi.material_override = _wreck_bio_ichor if (bucket == 0 and span < 1.8) else _wreck_bio_char
+		else:
+			if bucket == 0 and span < 1.7:
+				mi.material_override = _wreck_ember_breach
+			elif bucket <= 2:
+				mi.material_override = _wreck_char_ash
+			else:
+				mi.material_override = _wreck_char_dark
+	# 3. Buckle wings, sponsons, and turret assemblies askew so the hull looks structurally broken
+	var sub_idx := 0
+	for child in wreck_model.find_children("*", "Node3D", true, false):
+		var cn := child as Node3D
+		if cn == null or cn is MeshInstance3D:
+			continue
+		var cname := cn.name.to_lower()
+		if ("wing" in cname or "hammerhead" in cname or "outrigger" in cname
+				or "battery" in cname or "turret" in cname or "shard" in cname):
+			var sgn := -1.0 if posmod(sub_idx + seed_val, 2) == 0 else 1.0
+			cn.rotation_degrees += Vector3(sgn * 17.0, sgn * -10.0, -13.0)
+			sub_idx += 1
+
+func _spawn_ship_crash(dead: Dictionary, base: Vector3, start_ground: float, rad: float, burst_col: Color) -> bool:
+	if active_fx.size() >= MAX_ACTIVE_FX:
+		return false
+	var tag := int(dead.get("tag", 0))
+	var utype := str(dead.get("unit_type", ""))
+	var is_bio := str(dead.get("faction", "humans")) == "monsters"
+	var is_capital := rad >= 2.6 or utype in ["dreadnought", "flagship_starfall", "crownspire", "fleet_carrier", "horizon_lancer"]
+	var facing_rad := float(dead.get("facing", 0.0))
+
+	# Mid-air fatal hull breach explosion + flak smoke at the exact kill altitude
+	var air_blast_r := clampf(rad * 0.55, 0.55, 1.45)
+	_spawn_burst(base + Vector3(0.0, 0.35, 0.0), Color(1.0, 0.62, 0.18, 0.94) if not is_bio else burst_col, air_blast_r, 0.38, 2.2, Vector3.ZERO, not is_bio)
+	_spawn_burst(base + Vector3(0.0, 0.55, 0.0), Color(0.14, 0.13, 0.12, 0.72), air_blast_r * 0.85, 0.75, 2.1, Vector3(0.0, 1.35, 0.0))
+
+	if active_fx.size() >= MAX_ACTIVE_FX:
+		return false
+
+	var crash_root := Node3D.new()
+	crash_root.name = "ShipCrash_%d" % tag
+	var wreck_pivot := Node3D.new()
+	wreck_pivot.name = "WreckPivot"
+	crash_root.add_child(wreck_pivot)
+
+	var existing := unit_nodes.get(tag) as Node3D
+	var wreck_model: Node3D = null
+	if existing != null and existing.visible and not existing.has_meta("mesh_batch"):
+		unit_nodes.erase(tag)
+		_last_pos.erase(tag)
+		_howitzer_transforms.erase(tag)
+		_vaelis_motions.erase(tag)
+		_borer_motions.erase(tag)
+		existing.reparent(wreck_pivot, false)
+		existing.position = Vector3.ZERO
+		existing.rotation = Vector3.ZERO
+		wreck_model = existing
+	else:
+		var m_owner := int(dead.get("disguise_owner", dead.get("owner", 1)))
+		wreck_model = Models.build(SimEngine.unit_model_type(dead), m_owner)
+		var m_scale := 1.0 if bool(dead.get("is_structure", false)) else SimEngine.mobile_unit_scale
+		wreck_model.scale = Vector3.ONE * m_scale
+		wreck_pivot.add_child(wreck_model)
+
+	# Rest StarfallHull lower to its origin so its central spine & hammerhead bow hug the crash crater
+	var sf_hull := wreck_model.find_child("StarfallHull", true, false) as Node3D
+	if sf_hull:
+		sf_hull.position.y = 0.34
+
+	_prepare_crashed_ship_hull(wreck_model, is_bio, tag)
+
+	# Compute unrotated central belly clearance so the fuselage slams directly onto the terrain
+	# (never floating high on a wingtip and never burying a fighter hull underground)
+	var roll_sign := -1.0 if posmod(tag, 2) == 0 else 1.0
+	var settle_pitch := deg_to_rad(8.5 if is_capital else 13.0)
+	var settle_bank := deg_to_rad(20.0 if is_capital else 25.0)
+	var min_belly_y := INF
+	var max_belly_y := -INF
+	for child in wreck_model.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi == null or not mi.visible or mi.mesh == null:
+			continue
+		var xf := mi.transform
+		var p_node := mi.get_parent() as Node3D
+		var vis := true
+		while p_node != null and p_node != wreck_pivot:
+			vis = vis and p_node.visible
+			xf = p_node.transform * xf
+			p_node = p_node.get_parent() as Node3D
+		if not vis:
+			continue
+		var part_aabb := xf * mi.get_aabb()
+		min_belly_y = minf(min_belly_y, part_aabb.position.y)
+		max_belly_y = maxf(max_belly_y, part_aabb.end.y)
+	if not is_finite(min_belly_y):
+		min_belly_y = -0.25
+		max_belly_y = 0.75
+	var hull_h := maxf(0.5, max_belly_y - min_belly_y)
+	var rest_offset_y := clampf(-min_belly_y - (0.08 if is_capital else -0.04), 0.06, 0.44)
+
+	# Attach lightweight persistent breach flames & smoke plumes inside crash_root (0 extra active_fx slots!)
+	var fire_rig := Node3D.new()
+	fire_rig.name = "WreckFires"
+	crash_root.add_child(fire_rig)
+	var fire_nodes: Array[MeshInstance3D] = []
+	var smoke_nodes: Array[MeshInstance3D] = []
+	var breach_spots := 2 if is_capital else 1
+	for b_i in range(breach_spots):
+		var outer_f := MeshInstance3D.new()
+		outer_f.mesh = _wreck_fire_mesh
+		outer_f.material_override = _wreck_bio_fire_mat if is_bio else _wreck_fire_outer_mat
+		outer_f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fire_rig.add_child(outer_f)
+		fire_nodes.append(outer_f)
+		if not is_bio:
+			var core_f := MeshInstance3D.new()
+			core_f.mesh = _wreck_fire_mesh
+			core_f.material_override = _wreck_fire_core_mat
+			core_f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			fire_rig.add_child(core_f)
+			fire_nodes.append(core_f)
+	for s_i in range(3 if is_capital else 2):
+		var smk := MeshInstance3D.new()
+		smk.mesh = _wreck_fire_mesh
+		smk.material_override = _wreck_smoke_mat
+		smk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fire_rig.add_child(smk)
+		smoke_nodes.append(smk)
+
+	# Blow 2-4 spinning charred hull fragments off into the air at breach moment
+	if not is_bio:
+		var frag_count := 4 if is_capital else 2
+		for f_i in range(frag_count):
+			if active_fx.size() + 1 >= MAX_ACTIVE_FX:
+				break
+			var fang := facing_rad + float(f_i) * (TAU / float(frag_count)) + 0.65
+			var frag := MeshInstance3D.new()
+			var fbox := BoxMesh.new()
+			var fs := clampf(rad * 0.18, 0.20, 0.62)
+			fbox.size = Vector3(fs * 1.4, fs * 0.26, fs * 0.82)
+			frag.mesh = fbox
+			frag.material_override = _wreck_char_dark if (f_i % 2 == 0) else _wreck_char_ash
+			frag.position = base + Vector3(cos(fang) * rad * 0.4, 0.3, sin(fang) * rad * 0.4)
+			frag.rotation = Vector3(float(f_i) * 0.7, -fang, 0.4)
+			fx_root.add_child(frag)
+			var f_ttl := 0.78
+			active_fx.append({
+				"node": frag, "kind": "tumble", "ttl": f_ttl * (0.55 if SimEngine.paused else 1.0), "max": f_ttl,
+				"col": Color.WHITE, "origin": frag.position,
+				"drift": Vector3(cos(fang) * (3.2 + rad * 0.65), -maxf(1.2, (base.y - start_ground) * 0.65), sin(fang) * (3.2 + rad * 0.65)),
+			})
+
+	var start_xz := Vector2(base.x, base.z)
+	var fwd_2d := Vector2.from_angle(facing_rad)
+	var side_2d := Vector2(-fwd_2d.y, fwd_2d.x)
+	var fall_h := maxf(1.6, base.y - start_ground)
+	var fwd_travel := clampf(fall_h * (0.52 if is_capital else 0.78), 2.4, 7.2)
+	var side_drift := clampf(rad * 0.60, 1.0, 2.4) * roll_sign
+	var map_min := Vector2(3.0, 3.0)
+	var map_max := Vector2(maxf(6.0, float(SimEngine.map_width) - 3.0), maxf(6.0, float(SimEngine.map_height) - 3.0))
+	var impact_xz := (start_xz + fwd_2d * fwd_travel + side_2d * side_drift).clamp(map_min, map_max)
+	var impact_ground_y := SimEngine.get_elevation_at(impact_xz)
+	var skid_dist := 2.1 if is_capital else 1.2
+	var skid_xz := (impact_xz + fwd_2d * skid_dist + side_2d * (0.35 * roll_sign)).clamp(map_min, map_max)
+	var skid_ground_y := SimEngine.get_elevation_at(skid_xz)
+
+	var fall_dur := clampf(0.54 + sqrt(fall_h) * 0.14 + (0.26 if is_capital else 0.0), 0.64, 1.25)
+	var wreck_dur := 3.40 if is_capital else (1.35 if is_bio else 2.65)
+	var total_dur := fall_dur + wreck_dur
+
+	crash_root.position = base
+	crash_root.rotation.y = -facing_rad
+	fx_root.add_child(crash_root)
+
+	var start_ttl := total_dur * (0.48 if SimEngine.paused else 1.0)
+	var fx_entry := {
+		"node": crash_root,
+		"pivot": wreck_pivot,
+		"fire_rig": fire_rig,
+		"fire_nodes": fire_nodes,
+		"smoke_nodes": smoke_nodes,
+		"kind": "ship_crash",
+		"ttl": start_ttl,
+		"max": total_dur,
+		"col": burst_col,
+		"is_bio": is_bio,
+		"is_capital": is_capital,
+		"rad": rad,
+		"hull_h": hull_h,
+		"roll_sign": roll_sign,
+		"settle_pitch": settle_pitch,
+		"settle_bank": settle_bank,
+		"rest_offset_y": rest_offset_y,
+		"start_yaw": -facing_rad,
+		"start_pos": base,
+		"start_xz": start_xz,
+		"impact_xz": impact_xz,
+		"impact_y": impact_ground_y,
+		"skid_xz": skid_xz,
+		"skid_y": skid_ground_y,
+		"fall_dur": fall_dur,
+		"wreck_dur": wreck_dur,
+		"crashed": false,
+		"mid_blast_done": false,
+		"next_smoke": 0.04,
+		"next_wreck_smoke": 0.12,
+	}
+	active_fx.append(fx_entry)
+	_update_ship_crash(fx_entry, 1.0 - start_ttl / total_dur)
+	return true
+
+func _update_ship_crash(fx: Dictionary, t: float) -> void:
+	var crash_root := fx.get("node") as Node3D
+	var pivot := fx.get("pivot") as Node3D
+	if crash_root == null or pivot == null or not is_instance_valid(crash_root):
+		return
+	var total_dur := float(fx["max"])
+	var elapsed := clampf(t * total_dur, 0.0, total_dur)
+	var fall_dur := float(fx["fall_dur"])
+	var wreck_dur := maxf(0.1, float(fx["wreck_dur"]))
+	var rad := float(fx["rad"])
+	var is_capital := bool(fx["is_capital"])
+	var is_bio := bool(fx["is_bio"])
+	var roll_sign := float(fx["roll_sign"])
+	var start_yaw := float(fx["start_yaw"])
+	var start_pos: Vector3 = fx["start_pos"]
+	var start_xz: Vector2 = fx["start_xz"]
+	var impact_xz: Vector2 = fx["impact_xz"]
+	var impact_y := float(fx["impact_y"])
+	var skid_xz: Vector2 = fx["skid_xz"]
+	var skid_y := float(fx["skid_y"])
+	var rest_offset_y := float(fx["rest_offset_y"])
+	var settle_pitch := float(fx["settle_pitch"])
+	var settle_bank := float(fx["settle_bank"])
+	var hull_h := float(fx["hull_h"])
+	var fire_rig := fx.get("fire_rig") as Node3D
+	var fire_nodes: Array = fx.get("fire_nodes", [])
+	var smoke_nodes: Array = fx.get("smoke_nodes", [])
+
+	var dive_pitch := deg_to_rad(36.0 if is_capital else 50.0)
+	var dive_bank := deg_to_rad(38.0 if is_capital else 96.0)
+	var yaw_spin := roll_sign * (0.38 if is_capital else 1.32)
+
+	# Keep WreckFires aligned in world-up coordinates regardless of crash_root yaw
+	if fire_rig != null:
+		fire_rig.rotation.y = -crash_root.rotation.y
+
+	# Stage 1: Flaming, smoking out-of-control nosedive from flight altitude to terrain
+	if elapsed < fall_dur:
+		var u := clampf(elapsed / maxf(0.05, fall_dur), 0.0, 1.0)
+		var xz := start_xz.lerp(impact_xz, u)
+		var y := lerpf(start_pos.y, impact_y + rest_offset_y + 0.14, u * u)
+		crash_root.position = Vector3(xz.x, y, xz.y)
+		crash_root.rotation.y = start_yaw + yaw_spin * u
+		if fire_rig != null:
+			fire_rig.rotation.y = -crash_root.rotation.y
+		var ease_rot := smoothstep(0.0, 0.88, u)
+		pivot.rotation = Vector3(roll_sign * dive_bank * u, 0.0, -dive_pitch * ease_rot)
+
+		var f_base := clampf(rad * 0.24, 0.22, 0.72)
+		for f_idx in range(fire_nodes.size()):
+			var fn := fire_nodes[f_idx] as MeshInstance3D
+			if fn == null:
+				continue
+			var pulse := 1.0 + 0.24 * sin(elapsed * 29.0 + float(f_idx) * 2.1)
+			var is_core := (not is_bio) and (f_idx % 2 == 1)
+			var spot_i := f_idx if is_bio else int(f_idx / 2)
+			var spot_off := Vector3(-0.35 + float(spot_i) * rad * 0.52, 0.32 + float(spot_i) * 0.18, float(spot_i) * -0.45)
+			fn.position = spot_off + (Vector3(0.0, 0.06, 0.0) if is_core else Vector3.ZERO)
+			var fs := f_base * (0.58 if is_core else 1.0) * pulse
+			fn.scale = Vector3(fs, fs * 1.35, fs)
+		for s_idx in range(smoke_nodes.size()):
+			var sn := smoke_nodes[s_idx] as MeshInstance3D
+			if sn == null:
+				continue
+			var trail_k := float(s_idx + 1)
+			sn.position = Vector3(-0.4 * trail_k, 0.55 * trail_k, -0.25 * trail_k)
+			var ss := f_base * (1.05 + 0.36 * trail_k)
+			sn.scale = Vector3(ss, ss * 0.92, ss)
+
+		if not SimEngine.paused:
+			if is_capital and not bool(fx["mid_blast_done"]) and u >= 0.46:
+				fx["mid_blast_done"] = true
+				_spawn_burst(crash_root.position + Vector3(0.0, 0.6, 0.0), Color(1.0, 0.54, 0.14, 0.92), clampf(rad * 0.42, 0.45, 1.15), 0.32, 2.0, Vector3.UP * 0.5, true)
+			if elapsed >= float(fx["next_smoke"]):
+				fx["next_smoke"] = elapsed + 0.065
+				var tail_pos := crash_root.position + Vector3(0.0, 0.35, 0.0)
+				_spawn_burst(tail_pos, Color(0.18, 0.17, 0.17, 0.72), clampf(rad * 0.28, 0.28, 0.78), 0.58, 2.1, Vector3(0.45, 1.45, -0.35))
+				var flame_col := Color(0.58, 0.90, 0.16, 0.84) if is_bio else Color(1.0, 0.48, 0.10, 0.88)
+				_spawn_burst(tail_pos, flame_col, clampf(rad * 0.20, 0.18, 0.55), 0.22, 1.75, Vector3.ZERO, not is_bio)
+		return
+
+	# Stage 2: Violent ground crash detonation, shockwave & scorch crater
+	if not bool(fx["crashed"]):
+		fx["crashed"] = true
+		var hit_3d := Vector3(impact_xz.x, impact_y, impact_xz.y)
+		var crater_3d := Vector3(skid_xz.x, skid_y, skid_xz.y)
+		_spawn_scorch(crater_3d, clampf(rad * 0.92, 1.05, 3.60))
+		if not _skip_transient_fx():
+			var fire_col := Color(0.62, 0.94, 0.18, 0.90) if is_bio else Color(1.0, 0.55, 0.12, 0.94)
+			var blast_r := clampf(rad * 0.58, 0.65, 1.55)
+			_spawn_burst(hit_3d + Vector3.UP * 0.45, fire_col, blast_r, 0.44, 2.35, Vector3.UP * 0.7, not is_bio)
+			_spawn_burst(hit_3d + Vector3.UP * 0.65, Color(0.18, 0.17, 0.16, 0.74), blast_r * 0.78, 1.05, 2.25, Vector3(0.75, 2.05, -0.55))
+			if not is_bio:
+				_spawn_psionic_ring(hit_3d + Vector3.UP * 0.12, Color(1.0, 0.42, 0.08, 0.76), rad * 0.36, rad * 0.56, 0.26, 2.05)
+				for e_i in range(4):
+					var e_ang := float(e_i) * (TAU / 4.0) + start_yaw
+					_spawn_burst(hit_3d + Vector3.UP * 0.30, Color(1.0, 0.48, 0.10, 0.88), clampf(rad * 0.15, 0.16, 0.34), 0.38, 0.45,
+						Vector3(cos(e_ang) * (2.6 + rad * 0.55), 1.3 + float(e_i % 2) * 0.6, sin(e_ang) * (2.6 + rad * 0.55)), true)
+
+	# Stage 3: Ground dirt skid + full broken fuselage resting crooked & burning on the terrain
+	var w_age := elapsed - fall_dur
+	var w_u := clampf(w_age / wreck_dur, 0.0, 1.0)
+	var skid_u := smoothstep(0.0, 0.18, w_u)
+	var cur_xz := impact_xz.lerp(skid_xz, skid_u)
+	var cur_ground_y := lerpf(impact_y, skid_y, skid_u)
+	var sink_u := smoothstep(0.82, 1.0, w_u)
+	var rest_y := lerpf(rest_offset_y + 0.14, rest_offset_y, skid_u)
+
+	crash_root.position = Vector3(cur_xz.x, cur_ground_y + rest_y - sink_u * (hull_h * 0.85 + 0.45), cur_xz.y)
+	crash_root.rotation.y = start_yaw + yaw_spin + roll_sign * 0.18 * skid_u
+	if fire_rig != null:
+		fire_rig.rotation.y = -crash_root.rotation.y
+	pivot.rotation = Vector3(
+		roll_sign * lerpf(fmod(dive_bank, TAU), settle_bank, skid_u),
+		0.0,
+		-lerpf(dive_pitch, settle_pitch, skid_u)
+	)
+	pivot.scale = Vector3.ONE * lerpf(1.0, 0.80, sink_u)
+
+	var burn_fade := 1.0 - smoothstep(0.68, 0.96, w_u)
+	var wf_base := clampf(rad * 0.21, 0.20, 0.64) * burn_fade
+	var deck_y := clampf(hull_h * 0.36, 0.22, 0.95) - rest_offset_y * 0.15
+	for f_idx in range(fire_nodes.size()):
+		var fn := fire_nodes[f_idx] as MeshInstance3D
+		if fn == null:
+			continue
+		fn.visible = burn_fade > 0.03
+		var flicker := 1.0 + 0.26 * sin(elapsed * 24.0 + float(f_idx) * 2.3)
+		var is_core := (not is_bio) and (f_idx % 2 == 1)
+		var spot_i := f_idx if is_bio else int(f_idx / 2)
+		var spot_pos := Vector3(
+			(-0.25 + float(spot_i) * 0.72) * clampf(rad * 0.65, 0.5, 2.4),
+			deck_y + float(spot_i) * 0.16 + (0.07 if is_core else 0.0),
+			(-0.18 + float(spot_i) * 0.54) * clampf(rad * 0.45, 0.4, 1.6)
+		)
+		fn.position = spot_pos
+		var fs := wf_base * (0.56 if is_core else 1.0) * flicker
+		fn.scale = Vector3(fs, fs * 1.45, fs)
+	for s_idx in range(smoke_nodes.size()):
+		var sn := smoke_nodes[s_idx] as MeshInstance3D
+		if sn == null:
+			continue
+		sn.visible = burn_fade > 0.03
+		var cyc := fmod(w_age * 0.75 + float(s_idx) * 0.34, 1.0)
+		var rise := 0.45 + cyc * (1.8 + clampf(rad * 0.35, 0.4, 1.5))
+		sn.position = Vector3(0.75 * cyc, deck_y + rise, -0.55 * cyc)
+		var ss := wf_base * (0.95 + cyc * 1.45) * sin(clampf(cyc, 0.05, 0.95) * PI)
+		sn.scale = Vector3(ss * 1.15, ss * 0.92, ss * 1.15)
+
+	if not SimEngine.paused and w_u < 0.82 and w_age >= float(fx["next_wreck_smoke"]):
+		fx["next_wreck_smoke"] = w_age + (0.22 if is_capital else 0.28)
+		var smoke_origin := crash_root.position + Vector3(
+			sin(w_age * 7.3) * rad * 0.28,
+			maxf(0.32, hull_h * 0.38),
+			cos(w_age * 5.9) * rad * 0.28
+		)
+		_spawn_burst(smoke_origin, Color(0.20, 0.19, 0.19, 0.66), clampf(rad * 0.26, 0.24, 0.68), 0.95, 2.25, Vector3(0.95, 2.05, -0.65))
+		if not is_bio:
+			_spawn_burst(smoke_origin + Vector3(0.0, 0.12, 0.0), Color(1.0, 0.52, 0.12, 0.86), clampf(rad * 0.14, 0.13, 0.30), 0.22, 1.5, Vector3(0.0, 0.85, 0.0), true)
 
 func _keep_robotics_death_animation(tag: int) -> void:
 	var model: Node3D = unit_nodes.get(tag)
