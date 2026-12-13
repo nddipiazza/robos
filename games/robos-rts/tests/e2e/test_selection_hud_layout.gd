@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Campaign = preload("res://scripts/engine/RTSCampaign.gd")
+const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
 var failures: Array[String] = []
 
 func _initialize() -> void:
@@ -78,9 +79,61 @@ func _run() -> void:
 				_check(hud.records.any(func(record): return record.label.begins_with("Cloaked expedition")), context + " retains the hero description")
 			if fixture.name in ["neral", "neral_statuses", "muster_hall"]:
 				root.get_texture().get_image().save_png(output.path_join("%s-%dx%d.png" % [fixture.name, resolution.x, resolution.y]))
+	await _check_combat_upgrades(sim, battle, hud)
 	await _check_coop_partner_progress(sim, battle, hud)
 	print("Selection HUD layout: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _check_combat_upgrades(sim: Node, battle: Node, hud: Node) -> void:
+	sim.load_scenario_dict({"ruleset": LadderRules.ID, "paused": true, "decor": false, "map": {"width": 100, "height": 80}})
+	var breacher: Dictionary = sim.spawn_unit("breacher", 1, Vector2(35, 40))
+	var atlas: Dictionary = sim.spawn_unit("atlas_walker", 1, Vector2(40, 40))
+	var workshop: Dictionary = sim.spawn_unit("workshop", 1, Vector2(50, 40))
+	battle._select_tags([breacher.tag])
+	await process_frame
+	await RenderingServer.frame_post_draw
+	_check(hud.records.any(func(record): return record.label == "Attack · Lv 0"), "Unupgraded attack shows level zero")
+	_check(hud.records.any(func(record): return record.label == "10 +0"), "Unupgraded attack shows its base damage")
+	var upgrades: Dictionary = sim.players[1].upgrades
+	upgrades.merge({"infantry_weapons": 2, "infantry_armor": 3, "vehicle_weapons": 1, "vehicle_plating": 2,
+		"reinforced_structure_armor": 1}, true)
+	var cases := [
+		{"unit": breacher, "labels": ["Attack · Lv 2", "10 +2", "Armor · Lv 3", "1 +3", "Breach Charges +12 vs Armored"]},
+		{"unit": atlas, "labels": ["Attack · Lv 1", "(30 +3) ×2", "Armor · Lv 2", "1 +2", "Air attack · Lv 1 (6 +1) ×4"]},
+		{"unit": workshop, "labels": ["Armor · Lv 1", "%d +2" % int(workshop.armor)]},
+	]
+	for fixture in cases:
+		battle._select_tags([fixture.unit.tag])
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var labels: Array = hud.records.map(func(record): return record.label)
+		for label in fixture.labels:
+			_check(labels.has(label), "%s displays %s" % [fixture.unit.name, label])
+	battle._select_tags([breacher.tag, atlas.tag])
+	for cell in hud.selection_cells():
+		if cell.tag == breacher.tag:
+			battle.hover_override = cell.rect.get_center()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	_check(hud.tooltip_records.has("Attack · Lv 2   10 +2") and hud.tooltip_records.has("Armor · Lv 3   1 +3"),
+		"Hovering a portrait in a group shows that unit's attack and armor")
+	battle.hover_override = null
+	var coop := root.get_node("RTSCoop")
+	var commanders := {"1": {"commander_id": "marshal_vale"}, "2": {"commander_id": "hierarch_neral"}}
+	var started: bool = coop.start_match("medium", 0, 501, false, commanders)
+	_check(started, "Start Vale co-op for the armor refit readout")
+	if not started:
+		return
+	sim.paused = true
+	sim.players[1].upgrades.merge({"armor": 1, "torch_suit": 1, "weapons": 2}, true)
+	var torchguard: Dictionary = sim.spawn_unit("torchguard", 1, Vector2(190, 265))
+	battle._select_tags([torchguard.tag])
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var labels: Array = hud.records.map(func(record): return record.label)
+	_check(labels.has("Armor · Lv 1") and labels.has("3 +3"), "Torchguard armor separates regular research and the Tech Lab refit from its base")
+	_check(labels.has("Attack · Lv 2") and labels.has("8 +2"), "Co-op Torchguard shows its damage per attack")
+	coop.leave()
 
 func _check_coop_partner_progress(sim: Node, battle: Node, hud: Node) -> void:
 	var scenario: Dictionary = sim.load_scenario_file("lantern-vault-ravine")

@@ -6792,6 +6792,9 @@ func _begin_attack_on(u: Dictionary, target: Dictionary) -> void:
 	u["attack_windup_duration"] = float(wpn.get("damage_point", 0.08)) / atk_speed_mult
 	u["attack_state_timer"] = u["attack_windup_duration"]
 
+func weapon_hit_count(unit: Dictionary, weapon: Dictionary) -> int:
+	return int(weapon.get("attacks", 1)) if ladder_rules or unit.unit_type == "ridge_scout" or unit.has("campaign_weapon") else 1
+
 func _weapon_period(unit: Dictionary, weapon: Dictionary) -> float:
 	var period := float(weapon.get("period", 0.8))
 	if ladder_rules and unit.unit_type not in ["dreadnought", "crownspire", "pursuit_fighter"] and not weapon.get("carrier_launch", false):
@@ -6847,7 +6850,7 @@ func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary, shoot
 	if shooter.unit_type in ["cinder_runner", "cinder_guard"] and players[shooter.owner].upgrades.get("infernal_catalyst", 0):
 		bonus_dict = bonus_dict.duplicate()
 		bonus_dict["Light"] = float(bonus_dict.get("Light", 0.0)) + (5.0 if shooter.unit_type == "cinder_runner" else 12.0)
-	var attacks := int(wpn.get("attacks", 1)) if ladder_rules or shooter.unit_type == "ridge_scout" or shooter.has("campaign_weapon") else 1
+	var attacks := weapon_hit_count(shooter, wpn)
 	if shooter.unit_type == "sentry_turret":
 		_launch_sentry_volley(attacker, primary_target, wpn, base_dmg, bonus_dict, attacks)
 		return true
@@ -10908,6 +10911,7 @@ func _change_mobile_form(unit: Dictionary, next: String) -> void:
 	unit.hp = unit.max_hp * health_ratio
 	unit.radius = unit_footprint_radius(definition)
 	unit.armor = float(definition.get("armor", 0.0))
+	unit.erase("armor_refit_bonus")
 	if campaign != null:
 		campaign.apply_refits(unit)
 	unit.living_ground_speed_bonus = float(definition.get("living_ground_speed_bonus", 0.0))
@@ -11049,7 +11053,7 @@ func _enqueue_unit_production(structure: Dictionary, unit_type: String, larva_ta
 	_recompute_supplies()
 	return true
 
-func unit_upgrade_level(unit: Dictionary, upgrade: String) -> int:
+func unit_upgrade_level(unit: Dictionary, upgrade: String, include_armor_bonuses: bool = true) -> int:
 	var campaign_bonus := int(unit.get("campaign_" + upgrade, 0)) if campaign != null and unit.owner == 2 else 0
 	var upgrades: Dictionary = players.get(unit.get("neural_original_owner", unit.owner), {}).get("upgrades", {})
 	var airborne: bool = unit.flight_height > 0.0 and not unit.has("gravity_lifted_by")
@@ -11059,7 +11063,7 @@ func unit_upgrade_level(unit: Dictionary, upgrade: String) -> int:
 		return int(upgrades.get(upgrade, 0)) if not unit.is_structure and unit.unit_type != "seer_neral" else 0
 	if ladder_rules and unit.faction == RTSData.FACTION_HUMANS:
 		if unit.is_structure:
-			return 2 if upgrade == "armor" and upgrades.get("reinforced_structure_armor", 0) else 0
+			return (2 if include_armor_bonuses else 1) if upgrade == "armor" and upgrades.get("reinforced_structure_armor", 0) else 0
 		if upgrade == "shields":
 			return 0
 		if unit.unit_type == "pioneer":
@@ -11086,7 +11090,7 @@ func unit_upgrade_level(unit: Dictionary, upgrade: String) -> int:
 			return int(upgrades.get(LadderRules.BROOD_WEAPON_UPGRADE.get(unit.unit_type, ""), 0))
 		if upgrade == "armor" and (unit.is_worker or LadderRules.BROOD_WEAPON_UPGRADE.has(unit.unit_type)
 				or unit.unit_type in ["locust_flying", "locust_brooder", "mireweaver"]):
-			var plating := LadderRules.BULWARK_PLATING_ARMOR if _is_frenzied(unit) and upgrades.get("chitinous_plating", 0) else 0
+			var plating := LadderRules.BULWARK_PLATING_ARMOR if include_armor_bonuses and _is_frenzied(unit) and upgrades.get("chitinous_plating", 0) else 0
 			return int(upgrades.get("brood_carapace", 0)) + plating
 		return 0
 	if upgrade == "shields":

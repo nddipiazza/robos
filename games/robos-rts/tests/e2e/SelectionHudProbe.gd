@@ -2,6 +2,8 @@ extends "res://scripts/RTSHud.gd"
 
 # Capture the actual font and bar geometry emitted by the rendered HUD.
 var records: Array[Dictionary] = []
+var tooltip_records: Array[String] = []
+var inside_combat_tooltip := false
 var inside_selection := false
 var inside_bar := false
 
@@ -11,8 +13,16 @@ func _draw_single(unit: Dictionary) -> void:
 	super._draw_single(unit)
 	inside_selection = false
 
+func _draw_unit_combat_tooltip(unit: Dictionary, card: Rect2) -> void:
+	tooltip_records.clear()
+	inside_combat_tooltip = true
+	super._draw_unit_combat_tooltip(unit, card)
+	inside_combat_tooltip = false
+
 func _text(at: Vector2, value: String, size: int, color: Color = C_TEXT,
 		align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0) -> void:
+	if inside_combat_tooltip:
+		tooltip_records.append(value)
 	if inside_selection and not inside_bar and not value.is_empty():
 		var extent := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var left := at.x

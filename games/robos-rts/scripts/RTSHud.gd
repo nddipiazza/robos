@@ -1560,6 +1560,39 @@ func _draw_reactor_production(queue: Array, active_slots: int) -> void:
 func _is_coop_partner(owner: int) -> bool:
 	return SimEngine.is_coop() and main.local_player in [1, 2] and owner in [1, 2] and owner != main.local_player
 
+func _combat_number(value: float) -> String:
+	return ("%.2f" % value).rstrip("0").trim_suffix(".")
+
+func _combat_value(base: float, bonus: float, hits: int = 1) -> String:
+	var value := "%s +%s" % [_combat_number(base), _combat_number(bonus)]
+	return "(%s) ×%d" % [value, hits] if hits > 1 else value
+
+func _unit_combat_stats(unit: Dictionary, definition: Dictionary) -> Dictionary:
+	var weapon: Dictionary = {} if unit.unit_type == "field_bunker" else unit.get("campaign_weapon", definition.get("weapon", {}))
+	var damage_weapon := weapon
+	if weapon.get("carrier_launch", false):
+		damage_weapon = RTSData.get_unit_def("pursuit_fighter").weapon
+	damage_weapon = SimEngine._mercenary_weapon(unit, damage_weapon)
+	var weapon_level := SimEngine.unit_upgrade_level(unit, "weapons")
+	var armor_level := SimEngine.unit_upgrade_level(unit, "armor", false)
+	var armor_refit := float(unit.get("armor_refit_bonus", 0.0))
+	var armor_bonus := SimEngine.unit_upgrade_level(unit, "armor") + armor_refit
+	var damage := float(damage_weapon.get("damage", 0.0))
+	var damage_bonus := weapon_level * float(damage_weapon.get("damage_per_upgrade", 1.0))
+	var hits := SimEngine.weapon_hit_count(unit, damage_weapon)
+	var attack := ["Attack", "—"]
+	if not weapon.is_empty():
+		var label := "Fighter" if weapon.get("carrier_launch", false) else "Attack"
+		attack = ["%s · Lv %d" % [label, weapon_level], _combat_value(damage, damage_bonus, hits)]
+	var air_attack := ""
+	if definition.has("air_weapon") and not unit.has("campaign_weapon"):
+		var air := SimEngine._mercenary_weapon(unit, definition.air_weapon)
+		air_attack = "Air attack · Lv %d   %s" % [weapon_level, _combat_value(float(air.damage),
+			weapon_level * float(air.get("damage_per_upgrade", 1.0)), SimEngine.weapon_hit_count(unit, air))]
+	return {"weapon": weapon, "weapon_level": weapon_level, "attack": attack,
+		"armor": ["Armor · Lv %d" % armor_level, _combat_value(float(unit.armor) - armor_refit, armor_bonus)],
+		"air_attack": air_attack, "dps": (damage + damage_bonus) * hits / maxf(0.1, float(damage_weapon.get("period", 1.0)))}
+
 func _draw_single(u: Dictionary) -> void:
 	var sp: Rect2 = main.SEL_PANEL
 	var def := SimEngine.unit_definition_for(u.unit_type, u.owner)
@@ -1620,20 +1653,16 @@ func _draw_single(u: Dictionary) -> void:
 	by += 26.0
 
 	# Stats: two columns, labels muted, values bright
-	var wpn: Dictionary = {} if show_garrison else u.get("campaign_weapon", def.get("weapon", {}))
-	var col_a: Array = []
+	var combat := _unit_combat_stats(u, def)
+	var wpn: Dictionary = combat.weapon
+	var col_a: Array = [combat.attack, combat.armor]
 	var col_b: Array = []
 	if wpn.get("carrier_launch", false):
 		col_a.append(["Fighters", "%d / 8" % SimEngine.carrier_fighter_count(u)])
-		col_a.append(["Launch range", "%.1f" % SimEngine.weapon_range_against(u)])
+		col_b.append(["Range", "%.1f" % SimEngine.weapon_range_against(u)])
 	elif not wpn.is_empty():
-		var dmg := float(wpn.get("damage", 0)) + SimEngine.unit_upgrade_level(u, "weapons") * float(wpn.get("damage_per_upgrade", 1))
-		var atk := int(wpn.get("attacks", 1))
-		var dps := dmg * float(atk) / maxf(0.1, float(wpn.get("period", 1.0)))
-		col_a.append(["Damage", "%d" % int(dmg) if atk == 1 else "%d x %d" % [int(dmg), atk]])
-		col_b.append(["DPS", "%.1f" % dps])
+		col_b.append(["DPS", "%.1f" % combat.dps])
 		col_a.append(["Range", "%.1f" % SimEngine.weapon_range_against(u)])
-	col_a.append(["Armor", "%d" % (int(u["armor"]) + SimEngine.unit_upgrade_level(u, "armor"))])
 	if float(def.get("speed", 0.0)) > 0.0 or u.flight_height > 0.0:
 		if u.has("living_ground_speed_bonus"):
 			_speed_region = Rect2(x0 + 193.0, by - 11.0 + float(col_b.size()) * 27.0, 122.0, 28.0)
@@ -1643,7 +1672,9 @@ func _draw_single(u: Dictionary) -> void:
 	for i in range(col_a.size()):
 		var py := by + 8.0 + float(i) * 27.0
 		_text(Vector2(x0, py), str(col_a[i][0]), 15, C_MUTED)
-		_text(Vector2(x0 + 100.0, py), str(col_a[i][1]), 17, C_TEXT)
+		var value: String = col_a[i][1]
+		var size := clampi(floori(17.0 * 94.0 / maxf(94.0, _text_w(value, 17))), 12, 17)
+		_text(Vector2(x0 + 100.0, py), value, size, C_TEXT)
 	for i in range(col_b.size()):
 		var py2 := by + 8.0 + float(i) * 27.0
 		_text(Vector2(x0 + 200.0, py2), str(col_b[i][0]), 15, C_MUTED)
@@ -1826,7 +1857,7 @@ func _draw_single(u: Dictionary) -> void:
 		status.append("Surveillance  ·  Revealed" if u.is_immobile else "Mobile  ·  Cloaked")
 	var shield_armor := SimEngine.unit_upgrade_level(u, "shields")
 	if u.max_shields > 0.0 and shield_armor > 0:
-		status.append("Shield armor %d" % shield_armor)
+		status.append("Shield armor 0 +%d" % shield_armor)
 	if u.unit_type == "bastion_walker" and int(u.get("bastion_barrier_until", 0)) > SimEngine.tick:
 		status.append("Barrier %d" % ceili(float(u.get("bastion_barrier_hp", 0.0))))
 	if u.get("burrowed", false):
@@ -1903,11 +1934,16 @@ func _draw_single(u: Dictionary) -> void:
 	if not wpn.is_empty():
 		var weapon_label := str(wpn.get("name", ""))
 		var bonus: Dictionary = wpn.get("bonus", {})
+		var bonus_per_upgrade: Dictionary = wpn.get("bonus_per_upgrade", {})
 		for attribute in bonus:
-			weapon_label += "   +%d vs %s" % [int(bonus[attribute]), str(attribute)]
+			var amount := float(bonus[attribute]) + int(combat.weapon_level) * float(bonus_per_upgrade.get(attribute, 0.0))
+			weapon_label += "   +%s vs %s" % [_combat_number(amount), str(attribute)]
 		if float(wpn.get("splash_radius", 0.0)) > 0.0:
 			weapon_label += "   splash"
 		ry = _selection_text(weapon_label, rx, ry + 2.0, detail_width, detail_bottom, 14, C_MUTED)
+
+	if not combat.air_attack.is_empty():
+		ry = _selection_text(combat.air_attack, rx, ry + 2.0, detail_width, detail_bottom, 14, C_TEXT)
 
 	var blurb := str(def.get("blurb", ""))
 	if u.unit_type == "mireweaver" and u.has("campaign_weapon"):
@@ -2436,6 +2472,14 @@ func _draw_tooltip(mutator_badges: Array[Dictionary]) -> void:
 			_text(hr.position + Vector2(14, 72), "Mutating Carapace converts 30% of damage dealt into shields.", 13, C_MUTED)
 			_text(hr.position + Vector2(14, 90), "Auto-revives for free at your Brood Nest (60s) if slain.", 13, C_GOLD)
 			return
+	if main.selected_tags.size() > 1 and main.SEL_PANEL.has_point(hover):
+		for cell in selection_cells():
+			if not cell.rect.has_point(hover):
+				continue
+			var unit: Dictionary = SimEngine.units.get(cell.tag, {})
+			if not unit.is_empty():
+				_draw_unit_combat_tooltip(unit, cell.rect)
+				return
 	var hit: Dictionary = {}
 	for btn in main.get_card_buttons():
 		if btn["rect"].has_point(hover):
@@ -2516,6 +2560,18 @@ func _draw_tooltip(mutator_badges: Array[Dictionary]) -> void:
 	if str(hit["blocked"]) != "":
 		y += 28.0
 		_text(Vector2(r.position.x + 14, y), str(hit["blocked"]), 16, C_RED)
+
+func _draw_unit_combat_tooltip(unit: Dictionary, card: Rect2) -> void:
+	var stats := _unit_combat_stats(unit, SimEngine.unit_definition_for(unit.unit_type, unit.owner))
+	var width := 294.0
+	var height := 92.0 if stats.air_attack.is_empty() else 114.0
+	var rect := Rect2(minf(card.position.x, main.SEL_PANEL.end.x - width), main.SEL_PANEL.position.y - height - 8.0, width, height)
+	_frame(rect, 0.97)
+	_text(rect.position + Vector2(14, 25), _elided_text(unit.name, width - 28.0, 18), 18, C_GOLD)
+	_text(rect.position + Vector2(14, 51), "%s   %s" % stats.attack, 15)
+	_text(rect.position + Vector2(14, 74), "%s   %s" % stats.armor, 15)
+	if not stats.air_attack.is_empty():
+		_text(rect.position + Vector2(14, 96), stats.air_attack, 15)
 
 # ---------------------------------------------------------------------------
 # Help overlay

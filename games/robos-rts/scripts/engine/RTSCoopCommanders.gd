@@ -931,6 +931,7 @@ static func apply_vale_infantry_upgrade(unit: Dictionary, upgrade: String, newly
 			unit.hp += 25.0
 		"torch_suit":
 			unit.armor += 2.0
+			unit["armor_refit_bonus"] = float(unit.get("armor_refit_bonus", 0.0)) + 2.0
 
 static func _apply_optics_range_to_unit(u: Dictionary) -> void:
 	if bool(u.get("coop_optics_applied", false)):

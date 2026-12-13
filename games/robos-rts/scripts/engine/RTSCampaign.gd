@@ -560,7 +560,9 @@ func apply_refits(unit: Dictionary) -> void:
 	if health > 0.0:
 		unit.hp += health * unit.hp / unit.max_hp
 		unit.max_hp += health
-	unit.armor += armor
+	if not is_zero_approx(armor):
+		unit.armor += armor
+		unit["armor_refit_bonus"] = float(unit.get("armor_refit_bonus", 0.0)) + armor
 	unit["campaign_speed_multiplier"] = speed
 
 func allows_research(upgrade: String) -> bool:
