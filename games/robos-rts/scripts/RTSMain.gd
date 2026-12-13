@@ -1028,11 +1028,9 @@ func _close_worker_build_page() -> void:
 
 func _context_click(wpos: Vector2, shift: bool, screen: Vector2 = Vector2.INF) -> void:
 	if not pending_ability.is_empty():
-		var queue_after_build := shift and _repeating_target and pending_ability.begins_with("build_")
 		pending_ability = ""
 		_repeating_target = false
-		if not queue_after_build:
-			return
+		return
 	_close_worker_build_page()
 	_issue_smart_right_click(wpos, shift, screen)
 
@@ -1080,6 +1078,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_mouse_button(mb: InputEventMouseButton) -> void:
 	var mpos: Vector2 = mb.position
+	var placing_structure := mb.pressed and pending_ability.begins_with("build_")
+	var left := mb.button_index == MOUSE_BUTTON_LEFT
+	if placing_structure:
+		var bottom_hud := mpos.y >= HUD_TOP or IDLE_BTN.has_point(mpos) or ALL_ARMY_BTN.has_point(mpos) \
+			or HUD_TIMER_RECT.has_point(mpos) or HUD_APM_RECT.has_point(mpos)
+		if mb.button_index == MOUSE_BUTTON_RIGHT or (left and bottom_hud):
+			_close_worker_build_page()
+			return
 
 	if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
 		replay_scrub_dragging = false
@@ -1089,16 +1095,24 @@ func _on_mouse_button(mb: InputEventMouseButton) -> void:
 
 	if mb.pressed and hud and not hud_hidden:
 		if not RTSNetwork.watching_ai and not RTSCoop.watching_ai and FACTION_CARD.has_point(mpos):
-			if mb.button_index == MOUSE_BUTTON_LEFT:
+			if placing_structure and left:
+				_close_worker_build_page()
+			elif left:
 				technology_open = not technology_open
 			return
 		if technology_open and hud.technology_bounds.has_point(mpos):
+			if placing_structure and left:
+				_close_worker_build_page()
 			return
 		if mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and SimEngine.is_coop():
 			for badge in hud.coop_mutator_badges():
 				if badge.rect.has_point(mpos):
+					if placing_structure:
+						_close_worker_build_page()
 					return
-		if CoopCommanders.is_active(SimEngine) and _handle_coop_commander_hud_click(mpos, mb.button_index == MOUSE_BUTTON_LEFT):
+		if CoopCommanders.is_active(SimEngine) and _handle_coop_commander_hud_click(mpos, left and not placing_structure):
+			if placing_structure and left:
+				_close_worker_build_page()
 			return
 
 	if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
@@ -1809,6 +1823,7 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 		var sdef_id := str(RTSData.get_ability_def(abil).get("structure", abil.replace("build_", "")))
 		var placement := placement_for(sdef_id, wpos)
 		if not placement["ok"]:
+			_close_worker_build_page()
 			push_message(str(placement["reason"]), "error")
 			if RTSAudio:
 				RTSAudio.play_ui("ui_error")
@@ -1831,12 +1846,14 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 			if RTSAudio:
 				RTSAudio.play_ui("ui_build_place")
 			_spawn_marker(placement["pos"], "move")
-		elif builders.is_empty() and primary_type() == "forager":
-			push_message("Select a Forager without a structure order.", "warn")
 		else:
-			push_message("Could not place the %s here." % RTSData.get_unit_def(sdef_id).name, "error")
-			if RTSAudio:
-				RTSAudio.play_ui("ui_error")
+			_close_worker_build_page()
+			if builders.is_empty() and primary_type() == "forager":
+				push_message("Select a Forager without a structure order.", "warn")
+			else:
+				push_message("Could not place the %s here." % RTSData.get_unit_def(sdef_id).name, "error")
+				if RTSAudio:
+					RTSAudio.play_ui("ui_error")
 
 # Validates a structure placement for the local player and snaps aether taps to vents.
 func placement_for(structure_id: String, wpos: Vector2) -> Dictionary:

@@ -81,6 +81,10 @@ Feature: Workers keep the economy moving
     And the commander holds Shift
     And the commander Shift-places a building at (40, 22)
     And the commander Shift-places a building at (40, 22)
+    Then no placement is active
+    And "builder" has orders "build"
+    When the commander presses "B"
+    And the commander presses "S"
     And the commander Shift-places a building at (47, 22)
     And the commander Shift-places a building at (47, 29)
     Then "builder" has orders "build,build,build"
@@ -192,6 +196,9 @@ Feature: Workers keep the economy moving
     And the commander Shift-places a building at (39, 23)
     And the commander Shift-places a building at (46, 24)
     And the commander Shift-right-clicks at (47, 32)
+    Then no placement is active
+    And "builder" has orders "build,build"
+    When the commander Shift-right-clicks at (47, 32)
     And the commander releases Shift
     Then "builder" has orders "build,build,harvest"
     When the simulation advances 800 ticks

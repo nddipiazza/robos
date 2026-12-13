@@ -135,7 +135,8 @@ func _test_construction_in_fog(sim: Node) -> void:
 	battle.selected_tags.assign([builder.tag])
 	battle.pending_ability = "build_silo"
 	battle._execute_pending_ability_at(unknown, false)
-	check(builder.orders.is_empty(), "Clicking unexplored ground leaves the worker idle")
+	check(builder.orders.is_empty() and battle.pending_ability.is_empty(), "Clicking unexplored ground cancels placement and leaves the worker idle")
+	battle.pending_ability = "build_silo"
 	battle._execute_pending_ability_at(site, false)
 	check(not builder.orders.is_empty() and builder.orders[0].target_pos == site, "Clicking explored ground sends the Pioneer to the site")
 	sim.step_ticks(14 * sim.TICK_RATE)
@@ -162,8 +163,9 @@ func _test_town_hall_placement(sim: Node) -> void:
 		var preview: Dictionary = battle.placement_for("colony_hub", point)
 		check(not preview.ok and preview.reason.begins_with("Leave three tiles"),
 			"The preview explains why the Hub footprint is too close to the deposit")
+		battle.pending_ability = "build_colony_hub"
 		battle._execute_pending_ability_at(point, false)
-		check(not sim.issue_command([builder.tag], "build_colony_hub", point).ok and builder.orders.is_empty(),
+		check(not sim.issue_command([builder.tag], "build_colony_hub", point).ok and builder.orders.is_empty() and battle.pending_ability.is_empty(),
 			"Neither the build click nor a direct command queues a Hub inside the buffer")
 	check(sim.players[1].crystal == 1000, "Rejected Hub placements cost no crystal")
 	check(sim.can_place_structure("silo", mineral_site) and sim.can_place_structure("aether_tap", vent.pos),
@@ -174,6 +176,7 @@ func _test_town_hall_placement(sim: Node) -> void:
 
 	var clear_site := Vector2(53, 25)
 	check(battle.placement_for("colony_hub", clear_site).ok, "The preview accepts a Hub beyond the buffer")
+	battle.pending_ability = "build_colony_hub"
 	battle._execute_pending_ability_at(clear_site, false)
 	sim.step_ticks(sim.TICK_RATE)
 	check(sim.units.values().any(func(unit): return unit.unit_type == "colony_hub" and unit.pos == clear_site)

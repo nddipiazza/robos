@@ -327,6 +327,26 @@ func _test_cancel_input() -> void:
 		_send_input({"type": "mouse_button", "button": MOUSE_BUTTON_RIGHT, "x": mineral_screen.x, "y": mineral_screen.y, "pressed": pressed})
 	_check(worker.orders.map(func(order): return order.type) == ["build", "harvest"] and worker.orders.back().target_tag == mineral.tag,
 		"Right-clicking a mineral patch replaces the deferred Attack-Move")
+	var orders_before_cancel: Array = worker.orders.duplicate(true)
+	var placement_cancels := [
+		{"button": MOUSE_BUTTON_LEFT, "screen": mineral_screen, "shift": false, "label": "Invalid placement"},
+		{"button": MOUSE_BUTTON_RIGHT, "screen": mineral_screen, "shift": true, "label": "Shift-right click during repeated placement"},
+		{"button": MOUSE_BUTTON_RIGHT, "screen": battle.MINIMAP.get_center(), "shift": false, "label": "Minimap right click"},
+		{"button": MOUSE_BUTTON_LEFT, "screen": battle.MINIMAP.get_center(), "shift": false, "label": "Minimap left click"},
+		{"button": MOUSE_BUTTON_LEFT, "screen": battle.IDLE_BTN.get_center(), "shift": false, "label": "Idle worker button click"},
+	]
+	for click in placement_cancels:
+		battle.pending_ability = "build_silo"
+		battle._worker_build_page = "basic"
+		battle._repeating_target = click.shift
+		var focus_before: Vector2 = battle.world_3d.get_focus()
+		for pressed in [true, false]:
+			_send_input({"type": "mouse_button", "button": click.button, "x": click.screen.x, "y": click.screen.y,
+				"pressed": pressed, "shift": click.shift})
+		_check(battle.pending_ability.is_empty() and battle._worker_build_page.is_empty() and not battle._repeating_target
+			and worker.orders == orders_before_cancel and battle.selected_tags == [worker.tag]
+			and battle.world_3d.get_focus().is_equal_approx(focus_before),
+			str(click.label) + " only cancels placement")
 	var buttons: Array = battle.get_card_buttons().filter(func(button): return button.ability_id == "cancel_construction")
 	_check(buttons.size() == 1 and buttons[0].hotkey == "Esc" and buttons[0].blocked.is_empty(), "Building Pioneer has an enabled Cancel Construction (Esc) command-card button")
 	var old_grid: bool = battle.match_menu.grid_hotkeys
