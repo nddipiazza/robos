@@ -85,7 +85,7 @@ const PRODUCTION_EXIT_RETRY_TICKS := 8
 const MAX_UPGRADE_LEVEL := 3
 const HUB_ENERGY_MAX := 200.0
 const HUB_POWER_COST := 50.0
-const HUB_OPERATIONS_OFFER := {"crystal": 150, "aether": 50, "supply": 0, "time": 35.0, "requires": ["muster_hall"]}
+const LEGACY_HUB_OPERATIONS_OFFER := {"crystal": 150, "aether": 50, "supply": 0, "time": 35.0, "requires": ["muster_hall"]}
 const PROSPECTOR_LIFETIME_TICKS := 45 * TICK_RATE
 const TRANSPORT_PICKUP_RADIUS := 6.5
 const FIGHTER_TRANSITION_TICKS := TICK_RATE / 4
@@ -153,6 +153,7 @@ var network_clock := false
 var network_ai_events: Callable
 var replay_playing: bool = false
 var replay_nearest_rally_exit := false
+var replay_requires_hub_operations := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
 var _loading_scenario: bool = false
@@ -5070,14 +5071,18 @@ func _refund_structure(site: Dictionary, costs: Vector2i, fraction: float = CONS
 func _is_finished_silo(unit: Dictionary, owner_id: int) -> bool:
 	return not unit.is_empty() and unit.owner == owner_id and unit.unit_type in ["silo", "silo_retracted"] and unit.build_progress >= 1.0
 
+func _uses_legacy_hub_operations() -> bool:
+	return not ladder_rules and replay_playing and not replay_requires_hub_operations
+
 func can_use_hub_power(unit: Dictionary) -> bool:
 	return unit.unit_type == "colony_hub" and unit.build_progress >= 1.0 and unit.energy >= HUB_POWER_COST \
-		and (not ladder_rules or (unit.get("hub_operations", false) and unit.flight_height <= 0.0 and not unit.has("flight_transition")))
+		and (unit.get("hub_operations", false) or _uses_legacy_hub_operations()) \
+		and (not ladder_rules or (unit.flight_height <= 0.0 and not unit.has("flight_transition")))
 
 func hub_upgrade_offer(ability: String) -> Dictionary:
 	if ability == "fortify_hub":
 		return LadderRules.FORTIFICATION_OFFER if ladder_rules else {}
-	return LadderRules.OPERATIONS_OFFER if ladder_rules else HUB_OPERATIONS_OFFER
+	return LEGACY_HUB_OPERATIONS_OFFER if _uses_legacy_hub_operations() else LadderRules.OPERATIONS_OFFER
 
 func hub_upgrade_block_reason(hub: Dictionary, ability: String = "upgrade_hub") -> String:
 	if hub.unit_type != "colony_hub" or hub.build_progress < 1.0:

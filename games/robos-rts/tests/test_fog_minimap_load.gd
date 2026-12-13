@@ -138,6 +138,7 @@ func _load_battle() -> void:
 			sim.units.erase(unit.tag)
 		elif unit.id != "":
 			units_by_id[unit.id] = unit
+	units_by_id.hub["hub_operations"] = true
 	sim._rebuild_spatial_grid()
 	sim._recompute_supplies()
 	sim._refresh_vision()

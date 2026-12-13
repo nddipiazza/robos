@@ -152,6 +152,7 @@ func on_scenario_initialized(kind: String, source_data: Dictionary, extra_meta: 
 			"seed": SimEngine.rng_seed,
 			"rapid_fighter_switching": true,
 			"nearest_rally_exit": true,
+			"requires_hub_operations": true,
 		},
 		"summary": {},
 	}
@@ -743,6 +744,7 @@ func _reload_playback_scenario() -> Dictionary:
 	SimEngine.replay_playing = true
 	var setup: Dictionary = playback_header.get("setup", {})
 	SimEngine.replay_nearest_rally_exit = bool(setup.get("nearest_rally_exit", false))
+	SimEngine.replay_requires_hub_operations = bool(setup.get("requires_hub_operations", false))
 	var kind: String = str(setup.get("kind", playback_header.get("kind", "coop")))
 	var res: Dictionary = {"ok": false, "error": "Unsupported replay mode."}
 

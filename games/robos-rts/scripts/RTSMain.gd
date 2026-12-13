@@ -2408,7 +2408,7 @@ func _building_card_slots(unit_type: String, abilities: Array) -> Array:
 	if unit_type in LadderRules.MERIDIAN_MODULE_PRODUCERS:
 		bottom_row = ["attach_research_module", "attach_fabrication_module", null, null, "lift"]
 	elif unit_type == "colony_hub":
-		bottom_row = ["upgrade_hub", "fortify_hub", null, null, null]
+		bottom_row = ["upgrade_hub", "fortify_hub" if "fortify_hub" in abilities else "reinforce_supply", "recon_sweep", null, null]
 	else:
 		return abilities
 	if not bottom_row.any(func(ability): return ability in abilities):
@@ -2479,13 +2479,9 @@ func get_card_buttons() -> Array[Dictionary]:
 	elif pu.unit_type == "spore_seer" and pu.is_immobile:
 		abils = ["seer_mobile", "contaminate_production", "spawn_brood_mimic"]
 	elif pu.unit_type == "colony_hub":
-		abils = abils.duplicate()
-		if SimEngine.ladder_rules:
-			var unavailable := ["upgrade_hub", "fortify_hub", "load_hub_workers", "unload_hub_workers"] if pu.get("hub_operations", false) else [
-				"recon_sweep", "reinforce_supply", "deploy_prospector"]
-			abils = abils.filter(func(id): return id not in unavailable)
-		else:
-			abils.erase("upgrade_hub" if pu.get("hub_operations", false) else "deploy_prospector")
+		var unavailable := ["upgrade_hub", "fortify_hub", "load_hub_workers", "unload_hub_workers"] if pu.get("hub_operations", false) else [
+			"recon_sweep", "reinforce_supply", "deploy_prospector"]
+		abils = abils.filter(func(id): return id not in unavailable)
 		if CoopCommanders.has_commander(SimEngine, local_player, "marshal_vale") and CoopCommanders.seat_prestige(SimEngine, local_player) == 1:
 			abils.erase("deploy_prospector")
 	elif (SimEngine.ladder_rules or CoopCommanders.has_commander(SimEngine, local_player, "marshal_vale") or CoopCommanders.has_commander(SimEngine, local_player, "matriarch_vaelis")) and pu.unit_type == "brood_nest":

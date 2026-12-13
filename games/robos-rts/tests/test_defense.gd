@@ -23,6 +23,7 @@ func _run() -> void:
 func _test_detection() -> void:
 	sim.load_scenario_dict({"fog_of_war": true, "paused": true, "map": {"width": 96, "height": 64}})
 	var hub: Dictionary = sim.spawn_unit("colony_hub", 1, Vector2(16, 24))
+	hub["hub_operations"] = true
 	var rifle: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(27, 24))
 	var sentry: Dictionary = sim.spawn_unit("sentry_turret", 1, Vector2(31, 28), "", 0.1)
 	var scout: Dictionary = sim.spawn_unit("skirmisher", 3, Vector2(42, 24))

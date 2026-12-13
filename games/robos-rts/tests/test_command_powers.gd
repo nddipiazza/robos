@@ -19,6 +19,8 @@ func _run() -> void:
 	})
 	var hub: Dictionary = sim.spawn_unit("colony_hub", 1, Vector2(14, 20))
 	var backup: Dictionary = sim.spawn_unit("colony_hub", 1, Vector2(14, 44))
+	hub["hub_operations"] = true
+	backup["hub_operations"] = true
 	var silo: Dictionary = sim.spawn_unit("silo", 1, Vector2(24, 18))
 	var worker: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(39, 24))
 	var enemy: Dictionary = sim.spawn_unit("pioneer", 2, Vector2(53, 24))

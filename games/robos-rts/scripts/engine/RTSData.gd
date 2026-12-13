@@ -3243,7 +3243,7 @@ var abilities: Dictionary = {
 	"auto_repair": {"id": "auto_repair", "name": "Auto-Repair", "hotkey": "Q", "target": "none", "desc": "Toggle repairs for idle Pioneers. They spend crystal to repair nearby friendly machinery. Manual orders take priority."},
 	"recon_sweep": {"id": "recon_sweep", "name": "Recon Sweep", "hotkey": "E", "target": "point", "desc": "Spend 50 Hub energy to reveal an area, including high ground, for 10 seconds."},
 	"reinforce_supply": {"id": "reinforce_supply", "name": "Reinforce Supply", "hotkey": "D", "target": "unit", "desc": "Spend 50 Hub energy to add 8 supply to a completed friendly Provision Silo once."},
-	"upgrade_hub": {"id": "upgrade_hub", "name": "Upgrade Hub Operations", "hotkey": "B", "target": "none", "desc": "Upgrade this Colony Hub's field operations. Its energy and existing powers carry over."},
+	"upgrade_hub": {"id": "upgrade_hub", "name": "Upgrade Hub Operations", "hotkey": "B", "target": "none", "desc": "Unlock Recon Sweep, Reinforce Supply and Prospector drops at this Colony Hub."},
 	"fortify_hub": {"id": "fortify_hub", "name": "Fortify Colony Hub", "hotkey": "P", "target": "none",
 		"desc": "Convert this Hub into an armored command post with a ground defense cannon."},
 	"load_hub_workers": {"id": "load_hub_workers", "name": "Shelter Pioneers", "hotkey": "O", "target": "none",

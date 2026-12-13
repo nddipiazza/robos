@@ -43,6 +43,7 @@ func _run() -> void:
 	var units := {}
 	for unit in sim.units.values():
 		units[unit.id] = unit
+	units.hub["hub_operations"] = true
 	var gun: Dictionary = units.gun
 	var rifle: Dictionary = units.rifle
 	var cloak: Dictionary = units.cloak

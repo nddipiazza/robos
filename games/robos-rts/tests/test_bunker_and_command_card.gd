@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_command_card()
 	_test_left_selection_controls()
 	_test_structure_card_rows()
+	_test_hub_power_rows()
 	_test_rally_during_construction()
 	_test_group_research_modules()
 	_test_unit_ability_rows()
@@ -193,6 +194,40 @@ func _test_structure_card_rows() -> void:
 			_click_card(_card_button("upgrade_hub"))
 			_check(building.production_queue.any(func(job): return job.get("upgrade") == "hub_operations"),
 				"The bottom-row Hub Operations button starts the upgrade")
+	battle.match_menu.grid_hotkeys = old_grid
+	if temporary_menu:
+		battle.match_menu.free()
+		battle.match_menu = null
+
+func _test_hub_power_rows() -> void:
+	var temporary_menu := battle.match_menu == null
+	if temporary_menu:
+		battle.match_menu = battle.MatchMenu.new()
+	var old_grid: bool = battle.match_menu.grid_hotkeys
+	var bottom_y: float = battle.CARD_ORIGIN.y + 2 * (battle.CARD_BTN + battle.CARD_GAP)
+	for ruleset in ["", battle.LadderRules.ID]:
+		sim.load_scenario_dict({"ruleset": ruleset, "paused": true, "decor": false, "fog_of_war": true,
+			"map": {"width": 112, "height": 80}, "players": {"1": {"crystal": 150, "aether": 0}}})
+		var hub: Dictionary = sim.spawn_unit("colony_hub", 1, Vector2(24, 30))
+		sim.spawn_unit("muster_hall", 1, Vector2(40, 30))
+		battle.selected_tags.assign([hub.tag])
+		_check(_card_button("recon_sweep").is_empty() and _card_button("reinforce_supply").is_empty(),
+			"A basic Hub hides both powers")
+		var upgrade := _card_button("upgrade_hub")
+		_check(not upgrade.is_empty() and upgrade.blocked.is_empty() and upgrade.cost.crystal == 150 and upgrade.cost.aether == 0,
+			"The card offers Hub Operations for 150 crystal and no aether")
+		_click_card(upgrade)
+		_check(_card_button("recon_sweep").is_empty() and _card_button("reinforce_supply").is_empty(),
+			"Both powers stay hidden while the upgrade is queued")
+		sim.step_ticks(35 * sim.TICK_RATE)
+		for grid in [false, true]:
+			battle.match_menu.grid_hotkeys = grid
+			var sweep := _card_button("recon_sweep")
+			var supply := _card_button("reinforce_supply")
+			_check(not sweep.is_empty() and not supply.is_empty() and sweep.rect.position.y == bottom_y and supply.rect.position.y == bottom_y,
+				"The completed upgrade unlocks both powers on the bottom row")
+			if grid:
+				_check(sweep.get("hotkey") == "C" and supply.get("hotkey") == "X", "Grid hotkeys follow the bottom row")
 	battle.match_menu.grid_hotkeys = old_grid
 	if temporary_menu:
 		battle.match_menu.free()
