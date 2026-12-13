@@ -8737,6 +8737,11 @@ func _cast_scribe_feedback(caster: Dictionary, target: Dictionary) -> bool:
 	ability_triggered.emit(caster, "scribe_feedback", target.pos)
 	return true
 
+func emit_borer_blast_impact(source: Dictionary, blast: Dictionary) -> void:
+	ability_triggered.emit(source, "canticle_storm", blast.pos)
+	if blast.get("temple_target", false):
+		ability_triggered.emit(source, "borer_temple_impact", blast.pos)
+
 func pending_borer_blasts() -> Array:
 	if match_state.get("status", "") != "playing":
 		return []

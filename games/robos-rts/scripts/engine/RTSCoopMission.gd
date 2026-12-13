@@ -1022,7 +1022,7 @@ func _step_borer_blasts(sim, temple: Dictionary) -> void:
 			continue
 		var source: Dictionary = blast.source if boss.is_empty() else boss
 		if age == 0:
-			sim.ability_triggered.emit(source, "canticle_storm", blast.pos)
+			sim.emit_borer_blast_impact(source, blast)
 		var targets: Array = sim.query_units_in_radius(blast.pos, BORER_BLAST_RADIUS)
 		targets.sort_custom(func(a, b): return a.tag < b.tag)
 		for target in targets:
@@ -1039,6 +1039,7 @@ func _step_borer_blasts(sim, temple: Dictionary) -> void:
 		var target := _borer_blast_target(sim, boss, temple)
 		var starts: int = sim.tick + BORER_WARNING_SECONDS * sim.TICK_RATE
 		blasts.append({"pos": target.pos, "radius": BORER_BLAST_RADIUS, "starts": starts, "ends": starts + BORER_STORM_SECONDS * sim.TICK_RATE,
+			"temple_target": target.tag == temple.tag,
 			"source": {"tag": boss.tag, "owner": RAIDERS, "pos": boss.pos, "hp": 0.0, "unit_type": "vault_borer",
 				"damage_dealt": 0.0, "kills": 0, "coop_damage_multiplier": boss.coop_damage_multiplier,
 				"coop_objective_multiplier": boss.get("coop_objective_multiplier", 1.0)}})

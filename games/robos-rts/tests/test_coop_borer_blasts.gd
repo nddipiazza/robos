@@ -30,7 +30,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var first: Dictionary = warnings[0]
-	_check(first.pos == temple.pos and int(first.starts) - sim.tick == Mission.BORER_WARNING_SECONDS * sim.TICK_RATE,
+	_check(first.pos == temple.pos and first.get("temple_target", false) and int(first.starts) - sim.tick == Mission.BORER_WARNING_SECONDS * sim.TICK_RATE,
 		"The first blast gives the Lantern Temple a full warning")
 	_check(sim.active_borer_blasts().is_empty() and sim._active_weapon(boss).is_empty(), "The warning has no instant damage or ordinary weapon fire")
 	var battle: Node = load("res://scenes/RTSMain.tscn").instantiate()
@@ -38,14 +38,17 @@ func _run() -> void:
 	var markers: Array = battle._area_attack_warnings()
 	_check(markers.size() == 1 and markers[0].remaining == Mission.BORER_WARNING_SECONDS
 		and markers[0].radius == Mission.BORER_BLAST_RADIUS, "The battlefield shows the radius and countdown from the scheduled blast")
-	battle.free()
+	var world: Node3D = battle.world_3d
 	var snapshot: Dictionary = bytes_to_var(coop._pack_state().decompress_dynamic(32 * 1024 * 1024, FileAccess.COMPRESSION_DEFLATE))
 	_check(snapshot.match.borer_blasts == warnings, "The co-op snapshot carries the blast position and timing to both players")
 
 	var checkpoint: Dictionary = sim.capture_replay_checkpoint()
-	sim.step_ticks(int(first.starts) - sim.tick - 1)
-	_check(temple.hp == initial_temple_hp, "The temple takes no damage before impact")
-	sim.step_ticks(1)
+	if world:
+		_check_temple_projectile(sim, world, first, temple, initial_temple_hp)
+	else:
+		sim.step_ticks(int(first.starts) - sim.tick - 1)
+		_check(temple.hp == initial_temple_hp, "The temple takes no damage before impact")
+		sim.step_ticks(1)
 	_check(not sim.active_borer_blasts().is_empty() and temple.hp < initial_temple_hp, "The storm strikes the temple at the marked time")
 	var impact_digest := Wire.digest(sim)
 	sim.restore_replay_checkpoint(checkpoint)
@@ -67,7 +70,8 @@ func _run() -> void:
 	sim._apply_damage_to_target(attacker, boss, 10.0, {}, 1.0, true)
 	sim.step_ticks(1)
 	var retaliation: Dictionary = sim.pending_borer_blasts()[0]
-	_check(retaliation.pos == attacker.pos and retaliation.pos != idle.pos, "The next warning targets the actual attacker instead of a closer idle unit")
+	_check(retaliation.pos == attacker.pos and retaliation.pos != idle.pos and not retaliation.get("temple_target", false),
+		"Retaliation targets the actual attacker without launching a Temple projectile")
 	attacker.pos = spot + Vector2(24, 0)
 	var unit_health := [attacker.hp, ally_air.hp, building.hp, raider.hp + raider.shields]
 	sim.step_ticks(int(retaliation.starts) - sim.tick)
@@ -79,10 +83,18 @@ func _run() -> void:
 	_check(building.hp < building_after_impact, "The storm keeps dealing damage after the first pulse")
 	sim.step_ticks(int(boss.borer_blast_ready_tick) - sim.tick)
 	var next: Dictionary = sim.pending_borer_blasts()[0]
-	_check(next.pos == temple.pos, "The next blast returns to the temple once attacks stop")
+	_check(next.pos == temple.pos and next.get("temple_target", false), "The next blast returns to the temple once attacks stop")
+	if world:
+		world.set_focus(next.source.pos, 84.0)
+		world._sync_flight_fx(0.0)
+		_check(world._borer_projectile_nodes.any(func(node): return node.visible), "A later Temple attack launches another bolt")
 	sim._apply_damage_to_target(attacker, boss, 20000.0, {}, 1.0, true)
 	sim.step_ticks(1)
 	_check(sim.pending_borer_blasts().is_empty() and sim.match_state.borer_blasts.is_empty(), "Destroying a Borer cancels its pending warning")
+	if world:
+		world._sync_flight_fx(0.0)
+		_check(not world._borer_projectile_nodes.any(func(node): return node.visible), "Canceling a Borer attack hides its bolt")
+	battle.free()
 	_check_borer_targeting(sim, temple)
 
 	var recorded: Dictionary = replay.build_replay_payload()
@@ -94,6 +106,27 @@ func _run() -> void:
 	replay.stop_playback()
 	print("Vault Borer blast checks: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _check_temple_projectile(sim: Node, world: Node3D, blast: Dictionary, temple: Dictionary, start_hp: float) -> void:
+	world.set_focus(blast.source.pos, 84.0)
+	world._sync_flight_fx(0.0)
+	var shot: Node3D = world._borer_projectile_nodes[0] if not world._borer_projectile_nodes.is_empty() else null
+	_check(shot != null and shot.visible and Vector2(shot.position.x, shot.position.z).distance_to(blast.source.pos) < 3.0,
+		"The bolt launches from the Borer")
+	var contact: Vector3 = world._temple_projectile_contact(temple.pos)
+	sim.step_ticks(int(blast.starts) - sim.tick - sim.TICK_RATE)
+	world.set_focus(temple.pos, 64.0)
+	world._sync_flight_fx(0.0)
+	_check(shot != null and shot.visible and shot.position.distance_to(contact) > 4.0,
+		"The bolt is still in flight a second before impact")
+	sim.step_ticks(sim.TICK_RATE - 1)
+	world._sync_flight_fx(0.0)
+	_check(shot != null and shot.visible and shot.position.distance_to(contact) < 0.2 and temple.hp == start_hp,
+		"The bolt reaches the temple just before damage")
+	sim.step_ticks(1)
+	world._sync_flight_fx(0.0)
+	var flash: bool = world.active_fx.any(func(fx): return fx.get("origin") == contact and fx.get("col") == world.BORER_IMPACT_COLOR)
+	_check(shot != null and not shot.visible and flash, "The traveling bolt becomes a purple impact flash at the temple")
 
 func _check_borer_targeting(sim: Node, temple: Dictionary) -> void:
 	sim.coop_mission._spawn_vault_borer(sim, "SW", 1, temple)

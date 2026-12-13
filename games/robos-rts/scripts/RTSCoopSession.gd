@@ -709,7 +709,7 @@ func _apply_snapshot(match_id: int, number: int, payload: PackedByteArray) -> vo
 	for blast in SimEngine.active_borer_blasts():
 		if int(blast.starts) > previous_tick:
 			var source: Dictionary = SimEngine.units.get(blast.source.tag, blast.source)
-			SimEngine.ability_triggered.emit(source, "canticle_storm", blast.pos)
+			SimEngine.emit_borer_blast_impact(source, blast)
 	_blend_remaining = SNAPSHOT_INTERVAL
 	var prev_event := _last_event
 	for event in state.events:

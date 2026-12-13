@@ -15,6 +15,7 @@ const CAM_MIN_H := 28.0
 const CAM_MAX_H := 320.0
 const GROUND_TOP := 2.2
 const MAX_ACTIVE_FX := 192
+const BORER_IMPACT_COLOR := Color("#c069ff")
 const DESTRUCTION_SMOKE := Color(0.15, 0.17, 0.19, 0.32)
 const FOG_ALPHA := [255, 152, 0]
 const CAMPAIGN_PICKUP_KINDS := ["crystal_cache", "aether_cache", "artifact", "brood_sample"]
@@ -59,8 +60,9 @@ var active_fx: Array[Dictionary] = []
 var _firebomb_nodes: Array[Node3D] = []
 var _firebomb_bottle_mesh: CylinderMesh
 var _firebomb_flame_mesh: SphereMesh
-var _firebomb_last_tick := -1
-var _firebomb_subtick := 0.0
+var _borer_projectile_nodes: Array[Node3D] = []
+var _flight_fx_last_tick := -1
+var _flight_fx_subtick := 0.0
 var _sentry_dart_mesh: CapsuleMesh
 var _sentry_plume_mesh: CylinderMesh
 var cam_height: float = 50.0
@@ -479,8 +481,9 @@ func _rebuild_static_3d_map() -> void:
 	landing_orders.clear()
 	active_fx.clear()
 	_firebomb_nodes.clear()
-	_firebomb_last_tick = -1
-	_firebomb_subtick = 0.0
+	_borer_projectile_nodes.clear()
+	_flight_fx_last_tick = -1
+	_flight_fx_subtick = 0.0
 	_last_pos.clear()
 
 	var mw := SimEngine.map_width
@@ -1644,7 +1647,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	_animate_campaign_beacons()
 	_update_canticle_fx()
 	_update_neural_tether_fx()
-	_sync_firebombs(delta)
+	_sync_flight_fx(delta)
 	_update_fx(delta)
 	sync_ms = (Time.get_ticks_usec() - sync_started) / 1000.0
 
@@ -3099,6 +3102,10 @@ func _on_visual_ability(unit: Dictionary, ability: String, p: Vector2) -> void:
 		var center := Vector3(p.x, SimEngine.get_elevation_at(p) + 0.75, p.y)
 		_spawn_burst(center, Color("#91ecff"), 0.8, 0.35, 2.25, Vector3.UP, true)
 		return
+	if ability == "borer_temple_impact":
+		if not _skip_transient_fx() and _effect_near_view(p):
+			_spawn_burst(_temple_projectile_contact(p), BORER_IMPACT_COLOR, 1.5, 0.38, 2.35, Vector3.UP, true)
+		return
 	if ability in ["canticle_storm", "scribe_feedback"]:
 		if SimEngine.can_see_unit(_viewing_player, unit):
 			_play_robotics_clip(unit.tag, "cast")
@@ -3276,12 +3283,62 @@ func _build_firebomb_node() -> Node3D:
 	root.add_child(flame)
 	return root
 
-func _sync_firebombs(delta: float) -> void:
-	if _firebomb_last_tick != SimEngine.tick:
-		_firebomb_last_tick = SimEngine.tick
-		_firebomb_subtick = 0.0
-	elif not SimEngine.paused:
-		_firebomb_subtick = minf(_firebomb_subtick + delta * SimEngine.TICK_RATE * SimEngine.sim_speed, 1.0)
+func _sync_flight_fx(delta: float) -> void:
+	if _flight_fx_last_tick != SimEngine.tick or SimEngine.paused:
+		_flight_fx_last_tick = SimEngine.tick
+		_flight_fx_subtick = 0.0
+	else:
+		var tick_speed := SimEngine.TICK_RATE * SimEngine.sim_speed
+		var frame_limit := RTSCoop.SNAPSHOT_INTERVAL * tick_speed if SimEngine.remote_replica else 1.0
+		_flight_fx_subtick = minf(_flight_fx_subtick + delta * tick_speed, frame_limit)
+	var render_tick := float(SimEngine.tick) + _flight_fx_subtick
+	_sync_borer_projectiles(render_tick)
+	_sync_firebombs(render_tick)
+
+func _temple_projectile_contact(point: Vector2) -> Vector3:
+	return Vector3(point.x, SimEngine.get_elevation_at(point) + 4.1, point.y)
+
+func _build_borer_projectile() -> Node3D:
+	var shot := Node3D.new()
+	shot.name = "VaultBorerProjectile"
+	var core := Models.mat("vault_borer_projectile_core", Color("#dcb4ff"), Color("#a460ff"), 1.2)
+	var trail := Models.mat("vault_borer_projectile_trail", Color("#6e25d2"), Color("#8037ec"), 0.9, 0.0, 0.5, 0.68)
+	Models.sph(shot, 0.82, core, Vector3.ZERO, Vector3.ONE, 12).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Models.sph(shot, 0.96, trail, Vector3(0, 0, 1.9), Vector3(0.78, 0.78, 2.9), 12).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx_root.add_child(shot)
+	_borer_projectile_nodes.append(shot)
+	return shot
+
+func _sync_borer_projectiles(render_tick: float) -> void:
+	if _borer_projectile_nodes.is_empty() and SimEngine.match_state.get("borer_blasts", []).is_empty():
+		return
+	var visible_count := 0
+	var flight_ticks := float(SimEngine.CoopMission.BORER_WARNING_SECONDS * SimEngine.TICK_RATE)
+	for blast in SimEngine.pending_borer_blasts():
+		if not blast.get("temple_target", false):
+			continue
+		var origin: Vector2 = blast.source.pos
+		var target: Vector2 = blast.pos
+		var muzzle := origin + origin.direction_to(target) * 1.8
+		var start := Vector3(muzzle.x, SimEngine.get_elevation_at(origin) + 3.3, muzzle.y)
+		var end := _temple_projectile_contact(target)
+		var elapsed := clampf(1.0 - (float(blast.starts) - render_tick) / flight_ticks, 0.0, 1.0)
+		# Slow the approach so the incoming bolt is readable near the temple at gameplay zoom.
+		var progress := elapsed * (2.0 - elapsed)
+		var arc := clampf(start.distance_to(end) * 0.1, 2.0, 13.0)
+		var position := start.lerp(end, progress) + Vector3.UP * (4.0 * arc * progress * (1.0 - progress))
+		if not _effect_near_view(Vector2(position.x, position.z)):
+			continue
+		var node: Node3D = _borer_projectile_nodes[visible_count] if visible_count < _borer_projectile_nodes.size() else _build_borer_projectile()
+		visible_count += 1
+		var direction := (end - start + Vector3.UP * (4.0 * arc * (1.0 - 2.0 * progress))).normalized()
+		var up := Vector3.RIGHT if absf(direction.y) > 0.99 else Vector3.UP
+		node.look_at_from_position(position, position + direction, up)
+		node.show()
+	for index in range(visible_count, _borer_projectile_nodes.size()):
+		_borer_projectile_nodes[index].hide()
+
+func _sync_firebombs(render_tick: float) -> void:
 	var flights: Array = SimEngine.firebombs
 	while _firebomb_nodes.size() < flights.size():
 		var node := _build_firebomb_node()
@@ -3301,7 +3358,7 @@ func _sync_firebombs(delta: float) -> void:
 		var start: Vector3 = shot.origin
 		var finish := Vector3(point.x, SimEngine.get_elevation_at(point) + 0.25, point.y)
 		var total_ticks := maxf(1.0, float(int(shot.impact) - int(shot.launched_at)))
-		var elapsed := float(SimEngine.tick - int(shot.launched_at)) + (0.0 if SimEngine.paused else _firebomb_subtick)
+		var elapsed := render_tick - float(shot.launched_at)
 		var progress := clampf(elapsed / total_ticks, 0.0, 1.0)
 		var arc := clampf(start.distance_to(finish) * 0.24, 1.15, 3.2)
 		var position := start.lerp(finish, progress) + Vector3.UP * (arc * 4.0 * progress * (1.0 - progress))
