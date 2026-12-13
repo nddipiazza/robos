@@ -131,6 +131,48 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 	_check(not harrier.is_empty() and sim.players[1].upgrades.get("harrier_cloaking") == 1
 		and sim.issue_command([harrier.tag], "harrier_cloak").ok and harrier.get("cloaked", false),
 		"The Hangar's Research Module unlocks cloaking for Vale's Night Harrier")
+	_test_higher_upgrade_requirements(sim, battle, armory)
+
+func _test_higher_upgrade_requirements(sim: Node, battle: Node, field_armory: Dictionary) -> void:
+	battle.selected_tags.assign([field_armory.tag])
+	sim.players[1].crystal = 2000
+	sim.players[1].aether = 2000
+	var upgrades := ["weapons", "armor"]
+	var base: Vector2 = field_armory.pos
+	sim.spawn_unit("vehicle_armory", 2, base + Vector2(0, 14))
+	for level in range(1, 4):
+		var vehicle_armory: Dictionary = {}
+		if level > 1:
+			vehicle_armory = sim.spawn_unit("vehicle_armory", 1, base + Vector2(14, 0), "", 0.5)
+			var crystal: int = sim.players[1].crystal
+			var aether: int = sim.players[1].aether
+			for upgrade in upgrades:
+				var ability := "research_" + str(upgrade)
+				var button := _find_button(battle, ability)
+				_check(button.get("blocked") == "Requires a completed Vehicle Armory." and not sim.issue_command([field_armory.tag], ability).ok,
+					"%s %d stays locked with an allied and an unfinished friendly Vehicle Armory" % [upgrade, level])
+			_check(field_armory.production_queue.is_empty() and sim.players[1].crystal == crystal and sim.players[1].aether == aether,
+				"Blocked research leaves the queue and resources unchanged")
+			vehicle_armory.build_progress = 1.0
+			vehicle_armory.hp = vehicle_armory.max_hp
+		for upgrade in upgrades:
+			var button := _find_button(battle, "research_" + str(upgrade))
+			_check(not button.is_empty() and button.get("blocked") == "" and button.cost.level == level,
+				"The Field Armory offers %s %d when eligible" % [upgrade, level])
+			if button.is_empty():
+				continue
+			battle._trigger_card_button(button)
+			var job: Dictionary = field_armory.production_queue.back() if not field_armory.production_queue.is_empty() else {}
+			if job.get("upgrade") == upgrade and job.get("level") == level:
+				job.progress = float(job.total_time)
+			else:
+				_check(false, "The Field Armory did not queue %s %d" % [upgrade, level])
+		if not vehicle_armory.is_empty():
+			vehicle_armory.hp = 0.0
+			sim._remove_destroyed_unit(vehicle_armory)
+		sim.step_ticks(upgrades.size())
+		for upgrade in upgrades:
+			_check(sim.players[1].upgrades.get(upgrade) == level, "Queued %s %d completes" % [upgrade, level])
 
 func _open_hangar_module_with_hotkey(battle: Node) -> void:
 	var temporary_menu: bool = battle.match_menu == null

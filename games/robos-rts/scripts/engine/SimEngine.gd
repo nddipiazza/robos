@@ -156,6 +156,7 @@ var replay_playing: bool = false
 var replay_nearest_rally_exit := false
 var replay_construction_roof_landings := false
 var replay_requires_hub_operations := false
+var replay_requires_armory_for_upgrades := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
 var _loading_scenario: bool = false
@@ -11399,8 +11400,12 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 	var max_level: int = campaign.research_cap() if campaign_research else MAX_UPGRADE_LEVEL
 	if completed >= max_level:
 		return {}
+	var requires: Array[String] = []
+	if completed > 0 and upgrade in ["weapons", "armor"] and (not replay_playing or replay_requires_armory_for_upgrades) \
+			and CoopCommanders.has_commander(self, owner_id, "marshal_vale"):
+		requires.append("vehicle_armory")
 	return {"level": completed + 1, "crystal": 100 + completed * 75, "aether": 100 + completed * 75,
-		"supply": 0, "time": Campaign.INFANTRY_RESEARCH_SECONDS + completed * 30.0 if campaign_research else 40.0 + completed * 15.0, "requires": []}
+		"supply": 0, "time": Campaign.INFANTRY_RESEARCH_SECONDS + completed * 30.0 if campaign_research else 40.0 + completed * 15.0, "requires": requires}
 
 func research_block_reason(owner_id: int, upgrade: String) -> String:
 	if research_offer(owner_id, upgrade).is_empty():
