@@ -1647,6 +1647,8 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			_sync_vaelis_state(u_node, u, u_tag, moving, elev)
 		elif ut == "vault_borer":
 			_sync_vault_borer_state(u_node, u, u_tag)
+		elif ut == "flagship_starfall":
+			_sync_flagship_starfall_state(u_node, u, u_tag, moving)
 		elif not bool(u.get("is_structure", false)):
 			_sync_vaelis_crowd_control(u_node, u, u_tag)
 		var key: String = u_node.get_meta("mesh_batch", "")
@@ -2610,7 +2612,7 @@ func _on_weapon_attack(attacker: Dictionary, target: Dictionary, weapon: Diction
 	if attacker.unit_type in ["torchguard", "cinder_runner", "cinder_guard", "sentinel_mine_armed", "vortex_rover", "atlas_walker", "atlas_walker_precision"]:
 		_render_workshop_attack(attacker, weapon, p1, p2)
 		return
-	if attacker.unit_type in ["night_harrier", "sky_sentry", "sky_sentry_defender", "dreadnought", "bastion_turret", "fortified_hub"]:
+	if attacker.unit_type in ["night_harrier", "sky_sentry", "sky_sentry_defender", "dreadnought", "flagship_starfall", "bastion_turret", "fortified_hub"]:
 		_render_meridian_air_attack(attacker, p1, p2)
 		return
 	if attacker.unit_type == "shade_agent":
@@ -3031,6 +3033,21 @@ func _render_meridian_air_attack(unit: Dictionary, from: Vector3, to: Vector3) -
 			var origin := _model_anchor(unit.tag, muzzle, from)
 			_spawn_weapon_streak(origin, to, tint, 0.15, 0.10)
 			_spawn_burst(origin, tint, 0.35, 0.11, 1.65)
+		"flagship_starfall":
+			var muzzles := [
+				"MuzzleBowL", "MuzzleBowR",
+				"MuzzlePort_0", "MuzzleStarboard_0",
+				"MuzzlePort_1", "MuzzleStarboard_1",
+				"MuzzlePort_2", "MuzzleStarboard_2",
+			]
+			var pair_idx := posmod(SimEngine.tick + int(unit.get("tag", 0)), 4) * 2
+			for offset in [0, 1]:
+				var m_name: String = muzzles[pair_idx + offset]
+				var origin := _model_anchor(unit.tag, m_name, from)
+				_spawn_weapon_streak(origin, to, Color("#ffb84d"), 0.22, 0.12)
+				_spawn_weapon_streak(origin, to, Color("#fff3c4"), 0.10, 0.10)
+				_spawn_burst(origin, Color("#7dd3fc"), 0.42, 0.11, 1.75, Vector3.ZERO, true)
+			_spawn_burst(to, Color("#ffbe5c"), 0.62, 0.15, 1.9, Vector3.UP * 0.3, true)
 		_:
 			var origin := _model_anchor(unit.tag, "Muzzle", from)
 			var tint := Color("#ffdbad")
@@ -3073,11 +3090,16 @@ func _render_meridian_capital_ability(unit: Dictionary, ability: String, point: 
 				_spawn_burst(from, Color("#a7dcff"), 2.6, 0.68, 2.9, Vector3.ZERO, true)
 		"dreadnought_beam":
 			if visible:
-				_spawn_burst(_model_anchor(unit.tag, "SiegeMuzzle", from), Color("#ffe1a2"), 0.85, 0.8, 1.65, Vector3.ZERO, true)
+				var is_sf: bool = str(unit.get("unit_type", "")) == "flagship_starfall"
+				_spawn_burst(_model_anchor(unit.tag, "SiegeMuzzle", from), Color("#7dd3fc") if is_sf else Color("#ffe1a2"), 1.45 if is_sf else 0.85, 0.8, 1.85, Vector3.ZERO, true)
 		"dreadnought_beam_hit":
+			var is_sf_hit: bool = str(unit.get("unit_type", "")) == "flagship_starfall"
 			if visible:
-				_spawn_weapon_streak(_model_anchor(unit.tag, "SiegeMuzzle", from), to, Color("#ffd896"), 0.68, 0.28)
-			_spawn_burst(to, Color("#ffbc59"), 1.8, 0.48, 2.6, Vector3.UP, true)
+				var s_muz := _model_anchor(unit.tag, "SiegeMuzzle", from)
+				_spawn_weapon_streak(s_muz, to, Color("#ffb732") if is_sf_hit else Color("#ffd896"), 1.05 if is_sf_hit else 0.68, 0.34 if is_sf_hit else 0.28)
+				if is_sf_hit:
+					_spawn_weapon_streak(s_muz, to, Color("#fffbeb"), 0.46, 0.30)
+			_spawn_burst(to, Color("#ff9e2c") if is_sf_hit else Color("#ffbc59"), 2.65 if is_sf_hit else 1.8, 0.55, 2.8, Vector3.UP, true)
 
 func _sync_harrier_reentry(node: Node3D, unit: Dictionary) -> void:
 	var plume := node.get_node_or_null("ReentryPlume") as Node3D
@@ -4238,6 +4260,47 @@ func _sync_vault_borer_state(u_node: Node3D, u: Dictionary, u_tag: int) -> void:
 			if dl:
 				var sgn := -1.0 if (d_j % 2 == 0) else 1.0
 				dl.rotation_degrees += Vector3(sgn * 16.0 * strike, 0.0, 14.0 * coil - 18.0 * strike)
+
+func _sync_flagship_starfall_state(u_node: Node3D, u: Dictionary, u_tag: int, moving: bool) -> void:
+	var rig_root := u_node.get_node_or_null("AttackModel") as Node3D
+	if rig_root == null:
+		rig_root = u_node
+	var hull := rig_root.get_node_or_null("StarfallHull") as Node3D
+	if hull == null:
+		return
+
+	var afterburners := int(u.get("afterburners_until", 0)) > SimEngine.tick
+	var charging_nova := u.has("dread_beam")
+	var phase := anim_time * 1.45 + float(u_tag) * 0.6
+
+	# Heavy capital-ship hover float & slight forward pitch under thrust
+	hull.position.y = 0.85 + 0.14 * sin(phase)
+	var pitch_deg := (-2.6 if afterburners else (-1.4 if moving else 0.6 * sin(phase * 0.8)))
+	var roll_deg := 1.5 * cos(phase * 0.72)
+	hull.rotation_degrees = Vector3(roll_deg, 0.0, pitch_deg)
+
+	# Spin embedded wing VTOL repulsor turbines
+	var spin_rate := 5.8 if afterburners else 2.8
+	for t_name in ["MainWingLeft/TurbineLeft", "MainWingRight/TurbineRight"]:
+		var turb := hull.get_node_or_null(t_name) as Node3D
+		if turb:
+			turb.rotation.y = anim_time * spin_rate
+
+	# Pulse 4 stern blue ion engine plumes (flare long & intense during Afterburners!)
+	var base_thrust := 1.62 if afterburners else (1.16 if moving else 0.86)
+	for e_i in range(4):
+		var plume := hull.get_node_or_null("EnginePlume_%d" % e_i) as Node3D
+		if plume:
+			var flicker := 1.0 + 0.11 * sin(anim_time * (28.0 + float(e_i) * 3.7) + float(u_tag))
+			var s_len := base_thrust * flicker
+			var s_rad := (1.18 if afterburners else 1.0) * (0.94 + 0.08 * flicker)
+			plume.scale = Vector3(s_len, s_rad, s_rad)
+
+	# Charge hammerhead bow Nova Cannon core when channeling dreadnought_beam
+	var nova := hull.get_node_or_null("NovaCore") as Node3D
+	if nova:
+		var n_scale := (1.85 + 0.35 * sin(anim_time * 24.0)) if charging_nova else (0.92 + 0.08 * sin(anim_time * 4.0))
+		nova.scale = Vector3(0.85, 1.0, 1.0) * n_scale
 
 # ---------------------------------------------------------------------------
 # Worker Mineral Harvesting Sparks — Single-Draw MultiMesh Ballistic Emitter

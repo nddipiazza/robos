@@ -41,7 +41,7 @@ const LIVE_ANIMATED_MODELS := [
 	"cinder_runner", "cinder_guard", "sentinel_mine", "sentinel_mine_armed", "vortex_rover", "atlas_walker",
 	"atlas_walker_precision", "night_harrier", "sky_sentry", "sky_sentry_defender", "watchkeeper", "bastion_turret", "dreadnought",
 	"operations_hub", "fortified_hub", "radar_beacon", "vehicle_armory", "ignition_core",
-	"stasis_ward", "star_assembly", "fleet_spire", "matriarch_vaelis", "vault_borer",
+	"stasis_ward", "star_assembly", "fleet_spire", "matriarch_vaelis", "vault_borer", "flagship_starfall",
 ]
 
 # ---------------------------------------------------------------------------
@@ -672,12 +672,7 @@ static func build(model_id: String, owner_id: int) -> Node3D:
 			box(dh, Vector3(0.45, 0.14, 2.35), trim_m, Vector3(0.15, 0.92, 0.0))
 			return dh
 		"flagship_starfall":
-			var fs := build("dreadnought", owner_id)
-			fs.scale *= 1.32
-			var crest_m := mat("starfall_gold", VALE_GOLD, VALE_GOLD, 1.65, 0.5, 0.3)
-			box(fs, Vector3(1.85, 0.26, 1.10), crest_m, Vector3(0.40, 1.65, 0.0))
-			ring(fs, 0.85, 1.05, glow, Vector3(-0.35, 1.80, 0.0))
-			return fs
+			_flagship_starfall(root, owner_id, team, glow)
 		"point_defense_drone":
 			var pdd_body := mat("pdd_steel", STEEL_DARK, Color.BLACK, 1.0, 0.55, 0.4)
 			cyl(root, 0.48, 0.58, 0.34, pdd_body, Vector3(0, 0.55, 0))
@@ -701,6 +696,214 @@ static func build(model_id: String, owner_id: int) -> Node3D:
 		_: box(root, Vector3(r * 1.5, 1.4, r * 1.5), mat("fallback", STEEL), Vector3(0, 0.7, 0))
 	_tint_procedural_body(root, unit_type, owner_id, is_vale)
 	return root
+
+static func _flagship_starfall(root: Node3D, owner_id: int, _team: Material, _glow: Material) -> void:
+	# 2x-scale Hammerhead Capital Battlecruiser ("The Starfall", ~13.3L x 12.3W):
+	# Heavy dark gunmetal-charcoal battleship plating, beveled team-blue wing & hammerhead armor panels,
+	# ribbed forward spinal neck with 3 pairs of broadside turret pods, towering stepped command bridge
+	# with glowing cyan-blue visor & collar conduits, broad aft wings with dual-ring circular VTOL
+	# repulsor turbines, twin-pronged outer wingtip weapon pods, and 4 glowing blue stern ion thrusters.
+	var hull_obsidian := mat("sf_hull_obs", Color("#181d22"), Color.BLACK, 1.0, 0.20, 0.68)
+	var hull_gunmetal := mat("sf_hull_gunmetal", Color("#343b41"), Color.BLACK, 1.0, 0.24, 0.54)
+	var hull_bevel := mat("sf_hull_bevel", Color("#4b555e"), Color.BLACK, 1.0, 0.28, 0.46)
+	var hull_steel := mat("sf_hull_steel", Color("#64717d"), Color.BLACK, 1.0, 0.34, 0.40)
+	var team_panel: Material = team_armor_mat(owner_id) if owner_id > 0 else mat("sf_blue_panel", Color("#1e4fa8"), Color("#1d4ed8"), 0.24, 0.30, 0.44)
+
+	var ion_blue := mat("sf_ion_blue", Color("#38bdf8"), Color("#0284c7"), 1.38, 0.0, 0.22)
+	var ion_deep := mat("sf_ion_deep", Color("#1d7dfa"), Color("#1d4ed8"), 1.15, 0.0, 0.28)
+	var plume_outer := mat("sf_plume_outer", Color("#2563eb"), Color("#1d4ed8"), 1.65, 0.0, 0.35, 0.56)
+	var plume_core := mat("sf_plume_core", Color("#7dd3fc"), Color("#0ea5e9"), 2.15, 0.0, 0.18, 0.88)
+	var nova_core_mat := mat("sf_nova_core", Color("#38bdf8"), Color("#0284c7"), 1.65, 0.0, 0.22)
+
+	var hull := Node3D.new()
+	hull.name = "StarfallHull"
+	hull.position = Vector3(0.0, 0.85, 0.0)
+	root.add_child(hull)
+
+	# -----------------------------------------------------------------------
+	# 1. Forward Ribbed Spinal Neck & Broadside Turret Outriggers (X = -0.6..+4.4)
+	# -----------------------------------------------------------------------
+	box(hull, Vector3(5.30, 1.32, 2.38), hull_gunmetal, Vector3(1.85, 0.14, 0.0))
+	box(hull, Vector3(5.10, 0.42, 1.88), hull_obsidian, Vector3(1.88, -0.58, 0.0))
+	# Recessed glowing spinal trench + twin heavy longitudinal dorsal armor rails
+	box(hull, Vector3(4.75, 0.26, 1.48), hull_obsidian, Vector3(2.00, 0.84, 0.0))
+	box(hull, Vector3(4.50, 0.08, 0.52), ion_deep, Vector3(2.05, 0.94, 0.0))
+	for side in [-1.0, 1.0]:
+		box(hull, Vector3(4.95, 0.34, 0.44), hull_bevel, Vector3(1.96, 1.00, side * 0.64))
+		box(hull, Vector3(4.85, 0.22, 0.32), hull_bevel, Vector3(1.92, 0.64, side * 1.16))
+
+	# 5 transverse armor rib arches & glowing cyan-blue rib vents down the forward neck
+	for r_i in range(5):
+		var rx := 0.20 + float(r_i) * 0.88
+		box(hull, Vector3(0.42, 0.30, 2.48), hull_bevel, Vector3(rx, 0.88, 0.0))
+		for side in [-1.0, 1.0]:
+			box(hull, Vector3(0.32, 0.52, 0.26), hull_gunmetal, Vector3(rx, 0.48, side * 1.24), Vector3(side * -14.0, 0.0, 0.0))
+			box(hull, Vector3(0.24, 0.11, 0.22), ion_blue, Vector3(rx + 0.40, 0.86, side * 0.94))
+
+	# 3 Pairs of Articulated Broadside Laser Battery Pods jutting from the lower neck flanks
+	for b_i in range(3):
+		var bx := 0.45 + float(b_i) * 1.18
+		for s_i in [-1, 1]:
+			var side := float(s_i)
+			var pod := Node3D.new()
+			pod.name = ("BatteryPort_%d" if s_i < 0 else "BatteryStarboard_%d") % b_i
+			pod.position = Vector3(bx, -0.08, side * 1.26)
+			hull.add_child(pod)
+			cyl(pod, 0.16, 0.22, 0.72, hull_obsidian, Vector3(0.0, -0.10, side * 0.26), Vector3(side * 64.0, 0.0, 0.0), 8)
+			box(pod, Vector3(0.46, 0.34, 0.48), hull_bevel, Vector3(0.06, -0.22, side * 0.54), Vector3(side * 12.0, side * -10.0, 0.0))
+			cyl(pod, 0.15, 0.18, 0.34, hull_gunmetal, Vector3(0.14, -0.30, side * 0.74), Vector3(side * 76.0, 0.0, -14.0), 10)
+			ring(pod, 0.09, 0.17, ion_blue, Vector3(0.18, -0.34, side * 0.88), Vector3(side * 76.0, 0.0, 0.0))
+			var muz := Node3D.new()
+			muz.name = ("MuzzlePort_%d" if s_i < 0 else "MuzzleStarboard_%d") % b_i
+			muz.position = Vector3(0.24, -0.34, side * 0.92)
+			pod.add_child(muz)
+			if b_i == 1:
+				var compat := Node3D.new()
+				compat.name = "MuzzleLeft" if s_i < 0 else "MuzzleRight"
+				compat.position = muz.position
+				pod.add_child(compat)
+
+	# -----------------------------------------------------------------------
+	# 2. Iconic Hammerhead Bow, Beveled Blue Cheek Sponsons & Nova Cannon Bore (X = +3.5..+6.85)
+	# -----------------------------------------------------------------------
+	# Central armored prow & recessed Yamato / Nova Cannon bore
+	box(hull, Vector3(2.55, 1.48, 2.24), hull_gunmetal, Vector3(5.32, 0.18, 0.0))
+	box(hull, Vector3(1.55, 1.16, 1.86), hull_bevel, Vector3(6.05, 0.12, 0.0), Vector3(0.0, 0.0, -12.0))
+	box(hull, Vector3(0.95, 0.64, 1.62), hull_obsidian, Vector3(6.48, -0.18, 0.0))
+	cyl(hull, 0.36, 0.46, 0.65, hull_obsidian, Vector3(6.46, 0.22, 0.0), Vector3(0.0, 0.0, -90.0), 14)
+	var nova_core := sph(hull, 0.28, nova_core_mat, Vector3(6.52, 0.22, 0.0), Vector3(0.85, 1.0, 1.0), 12)
+	nova_core.name = "NovaCore"
+	var siege_muz := Node3D.new()
+	siege_muz.name = "SiegeMuzzle"
+	siege_muz.position = Vector3(6.88, 0.22, 0.0)
+	hull.add_child(siege_muz)
+	var main_muz := Node3D.new()
+	main_muz.name = "Muzzle"
+	main_muz.position = Vector3(6.72, 0.12, 0.0)
+	hull.add_child(main_muz)
+
+	# Forward prow sensor dome & lower glowing bumper slits
+	sph(hull, 0.42, hull_obsidian, Vector3(5.68, 0.88, 0.0), Vector3(1.35, 0.55, 0.95), 12)
+	for side in [-1.0, 1.0]:
+		box(hull, Vector3(0.14, 0.10, 0.72), ion_blue, Vector3(6.62, 0.52, side * 0.58), Vector3(0.0, side * -14.0, 0.0))
+
+	# Port & Starboard Hammerhead Cross-Wings with Beveled Team-Blue Armor Plates
+	for s_i in [-1, 1]:
+		var side := float(s_i)
+		var cheek := Node3D.new()
+		cheek.name = "HammerheadLeft" if s_i < 0 else "HammerheadRight"
+		cheek.position = Vector3(4.85, 0.14, side * 2.38)
+		hull.add_child(cheek)
+
+		box(cheek, Vector3(2.15, 0.96, 2.65), hull_gunmetal, Vector3(0.0, 0.0, 0.0), Vector3(0.0, side * -12.0, 0.0))
+		box(cheek, Vector3(1.65, 0.68, 1.25), hull_bevel, Vector3(0.18, -0.04, side * 1.18), Vector3(0.0, side * -18.0, 0.0))
+		# Prominent beveled team-blue armor shield plate on top of each hammerhead wing!
+		box(cheek, Vector3(1.52, 0.18, 1.82), team_panel, Vector3(0.06, 0.48, side * 0.18), Vector3(side * 6.0, side * -12.0, -4.0))
+		box(cheek, Vector3(1.30, 0.14, 0.26), hull_bevel, Vector3(-0.56, 0.50, side * 0.08), Vector3(0.0, side * -12.0, 0.0))
+		# Glowing forward laser/sensor strip along leading edge of hammerhead wing
+		box(cheek, Vector3(0.16, 0.12, 1.65), ion_blue, Vector3(0.98, 0.02, side * 0.36), Vector3(0.0, side * -16.0, 0.0))
+		var bow_muz := Node3D.new()
+		bow_muz.name = "MuzzleBowL" if s_i < 0 else "MuzzleBowR"
+		bow_muz.position = Vector3(1.12, 0.02, side * 0.65)
+		cheek.add_child(bow_muz)
+
+	# -----------------------------------------------------------------------
+	# 3. Towering Central Command Bridge Citadel & Collar Conduits (X = -2.6..+0.4)
+	# -----------------------------------------------------------------------
+	box(hull, Vector3(3.45, 1.72, 3.25), hull_gunmetal, Vector3(-1.35, 0.42, 0.0))
+	box(hull, Vector3(2.65, 1.18, 2.48), hull_bevel, Vector3(-1.25, 1.56, 0.0))
+	# Heavy curved coolant collar pipes & twin grey radiator intakes in front of bridge
+	for side in [-1.0, 1.0]:
+		caps(hull, 0.24, 1.85, hull_obsidian, Vector3(-0.35, 1.48, side * 0.96), Vector3(side * 24.0, side * -28.0, -68.0))
+		box(hull, Vector3(0.54, 0.36, 0.44), hull_steel, Vector3(0.12, 1.24, side * 0.32), Vector3(0.0, side * -14.0, -24.0))
+	# Upper Command Bridge Tower + Overhanging Brow + Glowing Blue Bridge Visor
+	box(hull, Vector3(1.95, 0.96, 1.78), hull_gunmetal, Vector3(-1.12, 2.46, 0.0))
+	box(hull, Vector3(1.55, 0.32, 1.52), hull_bevel, Vector3(-1.05, 3.04, 0.0))
+	box(hull, Vector3(0.42, 0.22, 1.62), hull_bevel, Vector3(-0.18, 2.84, 0.0), Vector3(0.0, 0.0, -12.0))
+	# Iconic wide glowing cyan-blue command bridge window + illuminated lower deck grille
+	box(hull, Vector3(0.18, 0.22, 1.28), ion_blue, Vector3(-0.16, 2.58, 0.0))
+	box(hull, Vector3(0.24, 0.32, 1.08), hull_steel, Vector3(-0.22, 2.22, 0.0))
+	box(hull, Vector3(1.08, 0.16, 0.38), hull_steel, Vector3(-1.05, 3.22, 0.0))
+
+	# -----------------------------------------------------------------------
+	# 4. Heavy Aft Reactor Deck & 4 Blazing Blue Stern Ion Thrusters (X = -6.3..-2.2)
+	# -----------------------------------------------------------------------
+	box(hull, Vector3(3.45, 1.66, 2.96), hull_gunmetal, Vector3(-3.85, 0.44, 0.0))
+	box(hull, Vector3(2.85, 0.88, 2.16), hull_bevel, Vector3(-3.75, 1.52, 0.0))
+	box(hull, Vector3(1.55, 0.36, 1.18), hull_obsidian, Vector3(-3.85, 2.02, 0.0))
+	for side in [-1.0, 1.0]:
+		box(hull, Vector3(1.18, 0.12, 0.16), ion_blue, Vector3(-3.85, 2.18, side * 0.36))
+
+	var engine_specs := [
+		{"idx": 0, "pos": Vector3(-5.55, 0.52, -0.84), "rad": 0.62, "len": 2.35},
+		{"idx": 1, "pos": Vector3(-5.55, 0.52, 0.84), "rad": 0.62, "len": 2.35},
+		{"idx": 2, "pos": Vector3(-5.25, 0.16, -2.28), "rad": 0.48, "len": 1.95},
+		{"idx": 3, "pos": Vector3(-5.25, 0.16, 2.28), "rad": 0.48, "len": 1.95},
+	]
+	for espec in engine_specs:
+		var ep: Vector3 = espec["pos"]
+		var erad := float(espec["rad"])
+		var elen := float(espec["len"])
+		cyl(hull, erad * 0.92, erad * 1.08, 0.95, hull_obsidian, ep, Vector3(0.0, 0.0, 90.0), 16)
+		ring(hull, erad * 0.68, erad * 0.94, hull_bevel, ep + Vector3(-0.46, 0.0, 0.0), Vector3(0.0, 0.0, 90.0))
+		sph(hull, erad * 0.64, plume_core, ep + Vector3(-0.42, 0.0, 0.0), Vector3(0.55, 1.0, 1.0), 12).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+		var plume := Node3D.new()
+		plume.name = "EnginePlume_%d" % int(espec["idx"])
+		plume.position = ep + Vector3(-0.48, 0.0, 0.0)
+		hull.add_child(plume)
+		var outer_cone := cone(plume, erad * 0.88, elen, plume_outer, Vector3(-elen * 0.48, 0.0, 0.0), Vector3(0.0, 0.0, 90.0), 14)
+		outer_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var inner_cone := cone(plume, erad * 0.46, elen * 0.66, plume_core, Vector3(-elen * 0.30, 0.0, 0.0), Vector3(0.0, 0.0, 90.0), 12)
+		inner_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# -----------------------------------------------------------------------
+	# 5. Mid-Aft Main Wings & Dual-Ring Glowing Circular VTOL Turbines (Z = ±1.5..±4.8)
+	# -----------------------------------------------------------------------
+	for s_i in [-1, 1]:
+		var side := float(s_i)
+		var wing := Node3D.new()
+		wing.name = "MainWingLeft" if s_i < 0 else "MainWingRight"
+		wing.position = Vector3(-2.45, 0.32, side * 3.10)
+		hull.add_child(wing)
+
+		# Heavy swept wing deck + beveled team-blue aft wing armor panel
+		box(wing, Vector3(3.55, 0.76, 3.10), hull_gunmetal, Vector3(-0.20, 0.0, 0.0), Vector3(0.0, side * 10.0, 0.0))
+		box(wing, Vector3(2.65, 0.48, 2.65), hull_bevel, Vector3(0.18, 0.24, side * -0.10), Vector3(0.0, side * 8.0, 0.0))
+		box(wing, Vector3(1.38, 0.16, 1.48), team_panel, Vector3(-1.05, 0.46, side * 0.22), Vector3(side * 4.0, side * 12.0, 0.0))
+
+		# Circular Dual-Ring Glowing Cyan-Blue VTOL / Repulsor Lift Turbine on forward wing deck
+		var turb := Node3D.new()
+		turb.name = "TurbineLeft" if s_i < 0 else "TurbineRight"
+		turb.position = Vector3(0.58, 0.50, side * 0.14)
+		wing.add_child(turb)
+		cyl(turb, 0.96, 1.04, 0.22, hull_bevel, Vector3.ZERO, Vector3.ZERO, 20)
+		cyl(turb, 0.80, 0.80, 0.25, hull_obsidian, Vector3(0.0, 0.02, 0.0), Vector3.ZERO, 20)
+		ring(turb, 0.58, 0.76, ion_blue, Vector3(0.0, 0.14, 0.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring(turb, 0.20, 0.34, ion_blue, Vector3(0.0, 0.15, 0.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for v_i in range(4):
+			box(turb, Vector3(1.42, 0.05, 0.10), hull_steel, Vector3(0.0, 0.13, 0.0), Vector3(0.0, float(v_i) * 45.0, 0.0))
+
+		# -------------------------------------------------------------------
+		# 6. Twin-Pronged Outer Wingtip Outrigger Pods (Z = ±4.9..±6.1)
+		# -------------------------------------------------------------------
+		var pod_out := Node3D.new()
+		pod_out.name = "OutriggerPodLeft" if s_i < 0 else "OutriggerPodRight"
+		pod_out.position = Vector3(0.08, 0.16, side * 2.28)
+		wing.add_child(pod_out)
+
+		# Heavy vertical & longitudinal outrigger pylon frame
+		box(pod_out, Vector3(4.55, 1.24, 0.94), hull_gunmetal, Vector3(-0.22, 0.0, 0.0))
+		box(pod_out, Vector3(4.85, 0.36, 0.74), hull_bevel, Vector3(-0.08, 0.68, 0.0))
+		# Stacked upper & lower forward-jutting weapon/sensor prongs with glowing blue tips!
+		for py in [0.56, -0.44]:
+			caps(pod_out, 0.20, 1.55, hull_bevel, Vector3(2.38, py, 0.0), Vector3(0.0, 0.0, 90.0))
+			box(pod_out, Vector3(0.36, 0.11, 0.16), ion_blue, Vector3(2.96, py, side * 0.12))
+		# 3 Beveled Team-Blue Outer Side Armor Blocks along the outer pod wall (visible in reference art!)
+		for blk_i in range(3):
+			var blk_x := -1.45 + float(blk_i) * 1.28
+			box(pod_out, Vector3(0.96, 0.72, 0.22), team_panel, Vector3(blk_x, 0.02, side * 0.48))
+			box(pod_out, Vector3(1.04, 0.80, 0.12), hull_obsidian, Vector3(blk_x, 0.02, side * 0.41))
 
 static func _matriarch_vaelis(root: Node3D, team: Material, glow: Material) -> void:
 	var carapace := mat("vaelis_carapace", Color("#3b234a"), Color("#7c3aed"), 0.35, 0.3, 0.45)
@@ -1325,7 +1528,7 @@ const PROCEDURAL_UNTINTED_UNITS := {
 	"gas_altar": true, "vault_gate": true, "shale_barrier": true, "quarantine_barricade": true,
 	"blighted_home": true, "blighted_complex": true, "blighted_colonist": true, "blighted_rifleman": true,
 	"mineral_shield": true, "phase_barrier": true, "rift_nova": true, "basalt_debris": true,
-	"lantern_temple": true, "projected_power_matrix": true, "vault_borer": true,
+	"lantern_temple": true, "projected_power_matrix": true, "vault_borer": true, "flagship_starfall": true,
 }
 
 static func _tint_procedural_body(root: Node3D, unit_type: String, owner_id: int, is_vale: bool) -> void:

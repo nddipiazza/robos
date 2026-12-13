@@ -709,6 +709,8 @@ func unit_height(u: Dictionary) -> float:
 		return (3.9 if u.is_immobile else 2.35) * model_scale
 	if u.unit_type == "prospector":
 		return 1.2 * model_scale
+	if u.unit_type == "flagship_starfall":
+		return 4.55 * model_scale
 	return 1.9 * model_scale + r * 0.5
 
 func primary_type() -> String:
