@@ -29,6 +29,9 @@ func _check_map(map_id: String) -> Dictionary:
 	sim._rebuild_astar_grid()
 	var starts: Array = sim.match_state.starts.map(_position)
 	var expansions: Array = sim.match_state.expansions.map(_position)
+	for site in starts + expansions:
+		if not sim.town_hall_resource_block_reason("colony_hub", site).is_empty():
+			failures.append("%s base site %s is too close to a deposit" % [map_id, site])
 	if map_id == "glassline-basin":
 		for station in sim.watch_stations:
 			if _route(starts[0], station.pos).is_empty() or _route(station.pos, starts[1]).is_empty():

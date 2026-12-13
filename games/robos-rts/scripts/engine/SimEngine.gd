@@ -965,23 +965,27 @@ func _load_skirmish(data: Dictionary) -> Dictionary:
 		match_state["ruleset"] = LadderRules.ID
 	for obs in map_cfg.get("obstacles", []):
 		terrain_obstacles.append(Rect2(float(obs.x), float(obs.y), float(obs.w), float(obs.h)))
-	var resource_sites = starts + map_cfg.get("expansions", [])
+	var resource_sites: Array = starts + map_cfg.get("expansions", [])
+	var town_hall_sites: Array[Vector2] = []
+	town_hall_sites.assign(resource_sites.map(func(site): return Vector2(float(site.x), float(site.y))))
 	var crystal_lines := {}
 	var crystal_stock := 50000 if unlimited_resources else 1500
 	var aether_stock := 50000 if unlimited_resources else LadderRules.GAS_STOCK
 	for slot in range(resource_sites.size()):
-		var site: Dictionary = resource_sites[slot]
-		var base = Vector2(float(site.x), float(site.y))
-		var outward = (base - Vector2(map_width, map_height) * 0.5).normalized()
+		var base := town_hall_sites[slot]
+		var outward := (base - Vector2(map_width, map_height) * 0.5).normalized()
 		var tangent = Vector2(-outward.y, outward.x)
 		for i in range(8):
 			var stock: int = LadderRules.MINERAL_STOCK[i] if ladder_rules else crystal_stock
-			var patch := spawn_resource("crystal_field", _resource_land_position(base + outward * 13.0 + tangent * (float(i) - 3.5) * 3.6), stock, "start_%d_crystal_%d" % [slot, i])
+			var crystal_pos := _resource_land_position(base + outward * 13.0 + tangent * (float(i) - 3.5) * 3.6,
+				town_hall_sites, RTSData.RESOURCE_RADIUS.crystal_field)
+			var patch := spawn_resource("crystal_field", crystal_pos, stock, "start_%d_crystal_%d" % [slot, i])
 			patch["line_origin"] = base
 			if i == 0:
 				crystal_lines[slot] = patch
 		for side in [-1, 1]:
-			spawn_resource("aether_vent", _resource_land_position(base + tangent * side * 17.0), aether_stock, "start_%d_aether_%d" % [slot, side])
+			var vent_pos := _resource_land_position(base + tangent * side * 17.0, town_hall_sites, RTSData.RESOURCE_RADIUS.aether_vent)
+			spawn_resource("aether_vent", vent_pos, aether_stock, "start_%d_aether_%d" % [slot, side])
 	if data.has("resources"):
 		resources.clear()
 		crystal_lines.clear()
@@ -1578,18 +1582,26 @@ func _finish_burrow_transition(unit: Dictionary) -> void:
 	for order in transition.orders:
 		issue_command([unit.tag], order.type, order.pos, order.tag, "", order.queue)
 
-# Keep a usable mining lane when constructing or relocating a resource depot.
-const TOWN_HALL_MINERAL_CLEARANCE := 3.0
+# Town halls need three tiles of clearance at 2.5 world units per tile.
+const TOWN_HALL_RESOURCE_CLEARANCE := 7.5
 
 func town_hall_resource_block_reason(structure_type: String, pos: Vector2) -> String:
 	var definition := RTSData.get_unit_def(structure_type)
 	if not definition.get("is_town_hall", false):
 		return ""
+	var half_size := Vector2.ONE * float(definition.radius)
 	for deposit in resources.values():
-		if deposit.resource_type == "crystal_field" and deposit_present(deposit) \
-				and pos.distance_to(deposit.pos) < float(definition.radius) + float(deposit.radius) + TOWN_HALL_MINERAL_CLEARANCE:
-			return "Leave more room between the Colony Hub and the crystal fields."
+		if deposit.resource_type not in ["crystal_field", "aether_vent"] or not deposit_present(deposit):
+			continue
+		if _deposit_overlaps_town_hall_buffer(pos, half_size, deposit.pos, deposit.radius):
+			return "Leave three tiles between the %s and nearby deposits." % definition.name
 	return ""
+
+func _deposit_overlaps_town_hall_buffer(center: Vector2, half_size: Vector2, deposit_pos: Vector2, deposit_radius: float) -> bool:
+	var offset := (deposit_pos - center).abs() - half_size
+	var distance_from_footprint := Vector2(maxf(offset.x, 0.0), maxf(offset.y, 0.0))
+	var required_distance := deposit_radius + TOWN_HALL_RESOURCE_CLEARANCE
+	return distance_from_footprint.length_squared() < required_distance * required_distance
 
 func can_place_structure(structure_type: String, pos: Vector2, ignore_tag: int = 0, visible_to: int = 0) -> bool:
 	var def = RTSData.get_unit_def(structure_type)
@@ -2154,14 +2166,23 @@ func is_water_at(pos: Vector2, radius: float = 0.0) -> bool:
 					return true
 	return false
 
-func _resource_land_position(pos: Vector2) -> Vector2:
-	if not is_water_at(pos, 3.0):
+func _resource_land_position(pos: Vector2, town_hall_sites: Array[Vector2] = [], deposit_radius: float = 0.0) -> Vector2:
+	var half_size := Vector2.ONE * float(RTSData.get_unit_def("colony_hub").radius)
+	var can_use := func(point: Vector2) -> bool:
+		if is_water_at(point, 3.0) or town_hall_sites.any(func(site):
+			return _deposit_overlaps_town_hall_buffer(site, half_size, point, deposit_radius)):
+			return false
+		return deposit_radius <= 0.0 or not resources.values().any(func(deposit):
+			var separation := deposit_radius + float(deposit.radius)
+			return point.distance_squared_to(deposit.pos) < separation * separation)
+	if can_use.call(pos):
 		return pos
 	for radius in range(2, 24, 2):
 		for i in range(16):
-			var candidate = pos + Vector2.from_angle(TAU * float(i) / 16.0) * radius
-			if candidate.x > 4 and candidate.y > 4 and candidate.x < map_width - 4 and candidate.y < map_height - 4 and not is_water_at(candidate, 3.0):
-				return candidate
+			var candidate := pos + Vector2.from_angle(TAU * float(i) / 16.0) * radius
+			if candidate.x <= 4 or candidate.y <= 4 or candidate.x >= map_width - 4 or candidate.y >= map_height - 4 or not can_use.call(candidate):
+				continue
+			return candidate
 	return pos
 
 func spawn_resource(res_type: String, pos: Vector2, amount: int = 1500, custom_id: String = "", rich: bool = false) -> Dictionary:

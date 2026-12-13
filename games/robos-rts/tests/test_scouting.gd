@@ -77,6 +77,7 @@ func _run() -> void:
 	check(sim.vision == null and sim.get_observation(1).units.size() == sim.units.size(), "Legacy scenarios keep the original visibility")
 	_test_building_snapshot(sim)
 	_test_construction_in_fog(sim)
+	_test_town_hall_placement(sim)
 	print("Scouting integration checks: ", "passed" if failures.is_empty() else failures)
 	quit(0 if failures.is_empty() else 1)
 
@@ -142,4 +143,39 @@ func _test_construction_in_fog(sim: Node) -> void:
 		"The Pioneer places the foundation after reaching the site")
 	check(scout.orders.is_empty() and not sim.units.values().any(func(unit): return unit.owner == 1 and unit.unit_type == "silo" and unit.pos == occupied)
 		and sim.players[1].crystal == 300, "The hidden blocker prevents construction once discovered without spending crystal")
+	battle.free()
+
+func _test_town_hall_placement(sim: Node) -> void:
+	sim.load_scenario_dict({"paused": true, "decor": false, "map": {"width": 112, "height": 80},
+		"players": {"1": {"crystal": 1000}}})
+	var mineral: Dictionary = sim.spawn_resource("crystal_field", Vector2(40, 25))
+	var vent: Dictionary = sim.spawn_resource("aether_vent", Vector2(40, 58))
+	var builder: Dictionary = sim.spawn_unit("pioneer", 1, Vector2(55, 26))
+	var battle: Node = load("res://scenes/RTSMain.tscn").instantiate()
+	root.add_child(battle)
+	battle.selected_tags.assign([builder.tag])
+	battle.pending_ability = "build_colony_hub"
+
+	var mineral_site := Vector2(50, 25)
+	var gas_site := Vector2(50, 58)
+	for point in [mineral_site, gas_site, Vector2(49.5, 34.5)]:
+		var preview: Dictionary = battle.placement_for("colony_hub", point)
+		check(not preview.ok and preview.reason.begins_with("Leave three tiles"),
+			"The preview explains why the Hub footprint is too close to the deposit")
+		battle._execute_pending_ability_at(point, false)
+		check(not sim.issue_command([builder.tag], "build_colony_hub", point).ok and builder.orders.is_empty(),
+			"Neither the build click nor a direct command queues a Hub inside the buffer")
+	check(sim.players[1].crystal == 1000, "Rejected Hub placements cost no crystal")
+	check(sim.can_place_structure("silo", mineral_site) and sim.can_place_structure("aether_tap", vent.pos),
+		"Silos and extractors retain their own placement rules")
+	mineral.amount = 0
+	check(sim.can_place_structure("colony_hub", mineral_site), "Depleted crystal fields release their buffer")
+	mineral.amount = 1500
+
+	var clear_site := Vector2(53, 25)
+	check(battle.placement_for("colony_hub", clear_site).ok, "The preview accepts a Hub beyond the buffer")
+	battle._execute_pending_ability_at(clear_site, false)
+	sim.step_ticks(sim.TICK_RATE)
+	check(sim.units.values().any(func(unit): return unit.unit_type == "colony_hub" and unit.pos == clear_site)
+		and sim.players[1].crystal == 600, "A legal Hub build click starts a paid foundation")
 	battle.free()

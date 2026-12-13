@@ -1907,7 +1907,8 @@ func placement_for(structure_id: String, wpos: Vector2) -> Dictionary:
 
 func _check_planned_placement(structure_id: String, position: Vector2, radius: float) -> Dictionary:
 	if not SimEngine.can_place_structure(structure_id, position, 0, local_player):
-		return {"ok": false, "pos": position, "reason": "Cannot build there."}
+		var resource_reason := SimEngine.town_hall_resource_block_reason(structure_id, position)
+		return {"ok": false, "pos": position, "reason": resource_reason if not resource_reason.is_empty() else "Cannot build there."}
 	for worker in SimEngine.units.values():
 		if not worker.is_worker or worker.owner != local_player:
 			continue
