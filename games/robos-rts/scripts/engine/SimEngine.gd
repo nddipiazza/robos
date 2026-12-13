@@ -73,6 +73,7 @@ const CONSTRUCTION_REFUND := 0.75
 const CONSTRUCTION_WORK_REACH := 1.8
 const CONSTRUCTION_SHIFT_MIN_TICKS := 13 * TICK_RATE / 2
 const CONSTRUCTION_SHIFT_MAX_TICKS := 17 * TICK_RATE / 2
+const CONSTRUCTION_HOP_SPEED := 9.0
 const REPAIR_HP_PER_SECOND := 12.0
 const AUTO_REPAIR_RADIUS := 8.0
 const MAX_RALLY_WAYPOINTS := 8
@@ -2511,6 +2512,11 @@ func unit_elevation(unit: Dictionary) -> float:
 	return float(unit.flight_height) if unit.flight_height > 0.0 else get_elevation_at(unit.pos)
 
 func unit_visual_elevation(unit: Dictionary) -> float:
+	if unit.has("construction_hop"):
+		var hop: Dictionary = unit.construction_hop
+		var progress := clampf(inverse_lerp(float(hop.start), float(hop.finish), float(tick)), 0.0, 1.0)
+		var lift := smoothstep(0.0, 0.28, progress) * (1.0 - smoothstep(0.72, 1.0, progress))
+		return unit_elevation(unit) + lift * float(hop.height)
 	if unit.has("locust_descent"):
 		var descent: Dictionary = unit.locust_descent
 		var progress := smoothstep(float(descent.start), float(descent.ends), float(tick))
@@ -3115,7 +3121,7 @@ func _find_nearest_walkable_cell(grid: AStarGrid2D, pos: Vector2, approach: Vect
 			return best
 	return cell
 
-func _has_clear_line_of_walk(a: Vector2, b: Vector2, radius: float, ignore_cliffs: bool = false, ignore_phase_barriers: bool = false) -> bool:
+func _has_clear_line_of_walk(a: Vector2, b: Vector2, radius: float, ignore_cliffs: bool = false, ignore_phase_barriers: bool = false, vacated_tag: int = 0) -> bool:
 	if b.x < radius or b.y < radius or b.x > map_width - radius or b.y > map_height - radius:
 		return false
 	if terrain_grid and (not terrain_grid.bounds.grow(-radius).has_point(b) or terrain_grid.blocks_segment(a, b, radius, ignore_cliffs, _walk_segment_enters_rect)):
@@ -3130,6 +3136,7 @@ func _has_clear_line_of_walk(a: Vector2, b: Vector2, radius: float, ignore_cliff
 	var check_cliffs := not ignore_cliffs and not cliff_polygons.is_empty()
 	if not check_water and not check_cliffs and _footprint_bins.is_empty():
 		return true
+	var vacated_vent: int = _gas_source_by_tap.get(vacated_tag, 0) if vacated_tag != 0 else 0
 	var steps := maxi(1, ceili(a.distance_to(b) / WALK_TRACE_STEP))
 	var previous := a
 	for i in range(1, steps + 1):
@@ -3139,7 +3146,8 @@ func _has_clear_line_of_walk(a: Vector2, b: Vector2, radius: float, ignore_cliff
 		if check_cliffs and _walk_segment_hits_cliff(previous, p, radius * 0.75):
 			return false
 		for footprint in _footprint_bins.get(_footprint_bin(p), NO_FOOTPRINTS):
-			if footprint.get("removed_phase_barrier", false) or (ignore_phase_barriers and footprint.get("unit_type") == "phase_barrier"):
+			if footprint.get("removed_phase_barrier", false) or (ignore_phase_barriers and footprint.get("unit_type") == "phase_barrier") \
+					or (vacated_tag != 0 and footprint.tag == vacated_tag) or (vacated_vent != 0 and footprint.tag == vacated_vent):
 				continue
 			var reach: float = footprint.radius + radius
 			var closest := Geometry2D.get_closest_point_to_segment(footprint.pos, previous, p)
@@ -4000,6 +4008,8 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 	u["vel"] = Vector2.ZERO
 	if is_recruitable_neutral(u) or u.has("harrier_descent"):
 		return
+	if u.has("construction_hop") and pioneer_build_order(u).get("structure_tag", 0) != u.construction_hop.site_tag:
+		return
 	if u.unit_type in ["dreadnought", "flagship_starfall"]:
 		if _step_dreadnought_ability(u):
 			return
@@ -4803,7 +4813,8 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 		s_unit["builder_tag"] = u.tag
 		if _edge_distance(u, s_unit) <= CONSTRUCTION_WORK_REACH:
 			u.vel = Vector2.ZERO
-			u.facing = (s_unit.pos - u.pos).angle()
+			if not u.has("construction_hop"):
+				u.facing = (s_unit.pos - u.pos).angle()
 			if _advance_construction(s_unit, dt):
 				players[u["owner"]]["structures_built"] += 1
 				if ladder_rules and _qualifies_for_elimination(s_unit):
@@ -4815,44 +4826,63 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 				if s_unit.is_extractor and u.orders.is_empty() and not worker_rally_resource(u.owner, s_unit.tag).is_empty():
 					issue_command([u.tag], "harvest", s_unit.pos, s_unit.tag)
 			elif u.unit_type == "pioneer":
-				_shift_construction_position(u, s_unit, order, dt)
+				_maybe_start_construction_hop(u, s_unit, order)
 		else:
-			order.erase("work_station")
 			_approach_target(u, s_unit.pos, dt)
 
-func _shift_construction_position(worker: Dictionary, site: Dictionary, order: Dictionary, dt: float) -> void:
-	if not worker.path.is_empty():
-		worker.path.clear()
+func _maybe_start_construction_hop(worker: Dictionary, site: Dictionary, order: Dictionary) -> void:
+	worker.path.clear()
 	var next_shift := int(order.get("next_work_shift", -1))
-	if tick >= next_shift:
-		# Derive the random choices locally so construction motion doesn't
-		# consume the streams used by combat or scenario events.
-		var shift_rng := RandomNumberGenerator.new()
-		shift_rng.seed = hash([rng_seed, worker.tag, site.tag, tick])
-		order["next_work_shift"] = tick + shift_rng.randi_range(CONSTRUCTION_SHIFT_MIN_TICKS, CONSTRUCTION_SHIFT_MAX_TICKS)
-		if next_shift < 0:
+	if tick < next_shift or worker.has("construction_hop"):
+		return
+	# A local seed keeps construction motion independent of combat and mission rolls.
+	var shift_rng := RandomNumberGenerator.new()
+	shift_rng.seed = hash([rng_seed, worker.tag, site.tag, tick])
+	order["next_work_shift"] = tick + shift_rng.randi_range(CONSTRUCTION_SHIFT_MIN_TICKS, CONSTRUCTION_SHIFT_MAX_TICKS)
+	if next_shift < 0:
+		return
+
+	var position: Vector2 = worker.pos
+	var center: Vector2 = site.pos
+	var station_radius: float = worker.radius + site.radius + 1.2
+	var far_side := (center - position).angle()
+	var variation := shift_rng.randf_range(-PI / 10.0, PI / 10.0)
+	for offset in [0.0, PI / 8.0, -PI / 8.0, PI / 4.0, -PI / 4.0]:
+		var landing := center + Vector2.from_angle(far_side + variation + offset) * station_radius
+		var closest := Geometry2D.get_closest_point_to_segment(center, position, landing)
+		if closest.distance_squared_to(center) >= site.radius * site.radius:
+			continue
+		if not _map_clamped_position(landing, worker.radius).is_equal_approx(landing) \
+				or _is_point_blocked_by_static(landing, worker.radius) or _ground_mobile_overlaps(landing, worker.radius, worker.tag) \
+				or not _has_clear_line_of_walk(position, landing, worker.radius, false, false, site.tag):
+			continue
+		var duration := ceili(position.distance_to(landing) * TICK_RATE / CONSTRUCTION_HOP_SPEED)
+		var landing_progress := minf(1.0, float(site.build_progress) + float(duration) * TICK_DT / maxf(1.0, site.build_total_time))
+		if landing_progress >= 1.0:
 			return
-		order.erase("work_station")
-		var position: Vector2 = worker.pos
-		var center: Vector2 = site.pos
-		var angle := (position - center).angle()
-		var station_radius: float = worker.radius + site.radius + 1.2
-		var direction := -1.0 if shift_rng.randi_range(0, 1) == 0 else 1.0
-		for offset in [PI / 4.0, -PI / 4.0, PI / 8.0, -PI / 8.0]:
-			var point := center + Vector2.from_angle(angle + offset * direction) * station_radius
-			if _map_clamped_position(point, worker.radius).is_equal_approx(point) and _has_clear_line_of_walk(position, point, worker.radius):
-				order["work_station"] = point
-				order["work_shift_end"] = tick + 2 * TICK_RATE
-				break
-	if not order.has("work_station"):
+		var roof_height: float = maxf(3.2, float(site.radius) * 1.5) * lerpf(0.2, 1.0, landing_progress)
+		worker["construction_hop"] = {"site_tag": site.tag, "from": position, "landing": landing,
+			"start": tick, "finish": tick + duration, "height": roof_height + 1.0}
+		worker.facing = (landing - position).angle()
 		return
-	var offset: Vector2 = order.work_station - worker.pos
-	if tick >= int(order.work_shift_end) or offset.length_squared() < 0.01:
-		order.erase("work_station")
+
+func _step_construction_hop(worker: Dictionary) -> void:
+	var hop: Dictionary = worker.construction_hop
+	var landing: Vector2 = hop.landing
+	worker.vel = Vector2.ZERO
+	if tick < int(hop.finish):
+		var progress := smoothstep(float(hop.start), float(hop.finish), float(tick))
+		worker.pos = (hop.from as Vector2).lerp(landing, progress)
 		return
-	var speed := effective_move_speed(worker) * 0.65
-	worker.vel = offset.limit_length(speed * dt) / dt
-	worker.facing = offset.angle()
+
+	# A newly placed foundation can claim a spot while the builder is airborne.
+	if _is_point_blocked_by_static(landing, worker.radius):
+		landing = _project_destination(hop.from, landing, worker.radius, false)
+		if _is_point_blocked_by_static(landing, worker.radius):
+			var grid := _navigation_grid(worker.radius, false)
+			landing = grid.get_point_position(_find_nearest_walkable_cell(grid, hop.from, hop.from))
+	worker.pos = landing
+	worker.erase("construction_hop")
 
 func _clear_build_footprint(builder: Dictionary, order: Dictionary, point: Vector2, radius: float) -> bool:
 	var occupants := query_units_in_radius(point, radius).filter(func(unit):
@@ -6025,7 +6055,7 @@ func _start_choke_yield(leader: Dictionary, blocker: Dictionary, direction: Vect
 	for unit in nearby:
 		if unit.owner != leader.owner or unit.is_structure or unit.is_immobile or unit.flight_height > 0.0 \
 				or unit.has("choke_yield") or unit.has("build_site_yield") or mineral_walkers.has(unit.tag) \
-				or unit.get("nonblocking", false) or unit.get("campaign_road_vehicle", false) or not _shares_burrow_collision_layer(leader, unit):
+				or unit.get("nonblocking", false) or unit.get("campaign_road_vehicle", false) or not _shares_mobile_collision_layer(leader, unit):
 			continue
 		if unit.attack_state != "idle":
 			continue
@@ -6162,6 +6192,9 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 		if not units.has(tag):
 			continue
 		var u: Dictionary = units[tag]
+		if u.has("construction_hop"):
+			_step_construction_hop(u)
+			continue
 		if (u.is_structure and u.flight_height <= 0.0 and not u.get("crawler_uprooted", false)) or u.is_immobile or u.get("gas_extracting", false) or u.get("campaign_road_vehicle", false):
 			continue
 		if u.unit_type in ["rift_nova", "mirage_shade"]:
@@ -6194,7 +6227,7 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 				var min_sep: float = radius + n.radius
 				var steering_reach := min_sep * 2.0 + 0.0001
 				if delta_p.length_squared() > steering_reach * steering_reach or n.get("nonblocking", false) \
-						or n.get("campaign_road_vehicle", false) or not _shares_burrow_collision_layer(u, n):
+						or n.get("campaign_road_vehicle", false) or not _shares_mobile_collision_layer(u, n):
 					continue
 				# Mineral walking is a pair rule. Neither mobile gets to push the other.
 				if not n.is_structure and (mineral_walking or mineral_walkers.has(n.tag)):
@@ -6243,7 +6276,8 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 			continue
 		var u: Dictionary = units[tag]
 		if (u.is_structure and u.flight_height <= 0.0 and not u.get("crawler_uprooted", false)) \
-				or (u.get("burrowed", false) and not u.get("burrow_mobile", false)) or u.get("nonblocking", false) or u.get("campaign_road_vehicle", false):
+				or (u.get("burrowed", false) and not u.get("burrow_mobile", false)) or u.get("nonblocking", false) \
+				or u.has("construction_hop") or u.get("campaign_road_vehicle", false):
 			continue
 		# Ground structures never moved between the passes; nearby mobiles moved by less
 		# than a tick. The wider steering query already covers collision contacts.
@@ -6257,7 +6291,7 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 			var min_dist: float = (u.radius + n.radius) * 0.92
 			var collision_reach := min_dist + 0.0001
 			if diff.length_squared() > collision_reach * collision_reach or n.get("nonblocking", false) \
-					or n.get("campaign_road_vehicle", false) or not _shares_burrow_collision_layer(u, n):
+					or n.get("campaign_road_vehicle", false) or not _shares_mobile_collision_layer(u, n):
 				continue
 			if not n.is_structure and (mineral_walking or mineral_walkers.has(n.tag)):
 				continue
@@ -6275,7 +6309,9 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 					_move_on_terrain(u, u.pos + nrm * (pen * 0.5))
 					_move_on_terrain(n, n.pos - nrm * (pen * 0.5))
 
-func _shares_burrow_collision_layer(first: Dictionary, second: Dictionary) -> bool:
+func _shares_mobile_collision_layer(first: Dictionary, second: Dictionary) -> bool:
+	if first.has("construction_hop") or second.has("construction_hop"):
+		return false
 	if first.get("burrowed", false):
 		return first.get("burrow_mobile", false) and (second.is_structure or second.get("burrow_mobile", false))
 	return not second.get("burrowed", false)

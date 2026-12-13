@@ -66,35 +66,44 @@ func _test_construction_movement() -> void:
 	var first := _construction_trace(42)
 	_check(first == _construction_trace(42), "A seed reproduces the builder's work movements")
 	_check(first != _construction_trace(501), "A different seed changes when or where the builder moves")
-	_check(first.any(func(point): return point.distance_squared_to(first[0]) > 1.0), "A working Pioneer moves to another spot around the foundation")
+	_check(first.any(func(point): return Vector2(point.x, point.z).distance_to(SITE) < 1.0 and point.y > 1.0),
+		"A working Pioneer flies over the foundation on the way to another work spot")
 	var constrained := _construction_trace(42, true)
-	_check(constrained.all(func(point): return point.is_equal_approx(constrained[0])), "A Pioneer stays in place when both sides are blocked")
+	_check(constrained.all(func(point): return point.is_equal_approx(constrained[0])), "A Pioneer stays in place when the far side is blocked")
+	var extractor := _construction_trace(42, false, "aether_tap")
+	_check(extractor.any(func(point): return Vector2(point.x, point.z).distance_to(SITE) < 1.0 and point.y > 1.0),
+		"A Pioneer can hop across an extractor and the vent underneath it")
 
-func _construction_trace(seed: int, constrained: bool = false) -> Array[Vector2]:
+func _construction_trace(seed: int, constrained: bool = false, structure_type: String = "silo") -> Array[Vector3]:
 	var map := {"width": 96, "height": 80}
 	if constrained:
 		map["obstacles"] = [
 			{"x": 27, "y": 25, "w": 13, "h": 3.1},
 			{"x": 27, "y": 31.9, "w": 13, "h": 3.1},
+			{"x": 37, "y": 28.1, "w": 5, "h": 3.8},
 		]
 	sim.load_scenario_dict({"seed": seed, "paused": true, "map": map})
+	if structure_type == "aether_tap":
+		sim.spawn_resource("aether_vent", SITE)
 	var worker: Dictionary = sim.spawn_unit("pioneer", 1, SITE - Vector2(4, 0))
-	if not _check(sim.issue_command([worker.tag], "build_silo", SITE).ok, "The worker accepts the movement test's build site"):
-		return [worker.pos]
+	if not _check(sim.issue_command([worker.tag], "build_" + structure_type, SITE).ok, "The worker accepts the movement test's build site"):
+		return []
 	sim.step_ticks(2)
-	var site := _site(SITE)
+	var site: Dictionary = sim.units.get(worker.orders[0].get("structure_tag", 0), {}) if not worker.orders.is_empty() else {}
 	if not _check(not site.is_empty(), "The movement test's foundation was placed"):
-		return [worker.pos]
-	var positions: Array[Vector2] = [worker.pos]
+		return []
+	var positions: Array[Vector3] = [Vector3(worker.pos.x, 0.0, worker.pos.y)]
 	var clearance: float = worker.radius + site.radius
 	var build_ticks := ceili(site.build_total_time * sim.TICK_RATE)
 	var shift_inside_reach := true
 	for _tick in range(build_ticks - 2):
 		sim.step_ticks(1)
 		var radius: float = worker.pos.distance_to(SITE)
-		shift_inside_reach = shift_inside_reach and radius >= clearance - 0.01 and radius <= clearance + sim.CONSTRUCTION_WORK_REACH
-		positions.append(worker.pos)
-	_check(shift_inside_reach, "The worker stays clear of the footprint and within construction reach")
+		var height: float = sim.unit_visual_elevation(worker) - sim.get_elevation_at(worker.pos)
+		shift_inside_reach = shift_inside_reach and radius <= clearance + sim.CONSTRUCTION_WORK_REACH \
+			and (radius >= clearance - 0.01 or height > 0.0) and worker.flight_height == 0.0
+		positions.append(Vector3(worker.pos.x, height, worker.pos.y))
+	_check(shift_inside_reach, "The worker crosses the footprint only during the hop and remains a ground unit for combat")
 	_check(site.build_progress < 1.0, "The building does not finish early while the worker moves")
 	sim.step_ticks(1)
 	_check(site.build_progress == 1.0, "The builder finishes on time whether or not there is space to move")
@@ -177,6 +186,12 @@ func _test_gather_after_build() -> void:
 func _test_cancel_active() -> void:
 	var worker := _fixture()
 	var site: Dictionary = sim.units[worker.orders[0].structure_tag]
+	for _tick in range(sim.CONSTRUCTION_SHIFT_MAX_TICKS + 1):
+		if worker.has("construction_hop"):
+			break
+		sim.step_ticks(1)
+	sim.step_ticks(12)
+	_check(worker.has("construction_hop"), "Cancel is tested while the builder is in the air")
 	sim.issue_command([worker.tag], "build_silo", SECOND_SITE, 0, "", true)
 	sim.issue_command([worker.tag], "move", MOVE_TO, 0, "", true)
 	var tail: Array = worker.orders.slice(1).duplicate(true)

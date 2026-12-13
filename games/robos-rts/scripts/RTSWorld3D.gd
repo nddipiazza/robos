@@ -1458,7 +1458,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 
 		var elev := SimEngine.unit_visual_elevation(u)
 		var silo_depth := _silo_depth(SimEngine.silo_lowered_fraction(u)) if u.has("silo_transition") else 0.0
-		var travel: float = u.pos.distance_to(_last_pos.get(u_tag, u.pos))
+		var travel: float = 0.0 if u.has("construction_hop") else u.pos.distance_to(_last_pos.get(u_tag, u.pos))
 		var moving := travel > 0.004
 		_last_pos[u_tag] = u["pos"]
 
