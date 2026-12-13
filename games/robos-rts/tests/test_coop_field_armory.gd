@@ -109,6 +109,8 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 			battle._trigger_card_button(research)
 		_check(module.production_queue.size() == 1 and producer.production_queue.is_empty(),
 			"%s queues on the selected module independently of the production building" % ability)
+		_check(_find_button(battle, ability).get("blocked") == "Research already queued.",
+			"%s remains visible while queued" % ability)
 		if type == "airframe_hangar":
 			battle.selected_tags.assign([producer.tag])
 			var train := _find_button(battle, "train_night_harrier")
@@ -131,7 +133,19 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 	_check(not harrier.is_empty() and sim.players[1].upgrades.get("harrier_cloaking") == 1
 		and sim.issue_command([harrier.tag], "harrier_cloak").ok and harrier.get("cloaked", false),
 		"The Hangar's Research Module unlocks cloaking for Vale's Night Harrier")
+	for i in abilities.size():
+		battle.selected_tags.assign([modules[i].tag])
+		_check(_find_button(battle, abilities[i]).is_empty(), "%s disappears when complete" % abilities[i])
 	_test_higher_upgrade_requirements(sim, battle, armory)
+
+	var vehicle_armory: Dictionary = sim.spawn_unit("vehicle_armory", 1, base + Vector2(0, -15))
+	battle.selected_tags.assign([vehicle_armory.tag])
+	for ability in ["research_vale_optics", "research_vale_afterburners"]:
+		var button := _find_button(battle, ability)
+		_check(not button.is_empty() and button.blocked.is_empty(), "The Vehicle Armory offers " + ability)
+		if not button.is_empty():
+			battle._trigger_card_button(button)
+			_check(_find_button(battle, ability).is_empty(), ability + " disappears when complete")
 
 func _test_higher_upgrade_requirements(sim: Node, battle: Node, field_armory: Dictionary) -> void:
 	battle.selected_tags.assign([field_armory.tag])
@@ -173,6 +187,11 @@ func _test_higher_upgrade_requirements(sim: Node, battle: Node, field_armory: Di
 		sim.step_ticks(upgrades.size())
 		for upgrade in upgrades:
 			_check(sim.players[1].upgrades.get(upgrade) == level, "Queued %s %d completes" % [upgrade, level])
+			var button := _find_button(battle, "research_" + str(upgrade))
+			if level == 3:
+				_check(button.is_empty(), "%s disappears after the final level" % upgrade)
+			else:
+				_check(not button.is_empty() and button.cost.level == level + 1, "%s still offers the next level" % upgrade)
 
 func _open_hangar_module_with_hotkey(battle: Node) -> void:
 	var temporary_menu: bool = battle.match_menu == null

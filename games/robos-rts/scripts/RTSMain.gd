@@ -1977,6 +1977,19 @@ func ability_cost(adef: Dictionary) -> Dictionary:
 		"def_id": def_id
 	}
 
+func _research_is_complete(adef: Dictionary) -> bool:
+	var upgrade: String = adef.get("upgrade", "")
+	var instant: bool = adef.get("id") in ["research_vale_optics", "research_vale_afterburners"]
+	if upgrade.is_empty() and not instant:
+		return false
+	var player: Dictionary = SimEngine.players.get(local_player, {})
+	if instant:
+		upgrade = str(adef.id).trim_prefix("research_")
+	if upgrade in ["surge_efficiency", "fast_deployment"]:
+		return bool(player.get(upgrade, false))
+	var upgrades: Dictionary = player.get("upgrades", {})
+	return int(upgrades.get(upgrade, 0)) > 0 and (instant or SimEngine.research_offer(local_player, upgrade).is_empty())
+
 func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 	if adef.id == "attach_research_module" and not _research_module_producer(selected_owned()).is_empty():
 		return ""
@@ -2288,10 +2301,9 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 				var m_rem: int = maxi(1, int(pu.get("mine_plant_ready_tick", 0)) - SimEngine.tick)
 				return "Sentinel Mine ready in %ds." % ceili(float(m_rem) / float(SimEngine.TICK_RATE))
 		"research_vale_optics", "research_vale_afterburners":
-			var up_k := "vale_optics" if adef.id == "research_vale_optics" else "vale_afterburners"
-			var p_owner: Dictionary = SimEngine.players.get(local_player, {})
-			if int(p_owner.get("upgrades", {}).get(up_k, 0)) > 0:
+			if _research_is_complete(adef):
 				return "Already researched."
+			var p_owner: Dictionary = SimEngine.players.get(local_player, {})
 			var r_cost := CoopCommanders.adjust_research_cost_and_time(SimEngine, local_player, 100, 100, 30.0)
 			if int(p_owner.get("crystal", 0)) < int(r_cost["crystal"]):
 				return "Requires %d crystal." % int(r_cost["crystal"])
@@ -2551,6 +2563,8 @@ func get_card_buttons() -> Array[Dictionary]:
 			continue
 		var abil_id := str(slots[i])
 		var adef := RTSData.get_ability_def(abil_id)
+		if _research_is_complete(adef):
+			continue
 		if abil_id in ["fighter_assault", "fighter_intercept"]:
 			adef = adef.duplicate()
 			var seconds: float = SimEngine.fighter_transition_ticks(pu.owner) * SimEngine.TICK_DT
