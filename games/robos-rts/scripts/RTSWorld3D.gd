@@ -44,6 +44,7 @@ var fx_root: Node3D
 
 var unit_nodes: Dictionary = {}     # tag -> Node3D
 var _howitzer_transforms: Dictionary = {} # tag -> Dictionary
+var _vaelis_motions: Dictionary = {} # tag -> Dictionary
 var _building_memory_nodes: Dictionary = {}
 var _building_memory_materials: Dictionary = {}
 var resource_nodes: Dictionary = {} # tag -> Node3D
@@ -110,6 +111,7 @@ func _ready() -> void:
 	SimEngine.scenario_loaded.connect(_on_scenario_loaded)
 	SimEngine.terrain_changed.connect(_rebuild_static_3d_map)
 	SimEngine.weapon_attack.connect(_on_weapon_attack)
+	SimEngine.projectile_fired.connect(_on_projectile_fired)
 	SimEngine.unit_phased.connect(_on_unit_phased)
 	SimEngine.unit_destroyed.connect(_on_unit_destroyed)
 	SimEngine.ability_triggered.connect(_on_visual_ability)
@@ -1621,6 +1623,10 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 				gun.transform = rig.rest * attack_pose
 				attack_pose = Transform3D.IDENTITY
 		var transforming_howitzer := _sync_howitzer_transform(u_node, u, u_tag, model_owner)
+		if ut == "matriarch_vaelis":
+			_sync_vaelis_state(u_node, u, u_tag, moving, elev)
+		elif not bool(u.get("is_structure", false)):
+			_sync_vaelis_crowd_control(u_node, u, u_tag)
 		var key: String = u_node.get_meta("mesh_batch", "")
 		if not key.is_empty() and not transforming_howitzer:
 			if not batch_transforms.has(key):
@@ -1636,6 +1642,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			unit_nodes[u_tag].queue_free()
 			unit_nodes.erase(u_tag)
 			_howitzer_transforms.erase(u_tag)
+			_vaelis_motions.erase(u_tag)
 			_last_pos.erase(u_tag)
 	for point in build_blueprints.keys():
 		if not planned_sites.has(point):
@@ -2442,6 +2449,15 @@ func _update_fx(delta: float) -> void:
 			"tumble":
 				fx.node.position = fx.origin + fx.drift * t + Vector3.UP * (sin(t * PI) * 2.4)
 				fx.node.rotation.z = -1.65 * t
+			"psionic_wave":
+				var max_s: float = float(fx.get("grow", 27.0))
+				var cur_s: float = lerpf(1.0, max_s, 1.0 - pow(1.0 - t, 2.1))
+				fx["node"].scale = Vector3(cur_s, 1.0 + 0.35 * (1.0 - t), cur_s)
+				fx["mat"].albedo_color = Color(col.r, col.g, col.b, pow(1.0 - t, 1.25) * col.a)
+			"afterimage":
+				fx["node"].position = (fx["origin"] as Vector3) + (fx["drift"] as Vector3) * t
+				fx["mat"].albedo_color = Color(col.r, col.g, col.b, (1.0 - t) * col.a)
+				fx["node"].scale = Vector3.ONE * (float(fx.get("base_scale", 1.0)) * lerpf(1.0, 1.12, t))
 
 func _weapon_color(owner_id: int, is_splash: bool) -> Color:
 	var pcol: Color = RTSData.get_player_color(owner_id)
@@ -2474,6 +2490,9 @@ func _on_weapon_attack(attacker: Dictionary, target: Dictionary, weapon: Diction
 		_play_robotics_clip(attacker.tag, "attack")
 	if attacker.unit_type == "aegis_relay" and SimEngine.ladder_rules:
 		_render_relay_fire(attacker, target)
+		return
+	if attacker.unit_type == "matriarch_vaelis":
+		_render_vaelis_basic_attack(attacker, target, weapon)
 		return
 	var p1 := Vector3(from_pos.x, SimEngine.unit_visual_elevation(attacker) + 1.3, from_pos.y)
 	var siege_shot: bool = attacker.unit_type == "howitzer_emplaced"
@@ -2805,7 +2824,7 @@ func _on_unit_phased(from_pos: Vector2, to_pos: Vector2, tag: int) -> void:
 	if _skip_transient_fx():
 		return
 	var unit: Dictionary = SimEngine.units.get(tag, {})
-	if unit.is_empty():
+	if unit.is_empty() or str(unit.get("unit_type", "")) == "matriarch_vaelis":
 		return
 	var endpoint := unit.duplicate()
 	for p in [from_pos, to_pos]:
@@ -2997,6 +3016,9 @@ func _render_harrier_impact(unit: Dictionary, point: Vector2) -> void:
 			"kind": "burst", "col": tint, "grow": 1.0, "drift": Vector3.ZERO})
 
 func _on_visual_ability(unit: Dictionary, ability: String, p: Vector2) -> void:
+	if ability.begins_with("vaelis_"):
+		_render_vaelis_ability(unit, ability, p)
+		return
 	if ability == "harrier_strike_impact":
 		_render_harrier_impact(unit, p)
 		return
@@ -3433,6 +3455,538 @@ func _effect_near_view(pos: Vector2) -> bool:
 	# Conservative margin includes beams crossing the view and tall structures.
 	# Offscreen combat still runs fully in the simulation, without allocating FX.
 	return get_focus().distance_squared_to(pos) <= pow(cam_height * 1.5 + 12.0, 2)
+
+# ---------------------------------------------------------------------------
+# Brood Matriarch Vaelis — SC2 Queen-of-Blades Articulation, Lightning & Ability VFX
+# ---------------------------------------------------------------------------
+func _spawn_psionic_lightning(
+	start: Vector3, finish: Vector3, core_col: Color, edge_col: Color,
+	width: float = 0.16, duration: float = 0.19, segments: int = 5
+) -> void:
+	var span := start.distance_to(finish)
+	if span < 0.25 or active_fx.size() >= MAX_ACTIVE_FX:
+		return
+	var dir := (finish - start).normalized()
+	var ortho_a := dir.cross(Vector3.UP)
+	if ortho_a.length_squared() < 0.001:
+		ortho_a = dir.cross(Vector3.RIGHT)
+	ortho_a = ortho_a.normalized()
+	var ortho_b := dir.cross(ortho_a).normalized()
+	var jitter_amp := clampf(span * 0.11, 0.24, 0.88)
+	var prev_main := start
+	var prev_fork := start
+	var seed_base := float(SimEngine.tick) * 1.37 + start.x * 0.41 + finish.z * 0.53
+	for seg in range(1, maxi(2, segments) + 1):
+		var frac := float(seg) / float(maxi(2, segments))
+		var env := sin(frac * PI)
+		var ang1 := seed_base + float(seg) * 2.51
+		var ang2 := seed_base * 1.3 - float(seg) * 3.17
+		var pt_main := finish if seg == segments else (start.lerp(finish, frac) + (ortho_a * cos(ang1) + ortho_b * sin(ang1)) * (jitter_amp * env))
+		var pt_fork := finish if seg == segments else (start.lerp(finish, frac) + (ortho_a * cos(ang2) + ortho_b * sin(ang2)) * (jitter_amp * 1.35 * env))
+		_spawn_weapon_streak(prev_main, pt_main, Color(core_col.r, core_col.g, core_col.b, 0.55), width * 1.85, duration * 1.05)
+		_spawn_weapon_streak(prev_main, pt_main, edge_col, width, duration)
+		_spawn_weapon_streak(prev_fork, pt_fork, core_col, width * 0.72, duration * 0.95)
+		prev_main = pt_main
+		prev_fork = pt_fork
+
+func _spawn_psionic_ring(center: Vector3, col: Color, inner_r: float, outer_r: float, ttl: float, max_grow: float) -> void:
+	if active_fx.size() >= MAX_ACTIVE_FX:
+		return
+	var mat_r := _fx_mat(col)
+	mat_r.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var ring_mi := Models.ring(fx_root, inner_r, outer_r, mat_r, center)
+	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var start_ttl := ttl * (0.55 if SimEngine.paused else 1.0)
+	active_fx.append({
+		"node": ring_mi, "mat": mat_r, "ttl": start_ttl, "max": ttl,
+		"kind": "psionic_wave", "col": col, "grow": max_grow,
+	})
+
+func _on_projectile_fired(from_pos: Vector2, to_pos: Vector2, weapon_name: String, _is_splash: bool, _owner_id: int) -> void:
+	if _skip_transient_fx() or (not _effect_near_view(from_pos) and not _effect_near_view(to_pos)):
+		return
+	if not SimEngine.can_see_position(_viewing_player, from_pos) and not SimEngine.can_see_position(_viewing_player, to_pos):
+		return
+	if weapon_name == "Chain Reaction":
+		var p1 := Vector3(from_pos.x, SimEngine.get_elevation_at(from_pos) + 1.05, from_pos.y)
+		var p2 := Vector3(to_pos.x, SimEngine.get_elevation_at(to_pos) + 1.05, to_pos.y)
+		for u in SimEngine.query_units_in_radius(to_pos, 1.2):
+			if u.pos.distance_squared_to(to_pos) < 0.25:
+				p2.y = SimEngine.unit_visual_elevation(u) + 0.95
+				break
+		_spawn_psionic_lightning(p1, p2, Color("#d946ef"), Color("#fdf4ff"), 0.26, 0.32, 4)
+		_spawn_burst(p2, Color(0.96, 0.56, 1.0, 0.95), 0.72, 0.24, 2.25, Vector3.ZERO, true)
+		_spawn_psionic_ring(Vector3(to_pos.x, SimEngine.get_elevation_at(to_pos) + 0.14, to_pos.y), Color(0.90, 0.40, 1.0, 0.84), 0.35, 0.52, 0.24, 2.4)
+	elif weapon_name == "Fury Lightning":
+		var f1 := Vector3(from_pos.x, SimEngine.get_elevation_at(from_pos) + 1.45, from_pos.y)
+		var f2 := Vector3(to_pos.x, SimEngine.get_elevation_at(to_pos) + 1.05, to_pos.y)
+		for u2 in SimEngine.query_units_in_radius(to_pos, 1.4):
+			if u2.pos.distance_squared_to(to_pos) < 0.35:
+				f2.y = SimEngine.unit_visual_elevation(u2) + 0.95
+				break
+		_spawn_psionic_lightning(f1, f2, Color("#a855f7"), Color("#fdf4ff"), 0.22, 0.26, 5)
+		_spawn_burst(f2, Color(0.92, 0.42, 1.0, 0.95), 0.85, 0.22, 2.35, Vector3.ZERO, true)
+		_spawn_psionic_ring(Vector3(to_pos.x, SimEngine.get_elevation_at(to_pos) + 0.16, to_pos.y), Color(0.88, 0.42, 1.0, 0.85), 0.38, 0.54, 0.24, 2.6)
+	elif weapon_name == "Kinetic Blast":
+		var k1 := Vector3(from_pos.x, SimEngine.get_elevation_at(from_pos) + 1.55, from_pos.y)
+		var k2 := Vector3(to_pos.x, SimEngine.get_elevation_at(to_pos) + 1.15, to_pos.y)
+		for u3 in SimEngine.query_units_in_radius(to_pos, 1.6):
+			if u3.pos.distance_squared_to(to_pos) < 0.45:
+				k2.y = SimEngine.unit_visual_elevation(u3) + 1.0
+				break
+		_spawn_psionic_lightning(k1, k2, Color("#7c3aed"), Color("#f5d0fe"), 0.28, 0.24, 6)
+		_spawn_weapon_streak(k1, k2, Color(0.95, 0.78, 1.0, 0.95), 0.20, 0.20)
+		_spawn_burst(k1, Color(0.90, 0.52, 1.0, 0.95), 0.55, 0.14, 1.9, Vector3.ZERO, true)
+
+func _render_vaelis_basic_attack(attacker: Dictionary, target: Dictionary, weapon: Dictionary) -> void:
+	var a_tag := int(attacker.get("tag", 0))
+	var u_node := unit_nodes.get(a_tag) as Node3D
+	var visible_target := SimEngine.can_see_unit(_viewing_player, target)
+	var p1 := Vector3(attacker.pos.x, SimEngine.unit_visual_elevation(attacker) + 1.38, attacker.pos.y)
+	var p2 := Vector3(target.pos.x, SimEngine.unit_visual_elevation(target) + clampf(float(target.get("radius", 1.0)) * 0.85, 0.65, 1.45), target.pos.y)
+	var is_ranged := str(weapon.get("attack_type", "melee")) == "ranged"
+	var fury_stacks: int = int(attacker.get("vaelis_fury_stacks", 0)) if int(attacker.get("vaelis_fury_until", 0)) > SimEngine.tick else 0
+
+	if is_ranged:
+		var hand_idx: int = posmod(SimEngine.tick + a_tag, 2)
+		var socket_name := "ClawTipRight" if hand_idx == 1 else "ClawTipLeft"
+		var muzzle := _model_anchor(a_tag, socket_name, p1)
+		var dur := 0.26 / (1.0 + 0.08 * float(fury_stacks))
+		_vaelis_motions[a_tag] = {"kind": "bolt", "start": anim_time, "duration": dur, "hand": hand_idx}
+		_spawn_burst(muzzle, Color(0.96, 0.68, 1.0, 0.96), 0.36 + 0.04 * float(fury_stacks), 0.12, 1.85, Vector3.ZERO, true)
+		if visible_target:
+			_spawn_psionic_lightning(muzzle, p2, Color("#a855f7"), Color("#fdf4ff"), 0.18 + 0.015 * float(fury_stacks), 0.19, 5)
+			_spawn_burst(p2, Color(0.90, 0.44, 1.0, 0.92), 0.68, 0.18, 2.2, Vector3.ZERO, true)
+			_spawn_psionic_ring(Vector3(target.pos.x, SimEngine.get_elevation_at(target.pos) + 0.14, target.pos.y), Color(0.84, 0.38, 1.0, 0.78), 0.34, 0.48, 0.18, 2.3)
+		return
+
+	# Close-range Psionic Wing-Claw Slash (P0 / P1 / P2)
+	var profile := AttackMotion.profile("matriarch_vaelis")
+	_render_profiled_attack(attacker, target, profile, false, weapon)
+	if visible_target and active_fx.size() < MAX_ACTIVE_FX:
+		var to_t: Vector2 = target.pos - attacker.pos
+		var dir2 := to_t.normalized() if to_t.length_squared() > 0.001 else Vector2.from_angle(float(attacker.facing))
+		var fwd := Vector3(dir2.x, 0.0, dir2.y)
+		var side := Vector3(-dir2.y, 0.0, dir2.x)
+		var contact := p2 - fwd * maxf(0.0, float(target.get("radius", 1.0)) * 0.45)
+		# Criss-cross glowing psionic wing-claw gashes + ground shock ripple
+		var slash_a1 := contact - side * 1.45 + Vector3.UP * 0.92
+		var slash_a2 := contact + side * 1.45 - Vector3.UP * 0.78
+		var slash_b1 := contact + side * 1.25 + Vector3.UP * 0.86
+		var slash_b2 := contact - side * 1.25 - Vector3.UP * 0.72
+		_spawn_weapon_streak(slash_a1, slash_a2, Color("#fdf4ff"), 0.25, 0.24)
+		_spawn_weapon_streak(slash_b1, slash_b2, Color("#e879f9"), 0.21, 0.26)
+		if p1.distance_to(contact) > 1.15:
+			var claw_origin := _model_anchor(a_tag, "ClawTipRight" if (u_node and u_node.has_meta("blade_rig") and int((u_node.get_meta("blade_rig") as Dictionary).get("last_hand", 1)) == 1) else "ClawTipLeft", p1)
+			_spawn_psionic_lightning(claw_origin, contact, Color("#c026d3"), Color("#fdf4ff"), 0.22, 0.24, 4)
+		_spawn_burst(contact, Color(0.94, 0.42, 1.0, 0.95), 0.84 + 0.06 * float(fury_stacks), 0.24, 2.45, Vector3.ZERO, true)
+		_spawn_psionic_ring(Vector3(target.pos.x, SimEngine.get_elevation_at(target.pos) + 0.14, target.pos.y), Color(0.90, 0.36, 1.0, 0.85), 0.44, 0.62, 0.26, 2.9)
+
+func _spawn_vaelis_afterimage(world_pt: Vector2, facing_rad: float, scale_mult: float, alpha: float) -> void:
+	if active_fx.size() >= MAX_ACTIVE_FX:
+		return
+	var ghost := Models.build("matriarch_vaelis", 0)
+	var g_col := Color(0.88, 0.38, 1.0, alpha)
+	var g_mat := _fx_mat(g_col)
+	g_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	for child in ghost.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi:
+			mi.material_override = g_mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for aura_name in ["FuryVortex", "AssimilationHalo"]:
+		var an := ghost.get_node_or_null(aura_name) as Node3D
+		if an:
+			an.hide()
+	var bp := ghost.get_node_or_null("BodyPivot") as Node3D
+	if bp:
+		bp.rotation_degrees = Vector3(0.0, 0.0, -38.0)
+		var wl := bp.get_node_or_null("WingLeft") as Node3D
+		var wr := bp.get_node_or_null("WingRight") as Node3D
+		if wl:
+			wl.rotation_degrees = Vector3(24.0, -36.0, 22.0)
+		if wr:
+			wr.rotation_degrees = Vector3(-24.0, 36.0, 22.0)
+	var origin := Vector3(world_pt.x, SimEngine.get_elevation_at(world_pt), world_pt.y)
+	ghost.position = origin
+	ghost.rotation.y = -facing_rad
+	ghost.scale = Vector3.ONE * (SimEngine.mobile_unit_scale * scale_mult)
+	fx_root.add_child(ghost)
+	var ttl := 0.54
+	var start_ttl := ttl * (0.55 if SimEngine.paused else 1.0)
+	active_fx.append({
+		"node": ghost, "mat": g_mat, "ttl": start_ttl, "max": ttl,
+		"kind": "afterimage", "col": g_col, "origin": origin,
+		"drift": Vector3(0.0, 0.65, 0.0), "base_scale": SimEngine.mobile_unit_scale * scale_mult,
+	})
+
+func _render_vaelis_ability(unit: Dictionary, ability: String, p: Vector2) -> void:
+	var u_tag := int(unit.get("tag", 0))
+	var visible_pos := SimEngine.can_see_position(_viewing_player, p) or SimEngine.can_see_unit(_viewing_player, unit)
+	if not visible_pos:
+		return
+
+	if ability == "vaelis_assimilation_drop":
+		if _skip_transient_fx() or (not _effect_near_view(unit.pos) and not _effect_near_view(p)):
+			return
+		var src_pt: Vector2 = unit.get("pos", p)
+		var from_v := Vector3(src_pt.x, SimEngine.get_elevation_at(src_pt) + 0.65, src_pt.y)
+		var to_v := Vector3(p.x, SimEngine.get_elevation_at(p) + 1.45, p.y)
+		_spawn_burst(from_v, Color(1.0, 0.86, 0.28, 0.92), 0.44, 0.22, 1.9, Vector3.UP * 0.6, true)
+		_spawn_attack_projectile(from_v + Vector3(0.18, 0.15, 0.0), to_v, Color("#fde047"), 0.20, "lob", 0.38, 0.42)
+		_spawn_attack_projectile(from_v + Vector3(-0.18, 0.25, 0.14), to_v, Color("#d946ef"), 0.17, "lob", 0.32, 0.48)
+		return
+
+	match ability:
+		"vaelis_spawn":
+			_vaelis_motions[u_tag] = {"kind": "spawn", "start": anim_time, "duration": 0.60}
+			if _skip_transient_fx() or not _effect_near_view(p):
+				return
+			var g_sp := Vector3(p.x, SimEngine.get_elevation_at(p), p.y)
+			_spawn_weapon_streak(g_sp + Vector3.UP * 8.5, g_sp + Vector3.UP * 0.2, Color(0.92, 0.52, 1.0, 0.95), 1.05, 0.48)
+			_spawn_burst(g_sp + Vector3.UP * 0.9, Color(0.88, 0.34, 1.0, 0.95), 1.65, 0.46, 2.8, Vector3.UP * 0.8, true)
+			_spawn_psionic_ring(g_sp + Vector3.UP * 0.14, Color(0.95, 0.48, 1.0, 0.92), 0.72, 0.96, 0.48, 5.2)
+			_spawn_psionic_ring(g_sp + Vector3.UP * 0.22, Color(1.0, 0.84, 0.38, 0.85), 0.50, 0.68, 0.42, 3.8)
+
+		"vaelis_leaping_strike":
+			var leap_from: Vector2 = unit.get("vaelis_leap_from", p)
+			_vaelis_motions[u_tag] = {"kind": "leap", "start": anim_time, "duration": 0.38, "from": leap_from, "to": p, "slam_fx_done": SimEngine.paused}
+			if _skip_transient_fx() or (not _effect_near_view(leap_from) and not _effect_near_view(p)):
+				return
+			var g_from := Vector3(leap_from.x, SimEngine.get_elevation_at(leap_from), leap_from.y)
+			var g_to := Vector3(p.x, SimEngine.get_elevation_at(p), p.y)
+			# Launch shock ring + high parabolic psionic vault ribbon
+			_spawn_psionic_ring(g_from + Vector3.UP * 0.12, Color(0.86, 0.36, 1.0, 0.88), 0.62, 0.84, 0.34, 3.4)
+			_spawn_burst(g_from + Vector3.UP * 0.75, Color(0.92, 0.46, 1.0, 0.92), 0.90, 0.28, 2.3, Vector3.UP * 1.5, true)
+			var prev_arc := g_from + Vector3.UP * 1.1
+			for step_i in range(1, 8):
+				var ft := float(step_i) / 7.0
+				var arc_pt := g_from.lerp(g_to, ft) + Vector3.UP * (1.1 * (1.0 - ft) + 5.8 * 4.0 * ft * (1.0 - ft) + 0.6 * ft)
+				_spawn_weapon_streak(prev_arc, arc_pt, Color(0.95, 0.56, 1.0, 0.94), 0.34, 0.42)
+				prev_arc = arc_pt
+			if SimEngine.paused:
+				_spawn_vaelis_leap_slam_fx(g_to)
+
+		"vaelis_psionic_shift":
+			var shift_from: Vector2 = unit.get("vaelis_shift_from", p)
+			var dash_dir := shift_from.direction_to(p)
+			if dash_dir.is_zero_approx():
+				dash_dir = Vector2.from_angle(float(unit.get("facing", 0.0)))
+			var dash_angle := dash_dir.angle()
+			_vaelis_motions[u_tag] = {"kind": "shift", "start": anim_time, "duration": 0.24, "from": shift_from, "to": p}
+			if _skip_transient_fx() or (not _effect_near_view(shift_from) and not _effect_near_view(p)):
+				return
+			var s1 := Vector3(shift_from.x, SimEngine.get_elevation_at(shift_from) + 0.85, shift_from.y)
+			var s2 := Vector3(p.x, SimEngine.get_elevation_at(p) + 0.85, p.y)
+			var perp := Vector2(-dash_dir.y, dash_dir.x)
+			# Central psionic cleave wake + twin outer 3.8-width razor rails + 4 translucent afterimages!
+			_spawn_weapon_streak(s1, s2, Color(0.98, 0.76, 1.0, 0.96), 0.92, 0.42)
+			_spawn_psionic_lightning(s1, s2, Color("#a855f7"), Color("#fdf4ff"), 0.28, 0.42, 6)
+			for side_r in [-1.0, 1.0]:
+				var off3 := Vector3(perp.x * 2.2 * side_r, -0.45, perp.y * 2.2 * side_r)
+				_spawn_weapon_streak(s1 + off3, s2 + off3, Color(0.86, 0.28, 1.0, 0.92), 0.30, 0.38)
+			for clone_i in range(4):
+				var cf := 0.18 + float(clone_i) * 0.22
+				_spawn_vaelis_afterimage(shift_from.lerp(p, cf), dash_angle, 1.06 + 0.04 * float(clone_i), 0.78 - 0.09 * float(clone_i))
+			_spawn_burst(s2, Color(0.94, 0.46, 1.0, 0.95), 1.45, 0.36, 2.6, Vector3.ZERO, true)
+			_spawn_psionic_ring(Vector3(p.x, SimEngine.get_elevation_at(p) + 0.14, p.y), Color(0.92, 0.42, 1.0, 0.92), 0.72, 0.96, 0.36, 4.2)
+
+		"vaelis_kinetic_blast":
+			_vaelis_motions[u_tag] = {"kind": "cast_blast", "start": anim_time, "duration": 0.34}
+			if _skip_transient_fx() or not _effect_near_view(p):
+				return
+			var kb_pos := Vector3(p.x, SimEngine.get_elevation_at(p) + 0.95, p.y)
+			for uk in SimEngine.query_units_in_radius(p, 1.8):
+				if int(uk.get("owner", 0)) == 3 and uk.pos.distance_squared_to(p) < 0.6:
+					kb_pos.y = SimEngine.unit_visual_elevation(uk) + 0.95
+					break
+			_spawn_burst(kb_pos, Color(0.98, 0.82, 1.0, 0.98), 1.15, 0.24, 2.8, Vector3.ZERO, true)
+			_spawn_burst(kb_pos, Color(0.58, 0.18, 0.98, 0.90), 1.85, 0.38, 2.3, Vector3.UP * 0.4, true)
+			_spawn_psionic_ring(Vector3(p.x, SimEngine.get_elevation_at(p) + 0.15, p.y), Color(0.76, 0.36, 1.0, 0.92), 0.65, 0.90, 0.34, 4.2)
+			for sp_i in range(6):
+				var ang_k := float(sp_i) * TAU / 6.0
+				var spike_end := kb_pos + Vector3(cos(ang_k) * 3.1, 0.65 + float(sp_i % 2) * 0.75, sin(ang_k) * 3.1)
+				_spawn_weapon_streak(kb_pos, spike_end, Color("#f5d0fe"), 0.16, 0.24)
+			_spawn_scorch(Vector3(p.x, SimEngine.get_elevation_at(p), p.y), 2.4)
+
+		"vaelis_crushing_grip":
+			_vaelis_motions[u_tag] = {"kind": "cast_grip", "start": anim_time, "duration": 0.44}
+			if _skip_transient_fx() or not _effect_near_view(p):
+				return
+			var cg_g := Vector3(p.x, SimEngine.get_elevation_at(p), p.y)
+			var caster_hand := _model_anchor(u_tag, "ClawTipRight", Vector3(unit.pos.x, SimEngine.unit_visual_elevation(unit) + 1.6, unit.pos.y))
+			_spawn_psionic_lightning(caster_hand, cg_g + Vector3.UP * 1.6, Color("#7e22ce"), Color("#e879f9"), 0.18, 0.28, 5)
+			_spawn_psionic_ring(cg_g + Vector3.UP * 0.14, Color(0.68, 0.18, 0.96, 0.94), 0.90, 1.15, 0.50, 5.2)
+			_spawn_psionic_ring(cg_g + Vector3.UP * 1.45, Color(0.90, 0.45, 1.0, 0.86), 0.75, 0.95, 0.55, 4.6)
+			_spawn_burst(cg_g + Vector3.UP * 1.35, Color(0.54, 0.12, 0.88, 0.82), 1.6, 0.48, 2.2, Vector3.UP * 0.6, true)
+			# Swirling cage of 6 dark-psionic distortion pillars hoisting victims upward
+			for bar_i in range(6):
+				var a1 := float(bar_i) * TAU / 6.0
+				var a2 := a1 + 0.62
+				var b_bot := cg_g + Vector3(cos(a1) * 4.4, 0.15, sin(a1) * 4.4)
+				var b_top := cg_g + Vector3(cos(a2) * 2.8, 3.35, sin(a2) * 2.8)
+				_spawn_weapon_streak(b_bot, b_top, Color(0.86, 0.42, 1.0, 0.92), 0.18, 0.52)
+
+		"vaelis_assimilation_aura":
+			_vaelis_motions[u_tag] = {"kind": "cast_assim", "start": anim_time, "duration": 0.42}
+			if _skip_transient_fx() or not _effect_near_view(p):
+				return
+			var as_g := Vector3(p.x, SimEngine.get_elevation_at(p), p.y)
+			_spawn_burst(as_g + Vector3.UP * 1.2, Color(1.0, 0.86, 0.26, 0.92), 1.45, 0.36, 2.4, Vector3.UP * 0.5, true)
+			_spawn_psionic_ring(as_g + Vector3.UP * 0.16, Color(1.0, 0.84, 0.24, 0.92), 0.85, 1.10, 0.52, 14.5)
+			_spawn_psionic_ring(as_g + Vector3.UP * 0.24, Color(0.94, 0.52, 1.0, 0.80), 0.65, 0.85, 0.40, 7.5)
+
+		"vaelis_immobilization_wave":
+			_vaelis_motions[u_tag] = {"kind": "immob_wave", "start": anim_time, "duration": 0.64}
+			if _skip_transient_fx() or not _effect_near_view(p):
+				return
+			var iw_g := Vector3(p.x, SimEngine.get_elevation_at(p), p.y)
+			# Towering Sovereign nova pillar + twin supersonic 27-radius expanding shockwaves + 12 radial lightning spokes!
+			_spawn_weapon_streak(iw_g + Vector3.UP * 0.2, iw_g + Vector3.UP * 9.5, Color(0.96, 0.72, 1.0, 0.96), 1.35, 0.52)
+			_spawn_burst(iw_g + Vector3.UP * 1.4, Color(0.86, 0.38, 1.0, 0.95), 2.8, 0.55, 4.2, Vector3.ZERO, true)
+			_spawn_psionic_ring(iw_g + Vector3.UP * 0.18, Color(0.88, 0.44, 1.0, 0.96), 0.86, 1.04, 0.68, 27.0)
+			_spawn_psionic_ring(iw_g + Vector3.UP * 0.30, Color(0.56, 0.86, 1.0, 0.88), 0.74, 0.92, 0.58, 23.5)
+			_spawn_psionic_ring(iw_g + Vector3.UP * 0.42, Color(1.0, 0.72, 1.0, 0.84), 0.60, 0.78, 0.46, 16.0)
+			for spoke_i in range(12):
+				var s_ang := float(spoke_i) * TAU / 12.0
+				var spoke_end_2d := p + Vector2.from_angle(s_ang) * 22.0
+				var sp_end := Vector3(spoke_end_2d.x, SimEngine.get_elevation_at(spoke_end_2d) + 0.55, spoke_end_2d.y)
+				_spawn_psionic_lightning(iw_g + Vector3.UP * 1.1, sp_end, Color("#7e22ce"), Color("#f5d0fe"), 0.19, 0.46, 5)
+
+func _spawn_vaelis_leap_slam_fx(g_to: Vector3) -> void:
+	_spawn_burst(g_to + Vector3.UP * 0.85, Color(0.94, 0.42, 1.0, 0.96), 1.45, 0.32, 2.7, Vector3.UP * 0.5, true)
+	_spawn_psionic_ring(g_to + Vector3.UP * 0.14, Color(0.92, 0.38, 1.0, 0.95), 0.70, 0.94, 0.36, 4.2)
+	_spawn_psionic_ring(g_to + Vector3.UP * 0.22, Color(1.0, 0.78, 1.0, 0.88), 0.48, 0.66, 0.28, 2.9)
+	_spawn_scorch(g_to, 2.6)
+	for deb_i in range(8):
+		if active_fx.size() >= MAX_ACTIVE_FX:
+			break
+		var d_ang := float(deb_i) * TAU / 8.0
+		var chunk := MeshInstance3D.new()
+		var box_m := BoxMesh.new()
+		box_m.size = Vector3(0.28, 0.22, 0.32)
+		chunk.mesh = box_m
+		var c_col := Color("#c084fc") if (deb_i % 2 == 0) else Color("#4a365c")
+		var c_mat := _fx_mat(c_col)
+		if deb_i % 2 == 0:
+			c_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		chunk.material_override = c_mat
+		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var orig := g_to + Vector3(cos(d_ang) * 0.65, 0.22, sin(d_ang) * 0.65)
+		chunk.position = orig
+		fx_root.add_child(chunk)
+		var ttl_d := 0.42
+		active_fx.append({
+			"node": chunk, "mat": c_mat, "ttl": ttl_d * (0.55 if SimEngine.paused else 1.0), "max": ttl_d,
+			"kind": "tumble", "col": c_col, "origin": orig,
+			"drift": Vector3(cos(d_ang) * 3.4, 0.0, sin(d_ang) * 3.4),
+		})
+
+func _sync_vaelis_state(u_node: Node3D, u: Dictionary, u_tag: int, moving: bool, base_elev: float) -> void:
+	var model := u_node.get_node_or_null("AttackModel") as Node3D
+	var rig_root: Node3D = model if model != null else u_node
+	var body := rig_root.get_node_or_null("BodyPivot") as Node3D
+	var leg_l := rig_root.get_node_or_null("LegLeft") as Node3D
+	var leg_r := rig_root.get_node_or_null("LegRight") as Node3D
+	var wing_l := body.get_node_or_null("WingLeft") as Node3D if body else null
+	var wing_r := body.get_node_or_null("WingRight") as Node3D if body else null
+	var arm_l := body.get_node_or_null("ArmLeft") as Node3D if body else null
+	var arm_r := body.get_node_or_null("ArmRight") as Node3D if body else null
+
+	# 1. Fury Stacks Vortex (1..5 stacks -> swirling psionic aura + ignited orbiting shards)
+	var fury_stacks: int = int(u.get("vaelis_fury_stacks", 0)) if int(u.get("vaelis_fury_until", 0)) > SimEngine.tick else 0
+	var fury_node := rig_root.get_node_or_null("FuryVortex") as Node3D
+	if fury_node:
+		fury_node.visible = fury_stacks > 0
+		if fury_node.visible:
+			var f_ratio := clampf(float(fury_stacks) / 5.0, 0.2, 1.0)
+			var spin_speed := lerpf(3.2, 11.5, f_ratio)
+			fury_node.rotation.y = anim_time * spin_speed
+			fury_node.scale = Vector3.ONE * (lerpf(0.88, 1.48, f_ratio) + 0.05 * sin(anim_time * 14.0))
+			var inner_r := fury_node.get_node_or_null("InnerRing") as Node3D
+			if inner_r:
+				inner_r.rotation.y = -anim_time * spin_speed * 1.6
+			for s_idx in range(5):
+				var sh := fury_node.get_node_or_null("FuryShard_%d" % s_idx) as Node3D
+				if sh:
+					sh.visible = s_idx < fury_stacks
+
+	# 2. Golden Assimilation Aura Halo (15s active window)
+	var assim_active: bool = int(u.get("vaelis_assimilation_until", 0)) > SimEngine.tick
+	var assim_node := rig_root.get_node_or_null("AssimilationHalo") as Node3D
+	if assim_node:
+		assim_node.visible = assim_active
+		if assim_active:
+			assim_node.rotation.y = anim_time * 2.4
+			var pulse_a := 1.0 + 0.07 * sin(anim_time * 6.5)
+			assim_node.scale = Vector3(pulse_a, 1.0, pulse_a)
+			for g_idx in range(4):
+				var gem := assim_node.get_node_or_null("AssimGem_%d" % g_idx) as Node3D
+				if gem:
+					gem.position.y = 0.78 + 0.22 * sin(anim_time * 4.5 + float(g_idx) * 1.57)
+					gem.rotation.y = anim_time * 3.8 + float(g_idx)
+
+	# 3. Walk stride & baseline idle wing breathing (when not in melee swing or ability motion)
+	var blade_swinging := false
+	if u_node.has_meta("blade_rig"):
+		blade_swinging = bool((u_node.get_meta("blade_rig") as Dictionary).get("active", false))
+
+	if leg_l and leg_r:
+		var stride := sin(anim_time * (14.5 + float(fury_stacks) * 1.1) + float(u_tag)) * 0.56 if moving else 0.0
+		leg_l.rotation.z = stride
+		leg_r.rotation.z = -stride
+
+	if body and not _vaelis_motions.has(u_tag):
+		var lean := -0.18 if moving else 0.03 * sin(anim_time * 2.8 + float(u_tag))
+		body.position = Vector3(0.0, 0.96 + (0.04 * absf(sin(anim_time * 14.5)) if moving else 0.03 * sin(anim_time * 2.8)), 0.0)
+		body.rotation = Vector3(0.0, 0.0, lean)
+		if not blade_swinging:
+			var wing_breath := 8.0 * sin(anim_time * (3.2 + float(fury_stacks) * 0.9))
+			var fury_flare := float(fury_stacks) * 3.5
+			if wing_l:
+				wing_l.rotation_degrees = Vector3(6.0 + wing_breath * 0.4, -(10.0 + fury_flare + wing_breath), 6.0)
+			if wing_r:
+				wing_r.rotation_degrees = Vector3(-(6.0 + wing_breath * 0.4), (10.0 + fury_flare + wing_breath), 6.0)
+			if arm_l:
+				arm_l.rotation_degrees = Vector3(0.0, -8.0, 6.0 * sin(anim_time * 2.8))
+			if arm_r:
+				arm_r.rotation_degrees = Vector3(0.0, 8.0, -6.0 * sin(anim_time * 2.8))
+
+	# 4. Active Hero Ability & P3 Energy Blast Full-Body Choreography
+	if not _vaelis_motions.has(u_tag):
+		return
+	var m: Dictionary = _vaelis_motions[u_tag]
+	var dur := maxf(0.05, float(m.get("duration", 0.3)))
+	var prog := 0.48 if SimEngine.paused else clampf((anim_time - float(m.get("start", 0.0))) / dur, 0.0, 1.0)
+	if not SimEngine.paused and prog >= 1.0:
+		if str(m.get("kind", "")) == "leap" and not bool(m.get("slam_fx_done", false)):
+			var to_end: Vector2 = m.get("to", u.pos)
+			if not _skip_transient_fx() and _effect_near_view(to_end) and SimEngine.can_see_position(_viewing_player, to_end):
+				_spawn_vaelis_leap_slam_fx(Vector3(to_end.x, SimEngine.get_elevation_at(to_end), to_end.y))
+		_vaelis_motions.erase(u_tag)
+		return
+
+	var mkind := str(m.get("kind", ""))
+	match mkind:
+		"leap":
+			var p_from: Vector2 = m.get("from", u.pos)
+			var p_to: Vector2 = m.get("to", u.pos)
+			var cur_2d := p_from.lerp(p_to, prog)
+			var h_from := SimEngine.get_elevation_at(p_from)
+			var h_to := SimEngine.get_elevation_at(p_to)
+			var arc_y := lerpf(h_from, h_to, prog) + sin(prog * PI) * 5.2
+			u_node.position = Vector3(cur_2d.x, arc_y, cur_2d.y)
+			if p_from.distance_squared_to(p_to) > 0.05:
+				u_node.rotation.y = -p_from.direction_to(p_to).angle()
+			if body:
+				# Acrobatic front-flip through the apex, slamming wings & claws down on impact!
+				var flip := -TAU * smoothstep(0.06, 0.86, prog)
+				body.rotation = Vector3(0.0, 0.0, flip)
+				var flare := sin(prog * PI) * 38.0
+				if wing_l:
+					wing_l.rotation_degrees = Vector3(24.0, -flare, 28.0)
+				if wing_r:
+					wing_r.rotation_degrees = Vector3(-24.0, flare, 28.0)
+				if arm_l:
+					arm_l.rotation_degrees = Vector3(0.0, -22.0, lerpf(55.0, -45.0, prog))
+				if arm_r:
+					arm_r.rotation_degrees = Vector3(0.0, 22.0, lerpf(55.0, -45.0, prog))
+			if prog >= 0.90 and not bool(m.get("slam_fx_done", false)):
+				m["slam_fx_done"] = true
+				if not _skip_transient_fx() and _effect_near_view(p_to) and SimEngine.can_see_position(_viewing_player, p_to):
+					_spawn_vaelis_leap_slam_fx(Vector3(p_to.x, h_to, p_to.y))
+
+		"shift":
+			var s_from: Vector2 = m.get("from", u.pos)
+			var s_to: Vector2 = m.get("to", u.pos)
+			var s_cur := s_from.lerp(s_to, smoothstep(0.0, 1.0, prog))
+			u_node.position = Vector3(s_cur.x, SimEngine.get_elevation_at(s_cur) + 0.25, s_cur.y)
+			if s_from.distance_squared_to(s_to) > 0.05:
+				u_node.rotation.y = -s_from.direction_to(s_to).angle()
+			if body:
+				var blitz := sin(prog * PI)
+				body.rotation = Vector3(0.0, 0.0, deg_to_rad(-44.0 * blitz))
+				if wing_l:
+					wing_l.rotation_degrees = Vector3(26.0 * blitz, -42.0 * blitz, 24.0 * blitz)
+				if wing_r:
+					wing_r.rotation_degrees = Vector3(-26.0 * blitz, 42.0 * blitz, 24.0 * blitz)
+				if arm_l:
+					arm_l.rotation_degrees = Vector3(0.0, -35.0 * blitz, 32.0 * blitz)
+				if arm_r:
+					arm_r.rotation_degrees = Vector3(0.0, 35.0 * blitz, 32.0 * blitz)
+
+		"bolt", "cast_blast":
+			if body:
+				var env_b := sin(prog * PI)
+				var h_side := 1.0 if int(m.get("hand", 1)) == 1 else -1.0
+				var big := 1.35 if mkind == "cast_blast" else 1.0
+				body.rotation = Vector3(0.0, deg_to_rad(18.0 * h_side * env_b * big), deg_to_rad(-14.0 * env_b * big))
+				body.position = Vector3(0.18 * env_b * big, 0.96, 0.0)
+				var cast_arm: Node3D = arm_r if h_side > 0.0 else arm_l
+				var back_arm: Node3D = arm_l if h_side > 0.0 else arm_r
+				if cast_arm:
+					cast_arm.rotation_degrees = Vector3(0.0, 16.0 * h_side * env_b, 38.0 * env_b * big)
+				if back_arm:
+					back_arm.rotation_degrees = Vector3(0.0, -28.0 * h_side * env_b, -18.0 * env_b)
+				if wing_l:
+					wing_l.rotation_degrees = Vector3(16.0 * env_b, -28.0 * env_b * big, 18.0 * env_b)
+				if wing_r:
+					wing_r.rotation_degrees = Vector3(-16.0 * env_b, 28.0 * env_b * big, 18.0 * env_b)
+
+		"cast_grip":
+			if body:
+				var env_g := sin(prog * PI)
+				u_node.position.y = base_elev + 0.32 * env_g
+				body.rotation = Vector3(0.0, 0.0, deg_to_rad(14.0 * env_g))
+				if arm_l:
+					arm_l.rotation_degrees = Vector3(0.0, -18.0 * env_g, 68.0 * env_g)
+				if arm_r:
+					arm_r.rotation_degrees = Vector3(0.0, 18.0 * env_g, 68.0 * env_g)
+				if wing_l:
+					wing_l.rotation_degrees = Vector3(22.0 * env_g, -34.0 * env_g, 24.0 * env_g)
+				if wing_r:
+					wing_r.rotation_degrees = Vector3(-22.0 * env_g, 34.0 * env_g, 24.0 * env_g)
+
+		"immob_wave", "spawn", "cast_assim":
+			var env_w := sin(prog * PI)
+			var lift_h := 1.05 if mkind == "immob_wave" else 0.45
+			u_node.position.y = base_elev + lift_h * env_w
+			if body:
+				body.rotation = Vector3(0.0, 0.0, deg_to_rad(20.0 * env_w))
+				if wing_l:
+					wing_l.rotation_degrees = Vector3(32.0 * env_w, -54.0 * env_w, 34.0 * env_w)
+				if wing_r:
+					wing_r.rotation_degrees = Vector3(-32.0 * env_w, 54.0 * env_w, 34.0 * env_w)
+				if arm_l:
+					arm_l.rotation_degrees = Vector3(18.0 * env_w, -52.0 * env_w, 42.0 * env_w)
+				if arm_r:
+					arm_r.rotation_degrees = Vector3(-18.0 * env_w, 52.0 * env_w, 42.0 * env_w)
+
+func _sync_vaelis_crowd_control(u_node: Node3D, u: Dictionary, u_tag: int) -> void:
+	var gripped: bool = int(u.get("crushing_grip_until", 0)) > SimEngine.tick
+	var immob: bool = int(u.get("vaelis_immob_until", 0)) > SimEngine.tick and int(u.get("stasis_until", 0)) > SimEngine.tick
+	var cage := u_node.get_node_or_null("VaelisStasisFX") as Node3D
+	if not gripped and not immob:
+		if cage and cage.visible:
+			cage.hide()
+			if str(u.get("unit_type", "")) not in ["dusk_harrier", "captain_vale", "commander_rook", "engineer_holt", "doctor_aster"]:
+				u_node.rotation.z = 0.0
+		return
+	if cage == null:
+		cage = Node3D.new()
+		cage.name = "VaelisStasisFX"
+		var c_mat := Models.mat("vaelis_cc_ring", Color("#d946ef"), Color("#a21caf"), 2.6, 0.0, 0.2, 0.78)
+		var rad := clampf(float(u.get("radius", 1.0)) * 1.15, 0.75, 2.8)
+		var r1 := Models.ring(cage, rad * 0.84, rad, c_mat, Vector3(0.0, 0.65, 0.0), Vector3(16.0, 0.0, -14.0))
+		r1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var r2 := Models.ring(cage, rad * 0.72, rad * 0.88, c_mat, Vector3(0.0, 1.15, 0.0), Vector3(-18.0, 0.0, 16.0))
+		r2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		u_node.add_child(cage)
+	cage.show()
+	cage.rotation.y = anim_time * (5.2 if gripped else 2.6) + float(u_tag)
+	if gripped:
+		u_node.position.y += 1.35 + 0.18 * sin(anim_time * 7.5 + float(u_tag))
+		u_node.rotation.z = 0.20 * sin(anim_time * 5.4 + float(u_tag))
 
 # ---------------------------------------------------------------------------
 # Projection helpers

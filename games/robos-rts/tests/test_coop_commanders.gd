@@ -220,6 +220,42 @@ func _run() -> void:
 	var hero_tag: int = int(sr_vaelis.get("hero_tag", 0))
 	_check(hero_tag > 0 and sim.units.has(hero_tag), "Brood Matriarch Vaelis emerges from Brood Nest at 4:00.")
 	var vaelis: Dictionary = sim.units[hero_tag]
+	var vaelis_wpn: Dictionary = vaelis.get("weapon", {})
+	_check(is_equal_approx(float(vaelis_wpn.get("damage", 0.0)), 55.0) and is_equal_approx(float(vaelis_wpn.get("range", 0.0)), 4.5) and str(vaelis_wpn.get("attack_type", "")) == "melee",
+		"Vaelis P0 wields 55-dmg (40 + 15 Mastery) 4.5-range Psionic Wing-Claws.")
+
+	# Verify Basic Attack Fury ramp + 4-bounce sequential Chain Reaction psionic lightning forks
+	var saved_vpos: Vector2 = vaelis.pos
+	var open_arena := Vector2(204.0, 250.0)
+	vaelis["pos"] = open_arena
+	vaelis["prev_pos"] = open_arena
+	var chain_arc_hits: Array[Vector2] = []
+	var on_chain_arc := func(_from_p: Vector2, to_p: Vector2, wname: String, _sp: bool, _oid: int) -> void:
+		if wname == "Chain Reaction":
+			chain_arc_hits.append(to_p)
+	sim.projectile_fired.connect(on_chain_arc)
+	var chain_foes: Array[Dictionary] = []
+	for ci in range(5):
+		var cf: Dictionary = sim.spawn_unit("rifleman", 3, open_arena + Vector2(3.0 + float(ci) * 2.2, 0.25 * float(ci)))
+		cf["max_hp"] = 500.0
+		cf["hp"] = 500.0
+		cf["hold_fire"] = true
+		chain_foes.append(cf)
+	sim.step_ticks(1)
+	sim.issue_command([hero_tag], "attack_target", chain_foes[0].pos, int(chain_foes[0].tag))
+	for _atk_t in range(2 * sim.TICK_RATE):
+		sim.step_ticks(1)
+		if chain_arc_hits.size() >= 4:
+			break
+	sim.projectile_fired.disconnect(on_chain_arc)
+	_check(int(vaelis.get("vaelis_fury_stacks", 0)) >= 1 and chain_arc_hits.size() == 4 and float(chain_foes[4].hp) < 500.0,
+		"Vaelis basic attack builds Fury stacks and forks Chain Reaction psionic lightning across 4 secondary foes (arcs=%d)." % chain_arc_hits.size())
+	for cf_clean in chain_foes:
+		sim.units.erase(int(cf_clean.tag))
+	sim.issue_command([hero_tag], "stop")
+	vaelis["pos"] = saved_vpos
+	vaelis["prev_pos"] = saved_vpos
+	sim._refresh_vision()
 
 	# Virulent Living Ground Allied Global Passive on Seat 2 ground unit
 	var ally_on_creep: Dictionary = sim.spawn_unit("sunblade", 2, (vaelis.pos as Vector2) + Vector2(2.5, 0.0))

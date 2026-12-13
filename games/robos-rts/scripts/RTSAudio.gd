@@ -210,7 +210,11 @@ const WEAPON_NAME_TO_SFX: Dictionary = {
 	"Mote Spark": "mote_spark",
 	"Light Blades": "light_blade_strike",
 	"Lattice Needlers": "needler_fire",
-	"Prism Beams": "prism_beam"
+	"Prism Beams": "prism_beam",
+	"Psionic Wing-Claws": "chitin_cleave",
+	"Psionic Energy Blast": "archon_shockwave",
+	"Kinetic Blast": "crown_lance",
+	"Fury Lightning": "archon_shockwave"
 }
 
 const WEAPON_NAME_TO_IMPACT_SFX: Dictionary = {
@@ -234,7 +238,8 @@ const WEAPON_NAME_TO_IMPACT_SFX: Dictionary = {
 	"Spine Line": "thorn_impact",
 	"Corrosive Lob": "acid_splash",
 	"Volatile Burst": "acid_splash",
-	"Fungal Grasp": ""
+	"Fungal Grasp": "",
+	"Chain Reaction": ""
 }
 
 const MELEE_WEAPONS: Dictionary = {
@@ -1035,7 +1040,7 @@ func _on_projectile_fired(from_pos: Vector2, to_pos: Vector2, weapon_name: Strin
 
 func _on_ability_triggered(unit: Dictionary, ability_id: String, pos: Vector2) -> void:
 	var ab_id: String = ability_id.to_lower()
-	if ab_id == "vaelis_spawn":
+	if ab_id in ["vaelis_spawn", "vaelis_assimilation_drop"]:
 		return
 	if ab_id == "harrier_strike_impact":
 		if SimEngine.can_see_position(local_player_id, pos):

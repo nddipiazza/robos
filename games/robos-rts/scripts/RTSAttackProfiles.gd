@@ -18,6 +18,7 @@ const WEAPONS := {
 	"kestrel_assault": {"kind": "ballistic", "socket": "Muzzle", "secondary": "MuzzleLeft", "recoil": 0.19, "pitch": 3.5, "kick": 0.032, "recover": 0.19, "flash": 0.34, "color": "#ffbe66"},
 	"kestrel_interceptor": {"kind": "missile", "socket": "Muzzle", "secondary": "MuzzleLeft", "recoil": 0.13, "pitch": 2.5, "kick": 0.036, "recover": 0.22, "flash": 0.3, "color": "#ffba6b"},
 	"lattice_archon": {"kind": "shockwave", "socket": "Muzzle", "secondary": "", "recoil": 0.10, "pitch": 2.5, "kick": 0.075, "recover": 0.33, "flash": 0.9, "color": "#a6d0ff"},
+	"matriarch_vaelis": {"kind": "melee", "socket": "ClawTipRight", "secondary": "ClawTipLeft", "recoil": 0.44, "pitch": -9.0, "kick": 0.055, "recover": 0.32, "flash": 0.62, "color": "#e879f9"},
 	"mirage_adept": {"kind": "glaive", "socket": "Muzzle", "secondary": "", "recoil": 0.14, "pitch": 4.0, "kick": 0.035, "recover": 0.23, "flash": 0.50, "color": "#95eaff"},
 	"mote": {"kind": "arc", "socket": "HarvestTip", "secondary": "", "recoil": 0.11, "pitch": -4.0, "kick": 0.032, "recover": 0.18, "flash": 0.25, "color": "#7eeeff"},
 	"needlewing": {"kind": "acid", "socket": "Muzzle", "secondary": "", "recoil": 0.18, "pitch": -5.0, "kick": 0.036, "recover": 0.21, "flash": 0.28, "color": "#98ff88"},

@@ -41,7 +41,7 @@ const LIVE_ANIMATED_MODELS := [
 	"cinder_runner", "cinder_guard", "sentinel_mine", "sentinel_mine_armed", "vortex_rover", "atlas_walker",
 	"atlas_walker_precision", "night_harrier", "sky_sentry", "sky_sentry_defender", "watchkeeper", "bastion_turret", "dreadnought",
 	"operations_hub", "fortified_hub", "radar_beacon", "vehicle_armory", "ignition_core",
-	"stasis_ward", "star_assembly", "fleet_spire",
+	"stasis_ward", "star_assembly", "fleet_spire", "matriarch_vaelis",
 ]
 
 # ---------------------------------------------------------------------------
@@ -640,20 +640,120 @@ static func build(model_id: String, owner_id: int) -> Node3D:
 
 static func _matriarch_vaelis(root: Node3D, team: Material, glow: Material) -> void:
 	var carapace := mat("vaelis_carapace", Color("#3b234a"), Color("#7c3aed"), 0.35, 0.3, 0.45)
-	var psi := mat("vaelis_psi", Color("#d896ff"), Color("#c064ff"), 2.5, 0.0, 0.25)
+	var dark_chitin := mat("vaelis_dark_chitin", Color("#1e102b"), Color("#581c87"), 0.28, 0.36, 0.36)
+	var psi := mat("vaelis_psi", Color("#e9a8ff"), Color("#c026d3"), 2.7, 0.0, 0.22)
+	var psi_edge := mat("vaelis_psi_edge", Color("#fdf4ff"), Color("#e879f9"), 3.2, 0.0, 0.16)
 	var bone := mat("vaelis_bone", Color("#8a6ba3"), Color.BLACK, 1.0, 0.2, 0.55)
-	caps(root, 0.34, 1.25, carapace, Vector3(0, 1.08, 0))
-	box(root, Vector3(0.55, 0.46, 0.68), team, Vector3(0.06, 1.42, 0))
-	sph(root, 0.28, carapace, Vector3(0.12, 1.98, 0), Vector3(1.1, 1.15, 0.95))
-	box(root, Vector3(0.24, 0.14, 0.34), psi, Vector3(0.32, 2.00, 0))
-	# Crown crest & four sweeping psionic bone-wing blades
-	for side in [-1.0, 1.0]:
-		cone(root, 0.11, 0.62, bone, Vector3(-0.04, 2.30, side * 0.20), Vector3(side * -22.0, 0, 18.0))
-		box(root, Vector3(0.16, 1.65, 0.22), bone, Vector3(-0.28, 1.95, side * 0.72), Vector3(side * -34.0, 0, -24.0))
-		box(root, Vector3(0.10, 1.45, 0.14), psi, Vector3(-0.34, 2.05, side * 0.92), Vector3(side * -34.0, 0, -24.0))
-		box(root, Vector3(0.14, 1.25, 0.18), bone, Vector3(-0.36, 1.35, side * 0.64), Vector3(side * -48.0, 0, -40.0))
-		box(root, Vector3(0.75, 0.14, 0.18), psi, Vector3(0.52, 1.30, side * 0.44), Vector3(0, side * -14.0, -12.0))
-	ring(root, 0.92, 1.10, glow, Vector3(0, 0.14, 0))
+	var fury_mat := mat("vaelis_fury_orb", Color("#f0abfc"), Color("#a21caf"), 2.8, 0.0, 0.20, 0.78)
+	var gold_aura := mat("vaelis_assim_gold", Color("#fde047"), Color("#f59e0b"), 2.5, 0.0, 0.24, 0.74)
+
+	ring(root, 0.94, 1.12, glow, Vector3(0.0, 0.12, 0.0))
+
+	# Articulated reverse-jointed chitin legs
+	for side_i in [-1, 1]:
+		var side := float(side_i)
+		var leg := Node3D.new()
+		leg.name = "LegLeft" if side_i < 0 else "LegRight"
+		leg.position = Vector3(-0.04, 0.96, side * 0.23)
+		root.add_child(leg)
+		caps(leg, 0.135, 0.54, carapace, Vector3(0.05, -0.23, 0.0), Vector3(0.0, 0.0, -14.0))
+		caps(leg, 0.105, 0.54, dark_chitin, Vector3(-0.02, -0.64, 0.0), Vector3(0.0, 0.0, 12.0))
+		cone(leg, 0.105, 0.32, bone, Vector3(0.13, -0.88, 0.0), Vector3(0.0, 0.0, -82.0), 5)
+
+	# Articulated waist / spine pivot
+	var body := Node3D.new()
+	body.name = "BodyPivot"
+	body.position = Vector3(0.0, 0.96, 0.0)
+	root.add_child(body)
+
+	caps(body, 0.23, 0.52, dark_chitin, Vector3(0.0, 0.18, 0.0))
+	caps(body, 0.29, 0.66, carapace, Vector3(0.06, 0.56, 0.0), Vector3(0.0, 0.0, -8.0))
+	box(body, Vector3(0.46, 0.36, 0.58), team, Vector3(0.08, 0.56, 0.0), Vector3(0.0, 0.0, -6.0))
+	# Glowing psionic sternum heart-core
+	sph(body, 0.145, psi_edge, Vector3(0.28, 0.58, 0.0), Vector3(0.72, 1.12, 0.86))
+
+	for side_p in [-1.0, 1.0]:
+		box(body, Vector3(0.30, 0.26, 0.12), team, Vector3(0.02, 0.18, side_p * 0.28), Vector3(side_p * 18.0, 0.0, 0.0))
+		sph(body, 0.19, carapace, Vector3(0.06, 0.74, side_p * 0.38), Vector3(1.15, 0.85, 1.0))
+		cone(body, 0.075, 0.36, bone, Vector3(-0.02, 0.90, side_p * 0.46), Vector3(side_p * -34.0, 0.0, 18.0), 5)
+
+	# Sculpted Sovereign head, psionic eyes & carapace dreadlock crest
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0.12, 1.00, 0.0)
+	body.add_child(head)
+	sph(head, 0.25, dark_chitin, Vector3(0.02, 0.10, 0.0), Vector3(1.10, 1.15, 0.94))
+	box(head, Vector3(0.16, 0.085, 0.29), psi_edge, Vector3(0.21, 0.11, 0.0))
+	for side_h in [-1.0, 1.0]:
+		cone(head, 0.085, 0.56, bone, Vector3(-0.04, 0.38, side_h * 0.18), Vector3(side_h * -22.0, 0.0, 22.0), 5)
+		cone(head, 0.065, 0.72, dark_chitin, Vector3(-0.26, 0.10, side_h * 0.16), Vector3(side_h * -12.0, 0.0, 58.0), 5)
+		cone(head, 0.045, 0.36, psi, Vector3(-0.54, -0.08, side_h * 0.22), Vector3(side_h * -14.0, 0.0, 66.0), 4)
+	cone(head, 0.075, 0.78, dark_chitin, Vector3(-0.28, 0.16, 0.0), Vector3(0.0, 0.0, 56.0), 5)
+
+	# Articulated Skeletal Razor Bone-Wings (Queen-of-Blades dorsal scythes)
+	for side_w in [-1, 1]:
+		var sw := float(side_w)
+		var wing := Node3D.new()
+		wing.name = "WingLeft" if side_w < 0 else "WingRight"
+		wing.position = Vector3(-0.14, 0.72, sw * 0.22)
+		body.add_child(wing)
+		caps(wing, 0.085, 0.88, bone, Vector3(-0.18, 0.42, sw * 0.34), Vector3(sw * -32.0, 0.0, 24.0))
+		sph(wing, 0.115, psi, Vector3(-0.30, 0.82, sw * 0.60))
+		# Primary sweeping forward/upward scythe spur + blazing psionic plasma edge
+		cone(wing, 0.125, 1.82, bone, Vector3(0.20, 1.24, sw * 0.82), Vector3(sw * -18.0, sw * -12.0, -54.0), 5)
+		box(wing, Vector3(1.52, 0.055, 0.13), psi_edge, Vector3(0.24, 1.16, sw * 0.86), Vector3(sw * -18.0, sw * -12.0, 36.0))
+		# Secondary fanned dorsal wing blades
+		cone(wing, 0.095, 1.38, dark_chitin, Vector3(-0.22, 0.76, sw * 0.88), Vector3(sw * -42.0, 0.0, -28.0), 5)
+		box(wing, Vector3(1.08, 0.045, 0.10), psi, Vector3(-0.18, 0.70, sw * 0.92), Vector3(sw * -42.0, 0.0, 62.0))
+		cone(wing, 0.08, 1.06, bone, Vector3(-0.32, 0.26, sw * 0.74), Vector3(sw * -52.0, 0.0, -48.0), 5)
+
+	# Articulated Psionic Claw Arms + weapon/spell muzzle sockets
+	for side_a in [-1, 1]:
+		var sa := float(side_a)
+		var arm := Node3D.new()
+		arm.name = "ArmLeft" if side_a < 0 else "ArmRight"
+		arm.position = Vector3(0.10, 0.62, sa * 0.38)
+		body.add_child(arm)
+		caps(arm, 0.085, 0.44, dark_chitin, Vector3(0.14, -0.10, sa * 0.07), Vector3(0.0, sa * -10.0, -56.0))
+		box(arm, Vector3(0.46, 0.13, 0.15), carapace, Vector3(0.42, -0.20, sa * 0.11), Vector3(0.0, sa * -8.0, -12.0))
+		cone(arm, 0.065, 0.76, psi_edge, Vector3(0.80, -0.23, sa * 0.09), Vector3(0.0, sa * -5.0, -92.0), 4)
+		cone(arm, 0.05, 0.58, psi, Vector3(0.72, -0.26, sa * 0.19), Vector3(0.0, sa * -14.0, -92.0), 4)
+		var tip := Node3D.new()
+		tip.name = "ClawTipLeft" if side_a < 0 else "ClawTipRight"
+		tip.position = Vector3(1.08, -0.24, sa * 0.10)
+		arm.add_child(tip)
+
+	# Live Fury Vortex (1..5 stacks, hidden by default for clean HUD portraits)
+	var fury_vortex := Node3D.new()
+	fury_vortex.name = "FuryVortex"
+	fury_vortex.visible = false
+	root.add_child(fury_vortex)
+	var fr1 := ring(fury_vortex, 1.05, 1.20, fury_mat, Vector3(0.0, 0.34, 0.0), Vector3(12.0, 0.0, -10.0))
+	fr1.name = "OuterRing"
+	fr1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fr2 := ring(fury_vortex, 0.76, 0.88, psi, Vector3(0.0, 0.88, 0.0), Vector3(-14.0, 0.0, 12.0))
+	fr2.name = "InnerRing"
+	fr2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for f_idx in range(5):
+		var ang := float(f_idx) * TAU / 5.0
+		var shard := cone(fury_vortex, 0.10, 0.44, psi_edge, Vector3(cos(ang) * 1.18, 0.62 + float(f_idx % 2) * 0.24, sin(ang) * 1.18), Vector3(18.0, 0.0, -24.0), 4)
+		shard.name = "FuryShard_%d" % f_idx
+		shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Live Golden Assimilation Aura Halo (hidden by default for clean HUD portraits)
+	var assim := Node3D.new()
+	assim.name = "AssimilationHalo"
+	assim.visible = false
+	root.add_child(assim)
+	var ar1 := ring(assim, 1.38, 1.56, gold_aura, Vector3(0.0, 0.20, 0.0))
+	ar1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ar2 := ring(assim, 0.72, 0.84, gold_aura, Vector3(0.0, 1.48, 0.0), Vector3(15.0, 0.0, -12.0))
+	ar2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for a_idx in range(4):
+		var aang := float(a_idx) * TAU / 4.0
+		var gem := box(assim, Vector3(0.16, 0.34, 0.16), gold_aura, Vector3(cos(aang) * 1.36, 0.76, sin(aang) * 1.36), Vector3(20.0, 35.0, 18.0))
+		gem.name = "AssimGem_%d" % a_idx
+		gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 static func _basalt_debris(root: Node3D, r: float) -> void:
 	var stone_a := mat("debris_a", Color("#4e5b68"), Color.BLACK, 1.0, 0.12, 0.92)

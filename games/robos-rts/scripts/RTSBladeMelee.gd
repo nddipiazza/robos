@@ -81,6 +81,31 @@ const STYLES := {
 		"torso_coil_deg": -16.0,
 		"torso_follow_deg": 18.0,
 	},
+	"vaelis": {
+		"inner": Color(0.32, 0.04, 0.58),
+		"mid": Color(0.80, 0.20, 1.00),
+		"rib": Color(0.98, 0.52, 1.00),
+		"edge": Color(1.00, 0.92, 1.00),
+		"impact": Color(0.98, 0.58, 1.00),
+		"pivot": Vector3(0.40, 1.28, 0.0),
+		"r_hub": 0.34,
+		"r_hilt": 0.82,
+		"r_outer": 4.35,
+		"edge_width": 0.72,
+		"halo_width": 0.42,
+		"arc_from_deg": -98.0,
+		"arc_to_deg": 92.0,
+		"tilt_roll_deg": -16.0,
+		"tilt_pitch_deg": -5.0,
+		"ribs": 9,
+		"whip_time": 0.115,
+		"sweep_duration": 0.38,
+		"recovery": 0.42,
+		"lunge": 0.55,
+		"coil_back": 0.24,
+		"torso_coil_deg": -28.0,
+		"torso_follow_deg": 30.0,
+	},
 	"claw": {
 		"inner": Color(0.45, 0.22, 0.03),
 		"mid": Color(0.92, 0.56, 0.12),
@@ -116,7 +141,7 @@ const SUNBLADE_FOLLOW := [Vector3(15, 42, -14), Vector3(8, 14, -10), Vector3(12,
 static var _sweep_material: StandardMaterial3D
 
 static func supports(unit_type: String, attack_profile: Dictionary) -> bool:
-	if unit_type in ["sunblade", "duskblade", "carapace_bulwark"]:
+	if unit_type in ["sunblade", "duskblade", "carapace_bulwark", "matriarch_vaelis"]:
 		return true
 	return str(attack_profile.get("kind", "")) == "melee"
 
@@ -173,6 +198,13 @@ static func bind(model: Node3D, unit_type: String = "sunblade", radius: float = 
 		var mand_l := model.find_child("MandibleLeft", true, false) as Node3D
 		var mand_r := model.find_child("MandibleRight", true, false) as Node3D
 		rig["bulwark_rig"] = {"head": head, "mand_l": mand_l, "mand_r": mand_r}
+	elif kind == "vaelis":
+		var body_p := model.find_child("BodyPivot", true, false) as Node3D
+		var wing_l := model.find_child("WingLeft", true, false) as Node3D
+		var wing_r := model.find_child("WingRight", true, false) as Node3D
+		var arm_l := model.find_child("ArmLeft", true, false) as Node3D
+		var arm_r := model.find_child("ArmRight", true, false) as Node3D
+		rig["vaelis_rig"] = {"body": body_p, "wing_l": wing_l, "wing_r": wing_r, "arm_l": arm_l, "arm_r": arm_r}
 	return rig
 
 static func _bind_sunblade_arms(model: Node3D) -> Array[Dictionary]:
@@ -195,6 +227,8 @@ static func _kind_for(unit_type: String) -> String:
 			return "duskblade"
 		"carapace_bulwark":
 			return "bulwark"
+		"matriarch_vaelis":
+			return "vaelis"
 		_:
 			return "claw"
 
@@ -227,6 +261,14 @@ static func sync(node: Node3D, unit: Dictionary, rig: Dictionary, time: float) -
 	var whip_time := float(style.whip_time)
 	var sweep_duration := float(style.sweep_duration)
 	var recovery := float(style.recovery)
+	if str(rig.kind) == "vaelis":
+		var f_stacks: int = int(unit.get("vaelis_fury_stacks", 0))
+		if f_stacks > 0:
+			var haste_scale := 1.0 / (1.0 + 0.10 * float(mini(5, f_stacks)))
+			whip_time *= haste_scale
+			sweep_duration *= haste_scale
+			recovery *= haste_scale
+			total_recovery = recovery
 
 	if not windup and twin_combo:
 		if age < combo_split:
@@ -357,6 +399,8 @@ static func _apply_limb_motion(
 		_apply_duskblade_limbs(rig.dusk_rig, side_sign, phase, coil_blend, slash_u, recover_blend)
 	elif kind == "bulwark" and rig.has("bulwark_rig"):
 		_apply_bulwark_limbs(rig.bulwark_rig, side_sign, phase, coil_blend, slash_u, recover_blend)
+	elif kind == "vaelis" and rig.has("vaelis_rig"):
+		_apply_vaelis_limbs(rig.vaelis_rig, hand, side_sign, phase, coil_blend, slash_u, recover_blend)
 
 static func _apply_sunblade_arms(arms: Array, hand: int, side_sign: float, from_pose: Array, to_pose: Array, blend: float) -> void:
 	for index in range(2):
@@ -434,6 +478,44 @@ static func _apply_bulwark_limbs(
 	if mand_r:
 		mand_r.rotation_degrees = Vector3(0.0, -spread, 6.0)
 
+static func _apply_vaelis_limbs(
+	vrig: Dictionary, hand: int, side_sign: float, phase: String,
+	coil_blend: float, slash_u: float, recover_blend: float
+) -> void:
+	var active_wing: Node3D = vrig.wing_r if hand == 1 else vrig.wing_l
+	var off_wing: Node3D = vrig.wing_l if hand == 1 else vrig.wing_r
+	var active_arm: Node3D = vrig.arm_r if hand == 1 else vrig.arm_l
+	var off_arm: Node3D = vrig.arm_l if hand == 1 else vrig.arm_r
+	var coil_w := Vector3(18.0 * side_sign, -48.0 * side_sign, 26.0)
+	var follow_w := Vector3(-22.0 * side_sign, 56.0 * side_sign, -28.0)
+	var coil_a := Vector3(14.0 * side_sign, -54.0 * side_sign, 22.0)
+	var follow_a := Vector3(-16.0 * side_sign, 46.0 * side_sign, -18.0)
+	var w_rot := Vector3.ZERO
+	var a_rot := Vector3.ZERO
+	var off_flare := 0.0
+	match phase:
+		"coil":
+			w_rot = Vector3.ZERO.lerp(coil_w, coil_blend)
+			a_rot = Vector3.ZERO.lerp(coil_a, coil_blend)
+			off_flare = 16.0 * coil_blend
+		"slash":
+			w_rot = coil_w.lerp(follow_w, slash_u)
+			a_rot = coil_a.lerp(follow_a, slash_u)
+			off_flare = lerpf(16.0, 26.0, slash_u)
+		"recover":
+			var keep := 1.0 - recover_blend
+			w_rot = follow_w * keep
+			a_rot = follow_a * keep
+			off_flare = 26.0 * keep
+	if active_wing:
+		active_wing.rotation_degrees = w_rot
+	if active_arm:
+		active_arm.rotation_degrees = a_rot
+	if off_wing:
+		off_wing.rotation_degrees = Vector3(-off_flare * side_sign * 0.45, -off_flare * side_sign, 10.0 * (off_flare / 26.0))
+	if off_arm:
+		off_arm.rotation_degrees = Vector3(0.0, -off_flare * side_sign * 0.75, 12.0 * (off_flare / 26.0))
+
 static func _reset_limbs(rig: Dictionary) -> void:
 	if not rig.arms.is_empty():
 		_apply_sunblade_arms(rig.arms, 1, 1.0, SUNBLADE_READY, SUNBLADE_READY, 0.0)
@@ -449,6 +531,12 @@ static func _reset_limbs(rig: Dictionary) -> void:
 			var limb: Node3D = bulwark.get(key)
 			if limb:
 				limb.rotation = Vector3.ZERO
+	elif rig.has("vaelis_rig"):
+		var vrig: Dictionary = rig.vaelis_rig
+		for key in ["wing_l", "wing_r", "arm_l", "arm_r"]:
+			var limb_v: Node3D = vrig.get(key)
+			if limb_v:
+				limb_v.rotation = Vector3.ZERO
 
 static func _sync_fan_mesh(
 	node: Node3D, rig: Dictionary, side_sign: float, draw_fan: bool,
@@ -478,6 +566,9 @@ static func _sync_fan_mesh(
 	if str(rig.kind) == "bulwark":
 		_emit_fan_arc(mesh, style, side_sign, head_u, tail_u, intensity * 0.86, 1.0)
 		_emit_fan_arc(mesh, style, -side_sign, head_u, minf(head_u - 0.05, tail_u + 0.24), intensity * 0.48, 0.90)
+	elif str(rig.kind) == "vaelis":
+		_emit_fan_arc(mesh, style, side_sign, head_u, tail_u, intensity, 1.0)
+		_emit_fan_arc(mesh, style, side_sign, head_u, minf(head_u - 0.06, tail_u + 0.18), intensity * 0.62, 0.68)
 	else:
 		_emit_fan_arc(mesh, style, side_sign, head_u, tail_u, intensity, 1.0)
 	mesh.surface_end()
