@@ -69,7 +69,7 @@ Feature: Workers keep the economy moving
       """
     When the commander clicks unit "builder"
     Then "builder" has Auto-Repair on
-    When the commander right-clicks worker card slot 8
+    When the commander right-clicks worker card slot 13
     Then "builder" has Auto-Repair off
     When the commander presses "R"
     And the commander places a building at (34, 28)

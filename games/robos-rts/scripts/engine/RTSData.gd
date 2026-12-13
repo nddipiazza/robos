@@ -3235,9 +3235,9 @@ var abilities: Dictionary = {
 	"return_cargo": {"id": "return_cargo", "name": "Return Cargo", "hotkey": "D", "target": "none", "desc": "Deliver carried resources to a completed main base. Workers already gathering resume that assignment after delivery."},
 	"repair": {"id": "repair", "name": "Repair", "hotkey": "E", "target": "unit", "desc": "Repair a friendly mechanical unit or building. Crystal cost scales with the health restored."},
 	"restore_vitals": {"id": "restore_vitals", "name": "Treat Wounds", "hotkey": "E", "target": "unit", "desc": "Follow and heal a wounded biological ally. Each point restored spends one energy. Right-click to toggle Auto-Heal for nearby allies.", "sfx": "vital_restore"},
-	"inject_brood": {"id": "inject_brood", "name": "Seed Clutch", "hotkey": "E", "target": "unit", "desc": "Spend 25 energy at a friendly Brood Nest to add two brood slots after 12 seconds. The Nest can hold up to five slots and grow one clutch at a time.", "sfx": "brood_inject"},
-	"burrow": {"id": "burrow", "name": "Burrow", "hotkey": "B", "target": "none", "desc": "Hide below ground until surfaced. A burrowed unit cannot move or attack and has reduced sight. Enemy detection reveals it.", "sfx": "burrow_shift"},
-	"surface": {"id": "surface", "name": "Surface", "hotkey": "B", "target": "none", "desc": "Return to clear ground and regain movement, attacks and full sight.", "sfx": "burrow_shift"},
+	"inject_brood": {"id": "inject_brood", "name": "Seed Clutch", "hotkey": "V", "target": "unit", "desc": "Spend 25 energy at a friendly Brood Nest to add two brood slots after 12 seconds. The Nest can hold up to five slots and grow one clutch at a time.", "sfx": "brood_inject"},
+	"burrow": {"id": "burrow", "name": "Burrow", "hotkey": "D", "target": "none", "desc": "Hide below ground until surfaced. A burrowed unit cannot move or attack and has reduced sight. Enemy detection reveals it.", "sfx": "burrow_shift"},
+	"surface": {"id": "surface", "name": "Surface", "hotkey": "R", "target": "none", "desc": "Return to clear ground and regain movement, attacks and full sight.", "sfx": "burrow_shift"},
 	"restore_aegis": {"id": "restore_aegis", "name": "Restore Shields", "hotkey": "R", "target": "unit", "sfx": "aegis_restore",
 		"desc": "Restore shields to a friendly unit or Aegis Relay. Right-click to toggle automatic use."},
 	"auto_aegis": {"id": "auto_aegis", "name": "Toggle Automatic Shield Restore", "target": "none"},
@@ -3287,7 +3287,7 @@ var abilities: Dictionary = {
 	"land": {"id": "land", "name": "Land", "hotkey": "L", "target": "point", "desc": "Fly to a clear landing site and resume production. Land beside a compatible module to reconnect."},
 	"land_research_module": {"id": "land_research_module", "name": "Land with Research Module", "hotkey": "X", "target": "point", "landing": true, "structure": "research_module", "desc": "Land and start building a Research Module, or reconnect to an existing one for free."},
 	"land_fabrication_module": {"id": "land_fabrication_module", "name": "Land with Fabrication Module", "hotkey": "C", "target": "point", "landing": true, "structure": "fabrication_module", "desc": "Land and start building a Fabrication Module, or reconnect to an existing one for free."},
-	"fighter_assault": {"id": "fighter_assault", "name": "Assault Mode", "hotkey": "E", "target": "none", "sfx": "siege_transform", "desc": "Land on clear ground in 1.5 seconds and arm the ground-only cannons."},
+	"fighter_assault": {"id": "fighter_assault", "name": "Assault Mode", "hotkey": "D", "target": "none", "sfx": "siege_transform", "desc": "Land on clear ground in 1.5 seconds and arm the ground-only cannons."},
 	"fighter_intercept": {"id": "fighter_intercept", "name": "Interceptor Mode", "hotkey": "E", "target": "none", "sfx": "siege_transform", "desc": "Take off in 1.5 seconds and arm the air-only missiles."},
 	"train_triage_specialist": {"id": "train_triage_specialist", "name": "Train Triage Specialist", "hotkey": "E", "target": "none", "unit": "triage_specialist"},
 	"train_howitzer": {"id": "train_howitzer", "name": "Train Howitzer", "hotkey": "S", "target": "none", "unit": "howitzer"},
@@ -3331,7 +3331,7 @@ var abilities: Dictionary = {
 	"research_dreadnought_refit": {"id": "research_dreadnought_refit", "name": "Research Weapon Refit", "hotkey": "R", "target": "none",
 		"upgrade": "dreadnought_refit", "producer": "ignition_core"},
 	"load_transport": {"id": "load_transport", "name": "Load Nearby Troops", "hotkey": "L", "target": "none", "desc": "Board nearby friendly troops up to the available capacity."},
-	"unload_transport": {"id": "unload_transport", "name": "Unload Troops", "hotkey": "U", "target": "point", "desc": "Fly to the target and deploy all passengers at a clear ground site."},
+	"unload_transport": {"id": "unload_transport", "name": "Unload Troops", "hotkey": "D", "target": "point", "desc": "Fly to the target and deploy all passengers at a clear ground site."},
 	"research_weapons": {"id": "research_weapons", "name": "Research Weapons", "hotkey": "W", "target": "none", "upgrade": "weapons", "producer": "workshop", "desc": "Each level adds one damage per hit to Meridian Guard combat units. Applies to units already in the field."},
 	"research_armor": {"id": "research_armor", "name": "Research Armor", "hotkey": "G", "target": "none", "upgrade": "armor", "producer": "workshop", "desc": "Each level adds one armor to Meridian Guard combat units. Applies to units already in the field."},
 	"research_surge_efficiency": {"id": "research_surge_efficiency", "name": "Research Efficient Surge", "hotkey": "T", "target": "none", "upgrade": "surge_efficiency", "producer": "muster_hall", "requires_attachment": "research_module", "desc": "Riflemen and Breachers spend 5 HP when activating Surge. Applies to units already in the field."},
@@ -3363,7 +3363,7 @@ var abilities: Dictionary = {
 	"cancel_rupture_morph": {"id": "cancel_rupture_morph", "name": "Cancel Rupture Morph", "hotkey": "Esc", "target": "none"},
 	"caustic_barrage": {"id": "caustic_barrage", "name": "Caustic Barrage", "hotkey": "C", "target": "point", "sfx": "rupture_launch",
 		"desc": "Fire at a point. After 2.5 seconds the impact deals 60 damage to nearby units and structures and shatters Phase Barriers."},
-	"train_blight_hurler": {"id": "train_blight_hurler", "name": "Spawn Blight Hurler", "hotkey": "V", "target": "none", "unit": "blight_hurler"},
+	"train_blight_hurler": {"id": "train_blight_hurler", "name": "Spawn Blight Hurler", "hotkey": "H", "target": "none", "unit": "blight_hurler"},
 	"train_carapace_bulwark": {"id": "train_carapace_bulwark", "name": "Spawn Carapace Bulwark", "hotkey": "U", "target": "none", "unit": "carapace_bulwark"},
 	"train_corrosion_flyer": {"id": "train_corrosion_flyer", "name": "Hatch Corrosion Flyer", "hotkey": "C", "target": "none", "unit": "corrosion_flyer"},
 	"train_mireweaver": {"id": "train_mireweaver", "name": "Hatch Mireweaver", "hotkey": "F", "target": "none", "unit": "mireweaver"},
@@ -3379,7 +3379,7 @@ var abilities: Dictionary = {
 		"sfx": "rupture_launch", "desc": "125 energy. Attach a cloud that deals 120 damage to enemy aircraft over 7 seconds."},
 	"launch_locusts": {"id": "launch_locusts", "name": "Launch Locusts", "hotkey": "C", "target": "point",
 		"sfx": "locust_launch", "desc": "Launch two Flying Locusts. They live for 18 seconds and can swoop to attack on the ground."},
-	"locust_swoop": {"id": "locust_swoop", "name": "Swoop", "hotkey": "S", "target": "point", "desc": "Swoop to nearby clear ground and begin attacking."},
+	"locust_swoop": {"id": "locust_swoop", "name": "Swoop", "hotkey": "Z", "target": "point", "desc": "Swoop to nearby clear ground and begin attacking."},
 	"fungal_grasp": {"id": "fungal_grasp", "name": "Fungal Grasp", "hotkey": "F", "target": "point", "sfx": "rupture_launch",
 		"desc": "75 energy. A projectile infects enemy units for 3 seconds, dealing 30 damage, slowing them and revealing hidden units."},
 	"microbial_shroud": {"id": "microbial_shroud", "name": "Microbial Shroud", "hotkey": "C", "target": "point", "sfx": "rupture_launch",
@@ -3390,15 +3390,15 @@ var abilities: Dictionary = {
 		"desc": "100 energy. Channel for up to 11 seconds to control an enemy unit. Moving beyond tether range breaks control."},
 	"research_neural_tether": {"id": "research_neural_tether", "name": "Evolve Neural Tether", "hotkey": "E", "target": "none",
 		"upgrade": "neural_tether", "producer": "infestation_pit"},
-	"train_drift_sac": {"id": "train_drift_sac", "name": "Hatch Drift Sac", "hotkey": "F", "target": "none", "unit": "drift_sac", "desc": "Unarmed flying scout that provides 8 supply while alive."},
+	"train_drift_sac": {"id": "train_drift_sac", "name": "Hatch Drift Sac", "hotkey": "V", "target": "none", "unit": "drift_sac", "desc": "Unarmed flying scout that provides 8 supply while alive."},
 	"train_needlewing": {"id": "train_needlewing", "name": "Hatch Needlewing", "hotkey": "N", "target": "none", "unit": "needlewing", "desc": "Fast flyer that fires venom needles at ground and air targets."},
 	"corrosive_miasma": {"id": "corrosive_miasma", "name": "Corrosive Miasma", "hotkey": "E", "target": "point", "sfx": "corrosive_lob", "desc": "Spend 50 energy to warn an area for one second, then slow and damage enemy ground troops in it for eight seconds. Requires a Blight Spire."},
 	"morph_carapace": {"id": "morph_carapace", "name": "Evolve Carapace Bulwark", "hotkey": "E", "target": "none", "sfx": "brood_inject", "desc": "Evolve into a heavily armored melee unit in six seconds. Requires a Blight Spire."},
 	"cancel_carapace_morph": {"id": "cancel_carapace_morph", "name": "Cancel Evolution", "hotkey": "X", "target": "none", "desc": "Stop the evolution and refund its paid resources and supply."},
 	"morph_sporeburst": {"id": "morph_sporeburst", "name": "Evolve Sporeburst", "hotkey": "E", "target": "none", "desc": "Evolve this Skitterling over 14 seconds for 25 crystal and 25 aether."},
 	"cancel_sporeburst_morph": {"id": "cancel_sporeburst_morph", "name": "Cancel Evolution", "hotkey": "X", "target": "none", "desc": "Recover the Skitterling and refund its evolution cost."},
-	"detonate_sporeburst": {"id": "detonate_sporeburst", "name": "Detonate", "hotkey": "E", "target": "none", "sfx": "volatile_burst", "desc": "Burst immediately, including while burrowed."},
-	"sporeburst_structures": {"id": "sporeburst_structures", "name": "Toggle Structure Targeting", "hotkey": "T", "target": "none", "desc": "Toggle automatic attacks on structures. Direct attacks on structures are always available."},
+	"detonate_sporeburst": {"id": "detonate_sporeburst", "name": "Detonate", "hotkey": "X", "target": "none", "sfx": "volatile_burst", "desc": "Burst immediately, including while burrowed."},
+	"sporeburst_structures": {"id": "sporeburst_structures", "name": "Toggle Structure Targeting", "hotkey": "F", "target": "none", "desc": "Toggle automatic attacks on structures. Direct attacks on structures are always available."},
 	"research_rolling_spores": {"id": "research_rolling_spores", "name": "Research Rolling Spores", "hotkey": "R", "target": "none", "upgrade": "rolling_spores", "producer": "spore_nursery", "desc": "Sporebursts roll faster and gain 5 maximum health. Requires a completed Blight Spire."},
 	"research_metabolic_boost": {"id": "research_metabolic_boost", "name": "Research Metabolic Boost", "hotkey": "M", "target": "none",
 		"upgrade": "metabolic_boost", "producer": "hatchling_pool", "desc": "Increases Skitterling movement speed."},
@@ -3428,19 +3428,19 @@ var abilities: Dictionary = {
 	"research_grooved_spines": {"id": "research_grooved_spines", "name": "Research Grooved Spines", "hotkey": "G", "target": "none", "upgrade": "grooved_spines", "producer": "spine_den", "desc": "Extends Blight Hurler attack range."},
 	"research_muscular_augments": {"id": "research_muscular_augments", "name": "Research Muscular Augments", "hotkey": "A", "target": "none", "upgrade": "muscular_augments", "producer": "spine_den", "desc": "Increases Blight Hurler movement speed on and off living ground."},
 	"research_nanomuscular_swell": {"id": "research_nanomuscular_swell", "name": "Research Nanomuscular Swell", "hotkey": "F", "target": "none", "upgrade": "nanomuscular_swell", "producer": "spine_den", "desc": "Unlocks the Blight Hurler's Lunge. Requires a Brood Hive."},
-	"hurler_lunge": {"id": "hurler_lunge", "name": "Lunge", "hotkey": "D", "target": "point", "sfx": "burrow_shift", "desc": "Move to the chosen point with double movement speed for 0.71 seconds. Recharges in 10 seconds."},
+	"hurler_lunge": {"id": "hurler_lunge", "name": "Lunge", "hotkey": "L", "target": "point", "sfx": "burrow_shift", "desc": "Move to the chosen point with double movement speed for 0.71 seconds. Recharges in 10 seconds."},
 	"crawler_uproot": {"id": "crawler_uproot", "name": "Uproot", "hotkey": "R", "target": "none", "sfx": "burrow_shift", "desc": "Free this defense to walk. The mobile form loses its weapon and detection."},
-	"crawler_root": {"id": "crawler_root", "name": "Root", "hotkey": "R", "target": "point", "sfx": "burrow_shift", "desc": "Walk to clear living ground and root there to restore the weapon."},
+	"crawler_root": {"id": "crawler_root", "name": "Root", "hotkey": "D", "target": "point", "sfx": "burrow_shift", "desc": "Walk to clear living ground and root there to restore the weapon."},
 	"research_adaptive_talons": {"id": "research_adaptive_talons", "name": "Research Adaptive Talons", "hotkey": "D", "target": "none", "upgrade": "adaptive_talons", "producer": "ambusher_den", "desc": "Speeds up Spine Ambusher movement and descent."},
 	"research_seismic_spines": {"id": "research_seismic_spines", "name": "Research Seismic Spines", "hotkey": "S", "target": "none", "upgrade": "seismic_spines", "producer": "ambusher_den", "desc": "Extends the range of the Spine Ambusher's ground attack."},
 	"research_chitinous_plating": {"id": "research_chitinous_plating", "name": "Research Chitinous Plating", "hotkey": "C", "target": "none", "upgrade": "chitinous_plating", "producer": "carapace_cavern", "desc": "Adds two armor to Carapace Bulwarks."},
 	"research_anabolic_synthesis": {"id": "research_anabolic_synthesis", "name": "Research Anabolic Synthesis", "hotkey": "A", "target": "none", "upgrade": "anabolic_synthesis", "producer": "carapace_cavern", "desc": "Increases Carapace Bulwark movement speed."},
 	"research_pneumatized_carapace": {"id": "research_pneumatized_carapace", "name": "Research Pneumatized Carapace", "hotkey": "P", "target": "none", "upgrade": "pneumatized_carapace", "producer": "brood_nest", "desc": "Speeds up Drift Sacs, Drift Haulers and Spore Seers."},
 	"morph_spore_seer": {"id": "morph_spore_seer", "name": "Morph Spore Seer", "hotkey": "V", "target": "none", "unit_morph": "spore_seer", "desc": "Evolve this scout into a flying detector."},
-	"morph_drift_hauler": {"id": "morph_drift_hauler", "name": "Morph Drift Hauler", "hotkey": "B", "target": "none", "unit_morph": "drift_hauler", "desc": "Evolve this scout into an eight-slot transport."},
+	"morph_drift_hauler": {"id": "morph_drift_hauler", "name": "Morph Drift Hauler", "hotkey": "T", "target": "none", "unit_morph": "drift_hauler", "desc": "Evolve this scout into an eight-slot transport."},
 	"cancel_seer_morph": {"id": "cancel_seer_morph", "name": "Cancel Seer Morph", "hotkey": "Esc", "target": "none", "desc": "Return to the previous form and refund the morph cost."},
 	"cancel_hauler_morph": {"id": "cancel_hauler_morph", "name": "Cancel Hauler Morph", "hotkey": "Esc", "target": "none", "desc": "Return to Drift Sac form and refund the morph cost."},
-	"seer_oversight": {"id": "seer_oversight", "name": "Oversight", "hotkey": "F", "target": "none", "desc": "Hold position to expand vision and detection radius by 25 percent."},
+	"seer_oversight": {"id": "seer_oversight", "name": "Oversight", "hotkey": "W", "target": "none", "desc": "Hold position to expand vision and detection radius by 25 percent."},
 	"seer_mobile": {"id": "seer_mobile", "name": "Resume Flight", "hotkey": "R", "target": "none", "desc": "Return to mobile scouting."},
 	"generate_drift_creep": {"id": "generate_drift_creep", "name": "Generate Living Ground", "hotkey": "G", "target": "none", "desc": "Generate living ground while stationary. Requires a Brood Lair."},
 	"contaminate_production": {"id": "contaminate_production", "name": "Contaminate", "hotkey": "E", "target": "unit", "energy_cost": LadderRules.CONTAMINATE_COST, "sfx": "rupture_impact", "desc": "Spend 125 energy to pause enemy unit production and research for 21.43 seconds."},
@@ -3460,8 +3460,8 @@ var abilities: Dictionary = {
 	"train_farsight_wisp": {"id": "train_farsight_wisp", "name": "Summon Farsight Wisp", "hotkey": "V", "target": "none", "unit": "farsight_wisp"},
 	"train_veilseeker": {"id": "train_veilseeker", "name": "Summon Veilseeker", "hotkey": "T", "target": "none", "unit": "veilseeker"},
 	"train_crownspire": {"id": "train_crownspire", "name": "Summon Crownspire", "hotkey": "N", "target": "none", "unit": "crownspire"},
-	"deploy_power_field": {"id": "deploy_power_field", "name": "Anchor Power Field", "hotkey": "D", "target": "none", "sfx": "power_field_anchor", "desc": "Anchor in place and power nearby Concord structures and landing sites for up to 24 seconds."},
-	"retract_power_field": {"id": "retract_power_field", "name": "Fold Power Field", "hotkey": "R", "target": "none", "sfx": "power_field_fold", "desc": "End the field and restore movement. After folding or expiring, the field takes 18 seconds to recharge."},
+	"deploy_power_field": {"id": "deploy_power_field", "name": "Anchor Power Field", "hotkey": "E", "target": "none", "sfx": "power_field_anchor", "desc": "Anchor in place and power nearby Concord structures and landing sites for up to 24 seconds."},
+	"retract_power_field": {"id": "retract_power_field", "name": "Fold Power Field", "hotkey": "T", "target": "none", "sfx": "power_field_fold", "desc": "End the field and restore movement. After folding or expiring, the field takes 18 seconds to recharge."},
 	"build_silo": {"id": "build_silo", "name": "Build Provision Silo", "hotkey": "S", "target": "point", "structure": "silo"},
 	"build_aether_tap": {"id": "build_aether_tap", "name": "Build Aether Tap", "hotkey": "R", "target": "point", "structure": "aether_tap"},
 	"build_muster_hall": {"id": "build_muster_hall", "name": "Build Muster Hall", "hotkey": "B", "target": "point", "structure": "muster_hall"},
@@ -3780,7 +3780,6 @@ func get_ability_def(ability_id: String) -> Dictionary:
 		if ability_id == "train_kestrel_interceptor":
 			definition.hotkey = "V"
 		else:
-			definition.hotkey = "D" if ability_id == "fighter_assault" else "E"
 			definition.desc = "Switch combat modes in 2.14 seconds, or 1.07 seconds with Smart Servos."
 	if ladder_active and ability_id == "salvage":
 		definition = definition.duplicate()
@@ -3791,9 +3790,6 @@ func get_ability_def(ability_id: String) -> Dictionary:
 		definition.producer = "adaptation_chamber"
 		if ability_id == "research_brood_melee":
 			definition.desc = "Improves Gnarl melee weapon damage, including Sporeburst detonation."
-	if ladder_active and ability_id in ["burrow", "surface"]:
-		definition = definition.duplicate()
-		definition.hotkey = "R"
 	if ladder_active and ability_id == "inject_brood":
 		definition = definition.duplicate()
 		definition.desc = "Spend 25 energy to add three larvae after about 29 seconds. Additional injects queue. Each Nest holds up to 19 larvae."

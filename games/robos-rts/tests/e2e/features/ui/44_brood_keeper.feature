@@ -18,7 +18,7 @@ Feature: Train a Brood Keeper and seed a delayed clutch
     And the commander selects the completed "brood_keeper"
     Then the active subgroup is "brood_keeper"
     And the battlefield is captured as "brood-keeper"
-    When the commander presses "E"
+    When the commander presses "V"
     And the commander targets the Nest for a clutch
     And the simulation advances 1 ticks
     Then "nest" holds 3 brood slots with a clutch growing

@@ -55,7 +55,7 @@ Feature: Paid healing and shield support
     And the simulation advances 16 ticks
     Then "medic" has orders "attack_move"
     And "triage_specialist" spends energy supporting "breacher"
-    When the commander right-clicks command card slot 4
+    When the commander right-clicks command card slot 11
     Then "medic" has Auto-Heal off
     When the commander presses "E"
     And the commander clicks a targeted point at (35, 28)

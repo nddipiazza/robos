@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_bunker()
 	_test_command_card()
 	_test_structure_card_rows()
+	_test_unit_ability_rows()
 	_test_field_armory_hotkeys()
 	_test_coop_silo_toggle()
 	battle.queue_free()
@@ -162,6 +163,57 @@ func _test_structure_card_rows() -> void:
 	if temporary_menu:
 		battle.match_menu.free()
 		battle.match_menu = null
+
+func _test_unit_ability_rows() -> void:
+	sim.load_scenario_dict({"ruleset": battle.LadderRules.ID, "paused": true, "decor": false,
+		"map": {"width": 112, "height": 80}})
+	var temporary_menu := battle.match_menu == null
+	if temporary_menu:
+		battle.match_menu = battle.MatchMenu.new()
+	var old_grid: bool = battle.match_menu.grid_hotkeys
+	var bottom_y: float = battle.CARD_ORIGIN.y + 2 * (battle.CARD_BTN + battle.CARD_GAP)
+	var cases := [
+		["rifleman", "surge", "T", "Z"],
+		["kestrel_interceptor", "fighter_assault", "D", "Z"],
+		["brood_keeper", "inject_brood", "V", "Z"],
+		["lumen_carrier", "deploy_power_field", "E", "C"],
+		["locust_flying", "locust_swoop", "Z", "Z"],
+		["pioneer", "repair", "R", "C"],
+		["forager", "burrow", "D", "C"],
+		["blight_hurler", "hurler_lunge", "L", "X"],
+	]
+	for i in range(cases.size()):
+		var entry: Array = cases[i]
+		var unit: Dictionary = sim.spawn_unit(entry[0], 1, Vector2(15 + 12 * i, 30))
+		battle.selected_tags.assign([unit.tag])
+		for grid in [false, true]:
+			battle.match_menu.grid_hotkeys = grid
+			var button := _card_button(entry[1])
+			var move := _card_button("move")
+			var expected_hotkey: String = entry[3 if grid else 2]
+			_check(not button.is_empty() and button.rect.position.y == bottom_y and button.hotkey == expected_hotkey,
+				"%s places %s in the bottom row with the correct shortcut" % [entry[0], entry[1]])
+			_check(not move.is_empty() and move.rect.position.y < bottom_y, "%s keeps Move above its special abilities" % entry[0])
+			var shown_keys: Array = battle.get_card_buttons().map(func(card_button): return card_button.hotkey)
+			_check(shown_keys.count(expected_hotkey) == 1, "%s has a unique shortcut for %s" % [entry[0], entry[1]])
+		if unit.unit_type == "locust_flying":
+			battle.match_menu.grid_hotkeys = false
+			var key := InputEventKey.new()
+			key.keycode = KEY_Z
+			key.pressed = true
+			battle._handle_hotkey(key)
+			_check(battle.pending_ability == "locust_swoop" and _card_button("stop").hotkey == "S",
+				"Z targets Swoop while S is still Stop")
+			battle.pending_ability = ""
+	battle.match_menu.grid_hotkeys = old_grid
+	if temporary_menu:
+		battle.match_menu.free()
+		battle.match_menu = null
+
+	var specials := ["surge", "emplace", "fighter_assault", "ridge_charge", "vale_afterburners", "vortex_lock"]
+	var expanded: Array = battle._unit_card_slots(["move", "attack"] + specials)
+	_check(expanded.slice(15) == specials.slice(0, 5) and expanded[14] == specials[5],
+		"An expanded card fits extra abilities above its bottom row")
 
 func _test_field_armory_hotkeys() -> void:
 	for ruleset in ["", battle.LadderRules.ID]:

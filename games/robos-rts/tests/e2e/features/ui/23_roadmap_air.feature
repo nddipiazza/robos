@@ -45,7 +45,7 @@ Feature: Paid aircraft and ground or air targeting
     And the commander selects the completed "rampart_transport"
     And the commander presses "L"
     Then the Rampart carries two Riflemen
-    When the commander presses "U"
+    When the commander presses "D"
     And the commander clicks a targeted point at (67, 29)
     And the simulation advances 330 ticks
     Then "first" and "second" are deployed across the wall
@@ -63,7 +63,7 @@ Feature: Paid aircraft and ground or air targeting
     When the commander frames (36, 29) at zoom height 46
     And the commander clicks the airborne unit "fighter"
     And the commander presses "K"
-    And the commander presses "E"
+    And the commander presses "D"
     Then "fighter" is in "kestrel_interceptor" with 96 switch ticks left
     And the battlefield is captured as "kestrel-landing"
     When the simulation advances 95 ticks

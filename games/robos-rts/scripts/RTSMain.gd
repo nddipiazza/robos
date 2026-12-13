@@ -50,6 +50,7 @@ const REPLAY_SPEEDS := [0.25, 0.5, 1.0, 1.4, 2.0, 4.0, 8.0, 16.0]
 const CONTROL_GROUP_KEYS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
 const CAMERA_KEYS := [KEY_F3, KEY_F4, KEY_F9, KEY_F11]
 const GRID_KEYS := "QWERTASDFGZXCVBUHJKL"
+const BASIC_UNIT_ORDERS := ["move", "stop", "hold_position", "patrol", "attack", "hold_fire", "harvest", "return_cargo"]
 const FIELD_ARMORY_HOTKEYS := {"research_weapons": "E", "research_armor": "A",
 	"research_infantry_weapons": "E", "research_infantry_armor": "A"}
 const AUTOCAST_COMMANDS := {"repair": "auto_repair", "restore_vitals": "auto_heal",
@@ -2302,11 +2303,11 @@ func _worker_card_buttons(worker: Dictionary, grid: bool) -> Array[Dictionary]:
 
 	var slots := WORKER_CARD_ROOT.duplicate()
 	if worker.unit_type == "pioneer":
-		slots[7] = "repair"
+		slots[12] = "repair"
 		slots[13] = "cancel_construction"
 		slots[14] = "halt_construction"
 	elif worker.unit_type == "forager" and SimEngine.ladder_rules:
-		slots[7] = "burrow"
+		slots[12] = "burrow"
 	for slot in range(slots.size()):
 		var id: String = slots[slot]
 		if id.is_empty():
@@ -2378,6 +2379,19 @@ func _building_card_slots(unit_type: String, abilities: Array) -> Array:
 	var slots := abilities.filter(func(ability): return ability not in bottom_row)
 	slots.resize(10 if slots.size() <= 10 else 15)
 	return slots + bottom_row.map(func(ability): return ability if ability in abilities else null)
+
+func _unit_card_slots(abilities: Array) -> Array:
+	var special := abilities.filter(func(id): return id not in BASIC_UNIT_ORDERS)
+	if special.is_empty():
+		return abilities
+	var orders := abilities.filter(func(id): return id in BASIC_UNIT_ORDERS)
+	if special.size() <= 5:
+		orders.resize(10)
+	else:
+		# Keep the first five abilities on the bottom row of the expanded card.
+		orders.resize(20 - special.size())
+		orders.append_array(special.slice(5))
+	return orders + special.slice(0, 5)
 
 func get_card_buttons() -> Array[Dictionary]:
 	var buttons: Array[Dictionary] = []
@@ -2456,15 +2470,21 @@ func get_card_buttons() -> Array[Dictionary]:
 			abils += ["attack", "hold_fire", "stop"]
 		elif pu.unit_type == "locust_brooder":
 			abils.append("launch_locusts")
-	elif not pu.is_worker and pu.unit_type != "spine_ambusher" and RTSData.get_unit_def(pu.unit_type).has("weapon"):
+	elif not pu.is_worker and pu.unit_type != "spine_ambusher" and "hold_fire" not in abils and RTSData.get_unit_def(pu.unit_type).has("weapon"):
 		abils = abils + ["hold_fire"]
-	if abils.has("move") and not pu.is_structure and not pu.get("burrowed", false):
+	if "move" in abils and "patrol" not in abils and not pu.is_structure and not pu.get("burrowed", false):
 		abils = abils + ["patrol"]
 	if pu.is_worker and not pu.get("burrowed", false):
 		abils = abils + ["return_cargo"]
 	abils = abils.filter(func(id): return SimEngine.campaign_allows_ability(local_player, id))
 	var field_armory: bool = pu.unit_type == "field_armory"
-	var slots := _field_armory_grid_slots(abils) if grid and field_armory else _building_card_slots(pu.unit_type, abils)
+	var slots := abils
+	if grid and field_armory:
+		slots = _field_armory_grid_slots(abils)
+	elif pu.is_structure:
+		slots = _building_card_slots(pu.unit_type, abils)
+	elif pu.unit_type != "brood_larva":
+		slots = _unit_card_slots(abils)
 	var button_size := 48.0 if slots.size() > 15 else CARD_BTN
 	for i in range(mini(20, slots.size())):
 		if slots[i] == null:
@@ -2476,8 +2496,19 @@ func get_card_buttons() -> Array[Dictionary]:
 			adef["name"] = "Salvage Bunker"
 			adef["desc"] = "Dismantle this completed bunker after 3 seconds and recover 100% of its construction cost. Cannot be cancelled once activated."
 		if abil_id == "sporeburst_structures":
+			var targeting_structures: bool = pu.get("target_structures", false)
 			adef = adef.duplicate()
-			adef["name"] = "Structure Targeting: On" if pu.get("target_structures", false) else "Structure Targeting: Off"
+			adef["name"] = "Structure Targeting: On" if targeting_structures else "Structure Targeting: Off"
+			if targeting_structures:
+				adef["hotkey"] = "G"
+		if abil_id in ["agent_cloak", "harrier_cloak"] and pu.get("cloaked", false):
+			adef = adef.duplicate()
+			adef["name"] = "Decloak"
+			adef["hotkey"] = "D"
+		if abil_id == "surveillance_mode" and pu.is_immobile:
+			adef = adef.duplicate()
+			adef["name"] = "End Surveillance"
+			adef["hotkey"] = "T"
 		if abil_id == "generate_drift_creep" and pu.get("generating_creep", false):
 			adef = adef.duplicate()
 			adef["name"] = "Stop Generating Living Ground"

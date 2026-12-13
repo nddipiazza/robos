@@ -261,7 +261,7 @@ Pick **Your faction** and **AI faction** independently on the skirmish setup scr
 
 With fog enabled, a unit on low ground needs a friendly spotter or a recon sweep to see uphill. Units on high ground share their sight with the rest of the army. Select a completed Colony Hub, press **E** and click the battlefield or minimap to reveal an area for 10 seconds. The Hub starts with 50 energy, regenerates 0.75 energy per second and can store 200.
 
-Skirmishers use **C** to toggle Phase Cloak. Activation costs 25 energy and sustaining it costs four energy per second. Skitterlings use **B** to burrow or surface. Ordinary sight shows the terrain but leaves cloaked and burrowed enemies hidden. A Sentry Turret, Spore Watch, powered Aegis Relay, Veilseeker or active recon sweep can reveal them where you have sight. Select a detector to inspect its radius.
+Skirmishers use **C** to toggle Phase Cloak. Activation costs 25 energy and sustaining it costs four energy per second. Skitterlings use **D** to burrow and **R** to surface. Ordinary sight shows the terrain but leaves cloaked and burrowed enemies hidden. A Sentry Turret, Spore Watch, powered Aegis Relay, Veilseeker or active recon sweep can reveal them where you have sight. Select a detector to inspect its radius.
 
 Black terrain is unexplored. Dim terrain has been explored, and lit terrain is within friendly sight. Send a Pioneer ahead to find the opposing base or check an expansion. Enemy troops disappear when they leave sight, and combat outside your vision produces no new visible effects or world sounds. A scouted building leaves a grey 3D snapshot and a minimap marker. The snapshot keeps the construction progress you last saw until you scout the site again. A unit that loses sight of its focus-fire target moves to the last known position and attacks enemies it spots on the way.
 
@@ -275,7 +275,7 @@ Right-click a Shale Barrier with combat units selected to break it. Its minimap 
 
 Train a **Triage Specialist** from a Muster Hall with **E**. Auto-Heal starts enabled. Right-click **Treat Wounds** to toggle it. The button glows when enabled, and the Specialist spends energy on the highest-cost wounded biological ally in range while idle, holding position or attack-moving. Right-click a wounded ally to follow and treat them directly. Once a Waystone is complete, a Mote can press **B** twice to summon an **Aegis Relay** in a power field. The Relay restores nearby allied shields, including during combat, and stops when unpowered. Both spend one energy per point restored and show their remaining energy when selected.
 
-Train a **Kestrel Interceptor** at an Airframe Hangar with **A**. It flies over cliffs, water and ground units and fires at aircraft. **E** switches between air-only Interceptor Mode and ground-only Assault Mode after a 1.5-second transition. Landing requires clear ground. Riflemen, Sentry Turrets, Bile Crawlers and Skirmishers can hit both domains. The selected weapon panel lists valid targets, and aircraft appear as diamonds on the minimap.
+Train a **Kestrel Interceptor** at an Airframe Hangar with **A**. It flies over cliffs, water and ground units and fires at aircraft. Press **D** for ground-only Assault Mode and **E** for air-only Interceptor Mode. Switching takes 1.5 seconds. Landing requires clear ground. Riflemen, Sentry Turrets, Bile Crawlers and Skirmishers can hit both domains. The selected weapon panel lists valid targets, and aircraft appear as diamonds on the minimap.
 
 For automation, call `get_observation(player=1)` for that player's sight, or pass player `0` for the full observer view used in test assertions. The player view includes the visibility grid and last-seen buildings. It omits hidden units, the opponent's start assignment and economy, and private orders. Map geometry and candidate start locations remain public. The local control server also exposes the observer view for diagnostics.
 
@@ -417,7 +417,7 @@ The direct checks cover all slots, box selection, structures, ownership, destroy
 
 ### Commands, costs and tooltips
 
-Each button on the command card shows its hotkey in the corner. Hover one for the cost in crystal, aether and supply, the build time and a description. Buttons you cannot use yet are dimmed, and the tooltip says why.
+Unit abilities sit on the bottom row of the command card. Units with more than five special abilities use the row above for extra buttons. Each button shows its hotkey in the corner. Hover one for the cost in crystal, aether and supply, the build time and a description. Buttons you cannot use yet are dimmed, and the tooltip says why.
 
 ![Tooltip for Train Breacher showing cost, stats and description]({{ '/assets/images/robos-rts/08-command-card-tooltip.jpg' | relative_url }}){: .robos-zoomable-img }
 
@@ -545,7 +545,7 @@ Meridian builds around infantry, artillery and separate air production. The open
 - At a Muster Hall, **C** builds a Fabrication Module for two simultaneous eligible light infantry jobs. **X** builds a Research Module on the same pad. Research **Efficient Surge** with **T** for 100 crystal and 100 aether. It reduces the Rifleman and Breacher’s health cost from 10 to 5 while keeping the 11-second effect. Losing the required attachment pauses an active dependent research job until a compatible module returns.
 - **L** lifts a completed Muster Hall or Workshop. While airborne, production pauses and the attachment stays behind. Press **L** again to land at a clear site. For a flying Muster Hall, **X** previews landing with a Research Module and **C** previews landing with a Fabrication Module. Click to land and start building the module, or land beside a matching detached module to reconnect for free.
 - **B** queues the per-Hub Operations upgrade once a Muster Hall is complete. It costs 150 crystal and 50 aether. On the upgraded Hub, **M** spends 50 energy to send a Prospector to a visible crystal patch. It brings back double crystal for 45 seconds and uses zero supply.
-- A Rampart boards up to six nearby eligible ground troops with **L**. **U** sends it to unload at a clear site. Passengers retain their supply and control groups. A shot-down transport loses its passengers.
+- A Rampart boards up to six nearby eligible ground troops with **L**. **D** sends it to unload at a clear site. Passengers retain their supply and control groups. A shot-down transport loses its passengers.
 - Select Riflemen, Breachers or Triage Specialists and right-click a friendly Field Bunker to send them inside. A badge above the bunker shows how many slots are occupied. Select the bunker and click a garrison portrait to unload that unit. Press **L** to load nearby infantry or **U** to unload everyone. Riflemen and Breachers fire their own weapons from cover.
 - A Howitzer can emplace for range 31 and splash damage. Mobilize it to move again.
 
@@ -585,8 +585,8 @@ Meridian builds around infantry, artillery and separate air production. The open
 
 The Brood Nest supplies workers, ground troops and aircraft. Completed Nests spread **living ground**. Skitterlings, Bile Crawlers, Blight Hurlers and Carapace Bulwarks move 30% faster on it. The minimap shows visible coverage. A Forager can grow a **Growth Node** on active friendly living ground to extend it. Exclusive coverage gradually recedes when its last source is lost.
 
-- **Seed Clutch** (**E** on a Brood Keeper) spends 25 energy at a friendly Nest to add two brood slots after 12 seconds, up to five total.
-- **B** burrows or surfaces a Skitterling. Underground it has reduced sight, cannot move or attack, and can be revealed by detection. Surfacing requires room.
+- **Seed Clutch** (**V** on a Brood Keeper) spends 25 energy at a friendly Nest to add two brood slots after 12 seconds, up to five total.
+- Press **D** to burrow a Skitterling and **R** to surface it. Underground it has reduced sight, cannot move or attack, and can be revealed by detection. Surfacing requires room.
 - A **Blight Spire** unlocks the paid Carapace Bulwark evolution, **Corrosive Miasma** and **Tunnel Mouths**. Evolve a Bile Crawler with **E** for 75 crystal, 50 aether and one additional supply. It takes six seconds and preserves the unit’s health percentage. The Bulwark trades ranged anti-air for armored ground melee.
 - **E** on a Blight Hurler spends 50 energy on Corrosive Miasma. A one-second warning precedes eight seconds of slowing and damage to enemy ground troops in the circle.
 - Select a completed Tunnel Mouth and press **L** to link it to another completed entrance you own. **S** sends up to six nearby ground troops. One squad can travel at a time. A blocked exit holds the squad until there is room. If the destination falls, the surviving source tries to release the squad locally.

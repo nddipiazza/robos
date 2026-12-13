@@ -11,7 +11,7 @@ Feature: Brood flyers hatch from the paid Nest command card
       """
     When the commander frames (47, 29) at zoom height 60
     And the commander clicks unit "nest"
-    And the commander presses "F"
+    And the commander presses "V"
     Then player 1 has 300 crystal, 150 aether and 0 supply used
     When the simulation advances 420 ticks
     Then player 1 has supply cap of at least 23

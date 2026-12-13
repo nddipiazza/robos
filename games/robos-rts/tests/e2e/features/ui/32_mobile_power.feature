@@ -37,7 +37,7 @@ Feature: Concord carriers anchor temporary power for Waystones and landing sites
     When the commander presses "Escape"
     And the commander selects the Lumen Carrier
     And the commander right-clicks terrain at (73, 40)
-    And the commander presses "D"
+    And the commander presses "E"
     Then the Lumen Carrier has 1536 active field ticks and 0 recharge ticks
     And the Lumen Carrier refuses movement and keeps its anchor
     And the selected carrier has a temporary 12-unit power field
@@ -74,14 +74,14 @@ Feature: Concord carriers anchor temporary power for Waystones and landing sites
     And "forward" production has advanced 0.0 seconds since the record
     And player 1 has 600 crystal, 375 aether and 9 supply used
     When the commander selects the Lumen Carrier
-    And the commander presses "D"
+    And the commander presses "E"
     Then the Lumen Carrier has 0 active field ticks and 960 recharge ticks
     When the commander right-clicks terrain at (85, 39)
     And the simulation advances 960 ticks
     Then the Lumen Carrier is near (85, 39)
     And the Lumen Carrier has 0 active field ticks and 0 recharge ticks
-    When the commander presses "D"
+    When the commander presses "E"
     Then the Lumen Carrier has 1536 active field ticks and 0 recharge ticks
-    When the commander presses "R"
+    When the commander presses "T"
     Then the Lumen Carrier has 0 active field ticks and 1152 recharge ticks
     And the infrastructure overlay is hidden

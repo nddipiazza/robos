@@ -10,13 +10,13 @@ Feature: A Skitterling can ambush from below ground
                 {"type":"brood_nest","owner":1,"x":20,"y":39}]}
       """
     When the commander clicks unit "ling"
-    And the commander presses "B"
+    And the commander presses "D"
     Then the Skitterling is burrowed and visible to its owner
     And the battlefield is captured as "brood-burrowed"
     When the commander right-clicks terrain at (47, 28)
     And the simulation advances 48 ticks
     Then unit "ling" is within 0.1 units of (32.0, 28.0)
-    When the commander presses "B"
+    When the commander presses "R"
     Then the Skitterling is surfaced and visible to its owner
     When the commander right-clicks terrain at (47, 28)
     And the simulation advances 110 ticks
