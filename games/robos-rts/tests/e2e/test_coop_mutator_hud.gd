@@ -74,11 +74,35 @@ func _run() -> void:
 	_check(hud.coop_mutator_badges().is_empty(), "Regular Brutal clears the previous stack")
 	battle.hover_override = battle.FACTION_CARD.get_center()
 	_check(hud.hovered_commander_prestige().is_empty(), "The base commander has no prestige tooltip")
+	_check_vale_calldown_shortcuts(sim, battle)
 	coop.leave()
 	battle.queue_free()
 	await process_frame
 	print("Co-op mutator HUD: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _check_vale_calldown_shortcuts(sim: Node, battle: Node) -> void:
+	sim.paused = true
+	sim.coop_mission.seek_clock(sim, 361.0)
+	var buttons: Array = battle.coop_topbar_buttons()
+	var shortcuts := [
+		{"id": "calldown_harrier_strike", "keycode": KEY_X, "label": "Ctrl+X"},
+		{"id": "calldown_flagship_starfall", "keycode": KEY_Z, "label": "Ctrl+Z"},
+	]
+	for shortcut in shortcuts:
+		_check(buttons.any(func(button): return button.id == shortcut.id and button.hotkey == shortcut.label),
+			"The top bar shows " + str(shortcut.label) + " for " + str(shortcut.id))
+		var event := InputEventKey.new()
+		event.keycode = shortcut.keycode
+		event.pressed = true
+		battle.pending_ability = ""
+		battle._unhandled_input(event)
+		_check(battle.pending_ability.is_empty(), "The unmodified key does not target a calldown")
+		event.ctrl_pressed = true
+		battle._unhandled_input(event)
+		_check(battle.pending_ability == shortcut.id, str(shortcut.label) + " targets " + str(shortcut.id))
+		battle._unhandled_input(event)
+		_check(battle.pending_ability.is_empty(), "Pressing the shortcut again cancels targeting")
 
 func _check_stack(sim: Node, battle: Node, minimum: int, maximum: int) -> Array:
 	var effects: Array = sim.match_state.get("mutators", [])

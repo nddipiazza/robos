@@ -2839,12 +2839,17 @@ func _handle_hotkey(ke: InputEventKey) -> void:
 			push_message("Audio %s." % ("muted" if is_muted else "unmuted"), "info")
 		return
 
-	if ke.keycode >= KEY_1 and ke.keycode <= KEY_4 and ke.alt_pressed and not (ke.ctrl_pressed or ke.meta_pressed) and CoopCommanders.is_active(SimEngine):
-		var tb_btns := coop_topbar_buttons()
-		var idx_tb: int = ke.keycode - KEY_1
-		if idx_tb >= 0 and idx_tb < tb_btns.size():
-			_trigger_coop_calldown(str(tb_btns[idx_tb]["id"]))
-			return
+	if CoopCommanders.is_active(SimEngine) and not ke.meta_pressed:
+		var calldown_hotkey := ""
+		if ke.ctrl_pressed and not (ke.alt_pressed or ke.shift_pressed) and ke.keycode >= KEY_A and ke.keycode <= KEY_Z:
+			calldown_hotkey = "Ctrl+" + _hotkey_char(ke)
+		elif ke.alt_pressed and not ke.ctrl_pressed and ke.keycode >= KEY_1 and ke.keycode <= KEY_4:
+			calldown_hotkey = "Alt+" + _hotkey_char(ke)
+		if not calldown_hotkey.is_empty():
+			for button in coop_topbar_buttons():
+				if button.hotkey == calldown_hotkey:
+					_trigger_coop_calldown(button.id)
+					return
 	if ke.keycode in [KEY_QUOTELEFT, KEY_F5] and not (ke.ctrl_pressed or ke.meta_pressed or ke.alt_pressed) and CoopCommanders.is_active(SimEngine):
 		if coop_hero_seat() > 0:
 			_select_or_focus_coop_hero()
@@ -4340,7 +4345,7 @@ func coop_topbar_buttons() -> Array[Dictionary]:
 			"id": cmd_id,
 			"spec": spec,
 			"rect": Rect2(start_x + float(i) * (btn_w + gap), button_y, btn_w, btn_h),
-			"hotkey": "Alt+%d" % (i + 1),
+			"hotkey": spec.get("hotkey", ""),
 			"rem_sec": rem_sec,
 			"cd_frac": clampf(rem_sec / cd_total, 0.0, 1.0) if rem_sec > 0.0 else 0.0,
 			"energy_cost": e_cost,
