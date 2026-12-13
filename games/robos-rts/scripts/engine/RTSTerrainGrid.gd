@@ -15,6 +15,7 @@ var bounds: Rect2
 var heights := PackedByteArray()
 var cells := PackedByteArray()
 var blocked_rows: Array[Array] = []
+var _blocked_area := PackedInt32Array()
 
 func load_grid(path: String, dimensions: Vector2i) -> bool:
 	if not FileAccess.file_exists(path):
@@ -37,18 +38,7 @@ func load_grid(path: String, dimensions: Vector2i) -> bool:
 	# Explicitly painted roads and ramps keep their authored permissions.
 	if data.get("align_cliff_edges", false):
 		_align_cliff_edges()
-	for y in size.y:
-		var runs: Array = []
-		var x := 0
-		while x < size.x:
-			var kind := cell_at(x, y)
-			var end := x + 1
-			while end < size.x and cell_at(end, y) == kind:
-				end += 1
-			if kind != 0:
-				runs.append([Rect2(x, y, end - x, 1), kind])
-			x = end
-		blocked_rows.append(runs)
+	_rebuild_collision_index()
 	return true
 
 func _align_cliff_edges() -> void:
@@ -106,9 +96,16 @@ func collapse_platform(shapes: Array) -> void:
 				cells[y * size.x + x] = WATER
 				for offset in [0, 1, size.x + 1, size.x + 2]:
 					heights[y * (size.x + 1) + x + offset] = 80
+	_rebuild_collision_index()
+
+func _rebuild_collision_index() -> void:
 	blocked_rows.clear()
+	var stride := size.x + 1
+	_blocked_area.resize(stride * (size.y + 1))
+	_blocked_area.fill(0)
 	for y in size.y:
 		var runs: Array = []
+		var row_total := 0
 		var x := 0
 		while x < size.x:
 			var kind := cell_at(x, y)
@@ -117,8 +114,25 @@ func collapse_platform(shapes: Array) -> void:
 				end += 1
 			if kind != 0:
 				runs.append([Rect2(x, y, end - x, 1), kind])
+			for column in range(x + 1, end + 1):
+				row_total += int(kind != 0)
+				_blocked_area[(y + 1) * stride + column] = _blocked_area[y * stride + column] + row_total
 			x = end
 		blocked_rows.append(runs)
+
+# Reject an open rectangle with four table reads. The detailed row-run checks
+# still decide what blocks and whether a unit can move away from a cliff edge.
+func _has_blocked_cells(left: float, top: float, right: float, bottom: float) -> bool:
+	var x0 := maxi(0, ceili(left) - 1)
+	var x1 := mini(size.x, floori(right) + 1)
+	var y0 := maxi(0, floori(top))
+	var y1 := mini(size.y, floori(bottom) + 1)
+	if x0 >= x1 or y0 >= y1:
+		return false
+	var stride := size.x + 1
+	var through_bottom := _blocked_area[y1 * stride + x1] - _blocked_area[y1 * stride + x0]
+	var through_top := _blocked_area[y0 * stride + x1] - _blocked_area[y0 * stride + x0]
+	return through_bottom > through_top
 
 func road_at(x: int, y: int) -> bool:
 	return (cells[y * size.x + x] & ROAD) != 0
@@ -145,6 +159,8 @@ func blocks(kind: int, ignore_cliffs: bool, building: bool = false) -> bool:
 	return kind == WATER or (kind == CLIFF and not ignore_cliffs) or (kind == NO_BUILD and building)
 
 func overlaps(point: Vector2, radius: float, ignore_cliffs: bool, building: bool = false, water_only: bool = false) -> bool:
+	if not _has_blocked_cells(point.x - radius, point.y - radius, point.x + radius, point.y + radius):
+		return false
 	for y in range(maxi(0, floori(point.y - radius)), mini(size.y, floori(point.y + radius) + 1)):
 		for run in blocked_rows[y]:
 			var rect: Rect2 = run[0]
@@ -158,7 +174,11 @@ func overlaps(point: Vector2, radius: float, ignore_cliffs: bool, building: bool
 func blocks_segment(from: Vector2, to: Vector2, radius: float, ignore_cliffs: bool, enters_rect: Callable) -> bool:
 	var left := minf(from.x, to.x) - radius
 	var right := maxf(from.x, to.x) + radius
-	for y in range(maxi(0, floori(minf(from.y, to.y) - radius)), mini(size.y, floori(maxf(from.y, to.y) + radius) + 1)):
+	var top := minf(from.y, to.y) - radius
+	var bottom := maxf(from.y, to.y) + radius
+	if not _has_blocked_cells(left, top, right, bottom):
+		return false
+	for y in range(maxi(0, floori(top)), mini(size.y, floori(bottom) + 1)):
 		for run in blocked_rows[y]:
 			var rect: Rect2 = run[0]
 			if rect.position.x > right:

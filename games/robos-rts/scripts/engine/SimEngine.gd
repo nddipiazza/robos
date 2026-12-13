@@ -50,6 +50,13 @@ const SILO_LOWER_TICKS := TICK_RATE * 3 / 4
 const SILO_TOGGLE_COOLDOWN_TICKS := TICK_RATE
 const SPLASH_INNER_RADIUS_RATIO := 0.5
 const SPATIAL_CELL_SIZE: float = 8.0
+const COLLISION_CELL_SIZE := 4.0
+const COLLISION_SLOP := 0.008
+const MARCH_LANE_MIN_UNITS := 24
+const MARCH_STEER_TICKS := 6
+const MARCH_CONTACT_TICKS := 3
+const MARCH_HEADING_TICKS := 4
+const MARCH_PATH_TICKS := 24
 const PATH_CELL_SIZE: float = 2.0
 const NARROW_PATH_CELL_SIZE := PATH_CELL_SIZE * 0.5
 const FOOTPRINT_LATTICE_MARGIN := 0.15
@@ -5772,8 +5779,30 @@ func _prepare_order_path(u: Dictionary, order: Dictionary) -> Vector2:
 		var endpoint: Vector2 = u.path.back()
 		if order.has("_formation"):
 			_apply_group_arrival(u, order)
+			if order.has("_march_lane") and u.path.size() > 1:
+				_spread_march_route(u, order._march_lane)
 		_update_path_reach(u, order, goal, endpoint)
 	return u.path.back()
+
+# Smooth paths normally skim the same corner. Give each part of a large
+# column a different approach while keeping each segment on walkable ground.
+func _spread_march_route(unit: Dictionary, lane: float) -> void:
+	var path: Array = unit.path
+	var radius: float = unit.radius
+	var cliff_walk: bool = unit.get("cliff_walk", false)
+	var previous: Vector2 = unit.pos
+	for index in range(path.size() - 1):
+		var corner: Vector2 = path[index]
+		var next: Vector2 = path[index + 1]
+		var across := previous.direction_to(next).orthogonal()
+		for scale in [1.0, -1.0, 0.5, -0.5, 0.25, -0.25]:
+			var shifted := corner + across * lane * float(scale)
+			if _is_point_blocked_by_static(shifted, radius, cliff_walk):
+				continue
+			if _has_clear_line_of_walk(previous, shifted, radius, cliff_walk) and _has_clear_line_of_walk(shifted, next, radius, cliff_walk):
+				path[index] = shifted
+				break
+		previous = path[index]
 
 func _update_path_reach(u: Dictionary, order: Dictionary, requested: Vector2, endpoint: Vector2) -> void:
 	if u.flight_height > 0.0:
@@ -5948,10 +5977,13 @@ func _group_arrival_overlaps(point: Vector2, radius: float, formation: MoveForma
 					return true
 	return false
 
-func _follow_path(u: Dictionary, dt: float) -> void:
+func _follow_path(u: Dictionary, dt: float, marching: bool = false) -> void:
 	var path: Array = u.path
 	var waypoint: Vector2 = path.front()
-	if path.size() > 1 and u.pos.distance_to(waypoint) <= maxf(1.1, u.radius * 1.2):
+	var corner_reach := maxf(1.1, float(u.radius) * 1.2)
+	if marching and tick % 4 == int(u.tag) % 4:
+		corner_reach = maxf(corner_reach, 5.0)
+	if path.size() > 1 and u.pos.distance_squared_to(waypoint) <= corner_reach * corner_reach:
 		if _has_clear_line_of_walk(u.pos, path[1], u.radius, u.get("cliff_walk", false)):
 			path.pop_front()
 			waypoint = path.front()
@@ -5988,6 +6020,18 @@ func _move_toward_point(u: Dictionary, wp: Vector2, dt: float) -> void:
 	u["motion_speed"] = next_speed
 
 func _step_move_order(unit: Dictionary, order: Dictionary, dt: float) -> void:
+	var marching := order.has("_march_lane")
+	# Spread the initial path searches across ticks so one army click does not
+	# compute every route in the same frame.
+	if marching and not order.has("arrival_pos") and tick % MARCH_PATH_TICKS != int(unit.tag) % MARCH_PATH_TICKS:
+		return
+	# Along the open part of a march leg, reuse the heading for a few ticks.
+	# Recheck immediately at a bend, after an invalidated path, or on a new order.
+	if marching and not unit.path.is_empty() and tick % MARCH_HEADING_TICKS != int(unit.tag) % MARCH_HEADING_TICKS:
+		var heading: Vector2 = order.get("_march_velocity", Vector2.ZERO)
+		if not heading.is_zero_approx() and unit.pos.distance_squared_to(unit.path.front()) > 25.0:
+			unit.vel = heading
+			return
 	var target := _prepare_order_path(unit, order)
 	var radius: float = order.get("arrival_radius", 0.9)
 	var arrived: bool = unit.path.size() == 1 and unit.pos.distance_to(target) <= radius
@@ -5998,7 +6042,9 @@ func _step_move_order(unit: Dictionary, order: Dictionary, dt: float) -> void:
 		unit.home_pos = target if order.get("_guard_return", false) else unit.pos
 		unit.has_home_pos = true
 	elif not arrived:
-		_follow_path(unit, dt)
+		_follow_path(unit, dt, marching)
+		if marching:
+			order["_march_velocity"] = unit.vel
 
 func active_living_ground_speed_bonus(unit: Dictionary) -> float:
 	var bonus := float(unit.get("living_ground_speed_bonus", 0.0))
@@ -6281,7 +6327,33 @@ func _follow_choke_yield(unit: Dictionary, dt: float, mineral_walkers: Dictionar
 	unit.path.clear()
 
 func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_walkers: Dictionary = {}) -> void:
-	var neighbors_by_tag: Dictionary = {}
+	# Ground structures already constrain every step through the static
+	# footprint index. Keep them out of the smaller moving-body grid.
+	var ground := {}
+	var air := {}
+	var max_ground_radius := 0.0
+	var max_air_radius := 0.0
+	var marching_tags := {}
+	for tag in all_tags:
+		var body: Dictionary = units.get(tag, {})
+		if body.is_empty() or body.get("nonblocking", false) or body.get("campaign_road_vehicle", false) or body.has("construction_hop") or body.has("construction_roof_tag"):
+			continue
+		var airborne: bool = body.flight_height > 0.0
+		if not airborne and body.is_structure and not body.get("crawler_uprooted", false):
+			continue
+		var body_radius: float = body.radius
+		if airborne:
+			max_air_radius = maxf(max_air_radius, body_radius)
+		else:
+			max_ground_radius = maxf(max_ground_radius, body_radius)
+			if not body.orders.is_empty() and body.orders[0].has("_march_lane"):
+				marching_tags[tag] = true
+		var cell := Vector2i((Vector2(body.pos) / COLLISION_CELL_SIZE).floor())
+		var bins := air if airborne else ground
+		if not bins.has(cell):
+			bins[cell] = []
+		bins[cell].append(body)
+	var neighbors_by_tag := {}
 	for tag in all_tags:
 		if not units.has(tag):
 			continue
@@ -6308,52 +6380,68 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 		var owner_id: int = u["owner"]
 		var desired_vel: Vector2 = u["vel"]
 		var is_moving: bool = desired_vel.length_squared() > 0.05
-		var neighbors = query_units_in_radius(position, radius + 2.6)
-		neighbors_by_tag[tag] = neighbors
-
-		var steer_force: Vector2 = Vector2.ZERO
+		var steer_force := Vector2.ZERO
 		var mineral_walking := mineral_walkers.has(tag)
 		var flying: bool = u.flight_height > 0.0
-		if is_moving:
+		var bins := air if flying else ground
+		var max_radius := max_air_radius if flying else max_ground_radius
+		var dense_move := marching_tags.has(tag)
+		# Marching columns update soft avoidance in staggered groups. Terrain
+		# movement still runs every tick, with contacts sampled more often.
+		var sample_steering: bool = not dense_move or tick % MARCH_STEER_TICKS == int(tag) % MARCH_STEER_TICKS
+		var sample_contacts := not dense_move or (tick + int(tag)) % MARCH_CONTACT_TICKS == 0
+		var neighbors: Array[Dictionary] = []
+		if sample_steering or sample_contacts:
+			var reach_scale := (1.55 if dense_move else 2.0) if is_moving and sample_steering else 0.92
+			neighbors = _nearby_collision_bodies(u, bins, max_radius, reach_scale, mineral_walkers)
+		neighbors_by_tag[tag] = neighbors
+		if is_moving and not sample_steering:
+			steer_force = u.get("_march_steer", Vector2.ZERO)
+		if is_moving and sample_steering:
+			var direction := desired_vel.normalized()
+			var across := direction.orthogonal()
+			var can_start_yield: bool = not flying and (dense_move or tick % 4 == int(tag) % 4) and not u.has("build_site_yield")
 			for n in neighbors:
-				if n.tag == tag or flying != (n.flight_height > 0.0) or (n.is_structure and (not flying or n.is_walkable_structure)):
-					continue
 				var neighbor_position: Vector2 = n.pos
 				var delta_p := position - neighbor_position
 				var min_sep: float = radius + n.radius
-				var steering_reach := min_sep * 2.0 + 0.0001
-				if delta_p.length_squared() > steering_reach * steering_reach or n.get("nonblocking", false) \
-						or n.get("campaign_road_vehicle", false) or not _shares_mobile_collision_layer(u, n):
+				var dist_squared := delta_p.length_squared()
+				var same_owner: bool = n.owner == owner_id
+				var idle: bool = n.orders.is_empty()
+				var neighbor_velocity: Vector2 = n.vel
+				var in_formation: bool = dense_move and marching_tags.has(n.tag) and (same_owner or (owner_id in [1, 2] and n.owner in [1, 2] and is_coop()))
+				var flows_together := in_formation and neighbor_velocity.dot(direction) > 0.8 * neighbor_velocity.length() and neighbor_velocity.length_squared() > 0.05
+				if can_start_yield and same_owner and not flows_together and not u.has("choke_yield") and not n.has("choke_yield") and not n.has("build_site_yield") and n.attack_state == "idle" and not n.is_immobile and dist_squared < 4.0 * min_sep * min_sep:
+					_start_choke_yield(u, n, direction, mineral_walkers)
+				var comfort := min_sep * (1.1 if flows_together else 1.55)
+				if dist_squared >= comfort * comfort:
 					continue
-				# Mineral walking is a pair rule. Neither mobile gets to push the other.
-				if not n.is_structure and (mineral_walking or mineral_walkers.has(n.tag)):
-					continue
-				var dist := delta_p.length()
-				if dist < 0.001:
-					var angle := float((tag * 73) % 360) * PI / 180.0
-					delta_p = Vector2(cos(angle), sin(angle))
-					dist = 0.01
-				var normal := delta_p / dist
-				if not flying and n.owner == owner_id and n.attack_state == "idle" and not n.is_immobile and not u.has("choke_yield") and not n.has("choke_yield") and not u.has("build_site_yield") and not n.has("build_site_yield") and tick % 4 == int(tag) % 4 and dist < min_sep * 2.0:
-					_start_choke_yield(u, n, desired_vel.normalized(), mineral_walkers)
-				if dist < min_sep * 1.55:
-					var overlap_ratio = (min_sep * 1.55 - dist) / (min_sep * 1.55)
-					steer_force += normal * overlap_ratio * speed * 0.85
+				var dist := sqrt(dist_squared)
+				var normal := delta_p / dist if dist >= 0.001 else Vector2.RIGHT.rotated(float((tag * 73) % 360) * PI / 180.0)
+				if flows_together:
+					# A soldier ahead at the same pace needs side clearance,
+					# but braking here sends a slowdown back through the column.
+					normal = across * normal.dot(across)
+				steer_force += normal * ((comfort - dist) / comfort) * speed * 0.85
 
-				if n["owner"] == owner_id and n["orders"].is_empty() and n["attack_state"] == "idle" and not n["is_immobile"]:
-					if u["push_priority"] >= n["push_priority"] and dist < min_sep * 1.25:
-						var move_dir = desired_vel.normalized()
-						var perp = Vector2(-move_dir.y, move_dir.x)
+				if same_owner and idle and n.attack_state == "idle" and not n.is_immobile:
+					if u.push_priority >= n.push_priority and dist < min_sep * 1.25:
+						var perp := across
 						if perp.dot(neighbor_position - position) < 0.0:
 							perp = -perp
-						var push_vec = (perp * 0.75 + (-normal) * 0.25).normalized()
+						var push_vec := (perp * 0.75 - normal * 0.25).normalized()
 						_move_on_terrain(n, neighbor_position + push_vec * speed * dt * 0.9)
 						n["pushed_timer"] = 0.35
 
-		var final_vel = desired_vel + steer_force
-		var max_spd := effective_move_speed(u)
-		if final_vel.length() > max_spd and max_spd > 0.0:
-			final_vel = final_vel.normalized() * max_spd
+			if dense_move:
+				u["_march_steer"] = steer_force
+
+		var final_vel := desired_vel + steer_force
+		if not steer_force.is_zero_approx():
+			# The march heading already includes this unit's effective speed.
+			var max_squared := desired_vel.length_squared() if dense_move else effective_move_speed(u) ** 2
+			if max_squared > 0.0 and final_vel.length_squared() > max_squared:
+				final_vel = final_vel.normalized() * sqrt(max_squared)
 
 		if final_vel.length_squared() > 0.001:
 			_move_on_terrain(u, position + final_vel * dt)
@@ -6375,35 +6463,72 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 				or (u.get("burrowed", false) and not u.get("burrow_mobile", false)) or u.get("nonblocking", false) \
 				or u.has("construction_hop") or u.has("construction_roof_tag") or u.get("campaign_road_vehicle", false):
 			continue
-		# Ground structures never moved between the passes; nearby mobiles moved by less
-		# than a tick. The wider steering query already covers collision contacts.
-		var neighbors: Array = neighbors_by_tag[tag] if neighbors_by_tag.has(tag) else query_units_in_radius(u["pos"], u["radius"] + 1.8)
-		var mineral_walking := mineral_walkers.has(tag)
 		var flying: bool = u.flight_height > 0.0
+		var neighbors: Array = neighbors_by_tag[tag] if neighbors_by_tag.has(tag) else _nearby_collision_bodies(
+			u, air if flying else ground, max_air_radius if flying else max_ground_radius, 0.92, mineral_walkers)
+		var radius: float = u.radius
+		var marching := marching_tags.has(tag)
+		var allied_coop: bool = marching and is_coop() and int(u.owner) in [1, 2]
 		for n in neighbors:
-			if n.tag <= tag or flying != (n.flight_height > 0.0) or (n.is_structure and n.is_walkable_structure):
+			var neighbor_tag: int = n.tag
+			var neighbor_marching := marching_tags.has(neighbor_tag)
+			# When the smaller tag skips its march contact tick, a regular
+			# neighbor still resolves the contact on its own pass.
+			var neighbor_sampled := (tick + neighbor_tag) % MARCH_CONTACT_TICKS == 0 or tick % MARCH_STEER_TICKS == neighbor_tag % MARCH_STEER_TICKS
+			if neighbor_tag < tag and (marching or not neighbor_marching or neighbor_sampled):
 				continue
 			var diff: Vector2 = u.pos - n.pos
-			var min_dist: float = (u.radius + n.radius) * 0.92
-			var collision_reach := min_dist + 0.0001
-			if diff.length_squared() > collision_reach * collision_reach or n.get("nonblocking", false) \
-					or n.get("campaign_road_vehicle", false) or not _shares_mobile_collision_layer(u, n):
+			var dist_squared := diff.length_squared()
+			var radius_sum := radius + float(n.radius)
+			var contact := radius_sum * 0.92
+			if dist_squared >= contact * contact:
 				continue
-			if not n.is_structure and (mineral_walking or mineral_walkers.has(n.tag)):
-				continue
-			var dist := diff.length()
-			if dist < min_dist:
-				var nrm = diff / dist if dist > 0.001 else Vector2.RIGHT
-				var pen = min_dist - dist
-				if u.is_immobile and n.is_immobile:
+			var march_neighbor: bool = marching and neighbor_marching \
+				and (u.owner == n.owner or (allied_coop and int(n.owner) in [1, 2]))
+			var min_dist := contact
+			if march_neighbor:
+				min_dist = radius_sum * 0.78
+				var penetration_limit := min_dist - COLLISION_SLOP
+				if dist_squared >= penetration_limit * penetration_limit:
 					continue
-				if (n.is_structure and not flying and not n.get("crawler_uprooted", false)) or n.is_immobile:
-					_move_on_terrain(u, u.pos + nrm * pen)
-				elif u["is_immobile"]:
-					_move_on_terrain(n, n.pos - nrm * pen)
-				else:
-					_move_on_terrain(u, u.pos + nrm * (pen * 0.5))
-					_move_on_terrain(n, n.pos - nrm * (pen * 0.5))
+			if u.is_immobile and n.is_immobile:
+				continue
+			var dist := sqrt(dist_squared)
+			var normal := diff / dist if dist > 0.001 else Vector2.RIGHT
+			var correction := normal * (min_dist - dist)
+			if n.is_immobile:
+				_move_on_terrain(u, u.pos + correction)
+			elif u.is_immobile:
+				_move_on_terrain(n, n.pos - correction)
+			else:
+				_move_on_terrain(u, u.pos + correction * 0.5)
+				_move_on_terrain(n, n.pos - correction * 0.5)
+
+func _nearby_collision_bodies(unit: Dictionary, bins: Dictionary, max_radius: float, reach_scale: float, mineral_walkers: Dictionary) -> Array[Dictionary]:
+	var nearby: Array[Dictionary] = []
+	var center: Vector2 = unit.pos
+	var radius: float = unit.radius
+	var sum_radii := radius + max_radius
+	# Leave room for bodies that are moved by this tick's steering pass.
+	var reach := sum_radii * reach_scale + 0.5
+	var first := Vector2i(((center - Vector2.ONE * reach) / COLLISION_CELL_SIZE).floor())
+	var last := Vector2i(((center + Vector2.ONE * reach) / COLLISION_CELL_SIZE).floor())
+	var tag: int = unit.tag
+	var mineral_walking := mineral_walkers.has(tag)
+	for x in range(first.x, last.x + 1):
+		for y in range(first.y, last.y + 1):
+			for neighbor in bins.get(Vector2i(x, y), NO_FOOTPRINTS):
+				if neighbor.tag == tag or neighbor.is_walkable_structure:
+					continue
+				var bound := (radius + float(neighbor.radius)) * reach_scale + 0.5
+				if center.distance_squared_to(neighbor.pos) > bound * bound:
+					continue
+				if not _shares_mobile_collision_layer(unit, neighbor):
+					continue
+				if not neighbor.is_structure and (mineral_walking or mineral_walkers.has(neighbor.tag)):
+					continue
+				nearby.append(neighbor)
+	return nearby
 
 func _shares_mobile_collision_layer(first: Dictionary, second: Dictionary) -> bool:
 	if first.has("construction_hop") or second.has("construction_hop") or first.has("construction_roof_tag") or second.has("construction_roof_tag"):
@@ -7543,6 +7668,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 	var group_size = valid_units.size()
 	var dynamic_arrival = clampf(0.85 + sqrt(float(group_size)) * 0.65, 0.85, 5.5)
 	var formation: MoveFormation
+	var march_lanes := {}
 	if cmd_type.to_lower() == "move" and group_size > 1 and target_pos.is_finite():
 		var mobile := valid_units.filter(func(unit): return not unit.is_structure and not unit.is_immobile)
 		if mobile.size() > 1:
@@ -7556,6 +7682,18 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 						if maxi(absi(x), absi(y)) == ring:
 							offsets.append(Vector2(x, y) * formation.spacing)
 				formation.rings.append(offsets)
+
+		var marching := mobile.filter(func(unit): return unit.flight_height <= 0.0 and unit.pos.distance_squared_to(target_pos) >= 1600.0)
+		if marching.size() >= MARCH_LANE_MIN_UNITS:
+			var center := Vector2.ZERO
+			for unit in marching:
+				center += Vector2(unit.pos)
+			center /= marching.size()
+			var across := center.direction_to(target_pos).orthogonal()
+			marching.sort_custom(func(a, b): return across.dot(a.pos) < across.dot(b.pos))
+			var width := minf(36.0, sqrt(float(marching.size())) * 3.4)
+			for index in marching.size():
+				march_lanes[marching[index].tag] = (float(index) / float(marching.size() - 1) - 0.5) * width
 
 	for u in valid_units:
 		if queued_group_build and accepted > 0:
@@ -8442,6 +8580,9 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			})
 			if formation != null and not u.is_structure and not u.is_immobile:
 				u.orders.back()["_formation"] = formation
+				if march_lanes.has(u.tag):
+					u.orders.back()["_march_lane"] = march_lanes[u.tag]
+					u.erase("_march_steer")
 				u.orders.back()["arrival_radius"] = 0.9
 			u["has_home_pos"] = false
 			accepted += 1
@@ -11716,6 +11857,8 @@ func _observed_orders(orders: Array) -> Array:
 	for order in observed:
 		order.erase("_formation")
 		order.erase("_formation_anchor")
+		order.erase("_march_lane")
+		order.erase("_march_velocity")
 		order.erase("_reachable_request")
 		order.erase("_pursuit_origins")
 		order.erase("_blocked_pursuits")

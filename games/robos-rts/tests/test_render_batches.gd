@@ -262,6 +262,18 @@ func _test_sunblade_swings(sim: Node, world: Node3D, failures: Array) -> void:
 	if rig.is_empty():
 		failures.append("Sunblade model has no articulated sword rig")
 		return
+	var key: String = node.get_meta("mesh_batch", "")
+	var parts: Array = world._unit_mesh_cache.get(key, {}).get("parts", [])
+	var initial_batches: int = world._unit_batches.get(key, []).size()
+	if initial_batches == 0 or not parts.any(func(part): return part.group == 4):
+		failures.append("Sunblade body and sword pivots must share mesh batches")
+	for i in 12:
+		var extra: Dictionary = sim.spawn_unit("sunblade", 1, Vector2(20 + i % 4 * 2.5, 42 + i / 4 * 2.5))
+		extra.hold_fire = true
+	world.sync_3d_entities(selected, sim.TICK_DT)
+	var batches: Array = world._unit_batches.get(key, [])
+	if batches.size() != initial_batches or not batches.all(func(batch): return batch.multimesh.visible_instance_count == 13):
+		failures.append("More Sunblades should add instances to the same articulated batches")
 	var rest_tip: Vector3 = rig.arms[1].tip.global_position
 	var hit_hands: Array[int] = []
 	var last_hit: float = rig.strike_at

@@ -1423,6 +1423,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	for tag in selected_tags:
 		selected_by_tag[tag] = true
 	var batch_transforms: Dictionary = {}
+	var to_batch_space := units_root.global_transform.affine_inverse()
 	var planned_sites: Dictionary = {}
 	# Keep a camera margin for edge shadows, and defer building distant models.
 	var focus := get_focus()
@@ -1636,10 +1637,18 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			_sync_vaelis_crowd_control(u_node, u, u_tag)
 		var key: String = u_node.get_meta("mesh_batch", "")
 		if not key.is_empty() and not transforming_howitzer:
+			var rig_pivots: Array = u_node.get_meta("batch_rig_pivots", [])
 			if not batch_transforms.has(key):
-				batch_transforms[key] = [[], [], []]
+				var groups: Array = []
+				for _group in maxi(3, rig_pivots.size()):
+					groups.append([])
+				batch_transforms[key] = groups
 			var poses: Array = batch_transforms[key]
-			if u_node.has_meta("leg_pivots"):
+			if not rig_pivots.is_empty():
+				for group in rig_pivots.size():
+					var pivot: Node3D = rig_pivots[group]
+					poses[group].append(to_batch_space * pivot.global_transform)
+			elif u_node.has_meta("leg_pivots"):
 				_append_walk_pose(poses, u_node, u_tag, travel, delta, attack_pose)
 			else:
 				poses[0].append(u_node.transform * attack_pose)
@@ -1962,10 +1971,11 @@ func _sync_unit_batches(transforms: Dictionary) -> void:
 				batches.append(instance)
 			_unit_batches[key] = batches
 	for key in _unit_batches:
-		var groups: Array = transforms.get(key, [[], [], []])
+		var groups: Array = transforms.get(key, [])
 		for index in range(_unit_batches[key].size()):
 			var instance: MultiMeshInstance3D = _unit_batches[key][index]
-			var poses: Array = groups[_unit_mesh_cache[key].parts[index].group]
+			var group: int = _unit_mesh_cache[key].parts[index].group
+			var poses: Array = groups[group] if group < groups.size() else []
 			var mesh: MultiMesh = instance.multimesh
 			if mesh.instance_count < poses.size():
 				# Grow geometrically rather than reallocating GPU storage per recruit.
@@ -2072,6 +2082,7 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 					root.set_meta("blade_rig", rig)
 					if model_type == "sunblade":
 						root.set_meta("sunblade_rig", rig)
+						_batch_sunblade_rig(root, model, rig, cache_key)
 	if not attack.is_empty():
 		root.set_meta("attack_profile", attack)
 		root.set_meta("attack_anchors", attack_anchors)
@@ -2142,6 +2153,28 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 		sh_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(sh_mi)
 	return root
+
+func _batch_sunblade_rig(node: Node3D, model: Node3D, rig: Dictionary, key: String) -> void:
+	# Bake each rigid part into its own shared mesh. Keep the animated pivots
+	# and blade tips so the original strike poses and trails still run.
+	var pivots: Array[Node3D] = [model]
+	for arm in rig.arms:
+		pivots.append(arm.shoulder)
+		pivots.append(arm.forearm)
+	if not _unit_mesh_cache.has(key):
+		var parts: Array = []
+		for group in range(pivots.size() - 1, -1, -1):
+			var pivot := pivots[group]
+			_cache_unit_mesh_parts(pivot, parts, group)
+			for child in pivot.get_children():
+				if child is MeshInstance3D:
+					child.free()
+		_unit_mesh_cache[key] = {"parts": parts}
+	else:
+		for mesh in model.find_children("*", "MeshInstance3D", true, false):
+			mesh.free()
+	node.set_meta("mesh_batch", key)
+	node.set_meta("batch_rig_pivots", pivots)
 
 func _cache_siege_gun(model: Node3D) -> Dictionary:
 	var gun := model.get_node_or_null("Turret/Gun") as Node3D
