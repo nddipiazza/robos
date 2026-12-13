@@ -21,8 +21,7 @@ const FOG_ALPHA := [255, 152, 0]
 const CAMPAIGN_PICKUP_KINDS := ["crystal_cache", "aether_cache", "artifact", "brood_sample"]
 # These swarm models use whole-body poses, so all their geometry can share batches.
 const BATCHED_SWARM_MODELS := [
-	"skitterling", "needlewing", "skirmisher", "rift_reaver", "rift_destroyer",
-	"rift_behemoth", "rift_nemesis",
+	"skitterling", "needlewing", "skirmisher",
 ]
 const WALK_LEGS := [&"LeftLeg", &"RightLeg"]
 const AttackMotion = preload("res://scripts/RTSAttackMotion.gd")
@@ -1659,6 +1658,9 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			_sync_vault_borer_state(u_node, u, u_tag)
 		elif ut == "flagship_starfall":
 			_sync_flagship_starfall_state(u_node, u, u_tag, moving)
+		elif ut in ["rift_reaver", "rift_destroyer", "rift_behemoth", "rift_dominator", "rift_nemesis"]:
+			_sync_hybrid_state(u_node, u, u_tag, moving)
+			_sync_vaelis_crowd_control(u_node, u, u_tag)
 		elif not bool(u.get("is_structure", false)):
 			_sync_vaelis_crowd_control(u_node, u, u_tag)
 		var key: String = u_node.get_meta("mesh_batch", "")
@@ -2854,8 +2856,16 @@ func _render_profiled_attack(attacker: Dictionary, target: Dictionary, profile: 
 			var impact_y := SimEngine.unit_visual_elevation(target) + clampf(float(target.radius) * 0.9, 0.55, 1.35)
 			var impact := Vector3(contact_2d.x, impact_y, contact_2d.y)
 			var tint := BladeMelee.impact_color(rig)
-			var flash_r := clampf(float(profile.get("flash", 0.44)) * 0.85, 0.24, 0.62)
-			_spawn_burst(impact, tint, flash_r, 0.13, 2.05, Vector3.ZERO, true)
+			var flash_r := clampf(float(profile.get("flash", 0.44)) * 0.85, 0.24, 0.92)
+			_spawn_burst(impact, tint, flash_r, 0.14, 2.15, Vector3.ZERO, true)
+			var a_type := str(attacker.get("unit_type", ""))
+			if a_type == "rift_behemoth":
+				var g_pt := Vector3(contact_2d.x, SimEngine.get_elevation_at(contact_2d) + 0.14, contact_2d.y)
+				_spawn_psionic_ring(g_pt, Color(1.0, 0.14, 0.22, 0.90), 0.72, 1.04, 0.30, 3.6)
+				_spawn_burst(impact, Color(1.0, 0.28, 0.16, 0.88), 1.05, 0.22, 2.35, Vector3.UP * 0.6, true)
+			elif a_type == "rift_reaver":
+				var g_pt_r := Vector3(contact_2d.x, SimEngine.get_elevation_at(contact_2d) + 0.14, contact_2d.y)
+				_spawn_psionic_ring(g_pt_r, Color(0.14, 0.88, 1.0, 0.84), 0.60, 0.86, 0.24, 2.7)
 		return
 	var offsets: Array[Vector3] = []
 	if node and node.has_meta("attack_anchors"):
@@ -4755,6 +4765,192 @@ func _sync_flagship_starfall_state(u_node: Node3D, u: Dictionary, u_tag: int, mo
 	if nova:
 		var n_scale := (1.85 + 0.35 * sin(anim_time * 24.0)) if charging_nova else (0.92 + 0.08 * sin(anim_time * 4.0))
 		nova.scale = Vector3(0.85, 1.0, 1.0) * n_scale
+
+func _sync_hybrid_state(u_node: Node3D, u: Dictionary, u_tag: int, moving: bool) -> void:
+	var rig_root := u_node.get_node_or_null("AttackModel") as Node3D
+	if rig_root == null:
+		rig_root = u_node
+	var ut := str(u.get("unit_type", ""))
+	var phase := anim_time * 2.4 + float(u_tag) * 0.83
+	var blade_rig: Dictionary = u_node.get_meta("blade_rig", {})
+	var melee_active := not blade_rig.is_empty() and bool(blade_rig.get("active", false))
+	var atk_age := anim_time - float(u_node.get_meta("attack_time", -100.0))
+
+	# 1. Ground Melee Hybrids: Rift Behemoth & Rift Reaver
+	if ut in ["rift_behemoth", "rift_reaver"]:
+		var body := rig_root.get_node_or_null("BodyPivot") as Node3D
+		var leg_l := rig_root.get_node_or_null("LegLeft") as Node3D
+		var leg_r := rig_root.get_node_or_null("LegRight") as Node3D
+		var is_beh := ut == "rift_behemoth"
+		var base_y := 2.38 if is_beh else 1.98
+
+		if moving:
+			var stride_rate := 6.8 if is_beh else 8.4
+			var w_phase := anim_time * stride_rate + float(u_tag) * 0.7
+			var swing := sin(w_phase) * (24.0 if is_beh else 28.0)
+			if leg_l:
+				leg_l.rotation_degrees = Vector3(0.0, 0.0, swing)
+			if leg_r:
+				leg_r.rotation_degrees = Vector3(0.0, 0.0, -swing)
+			if body:
+				body.position.y = base_y + absf(cos(w_phase)) * (0.20 if is_beh else 0.16)
+				if not melee_active:
+					body.rotation_degrees = Vector3(sin(w_phase) * 3.5, -sin(w_phase) * 5.0, -7.5)
+		else:
+			if leg_l:
+				leg_l.rotation_degrees = leg_l.rotation_degrees.lerp(Vector3.ZERO, 0.2)
+			if leg_r:
+				leg_r.rotation_degrees = leg_r.rotation_degrees.lerp(Vector3.ZERO, 0.2)
+			if body:
+				body.position.y = base_y + 0.08 * sin(phase)
+				if not melee_active:
+					body.rotation_degrees = Vector3(0.0, 2.2 * sin(phase * 0.7), -2.5 + 1.6 * cos(phase))
+
+		if body and not melee_active:
+			for s_i in range(2):
+				var sgn := -1.0 if s_i == 0 else 1.0
+				var s_name := "Left" if s_i == 0 else "Right"
+				var arm := body.get_node_or_null("Arm" + s_name) as Node3D
+				var in_arm := body.get_node_or_null("InnerArm" + s_name) as Node3D
+				var sway := sin(phase * (2.2 if moving else 1.0) + sgn * 1.1)
+				if arm:
+					arm.rotation_degrees = Vector3(sgn * 4.5 * sway, sgn * -6.0 * sway, (10.0 if moving else 4.0) * sway)
+				if in_arm:
+					in_arm.rotation_degrees = Vector3(0.0, sgn * 8.0 * cos(phase * 1.3), 6.0 * sway)
+
+		if is_beh and body:
+			# Undulate the Behemoth's 4 seamlessly-jointed red-tipped dorsal whip tendrils & pulse cyclops eye flare!
+			for s_i in range(2):
+				var sgn := -1.0 if s_i == 0 else 1.0
+				var s_name := "Left" if s_i == 0 else "Right"
+				var whip := body.get_node_or_null("Tendril" + s_name) as Node3D
+				if whip:
+					whip.rotation_degrees = Vector3(
+						0.0,
+						sgn * (72.0 + 12.0 * sin(phase * 1.45 + sgn)),
+						26.0 + 9.0 * cos(phase * 1.25)
+					)
+					var mid := whip.get_node_or_null("Mid") as Node3D
+					if mid:
+						mid.rotation_degrees = Vector3(
+							0.0,
+							sgn * (-18.0 + 15.0 * sin(phase * 1.85 - 0.8 + sgn)),
+							-14.0 + 11.0 * cos(phase * 1.6 - 0.6)
+						)
+						var tip_w := mid.get_node_or_null("Tip") as Node3D
+						if tip_w:
+							tip_w.rotation_degrees = Vector3(
+								0.0,
+								sgn * (-14.0 + 18.0 * sin(phase * 2.1 - 1.5 + sgn)),
+								18.0 + 12.0 * cos(phase * 1.9 - 1.2)
+							)
+				var low_w := body.get_node_or_null("LowerTendril" + s_name) as Node3D
+				if low_w:
+					low_w.rotation_degrees = Vector3(0.0, sgn * (78.0 + 11.0 * sin(phase * 1.7 + sgn)), -6.0 + 7.0 * cos(phase * 1.4))
+			var flare := body.get_node_or_null("Head/EyeFlare") as Node3D
+			if flare:
+				var f_pulse := 1.0 + (0.42 if melee_active else 0.15 * sin(anim_time * 9.5 + float(u_tag)))
+				flare.scale = Vector3(1.0, f_pulse, 0.92 + 0.22 * f_pulse)
+		elif body:
+			# Sway the Reaver's heavy counterbalance tail & hanging dreadlock nerve cords
+			var tail := body.get_node_or_null("Tail") as Node3D
+			if tail:
+				tail.rotation_degrees = Vector3(0.0, 12.0 * sin(phase * (2.4 if moving else 1.1)), 4.0 * cos(phase))
+			var head := body.get_node_or_null("Head") as Node3D
+			if head:
+				for c_i in range(6):
+					var cord := head.get_node_or_null("Cord_%d" % c_i) as Node3D
+					if cord:
+						var c_side := -1.0 if (c_i % 2 == 0) else 1.0
+						cord.rotation_degrees.z = 12.0 + float(c_i) * 1.5 + 7.0 * sin(phase * 1.8 + float(c_i) * 0.9)
+						cord.rotation_degrees.x = c_side * (-8.0 + 5.0 * cos(phase * 1.5 + float(c_i)))
+		return
+
+	# 2. Levitating Psionic Hybrids: Rift Dominator & Rift Destroyer (Image 2 writhing energy tentacles!)
+	if ut in ["rift_dominator", "rift_destroyer"]:
+		var is_major := ut == "rift_dominator"
+		var s := 1.24 if is_major else 0.96
+		var hover := rig_root.get_node_or_null("HoverPivot") as Node3D
+		var aura := rig_root.get_node_or_null("GroundAura") as Node3D
+		var casting := atk_age >= 0.0 and atk_age < 0.38
+		if aura:
+			aura.rotation.y = anim_time * (2.1 if is_major else 2.6)
+			var a_pulse := 1.0 + 0.08 * sin(phase * 1.8) + (0.22 if casting else 0.0)
+			aura.scale = Vector3(a_pulse, 1.0, a_pulse)
+		if hover == null:
+			return
+		hover.position.y = (0.85 + 0.18 * sin(phase * 1.15)) * s
+		hover.rotation_degrees = Vector3(
+			2.8 * cos(phase * 0.85),
+			0.0,
+			(-9.5 if moving else -2.5) + (-6.0 if casting else 1.8 * sin(phase * 0.9))
+		)
+		for s_i in range(2):
+			var sgn := -1.0 if s_i == 0 else 1.0
+			var s_name := "Left" if s_i == 0 else "Right"
+			var arm := hover.get_node_or_null("Arm" + s_name) as Node3D
+			if arm:
+				var cast_lift := 1.0 - clampf(atk_age / 0.38, 0.0, 1.0) if casting else 0.0
+				arm.rotation_degrees = Vector3(
+					sgn * (-6.0 * sin(phase) - 18.0 * cast_lift),
+					sgn * (-14.0 * cast_lift),
+					-22.0 * cast_lift + 4.5 * cos(phase + sgn)
+				)
+		# Flowing S-wave writhing across all 4 multi-segment glowing psionic energy tentacles!
+		var wave_speed := (4.8 if casting else 2.75)
+		for t_i in range(4):
+			var side := -1.0 if (t_i % 2 == 0) else 1.0
+			var upper := t_i < 2
+			var t_node := hover.get_node_or_null("Tentacle_%d" % t_i) as Node3D
+			if t_node == null:
+				continue
+			var t_phase := anim_time * wave_speed + float(u_tag) * 0.9 + float(t_i) * 1.15
+			t_node.rotation_degrees = Vector3(
+				0.0,
+				side * ((64.0 if upper else 48.0) + 14.0 * sin(t_phase)),
+				(20.0 if upper else -10.0) + 10.0 * cos(t_phase * 0.85)
+			)
+			var cur: Node3D = t_node
+			for seg_i in range(5 if is_major else 4):
+				var seg := cur.get_node_or_null("Seg_%d" % seg_i) as Node3D
+				if seg == null:
+					break
+				if seg_i > 0:
+					var lag := t_phase - float(seg_i) * 0.82
+					seg.rotation_degrees = Vector3(
+						0.0,
+						side * 19.0 * sin(lag),
+						14.0 * cos(lag * 0.92)
+					)
+				cur = seg
+		return
+
+	# 3. Airborne Void-Winged Hybrid Sovereign: Rift Nemesis
+	if ut == "rift_nemesis":
+		var flight := rig_root.get_node_or_null("FlightRig") as Node3D
+		if flight == null:
+			return
+		var flap_phase := anim_time * (5.6 if moving else 3.6) + float(u_tag) * 0.7
+		flight.position.y = 0.65 + 0.18 * sin(flap_phase)
+		flight.rotation_degrees = Vector3(3.0 * cos(flap_phase * 0.6), 0.0, -7.0 if moving else -2.0)
+		for w_i in range(2):
+			var sgn := -1.0 if w_i == 0 else 1.0
+			var wing := flight.get_node_or_null("Wing" + ("Left" if w_i == 0 else "Right")) as Node3D
+			if wing:
+				wing.rotation_degrees = Vector3(sgn * 18.0 * sin(flap_phase), sgn * -5.0 * cos(flap_phase), 0.0)
+		for t_i in range(2):
+			var side := -1.0 if t_i == 0 else 1.0
+			var t_node := flight.get_node_or_null("Tentacle_%d" % t_i) as Node3D
+			if t_node == null:
+				continue
+			var cur_n: Node3D = t_node
+			for seg_i in range(3):
+				var seg_n := cur_n.get_node_or_null("Seg_%d" % seg_i) as Node3D
+				if seg_n == null:
+					break
+				var lag_n := flap_phase * 0.9 - float(seg_i) * 0.85 + float(t_i)
+				seg_n.rotation_degrees = Vector3(0.0, side * 18.0 * sin(lag_n), 13.0 * cos(lag_n))
+				cur_n = seg_n
 
 # ---------------------------------------------------------------------------
 # Worker Mineral Harvesting Sparks — Single-Draw MultiMesh Ballistic Emitter

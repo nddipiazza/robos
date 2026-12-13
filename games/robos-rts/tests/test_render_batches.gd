@@ -52,6 +52,7 @@ func _run() -> void:
 	_test_expansion_vent_cover(sim, world, failures)
 	_test_mineral_harvest_sparks(sim, world, failures)
 	_test_ship_crash_deaths(sim, world, failures)
+	_test_hybrid_2x_models(sim, world, failures)
 	print(JSON.stringify({"map_vertices": baseline, "same_frame_reloads": 3, "army_units": 80, "body_batches": army_draws, "failures": failures}))
 	world.queue_free()
 	await process_frame
@@ -373,3 +374,37 @@ func _test_ship_crash_deaths(sim: Node, world: Node3D, failures: Array) -> void:
 		world.sync_3d_entities(selected, 0.05, 1)
 	if world.active_fx.any(func(fx): return str(fx.get("kind", "")) == "ship_crash"):
 		failures.append("Smoldering ship wreck did not clean up after finishing")
+
+func _test_hybrid_2x_models(sim: Node, world: Node3D, failures: Array) -> void:
+	sim.load_scenario_dict({"paused": false, "decor": false, "map": {"width": 120, "height": 120}})
+	var types := ["rift_behemoth", "rift_reaver", "rift_dominator", "rift_destroyer", "rift_nemesis"]
+	var spawned: Dictionary = {}
+	for i in range(types.size()):
+		var ut: String = types[i]
+		spawned[ut] = sim.spawn_unit(ut, 1, Vector2(36.0 + float(i) * 11.0, 60.0))
+	var rifle: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(30.0, 60.0))
+	var selected: Array[int] = []
+	world.set_focus(Vector2(58.0, 60.0), 48.0)
+	sim.step_ticks(1)
+	world.anim_time += 0.25
+	world.sync_3d_entities(selected, 0.03, 1)
+
+	for ut in types:
+		var u: Dictionary = spawned[ut]
+		var node: Node3D = world.unit_nodes.get(u.tag)
+		if node == null or node.has_meta("mesh_batch") or _vertex_count(node) < 250:
+			failures.append("Hybrid %s did not instantiate a detailed live 3D rig" % ut)
+			return
+		var b: AABB = world._unit_pick_bounds.get(ut, AABB())
+		if float(u.radius) < 2.8 or b.size.length() < 5.5:
+			failures.append("Hybrid %s was not scaled to 2x boss dimensions (r=%.2f, span=%.2f)" % [ut, float(u.radius), b.size.length()])
+			return
+	if float(spawned["rift_behemoth"].radius) < float(rifle.radius) * 4.0:
+		failures.append("Rift Behemoth radius is not towering 2x colossus scale over infantry")
+	var beh_node: Node3D = world.unit_nodes[spawned["rift_behemoth"].tag]
+	var rea_node: Node3D = world.unit_nodes[spawned["rift_reaver"].tag]
+	if not beh_node.has_meta("blade_rig") or not rea_node.has_meta("blade_rig"):
+		failures.append("Melee Hybrids (Rift Behemoth & Rift Reaver) must bind articulated scythe blade_rig sweeps")
+	var dom_node: Node3D = world.unit_nodes[spawned["rift_dominator"].tag]
+	if dom_node.find_child("Tentacle_3", true, false) == null:
+		failures.append("Rift Dominator is missing articulated psionic energy tentacles")

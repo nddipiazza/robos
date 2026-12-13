@@ -42,6 +42,7 @@ const LIVE_ANIMATED_MODELS := [
 	"atlas_walker_precision", "night_harrier", "sky_sentry", "sky_sentry_defender", "watchkeeper", "bastion_turret", "dreadnought",
 	"operations_hub", "fortified_hub", "radar_beacon", "vehicle_armory", "ignition_core",
 	"stasis_ward", "star_assembly", "fleet_spire", "matriarch_vaelis", "vault_borer", "flagship_starfall",
+	"rift_reaver", "rift_destroyer", "rift_behemoth", "rift_dominator", "rift_nemesis",
 ]
 
 # ---------------------------------------------------------------------------
@@ -1041,45 +1042,500 @@ static func _basalt_debris(root: Node3D, r: float) -> void:
 	box(root, Vector3(r * 1.1, 0.14 * s, 0.2 * s), seam, Vector3(0.0, 1.08 * s, 0.05 * s), Vector3(10, 32, -8))
 	box(root, Vector3(0.18 * s, 0.14 * s, r * 0.95), seam, Vector3(-0.1 * s, 0.96 * s, 0.0), Vector3(-8, 18, 12))
 
-static func _rift_destroyer(root: Node3D, team: Material, glow: Material) -> void:
-	var shell := mat("rdest_shell", Color("#222b44"), Color.BLACK, 1.0, 0.35, 0.45)
-	var arc := mat("rdest_arc", Color("#38bdf8"), Color("#0284c7"), 2.1, 0.0, 0.2)
-	caps(root, 0.58, 2.0, shell, Vector3(0, 1.35, 0))
-	sph(root, 0.42, arc, Vector3(0.32, 1.75, 0))
-	ring(root, 0.78, 0.94, arc, Vector3(0, 1.85, 0), Vector3(68, 0, 12))
-	ring(root, 0.62, 0.74, team, Vector3(0, 0.55, 0), Vector3.ZERO)
-	for side in [-1.0, 1.0]:
-		box(root, Vector3(0.34, 1.25, 0.28), shell, Vector3(0.15, 1.85, side * 0.82), Vector3(side * -12.0, 0, -14))
-		cone(root, 0.18, 0.95, glow, Vector3(0.65, 1.7, side * 0.82), Vector3(0, 0, -82), 5)
+static func _rift_destroyer(root: Node3D, team: Material, _glow: Material) -> void:
+	_build_psionic_hybrid(root, team, false)
 
-static func _rift_behemoth(root: Node3D, team: Material, glow: Material) -> void:
-	var plate := mat("rbeh_plate", Color("#311b2c"), Color.BLACK, 1.0, 0.4, 0.42)
-	var crimson := mat("rbeh_crim", Color("#fb7185"), Color("#e11d48"), 2.2, 0.0, 0.2)
-	var gold := mat("rbeh_gold", GOLD, Color.BLACK, 1.0, 0.78, 0.28)
-	caps(root, 0.98, 2.75, plate, Vector3(-0.08, 1.95, 0), Vector3(0, 0, -16))
-	sph(root, 0.64, plate, Vector3(0.75, 3.05, 0), Vector3(1.2, 0.9, 1.0))
-	sph(root, 0.42, crimson, Vector3(0.35, 2.15, 0))
-	for side in [-1.0, 1.0]:
-		cyl(root, 0.24, 0.34, 1.65, plate, Vector3(-0.12, 0.82, side * 0.62), Vector3(side * 8.0, 0, 10), 8)
-		sph(root, 0.62, gold, Vector3(0.24, 2.85, side * 1.12), Vector3(1.15, 0.85, 1.0))
-		box(root, Vector3(2.35, 0.18, 0.54), crimson, Vector3(1.65, 1.92, side * 1.08), Vector3(0, side * -14.0, -8))
-	for i in range(5):
-		cone(root, 0.24, 1.35 - float(i) * 0.14, glow, Vector3(-0.2 - float(i) * 0.36, 3.35 - float(i) * 0.22, 0), Vector3(0, 0, 30), 6)
-	ring(root, 0.92, 1.12, team, Vector3(0.05, 2.55, 0), Vector3(0, 0, -16))
+static func _rift_dominator(root: Node3D, team: Material, _glow: Material) -> void:
+	_build_psionic_hybrid(root, team, true)
 
-static func _rift_nemesis(root: Node3D, team: Material, glow: Material) -> void:
-	var hull := mat("rnem_hull", Color("#1e293b"), Color.BLACK, 1.0, 0.45, 0.38)
-	var wing_glow := mat("rnem_wing", Color("#c084fc"), Color("#7e22ce"), 2.3, 0.0, 0.2)
+static func _build_psionic_hybrid(root: Node3D, team: Material, is_major: bool) -> void:
+	# 2x-scale levitating SC2-inspired Psionic Hybrid (Dominator = pearlescent silver-indigo arch-hybrid;
+	# Destroyer = cobalt-azure shocklance hybrid) with tapered hovering fused-leg spire, sculpted angular
+	# crowned cowl, wide bowed blade-gauntlets, and 4 seamless sinuous radiant psionic energy tentacles!
+	var s := 1.24 if is_major else 0.96
+	var prefix := "rdom2" if is_major else "rdest2"
+	var armor_hi := mat(prefix + "_hi", Color("#bccde6") if is_major else Color("#5b9bd5"), Color.BLACK, 0.0, 0.58, 0.26)
+	var armor_mid := mat(prefix + "_mid", Color("#5c7099") if is_major else Color("#1d4ed8"), Color.BLACK, 0.0, 0.50, 0.34)
+	var carapace_dark := mat(prefix + "_dark", Color("#191738") if is_major else Color("#0f172a"), Color.BLACK, 0.0, 0.36, 0.48)
+	var psi_core := mat(prefix + "_core", Color("#d8f3ff") if is_major else Color("#7dd3fc"), Color("#38bdf8") if is_major else Color("#0ea5e9"), 1.75 if is_major else 1.55, 0.0, 0.18)
+	var psi_tentacle := mat(prefix + "_tent", Color("#cceeff") if is_major else Color("#67e8f9"), Color("#38bdf8") if is_major else Color("#0284c7"), 1.65 if is_major else 1.45, 0.0, 0.20, 0.94)
+	var psi_halo := mat(prefix + "_halo", Color("#7dd3fc") if is_major else Color("#38bdf8"), Color("#0284c7"), 1.15, 0.0, 0.28, 0.28)
+
+	# Ground psionic levitation distortion rings
+	var aura := Node3D.new()
+	aura.name = "GroundAura"
+	root.add_child(aura)
+	ring(aura, 1.25 * s, 1.52 * s, psi_halo, Vector3(0.0, 0.08, 0.0), Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring(aura, 0.72 * s, 0.88 * s, team, Vector3(0.0, 0.06, 0.0), Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var hover := Node3D.new()
+	hover.name = "HoverPivot"
+	hover.position = Vector3(0.0, 0.85 * s, 0.0)
+	root.add_child(hover)
+
+	# Tapered levitating lower body & pointed downward fused-hoof spire (signature Image 2 floating silhouette!)
+	cyl(hover, 0.60 * s, 0.30 * s, 1.35 * s, carapace_dark, Vector3(-0.04 * s, 1.65 * s, 0.0), Vector3(0.0, 0.0, -6.0), 8)
+	for side in [-1.0, 1.0]:
+		box(hover, Vector3(0.68 * s, 1.24 * s, 0.42 * s), armor_hi, Vector3(0.10 * s, 1.72 * s, side * 0.40 * s), Vector3(side * -12.0, 0.0, -8.0))
+		box(hover, Vector3(0.50 * s, 1.12 * s, 0.30 * s), armor_mid, Vector3(0.02 * s, 0.92 * s, side * 0.22 * s), Vector3(side * 8.0, 0.0, 6.0))
+		cone(hover, 0.19 * s, 0.96 * s, carapace_dark, Vector3(-0.04 * s, 0.18 * s, side * 0.12 * s), Vector3(side * 4.0, 0.0, 174.0), 6)
+
+	# V-tapered crystalline ribcage, glowing psionic heart rift & layered dorsal plates
+	cyl(hover, 1.12 * s, 0.54 * s, 1.72 * s, carapace_dark, Vector3(0.08 * s, 2.95 * s, 0.0), Vector3(0.0, 0.0, -10.0), 8)
+	sph(hover, 0.44 * s, psi_core, Vector3(0.40 * s, 3.05 * s, 0.0), Vector3(0.95, 1.25, 0.88), 12)
+	for rib_i in range(3):
+		var ry := (2.45 + float(rib_i) * 0.42) * s
+		var rw := (0.60 + float(rib_i) * 0.22) * s
+		for side in [-1.0, 1.0]:
+			box(hover, Vector3(0.82 * s, 0.22 * s, rw), armor_hi if rib_i == 2 else armor_mid, Vector3(0.18 * s, ry, side * rw * 0.56), Vector3(side * -16.0, side * -12.0, -10.0))
+
+	# Sleek Multi-Faceted Angular Crowned Cowl & Recessed Glowing Psionic Visage (Image 2!)
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0.30 * s, 4.02 * s, 0.0)
+	hover.add_child(head)
+	sph(head, 0.48 * s, carapace_dark, Vector3(0.26 * s, -0.04 * s, 0.0), Vector3(1.18, 0.95, 0.92), 12)
+	# Sculpted swept-back central crest ridge + angled side hood chevrons
+	box(head, Vector3(1.42 * s, 0.26 * s, 0.72 * s), armor_hi, Vector3(-0.12 * s, 0.36 * s, 0.0), Vector3(0.0, 0.0, 14.0))
+	cone(head, 0.28 * s, 1.15 * s, armor_mid, Vector3(-0.78 * s, 0.58 * s, 0.0), Vector3(0.0, 0.0, 62.0), 5)
+	for side in [-1.0, 1.0]:
+		box(head, Vector3(1.18 * s, 0.20 * s, 0.68 * s), armor_mid, Vector3(-0.08 * s, 0.26 * s, side * 0.58 * s), Vector3(side * -22.0, side * 16.0, 10.0))
+		box(head, Vector3(0.18 * s, 0.10 * s, 0.28 * s), psi_core, Vector3(0.74 * s, 0.02 * s, side * 0.22 * s), Vector3(0.0, side * -18.0, side * -8.0))
+		# Upturned crescent crown horns atop hood (Image 2 top horns!)
+		cone(head, 0.18 * s, (1.18 if is_major else 0.88) * s, armor_hi, Vector3(-0.38 * s, 0.64 * s, side * 0.72 * s), Vector3(side * -28.0, 0.0, 28.0), 5)
+		cone(head, 0.12 * s, 0.68 * s, psi_core, Vector3(-0.52 * s, 1.02 * s, side * 0.94 * s), Vector3(side * -34.0, 0.0, 16.0), 5)
+	sph(head, 0.13 * s, team, Vector3(0.46 * s, 0.38 * s, 0.0))
+
+	# Wide razor-layered shoulder pauldrons & sweeping bowed blade-gauntlets (ArmLeft / ArmRight)
+	for s_idx in range(2):
+		var side := -1.0 if s_idx == 0 else 1.0
+		var s_name := "Left" if s_idx == 0 else "Right"
+		box(hover, Vector3(1.26 * s, 0.22 * s, 1.28 * s), armor_hi, Vector3(-0.02 * s, 3.86 * s, side * 1.36 * s), Vector3(side * -14.0, side * 12.0, -8.0))
+		cone(hover, 0.28 * s, 1.38 * s, armor_mid, Vector3(-0.14 * s, 3.94 * s, side * 2.08 * s), Vector3(side * -78.0, 0.0, 12.0), 4)
+		box(hover, Vector3(0.82 * s, 0.09 * s, 0.88 * s), psi_core, Vector3(0.05 * s, 3.75 * s, side * 1.32 * s), Vector3(side * -14.0, side * 12.0, -8.0))
+
+		var arm := Node3D.new()
+		arm.name = "Arm" + s_name
+		arm.position = Vector3(0.18 * s, 3.52 * s, side * 1.34 * s)
+		hover.add_child(arm)
+		caps(arm, 0.24 * s, 1.32 * s, carapace_dark, Vector3(0.24 * s, -0.56 * s, side * 0.36 * s), Vector3(side * -22.0, 0.0, -18.0))
+		box(arm, Vector3(0.42 * s, 1.08 * s, 0.34 * s), armor_mid, Vector3(0.28 * s, -0.52 * s, side * 0.42 * s), Vector3(side * -22.0, 0.0, -18.0))
+		var fore := Node3D.new()
+		fore.name = "Forearm" + s_name
+		fore.position = Vector3(0.50 * s, -1.16 * s, side * 0.64 * s)
+		arm.add_child(fore)
+		box(fore, Vector3(0.52 * s, 1.68 * s, 0.28 * s), armor_hi, Vector3(0.32 * s, -0.72 * s, -side * 0.16 * s), Vector3(side * 16.0, side * -12.0, -24.0))
+		cone(fore, 0.28 * s, 1.48 * s, armor_mid, Vector3(0.66 * s, -1.52 * s, -side * 0.40 * s), Vector3(side * 24.0, 0.0, -142.0), 4)
+		box(fore, Vector3(0.16 * s, 1.88 * s, 0.13 * s), psi_core, Vector3(0.46 * s, -0.88 * s, -side * 0.18 * s), Vector3(side * 16.0, side * -12.0, -24.0))
+		var palm := Node3D.new()
+		palm.name = "Palm" + s_name
+		palm.position = Vector3(0.74 * s, -1.22 * s, -side * 0.24 * s)
+		fore.add_child(palm)
+		sph(palm, 0.18 * s, psi_core, Vector3.ZERO)
+
+	# 4 Seamlessly-Jointed Multi-Segment Radiant Psionic Energy Tentacles streaming wide in S-curves!
+	var tent_mounts := [
+		Vector3(-0.28 * s, 3.82 * s, -0.76 * s),
+		Vector3(-0.28 * s, 3.82 * s, 0.76 * s),
+		Vector3(-0.34 * s, 3.02 * s, -0.60 * s),
+		Vector3(-0.34 * s, 3.02 * s, 0.60 * s),
+	]
+	var seg_count := 5 if is_major else 4
+	for t_i in range(4):
+		var side := -1.0 if (t_i % 2 == 0) else 1.0
+		var upper := t_i < 2
+		var t_root := Node3D.new()
+		t_root.name = "Tentacle_%d" % t_i
+		t_root.position = tent_mounts[t_i]
+		t_root.rotation_degrees = Vector3(
+			0.0,
+			side * (64.0 if upper else 48.0),
+			20.0 if upper else -10.0
+		)
+		hover.add_child(t_root)
+		var parent_seg: Node3D = t_root
+		var seg_len := (1.12 if is_major else 0.96) * s
+		for seg_i in range(seg_count):
+			var seg := Node3D.new()
+			seg.name = "Seg_%d" % seg_i
+			if seg_i > 0:
+				seg.position = Vector3(-seg_len * 0.94, 0.0, 0.0)
+			parent_seg.add_child(seg)
+			var r_a := lerpf(0.14, 0.035, float(seg_i) / float(seg_count)) * s
+			var r_b := lerpf(0.14, 0.02, float(seg_i + 1) / float(seg_count)) * s
+			sph(seg, r_a * 1.05, psi_tentacle, Vector3.ZERO, Vector3.ONE, 8).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var core_cyl := cyl(seg, r_b, r_a, seg_len, psi_tentacle, Vector3(-seg_len * 0.48, 0.0, 0.0), Vector3(0.0, 0.0, -90.0), 8)
+			core_cyl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var halo_cyl := cyl(seg, r_b * 1.75, r_a * 1.65, seg_len * 1.02, psi_halo, Vector3(-seg_len * 0.48, 0.0, 0.0), Vector3(0.0, 0.0, -90.0), 8)
+			halo_cyl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent_seg = seg
+
+static func _rift_behemoth(root: Node3D, team: Material, _glow: Material) -> void:
+	# 2x-scale SC2 Hybrid Behemoth / Maar Colossus (Reference Image 1):
+	# Obsidian-charcoal ribbed chitin carapace, deep blood-crimson dorsal fissures, flared 3-pronged crimson
+	# crescent shoulder horns, 4 seamlessly-jointed red-tipped whip tendrils, horizontal crimson cyclops eye
+	# laser flare + downward tusks, secondary inner talons, 3-toed legs, and colossal molten-red dual scythe-claws!
+	var obs_dark := mat("rbeh3_dark", Color("#191a22"), Color.BLACK, 0.0, 0.36, 0.50)
+	var obs_plate := mat("rbeh3_plate", Color("#2c2e3b"), Color.BLACK, 0.0, 0.44, 0.40)
+	var obs_hi := mat("rbeh3_hi", Color("#3f4254"), Color.BLACK, 0.0, 0.48, 0.34)
+	var tusk_mat := mat("rbeh3_tusk", Color("#7c757d"), Color.BLACK, 0.0, 0.22, 0.50)
+	var crim_vein := mat("rbeh3_vein", Color("#d91414"), Color("#e60f0f"), 1.38, 0.0, 0.22)
+	var crim_blade := mat("rbeh3_blade", Color("#ee1d0e"), Color("#ff1e08"), 1.65, 0.0, 0.18)
+	var crim_hot := mat("rbeh3_hot", Color("#ff4810"), Color("#ff3306"), 1.88, 0.0, 0.16)
+	var eye_flare := mat("rbeh3_eye", Color("#ff6674"), Color("#ff172b"), 2.15, 0.0, 0.14, 0.92)
+
+	# Heavy 3-toed digitigrade monster legs with ribbed thighs & rear heel spurs
+	for l_idx in range(2):
+		var side := -1.0 if l_idx == 0 else 1.0
+		var l_name := "LegLeft" if l_idx == 0 else "LegRight"
+		var leg := Node3D.new()
+		leg.name = l_name
+		leg.position = Vector3(-0.22, 2.38, side * 1.18)
+		root.add_child(leg)
+		# Ribbed upper thigh angling forward-outward
+		caps(leg, 0.54, 1.72, obs_dark, Vector3(0.30, -0.58, side * 0.16), Vector3(side * -10.0, 0.0, 26.0))
+		for band_i in range(3):
+			var bt := float(band_i) * 0.36
+			cyl(leg, 0.56 - bt * 0.12, 0.58 - bt * 0.12, 0.24, obs_plate, Vector3(0.14 + bt * 0.42, -0.28 - bt * 0.52, side * (0.08 + bt * 0.14)), Vector3(side * -10.0, 0.0, 26.0), 10)
+		# Backward digitigrade hock + 2 sharp rear heel spurs
+		caps(leg, 0.42, 1.48, obs_plate, Vector3(-0.18, -1.46, side * 0.24), Vector3(side * 6.0, 0.0, -28.0))
+		cone(leg, 0.16, 0.68, tusk_mat, Vector3(-0.62, -1.24, side * 0.24), Vector3(0.0, 0.0, 102.0), 5)
+		cone(leg, 0.13, 0.54, tusk_mat, Vector3(-0.56, -1.56, side * 0.24), Vector3(0.0, 0.0, 108.0), 5)
+		# Heavy planted 3-toed clawed foot at y = -2.38 (world ground y = 0.0)
+		box(leg, Vector3(1.12, 0.34, 0.92), obs_dark, Vector3(0.24, -2.21, side * 0.24))
+		for toe_i in [-1, 0, 1]:
+			var tyaw := float(toe_i) * -22.0
+			var tz := side * 0.24 + float(toe_i) * 0.30
+			cone(leg, 0.19, 0.82, tusk_mat, Vector3(0.92, -2.22, tz), Vector3(0.0, tyaw, -86.0), 5)
+		cone(leg, 0.15, 0.58, tusk_mat, Vector3(-0.44, -2.22, side * 0.24), Vector3(0.0, 0.0, 86.0), 5)
+
+	var body := Node3D.new()
+	body.name = "BodyPivot"
+	body.position = Vector3(0.0, 2.38, 0.0)
+	root.add_child(body)
+
+	# Ribbed armored abdomen & waist flaring into colossal hunched carapace torso
+	cyl(body, 1.08, 0.84, 1.35, obs_dark, Vector3(-0.08, 0.52, 0.0), Vector3(0.0, 0.0, -14.0), 10)
+	for ab_i in range(3):
+		box(body, Vector3(1.42, 0.22, 1.56 + float(ab_i) * 0.18), obs_plate, Vector3(0.05 + float(ab_i) * 0.08, 0.24 + float(ab_i) * 0.34, 0.0), Vector3(0.0, 0.0, -12.0))
+	sph(body, 1.48, obs_dark, Vector3(0.28, 1.88, 0.0), Vector3(1.22, 1.08, 1.18), 14)
+	# Subtle team emblem collar at waist back so team ownership remains readable without painting carapace
+	ring(body, 0.92, 1.08, team, Vector3(-0.12, 0.14, 0.0), Vector3(0.0, 0.0, -8.0))
+
+	# 6 Overlapping V-Chevron Dorsal Hunchback Plates with Glowing Molten-Crimson Fissures!
+	for dp_i in range(6):
+		var df := float(dp_i) / 5.0
+		var dx := lerpf(0.88, -1.05, df)
+		var dy := lerpf(3.25, 1.45, df * df) + sin(df * PI) * 0.48
+		var dw := lerpf(1.35, 2.15, sin(df * PI * 0.85))
+		box(body, Vector3(0.68, 0.32, dw), obs_hi, Vector3(dx, dy, 0.0), Vector3(0.0, 0.0, 22.0 - df * 38.0))
+		box(body, Vector3(0.52, 0.16, dw * 1.04), crim_vein, Vector3(dx - 0.10, dy - 0.10, 0.0), Vector3(0.0, 0.0, 22.0 - df * 38.0))
+		cone(body, 0.24, 0.78, obs_plate, Vector3(dx - 0.12, dy + 0.32, 0.0), Vector3(0.0, 0.0, 28.0 + df * 18.0), 4)
+
+	# Flared Crescent Shoulder Crest Horns (3 blazing-crimson jagged prongs per shoulder — Image 1!)
+	for s_idx in range(2):
+		var side := -1.0 if s_idx == 0 else 1.0
+		var crest := Node3D.new()
+		crest.name = "ShoulderCrest" + ("Left" if s_idx == 0 else "Right")
+		crest.position = Vector3(0.18, 2.48, side * 1.38)
+		body.add_child(crest)
+		# Sweeping dark-chitin crescent horn arch
+		box(crest, Vector3(1.75, 0.38, 1.65), obs_plate, Vector3(-0.08, 0.48, side * 0.68), Vector3(side * -24.0, side * 16.0, -10.0))
+		box(crest, Vector3(1.82, 0.14, 1.52), crim_vein, Vector3(0.04, 0.42, side * 0.64), Vector3(side * -24.0, side * 16.0, -10.0))
+		# Inner forward-sweeping crimson blade horn + 2 outer crescent crimson prongs
+		cone(crest, 0.32, 2.05, crim_blade, Vector3(0.86, 0.92, side * 0.38), Vector3(side * -14.0, side * -22.0, -64.0), 4)
+		cone(crest, 0.26, 1.65, obs_dark, Vector3(0.62, 0.84, side * 0.42), Vector3(side * -14.0, side * -22.0, -64.0), 4)
+		cone(crest, 0.26, 1.52, crim_blade, Vector3(0.18, 0.96, side * 1.32), Vector3(side * -46.0, side * 8.0, -32.0), 4)
+		cone(crest, 0.22, 1.28, crim_vein, Vector3(-0.48, 0.86, side * 1.56), Vector3(side * -56.0, side * 24.0, 12.0), 4)
+
+		# Seamlessly-Jointed 3-Segment Red-Tipped Dorsal Whip Tendrils (top corners of Image 1!)
+		var whip := Node3D.new()
+		whip.name = "Tendril" + ("Left" if s_idx == 0 else "Right")
+		whip.position = Vector3(-0.32, 2.68, side * 1.48)
+		whip.rotation_degrees = Vector3(0.0, side * 72.0, 26.0)
+		body.add_child(whip)
+		var w_len := 1.42
+		sph(whip, 0.22, obs_dark, Vector3.ZERO)
+		cyl(whip, 0.15, 0.22, w_len, obs_dark, Vector3(-w_len * 0.48, 0.0, 0.0), Vector3(0.0, 0.0, -90.0), 8)
+		var whip_mid := Node3D.new()
+		whip_mid.name = "Mid"
+		whip_mid.position = Vector3(-w_len * 0.94, 0.0, 0.0)
+		whip_mid.rotation_degrees = Vector3(0.0, side * -18.0, -14.0)
+		whip.add_child(whip_mid)
+		sph(whip_mid, 0.15, crim_vein, Vector3.ZERO)
+		cyl(whip_mid, 0.10, 0.15, w_len, obs_plate, Vector3(-w_len * 0.48, 0.0, 0.0), Vector3(0.0, 0.0, -90.0), 8)
+		var whip_tip := Node3D.new()
+		whip_tip.name = "Tip"
+		whip_tip.position = Vector3(-w_len * 0.94, 0.0, 0.0)
+		whip_tip.rotation_degrees = Vector3(0.0, side * -14.0, 18.0)
+		whip_mid.add_child(whip_tip)
+		sph(whip_tip, 0.12, crim_hot, Vector3.ZERO)
+		cone(whip_tip, 0.20, 1.65, crim_blade, Vector3(-0.78, 0.0, 0.0), Vector3(0.0, 0.0, 90.0), 4)
+		cone(whip_tip, 0.13, 1.15, crim_hot, Vector3(-1.02, 0.05, 0.0), Vector3(0.0, 0.0, 86.0), 4)
+
+		# Secondary lower spine red-tipped barb tendril
+		var low_t := Node3D.new()
+		low_t.name = "LowerTendril" + ("Left" if s_idx == 0 else "Right")
+		low_t.position = Vector3(-0.28, 1.78, side * 1.42)
+		low_t.rotation_degrees = Vector3(0.0, side * 78.0, -6.0)
+		body.add_child(low_t)
+		cyl(low_t, 0.11, 0.18, 1.05, obs_dark, Vector3(-0.50, 0.0, 0.0), Vector3(0.0, 0.0, -90.0), 7)
+		cone(low_t, 0.15, 1.08, crim_blade, Vector3(-1.45, 0.0, 0.0), Vector3(0.0, 0.0, 90.0), 4)
+
+	# Recessed Horned Skull, Blazing Pink-Crimson Cyclops Eye Horizontal Laser Flare & Downward Tusks
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(1.32, 1.88, 0.0)
+	body.add_child(head)
+	sph(head, 0.72, obs_dark, Vector3(0.0, 0.08, 0.0), Vector3(1.18, 0.96, 0.98), 12)
+	cone(head, 0.28, 1.28, obs_hi, Vector3(0.36, 0.78, 0.0), Vector3(0.0, 0.0, -14.0), 5)
+	# Cyclops eye core + iconic wide horizontal pink-red anamorphic flare bar (Image 1!)
+	sph(head, 0.19, crim_hot, Vector3(0.76, 0.06, 0.0))
+	var flare_bar := box(head, Vector3(0.07, 0.075, 2.35), eye_flare, Vector3(0.84, 0.06, 0.0))
+	flare_bar.name = "EyeFlare"
+	flare_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Snarling jaw & twin downward-curving tusks
+	box(head, Vector3(0.68, 0.28, 0.76), obs_plate, Vector3(0.36, -0.34, 0.0))
+	for side in [-1.0, 1.0]:
+		cone(head, 0.15, 0.92, tusk_mat, Vector3(0.56, -0.68, side * 0.34), Vector3(side * -10.0, 0.0, -162.0), 6)
+		box(head, Vector3(0.16, 0.08, 0.28), crim_vein, Vector3(0.42, -0.44, side * 0.24))
+
+	# Secondary Four-Armed Inner Claws tucked beneath the chest
+	for ia_idx in range(2):
+		var side := -1.0 if ia_idx == 0 else 1.0
+		var i_arm := Node3D.new()
+		i_arm.name = "InnerArm" + ("Left" if ia_idx == 0 else "Right")
+		i_arm.position = Vector3(0.66, 0.92, side * 0.88)
+		body.add_child(i_arm)
+		caps(i_arm, 0.20, 0.95, obs_plate, Vector3(0.36, -0.28, side * 0.18), Vector3(side * -14.0, 0.0, -54.0))
+		cone(i_arm, 0.15, 0.92, crim_blade, Vector3(0.86, -0.64, side * 0.14), Vector3(side * 12.0, 0.0, -128.0), 4)
+		cone(i_arm, 0.11, 0.68, crim_vein, Vector3(0.74, -0.74, side * 0.32), Vector3(side * 6.0, 0.0, -138.0), 4)
+
+	# Colossal Primary Spiked Arms & Molten-Crimson Dual Scythe-Claws!
+	for a_idx in range(2):
+		var side := -1.0 if a_idx == 0 else 1.0
+		var s_name := "Left" if a_idx == 0 else "Right"
+		var arm := Node3D.new()
+		arm.name = "Arm" + s_name
+		arm.position = Vector3(0.52, 1.82, side * 1.56)
+		body.add_child(arm)
+		# Hulking muscular upper arm + elbow spikes
+		caps(arm, 0.46, 1.55, obs_dark, Vector3(0.32, -0.46, side * 0.44), Vector3(side * -26.0, 0.0, -34.0))
+		cone(arm, 0.16, 0.72, obs_hi, Vector3(0.26, -0.58, side * 0.96), Vector3(side * -76.0, 0.0, 18.0), 5)
+		cone(arm, 0.14, 0.62, obs_hi, Vector3(0.42, -0.86, side * 0.92), Vector3(side * -82.0, 0.0, 24.0), 5)
+
+		var fore := Node3D.new()
+		fore.name = "Forearm" + s_name
+		fore.position = Vector3(0.68, -0.94, side * 0.76)
+		arm.add_child(fore)
+		caps(fore, 0.42, 1.25, obs_plate, Vector3(0.42, -0.34, -side * 0.14), Vector3(side * 14.0, 0.0, -56.0))
+		# 3 dark chitin knuckle talons gripping the colossal molten-crimson scythe blade
+		for f_i in [-1, 0, 1]:
+			cone(fore, 0.14, 0.74, obs_hi, Vector3(0.76, -0.52 + float(f_i) * 0.12, -side * 0.12 + float(f_i) * 0.22), Vector3(0.0, float(f_i) * 14.0, -118.0), 5)
+		# Colossal 3.6-unit molten-crimson scythe blade (obsidian dorsal spine + glowing crimson core + hot molten tip!)
+		box(fore, Vector3(2.35, 0.22, 0.46), obs_dark, Vector3(1.52, -0.82, -side * 0.26), Vector3(side * 14.0, side * -16.0, -28.0))
+		box(fore, Vector3(2.55, 0.16, 0.62), crim_vein, Vector3(1.66, -0.94, -side * 0.30), Vector3(side * 14.0, side * -16.0, -28.0))
+		cone(fore, 0.36, 1.95, crim_blade, Vector3(2.72, -1.42, -side * 0.54), Vector3(side * 18.0, side * -18.0, -118.0), 4)
+		cone(fore, 0.22, 1.25, crim_hot, Vector3(3.02, -1.58, -side * 0.62), Vector3(side * 18.0, side * -18.0, -118.0), 4)
+		var tip := Node3D.new()
+		tip.name = "ScytheTip" + s_name
+		tip.position = Vector3(3.35, -1.72, -side * 0.68)
+		fore.add_child(tip)
+
+static func _rift_reaver(root: Node3D, team: Material, _glow: Material) -> void:
+	# 2x-scale SC2 Hybrid Reaver (Reference Image 3):
+	# Deep bruised-violet/purple chitinous brute with glowing electric-cyan psionic circuit veins,
+	# swept-back Hydralisk/Hybrid horned head crest, hanging biomechanical dreadlock cords, bone jaw tusks,
+	# bone-spiked forearms, secondary inner mantis-scythes, heavy counterbalance tail, and 3-toed legs!
+	var plum_dark := mat("rr2_dark", Color("#21192d"), Color.BLACK, 1.0, 0.34, 0.52)
+	var plum_mid := mat("rr2_mid", Color("#372a4b"), Color.BLACK, 1.0, 0.38, 0.44)
+	var plum_hi := mat("rr2_hi", Color("#4e3c69"), Color.BLACK, 1.0, 0.42, 0.38)
+	var bone_mat := mat("rr2_bone", Color("#d4c7a9"), Color.BLACK, 1.0, 0.16, 0.54)
+	var cyan_vein := mat("rr2_cyan", Color("#22d3ee"), Color("#06b6d4"), 2.7, 0.0, 0.18)
+	var blade_dark := mat("rr2_blade", Color("#171821"), Color.BLACK, 1.0, 0.58, 0.32)
+
+	# Heavy ribbed 3-toed digitigrade legs with ivory bone heel spurs & toe claws
+	for l_idx in range(2):
+		var side := -1.0 if l_idx == 0 else 1.0
+		var leg := Node3D.new()
+		leg.name = "LegLeft" if l_idx == 0 else "LegRight"
+		leg.position = Vector3(-0.18, 1.98, side * 0.94)
+		root.add_child(leg)
+		caps(leg, 0.44, 1.46, plum_mid, Vector3(0.26, -0.48, side * 0.12), Vector3(side * -8.0, 0.0, 28.0))
+		for band_i in range(3):
+			var bt := float(band_i) * 0.32
+			cyl(leg, 0.45 - bt * 0.08, 0.47 - bt * 0.08, 0.20, plum_hi, Vector3(0.12 + bt * 0.36, -0.24 - bt * 0.44, side * (0.06 + bt * 0.10)), Vector3(side * -8.0, 0.0, 28.0), 9)
+		caps(leg, 0.35, 1.26, plum_dark, Vector3(-0.16, -1.24, side * 0.18), Vector3(side * 5.0, 0.0, -28.0))
+		cone(leg, 0.12, 0.52, bone_mat, Vector3(-0.52, -1.06, side * 0.18), Vector3(0.0, 0.0, 104.0), 5)
+		cone(leg, 0.10, 0.42, bone_mat, Vector3(-0.46, -1.34, side * 0.18), Vector3(0.0, 0.0, 110.0), 5)
+		box(leg, Vector3(0.94, 0.28, 0.78), plum_dark, Vector3(0.22, -1.84, side * 0.18))
+		for toe_i in [-1, 0, 1]:
+			var tz := side * 0.18 + float(toe_i) * 0.25
+			cone(leg, 0.16, 0.68, bone_mat, Vector3(0.78, -1.85, tz), Vector3(0.0, float(toe_i) * -20.0, -86.0), 5)
+
+	var body := Node3D.new()
+	body.name = "BodyPivot"
+	body.position = Vector3(0.0, 1.98, 0.0)
+	root.add_child(body)
+
+	# Thick segmented counterbalance tail jutting behind pelvis (Image 3 left!)
+	var tail := Node3D.new()
+	tail.name = "Tail"
+	tail.position = Vector3(-0.52, 0.12, 0.0)
+	body.add_child(tail)
+	caps(tail, 0.42, 1.25, plum_mid, Vector3(-0.48, -0.06, 0.0), Vector3(0.0, 0.0, 82.0))
+	cone(tail, 0.36, 1.35, plum_dark, Vector3(-1.38, 0.08, 0.0), Vector3(0.0, 0.0, 74.0), 7)
+
+	# Muscular hunched violet-chitin torso + cyan-veined shoulder carapaces
+	cyl(body, 0.88, 0.68, 1.18, plum_dark, Vector3(-0.04, 0.48, 0.0), Vector3(0.0, 0.0, -16.0), 9)
+	sph(body, 1.18, plum_mid, Vector3(0.26, 1.48, 0.0), Vector3(1.24, 1.02, 1.12), 12)
+	ring(body, 0.74, 0.88, team, Vector3(-0.08, 0.12, 0.0), Vector3(0.0, 0.0, -10.0))
+	for s_idx in range(2):
+		var side := -1.0 if s_idx == 0 else 1.0
+		box(body, Vector3(1.38, 0.30, 1.12), plum_hi, Vector3(0.18, 1.88, side * 1.08), Vector3(side * -18.0, side * 14.0, -14.0))
+		# Electric-cyan circuit vein inlays across shoulder carapace
+		box(body, Vector3(1.22, 0.09, 0.12), cyan_vein, Vector3(0.22, 2.02, side * 0.98), Vector3(side * -18.0, side * 14.0, -14.0))
+		box(body, Vector3(0.86, 0.09, 0.10), cyan_vein, Vector3(0.12, 1.98, side * 1.26), Vector3(side * -18.0, side * 26.0, -14.0))
+
+	# Swept-back Cyan-Veined Horned Crest, Dreadlock Nerve Cords & Tusked Fanged Jaw (Image 3!)
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0.92, 1.96, 0.0)
+	body.add_child(head)
+	sph(head, 0.64, plum_mid, Vector3(0.18, -0.06, 0.0), Vector3(1.22, 0.94, 0.92), 12)
+	# Massive swept-back curved chitinous crown arching backward into an upturned rear horn!
+	box(head, Vector3(2.15, 0.42, 1.32), plum_hi, Vector3(-0.56, 0.56, 0.0), Vector3(0.0, 0.0, 16.0))
+	cone(head, 0.48, 1.85, plum_dark, Vector3(-1.82, 0.86, 0.0), Vector3(0.0, 0.0, 68.0), 6)
+	cone(head, 0.24, 0.95, plum_hi, Vector3(-2.46, 1.18, 0.0), Vector3(0.0, 0.0, 42.0), 5)
+	# Branching glowing electric-cyan veins running from the brow back along the crest
+	box(head, Vector3(2.10, 0.09, 0.13), cyan_vein, Vector3(-0.42, 0.78, 0.0), Vector3(0.0, 0.0, 16.0))
+	for side in [-1.0, 1.0]:
+		cone(head, 0.28, 1.45, plum_mid, Vector3(-1.18, 0.52, side * 0.72), Vector3(side * -24.0, side * 18.0, 58.0), 5)
+		box(head, Vector3(1.55, 0.08, 0.11), cyan_vein, Vector3(-0.52, 0.72, side * 0.42), Vector3(side * -12.0, side * 16.0, 16.0))
+		box(head, Vector3(0.75, 0.08, 0.10), cyan_vein, Vector3(0.28, 0.44, side * 0.30), Vector3(0.0, side * -28.0, -24.0))
+		# Glowing cyan eyes, bone teeth & long downward-curving ivory jaw tusks!
+		sph(head, 0.11, cyan_vein, Vector3(0.84, 0.06, side * 0.26))
+		cone(head, 0.14, 0.88, bone_mat, Vector3(0.74, -0.58, side * 0.34), Vector3(side * -8.0, 0.0, -166.0), 6)
+		for tooth_i in range(3):
+			cone(head, 0.06, 0.24, bone_mat, Vector3(0.46 + float(tooth_i) * 0.14, -0.26, side * 0.24), Vector3(0.0, 0.0, -175.0), 4)
+	# 6 Hanging Dark Biomechanical Dreadlock / Nerve-Cord Tendrils under the crest
+	for c_i in range(6):
+		var c_side := -1.0 if (c_i % 2 == 0) else 1.0
+		var c_row := float(int(c_i / 2))
+		var cord := cyl(head, 0.055, 0.095, 1.48 - c_row * 0.12, plum_dark,
+			Vector3(-0.62 - c_row * 0.36, -0.34, c_side * (0.48 + c_row * 0.14)),
+			Vector3(c_side * -8.0, 0.0, 10.0 + c_row * 4.0), 6)
+		cord.name = "Cord_%d" % c_i
+
+	# Secondary Lower Inner Mantis-Scythes (four-armed Hybrid Reaver anatomy!)
+	for ia_idx in range(2):
+		var side := -1.0 if ia_idx == 0 else 1.0
+		var i_arm := Node3D.new()
+		i_arm.name = "InnerArm" + ("Left" if ia_idx == 0 else "Right")
+		i_arm.position = Vector3(0.54, 0.82, side * 0.74)
+		body.add_child(i_arm)
+		caps(i_arm, 0.18, 0.88, plum_mid, Vector3(0.32, -0.24, side * 0.12), Vector3(side * -12.0, 0.0, -56.0))
+		box(i_arm, Vector3(1.35, 0.12, 0.28), blade_dark, Vector3(0.92, -0.62, -side * 0.08), Vector3(side * 12.0, side * -12.0, -32.0))
+		box(i_arm, Vector3(1.15, 0.06, 0.08), cyan_vein, Vector3(0.96, -0.60, -side * 0.08), Vector3(side * 12.0, side * -12.0, -32.0))
+
+	# Primary Bone-Spiked Forearms & Massive Cyan-Veined Dark Scythe-Blades!
+	for a_idx in range(2):
+		var side := -1.0 if a_idx == 0 else 1.0
+		var s_name := "Left" if a_idx == 0 else "Right"
+		var arm := Node3D.new()
+		arm.name = "Arm" + s_name
+		arm.position = Vector3(0.42, 1.54, side * 1.26)
+		body.add_child(arm)
+		caps(arm, 0.38, 1.32, plum_mid, Vector3(0.28, -0.42, side * 0.32), Vector3(side * -22.0, 0.0, -32.0))
+
+		var fore := Node3D.new()
+		fore.name = "Forearm" + s_name
+		fore.position = Vector3(0.58, -0.82, side * 0.56)
+		arm.add_child(fore)
+		caps(fore, 0.34, 1.18, plum_hi, Vector3(0.42, -0.24, -side * 0.10), Vector3(side * 12.0, 0.0, -64.0))
+		# 3 Ivory Bone Spikes along the forearm ridge (signature Image 3 detail!)
+		for sp_i in range(3):
+			cone(fore, 0.11, 0.52 - float(sp_i) * 0.06, bone_mat,
+				Vector3(0.12 + float(sp_i) * 0.26, -0.18 - float(sp_i) * 0.08, side * 0.28),
+				Vector3(side * -72.0, 0.0, 26.0), 5)
+		# Massive curved dark-chitin scythe blade etched with glowing cyan lightning-circuit veins!
+		box(fore, Vector3(2.15, 0.18, 0.48), blade_dark, Vector3(1.36, -0.86, -side * 0.22), Vector3(side * 12.0, side * -14.0, -36.0))
+		cone(fore, 0.30, 1.65, blade_dark, Vector3(2.34, -1.48, -side * 0.44), Vector3(side * 16.0, side * -16.0, -124.0), 4)
+		box(fore, Vector3(2.35, 0.08, 0.12), cyan_vein, Vector3(1.48, -0.92, -side * 0.25), Vector3(side * 12.0, side * -14.0, -36.0))
+		box(fore, Vector3(0.95, 0.08, 0.10), cyan_vein, Vector3(1.22, -0.78, -side * 0.14), Vector3(side * 12.0, side * 12.0, -18.0))
+		box(fore, Vector3(0.85, 0.08, 0.10), cyan_vein, Vector3(1.86, -1.18, -side * 0.34), Vector3(side * 12.0, side * -28.0, -48.0))
+		var tip := Node3D.new()
+		tip.name = "ScytheTip" + s_name
+		tip.position = Vector3(2.88, -1.84, -side * 0.56)
+		fore.add_child(tip)
+
+static func _rift_nemesis(root: Node3D, team: Material, _glow: Material) -> void:
+	# 2x-scale Airborne Void-Winged Hybrid Sovereign (crosses void chasms in Co-op!)
+	var obs_hull := mat("rnem2_hull", Color("#1b192b"), Color.BLACK, 1.0, 0.44, 0.40)
+	var wing_plate := mat("rnem2_plate", Color("#2e2647"), Color.BLACK, 1.0, 0.48, 0.36)
+	var void_glow := mat("rnem2_void", Color("#e879f9"), Color("#9333ea"), 2.9, 0.0, 0.18)
+	var void_halo := mat("rnem2_halo", Color("#d8b4fe"), Color("#7e22ce"), 2.0, 0.0, 0.24, 0.38)
+	var tusk_mat := mat("rnem2_tusk", Color("#b8ad9e"), Color.BLACK, 1.0, 0.22, 0.50)
+
 	var rig := Node3D.new()
-	rig.position = Vector3(0, 0.4, 0)
+	rig.name = "FlightRig"
+	rig.position = Vector3(0.0, 0.65, 0.0)
 	root.add_child(rig)
-	caps(rig, 0.52, 2.2, hull, Vector3(0, 0.2, 0), Vector3(0, 0, 90))
-	sph(rig, 0.38, wing_glow, Vector3(0.45, 0.28, 0))
-	ring(rig, 0.82, 0.98, team, Vector3(-0.1, 0.25, 0), Vector3(18, 0, 0))
+
+	# Predatory forward-pitched Hybrid Sovereign carapace torso + glowing void rift core
+	caps(rig, 0.92, 3.65, obs_hull, Vector3(0.15, 0.42, 0.0), Vector3(0.0, 0.0, 80.0))
+	sph(rig, 0.64, void_glow, Vector3(0.56, 0.38, 0.0), Vector3(1.25, 0.88, 1.05), 12)
+	ring(rig, 1.18, 1.40, team, Vector3(-0.22, 0.42, 0.0), Vector3(16.0, 0.0, 0.0))
+	for sp_i in range(4):
+		var sx := 0.85 - float(sp_i) * 0.68
+		box(rig, Vector3(0.56, 0.26, 1.48 - float(sp_i) * 0.16), wing_plate, Vector3(sx, 0.98 - float(sp_i) * 0.08, 0.0), Vector3(0.0, 0.0, 12.0))
+		box(rig, Vector3(0.42, 0.12, 1.54 - float(sp_i) * 0.16), void_glow, Vector3(sx - 0.08, 0.88 - float(sp_i) * 0.08, 0.0), Vector3(0.0, 0.0, 12.0))
+
+	# Crowned Hybrid skull, violet horizontal eye flare, tusks & twin forward Phase-Scythe Talons
+	sph(rig, 0.62, wing_plate, Vector3(1.88, 0.62, 0.0), Vector3(1.25, 0.92, 0.96), 12)
+	cone(rig, 0.32, 1.35, obs_hull, Vector3(1.52, 1.18, 0.0), Vector3(0.0, 0.0, 48.0), 5)
+	box(rig, Vector3(0.08, 0.08, 1.85), void_glow, Vector3(2.54, 0.64, 0.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for side in [-1.0, 1.0]:
-		box(rig, Vector3(1.35, 0.12, 1.75), hull, Vector3(-0.15, 0.28, side * 1.15), Vector3(side * 16.0, side * -18.0, 0))
-		box(rig, Vector3(1.55, 0.08, 0.32), wing_glow, Vector3(0.15, 0.36, side * 1.65), Vector3(0, side * -14.0, 0))
-		cone(rig, 0.18, 0.95, glow, Vector3(1.15, 0.2, side * 0.52), Vector3(0, 0, -90), 5)
+		cone(rig, 0.13, 0.76, tusk_mat, Vector3(2.26, 0.18, side * 0.32), Vector3(0.0, 0.0, -148.0), 5)
+		var s_name := "Left" if side < 0.0 else "Right"
+		caps(rig, 0.24, 1.35, wing_plate, Vector3(1.52, 0.12, side * 0.98), Vector3(side * -18.0, side * -14.0, -76.0))
+		cone(rig, 0.26, 1.85, void_glow, Vector3(2.68, 0.02, side * 0.84), Vector3(0.0, side * -12.0, -92.0), 4)
+		var talon := Node3D.new()
+		talon.name = "Talon" + s_name
+		talon.position = Vector3(3.32, 0.0, side * 0.72)
+		rig.add_child(talon)
+
+	# Massive Articulated Biomechanical Chitin-and-Energy Swept Wings (7.6-unit wingspan!)
+	for w_idx in range(2):
+		var side := -1.0 if w_idx == 0 else 1.0
+		var wing := Node3D.new()
+		wing.name = "Wing" + ("Left" if w_idx == 0 else "Right")
+		wing.position = Vector3(0.24, 0.68, side * 0.92)
+		rig.add_child(wing)
+		box(wing, Vector3(1.95, 0.20, 2.35), wing_plate, Vector3(-0.22, 0.18, side * 1.18), Vector3(side * 12.0, side * -16.0, 0.0))
+		box(wing, Vector3(1.45, 0.14, 2.15), obs_hull, Vector3(-0.82, 0.34, side * 2.95), Vector3(side * 6.0, side * -28.0, 0.0))
+		cone(wing, 0.24, 1.95, void_glow, Vector3(-1.35, 0.38, side * 3.85), Vector3(side * -82.0, side * -28.0, 18.0), 4)
+		box(wing, Vector3(2.15, 0.09, 1.85), void_halo, Vector3(-0.56, 0.14, side * 1.85), Vector3(side * 10.0, side * -20.0, 0.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# 2 Trailing Articulated Void Energy Tail Tendrils
+	for t_i in range(2):
+		var side := -1.0 if t_i == 0 else 1.0
+		var t_root := Node3D.new()
+		t_root.name = "Tentacle_%d" % t_i
+		t_root.position = Vector3(-1.55, 0.36, side * 0.42)
+		t_root.rotation_degrees = Vector3(0.0, side * 16.0, 0.0)
+		rig.add_child(t_root)
+		var p_seg: Node3D = t_root
+		for seg_i in range(3):
+			var seg := Node3D.new()
+			seg.name = "Seg_%d" % seg_i
+			if seg_i > 0:
+				seg.position = Vector3(-1.18, 0.0, 0.0)
+			p_seg.add_child(seg)
+			var ra := lerpf(0.18, 0.05, float(seg_i) / 3.0)
+			var rb := lerpf(0.18, 0.03, float(seg_i + 1) / 3.0)
+			cyl(seg, rb, ra, 1.24, void_glow, Vector3(-0.60, 0.0, 0.0), Vector3(0.0, 0.0, -90.0), 7).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			p_seg = seg
 
 static func _rift_monolith(root: Node3D, r: float, team: Material, glow: Material) -> void:
 	var obsidian := mat("mono_obs", Color("#1e1b2e"), Color.BLACK, 1.0, 0.35, 0.55)
@@ -1099,42 +1555,6 @@ static func _rift_monolith(root: Node3D, r: float, team: Material, glow: Materia
 		cone(shard, 0.24, 0.95, trim, Vector3.ZERO, Vector3.ZERO, 4)
 	var halo := ring(root, 1.35, 1.55, trim, Vector3(0, 4.4, 0), Vector3.ZERO)
 	halo.name = "Halo"
-
-static func _rift_reaver(root: Node3D, team: Material, glow: Material) -> void:
-	var shell := mat("rr_shell", Color("#2d223b"), Color.BLACK, 1.0, 0.35, 0.45)
-	var gold := mat("rr_gold", GOLD, Color.BLACK, 1.0, 0.75, 0.3)
-	var scythe := mat("rr_scythe", Color("#f472b6"), Color("#ec4899"), 2.0, 0.0, 0.2)
-	caps(root, 0.68, 2.1, shell, Vector3(-0.05, 1.45, 0), Vector3(0, 0, -18))
-	sph(root, 0.46, shell, Vector3(0.55, 2.35, 0), Vector3(1.15, 0.85, 0.95))
-	box(root, Vector3(0.22, 0.14, 0.48), scythe, Vector3(0.92, 2.38, 0))
-	for side in [-1.0, 1.0]:
-		cyl(root, 0.16, 0.24, 1.3, shell, Vector3(-0.1, 0.65, side * 0.42), Vector3(side * 8.0, 0, 10), 8)
-		sph(root, 0.44, gold, Vector3(0.18, 2.15, side * 0.78), Vector3(1.1, 0.8, 0.95))
-		box(root, Vector3(0.95, 0.26, 0.26), shell, Vector3(0.65, 1.72, side * 0.88), Vector3(0, side * -10.0, -12))
-		box(root, Vector3(1.85, 0.1, 0.38), scythe, Vector3(1.45, 1.48, side * 0.82), Vector3(0, side * -16.0, -6))
-	for i in range(4):
-		cone(root, 0.18, 1.05 - float(i) * 0.12, glow, Vector3(-0.15 - float(i) * 0.28, 2.55 - float(i) * 0.18, 0), Vector3(0, 0, 32), 5)
-	ring(root, 0.65, 0.8, team, Vector3(0.05, 2.0, 0), Vector3(0, 0, -18))
-
-static func _rift_dominator(root: Node3D, team: Material, glow: Material) -> void:
-	var m := _alien_mats()
-	var void_core := mat("rd_void", Color("#c084fc"), Color("#9333ea"), 2.2, 0.0, 0.2)
-	var dark_plate := mat("rd_plate", Color("#251f38"), Color.BLACK, 1.0, 0.4, 0.45)
-	var hover := Node3D.new()
-	hover.name = "Hover"
-	hover.position = Vector3(0, 1.15, 0)
-	root.add_child(hover)
-	caps(hover, 0.52, 2.15, dark_plate, Vector3(0, 0.95, 0))
-	sph(hover, 0.36, m[0], Vector3(0.08, 2.15, 0))
-	cone(hover, 0.32, 1.1, m[1], Vector3(-0.12, 2.65, 0), Vector3(0, 0, 22), 5)
-	sph(hover, 0.34, void_core, Vector3(0.32, 1.35, 0))
-	ring(hover, 0.88, 1.04, m[1], Vector3(-0.1, 1.65, 0), Vector3(72, 0, 18))
-	ring(hover, 0.72, 0.82, team, Vector3(0, 0.25, 0), Vector3.ZERO)
-	for side in [-1.0, 1.0]:
-		box(hover, Vector3(0.38, 1.35, 0.32), m[1], Vector3(-0.25, 1.75, side * 0.88), Vector3(side * -14.0, 0, 12))
-		cone(hover, 0.18, 0.75, void_core, Vector3(-0.25, 2.6, side * 0.96), Vector3.ZERO, 4)
-		cyl(hover, 0.1, 0.16, 1.35, dark_plate, Vector3(0.75, 1.25, side * 0.58), Vector3(0, 0, -84), 8)
-		sph(hover, 0.18, glow, Vector3(1.48, 1.2, side * 0.58))
 
 static func _void_skimmer(root: Node3D, team: Material, glow: Material) -> void:
 	var m := _alien_mats()
@@ -1529,6 +1949,7 @@ const PROCEDURAL_UNTINTED_UNITS := {
 	"blighted_home": true, "blighted_complex": true, "blighted_colonist": true, "blighted_rifleman": true,
 	"mineral_shield": true, "phase_barrier": true, "rift_nova": true, "basalt_debris": true,
 	"lantern_temple": true, "projected_power_matrix": true, "vault_borer": true, "flagship_starfall": true,
+	"rift_reaver": true, "rift_destroyer": true, "rift_behemoth": true, "rift_dominator": true, "rift_nemesis": true,
 }
 
 static func _tint_procedural_body(root: Node3D, unit_type: String, owner_id: int, is_vale: bool) -> void:

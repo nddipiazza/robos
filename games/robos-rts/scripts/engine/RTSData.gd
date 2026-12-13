@@ -83,7 +83,7 @@ var units: Dictionary = {
 		"max_hp": 600.0,
 		"max_shields": 200.0,
 		"armor": 2.0,
-		"radius": 1.75,
+		"radius": 3.0,
 		"speed": 7.8,
 		"sight_range": 26.0,
 		"push_priority": 6,
@@ -96,11 +96,11 @@ var units: Dictionary = {
 			"damage": 24.0,
 			"bonus": {"Armored": 10.0, "Structure": 8.0},
 			"attacks": 2,
-			"range": 2.9,
+			"range": 3.6,
 			"period": 1.10,
 			"damage_point": 0.09,
 			"backswing": 0.25,
-			"splash_radius": 2.0
+			"splash_radius": 2.8
 		},
 		"abilities": ["move", "stop", "hold_position", "attack"]
 	},
@@ -115,7 +115,7 @@ var units: Dictionary = {
 		"max_hp": 420.0,
 		"max_shields": 220.0,
 		"armor": 1.0,
-		"radius": 1.65,
+		"radius": 2.85,
 		"speed": 7.5,
 		"sight_range": 26.0,
 		"push_priority": 6,
@@ -132,7 +132,7 @@ var units: Dictionary = {
 			"period": 1.25,
 			"damage_point": 0.09,
 			"backswing": 0.25,
-			"splash_radius": 1.8
+			"splash_radius": 2.4
 		},
 		"abilities": ["move", "stop", "hold_position", "attack"]
 	},
@@ -147,7 +147,7 @@ var units: Dictionary = {
 		"max_hp": 1250.0,
 		"max_shields": 450.0,
 		"armor": 3.0,
-		"radius": 2.25,
+		"radius": 3.85,
 		"speed": 7.2,
 		"sight_range": 28.0,
 		"push_priority": 8,
@@ -160,11 +160,11 @@ var units: Dictionary = {
 			"damage": 36.0,
 			"bonus": {"Armored": 14.0, "Structure": 14.0},
 			"attacks": 2,
-			"range": 3.4,
+			"range": 4.4,
 			"period": 1.18,
 			"damage_point": 0.10,
 			"backswing": 0.26,
-			"splash_radius": 2.6
+			"splash_radius": 3.6
 		},
 		"abilities": ["move", "stop", "hold_position", "attack"]
 	},
@@ -179,7 +179,7 @@ var units: Dictionary = {
 		"max_hp": 800.0,
 		"max_shields": 600.0,
 		"armor": 2.0,
-		"radius": 1.85,
+		"radius": 3.35,
 		"speed": 7.2,
 		"sight_range": 28.0,
 		"push_priority": 7,
@@ -196,7 +196,7 @@ var units: Dictionary = {
 			"period": 1.40,
 			"damage_point": 0.10,
 			"backswing": 0.26,
-			"splash_radius": 2.6
+			"splash_radius": 3.2
 		},
 		"abilities": ["move", "stop", "hold_position", "attack"]
 	},
@@ -208,12 +208,12 @@ var units: Dictionary = {
 		"is_structure": false,
 		"is_worker": false,
 		"ignores_cliffs": true,
-		"flight_height": 3.6,
+		"flight_height": 4.5,
 		"attributes": ["Armored", "Psionic", "Massive", "Heroic"],
 		"max_hp": 460.0,
 		"max_shields": 320.0,
 		"armor": 1.0,
-		"radius": 1.7,
+		"radius": 3.40,
 		"speed": 8.4,
 		"sight_range": 28.0,
 		"push_priority": 5,

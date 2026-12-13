@@ -106,6 +106,56 @@ const STYLES := {
 		"torso_coil_deg": -28.0,
 		"torso_follow_deg": 30.0,
 	},
+	"hybrid_behemoth": {
+		"inner": Color(0.36, 0.02, 0.05),
+		"mid": Color(0.88, 0.09, 0.14),
+		"rib": Color(1.00, 0.28, 0.18),
+		"edge": Color(1.00, 0.78, 0.56),
+		"impact": Color(1.00, 0.30, 0.24),
+		"pivot": Vector3(0.68, 2.25, 0.0),
+		"r_hub": 0.52,
+		"r_hilt": 1.18,
+		"r_outer": 5.55,
+		"edge_width": 0.92,
+		"halo_width": 0.54,
+		"arc_from_deg": -96.0,
+		"arc_to_deg": 90.0,
+		"tilt_roll_deg": -18.0,
+		"tilt_pitch_deg": -6.0,
+		"ribs": 10,
+		"whip_time": 0.125,
+		"sweep_duration": 0.40,
+		"recovery": 0.44,
+		"lunge": 0.68,
+		"coil_back": 0.30,
+		"torso_coil_deg": -26.0,
+		"torso_follow_deg": 28.0,
+	},
+	"hybrid_reaver": {
+		"inner": Color(0.03, 0.24, 0.44),
+		"mid": Color(0.06, 0.68, 0.88),
+		"rib": Color(0.22, 0.92, 1.00),
+		"edge": Color(0.78, 0.99, 1.00),
+		"impact": Color(0.34, 0.94, 1.00),
+		"pivot": Vector3(0.56, 1.85, 0.0),
+		"r_hub": 0.42,
+		"r_hilt": 0.96,
+		"r_outer": 4.45,
+		"edge_width": 0.76,
+		"halo_width": 0.44,
+		"arc_from_deg": -94.0,
+		"arc_to_deg": 88.0,
+		"tilt_roll_deg": -17.0,
+		"tilt_pitch_deg": -5.0,
+		"ribs": 8,
+		"whip_time": 0.112,
+		"sweep_duration": 0.35,
+		"recovery": 0.39,
+		"lunge": 0.56,
+		"coil_back": 0.24,
+		"torso_coil_deg": -26.0,
+		"torso_follow_deg": 28.0,
+	},
 	"claw": {
 		"inner": Color(0.45, 0.22, 0.03),
 		"mid": Color(0.92, 0.56, 0.12),
@@ -141,7 +191,7 @@ const SUNBLADE_FOLLOW := [Vector3(15, 42, -14), Vector3(8, 14, -10), Vector3(12,
 static var _sweep_material: StandardMaterial3D
 
 static func supports(unit_type: String, attack_profile: Dictionary) -> bool:
-	if unit_type in ["sunblade", "duskblade", "carapace_bulwark", "matriarch_vaelis"]:
+	if unit_type in ["sunblade", "duskblade", "carapace_bulwark", "matriarch_vaelis", "rift_behemoth", "rift_reaver"]:
 		return true
 	return str(attack_profile.get("kind", "")) == "melee"
 
@@ -205,6 +255,18 @@ static func bind(model: Node3D, unit_type: String = "sunblade", radius: float = 
 		var arm_l := model.find_child("ArmLeft", true, false) as Node3D
 		var arm_r := model.find_child("ArmRight", true, false) as Node3D
 		rig["vaelis_rig"] = {"body": body_p, "wing_l": wing_l, "wing_r": wing_r, "arm_l": arm_l, "arm_r": arm_r}
+	elif kind in ["hybrid_behemoth", "hybrid_reaver"]:
+		var h_body := model.find_child("BodyPivot", true, false) as Node3D
+		var h_arm_l := model.find_child("ArmLeft", true, false) as Node3D
+		var h_arm_r := model.find_child("ArmRight", true, false) as Node3D
+		var h_fore_l := model.find_child("ForearmLeft", true, false) as Node3D
+		var h_fore_r := model.find_child("ForearmRight", true, false) as Node3D
+		var h_in_l := model.find_child("InnerArmLeft", true, false) as Node3D
+		var h_in_r := model.find_child("InnerArmRight", true, false) as Node3D
+		rig["hybrid_rig"] = {
+			"body": h_body, "arm_l": h_arm_l, "arm_r": h_arm_r,
+			"fore_l": h_fore_l, "fore_r": h_fore_r, "in_l": h_in_l, "in_r": h_in_r,
+		}
 	return rig
 
 static func _bind_sunblade_arms(model: Node3D) -> Array[Dictionary]:
@@ -229,6 +291,10 @@ static func _kind_for(unit_type: String) -> String:
 			return "bulwark"
 		"matriarch_vaelis":
 			return "vaelis"
+		"rift_behemoth":
+			return "hybrid_behemoth"
+		"rift_reaver":
+			return "hybrid_reaver"
 		_:
 			return "claw"
 
@@ -401,6 +467,8 @@ static func _apply_limb_motion(
 		_apply_bulwark_limbs(rig.bulwark_rig, side_sign, phase, coil_blend, slash_u, recover_blend)
 	elif kind == "vaelis" and rig.has("vaelis_rig"):
 		_apply_vaelis_limbs(rig.vaelis_rig, hand, side_sign, phase, coil_blend, slash_u, recover_blend)
+	elif kind in ["hybrid_behemoth", "hybrid_reaver"] and rig.has("hybrid_rig"):
+		_apply_hybrid_limbs(rig.hybrid_rig, hand, side_sign, phase, coil_blend, slash_u, recover_blend)
 
 static func _apply_sunblade_arms(arms: Array, hand: int, side_sign: float, from_pose: Array, to_pose: Array, blend: float) -> void:
 	for index in range(2):
@@ -516,6 +584,52 @@ static func _apply_vaelis_limbs(
 	if off_arm:
 		off_arm.rotation_degrees = Vector3(0.0, -off_flare * side_sign * 0.75, 12.0 * (off_flare / 26.0))
 
+static func _apply_hybrid_limbs(
+	hrig: Dictionary, hand: int, side_sign: float, phase: String,
+	coil_blend: float, slash_u: float, recover_blend: float
+) -> void:
+	var active_arm: Node3D = hrig.arm_r if hand == 1 else hrig.arm_l
+	var off_arm: Node3D = hrig.arm_l if hand == 1 else hrig.arm_r
+	var active_fore: Node3D = hrig.fore_r if hand == 1 else hrig.fore_l
+	var off_fore: Node3D = hrig.fore_l if hand == 1 else hrig.fore_r
+	var active_in: Node3D = hrig.in_r if hand == 1 else hrig.in_l
+	var off_in: Node3D = hrig.in_l if hand == 1 else hrig.in_r
+
+	var coil_a := Vector3(16.0 * side_sign, -54.0 * side_sign, 26.0)
+	var follow_a := Vector3(-18.0 * side_sign, 52.0 * side_sign, -24.0)
+	var coil_f := Vector3(10.0 * side_sign, -24.0 * side_sign, 20.0)
+	var follow_f := Vector3(-10.0 * side_sign, 22.0 * side_sign, -16.0)
+
+	var a_rot := Vector3.ZERO
+	var f_rot := Vector3.ZERO
+	var off_flare := 0.0
+	match phase:
+		"coil":
+			a_rot = Vector3.ZERO.lerp(coil_a, coil_blend)
+			f_rot = Vector3.ZERO.lerp(coil_f, coil_blend)
+			off_flare = 18.0 * coil_blend
+		"slash":
+			a_rot = coil_a.lerp(follow_a, slash_u)
+			f_rot = coil_f.lerp(follow_f, slash_u)
+			off_flare = lerpf(18.0, 28.0, slash_u)
+		"recover":
+			var keep := 1.0 - recover_blend
+			a_rot = follow_a * keep
+			f_rot = follow_f * keep
+			off_flare = 28.0 * keep
+	if active_arm:
+		active_arm.rotation_degrees = a_rot
+	if active_fore:
+		active_fore.rotation_degrees = f_rot
+	if active_in:
+		active_in.rotation_degrees = a_rot * 0.65
+	if off_arm:
+		off_arm.rotation_degrees = Vector3(-off_flare * side_sign * 0.35, -off_flare * side_sign * 0.85, 14.0 * (off_flare / 28.0))
+	if off_fore:
+		off_fore.rotation_degrees = Vector3(0.0, -off_flare * side_sign * 0.3, 8.0 * (off_flare / 28.0))
+	if off_in:
+		off_in.rotation_degrees = Vector3(0.0, -off_flare * side_sign * 0.5, 10.0 * (off_flare / 28.0))
+
 static func _reset_limbs(rig: Dictionary) -> void:
 	if not rig.arms.is_empty():
 		_apply_sunblade_arms(rig.arms, 1, 1.0, SUNBLADE_READY, SUNBLADE_READY, 0.0)
@@ -537,6 +651,12 @@ static func _reset_limbs(rig: Dictionary) -> void:
 			var limb_v: Node3D = vrig.get(key)
 			if limb_v:
 				limb_v.rotation = Vector3.ZERO
+	elif rig.has("hybrid_rig"):
+		var hrig: Dictionary = rig.hybrid_rig
+		for key in ["arm_l", "arm_r", "fore_l", "fore_r", "in_l", "in_r"]:
+			var limb_h: Node3D = hrig.get(key)
+			if limb_h:
+				limb_h.rotation = Vector3.ZERO
 
 static func _sync_fan_mesh(
 	node: Node3D, rig: Dictionary, side_sign: float, draw_fan: bool,
