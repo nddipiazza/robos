@@ -292,10 +292,6 @@
   color: var(--muted);
 }
 
-#household {
-  scroll-margin-top: 80px;
-}
-
 .l-suite-links {
   display: flex;
   flex-wrap: wrap;

@@ -9,14 +9,14 @@ og_image: /assets/og.png
 og_image_width: 1200
 og_image_height: 630
 og_image_alt: "RobOS — One open-source app suite to replace them all. Then need less AI."
-keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps, open-source alternatives, knowledge graph, KGraph, context engineering, AI energy use, reuse AI output, Skill Commons, Audio Player, Movie Player, eReader, RobOS Media Server, Household calendars, shopping lists, tax estimates, Godot 4 AI games, RobOS Mobile, software development toolset, coding agents"
+keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps, open-source alternatives, knowledge graph, KGraph, context engineering, AI energy use, reuse AI output, Skill Commons, Audio Player, Movie Player, eReader, RobOS Media Server, Godot 4 AI games, RobOS Mobile, software development toolset, coding agents"
 ---
 <section class="l-hero">
   <div class="wrap l-hero-grid">
     <div>
       <a class="pill" href="#vision"><b>The plan</b> · Replace everything, then need less AI →</a>
       <h1>One open-source app suite <em>to replace them all.</em></h1>
-      <p class="lead">Plan, build, test, and review software. Manage household calendars, keep shopping lists, and estimate federal taxes. Use the free, open-source apps as they come or customize them.</p>
+      <p class="lead">Plan, build, test, and review software. Use the free, open-source apps as they come or customize them.</p>
       <ul class="l-three">
         <li><b>Replace</b> paid apps with free, local ones ({{ site.apps | size }} so far)</li>
         <li><b>Customize</b> any app by describing the change</li>
@@ -32,7 +32,6 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
 
     <ul class="l-mosaic" aria-label="Apps in the RobOS suite">
       <li class="l-mosaic-dev"><a href="{{ '/build-apps/' | relative_url }}"><img src="{{ '/assets/build-apps/shots/planner-3-generated.jpg' | relative_url }}" alt="" width="1600" height="1135"><span>Software Development Toolset</span></a></li>
-      <li><a href="#household"><img src="{{ '/assets/family-finances/02-accounts.png' | relative_url }}" alt="" width="1440" height="1185"><span>Household · Calendars, shopping lists &amp; taxes</span></a></li>
       <li class="l-mosaic-media"><a href="#media"><img src="{{ '/assets/landing/tiles/media.jpg' | relative_url }}" alt="" width="800" height="600"><span>Music, movies, and books</span></a></li>
       <li><a href="{{ '/voice-prompt/' | relative_url }}"><img src="{{ '/assets/images/screenshots/robos-voice-hud-bubble-command.png' | relative_url }}" alt="" width="760" height="1040"><span>RobOS Voice Assistant <small>2026 · Recognizes your voice</small></span></a></li>
       <li class="l-mosaic-split l-mosaic-games">
@@ -78,21 +77,12 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
     <div class="l-suite-heading">
       <div>
         <h2 class="h2" id="suites-title">Explore the app suite</h2>
-        <p class="sec-p">Find tools for software development, everyday household tasks, entertainment, and more.</p>
+        <p class="sec-p">Find tools for software development, entertainment, and more.</p>
       </div>
       <a class="btn btn-ghost" href="{{ '/apps/' | relative_url }}">Browse all apps <span aria-hidden="true">→</span></a>
     </div>
     <div class="l-suite-overview">
       <a class="card" href="{{ '/build-apps/' | relative_url }}"><h3>Software Development Toolset <span aria-hidden="true">→</span></h3><p>Plan tasks, work with your preferred coding agent, run tests, and review changes before opening a pull request.</p></a>
-      <article class="card" id="household">
-        <h3>Household</h3>
-        <p>Set up Google Calendar in Thunderbird, keep shopping lists by store, and review tax documents for a federal estimate.</p>
-        <ul class="l-suite-links">
-          <li><a href="{{ '/google-calendar/' | relative_url }}">Calendars</a></li>
-          <li><a href="{{ '/shopping-lists/' | relative_url }}">Shopping lists</a></li>
-          <li><a href="{{ '/family-finances/#estimate' | relative_url }}">Tax estimates</a></li>
-        </ul>
-      </article>
       <article class="card">
         <h3>Games</h3>
         <p>Play RPGs and strategy games, or get friends together for a game night.</p>
@@ -127,7 +117,6 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
         <p>One open-source suite on one knowledge graph, growing app by app until it covers the software you rely on. Each replacement is free, keeps your data on your machine and can be reshaped by describing the change.</p>
         <ul class="l-swaps" aria-label="Examples of what RobOS replaces">
           <li><span>Per-seat developer tools</span><a href="{{ '/build-apps/' | relative_url }}">Software Development Toolset</a></li>
-          <li><span>Calendar, shopping list, and tax apps</span><a href="#household">Household</a></li>
           <li><span>Separate music, movie, and reading apps</span><a href="#media">RobOS media apps</a></li>
           <li><span>Vendor smart-home and TV apps</span><a href="{{ '/smart-home/' | relative_url }}">Smart Home &amp; Smart TV</a></li>
           <li><span>Paid course platforms</span><a href="{{ '/elearning/' | relative_url }}">eLearning</a></li>
