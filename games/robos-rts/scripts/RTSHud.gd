@@ -212,9 +212,6 @@ func _draw_coop_objective(state: Dictionary) -> void:
 	var active_bosses := int(state.get("active_bosses", 0))
 	var bonus_total: int = int(state.get("bonus_total", 0))
 	var has_bonus: bool = bonus_total > 0
-	var frame_height := 116 + (24 if active_bosses > 0 else 0) + (24 if has_bonus else 0)
-	var frame := Rect2(24, 68, 616, frame_height)
-	_frame(frame)
 	var remaining := _fmt_time(maxf(0, ceilf(float(state.hold_until) - SimEngine.sim_time)))
 	_text(Vector2(40, 94), "Lantern Temple", 20, C_GOLD)
 	_text_r(624, 94, "%s to activation  ·  F3 focus" % remaining, 16, C_TEXT)
