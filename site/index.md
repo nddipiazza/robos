@@ -219,28 +219,56 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
   </div>
 </section>
 
-<section id="ai">
+<section id="ai" aria-labelledby="ai-title">
   <div class="wrap">
-    <p class="eyebrow">AI-powered features, always optional</p>
-    <h2 class="h2">Inside the apps, AI is an extra you switch on</h2>
-    <p class="sec-p">Apart from building and changing apps, many actions inside the apps have optional AI-powered features. Each one hands your request to the agent you choose, along with the slice of the KGraph it needs, so the answer is about your data. Leave them off and the apps work the same.</p>
-    <div class="l-show">
-      <div>
-        <p class="eyebrow" style="margin-bottom:8px">Example · Audio Player</p>
-        <h3>Create a Virtual DJ</h3>
-        <p>Describe a host, and the agent writes a short intro for each song a few songs ahead. RobOS Voice speaks it between songs, on your desk or on a Google Cast speaker. The same player can build an AI Playlist from a description of a mood.</p>
-        <ul class="ticks"><li>Off unless you turn it on</li><li>Pick the agent, the voice and how often it talks</li><li>Works from your own library, not a streaming catalog</li></ul>
-        <p style="margin-top:22px"><a style="color:var(--accent);font-weight:600" href="{{ '/blog/audio-player-virtual-dj/' | relative_url }}">Read how we built it →</a></p>
+    <h2 class="h2" id="ai-title">Two ways to use AI with RobOS apps</h2>
+    <p class="sec-p">Open the <a href="https://github.com/nddipiazza/robos/blob/main/docs/big-wins.md#agents-that-drive-robos-apps">documented developer port</a> so an external agent like Antigravity (AGY) can inspect and control a running app. Enable an agent in RobOS Agents to use optional AI actions from the app’s own interface.</p>
+    <figure class="l-ai-diagram" aria-label="How agents connect to RobOS apps">
+      <div class="l-ai-route">
+        <h3>Agent drives the app</h3>
+        <ol role="list">
+          <li>Antigravity (AGY)</li>
+          <li>Developer port</li>
+          <li>Running app</li>
+        </ol>
       </div>
-      <div class="l-shots">
-        <figure><img src="{{ '/assets/audio-player/virtual-dj-volume.jpg' | relative_url }}" alt="Virtual DJ dialog with the AI agent set to Antigravity, the DJ described as a big loud radio host, a voice, how often the DJ talks and a DJ volume slider at 150% of the music" width="640" height="500" loading="lazy"><figcaption>The Virtual DJ dialog: pick an agent, describe your DJ, choose a voice.</figcaption></figure>
+      <div class="l-ai-route">
+        <h3>App calls the agent</h3>
+        <ol role="list">
+          <li>You in the app</li>
+          <li>In-app AI action</li>
+          <li>Configured RobOS agent</li>
+        </ol>
       </div>
-    </div>
-    <div class="l-grid4">
-      <div class="card"><div class="ic"><img class="ic-img" src="/assets/icons/gear.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Optional, never required</h3><p>The apps work without AI. AI features are buttons you choose to press, and the API mode for quick requests is off until you turn it on.</p></div>
-      <div class="card"><div class="ic"><img class="ic-img" src="/assets/icons/robot.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Your agent, your account</h3><p>RobOS runs the agent CLI you already signed in to, or a local Ollama model. No new subscription.</p></div>
-      <div class="card"><div class="ic"><img class="ic-img" src="/assets/icons/dna.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Grounded in your graph</h3><p>The agent gets the part of the KGraph it needs, so it answers about your data instead of guessing.</p></div>
-      <div class="card"><div class="ic"><img class="ic-img" src="/assets/icons/shield.svg" alt="" width="48" height="48" loading="lazy"></div><h3>Guarded by default</h3><p>A prompt security guard checks every request for secrets, personal data and prompt injection before it leaves the app.</p></div>
+    </figure>
+    <div class="l-ai-examples">
+      <article class="card">
+        <h3><a href="{{ '/task-planner/' | relative_url }}">RobOS Task Planner</a></h3>
+        <dl>
+          <dt>Developer port <code>19134</code></dt>
+          <dd>An external agent can open a planning template and fill out its form.</dd>
+          <dt>In-app AI</dt>
+          <dd><strong>Generate with AI</strong> turns a project brief into draft epics and tasks for you to review.</dd>
+        </dl>
+      </article>
+      <article class="card">
+        <h3><a href="{{ '/daw/' | relative_url }}">RobOS DAW Studio</a></h3>
+        <dl>
+          <dt>Developer port <code>19232</code></dt>
+          <dd>An external agent can inspect the session and mute a track while you listen to the rest of the mix.</dd>
+          <dt>In-app AI</dt>
+          <dd><strong>DrumSet AI Soundcheck</strong> identifies which mic picked up each drum and proposes channel settings.</dd>
+        </dl>
+      </article>
+      <article class="card">
+        <h3><a href="{{ '/movie-player/' | relative_url }}">RobOS Movie Player</a></h3>
+        <dl>
+          <dt>Developer port <code>19214</code></dt>
+          <dd>An external agent can open Continue Watching and resume an episode where you left off.</dd>
+          <dt>In-app AI</dt>
+          <dd><strong>AI Watchlist</strong> builds a movie lineup from your own library based on a prompt like “a rainy-night sci-fi double feature.”</dd>
+        </dl>
+      </article>
     </div>
   </div>
 </section>

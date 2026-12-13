@@ -36,17 +36,29 @@
 .nodes li b{color:var(--accent);font-weight:500}
 .ask-note{margin:12px 2px 0;font-size:.78rem;color:var(--muted)}
 
-/* principles */
-.l-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:44px}
-
-/* a shipping example: copy beside two real screenshots */
-.l-show{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:56px;align-items:center;margin-top:44px}
-.l-show p{color:var(--muted)}
-.l-show h3{font-size:clamp(1.4rem,2.4vw,1.9rem);margin-bottom:12px}
-.l-shots{display:grid;gap:16px}
-.l-shots figure{margin:0}
-.l-shots img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#14120b}
-.l-shots figcaption{margin-top:8px;font-size:.82rem;color:var(--muted)}
+/* Developer control and optional in-app AI. */
+#ai .sec-p a,.l-ai-examples h3 a{text-decoration:underline;text-underline-offset:.18em}
+.l-ai-diagram{display:grid;gap:20px;margin:32px 0 0;padding:clamp(14px,3vw,28px);border:1px solid var(--line);border-radius:14px;background:var(--bg2)}
+.l-ai-route h3{margin:0 0 8px;font-size:.9rem;color:var(--muted)}
+.l-ai-route ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:0;padding:0;list-style:none}
+.l-ai-route li{position:relative;display:grid;place-items:center;padding:10px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:.9rem;font-weight:600;text-align:center;line-height:1.3}
+.l-ai-route li:nth-child(2){border-color:var(--accent)}
+.l-ai-route li+li::before,.l-ai-route li+li::after{content:"";position:absolute;top:50%;color:var(--muted);pointer-events:none}
+.l-ai-route li+li::before{right:calc(100% + 8px);width:12px;border-top:1px solid;transform:translateY(-50%)}
+.l-ai-route li+li::after{right:calc(100% + 8px);width:5px;height:5px;border-top:1px solid;border-right:1px solid;transform:translateY(-50%) rotate(45deg)}
+.l-ai-examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.l-ai-examples dl,.l-ai-examples dd{margin:0}
+.l-ai-examples dt{margin-top:12px;font-weight:600;font-size:.85rem}
+.l-ai-examples dt code{margin-left:4px;color:var(--muted);font-weight:400}
+.l-ai-examples dd{margin-top:3px;color:var(--muted);font-size:.94rem}
+.l-ai-examples dt:nth-of-type(2){margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:720px){.l-ai-examples{grid-template-columns:1fr}}
+@media(max-width:480px){
+  .l-ai-route ol{gap:18px}
+  .l-ai-route li{font-size:.78rem}
+  .l-ai-route li+li::before,.l-ai-route li+li::after{right:calc(100% + 5px)}
+  .l-ai-route li+li::before{width:8px}
+}
 
 /* "try asking" prompt cards */
 .asks{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
@@ -65,13 +77,13 @@
 .landing #build .player{margin-top:56px}
 
 @media(max-width:960px){
-  .l-hero-grid,.l-show{grid-template-columns:1fr;gap:36px}
-  .l-grid4,.l-steps{grid-template-columns:repeat(2,1fr)}
+  .l-hero-grid{grid-template-columns:1fr;gap:36px}
+  .l-steps{grid-template-columns:repeat(2,1fr)}
   .asks{grid-template-columns:1fr 1fr}
 }
 @media(max-width:600px){
   .landing .l-hero{padding:48px 0 52px}
-  .l-grid4,.l-steps,.asks{grid-template-columns:1fr}
+  .l-steps,.asks{grid-template-columns:1fr}
   .ask .tabs button{padding:10px 8px;font-size:.78rem}
   .ask .panel{padding:16px}
 }
@@ -144,7 +156,6 @@
 .l-mosaic .l-mosaic-label a:hover{color:#fff;text-decoration:underline;transform:none}
 .landing #product .grid3 .card .go{display:inline-block}
 .l-ask{margin-top:28px;max-width:760px}
-#ai .l-show{margin-bottom:44px}
 
 /* vision: the two moves (replace everything, then need less AI) */
 .l-moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:44px}
