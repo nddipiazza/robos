@@ -8,7 +8,7 @@ tags:
   - "Godot"
   - "Performance"
 summary: "I put two maxed-out armies into a fight. The counter said 28 FPS, and ten seconds at my desk bought about four and a half seconds of game time."
-description: "I tested Starfall Command at 20, 130, and 200 supply per commander to find where co-op starts to drag and what a C++ backend might help with."
+description: "Starfall Command co-op at 20, 130, and 200 supply per commander, with GDScript profiling of crowded fights and before-and-after benchmark results."
 og_image: /assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle.jpg
 og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
 ---
@@ -56,7 +56,7 @@ og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
   <p>I’d play through the camera chop in the 20-supply fight. The units are still running at full speed. By 130 supply, the march is fine apart from some hitches. The fight drags. At 200 supply, I’d call combat too slow to play comfortably. The patch takes it from 26.0 to 28.4 FPS, and the game is still running at about 44% speed.</p>
   <div class="blog-table" role="region" aria-label="Co-op benchmark results" tabindex="0">
     <table>
-      <caption>Supply is per commander. Baseline → patched. Playability is for the patched run.</caption>
+      <caption>Supply is per commander. First patch results, baseline → patched. Playability is for the patched run.</caption>
       <thead>
         <tr><th scope="col">Supply</th><th scope="col">Phase</th><th scope="col">FPS</th><th scope="col">Sim ticks/s</th><th scope="col">p95 frame (ms)</th><th scope="col">Playability</th></tr>
       </thead>
@@ -77,9 +77,18 @@ og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
   </figure>
   <p>P95 is the frame time that 95% of frames came in at or below. The 130-supply march had worse slow frames after the patch in the one run I did on each build. I ran the 200-supply test twice per build and averaged the two results, including their p95s. The playability column is my judgment from this benchmark.</p>
 
-  <h2>Would a C++ backend help?</h2>
-  <p>At full supply, order processing went from 13.1 to 11.2 ms per tick. Add about 7.7 ms for steering and those two jobs already exceed our 15.6 ms tick budget. I’d try moving target searches and crowd collision to C++ first. GDExtension lets Godot call that code while keeping the renderer, camera, and UI. Jolt took a similar route for physics. Starfall Command has its own crowd collision code, and that’s the code I’d measure. <a href="https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html">Godot’s C++ extension example</a> · <a href="https://github.com/godot-jolt/godot-jolt">Godot Jolt</a></p>
-  <p>I’d pass a batch of unit positions and orders into C++ in one call per step. Calling across the boundary for every soldier would eat into the savings. I’d replay the same orders through both versions and compare the simulation checksums before trusting it in co-op.</p>
+  <h2 id="profiling-the-fight">Where the full-supply fight spends its time</h2>
+  <p>I put timers around the GDScript calls and ran the same 200-supply test again. I wanted to know what changed when the armies reached each other. Order processing went from 4.9 ms per simulation tick on the march to 12.7 ms in the fight. Crowd resolution went from 5.2 to 8.3 ms. At 64 ticks a second, a tick has about 15.6 ms. Those two jobs took about 21 ms together, before the rest of the simulation and the frame.</p>
+  <ul>
+    <li><strong>Crowd contacts.</strong> The simulation asked for nearby bodies about 440 times per tick in combat, up from 184 on the march. Those searches alone cost 3.7 ms per tick in the fight, inside the crowd total. The tests for terrain ledges cost about 0.07 ms.</li>
+    <li><strong>Combat orders.</strong> Fresh target searches cost 3.2 ms per tick, and checking previously picked targets cost another 1.6 ms. The fight averaged 53 fresh scans each tick. The instrumented path-preparation calls took 0.14 ms per tick in combat. A lot of the extra work starts after the units get where they’re going.</li>
+    <li><strong>Drawing the fight.</strong> The median time spent updating the 3D scene was 7.1 ms per rendered frame. The HUD added about 2.9 ms. Both are measured per rendered frame.</li>
+  </ul>
+  <p>I used temporary <code>Time.get_ticks_usec()</code> counters around the steering, target search, and path calls. The timers include calls they make, so the child timings explain the parent totals. I used the original, uninstrumented benchmark to compare FPS.</p>
+  <p>I tried sharing the list of bodies already found in the same group of collision cells. Steering got a little slower. The code still had to check each body against each soldier’s position and collision rules, and building the extra lists added work. I dropped that version.</p>
+  <p>The GDScript change I kept was in combat orders. Ordinary soldiers now fetch their weapon definitions without walking through commander-specific overrides. The attack-speed calculation reads both commander slots once, and the time-warp check walks its list directly. In the fresh comparison, order processing fell from 11.5 to 10.5 ms per tick. Combat went from 27.6 to 29.0 FPS, and p95 frame time went from 44.6 to 42.9 ms. Those figures average three runs on the previous build and two on the patch. In a separate check, I ran the same number of simulation ticks before and after at 20 and 200 supply. The state checksums and shot counts matched. <a href="https://github.com/nddipiazza/robos/commit/17dc7598">GDScript follow-up patch</a></p>
+  <p>The simulation still delivered about 29 ticks a second. The next thing I want to measure is how many neighbor checks could be skipped when formations are holding position.</p>
+
   <h2>Run the same test</h2>
   <p>Use a rendered Godot 4.3 window. Repeat with <code>20</code>, <code>130</code>, and <code>200</code>. The optional second argument is an absolute screenshot directory. Leave it out for timing runs. To compare against the baseline, copy the benchmark script into the same path in a checkout of the baseline commit and run it there too.</p>
   <div class="blog-log">cd games/robos-rts
@@ -87,7 +96,7 @@ godot --disable-vsync --resolution 1920x1080 --rendering-method gl_compatibility
       --script res://tests/e2e/coop_supply_benchmark.gd -- 200</div>
 
   <h2 id="conclusion">Conclusion</h2>
-  <p>Yes, I think Godot 4 can make an RTS that feels as good as StarCraft II. Starfall Command still has a long way to go. At full supply the fight is running at 44% speed on a fast PC. The profile points to code we own, especially order processing and steering. I’d keep Godot and see how much time we can get back there.</p>
+  <p>I still think a Godot 4 RTS can feel as good as StarCraft II. Starfall Command is still a long way from that in a crowded fight. The profile gives me a place to keep working in GDScript. Every tick, we ask hundreds of units who they’re about to bump into and what they should be shooting. I want to see how much of that work we can avoid before judging the engine.</p>
   <p>The test I care about is the last wave of a real co-op mission. With both commanders at 200 supply, ten seconds on the mission clock should take ten seconds at my desk. I want to pan across the battle and give orders at a steady 60 FPS on a midrange PC. Once we can do that, I’d put the games side by side and hand a Co-op player the mouse.</p>
 </div>
 <div class="blog-links">
