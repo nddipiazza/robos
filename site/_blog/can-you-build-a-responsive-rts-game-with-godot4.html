@@ -89,15 +89,22 @@ og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
   <p>The GDScript change I kept was in combat orders. Ordinary soldiers now fetch their weapon definitions without walking through commander-specific overrides. The attack-speed calculation reads both commander slots once, and the time-warp check walks its list directly. In the fresh comparison, order processing fell from 11.5 to 10.5 ms per tick. Combat went from 27.6 to 29.0 FPS, and p95 frame time went from 44.6 to 42.9 ms. Those figures average three runs on the previous build and two on the patch. In a separate check, I ran the same number of simulation ticks before and after at 20 and 200 supply. The state checksums and shot counts matched. <a href="https://github.com/nddipiazza/robos/commit/17dc7598">GDScript follow-up patch</a></p>
   <p>The simulation still delivered about 29 ticks a second. The next thing I want to measure is how many neighbor checks could be skipped when formations are holding position.</p>
 
+  <h2 id="walking-across-the-map">Walk the whole army across the map</h2>
+  <p>Here’s what I like about a plain move order in StarCraft II. I can grab my whole maxed-out army, click across the map, and follow it. If all those extra units slow the game down, I don’t feel it.</p>
+  <p>For Starfall Command I timed one rifleman and then Vale’s full 200-supply army. That’s 188 riflemen on the move with 12 workers back at base. I gave the same move order from the west staging area on Lantern Vault, followed the troops with the camera, and timed when they crossed a line near the east edge. The ally stayed at base and the test disabled combat.</p>
+  <p>One rifleman crossed in 59.8 seconds. Half the army was across at 65.1 seconds, and the last rifleman crossed at 70.8. Both runs held 64 simulation ticks per second. The game clock agreed with the stopwatch.</p>
+  <p>The camera showed a bigger difference. Average FPS fell from 188 to 66, and the p95 frame time went from 8.1 to 22.4 ms. The army kept marching at full game speed, and the view was still more prone to hitches. That’s one run per setup on the same PC.</p>
+
   <h2>Run the same test</h2>
   <p>Use a rendered Godot 4.3 window. Repeat with <code>20</code>, <code>130</code>, and <code>200</code>. The optional second argument is an absolute screenshot directory. Leave it out for timing runs. To compare against the baseline, copy the benchmark script into the same path in a checkout of the baseline commit and run it there too.</p>
   <div class="blog-log">cd games/robos-rts
 godot --disable-vsync --resolution 1920x1080 --rendering-method gl_compatibility \
       --script res://tests/e2e/coop_supply_benchmark.gd -- 200</div>
+  <p>For the cross-map test, replace the final arguments with <code>-- 1 --cross-map</code> and <code>-- 200 --cross-map</code>. The <code>CROSSING</code> line reports how many units made it across, arrival times, and frame timing. <a href="https://github.com/nddipiazza/robos/blob/31474d51/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">Cross-map benchmark source</a></p>
 
   <h2 id="conclusion">Conclusion</h2>
   <p>I still think a Godot 4 RTS can feel as good as StarCraft II. Starfall Command is still a long way from that in a crowded fight. The profile gives me a place to keep working in GDScript. Every tick, we ask hundreds of units who they’re about to bump into and what they should be shooting. I want to see how much of that work we can avoid before judging the engine.</p>
-  <p>The test I care about is the last wave of a real co-op mission. With both commanders at 200 supply, ten seconds on the mission clock should take ten seconds at my desk. I want to pan across the battle and give orders at a steady 60 FPS on a midrange PC. Once we can do that, I’d put the games side by side and hand a Co-op player the mouse.</p>
+  <p>I want the march to feel as easy to follow at full supply as it does with one soldier. Then I want to try the last wave of a real co-op mission. With both commanders at 200 supply, ten seconds on the mission clock should take ten seconds at my desk. I want to pan across the battle and give orders at a steady 60 FPS on a midrange PC. Once we can do that, I’d put the games side by side and hand a Co-op player the mouse.</p>
 </div>
 <div class="blog-links">
   <a href="{{ '/games/starfall-command/' | relative_url }}">Starfall Command →</a>
