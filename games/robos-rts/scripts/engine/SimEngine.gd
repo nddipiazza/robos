@@ -92,6 +92,8 @@ const REPAIR_HP_PER_SECOND := 12.0
 const AUTO_REPAIR_RADIUS := 8.0
 const MAX_RALLY_WAYPOINTS := 8
 const ATTACHMENT_PAD_OFFSET := Vector2(5.5, 0.0)
+const ATTACHMENT_PAD_IN_USE := "The attachment pad is already in use."
+const ONE_RESEARCH_MODULE := "one_research_module"
 const ATTACHMENT_LANDING_SNAP := 2.0
 const PRODUCTION_FLIGHT_HEIGHT := 8.0
 const PRODUCTION_QUEUE_CAPACITY := 5
@@ -1771,10 +1773,14 @@ func attachment_block_reason(producer: Dictionary, attachment_type: String) -> S
 	var definition: Dictionary = RTSData.get_unit_def(attachment_type)
 	if producer.is_empty() or not units.has(producer.tag) or not _meridian_attachment_compatible(producer, attachment_type):
 		return "This structure cannot build that attachment."
-	if producer.build_progress < 1.0 or producer.hp <= 0.0 or producer.flight_height > 0.0:
+	if producer.build_progress < 1.0 or producer.hp <= 0.0 or producer.flight_height > 0.0 or producer.has("flight_transition"):
 		return "Requires a completed, grounded production structure."
+	if int(producer.get("stasis_until", 0)) > tick:
+		return "This structure is in stasis."
+	if systems_jammed(producer):
+		return "Systems are jammed."
 	if not production_attachment(producer, false).is_empty():
-		return "The attachment pad is already in use."
+		return ATTACHMENT_PAD_IN_USE
 	var pad := production_attachment_pad(producer)
 	if not can_see_position(producer.owner, pad):
 		return "The attachment pad must be visible."
@@ -1782,6 +1788,19 @@ func attachment_block_reason(producer: Dictionary, attachment_type: String) -> S
 		or not is_equal_approx(get_elevation_at(pad), get_elevation_at(producer.pos)):
 		return "The attachment pad is blocked."
 	return resource_shortage(producer.owner, definition.crystal_cost, definition.aether_cost)
+
+func research_module_order(producers: Array[Dictionary]) -> Dictionary:
+	var failure := {"producer": {}, "blocked": "This structure cannot build that attachment."}
+	for producer in producers:
+		var definition := unit_definition_for(producer.unit_type, producer.owner)
+		if not definition.get("abilities", []).has("attach_research_module") or not campaign_allows_ability(producer.owner, "attach_research_module"):
+			continue
+		var blocked := attachment_block_reason(producer, "research_module")
+		if blocked.is_empty():
+			return {"producer": producer, "blocked": ""}
+		if failure.producer.is_empty() or failure.blocked == ATTACHMENT_PAD_IN_USE:
+			failure = {"producer": producer, "blocked": blocked}
+	return failure
 
 func resource_shortage(owner: int, crystal_cost: int, aether_cost: int) -> String:
 	var player: Dictionary = players.get(owner, {})
@@ -7852,6 +7871,14 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 		return {"ok": coop_accepted > 0, "accepted": coop_accepted}
 
 	var normalized_command := cmd_type.to_lower()
+	if normalized_command == "attach_research_module" and extra == ONE_RESEARCH_MODULE:
+		var order := research_module_order(valid_units)
+		if not order.blocked.is_empty():
+			# The last pad may be taken before the client sees it.
+			if not order.producer.is_empty() and order.blocked != ATTACHMENT_PAD_IN_USE:
+				notice.emit(order.producer.owner, order.blocked, "error")
+			return {"ok": false, "accepted": 0, "error": order.blocked, "tick": tick}
+		valid_units.assign([order.producer])
 	var queued_group_build := queue and valid_units.size() > 1 and normalized_command.begins_with("build_") \
 		and RTSData.get_ability_def(normalized_command).has("structure")
 	if queued_group_build:

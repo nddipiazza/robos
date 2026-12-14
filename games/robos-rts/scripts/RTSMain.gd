@@ -57,8 +57,8 @@ const AUTOCAST_COMMANDS := {"repair": "auto_repair", "restore_vitals": "auto_hea
 	"restore_aegis": "auto_aegis", "charge": "auto_charge", "bastion_barrier": "auto_bastion_barrier",
 	"locust_swoop": "auto_locust_swoop", "build_pursuit_fighter": "auto_build_fighters", "vortex_lock": "auto_vortex_lock",
 	"sentinel_missiles": "auto_sentinel_missiles"}
-const TRAIN_REPEAT_DELAY := 0.35
-const TRAIN_REPEAT_INTERVAL := 0.075
+const CARD_REPEAT_DELAY := 0.35
+const CARD_REPEAT_INTERVAL := 0.075
 const WORKER_CARD_ROOT := ["move", "stop", "hold_position", "patrol", "attack", "harvest", "return_cargo", "", "", "", "worker_basic", "worker_advanced", "", "", ""]
 const WORKER_BUILD_PAGES := {
 	"pioneer": {
@@ -101,8 +101,8 @@ var health_bar_mode := 0
 var reveal_health_bars := false
 var _shift_held := false
 var _repeating_target := false
-var _training_repeat := {}
-var _training_repeat_timer := Timer.new()
+var _card_repeat := {}
+var _card_repeat_timer := Timer.new()
 var _show_weapon_ranges := false
 var selected_tags: Array[int] = []
 var _selected_blueprint: Node3D
@@ -158,9 +158,9 @@ func _ready() -> void:
 	SimEngine.rock_attacked.connect(_on_rock_attacked)
 	SimEngine.archon_merged.connect(_on_archon_merged)
 	SimEngine.ability_triggered.connect(_inherit_growth_node_groups)
-	_training_repeat_timer.one_shot = true
-	_training_repeat_timer.timeout.connect(_repeat_training_hotkey)
-	add_child(_training_repeat_timer)
+	_card_repeat_timer.one_shot = true
+	_card_repeat_timer.timeout.connect(_repeat_card_hotkey)
+	add_child(_card_repeat_timer)
 	# Headless runs (E2E tests) only need the sim and the control server, so skip rendering.
 	if DisplayServer.get_name() == "headless":
 		set_process(false)
@@ -796,7 +796,7 @@ func _unit_at_screen(spos: Vector2) -> Dictionary:
 	return best
 
 func _select_tags(tags: Array) -> void:
-	_cancel_training_repeat()
+	_cancel_card_repeat()
 	_close_worker_build_page()
 	_last_group_press.clear()
 	_inspected_deposit_tag = 0
@@ -1021,8 +1021,8 @@ func _select_next_idle_worker() -> void:
 # ---------------------------------------------------------------------------
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
-		if not _training_repeat.is_empty() and not event.pressed and event.keycode == _training_repeat.keycode:
-			_cancel_training_repeat()
+		if not _card_repeat.is_empty() and not event.pressed and event.keycode == _card_repeat.keycode:
+			_cancel_card_repeat()
 		if event.keycode == KEY_ALT:
 			reveal_health_bars = event.pressed
 			if not reveal_health_bars and not _shift_held and pending_ability.begins_with("build_"):
@@ -1035,7 +1035,7 @@ func _input(event: InputEvent) -> void:
 func _clear_held_keys() -> void:
 	reveal_health_bars = false
 	_shift_held = false
-	_cancel_training_repeat()
+	_cancel_card_repeat()
 	_clear_repeated_target()
 
 func _clear_repeated_target() -> void:
@@ -1275,7 +1275,7 @@ func _hud_hit(mb: InputEventMouseButton, mpos: Vector2) -> bool:
 	return mpos.y >= HUD_TOP
 
 func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, pick_type: bool) -> void:
-	_cancel_training_repeat()
+	_cancel_card_repeat()
 	_close_worker_build_page()
 	_last_group_press.clear()
 	_inspected_deposit_tag = 0
@@ -1993,8 +1993,8 @@ func _research_is_complete(adef: Dictionary) -> bool:
 	return int(upgrades.get(upgrade, 0)) > 0 and (instant or SimEngine.research_offer(local_player, upgrade).is_empty())
 
 func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
-	if adef.id == "attach_research_module" and not _research_module_producer(selected_owned()).is_empty():
-		return ""
+	if adef.id == "attach_research_module":
+		return SimEngine.research_module_order(selected_owned()).blocked
 	if int(pu.get(str(adef.id) + "_ready", 0)) > SimEngine.tick:
 		return "%s is recharging." % adef.name
 	if adef.id in ["emplace", "mobilize"] and pu.has("howitzer_transition"):
@@ -2664,14 +2664,13 @@ func _trigger_card_button(btn: Dictionary, shift: bool = false) -> void:
 		if RTSAudio:
 			RTSAudio.play_ui("ui_select")
 		return
-	var selection := selected_owned()
 	if abil_id == "attach_research_module":
-		var producer := _research_module_producer(selection)
-		if producer.is_empty():
-			return
-		selection.assign([producer])
+		var candidates := selected_owned().filter(func(unit): return SimEngine.supports_meridian_attachments(unit.unit_type, unit.owner))
+		if _issue_player_command(candidates.map(func(unit): return unit.tag), abil_id, Vector2.ZERO, 0, SimEngine.ONE_RESEARCH_MODULE).ok and RTSAudio:
+			RTSAudio.play_ui("ui_build_place")
+		return
 	var tags: Array = []
-	for u in selection:
+	for u in selected_owned():
 		var def: Dictionary = RTSData.get_unit_def(u.unit_type)
 		if (u.get("abilities", []) as Array).has(abil_id) or def.get("abilities", []).has(abil_id) \
 			or (abil_id == "end_pulsar_beam" and u.unit_type == "sunseer" and u.get("pulsar_active", false)) \
@@ -2695,14 +2694,6 @@ func _trigger_card_button(btn: Dictionary, shift: bool = false) -> void:
 			if not vu_hold.is_empty() and int(vu_hold.get("owner", 0)) == local_player:
 				RTSAudio.play_character_dialogue(vu_hold, "move")
 
-func _research_module_producer(selection: Array[Dictionary]) -> Dictionary:
-	for producer in selection:
-		if producer.has("flight_transition") or int(producer.get("stasis_until", 0)) > SimEngine.tick or SimEngine.systems_jammed(producer):
-			continue
-		var definition: Dictionary = SimEngine.unit_definition_for(producer.unit_type, producer.owner)
-		if definition.get("abilities", []).has("attach_research_module") and SimEngine.attachment_block_reason(producer, "research_module").is_empty():
-			return producer
-	return {}
 
 func _train_on_best(abil_id: String, count: int, skip_full_queues: bool = false) -> void:
 	var producers: Array[Dictionary] = []
@@ -2735,25 +2726,30 @@ func _train_on_best(abil_id: String, count: int, skip_full_queues: bool = false)
 		if best.is_empty() or not _issue_player_command([best.tag], abil_id).ok:
 			break
 
-func _cancel_training_repeat() -> void:
-	_training_repeat_timer.stop()
-	_training_repeat.clear()
+func _cancel_card_repeat() -> void:
+	_card_repeat_timer.stop()
+	_card_repeat.clear()
 
-func _repeat_training_hotkey() -> void:
-	if _training_repeat.is_empty():
+func _repeat_card_hotkey() -> void:
+	if _card_repeat.is_empty():
 		return
-	if selected_tags != _training_repeat.selection \
+	if selected_tags != _card_repeat.selection \
 		or (match_menu and (match_menu.panel.visible or match_menu.result_panel.visible)) \
 		or (campaign_hud and campaign_hud.blocks_battle_input()):
-		_cancel_training_repeat()
+		_cancel_card_repeat()
 		return
 	for btn in get_card_buttons():
-		if btn.ability_id == _training_repeat.ability_id:
-			if btn.blocked.is_empty():
+		if btn.ability_id == _card_repeat.ability_id:
+			if btn.ability_id == "attach_research_module":
+				if not btn.blocked.is_empty():
+					_cancel_card_repeat()
+					return
+				_trigger_card_button(btn)
+			elif btn.blocked.is_empty():
 				_train_on_best(btn.ability_id, 1, true)
-			_training_repeat_timer.start(TRAIN_REPEAT_INTERVAL)
+			_card_repeat_timer.start(CARD_REPEAT_INTERVAL)
 			return
-	_cancel_training_repeat()
+	_cancel_card_repeat()
 
 func _hotkey_char(ke: InputEventKey) -> String:
 	var s := OS.get_keycode_string(ke.keycode)
@@ -2900,7 +2896,7 @@ func _set_local_player(player: int) -> void:
 	pending_ability = ""
 
 func _handle_hotkey(ke: InputEventKey) -> void:
-	_cancel_training_repeat()
+	_cancel_card_repeat()
 	if ke.alt_pressed and ke.keycode == KEY_G:
 		_repeating_target = false
 		pending_ability = "ping"
@@ -3126,13 +3122,14 @@ func _handle_hotkey(ke: InputEventKey) -> void:
 	for btn in get_card_buttons():
 		if btn.hotkey == hk:
 			_trigger_card_button(btn, ke.shift_pressed)
-			if not ke.shift_pressed and not ke.meta_pressed and btn.ability_id.begins_with("train_"):
-				_training_repeat = {
+			var repeatable: bool = btn.ability_id.begins_with("train_") or btn.ability_id == "attach_research_module"
+			if repeatable and not ke.shift_pressed and not ke.meta_pressed:
+				_card_repeat = {
 					"keycode": ke.keycode,
 					"ability_id": btn.ability_id,
 					"selection": selected_tags.duplicate(),
 				}
-				_training_repeat_timer.start(TRAIN_REPEAT_DELAY)
+				_card_repeat_timer.start(CARD_REPEAT_DELAY)
 			return
 
 # External state hook used by the control server (screenshots, scripted demos)

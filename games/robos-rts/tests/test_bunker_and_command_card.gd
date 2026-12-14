@@ -28,7 +28,7 @@ func _run() -> void:
 	_test_production_rally_slot()
 	_test_hub_power_rows()
 	_test_rally_during_construction()
-	_test_group_research_modules()
+	await _test_group_research_modules()
 	_test_unit_ability_rows()
 	_test_field_armory_hotkeys()
 	_test_coop_silo_toggle()
@@ -318,6 +318,7 @@ func _test_group_research_modules() -> void:
 	var temporary_menu := battle.match_menu == null
 	if temporary_menu:
 		battle.match_menu = battle.MatchMenu.new()
+		battle.add_child(battle.match_menu)
 	var old_grid: bool = battle.match_menu.grid_hotkeys
 	battle.match_menu.grid_hotkeys = false
 	var blocked: Dictionary = sim.spawn_unit("muster_hall", 1, Vector2(20, 30))
@@ -338,7 +339,10 @@ func _test_group_research_modules() -> void:
 		if order == 2:
 			_click_card(_card_button("attach_research_module"))
 		else:
-			battle._handle_hotkey(key)
+			battle._unhandled_input(key)
+			key.pressed = false
+			battle._input(key)
+			key.pressed = true
 		var attached := producers.filter(func(producer): return not sim.production_attachment(producer, false).is_empty())
 		_check(attached.size() == order + 1, "Each Tech Lab input starts one more attachment")
 		_check(sim.players[1].crystal == 1000 - cost.crystal_cost * (order + 1)
@@ -347,6 +351,34 @@ func _test_group_research_modules() -> void:
 	battle._handle_hotkey(key)
 	_check(sim.players[1].crystal == 1000 - cost.crystal_cost * 3, "Tech Lab input with no free pad makes no purchase")
 	_check(battle.selected_tags == tags, "Research Module orders preserve the group selection")
+
+	var halls: Array[Dictionary] = []
+	for i in range(4):
+		halls.append(sim.spawn_unit("muster_hall", 1, Vector2(20 + 20 * i, 56)))
+	var hall_tags := halls.map(func(hall): return hall.tag)
+	battle.selected_tags.assign(hall_tags)
+	var errors: int = audio.sfx_counts.get("ui_error", 0)
+	battle._unhandled_input(key)
+	await create_timer(0.7).timeout
+	key.pressed = false
+	battle._input(key)
+	_check(halls.all(func(hall): return not sim.production_attachment(hall, false).is_empty()),
+		"Holding X rapidly attaches a Research Module to every selected Muster Hall")
+	_check(audio.sfx_counts.get("ui_error", 0) == errors and battle.selected_tags == hall_tags,
+		"Holding X stops at the last eligible Hall without dinging or changing selection")
+
+	var open_halls: Array[Dictionary] = [
+		sim.spawn_unit("muster_hall", 1, Vector2(20, 69)),
+		sim.spawn_unit("muster_hall", 1, Vector2(40, 69)),
+	]
+	battle.selected_tags.assign(open_halls.map(func(hall): return hall.tag))
+	key.pressed = true
+	battle._unhandled_input(key)
+	key.pressed = false
+	battle._input(key)
+	await create_timer(0.45).timeout
+	_check(not sim.production_attachment(open_halls[0], false).is_empty()
+		and sim.production_attachment(open_halls[1], false).is_empty(), "Releasing X stops the repeat before the next Hall")
 	battle.match_menu.grid_hotkeys = old_grid
 	if temporary_menu:
 		battle.match_menu.free()
