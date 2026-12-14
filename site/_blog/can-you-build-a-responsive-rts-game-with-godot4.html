@@ -95,12 +95,14 @@ og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
   <p>One rifleman crossed in 59.8 seconds. Half the army was across at 65.1 seconds, and the last rifleman crossed at 70.8. Both runs held 64 simulation ticks per second. The game clock agreed with the stopwatch.</p>
   <p>The camera showed a bigger difference. Average FPS fell from 188 to 66, and the p95 frame time went from 8.1 to 22.4 ms. The army kept marching at full game speed, and the view was still more prone to hitches. That’s one run per setup on the same PC.</p>
 
+  <p>I ran the march again with the whole army still selected. That brought the earlier build down to 33.1 FPS. The game was drawing the same selection ring as a separate object for each rifleman and sorting the selection grid every frame. Batching the rings and reusing the grid layout cut the median draw count from 1,530 to 1,343. In one full crossing per build, FPS went from 33.1 to 34.6 and p95 frame time fell from 37.8 to 36.5 ms. Both runs took about 71 seconds to get the last soldier across. Keeping the army selected still makes the camera much rougher. <a href="https://github.com/nddipiazza/robos/commit/991f3eff">Selection rendering patch</a></p>
+
   <h2>Run the same test</h2>
   <p>Use a rendered Godot 4.3 window. Repeat with <code>20</code>, <code>130</code>, and <code>200</code>. The optional second argument is an absolute screenshot directory. Leave it out for timing runs. To compare against the baseline, copy the benchmark script into the same path in a checkout of the baseline commit and run it there too.</p>
   <div class="blog-log">cd games/robos-rts
 godot --disable-vsync --resolution 1920x1080 --rendering-method gl_compatibility \
       --script res://tests/e2e/coop_supply_benchmark.gd -- 200</div>
-  <p>For the cross-map test, replace the final arguments with <code>-- 1 --cross-map</code> and <code>-- 200 --cross-map</code>. The <code>CROSSING</code> line reports how many units made it across, arrival times, and frame timing. <a href="https://github.com/nddipiazza/robos/blob/31474d51/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">Cross-map benchmark source</a></p>
+  <p>For the cross-map test, replace the final arguments with <code>-- 1 --cross-map</code> and <code>-- 200 --cross-map</code>. Add <code>--selected</code> to keep the troops selected during the march. The <code>CROSSING</code> line reports arrivals, frame times, and median draw calls. <a href="https://github.com/nddipiazza/robos/blob/991f3eff/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">Cross-map benchmark source</a></p>
 
   <h2 id="conclusion">Conclusion</h2>
   <p>I still think a Godot 4 RTS can feel as good as StarCraft II. Starfall Command is still a long way from that in a crowded fight. The profile gives me a place to keep working in GDScript. Every tick, we ask hundreds of units who they’re about to bump into and what they should be shooting. I want to see how much of that work we can avoid before judging the engine.</p>
