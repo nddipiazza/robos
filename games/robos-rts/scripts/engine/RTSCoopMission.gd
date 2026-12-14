@@ -28,6 +28,8 @@ const MONOLITH_REVEAL_DIST := 37.5
 const MONOLITH_STORM_RANGE := 23.0
 const LANE_ROCK_BREAK_SECONDS := 4
 const MAIN_RAMP_ROCK_IDS := ["sw_west_lane_rock", "sw_east_lane_rock"]
+const CRYSTAL_GATHER_SECONDS := 3.0
+const CRYSTAL_LEAVE_SECONDS := 1.1
 const BORER_WARNING_SECONDS := 4
 const BORER_STORM_SECONDS := 4
 const BORER_BLAST_INTERVAL_SECONDS := 9
@@ -410,6 +412,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"monolith_cluster_storms": bool(scenario.get("monolith_cluster_storms", true)),
 		"raider_medic_escort": bool(scenario.get("raider_medic_escort", true)),
 		"vale_limited_workshop_roster": bool(scenario.get("vale_limited_workshop_roster", true)),
+		"longer_crystal_trips": bool(scenario.get("longer_crystal_trips", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
 		"borer_blasts": [],

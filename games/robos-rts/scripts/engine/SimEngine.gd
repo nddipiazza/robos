@@ -4835,13 +4835,18 @@ func _process_worker_harvest_order(u: Dictionary, order: Dictionary, dt: float) 
 			if not resources.has(source_tag) or int(resources[source_tag].amount) > 0 or unlimited_resources:
 				emit_signal("resource_gathered", u, "crystal", target_entity["pos"])
 		var gather_seconds := 1.75
+		var leave_seconds := 0.0
 		if ladder_rules:
 			gather_seconds = LadderRules.AETHER_GATHER_SECONDS if is_gas else LadderRules.CRYSTAL_GATHER_SECONDS
+			leave_seconds = 0.0 if is_gas else LadderRules.CRYSTAL_LEAVE_SECONDS
+		elif not is_gas and coop_mission != null and match_state.get("longer_crystal_trips", true):
+			gather_seconds = CoopMission.CRYSTAL_GATHER_SECONDS
+			leave_seconds = CoopMission.CRYSTAL_LEAVE_SECONDS
 		if u["harvest_timer"] >= gather_seconds:
 			_release_mining_slot(u)
 			u.path.clear()
-			if ladder_rules and not is_gas:
-				u["harvest_leave_tick"] = tick + ceili(LadderRules.CRYSTAL_LEAVE_SECONDS * TICK_RATE)
+			if leave_seconds > 0.0:
+				u["harvest_leave_tick"] = tick + ceili(leave_seconds * TICK_RATE)
 			u.cargo_type = "aether" if is_gas else "crystal"
 			var source: Dictionary = resources.get(source_tag, {})
 			u.cargo_amount = deposit_yield(source) if not source.is_empty() else (4 if is_gas else 5)

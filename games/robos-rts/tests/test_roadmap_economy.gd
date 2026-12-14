@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_shared_repair_budget()
 	_test_default_rally()
 	_test_map_roundtrip()
+	_test_coop_crystal_income()
 	print("Roadmap economy checks: ", "passed" if failures.is_empty() else str(failures))
 	quit(0 if failures.is_empty() else 1)
 
@@ -253,3 +254,31 @@ func _test_map_roundtrip() -> void:
 	var copy = model.new()
 	copy.load_scenario(document.to_scenario())
 	_check(copy.data.resources.size() == 2 and copy.data.resources.all(func(r): return r.rich), "Authored rich deposit flags survive map round-tripping")
+
+
+func _test_coop_crystal_income() -> void:
+	var coop := root.get_node("RTSCoop")
+	var ai := root.get_node("RTSCommanderAI")
+	var replay := root.get_node("RTSReplay")
+	var commanders := {"1": {"commander_id": "marshal_vale"}, "2": {"commander_id": "hierarch_neral"}}
+	if not coop.start_match("medium", 0, 501, false, commanders):
+		_check(false, "The co-op mining fixture loads")
+		return
+	sim.paused = true
+	ai.set_coop_partner(2, false)
+	sim.step_ticks(20 * sim.TICK_RATE)
+	var opening := [int(sim.players[1].crystal_collected), int(sim.players[2].crystal_collected)]
+	sim.step_ticks(60 * sim.TICK_RATE)
+	for seat in [1, 2]:
+		var income: int = int(sim.players[seat].crystal_collected) - opening[seat - 1]
+		_check(income >= 450 and income <= 530,
+			"Twelve co-op workers on seat %d gather roughly 480 crystal per game minute (measured %d)" % [seat, income])
+
+	var payload: Dictionary = replay.build_replay_payload()
+	_check(payload.setup.get("longer_crystal_trips", false) and replay.start_playback(payload).ok
+		and sim.match_state.get("longer_crystal_trips", false), "New replays preserve co-op crystal timing")
+	replay.stop_playback()
+	payload.setup.erase("longer_crystal_trips")
+	_check(replay.start_playback(payload).ok and not sim.match_state.get("longer_crystal_trips", true),
+		"Older co-op recordings retain their original crystal timing")
+	replay.stop_playback()
