@@ -221,7 +221,7 @@ const COMMANDERS := {
 			},
 			{
 				"index": 2,
-				"title": "Set 2 · Swarm Aether vs. Wave Burst",
+				"title": "Set 2 · Swarm Aether vs. Wave Damage",
 				"opt_a": "Combat Unit Aether Cost",
 				"opt_a_fmt": "-%d%% Aether",
 				"opt_a_mult": 1,
@@ -256,7 +256,7 @@ const COMMANDERS := {
 			{
 				"tier": 2,
 				"name": "P2 · Fury Unbound",
-				"advantage": "Expending Fury stacks on Leap/Shift fires air+ground lightning arcs (50 dmg + 2s stun/stack).",
+				"advantage": "Expending Fury on Leap or Shift fires air and ground lightning arcs that stun and deal 50 damage over 2s per stack.",
 				"disadvantage": "-50% Mutating Carapace shield generation and -50% primary Leap/Shift damage.",
 			},
 			{
@@ -669,6 +669,7 @@ static func setup_match(sim, raw_commanders: Variant, legacy_vale_surge: bool, v
 		"solar_barrages": [],
 		"orbital_lances": [],
 		"harrier_strikes": [],
+		"vaelis_damage_pulses": [],
 		"disintegrations": {},
 		"whirlwinds": {},
 		"chrysalis_cocoons": {},
@@ -1685,15 +1686,10 @@ static func _cast_vaelis_ability(sim, owner_id: int, hero: Dictionary, cmd: Stri
 			if prestige != 3 or not target_pos.is_finite() or hero.pos.distance_to(target_pos) > 16.0 or not sim.can_see_position(owner_id, target_pos):
 				return false
 			var cg_dmg := 120.0 * pwr_mult
-			var stun_ticks := int(round(3.0 * float(sim.TICK_RATE)))
 			for e in sim.query_units_in_radius(target_pos, 5.2):
 				if int(e.get("owner", 0)) != 3 or float(e.get("hp", 0.0)) <= 0.0:
 					continue
-				sim._apply_damage_to_target(hero, e, cg_dmg, {}, 1.0, true)
-				grant_vaelis_carapace_shields(sim, hero, cg_dmg)
-				if not bool(e.get("is_structure", false)) and str(e.get("unit_type", "")) != "vault_borer":
-					e["stasis_until"] = maxi(int(e.get("stasis_until", 0)), sim.tick + stun_ticks)
-					e["crushing_grip_until"] = maxi(int(e.get("crushing_grip_until", 0)), sim.tick + stun_ticks)
+				_apply_vaelis_stun(sim, hero, e, cg_dmg, 3, "crushing_grip_until")
 			hero[cd_key] = sim.tick + int(round((12.0 / cd_speed) * float(sim.TICK_RATE)))
 			sim.ability_triggered.emit(hero, cmd, target_pos)
 			return true
@@ -1717,20 +1713,13 @@ static func _cast_vaelis_ability(sim, owner_id: int, hero: Dictionary, cmd: Stri
 		"vaelis_immobilization_wave":
 			var m2b := float(mastery_points(sim, owner_id, 1, 1))
 			var wave_dmg := 100.0 * (1.0 + 0.033334 * m2b) * (0.5 if prestige == 3 else 1.0)
-			var stun_sec := 5.0 if prestige == 3 else 10.0
-			var stun_t := int(round(stun_sec * float(sim.TICK_RATE)))
+			var stun_seconds := 5 if prestige == 3 else 10
 			for e in sim.query_units_in_radius(hero.pos, 27.0):
 				if int(e.get("owner", 0)) != 3 or float(e.get("hp", 0.0)) <= 0.0 or bool(e.get("is_structure", false)):
 					continue
-				# Apply damage BEFORE setting stasis_until because _apply_damage_to_target ignores units already in stasis!
-				sim._apply_damage_to_target(hero, e, wave_dmg, {}, 1.0, true)
-				grant_vaelis_carapace_shields(sim, hero, wave_dmg)
-				if float(e.get("hp", 0.0)) > 0.0:
-					if str(e.get("unit_type", "")) == "vault_borer":
-						e["slow_timer"] = maxf(float(e.get("slow_timer", 0.0)), stun_sec)
-					else:
-						e["stasis_until"] = maxi(int(e.get("stasis_until", 0)), sim.tick + stun_t)
-						e["vaelis_immob_until"] = maxi(int(e.get("vaelis_immob_until", 0)), sim.tick + stun_t)
+				_apply_vaelis_stun(sim, hero, e, wave_dmg, stun_seconds, "vaelis_immob_until")
+				if e.unit_type == "vault_borer" and e.hp > 0.0:
+					e["slow_timer"] = maxf(float(e.get("slow_timer", 0.0)), float(stun_seconds))
 			var next_ready: int = int(sim.tick) + int(round((180.0 / cd_speed) * float(sim.TICK_RATE)))
 			hero[cd_key] = next_ready
 			hero["vaelis_wave_ready"] = next_ready
@@ -1755,10 +1744,51 @@ static func _discharge_p2_fury_lightning(sim, owner_id: int, hero: Dictionary, c
 		var victim: Dictionary = targets[i % targets.size()]
 		if float(victim.get("hp", 0.0)) <= 0.0:
 			continue
-		sim._apply_damage_to_target(hero, victim, 50.0, {}, 1.0, true)
-		if float(victim.get("hp", 0.0)) > 0.0 and str(victim.get("unit_type", "")) != "vault_borer":
-			victim["stasis_until"] = maxi(int(victim.get("stasis_until", 0)), sim.tick + 2 * sim.TICK_RATE)
+		_apply_vaelis_stun(sim, hero, victim, 50.0, 2, "", false)
 		sim.projectile_fired.emit(center, victim.pos, "Fury Lightning", false, owner_id)
+
+static func _apply_vaelis_stun(sim, hero: Dictionary, target: Dictionary, damage: float, seconds: int,
+		effect_key: String, bonus_carapace := true) -> void:
+	var can_stun: bool = not target.is_structure and target.unit_type != "vault_borer"
+	var damage_over_time: bool = can_stun and sim.match_state.get("vaelis_damaging_stuns", false)
+	var pulse_damage := damage / seconds if damage_over_time else damage
+	sim._apply_damage_to_target(hero, target, pulse_damage, {}, 1.0, true)
+	if bonus_carapace:
+		grant_vaelis_carapace_shields(sim, hero, pulse_damage)
+	if not can_stun or target.hp <= 0.0:
+		return
+
+	var until: int = sim.tick + seconds * sim.TICK_RATE
+	var status := "vaelis_stun_until" if damage_over_time else "stasis_until"
+	target[status] = maxi(int(target.get(status, 0)), until)
+	if not effect_key.is_empty():
+		target[effect_key] = maxi(int(target.get(effect_key, 0)), until)
+	if damage_over_time:
+		target.vel = Vector2.ZERO
+		target.attack_state = "idle"
+		target.attack_state_timer = 0.0
+		var source := {"tag": hero.tag, "owner": hero.owner, "pos": hero.pos, "hp": 0.0,
+			"unit_type": hero.unit_type, "damage_dealt": 0.0, "kills": 0}
+		sim.match_state.commander_runtime.vaelis_damage_pulses.append({
+			"target": target.tag, "source": source, "damage": pulse_damage, "bonus_carapace": bonus_carapace,
+			"next": sim.tick + sim.TICK_RATE, "until": until,
+		})
+
+static func _step_vaelis_damage(sim, pulses: Array) -> void:
+	for index in range(pulses.size() - 1, -1, -1):
+		var pulse: Dictionary = pulses[index]
+		var target: Dictionary = sim.units.get(pulse.target, {})
+		if target.is_empty() or target.hp <= 0.0 or sim.tick >= pulse.until:
+			pulses.remove_at(index)
+			continue
+		if sim.tick < pulse.next:
+			continue
+		var source: Dictionary = sim.units.get(pulse.source.tag, pulse.source)
+		var before: float = target.hp + target.shields
+		sim._apply_damage_to_target(source, target, pulse.damage, {}, 1.0, true, {}, false)
+		var damage_dealt: float = before - target.hp - target.shields
+		grant_vaelis_carapace_shields(sim, source, damage_dealt + (float(pulse.damage) if pulse.bonus_carapace else 0.0))
+		pulse.next += sim.TICK_RATE
 
 static func _cast_unit_extra_ability(sim, owner_id: int, u: Dictionary, cmd: String, target_pos: Vector2, target_tag: int) -> bool:
 	var utype := str(u.get("unit_type", ""))
@@ -1913,6 +1943,7 @@ static func step_tick(sim) -> void:
 	var rt: Dictionary = sim.match_state["commander_runtime"]
 	var seats: Dictionary = rt["seats"]
 	_step_harrier_strikes(sim, rt.get("harrier_strikes", []))
+	_step_vaelis_damage(sim, rt.get("vaelis_damage_pulses", []))
 
 	# 1. Per-seat energy regeneration, P3 Vale air cooldown acceleration, & Vaelis Hero spawn/revival
 	for seat in [1, 2]:

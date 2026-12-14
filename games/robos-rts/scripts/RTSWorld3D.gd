@@ -4586,7 +4586,7 @@ func _sync_vaelis_state(u_node: Node3D, u: Dictionary, u_tag: int, moving: bool,
 
 func _sync_vaelis_crowd_control(u_node: Node3D, u: Dictionary, u_tag: int) -> void:
 	var gripped: bool = int(u.get("crushing_grip_until", 0)) > SimEngine.tick
-	var immob: bool = int(u.get("vaelis_immob_until", 0)) > SimEngine.tick and int(u.get("stasis_until", 0)) > SimEngine.tick
+	var immob: bool = int(u.get("vaelis_immob_until", 0)) > SimEngine.tick
 	var cage := u_node.get_node_or_null("VaelisStasisFX") as Node3D
 	if not gripped and not immob:
 		if cage and cage.visible:

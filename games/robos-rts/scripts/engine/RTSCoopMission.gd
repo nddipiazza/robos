@@ -429,6 +429,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"vale_separate_research_tracks": bool(scenario.get("vale_separate_research_tracks", true)),
 		"vale_shared_vehicle_weapons": bool(scenario.get("vale_shared_vehicle_weapons", true)),
 		"vale_anti_air_turrets": bool(scenario.get("vale_anti_air_turrets", true)),
+		"vaelis_damaging_stuns": bool(scenario.get("vaelis_damaging_stuns", true)),
 		"longer_crystal_trips": bool(scenario.get("longer_crystal_trips", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
@@ -1085,7 +1086,7 @@ func _step_monolith_and_boss_abilities(sim) -> void:
 	for u in sim.units.values():
 		if int(u.owner) != RAIDERS or float(u.hp) <= 0.0:
 			continue
-		if u.unit_type == "rift_dominator":
+		if u.unit_type == "rift_dominator" and int(u.get("vaelis_stun_until", 0)) <= sim.tick:
 			var dom_ready := float(u.get("coop_storm_ready", 0.0))
 			if sim.sim_time >= dom_ready:
 				var near_enemy := _nearest_player_unit(sim, u.pos, 22.0, false)

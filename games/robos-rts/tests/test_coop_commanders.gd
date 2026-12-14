@@ -302,10 +302,26 @@ func _run() -> void:
 	var stun_foe: Dictionary = sim.spawn_unit("skirmisher", 3, (vaelis.pos as Vector2) + Vector2(10.0, 0.0))
 	stun_foe["max_hp"] = 600.0
 	stun_foe["hp"] = 600.0
+	vaelis["hold_fire"] = true
+	var ally_shooter: Dictionary = sim.spawn_unit("rifleman", 2, stun_foe.pos + Vector2(4, 0))
+	ally_shooter["hold_fire"] = true
 	sim.step_ticks(1)
+	var durability: float = stun_foe.hp + stun_foe.shields
 	_check(bool(sim.issue_command([hero_tag], "vaelis_immobilization_wave").get("ok", false)), "Vaelis unleashes Immobilization Wave.")
-	_check(float(stun_foe.hp) < 600.0 and int(stun_foe.get("stasis_until", 0)) > sim.tick, "Immobilization Wave damages and stuns enemies for 10s.")
+	_check(stun_foe.hp + stun_foe.shields < durability and stun_foe.get("vaelis_stun_until", 0) == sim.tick + 10 * sim.TICK_RATE,
+		"Immobilization Wave starts dealing damage and stuns for 10s.")
+	var after_cast: float = stun_foe.hp + stun_foe.shields
+	_check(sim.can_attack(ally_shooter, stun_foe) and sim._execute_weapon_hit(ally_shooter, stun_foe)
+		and stun_foe.hp + stun_foe.shields < after_cast, "Allied weapons damage enemies stunned by Vaelis.")
+	var dealt: float = vaelis.damage_dealt
+	var pinned_position: Vector2 = stun_foe.pos
+	_check(not sim.issue_command([stun_foe.tag], "move", pinned_position + Vector2(8, 0)).ok, "Enemies cannot take orders while stunned.")
+	sim.step_ticks(sim.TICK_RATE)
+	_check(vaelis.damage_dealt > dealt and stun_foe.pos.is_equal_approx(pinned_position),
+		"Immobilization Wave continues damaging its pinned target.")
+	sim.units.erase(ally_shooter.tag)
 	sim.units.erase(stun_foe.tag)
+	vaelis["hold_fire"] = false
 
 	# 0-Cost Abyssal Worm Detector & Shared 2-Player Ground Transport
 	var tm_pos := (vaelis.pos as Vector2) + Vector2(-7.0, 6.0)

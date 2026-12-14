@@ -1953,6 +1953,8 @@ func _draw_single(u: Dictionary) -> void:
 		status.append("Armor −2 for %.1fs" % ((int(u.armor_breaker_until) - SimEngine.tick) * SimEngine.TICK_DT))
 	if int(u.get("stasis_until", 0)) > SimEngine.tick:
 		status.append("In stasis %.1fs" % ((int(u.stasis_until) - SimEngine.tick) * SimEngine.TICK_DT))
+	elif int(u.get("vaelis_stun_until", 0)) > SimEngine.tick:
+		status.append("Stunned %.1fs" % ((int(u.vaelis_stun_until) - SimEngine.tick) * SimEngine.TICK_DT))
 	if u.has("expires_tick"):
 		var label := "Flight time %.0fs" if u.unit_type == "farsight_wisp" else "Deployment ends in %.0fs"
 		status.append(label % ceilf(maxi(0, int(u.expires_tick) - SimEngine.tick) * SimEngine.TICK_DT))

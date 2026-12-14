@@ -2704,7 +2704,7 @@ func _step_single_tick() -> void:
 		if u.unit_type == "stasis_ward" and u.build_progress >= 1.0:
 			_step_stasis_ward(u)
 			continue
-		if int(u.get("stasis_until", 0)) > tick:
+		if int(u.get("stasis_until", 0)) > tick or int(u.get("vaelis_stun_until", 0)) > tick:
 			continue
 		if u.has("recall_channel"):
 			continue
@@ -6509,7 +6509,8 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 			continue
 		if u.has("construction_roof_tag"):
 			continue
-		if (u.is_structure and u.flight_height <= 0.0 and not u.get("crawler_uprooted", false)) or u.is_immobile or u.get("gas_extracting", false) or u.get("campaign_road_vehicle", false):
+		if (u.is_structure and u.flight_height <= 0.0 and not u.get("crawler_uprooted", false)) or u.is_immobile or u.get("gas_extracting", false) or u.get("campaign_road_vehicle", false) \
+				or int(u.get("vaelis_stun_until", 0)) > tick:
 			continue
 		if u.unit_type in ["rift_nova", "mirage_shade"]:
 			_move_on_terrain(u, u.pos + u.vel * dt)
@@ -6700,6 +6701,8 @@ func _shares_mobile_collision_layer(first: Dictionary, second: Dictionary) -> bo
 	return not second.get("burrowed", false)
 
 func _move_on_terrain(unit: Dictionary, pos: Vector2) -> void:
+	if int(unit.get("vaelis_stun_until", 0)) > tick:
+		return
 	if unit.flight_height > 0.0:
 		unit.pos = _map_clamped_position(pos, unit.radius)
 	else:
@@ -7452,11 +7455,12 @@ func _apply_weapon_splash(attacker: Dictionary, direct_tag: int, center: Vector2
 			falloff = 1.0
 		_apply_damage_to_target(attacker, target, damage, weapon.get("bonus", {}), falloff * allegiance, false, weapon)
 
-func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg: float, bonus_dict: Dictionary, mult: float, bypass_armor: bool = false, weapon: Dictionary = {}) -> void:
+func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg: float, bonus_dict: Dictionary,
+		mult: float, bypass_armor: bool = false, weapon: Dictionary = {}, trigger_weapon_effects: bool = true) -> void:
 	if target.has("train_engine_tag"):
 		var train: Dictionary = units.get(target.train_engine_tag, {})
 		if not train.is_empty():
-			_apply_damage_to_target(attacker, train, base_dmg, bonus_dict, mult, bypass_armor, weapon)
+			_apply_damage_to_target(attacker, train, base_dmg, bonus_dict, mult, bypass_armor, weapon, trigger_weapon_effects)
 			target.hp = train.hp
 		return
 	if int(target.get("stasis_until", 0)) > tick or target.get("dread_in_transit", false) or target.get("gas_extracting", false) or target.get("campaign_shielded", false):
@@ -7540,7 +7544,8 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 				attacker.hp = minf(attacker.max_hp, attacker.hp + shield_hit * float(attacker.coop_life_leech))
 			if mutations != null:
 				mutations.on_hit(attacker, target, shield_hit)
-			CoopCommanders.on_weapon_hit(self, attacker, target, shield_hit)
+			if trigger_weapon_effects:
+				CoopCommanders.on_weapon_hit(self, attacker, target, shield_hit)
 			return
 		else:
 			var overflow := minf(dmg, shield_hit - target.shields)
@@ -7564,7 +7569,8 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 		attacker.hp = minf(attacker.max_hp, attacker.hp + total_dealt * float(attacker.coop_life_leech))
 	if mutations != null:
 		mutations.on_hit(attacker, target, total_dealt)
-	CoopCommanders.on_weapon_hit(self, attacker, target, total_dealt)
+	if trigger_weapon_effects:
+		CoopCommanders.on_weapon_hit(self, attacker, target, total_dealt)
 
 	if target["hp"] <= 0.0:
 		if mutations != null and mutations.revive(target):
@@ -7947,7 +7953,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 		if ladder_rules and ctype == "larva_morph_unit" and u.unit_type == "brood_larva":
 			ctype = "train_" + extra
 		var phase_destination := target_pos
-		if int(u.get("stasis_until", 0)) > tick:
+		if int(u.get("stasis_until", 0)) > tick or int(u.get("vaelis_stun_until", 0)) > tick:
 			continue
 		if u.has("dread_jump") or u.has("dread_beam"):
 			continue
