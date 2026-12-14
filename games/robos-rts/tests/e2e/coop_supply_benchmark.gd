@@ -17,12 +17,15 @@ func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
 	var cross_map := args.has("--cross-map")
+	var selected := args.has("--selected")
+	if selected:
+		args.remove_at(args.find("--selected"))
 	if cross_map:
 		args.remove_at(args.find("--cross-map"))
 	var total_supply := int(args[0]) if not args.is_empty() else 200
 	var valid_supply := total_supply in [1, 200] if cross_map else (total_supply >= 20 and total_supply <= 200 and total_supply % 2 == 0)
-	if DisplayServer.get_name() == "headless" or not valid_supply:
-		printerr("Use a rendered window and even supply between 20 and 200. Cross-map mode accepts 1 or 200.")
+	if DisplayServer.get_name() == "headless" or not valid_supply or (selected and not cross_map):
+		printerr("Use a rendered window and even supply between 20 and 200. Cross-map mode accepts 1 or 200 and optionally --selected.")
 		quit(1)
 		return
 	if args.size() > 1:
@@ -95,6 +98,8 @@ func _run() -> void:
 	print("FIXTURE ", JSON.stringify({"mission":sim.scenario_name,"supply":[sim.players[1].supply_used,sim.players[2].supply_used],"caps":[sim.players[1].supply_cap,sim.players[2].supply_cap],"troops":[squads[0].size(),squads[1].size()],"speed":sim.sim_speed,"viewport":str(root.size)}))
 	sim.rts_mode = "realtime"
 	if cross_map:
+		if selected:
+			battle._select_tags(squads[0])
 		await _run_crossing()
 		return
 	sim.paused = false
@@ -169,6 +174,9 @@ func _run_crossing() -> void:
 	var arrival_seconds: Array[float] = []
 	var arrival_game_seconds: Array[float] = []
 	var frames: Array[float] = []
+	var world: Array[float] = []
+	var hud: Array[float] = []
+	var calls: Array[float] = []
 	var last := start
 	var now := start
 	sim.paused = false
@@ -176,6 +184,9 @@ func _run_crossing() -> void:
 		await RenderingServer.frame_post_draw
 		now = Time.get_ticks_usec()
 		frames.append((now - last) / 1000.0)
+		world.append(battle.world_3d.sync_ms)
+		hud.append(battle.hud.draw_ms)
+		calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		last = now
 		var center := Vector2.ZERO
 		for unit in movers:
@@ -195,7 +206,9 @@ func _run_crossing() -> void:
 		"p90_s":arrival_seconds[tail_index] if tail_index < crossed.size() else null,
 		"last_s":arrival_seconds.back() if crossed.size() == movers.size() else null,
 		"fps":frames.size() / elapsed,"p95_ms":_percentile(frames, 0.95),
-		"ticks_s":(sim.tick - initial_tick) / elapsed}))
+		"ticks_s":(sim.tick - initial_tick) / elapsed, "selected":battle.selected_tags.size(),
+		"world_p50":_percentile(world, 0.5), "hud_p50":_percentile(hud, 0.5),
+		"draw_calls_p50":_percentile(calls, 0.5)}))
 	await _capture("cross-map")
 	sim.paused = true
 	root.get_node("RTSAudio").world_3d = null

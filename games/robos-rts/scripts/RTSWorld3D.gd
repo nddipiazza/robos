@@ -95,6 +95,8 @@ var _unit_mesh_cache: Dictionary = {}
 var _unit_pick_bounds: Dictionary = {}
 var _unit_batches: Dictionary = {}
 var _last_unit_batch_transforms: Dictionary = {}
+var _selection_ring_meshes: Dictionary = {}
+const SELECTION_RING_BATCH_MIN := 24
 var _crystal_cargo_mesh: BoxMesh
 var _burst_mesh: SphereMesh
 var _projectile_mesh: SphereMesh
@@ -1452,6 +1454,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	var ally_ring := Models.mat("ring_ally", Color("#14e09b"), Color("#0ea5e9"), 0.55, 0.0, 0.45)
 	var neutral_ring := Models.mat("ring_neutral", Color("#f5b841"), Color("#d97706"), 0.50, 0.0, 0.48)
 	var foe_ring := Models.mat("ring_foe", Color("#ff282e"), Color("#dc2626"), 0.60, 0.0, 0.45)
+	var batch_selection := selected_tags.size() >= SELECTION_RING_BATCH_MIN
 	var selected_by_tag: Dictionary = {}
 	for tag in selected_tags:
 		selected_by_tag[tag] = true
@@ -1632,14 +1635,18 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			_emit_mineral_harvest_sparks(u, u_tag, elev)
 
 		var sel_ring: MeshInstance3D = u_node.get_node_or_null("SelectionRing")
+		var ring_material: Material
 		if sel_ring:
 			var u_owner := int(u["owner"])
 			var passive_ally: bool = u_owner == local_player and (u.get("campaign_ally", false) or u.get("campaign_autonomous", false))
-			sel_ring.visible = selected_by_tag.has(u_tag) or passive_ally
-			if sel_ring.visible:
+			var show_ring := selected_by_tag.has(u_tag) or passive_ally
+			sel_ring.visible = show_ring and not batch_selection
+			if show_ring:
 				var coop_ally: bool = u_owner > 0 and u_owner != local_player and local_player > 0 and not SimEngine.is_hostile(local_player, u_owner)
 				sel_ring.position.y = 0.08 + silo_depth
-				sel_ring.material_override = neutral_ring if u_owner == 0 else (ally_ring if (passive_ally or coop_ally) else (own_ring if u_owner == local_player else foe_ring))
+				ring_material = neutral_ring if u_owner == 0 else (ally_ring if (passive_ally or coop_ally) else (own_ring if u_owner == local_player else foe_ring))
+				if not batch_selection:
+					sel_ring.material_override = ring_material
 
 		var shield_sphere: MeshInstance3D = u_node.get_node_or_null("ShieldBubble")
 		if shield_sphere:
@@ -1675,6 +1682,8 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			_sync_vaelis_crowd_control(u_node, u, u_tag)
 		elif not bool(u.get("is_structure", false)):
 			_sync_vaelis_crowd_control(u_node, u, u_tag)
+		if batch_selection and ring_material:
+			_append_selection_ring(batch_transforms, u_node, sel_ring, ring_material)
 		var key: String = u_node.get_meta("mesh_batch", "")
 		if not key.is_empty() and not transforming_howitzer:
 			var rig_pivots: Array = u_node.get_meta("batch_rig_pivots", [])
@@ -1997,6 +2006,15 @@ func _sync_production_thrusters(node: Node3D, unit: Dictionary, elevation: float
 		var flicker := 0.90 + 0.10 * sin(anim_time * 27.0 + float(unit.tag))
 		thrusters.scale.y = clampf(clearance, 0.04, 1.0) * flicker
 
+func _append_selection_ring(transforms: Dictionary, unit: Node3D, ring: MeshInstance3D, material: Material) -> void:
+	var key := "selection:%d:%d" % [ring.mesh.get_instance_id(), material.get_instance_id()]
+	if not _unit_mesh_cache.has(key):
+		_unit_mesh_cache[key] = {"parts": [{"mesh": ring.mesh, "material": material,
+			"shadow": GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "group": 0}]}
+	if not transforms.has(key):
+		transforms[key] = [[]]
+	transforms[key][0].append(unit.transform * ring.transform)
+
 func _sync_unit_batches(transforms: Dictionary) -> void:
 	for key in transforms:
 		if not _unit_batches.has(key):
@@ -2171,12 +2189,14 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 
 	var sel_mi := MeshInstance3D.new()
 	sel_mi.name = "SelectionRing"
-	var torus := TorusMesh.new()
-	torus.inner_radius = rad + 0.18
-	torus.outer_radius = rad + 0.5
-	torus.rings = 32
-	torus.ring_segments = 4
-	sel_mi.mesh = torus
+	if not _selection_ring_meshes.has(rad):
+		var torus := TorusMesh.new()
+		torus.inner_radius = rad + 0.18
+		torus.outer_radius = rad + 0.5
+		torus.rings = 32
+		torus.ring_segments = 4
+		_selection_ring_meshes[rad] = torus
+	sel_mi.mesh = _selection_ring_meshes[rad]
 	sel_mi.scale = Vector3(1.0, 0.25, 1.0)
 	sel_mi.position = Vector3(0.0, 0.08, 0.0)
 	sel_mi.visible = false

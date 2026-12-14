@@ -22,6 +22,9 @@ var _speed_region := Rect2()
 var _resource_regions: Dictionary = {}
 var _fps_region := Rect2()
 var _mutator_reveal_started_ms := -1
+var _selection_cell_tags: Array = []
+var _selection_cell_types: Dictionary = {}
+var _selection_cells: Array = []
 var technology_bounds := Rect2(12.0, 64.0, 760.0, 725.0)
 
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
@@ -1531,25 +1534,35 @@ func _draw_minimap_units() -> void:
 # Selection panel
 # ---------------------------------------------------------------------------
 func selection_cells() -> Array:
-	var cells: Array = []
-	if main.selected_tags.size() < 2:
-		return cells
-	var tags: Array = main.selected_tags.duplicate()
+	var selected: Array = main.selected_tags
+	if selected.size() < 2:
+		return []
+	if selected == _selection_cell_tags:
+		var changed := false
+		for tag in selected:
+			if _selection_cell_types[tag] != str(SimEngine.units.get(tag, {}).get("unit_type", "")):
+				changed = true
+				break
+		if not changed:
+			return _selection_cells
+	_selection_cell_tags = selected.duplicate()
+	_selection_cell_types.clear()
+	for tag in selected:
+		_selection_cell_types[tag] = str(SimEngine.units.get(tag, {}).get("unit_type", ""))
+	var tags: Array = selected.duplicate()
 	tags.sort_custom(func(a, b):
-		var ua: Dictionary = SimEngine.units.get(a, {})
-		var ub: Dictionary = SimEngine.units.get(b, {})
-		var ta := str(ua.get("unit_type", ""))
-		var tb := str(ub.get("unit_type", ""))
-		if ta == tb:
-			return a < b
-		return ta < tb
+		var ta: String = _selection_cell_types[a]
+		var tb: String = _selection_cell_types[b]
+		return a < b if ta == tb else ta < tb
 	)
+	var cells: Array = []
 	var cols := 14
 	for i in range(mini(tags.size(), cols * 2)):
 		var rx: float = main.SEL_PANEL.position.x + 16.0 + float(i % cols) * 86.0
 		var ry: float = main.SEL_PANEL.position.y + 16.0 + float(i / cols) * 86.0
 		cells.append({"tag": tags[i], "rect": Rect2(rx, ry, 80.0, 80.0)})
-	return cells
+	_selection_cells = cells
+	return _selection_cells
 
 func _draw_selection_panel() -> void:
 	var sp: Rect2 = main.SEL_PANEL

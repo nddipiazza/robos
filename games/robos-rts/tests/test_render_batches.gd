@@ -43,6 +43,7 @@ func _run() -> void:
 	for batch in army_batches:
 		if batch.multimesh.visible_instance_count != 80:
 			failures.append("Missing army instances")
+	_test_selection_ring_batch(sim, world, rifleman, failures)
 	_test_weapon_effect_reuse(sim, world, failures)
 	_test_swarm_batches(sim, world, failures)
 	_test_production_dock(sim, world, failures)
@@ -59,6 +60,28 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 	quit(0 if failures.is_empty() else 1)
+
+func _test_selection_ring_batch(sim: Node, world: Node3D, rifleman: Dictionary, failures: Array) -> void:
+	var selected: Array[int] = [rifleman.tag]
+	world.sync_3d_entities(selected, 0.016)
+	var unit: Node3D = world.unit_nodes[rifleman.tag]
+	var ring := unit.get_node("SelectionRing") as MeshInstance3D
+	var expected := unit.transform * ring.transform
+	var material := ring.material_override
+	selected.assign(sim.units.keys())
+	world.sync_3d_entities(selected, 0.016)
+	var selection_batches: Array = world._unit_batches.keys().filter(func(key): return key.begins_with("selection:"))
+	if selection_batches.size() != 1:
+		failures.append("The selected riflemen should share one selection ring batch")
+		return
+	var batch: MultiMeshInstance3D = world._unit_batches[selection_batches[0]][0]
+	if batch.multimesh.visible_instance_count != selected.size() or not batch.multimesh.get_instance_transform(0).is_equal_approx(expected) \
+			or batch.material_override != material or ring.visible:
+		failures.append("Batched rings must match the single-unit ring without drawing it twice")
+	selected.assign([rifleman.tag])
+	world.sync_3d_entities(selected, 0.016)
+	if batch.multimesh.visible_instance_count != 0 or not ring.visible:
+		failures.append("Reducing selection to one unit must retire the ring batch")
 
 func _test_weapon_effect_reuse(sim: Node, world: Node3D, failures: Array) -> void:
 	var was_paused: bool = sim.paused
