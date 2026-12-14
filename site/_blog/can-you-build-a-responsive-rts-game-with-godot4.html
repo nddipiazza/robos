@@ -8,109 +8,123 @@ tags:
   - "Godot"
   - "Performance"
 summary: 'I’m working on <a href="/games/starfall-command/">Starfall Command</a>, a real-time strategy game built in Godot 4. I want to know if it can feel as responsive as StarCraft II when the armies get big.'
-description: "Starfall Command co-op at 20, 130, and 200 supply per commander, with GDScript profiling of crowded fights and before-and-after benchmark results."
+description: "Why big fights in Starfall Command start to drag, what made the game run a little better, and how it holds up next to StarCraft II Co-op."
 og_image: /assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle.jpg
 og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
 ---
 <div class="blog-body">
-  <p>In Starfall Command, you start with a base and a handful of workers. You gather resources, train troops, and give orders while the enemy does the same. In Lantern Vault, the co-op mission I’m testing here, you and a partner build up separate armies and defend one temple against waves of raiders.</p>
-  <p>StarCraft II Co-op sets the bar for me. I can select a whole army, send it across the map, and get back to building at my base. I want that same feeling here. With a few units on screen, Starfall Command feels quick. When both armies hit a big wave of raiders, the camera starts to hitch and the troops take longer to move and fire. Even the mission clock falls behind.</p>
-  <p>Army size is measured in <em>supply</em>. A rifleman takes one supply, and some units take two or more. Each commander can use up to 200. The battle below starts with both commanders at that limit.</p>
+  <p>In Starfall Command, you start with a base and a handful of workers. You gather resources and build an army. In Lantern Vault, the mission I’m using here, you and a partner defend the same temple against waves of raiders. By the last wave I want to be watching the raiders, ready to move my infantry if they start to get surrounded.</p>
+  <p>My reference is StarCraft II Co-op. I can send the whole army across the map and get back to building at my base without thinking about how many units I just selected. In Starfall Command, I feel the slowdown as soon as a big wave hits. The camera hitches, a volley takes longer to go off, and the mission clock starts to lag behind the clock on my desk.</p>
 
   <figure class="blog-fig documentary">
     <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle.jpg' | relative_url }}" alt="Meridian riflemen and Concord Sunblades in a mass fight with raiders" width="1920" height="1080" fetchpriority="high">
-    <figcaption>Both co-op armies fighting raiders in Lantern Vault. The counter in the top right shows 28 frames per second.</figcaption>
+    <figcaption>Both allied armies are at full strength when the raiders reach them in Lantern Vault.</figcaption>
   </figure>
 
-  <p>Before the mission, each player picks a commander. Marshal Vale, Brood Matriarch Vaelis, and Hierarch Neral bring different units and abilities. You can change how a commander plays with a prestige, and the harder Brutal+ missions add rules called mutations. One of the mutations below, Deeper Nests, puts more enemies in the attack waves.</p>
+  <p>Each commander brings a different army. You can change how a commander plays with a prestige, and the toughest missions add rules called mutations. Deeper Nests, for example, sends more enemies in each wave. That’s the kind of fight I want the game to handle.</p>
 
   <div class="blog-fig-grid">
     <figure class="blog-fig documentary">
       <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/commanders.jpg' | relative_url }}" alt="Lantern Vault co-op lobby showing the three commander choices and Vale’s prestige selection" width="1920" height="1080" loading="lazy">
-      <figcaption>Vale’s third prestige in the Lantern Vault lobby.</figcaption>
+      <figcaption>Picking Vale and his prestige before the mission.</figcaption>
     </figure>
     <figure class="blog-fig documentary">
       <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/mutations.jpg' | relative_url }}" alt="Brutal+ gameplay showing mutation icons on the right and a mutation tooltip" width="1920" height="1080" loading="lazy">
-      <figcaption>Deeper Nests is one of the three mutations rolled for this Brutal+ run.</figcaption>
+      <figcaption>The mission tells you which mutations are in play.</figcaption>
     </figure>
   </div>
 
-  <h2>What slows down in a big fight?</h2>
-  <p>There are two things to watch. Frames per second (FPS) tells me how often the picture updates. Low FPS can make a camera pan look choppy. The mission clock tells me how fast the match itself is going. If that clock falls behind, even a rifleman crossing open ground takes longer to get there.</p>
-  <p>The game runs in small steps called ticks. It aims to finish 64 ticks every real second. In one test at 130 supply per commander, the picture updated 34 times a second while the fight itself ran at roughly half speed. So I tracked both numbers in the benchmark.</p>
-  <p>I used Vale riflemen and Neral Sunblades on Lantern Vault at 20, 130, and 200 supply per commander, counting the starting workers. Each run gives the armies four seconds parked and ten seconds to march. Then I reset their positions, add 100 raiders, and time eight seconds of combat. I turned off the scheduled raids and partner AI and gave the troops extra health to keep the fight going. At 200 supply, there are 282 allied troops in the field.</p>
-  <p>Machine and settings were a Ryzen 9 9900X, RTX 5080, Windows 11, Godot 4.3 Compatibility, 1920×1080, and VSync off.</p>
-
-  <div class="blog-fig-grid">
-    <figure class="blog-fig documentary">
-      <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/march.jpg' | relative_url }}" alt="Two allied armies on the march across Lantern Vault" width="1920" height="1080" loading="lazy">
-      <figcaption>Both armies moving out before the raiders spawn.</figcaption>
-    </figure>
-    <figure class="blog-fig documentary">
-      <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/parked.jpg' | relative_url }}" alt="The benchmark’s two armies staged at the west end of Lantern Vault" width="1920" height="1080" loading="lazy">
-      <figcaption>The west staging area before the move order. Riflemen cost one supply each, Sunblades cost two.</figcaption>
-    </figure>
-  </div>
-
-  <h2>Where I found a few frames</h2>
-  <p>My first try made things worse. The game already batches its unit meshes using MultiMesh. I tried packing the animated transforms into one buffer for each batch and uploading it in one call. The 200-supply march dropped from 30 to 29 FPS, and the sim went from 58 to 55 ticks a second. I backed that out. <a href="https://docs.godotengine.org/en/4.3/tutorials/performance/using_multimesh.html">Godot’s MultiMesh guide</a></p>
-  <p>In a big fight, units were spending time looking for new targets even while their weapons were cooling down. Now they can hold on to a visible enemy in range until the next shot. If that enemy dies or moves out of range, the unit can look for a replacement. I also reused the objects behind tracers and impact flashes and stopped animating offscreen geyser plumes.</p>
-
-  <h2>Would I play it?</h2>
-  <p>I’d play through the camera chop in the 20-supply fight. The units are still running at full speed. By 130 supply, the march is fine apart from some hitches. The fight drags. At 200 supply, I’d call combat too slow to play comfortably. The patch takes it from 26.0 to 28.4 FPS, and the game is still running at about 44% speed.</p>
-  <div class="blog-table" role="region" aria-label="Co-op benchmark results" tabindex="0">
+  <h2>A choppy camera and a slow fight</h2>
+  <p>Frame rate tells you how often the picture updates. A low frame rate makes a camera pan look rough. The mission clock tells you how fast the fight is actually happening. If that clock runs slow, a rifleman needs more real time to cross the same stretch of ground, even when you leave the camera still.</p>
+  <p>I ran the same fight with small, growing, and full armies. The table uses <em>supply</em> to describe their size. Riflemen take one slot apiece, heavier units take more, and you’re maxed out at 200.</p>
+  <div class="blog-table" role="region" aria-label="Combat results and playability" tabindex="0">
     <table>
-      <caption>Supply is per commander. First patch results, baseline → patched. Playability is for the patched run.</caption>
+      <caption>How the fight felt after the first patch</caption>
       <thead>
-        <tr><th scope="col">Supply</th><th scope="col">Phase</th><th scope="col">FPS</th><th scope="col">Sim ticks/s</th><th scope="col">p95 frame (ms)</th><th scope="col">Playability</th></tr>
+        <tr><th scope="col">Supply per commander</th><th scope="col">Avg. FPS</th><th scope="col">Game speed</th><th scope="col">Playability</th></tr>
       </thead>
       <tbody>
-        <tr><td>20</td><th scope="row">March</th><td>176.1 <span>→&#8239;181.8</span></td><td>64.0 <span>→&#8239;64.0</span></td><td>9.2 <span>→&#8239;8.7</span></td><td>Smooth</td></tr>
-        <tr><td>20</td><th scope="row">Combat</th><td>34.0 <span>→&#8239;37.1</span></td><td>61.0 <span>→&#8239;64.2</span></td><td>39.1 <span>→&#8239;37.0</span></td><td>Playable, choppy</td></tr>
-        <tr><td>130</td><th scope="row">March</th><td>59.7 <span>→&#8239;59.3</span></td><td>64.0 <span>→&#8239;63.9</span></td><td>27.4 <span>→&#8239;30.1</span></td><td>Playable, with hitches</td></tr>
-        <tr><td>130</td><th scope="row">Combat</th><td>32.1 <span>→&#8239;34.2</span></td><td>33.1 <span>→&#8239;35.2</span></td><td>38.7 <span>→&#8239;37.2</span></td><td>Sluggish. Fight runs at 55% speed.</td></tr>
-        <tr><td>200</td><th scope="row">Parked</th><td>47.1 <span>→&#8239;47.7</span></td><td>63.6 <span>→&#8239;63.7</span></td><td>27.5 <span>→&#8239;27.6</span></td><td>Playable between fights</td></tr>
-        <tr><td>200</td><th scope="row">March</th><td>30.4 <span>→&#8239;30.6</span></td><td>58.2 <span>→&#8239;58.8</span></td><td>49.5 <span>→&#8239;48.4</span></td><td>Playable, rough march</td></tr>
-        <tr><td>200</td><th scope="row">Combat</th><td><strong>26.0 <span>→&#8239;28.4</span></strong></td><td>26.0 <span>→&#8239;28.4</span></td><td><strong>47.4 <span>→&#8239;43.8</span></strong></td><td><strong>Too slow.</strong> Fight runs at 44% speed.</td></tr>
+        <tr><th scope="row">20</th><td>37</td><td>Full speed</td><td>Playable, choppy camera</td></tr>
+        <tr><th scope="row">130</th><td>34</td><td>55%</td><td>Sluggish. The fight drags.</td></tr>
+        <tr><th scope="row">200</th><td>28</td><td>44%</td><td>Too slow to play comfortably</td></tr>
       </tbody>
     </table>
   </div>
+  <p>I’d play through the camera chop in the small fight. Once the armies grew, a squad took longer to respond to the same situation even when the picture looked about as smooth. At full supply, I can wait ten seconds at my desk and see less than five pass on the mission clock.</p>
   <figure class="blog-fig documentary">
     <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle-detail.jpg' | relative_url }}" alt="Weapon tracers crossing between blue riflemen and a red raider formation at close zoom" width="1920" height="1080" loading="lazy">
     <figcaption>Riflemen trading fire at full supply. The green Sunblades are at the bottom left.</figcaption>
   </figure>
-  <p>P95 is the frame time that 95% of frames came in at or below. The 130-supply march had worse slow frames after the patch in the one run I did on each build. I ran the 200-supply test twice per build and averaged the two results, including their p95s. The playability column is my judgment from this benchmark.</p>
 
-  <h2 id="profiling-the-fight">Where the full-supply fight spends its time</h2>
-  <p>I put timers around the GDScript calls and ran the same 200-supply test again. I wanted to know what changed when the armies reached each other. Order processing went from 4.9 ms per simulation tick on the march to 12.7 ms in the fight. Crowd resolution went from 5.2 to 8.3 ms. At 64 ticks a second, a tick has about 15.6 ms. Those two jobs took about 21 ms together, before the rest of the simulation and the frame.</p>
-  <ul>
-    <li><strong>Crowd contacts.</strong> The simulation asked for nearby bodies about 440 times per tick in combat, up from 184 on the march. Those searches alone cost 3.7 ms per tick in the fight, inside the crowd total. The tests for terrain ledges cost about 0.07 ms.</li>
-    <li><strong>Combat orders.</strong> Fresh target searches cost 3.2 ms per tick, and checking previously picked targets cost another 1.6 ms. The fight averaged 53 fresh scans each tick. The instrumented path-preparation calls took 0.14 ms per tick in combat. A lot of the extra work starts after the units get where they’re going.</li>
-    <li><strong>Drawing the fight.</strong> The median time spent updating the 3D scene was 7.1 ms per rendered frame. The HUD added about 2.9 ms. Both are measured per rendered frame.</li>
-  </ul>
-  <p>I used temporary <code>Time.get_ticks_usec()</code> counters around the steering, target search, and path calls. The timers include calls they make, so the child timings explain the parent totals. I used the original, uninstrumented benchmark to compare FPS.</p>
-  <p>I tried sharing the list of bodies already found in the same group of collision cells. Steering got a little slower. The code still had to check each body against each soldier’s position and collision rules, and building the extra lists added work. I dropped that version.</p>
-  <p>The GDScript change I kept was in combat orders. Ordinary soldiers now fetch their weapon definitions without walking through commander-specific overrides. The attack-speed calculation reads both commander slots once, and the time-warp check walks its list directly. In the fresh comparison, order processing fell from 11.5 to 10.5 ms per tick. Combat went from 27.6 to 29.0 FPS, and p95 frame time went from 44.6 to 42.9 ms. Those figures average three runs on the previous build and two on the patch. In a separate check, I ran the same number of simulation ticks before and after at 20 and 200 supply. The state checksums and shot counts matched. <a href="https://github.com/nddipiazza/robos/commit/17dc7598">GDScript follow-up patch</a></p>
-  <p>The simulation still delivered about 29 ticks a second. The next thing I want to measure is how many neighbor checks could be skipped when formations are holding position.</p>
+  <h2 id="profiling-the-fight">What the game spends its time on</h2>
+  <p>I timed the game’s code during a march and a fight. I thought finding routes across the map might be the expensive part. Once the armies met, most of the time I could account for went into running orders and keeping units from walking through each other. Those two jobs took about 21 milliseconds per simulation step. The game has less than 16 milliseconds to do the whole step if it wants to keep the clock on time.</p>
+  <p>A rifleman whose weapon is cooling down still needs room to move. We were also making him look for a new target while the enemy he’d picked was still in range. Letting him keep that target until he was ready to fire saved some work. Reusing the objects that draw tracers and flashes helped too.</p>
+  <p>I tried sending all the updates for a group of models to Godot at once. Packing those updates made the march slower on this PC. I also tried sharing lists of nearby troops. Each soldier still had to check the list against its own position, and making the lists added work. I backed out both experiments. <a href="https://docs.godotengine.org/en/4.3/tutorials/performance/using_multimesh.html">Godot’s MultiMesh guide</a></p>
+  <p>The follow-up GDScript patch cut repeat lookups for weapons and commander bonuses. It saved about a millisecond per step in order processing. The fight was a little smoother and still ran at under half speed. I ran the same orders for the same number of simulation steps on both builds and got matching state checksums and shot counts. <a href="https://github.com/nddipiazza/robos/commit/17dc7598">GDScript follow-up patch</a></p>
 
-  <h2 id="walking-across-the-map">Walk the whole army across the map</h2>
-  <p>Here’s what I like about a plain move order in StarCraft II. I can grab my whole maxed-out army, click across the map, and follow it. If all those extra units slow the game down, I don’t feel it.</p>
-  <p>For Starfall Command I timed one rifleman and then Vale’s full 200-supply army. That’s 188 riflemen on the move with 12 workers back at base. I gave the same move order from the west staging area on Lantern Vault, followed the troops with the camera, and timed when they crossed a line near the east edge. The ally stayed at base and the test disabled combat.</p>
-  <p>One rifleman crossed in 59.8 seconds. Half the army was across at 65.1 seconds, and the last rifleman crossed at 70.8. Both runs held 64 simulation ticks per second. The game clock agreed with the stopwatch.</p>
-  <p>The camera showed a bigger difference. Average FPS fell from 188 to 66, and the p95 frame time went from 8.1 to 22.4 ms. The army kept marching at full game speed, and the view was still more prone to hitches. That’s one run per setup on the same PC.</p>
+  <h2 id="walking-across-the-map">What if I just move the army?</h2>
+  <p>I gave a lone rifleman the same cross-map order I gave Vale’s full army and followed each with the camera. One rifleman took about a minute, and half the army crossed about five seconds later. The mission clock kept up in both runs. The camera hitched more when it had the whole army in view.</p>
+  <div class="blog-fig-grid">
+    <figure class="blog-fig documentary">
+      <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/march.jpg' | relative_url }}" alt="Two allied armies on the march across Lantern Vault" width="1920" height="1080" loading="lazy">
+      <figcaption>Both armies on the move in the co-op benchmark.</figcaption>
+    </figure>
+    <figure class="blog-fig documentary">
+      <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/parked.jpg' | relative_url }}" alt="The benchmark’s two armies staged at the west end of Lantern Vault" width="1920" height="1080" loading="lazy">
+      <figcaption>The west end of Lantern Vault, where I staged the troops.</figcaption>
+    </figure>
+  </div>
 
-  <p>I ran the march again with the whole army still selected. That brought the earlier build down to 33.1 FPS. The game was drawing the same selection ring as a separate object for each rifleman and sorting the selection grid every frame. Batching the rings and reusing the grid layout cut the median draw count from 1,530 to 1,343. In one full crossing per build, FPS went from 33.1 to 34.6 and p95 frame time fell from 37.8 to 36.5 ms. Both runs took about 71 seconds to get the last soldier across. Keeping the army selected still makes the camera much rougher. <a href="https://github.com/nddipiazza/robos/commit/991f3eff">Selection rendering patch</a></p>
+  <p>It got much rougher when I left the whole army selected. We were drawing each green selection ring separately and sorting the unit portraits every frame. Drawing the rings together and reusing the portrait layout brought that march from 33 to 35 FPS. The last soldier reached the finish line at about the same time. I’d still notice the hitching when I box-select a full army. <a href="https://github.com/nddipiazza/robos/commit/991f3eff">Selection rendering patch</a></p>
 
-  <h2>Run the same test</h2>
-  <p>Use a rendered Godot 4.3 window. Repeat with <code>20</code>, <code>130</code>, and <code>200</code>. The optional second argument is an absolute screenshot directory. Leave it out for timing runs. To compare against the baseline, copy the benchmark script into the same path in a checkout of the baseline commit and run it there too.</p>
-  <div class="blog-log">cd games/robos-rts
+  <div class="blog-release-notes">
+    <details>
+      <summary>Benchmark details and exact results</summary>
+      <p>I ran the tests on a Ryzen 9 9900X and RTX 5080 under Windows 11, using Godot 4.3’s Compatibility renderer at 1920×1080 with VSync off. Starfall Command aims for 64 simulation steps per real second. The p95 frame time is the threshold that 95% of frames met. It gives a sense of the hitches that an average can gloss over.</p>
+      <p>The co-op benchmark stages Vale’s Riflemen and Neral’s Sunblades. It samples four seconds parked and ten seconds marching, then resets positions and adds 100 raiders for eight seconds of combat. The test disables scheduled raids and partner AI and gives the troops extra health to keep the fight going. I averaged two runs per build at full supply and ran each lower-supply case once.</p>
+      <div class="blog-table" role="region" aria-label="Co-op benchmark results" tabindex="0">
+        <table>
+          <caption>First patch, baseline → patched. Supply is per commander. Playability describes the patched run.</caption>
+          <thead>
+            <tr><th scope="col">Supply</th><th scope="col">Phase</th><th scope="col">FPS</th><th scope="col">Sim ticks/s</th><th scope="col">p95 frame (ms)</th><th scope="col">Playability</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>20</td><th scope="row">March</th><td>176.1 <span>→&#8239;181.8</span></td><td>64.0 <span>→&#8239;64.0</span></td><td>9.2 <span>→&#8239;8.7</span></td><td>Smooth</td></tr>
+            <tr><td>20</td><th scope="row">Combat</th><td>34.0 <span>→&#8239;37.1</span></td><td>61.0 <span>→&#8239;64.2</span></td><td>39.1 <span>→&#8239;37.0</span></td><td>Playable, choppy</td></tr>
+            <tr><td>130</td><th scope="row">March</th><td>59.7 <span>→&#8239;59.3</span></td><td>64.0 <span>→&#8239;63.9</span></td><td>27.4 <span>→&#8239;30.1</span></td><td>Playable, with hitches</td></tr>
+            <tr><td>130</td><th scope="row">Combat</th><td>32.1 <span>→&#8239;34.2</span></td><td>33.1 <span>→&#8239;35.2</span></td><td>38.7 <span>→&#8239;37.2</span></td><td>Sluggish. Fight runs at 55% speed.</td></tr>
+            <tr><td>200</td><th scope="row">Parked</th><td>47.1 <span>→&#8239;47.7</span></td><td>63.6 <span>→&#8239;63.7</span></td><td>27.5 <span>→&#8239;27.6</span></td><td>Playable between fights</td></tr>
+            <tr><td>200</td><th scope="row">March</th><td>30.4 <span>→&#8239;30.6</span></td><td>58.2 <span>→&#8239;58.8</span></td><td>49.5 <span>→&#8239;48.4</span></td><td>Playable, rough march</td></tr>
+            <tr><td>200</td><th scope="row">Combat</th><td><strong>26.0 <span>→&#8239;28.4</span></strong></td><td>26.0 <span>→&#8239;28.4</span></td><td><strong>47.4 <span>→&#8239;43.8</span></strong></td><td><strong>Too slow.</strong> Fight runs at 44% speed.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>In the timed full-supply fight, order processing took 12.7 ms per step and crowd resolution took 8.3 ms. Neighbor searches accounted for 3.7 ms inside crowd resolution. Fresh target searches and cached-target checks together accounted for about 4.8 ms inside order processing. The path-preparation calls I timed took 0.14 ms per step. Those figures include the time spent in calls made by each operation. I ran the frame-rate comparisons with the timers removed.</p>
+      <p>In a fresh comparison of the GDScript follow-up, order processing fell from 11.5 to 10.5 ms per step and combat went from 27.6 to 29.0 FPS. Those are averages of three runs on the previous build and two on the follow-up.</p>
+      <p>The cross-map test uses one Rifleman or Vale’s 188 Riflemen at full supply, with workers and the ally left at base. I timed crossings at the same line near the eastern edge. Each row is one crossing using the same settings.</p>
+      <div class="blog-table" role="region" aria-label="Cross-map benchmark results" tabindex="0">
+        <table>
+          <caption>Frame rate and crossing times</caption>
+          <thead><tr><th scope="col">Setup</th><th scope="col">Avg. FPS</th><th scope="col">p95 (ms)</th><th scope="col">Half across</th><th scope="col">Last across</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">One Rifleman</th><td>188</td><td>8.1</td><td>59.8 s</td><td>59.8 s</td></tr>
+            <tr><th scope="row">Army, selection cleared</th><td>66</td><td>22.4</td><td>65.1 s</td><td>70.8 s</td></tr>
+            <tr><th scope="row">Army selected, before</th><td>33.1</td><td>37.8</td><td>65.1 s</td><td>70.8 s</td></tr>
+            <tr><th scope="row">Army selected, after</th><td>34.6</td><td>36.5</td><td>65.1 s</td><td>70.8 s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The selection patch reduced median draw calls from 1,530 to 1,343 and median HUD draw time from 4.0 to 3.4 ms per frame. The simulation held about 64 steps per second in every crossing.</p>
+      <div class="blog-log">cd games/robos-rts
 godot --disable-vsync --resolution 1920x1080 --rendering-method gl_compatibility \
       --script res://tests/e2e/coop_supply_benchmark.gd -- 200</div>
-  <p>For the cross-map test, replace the final arguments with <code>-- 1 --cross-map</code> and <code>-- 200 --cross-map</code>. Add <code>--selected</code> to keep the troops selected during the march. The <code>CROSSING</code> line reports arrivals, frame times, and median draw calls. <a href="https://github.com/nddipiazza/robos/blob/991f3eff/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">Cross-map benchmark source</a></p>
+      <p>Repeat with <code>20</code>, <code>130</code>, and <code>200</code>. To compare against the baseline, copy the script into the same path in a checkout of the baseline commit. For the cross-map test, replace the final arguments with <code>-- 1 --cross-map</code> or <code>-- 200 --cross-map</code>. Add <code>--selected</code> to leave the troops selected. <a href="https://github.com/nddipiazza/robos/blob/991f3eff/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">Benchmark source</a></p>
+    </details>
+  </div>
 
   <h2 id="conclusion">Conclusion</h2>
-  <p>I still think a Godot 4 RTS can feel as good as StarCraft II. Starfall Command is still a long way from that in a crowded fight. The profile gives me a place to keep working in GDScript. Every tick, we ask hundreds of units who they’re about to bump into and what they should be shooting. I want to see how much of that work we can avoid before judging the engine.</p>
-  <p>I want the march to feel as easy to follow at full supply as it does with one soldier. Then I want to try the last wave of a real co-op mission. With both commanders at 200 supply, ten seconds on the mission clock should take ten seconds at my desk. I want to pan across the battle and give orders at a steady 60 FPS on a midrange PC. Once we can do that, I’d put the games side by side and hand a Co-op player the mouse.</p>
+  <p>I still think a Godot RTS can feel as good as StarCraft II. Starfall Command can already move a full army across Lantern Vault with the mission clock keeping up. A crowded fight is where it still falls apart. The timings give me a place to keep working in our own code.</p>
+  <p>I’d call it close when I can keep my army selected, pan across a crowded last wave on a midrange PC, and give orders without thinking about the frame rate. Then I’d hand the mouse to someone who plays Co-op and see what they notice.</p>
 </div>
 <div class="blog-links">
   <a href="{{ '/games/starfall-command/' | relative_url }}">Starfall Command →</a>
