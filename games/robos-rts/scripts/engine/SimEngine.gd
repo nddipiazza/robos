@@ -11423,24 +11423,27 @@ func _enqueue_unit_production(structure: Dictionary, unit_type: String, larva_ta
 
 func unit_upgrade_level(unit: Dictionary, upgrade: String, include_armor_bonuses: bool = true) -> int:
 	var campaign_bonus := int(unit.get("campaign_" + upgrade, 0)) if campaign != null and unit.owner == 2 else 0
-	var upgrades: Dictionary = players.get(unit.get("neural_original_owner", unit.owner), {}).get("upgrades", {})
+	var owner: int = unit.get("neural_original_owner", unit.owner)
+	var upgrades: Dictionary = players.get(owner, {}).get("upgrades", {})
 	var airborne: bool = unit.flight_height > 0.0 and not unit.has("gravity_lifted_by")
 	if campaign != null and campaign.remaining != null and unit.owner == 1 and unit.faction == RTSData.FACTION_ALIENS:
 		if upgrade == "shields":
 			return int(upgrades.get("concord_shields", 0))
 		return int(upgrades.get(upgrade, 0)) if not unit.is_structure and unit.unit_type != "seer_neral" else 0
-	if ladder_rules and unit.faction == RTSData.FACTION_HUMANS:
+	var vale_research: bool = unit.faction == RTSData.FACTION_HUMANS and CoopCommanders.uses_vale_research_tracks(self, owner)
+	if unit.faction == RTSData.FACTION_HUMANS and (ladder_rules or vale_research):
 		if unit.is_structure:
 			return (2 if include_armor_bonuses else 1) if upgrade == "armor" and upgrades.get("reinforced_structure_armor", 0) else 0
 		if upgrade == "shields":
 			return 0
-		if unit.unit_type == "pioneer":
-			return int(upgrades.get("infantry_armor", 0)) if upgrade == "armor" else 0
-		if unit.unit_type in LadderRules.MERIDIAN_INFANTRY:
+		var unit_type: String = unit.unit_type
+		if unit_type == "pioneer":
+			return int(upgrades.get("infantry_armor", 0)) if ladder_rules and upgrade == "armor" else 0
+		if unit_type in LadderRules.MERIDIAN_INFANTRY or (vale_research and unit_type in CoopCommanders.VALE_BIO_UNITS):
 			return int(upgrades.get("infantry_" + upgrade, 0))
-		if unit.unit_type in LadderRules.MERIDIAN_VEHICLES:
+		if unit_type in LadderRules.MERIDIAN_VEHICLES or (vale_research and unit_type in CoopCommanders.VALE_MECH_GROUND):
 			return int(upgrades.get("vehicle_weapons" if upgrade == "weapons" else "vehicle_plating", 0))
-		if airborne or unit.unit_type == "kestrel_assault":
+		if airborne or unit_type == "kestrel_assault" or (vale_research and unit_type in CoopCommanders.VALE_STARSHIPS):
 			return int(upgrades.get("ship_weapons" if upgrade == "weapons" else "vehicle_plating", 0))
 		return 0
 	if ladder_rules and unit.faction == RTSData.FACTION_ALIENS:
@@ -11658,11 +11661,12 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 			"aether": 150 + level * 75, "supply": 0, "time": 160.0 + level * 30, "requires": []}
 	if LadderRules.MERIDIAN_GROUP_RESEARCH.has(upgrade):
 		var level := int(upgrades.get(upgrade, 0))
-		if not ladder_rules or level >= MAX_UPGRADE_LEVEL:
+		if level >= MAX_UPGRADE_LEVEL or (not ladder_rules and not CoopCommanders.uses_vale_research_tracks(self, owner_id)):
 			return {}
-		var price: int = LadderRules.MERIDIAN_GROUP_RESEARCH[upgrade][level]
+		var price: int = LadderRules.MERIDIAN_GROUP_RESEARCH[upgrade][level] if ladder_rules else 100 + level * 75
+		var seconds: float = LadderRules.MERIDIAN_GROUP_TIMES[level] if ladder_rules else 40.0 + level * 15.0
 		return {"level": level + 1, "crystal": price, "aether": price, "supply": 0,
-			"time": LadderRules.MERIDIAN_GROUP_TIMES[level], "requires": ["vehicle_armory"] if level > 0 and upgrade.begins_with("infantry_") else []}
+			"time": seconds, "requires": ["vehicle_armory"] if level > 0 and upgrade.begins_with("infantry_") else []}
 	if LadderRules.MERIDIAN_SUPPORT_RESEARCH.has(upgrade):
 		var offered := ladder_rules or (upgrade in CoopCommanders.VALE_HARRIER_RESEARCH
 			and CoopCommanders.has_commander(self, owner_id, "marshal_vale"))
@@ -11672,7 +11676,7 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 			return {}
 		var research: Dictionary = CoopCommanders.VALE_INFANTRY_RESEARCH[upgrade]
 		return {"level": 1, "crystal": research.cost, "aether": research.cost, "supply": 0, "time": research.time, "requires": []}
-	if ladder_rules and upgrade in ["weapons", "armor"]:
+	if upgrade in ["weapons", "armor"] and (ladder_rules or CoopCommanders.uses_vale_research_tracks(self, owner_id)):
 		return {}
 	var factory_research: Dictionary = LadderRules.FACTORY_RESEARCH.get(upgrade, {})
 	if not factory_research.is_empty():

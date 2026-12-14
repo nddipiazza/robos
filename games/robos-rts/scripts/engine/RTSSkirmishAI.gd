@@ -2679,6 +2679,21 @@ func _coop_order_on_fail_cd(cfg: Dictionary, actor_tag: int, cmd: String) -> boo
 	var key: String = "%d:%s" % [actor_tag, cmd]
 	return SimEngine.tick < int(cds.get(key, 0))
 
+func _coop_group_research(pid: int, producer: Dictionary, choices: Array, crystal_budget: int) -> String:
+	if crystal_budget < 200:
+		return ""
+	var aether: int = SimEngine.players[pid].aether
+	var next_level := SimEngine.MAX_UPGRADE_LEVEL + 1
+	var ability := ""
+	for upgrade in choices:
+		var offer := SimEngine.research_offer(pid, upgrade)
+		if offer.is_empty() or offer.level >= next_level or offer.crystal > crystal_budget or offer.aether > aether:
+			continue
+		if SimEngine.research_producer_block_reason(producer, upgrade).is_empty() and SimEngine.research_block_reason(pid, upgrade).is_empty():
+			next_level = offer.level
+			ability = "research_" + upgrade
+	return ability
+
 func _coop_dispatch_human_order(pid: int, cfg: Dictionary, tags: Array, command: String,
 		point: Vector2 = Vector2.ZERO, target_tag: int = 0) -> Dictionary:
 	if tags.is_empty():
@@ -3114,13 +3129,22 @@ func _step_coop_macro_sc2(pid: int, cfg: Dictionary, difficulty: String, mine: A
 	var howitzer_count := int(counts.get("howitzer", 0)) + int(counts.get("howitzer_emplaced", 0))
 	var kestrel_count := int(counts.get("kestrel_interceptor", 0))
 	var research_site := "field_armory" if coop_cmd_active and cid == "marshal_vale" else "workshop"
+	var split_research := CoopCommanders.uses_vale_research_tracks(SimEngine, pid)
+	var infantry_count := int(counts.get("rifleman", 0)) + int(counts.get("breacher", 0)) + int(counts.get("torchguard", 0))
 	for u in mine:
 		if not bool(u.is_structure) or float(u.build_progress) < 1.0 or u.production_queue.size() >= 2:
 			continue
 		var budget_crystal := int(p.crystal) - expansion_reserve
 		free_supply = int(p.supply_cap) - int(p.supply_used)
 		if u.unit_type == research_site and u.production_queue.is_empty():
-			if howitzer_count >= 2 and budget_crystal >= 200 and int(p.aether) >= 100 and (int(p.upgrades.get("weapons", 0)) < 3 or int(p.upgrades.get("armor", 0)) < 3):
+			if split_research:
+				if infantry_count >= 6:
+					var ability := _coop_group_research(pid, u, ["infantry_weapons", "infantry_armor"], budget_crystal)
+					if not ability.is_empty():
+						_coop_dispatch_human_order(pid, cfg, [u.tag], ability)
+						if cfg.has("pending_order"):
+							return
+			elif howitzer_count >= 2 and budget_crystal >= 200 and int(p.aether) >= 100 and (int(p.upgrades.get("weapons", 0)) < 3 or int(p.upgrades.get("armor", 0)) < 3):
 				var upg_cmd := "research_weapons" if int(p.upgrades.get("weapons", 0)) <= int(p.upgrades.get("armor", 0)) else "research_armor"
 				var ures: Dictionary = _coop_dispatch_human_order(pid, cfg, [u.tag], upg_cmd)
 				if cfg.has("pending_order"):
@@ -3141,6 +3165,21 @@ func _step_coop_macro_sc2(pid: int, cfg: Dictionary, difficulty: String, mine: A
 				_coop_dispatch_human_order(pid, cfg, [u.tag], "research_vale_afterburners")
 				if cfg.has("pending_order"):
 					return
+			elif split_research:
+				var vehicles := howitzer_count + int(counts.get("rail_skimmer", 0))
+				var ships := kestrel_count + int(counts.get("night_harrier", 0)) + int(counts.get("dreadnought", 0))
+				var choices := []
+				if vehicles > 0:
+					choices.append("vehicle_weapons")
+				if ships > 0:
+					choices.append("ship_weapons")
+				if not choices.is_empty():
+					choices.append("vehicle_plating")
+					var ability := _coop_group_research(pid, u, choices, budget_crystal)
+					if not ability.is_empty():
+						_coop_dispatch_human_order(pid, cfg, [u.tag], ability)
+						if cfg.has("pending_order"):
+							return
 		elif str(u.unit_type) == "airframe_hangar" and u.production_queue.is_empty():
 			if coop_cmd_active and cid == "marshal_vale" and prestige == 3 and int(counts.get("dreadnought", 0)) < 3 and free_supply >= 6 and budget_crystal >= 400 and int(p.aether) >= 210:
 				_coop_dispatch_human_order(pid, cfg, [u.tag], "train_dreadnought")

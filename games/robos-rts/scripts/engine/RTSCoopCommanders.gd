@@ -544,6 +544,9 @@ static func seat_prestige(sim, owner_id: int) -> int:
 static func has_commander(sim, owner_id: int, commander_id: String) -> bool:
 	return seat_commander_id(sim, owner_id) == commander_id
 
+static func uses_vale_research_tracks(sim, owner_id: int) -> bool:
+	return sim.match_state.get("vale_separate_research_tracks", false) and has_commander(sim, owner_id, "marshal_vale")
+
 static func any_allied_commander(sim, commander_id: String) -> int:
 	if not is_active(sim):
 		return 0
@@ -963,6 +966,8 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 		if unit_type == "field_armory":
 			var armory := base_def.duplicate()
 			armory["campaign_only"] = false
+			if uses_vale_research_tracks(sim, owner_id):
+				armory["abilities"] = ["research_infantry_weapons", "research_infantry_armor"]
 			return armory
 		if unit_type == "muster_hall":
 			var hall := base_def.duplicate()
@@ -972,8 +977,6 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 			return hall
 		if unit_type in ["workshop", "airframe_hangar", "vehicle_armory"]:
 			var rebel_raider := seat_prestige(sim, owner_id) == 3
-			if unit_type == "vehicle_armory" and not rebel_raider:
-				return base_def
 			var structure := base_def.duplicate(true)
 			if unit_type == "workshop":
 				structure["trains"] = ["howitzer", "rail_skimmer", "sentinel_mine", "cinder_runner"]
@@ -1002,6 +1005,9 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 						structure.abilities.append(training)
 				if rebel_raider:
 					structure["blurb"] = "Builds Kestrel Interceptors, Night Harriers, Dreadnoughts, and Rampart Transports."
+			elif unit_type == "vehicle_armory" and uses_vale_research_tracks(sim, owner_id):
+				structure["abilities"] = ["research_vehicle_weapons", "research_ship_weapons", "research_vehicle_plating"]
+				structure["blurb"] = "Researches vehicle and ship weapons, shared plating, Afterburners, and Advanced Optics."
 			if rebel_raider:
 				structure["requires"] = []
 				structure.erase("requires_any")

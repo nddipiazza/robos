@@ -122,8 +122,11 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 	_check(not sim.issue_command([modules[0].tag], abilities[1]).ok, "The Hall's module cannot run Workshop research")
 	var armory: Dictionary = sim.units.values().filter(func(unit): return unit.owner == 1 and unit.unit_type == "field_armory").front()
 	battle.selected_tags.assign([armory.tag])
-	for ability in ["research_weapons", "research_armor"]:
-		_check(not _find_button(battle, ability).is_empty(), "The Field Armory still offers global weapons and armor")
+	for ability in ["research_infantry_weapons", "research_infantry_armor"]:
+		_check(not _find_button(battle, ability).is_empty(), "The Field Armory offers " + ability)
+	for ability in ["research_weapons", "research_armor", "research_vehicle_weapons", "research_vehicle_plating", "research_ship_weapons"]:
+		_check(_find_button(battle, ability).is_empty() and not sim.issue_command([armory.tag], ability).ok,
+			"The Field Armory cannot start " + ability)
 	sim.step_ticks(100 * sim.TICK_RATE)
 	_check(sim.players[1].surge_efficiency and sim.players[1].upgrades.get("infernal_catalyst") == 1,
 		"The Hall and Workshop upgrades complete")
@@ -145,6 +148,15 @@ func _test_vehicle_armory_upgrades(sim: Node, battle: Node, base: Vector2) -> vo
 	var vehicle_armory: Dictionary = sim.spawn_unit("vehicle_armory", 1, base + Vector2(0, -15))
 	var vehicle: Dictionary = sim.spawn_unit("rail_skimmer", 1, base + Vector2(0, -22))
 	var aircraft: Dictionary = sim.spawn_unit("kestrel_interceptor", 1, base + Vector2(2, -22))
+	var infantry: Dictionary = sim.spawn_unit("torchguard", 1, base + Vector2(0, -26))
+	var tank: Dictionary = sim.spawn_unit("howitzer_emplaced", 1, base + Vector2(2, -26))
+	var landed_fighter: Dictionary = sim.spawn_unit("kestrel_assault", 1, base + Vector2(4, -26))
+	var allied_vehicle: Dictionary = sim.spawn_unit("rail_skimmer", 2, base + Vector2(6, -26))
+	_check(sim.unit_upgrade_level(infantry, "weapons") == 3 and sim.unit_upgrade_level(infantry, "armor") == 3
+		and sim.unit_upgrade_level(vehicle, "weapons") == 0 and sim.unit_upgrade_level(aircraft, "armor") == 0,
+		"Completed infantry research affects infantry and leaves vehicles and ships unchanged")
+	sim.players[1].crystal = 3000
+	sim.players[1].aether = 3000
 	var speed: float = sim.effective_move_speed(vehicle)
 	var vehicle_range: float = sim.weapon_range_against(vehicle)
 	var aircraft_range: float = sim.weapon_range_against(aircraft)
@@ -171,11 +183,49 @@ func _test_vehicle_armory_upgrades(sim: Node, battle: Node, base: Vector2) -> vo
 	_check(is_equal_approx(sim.weapon_range_against(newcomer), vehicle_range + 1.5),
 		"Vehicles produced after Advanced Optics inherit the range bonus")
 
+	var tracks := ["vehicle_weapons", "ship_weapons", "vehicle_plating"]
+	_check(not sim.issue_command([vehicle_armory.tag], "research_infantry_armor").ok,
+		"The Vehicle Armory cannot start infantry armor research")
+	for level in range(1, 4):
+		for i in tracks.size():
+			var upgrade: String = tracks[i]
+			var ability_id := "research_" + upgrade
+			var button := _find_button(battle, ability_id)
+			_check(not button.is_empty() and button.get("blocked") == "" and button.cost.level == level
+				and button.rect.position == battle.CARD_ORIGIN + Vector2(i, 0) * (battle.CARD_BTN + battle.CARD_GAP),
+				"The Vehicle Armory shows %s level %d in the first row" % [upgrade, level])
+			if button.is_empty():
+				return
+			battle._trigger_card_button(button)
+			var job: Dictionary = vehicle_armory.production_queue.front() if not vehicle_armory.production_queue.is_empty() else {}
+			if not _check_research_job(job, upgrade, level):
+				return
+			job.progress = job.total_time
+			sim.step_ticks(1)
+			_check(sim.players[1].upgrades.get(upgrade) == level, "%s level %d completes" % [upgrade, level])
+			if upgrade == "vehicle_weapons":
+				_check(sim.unit_upgrade_level(vehicle, "weapons") == level and sim.unit_upgrade_level(tank, "weapons") == level
+					and sim.unit_upgrade_level(aircraft, "weapons") == level - 1, "Vehicle weapons affect ground vehicles in both modes")
+			if upgrade == "ship_weapons":
+				_check(sim.unit_upgrade_level(aircraft, "weapons") == level and sim.unit_upgrade_level(landed_fighter, "weapons") == level
+					and sim.unit_upgrade_level(vehicle, "armor") == level - 1, "Ship weapons apply in flight and assault mode")
+			if upgrade == "vehicle_plating":
+				_check(sim.unit_upgrade_level(vehicle, "armor") == level and sim.unit_upgrade_level(aircraft, "armor") == level
+					and sim.unit_upgrade_level(infantry, "armor") == 3 and sim.unit_upgrade_level(allied_vehicle, "armor") == 0,
+					"Shared plating improves owned vehicles and aircraft independently from infantry armor")
+			if level == 3:
+				_check(_find_button(battle, ability_id).is_empty(), "%s disappears after the final level" % upgrade)
+
+func _check_research_job(job: Dictionary, upgrade: String, level: int) -> bool:
+	var queued: bool = job.get("upgrade") == upgrade and job.get("level") == level
+	_check(queued, "The Vehicle Armory queues %s level %d" % [upgrade, level])
+	return queued
+
 func _test_higher_upgrade_requirements(sim: Node, battle: Node, field_armory: Dictionary) -> void:
 	battle.selected_tags.assign([field_armory.tag])
 	sim.players[1].crystal = 2000
 	sim.players[1].aether = 2000
-	var upgrades := ["weapons", "armor"]
+	var upgrades := ["infantry_weapons", "infantry_armor"]
 	var base: Vector2 = field_armory.pos
 	sim.spawn_unit("vehicle_armory", 2, base + Vector2(0, 14))
 	for level in range(1, 4):
