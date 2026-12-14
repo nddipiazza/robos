@@ -90,10 +90,26 @@ func _run() -> void:
 	sim.step_ticks(2 * sim.TICK_RATE)
 	check(int(mono_sw.tag) in (sim.match_state.revealed_monoliths as Array) and (sim.match_state.revealed_monoliths as Array).size() == 1, "Approaching within 15 tiles reveals that Rift Monolith on the minimap.")
 	check(sim.canticle_storms.is_empty(), "Rift Monolith stays passive above 50% HP.")
+	var storm_center: Vector2 = mono_sw.pos - Vector2(13.0, 0.0)
+	scout.pos = mono_sw.pos + Vector2(6.0, 0.0)
+	scout.hold_fire = true
+	var squad_tags: Array[int] = []
+	var offsets := [Vector2(-4, 0), Vector2(4, 0), Vector2(0, -3), Vector2(0, 3)]
+	for i in offsets.size():
+		var soldier: Dictionary = sim.spawn_unit("kestrel_interceptor", 1 + i % 2, storm_center + offsets[i])
+		soldier.hold_fire = true
+		squad_tags.append(soldier.tag)
 	mono_sw.hp = 2400.0
 	sim.step_ticks(3 * sim.TICK_RATE)
-	check(not sim.canticle_storms.is_empty(), "Damaging a Rift Monolith below 50% HP triggers defensive Psionic Storms around its pocket.")
+	var storms: Array = sim.canticle_storms
+	check(storms.size() == 1 and storms[0].source.tag == mono_sw.tag
+		and storms[0].pos.is_equal_approx(storm_center), "The wounded Rift Monolith centers its storm on the clustered squads from both players.")
+	check(not storms.is_empty() and scout.pos.distance_to(storms[0].pos) > sim.canticle_storm_radius(), "The isolated scout is outside the storm.")
 	sim.units.erase(scout.tag)
+	for tag in squad_tags:
+		sim.units.erase(tag)
+	sim.step_ticks(6 * sim.TICK_RATE)
+	check(sim.canticle_storms.is_empty(), "The Monolith holds its next storm while no player units are in range.")
 	mono_sw.hp = 6000.0
 
 	temple.max_hp = 500000.0

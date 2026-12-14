@@ -25,6 +25,7 @@ const RAIDERS := 3
 const MISSION_DURATION := 1560.0
 const MONOLITH_REVEAL_TIME := 540.0
 const MONOLITH_REVEAL_DIST := 37.5
+const MONOLITH_STORM_RANGE := 23.0
 const LANE_ROCK_BREAK_SECONDS := 4
 const MAIN_RAMP_ROCK_IDS := ["sw_west_lane_rock", "sw_east_lane_rock"]
 const BORER_WARNING_SECONDS := 4
@@ -406,6 +407,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"expansion_vent_rocks": expansion_vent_rocks,
 		"harrier_orbital_entry": bool(scenario.get("harrier_orbital_entry", true)),
 		"vale_full_starting_cooldowns": bool(scenario.get("vale_full_starting_cooldowns", true)),
+		"monolith_cluster_storms": bool(scenario.get("monolith_cluster_storms", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
 		"borer_blasts": [],
@@ -1034,8 +1036,10 @@ func _step_monolith_and_boss_abilities(sim) -> void:
 		var ready_at := float(mono.get("coop_storm_ready", 0.0))
 		if sim.sim_time < ready_at:
 			continue
+		var target_pt := _monolith_storm_target(sim, mono.pos) if sim.match_state.get("monolith_cluster_storms", true) else _legacy_monolith_storm_target(sim, mono.pos)
+		if not target_pt.is_finite():
+			continue
 		mono["coop_storm_ready"] = sim.sim_time + 4.5
-		var target_pt := _pick_storm_point_near(sim, mono.pos, 23.0)
 		sim.canticle_storms.append({"pos": target_pt, "source": mono, "ends": sim.tick + int(4.0 * sim.TICK_RATE)})
 		sim.ability_triggered.emit(mono, "canticle_storm", target_pt)
 
@@ -1130,7 +1134,61 @@ func _borer_blast_target(sim, boss: Dictionary, temple: Dictionary) -> Dictionar
 			best_distance = distance
 	return best
 
-func _pick_storm_point_near(sim, center: Vector2, radius: float) -> Vector2:
+func _monolith_storm_target(sim, origin: Vector2) -> Vector2:
+	var points := PackedVector2Array()
+	for unit in sim.query_units_in_radius(origin, MONOLITH_STORM_RANGE):
+		if int(unit.owner) in [1, 2] and not unit.is_structure and unit.hp > 0.0 and not unit.get("nonblocking", false) \
+				and origin.distance_squared_to(unit.pos) <= MONOLITH_STORM_RANGE ** 2:
+			points.append(unit.pos)
+
+	var radius_sq: float = sim.canticle_storm_radius() ** 2
+	var best := Vector2.INF
+	var best_hits := 0
+	var best_distance := INF
+	for anchor in points:
+		# Units up to a storm diameter apart can share the same storm.
+		var total := Vector2.ZERO
+		var members := 0
+		var anchor_hits := 0
+		for point in points:
+			var dist_sq := anchor.distance_squared_to(point)
+			if dist_sq <= radius_sq * 4.0:
+				total += point
+				members += 1
+				if dist_sq <= radius_sq:
+					anchor_hits += 1
+		var center := total / float(members)
+		var hits := 0
+		for point in points:
+			if center.distance_squared_to(point) <= radius_sq:
+				hits += 1
+		# A sparse or curved group can have an empty middle.
+		if anchor_hits > hits:
+			center = anchor
+			hits = anchor_hits
+		var distance := origin.distance_squared_to(center)
+		if hits > best_hits or (hits == best_hits and distance < best_distance):
+			best = center
+			best_hits = hits
+			best_distance = distance
+	if best_hits == 0:
+		return best
+
+	# Center the chosen footprint on the units it hits if they still fit.
+	var covered := PackedVector2Array()
+	var total := Vector2.ZERO
+	for point in points:
+		if best.distance_squared_to(point) <= radius_sq:
+			covered.append(point)
+			total += point
+	var center := total / float(covered.size())
+	for point in covered:
+		if center.distance_squared_to(point) > radius_sq:
+			return best
+	return center
+
+func _legacy_monolith_storm_target(sim, center: Vector2) -> Vector2:
+	var radius := MONOLITH_STORM_RANGE
 	var near := _nearest_player_unit(sim, center, radius, true)
 	if not near.is_empty() and rng.randf() < 0.70:
 		return near.pos + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5))

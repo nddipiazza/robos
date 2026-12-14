@@ -196,6 +196,7 @@ func sync_recording_metadata() -> void:
 		setup["auto_target_expansion_rocks"] = bool(SimEngine.match_state.get("auto_target_expansion_rocks", false))
 		setup["expansion_vent_rocks"] = bool(SimEngine.match_state.get("expansion_vent_rocks", false))
 		setup["harrier_orbital_entry"] = bool(SimEngine.match_state.get("harrier_orbital_entry", false))
+		setup["monolith_cluster_storms"] = bool(SimEngine.match_state.get("monolith_cluster_storms", false))
 		setup["borer_storm_blasts"] = bool(SimEngine.match_state.get("borer_storm_blasts", false))
 		setup["borer_air_targetable"] = bool(SimEngine.match_state.get("borer_air_targetable", false))
 		var diff_label: String = ("Brutal+ %d" % intensity) if intensity > 0 else diff.capitalize()
@@ -776,6 +777,7 @@ func _reload_playback_scenario() -> Dictionary:
 			mdata["auto_target_expansion_rocks"] = bool(setup.get("auto_target_expansion_rocks", false))
 			mdata["expansion_vent_rocks"] = bool(setup.get("expansion_vent_rocks", false))
 			mdata["harrier_orbital_entry"] = bool(setup.get("harrier_orbital_entry", false))
+			mdata["monolith_cluster_storms"] = bool(setup.get("monolith_cluster_storms", false))
 			mdata["borer_storm_blasts"] = bool(setup.get("borer_storm_blasts", false))
 			mdata["borer_air_targetable"] = bool(setup.get("borer_air_targetable", false))
 			if setup.has("coop_commanders") and setup["coop_commanders"] is Dictionary:
