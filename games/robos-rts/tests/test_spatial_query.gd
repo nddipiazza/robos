@@ -10,7 +10,8 @@ func _run() -> void:
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 1024
 	for tag in range(160):
-		sim.units[tag] = {"tag": tag, "owner": tag % 3 + 1, "pos": Vector2(rng.randf_range(0, 256), rng.randf_range(0, 256)), "radius": rng.randf_range(0.5, 8.0)}
+		sim.units[tag] = {"tag": tag, "owner": tag % 3 + 1, "unit_type": "rifleman",
+			"pos": Vector2(rng.randf_range(0, 256), rng.randf_range(0, 256)), "radius": rng.randf_range(0.5, 8.0)}
 	sim._rebuild_spatial_grid()
 	var failures: Array = []
 	for i in range(250):

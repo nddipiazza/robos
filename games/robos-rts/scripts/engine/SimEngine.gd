@@ -9669,9 +9669,11 @@ func flagship_cloaks(unit: Dictionary) -> bool:
 		and unit.pos.distance_squared_to(flagship.pos) <= LadderRules.FLAGSHIP_CLOAK_RADIUS ** 2)
 
 func _time_warp_covers(unit: Dictionary) -> bool:
-	return time_warps.any(func(zone):
-		return (zone.owner != unit.owner and tick >= int(zone.activates) and tick < int(zone.ends)
-			and unit.pos.distance_squared_to(zone.pos) <= float(zone.get("radius", LadderRules.TIME_WARP_RADIUS)) ** 2))
+	for zone in time_warps:
+		if zone.owner != unit.owner and tick >= int(zone.activates) and tick < int(zone.ends) \
+				and unit.pos.distance_squared_to(zone.pos) <= float(zone.get("radius", LadderRules.TIME_WARP_RADIUS)) ** 2:
+			return true
+	return false
 
 func _apply_flagship_secondary_targets(flagship: Dictionary, primary: Dictionary, weapon: Dictionary) -> void:
 	var range_limit := weapon_range_against(flagship, primary)

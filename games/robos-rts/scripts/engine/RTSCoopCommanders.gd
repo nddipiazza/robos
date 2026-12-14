@@ -955,7 +955,8 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 		var bunker := base_def.duplicate()
 		bunker["campaign_only"] = false
 		return bunker
-	if not is_active(sim):
+	# Ordinary troops use their base definitions. Only structures, the Pioneer, and Vaelis can have overrides.
+	if (not base_def.get("is_structure", false) and unit_type != "pioneer" and unit_type != "matriarch_vaelis") or not is_active(sim):
 		return base_def
 	var cid := seat_commander_id(sim, owner_id)
 	if cid == "marshal_vale":
@@ -1188,21 +1189,26 @@ static func _find_drop_pod_landing(sim, dest: Vector2, unit: Dictionary) -> Vect
 # ---------------------------------------------------------------------------
 
 static func attack_speed_multiplier(sim, unit: Dictionary) -> float:
-	if not is_active(sim):
-		return 1.0
 	var owner_id := int(unit.get("owner", 0))
-	if owner_id not in [1, 2] or bool(unit.get("is_structure", false)):
+	if owner_id not in [1, 2] or bool(unit.get("is_structure", false)) or not is_active(sim):
 		return 1.0
+	var seats: Dictionary = sim.match_state.commander_runtime.seats
+	var seat_one: Dictionary = seats.get("1", {})
+	var seat_two: Dictionary = seats.get("2", {})
+	var commander_one: String = str(seat_one.get("commander_id", ""))
+	var commander_two: String = str(seat_two.get("commander_id", ""))
+	var commander := commander_one if owner_id == 1 else commander_two
 	var mult := 1.0
 
-	# 1. Frontier Munitions (Marshal Vale Allied Global Passive): +15% AS to both allied commanders!
-	if any_allied_commander(sim, "marshal_vale") > 0 and not bool(unit.get("is_worker", false)):
+	# Frontier Munitions boosts both commanders' non-worker units.
+	if (commander_one == "marshal_vale" or commander_two == "marshal_vale") and not bool(unit.get("is_worker", false)):
 		mult *= 1.15
 
-	# 2. Virulent Living Ground (Matriarch Vaelis Allied Global Passive): +30% AS (+60% on P1) on living ground!
-	var vaelis_seat := any_allied_commander(sim, "matriarch_vaelis")
-	if vaelis_seat > 0 and float(unit.get("flight_height", 0.0)) <= 0.0 and sim.has_living_ground(unit.pos):
-		var creep_bonus := 0.60 if seat_prestige(sim, vaelis_seat) == 1 else 0.30
+	# Virulent Living Ground is stronger with Vaelis's first prestige.
+	if (commander_one == "matriarch_vaelis" or commander_two == "matriarch_vaelis") \
+			and float(unit.get("flight_height", 0.0)) <= 0.0 and sim.has_living_ground(unit.pos):
+		var vaelis: Dictionary = seat_one if commander_one == "matriarch_vaelis" else seat_two
+		var creep_bonus := 0.60 if int(vaelis.get("prestige", 0)) == 1 else 0.30
 		mult *= (1.0 + creep_bonus)
 
 	# 3. Drop-Pod Haste / Warp-In Haste
@@ -1210,14 +1216,14 @@ static func attack_speed_multiplier(sim, unit: Dictionary) -> float:
 		mult *= (1.0 + float(unit.get("coop_haste_bonus", 0.0)))
 
 	# 4. Marshal Vale Mastery 3B (Mech AS) & P2 Afterburners AS
-	if has_commander(sim, owner_id, "marshal_vale"):
+	if commander == "marshal_vale":
 		if (unit.get("attributes", []) as Array).has("Mechanical"):
 			mult *= (1.0 + 0.01 * float(mastery_points(sim, owner_id, 2, 1)))
 		if int(unit.get("afterburners_until", 0)) > sim.tick and seat_prestige(sim, owner_id) == 2:
 			mult *= 2.0
 
 	# 5. Matriarch Vaelis Fury stacks, Mastery 3B, Skitterling Adrenal & Bile Crawler Frenzy
-	if has_commander(sim, owner_id, "matriarch_vaelis"):
+	if commander == "matriarch_vaelis":
 		var utype := str(unit.get("unit_type", ""))
 		if utype == "matriarch_vaelis":
 			var stacks: int = int(unit.get("vaelis_fury_stacks", 0)) if int(unit.get("vaelis_fury_until", 0)) > sim.tick else 0
