@@ -435,6 +435,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
 		"side_borer_sites": bool(scenario.get("side_borer_sites", true)),
 		"timed_raider_research": bool(scenario.get("timed_raider_research", true)),
+		"coop_keep_cooling_target": bool(scenario.get("coop_keep_cooling_target", true)),
 		"borer_blasts": [],
 		"enemy_faction": str(archetype.faction),
 		"enemy_archetype": str(archetype.name),

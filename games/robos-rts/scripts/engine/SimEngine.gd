@@ -6815,7 +6815,9 @@ func weapon_range_against(unit: Dictionary, target: Dictionary = {}) -> float:
 			if not gun.is_empty() and (target.is_empty() or _weapon_can_hit(gun, target)):
 				occupied_range = maxf(occupied_range, _bunker_weapon_range(unit, gun))
 		return occupied_range
-	var weapon := _active_weapon(unit, target)
+	return _effective_weapon_range(unit, _active_weapon(unit, target))
+
+func _effective_weapon_range(unit: Dictionary, weapon: Dictionary) -> float:
 	var reach := float(weapon.get("range", 0.0))
 	if reach > 0.0 and is_coop():
 		reach += CoopCommanders.vale_optics_range_bonus(self, unit)
@@ -6972,26 +6974,13 @@ func _acquire_automatic_target(unit: Dictionary, range_only: bool, order: Dictio
 		return {}
 
 	var state := unit if order.is_empty() else order
-	if tick < int(state.get("_auto_target_scan_tick", 0)):
-		var target: Dictionary = units.get(state.get("_auto_target_tag", 0), {})
-		if target.is_empty() or target.hp <= 0.0 or not is_hostile_contact(unit.owner, target) \
-				or not can_attack(unit, target) or not can_see_unit(unit.owner, target):
-			return {}
-		var distance := _edge_distance(unit, target)
-		var weapon := _active_weapon(unit, target)
-		if distance < float(weapon.get("min_range", 0.0)):
-			return {}
-		var reach := weapon_range_against(unit, target)
-		if distance <= reach:
-			return target
-		if range_only:
-			return {}
-		var scan_radius := maxf(reach, float(unit.sight_range)) + 2.5
-		if guard_post.is_finite():
-			scan_radius = maxf(scan_radius, GUARD_ACQUISITION_RADIUS)
-		if unit.pos.distance_squared_to(target.pos) > (scan_radius + float(target.radius)) ** 2:
-			return {}
-		return target if _auto_pursuit_allowed(unit, target, reach, scan_radius, guard_post, pursuits, blocked) else {}
+	var scan_due := tick >= int(state.get("_auto_target_scan_tick", 0))
+	var cooling: bool = unit.weapon_cooldown > 0.0 and match_state.get("coop_keep_cooling_target", false)
+	if not scan_due or cooling:
+		var cached: Dictionary = units.get(state.get("_auto_target_tag", 0), {})
+		var valid := _cached_automatic_target(unit, cached, range_only or scan_due, guard_post, pursuits, blocked)
+		if not scan_due or not valid.is_empty():
+			return valid
 
 	var target := _find_best_attack_target(unit, range_only, pursuits, {}, blocked, guard_post)
 	state["_auto_target_tag"] = target.get("tag", 0)
@@ -6999,6 +6988,28 @@ func _acquire_automatic_target(unit: Dictionary, range_only: bool, order: Dictio
 	# across tick phases so a whole army does not rescan on the same frame.
 	state["_auto_target_scan_tick"] = tick + 1 + posmod(int(unit.tag) - tick - 1, COOP_TARGET_SCAN_TICKS)
 	return target
+
+func _cached_automatic_target(unit: Dictionary, target: Dictionary, range_only: bool, guard_post: Vector2,
+		pursuits: Dictionary, blocked: Dictionary) -> Dictionary:
+	if target.is_empty() or target.hp <= 0.0 or not is_hostile_contact(unit.owner, target):
+		return {}
+	var weapon := _active_weapon(unit, target)
+	if not _can_hit_with_weapon(unit, weapon, target) or not can_see_unit(unit.owner, target):
+		return {}
+	var distance := _edge_distance(unit, target)
+	if distance < float(weapon.get("min_range", 0.0)):
+		return {}
+	var reach := _effective_weapon_range(unit, weapon)
+	if distance <= reach:
+		return target
+	if range_only:
+		return {}
+	var scan_radius := maxf(reach, float(unit.sight_range)) + 2.5
+	if guard_post.is_finite():
+		scan_radius = maxf(scan_radius, GUARD_ACQUISITION_RADIUS)
+	if unit.pos.distance_squared_to(target.pos) > (scan_radius + float(target.radius)) ** 2:
+		return {}
+	return target if _auto_pursuit_allowed(unit, target, reach, scan_radius, guard_post, pursuits, blocked) else {}
 
 func _auto_pursuit_allowed(unit: Dictionary, target: Dictionary, reach: float, scan_radius: float,
 		guard_post: Vector2, pursuits: Dictionary, blocked_pursuits: Dictionary) -> bool:
@@ -7026,11 +7037,12 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 	var wpn: Dictionary = _active_weapon(u) if garrison_weapon.is_empty() else garrison_weapon
 	if wpn.is_empty():
 		return {}
-	var wpn_range := weapon_range_against(u) if garrison_weapon.is_empty() else float(wpn.get("range", 5.0))
+	var wpn_range: float
 	var air_weapon: Dictionary = {}
 	if not garrison_weapon.is_empty():
 		wpn_range = _bunker_weapon_range(u, wpn)
 	else:
+		wpn_range = weapon_range_against(u) if ladder_rules and u.unit_type == "field_bunker" else _effective_weapon_range(u, wpn)
 		air_weapon = definition.get("air_weapon", {})
 	var air_range := float(air_weapon.get("range", 0.0))
 	if air_range > 0.0 and is_coop():

@@ -43,6 +43,7 @@ func _run() -> void:
 	for batch in army_batches:
 		if batch.multimesh.visible_instance_count != 80:
 			failures.append("Missing army instances")
+	_test_weapon_effect_reuse(sim, world, failures)
 	_test_swarm_batches(sim, world, failures)
 	_test_production_dock(sim, world, failures)
 	_test_campaign_pickups(sim, world, failures)
@@ -58,6 +59,22 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 	quit(0 if failures.is_empty() else 1)
+
+func _test_weapon_effect_reuse(sim: Node, world: Node3D, failures: Array) -> void:
+	var was_paused: bool = sim.paused
+	sim.paused = false
+	var start := Vector3(120, 5, 120)
+	world._spawn_weapon_streak(start, start + Vector3.RIGHT * 5.0, Color.RED, 0.08, 0.12)
+	var old_streak: MeshInstance3D = world.active_fx.back().node
+	world._update_fx(0.2)
+	if not world.active_fx.is_empty() or old_streak.visible:
+		failures.append("An expired tracer stayed visible or counted against the effects budget")
+	world._spawn_burst(start, Color.BLUE, 0.2, 0.2, 1.5, Vector3.ZERO, true)
+	var burst: MeshInstance3D = world.active_fx.back().node
+	if burst != old_streak or not burst.visible or burst.material_override.albedo_color != Color.BLUE:
+		failures.append("A recycled tracer did not take on the new burst's color and visibility")
+	world._on_paused_step()
+	sim.paused = was_paused
 
 func _test_expansion_vent_cover(sim: Node, world: Node3D, failures: Array) -> void:
 	var path := "res://scenarios/lantern-vault-ravine.jsonld"

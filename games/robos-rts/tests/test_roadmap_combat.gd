@@ -127,3 +127,16 @@ func _test_dense_coop_targeting() -> void:
 	sim.step_ticks(sim.COOP_TARGET_SCAN_TICKS)
 	_check(automatic.attack_target_tag == foe.tag,
 		"Automatic acquisition reacts to a new enemy within one scan interval")
+
+	var closer: Dictionary = sim.spawn_unit("rifleman", 3, automatic.pos + Vector2(3, 0))
+	closer.target_priority = 1000
+	sim._rebuild_spatial_grid()
+	sim._refresh_vision()
+	automatic["_auto_target_tag"] = foe.tag
+	automatic["_auto_target_scan_tick"] = sim.tick
+	automatic.weapon_cooldown = 0.25
+	_check(sim._acquire_automatic_target(automatic, true, {}).get("tag") == foe.tag,
+		"A cooling weapon keeps tracking its valid in-range target")
+	automatic.weapon_cooldown = 0.0
+	_check(sim._acquire_automatic_target(automatic, true, {}).get("tag") == closer.tag,
+		"A ready weapon can acquire a higher-priority target on schedule")

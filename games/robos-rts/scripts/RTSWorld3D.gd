@@ -100,6 +100,7 @@ var _burst_mesh: SphereMesh
 var _projectile_mesh: SphereMesh
 var _glaive_mesh: TorusMesh
 var _streak_mesh := BoxMesh.new()
+var _pooled_weapon_effects: Array[MeshInstance3D] = []
 var fog_texture: ImageTexture
 var _fog_quad: MeshInstance3D
 var _fog_material: ShaderMaterial
@@ -506,6 +507,7 @@ func _rebuild_static_3d_map() -> void:
 	build_blueprints.clear()
 	landing_orders.clear()
 	active_fx.clear()
+	_pooled_weapon_effects.clear()
 	_firebomb_nodes.clear()
 	_borer_projectile_nodes.clear()
 	_borer_motions.clear()
@@ -1384,6 +1386,10 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	_viewing_player = local_player
 	_sync_building_memory(local_player)
 
+	var focus := get_focus()
+	var view_reach := cam_height * 1.5 + 12.0
+	var view_reach_squared := view_reach * view_reach
+
 	# Resources
 	var capped_vents: Array[Vector2] = []
 	for u_chk in SimEngine.units.values():
@@ -1403,7 +1409,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 				rn.scale = Vector3(1.0, 0.45 + 0.55 * frac, 1.0)
 		else:
 			rn.visible = not SimEngine.units.has(r.get("covering_rock_tag", 0))
-			if not rn.visible:
+			if not rn.visible or focus.distance_squared_to(r_pos) > view_reach_squared:
 				continue
 			var is_capped := false
 			for cv in capped_vents:
@@ -1455,9 +1461,6 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	var planned_sites: Dictionary = {}
 	_mineral_contact_glints.clear()
 	# Keep a camera margin for edge shadows, and defer building distant models.
-	var focus := get_focus()
-	var view_reach := cam_height * 1.5 + 12.0
-	var view_reach_squared := view_reach * view_reach
 	for u_tag in SimEngine.units:
 		var u: Dictionary = SimEngine.units[u_tag]
 		if local_player > 0 and u.owner == local_player and u.is_worker:
@@ -2495,30 +2498,52 @@ func _fx_mat(col: Color) -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
+func _take_weapon_effect(mesh: Mesh, color: Color, additive: bool = false) -> MeshInstance3D:
+	var node: MeshInstance3D
+	if _pooled_weapon_effects.is_empty():
+		node = MeshInstance3D.new()
+		node.material_override = _fx_mat(Color.WHITE)
+		fx_root.add_child(node)
+	else:
+		node = _pooled_weapon_effects.pop_back()
+	var material := node.material_override as StandardMaterial3D
+	material.albedo_color = color
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additive else BaseMaterial3D.BLEND_MODE_MIX
+	node.mesh = mesh
+	node.show()
+	return node
+
+func _retire_fx(effect: Dictionary) -> void:
+	var node: Node3D = effect.node
+	if not is_instance_valid(node):
+		return
+	if effect.kind in ["burst", "beam"]:
+		node.hide()
+		_pooled_weapon_effects.append(node)
+	else:
+		node.queue_free()
+
 func _spawn_burst(
 	pos: Vector3, col: Color, radius: float, ttl: float,
 	grow: float = 2.6, drift: Vector3 = Vector3.ZERO, additive: bool = false
 ) -> void:
 	if active_fx.size() >= MAX_ACTIVE_FX:
 		return
-	var mi := MeshInstance3D.new()
 	if _burst_mesh == null:
 		_burst_mesh = SphereMesh.new()
 		_burst_mesh.radius = 1.0
 		_burst_mesh.height = 2.0
 		_burst_mesh.radial_segments = 10
 		_burst_mesh.rings = 5
-	mi.mesh = _burst_mesh
+	var mi := _take_weapon_effect(_burst_mesh, col, additive)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.rotation = Vector3.ZERO
 	mi.scale = Vector3.ONE * radius
-	var m := _fx_mat(col)
-	if additive:
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mi.material_override = m
 	mi.position = pos
-	fx_root.add_child(mi)
 	# While paused (scripted captures) the effect is held still, so begin it part-way through.
 	var start_ttl := ttl * (0.55 if SimEngine.paused else 1.0)
-	active_fx.append({"node": mi, "mat": m, "ttl": start_ttl, "max": ttl, "kind": "burst", "col": col, "grow": grow, "base_scale": radius, "origin": pos, "drift": drift})
+	active_fx.append({"node": mi, "mat": mi.material_override, "ttl": start_ttl, "max": ttl, "kind": "burst",
+		"col": col, "grow": grow, "base_scale": radius, "origin": pos, "drift": drift})
 
 func _spawn_scorch(pos: Vector3, radius: float) -> void:
 	if active_fx.size() >= MAX_ACTIVE_FX:
@@ -2547,8 +2572,7 @@ func _on_paused_step() -> void:
 	_mineral_spark_emit_at.clear()
 	for i in range(active_fx.size() - 1, -1, -1):
 		if active_fx[i]["kind"] != "scorch":
-			if is_instance_valid(active_fx[i]["node"]):
-				active_fx[i]["node"].queue_free()
+			_retire_fx(active_fx[i])
 			active_fx.remove_at(i)
 
 func _update_fx(delta: float) -> void:
@@ -2561,8 +2585,7 @@ func _update_fx(delta: float) -> void:
 		if not (SimEngine.paused and fx["kind"] != "scorch"):
 			fx["ttl"] -= delta
 		if fx["ttl"] <= 0.0 or not is_instance_valid(fx["node"]):
-			if is_instance_valid(fx["node"]):
-				fx["node"].queue_free()
+			_retire_fx(fx)
 			active_fx.remove_at(i)
 			if fx.kind == "projectile" and fx.ttl <= 0.0 and float(fx.impact) > 0.0:
 				_spawn_burst(fx.end, fx.col, fx.impact, 0.17, 2.0)
@@ -2823,16 +2846,12 @@ func _spawn_weapon_streak(p1: Vector3, p2: Vector3, col: Color, width: float, du
 	var distance := p1.distance_to(p2)
 	if distance < 0.2 or active_fx.size() >= MAX_ACTIVE_FX:
 		return
-	var beam := MeshInstance3D.new()
-	beam.mesh = _streak_mesh
+	var beam := _take_weapon_effect(_streak_mesh, col)
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := _fx_mat(col)
-	beam.material_override = m
-	fx_root.add_child(beam)
 	var up := Vector3.RIGHT if absf((p2 - p1).y) / distance > 0.999 else Vector3.UP
 	beam.look_at_from_position((p1 + p2) * 0.5, p2, up)
 	beam.scale = Vector3(width, width, distance)
-	active_fx.append({"node": beam, "mat": m, "ttl": duration, "max": duration, "kind": "beam", "col": col})
+	active_fx.append({"node": beam, "mat": beam.material_override, "ttl": duration, "max": duration, "kind": "beam", "col": col})
 
 func _spawn_attack_projectile(
 	start: Vector3, end: Vector3, col: Color, radius: float, kind: String, impact: float, travel_time: float = 0.0
