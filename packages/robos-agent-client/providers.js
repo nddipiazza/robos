@@ -1,6 +1,6 @@
 'use strict';
 // RobOS agent provider catalog behind <robos-agent-selector>: Codex, AGY (Antigravity),
-// Claude Code and GitHub Copilot. Each entry reports whether the CLI is installed and
+// Claude Code and GitHub Copilot, plus the Model router (./model-router), which picks among them. Each entry reports whether the CLI is installed and
 // signed in, and which models it offers. Nothing here starts a model.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{execFileSync}=require('node:child_process');
 const agySecretScript=`import dbus,sys
@@ -95,7 +95,7 @@ function configuredModel(id){
  return '';
 }
 async function options({refresh=false}={}){
- return Promise.all(IDS.map(async id=>{
+ const list=await Promise.all(IDS.map(async id=>{
   const item={id,label:LABELS[id],available:true,model:'',models:[]};
   try{const bin=binary(id);if(!path.isAbsolute(bin)||!fs.existsSync(bin))throw Error('Provider executable is missing.');authentication(id);
    item.model=configuredModel(id);
@@ -104,5 +104,8 @@ async function options({refresh=false}={}){
    if(id==='copilot'&&item.model&&!item.models.some(m=>m.id===item.model))item.model='';
   }catch(error){require('../robos-lib/auth-notifications').reportAgent(id,error.message);item.available=false;item.error=error.message;}return item;
  }));
+ // The Model router comes last so the selector's default stays the first signed-in CLI.
+ try{list.push(require('./model-router').option(list));}catch{}
+ return list;
 }
 module.exports={IDS,LABELS,binary,authentication,models,options,parseCopilotModels};

@@ -13,8 +13,8 @@ description: "How model routing cuts AI token spend: the routing patterns, what 
 Model routing means sending each piece of AI work to the cheapest model that can do it well, and paying for a bigger model only when the work needs one. This page explains the patterns, what the AI vendors ship today, what the research says actually saves tokens, why RobOS thinks the router should be open source and owned by you, and how to measure the savings on your own work.
 {: .fs-6 }
 
-{: .important }
-Status, December 2026: RobOS does not ship a **Model router** option yet. Today each RobOS app starts the agent CLI you chose, with that CLI's model. The design for an open router is in [The RobOS Model router](#the-robos-model-router-design) below, and [What RobOS does today](#what-robos-does-today) lists what you can already use.
+{: .note }
+RobOS ships a **Model router**. Pick it as the AI agent in Task Implementer, or set it active in RobOS Agents for quick requests. It sends each request to a small model first, escalates to a larger model when an attempt fails, and records every attempt so you can check the savings. See [Use the RobOS Model router](#use-the-robos-model-router).
 
 <details open markdown="block">
   <summary>On this page</summary>
@@ -29,7 +29,7 @@ Status, December 2026: RobOS does not ship a **Model router** option yet. Today 
 - **Routing is now mainstream.** GitHub Copilot ships Auto and Copilot Fusion, Anthropic ships an advisor tool, and open-source routers such as vLLM Semantic Router and RouteLLM exist. This is a well-studied space, not a new idea.
 - **The model roster matters more than the router.** A 2026 study of six commercial routers found none beat a random choice between two well-chosen models at the same cost. Pick a good cheap model and a good strong model first, then make the router clever.
 - **Parallel agents are not automatically cheaper.** Anthropic measured multi-agent systems at about 15 times the tokens of a chat. Many small workers save money only when each gets a narrow job and a cheap check.
-- **Whoever sells the tokens should not be the only one grading how many you needed.** Vendor routers are real and do save money, but their model pool, judge and measurements sit inside the company that bills you per token. An open router lets you read the policy, mix vendors and local models, and check the savings yourself.
+- **Whoever sells the tokens should not be the only one grading how many you needed.** Vendor routers are real and do save money, but their model pool, judge and measurements sit inside the company that bills you per token. The RobOS Model router keeps the policy in a file you can read, mixes agents from different vendors, and records every attempt on your machine so you can check the savings yourself.
 
 ## Why routing saves tokens
 
@@ -124,12 +124,12 @@ An open router changes who holds each dial:
 | | Vendor router | Open router run by you |
 |:---|:---|:---|
 | Routing policy | Inside the service, changes without notice | A file in your repository you can read and review |
-| Model pool | Models the vendor resells | Any API you have a key for, plus local models at no token cost |
+| Model pool | Models the vendor resells | Any agent CLI you are signed in to, from any vendor, and local models where that CLI supports them |
 | Judge | The vendor's model | Your tests, linters and schema checks first, a model only when needed |
 | Logs | The vendor's usage page | Every call, model and token count on your machine |
 | Proof of savings | The vendor's benchmark | Your tasks, against a random two-model baseline |
 
-RobOS is open source and run as a community project, so it has no tokens to sell. That is the point of putting the router there.
+RobOS is open source and run as a community project, so it has no tokens to sell. That is the point of putting the router there, and the [RobOS Model router](#use-the-robos-model-router) holds each of those dials on your side of the table.
 
 ## The extreme case: many small models, a medium model when needed
 
@@ -145,54 +145,84 @@ When this works: the job splits into independent pieces that each have a cheap c
 
 This combines Anthropic's advisor strategy (cheap models do the work, a strong model advises at decision points) with NVIDIA's argument that small models should be the default and large models the exception. What RobOS adds is the written-down context, the KGraph, that lets a small model work on a narrow piece without reading everything.
 
-## What RobOS does today
+## Use the RobOS Model router
 
-| Part | Status |
+The Model router is an entry in the AI agent list, next to Codex, AGY, Claude Code and GitHub Copilot. It is not a model and it does not resell anything: it starts the agent CLIs you already signed in to, with the model its policy picks, and it keeps its records on your machine. The source is [`packages/robos-agent-client/model-router.js`](https://github.com/nddipiazza/robos/blob/main/packages/robos-agent-client/model-router.js).
+
+### Where you can pick it
+
+| Where | How |
 |:---|:---|
-| Choose the agent CLI per app (Codex, Antigravity, Claude Code, Copilot) | Built. See [Agent tiers]({{ site.baseurl }}{% link agent-tiers.md %}#how-tasks-reach-an-agent-cli). |
-| Use the CLI's own routing | Works today. Pick Copilot and choose Auto or Copilot Fusion in Copilot, or run Claude Code with `/advisor` or a subagent `model`. RobOS passes the work through unchanged. |
-| Local models for one-shot requests | Built. API mode can use Ollama; see [AI agents and API mode]({{ site.baseurl }}{% link ai-providers.md %}). |
-| Tier 1, 2 and 3 model settings | Settings exist, but no app reads them. See [Agent tiers]({{ site.baseurl }}{% link agent-tiers.md %}). |
-| A RobOS **Model router** that picks the model per step | Not built. Design below. |
-| A per-call token and cost ledger | Not built. |
+| [Task Implementer]({{ '/task-implementer/' | relative_url }}), and other apps with the AI agent and Model fields (Audio Player, Movie Player, Party Game, Personality) | Choose **Model router** under **AI agent**. The **Model** field becomes the assignment: **Routing policy** (the default), **Always small**, **Always large**, or **Random small or large**. |
+| Quick requests: generate buttons, the **?** quick-ask, the Knowledge Graph AI Co-Pilot, RobOS Voice | Open **RobOS Agents**, select **Model router**, and click **Set as Active**. |
+| Command line | `node packages/robos-agent-client/model-router.js policy` prints the policy in effect, `init` writes a starter policy file, and `report` prints the ledger summary. |
 
-## The RobOS Model router (design)
+Dev Central and PR Review CI recovery still start their own fixed agents and do not offer it.
 
-{: .note }
-This section is a design proposal for discussion. None of it is implemented, and names may change.
+![RobOS Agents showing the Model router page: the small tier is claude haiku, the large tier claude sonnet, and a table compares cost per passing task for the policy and random assignments]({{ '/assets/images/screenshots/model-router-agents-manager.png' | relative_url }})
+{: .robos-zoomable-img }
 
-**Where it appears.** A **Model router** entry in the shared agent selector, next to Codex, Claude Code and Copilot, so Task Implementer, Dev Central and the one-shot features can pick it like any other agent.
+*The Model router page in RobOS Agents, with a sample ledger. Look at the roster, chosen from the signed-in Claude Code, and the table at the bottom: the policy row passed both of its tasks for $0.14 each, one after escalating, while the random baseline passed one of two.*
 
-**What it reads.** A policy file in the repository, reviewed like code. A first version would hold a two-model roster, because the evidence says a good pair gets most of the benefit:
+### How it decides
 
-```yaml
-# .robos/model-router.yaml (sketch)
-roster:
-  small: { provider: ollama, model: qwen-coder }   # local, no API tokens
-  large: { provider: anthropic, model: claude-sonnet-5-5 }
-advisor: { provider: anthropic, model: claude-opus-5-5, max_calls_per_task: 3 }
-routes:
-  commit-message: small
-  kgraph-node:    small        # SHACL validation is the judge
-  implement-task: small
-escalate:
-  on: [tests-failed, shacl-failed, build-failed]
-  after_attempts: 2
-  to: large
-baseline:
-  random_pair_shadow: 0.1      # replay 10% of tasks on a random roster choice
+1. **Pick the tier.** Each request is one of three kinds: a quick request (`one-shot`), a plan, or an implementation. By default plans go to the large tier and the rest to the small tier. A prompt that mentions hard topics such as "architecture", "race condition" or "migration plan", or one over 12,000 characters, goes straight to the large tier. The app already knows what kind of work it is asking for, so there is no extra model call to classify the prompt.
+2. **Run the attempt** on that tier's agent and model. The task text and RobOS's prompt security scan are the same as for any other agent.
+3. **Check it.** An attempt fails when the agent reports an error, exits with an error code, or returns no answer. For implementation runs you can add a `verify` command, such as `npm test`; if it fails, so does the attempt.
+4. **Escalate once.** A failed small attempt is retried on the large tier, with a note that tells the stronger model what failed and that the working tree may hold partial changes. The **Always small**, **Always large** and **Random** assignments never escalate, so they work as fixed baselines.
+5. **Record it.** Every attempt is written to `~/.config/robos/model-router-ledger.jsonl` with the tier, agent, model, whether it passed, how long it took and, when the CLI reports them (Claude Code and Codex), input, output and cached tokens and the cost.
+
+### The roster and the policy file
+
+With no policy file, the router builds a two-model roster from the agents you are signed in to, preferring Claude Code (Haiku small, Sonnet large), then GitHub Copilot, Codex and AGY, and picking a small and a large model from each one's model list. To change anything, click **Create policy file** in RobOS Agents, or run `model-router.js init`, and edit `~/.config/robos/model-router.json`:
+
+```json
+{
+  "roster": {
+    "small": { "agent": "claude", "model": "haiku" },
+    "large": { "agent": "copilot", "model": "claude-sonnet-4.5" }
+  },
+  "advisor": { "model": "opus" },
+  "routes": { "one-shot": "small", "plan": "large", "implement": "small" },
+  "hard": { "tier": "large", "minPromptChars": 12000, "keywords": ["architecture", "race condition"] },
+  "escalate": { "to": "large", "maxAttempts": 2 },
+  "verify": "npm test",
+  "assignment": "policy"
+}
 ```
 
-**How it decides.** The app already knows what kind of work it is asking for, so the first router uses fixed tiers by task kind, not a prompt classifier. Escalation is driven by RobOS's own checks (tests, build, SHACL), not by a model judging a model. The advisor is optional and capped.
+- **roster:** the two tiers can use different agents, so the small tier can be one vendor and the large tier another. `agent` is `claude`, `copilot`, `codex` or `agy`; `model` is any model that CLI accepts, or empty for its default; `effort` is optional.
+- **advisor:** optional. On Claude Code tiers it passes `--advisor <model>`, so the cheaper model can ask a stronger one at decision points (see [Claude Code and the Claude API](#claude-code-and-the-claude-api)). Claude Code refuses pairings where the advisor ranks below the main model, and the attempt then fails.
+- **verify:** a shell command run in the task's working directory after each implementation attempt. It runs with your permissions, like the agent itself.
+- **assignment:** the default for runs that do not set one; `random` makes every run a baseline run.
 
-**What it records.** Every call's model, input, output and cached tokens, cost, and whether the result passed its checks, written locally. The report compares cost per passing task with the shadow baseline, so the router has to earn its keep.
+A repository can override any of these with `.robos/model-router.json` in its root, for example to set its own `verify` command. Read a repository's file before you run the router in it, because its `verify` command runs on your machine.
+
+### Read the savings
+
+The **Cost per passing task** table on the Model router page, and `model-router.js report`, group the ledger by assignment and count a task's attempts together. With the same sample ledger:
+
+```text
+assignment  tasks  passed  pass rate  escalated  input tok  output tok  cached tok  cost USD  USD per passing task  avg s
+policy      2      2       100%       1          133000     9800        0           0.2800    0.1400                0.0
+random      2      1       50%        0          88000      6500        0           0.2200    0.2200                0.0
+```
+
+Run some tasks with **Routing policy** and some with **Random small or large**, then compare the two rows. If the policy is not cheaper per passing task than the random baseline, change the roster before you change the rules. Cost is shown only where every attempt reported one; GitHub Copilot and AGY runs record pass or fail and time, but not tokens.
+
+### Limits
+
+- Two tiers. There is no fan-out of many parallel workers yet; the router runs one attempt at a time.
+- An escalated attempt starts a fresh agent session, so the large model re-reads the context the small one already read. That is the cache cost described under [What the evidence says](#what-the-evidence-says-and-what-it-doesnt).
+- The routing rules are keywords and prompt length. They are simple on purpose, and the random baseline is there to tell you when they are not good enough.
+- The Tier 1, 2 and 3 fields in RobOS Preferences are separate and still unused; the policy file is where the router's models are set. See [Agent tiers]({{ site.baseurl }}{% link agent-tiers.md %}).
 
 ## Measure it yourself
 
 For a talk or an internal decision, measure on your own tasks instead of quoting vendor numbers.
 
 1. **Pick 20 to 50 real tasks with a pass/fail check,** such as closed issues with tests, or KGraph nodes with SHACL shapes. Freeze the repository state for each.
-2. **Run each task under several arms:** the frontier model alone, the small model alone, a random 50/50 choice between the two, fixed tiers, a cascade (small, escalate on test failure), small plus advisor, and a vendor router such as Copilot Fusion at Standard and Max.
+2. **Run each task under several arms:** the frontier model alone, the small model alone, a random 50/50 choice between the two, a cascade (small, escalate on test failure), small plus advisor, and a vendor router such as Copilot Fusion at Standard and Max. The RobOS Model router runs the first five from its Model field and policy (Always large, Always small, Random, Routing policy with a `verify` command, and Routing policy with an `advisor`) and logs them all to one ledger.
 3. **Record for every run:** pass or fail, input, output and cached tokens, cost at list prices, wall-clock time, and how often each arm escalated.
 4. **Report cost per passing task,** not cost per task. A cheap arm that fails half the time is not cheap.
 5. **Compare every router to the random pair.** If a router does not beat it, the roster is doing the work.
@@ -201,7 +231,7 @@ For a talk or an internal decision, measure on your own tasks instead of quoting
 
 ## Related
 
-- [Agent tiers]({{ site.baseurl }}{% link agent-tiers.md %}): the tier settings and how tasks reach an agent CLI today.
+- [Agent tiers]({{ site.baseurl }}{% link agent-tiers.md %}): the tier settings and how tasks reach an agent CLI.
 - [AI agents and API mode]({{ site.baseurl }}{% link ai-providers.md %}): the CLIs RobOS runs and the optional API mode with local models.
 - [The Skill Commons]({{ '/future/' | relative_url }}): the longer-term idea of reusing verified pieces so small local models can do the assembling.
 

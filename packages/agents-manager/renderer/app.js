@@ -11,6 +11,7 @@ var PROVIDER_ICONS = {
   'codex': `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="12" y1="2" x2="12" y2="22"/></svg>`,
   'antigravity': `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 16 8-16"/><line x1="6.5" y1="11" x2="17.5" y2="11"/></svg>`,
 };
+PROVIDER_ICONS['model-router'] = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 12h4l6-5.5M11 12l6 5.5"/></svg>`;
 window.PROVIDER_ICONS = PROVIDER_ICONS;
 
 let selectedSession = null;     // currently open session object
@@ -415,7 +416,7 @@ async function selectProvider(id) {
   else if (id === 'claude-code') sessions = await window.agents.claudeSessions();
   else if (id === 'codex') sessions = await window.agents.codexSessions();
   renderSessionsList(sessions);
-  if (id === 'antigravity') await showProviderSettings(id);
+  if (id === 'antigravity' || id === 'model-router') await showProviderSettings(id);
 }
 
 // ── GitHub Copilot Detail ───────────────────────────────────────────────────
@@ -2415,6 +2416,76 @@ async function showProviderSettings(id) {
   else if (id === 'claude-code') await renderClaudeDetail(provider);
   else if (id === 'codex') await renderCodexDetail(provider);
   else if (id === 'antigravity') await renderAntigravityDetail(provider);
+  else if (id === 'model-router') await renderModelRouterDetail(provider);
+}
+
+// ── Model router Detail ─────────────────────────────────────────────────────
+
+function routerTier(t) {
+  return t ? `${esc(t.agent)}${t.model ? ' · ' + esc(t.model) : ' · its default model'}` : 'not set';
+}
+
+async function renderModelRouterDetail(provider) {
+  const detail = document.getElementById('provider-detail');
+  const isActive = activeProviderId === 'model-router';
+  const info = await window.agents.modelRouterInfo();
+  const p = info.policy || {};
+  const rows = info.report || [];
+  const money = v => v == null ? 'n/a' : '$' + Number(v).toFixed(4);
+  detail.innerHTML = `
+    <div class="detail-scroll">
+      <div class="detail-header">
+        <div class="detail-title-row">
+          <span class="detail-icon">${PROVIDER_ICONS['model-router']}</span>
+          <h2>Model router</h2>
+          ${isActive ? '<span class="active-badge">ACTIVE PROVIDER</span>' : `<button class="btn btn-primary btn-sm" id="btn-set-active">Set as Active</button>`}
+        </div>
+        <p class="detail-sub">Sends each request to the small model first and escalates to the large model when an attempt fails. Pick it as the AI agent in Task Implementer, or set it active for quick requests.</p>
+      </div>
+
+      <div class="detail-section">
+        <h3 class="section-title">Roster</h3>
+        ${info.error ? `<p class="detail-sub" id="router-error">${esc(info.error)}</p>` : `
+        <div class="info-grid" id="router-roster">
+          <span class="info-label">Small tier</span><span class="info-value mono">${routerTier(p.roster?.small)}</span>
+          <span class="info-label">Large tier</span><span class="info-value mono">${routerTier(p.roster?.large)}</span>
+          <span class="info-label">Advisor</span><span class="info-value mono">${p.advisor?.model ? esc(p.advisor.model) + ' (Claude Code tiers)' : 'off'}</span>
+          <span class="info-label">Routes</span><span class="info-value mono">${esc(Object.entries(p.routes || {}).map(([k, v]) => k + ' → ' + v).join(', '))}</span>
+          <span class="info-label">Escalation</span><span class="info-value mono">to ${esc(p.escalate?.to || 'large')}, at most ${esc(String(p.escalate?.maxAttempts || 1))} attempts</span>
+          <span class="info-label">Verify command</span><span class="info-value mono">${esc(p.verify || 'none')}</span>
+          <span class="info-label">Roster from</span><span class="info-value">${esc(p.rosterSource || '')}</span>
+        </div>`}
+        <div class="info-grid" style="margin-top:8px">
+          <span class="info-label">Policy file</span><span class="info-value mono">${esc(info.policyFile)}${info.exists ? '' : ' (not created, using defaults)'}</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          ${info.exists ? '<button class="btn btn-sm" id="btn-router-open">Open policy file</button>' : '<button class="btn btn-sm" id="btn-router-init">Create policy file</button>'}
+          <button class="btn btn-sm" id="btn-router-refresh">Refresh</button>
+        </div>
+        <p class="detail-sub">A repository can override the policy with <code>.robos/model-router.json</code>.</p>
+      </div>
+
+      <div class="detail-section">
+        <h3 class="section-title">Cost per passing task</h3>
+        ${rows.length ? `<table class="router-report" id="router-report" style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px">
+          <thead><tr><th align="left">Assignment</th><th align="right">Tasks</th><th align="right">Pass rate</th><th align="right">Escalated</th><th align="right">Input tokens</th><th align="right">Output tokens</th><th align="right">Cost</th><th align="right">Per passing task</th></tr></thead>
+          <tbody>${rows.map(r => `<tr><td>${esc(r.assignment)}</td><td align="right">${r.tasks}</td><td align="right">${Math.round(r.passRate * 100)}%</td><td align="right">${r.escalated}</td><td align="right">${r.input}</td><td align="right">${r.output}</td><td align="right">${r.costKnownTasks === r.tasks ? money(r.costUsd) : 'partial'}</td><td align="right">${money(r.costPerPassingTask)}</td></tr>`).join('')}</tbody>
+        </table>` : '<p class="detail-sub" id="router-report-empty">No routed tasks yet. Every attempt is logged to the ledger, so this table fills in as you use the router.</p>'}
+        <p class="detail-sub">Ledger: <span class="mono">${esc(info.ledgerFile)}</span>. Compare the policy row with the random row before you trust the savings.</p>
+      </div>
+    </div>`;
+
+  if (!isActive) {
+    document.getElementById('btn-set-active').onclick = async () => {
+      await window.agents.setActiveProvider('model-router');
+      activeProviderId = 'model-router';
+      renderSidebar();
+      await renderModelRouterDetail(provider);
+    };
+  }
+  document.getElementById('btn-router-init')?.addEventListener('click', async () => { await window.agents.modelRouterInit(); await renderModelRouterDetail(provider); });
+  document.getElementById('btn-router-open')?.addEventListener('click', () => window.agents.modelRouterOpenPolicy());
+  document.getElementById('btn-router-refresh').onclick = () => renderModelRouterDetail(provider);
 }
 
 // ── Terminal launch ──────────────────────────────────────────────────────────

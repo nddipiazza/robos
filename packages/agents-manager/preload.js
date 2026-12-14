@@ -9,6 +9,11 @@ contextBridge.exposeInMainWorld('agents', {
   getActiveProvider:    ()     => ipcRenderer.invoke('get-active-provider'),
   setActiveProvider:    (id)   => ipcRenderer.invoke('set-active-provider', id),
 
+  // Model router
+  modelRouterInfo:       ()     => ipcRenderer.invoke('model-router-info'),
+  modelRouterInit:       ()     => ipcRenderer.invoke('model-router-init'),
+  modelRouterOpenPolicy: ()     => ipcRenderer.invoke('model-router-open-policy'),
+
   // GitHub Copilot
   copilotSessions:          ()    => ipcRenderer.invoke('copilot-sessions'),
   copilotDeleteSession:     (id)  => ipcRenderer.invoke('copilot-delete-session', id),

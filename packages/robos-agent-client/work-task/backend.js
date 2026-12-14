@@ -17,13 +17,14 @@ function providerBinary(name) {
  * backend: 'codex' | 'claude' | 'copilot' | 'agy' (the agents in <robos-agent-selector>)
  * mode:    'plan' (read-only) | 'implement' (edits files, runs commands)
  * options: model, effort (reasoning effort), bin (resolved executable), autoApprove (implement
- *          without per-tool approval, for runs nobody can answer prompts in)
+ *          without per-tool approval, for runs nobody can answer prompts in), advisor (Claude
+ *          Code only: a stronger model it consults at decision points, passed as --advisor)
  * format:  'jsonl' (one JSON event per line, read with decode()) or 'text' (plain output)
  */
-function invocation(backend,mode,prompt,{model='',effort='',bin='',autoApprove=false}={}) {
+function invocation(backend,mode,prompt,{model='',effort='',bin='',autoApprove=false,advisor=''}={}) {
   const plan=mode==='plan';
   if(backend==='codex')return {bin:bin||codexBinary(),format:'jsonl',args:['exec','--json','--sandbox',plan?'read-only':'workspace-write',...(mode==='implement'?['-c','sandbox_workspace_write.network_access=true']:[]),...(model?['--model',model]:[]),...(effort?['-c',`model_reasoning_effort="${effort}"`]:[]),'--',prompt]};
-  if(backend==='claude')return {bin:bin||providerBinary('claude'),format:'jsonl',args:['-p','--verbose','--output-format','stream-json',...(plan?['--permission-mode','plan']:autoApprove?['--dangerously-skip-permissions']:[]),...(model?['--model',model]:[]),'--',prompt]};
+  if(backend==='claude')return {bin:bin||providerBinary('claude'),format:'jsonl',args:['-p','--verbose','--output-format','stream-json',...(plan?['--permission-mode','plan']:autoApprove?['--dangerously-skip-permissions']:[]),...(model?['--model',model]:[]),...(advisor?['--advisor',advisor]:[]),'--',prompt]};
   // Copilot needs --allow-all-tools to run tools without a terminal; --deny-tool wins over it, which keeps plan read-only.
   if(backend==='copilot')return {bin:bin||providerBinary('copilot'),format:'text',args:[...(model?['--model',model]:[]),'-p',prompt,'--allow-all-tools',...(plan?['--deny-tool','write','--deny-tool','shell']:[])]};
   // AGY: --print takes the next token as the prompt, so it goes last. Plan runs in the default

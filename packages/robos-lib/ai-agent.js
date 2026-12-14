@@ -80,6 +80,30 @@ const PROVIDERS = [
 
 const PROVIDER_MAP = Object.fromEntries(PROVIDERS.map(p => [p.id, p]));
 
+// The Model router is not a CLI: it picks one of the CLIs above per request (see
+// robos-agent-client/model-router.js). It is kept out of PROVIDERS, which apps walk
+// as a list of CLIs to try in turn.
+const MODEL_ROUTER = { id: 'model-router', name: 'Model router' };
+
+function loadRouterOneShot() {
+  for (const p of [path.resolve(__dirname, '..', 'robos-agent-client', 'one-shot'), '/usr/local/share/robos/robos-agent-client/one-shot']) {
+    try { return require(p); } catch {}
+  }
+  return null;
+}
+
+async function askRouter(prompt, opts = {}) {
+  const oneShot = loadRouterOneShot();
+  if (!oneShot) return { ok: false, text: '', error: 'The Model router needs robos-agent-client, which is not installed.', via: 'router', provider: MODEL_ROUTER.id };
+  const res = await oneShot.ask({
+    provider: 'router',
+    prompt,
+    ...(opts.cliTimeoutMs || opts.timeoutMs ? { timeoutMs: opts.cliTimeoutMs || opts.timeoutMs } : {}),
+    ...(opts.cwd ? { cwd: opts.cwd, policyCwd: opts.cwd } : {}),
+  });
+  return { ...res, via: 'router', provider: MODEL_ROUTER.id, routedTo: res.agent ? { agent: res.agent, model: res.model, tier: res.tier } : undefined };
+}
+
 // ── Optional API mode (robos-llm) ─────────────────────────────────────────────
 
 let llm;
@@ -156,10 +180,10 @@ function getActiveProviderId() {
  */
 function listProviders() {
   const activeId   = getActiveProviderId();
-  const activeP    = PROVIDER_MAP[activeId] || PROVIDERS[0];
+  const activeP    = activeId === MODEL_ROUTER.id ? MODEL_ROUTER : (PROVIDER_MAP[activeId] || PROVIDERS[0]);
   const api        = apiMode();
   const activeName = api ? `${api.label} API, then ${activeP.name}` : activeP.name;
-  const providers  = PROVIDERS.filter(p => p.id !== activeId).map(({ id, name }) => ({ id, name }));
+  const providers  = [...PROVIDERS, MODEL_ROUTER].filter(p => p.id !== activeId).map(({ id, name }) => ({ id, name }));
   return { activeId, activeName, providers, api: api && { provider: api.provider, model: api.model, label: api.label } };
 }
 
@@ -244,7 +268,8 @@ function askCli(prompt, providerDef, opts = {}) {
  */
 async function ask(prompt, opts = {}) {
   const resolvedId = opts.providerId || getActiveProviderId();
-  const provider   = PROVIDER_MAP[resolvedId] || PROVIDER_MAP['github-copilot'];
+  const routed     = resolvedId === MODEL_ROUTER.id;
+  const provider   = routed ? MODEL_ROUTER : (PROVIDER_MAP[resolvedId] || PROVIDER_MAP['github-copilot']);
 
   // Every prompt passes the prompt security guard before it reaches a CLI or an API.
   const scan = guardPrompt(String(prompt || ''), opts.securityOptions);
@@ -266,8 +291,8 @@ async function ask(prompt, opts = {}) {
     notifyApiFallback(res, provider.name);
   }
 
-  const res = await askCli(prompt, provider, opts);
+  const res = routed ? await askRouter(prompt, opts) : await askCli(prompt, provider, opts);
   return apiFallback ? { ...res, apiFallback } : res;
 }
 
-module.exports = { listProviders, getActiveProviderId, ask, guardPrompt, resolveBin, PROVIDERS, PROVIDER_MAP };
+module.exports = { listProviders, getActiveProviderId, ask, guardPrompt, resolveBin, PROVIDERS, PROVIDER_MAP, MODEL_ROUTER };

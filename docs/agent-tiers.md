@@ -21,9 +21,7 @@ What the "Agent Tiers & Prompt Optimization" settings do today, how RobOS hands 
 </details>
 
 {: .important }
-Not built yet: automatic tier dispatch. RobOS has three settings called Tier 1, Tier 2 and Tier 3 model, but no app reads them. Nothing scores a task, picks a tier, escalates after a failure, or runs the agent in a RAM-disk sandbox. The parts that exist are the settings pane, two prompt helpers in the knowledge graph library, and the agent router described below.
-
-For why routing work to cheaper models saves tokens, what Copilot Fusion and the Claude advisor do today, and the design for an open RobOS model router, see [Model routing]({{ site.baseurl }}{% link model-routing.md %}).
+The Tier 1, Tier 2 and Tier 3 model settings are not read by any app. Automatic model choice and escalation are done by the [Model router]({{ site.baseurl }}{% link model-routing.md %}), which uses its own policy file. Nothing runs the agent in a RAM-disk sandbox. The parts that exist are the settings pane, two prompt helpers in the knowledge graph library, and the agent router described below.
 
 ## The Agent Tiers settings
 
@@ -99,14 +97,14 @@ The estimate for that prompt was 49 tokens before and 24 after. The example also
 
 ## How tasks reach an agent CLI
 
-RobOS starts the agent CLIs directly. There is no router in between, and nothing picks a tier. Each app decides which CLI to run:
+RobOS starts the agent CLIs directly. Each app decides which CLI to run, and where an app offers the **Model router** as its agent, the router picks the CLI and model per task (see [Model routing]({{ site.baseurl }}{% link model-routing.md %})):
 
 | Work | Agent | Model |
 |:---|:---|:---|
-| [Task Implementer]({{ '/task-implementer/' | relative_url }}) | Chosen in `<robos-agent-selector>`: `codex`, `agy`, `claude` or `copilot` | Chosen in the panel, or that CLI's default |
+| [Task Implementer]({{ '/task-implementer/' | relative_url }}) | Chosen in `<robos-agent-selector>`: `codex`, `agy`, `claude`, `copilot` or the Model router | Chosen in the panel, that CLI's default, or the router's policy |
 | [Dev Central]({{ '/dev-central/' | relative_url }}) work tasks | `codex` or `claude`, from `~/.config/robos/work-task-settings.json` (see below) | That CLI's configured model |
 | PR Review CI recovery | Codex, from the catalog in `robos-agent-client/providers.js` | Chosen in the panel |
-| One-shot requests: generate buttons, the text box quick-ask, the Knowledge Graph AI Co-Pilot, Import & Refine | `robos-lib/ai-agent`: the CLI set as active in RobOS Agents, or the optional API mode | The CLI's configured model, or the API model setting |
+| One-shot requests: generate buttons, the text box quick-ask, the Knowledge Graph AI Co-Pilot, Import & Refine | `robos-lib/ai-agent`: the CLI (or Model router) set as active in RobOS Agents, or the optional API mode | The CLI's configured model, or the API model setting |
 
 The last row is described in [AI agents and API mode]({{ site.baseurl }}{% link ai-providers.md %}). The agent runs as you, in the working directory the app passes. There is no sandbox.
 

@@ -152,10 +152,18 @@ ipcMain.handle('detect-providers', async () => {
     })(),
   ]);
 
+  let routerRes = { id: 'model-router', name: 'Model router', installed: true, authenticated: false, version: '', user: '' };
+  try {
+    const catalog = await require('../robos-agent-client/providers').options({ refresh: false });
+    const entry = catalog.find(p => p.id === 'router');
+    routerRes = { ...routerRes, authenticated: !!entry?.available, user: entry?.hint || entry?.error || '' };
+  } catch (e) { routerRes.user = e.message; }
+
   return [
     copilotRes,
     claudeRes,
     codexRes,
+    routerRes,
     {
       id: 'antigravity',
       name: 'Antigravity / Gemini CLI',
@@ -445,6 +453,37 @@ ipcMain.handle('set-active-provider', (_, providerId) => {
   try { config = JSON.parse(fs.readFileSync(AI_PROVIDER_CONFIG, 'utf8')); } catch {}
   config.activeProvider = providerId;
   fs.writeFileSync(AI_PROVIDER_CONFIG, JSON.stringify(config, null, 2));
+});
+
+// ── Model router ────────────────────────────────────────────────────────────
+
+ipcMain.handle('model-router-info', async () => {
+  const router = require('../robos-agent-client/model-router');
+  const tilde = f => f.startsWith(os.homedir() + path.sep) ? '~' + f.slice(os.homedir().length) : f;
+  const info = { policyFile: tilde(router.userPolicyFile()), ledgerFile: tilde(router.ledgerFile()), exists: fs.existsSync(router.userPolicyFile()) };
+  try {
+    const catalog = await require('../robos-agent-client/providers').options({ refresh: false });
+    info.policy = await router.resolvePolicy({ catalog });
+  } catch (e) { info.error = e.message; }
+  info.report = router.report();
+  return info;
+});
+
+ipcMain.handle('model-router-init', async () => {
+  const router = require('../robos-agent-client/model-router');
+  const file = router.userPolicyFile();
+  if (!fs.existsSync(file)) {
+    const catalog = await require('../robos-agent-client/providers').options({ refresh: false }).catch(() => []);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(router.starterPolicy(catalog), null, 2) + '\n');
+  }
+  return { ok: true, file };
+});
+
+ipcMain.handle('model-router-open-policy', async () => {
+  const file = require('../robos-agent-client/model-router').userPolicyFile();
+  const error = await shell.openPath(file);
+  return error ? { ok: false, error } : { ok: true };
 });
 
 ipcMain.handle('claude-fetch-models', async () => {
