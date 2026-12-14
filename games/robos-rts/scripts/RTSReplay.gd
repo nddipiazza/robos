@@ -151,6 +151,7 @@ func on_scenario_initialized(kind: String, source_data: Dictionary, extra_meta: 
 			"extra": extra_meta.duplicate(true),
 			"seed": SimEngine.rng_seed,
 			"rapid_fighter_switching": true,
+			"timed_howitzer_switching": true,
 			"nearest_rally_exit": true,
 			"construction_roof_landings": true,
 			"requires_hub_operations": true,
@@ -756,6 +757,7 @@ func _reload_playback_scenario() -> Dictionary:
 	SimEngine.replay_requires_hub_operations = bool(setup.get("requires_hub_operations", false))
 	SimEngine.replay_requires_armory_for_upgrades = bool(setup.get("requires_armory_for_upgrades", false))
 	SimEngine.replay_effective_vale_armory_upgrades = bool(setup.get("effective_vale_armory_upgrades", false))
+	SimEngine.replay_timed_howitzer_switching = bool(setup.get("timed_howitzer_switching", false))
 	var kind: String = str(setup.get("kind", playback_header.get("kind", "coop")))
 	var res: Dictionary = {"ok": false, "error": "Unsupported replay mode."}
 

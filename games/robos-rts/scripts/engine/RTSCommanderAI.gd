@@ -614,6 +614,8 @@ func _run_coop_howitzer_breach_escape(pid: int) -> void:
 				_evaluate_howitzer(gun, mortar, true)
 
 func _evaluate_howitzer(gun: Dictionary, mortar: Dictionary, defend: bool) -> void:
+	if gun.has("howitzer_transition"):
+		return
 	var deployed: bool = gun.unit_type == "howitzer_emplaced"
 	var mobile_weapon: Dictionary = RTSData.get_unit_def("howitzer").weapon
 	var minimum := float(mortar.min_range)

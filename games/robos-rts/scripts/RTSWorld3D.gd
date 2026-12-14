@@ -1651,7 +1651,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 				var rig: Dictionary = u_node.get_meta("siege_gun")
 				gun.transform = rig.rest * attack_pose
 				attack_pose = Transform3D.IDENTITY
-		var transforming_howitzer := _sync_howitzer_transform(u_node, u, u_tag, model_owner)
+		var transforming_howitzer := ut in ["howitzer", "howitzer_emplaced"] and _sync_howitzer_transform(u_node, u, u_tag, model_owner)
 		if ut == "matriarch_vaelis":
 			_sync_vaelis_state(u_node, u, u_tag, moving, elev)
 		elif ut == "vault_borer":
@@ -2255,7 +2255,12 @@ func _cache_unit_mesh_parts(model: Node3D, parts: Array, group: int, animated_bo
 		parts.append({"mesh": combined, "material": null, "shadow": GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "group": group})
 
 func _sync_howitzer_transform(u_node: Node3D, u: Dictionary, u_tag: int, model_owner: int) -> bool:
-	if not _howitzer_transforms.has(u_tag):
+	var transition: Dictionary = u.get("howitzer_transition", {})
+	var state: Dictionary = _howitzer_transforms.get(u_tag, {})
+	if not transition.is_empty() and state.get("start_tick", -1) != transition.start:
+		state = {"emplacing": u.unit_type == "howitzer", "start_tick": transition.start, "steam_done": false, "slam_done": false}
+		_howitzer_transforms[u_tag] = state
+	if state.is_empty():
 		var stale := u_node.get_node_or_null("HowitzerTransformRig") as Node3D
 		if stale:
 			stale.queue_free()
@@ -2264,9 +2269,12 @@ func _sync_howitzer_transform(u_node: Node3D, u: Dictionary, u_tag: int, model_o
 				sg_restore.visible = true
 		return false
 
-	var state: Dictionary = _howitzer_transforms[u_tag]
-	var progress := (anim_time - float(state.start)) / maxf(0.01, float(state.duration))
-	if progress >= 1.0 or str(u.get("unit_type", "")) not in ["howitzer", "howitzer_emplaced"]:
+	var progress := 1.0
+	if not transition.is_empty():
+		progress = clampf(inverse_lerp(float(transition.start), float(transition.finish), float(SimEngine.tick)), 0.0, 0.999)
+	elif not state.has("start_tick"):
+		progress = (anim_time - float(state.start)) / float(state.duration)
+	if progress >= 1.0:
 		var done_rig := u_node.get_node_or_null("HowitzerTransformRig") as Node3D
 		if done_rig:
 			done_rig.queue_free()
@@ -3167,6 +3175,8 @@ func _on_visual_ability(unit: Dictionary, ability: String, p: Vector2) -> void:
 		_render_harrier_impact(unit, p)
 		return
 	if ability in ["emplace", "mobilize", "mobile_mode"]:
+		if unit.has("howitzer_transition"):
+			return
 		var emplacing := ability == "emplace"
 		_howitzer_transforms[int(unit.tag)] = {
 			"emplacing": emplacing,

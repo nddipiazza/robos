@@ -1956,6 +1956,10 @@ func _draw_single(u: Dictionary) -> void:
 	if u.has("expires_tick"):
 		var label := "Flight time %.0fs" if u.unit_type == "farsight_wisp" else "Deployment ends in %.0fs"
 		status.append(label % ceilf(maxi(0, int(u.expires_tick) - SimEngine.tick) * SimEngine.TICK_DT))
+	if u.has("howitzer_transition"):
+		var action := "Packing up" if SimEngine.howitzer_mobilizing(u) else "Deploying"
+		var remaining := maxi(0, int(u.howitzer_transition.finish) - SimEngine.tick)
+		status.append("%s %.1fs" % [action, remaining * SimEngine.TICK_DT])
 	if u.has("fighter_mode_until"):
 		status.append("%s %.1fs" % ["Landing" if u.flight_height > 0.0 else "Taking off", maxf(0.0, (u.fighter_mode_until - SimEngine.tick) * SimEngine.TICK_DT)])
 	elif u.unit_type in ["kestrel_interceptor", "kestrel_assault"]:

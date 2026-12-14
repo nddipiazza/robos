@@ -1567,7 +1567,9 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool, screen: Vector2 = Vect
 	_issue_ground_move(own, wpos, queue)
 
 func _issue_ground_move(units: Array[Dictionary], point: Vector2, queue: bool) -> void:
-	var mobile := units.filter(func(unit): return not unit.is_structure and not unit.is_immobile).map(func(unit): return unit.tag)
+	var mobile := units.filter(func(unit):
+		return (not unit.is_structure and not unit.is_immobile) or SimEngine.howitzer_mobilizing(unit)
+	).map(func(unit): return unit.tag)
 	if not mobile.is_empty() and _issue_player_command(mobile, "move", point, 0, "", queue).ok:
 		_spawn_ground_order_marker(point, "move")
 
@@ -1995,6 +1997,9 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 		return ""
 	if int(pu.get(str(adef.id) + "_ready", 0)) > SimEngine.tick:
 		return "%s is recharging." % adef.name
+	if adef.id in ["emplace", "mobilize"] and pu.has("howitzer_transition"):
+		if not selected_owned().any(func(unit): return unit.unit_type == pu.unit_type and not unit.has("howitzer_transition")):
+			return "Howitzer is switching modes."
 	if adef.id == "cancel_construction":
 		return ""
 	if adef.id == "salvage":

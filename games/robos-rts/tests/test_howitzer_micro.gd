@@ -17,6 +17,7 @@ func _run() -> void:
 	_test_splash_and_dead_zone()
 	_test_hidden_threat()
 	_test_skirmish_deployment()
+	_test_weapon_lock_during_mode_switch()
 	print("Howitzer micro: ", "passed" if failures.is_empty() else str(failures))
 	quit(0 if failures.is_empty() else 1)
 
@@ -32,9 +33,9 @@ func _test_unsupported_rush() -> void:
 	sim.issue_command([threat.tag], "attack_target", gun.pos, gun.tag)
 	sim.step_ticks(8)
 	_check(sim._edge_distance(gun, threat) >= 5.0, "The rushing enemy is still outside the dead zone")
-	_check(gun.unit_type == "howitzer", "The unsupported gun mobilizes ahead of the breach")
-	_check(gun.attack_state == "idle" or gun.attack_target_tag == threat.tag, "The new mode does not inherit a mortar windup")
-	sim.step_ticks(30)
+	_check(sim.howitzer_mobilizing(gun), "The unsupported gun starts mobilizing ahead of the breach")
+	_check(gun.attack_state == "idle" and gun.attack_target_tag == 0, "Mobilizing cancels the mortar windup")
+	sim.step_ticks(sim.HOWITZER_TRANSITION_TICKS + 30)
 	_check(threat.hp < threat.max_hp, "The mobile gun answers the rush")
 	_check(gun.unit_type == "howitzer", "The redeploy cooldown keeps the gun mobile after the rush")
 
@@ -58,7 +59,7 @@ func _test_cover() -> void:
 		var attacker: Dictionary = sim.spawn_unit("skitterling", 2, Vector2(34, y))
 		sim.issue_command([attacker.tag], "attack_target", gun.pos, gun.tag)
 	sim.step_ticks(8)
-	_check(gun.unit_type == "howitzer", "Cover damage is shared across simultaneous breaches")
+	_check(sim.howitzer_mobilizing(gun), "Cover damage is shared across simultaneous breaches")
 
 func _test_retreat() -> void:
 	var gun := _reset()
@@ -68,7 +69,7 @@ func _test_retreat() -> void:
 		sim.issue_command([enemy.tag], "attack_target", gun.pos, gun.tag)
 	sim.step_ticks(8)
 	var order: Dictionary = gun.orders.front() if not gun.orders.is_empty() else {}
-	_check(gun.unit_type == "howitzer" and order.get("type") == "move" and order.target_pos.x < 30.0,
+	_check(sim.howitzer_mobilizing(gun) and order.get("type") == "move" and order.target_pos.x < 30.0,
 		"A badly outmatched Howitzer mobilizes along a route away from the attackers")
 
 func _test_splash_and_dead_zone() -> void:
@@ -113,7 +114,40 @@ func _test_skirmish_deployment() -> void:
 	var foe: Dictionary = sim.spawn_unit("rifleman", 2, Vector2(54, 30))
 	sim.issue_command([foe.tag], "hold_fire")
 	sim.step_ticks(16)
-	_check(gun.unit_type == "howitzer_emplaced", "Skirmish siege AI deploys when it sees a distant target")
+	_check(gun.has("howitzer_transition"), "Skirmish siege AI starts deploying when it sees a distant target")
+	sim.step_ticks(sim.HOWITZER_TRANSITION_TICKS)
+	_check(gun.unit_type == "howitzer_emplaced", "Skirmish siege AI completes deployment")
+
+func _test_weapon_lock_during_mode_switch() -> void:
+	sim.reset_state(42, 96, 64)
+	commander.configure_from_scenario([])
+	var gun: Dictionary = sim.spawn_unit("howitzer", 1, Vector2(30, 30))
+	var close: Dictionary = sim.spawn_unit("rifleman", 2, Vector2(34, 30))
+	var distant: Dictionary = sim.spawn_unit("rifleman", 2, Vector2(49, 30))
+	sim.issue_command([close.tag, distant.tag], "hold_fire")
+	sim.step_ticks(2)
+	_check(gun.attack_state == "windup", "The mobile gun is preparing a shot when deployment starts")
+	_check(sim.issue_command([gun.tag], "emplace").ok, "The gun starts deploying")
+	_check(not sim.issue_command([gun.tag], "emplace").ok, "Repeated toggles do not restart deployment")
+	var transition_ticks := int(sim.HOWITZER_TRANSITION_TICKS)
+	sim.step_ticks(transition_ticks - 1)
+	_check(gun.unit_type == "howitzer" and gun.is_immobile and gun.attack_state == "idle", "Deployment holds the gun still and cancels its shot")
+	_check(close.hp == close.max_hp and distant.hp == distant.max_hp, "Neither weapon can fire during deployment")
+	sim.step_ticks(1)
+	_check(gun.unit_type == "howitzer_emplaced", "Deployment finishes at the two-second mark")
+	sim.step_ticks(30)
+	_check(close.hp == close.max_hp and distant.hp < distant.max_hp, "The deployed gun fires outside its minimum range")
+
+	_check(sim.issue_command([gun.tag], "mobilize").ok, "The gun starts packing up")
+	_check(sim.issue_command([gun.tag], "attack_target", close.pos, close.tag).ok, "An attack order can wait for packing up")
+	gun.weapon_cooldown = 0.0
+	sim.step_ticks(transition_ticks - 1)
+	_check(gun.unit_type == "howitzer_emplaced" and gun.is_immobile and gun.attack_state == "idle", "The gun stays deployed and cannot fire while packing up")
+	_check(close.hp == close.max_hp, "The close target remains unharmed during the transition")
+	sim.step_ticks(1)
+	_check(gun.unit_type == "howitzer" and not gun.is_immobile, "Packing up finishes at the two-second mark")
+	sim.step_ticks(24)
+	_check(close.hp < close.max_hp, "The mobile gun executes the waiting attack order")
 
 func _check(ok: bool, description: String) -> void:
 	if not ok:

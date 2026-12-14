@@ -99,6 +99,7 @@ const TRANSPORT_PICKUP_RADIUS := 6.5
 const FIGHTER_TRANSITION_TICKS := TICK_RATE / 4
 const FIGHTER_SERVOS_TRANSITION_TICKS := TICK_RATE / 8
 const LEGACY_FIGHTER_TRANSITION_TICKS := 96
+const HOWITZER_TRANSITION_TICKS := 2 * TICK_RATE
 const MIASMA_COST := 50.0
 const MIASMA_RANGE := 17.0
 const MIASMA_RADIUS := 6.0
@@ -165,6 +166,7 @@ var replay_construction_roof_landings := false
 var replay_requires_hub_operations := false
 var replay_requires_armory_for_upgrades := false
 var replay_effective_vale_armory_upgrades := false
+var replay_timed_howitzer_switching := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
 var _loading_scenario: bool = false
@@ -4083,6 +4085,10 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 	if u.unit_type == "pursuit_fighter":
 		_step_pursuit_fighter(u, dt)
 		return
+	if u.has("howitzer_transition"):
+		if tick < int(u.howitzer_transition.finish):
+			return
+		_finish_howitzer_mode(u)
 	if u.has("vehicle_transition"):
 		if tick >= int(u.vehicle_transition.finish):
 			_finish_vehicle_mode(u)
@@ -6948,7 +6954,7 @@ func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary, shoot
 		return false
 	if shooter.is_empty():
 		shooter = attacker
-	if shooter.has("vortex_lock_state") or systems_jammed(shooter):
+	if shooter.has("howitzer_transition") or shooter.has("vortex_lock_state") or systems_jammed(shooter):
 		return false
 	var wpn := _active_weapon(shooter, primary_target) if committed_weapon.is_empty() else committed_weapon
 	if not _can_hit_with_weapon(shooter, wpn, primary_target):
@@ -8400,7 +8406,8 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			continue
 		if ctype == "patrol" and (u.is_immobile or u.is_structure or not target_pos.is_finite()):
 			continue
-		if ctype == "move" and bool(RTSData.get_unit_def(u.unit_type).get("is_immobile", false)):
+		if ctype == "move" and not howitzer_mobilizing(u) \
+				and (u.has("howitzer_transition") or bool(RTSData.get_unit_def(u.unit_type).get("is_immobile", false))):
 			continue
 		if ctype == "force_attack":
 			var friendly: Dictionary = units.get(target_tag, {})
@@ -8484,16 +8491,8 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 
 		elif ctype in ["emplace", "mobilize", "mobile_mode"]:
 			var emplacing: bool = ctype == "emplace"
-			if u.unit_type == ("howitzer" if emplacing else "howitzer_emplaced"):
-				_morph_unit_in_place(u, "howitzer_emplaced" if emplacing else "howitzer")
-				u.path.clear()
-				u.attack_state = "idle"
-				u.attack_target_tag = 0
-				u.attack_state_timer = 0.0
-				u["last_siege_toggle_tick"] = tick
-				if emplacing:
-					u["howitzer_contact_tick"] = tick
-				ability_triggered.emit(u, "emplace" if emplacing else "mobilize", u.pos)
+			if not u.has("howitzer_transition") and u.unit_type == ("howitzer" if emplacing else "howitzer_emplaced"):
+				_begin_howitzer_mode(u, emplacing)
 				accepted += 1
 			continue
 
@@ -10498,6 +10497,38 @@ func _morph_unit_in_place(u: Dictionary, new_type: String) -> void:
 	if u["is_structure"]:
 		nav_dirty = true
 
+func howitzer_mobilizing(unit: Dictionary) -> bool:
+	return unit.unit_type == "howitzer_emplaced" and unit.has("howitzer_transition")
+
+func _begin_howitzer_mode(unit: Dictionary, emplacing: bool) -> void:
+	if replay_playing and not replay_timed_howitzer_switching:
+		_morph_unit_in_place(unit, "howitzer_emplaced" if emplacing else "howitzer")
+	else:
+		unit["howitzer_transition"] = {"start": tick, "finish": tick + HOWITZER_TRANSITION_TICKS}
+		unit.orders.clear()
+		unit.is_immobile = true
+		unit.vel = Vector2.ZERO
+	unit.path.clear()
+	unit.attack_state = "idle"
+	unit.attack_target_tag = 0
+	unit.attack_state_timer = 0.0
+	unit["last_siege_toggle_tick"] = tick
+	if emplacing:
+		unit["howitzer_contact_tick"] = tick
+	ability_triggered.emit(unit, "emplace" if emplacing else "mobilize", unit.pos)
+
+func _finish_howitzer_mode(unit: Dictionary) -> void:
+	var form := "howitzer" if howitzer_mobilizing(unit) else "howitzer_emplaced"
+	var pending: Array = unit.orders
+	unit.orders = []
+	if unit.has("abilities"):
+		var previous: Array = unit_definition_for(unit.unit_type, unit.owner).get("abilities", [])
+		var extra: Array = unit.abilities.filter(func(id): return id not in previous)
+		unit["abilities"] = unit_definition_for(form, unit.owner).get("abilities", []) + extra
+	unit.erase("howitzer_transition")
+	_morph_unit_in_place(unit, form)
+	unit.orders = pending
+
 func vehicle_mode_block_reason(unit: Dictionary, ability: String) -> String:
 	var mode: Dictionary = LadderRules.VEHICLE_MODES.get(ability, {})
 	if not ladder_rules or mode.is_empty() or unit.unit_type != mode.source:
@@ -11962,6 +11993,8 @@ func get_observation(perspective_player: int = 0) -> Dictionary:
 			entry[timer] = int(u.silo_transition.finish) - tick
 		if int(u.get("silo_ready_tick", 0)) > tick:
 			entry["silo_cooldown_ticks"] = int(u.silo_ready_tick) - tick
+		if u.has("howitzer_transition") and (not limited or u.owner == perspective_player):
+			entry["howitzer_mode_ticks"] = maxi(0, int(u.howitzer_transition.finish) - tick)
 		if u.has("fighter_mode_until") and (not limited or u.owner == perspective_player):
 			entry["fighter_mode_ticks"] = maxi(0, int(u.fighter_mode_until) - tick)
 		if u.has("carapace_morph_until"):
