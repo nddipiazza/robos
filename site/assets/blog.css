@@ -77,6 +77,9 @@
 
 @media(max-width:760px){
   .blog-entry{padding:24px 20px}
+  .blog-table table{font-size:.77rem}
+  .blog-table th,.blog-table td{padding:7px 5px;white-space:normal}
+  .blog-table td span{display:inline-block;white-space:nowrap}
   .blog-fig-grid,.blog-fig-grid.three{grid-template-columns:1fr}
   .blog-stats{grid-template-columns:1fr 1fr}
   .blog-commits{margin-left:0;width:100%}
