@@ -80,13 +80,15 @@ og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
   <h2>Would a C++ backend help?</h2>
   <p>At full supply, order processing went from 13.1 to 11.2 ms per tick. Add about 7.7 ms for steering and those two jobs already exceed our 15.6 ms tick budget. I’d try moving target searches and crowd collision to C++ first. GDExtension lets Godot call that code while keeping the renderer, camera, and UI. Jolt took a similar route for physics. Starfall Command has its own crowd collision code, and that’s the code I’d measure. <a href="https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html">Godot’s C++ extension example</a> · <a href="https://github.com/godot-jolt/godot-jolt">Godot Jolt</a></p>
   <p>I’d pass a batch of unit positions and orders into C++ in one call per step. Calling across the boundary for every soldier would eat into the savings. I’d replay the same orders through both versions and compare the simulation checksums before trusting it in co-op.</p>
-  <p>In the next test I want ten seconds on the mission clock to take ten seconds at my desk, with both armies fighting at 200 supply. Then I want to pan across the battle, give orders, and see how close we can keep the slow frames to 16.7 ms.</p>
-
   <h2>Run the same test</h2>
   <p>Use a rendered Godot 4.3 window. Repeat with <code>20</code>, <code>130</code>, and <code>200</code>. The optional second argument is an absolute screenshot directory. Leave it out for timing runs. To compare against the baseline, copy the benchmark script into the same path in a checkout of the baseline commit and run it there too.</p>
   <div class="blog-log">cd games/robos-rts
 godot --disable-vsync --resolution 1920x1080 --rendering-method gl_compatibility \
       --script res://tests/e2e/coop_supply_benchmark.gd -- 200</div>
+
+  <h2 id="conclusion">Conclusion</h2>
+  <p>Yes, I think Godot 4 can make an RTS that feels as good as StarCraft II. Starfall Command still has a long way to go. At full supply the fight is running at 44% speed on a fast PC. The profile points to code we own, especially order processing and steering. I’d keep Godot and see how much time we can get back there.</p>
+  <p>The test I care about is the last wave of a real co-op mission. With both commanders at 200 supply, ten seconds on the mission clock should take ten seconds at my desk. I want to pan across the battle and give orders at a steady 60 FPS on a midrange PC. Once we can do that, I’d put the games side by side and hand a Co-op player the mouse.</p>
 </div>
 <div class="blog-links">
   <a href="{{ '/games/starfall-command/' | relative_url }}">Starfall Command →</a>
