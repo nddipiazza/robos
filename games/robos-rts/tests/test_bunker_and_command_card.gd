@@ -252,8 +252,16 @@ func _test_hub_power_rows() -> void:
 			var supply := _card_button("reinforce_supply")
 			_check(not sweep.is_empty() and not supply.is_empty() and sweep.rect.position.y == bottom_y and supply.rect.position.y == bottom_y,
 				"The completed upgrade unlocks both powers on the bottom row")
-			if grid:
-				_check(sweep.get("hotkey") == "C" and supply.get("hotkey") == "X", "Grid hotkeys follow the bottom row")
+			_check(sweep.get("hotkey") == "C" and supply.get("hotkey") == "X",
+				"Recon Sweep and Reinforce Supply use C and X")
+			for key in [KEY_C, KEY_X]:
+				var event := InputEventKey.new()
+				event.keycode = key
+				event.pressed = true
+				battle._handle_hotkey(event)
+				var ability := "recon_sweep" if key == KEY_C else "reinforce_supply"
+				_check(battle.pending_ability == ability, "Pressing %s starts targeting %s" % [OS.get_keycode_string(key), ability])
+			battle.pending_ability = ""
 	battle.match_menu.grid_hotkeys = old_grid
 	if temporary_menu:
 		battle.match_menu.free()

@@ -3242,8 +3242,8 @@ var abilities: Dictionary = {
 	"auto_aegis": {"id": "auto_aegis", "name": "Toggle Automatic Shield Restore", "target": "none"},
 	"auto_charge": {"id": "auto_charge", "name": "Toggle Automatic Charge", "target": "none"},
 	"auto_repair": {"id": "auto_repair", "name": "Auto-Repair", "hotkey": "Q", "target": "none", "desc": "Toggle repairs for idle Pioneers. They spend crystal to repair nearby friendly machinery. Manual orders take priority."},
-	"recon_sweep": {"id": "recon_sweep", "name": "Recon Sweep", "hotkey": "E", "target": "point", "desc": "Spend 50 Hub energy to reveal an area, including high ground, for 10 seconds."},
-	"reinforce_supply": {"id": "reinforce_supply", "name": "Reinforce Supply", "hotkey": "D", "target": "unit", "desc": "Spend 50 Hub energy to add 8 supply to a completed friendly Provision Silo once."},
+	"recon_sweep": {"id": "recon_sweep", "name": "Recon Sweep", "hotkey": "C", "target": "point", "desc": "Spend 50 Hub energy to reveal an area, including high ground, for 10 seconds."},
+	"reinforce_supply": {"id": "reinforce_supply", "name": "Reinforce Supply", "hotkey": "X", "target": "unit", "desc": "Spend 50 Hub energy to add 8 supply to a completed friendly Provision Silo once."},
 	"upgrade_hub": {"id": "upgrade_hub", "name": "Upgrade Hub Operations", "hotkey": "B", "target": "none", "desc": "Unlock Recon Sweep, Reinforce Supply and Prospector drops at this Colony Hub."},
 	"fortify_hub": {"id": "fortify_hub", "name": "Fortify Colony Hub", "hotkey": "P", "target": "none",
 		"desc": "Convert this Hub into an armored command post with a ground defense cannon."},
@@ -3776,10 +3776,8 @@ func get_ability_def(ability_id: String) -> Dictionary:
 		definition = definition.duplicate()
 		match ability_id:
 			"recon_sweep":
-				definition.hotkey = "C"
 				definition.desc = "Spend 50 energy to grant vision and detection for 11.43 seconds."
 			"reinforce_supply":
-				definition.hotkey = "X"
 				definition.desc = "Spend 50 energy to add eight supply and restore a Silo to 500 HP."
 			"upgrade_hub":
 				definition.desc = "Unlock recon sweeps, supply reinforcements and Prospector drops. Starts with 50 energy."
