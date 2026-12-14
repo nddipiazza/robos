@@ -200,6 +200,7 @@ func sync_recording_metadata() -> void:
 		setup["harrier_orbital_entry"] = bool(SimEngine.match_state.get("harrier_orbital_entry", false))
 		setup["monolith_cluster_storms"] = bool(SimEngine.match_state.get("monolith_cluster_storms", false))
 		setup["raider_medic_escort"] = bool(SimEngine.match_state.get("raider_medic_escort", false))
+		setup["vale_limited_workshop_roster"] = bool(SimEngine.match_state.get("vale_limited_workshop_roster", false))
 		setup["borer_storm_blasts"] = bool(SimEngine.match_state.get("borer_storm_blasts", false))
 		setup["borer_air_targetable"] = bool(SimEngine.match_state.get("borer_air_targetable", false))
 		var diff_label: String = ("Brutal+ %d" % intensity) if intensity > 0 else diff.capitalize()
@@ -784,6 +785,7 @@ func _reload_playback_scenario() -> Dictionary:
 			mdata["harrier_orbital_entry"] = bool(setup.get("harrier_orbital_entry", false))
 			mdata["monolith_cluster_storms"] = bool(setup.get("monolith_cluster_storms", false))
 			mdata["raider_medic_escort"] = bool(setup.get("raider_medic_escort", false))
+			mdata["vale_limited_workshop_roster"] = bool(setup.get("vale_limited_workshop_roster", false))
 			mdata["borer_storm_blasts"] = bool(setup.get("borer_storm_blasts", false))
 			mdata["borer_air_targetable"] = bool(setup.get("borer_air_targetable", false))
 			if setup.has("coop_commanders") and setup["coop_commanders"] is Dictionary:

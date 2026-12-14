@@ -806,7 +806,7 @@ static func modify_unit_spawn(sim, u: Dictionary) -> void:
 			for up_ab in ["research_vale_optics", "research_vale_afterburners"]:
 				if up_ab not in abils:
 					abils.append(up_ab)
-		if utype == "workshop":
+		if utype == "workshop" and not sim.match_state.get("vale_limited_workshop_roster", true):
 			for tr_w in ["train_rail_skimmer", "train_sentinel_mine"]:
 				if tr_w not in abils and sim.get_node("/root/RTSData").abilities.has(tr_w):
 					abils.append(tr_w)
@@ -982,7 +982,14 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 				abilities.erase("research_armor")
 				abilities.append_array(["attach_research_module", "research_infernal_catalyst",
 					"research_smart_servos", "research_drilling_claws"])
-				if rebel_raider:
+				if sim.match_state.get("vale_limited_workshop_roster", true):
+					structure["trains"] = ["howitzer", "rail_skimmer"]
+					structure["abilities"] = abilities.filter(func(id):
+						return not id.begins_with("train_") or id.trim_prefix("train_") in structure.trains)
+					if "train_rail_skimmer" not in structure.abilities:
+						structure.abilities.append("train_rail_skimmer")
+					structure["blurb"] = "Builds Howitzers and Rail Skimmers. Accepts a Research Module for vehicle upgrades."
+				elif rebel_raider:
 					structure["blurb"] = "Builds ground vehicles and accepts a Research Module for vehicle upgrades."
 			elif unit_type == "airframe_hangar":
 				structure["trains"] = ["kestrel_interceptor", "night_harrier", "dreadnought", "rampart_transport"]

@@ -42,6 +42,7 @@ func _run() -> void:
 			_test_build(sim, battle, workers[i], type, bypass)
 		if prestige == 0:
 			_test_bunker(sim, battle, workers[3], "Vale co-op")
+		_test_workshop_roster(sim, battle, prestige)
 
 	coop.leave()
 	sim.load_scenario_dict({
@@ -56,6 +57,21 @@ func _run() -> void:
 	coop.leave()
 	print("Vale construction prerequisites and Field Bunker placement: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _test_workshop_roster(sim: Node, battle: Node, prestige: int) -> void:
+	var workshop: Dictionary = sim.spawn_unit("workshop", 1, Vector2(35, 384))
+	battle.selected_tags.assign([workshop.tag])
+	var training: Array = battle.get_card_buttons().filter(func(button): return button.ability_id.begins_with("train_"))
+	training = training.map(func(button): return button.ability_id)
+	_check(training == ["train_howitzer", "train_rail_skimmer"], "Vale P%d Workshop offers only Howitzers and Rail Skimmers" % prestige)
+	sim.players[1].crystal = 1000
+	sim.players[1].aether = 1000
+	for command in ["train_sentinel_mine", "train_cinder_runner"]:
+		_check(not sim.issue_command([workshop.tag], command).ok, "Vale P%d Workshop rejects %s" % [prestige, command])
+	for command in ["train_howitzer", "train_rail_skimmer"]:
+		_check(sim.issue_command([workshop.tag], command).ok, "Vale P%d Workshop accepts %s" % [prestige, command])
+	_check(workshop.production_queue.map(func(job): return job.unit_type) == ["howitzer", "rail_skimmer"],
+		"Vale P%d Workshop queues both permitted vehicles" % prestige)
 
 func _test_bunker(sim: Node, battle: Node, worker: Dictionary, mode: String) -> void:
 	battle.selected_tags.assign([worker.tag])

@@ -409,6 +409,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"vale_full_starting_cooldowns": bool(scenario.get("vale_full_starting_cooldowns", true)),
 		"monolith_cluster_storms": bool(scenario.get("monolith_cluster_storms", true)),
 		"raider_medic_escort": bool(scenario.get("raider_medic_escort", true)),
+		"vale_limited_workshop_roster": bool(scenario.get("vale_limited_workshop_roster", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
 		"borer_blasts": [],
