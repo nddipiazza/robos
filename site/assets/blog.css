@@ -34,6 +34,7 @@
 .blog-table th,.blog-table td{padding:9px 12px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
 .blog-table th,.blog-table strong{color:var(--fg)}
 .blog-table thead{background:var(--card)}
+.blog-table th:last-child,.blog-table td:last-child{white-space:normal}
 
 .blog-fig{margin:22px 0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .blog-fig img{display:block;width:100%;height:auto;max-height:520px;object-fit:cover;object-position:top}
@@ -77,12 +78,17 @@
 
 @media(max-width:760px){
   .blog-entry{padding:24px 20px}
-  .blog-table table{font-size:.77rem}
-  .blog-table th,.blog-table td{padding:7px 5px;white-space:normal}
-  .blog-table td span{display:inline-block;white-space:nowrap}
+  .blog-table{margin-inline:-8px}
+  .blog-table table{font-size:.74rem}
+  .blog-table th,.blog-table td{padding:7px 3px;white-space:normal}
+  .blog-table td span{display:inline-block}
   .blog-fig-grid,.blog-fig-grid.three{grid-template-columns:1fr}
   .blog-stats{grid-template-columns:1fr 1fr}
   .blog-commits{margin-left:0;width:100%}
   .blog-pager{grid-template-columns:1fr}
   .blog-pager .older{grid-column:auto;text-align:left}
+}
+
+@media(max-width:380px){
+  .blog-table{margin-inline:-16px}
 }

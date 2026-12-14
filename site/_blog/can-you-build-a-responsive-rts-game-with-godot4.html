@@ -7,79 +7,80 @@ tags:
   - "Starfall Command"
   - "Godot"
   - "Performance"
-summary: "Starfall Command feels snappy when the bases are small. Put two maxed-out commanders and a wave of raiders on screen, and the battle tells a different story. We measured where the time went and tried to win some of it back."
-description: "A measured Godot 4 performance investigation with two full co-op armies, actual Starfall Command screenshots, and a look at where a native C++ backend could help."
+summary: "I put two maxed-out armies into a fight. The counter said 28 FPS, and ten seconds at my desk bought about four and a half seconds of game time."
+description: "I tested Starfall Command at 20, 130, and 200 supply per commander to find where co-op starts to drag and what a C++ backend might help with."
 og_image: /assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle.jpg
 og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
 ---
 <div class="blog-body">
   <figure class="blog-fig documentary">
     <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle.jpg' | relative_url }}" alt="Meridian riflemen and Concord Sunblades in a mass fight with raiders" width="1920" height="1080" fetchpriority="high">
-    <figcaption>The max-supply test in Lantern Vault. The FPS counter shows the running fight just before we paused for the capture.</figcaption>
+    <figcaption>Lantern Vault at 200 supply per commander. Check the red 28 in the top right.</figcaption>
   </figure>
 
-  <p>At 20 supply, there’s a satisfying rhythm to Starfall Command. You send a squad down a ramp, pan back to your base, and issue the next order before the first squad arrives. At 200 supply per commander, the same camera pan makes the problem obvious. The scene updates in jumps, and even a simple move order takes longer to play out.</p>
-  <p>StarCraft II Co-op is our reference for that feel. Starfall Command’s three commanders are Marshal Vale, Brood Matriarch Vaelis, and Hierarch Neral. They each have their own arsenal, prestige choices, and mastery bonuses. Lantern Vault adds a wave timer, boss attacks, and rolled mutations at higher difficulties. We want the late fight, when both commanders finally get to use their full kits, to feel as responsive as the first five minutes.</p>
+  <p>The rough part is watching your army take longer to do everything. A move order takes longer to play out. The next volley comes late. Once both armies are in it, the whole fight starts to feel sappy. You can count the seconds on the mission clock and see it falling behind.</p>
+  <p>The bar I’m using is StarCraft II Co-op. In Starfall Command you pick Marshal Vale, Brood Matriarch Vaelis, or Hierarch Neral, each with their own units, prestiges, and masteries. Brutal+ can throw mutations on top of the usual waves and bosses. I want to play the last wave with everything I built and still feel like I can keep up with it.</p>
 
   <div class="blog-fig-grid">
     <figure class="blog-fig documentary">
       <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/commanders.jpg' | relative_url }}" alt="Lantern Vault co-op lobby showing the three commander choices and Vale’s prestige selection" width="1920" height="1080" loading="lazy">
-      <figcaption>Where a co-op run starts. The commander and prestige choices change what each player brings.</figcaption>
+      <figcaption>Vale’s third prestige in the Lantern Vault lobby.</figcaption>
     </figure>
     <figure class="blog-fig documentary">
       <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/mutations.jpg' | relative_url }}" alt="Brutal+ gameplay showing mutation icons on the right and a mutation tooltip" width="1920" height="1080" loading="lazy">
-      <figcaption>Brutal+ rolls a set of mutations for the run. The icons on the right explain what’s in play.</figcaption>
+      <figcaption>Deeper Nests is one of the three mutations rolled for this Brutal+ run.</figcaption>
     </figure>
   </div>
 
-  <h2>Two clocks to watch</h2>
-  <p>The renderer and the simulation have separate jobs. A 60 FPS display gets 16.7 ms to deliver a frame. The simulation has a fixed step and aims to complete 64 ticks per real second at 1× speed. During an overload it gives the frame back to the game instead of trying to clear its entire backlog. You can have a tolerable FPS counter and still watch the armies move in slow motion.</p>
-  <p>We used the actual Lantern Vault map and spawned the same Vale riflemen and Neral Sunblades at 20, 130, and 200 supply per commander, including the starting workers. Each run parks the armies for four seconds, marches them for ten, then resets their positions and adds 100 raiders for eight seconds of combat. The scripted raid schedule and partner AI were disabled for the run. We raised the troops’ health for the combat sample so the test wouldn’t end after the first few volleys. At 200 supply the two field armies total 282 troops. Measurements used a Ryzen 9 9900X, an RTX 5080, Windows 11, and Godot 4.3’s Compatibility renderer at 1920×1080 with VSync off.</p>
+  <h2>Why 34 FPS can still feel slow</h2>
+  <p>FPS tells me how often the screen updates. The simulation runs the fight and aims for 64 ticks per real second at 1× speed. When the game can’t keep up, it limits how many ticks it runs in a frame. In the 130-supply fight the screen updates 34 times a second, and the fight itself runs at roughly half speed. That’s the drag you feel even when you’re looking straight at the battle with the camera still.</p>
+  <p>I used Vale riflemen and Neral Sunblades on Lantern Vault at 20, 130, and 200 supply per commander, counting the starting workers. Each run gives the armies four seconds parked and ten seconds to march. Then I reset their positions, add 100 raiders, and time eight seconds of combat. I turned off the scheduled raids and partner AI and gave the troops extra health to keep the fight going. At 200 supply, there are 282 allied troops in the field.</p>
+  <p>Machine and settings were a Ryzen 9 9900X, RTX 5080, Windows 11, Godot 4.3 Compatibility, 1920×1080, and VSync off.</p>
 
   <div class="blog-fig-grid">
     <figure class="blog-fig documentary">
       <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/march.jpg' | relative_url }}" alt="Two allied armies on the march across Lantern Vault" width="1920" height="1080" loading="lazy">
-      <figcaption>The march separates pathing and crowd movement from the cost of weapons and effects.</figcaption>
+      <figcaption>Both armies moving out before the raiders spawn.</figcaption>
     </figure>
     <figure class="blog-fig documentary">
       <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/parked.jpg' | relative_url }}" alt="The benchmark’s two armies staged at the west end of Lantern Vault" width="1920" height="1080" loading="lazy">
-      <figcaption>Two full armies staged on the west side. Supply counts workers and weights heavier troops differently.</figcaption>
+      <figcaption>The west staging area before the move order. Riflemen cost one supply each, Sunblades cost two.</figcaption>
     </figure>
   </div>
 
-  <h2>What we changed</h2>
-  <p>First we tried packing every animated unit transform into a buffer for Godot’s MultiMeshes. The engine already batches the unit meshes by material and rigid part. That experiment made the 200-supply march slower on this setup, falling from about 30 to 29 FPS and from 58 to 55 simulation ticks per second. We dropped it. Bulk submission is a real engine feature. The cost of building and submitting the buffer still matters. <a href="https://docs.godotengine.org/en/4.3/tutorials/performance/using_multimesh.html">Godot’s MultiMesh guide</a></p>
-  <p>We moved to work the game repeated during the fight. At high combined supply, a unit that’s waiting to fire can hold onto a visible enemy already in range. It checks for a better target when it’s ready to shoot and replaces an enemy that dies or moves out of range when the next scan is due. We also reuse the render objects for weapon tracers and impact flashes, and skip plume animation for distant geysers. The smoke, projectile trails, selection rings, and health bars stay in the picture.</p>
+  <h2>Where I found a few frames</h2>
+  <p>My first try made things worse. The game already batches its unit meshes using MultiMesh. I tried packing the animated transforms into one buffer for each batch and uploading it in one call. The 200-supply march dropped from 30 to 29 FPS, and the sim went from 58 to 55 ticks a second. I backed that out. <a href="https://docs.godotengine.org/en/4.3/tutorials/performance/using_multimesh.html">Godot’s MultiMesh guide</a></p>
+  <p>In a big fight, units were spending time looking for new targets even while their weapons were cooling down. Now they can hold on to a visible enemy in range until the next shot. If that enemy dies or moves out of range, the unit can look for a replacement. I also reused the objects behind tracers and impact flashes and stopped animating offscreen geyser plumes.</p>
 
-  <h2>What the numbers say</h2>
-  <p><strong>Combat at 200 supply per commander went from 26.0 to 28.4 FPS.</strong> The time spent processing orders fell from 13.1 to 11.2 ms per tick. Steering still cost about 7.7 ms per tick in that fight. Those two jobs alone took longer than the 15.6 ms we have to deliver 64 ticks per second, before drawing anything.</p>
+  <h2>Would I play it?</h2>
+  <p>I’d play through the camera chop in the 20-supply fight. The units are still running at full speed. By 130 supply, the march is fine apart from some hitches. The fight drags. At 200 supply, I’d call combat too slow to play comfortably. The patch takes it from 26.0 to 28.4 FPS, and the game is still running at about 44% speed.</p>
   <div class="blog-table" role="region" aria-label="Co-op benchmark results" tabindex="0">
     <table>
-      <caption>Baseline → patched on the same machine</caption>
+      <caption>Supply is per commander. Baseline → patched. Playability is for the patched run.</caption>
       <thead>
-        <tr><th scope="col">Supply per commander</th><th scope="col">Phase</th><th scope="col">FPS</th><th scope="col">Sim ticks/s</th><th scope="col">p95 frame (ms)</th></tr>
+        <tr><th scope="col">Supply</th><th scope="col">Phase</th><th scope="col">FPS</th><th scope="col">Sim ticks/s</th><th scope="col">p95 frame (ms)</th><th scope="col">Playability</th></tr>
       </thead>
       <tbody>
-        <tr><td>20</td><th scope="row">March</th><td>176.1 <span>→ 181.8</span></td><td>64.0 <span>→ 64.0</span></td><td>9.2 <span>→ 8.7</span></td></tr>
-        <tr><td>20</td><th scope="row">Combat</th><td>34.0 <span>→ 37.1</span></td><td>61.0 <span>→ 64.2</span></td><td>39.1 <span>→ 37.0</span></td></tr>
-        <tr><td>130</td><th scope="row">March</th><td>59.7 <span>→ 59.3</span></td><td>64.0 <span>→ 63.9</span></td><td>27.4 <span>→ 30.1</span></td></tr>
-        <tr><td>130</td><th scope="row">Combat</th><td>32.1 <span>→ 34.2</span></td><td>33.1 <span>→ 35.2</span></td><td>38.7 <span>→ 37.2</span></td></tr>
-        <tr><td>200</td><th scope="row">Parked</th><td>47.1 <span>→ 47.7</span></td><td>63.6 <span>→ 63.7</span></td><td>27.5 <span>→ 27.6</span></td></tr>
-        <tr><td>200</td><th scope="row">March</th><td>30.4 <span>→ 30.6</span></td><td>58.2 <span>→ 58.8</span></td><td>49.5 <span>→ 48.4</span></td></tr>
-        <tr><td>200</td><th scope="row">Combat</th><td><strong>26.0 <span>→ 28.4</span></strong></td><td>26.0 <span>→ 28.4</span></td><td><strong>47.4 <span>→ 43.8</span></strong></td></tr>
+        <tr><td>20</td><th scope="row">March</th><td>176.1 <span>→&#8239;181.8</span></td><td>64.0 <span>→&#8239;64.0</span></td><td>9.2 <span>→&#8239;8.7</span></td><td>Smooth</td></tr>
+        <tr><td>20</td><th scope="row">Combat</th><td>34.0 <span>→&#8239;37.1</span></td><td>61.0 <span>→&#8239;64.2</span></td><td>39.1 <span>→&#8239;37.0</span></td><td>Playable, choppy</td></tr>
+        <tr><td>130</td><th scope="row">March</th><td>59.7 <span>→&#8239;59.3</span></td><td>64.0 <span>→&#8239;63.9</span></td><td>27.4 <span>→&#8239;30.1</span></td><td>Playable, with hitches</td></tr>
+        <tr><td>130</td><th scope="row">Combat</th><td>32.1 <span>→&#8239;34.2</span></td><td>33.1 <span>→&#8239;35.2</span></td><td>38.7 <span>→&#8239;37.2</span></td><td>Sluggish. Fight runs at 55% speed.</td></tr>
+        <tr><td>200</td><th scope="row">Parked</th><td>47.1 <span>→&#8239;47.7</span></td><td>63.6 <span>→&#8239;63.7</span></td><td>27.5 <span>→&#8239;27.6</span></td><td>Playable between fights</td></tr>
+        <tr><td>200</td><th scope="row">March</th><td>30.4 <span>→&#8239;30.6</span></td><td>58.2 <span>→&#8239;58.8</span></td><td>49.5 <span>→&#8239;48.4</span></td><td>Playable, rough march</td></tr>
+        <tr><td>200</td><th scope="row">Combat</th><td><strong>26.0 <span>→&#8239;28.4</span></strong></td><td>26.0 <span>→&#8239;28.4</span></td><td><strong>47.4 <span>→&#8239;43.8</span></strong></td><td><strong>Too slow.</strong> Fight runs at 44% speed.</td></tr>
       </tbody>
     </table>
   </div>
   <figure class="blog-fig documentary">
     <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle-detail.jpg' | relative_url }}" alt="Weapon tracers crossing between blue riflemen and a red raider formation at close zoom" width="1920" height="1080" loading="lazy">
-    <figcaption>A closer look at the test fight. The yellow lines are individual weapon tracers.</figcaption>
+    <figcaption>Riflemen trading fire at full supply. The green Sunblades are at the bottom left.</figcaption>
   </figure>
-  <p>The p95 column is the frame time that 95% of frames met. The 200-supply rows average two runs per build, including the reported p95 values. The lower-supply rows come from one run each, and the 130-supply march actually had longer slow frames after the patch. In the full-supply fight the faster build also had time to fire more shots in the same eight seconds. These short runs measure our own game. StarCraft II is the reference for how we want it to feel.</p>
+  <p>P95 is the frame time that 95% of frames came in at or below. The 130-supply march had worse slow frames after the patch in the one run I did on each build. I ran the 200-supply test twice per build and averaged the two results, including their p95s. The playability column is my judgment from this benchmark.</p>
 
   <h2>Would a C++ backend help?</h2>
-  <p>It could. Godot can host native C++ through GDExtension while the actual game still uses Godot for its camera, renderer, UI, audio, and tools. Jolt is a concrete example of a native subsystem integrated into Godot, originally as an extension. Our RTS uses its own steering and collision rules, so installing Jolt would leave that simulation work in place. <a href="https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html">Godot’s C++ extension example</a> · <a href="https://github.com/godot-jolt/godot-jolt">Godot Jolt</a></p>
-  <p>I’d start with crowd contacts and target queries. Give one native call a batch of positions, radii, owners, and orders, then take the results back into GDScript. A boundary that asks native code about each individual soldier would keep much of the old call overhead. Before replacing the live code, run the native implementation against the same recorded inputs and compare simulation checksums. A formation that drifts differently between machines is an expensive price for a faster frame.</p>
-  <p>For now I can say Godot 4 keeps a small match responsive, and there was still room to gain a few frames in the big fight. The next test I want to see is a full-speed fight with both armies at 200 supply, holding 64 ticks per second while the camera moves and orders arrive. I want the slow frames close to the 16.7 ms budget for 60 FPS, too. Then I’d hand the controls to someone who plays Co-op and ask where they still feel the difference.</p>
+  <p>At full supply, order processing went from 13.1 to 11.2 ms per tick. Add about 7.7 ms for steering and those two jobs already exceed our 15.6 ms tick budget. I’d try moving target searches and crowd collision to C++ first. GDExtension lets Godot call that code while keeping the renderer, camera, and UI. Jolt took a similar route for physics. Starfall Command has its own crowd collision code, and that’s the code I’d measure. <a href="https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html">Godot’s C++ extension example</a> · <a href="https://github.com/godot-jolt/godot-jolt">Godot Jolt</a></p>
+  <p>I’d pass a batch of unit positions and orders into C++ in one call per step. Calling across the boundary for every soldier would eat into the savings. I’d replay the same orders through both versions and compare the simulation checksums before trusting it in co-op.</p>
+  <p>In the next test I want ten seconds on the mission clock to take ten seconds at my desk, with both armies fighting at 200 supply. Then I want to pan across the battle, give orders, and see how close we can keep the slow frames to 16.7 ms.</p>
 
   <h2>Run the same test</h2>
   <p>Use a rendered Godot 4.3 window. Repeat with <code>20</code>, <code>130</code>, and <code>200</code>. The optional second argument is an absolute screenshot directory. Leave it out for timing runs. To compare against the baseline, copy the benchmark script into the same path in a checkout of the baseline commit and run it there too.</p>
