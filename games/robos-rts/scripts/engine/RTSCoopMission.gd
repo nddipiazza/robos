@@ -428,6 +428,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"vale_limited_workshop_roster": bool(scenario.get("vale_limited_workshop_roster", true)),
 		"vale_separate_research_tracks": bool(scenario.get("vale_separate_research_tracks", true)),
 		"vale_shared_vehicle_weapons": bool(scenario.get("vale_shared_vehicle_weapons", true)),
+		"vale_anti_air_turrets": bool(scenario.get("vale_anti_air_turrets", true)),
 		"longer_crystal_trips": bool(scenario.get("longer_crystal_trips", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),

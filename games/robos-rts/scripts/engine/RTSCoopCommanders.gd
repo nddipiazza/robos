@@ -969,6 +969,11 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 			if uses_vale_research_tracks(sim, owner_id):
 				armory["abilities"] = ["research_infantry_weapons", "research_infantry_armor"]
 			return armory
+		if unit_type == "sentry_turret" and sim.match_state.get("vale_anti_air_turrets", false):
+			var turret := base_def.duplicate()
+			turret["blurb"] = "Fires missiles at aircraft and reveals cloaked enemies. Requires a Muster Hall."
+			turret["weapon"] = base_def.weapon.merged({"targets_ground": false}, true)
+			return turret
 		if unit_type == "muster_hall":
 			var hall := base_def.duplicate()
 			hall.abilities = base_def.abilities.duplicate()

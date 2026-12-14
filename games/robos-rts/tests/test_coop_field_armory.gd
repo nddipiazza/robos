@@ -40,6 +40,7 @@ func _run() -> void:
 			break
 	_check(site.is_finite(), "A visible, clear Field Armory site is available")
 	if site.is_finite() and not armory.is_empty():
+		_test_sentry_turret(sim, site)
 		battle._trigger_card_button(armory)
 		_check(battle.pending_ability == "build_field_armory", "The command card opens the Field Armory preview")
 		if battle.world_3d:
@@ -63,6 +64,27 @@ func _run() -> void:
 	coop.leave()
 	print("Co-op Field Armory: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
+
+func _test_sentry_turret(sim: Node, site: Vector2) -> void:
+	var turret: Dictionary = sim.spawn_unit("sentry_turret", 1, site)
+	var ground: Dictionary = sim.spawn_unit("rifleman", 3, site + Vector2(5, 0))
+	var aircraft: Dictionary = sim.spawn_unit("kestrel_interceptor", 3, site + Vector2(8, 0))
+	ground.hold_fire = true
+	aircraft.hold_fire = true
+	sim._rebuild_spatial_grid()
+	sim._refresh_vision()
+	_check(not sim.can_attack(turret, ground) and not sim.issue_command([turret.tag], "attack_target", ground.pos, ground.tag).ok,
+		"Vale's turret rejects a ground target in range")
+	_check(sim.can_attack(turret, aircraft), "Vale's turret can target aircraft")
+	_check(sim._find_best_attack_target(turret, true).get("tag") == aircraft.tag,
+		"Vale's turret automatically selects the aircraft over the closer ground unit")
+	sim.step_ticks(2 * sim.TICK_RATE)
+	_check(turret.damage_dealt > 0.0 and aircraft.hp < aircraft.max_hp, "Vale's turret missiles damage the aircraft")
+	_check(ground.hp == ground.max_hp, "Vale's turret leaves the ground unit unhurt")
+	for unit in [turret, ground, aircraft]:
+		unit.hp = 0.0
+		sim._remove_destroyed_unit(unit)
+	sim.step_ticks(1)
 
 func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 	_check(not sim.players[1].surge_efficiency, "Efficient Surge must be researched in a new co-op match")
