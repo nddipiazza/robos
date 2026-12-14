@@ -52,6 +52,9 @@ const SPLASH_INNER_RADIUS_RATIO := 0.5
 const SPATIAL_CELL_SIZE: float = 8.0
 const COLLISION_CELL_SIZE := 4.0
 const COLLISION_SLOP := 0.008
+const COLLISION_CONTACT_SCALE := 0.92
+const LARGE_COOP_SUPPLY := 240
+const COOP_TARGET_SCAN_TICKS := 6
 const MARCH_LANE_MIN_UNITS := 24
 const MARCH_STEER_TICKS := 6
 const MARCH_CONTACT_TICKS := 3
@@ -167,6 +170,8 @@ var replay_requires_hub_operations := false
 var replay_requires_armory_for_upgrades := false
 var replay_effective_vale_armory_upgrades := false
 var replay_timed_howitzer_switching := false
+var replay_staggered_coop_targeting := false
+var _stagger_coop_targeting := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
 var _loading_scenario: bool = false
@@ -239,6 +244,7 @@ var units: Dictionary = {}
 var resources: Dictionary = {}
 var spatial_grid: Dictionary = {}
 var _spatial_by_owner: Dictionary = {}
+var _spatial_support_types: Dictionary = {}
 var _spatial_owner_bounds: Dictionary = {}
 var _spatial_owner_max_radius: Dictionary = {}
 var _spatial_all_bounds: Array[int] = [0, 0, -1, -1]
@@ -570,6 +576,7 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	_navigation_revision = 0
 	spatial_grid.clear()
 	_spatial_by_owner.clear()
+	_spatial_support_types.clear()
 	terrain_obstacles.clear()
 	terrain_style = ""
 	cliff_polygons.clear()
@@ -2631,6 +2638,8 @@ func _step_single_tick() -> void:
 
 	_update_structures(TICK_DT)
 
+	_stagger_coop_targeting = coop_mission != null and (not replay_playing or replay_staggered_coop_targeting) \
+		and float(players[1].supply_used) + float(players[2].supply_used) >= LARGE_COOP_SUPPLY
 	var all_tags = units.keys()
 	all_tags.sort()
 	var orders_started = Time.get_ticks_usec()
@@ -3182,7 +3191,8 @@ func _has_clear_line_of_walk(a: Vector2, b: Vector2, radius: float, ignore_cliff
 			return false
 	var check_water := not water_cells.is_empty()
 	var check_cliffs := not ignore_cliffs and not cliff_polygons.is_empty()
-	if not check_water and not check_cliffs and _footprint_bins.is_empty():
+	if not check_water and not check_cliffs \
+			and (not _footprint_bins_may_block_line(a, b, radius)):
 		return true
 	var vacated_vent: int = _gas_source_by_tap.get(vacated_tag, 0) if vacated_tag != 0 else 0
 	var steps := maxi(1, ceili(a.distance_to(b) / WALK_TRACE_STEP))
@@ -3203,6 +3213,34 @@ func _has_clear_line_of_walk(a: Vector2, b: Vector2, radius: float, ignore_cliff
 				return false
 		previous = p
 	return true
+
+func _footprint_bins_may_block_line(a: Vector2, b: Vector2, radius: float) -> bool:
+	if _footprint_bins.is_empty():
+		return false
+	if radius > MAX_GROUND_CLEARANCE or a.distance_squared_to(b) <= FOOTPRINT_BIN_SIZE ** 2:
+		return true
+	# Indexed footprints already include clearance on every side. Visit only
+	# the bins crossed by the ray, with a margin before deferring to the trace.
+	var motion := b - a
+	var first_y := floori(minf(a.y, b.y) / FOOTPRINT_BIN_SIZE)
+	var last_y := floori(maxf(a.y, b.y) / FOOTPRINT_BIN_SIZE)
+	for y in range(first_y, last_y + 1):
+		var x0 := a.x
+		var x1 := b.x
+		if not is_zero_approx(motion.y):
+			var begin := clampf((y * FOOTPRINT_BIN_SIZE - a.y) / motion.y, 0.0, 1.0)
+			var end := clampf(((y + 1) * FOOTPRINT_BIN_SIZE - a.y) / motion.y, 0.0, 1.0)
+			x0 = a.x + begin * motion.x
+			x1 = a.x + end * motion.x
+		var first_x := floori((minf(x0, x1) - 0.001) / FOOTPRINT_BIN_SIZE)
+		var last_x := floori((maxf(x0, x1) + 0.001) / FOOTPRINT_BIN_SIZE)
+		for x in range(first_x, last_x + 1):
+			for footprint in _footprint_bins.get(Vector2i(x, y), NO_FOOTPRINTS):
+				var reach := radius + float(footprint.radius) + 0.01
+				var closest := Geometry2D.get_closest_point_to_segment(footprint.pos, a, b)
+				if closest.distance_squared_to(footprint.pos) <= reach * reach:
+					return true
+	return false
 
 func _walk_segment_hits_ledge(a: Vector2, b: Vector2, radius: float) -> bool:
 	for ledge in _ground_ledges:
@@ -3293,6 +3331,7 @@ func _is_point_blocked_by_static(p: Vector2, radius: float, ignore_cliffs: bool 
 func _rebuild_spatial_grid() -> void:
 	spatial_grid.clear()
 	_spatial_by_owner.clear()
+	_spatial_support_types.clear()
 	_spatial_owner_bounds.clear()
 	_spatial_owner_max_radius.clear()
 	_max_unit_radius = 0.0
@@ -3305,6 +3344,8 @@ func _rebuild_spatial_grid() -> void:
 		var urad := float(u["radius"])
 		var upos: Vector2 = u["pos"]
 		var uowner := int(u["owner"])
+		if u.unit_type == "point_defense_drone" or u.unit_type == "flagship_starfall":
+			_spatial_support_types[u.unit_type] = true
 		if urad > _max_unit_radius:
 			_max_unit_radius = urad
 		var cx := floori(upos.x / SPATIAL_CELL_SIZE)
@@ -3348,6 +3389,15 @@ func _rebuild_spatial_grid() -> void:
 			if urad > float(_spatial_owner_max_radius[uowner]):
 				_spatial_owner_max_radius[uowner] = urad
 	_spatial_all_bounds = [all_min_x, all_min_y, all_max_x, all_max_y]
+
+func has_coop_aura_in_radius(unit_type: String, center: Vector2, radius: float) -> bool:
+	# Most shots occur without either temporary calldown on the battlefield.
+	if not _spatial_support_types.has(unit_type):
+		return false
+	for unit in query_units_in_radius(center, radius):
+		if unit.unit_type == unit_type and unit.owner in [1, 2] and unit.hp > 0.0:
+			return true
+	return false
 
 func query_units_in_radius(center: Vector2, radius: float, exclude_owner: int = 0, hostile_only: bool = false) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -4208,6 +4258,9 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 		return
 
 	u.erase("guard_return")
+	if u.has("_auto_target_scan_tick"):
+		u.erase("_auto_target_scan_tick")
+		u.erase("_auto_target_tag")
 	var order = u["orders"][0]
 	var otype = str(order.get("type", "move"))
 
@@ -4278,7 +4331,7 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 				u.orders.pop_front()
 				u.path.clear()
 				return
-			var enemy = _find_best_attack_target(u, true)
+			var enemy := _acquire_automatic_target(u, true, order)
 			if not enemy.is_empty():
 				_begin_attack_on(u, enemy)
 
@@ -4297,7 +4350,7 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 			var range_only := bool(order.get("stay_on_route", false))
 			var pursuit_origins: Dictionary = order.get("_pursuit_origins", {})
 			var blocked_pursuits: Dictionary = order.get("_blocked_pursuits", {})
-			var enemy := _find_best_attack_target(u, range_only, pursuit_origins, {}, blocked_pursuits)
+			var enemy := _acquire_automatic_target(u, range_only, order)
 			if not enemy.is_empty():
 				var wpn_range := weapon_range_against(u, enemy)
 				var in_range := _edge_distance(u, enemy) <= wpn_range
@@ -5698,7 +5751,7 @@ func _step_idle_guard(unit: Dictionary, dt: float) -> void:
 	if not range_only:
 		var directive: Dictionary = RTSCommanderAI.player_directives.get(unit.owner, {})
 		range_only = directive.get("enabled", false) and directive.get("mode") == "skirmish"
-	var enemy := _find_best_attack_target(unit, range_only, {}, {}, {}, post)
+	var enemy := _acquire_automatic_target(unit, range_only, {}, post)
 	if not enemy.is_empty():
 		var reach := weapon_range_against(unit, enemy)
 		if _edge_distance(unit, enemy) <= reach:
@@ -6399,8 +6452,9 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 		var sample_contacts := not dense_move or (tick + int(tag)) % MARCH_CONTACT_TICKS == 0
 		var neighbors: Array[Dictionary] = []
 		if sample_steering or sample_contacts:
-			var reach_scale := (1.55 if dense_move else 2.0) if is_moving and sample_steering else 0.92
-			neighbors = _nearby_collision_bodies(u, bins, max_radius, reach_scale, mineral_walkers)
+			var steer_this_tick := is_moving and sample_steering
+			var reach_scale := (1.55 if dense_move else 2.0) if steer_this_tick else COLLISION_CONTACT_SCALE
+			neighbors = _nearby_collision_bodies(u, bins, max_radius, reach_scale, mineral_walkers, marching_tags)
 		neighbors_by_tag[tag] = neighbors
 		if is_moving and not sample_steering:
 			steer_force = u.get("_march_steer", Vector2.ZERO)
@@ -6472,7 +6526,7 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 			continue
 		var flying: bool = u.flight_height > 0.0
 		var neighbors: Array = neighbors_by_tag[tag] if neighbors_by_tag.has(tag) else _nearby_collision_bodies(
-			u, air if flying else ground, max_air_radius if flying else max_ground_radius, 0.92, mineral_walkers)
+			u, air if flying else ground, max_air_radius if flying else max_ground_radius, COLLISION_CONTACT_SCALE, mineral_walkers, marching_tags)
 		var radius: float = u.radius
 		var marching := marching_tags.has(tag)
 		var allied_coop: bool = marching and is_coop() and int(u.owner) in [1, 2]
@@ -6481,13 +6535,12 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 			var neighbor_marching := marching_tags.has(neighbor_tag)
 			# When the smaller tag skips its march contact tick, a regular
 			# neighbor still resolves the contact on its own pass.
-			var neighbor_sampled := (tick + neighbor_tag) % MARCH_CONTACT_TICKS == 0 or tick % MARCH_STEER_TICKS == neighbor_tag % MARCH_STEER_TICKS
-			if neighbor_tag < tag and (marching or not neighbor_marching or neighbor_sampled):
+			if neighbor_tag < tag and (marching or not neighbor_marching or _march_contacts_sampled(neighbor_tag)):
 				continue
 			var diff: Vector2 = u.pos - n.pos
 			var dist_squared := diff.length_squared()
 			var radius_sum := radius + float(n.radius)
-			var contact := radius_sum * 0.92
+			var contact := radius_sum * COLLISION_CONTACT_SCALE
 			if dist_squared >= contact * contact:
 				continue
 			var march_neighbor: bool = marching and neighbor_marching \
@@ -6511,7 +6564,10 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 				_move_on_terrain(u, u.pos + correction * 0.5)
 				_move_on_terrain(n, n.pos - correction * 0.5)
 
-func _nearby_collision_bodies(unit: Dictionary, bins: Dictionary, max_radius: float, reach_scale: float, mineral_walkers: Dictionary) -> Array[Dictionary]:
+func _march_contacts_sampled(tag: int) -> bool:
+	return (tick + tag) % MARCH_CONTACT_TICKS == 0 or tick % MARCH_STEER_TICKS == tag % MARCH_STEER_TICKS
+
+func _nearby_collision_bodies(unit: Dictionary, bins: Dictionary, max_radius: float, reach_scale: float, mineral_walkers: Dictionary, marching_tags: Dictionary) -> Array[Dictionary]:
 	var nearby: Array[Dictionary] = []
 	var center: Vector2 = unit.pos
 	var radius: float = unit.radius
@@ -6522,15 +6578,28 @@ func _nearby_collision_bodies(unit: Dictionary, bins: Dictionary, max_radius: fl
 	var last := Vector2i(((center + Vector2.ONE * reach) / COLLISION_CELL_SIZE).floor())
 	var tag: int = unit.tag
 	var mineral_walking := mineral_walkers.has(tag)
+	var contacts_only := reach_scale == COLLISION_CONTACT_SCALE
+	var marching := contacts_only and marching_tags.has(tag)
+	var burrowed: bool = unit.get("burrowed", false)
+	if burrowed and not unit.get("burrow_mobile", false):
+		return nearby
 	for x in range(first.x, last.x + 1):
 		for y in range(first.y, last.y + 1):
 			for neighbor in bins.get(Vector2i(x, y), NO_FOOTPRINTS):
-				if neighbor.tag == tag or neighbor.is_walkable_structure:
+				var other_tag: int = neighbor.tag
+				if other_tag == tag or neighbor.is_walkable_structure:
+					continue
+				# Only the pass that can resolve the pair needs a hard-contact
+				# candidate. Soft steering still uses neighbors on either side.
+				if contacts_only and other_tag < tag \
+						and (marching or not marching_tags.has(other_tag) or _march_contacts_sampled(other_tag)):
 					continue
 				var bound := (radius + float(neighbor.radius)) * reach_scale + 0.5
 				if center.distance_squared_to(neighbor.pos) > bound * bound:
 					continue
-				if not _shares_mobile_collision_layer(unit, neighbor):
+				# Construction hops and roof occupants were excluded from the bins.
+				if (burrowed and not neighbor.is_structure and not neighbor.get("burrow_mobile", false)) \
+						or (not burrowed and neighbor.get("burrowed", false)):
 					continue
 				if not neighbor.is_structure and (mineral_walking or mineral_walkers.has(neighbor.tag)):
 					continue
@@ -6805,6 +6874,62 @@ func _update_bunker_garrison(bunker: Dictionary, dt: float) -> void:
 			var damage_point := float(weapon.get("damage_point", 0.08))
 			shooter.attack_state_timer = damage_point if ladder_rules else maxf(float(ports.damage_point), damage_point)
 
+func _acquire_automatic_target(unit: Dictionary, range_only: bool, order: Dictionary, guard_post := Vector2.INF) -> Dictionary:
+	var pursuits: Dictionary = order.get("_pursuit_origins", {})
+	var blocked: Dictionary = order.get("_blocked_pursuits", {})
+	if not _stagger_coop_targeting or unit.unit_type in ["howitzer_emplaced", "sporeburst"]:
+		return _find_best_attack_target(unit, range_only, pursuits, {}, blocked, guard_post)
+	if unit.get("hold_fire", false):
+		return {}
+
+	var state := unit if order.is_empty() else order
+	if tick < int(state.get("_auto_target_scan_tick", 0)):
+		var target: Dictionary = units.get(state.get("_auto_target_tag", 0), {})
+		if target.is_empty() or target.hp <= 0.0 or not is_hostile_contact(unit.owner, target) \
+				or not can_attack(unit, target) or not can_see_unit(unit.owner, target):
+			return {}
+		var distance := _edge_distance(unit, target)
+		var weapon := _active_weapon(unit, target)
+		if distance < float(weapon.get("min_range", 0.0)):
+			return {}
+		var reach := weapon_range_against(unit, target)
+		if distance <= reach:
+			return target
+		if range_only:
+			return {}
+		var scan_radius := maxf(reach, float(unit.sight_range)) + 2.5
+		if guard_post.is_finite():
+			scan_radius = maxf(scan_radius, GUARD_ACQUISITION_RADIUS)
+		if unit.pos.distance_squared_to(target.pos) > (scan_radius + float(target.radius)) ** 2:
+			return {}
+		return target if _auto_pursuit_allowed(unit, target, reach, scan_radius, guard_post, pursuits, blocked) else {}
+
+	var target := _find_best_attack_target(unit, range_only, pursuits, {}, blocked, guard_post)
+	state["_auto_target_tag"] = target.get("tag", 0)
+	# A fresh order can acquire a target immediately. Subsequent scans spread
+	# across tick phases so a whole army does not rescan on the same frame.
+	state["_auto_target_scan_tick"] = tick + 1 + posmod(int(unit.tag) - tick - 1, COOP_TARGET_SCAN_TICKS)
+	return target
+
+func _auto_pursuit_allowed(unit: Dictionary, target: Dictionary, reach: float, scan_radius: float,
+		guard_post: Vector2, pursuits: Dictionary, blocked_pursuits: Dictionary) -> bool:
+	if guard_post.is_finite():
+		var guard_reach: float = _guard_chase_radius(unit) - 0.25 + reach + unit.radius + target.radius
+		var acquisition: float = maxf(GUARD_ACQUISITION_RADIUS, reach + unit.radius + target.radius)
+		if guard_post.distance_squared_to(target.pos) > minf(guard_reach, acquisition) ** 2:
+			return false
+	if pursuits.has(target.tag):
+		var origin: Vector2 = pursuits[target.tag]
+		var limit := scan_radius + float(target.radius)
+		if maxf(origin.distance_squared_to(target.pos), origin.distance_squared_to(unit.pos)) > limit * limit:
+			return false
+	if blocked_pursuits.has(target.tag):
+		var blocked: Dictionary = blocked_pursuits[target.tag]
+		if blocked.revision == _navigation_revision and reach <= float(blocked.range) \
+				and unit.pos.distance_squared_to(blocked.origin) < 9.0 and target.pos.distance_squared_to(blocked.target) < 2.25:
+			return false
+	return true
+
 func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: Dictionary = {}, garrison_weapon: Dictionary = {}, blocked_pursuits: Dictionary = {}, guard_post: Vector2 = Vector2.INF) -> Dictionary:
 	if u.get("hold_fire", false):
 		return {}
@@ -6880,21 +7005,8 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 			continue
 		if u.unit_type == "sporeburst" and c.is_structure and not u.get("target_structures", false):
 			continue
-		if d_edge > reach and guard_post.is_finite():
-			var guard_reach: float = _guard_chase_radius(u) - 0.25 + reach + u.radius + c.radius
-			var acquisition: float = maxf(GUARD_ACQUISITION_RADIUS, reach + u.radius + c.radius)
-			if guard_post.distance_squared_to(c.pos) > minf(guard_reach, acquisition) ** 2:
-				continue
-		if d_edge > reach and pursuit_origins.has(c.tag):
-			var origin: Vector2 = pursuit_origins[c.tag]
-			var limit := scan_radius + float(c.radius)
-			if maxf(origin.distance_squared_to(c.pos), origin.distance_squared_to(u.pos)) > limit * limit:
-				continue
-		if d_edge > reach and blocked_pursuits.has(c.tag):
-			var blocked: Dictionary = blocked_pursuits[c.tag]
-			if blocked.revision == _navigation_revision and reach <= float(blocked.range) \
-					and u.pos.distance_squared_to(blocked.origin) < 9.0 and c.pos.distance_squared_to(blocked.target) < 2.25:
-				continue
+		if d_edge > reach and not _auto_pursuit_allowed(u, c, reach, scan_radius, guard_post, pursuit_origins, blocked_pursuits):
+			continue
 		if not can_see_unit(owner, c):
 			continue
 		if u.unit_type == "howitzer_emplaced" and RTSCommanderAI.controls_howitzers(owner) and not _howitzer_splash_is_safe(u, c, wpn):
@@ -11895,6 +12007,8 @@ func _observed_orders(orders: Array) -> Array:
 	for order in observed:
 		order.erase("_formation")
 		order.erase("_formation_anchor")
+		order.erase("_auto_target_tag")
+		order.erase("_auto_target_scan_tick")
 		order.erase("_march_lane")
 		order.erase("_march_velocity")
 		order.erase("_reachable_request")

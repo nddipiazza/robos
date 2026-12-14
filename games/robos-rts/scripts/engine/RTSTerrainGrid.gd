@@ -178,12 +178,23 @@ func blocks_segment(from: Vector2, to: Vector2, radius: float, ignore_cliffs: bo
 	var bottom := maxf(from.y, to.y) + radius
 	if not _has_blocked_cells(left, top, right, bottom):
 		return false
+	var motion := to - from
 	for y in range(maxi(0, floori(top)), mini(size.y, floori(bottom) + 1)):
+		var row_left := left
+		var row_right := right
+		if not is_zero_approx(motion.y):
+			# Restrict each row to the part of the segment that can touch it.
+			var begin := clampf((y - radius - from.y) / motion.y, 0.0, 1.0)
+			var end := clampf((y + 1.0 + radius - from.y) / motion.y, 0.0, 1.0)
+			var entry := from.x + begin * motion.x
+			var exit := from.x + end * motion.x
+			row_left = minf(entry, exit) - radius - 0.001
+			row_right = maxf(entry, exit) + radius + 0.001
 		for run in blocked_rows[y]:
 			var rect: Rect2 = run[0]
-			if rect.position.x > right:
+			if rect.position.x > row_right:
 				break
-			if rect.end.x < left or not blocks(run[1], ignore_cliffs):
+			if rect.end.x < row_left or not blocks(run[1], ignore_cliffs):
 				continue
 			var margin := rect.grow(radius)
 			if not enters_rect.call(from, to, margin):

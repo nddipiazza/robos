@@ -1232,18 +1232,13 @@ static func incoming_damage_multiplier(sim, attacker: Dictionary, target: Dictio
 		if int(target.get("stabilizer_medpack_until", 0)) > sim.tick:
 			mult *= 0.75
 		# Point Defense Drone: -50% ranged weapon damage within 16.0 radius of an active PDD
-		if not weapon.is_empty() and sim.is_ranged_weapon(weapon):
-			for u in sim.query_units_in_radius(target.pos, 16.0):
-				if str(u.get("unit_type", "")) == "point_defense_drone" and int(u.get("owner", 0)) in [1, 2] and float(u.get("hp", 0.0)) > 0.0:
-					mult *= 0.5
-					break
+		if not weapon.is_empty() and sim.is_ranged_weapon(weapon) and sim.has_coop_aura_in_radius("point_defense_drone", target.pos, 16.0):
+			mult *= 0.5
 	# Flagship Starfall's Command Aura: +15% weapon damage to friendly units within 18.0 of The Starfall
 	var a_owner := int(attacker.get("owner", 0))
-	if a_owner in [1, 2] and not bool(attacker.get("is_structure", false)):
-		for u2 in sim.query_units_in_radius(attacker.pos, 18.0):
-			if str(u2.get("unit_type", "")) == "flagship_starfall" and int(u2.get("owner", 0)) in [1, 2] and float(u2.get("hp", 0.0)) > 0.0:
-				mult *= 1.15
-				break
+	if a_owner in [1, 2] and not bool(attacker.get("is_structure", false)) \
+			and sim.has_coop_aura_in_radius("flagship_starfall", attacker.pos, 18.0):
+		mult *= 1.15
 	return mult
 
 static func absorb_overcharge_barrier(sim, target: Dictionary, dmg: float) -> float:

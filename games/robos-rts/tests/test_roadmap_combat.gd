@@ -14,6 +14,7 @@ func _run() -> void:
 	_test_emplaced_splash()
 	_test_splash_boundaries()
 	_test_other_splash()
+	_test_dense_coop_targeting()
 	print("Roadmap combat checks: ", "passed" if failures.is_empty() else str(failures))
 	quit(0 if failures.is_empty() else 1)
 
@@ -93,3 +94,36 @@ func _test_other_splash() -> void:
 	sim._rebuild_spatial_grid()
 	sim._execute_weapon_hit(hurler, target)
 	_check(friend.max_hp == friend.hp, "Other splash weapons retain their friendly immunity")
+
+
+func _test_dense_coop_targeting() -> void:
+	var coop := root.get_node("RTSCoop")
+	var ai := root.get_node("RTSCommanderAI")
+	if not coop.start_match("medium", 0, 501, false, {
+		"1": {"commander_id": "marshal_vale"}, "2": {"commander_id": "hierarch_neral"}
+	}):
+		_check(false, "The co-op combat fixture loads")
+		return
+	sim.paused = true
+	ai.set_coop_partner(2, false, "medium")
+	var direct: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(35, 384))
+	var automatic: Dictionary = sim.spawn_unit("rifleman", 2, Vector2(35, 389))
+	var foe: Dictionary = sim.spawn_unit("rifleman", 3, Vector2(84, 386))
+	sim.issue_command([foe.tag], "hold_fire")
+	# The benchmark exercises real armies. Set supply here to isolate target
+	# acquisition timing from steering and collisions.
+	sim.players[1].supply_used = 200
+	sim.players[2].supply_used = 200
+	sim.step_ticks(1)
+	_check(sim._stagger_coop_targeting and direct.get("_auto_target_tag", -1) == 0,
+		"High co-op supply enables staggered automatic targeting")
+	foe.pos = Vector2(40, 386)
+	foe.prev_pos = foe.pos
+	sim._refresh_vision()
+	var attack: Dictionary = sim.issue_command([direct.tag], "attack_target", foe.pos, foe.tag)
+	sim.step_ticks(1)
+	_check(attack.ok and direct.attack_state == "windup" and direct.attack_target_tag == foe.tag,
+		"Direct attacks bypass the automatic scan cadence")
+	sim.step_ticks(sim.COOP_TARGET_SCAN_TICKS)
+	_check(automatic.attack_target_tag == foe.tag,
+		"Automatic acquisition reacts to a new enemy within one scan interval")

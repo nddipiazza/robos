@@ -110,6 +110,12 @@ func _cover(sight: PlayerSight, center: Vector2i, radius: float, sees_high: bool
 			sight.high_deltas[left] += 1
 			sight.high_deltas[right] -= 1
 
+func _merge_source_disk(disks: Dictionary, center: Vector2i, radius: float, sees_high: bool, viewer: int) -> void:
+	# For a common cell and elevation rule, the largest radius covers the rest.
+	var key := Vector3i(center.x, center.y, viewer * 2 + int(sees_high))
+	if radius > float(disks.get(key, -1.0)):
+		disks[key] = radius
+
 func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = [], station_sight: float = 0.0, revealed: Callable = Callable(), capture_appearance: Callable = Callable()) -> void:
 	var stride := size.x + 1
 	var has_elevation := not _high_cells.is_empty()
@@ -119,28 +125,35 @@ func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = []
 		sight.high_deltas.fill(0)
 		sight.covered_rows.fill(0)
 	var structures: Array = []
+	var source_disks := {}
 	for unit in units.values():
 		if unit.hp <= 0.0 or unit.get("dread_in_transit", false) or unit.get("gas_extracting", false):
 			continue
 		if unit.is_structure:
 			structures.append(unit)
-		var viewers: Array = []
-		if not _shared_allies.is_empty() and (int(unit.owner) in _shared_allies
-				or str(unit.unit_type) == "lantern_temple" or unit.get("shares_coop_vision", false)):
-			for aid in _shared_allies:
-				if _players.has(aid):
-					viewers.append(_players[aid])
-		elif _players.has(unit.owner):
-			viewers.append(_players[unit.owner])
-		if viewers.is_empty():
+		var owner: int = unit.owner
+		var shared: bool = not _shared_allies.is_empty() and (owner in _shared_allies
+			or unit.unit_type == "lantern_temple" or unit.get("shares_coop_vision", false))
+		if not shared and not _players.has(owner):
 			continue
 		var center := _cell(unit.pos)
 		var sees_high: bool = has_elevation and (unit.flight_height > 0.0 or unit.get("vision_over_cliffs", false)
 			or _high_cells[center.y * size.x + center.x] != 0)
-		for sight in viewers:
-			_cover(sight, center, unit.sight_range, sees_high)
-			if unit.has("sky_zone"):
-				_cover(sight, _cell(unit.sky_zone.pos), float(unit.sky_zone.radius), has_elevation)
+		var viewer := -1 if shared else owner
+		_merge_source_disk(source_disks, center, unit.sight_range, sees_high, viewer)
+		if unit.has("sky_zone"):
+			_merge_source_disk(source_disks, _cell(unit.sky_zone.pos), float(unit.sky_zone.radius), has_elevation, viewer)
+
+	for source: Vector3i in source_disks:
+		var center := Vector2i(source.x, source.y)
+		var radius: float = source_disks[source]
+		var sees_high := (source.z & 1) != 0
+		if source.z < 0:
+			for ally in _shared_allies:
+				if _players.has(ally):
+					_cover(_players[ally], center, radius, sees_high)
+		else:
+			_cover(_players[source.z >> 1], center, radius, sees_high)
 
 	for station in watch_stations:
 		if _players.has(station.owner):

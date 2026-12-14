@@ -3473,6 +3473,9 @@ func _draw() -> void:
 		var definition := RTSData.get_unit_def(order.structure_type)
 		var half := Vector2.ONE * float(definition.radius)
 		_draw_build_tile(Rect2(order.target_pos - half, half * 2.0), Color("#58ffac"), 0.0, 3.0)
+	var selected_by_tag := {}
+	for tag in selected_tags:
+		selected_by_tag[tag] = true
 	for u in SimEngine.units.values():
 		if u.unit_type == "phase_barrier":
 			if u.get("cast_owner") == viewing_player() or SimEngine.can_see_position(viewing_player(), u.pos):
@@ -3481,7 +3484,7 @@ func _draw() -> void:
 		if SimEngine.can_see_unit(viewing_player(), u):
 			if u.unit_type == "rift_nova":
 				_draw_range_ring(u.pos, SimEngine.rift_nova_radius(), Color("#f9aeff"), 2.0)
-			_draw_unit_bars(u, font)
+			_draw_unit_bars(u, font, selected_by_tag.has(u.tag))
 			if u.get("support_target_tag", 0) > 0:
 				var recipient: Dictionary = SimEngine.units.get(u.support_target_tag, {})
 				if not recipient.is_empty() and SimEngine.can_see_unit(viewing_player(), recipient):
@@ -4306,8 +4309,7 @@ func _draw_rally_route(route: Array, start: Vector2, base_color: Color) -> void:
 		draw_colored_polygon(PackedVector2Array([end + Vector2(0, -26), end + Vector2(16, -21), end + Vector2(0, -15)]), color)
 		last = end
 
-func _draw_unit_bars(u: Dictionary, font: Font) -> void:
-	var is_sel := selected_tags.has(u["tag"])
+func _draw_unit_bars(u: Dictionary, font: Font, is_sel: bool) -> void:
 	var hurt: bool = u["hp"] < u["max_hp"] - 0.5 or (u["max_shields"] > 0.0 and u["shields"] < u["max_shields"] - 0.5)
 	var health := reveal_health_bars or health_bar_mode == 1 or (health_bar_mode == 0 and (is_sel or hurt))
 	var building: bool = u["is_structure"] and u["build_progress"] < 1.0

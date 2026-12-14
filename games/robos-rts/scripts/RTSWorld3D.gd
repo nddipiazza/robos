@@ -94,7 +94,12 @@ var _last_pos: Dictionary = {}
 var _unit_mesh_cache: Dictionary = {}
 var _unit_pick_bounds: Dictionary = {}
 var _unit_batches: Dictionary = {}
+var _last_unit_batch_transforms: Dictionary = {}
 var _crystal_cargo_mesh: BoxMesh
+var _burst_mesh: SphereMesh
+var _projectile_mesh: SphereMesh
+var _glaive_mesh: TorusMesh
+var _streak_mesh := BoxMesh.new()
 var fog_texture: ImageTexture
 var _fog_quad: MeshInstance3D
 var _fog_material: ShaderMaterial
@@ -494,6 +499,7 @@ func _rebuild_static_3d_map() -> void:
 	_howitzer_transforms.clear()
 	_building_memory_nodes.clear()
 	_unit_batches.clear()
+	_last_unit_batch_transforms.clear()
 	resource_nodes.clear()
 	_campaign_pickups.clear()
 	_campaign_beacons.clear()
@@ -1444,6 +1450,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	for tag in selected_tags:
 		selected_by_tag[tag] = true
 	var batch_transforms: Dictionary = {}
+	var team_colors: Dictionary = {}
 	var to_batch_space := units_root.global_transform.affine_inverse()
 	var planned_sites: Dictionary = {}
 	_mineral_contact_glints.clear()
@@ -1468,7 +1475,9 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		var u_node: Node3D
 		var model_type := SimEngine.unit_model_type(u)
 		var model_owner: int = u.get("disguise_owner", u.owner)
-		var team_hex := RTSData.get_player_color(model_owner).to_html(false)
+		if not team_colors.has(model_owner):
+			team_colors[model_owner] = RTSData.get_player_color(model_owner).to_html(false)
+		var team_hex: String = team_colors[model_owner]
 		var detail := SimEngine.unit_upgrade_detail(u)
 		if (not unit_nodes.has(u_tag) or unit_nodes[u_tag].get_meta("model_type", "") != model_type
 				or unit_nodes[u_tag].get_meta("model_owner", 0) != model_owner
@@ -2002,17 +2011,25 @@ func _sync_unit_batches(transforms: Dictionary) -> void:
 			_unit_batches[key] = batches
 	for key in _unit_batches:
 		var groups: Array = transforms.get(key, [])
+		var previous: Array = _last_unit_batch_transforms.get(key, [])
+		var unchanged: Array[bool] = []
+		# Materials on the same rigid part all use the same transforms.
+		for group in groups.size():
+			unchanged.append(group < previous.size() and groups[group] == previous[group])
 		for index in range(_unit_batches[key].size()):
 			var instance: MultiMeshInstance3D = _unit_batches[key][index]
 			var group: int = _unit_mesh_cache[key].parts[index].group
 			var poses: Array = groups[group] if group < groups.size() else []
 			var mesh: MultiMesh = instance.multimesh
+			if (group < unchanged.size() and unchanged[group]) or (poses.is_empty() and mesh.visible_instance_count == 0):
+				continue
 			if mesh.instance_count < poses.size():
 				# Grow geometrically rather than reallocating GPU storage per recruit.
 				mesh.instance_count = maxi(16, int(pow(2, ceil(log(float(poses.size())) / log(2.0)))))
 			mesh.visible_instance_count = poses.size()
 			for i in range(poses.size()):
 				mesh.set_instance_transform(i, poses[i])
+	_last_unit_batch_transforms = transforms
 
 func _attack_model_type(unit: Dictionary) -> String:
 	var model_type: String = SimEngine.unit_model_type(unit)
@@ -2485,12 +2502,14 @@ func _spawn_burst(
 	if active_fx.size() >= MAX_ACTIVE_FX:
 		return
 	var mi := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = radius
-	s.height = radius * 2.0
-	s.radial_segments = 10
-	s.rings = 5
-	mi.mesh = s
+	if _burst_mesh == null:
+		_burst_mesh = SphereMesh.new()
+		_burst_mesh.radius = 1.0
+		_burst_mesh.height = 2.0
+		_burst_mesh.radial_segments = 10
+		_burst_mesh.rings = 5
+	mi.mesh = _burst_mesh
+	mi.scale = Vector3.ONE * radius
 	var m := _fx_mat(col)
 	if additive:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -2499,7 +2518,7 @@ func _spawn_burst(
 	fx_root.add_child(mi)
 	# While paused (scripted captures) the effect is held still, so begin it part-way through.
 	var start_ttl := ttl * (0.55 if SimEngine.paused else 1.0)
-	active_fx.append({"node": mi, "mat": m, "ttl": start_ttl, "max": ttl, "kind": "burst", "col": col, "grow": grow, "origin": pos, "drift": drift})
+	active_fx.append({"node": mi, "mat": m, "ttl": start_ttl, "max": ttl, "kind": "burst", "col": col, "grow": grow, "base_scale": radius, "origin": pos, "drift": drift})
 
 func _spawn_scorch(pos: Vector3, radius: float) -> void:
 	if active_fx.size() >= MAX_ACTIVE_FX:
@@ -2553,7 +2572,7 @@ func _update_fx(delta: float) -> void:
 		match str(fx["kind"]):
 			"burst":
 				fx["mat"].albedo_color = Color(col.r, col.g, col.b, (1.0 - t) * col.a)
-				fx["node"].scale = Vector3.ONE * lerpf(0.5, float(fx["grow"]), t)
+				fx["node"].scale = Vector3.ONE * (float(fx.get("base_scale", 1.0)) * lerpf(0.5, float(fx["grow"]), t))
 				if fx["drift"] != Vector3.ZERO:
 					fx["node"].position = fx["origin"] + fx["drift"] * t
 			"scorch":
@@ -2805,15 +2824,14 @@ func _spawn_weapon_streak(p1: Vector3, p2: Vector3, col: Color, width: float, du
 	if distance < 0.2 or active_fx.size() >= MAX_ACTIVE_FX:
 		return
 	var beam := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(width, width, distance)
-	beam.mesh = box
+	beam.mesh = _streak_mesh
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := _fx_mat(col)
 	beam.material_override = m
 	fx_root.add_child(beam)
 	var up := Vector3.RIGHT if absf((p2 - p1).y) / distance > 0.999 else Vector3.UP
 	beam.look_at_from_position((p1 + p2) * 0.5, p2, up)
+	beam.scale = Vector3(width, width, distance)
 	active_fx.append({"node": beam, "mat": m, "ttl": duration, "max": duration, "kind": "beam", "col": col})
 
 func _spawn_attack_projectile(
@@ -2822,19 +2840,22 @@ func _spawn_attack_projectile(
 	if active_fx.size() >= MAX_ACTIVE_FX:
 		return
 	var shot := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	shot.mesh = mesh
 	if kind == "glaive":
-		var disc := TorusMesh.new()
-		disc.inner_radius = radius * 0.55
-		disc.outer_radius = radius * 1.5
-		disc.rings = 12
-		disc.ring_segments = 6
-		shot.mesh = disc
+		if _glaive_mesh == null:
+			_glaive_mesh = TorusMesh.new()
+			_glaive_mesh.inner_radius = 0.55
+			_glaive_mesh.outer_radius = 1.5
+			_glaive_mesh.rings = 12
+			_glaive_mesh.ring_segments = 6
+		shot.mesh = _glaive_mesh
+	else:
+		if _projectile_mesh == null:
+			_projectile_mesh = SphereMesh.new()
+			_projectile_mesh.radius = 1.0
+			_projectile_mesh.height = 2.0
+			_projectile_mesh.radial_segments = 8
+			_projectile_mesh.rings = 4
+		shot.mesh = _projectile_mesh
 	shot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shot.material_override = _fx_mat(col)
 	shot.position = start
@@ -2843,7 +2864,9 @@ func _spawn_attack_projectile(
 		var aim := (end - start).normalized()
 		var up := Vector3.RIGHT if absf(aim.y) > 0.99 else Vector3.UP
 		shot.look_at(end, up)
-		shot.scale = Vector3(0.65, 0.65, 2.7)
+		shot.scale = Vector3(0.65, 0.65, 2.7) * radius
+	else:
+		shot.scale = Vector3.ONE * radius
 	var duration := travel_time if travel_time > 0.0 else (0.17 if kind == "lob" else 0.115)
 	var arc := minf(3.5, start.distance_to(end) * 0.19) if kind == "lob" else 0.4
 	active_fx.append({
