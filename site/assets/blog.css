@@ -28,6 +28,13 @@
 .blog-body code{font-size:.84em;background:var(--bg2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--fg);overflow-wrap:anywhere}
 .blog-body a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 
+.blog-table{margin:18px 0 22px;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+.blog-table table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
+.blog-table caption{padding:10px 12px;color:var(--muted);text-align:left}
+.blog-table th,.blog-table td{padding:9px 12px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
+.blog-table th,.blog-table strong{color:var(--fg)}
+.blog-table thead{background:var(--card)}
+
 .blog-fig{margin:22px 0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .blog-fig img{display:block;width:100%;height:auto;max-height:520px;object-fit:cover;object-position:top}
 .blog-fig.documentary img{max-height:none;object-fit:contain}

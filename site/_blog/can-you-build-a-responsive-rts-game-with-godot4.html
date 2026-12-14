@@ -1,0 +1,95 @@
+---
+title: "Can you build a responsive RTS game with Godot4?"
+nav_label: "Starfall Command FPS"
+date: 2026-12-14
+date_label: "Dec 14, 2026"
+tags:
+  - "Starfall Command"
+  - "Godot"
+  - "Performance"
+summary: "Starfall Command feels snappy when the bases are small. Put two maxed-out commanders and a wave of raiders on screen, and the battle tells a different story. We measured where the time went and tried to win some of it back."
+description: "A measured Godot 4 performance investigation with two full co-op armies, actual Starfall Command screenshots, and a look at where a native C++ backend could help."
+og_image: /assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle.jpg
+og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
+---
+<div class="blog-body">
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle.jpg' | relative_url }}" alt="Meridian riflemen and Concord Sunblades in a mass fight with raiders" width="1920" height="1080" fetchpriority="high">
+    <figcaption>The max-supply test in Lantern Vault. The FPS counter shows the running fight just before we paused for the capture.</figcaption>
+  </figure>
+
+  <p>At 20 supply, there’s a satisfying rhythm to Starfall Command. You send a squad down a ramp, pan back to your base, and issue the next order before the first squad arrives. At 200 supply per commander, the same camera pan makes the problem obvious. The scene updates in jumps, and even a simple move order takes longer to play out.</p>
+  <p>StarCraft II Co-op is our reference for that feel. Starfall Command’s three commanders are Marshal Vale, Brood Matriarch Vaelis, and Hierarch Neral. They each have their own arsenal, prestige choices, and mastery bonuses. Lantern Vault adds a wave timer, boss attacks, and rolled mutations at higher difficulties. We want the late fight, when both commanders finally get to use their full kits, to feel as responsive as the first five minutes.</p>
+
+  <div class="blog-fig-grid">
+    <figure class="blog-fig documentary">
+      <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/commanders.jpg' | relative_url }}" alt="Lantern Vault co-op lobby showing the three commander choices and Vale’s prestige selection" width="1920" height="1080" loading="lazy">
+      <figcaption>Where a co-op run starts. The commander and prestige choices change what each player brings.</figcaption>
+    </figure>
+    <figure class="blog-fig documentary">
+      <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/mutations.jpg' | relative_url }}" alt="Brutal+ gameplay showing mutation icons on the right and a mutation tooltip" width="1920" height="1080" loading="lazy">
+      <figcaption>Brutal+ rolls a set of mutations for the run. The icons on the right explain what’s in play.</figcaption>
+    </figure>
+  </div>
+
+  <h2>Two clocks to watch</h2>
+  <p>The renderer and the simulation have separate jobs. A 60 FPS display gets 16.7 ms to deliver a frame. The simulation has a fixed step and aims to complete 64 ticks per real second at 1× speed. During an overload it gives the frame back to the game instead of trying to clear its entire backlog. You can have a tolerable FPS counter and still watch the armies move in slow motion.</p>
+  <p>We used the actual Lantern Vault map and spawned the same Vale riflemen and Neral Sunblades at 20, 130, and 200 supply per commander, including the starting workers. Each run parks the armies for four seconds, marches them for ten, then resets their positions and adds 100 raiders for eight seconds of combat. The scripted raid schedule and partner AI were disabled for the run. We raised the troops’ health for the combat sample so the test wouldn’t end after the first few volleys. At 200 supply the two field armies total 282 troops. Measurements used a Ryzen 9 9900X, an RTX 5080, Windows 11, and Godot 4.3’s Compatibility renderer at 1920×1080 with VSync off.</p>
+
+  <div class="blog-fig-grid">
+    <figure class="blog-fig documentary">
+      <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/march.jpg' | relative_url }}" alt="Two allied armies on the march across Lantern Vault" width="1920" height="1080" loading="lazy">
+      <figcaption>The march separates pathing and crowd movement from the cost of weapons and effects.</figcaption>
+    </figure>
+    <figure class="blog-fig documentary">
+      <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/parked.jpg' | relative_url }}" alt="The benchmark’s two armies staged at the west end of Lantern Vault" width="1920" height="1080" loading="lazy">
+      <figcaption>Two full armies staged on the west side. Supply counts workers and weights heavier troops differently.</figcaption>
+    </figure>
+  </div>
+
+  <h2>What we changed</h2>
+  <p>First we tried packing every animated unit transform into a buffer for Godot’s MultiMeshes. The engine already batches the unit meshes by material and rigid part. That experiment made the 200-supply march slower on this setup, falling from about 30 to 29 FPS and from 58 to 55 simulation ticks per second. We dropped it. Bulk submission is a real engine feature. The cost of building and submitting the buffer still matters. <a href="https://docs.godotengine.org/en/4.3/tutorials/performance/using_multimesh.html">Godot’s MultiMesh guide</a></p>
+  <p>We moved to work the game repeated during the fight. At high combined supply, a unit that’s waiting to fire can hold onto a visible enemy already in range. It checks for a better target when it’s ready to shoot and replaces an enemy that dies or moves out of range when the next scan is due. We also reuse the render objects for weapon tracers and impact flashes, and skip plume animation for distant geysers. The smoke, projectile trails, selection rings, and health bars stay in the picture.</p>
+
+  <h2>What the numbers say</h2>
+  <p><strong>Combat at 200 supply per commander went from 26.0 to 28.4 FPS.</strong> The time spent processing orders fell from 13.1 to 11.2 ms per tick. Steering still cost about 7.7 ms per tick in that fight. Those two jobs alone took longer than the 15.6 ms we have to deliver 64 ticks per second, before drawing anything.</p>
+  <div class="blog-table" role="region" aria-label="Co-op benchmark results" tabindex="0">
+    <table>
+      <caption>Baseline → patched on the same machine</caption>
+      <thead>
+        <tr><th scope="col">Supply per commander</th><th scope="col">Phase</th><th scope="col">FPS</th><th scope="col">Sim ticks/s</th><th scope="col">p95 frame (ms)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>20</td><th scope="row">March</th><td>176.1 → 181.8</td><td>64.0 → 64.0</td><td>9.2 → 8.7</td></tr>
+        <tr><td>20</td><th scope="row">Combat</th><td>34.0 → 37.1</td><td>61.0 → 64.2</td><td>39.1 → 37.0</td></tr>
+        <tr><td>130</td><th scope="row">March</th><td>59.7 → 59.3</td><td>64.0 → 63.9</td><td>27.4 → 30.1</td></tr>
+        <tr><td>130</td><th scope="row">Combat</th><td>32.1 → 34.2</td><td>33.1 → 35.2</td><td>38.7 → 37.2</td></tr>
+        <tr><td>200</td><th scope="row">Parked</th><td>47.1 → 47.7</td><td>63.6 → 63.7</td><td>27.5 → 27.6</td></tr>
+        <tr><td>200</td><th scope="row">March</th><td>30.4 → 30.6</td><td>58.2 → 58.8</td><td>49.5 → 48.4</td></tr>
+        <tr><td>200</td><th scope="row">Combat</th><td><strong>26.0 → 28.4</strong></td><td>26.0 → 28.4</td><td><strong>47.4 → 43.8</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle-detail.jpg' | relative_url }}" alt="Weapon tracers crossing between blue riflemen and a red raider formation at close zoom" width="1920" height="1080" loading="lazy">
+    <figcaption>A closer look at the test fight. The yellow lines are individual weapon tracers.</figcaption>
+  </figure>
+  <p>The p95 column is the frame time that 95% of frames met. The 200-supply rows average two runs per build, including the reported p95 values. The lower-supply rows come from one run each, and the 130-supply march actually had longer slow frames after the patch. In the full-supply fight the faster build also had time to fire more shots in the same eight seconds. These short runs measure our own game. StarCraft II is the reference for how we want it to feel.</p>
+
+  <h2>Would a C++ backend help?</h2>
+  <p>It could. Godot can host native C++ through GDExtension while the actual game still uses Godot for its camera, renderer, UI, audio, and tools. Jolt is a concrete example of a native subsystem integrated into Godot, originally as an extension. Our RTS uses its own steering and collision rules, so installing Jolt would leave that simulation work in place. <a href="https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html">Godot’s C++ extension example</a> · <a href="https://github.com/godot-jolt/godot-jolt">Godot Jolt</a></p>
+  <p>I’d start with crowd contacts and target queries. Give one native call a batch of positions, radii, owners, and orders, then take the results back into GDScript. A boundary that asks native code about each individual soldier would keep much of the old call overhead. Before replacing the live code, run the native implementation against the same recorded inputs and compare simulation checksums. A formation that drifts differently between machines is an expensive price for a faster frame.</p>
+  <p>For now I can say Godot 4 keeps a small match responsive, and there was still room to gain a few frames in the big fight. The next test I want to see is a full-speed fight with both armies at 200 supply, holding 64 ticks per second while the camera moves and orders arrive. I want the slow frames close to the 16.7 ms budget for 60 FPS, too. Then I’d hand the controls to someone who plays Co-op and ask where they still feel the difference.</p>
+
+  <h2>Run the same test</h2>
+  <p>Use a rendered Godot 4.3 window. Repeat with <code>20</code>, <code>130</code>, and <code>200</code>. The optional second argument is an absolute screenshot directory. Leave it out for timing runs. To compare against the baseline, copy the benchmark script into the same path in a checkout of the baseline commit and run it there too.</p>
+  <div class="blog-log">cd games/robos-rts
+godot --disable-vsync --resolution 1920x1080 --rendering-method gl_compatibility \
+      --script res://tests/e2e/coop_supply_benchmark.gd -- 200</div>
+</div>
+<div class="blog-links">
+  <a href="{{ '/games/starfall-command/' | relative_url }}">Starfall Command →</a>
+  <a href="{{ '/blog/starfall-command-rts/' | relative_url }}">The original engine write-up →</a>
+  <a href="https://github.com/nddipiazza/robos/blob/ca4d9d40/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">Benchmark source →</a>
+  <span class="blog-commits"><a href="https://github.com/nddipiazza/robos/commit/918aaebf">Baseline</a> · <a href="https://github.com/nddipiazza/robos/commit/ca4d9d40">Performance patch</a></span>
+</div>
