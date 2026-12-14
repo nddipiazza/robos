@@ -7,6 +7,8 @@ var movers: Array[Dictionary] = []
 var staged: Array[Vector2] = []
 var capture_dir := ""
 const LANES := [384.0, 420.0]
+const EAST_LINE := 416.0
+const CROSSING_TIMEOUT_USEC := 120_000_000
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -14,9 +16,13 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
+	var cross_map := args.has("--cross-map")
+	if cross_map:
+		args.remove_at(args.find("--cross-map"))
 	var total_supply := int(args[0]) if not args.is_empty() else 200
-	if DisplayServer.get_name() == "headless" or total_supply < 20 or total_supply > 200 or total_supply % 2 != 0:
-		printerr("Use a rendered window and even supply between 20 and 200.")
+	var valid_supply := total_supply in [1, 200] if cross_map else (total_supply >= 20 and total_supply <= 200 and total_supply % 2 == 0)
+	if DisplayServer.get_name() == "headless" or not valid_supply:
+		printerr("Use a rendered window and even supply between 20 and 200. Cross-map mode accepts 1 or 200.")
 		quit(1)
 		return
 	if args.size() > 1:
@@ -49,8 +55,8 @@ func _run() -> void:
 		sim.spawn_unit("silo", 1, Vector2(6.0 + 6.0 * (i % 6), 100.0 + 7.0 * (i / 6)))
 	sim._rebuild_astar_grid()
 	sim.nav_dirty = false
-	for seat in range(2):
-		var needed := total_supply - int(sim.players[seat + 1].supply_used)
+	for seat in range(1 if cross_map else 2):
+		var needed := 1 if total_supply == 1 else total_supply - int(sim.players[seat + 1].supply_used)
 		var kind := "rifleman" if seat == 0 else "sunblade"
 		var radius := 0.85 if seat == 0 else 1.0
 		var y: float = LANES[seat]
@@ -88,6 +94,9 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 	print("FIXTURE ", JSON.stringify({"mission":sim.scenario_name,"supply":[sim.players[1].supply_used,sim.players[2].supply_used],"caps":[sim.players[1].supply_cap,sim.players[2].supply_cap],"troops":[squads[0].size(),squads[1].size()],"speed":sim.sim_speed,"viewport":str(root.size)}))
 	sim.rts_mode = "realtime"
+	if cross_map:
+		await _run_crossing()
+		return
 	sim.paused = false
 	await _sample("parked", 4.0)
 	await _capture("parked")
@@ -145,6 +154,52 @@ func _run() -> void:
 	sim.paused = true
 	root.get_node("RTSAudio").world_3d = null
 	quit(0)
+
+func _run_crossing() -> void:
+	var finish := Vector2(448, LANES[0])
+	var initial_tick: int = sim.tick
+	var start := Time.get_ticks_usec()
+	var result: Dictionary = sim.issue_command(squads[0], "move", finish)
+	if result.accepted != squads[0].size():
+		push_error("Cross-map move rejected")
+		quit(4)
+		return
+	var order_ms := (Time.get_ticks_usec() - start) / 1000.0
+	var crossed := {}
+	var arrival_seconds: Array[float] = []
+	var arrival_game_seconds: Array[float] = []
+	var frames: Array[float] = []
+	var last := start
+	var now := start
+	sim.paused = false
+	while crossed.size() < movers.size() and now - start < CROSSING_TIMEOUT_USEC:
+		await RenderingServer.frame_post_draw
+		now = Time.get_ticks_usec()
+		frames.append((now - last) / 1000.0)
+		last = now
+		var center := Vector2.ZERO
+		for unit in movers:
+			center += unit.pos
+			if unit.pos.x >= EAST_LINE and not crossed.has(unit.tag):
+				crossed[unit.tag] = true
+				arrival_seconds.append((now - start) / 1000000.0)
+				arrival_game_seconds.append(float(sim.tick - initial_tick) / sim.TICK_RATE)
+		battle.world_3d.set_focus(center / float(movers.size()), 105.0)
+	var elapsed := (now - start) / 1000000.0
+	var median_index := ceili(movers.size() * 0.5) - 1
+	var tail_index := ceili(movers.size() * 0.9) - 1
+	print("CROSSING ", JSON.stringify({"troops":movers.size(),"supply":sim.players[1].supply_used,
+		"east_line_x":EAST_LINE,"crossed":crossed.size(),"order_ms":order_ms,"wall_s":elapsed,
+		"median_s":arrival_seconds[median_index] if median_index < crossed.size() else null,
+		"median_game_s":arrival_game_seconds[median_index] if median_index < crossed.size() else null,
+		"p90_s":arrival_seconds[tail_index] if tail_index < crossed.size() else null,
+		"last_s":arrival_seconds.back() if crossed.size() == movers.size() else null,
+		"fps":frames.size() / elapsed,"p95_ms":_percentile(frames, 0.95),
+		"ticks_s":(sim.tick - initial_tick) / elapsed}))
+	await _capture("cross-map")
+	sim.paused = true
+	root.get_node("RTSAudio").world_3d = null
+	quit(0 if crossed.size() == movers.size() else 5)
 
 func _sample(label: String, seconds: float) -> void:
 	var old_phases: Dictionary = sim.profile_usec.duplicate()
