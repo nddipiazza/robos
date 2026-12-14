@@ -12,6 +12,8 @@ func _run() -> void:
 	root.get_node("RTSCommanderAI").configure_from_scenario([])
 	_test_triage()
 	_test_follow_triage()
+	_test_ai_medic_escort()
+	_test_raider_medic_escort()
 	_test_relay()
 	_test_interrupted_support()
 	print("Roadmap support checks: ", "passed" if failures.is_empty() else str(failures))
@@ -122,3 +124,45 @@ func _test_interrupted_support() -> void:
 	sim.step_ticks(148)
 	_check(relay.support_target_tag == backup.tag, "The relay changes targets when the first patient retreats")
 	_check(is_equal_approx(relay.energy, 50.0 + 164.0 / 64.0 - (first.shields + backup.shields - 2.0)), "The relay spends energy only on actual shield restoration")
+
+
+func _test_ai_medic_escort() -> void:
+	sim.reset_state(42, 104, 64)
+	var ai := root.get_node("RTSCommanderAI")
+	ai.configure_from_scenario([])
+	var lead: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(29, 25))
+	var replacement: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(31, 30))
+	var medic: Dictionary = sim.spawn_unit("triage_specialist", 1, Vector2(24, 25))
+	lead.hp = 15.0
+	ai.set_directive(1, "attack_all", true, Vector2(84, 25))
+	sim.step_ticks(64)
+	_check(lead.hp > 15.0 and medic.pos.x < lead.pos.x and medic.pos.x > 24.0,
+		"The AI medic moves behind its fighter and heals it while advancing")
+	sim._remove_destroyed_unit(lead)
+	sim.step_ticks(64)
+	_check(not medic.orders.is_empty() and medic.orders[0].get("_medic_escort", 0) == replacement.tag,
+		"The medic joins a surviving fighter after its escort dies")
+	sim._remove_destroyed_unit(replacement)
+	var before: Vector2 = medic.pos
+	sim.step_ticks(96)
+	_check(medic.pos.distance_to(before) < 0.3, "An unsupported medic holds instead of charging the objective")
+
+func _test_raider_medic_escort() -> void:
+	var coop := root.get_node("RTSCoop")
+	var ai := root.get_node("RTSCommanderAI")
+	if not coop.start_match("medium", 0, 501, false):
+		_check(false, "The scripted Raider escort fixture loads")
+		return
+	sim.paused = true
+	ai.set_coop_partner(2, false)
+	var raider: Dictionary = sim.coop_mission._spawn_raider(sim, "rifleman", Vector2(42, 384), 777, 1)
+	var other_wave: Dictionary = sim.coop_mission._spawn_raider(sim, "rifleman", Vector2(38, 387), 778, 1)
+	var medic: Dictionary = sim.coop_mission._spawn_raider(sim, "triage_specialist", Vector2(38, 384), 777, 1)
+	raider.hp = 10.0
+	other_wave.hp = 10.0
+	sim.coop_mission._order_raider_advance(sim, raider, Vector2(70, 384))
+	sim.coop_mission._order_raider_advance(sim, medic, Vector2(70, 384))
+	sim.step_ticks(64)
+	_check(not medic.orders.is_empty() and medic.orders[0].get("_medic_escort", 0) == raider.tag,
+		"The Raider medic follows its own wave when a different wave is closer")
+	_check(raider.hp > 10.0 and medic.pos.x < raider.pos.x, "The Raider medic heals from behind its fighter")

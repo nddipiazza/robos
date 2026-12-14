@@ -307,9 +307,13 @@ func issue_order(tags: Array, command: String, point := Vector2.ZERO, target_tag
 			view.selection_pan = true
 		look_at(pid, point)
 		return {"ok": false, "camera_pending": true}
-	var result := SimEngine.issue_command(chosen, command, point, target_tag, extra, queued, stay_on_route)
+	var order_extra := extra
+	if extra.is_empty() and command in ["attack", "attack_move", "attack_target"] \
+			and chosen.any(func(tag): return SimEngine.units[tag].unit_type == "triage_specialist"):
+		order_extra = SimEngine.AI_MEDIC_ESCORT
+	var result := SimEngine.issue_command(chosen, command, point, target_tag, order_extra, queued, stay_on_route)
 	if record_orders:
-		recorded_orders.append([chosen, command, point.x, point.y, target_tag, extra, queued, stay_on_route])
+		recorded_orders.append([chosen, command, point.x, point.y, target_tag, order_extra, queued, stay_on_route])
 	if result.ok:
 		if record_orders:
 			recorded_accepted_orders += 1

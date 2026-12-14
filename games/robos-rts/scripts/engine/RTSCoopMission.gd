@@ -408,6 +408,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"harrier_orbital_entry": bool(scenario.get("harrier_orbital_entry", true)),
 		"vale_full_starting_cooldowns": bool(scenario.get("vale_full_starting_cooldowns", true)),
 		"monolith_cluster_storms": bool(scenario.get("monolith_cluster_storms", true)),
+		"raider_medic_escort": bool(scenario.get("raider_medic_escort", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
 		"borer_blasts": [],
@@ -814,7 +815,13 @@ func _spawn_lane_unit(sim, lane_id: String, utype: String, slot: int, temple: Di
 		return
 	# Section 5 of spec: Attack waves use an Attack-Move (A-Move) command targeted directly at the Temple!
 	# Attack-moving raiders acquire lane rocks as hostile targets en route.
-	sim.issue_command([raider.tag], "attack", t_pos, 0)
+	_order_raider_advance(sim, raider, t_pos)
+
+func _order_raider_advance(sim, raider: Dictionary, goal: Vector2) -> void:
+	var extra := ""
+	if raider.unit_type == "triage_specialist" and sim.match_state.get("raider_medic_escort", true):
+		extra = sim.AI_MEDIC_ESCORT
+	sim.issue_command([raider.tag], "attack", goal, 0, extra)
 
 func _spawn_vault_borer(sim, lane_id: String, tier: int, temple: Dictionary) -> void:
 	var lane: Dictionary = lanes[lane_id]
@@ -914,7 +921,7 @@ func _step_pending_drops(sim) -> void:
 			var ang := TAU * float(idx) / maxf(1.0, float(squad.size()))
 			var unit := _spawn_raider(sim, squad[idx], pt + Vector2(cos(ang), sin(ang)) * 3.2, wave_id, front)
 			if not unit.is_empty():
-				sim.issue_command([unit.tag], "attack", temple.pos, 0)
+				_order_raider_advance(sim, unit, temple.pos)
 
 func _populate_outer_enemy_bases_and_monoliths(sim, scenario: Dictionary) -> void:
 	var faction := str(archetype.faction)

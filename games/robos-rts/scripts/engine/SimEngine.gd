@@ -55,6 +55,9 @@ const COLLISION_SLOP := 0.008
 const COLLISION_CONTACT_SCALE := 0.92
 const LARGE_COOP_SUPPLY := 240
 const COOP_TARGET_SCAN_TICKS := 6
+const AI_MEDIC_ESCORT := "ai_medic_escort"
+const MEDIC_ESCORT_SEARCH_RANGE := 30.0
+const MEDIC_ESCORT_REFRESH_TICKS := 16
 const MARCH_LANE_MIN_UNITS := 24
 const MARCH_STEER_TICKS := 6
 const MARCH_CONTACT_TICKS := 3
@@ -4261,7 +4264,10 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 	if u.has("_auto_target_scan_tick"):
 		u.erase("_auto_target_scan_tick")
 		u.erase("_auto_target_tag")
-	var order = u["orders"][0]
+	var order: Dictionary = u.orders[0]
+	if order.has("_medic_escort"):
+		_step_ai_medic_escort(u, order, dt)
+		return
 	var otype = str(order.get("type", "move"))
 
 	match otype:
@@ -5647,7 +5653,7 @@ func _step_support(source: Dictionary, dt: float) -> bool:
 	var order_type: String = order.get("type", "")
 	var triage: bool = source.unit_type == "triage_specialist"
 	var auto_heal: bool = config.stat == "hp" and source.get("auto_heal", false)
-	var following := auto_heal and order_type == "follow"
+	var following := auto_heal and (order_type == "follow" or order.has("_medic_escort"))
 	var moving_support := auto_heal and order_type in ["attack_move", "follow"]
 	var target: Dictionary = {}
 	if order_type in ["restore_vitals", "restore_aegis"]:
@@ -5666,7 +5672,7 @@ func _step_support(source: Dictionary, dt: float) -> bool:
 		source.path.clear()
 	elif moving_support or order.is_empty() or (order_type == "hold_position" and source.orders.size() == 1):
 		if following:
-			var leader: Dictionary = units.get(order.target_tag, {})
+			var leader: Dictionary = units.get(order.get("_medic_escort", order.get("target_tag", 0)), {})
 			if can_restore(source, leader) and _edge_distance(source, leader) <= float(config.range):
 				target = leader
 		if target.is_empty() and (auto_heal or (config.stat == "shields" and source.get("auto_aegis", true))):
@@ -5700,6 +5706,62 @@ func _step_support(source: Dictionary, dt: float) -> bool:
 		source.next_support_cue = tick + 64
 		ability_triggered.emit(source, config.ability, target.pos)
 	return not moving_support
+
+func _step_ai_medic_escort(medic: Dictionary, order: Dictionary, dt: float) -> void:
+	var leader: Dictionary = units.get(order._medic_escort, {})
+	if tick >= int(order.get("_medic_escort_refresh", 0)) or (order._medic_escort != 0 and leader.is_empty()):
+		leader = _choose_medic_escort(medic)
+		order["_medic_escort"] = leader.get("tag", 0)
+		order["_medic_escort_refresh"] = tick + MEDIC_ESCORT_REFRESH_TICKS
+	if leader.is_empty() or leader.hp <= 0.0 or not _is_friendly_mobile(leader, leader.owner) \
+			or (leader.owner != medic.owner and is_hostile(medic.owner, leader.owner)):
+		medic.path.clear()
+		return
+
+	var goal: Vector2 = order.target_pos
+	var threat: Dictionary = units.get(leader.attack_target_tag, {})
+	if not threat.is_empty() and threat.hp > 0.0 and is_hostile_contact(medic.owner, threat) and can_see_unit(medic.owner, threat):
+		goal = threat.pos
+	else:
+		var objective: Dictionary = units.get(order.get("_medic_objective", 0), {})
+		if not objective.is_empty() and objective.hp > 0.0 and can_see_unit(medic.owner, objective):
+			goal = objective.pos
+		elif not leader.orders.is_empty() and leader.orders.front().type in ["attack_move", "attack_target"]:
+			goal = leader.orders.front().get("target_pos", goal)
+	var front: Vector2 = leader.pos.direction_to(goal)
+	if front.is_zero_approx():
+		front = Vector2.from_angle(leader.facing)
+	var spacing: float = leader.radius + medic.radius + float(medic.support.range) * 0.7
+	var rear: Vector2 = leader.pos - front * spacing
+	if medic.pos.distance_squared_to(rear) <= 1.0:
+		medic.path.clear()
+		return
+	# A moving rear position is tracked with a small tolerance so the medic
+	# stays on the safe side of its escort without replanning every tick.
+	_prepare_path(medic, rear, 1.25)
+	_follow_path(medic, dt)
+
+func _choose_medic_escort(medic: Dictionary) -> Dictionary:
+	var best: Dictionary = {}
+	var best_score := INF
+	var wave: int = medic.get("coop_wave_id", 0)
+	for candidate in query_units_in_radius(medic.pos, MEDIC_ESCORT_SEARCH_RANGE):
+		if candidate.owner != medic.owner and (not is_coop() or not (medic.owner in [1, 2] and candidate.owner in [1, 2])):
+			continue
+		if not _is_friendly_mobile(candidate, candidate.owner) or candidate.is_worker \
+				or candidate.flight_height > 0.0 or candidate.get("nonblocking", false) or _active_weapon(candidate).is_empty():
+			continue
+		if wave > 0 and (candidate.get("coop_wave_id", 0) != wave or candidate.get("coop_wave_front", 0) != medic.get("coop_wave_front", 0)):
+			continue
+		var score: float = medic.pos.distance_squared_to(candidate.pos)
+		if can_restore(medic, candidate):
+			score *= 0.65
+		if candidate.attack_state != "idle" or (not candidate.orders.is_empty() and candidate.orders.front().type in ["attack_move", "attack_target"]):
+			score *= 0.75
+		if score < best_score:
+			best_score = score
+			best = candidate
+	return best
 
 func _automatic_support_target(source: Dictionary, previous: int, reach: float, prioritize_value: bool) -> Dictionary:
 	var target: Dictionary = units.get(previous, {})
@@ -7824,6 +7886,8 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 		if queued_group_build and accepted > 0:
 			break
 		var ctype = normalized_command
+		var medic_escort: bool = extra == AI_MEDIC_ESCORT and u.unit_type == "triage_specialist" \
+			and ctype in ["attack", "attack_move", "attack_target"]
 		var replace_after_construction := not queue and _queue_after_pioneer_build(u, ctype)
 		var enqueue_for_unit := queue or replace_after_construction
 		if campaign != null and campaign.operation != null:
@@ -8527,7 +8591,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 				continue
 		elif ctype == "attack_target" or (ctype in ["attack", "attack_move"] and target_tag > 0):
 			var target: Dictionary = units.get(target_tag, {})
-			if not _attack_allegiance_allows(u, target, false) or not can_attack(u, target) or not can_see_unit(u.owner, target):
+			if not _attack_allegiance_allows(u, target, false) or (not medic_escort and not can_attack(u, target)) or not can_see_unit(u.owner, target):
 				continue
 		if ctype.begins_with("build_") or ctype == "build":
 			var stype_check = ctype.trim_prefix("build_") if ctype != "build" else extra
@@ -8717,6 +8781,11 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 
 		elif ctype in ["enter_bunker", "enter_brood_tunnel", "enter_rampart"]:
 			_append_target_order(u, {"type": ctype, "target_tag": target_tag, "target_pos": units[target_tag].pos})
+			accepted += 1
+
+		elif medic_escort:
+			u.orders.append({"type": "attack_move", "target_pos": target_pos, "_medic_escort": 0, "_medic_objective": target_tag})
+			u.has_home_pos = false
 			accepted += 1
 
 		elif ctype in ["attack", "attack_move"]:
@@ -12009,6 +12078,9 @@ func _observed_orders(orders: Array) -> Array:
 		order.erase("_formation_anchor")
 		order.erase("_auto_target_tag")
 		order.erase("_auto_target_scan_tick")
+		order.erase("_medic_escort")
+		order.erase("_medic_escort_refresh")
+		order.erase("_medic_objective")
 		order.erase("_march_lane")
 		order.erase("_march_velocity")
 		order.erase("_reachable_request")
