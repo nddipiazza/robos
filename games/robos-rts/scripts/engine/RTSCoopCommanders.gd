@@ -800,11 +800,8 @@ static func modify_unit_spawn(sim, u: Dictionary) -> void:
 			abils.erase("deploy_prospector")
 		if utype == "rail_skimmer" and "plant_sentinel_mine" not in abils:
 			abils.append("plant_sentinel_mine")
-		if utype in ["rail_skimmer", "howitzer", "kestrel_interceptor", "night_harrier", "dreadnought", "dusk_harrier", "flagship_starfall"]:
-			if "vale_afterburners" not in abils:
-				abils.append("vale_afterburners")
-			if sim.players.get(owner_id, {}).get("upgrades", {}).get("vale_optics", 0):
-				_apply_optics_range_to_unit(u)
+		if _is_vale_armory_unit(utype) and "vale_afterburners" not in abils:
+			abils.append("vale_afterburners")
 		if utype == "vehicle_armory":
 			for up_ab in ["research_vale_optics", "research_vale_afterburners"]:
 				if up_ab not in abils:
@@ -933,15 +930,19 @@ static func apply_vale_infantry_upgrade(unit: Dictionary, upgrade: String, newly
 			unit.armor += 2.0
 			unit["armor_refit_bonus"] = float(unit.get("armor_refit_bonus", 0.0)) + 2.0
 
-static func _apply_optics_range_to_unit(u: Dictionary) -> void:
-	if bool(u.get("coop_optics_applied", false)):
-		return
-	u["coop_optics_applied"] = true
-	for wkey in ["weapon", "air_weapon"]:
-		if u.has(wkey) and u[wkey] is Dictionary:
-			var w := (u[wkey] as Dictionary).duplicate(true)
-			w["range"] = float(w.get("range", 8.0)) + 1.5
-			u[wkey] = w
+static func _is_vale_armory_unit(unit_type: String) -> bool:
+	return unit_type in VALE_MECH_GROUND or unit_type in VALE_STARSHIPS or unit_type == "kestrel_assault"
+
+static func _uses_vale_armory_upgrades(sim) -> bool:
+	return not sim.replay_playing or sim.replay_effective_vale_armory_upgrades
+
+static func vale_afterburners_researched(sim, owner_id: int) -> bool:
+	return not _uses_vale_armory_upgrades(sim) or bool(sim.players.get(owner_id, {}).get("upgrades", {}).get("vale_afterburners", 0))
+
+static func vale_optics_range_bonus(sim, unit: Dictionary) -> float:
+	if not _uses_vale_armory_upgrades(sim) or not sim.players.get(unit.owner, {}).get("upgrades", {}).get("vale_optics", 0):
+		return 0.0
+	return 1.5 if _is_vale_armory_unit(unit.unit_type) and has_commander(sim, unit.owner, "marshal_vale") else 0.0
 
 static func unit_definition_override(sim, unit_type: String, owner_id: int, base_def: Dictionary) -> Dictionary:
 	if owner_id not in [1, 2] or base_def.is_empty():
@@ -1763,6 +1764,8 @@ static func _cast_unit_extra_ability(sim, owner_id: int, u: Dictionary, cmd: Str
 		"vale_afterburners":
 			if not has_commander(sim, owner_id, "marshal_vale") or sim.tick < int(u.get("afterburners_ready_tick", 0)):
 				return false
+			if _uses_vale_armory_upgrades(sim) and (not _is_vale_armory_unit(utype) or not vale_afterburners_researched(sim, owner_id)):
+				return false
 			if prestige == 2:
 				u["hp"] = maxf(1.0, float(u.get("hp", 100.0)) - 10.0)
 			u["afterburners_until"] = sim.tick + 8 * sim.TICK_RATE
@@ -1784,7 +1787,7 @@ static func _cast_unit_extra_ability(sim, owner_id: int, u: Dictionary, cmd: Str
 			return true
 
 		"research_vale_optics", "research_vale_afterburners":
-			if utype != "vehicle_armory":
+			if utype != "vehicle_armory" or (_uses_vale_armory_upgrades(sim) and not has_commander(sim, owner_id, "marshal_vale")):
 				return false
 			var up_key := "vale_optics" if cmd == "research_vale_optics" else "vale_afterburners"
 			var p: Dictionary = sim.players.get(owner_id, {})
@@ -1796,10 +1799,6 @@ static func _cast_unit_extra_ability(sim, owner_id: int, u: Dictionary, cmd: Str
 			p["crystal"] -= int(cost["crystal"])
 			p["aether"] -= int(cost["aether"])
 			p["upgrades"][up_key] = 1
-			if up_key == "vale_optics":
-				for unit_iter in sim.units.values():
-					if int(unit_iter.get("owner", 0)) == owner_id and (str(unit_iter.unit_type) in VALE_MECH_GROUND or str(unit_iter.unit_type) in VALE_STARSHIPS):
-						_apply_optics_range_to_unit(unit_iter)
 			sim.notice.emit(owner_id, "%s research complete." % ("Advanced Optics" if up_key == "vale_optics" else "Afterburners"), "info")
 			return true
 

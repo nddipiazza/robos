@@ -164,6 +164,7 @@ var replay_nearest_rally_exit := false
 var replay_construction_roof_landings := false
 var replay_requires_hub_operations := false
 var replay_requires_armory_for_upgrades := false
+var replay_effective_vale_armory_upgrades := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
 var _loading_scenario: bool = false
@@ -6652,6 +6653,8 @@ func weapon_range_against(unit: Dictionary, target: Dictionary = {}) -> float:
 		return occupied_range
 	var weapon := _active_weapon(unit, target)
 	var reach := float(weapon.get("range", 0.0))
+	if reach > 0.0 and is_coop():
+		reach += CoopCommanders.vale_optics_range_bonus(self, unit)
 	if reach > 0.0 and unit.unit_type == "sky_sentry_defender" and players[unit.owner].upgrades.get("sky_ballistics", 0):
 		reach += LadderRules.SKY_BALLISTICS_BONUS
 	if unit.unit_type == "dawn_interceptor" and players[unit.owner].upgrades.get("pulse_crystals", 0):
@@ -6810,6 +6813,8 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 	else:
 		air_weapon = definition.get("air_weapon", {})
 	var air_range := float(air_weapon.get("range", 0.0))
+	if air_range > 0.0 and is_coop():
+		air_range += CoopCommanders.vale_optics_range_bonus(self, u)
 	if air_range > 1.0 and _blinding_cloud_covers(u):
 		air_range = 1.0
 	var longest_range := maxf(wpn_range, air_range)
@@ -6957,7 +6962,8 @@ func _execute_weapon_hit(attacker: Dictionary, primary_target: Dictionary, shoot
 	if minimum > 0.0 and _edge_distance(attacker, primary_target) < minimum:
 		return false
 	if shooter.unit_type == "howitzer_emplaced" and RTSCommanderAI.controls_howitzers(shooter.owner):
-		if _edge_distance(attacker, primary_target) > float(wpn.range) or not _howitzer_splash_is_safe(attacker, primary_target, wpn):
+		var reach := float(wpn.range) + (CoopCommanders.vale_optics_range_bonus(self, shooter) if is_coop() else 0.0)
+		if _edge_distance(attacker, primary_target) > reach or not _howitzer_splash_is_safe(attacker, primary_target, wpn):
 			return false
 
 	var upgrade := unit_upgrade_level(shooter, "weapons")
@@ -7158,7 +7164,8 @@ func _apply_line_splash(attacker: Dictionary, target: Dictionary, weapon: Dictio
 func _apply_cone_splash(attacker: Dictionary, primary: Dictionary, weapon: Dictionary, damage: float, bonuses: Dictionary) -> void:
 	var facing: Vector2 = attacker.pos.direction_to(primary.pos)
 	var angle_limit := cos(deg_to_rad(float(weapon.cone_angle) * 0.5))
-	for candidate in query_units_in_radius(attacker.pos, float(weapon.range) + float(attacker.radius), attacker.owner):
+	var reach := float(weapon.range) + (CoopCommanders.vale_optics_range_bonus(self, attacker) if is_coop() else 0.0)
+	for candidate in query_units_in_radius(attacker.pos, reach + float(attacker.radius), attacker.owner):
 		if candidate.tag == primary.tag or candidate.owner == 0 or not _weapon_can_hit(weapon, candidate):
 			continue
 		if attacker.pos.direction_to(candidate.pos).dot(facing) >= angle_limit:

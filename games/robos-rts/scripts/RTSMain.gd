@@ -2293,6 +2293,8 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 			if pdd_rem > 0:
 				return "Point Defense Drone ready in %ds." % ceili(float(pdd_rem) / float(SimEngine.TICK_RATE))
 		"vale_afterburners":
+			if not CoopCommanders.vale_afterburners_researched(SimEngine, local_player):
+				return "Requires Afterburners research at the Vehicle Armory."
 			if not selected_owned().any(func(unit): return int(unit.get("afterburners_ready_tick", 0)) <= SimEngine.tick):
 				var ab_rem: int = maxi(1, int(pu.get("afterburners_ready_tick", 0)) - SimEngine.tick)
 				return "Afterburners ready in %ds." % ceili(float(ab_rem) / float(SimEngine.TICK_RATE))
@@ -2436,6 +2438,15 @@ func _field_armory_grid_slots(abilities: Array) -> Array:
 	return slots
 
 func _building_card_slots(structure: Dictionary, abilities: Array) -> Array:
+	if structure.unit_type == "vehicle_armory":
+		var upgrades := ["research_vale_afterburners", "research_vale_optics"]
+		if upgrades.any(func(ability): return ability in abilities):
+			var armory_slots := abilities.filter(func(ability): return ability not in upgrades)
+			armory_slots.resize(maxi(5, armory_slots.size()))
+			for index in upgrades.size():
+				armory_slots.insert(5 + index, upgrades[index] if upgrades[index] in abilities else null)
+			return armory_slots
+
 	var bottom_row: Array = []
 	if structure.unit_type in LadderRules.MERIDIAN_MODULE_PRODUCERS:
 		bottom_row = ["attach_research_module", "attach_fabrication_module", null, null, "lift"]

@@ -155,6 +155,7 @@ func on_scenario_initialized(kind: String, source_data: Dictionary, extra_meta: 
 			"construction_roof_landings": true,
 			"requires_hub_operations": true,
 			"requires_armory_for_upgrades": true,
+			"effective_vale_armory_upgrades": true,
 		},
 		"summary": {},
 	}
@@ -753,6 +754,7 @@ func _reload_playback_scenario() -> Dictionary:
 	SimEngine.replay_construction_roof_landings = bool(setup.get("construction_roof_landings", false))
 	SimEngine.replay_requires_hub_operations = bool(setup.get("requires_hub_operations", false))
 	SimEngine.replay_requires_armory_for_upgrades = bool(setup.get("requires_armory_for_upgrades", false))
+	SimEngine.replay_effective_vale_armory_upgrades = bool(setup.get("effective_vale_armory_upgrades", false))
 	var kind: String = str(setup.get("kind", playback_header.get("kind", "coop")))
 	var res: Dictionary = {"ok": false, "error": "Unsupported replay mode."}
 

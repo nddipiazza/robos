@@ -3666,7 +3666,7 @@ var abilities: Dictionary = {
 	"research_vale_optics": {"id": "research_vale_optics", "name": "Research Advanced Optics", "hotkey": "O", "target": "none",
 		"desc": "100 crystal, 100 aether. Permanently grants +1.5 weapon range to all vehicles and starships."},
 	"research_vale_afterburners": {"id": "research_vale_afterburners", "name": "Research Afterburners", "hotkey": "B", "target": "none",
-		"desc": "100 crystal, 100 aether. Enhances vehicle and starship Afterburner thrusters."},
+		"desc": "100 crystal, 100 aether. Unlocks a temporary movement speed boost for vehicles and starships."},
 	"vaelis_leaping_strike": {"id": "vaelis_leaping_strike", "name": "Rending Leap", "hotkey": "Q", "target": "point", "sfx": "mandible_bite",
 		"desc": "Leap up to 14 units onto enemies, dealing 300 primary damage + 75 splash."},
 	"vaelis_psionic_shift": {"id": "vaelis_psionic_shift", "name": "Psionic Shift", "hotkey": "W", "target": "point", "sfx": "phase_step",

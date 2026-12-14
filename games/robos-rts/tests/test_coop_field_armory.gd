@@ -138,14 +138,38 @@ func _test_research_modules(sim: Node, battle: Node, base: Vector2) -> void:
 		_check(_find_button(battle, abilities[i]).is_empty(), "%s disappears when complete" % abilities[i])
 	_test_higher_upgrade_requirements(sim, battle, armory)
 
+	_test_vehicle_armory_upgrades(sim, battle, base)
+
+
+func _test_vehicle_armory_upgrades(sim: Node, battle: Node, base: Vector2) -> void:
 	var vehicle_armory: Dictionary = sim.spawn_unit("vehicle_armory", 1, base + Vector2(0, -15))
+	var vehicle: Dictionary = sim.spawn_unit("rail_skimmer", 1, base + Vector2(0, -22))
+	var aircraft: Dictionary = sim.spawn_unit("kestrel_interceptor", 1, base + Vector2(2, -22))
+	var speed: float = sim.effective_move_speed(vehicle)
+	var vehicle_range: float = sim.weapon_range_against(vehicle)
+	var aircraft_range: float = sim.weapon_range_against(aircraft)
+	battle.selected_tags.assign([vehicle.tag])
+	var ability := _find_button(battle, "vale_afterburners")
+	_check(not ability.is_empty() and ability.blocked == "Requires Afterburners research at the Vehicle Armory."
+		and not sim.issue_command([vehicle.tag], "vale_afterburners").ok, "Afterburners requires the armory research")
 	battle.selected_tags.assign([vehicle_armory.tag])
-	for ability in ["research_vale_optics", "research_vale_afterburners"]:
-		var button := _find_button(battle, ability)
-		_check(not button.is_empty() and button.blocked.is_empty(), "The Vehicle Armory offers " + ability)
+	var upgrades := ["research_vale_afterburners", "research_vale_optics"]
+	for i in upgrades.size():
+		var button := _find_button(battle, upgrades[i])
+		_check(not button.is_empty() and button.blocked.is_empty()
+			and button.rect.position == battle.CARD_ORIGIN + Vector2(i, 1) * (battle.CARD_BTN + battle.CARD_GAP),
+			"The Vehicle Armory offers %s in the second row" % upgrades[i])
 		if not button.is_empty():
 			battle._trigger_card_button(button)
-			_check(_find_button(battle, ability).is_empty(), ability + " disappears when complete")
+			_check(_find_button(battle, upgrades[i]).is_empty(), upgrades[i] + " disappears when complete")
+	_check(sim.issue_command([vehicle.tag], "vale_afterburners").ok
+		and sim.effective_move_speed(vehicle) > speed, "Research unlocks a usable speed boost")
+	_check(is_equal_approx(sim.weapon_range_against(vehicle), vehicle_range + 1.5)
+		and is_equal_approx(sim.weapon_range_against(aircraft), aircraft_range + 1.5),
+		"Advanced Optics extends the effective range of vehicles and aircraft already in play")
+	var newcomer: Dictionary = sim.spawn_unit("rail_skimmer", 1, base + Vector2(4, -22))
+	_check(is_equal_approx(sim.weapon_range_against(newcomer), vehicle_range + 1.5),
+		"Vehicles produced after Advanced Optics inherit the range bonus")
 
 func _test_higher_upgrade_requirements(sim: Node, battle: Node, field_armory: Dictionary) -> void:
 	battle.selected_tags.assign([field_armory.tag])
