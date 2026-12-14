@@ -7,19 +7,22 @@ tags:
   - "Starfall Command"
   - "Godot"
   - "Performance"
-summary: "I put two maxed-out armies into a fight. The counter said 28 FPS, and ten seconds at my desk bought about four and a half seconds of game time."
+summary: 'I’m working on <a href="/games/starfall-command/">Starfall Command</a>, a real-time strategy game built in Godot 4. I want to know if it can feel as responsive as StarCraft II when the armies get big.'
 description: "Starfall Command co-op at 20, 130, and 200 supply per commander, with GDScript profiling of crowded fights and before-and-after benchmark results."
 og_image: /assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle.jpg
 og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
 ---
 <div class="blog-body">
+  <p>In Starfall Command, you start with a base and a handful of workers. You gather resources, train troops, and give orders while the enemy does the same. In Lantern Vault, the co-op mission I’m testing here, you and a partner build up separate armies and defend one temple against waves of raiders.</p>
+  <p>StarCraft II Co-op sets the bar for me. I can select a whole army, send it across the map, and get back to building at my base. I want that same feeling here. With a few units on screen, Starfall Command feels quick. When both armies hit a big wave of raiders, the camera starts to hitch and the troops take longer to move and fire. Even the mission clock falls behind.</p>
+  <p>Army size is measured in <em>supply</em>. A rifleman takes one supply, and some units take two or more. Each commander can use up to 200. The battle below starts with both commanders at that limit.</p>
+
   <figure class="blog-fig documentary">
     <img src="{{ '/assets/blog/can-you-build-a-responsive-rts-game-with-godot4/battle.jpg' | relative_url }}" alt="Meridian riflemen and Concord Sunblades in a mass fight with raiders" width="1920" height="1080" fetchpriority="high">
-    <figcaption>Lantern Vault at 200 supply per commander. Check the red 28 in the top right.</figcaption>
+    <figcaption>Both co-op armies fighting raiders in Lantern Vault. The counter in the top right shows 28 frames per second.</figcaption>
   </figure>
 
-  <p>The rough part is watching your army take longer to do everything. A move order takes longer to play out. The next volley comes late. Once both armies are in it, the whole fight starts to feel sappy. You can count the seconds on the mission clock and see it falling behind.</p>
-  <p>The bar I’m using is StarCraft II Co-op. In Starfall Command you pick Marshal Vale, Brood Matriarch Vaelis, or Hierarch Neral, each with their own units, prestiges, and masteries. Brutal+ can throw mutations on top of the usual waves and bosses. I want to play the last wave with everything I built and still feel like I can keep up with it.</p>
+  <p>Before the mission, each player picks a commander. Marshal Vale, Brood Matriarch Vaelis, and Hierarch Neral bring different units and abilities. You can change how a commander plays with a prestige, and the harder Brutal+ missions add rules called mutations. One of the mutations below, Deeper Nests, puts more enemies in the attack waves.</p>
 
   <div class="blog-fig-grid">
     <figure class="blog-fig documentary">
@@ -32,8 +35,9 @@ og_image_alt: "Two co-op armies collide with raiders in the Lantern Vault"
     </figure>
   </div>
 
-  <h2>Why 34 FPS can still feel slow</h2>
-  <p>FPS tells me how often the screen updates. The simulation runs the fight and aims for 64 ticks per real second at 1× speed. When the game can’t keep up, it limits how many ticks it runs in a frame. In the 130-supply fight the screen updates 34 times a second, and the fight itself runs at roughly half speed. That’s the drag you feel even when you’re looking straight at the battle with the camera still.</p>
+  <h2>What slows down in a big fight?</h2>
+  <p>There are two things to watch. Frames per second (FPS) tells me how often the picture updates. Low FPS can make a camera pan look choppy. The mission clock tells me how fast the match itself is going. If that clock falls behind, even a rifleman crossing open ground takes longer to get there.</p>
+  <p>The game runs in small steps called ticks. It aims to finish 64 ticks every real second. In one test at 130 supply per commander, the picture updated 34 times a second while the fight itself ran at roughly half speed. So I tracked both numbers in the benchmark.</p>
   <p>I used Vale riflemen and Neral Sunblades on Lantern Vault at 20, 130, and 200 supply per commander, counting the starting workers. Each run gives the armies four seconds parked and ten seconds to march. Then I reset their positions, add 100 raiders, and time eight seconds of combat. I turned off the scheduled raids and partner AI and gave the troops extra health to keep the fight going. At 200 supply, there are 282 allied troops in the field.</p>
   <p>Machine and settings were a Ryzen 9 9900X, RTX 5080, Windows 11, Godot 4.3 Compatibility, 1920×1080, and VSync off.</p>
 
