@@ -115,11 +115,23 @@ func _run() -> void:
 
 	var recorded: Dictionary = replay.build_replay_payload()
 	var setup: Dictionary = recorded.get("setup", {})
-	_check(setup.get("borer_storm_blasts", false) and setup.get("borer_air_targetable", false), "New co-op replays record the blast and targeting rules")
-	var legacy := {"kind": "coop", "setup": {}}
-	_check(replay.start_playback(legacy).ok and not sim.match_state.borer_storm_blasts
-		and not sim.match_state.get("borer_air_targetable", true), "Older replays use the original Borer rules")
+	_check(setup.get("borer_storm_blasts", false) and setup.get("borer_air_targetable", false)
+		and setup.get("side_borer_sites", false), "New co-op replays record the Borer rules and spawn sites")
+	var legacy_setup := setup.duplicate(true)
+	legacy_setup.erase("side_borer_sites")
+	var legacy := {"kind": "coop", "setup": legacy_setup}
+	if replay.start_playback(legacy).ok:
+		var legacy_temple: Dictionary = sim.units[sim.match_state.temple_tag]
+		sim.coop_mission._spawn_vault_borer(sim, "NW", 1, legacy_temple)
+		var legacy_borer: Dictionary = sim.units[sim.coop_mission.active_boss_tags.back()]
+		_check(legacy_borer.pos == sim.coop_mission.lanes["NW"].battery, "Older replays with storm blasts keep the original Borer position")
+	else:
+		_check(false, "The previous co-op replay loads")
+	_check(replay.start_playback({"kind": "coop", "setup": {}}).ok and not sim.match_state.borer_storm_blasts
+		and not sim.match_state.get("borer_air_targetable", true), "The oldest replays use the original Borer attacks")
+	_check(replay.start_playback(recorded).ok and sim.match_state.side_borer_sites, "New replays restore the side sites")
 	replay.stop_playback()
+	_check_side_borer_routes(sim)
 	print("Vault Borer blast checks: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
 
@@ -161,6 +173,40 @@ func _check_borer_targeting(sim: Node, temple: Dictionary) -> void:
 	_check(sim.issue_command([assault.tag], "attack_target", borer.pos, borer.tag).ok, "Kestrel assault mode still accepts a direct attack on the Borer")
 	sim.step_ticks(sim.TICK_RATE)
 	_check(assault.damage_dealt > 0.0, "Kestrel assault mode still damages the Borer")
+
+func _check_side_borer_routes(sim: Node) -> void:
+	var temple: Dictionary = sim.units[sim.match_state.temple_tag]
+	temple.max_hp = 100000.0
+	temple.hp = temple.max_hp
+	var routes := {
+		"NW": [Vector2(78, 77), Vector2(166, 161)],
+		"SE": [Vector2(420, 417), Vector2(322, 318)],
+	}
+	var squads := {}
+	for lane_id in routes:
+		var lane: Dictionary = sim.coop_mission.lanes[lane_id]
+		# The causeway rocks are cleared by the time these bosses are scheduled.
+		for unit in sim.units.values():
+			if unit.get("id") == lane.rock_id:
+				sim._remove_destroyed_unit(unit)
+		for i in range(3):
+			sim.coop_mission._spawn_vault_borer(sim, lane_id, 1, temple)
+			var borer: Dictionary = sim.units[sim.coop_mission.active_boss_tags.back()]
+			_check(borer.pos.distance_to(lane.battery) > 50.0
+				and not sim._is_point_blocked_by_static(borer.pos, borer.radius, false, borer.tag),
+				"%s Borer %d spawns on open ground farther down the lane" % [lane_id, i + 1])
+		var squad: Array[Dictionary] = []
+		for offset in [Vector2.ZERO, Vector2(2, 0), Vector2(0, 2), Vector2(2, 2)]:
+			var raider: Dictionary = sim.spawn_unit("breacher", 3, routes[lane_id][0] + offset)
+			raider.hold_fire = true
+			squad.append(raider)
+		sim.issue_command(squad.map(func(unit): return unit.tag), "move", routes[lane_id][1])
+		squads[lane_id] = squad
+	sim.step_ticks(42 * sim.TICK_RATE)
+	for lane_id in routes:
+		_check(squads[lane_id].all(func(unit): return unit.pos.distance_to(routes[lane_id][1]) < 10.0),
+			"The %s ground squad reaches the far side with all Borers alive" % lane_id)
+	_check(Mission.active_vault_borers(sim.units).size() == 6, "All side Borers are still alive while the squads pass")
 
 func _check(condition: bool, message: String) -> void:
 	if not condition:

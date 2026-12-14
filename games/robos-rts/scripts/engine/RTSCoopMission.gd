@@ -320,12 +320,14 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 			lanes[id]["rock_id"] = str(lane.get("rock_id", ""))
 		if lane.has("air_only"):
 			lanes[id]["air_only"] = bool(lane.get("air_only", false))
-		if lane.has("creep_slots"):
+		for key in ["creep_slots", "borer_sites"]:
+			if not lane.has(key):
+				continue
 			var slots: Array[Vector2] = []
-			for raw_pt in lane.get("creep_slots", []):
+			for raw_pt in lane[key]:
 				if raw_pt is Array and raw_pt.size() == 2:
 					slots.append(Vector2(float(raw_pt[0]), float(raw_pt[1])))
-			lanes[id]["creep_slots"] = slots
+			lanes[id][key] = slots
 
 	drop_zones.clear()
 	for raw_dz in scenario.get("map", {}).get("drop_zones", []):
@@ -417,6 +419,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"longer_crystal_trips": bool(scenario.get("longer_crystal_trips", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
+		"side_borer_sites": bool(scenario.get("side_borer_sites", true)),
 		"borer_blasts": [],
 		"enemy_faction": str(archetype.faction),
 		"enemy_archetype": str(archetype.name),
@@ -833,13 +836,18 @@ func _spawn_vault_borer(sim, lane_id: String, tier: int, temple: Dictionary) -> 
 	var lane: Dictionary = lanes[lane_id]
 	var battery_pt: Vector2 = lane.battery
 	var t_pos: Vector2 = temple.pos
-	var dir_to_temple: Vector2 = (t_pos - battery_pt).normalized()
-	if dir_to_temple.length_squared() < 0.001:
-		dir_to_temple = Vector2.RIGHT
-	var across: Vector2 = dir_to_temple.orthogonal()
-	var spawn_pt: Vector2 = battery_pt
-	for offset_step in [0.0, 9.0, -9.0, 17.5, -17.5]:
-		var candidate: Vector2 = battery_pt + across * float(offset_step)
+	var sites: Array = []
+	if sim.match_state.get("side_borer_sites", false) and sim.match_state.get("borer_storm_blasts", false):
+		sites = lane.get("borer_sites", [])
+	if sites.is_empty():
+		var dir_to_temple: Vector2 = (t_pos - battery_pt).normalized()
+		if dir_to_temple.length_squared() < 0.001:
+			dir_to_temple = Vector2.RIGHT
+		var across := dir_to_temple.orthogonal()
+		for offset in [0.0, 9.0, -9.0, 17.5, -17.5]:
+			sites.append(battery_pt + across * float(offset))
+	var spawn_pt: Vector2 = sites[0]
+	for candidate: Vector2 in sites:
 		var occupied := false
 		for existing_tag in active_boss_tags:
 			var existing: Dictionary = sim.units.get(existing_tag, {})
