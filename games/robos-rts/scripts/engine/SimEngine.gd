@@ -11453,6 +11453,8 @@ func unit_upgrade_level(unit: Dictionary, upgrade: String, include_armor_bonuses
 	var owner: int = unit.get("neural_original_owner", unit.owner)
 	var upgrades: Dictionary = players.get(owner, {}).get("upgrades", {})
 	var airborne: bool = unit.flight_height > 0.0 and not unit.has("gravity_lifted_by")
+	if owner == CoopMission.RAIDERS and match_state.get("timed_raider_research", false):
+		return CoopMission.raider_upgrade_level(unit, upgrades, upgrade, airborne)
 	if campaign != null and campaign.remaining != null and unit.owner == 1 and unit.faction == RTSData.FACTION_ALIENS:
 		if upgrade == "shields":
 			return int(upgrades.get("concord_shields", 0))

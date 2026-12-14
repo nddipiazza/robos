@@ -20,6 +20,7 @@ extends RefCounted
 
 const Mutators = preload("res://scripts/engine/RTSCoopMutators.gd")
 const CoopCommanders = preload("res://scripts/engine/RTSCoopCommanders.gd")
+const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
 const TEMPLE_TYPE := "lantern_temple"
 const RAIDERS := 3
 const MISSION_DURATION := 1560.0
@@ -35,6 +36,17 @@ const BORER_STORM_SECONDS := 4
 const BORER_BLAST_INTERVAL_SECONDS := 9
 const BORER_BLAST_RADIUS := 8.0
 const BORER_BLAST_DAMAGE := 225.0
+const RAIDER_RESEARCH := [
+	{"at": 0.0, "weapons": 1, "armor": 1, "infantry_armor": 1},
+	{"at": 600.0, "weapons": 2, "armor": 1, "infantry_armor": 1},
+	{"at": 900.0, "weapons": 2, "armor": 2, "infantry_armor": 2},
+	{"at": 1200.0, "weapons": 3, "armor": 3, "infantry_armor": 2},
+	{"at": 1800.0, "weapons": 3, "armor": 3, "infantry_armor": 3},
+]
+const RAIDER_WEAPON_TRACKS := ["infantry_weapons", "vehicle_weapons", "ship_weapons", "brood_melee",
+	"brood_missiles", "brood_air_weapons", "concord_ground_weapons", "concord_air_weapons"]
+const RAIDER_ARMOR_TRACKS := ["vehicle_plating", "ship_armor", "brood_carapace", "brood_air_armor",
+	"concord_ground_armor", "concord_air_armor", "concord_shields"]
 
 const DIFFICULTIES := {
 	"easy": {
@@ -420,6 +432,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
 		"side_borer_sites": bool(scenario.get("side_borer_sites", true)),
+		"timed_raider_research": bool(scenario.get("timed_raider_research", true)),
 		"borer_blasts": [],
 		"enemy_faction": str(archetype.faction),
 		"enemy_archetype": str(archetype.name),
@@ -439,6 +452,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 	var init_structs := commander_structure_counts(sim)
 	sim.match_state["commander_had_structures"] = {1: int(init_structs[1]) > 0, 2: int(init_structs[2]) > 0}
 	sim.match_state["eliminated_seat"] = 0
+	_update_enemy_upgrades(sim)
 
 func _spawn_expansion_vent_rocks(sim, difficulty: String, intensity: int) -> void:
 	var health := 1000.0 if intensity > 0 or difficulty in ["hard", "brutal"] else 500.0
@@ -1263,8 +1277,36 @@ func _update_monolith_reveals_and_counts(sim, state: Dictionary) -> void:
 		state["bonus_destroyed"] = cleared
 		_alert(sim, "Rift Monolith shattered (%d/%d)" % [cleared, bonus_tags.size()])
 
+static func raider_upgrade_level(unit: Dictionary, upgrades: Dictionary, upgrade: String, airborne: bool) -> int:
+	var unit_type: String = unit.unit_type
+	if unit_type in ALL_ELITE_TYPES:
+		return 0
+	if upgrade == "shields":
+		return int(upgrades.get("concord_shields", 0)) if unit.faction == "aliens" else 0
+	if unit.is_structure:
+		return 0
+	match unit.faction:
+		"humans":
+			if unit_type in LadderRules.MERIDIAN_INFANTRY or unit_type in CoopCommanders.VALE_BIO_UNITS or unit.is_worker:
+				return int(upgrades.get("infantry_" + upgrade, 0)) if upgrade == "armor" or not unit.is_worker else 0
+			if airborne or unit_type in CoopCommanders.VALE_STARSHIPS or unit_type == "kestrel_assault":
+				return int(upgrades.get("ship_weapons" if upgrade == "weapons" else "ship_armor", 0))
+			return int(upgrades.get("vehicle_weapons" if upgrade == "weapons" else "vehicle_plating", 0))
+		"monsters":
+			if airborne and unit_type != "locust_flying":
+				return int(upgrades.get("brood_air_" + upgrade, 0))
+			if upgrade == "weapons":
+				return int(upgrades.get(LadderRules.BROOD_WEAPON_UPGRADE.get(unit_type, "brood_missiles"), 0))
+			return int(upgrades.get("brood_carapace", 0))
+		"aliens":
+			return int(upgrades.get(("concord_air_" if airborne else "concord_ground_") + upgrade, 0))
+	return 0
+
 func _update_enemy_upgrades(sim) -> void:
 	var max_u := int(tuning.max_upgrades)
+	if sim.match_state.get("timed_raider_research", false):
+		_update_raider_research(sim, max_u)
+		return
 	var target_tier := 0
 	if sim.sim_time >= 1140.0:
 		target_tier = mini(3, max_u)
@@ -1278,6 +1320,22 @@ func _update_enemy_upgrades(sim) -> void:
 	var upg: Dictionary = sim.players[RAIDERS].upgrades
 	for key in ["infantry_weapons", "infantry_armor", "vehicle_weapons", "vehicle_plating", "ship_weapons", "brood_melee", "brood_missile", "brood_carapace", "brood_flyer_attack", "brood_flyer_carapace", "concord_weapons", "concord_armor", "concord_shields", "concord_air_weapons", "concord_air_armor"]:
 		upg[key] = target_tier
+
+func _update_raider_research(sim, max_level: int) -> void:
+	var now: float = sim.sim_time
+	if max_level == 0 or applied_upgrade_tier >= RAIDER_RESEARCH.size() or now < RAIDER_RESEARCH[applied_upgrade_tier].at:
+		return
+	while applied_upgrade_tier < RAIDER_RESEARCH.size() and now >= RAIDER_RESEARCH[applied_upgrade_tier].at:
+		applied_upgrade_tier += 1
+	var levels: Dictionary = RAIDER_RESEARCH[applied_upgrade_tier - 1]
+	var weapons := mini(max_level, levels.weapons)
+	var armor := mini(max_level, levels.armor)
+	var upgrades: Dictionary = sim.players[RAIDERS].upgrades
+	for key in RAIDER_WEAPON_TRACKS:
+		upgrades[key] = weapons
+	for key in RAIDER_ARMOR_TRACKS:
+		upgrades[key] = armor
+	upgrades["infantry_armor"] = mini(max_level, levels.infantry_armor)
 
 func _stun_and_clear_remaining_raiders(sim) -> void:
 	var to_remove: Array[int] = []
