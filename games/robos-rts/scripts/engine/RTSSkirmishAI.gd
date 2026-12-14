@@ -3168,10 +3168,11 @@ func _step_coop_macro_sc2(pid: int, cfg: Dictionary, difficulty: String, mine: A
 			elif split_research:
 				var vehicles := howitzer_count + int(counts.get("rail_skimmer", 0))
 				var ships := kestrel_count + int(counts.get("night_harrier", 0)) + int(counts.get("dreadnought", 0))
+				var shared_weapons: bool = SimEngine.match_state.get("vale_shared_vehicle_weapons", false)
 				var choices := []
-				if vehicles > 0:
+				if vehicles > 0 or (shared_weapons and ships > 0):
 					choices.append("vehicle_weapons")
-				if ships > 0:
+				if ships > 0 and not shared_weapons:
 					choices.append("ship_weapons")
 				if not choices.is_empty():
 					choices.append("vehicle_plating")

@@ -11444,7 +11444,8 @@ func unit_upgrade_level(unit: Dictionary, upgrade: String, include_armor_bonuses
 		if unit_type in LadderRules.MERIDIAN_VEHICLES or (vale_research and unit_type in CoopCommanders.VALE_MECH_GROUND):
 			return int(upgrades.get("vehicle_weapons" if upgrade == "weapons" else "vehicle_plating", 0))
 		if airborne or unit_type == "kestrel_assault" or (vale_research and unit_type in CoopCommanders.VALE_STARSHIPS):
-			return int(upgrades.get("ship_weapons" if upgrade == "weapons" else "vehicle_plating", 0))
+			var weapon_track := "vehicle_weapons" if vale_research and match_state.get("vale_shared_vehicle_weapons", false) else "ship_weapons"
+			return int(upgrades.get(weapon_track if upgrade == "weapons" else "vehicle_plating", 0))
 		return 0
 	if ladder_rules and unit.faction == RTSData.FACTION_ALIENS:
 		if upgrade == "shields":
@@ -11662,6 +11663,8 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 	if LadderRules.MERIDIAN_GROUP_RESEARCH.has(upgrade):
 		var level := int(upgrades.get(upgrade, 0))
 		if level >= MAX_UPGRADE_LEVEL or (not ladder_rules and not CoopCommanders.uses_vale_research_tracks(self, owner_id)):
+			return {}
+		if upgrade == "ship_weapons" and not ladder_rules and match_state.get("vale_shared_vehicle_weapons", false):
 			return {}
 		var price: int = LadderRules.MERIDIAN_GROUP_RESEARCH[upgrade][level] if ladder_rules else 100 + level * 75
 		var seconds: float = LadderRules.MERIDIAN_GROUP_TIMES[level] if ladder_rules else 40.0 + level * 15.0

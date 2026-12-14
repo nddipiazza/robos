@@ -1006,8 +1006,11 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 				if rebel_raider:
 					structure["blurb"] = "Builds Kestrel Interceptors, Night Harriers, Dreadnoughts, and Rampart Transports."
 			elif unit_type == "vehicle_armory" and uses_vale_research_tracks(sim, owner_id):
-				structure["abilities"] = ["research_vehicle_weapons", "research_ship_weapons", "research_vehicle_plating"]
-				structure["blurb"] = "Researches vehicle and ship weapons, shared plating, Afterburners, and Advanced Optics."
+				var research := ["research_vehicle_weapons", "research_vehicle_plating"]
+				if not sim.match_state.get("vale_shared_vehicle_weapons", false):
+					research.insert(1, "research_ship_weapons")
+				structure["abilities"] = research
+				structure["blurb"] = "Researches weapons and plating for vehicles and ships, plus Afterburners and Advanced Optics."
 			if rebel_raider:
 				structure["requires"] = []
 				structure.erase("requires_any")

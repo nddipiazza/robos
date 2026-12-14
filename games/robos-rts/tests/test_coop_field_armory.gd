@@ -183,7 +183,9 @@ func _test_vehicle_armory_upgrades(sim: Node, battle: Node, base: Vector2) -> vo
 	_check(is_equal_approx(sim.weapon_range_against(newcomer), vehicle_range + 1.5),
 		"Vehicles produced after Advanced Optics inherit the range bonus")
 
-	var tracks := ["vehicle_weapons", "ship_weapons", "vehicle_plating"]
+	var tracks := ["vehicle_weapons", "vehicle_plating"]
+	_check(_find_button(battle, "research_ship_weapons").is_empty() and not sim.issue_command([vehicle_armory.tag], "research_ship_weapons").ok,
+		"Ship weapons research is part of Vehicle Weapons in Vale co-op")
 	_check(not sim.issue_command([vehicle_armory.tag], "research_infantry_armor").ok,
 		"The Vehicle Armory cannot start infantry armor research")
 	for level in range(1, 4):
@@ -205,10 +207,9 @@ func _test_vehicle_armory_upgrades(sim: Node, battle: Node, base: Vector2) -> vo
 			_check(sim.players[1].upgrades.get(upgrade) == level, "%s level %d completes" % [upgrade, level])
 			if upgrade == "vehicle_weapons":
 				_check(sim.unit_upgrade_level(vehicle, "weapons") == level and sim.unit_upgrade_level(tank, "weapons") == level
-					and sim.unit_upgrade_level(aircraft, "weapons") == level - 1, "Vehicle weapons affect ground vehicles in both modes")
-			if upgrade == "ship_weapons":
-				_check(sim.unit_upgrade_level(aircraft, "weapons") == level and sim.unit_upgrade_level(landed_fighter, "weapons") == level
-					and sim.unit_upgrade_level(vehicle, "armor") == level - 1, "Ship weapons apply in flight and assault mode")
+					and sim.unit_upgrade_level(aircraft, "weapons") == level and sim.unit_upgrade_level(landed_fighter, "weapons") == level
+					and sim.unit_upgrade_level(infantry, "weapons") == 3 and sim.unit_upgrade_level(allied_vehicle, "weapons") == 0,
+					"Vehicle Weapons upgrades owned Workshop and Airframe Hangar units in all modes")
 			if upgrade == "vehicle_plating":
 				_check(sim.unit_upgrade_level(vehicle, "armor") == level and sim.unit_upgrade_level(aircraft, "armor") == level
 					and sim.unit_upgrade_level(infantry, "armor") == 3 and sim.unit_upgrade_level(allied_vehicle, "armor") == 0,
