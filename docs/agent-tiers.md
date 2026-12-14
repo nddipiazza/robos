@@ -23,6 +23,8 @@ What the "Agent Tiers & Prompt Optimization" settings do today, how RobOS hands 
 {: .important }
 Not built yet: automatic tier dispatch. RobOS has three settings called Tier 1, Tier 2 and Tier 3 model, but no app reads them. Nothing scores a task, picks a tier, escalates after a failure, or runs the agent in a RAM-disk sandbox. The parts that exist are the settings pane, two prompt helpers in the knowledge graph library, and the agent router described below.
 
+For why routing work to cheaper models saves tokens, what Copilot Fusion and the Claude advisor do today, and the design for an open RobOS model router, see [Model routing]({{ site.baseurl }}{% link model-routing.md %}).
+
 ## The Agent Tiers settings
 
 Open **RobOS Preferences** from the app launcher and choose **Agent Tiers & Prompt Optimization** in the left sidebar. The source is [`packages/robos-preferences`](https://github.com/nddipiazza/robos/tree/main/packages/robos-preferences).
@@ -123,6 +125,7 @@ Earlier versions shipped a HarnessRouter client for the Unified Harness Protocol
 
 ## Related
 
+- [Model routing]({{ site.baseurl }}{% link model-routing.md %}) for routing patterns, vendor routers and how to measure token savings.
 - [Review & governance]({{ site.baseurl }}{% link agent-review-development.md %}) for how agent work is reviewed.
 - [PR Review Theater]({{ site.baseurl }}{% link pr-review-theater.md %}).
 - [Roadmap]({{ site.baseurl }}{% link roadmap.md %}) for planned work.
