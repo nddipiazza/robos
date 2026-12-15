@@ -25,6 +25,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          sparse-checkout: |
+            packages/robos-assistant-ios
+            packages/robos-lib
+            scripts/ipad
+            .github
 
       - uses: actions/setup-node@v4
         with:

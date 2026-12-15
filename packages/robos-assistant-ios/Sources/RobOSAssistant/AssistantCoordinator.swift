@@ -279,20 +279,22 @@ public final class AssistantCoordinator: ObservableObject {
         #if canImport(AVFoundation) && canImport(Speech)
         status.listeningState = .STARTING
         AppleMicrophoneSpeechEngine.requestPermissions { [weak self] micGranted, sttGranted in
-            guard let self = self else { return }
-            self.status.offlineSttState = sttGranted ? .READY : .NOT_INSTALLED
-            self.status.offlineSttProgressPct = sttGranted ? 100 : 0
-            self.status.offlineSttStatusDetail = sttGranted
-                ? (self.micSpeechEngine.supportsOfflineOnDevice ? "Apple Neural Engine On-Device STT Active" : "Apple Speech Engine Active")
-                : "Grant Speech Recognition permission in Settings for offline transcription"
-            guard micGranted else {
-                self.status.running = false
-                self.status.listeningState = .PERMISSION_NEEDED
-                self.status.errorMessage = "Grant Microphone permission in iPad Settings to start 24/7 listening."
-                self.syncSnapshots()
-                return
+            Task { @MainActor [weak self] in
+                guard let self = self else { return }
+                self.status.offlineSttState = sttGranted ? .READY : .NOT_INSTALLED
+                self.status.offlineSttProgressPct = sttGranted ? 100 : 0
+                self.status.offlineSttStatusDetail = sttGranted
+                    ? (self.micSpeechEngine.supportsOfflineOnDevice ? "Apple Neural Engine + Speech STT Active" : "Apple Speech Engine Active")
+                    : "Grant Speech Recognition permission in Settings for live dictation"
+                guard micGranted else {
+                    self.status.running = false
+                    self.status.listeningState = .PERMISSION_NEEDED
+                    self.status.errorMessage = "Grant Microphone permission in iPad Settings to start 24/7 listening."
+                    self.syncSnapshots()
+                    return
+                }
+                self.startListening()
             }
-            self.startListening()
         }
         #endif
     }
@@ -364,7 +366,8 @@ public final class AssistantCoordinator: ObservableObject {
     private func refreshSpeakersInBackground(host: String, port: Int) {
         DispatchQueue.global(qos: .utility).async { [weak self] in
             guard let self = self else { return }
-            guard let sp = self.serverClient.fetchSpeakersInfo(hostIp: host, port: port), sp.ok else { return }
+            let sp = self.serverClient.fetchSpeakersInfo(hostIp: host, port: port)
+            guard sp.ok else { return }
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
                 self.status.enrolledSpeakers = sp.enrolledNames
