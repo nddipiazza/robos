@@ -5889,7 +5889,15 @@ func _step_idle_guard(unit: Dictionary, dt: float) -> void:
 		unit.home_pos = unit.pos
 		unit.has_home_pos = true
 	var post: Vector2 = unit.home_pos
-	var distance: float = unit.pos.distance_to(post)
+	var position: Vector2 = unit.pos
+	# A guard already at its post has nothing to do between unsuccessful
+	# scans. Keep immediate acquisition for units with special target rules.
+	if _stagger_coop_targeting and position == post \
+			and tick < int(unit.get("_auto_target_scan_tick", 0)) and int(unit.get("_auto_target_tag", 0)) == 0 \
+			and unit.unit_type != "howitzer_emplaced" and unit.unit_type != "sporeburst":
+		unit.erase("guard_return")
+		return
+	var distance := position.distance_to(post)
 	var chase_radius := _guard_chase_radius(unit)
 	var yielding: bool = unit.pushed_timer > 0.0 or unit.has("choke_yield")
 	var range_only: bool = unit.is_structure or unit.is_immobile or unit.is_worker or unit.unit_type == "spine_ambusher" or yielding or distance >= chase_radius
@@ -7043,7 +7051,7 @@ func _effective_weapon_range(unit: Dictionary, weapon: Dictionary) -> float:
 	return reach
 
 func _blinding_cloud_covers(unit: Dictionary) -> bool:
-	return unit.flight_height <= 0.0 and blinding_clouds.any(func(cloud):
+	return not blinding_clouds.is_empty() and unit.flight_height <= 0.0 and blinding_clouds.any(func(cloud):
 		return tick < int(cloud.ends) and unit.pos.distance_squared_to(cloud.pos) <= LadderRules.BLINDING_CLOUD_RADIUS ** 2)
 
 func _edge_distance(a: Dictionary, b: Dictionary) -> float:
@@ -7060,16 +7068,17 @@ func can_attack(attacker: Dictionary, target: Dictionary) -> bool:
 func _active_weapon(unit: Dictionary, target: Dictionary = {}) -> Dictionary:
 	if unit.has("borer_blast_ready_tick") or unit.has("vehicle_transition") or unit.has("sky_transition") or systems_jammed(unit):
 		return {}
-	if unit.unit_type == "sunseer" and not unit.get("pulsar_active", false):
+	var kind: String = unit.unit_type
+	if kind == "sunseer" and not unit.get("pulsar_active", false):
 		return {}
 	if unit.get("crawler_uprooted", false) or unit.has("crawler_transition"):
 		return {}
 	var buried: bool = unit.get("burrowed", false)
-	if unit.has("burrow_transition") or buried != (unit.unit_type == "spine_ambusher"):
+	if unit.has("burrow_transition") or buried != (kind == "spine_ambusher"):
 		return {}
 	if unit.has("campaign_weapon"):
 		return _mercenary_weapon(unit, unit.campaign_weapon)
-	var definition := unit_definition_for(unit.unit_type, unit.owner)
+	var definition := unit_definition_for(kind, unit.owner)
 	if target.get("flight_height", 0.0) > 0.0 and definition.has("air_weapon"):
 		return _mercenary_weapon(unit, definition.air_weapon)
 	return _mercenary_weapon(unit, definition.get("weapon", {}))
@@ -7168,18 +7177,25 @@ func _update_bunker_garrison(bunker: Dictionary, dt: float) -> void:
 			shooter.attack_state_timer = damage_point if ladder_rules else maxf(float(ports.damage_point), damage_point)
 
 func _acquire_automatic_target(unit: Dictionary, range_only: bool, order: Dictionary, guard_post := Vector2.INF) -> Dictionary:
-	var pursuits: Dictionary = order.get("_pursuit_origins", {})
-	var blocked: Dictionary = order.get("_blocked_pursuits", {})
 	if not _stagger_coop_targeting or unit.unit_type in ["howitzer_emplaced", "sporeburst"]:
-		return _find_best_attack_target(unit, range_only, pursuits, {}, blocked, guard_post)
+		return _find_best_attack_target(unit, range_only, order.get("_pursuit_origins", {}), {},
+			order.get("_blocked_pursuits", {}), guard_post)
 	if unit.get("hold_fire", false):
 		return {}
 
 	var state := unit if order.is_empty() else order
 	var scan_due := tick >= int(state.get("_auto_target_scan_tick", 0))
-	var cooling: bool = unit.weapon_cooldown > 0.0 and match_state.get("coop_keep_cooling_target", false)
-	if not scan_due or cooling:
-		var cached: Dictionary = units.get(state.get("_auto_target_tag", 0), {})
+	var cached: Variant = null
+	if not scan_due or (unit.weapon_cooldown > 0.0 and match_state.get("coop_keep_cooling_target", false)):
+		var cached_tag := int(state.get("_auto_target_tag", 0))
+		if cached_tag != 0:
+			cached = units.get(cached_tag)
+		if cached == null and not scan_due:
+			return {}
+
+	var pursuits: Dictionary = order.get("_pursuit_origins", {})
+	var blocked: Dictionary = order.get("_blocked_pursuits", {})
+	if cached != null:
 		var valid := _cached_automatic_target(unit, cached, range_only or scan_due, guard_post, pursuits, blocked)
 		if not scan_due or not valid.is_empty():
 			return valid
@@ -7196,14 +7212,14 @@ func _cached_automatic_target(unit: Dictionary, target: Dictionary, range_only: 
 	if target.is_empty() or target.hp <= 0.0 or not is_hostile_contact(unit.owner, target):
 		return {}
 	var weapon := _active_weapon(unit, target)
-	if not _can_hit_with_weapon(unit, weapon, target) or not can_see_unit(unit.owner, target):
+	if not _can_hit_with_weapon(unit, weapon, target):
 		return {}
 	var distance := _edge_distance(unit, target)
 	if distance < float(weapon.get("min_range", 0.0)):
 		return {}
 	var reach := _effective_weapon_range(unit, weapon)
 	if distance <= reach:
-		return target
+		return target if can_see_unit(unit.owner, target) else {}
 	if range_only:
 		return {}
 	var scan_radius := maxf(reach, float(unit.sight_range)) + 2.5
@@ -7211,7 +7227,8 @@ func _cached_automatic_target(unit: Dictionary, target: Dictionary, range_only: 
 		scan_radius = maxf(scan_radius, GUARD_ACQUISITION_RADIUS)
 	if unit.pos.distance_squared_to(target.pos) > (scan_radius + float(target.radius)) ** 2:
 		return {}
-	return target if _auto_pursuit_allowed(unit, target, reach, scan_radius, guard_post, pursuits, blocked) else {}
+	return target if _auto_pursuit_allowed(unit, target, reach, scan_radius, guard_post, pursuits, blocked) \
+		and can_see_unit(unit.owner, target) else {}
 
 func _auto_pursuit_allowed(unit: Dictionary, target: Dictionary, reach: float, scan_radius: float,
 		guard_post: Vector2, pursuits: Dictionary, blocked_pursuits: Dictionary) -> bool:
@@ -7235,7 +7252,6 @@ func _auto_pursuit_allowed(unit: Dictionary, target: Dictionary, reach: float, s
 func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: Dictionary = {}, garrison_weapon: Dictionary = {}, blocked_pursuits: Dictionary = {}, guard_post: Vector2 = Vector2.INF) -> Dictionary:
 	if u.get("hold_fire", false):
 		return {}
-	var definition := RTSData.get_unit_def(u.unit_type)
 	var wpn: Dictionary = _active_weapon(u) if garrison_weapon.is_empty() else garrison_weapon
 	if wpn.is_empty():
 		return {}
@@ -7245,7 +7261,7 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 		wpn_range = _bunker_weapon_range(u, wpn)
 	else:
 		wpn_range = weapon_range_against(u) if ladder_rules and u.unit_type == "field_bunker" else _effective_weapon_range(u, wpn)
-		air_weapon = definition.get("air_weapon", {})
+		air_weapon = RTSData.get_unit_def(u.unit_type).get("air_weapon", {})
 	var air_range := float(air_weapon.get("range", 0.0))
 	if air_range > 0.0 and is_coop():
 		air_range += CoopCommanders.vale_optics_range_bonus(self, u)
@@ -7265,7 +7281,8 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 	var position: Vector2 = u.pos
 	var radius: float = u.radius
 
-	var candidates = query_units_in_radius(u["pos"], scan_radius, u["owner"], true)
+	var candidates := query_units_in_radius(position, scan_radius, owner, true)
+	var has_air_weapon := not air_weapon.is_empty()
 	var expansion_rocks := _auto_targets_expansion_rocks(owner)
 	var best: Dictionary = {}
 	var best_score: float = -999999.0
@@ -7273,9 +7290,10 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 
 	for c in candidates:
 		# Optional monuments are deliberate targets and never interrupt attack-move.
-		if c.hp <= 0.0 or c.unit_type == "propaganda_statue":
+		var health = c.hp
+		if health <= 0.0 or c.unit_type == "propaganda_statue":
 			continue
-		var use_air_weapon: bool = not air_weapon.is_empty() and c.flight_height > 0.0
+		var use_air_weapon: bool = has_air_weapon and c.flight_height > 0.0
 		var reach := air_range if use_air_weapon else wpn_range
 		var minimum := air_min_range if use_air_weapon else ground_min_range
 		var d_edge := maxf(0.0, position.distance_to(c.pos) - (radius + float(c.radius)))
@@ -7297,7 +7315,7 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 				for attr in preferences:
 					if c.attributes.has(attr):
 						priority += float(preferences[attr])
-			score = priority + float(c.get("target_priority", 0)) - d_edge * 2.5 - (c.hp / c.max_hp) * 10.0
+			score = priority + float(c.get("target_priority", 0)) - d_edge * 2.5 - (health / c.max_hp) * 10.0
 		# Expansion rocks are a fallback. A valid hostile wins even if the rock is closer.
 		var priority_class := 0 if expansion_rocks and c.get("is_destructible_rock", false) else 1
 		if priority_class < best_priority_class or (priority_class == best_priority_class and score <= best_score) \

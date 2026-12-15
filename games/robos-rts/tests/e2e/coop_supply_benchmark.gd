@@ -6,6 +6,7 @@ var squads: Array[Array] = [[], []]
 var movers: Array[Dictionary] = []
 var staged: Array[Vector2] = []
 var capture_dir := ""
+var fixed_late_wave := false
 var managed_movement := false
 var managed_packed_movement := false
 const Wire = preload("res://scripts/network/RTSWire.gd")
@@ -45,6 +46,9 @@ func _run() -> void:
 		native_manifest = args[native_arg + 1]
 		args.remove_at(native_arg + 1)
 		args.remove_at(native_arg)
+	fixed_late_wave = args.has("--fixed-late-wave")
+	if fixed_late_wave:
+		args.remove_at(args.find("--fixed-late-wave"))
 	var late_wave := args.has("--late-wave")
 	if late_wave:
 		args.remove_at(args.find("--late-wave"))
@@ -60,8 +64,9 @@ func _run() -> void:
 	var total_supply := int(args[0]) if not args.is_empty() else 200
 	var valid_supply := (cross_map and total_supply == 1) or (total_supply >= 20 and total_supply <= 200 and total_supply % 2 == 0)
 	if not valid_supply or (selected and not cross_map) or (fixed and (not cross_map or selected)) \
-			or (late_wave and (cross_map or total_supply != 200)) or (DisplayServer.get_name() == "headless" and not fixed):
-		printerr("Use even supply from 20 to 200 and a rendered window. Use --cross-map --fixed-crossing for headless parity or 200 --late-wave for the final co-op assault.")
+			or (late_wave and (cross_map or total_supply != 200)) or (fixed_late_wave and not late_wave) \
+			or (DisplayServer.get_name() == "headless" and not fixed and not fixed_late_wave):
+		printerr("Use even supply from 20 to 200 and a rendered window. Add --fixed-crossing to --cross-map or --fixed-late-wave to 200 --late-wave for headless parity.")
 		quit(1)
 		return
 	if args.size() > 1:
@@ -306,6 +311,9 @@ func _run_late_wave() -> void:
 			shots[owner - 1] += 1
 		elif int(attacker.get("coop_wave_id", 0)) == final_wave_id and int(target.owner) in [0, 1, 2]:
 			shots[2] += 1)
+	if fixed_late_wave:
+		_run_fixed_late_wave(shots)
+		return
 	await _load_battle(temple_pos + Vector2(-8, 14), 152.0)
 	print("LATE_SETUP ", JSON.stringify({"mission":sim.scenario_name, "movement":_movement_backend(),
 		"difficulty":sim.match_state.difficulty, "wave_at":final_event.at, "supply":[200, 200],
@@ -325,6 +333,9 @@ func _run_late_wave() -> void:
 
 	var frames: Array[float] = []
 	var opening_shots := shots.duplicate()
+	var sim_frames: Array[float] = []
+	var world_frames: Array[float] = []
+	var hud_frames: Array[float] = []
 	var initial_tick: int = sim.tick
 	var initial_native: int = sim.native_movement_ticks
 	var initial_fallback: int = sim.native_movement_fallbacks
@@ -337,6 +348,9 @@ func _run_late_wave() -> void:
 		await RenderingServer.frame_post_draw
 		var now := Time.get_ticks_usec()
 		frames.append((now - last) / 1000.0)
+		sim_frames.append(sim.frame_sim_usec / 1000.0)
+		world_frames.append(battle.world_3d.sync_ms)
+		hud_frames.append(battle.hud.draw_ms)
 		last = now
 	if sim.tick < target_tick:
 		push_error("The mission ended before the live-combat sample completed.")
@@ -351,17 +365,53 @@ func _run_late_wave() -> void:
 		"game_s":float(ticks) / float(sim.TICK_RATE), "native_ticks":native_ticks, "fallback_ticks":fallback_ticks,
 		"shots":[shots[0] - opening_shots[0], shots[1] - opening_shots[1], shots[2] - opening_shots[2]],
 		"steering_ms_tick":float(sim.profile_usec.steering - initial_steering) / ticks / 1000.0,
-		"orders_ms_tick":float(sim.profile_usec.orders - initial_orders) / ticks / 1000.0}))
+		"orders_ms_tick":float(sim.profile_usec.orders - initial_orders) / ticks / 1000.0,
+		"sim_frame_p50_ms":_percentile(sim_frames, 0.50), "world_p50_ms":_percentile(world_frames, 0.50),
+		"hud_p50_ms":_percentile(hud_frames, 0.50)}))
 	await _capture("late-wave")
 	while sim.match_state.status == "playing" and Time.get_ticks_usec() < deadline:
 		await RenderingServer.frame_post_draw
-	print("LATE_OUTCOME ", JSON.stringify({"movement":_movement_backend(), "status":sim.match_state.status,
-		"reason":sim.match_state.get("reason", ""), "temple_hp":sim.match_state.temple_hp, "shots":shots,
-		"tick":sim.tick, "state":Wire.digest(sim)}))
+	_print_late_outcome(shots)
 	sim.paused = true
 	root.get_node("RTSAudio").world_3d = null
 	var exercised := native_ticks > 0 if sim.native_movement else true
 	quit(0 if exercised and sim.match_state.status == "finished" else 6)
+
+
+func _run_fixed_late_wave(shots: Array) -> void:
+	var limit: int = sim.tick + sim.TICK_RATE * 90
+	while mini(shots[0], mini(shots[1], shots[2])) < 8 and sim.match_state.status == "playing" and sim.tick < limit:
+		sim.step_ticks(1)
+	if mini(shots[0], mini(shots[1], shots[2])) < 8:
+		push_error("The final wave did not engage both defenders: " + str(shots))
+		quit(6)
+		return
+
+	var ticks: int = 12 * sim.TICK_RATE
+	var start_tick: int = sim.tick
+	var initial_orders: int = sim.profile_usec.orders
+	var initial_fallbacks: int = sim.native_movement_fallbacks
+	var initial_native: int = sim.native_movement_ticks
+	var start := Time.get_ticks_usec()
+	sim.step_ticks(ticks)
+	var elapsed := Time.get_ticks_usec() - start
+	if sim.tick != start_tick + ticks:
+		push_error("The mission ended before the fixed combat sample completed.")
+		quit(6)
+		return
+
+	print("FIXED_COMBAT ", JSON.stringify({"tick":sim.tick, "state":Wire.digest(sim), "shots":shots,
+		"elapsed_s":float(elapsed) / 1000000.0, "orders_ms_tick":float(sim.profile_usec.orders - initial_orders) / ticks / 1000.0,
+		"native_ticks":sim.native_movement_ticks - initial_native, "fallback_ticks":sim.native_movement_fallbacks - initial_fallbacks}))
+	sim.step_ticks(limit - int(sim.tick))
+	_print_late_outcome(shots)
+	quit(0 if sim.match_state.status == "finished" else 6)
+
+
+func _print_late_outcome(shots: Array) -> void:
+	print("LATE_OUTCOME ", JSON.stringify({"movement":_movement_backend(), "status":sim.match_state.status,
+		"reason":sim.match_state.get("reason", ""), "temple_hp":sim.match_state.temple_hp, "shots":shots,
+		"tick":sim.tick, "state":Wire.digest(sim)}))
 
 
 func _grid_backend() -> String:
