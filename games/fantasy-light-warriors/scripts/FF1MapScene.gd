@@ -97,6 +97,16 @@ var _battle_cursor: int = 0
 var _battle_phase: String = "INACTIVE"
 var _battle_on_victory: Callable = Callable()
 var _btl_backdrop: Panel
+var _btl_party_arena: Panel
+var _btl_hero_boxes: Array = []
+var _btl_enemy_list_box: Panel
+var _btl_actor_box: Panel
+var _btl_actor_label: Label
+var _btl_target_box: Panel
+var _btl_target_label: Label
+var _btl_dmg_box: Panel
+var _btl_dmg_label: Label
+var _btl_msg_box: Panel
 var _btl_enemies: Array = []
 var _btl_cmd_panel: Panel
 var _btl_cmd_labels: Array[Label] = []
@@ -366,62 +376,109 @@ func _build_ui() -> void:
 	_shop_gold_label = NESWindow.make_label("400 G", Vector2(12, 15), Vector2(130, 28), 18, NESWindow.NES_WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 	_shop_gold_panel.add_child(_shop_gold_label)
 
-	_battle_panel = NESWindow.make_panel(Vector2(12, 48), Vector2(VW - 24, VH - 60), NESWindow.NES_DARK)
+	# Classic NES FF1 full-screen pure-black battle screen (512x480 = 2x NES 256x240)
+	_battle_panel = Panel.new()
+	_battle_panel.position = Vector2(0, 0)
+	_battle_panel.size = Vector2(VW, VH)
+	var btl_bg_sb := StyleBoxFlat.new()
+	btl_bg_sb.bg_color = Color(0.0, 0.0, 0.0, 1.0)
+	_battle_panel.add_theme_stylebox_override("panel", btl_bg_sb)
 	_battle_panel.visible = false
+	_battle_panel.z_index = 10
 	_ui_layer.add_child(_battle_panel)
 
-	_btl_backdrop = NESWindow.make_panel(Vector2(16, 12), Vector2(456, 200), Color(0.02, 0.02, 0.05, 1.0))
+	var is_dungeon_arena := map_key_id.to_lower().find("temple") >= 0 or map_key_id.to_lower().find("cave") >= 0 or map_key_id.to_lower().find("dungeon") >= 0
+
+	# Top-left: Enemy Arena with NES sky/clouds horizon strip + 3x3 battle floor
+	_btl_backdrop = NESWindow.make_battle_box(Vector2(14, 10), Vector2(256, 286))
 	_btl_backdrop.clip_contents = true
 	_battle_panel.add_child(_btl_backdrop)
-	var btl_backdrop := _btl_backdrop
-
-	_btl_strip = TextureRect.new()
-	_btl_strip.position = Vector2(4, 4)
-	_btl_strip.size = Vector2(448, 72)
-	_btl_strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_btl_strip.stretch_mode = TextureRect.STRETCH_SCALE
-	_btl_strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	btl_backdrop.add_child(_btl_strip)
-
-	_btl_target_marker = NESWindow.make_label("▶", Vector2(0, 0), Vector2(16, 24), 18, NESWindow.NES_GOLD)
-	_btl_target_marker.visible = false
-	_btl_target_marker.z_index = 2
-	btl_backdrop.add_child(_btl_target_marker)
-	_btl_ally_marker = NESWindow.make_label("▶", Vector2(0, 0), Vector2(16, 24), 18, NESWindow.NES_GOLD)
-	_btl_ally_marker.visible = false
-	_btl_ally_marker.z_index = 2
-	btl_backdrop.add_child(_btl_ally_marker)
+	_btl_backdrop.add_child(NESWindow.make_horizon_strip(Vector2(6, 6), Vector2(244, 56), is_dungeon_arena))
 
 	_btl_flash = ColorRect.new()
 	_btl_flash.position = Vector2.ZERO
-	_btl_flash.size = Vector2(456, 200)
+	_btl_flash.size = Vector2(256, 286)
 	_btl_flash.color = Color(1, 1, 1, 0)
 	_btl_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_btl_flash.z_index = 3
-	btl_backdrop.add_child(_btl_flash)
+	_btl_backdrop.add_child(_btl_flash)
 
-	_btl_cmd_panel = NESWindow.make_panel(Vector2(16, 218), Vector2(220, 72), NESWindow.NES_BLUE)
+	_btl_target_marker = NESWindow.make_label("▶", Vector2(0, 0), Vector2(16, 24), 18, NESWindow.NES_GOLD)
+	_btl_target_marker.visible = false
+	_btl_target_marker.z_index = 5
+	_btl_backdrop.add_child(_btl_target_marker)
+
+	# Top-middle: Party Arena with matching horizon strip + 4 Light Warriors stacked vertically
+	_btl_party_arena = NESWindow.make_battle_box(Vector2(276, 10), Vector2(114, 286))
+	_btl_party_arena.clip_contents = true
+	_battle_panel.add_child(_btl_party_arena)
+	_btl_party_arena.add_child(NESWindow.make_horizon_strip(Vector2(6, 6), Vector2(102, 56), is_dungeon_arena))
+
+	_btl_ally_marker = NESWindow.make_label("▶", Vector2(0, 0), Vector2(16, 24), 18, NESWindow.NES_GOLD)
+	_btl_ally_marker.visible = false
+	_btl_ally_marker.z_index = 5
+	_btl_party_arena.add_child(_btl_ally_marker)
+
+	# Far-right: 4 separate stacked rounded NES Hero Status boxes (Name + HP + Value)
+	_btl_hero_boxes.clear()
+	for hi in range(4):
+		var hbox := NESWindow.make_battle_box(Vector2(398, 30 + hi * 108), Vector2(102, 102))
+		_battle_panel.add_child(hbox)
+		var nm_lbl := NESWindow.make_label("", Vector2(10, 12), Vector2(82, 24), 16, NESWindow.NES_WHITE)
+		var hp_lbl := NESWindow.make_label("HP", Vector2(10, 44), Vector2(40, 22), 15, NESWindow.NES_WHITE)
+		var val_lbl := NESWindow.make_label("", Vector2(10, 68), Vector2(82, 24), 17, NESWindow.NES_WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+		hbox.add_child(nm_lbl)
+		hbox.add_child(hp_lbl)
+		hbox.add_child(val_lbl)
+		_btl_hero_boxes.append({"box": hbox, "name": nm_lbl, "hp": hp_lbl, "val": val_lbl})
+
+	# Hidden compatibility label for party text queries
+	_battle_party_label = NESWindow.make_label("", Vector2(-999, -999), Vector2(148, 240), 12, NESWindow.NES_WHITE)
+	_battle_party_label.visible = false
+	_battle_panel.add_child(_battle_party_label)
+
+	# Bottom-left (Menu Mode): Enemy Roster box + 2-column Command box
+	_btl_enemy_list_box = NESWindow.make_battle_box(Vector2(14, 304), Vector2(164, 162))
+	_battle_panel.add_child(_btl_enemy_list_box)
+	_battle_enemy_label = NESWindow.make_label("", Vector2(12, 12), Vector2(140, 138), 15, NESWindow.NES_WHITE)
+	_battle_enemy_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_btl_enemy_list_box.add_child(_battle_enemy_label)
+
+	_btl_cmd_panel = NESWindow.make_battle_box(Vector2(184, 304), Vector2(206, 162))
 	_btl_cmd_panel.visible = false
 	_battle_panel.add_child(_btl_cmd_panel)
 	for ci in range(4):
-		var cl := NESWindow.make_label("", Vector2(14 + (ci % 2) * 102, 10 + int(ci / 2) * 28), Vector2(100, 24), 16, NESWindow.NES_WHITE)
+		var cl := NESWindow.make_label("", Vector2(14 + (ci % 2) * 94, 22 + int(ci / 2) * 48), Vector2(90, 28), 16, NESWindow.NES_WHITE)
 		_btl_cmd_panel.add_child(cl)
 		_btl_cmd_labels.append(cl)
 
-	_battle_enemy_label = NESWindow.make_label("", Vector2(8, 176), Vector2(320, 22), 14, NESWindow.NES_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	btl_backdrop.add_child(_battle_enemy_label)
+	# Bottom-left (Combat Action Mode): Classic NES FF1 triple boxes (ACTOR / TARGET / DMG)
+	_btl_actor_box = NESWindow.make_battle_box(Vector2(14, 304), Vector2(164, 68))
+	_btl_actor_box.visible = false
+	_battle_panel.add_child(_btl_actor_box)
+	_btl_actor_label = NESWindow.make_label("", Vector2(12, 22), Vector2(140, 28), 17, NESWindow.NES_WHITE)
+	_btl_actor_box.add_child(_btl_actor_label)
 
-	var party_box := NESWindow.make_panel(Vector2(242, 218), Vector2(230, 72), NESWindow.NES_BLUE)
-	_battle_panel.add_child(party_box)
-	_battle_party_label = NESWindow.make_label("", Vector2(10, 3), Vector2(214, 66), 12, NESWindow.NES_WHITE)
-	_battle_party_label.add_theme_constant_override("line_spacing", -4)
-	party_box.add_child(_battle_party_label)
+	_btl_target_box = NESWindow.make_battle_box(Vector2(14, 378), Vector2(164, 88))
+	_btl_target_box.visible = false
+	_battle_panel.add_child(_btl_target_box)
+	_btl_target_label = NESWindow.make_label("", Vector2(12, 30), Vector2(140, 28), 17, NESWindow.NES_WHITE)
+	_btl_target_box.add_child(_btl_target_label)
 
-	var btl_msg_box := NESWindow.make_panel(Vector2(16, 296), Vector2(456, 112), NESWindow.NES_BLUE)
-	_battle_panel.add_child(btl_msg_box)
-	_battle_msg_label = NESWindow.make_label("", Vector2(14, 10), Vector2(428, 92), 14, NESWindow.NES_WHITE)
+	_btl_dmg_box = NESWindow.make_battle_box(Vector2(184, 378), Vector2(206, 88))
+	_btl_dmg_box.visible = false
+	_battle_panel.add_child(_btl_dmg_box)
+	_btl_dmg_label = NESWindow.make_label("", Vector2(14, 24), Vector2(178, 44), 17, NESWindow.NES_WHITE)
+	_btl_dmg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_btl_dmg_box.add_child(_btl_dmg_label)
+
+	# Bottom-left (Full Message / Spell / Item / Victory Mode): Full-width NES black box
+	_btl_msg_box = NESWindow.make_battle_box(Vector2(14, 304), Vector2(376, 162))
+	_btl_msg_box.visible = false
+	_battle_panel.add_child(_btl_msg_box)
+	_battle_msg_label = NESWindow.make_label("", Vector2(14, 14), Vector2(348, 134), 15, NESWindow.NES_WHITE)
 	_battle_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	btl_msg_box.add_child(_battle_msg_label)
+	_btl_msg_box.add_child(_battle_msg_label)
 
 	_debug_overlay = CanvasLayer.new()
 	_debug_overlay.layer = 20
@@ -1561,8 +1618,15 @@ func _start_battle_formation(enemy_list: Array, on_victory: Callable = Callable(
 			e["sprite"].queue_free()
 	_btl_enemies.clear()
 	var n: int = max(1, enemy_list.size())
-	var sz: float = 120.0 if n == 1 else (96.0 if n == 2 else (80.0 if n == 3 else 64.0))
-	var slot_w: float = 320.0 / n
+	var cols: int = 1 if n == 1 else (2 if n <= 4 else 3)
+	var rows: int = int(ceil(float(n) / float(cols)))
+	var sz: float = 112.0 if n == 1 else (82.0 if n <= 4 else 64.0)
+	var floor_x := 14.0
+	var floor_y := 68.0
+	var floor_w := 228.0
+	var floor_h := 208.0
+	var cell_w := floor_w / float(cols)
+	var cell_h := floor_h / float(rows)
 	_btl_is_boss = false
 	for i in range(enemy_list.size()):
 		var ed: Dictionary = enemy_list[i]
@@ -1575,7 +1639,12 @@ func _start_battle_formation(enemy_list: Array, on_victory: Callable = Callable(
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.size = Vector2(sz, sz)
 		spr.pivot_offset = spr.size / 2.0
-		spr.position = Vector2(8 + i * slot_w + (slot_w - sz) / 2.0, 48 + (120.0 - sz) / 2.0)
+		var col := i % cols
+		var row := int(i / cols)
+		spr.position = Vector2(
+			floor_x + col * cell_w + (cell_w - sz) * 0.5,
+			floor_y + row * cell_h + (cell_h - sz) * 0.5
+		)
 		var tex := _load_png_tex("res://assets/sprites/enemies/%s.png" % _enemy_slug(nm))
 		if tex == null:
 			tex = _load_png_tex("res://assets/sprites/enemies/imp.png")
@@ -1583,8 +1652,6 @@ func _start_battle_formation(enemy_list: Array, on_victory: Callable = Callable(
 		_btl_backdrop.add_child(spr)
 		_btl_enemies.append({"data": ed, "name": nm, "hp": int(ed.get("hp", 8)), "max_hp": int(ed.get("hp", 8)), "sprite": spr, "home": spr.position, "sleep": 0, "evade_mod": 0})
 	_btl_build_party_sprites()
-	var bd := int(BTL_BACKDROPS.get(map_key_id, 3))
-	_btl_strip.texture = _load_png_tex("res://assets/generated/battle-backdrop/battle-backdrop-%d.png" % bd)
 	_btl_audio_start()
 	_battle_on_victory = on_victory
 	_battle_active = true
@@ -2257,15 +2324,16 @@ func _btl_build_party_sprites() -> void:
 		spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.size = Vector2(32, 48)
+		spr.size = Vector2(46, 46)
 		spr.pivot_offset = spr.size / 2.0
-		var tex := _load_png_tex("res://assets/sprites/classes/%s_battle.png" % str(gs.party[i].get("sprite_slug", "fighter")))
+		var slug := str(gs.party[i].get("sprite_slug", str(gs.party[i].get("class", "fighter")).to_lower().replace(" ", "_")))
+		var tex := _load_png_tex("res://assets/sprites/classes/%s_battle.png" % slug)
 		if tex == null:
 			tex = _load_png_tex("res://assets/sprites/classes/fighter_battle.png")
 		spr.texture = tex
-		var home := Vector2(BTL_PARTY_X, 14 + i * 44)
+		var home := Vector2(56, 68 + i * 52)
 		spr.position = home
-		_btl_backdrop.add_child(spr)
+		_btl_party_arena.add_child(spr)
 		_btl_party_sprites.append(spr)
 		_btl_party_home.append(home)
 
@@ -2425,8 +2493,9 @@ func _btl_play_fx() -> void:
 			var tint := col if hk != "sleep" else Color(0.75, 0.6, 1.3)
 			tw.tween_property(node, "modulate", tint.lightened(0.25), 0.08).set_delay(0.15)
 			tw.tween_property(node, "modulate", Color.WHITE if hk != "sleep" else Color(0.7, 0.8, 1.25), 0.25).set_delay(0.4)
+		var fx_parent: Control = _btl_party_arena if hs == "party" else _btl_backdrop
 		if magic:
-			_btl_fx_burst(tw, home + node.size / 2.0, col)
+			_btl_fx_burst(tw, home + node.size / 2.0, col, fx_parent)
 		var txt := ""
 		var tc := NESWindow.NES_WHITE
 		match hk:
@@ -2442,23 +2511,23 @@ func _btl_play_fx() -> void:
 				txt = "Zz"
 				tc = Color(1.0, 0.7, 0.95)
 		if txt != "":
-			_btl_fx_float(tw, txt, tc, home + Vector2(node.size.x / 2.0, 4))
+			_btl_fx_float(tw, txt, tc, home + Vector2(node.size.x / 2.0, 4), fx_parent)
 	tw.tween_callback(_btl_fx_done).set_delay(0.95)
 
-func _btl_fx_float(tw: Tween, txt: String, color: Color, at: Vector2) -> void:
+func _btl_fx_float(tw: Tween, txt: String, color: Color, at: Vector2, parent_box: Control = _btl_backdrop) -> void:
 	var lbl := NESWindow.make_label(txt, at + Vector2(-30, -6), Vector2(60, 22), 16, color)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_constant_override("outline_size", 5)
 	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 	lbl.z_index = 4
 	lbl.modulate.a = 0.0
-	_btl_backdrop.add_child(lbl)
+	parent_box.add_child(lbl)
 	_btl_fx_nodes.append(lbl)
 	tw.tween_property(lbl, "modulate:a", 1.0, 0.01).set_delay(0.15)
 	tw.tween_property(lbl, "position:y", lbl.position.y - 22, 0.45).set_delay(0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lbl, "modulate:a", 0.0, 0.25).set_delay(0.68)
 
-func _btl_fx_burst(tw: Tween, center: Vector2, color: Color) -> void:
+func _btl_fx_burst(tw: Tween, center: Vector2, color: Color, parent_box: Control = _btl_backdrop) -> void:
 	for k in range(8):
 		var p := ColorRect.new()
 		p.size = Vector2(5, 5)
@@ -2467,7 +2536,7 @@ func _btl_fx_burst(tw: Tween, center: Vector2, color: Color) -> void:
 		p.position = center - p.size / 2.0
 		p.modulate.a = 0.0
 		p.z_index = 3
-		_btl_backdrop.add_child(p)
+		parent_box.add_child(p)
 		_btl_fx_nodes.append(p)
 		var dir := Vector2.RIGHT.rotated(TAU * k / 8.0)
 		tw.tween_property(p, "modulate:a", 1.0, 0.01).set_delay(0.15)
@@ -2552,8 +2621,9 @@ func _btl_audio_end() -> void:
 func _refresh_battle_ui(msg: String) -> void:
 	_sync_primary_enemy()
 	var gs := get_node_or_null("/root/GameState")
-	_battle_enemy_label.text = _btl_formation_text()
+	_battle_enemy_label.text = _btl_formation_text().replace("  ", "\n")
 	var in_menu := _battle_phase in BTL_MENU_PHASES
+	var in_cmd_select := _battle_phase in ["PLAYER_MENU", "TARGET_ENEMY", "TARGET_ALLY"]
 	var plines: Array[String] = []
 	if gs:
 		for i in range(gs.party.size()):
@@ -2566,23 +2636,36 @@ func _refresh_battle_ui(msg: String) -> void:
 			var hp := int(m.get("hp", 0))
 			var state := "HP%d/%d MP%d" % [hp, int(m.get("hp_max", 0)), int(m.get("mp", 0))]
 			if hp <= 0:
-				state = "FALLEN"
-			plines.append("%s%s L%d %s" % [mark, str(m.get("name", "")), int(m.get("level", 1)), state])
-	_battle_party_label.text = "\n".join(plines)
+				state = "-- FALLEN --"
+			plines.append("%s%s  L%d %s\n   %s" % [mark, str(m.get("name", "")), int(m.get("level", 1)), _class_abbr(str(m.get("class", ""))), state])
+
+			# Update far-right individual NES Hero Status box
+			if i < _btl_hero_boxes.size():
+				var hb: Dictionary = _btl_hero_boxes[i]
+				var is_active := in_menu and i == _btl_actor
+				var is_ally_tgt := _battle_phase == "TARGET_ALLY" and i == _btl_target_cursor
+				var hero_name := str(m.get("name", "")).to_upper()
+				hb["name"].text = ("▶" if is_ally_tgt else "") + hero_name
+				hb["name"].add_theme_color_override("font_color", Color(0.85, 0.3, 0.3) if hp <= 0 else (NESWindow.NES_GOLD if (is_active or is_ally_tgt) else NESWindow.NES_WHITE))
+				hb["hp"].text = "HP" if hp > 0 else "KO"
+				hb["val"].text = str(max(0, hp))
+				hb["val"].add_theme_color_override("font_color", Color(0.95, 0.35, 0.35) if hp <= max(1, int(m.get("hp_max", 1)) / 4) else NESWindow.NES_WHITE)
+	_battle_party_label.text = "\n\n".join(plines)
 	if in_menu or _btl_tween == null or not _btl_tween.is_running():
 		_btl_sync_visuals()
 	_btl_ally_marker.visible = _battle_phase == "TARGET_ALLY" and _btl_target_cursor >= 0 and _btl_target_cursor < _btl_party_sprites.size()
 	if _btl_ally_marker.visible:
 		_btl_ally_marker.position = _btl_party_sprites[_btl_target_cursor].position + Vector2(-18, 12)
-	_btl_cmd_panel.visible = in_menu
 	for i in range(_btl_cmd_labels.size()):
 		var sel := _battle_phase == "PLAYER_MENU" and i == _battle_cursor
 		_btl_cmd_labels[i].text = ("▶" if sel else " ") + BTL_COMMANDS[i]
 		_btl_cmd_labels[i].add_theme_color_override("font_color", NESWindow.NES_GOLD if sel else NESWindow.NES_WHITE)
+
 	_btl_target_marker.visible = _battle_phase == "TARGET_ENEMY"
 	if _btl_target_marker.visible and _btl_target_cursor >= 0 and _btl_target_cursor < _btl_enemies.size():
 		var spr: TextureRect = _btl_enemies[_btl_target_cursor]["sprite"]
 		_btl_target_marker.position = spr.position + Vector2(-14, spr.size.y / 2.0 - 12)
+
 	if _battle_phase in ["SPELL", "ITEM"]:
 		var opts: Array[String] = []
 		for i in range(_btl_list.size()):
@@ -2597,6 +2680,27 @@ func _refresh_battle_ui(msg: String) -> void:
 	elif msg == "" and _battle_phase == "PLAYER_MENU" and gs and _btl_actor >= 0:
 		msg = "%s: command?" % str(gs.party[_btl_actor].get("name", ""))
 	_battle_msg_label.text = msg
+
+	# Switch bottom-left NES panels between Menu mode, Combat Action triple-boxes (ACTOR / TARGET / DMG), and Full Message mode
+	var show_triple := false
+	if _battle_phase == "MESSAGES" and msg.find(" attacks ") >= 0:
+		var lines := msg.split("\n")
+		var first_line := lines[0].trim_suffix(".")
+		var parts := first_line.split(" attacks ")
+		if parts.size() == 2:
+			show_triple = true
+			_btl_actor_label.text = parts[0].strip_edges().to_upper()
+			_btl_target_label.text = parts[1].strip_edges().to_upper()
+			var dmg_txt := "\n".join(lines.slice(1)).strip_edges()
+			dmg_txt = dmg_txt.replace(" damage.", "DMG").replace(" damage", "DMG").to_upper()
+			_btl_dmg_label.text = dmg_txt if dmg_txt != "" else "HIT!"
+
+	_btl_enemy_list_box.visible = in_cmd_select
+	_btl_cmd_panel.visible = in_cmd_select
+	_btl_actor_box.visible = show_triple
+	_btl_target_box.visible = show_triple
+	_btl_dmg_box.visible = show_triple
+	_btl_msg_box.visible = (not in_cmd_select) and (not show_triple)
 
 func _count_item(item_name: String) -> int:
 	var gs := get_node_or_null("/root/GameState")
