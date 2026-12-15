@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RobOS iPad Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../icon.svg" alt="RobOS iPad Studio" class="brand-icon">
+      <div>
+        <h1>RobOS iPad Studio</h1>
+        <p class="subtitle">Native Swift 6 + xtool + usbmuxd Developer Mode Sideloader for Linux</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="slot-pill" class="pill">0 / 3 Free Apple ID Slots</span>
+      <button id="btn-refresh" class="btn secondary" type="button">Refresh USB &amp; Status</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button id="tab-devices" class="tab active" data-panel="panel-devices" type="button">1. Connected iPads &amp; Pairing</button>
+    <button id="tab-toolchain" class="tab" data-panel="panel-toolchain" type="button">2. Linux xtool &amp; Swift SDK</button>
+    <button id="tab-apps" class="tab" data-panel="panel-apps" type="button">3. Build &amp; Sideload RobOS Apps</button>
+    <button id="tab-refresh" class="tab" data-panel="panel-refresh" type="button">4. 7-Day Refresh &amp; WebClips</button>
+  </nav>
+
+  <main class="content">
+    <div id="status-toast" class="toast hidden"></div>
+
+    <!-- PANEL 1: CONNECTED IPADS & DEVELOPER MODE -->
+    <section id="panel-devices" class="panel active">
+      <div class="section-head">
+        <div>
+          <h2>USB-Connected &amp; Paired iPads</h2>
+          <p class="muted">Discovered via <code>usbmuxd</code>, <code>ideviceinfo</code>, and <code>idevicepair</code>.</p>
+        </div>
+        <button id="btn-pair-ipad" class="btn primary" type="button">Pair USB iPad ("Trust")</button>
+      </div>
+
+      <div id="devices-list" class="grid-cards"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>RobOS Host &amp; Apple Signing Settings</h3>
+          <div class="form-row">
+            <label for="input-host-ip">RobOS Host LAN IP (embedded into iPad apps &amp; WebClips)</label>
+            <input id="input-host-ip" type="text" placeholder="192.168.1.34">
+          </div>
+          <div class="form-row">
+            <label for="input-bundle-prefix">Bundle ID Prefix</label>
+            <input id="input-bundle-prefix" type="text" placeholder="com.robos.ipad">
+          </div>
+          <div class="form-row">
+            <label for="select-account-type">Apple Developer Account Tier</label>
+            <select id="select-account-type">
+              <option value="free">Free Apple ID (Max 3 active .ipa apps, 7-day certificate refresh)</option>
+              <option value="paid">Paid Apple Developer Program ($99/yr — Unlimited apps, 365-day)</option>
+            </select>
+          </div>
+          <div class="card-actions">
+            <button id="btn-save-settings" class="btn primary" type="button">Save Settings</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>iPadOS Developer Mode Quick Checklist</h3>
+          <ol id="devmode-steps" class="step-list"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: LINUX XTOOL & SWIFT SDK -->
+    <section id="panel-toolchain" class="panel">
+      <div class="section-head">
+        <div>
+          <h2>Linux Host Toolchain Doctor</h2>
+          <p class="muted">Build and sign iPadOS apps natively on Ubuntu / Debian without a Mac.</p>
+        </div>
+        <div class="inline-btns">
+          <button id="btn-open-xcode-dl" class="btn secondary" type="button">1. Download Xcode.xip (Apple)</button>
+          <button id="btn-xtool-setup" class="btn primary" type="button">2. Run xtool setup in Terminal</button>
+          <button id="btn-xtool-auth" class="btn secondary" type="button">xtool auth login</button>
+        </div>
+      </div>
+
+      <div id="toolchain-grid" class="grid-cards three"></div>
+
+      <div class="card">
+        <h3>Recommended Setup Commands</h3>
+        <pre id="toolchain-commands" class="code-block">./scripts/setup-ipad-dev.sh --with-sidestore
+xtool setup</pre>
+      </div>
+    </section>
+
+    <!-- PANEL 3: BUILD & SIDELOAD ROBOS APPS -->
+    <section id="panel-apps" class="panel">
+      <div class="section-head">
+        <div>
+          <h2>Native Swift 6 RobOS iPad App Templates</h2>
+          <p class="muted">Tip: With a Free Apple ID (3-app cap), install <strong>RobOS iPad Hub</strong> to get all RobOS apps in 1 slot.</p>
+        </div>
+        <button id="btn-install-custom-ipa" class="btn secondary" type="button">Sign &amp; Sideload Custom .ipa…</button>
+      </div>
+
+      <div id="templates-grid" class="grid-cards"></div>
+
+      <div class="card">
+        <div class="section-head compact">
+          <h3>Build &amp; Sideload Output</h3>
+          <button id="btn-clear-console" class="btn ghost" type="button">Clear</button>
+        </div>
+        <pre id="console-output" class="console-box">Ready. Select "Generate Swift Project" or "Build &amp; Sideload to iPad" above.</pre>
+      </div>
+    </section>
+
+    <!-- PANEL 4: 7-DAY REFRESH & ZERO-EXPIRY WEBCLIPS -->
+    <section id="panel-refresh" class="panel">
+      <div class="two-col">
+        <div class="card">
+          <h3>SideStore (On-Device 7-Day Wi-Fi Auto-Refresh)</h3>
+          <p class="muted">Free Apple ID developer certificates expire after 7 days. Installing <strong>SideStore</strong> uses 1 of your 3 slots so your iPad can re-sign RobOS apps over Wi-Fi without plugging into USB.</p>
+          <div class="card-actions">
+            <button id="btn-install-sidestore" class="btn primary" type="button">Sign &amp; Sideload SideStore.ipa via USB</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Zero-Expiry Home Screen WebClips (.mobileconfig)</h3>
+          <p class="muted">Apple Configuration Profiles add full-screen RobOS Media, eReader, Shopping Lists, Dashboards, Calendar, and Game Theater icons to your iPad Home Screen with <strong>no 7-day expiry</strong> and <strong>0 slot usage</strong>.</p>
+          <p id="companion-url-line" class="mono-line">Companion LAN Server: stopped</p>
+          <div class="card-actions">
+            <button id="btn-toggle-companion" class="btn primary" type="button">Start Companion LAN Server (:19238)</button>
+            <button id="btn-export-mobileconfig" class="btn secondary" type="button">Export .mobileconfig File…</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Active Apple ID Sideload Slots &amp; 7-Day Expiry Tracker</h3>
+        <div id="leases-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -127,6 +127,7 @@ const ovpnProviders = require('./ovpn-providers');
 const vpnSandboxEngine = require('./vpn-sandbox-engine');
 const dashboardEngine = require('./dashboard-engine');
 const usersGroups = require('./users-groups');
+const ipadEngine = require('./ipad-engine');
 
 module.exports = {
   CATEGORIES,
@@ -174,6 +175,8 @@ module.exports = {
   DASHBOARD_WIDGET_CATALOG: dashboardEngine.DASHBOARD_WIDGET_CATALOG,
   createDashboardEngine: dashboardEngine.createDashboardEngine,
   usersGroups,
+  ipadEngine,
+  createIpadEngine: ipadEngine.createIpadEngine,
 };
 
 

@@ -87,7 +87,7 @@ const CATEGORIES = [
     description: 'Smart lights and scenes, home speakers and schedules, Smart TV Studio, dashboards and Camera Watch cameras (without their passwords).',
     include: [
       'config/smart-lights.json', 'config/home-speakers.json', 'config/speaker-schedules.json',
-      'config/tv-studio.json', 'config/dashboards.json', 'config/camera-watch/cameras.json',
+      'config/tv-studio.json', 'config/ipad-studio.json', 'config/dashboards.json', 'config/camera-watch/cameras.json',
     ],
     shareable: true,
   },

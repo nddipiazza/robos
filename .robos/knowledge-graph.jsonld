@@ -5238,6 +5238,22 @@
       "robos:technology": "Electron / Vanilla JavaScript / Node.js"
     },
     {
+      "@id": "urn:robos:desktop-app:robos-ipad",
+      "@type": [
+        "oslc_am:Resource",
+        "robos:DesktopApp",
+        "schema:SoftwareApplication"
+      ],
+      "dcterms:description": "Linux-to-iPadOS Developer Mode sideloading studio: pairs USB-connected iPads via usbmuxd and libimobiledevice, manages Swift 6 + Darwin iOS SDK (Xcode.xip) + xtool Free or Paid Apple ID signing, tracks Free Apple ID 3-app slots and 7-day certificate leases, sideloads SideStore for Wi-Fi auto-refresh, generates native SwiftUI iPad apps (RobOSiPadHub, RobOSSmartHome, RobOSMediaReader), and serves zero-expiry Home Screen WebClips (.mobileconfig) on :19238.",
+      "dcterms:title": "RobOS iPad Studio",
+      "robos:desktopFramework": "Electron",
+      "robos:namespace": "robos.applications",
+      "robos:package": "applications",
+      "robos:repository": "packages/robos-ipad",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Electron 28 / Swift 6 & SwiftUI / xtool 1.24 / usbmuxd & libimobiledevice / SideStore & Apple Configuration Profile WebClips (:19238)"
+    },
+    {
       "@id": "urn:robos:desktop-app:robos-tv",
       "@type": [
         "oslc_am:Resource",
@@ -30865,6 +30881,22 @@
       "robos:repository": "github.com/nddipiazza/robos",
       "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
       "robos:technology": "Electron / Vanilla JavaScript / Node.js"
+    },
+    {
+      "@id": "urn:robos:desktop-app:robos-ipad",
+      "@type": [
+        "oslc_am:Resource",
+        "robos:DesktopApp",
+        "schema:SoftwareApplication"
+      ],
+      "dcterms:description": "Linux-to-iPadOS Developer Mode sideloading studio: pairs USB-connected iPads via usbmuxd and libimobiledevice, manages Swift 6 + Darwin iOS SDK (Xcode.xip) + xtool Free or Paid Apple ID signing, tracks Free Apple ID 3-app slots and 7-day certificate leases, sideloads SideStore for Wi-Fi auto-refresh, generates native SwiftUI iPad apps (RobOSiPadHub, RobOSSmartHome, RobOSMediaReader), and serves zero-expiry Home Screen WebClips (.mobileconfig) on :19238.",
+      "dcterms:title": "RobOS iPad Studio",
+      "robos:desktopFramework": "Electron",
+      "robos:namespace": "robos.applications",
+      "robos:package": "applications",
+      "robos:repository": "packages/robos-ipad",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Electron 28 / Swift 6 & SwiftUI / xtool 1.24 / usbmuxd & libimobiledevice / SideStore & Apple Configuration Profile WebClips (:19238)"
     },
     {
       "@id": "urn:robos:desktop-app:robos-tv",

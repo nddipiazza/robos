@@ -411,5 +411,10 @@ packages:
     type: "robos:DesktopApp"
     repository: "packages/ereader"
     technology: "Electron 28 / React 19 / Native EPUB, PDF & Amazon Kindle (AZW3/MOBI/AZW/KFX) Engine / Calibre SDK & SQLite metadata.db / OPDS 1.2 & Web Server (:19236)"
+  - id: "urn:robos:desktop-app:robos-ipad"
+    title: "RobOS iPad Studio"
+    type: "robos:DesktopApp"
+    repository: "packages/robos-ipad"
+    technology: "Electron 28 / Swift 6 & SwiftUI / xtool 1.24 / usbmuxd & libimobiledevice / SideStore & Apple Configuration Profile WebClips (:19238)"
 
 

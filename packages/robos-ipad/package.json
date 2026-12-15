@@ -1,0 +1,13 @@
+{
+  "name": "robos-ipad",
+  "version": "0.1.0",
+  "description": "Pair iPads over USB, manage Linux xtool + Swift 6 Developer Mode signing, track Free Apple ID 3-app / 7-day leases, and build & sideload native RobOS iPadOS apps and SideStore.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test ../robos-lib/ipad-engine.test.cjs"
+  },
+  "dependencies": {
+    "electron": "^28.0.0"
+  }
+}

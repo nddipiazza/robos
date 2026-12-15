@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * robos-ipad — CLI to inspect, pair, generate, build, and sideload native RobOS
+ * apps onto an iPad in Developer Mode directly from Linux over USB (`xtool` + `usbmuxd`).
+ *
+ * Usage:
+ *   robos-ipad doctor
+ *   robos-ipad devices [--json]
+ *   robos-ipad pair [--udid <udid>]
+ *   robos-ipad generate [hub|smart-home|media-reader|all] [--host-ip <ip>] [--bundle-prefix <prefix>]
+ *   robos-ipad build [hub|smart-home|media-reader] [--host-ip <ip>]
+ *   robos-ipad deploy [hub|smart-home|media-reader] [--udid <udid>] [--host-ip <ip>]
+ *   robos-ipad install-ipa <path.ipa> [--udid <udid>]
+ *   robos-ipad sidestore [--udid <udid>]
+ *   robos-ipad leases [--udid <udid>]
+ *   robos-ipad mobileconfig [--out <robos-apps.mobileconfig>] [--host-ip <ip>]
+ *   robos-ipad serve [--port <19238>]
+ */
+
+const path = require('node:path');
+const { createIpadEngine, IPAD_APP_TEMPLATES } = require('../robos-lib/ipad-engine');
+
+function getFlag(args, name) {
+  const idx = args.indexOf(name);
+  return idx >= 0 && args[idx + 1] ? args[idx + 1] : '';
+}
+
+function printHelp() {
+  console.log(`RobOS iPad Developer Mode CLI (robos-ipad)
+
+Commands:
+  doctor                                Check Linux usbmuxd, libimobiledevice, xtool, Swift 6, iOS SDK & Apple ID auth
+  devices [--json]                      List USB-connected & saved iPads and their pairing/installed app status
+  pair [--udid <udid>]                  Pair with a USB-connected iPad ("Trust This Computer")
+  generate [hub|smart-home|media-reader|all] [--host-ip <ip>]
+                                        Generate native Swift 6 / SwiftUI xtool package(s)
+  build [hub|smart-home|media-reader]   Compile SwiftPM project into an iPadOS .ipa with xtool
+  deploy [hub|smart-home|media-reader] [--udid <udid>] [--host-ip <ip>]
+                                        Compile, sign with your Apple ID, and sideload directly to iPad over USB
+  install-ipa <path.ipa> [--udid <udid>]
+                                        Sign & install any .ipa onto your connected iPad via xtool
+  sidestore [--udid <udid>]             Download & sideload SideStore.ipa for Free Apple ID 7-day Wi-Fi auto-refresh
+  leases [--udid <udid>]                Inspect Free Apple ID 3-app slot usage and 7-day certificate expiry
+  mobileconfig [--out <file>]           Generate zero-expiry Home Screen WebClips (.mobileconfig) for RobOS web apps
+  serve [--port <19238>]                Run the iPad Companion LAN installer server for WebClips & SideStore links
+`);
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const cmd = (args[0] || 'doctor').toLowerCase();
+  if (cmd === '-h' || cmd === '--help' || cmd === 'help') {
+    printHelp();
+    return;
+  }
+
+  const udid = getFlag(args, '--udid') || process.env.ROBOS_IPAD_UDID || '';
+  const hostIp = getFlag(args, '--host-ip') || '';
+  const bundlePrefix = getFlag(args, '--bundle-prefix') || '';
+  const asJson = args.includes('--json');
+
+  const engine = createIpadEngine(hostIp ? { hostIp } : {});
+  if (hostIp || bundlePrefix) {
+    engine.updateSettings({
+      ...(hostIp ? { hostIp } : {}),
+      ...(bundlePrefix ? { bundlePrefix } : {}),
+    });
+  }
+
+  if (cmd === 'doctor' || cmd === 'status') {
+    const ov = engine.getOverview();
+    if (asJson) {
+      console.log(JSON.stringify(ov, null, 2));
+      return;
+    }
+    const tc = ov.toolchain;
+    const mark = (ok) => (ok ? '✔' : '✖');
+    console.log('=== RobOS iPad Developer Mode — Toolchain & Device Doctor ===');
+    console.log(`  ${mark(tc.usbmuxd.installed)} usbmuxd               : ${tc.usbmuxd.installed ? 'installed' : 'MISSING'}`);
+    console.log(`  ${mark(tc.libimobiledevice.installed)} libimobiledevice      : ${tc.libimobiledevice.installed ? 'installed' : 'MISSING'}`);
+    console.log(`  ${mark(tc.ideviceinstaller.installed)} ideviceinstaller      : ${tc.ideviceinstaller.installed ? 'installed' : 'MISSING'}`);
+    console.log(`  ${mark(tc.xtool.installed)} xtool                 : ${tc.xtool.installed ? tc.xtool.version : 'MISSING'}`);
+    console.log(`  ${mark(tc.swift.installed)} Swift 6 toolchain     : ${tc.swift.installed ? tc.swift.version : 'MISSING'}`);
+    console.log(`  ${mark(tc.darwinSdk.installed)} Darwin iOS SDK        : ${tc.darwinSdk.status}`);
+    console.log(`  ${mark(tc.appleAuth.loggedIn)} Apple ID Auth (xtool) : ${tc.appleAuth.status}`);
+    console.log(`  ${mark(tc.sideStore.cached)} SideStore.ipa cache   : ${tc.sideStore.cached ? tc.sideStore.path : 'not cached yet'}`);
+    console.log(`  • RobOS Host LAN IP     : ${ov.settings.hostIp}`);
+    console.log(`  • Apple Account Mode    : ${ov.leases.accountType === 'free' ? `Free Apple ID (${ov.leases.usedSlots}/${ov.leases.maxSlots} slots used, 7-day refresh)` : 'Paid Apple Developer (365-day)'}`);
+
+    console.log('\n=== Connected & Paired iPads ===');
+    if (!ov.discovery.devices.length) {
+      console.log('  (No iPads detected yet. Connect your iPad via USB and unlock the screen.)');
+      if (ov.discovery.rawUsbHint) console.log(`  USB hint: ${ov.discovery.rawUsbHint}`);
+    } else {
+      for (const d of ov.discovery.devices) {
+        const stateTag = d.connected ? (d.paired ? 'USB CONNECTED & PAIRED' : 'USB CONNECTED — NEEDS TRUST') : 'SAVED (OFFLINE)';
+        console.log(`  • ${d.name} — ${d.modelName} (iPadOS ${d.osVersion || '?'}) [${stateTag}]`);
+        console.log(`    UDID: ${d.udid}`);
+        if (d.installedRobosApps?.length) {
+          console.log(`    Installed RobOS/SideStore apps: ${d.installedRobosApps.map((a) => `${a.name} (${a.bundleId})`).join(', ')}`);
+        }
+      }
+    }
+
+    if (tc.nextSteps.length) {
+      console.log('\n=== Recommended Next Steps ===');
+      tc.nextSteps.forEach((s, i) => {
+        console.log(`  ${i + 1}. ${s.title}`);
+        console.log(`     $ ${s.command}`);
+        if (s.note) console.log(`     (${s.note})`);
+      });
+    }
+    return;
+  }
+
+  if (cmd === 'devices' || cmd === 'list') {
+    const disc = engine.discoverDevices();
+    if (asJson) {
+      console.log(JSON.stringify(disc, null, 2));
+      return;
+    }
+    if (!disc.devices.length) {
+      console.log('No iPads found.');
+      return;
+    }
+    for (const d of disc.devices) {
+      console.log(`${d.name} | ${d.modelName} | iPadOS ${d.osVersion} | ${d.connected ? 'USB' : 'offline'} | ${d.paired ? 'paired' : 'unpaired'} | ${d.udid}`);
+    }
+    return;
+  }
+
+  if (cmd === 'pair') {
+    const res = engine.pairDevice(udid);
+    console.log(res.message || res.error);
+    if (!res.ok) process.exit(1);
+    return;
+  }
+
+  if (cmd === 'generate' || cmd === 'gen') {
+    const target = (args[1] && !args[1].startsWith('--') ? args[1] : 'hub').toLowerCase();
+    const ids = target === 'all' ? IPAD_APP_TEMPLATES.map((t) => t.id) : [target];
+    for (const id of ids) {
+      const res = engine.generateXtoolProject(id, {
+        ...(hostIp ? { hostIp } : {}),
+        ...(bundlePrefix ? { bundlePrefix } : {}),
+      });
+      console.log(`✔ Generated ${res.packageName} (${res.bundleId}) -> ${res.projectDir}`);
+      console.log(`  Host IP: ${res.hostIp} | Files: ${res.files.join(', ')}`);
+    }
+    return;
+  }
+
+  if (cmd === 'build') {
+    const target = (args[1] && !args[1].startsWith('--') ? args[1] : 'hub').toLowerCase();
+    const res = engine.buildIpa(target, hostIp ? { hostIp } : {});
+    if (res.output) console.log(res.output);
+    if (!res.ok) {
+      if (res.hint) console.error(`\nHint: ${res.hint}`);
+      process.exit(1);
+    }
+    console.log(`\n✔ Built IPA: ${res.ipaPath || res.projectDir}`);
+    return;
+  }
+
+  if (cmd === 'deploy' || cmd === 'run') {
+    const target = (args[1] && !args[1].startsWith('--') ? args[1] : 'hub').toLowerCase();
+    const res = engine.deployToIpad(target, { udid, ...(hostIp ? { hostIp } : {}) });
+    if (res.output) console.log(res.output);
+    if (!res.ok) {
+      console.error(res.error || 'Deployment failed.');
+      if (res.hint) console.error(`Hint: ${res.hint}`);
+      process.exit(1);
+    }
+    console.log(`\n✔ Sideloaded ${res.bundleId} onto ${res.deviceName} (${res.udid})!`);
+    if (res.lease) {
+      console.log(`  Certificate valid for ${res.lease.daysRemaining} days (expires ${res.lease.expiresAt}).`);
+    }
+    return;
+  }
+
+  if (cmd === 'install-ipa') {
+    const ipaFile = args[1];
+    if (!ipaFile || ipaFile.startsWith('--')) {
+      console.error('Usage: robos-ipad install-ipa <path/to/app.ipa> [--udid <udid>]');
+      process.exit(1);
+    }
+    const res = engine.installCustomIpa(ipaFile, { udid });
+    if (res.output) console.log(res.output);
+    if (!res.ok) {
+      console.error(res.error || 'IPA installation failed.');
+      if (res.hint) console.error(`Hint: ${res.hint}`);
+      process.exit(1);
+    }
+    console.log(`\n✔ Installed ${res.ipaPath} onto ${res.deviceName} (${res.udid})!`);
+    return;
+  }
+
+  if (cmd === 'sidestore') {
+    console.log('Ensuring SideStore.ipa is cached and installing to connected iPad via xtool...');
+    const res = await engine.installSideStore({ udid });
+    if (res.output) console.log(res.output);
+    if (!res.ok) {
+      console.error(res.error || 'SideStore installation failed.');
+      if (res.hint) console.error(`Hint: ${res.hint}`);
+      process.exit(1);
+    }
+    console.log(`\n✔ SideStore installed onto ${res.deviceName}!`);
+    return;
+  }
+
+  if (cmd === 'leases' || cmd === 'slots') {
+    const ls = engine.getLeases(udid);
+    console.log(`Account Type: ${ls.accountType} (${ls.usedSlots}/${ls.maxSlots} active slots, ${ls.expiryDays}-day validity)`);
+    if (!ls.leases.length) {
+      console.log('No sideloaded app leases recorded yet.');
+      return;
+    }
+    for (const l of ls.leases) {
+      console.log(`  • ${l.appName} (${l.bundleId}) on ${l.deviceName}: ${l.expired ? 'EXPIRED' : `${l.daysRemaining}d remaining`} (expires ${l.expiresAt})`);
+    }
+    return;
+  }
+
+  if (cmd === 'mobileconfig' || cmd === 'webclips') {
+    const out = getFlag(args, '--out') || path.resolve('robos-apps.mobileconfig');
+    const res = engine.generateMobileConfig({ outFile: out, ...(hostIp ? { hostIp } : {}) });
+    console.log(`✔ Wrote zero-expiry Apple Configuration Profile (${res.count} WebClips for ${res.hostIp}) -> ${res.outFile}`);
+    return;
+  }
+
+  if (cmd === 'serve') {
+    const portArg = Number(getFlag(args, '--port') || 19238);
+    const srv = await engine.startCompanionServer(portArg);
+    console.log(`RobOS iPad Companion LAN Server listening on ${srv.url}`);
+    console.log('Open that URL in Safari on your iPad to install zero-expiry WebClips or open .ipa packages in SideStore.');
+    return;
+  }
+
+  console.error(`Unknown command '${cmd}'. Run 'robos-ipad --help' for usage.`);
+  process.exit(1);
+}
+
+main().catch((err) => {
+  console.error(err?.message || err);
+  process.exit(1);
+});

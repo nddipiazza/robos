@@ -685,6 +685,12 @@ const BUILTIN_APPS = [
     iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#00bcd4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10c5.5 0 11 1.4 18 5 7-3.6 12.5-5 18-5v28c-5.5 0-11 1.4-18 5-7-3.6-12.5-5-18-5V10Z" fill="#00bcd4" fill-opacity="0.1"/><line x1="24" y1="15" x2="24" y2="43"/><path d="M31 11v12l3.5-2.5L38 23V11" stroke="#eab308" fill="#eab308" fill-opacity="0.22"/><line x1="11" y1="18" x2="19" y2="19.5"/><line x1="11" y1="24" x2="19" y2="25.5"/><line x1="11" y1="30" x2="17" y2="31"/></svg>'
   },
   {
+    appId: 'robos-ipad',
+    label: 'RobOS iPad Studio',
+    category: 'System',
+    iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#00bcd4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="9" width="34" height="30" rx="4" fill="#00bcd4" fill-opacity="0.1"/><line x1="36.5" y1="22" x2="36.5" y2="26"/><polyline points="18 20 14 24 18 28"/><polyline points="26 20 30 24 26 28"/><line x1="23.5" y1="18.5" x2="20.5" y2="29.5" stroke="#22c55e"/></svg>'
+  },
+  {
     appId: 'private-networks',
     label: 'RobOS Private Networks',
     category: 'Infrastructure & Cloud',

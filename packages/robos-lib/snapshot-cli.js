@@ -143,6 +143,7 @@ const PORT_REGISTRY = {
   'media-server':      19233,
   'job-interview':     19234,
   'ereader':           19235,
+  'robos-ipad':        19237,
 };
 
 
