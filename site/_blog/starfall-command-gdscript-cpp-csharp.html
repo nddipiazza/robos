@@ -127,6 +127,32 @@ og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
     <p>One rendered run per solver on Windows, with a Ryzen 9 9900X and GeForce RTX 5080, using the same Godot 4.3 .NET executable at 1280 × 720 in Compatibility mode with VSync disabled. The results use the steady part of the march, from five seconds after the order to just before the first arrivals. The headless run was a separate check for behavior. See the <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/native/README.md#try-the-c-batch">build and run commands</a> and <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">the benchmark itself</a>.</p>
   </details>
 
-  <h2>Where that leaves Godot</h2>
-  <p>Godot can run this march at a pace I’d be happy to play. I’d use the C++ solver for the next full-mission test. C# made a real dent and took less build setup. The question I started with is what happens when two full armies meet a late wave and everyone starts firing. That’s the test I want to run next.</p>
+  <h2 id="late-wave">What happened when the last wave hit</h2>
+  <p>I took the same two commanders back to the Lantern Vault on Brutal. I staged both armies at full supply with the approaches open, then jumped the clock to just before the 24:40 assault. The mission sent the real wave down all three approaches, and I let the defense play through to the end.</p>
+
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-gdscript-cpp-csharp/late-wave.jpg' | relative_url }}" alt="Three raider fronts reach the two allied formations around the Lantern Temple in the Brutal final-wave test" width="1280" height="720" loading="lazy">
+    <figcaption>The C++ run, paused during the final assault. Both commanders have units on each of the three approaches.</figcaption>
+  </figure>
+
+  <p>I ran each solver once with the same camera and settings. Once both commanders and the raiders were firing, I timed the next twelve seconds on the mission clock. The last column tells you how long those twelve seconds took at the desk.</p>
+  <div class="blog-table" role="region" aria-label="Brutal final-wave benchmark results" tabindex="0">
+    <table>
+      <caption>The Lantern Vault final assault</caption>
+      <thead><tr><th scope="col">Movement solver</th><th scope="col">Average FPS</th><th scope="col">Slow frame (p95)</th><th scope="col">Real time for 12 game seconds</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">GDScript</th><td>24</td><td>53 ms</td><td>25 s</td></tr>
+        <tr><th scope="row">C++ batch</th><td>22</td><td>55 ms</td><td>18 s</td></tr>
+        <tr><th scope="row">C# batch</th><td>22</td><td>58 ms</td><td>19 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>All three runs held the temple until activation. The camera was choppy in each one, and the mission clock still fell behind. GDScript took about twenty-five real seconds to play twelve seconds of combat. C++ did it in eighteen and C# in nineteen.</p>
+  <p>With C++, the steering phase went from about 6 ms per simulation tick down to 1 ms. The orders phase still took about 8 ms per tick on all three runs. That GDScript phase includes finding targets and processing attacks. Making the fight feel smooth will take work in that part of the engine too.</p>
+  <p>You can repeat the defense from the same starting point with <code>200 --late-wave</code>. <a href="https://github.com/nddipiazza/robos/blob/5fc32a61de8d5840c859ad1c4d76a400cf2da986/games/robos-rts/native/README.md#benchmark-the-final-lantern-vault-assault">Run the benchmark</a></p>
+
+  <h2 id="why-csharp">Why did C# trail C++?</h2>
+  <p>GDScript calls the solver once per movement tick. Inside that call, C# still reads Godot’s unit dictionaries field by field. The crowd grid and working lists live in C#. The unit dictionaries live in the engine. Reads and writes through those wrappers have to marshal values between .NET and Godot. The same reads in the C++ extension go through native Godot types. <a href="https://docs.godotengine.org/en/4.3/tutorials/scripting/c_sharp/c_sharp_collections.html">Godot’s notes on C# collections</a></p>
+  <p>I timed both solvers over the same fixed-tick march. Building the unit snapshot took about 2 ms per tick in C# and 0.37 ms in C++. That step reads fields such as position, radius and orders, then gets the bodies ready for the grid. It accounted for most of the measured gap. Building the index and running steering and collision added a much smaller difference.</p>
+  <p>I still prefer the C# setup. It builds from a <code>.csproj</code> in Godot’s .NET edition, and I find it easier to work on. I’d try giving C# packed arrays of positions, velocities and flags, then keep the working state in C# across ticks and return movement changes in a batch. That would turn a pile of individual dictionary reads into a few transfers. I’d keep the fixed-tick checks and rerun the same assault to see how much of the gap closes. <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/managed/CrowdStepper.cs#L88">The C# snapshot code</a></p>
 </div>
