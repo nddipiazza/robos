@@ -418,7 +418,7 @@ public final class AppleMicrophoneSpeechEngine: @unchecked Sendable {
         return Float(tanh(Double(x)))
     }
 
-    private static func downsampleTo16kHzPcm16Le(buffer: AVAudioPCMBuffer, preGain: Float = 2.4) -> Data {
+    private static func downsampleTo16kHzPcm16Le(buffer: AVAudioPCMBuffer, preGain: Float = 1.0) -> Data {
         let frameCount = Int(buffer.frameLength)
         let srcRate = buffer.format.sampleRate
         guard frameCount > 0, srcRate > 0 else { return Data() }

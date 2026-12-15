@@ -76,6 +76,7 @@ public final class AssistantCoordinator: ObservableObject {
 
     private var startedAt = Date()
     private var heartbeatTimer: Timer?
+    private var wakeFinalizeTask: Task<Void, Never>?
 
     public init(defaultHostIp: String = "") {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
@@ -162,6 +163,24 @@ public final class AssistantCoordinator: ObservableObject {
                 self.status.livePartialTranscript = text
                 self.status.offlineSttState = .READY
                 self.syncSnapshots()
+
+                // Fast wake-word finalizer: if the user spoke an actionable "Commander, <command>"
+                // and stopped speaking for 1.15s, flush the active utterance immediately even if
+                // background room audio (TV / fan) would otherwise keep raw RMS above threshold.
+                self.wakeFinalizeTask?.cancel()
+                if self.config.wakeWordEnabled {
+                    let wake = WakeWordParser.parse(text)
+                    if wake.matched && !wake.isGreetingOnly {
+                        let hangNs = UInt64(max(800, min(2200, self.config.silenceHangMs))) * 1_000_000
+                        self.wakeFinalizeTask = Task { @MainActor [weak self] in
+                            try? await Task.sleep(nanoseconds: hangNs)
+                            guard !Task.isCancelled, let self = self else { return }
+                            if let flushed = self.vadSegmenter.flushActiveUtterance() {
+                                self.handleCapturedUtterance(flushed)
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -474,6 +493,8 @@ public final class AssistantCoordinator: ObservableObject {
     }
 
     private func handleCapturedUtterance(_ utterance: CapturedUtterance) {
+        wakeFinalizeTask?.cancel()
+        wakeFinalizeTask = nil
         #if canImport(AVFoundation) && canImport(Speech)
         let localTranscript = micSpeechEngine.consumeAndRotateTranscript()
         #else
@@ -531,7 +552,7 @@ public final class AssistantCoordinator: ObservableObject {
         // Connected to RobOS Voice Server (:19188) -> offload WAV for Server Whisper + Speaker ID + "Commander" skill execution
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
-            let result = self.serverClient.processUtteranceAudio(
+            let rawResult = self.serverClient.processUtteranceAudio(
                 hostIp: serverHost,
                 port: cfg.robosServerPort,
                 config: cfg,
@@ -547,6 +568,74 @@ public final class AssistantCoordinator: ObservableObject {
                     }
                 }
             )
+
+            var result = rawResult
+            let candidateTranscript = !rawResult.transcript.isEmpty ? rawResult.transcript : localTranscript
+            let localWake = cfg.wakeWordEnabled ? WakeWordParser.parse(candidateTranscript) : WakeWordMatch(matched: false)
+            let hasEnrolledVoices = !self.snapshotBox.getStatus().enrolledSpeakers.isEmpty
+
+            if rawResult.ok, !rawResult.wakeWordDetected, localWake.matched, !localWake.isGreetingOnly {
+                if cfg.requireAuthorizedSpeaker && hasEnrolledVoices && rawResult.speakerId.isEmpty {
+                    result = ServerAudioProcessResult(
+                        ok: true,
+                        isSpeech: true,
+                        transcript: candidateTranscript,
+                        sttSource: rawResult.sttSource,
+                        wakeWordDetected: true,
+                        greetingOnly: false,
+                        actionExecuted: false,
+                        unauthorizedSpeaker: true,
+                        trigger: localWake.trigger,
+                        query: localWake.query,
+                        response: "",
+                        skill: "",
+                        actionDone: "Blocked — voiceprint did not match an authorized RobOS User",
+                        speakerId: "",
+                        speakerName: "",
+                        speakerFullName: "",
+                        speakerConfidencePct: 0,
+                        audioWavBytes: nil,
+                        error: ""
+                    )
+                } else {
+                    Task { @MainActor [weak self] in
+                        guard let self = self else { return }
+                        self.playWakeAckChime()
+                        self.status.listeningState = .PROCESSING_ACTION
+                        self.status.livePartialTranscript = "🔔 Heard \(localWake.trigger) — working on: \"\(localWake.query)\""
+                        self.syncSnapshots()
+                    }
+                    let turn = self.serverClient.executePhoneTurn(
+                        hostIp: serverHost,
+                        port: cfg.robosServerPort,
+                        config: cfg,
+                        trigger: localWake.trigger,
+                        query: localWake.query,
+                        fullTranscript: candidateTranscript
+                    )
+                    result = ServerAudioProcessResult(
+                        ok: turn.ok,
+                        isSpeech: true,
+                        transcript: candidateTranscript,
+                        sttSource: rawResult.sttSource,
+                        wakeWordDetected: true,
+                        greetingOnly: false,
+                        actionExecuted: turn.ok,
+                        unauthorizedSpeaker: false,
+                        trigger: localWake.trigger,
+                        query: localWake.query,
+                        response: turn.response,
+                        skill: turn.skill,
+                        actionDone: turn.actionDone,
+                        speakerId: rawResult.speakerId,
+                        speakerName: rawResult.speakerName,
+                        speakerFullName: rawResult.speakerFullName,
+                        speakerConfidencePct: rawResult.speakerConfidencePct,
+                        audioWavBytes: turn.audioWavBytes,
+                        error: turn.error
+                    )
+                }
+            }
 
             Task { @MainActor [weak self] in
                 guard let self = self else { return }

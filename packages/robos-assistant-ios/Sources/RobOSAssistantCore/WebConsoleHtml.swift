@@ -137,7 +137,7 @@ public enum HttpProtocolHelper {
           <div class="card">
             <strong>Ask RobOS Server</strong>
             <div style="margin-top:8px;display:flex;gap:8px;">
-              <input id="q" placeholder="Play a random episode of House on the Roku TV">
+              <input id="q" placeholder="Ask anything or enter a command…">
               <button onclick="ask()">Run</button>
             </div>
             <p id="msg" class="muted"></p>

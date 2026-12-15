@@ -163,7 +163,9 @@ public final class AdaptiveVadSegmenter: @unchecked Sendable {
     private var preRollWritePos: Int = 0
     private var preRollFilled: Int = 0
 
-    private var noiseFloorRms: Float = 0.0035
+    private var noiseFloorRms: Float = 0.008
+    private var windowMinRms: Float = 1.0
+    private var windowAccumMs: Int64 = 0
     private var inUtteranceState: Bool = false
     private var utteranceStartedEpochMs: Int64 = 0
     private var utteranceSpeechFrames: Int = 0
@@ -256,12 +258,21 @@ public final class AdaptiveVadSegmenter: @unchecked Sendable {
         let rms = Float(sqrt(sumSq / Double(max(1, sampleCount))))
         let frameDurationMs = max(Int64(1), (Int64(sampleCount) * 1000) / Int64(sampleRate))
         let sensNorm = Float(100 - min(100, max(1, sensitivity))) / 100.0
-        let minSpeechRms: Float = 0.0025 + sensNorm * 0.018
-        let dynamicThreshold = max(minSpeechRms, noiseFloorRms * (2.2 + sensNorm * 2.2) + 0.0015)
+        let minSpeechRms: Float = 0.008 + sensNorm * 0.040
+        let dynamicThreshold = max(minSpeechRms, noiseFloorRms * (2.2 + sensNorm * 2.1) + 0.006)
         let speechActive = rms >= dynamicThreshold
 
-        if !speechActive && !inUtteranceState && rms < 0.05 {
-            noiseFloorRms = min(0.04, max(0.00015, 0.94 * noiseFloorRms + 0.06 * rms))
+        // Track 1.2-second rolling minimum RMS so steady room noise (fan / HVAC / distant TV)
+        // adapts noiseFloorRms upward even if inUtteranceState started early, preventing 45s stuck clips.
+        if rms < windowMinRms { windowMinRms = rms }
+        windowAccumMs += frameDurationMs
+        if windowAccumMs >= 1200 {
+            let clampedMin = min(0.12, max(0.0015, windowMinRms))
+            noiseFloorRms = min(0.12, max(0.0015, 0.65 * noiseFloorRms + 0.35 * clampedMin))
+            windowMinRms = 1.0
+            windowAccumMs = 0
+        } else if !speechActive && !inUtteranceState && rms < 0.09 {
+            noiseFloorRms = min(0.12, max(0.0015, 0.94 * noiseFloorRms + 0.06 * rms))
         }
 
         let barVal = min(1.0, max(0.04, (Self.linearToDbFs(rms) + 65.0) / 55.0))
@@ -343,6 +354,33 @@ public final class AdaptiveVadSegmenter: @unchecked Sendable {
         return telemetry
     }
 
+    public func flushActiveUtterance(nowEpochMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> CapturedUtterance? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard inUtteranceState, !activeBuffer.isEmpty else { return nil }
+        let capturedBytes = activeBuffer
+        let totalDurationMs = (Int64(capturedBytes.count) * 1000) / Int64(sampleRate * 2)
+        let hadRealSpeech = utteranceSpeechFrames >= 2 && totalDurationMs >= 280
+        let startMs = utteranceStartedEpochMs
+        let peakDb = Self.linearToDbFs(utterancePeakLinear)
+
+        inUtteranceState = false
+        utteranceSpeechFrames = 0
+        silenceAccumulatedMs = 0
+        utterancePeakLinear = 0.0001
+        activeBuffer.removeAll(keepingCapacity: true)
+
+        guard hadRealSpeech else { return nil }
+        return CapturedUtterance(
+            pcm16le: capturedBytes,
+            sampleRate: sampleRate,
+            durationMs: totalDurationMs,
+            peakDbFs: peakDb,
+            startedEpochMs: startMs,
+            endedEpochMs: nowEpochMs
+        )
+    }
+
     private func appendPreRollLocked(_ bytes: Data) {
         let cap = preRollRing.count
         guard cap > 0 else { return }
@@ -403,27 +441,117 @@ public struct WakeWordMatch: Equatable {
 }
 
 public enum WakeWordParser {
-    private static let patterns: [String] = [
-        "^(?:(?:and|um|uh|so|well|oh)[,.\\s]+)?(?:hello|hey|hi|ok|okay|yo)[,\\s.-]*commander\\b",
-        "^(?:(?:and|um|uh|so|well|oh)[,.\\s]+)?commander\\b",
+    // Anchored at start of utterance OR after sentence punctuation (. ! ?) for bare "Commander",
+    // and anywhere as an explicit greeting address ("hello/hey/hi/ok/okay/yo/what's up Commander").
+    private static let anchoredPatterns: [String] = [
+        "^(?:(?:and|um|uh|so|well|oh|yeah|yes)[,.\\s]+)?(?:hello|hey|hi|ok|okay|yo|what'?s\\s+up)[,\\s.-]*commander\\b",
+        "^(?:(?:and|um|uh|so|well|oh|yeah|yes)[,.\\s]+)?commander\\b",
     ]
+
+    private static let inlineGreetingPattern =
+        "\\b(?:hello|hey|hi|ok|okay|yo|what'?s\\s+up)[,\\s.-]+commander\\b"
+
+    private static func trimLeadingPunctuation(_ s: String, trimChars: CharacterSet) -> String {
+        var idx = s.startIndex
+        while idx < s.endIndex, let scalar = s[idx].unicodeScalars.first, trimChars.contains(scalar) {
+            idx = s.index(after: idx)
+        }
+        return String(s[idx...]).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func stripRepeatedWakePrefix(_ query: String, trimChars: CharacterSet) -> String {
+        var current = trimLeadingPunctuation(query, trimChars: trimChars)
+        for _ in 0..<3 {
+            var stripped = false
+            for pat in anchoredPatterns {
+                guard let regex = try? NSRegularExpression(pattern: pat, options: [.caseInsensitive]) else { continue }
+                let range = NSRange(current.startIndex..<current.endIndex, in: current)
+                if let m = regex.firstMatch(in: current, options: [], range: range),
+                   let sr = Range(m.range, in: current) {
+                    let next = trimLeadingPunctuation(String(current[sr.upperBound...]), trimChars: trimChars)
+                    if !next.isEmpty {
+                        current = next
+                        stripped = true
+                        break
+                    }
+                }
+            }
+            if !stripped { break }
+        }
+        return current
+    }
 
     public static func parse(_ text: String) -> WakeWordMatch {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return WakeWordMatch(matched: false) }
         let trimChars = CharacterSet(charactersIn: ",.!?:;- \t\n")
 
-        for pat in patterns {
-            guard let regex = try? NSRegularExpression(pattern: pat, options: [.caseInsensitive]) else { continue }
-            let fullRange = NSRange(trimmed.startIndex..<trimmed.endIndex, in: trimmed)
-            if let match = regex.firstMatch(in: trimmed, options: [], range: fullRange),
-               let swiftRange = Range(match.range, in: trimmed) {
-                let rawTrigger = String(trimmed[swiftRange]).trimmingCharacters(in: trimChars)
-                let remainder = String(trimmed[swiftRange.upperBound...]).trimmingCharacters(in: trimChars)
-                return WakeWordMatch(matched: true, trigger: rawTrigger, query: remainder)
+        // Split multi-sentence transcripts on sentence punctuation (. ! ?) and prefer the latest actionable command
+        var segments: [String] = [trimmed]
+        if let splitRegex = try? NSRegularExpression(pattern: "[.!?]+\\s+", options: []) {
+            let ns = trimmed as NSString
+            var lastIdx = 0
+            let matches = splitRegex.matches(in: trimmed, options: [], range: NSRange(location: 0, length: ns.length))
+            if !matches.isEmpty {
+                var parts: [String] = []
+                for m in matches {
+                    let part = ns.substring(with: NSRange(location: lastIdx, length: m.range.location - lastIdx)).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !part.isEmpty { parts.append(part) }
+                    lastIdx = m.range.location + m.range.length
+                }
+                if lastIdx < ns.length {
+                    let tail = ns.substring(from: lastIdx).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !tail.isEmpty { parts.append(tail) }
+                }
+                if parts.count > 1 {
+                    segments = parts.reversed() + [trimmed]
+                }
             }
         }
-        return WakeWordMatch(matched: false)
+
+        var fallbackGreetingMatch: WakeWordMatch? = nil
+
+        for seg in segments {
+            for pat in anchoredPatterns {
+                guard let regex = try? NSRegularExpression(pattern: pat, options: [.caseInsensitive]) else { continue }
+                let fullRange = NSRange(seg.startIndex..<seg.endIndex, in: seg)
+                if let match = regex.firstMatch(in: seg, options: [], range: fullRange),
+                   let swiftRange = Range(match.range, in: seg) {
+                    let rawTrigger = String(seg[swiftRange]).trimmingCharacters(in: trimChars)
+                    let rawRemainder = trimLeadingPunctuation(String(seg[swiftRange.upperBound...]), trimChars: trimChars)
+                    let cleanQuery = stripRepeatedWakePrefix(rawRemainder, trimChars: trimChars)
+                    let candidate = WakeWordMatch(matched: true, trigger: rawTrigger, query: cleanQuery)
+                    if !candidate.isGreetingOnly {
+                        return candidate
+                    }
+                    if fallbackGreetingMatch == nil {
+                        fallbackGreetingMatch = candidate
+                    }
+                }
+            }
+        }
+
+        // Also match explicit inline greeting address ("... hello Commander what's the status?")
+        if let inlineRegex = try? NSRegularExpression(pattern: inlineGreetingPattern, options: [.caseInsensitive]) {
+            let fullRange = NSRange(trimmed.startIndex..<trimmed.endIndex, in: trimmed)
+            let allMatches = inlineRegex.matches(in: trimmed, options: [], range: fullRange)
+            for m in allMatches.reversed() {
+                if let swiftRange = Range(m.range, in: trimmed) {
+                    let rawTrigger = String(trimmed[swiftRange]).trimmingCharacters(in: trimChars)
+                    let rawRemainder = trimLeadingPunctuation(String(trimmed[swiftRange.upperBound...]), trimChars: trimChars)
+                    let cleanQuery = stripRepeatedWakePrefix(rawRemainder, trimChars: trimChars)
+                    let candidate = WakeWordMatch(matched: true, trigger: rawTrigger, query: cleanQuery)
+                    if !candidate.isGreetingOnly {
+                        return candidate
+                    }
+                    if fallbackGreetingMatch == nil {
+                        fallbackGreetingMatch = candidate
+                    }
+                }
+            }
+        }
+
+        return fallbackGreetingMatch ?? WakeWordMatch(matched: false)
     }
 }
 

@@ -169,6 +169,48 @@ public struct ServerAudioProcessResult: Equatable, Sendable {
     public let speakerConfidencePct: Int
     public let audioWavBytes: Data?
     public let error: String
+
+    public init(
+        ok: Bool,
+        isSpeech: Bool,
+        transcript: String,
+        sttSource: String,
+        wakeWordDetected: Bool,
+        greetingOnly: Bool,
+        actionExecuted: Bool,
+        unauthorizedSpeaker: Bool,
+        trigger: String,
+        query: String,
+        response: String,
+        skill: String,
+        actionDone: String,
+        speakerId: String,
+        speakerName: String,
+        speakerFullName: String,
+        speakerConfidencePct: Int,
+        audioWavBytes: Data?,
+        error: String
+    ) {
+        self.ok = ok
+        self.isSpeech = isSpeech
+        self.transcript = transcript
+        self.sttSource = sttSource
+        self.wakeWordDetected = wakeWordDetected
+        self.greetingOnly = greetingOnly
+        self.actionExecuted = actionExecuted
+        self.unauthorizedSpeaker = unauthorizedSpeaker
+        self.trigger = trigger
+        self.query = query
+        self.response = response
+        self.skill = skill
+        self.actionDone = actionDone
+        self.speakerId = speakerId
+        self.speakerName = speakerName
+        self.speakerFullName = speakerFullName
+        self.speakerConfidencePct = speakerConfidencePct
+        self.audioWavBytes = audioWavBytes
+        self.error = error
+    }
 }
 
 public struct ServerSpeakersInfo: Equatable, Sendable {

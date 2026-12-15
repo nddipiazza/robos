@@ -27,10 +27,10 @@ final class RobOSAssistantCoreTests: XCTestCase {
     }
 
     func testWakeWordParserAnchoredMatching() {
-        let m1 = WakeWordParser.parse("Commander, play a random episode of House on the Roku TV")
+        let m1 = WakeWordParser.parse("Commander, what is the system status?")
         XCTAssertTrue(m1.matched)
         XCTAssertFalse(m1.isGreetingOnly)
-        XCTAssertEqual(m1.query, "play a random episode of House on the Roku TV")
+        XCTAssertEqual(m1.query, "what is the system status?")
 
         let m2 = WakeWordParser.parse("Hey Commander!")
         XCTAssertTrue(m2.matched)
@@ -38,6 +38,45 @@ final class RobOSAssistantCoreTests: XCTestCase {
 
         let m3 = WakeWordParser.parse("The space commander entered the room")
         XCTAssertFalse(m3.matched)
+
+        // Multi-sentence & repeated-greeting recovery ("Yeah, it is. What's up commander hello Commander what's the status?")
+        let m4 = WakeWordParser.parse("Yeah, it is. What's up commander hello Commander what's the status?")
+        XCTAssertTrue(m4.matched)
+        XCTAssertFalse(m4.isGreetingOnly)
+        XCTAssertEqual(m4.query, "what's the status?")
+    }
+
+    func testAdaptiveVadFlushAndNoisyRoomFloorAdaptation() {
+        let vad = AdaptiveVadSegmenter(sampleRate: 16000, sensitivity: 60, silenceHangMs: 600, preRollMs: 200, maxClipSeconds: 45)
+        var loudFrame = Data(capacity: 3200)
+        var steadyRoomFrame = Data(capacity: 3200)
+        for i in 0..<1600 {
+            let vLoud: Int16 = (i % 2 == 0) ? 11000 : -11000
+            var leLoud = vLoud.littleEndian
+            Swift.withUnsafeBytes(of: &leLoud) { loudFrame.append(contentsOf: $0) }
+
+            let vRoom: Int16 = (i % 2 == 0) ? 1400 : -1400 // ~ -27 dBFS steady room noise
+            var leRoom = vRoom.littleEndian
+            Swift.withUnsafeBytes(of: &leRoom) { steadyRoomFrame.append(contentsOf: $0) }
+        }
+
+        var t: Int64 = 1000
+        for _ in 0..<4 {
+            _ = vad.processPcm16Le(loudFrame, nowEpochMs: t) { _ in }
+            t += 100
+        }
+        let flushed = vad.flushActiveUtterance(nowEpochMs: t)
+        XCTAssertNotNil(flushed)
+        XCTAssertGreaterThanOrEqual(flushed?.durationMs ?? 0, 350)
+
+        // Feed steady room noise — noise floor adapts upward and ends any stuck utterance well before 45s
+        var autoFinalized = 0
+        for _ in 0..<40 {
+            _ = vad.processPcm16Le(steadyRoomFrame, nowEpochMs: t) { _ in autoFinalized += 1 }
+            t += 100
+        }
+        let lastTel = vad.processPcm16Le(steadyRoomFrame, nowEpochMs: t) { _ in }
+        XCTAssertFalse(lastTel.speechActive)
     }
 
     func testAdaptiveVadSegmenterPreRollAndUtteranceCapture() {

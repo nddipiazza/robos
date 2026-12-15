@@ -3,9 +3,11 @@
 const EventEmitter = require('events');
 
 const WAKE_PATTERNS = [
-  /^(?:(?:and|um|uh|so|well|oh)[,.\s]+)?(?:hello|hey|hi|ok|okay|yo)[,\s.-]*commander\b/i,
-  /^(?:(?:and|um|uh|so|well|oh)[,.\s]+)?commander\b/i,
+  /^(?:(?:and|um|uh|so|well|oh|yeah|yes)[,.\s]+)?(?:hello|hey|hi|ok|okay|yo|what'?s\s+up)[,\s.-]*commander\b/i,
+  /^(?:(?:and|um|uh|so|well|oh|yeah|yes)[,.\s]+)?commander\b/i,
 ];
+
+const INLINE_GREETING_WAKE = /\b(?:hello|hey|hi|ok|okay|yo|what'?s\s+up)[,\s.-]+commander\b/ig;
 
 class WakeWordDetector extends EventEmitter {
   constructor(options = {}) {
@@ -47,13 +49,45 @@ class WakeWordDetector extends EventEmitter {
     }
 
     const trimmed = text.trim();
-    for (const pattern of this.wakePatterns) {
-      const match = trimmed.match(pattern);
-      if (match) {
-        this.lastTriggerTime = now;
-        const trigger = match[0].trim().replace(/^[,.!?\s]+/, '').replace(/[,.!?\s]+$/, '');
-        const query = trimmed.slice(match.index + match[0].length).trim().replace(/^[,.!?\s]+/, '');
+    const segments = trimmed.split(/[.!?]+\s+/).filter(Boolean).reverse();
+    const candidates = segments.length > 1 ? [...segments, trimmed] : [trimmed];
 
+    for (const seg of candidates) {
+      for (const pattern of this.wakePatterns) {
+        const match = seg.match(pattern);
+        if (match) {
+          this.lastTriggerTime = now;
+          const trigger = match[0].trim().replace(/^[,.!?\s]+/, '').replace(/[,.!?\s]+$/, '');
+          let query = seg.slice(match.index + match[0].length).trim().replace(/^[,.!?\s]+/, '');
+          for (let i = 0; i < 2; i++) {
+            const rep = this.wakePatterns.map((p) => query.match(p)).find(Boolean);
+            if (!rep) break;
+            const next = query.slice(rep.index + rep[0].length).trim().replace(/^[,.!?\s]+/, '');
+            if (!next) break;
+            query = next;
+          }
+
+          const eventData = {
+            trigger,
+            query,
+            fullText: trimmed,
+            timestamp: new Date().toISOString(),
+            ...meta,
+          };
+
+          this.emit('wake-word', eventData);
+          return { matched: true, trigger, query };
+        }
+      }
+    }
+
+    if (this.wakePatterns === WAKE_PATTERNS) {
+      const all = [...trimmed.matchAll(INLINE_GREETING_WAKE)];
+      if (all.length > 0) {
+        const last = all[all.length - 1];
+        this.lastTriggerTime = now;
+        const trigger = last[0].trim().replace(/^[,.!?\s]+/, '').replace(/[,.!?\s]+$/, '');
+        const query = trimmed.slice(last.index + last[0].length).trim().replace(/^[,.!?\s]+/, '');
         const eventData = {
           trigger,
           query,
@@ -61,7 +95,6 @@ class WakeWordDetector extends EventEmitter {
           timestamp: new Date().toISOString(),
           ...meta,
         };
-
         this.emit('wake-word', eventData);
         return { matched: true, trigger, query };
       }

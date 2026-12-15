@@ -429,40 +429,16 @@ public struct RobOSAssistantRootView: View {
                         .font(.headline)
                         .foregroundStyle(.white)
                     Text(serverConnected
-                         ? "Send a command directly to your connected RobOS Server and speak the reply, or tap a Movie Player & Smart TV quick command."
+                         ? "Send a command directly to your connected RobOS Voice Server and speak the reply."
                          : "Disabled while RobOS Server is disconnected (actions require an active RobOS Server).")
                         .font(.caption)
                         .foregroundStyle(RobOSPalette.muted)
 
-                    let quickCommands: [(String, String)] = [
-                        ("🎲 Random House on Roku TV", "Play a random episode of House on the Roku TV"),
-                        ("✨ Unwatched House on Roku TV", "Play a random unwatched episode of House on the Roku TV"),
-                        ("▶ Continue Ghosts US on Roku TV", "Continue watching Ghosts US on the Roku TV"),
-                        ("🎬 Random 90s Movie", "Play a random 90s movie on the Roku TV"),
-                        ("📋 Watchlist", "What is on my watch list?"),
-                        ("📺 Smart TVs", "List my Smart TVs"),
-                        ("⏸ Pause TV", "Pause on the Roku TV"),
-                        ("⏭ Next Ep", "Next episode on the Roku TV"),
-                        ("⏹ Stop Cast", "Stop casting"),
-                    ]
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(quickCommands, id: \.0) { label, cmd in
-                                Button(label) {
-                                    coordinator.sendDirectCommand(cmd)
-                                }
-                                .buttonStyle(.bordered)
-                                .disabled(!serverConnected)
-                            }
-                        }
-                    }
-
                     HStack(spacing: 10) {
-                        TextField("Play a random episode of House on the Roku TV", text: $askDraft)
+                        TextField("Ask anything or enter a command…", text: $askDraft)
                             .textFieldStyle(.roundedBorder)
                             .disabled(!serverConnected)
-                        Button(serverConnected ? "Run on RobOS Server" : "Server Offline") {
+                        Button(serverConnected ? "Send" : "Server Offline") {
                             let q = askDraft.trimmingCharacters(in: .whitespacesAndNewlines)
                             if !q.isEmpty {
                                 coordinator.sendDirectCommand(q)
