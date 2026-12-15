@@ -29,14 +29,18 @@ Launch with `godot4 --path games/fantasy-light-warriors`, pick **NEW GAME**, and
 
 | Key | Controller | Action |
 |-----|------------|--------|
-| Arrow keys | D-pad or left stick (hold to keep walking) | Walk / move cursor |
+| Arrow keys (hold to keep walking) | D-pad or left stick (hold to keep walking) | Walk / move cursor |
 | `Z`, `Enter`, `Space` | A / Cross | Confirm, talk, open chests, enter shops |
 | `X` | B / Circle | Cancel / back |
 | `C` | Start or Y / Triangle | Field menu: TALK, SEARCH, STATUS, ITEM, MAGIC |
 
+The hero glides from tile to tile with a walking stride instead of jumping, and keeps walking while a direction is held. Doors, shops and encounters still trigger on the tile you step onto (`scripts/FF1MapScene.gd`, `WALK_TILES_PER_SEC`).
+
 **Controllers are plug and play.** Any pad in Godot's built-in SDL controller database (Xbox, PlayStation DualShock/DualSense, Switch Pro, 8BitDo, Logitech, most generic USB pads) works the moment it is plugged in, even mid-game; a notice at the top of the screen names it. Buttons go by position, so on a Nintendo layout "A" is the right face button. `scripts/GamepadSupport.gd` turns the left stick into a 4-way D-pad and repeats held directions; check it headless with `godot4 --headless --path games/fantasy-light-warriors --script res://tests/test_gamepad.gd`.
 
 - **Battles**: random encounters on the overworld and in the Temple of Fiends. Each living warrior picks FIGHT, MAGIC, ITEM or RUN, then the round plays out in agility order. Victory splits EXP and gold across the living party; warriors level up with their class's stat growth. Bosses (Garland) cannot be fled.
+- **Battle scene**: the four Light Warriors stand on the right of a backdrop that matches the area (temple, town, castle, forest, sky). The acting warrior steps forward and lunges; the target shakes and flashes; damage, heals and "Miss" float up; spells add colored bursts (FIRE, LIT, CURE, SLEP and more) and slain enemies fade out. The party hops on victory and runs off screen on escape. Animations never hold up input, so fast play and the e2e tests are not slowed down.
+- **Battle audio**: the battle theme loops for the fight, then a victory or defeat sting plays and the area's music resumes where it left off. The 18 sound effects in `assets/sfx/` (battle start/win/escape/defeat, hits, misses, hurt, enemy death, each spell, item, menu cursor) are 8-bit style and generated from code that Google Antigravity (`agy`, Gemini) wrote: regenerate them with `python3 games/fantasy-light-warriors/tools/generate_battle_sfx.py games/fantasy-light-warriors/assets/sfx` (needs numpy).
 - **Shops** (Coneria): weapon, armor, white magic, black magic and item shops use **Buy → item → who** (equipment is equipped on the chosen warrior and the old piece goes to the pack; spells are learned by eligible classes). **Sell** returns half price. The **Inn** (30G) fully restores the party and **saves the game**; the **Clinic** revives fallen warriors.
 - **Field MAGIC / ITEM**: cast CURE outside battle, drink HEAL Potions, or use TENT/CABIN on the overworld (both also save).
 - **Game over**: a wiped party returns to the last inn save (or to Coneria with half gold if you never saved). **CONTINUE** on the title screen resumes the last save.
@@ -47,6 +51,11 @@ Launch with `godot4 --path games/fantasy-light-warriors`, pick **NEW GAME**, and
 ```bash
 # 1. Regenerate 100% clean-room maps, sprites, shop counters, and chiptune MP3s
 python3 games/fantasy-light-warriors/tools/generate_clean_room_assets.py
+
+# Redraw only the 5 Act I maps. tools/ff1_map_art.py paints each cell from its
+# FF1 tile ID (walls, rooms, thrones, shop signs, doors, chests, stairs), so the
+# picture lines up with the collision grid.
+python3 games/fantasy-light-warriors/tools/generate_clean_room_assets.py --maps-only
 
 # 2. Launch Fantasy: Light Warriors interactively in Godot 4
 godot4 --path games/fantasy-light-warriors

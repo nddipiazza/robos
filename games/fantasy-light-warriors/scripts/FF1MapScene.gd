@@ -32,6 +32,12 @@ var _hero_tile: Vector2i = Vector2i(16, 21)
 var _hero_facing: Vector2i = Vector2i(0, -1)
 var _move_enabled: bool = true
 
+# Smooth walking: _hero_tile changes at once (scripts and tests read it), while the
+# sprite and camera glide to it at WALK_TILES_PER_SEC. Holding a direction keeps walking.
+const WALK_TILES_PER_SEC := 6.5
+var _view_tile: Vector2 = Vector2.ZERO
+var _walk_phase: float = 0.0
+
 # UI & Dialog
 var _ui_layer: CanvasLayer
 var _hud_panel: Panel
@@ -106,6 +112,34 @@ var _btl_target_cursor: int = 0
 var _btl_is_boss: bool = false
 var _btl_fog: Dictionary = {}
 var _btl_evade_bonus: Dictionary = {}
+
+# Battle presentation: party sprites, action animations and sound. All of it is cosmetic:
+# the battle rules finish instantly and the animations play over the result, so
+# fast input (and the e2e brain) only cuts them short.
+const BTL_PARTY_X := 384.0
+const BTL_SFX_DIR := "res://assets/sfx/"
+const BTL_MUSIC := "res://assets/music/16_-_battle_scene.mp3"
+const BTL_VICTORY_MUSIC := "res://assets/music/17_-_victory.mp3"
+const BTL_DEFEAT_MUSIC := "res://assets/music/19_-_dead_music.mp3"
+const BTL_BACKDROPS := {"temple_of_fiends": 1, "coneria": 2, "overworld": 3, "coneria_castle_1f": 4, "coneria_castle_2f": 4}
+const BTL_SPELL_COLORS := {
+	"FIRE": Color(1.0, 0.45, 0.1), "LIT": Color(1.0, 1.0, 0.45), "CURE": Color(0.4, 1.0, 0.5),
+	"FOG": Color(0.65, 0.75, 1.0), "RUSE": Color(0.8, 0.55, 1.0), "SLEP": Color(1.0, 0.6, 0.85),
+	"LOCK": Color(0.4, 0.95, 1.0), "HARM": Color(1.0, 1.0, 0.95), "ITEM": Color(0.4, 1.0, 0.5),
+}
+var _btl_strip: TextureRect
+var _btl_flash: ColorRect
+var _btl_ally_marker: Label
+var _btl_party_sprites: Array[TextureRect] = []
+var _btl_party_home: Array[Vector2] = []
+var _btl_fx: Dictionary = {}
+var _btl_tween: Tween
+var _btl_fx_nodes: Array = []
+var _btl_sfx_players: Array[AudioStreamPlayer] = []
+var _btl_sfx_next: int = 0
+var _btl_sfx_cache: Dictionary = {}
+var _btl_music: AudioStreamPlayer
+var _scene_music_pos: float = 0.0
 var _steps_since_battle: int = 0
 
 # Debug Overlay
@@ -240,7 +274,13 @@ func _refresh_hero_sprite_texture() -> void:
 		elif _hero_facing.x != 0:
 			frame_idx = 2
 		_hero_sprite.region_rect = Rect2(frame_idx * 16, 0, 16, 16)
-		_hero_sprite.flip_h = (_hero_facing == Vector2i(1, 0))
+		var stride := _is_walking() and int(_walk_phase * 2.0) % 2 == 1
+		if _hero_facing.x == 0:
+			_hero_sprite.flip_h = stride
+			_hero_sprite.offset = Vector2.ZERO
+		else:
+			_hero_sprite.flip_h = (_hero_facing == Vector2i(1, 0))
+			_hero_sprite.offset = Vector2(0, -1 if stride else 0)
 
 func _build_ui() -> void:
 	_ui_layer = CanvasLayer.new()
@@ -330,33 +370,56 @@ func _build_ui() -> void:
 	_battle_panel.visible = false
 	_ui_layer.add_child(_battle_panel)
 
-	_btl_backdrop = NESWindow.make_panel(Vector2(16, 14), Vector2(276, 190), Color(0.02, 0.02, 0.05, 1.0))
+	_btl_backdrop = NESWindow.make_panel(Vector2(16, 12), Vector2(456, 200), Color(0.02, 0.02, 0.05, 1.0))
+	_btl_backdrop.clip_contents = true
 	_battle_panel.add_child(_btl_backdrop)
 	var btl_backdrop := _btl_backdrop
 
+	_btl_strip = TextureRect.new()
+	_btl_strip.position = Vector2(4, 4)
+	_btl_strip.size = Vector2(448, 72)
+	_btl_strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_btl_strip.stretch_mode = TextureRect.STRETCH_SCALE
+	_btl_strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btl_backdrop.add_child(_btl_strip)
+
 	_btl_target_marker = NESWindow.make_label("▶", Vector2(0, 0), Vector2(16, 24), 18, NESWindow.NES_GOLD)
 	_btl_target_marker.visible = false
+	_btl_target_marker.z_index = 2
 	btl_backdrop.add_child(_btl_target_marker)
+	_btl_ally_marker = NESWindow.make_label("▶", Vector2(0, 0), Vector2(16, 24), 18, NESWindow.NES_GOLD)
+	_btl_ally_marker.visible = false
+	_btl_ally_marker.z_index = 2
+	btl_backdrop.add_child(_btl_ally_marker)
 
-	_btl_cmd_panel = NESWindow.make_panel(Vector2(16, 210), Vector2(276, 68), NESWindow.NES_BLUE)
+	_btl_flash = ColorRect.new()
+	_btl_flash.position = Vector2.ZERO
+	_btl_flash.size = Vector2(456, 200)
+	_btl_flash.color = Color(1, 1, 1, 0)
+	_btl_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_btl_flash.z_index = 3
+	btl_backdrop.add_child(_btl_flash)
+
+	_btl_cmd_panel = NESWindow.make_panel(Vector2(16, 218), Vector2(220, 72), NESWindow.NES_BLUE)
 	_btl_cmd_panel.visible = false
 	_battle_panel.add_child(_btl_cmd_panel)
 	for ci in range(4):
-		var cl := NESWindow.make_label("", Vector2(16 + (ci % 2) * 130, 8 + int(ci / 2) * 28), Vector2(120, 24), 16, NESWindow.NES_WHITE)
+		var cl := NESWindow.make_label("", Vector2(14 + (ci % 2) * 102, 10 + int(ci / 2) * 28), Vector2(100, 24), 16, NESWindow.NES_WHITE)
 		_btl_cmd_panel.add_child(cl)
 		_btl_cmd_labels.append(cl)
 
-	_battle_enemy_label = NESWindow.make_label("", Vector2(12, 154), Vector2(252, 28), 14, NESWindow.NES_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_battle_enemy_label = NESWindow.make_label("", Vector2(8, 176), Vector2(320, 22), 14, NESWindow.NES_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	btl_backdrop.add_child(_battle_enemy_label)
 
-	var party_box := NESWindow.make_panel(Vector2(304, 14), Vector2(168, 260), NESWindow.NES_BLUE)
+	var party_box := NESWindow.make_panel(Vector2(242, 218), Vector2(230, 72), NESWindow.NES_BLUE)
 	_battle_panel.add_child(party_box)
-	_battle_party_label = NESWindow.make_label("", Vector2(10, 10), Vector2(148, 240), 12, NESWindow.NES_WHITE)
+	_battle_party_label = NESWindow.make_label("", Vector2(10, 3), Vector2(214, 66), 12, NESWindow.NES_WHITE)
+	_battle_party_label.add_theme_constant_override("line_spacing", -4)
 	party_box.add_child(_battle_party_label)
 
-	var btl_msg_box := NESWindow.make_panel(Vector2(16, 284), Vector2(456, 120), NESWindow.NES_BLUE)
+	var btl_msg_box := NESWindow.make_panel(Vector2(16, 296), Vector2(456, 112), NESWindow.NES_BLUE)
 	_battle_panel.add_child(btl_msg_box)
-	_battle_msg_label = NESWindow.make_label("", Vector2(14, 12), Vector2(428, 96), 14, NESWindow.NES_WHITE)
+	_battle_msg_label = NESWindow.make_label("", Vector2(14, 10), Vector2(428, 92), 14, NESWindow.NES_WHITE)
 	_battle_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btl_msg_box.add_child(_battle_msg_label)
 
@@ -375,11 +438,11 @@ func _start_music() -> void:
 		add_child(_music)
 		_music.play()
 
-func _update_camera_and_sprites() -> void:
+func _update_camera_and_sprites(snap: bool = true) -> void:
 	_refresh_hero_sprite_texture()
-	_hero_sprite.position = Vector2(_hero_tile.x * TILE_SIZE, _hero_tile.y * TILE_SIZE)
-	var center_offset := Vector2(VW * 0.5 - (_hero_tile.x + 0.5) * TILE_SIZE, VH * 0.5 - (_hero_tile.y + 0.5) * TILE_SIZE)
-	_world_root.position = center_offset
+	if snap or _view_tile.distance_to(Vector2(_hero_tile)) > 4.0:
+		_view_tile = Vector2(_hero_tile)
+	_apply_view_position()
 
 	var gs := get_node_or_null("/root/GameState")
 	var leader_str := "ZEST Lv1"
@@ -391,6 +454,42 @@ func _update_camera_and_sprites() -> void:
 			leader_str = "%s (%s) HP:%d/%d" % [l.get("name", "ZEST"), l.get("class", "Fighter"), int(l.get("hp", 35)), int(l.get("hp_max", 35))]
 	_hud_label.text = "%s   |   %s   |   %d G" % [str(_map_data.get("name", map_key_id)).to_upper(), leader_str, gold_val]
 	_update_debug_overlay()
+
+func _apply_view_position() -> void:
+	_hero_sprite.position = _view_tile * TILE_SIZE
+	_world_root.position = Vector2(VW * 0.5 - (_view_tile.x + 0.5) * TILE_SIZE, VH * 0.5 - (_view_tile.y + 0.5) * TILE_SIZE).round()
+
+func _is_walking() -> bool:
+	return _view_tile != Vector2(_hero_tile)
+
+func _free_roam() -> bool:
+	return not (_battle_active or _shop_active or _field_mode != "" or _dialog_active or _status_open or _menu_open)
+
+func _held_direction() -> Vector2i:
+	if Input.is_action_pressed("move_up") or Input.is_action_pressed("ui_up"):
+		return Vector2i(0, -1)
+	if Input.is_action_pressed("move_down") or Input.is_action_pressed("ui_down"):
+		return Vector2i(0, 1)
+	if Input.is_action_pressed("move_left") or Input.is_action_pressed("ui_left"):
+		return Vector2i(-1, 0)
+	if Input.is_action_pressed("move_right") or Input.is_action_pressed("ui_right"):
+		return Vector2i(1, 0)
+	return Vector2i.ZERO
+
+func _process(delta: float) -> void:
+	if _hero_sprite == null:
+		return
+	var target := Vector2(_hero_tile)
+	if _view_tile != target:
+		var lag := maxf(1.0, _view_tile.distance_to(target))
+		_view_tile = _view_tile.move_toward(target, WALK_TILES_PER_SEC * lag * delta)
+		_walk_phase += WALK_TILES_PER_SEC * delta
+		_apply_view_position()
+		_refresh_hero_sprite_texture()
+	if _view_tile == target and _free_roam():
+		var dir := _held_direction()
+		if dir != Vector2i.ZERO:
+			_step_direction(dir)
 
 func _update_debug_overlay() -> void:
 	if _debug_overlay:
@@ -524,18 +623,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_right") or event.is_action_pressed("ui_right"):
 		move_dir = Vector2i(1, 0)
 
-	if move_dir != Vector2i.ZERO:
-		_step_direction(move_dir)
+	if move_dir == Vector2i.ZERO or event.is_echo():
+		return
+	# Held pads walk from _process; their synthetic repeats would double-step mid-glide.
+	if _is_walking() and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		return
+	_step_direction(move_dir)
 
 func _step_direction(dir: Vector2i) -> void:
 	_hero_facing = dir
 	var next_tile := _hero_tile + dir
 	if _is_walkable(next_tile.x, next_tile.y):
 		_hero_tile = next_tile
-		_update_camera_and_sprites()
+		_update_camera_and_sprites(false)
 		_check_tile_triggers(_hero_tile)
 	else:
-		_update_camera_and_sprites()
+		_update_camera_and_sprites(false)
 
 func _shop_at(pos: Vector2i) -> Variant:
 	for tr in _doors_shops:
@@ -1452,13 +1555,14 @@ func _enemy_slug(enemy_name: String) -> String:
 	return enemy_name.to_lower().replace(" ", "").replace(".", "")
 
 func _start_battle_formation(enemy_list: Array, on_victory: Callable = Callable()) -> void:
+	_btl_sync_visuals()
 	for e in _btl_enemies:
 		if is_instance_valid(e["sprite"]):
 			e["sprite"].queue_free()
 	_btl_enemies.clear()
 	var n: int = max(1, enemy_list.size())
 	var sz: float = 120.0 if n == 1 else (96.0 if n == 2 else (80.0 if n == 3 else 64.0))
-	var slot_w: float = 276.0 / n
+	var slot_w: float = 320.0 / n
 	_btl_is_boss = false
 	for i in range(enemy_list.size()):
 		var ed: Dictionary = enemy_list[i]
@@ -1470,13 +1574,18 @@ func _start_battle_formation(enemy_list: Array, on_victory: Callable = Callable(
 		spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.size = Vector2(sz, sz)
-		spr.position = Vector2(i * slot_w + (slot_w - sz) / 2.0, 22 + (120.0 - sz) / 2.0)
+		spr.pivot_offset = spr.size / 2.0
+		spr.position = Vector2(8 + i * slot_w + (slot_w - sz) / 2.0, 48 + (120.0 - sz) / 2.0)
 		var tex := _load_png_tex("res://assets/sprites/enemies/%s.png" % _enemy_slug(nm))
 		if tex == null:
 			tex = _load_png_tex("res://assets/sprites/enemies/imp.png")
 		spr.texture = tex
 		_btl_backdrop.add_child(spr)
-		_btl_enemies.append({"data": ed, "name": nm, "hp": int(ed.get("hp", 8)), "max_hp": int(ed.get("hp", 8)), "sprite": spr, "sleep": 0, "evade_mod": 0})
+		_btl_enemies.append({"data": ed, "name": nm, "hp": int(ed.get("hp", 8)), "max_hp": int(ed.get("hp", 8)), "sprite": spr, "home": spr.position, "sleep": 0, "evade_mod": 0})
+	_btl_build_party_sprites()
+	var bd := int(BTL_BACKDROPS.get(map_key_id, 3))
+	_btl_strip.texture = _load_png_tex("res://assets/generated/battle-backdrop/battle-backdrop-%d.png" % bd)
+	_btl_audio_start()
 	_battle_on_victory = on_victory
 	_battle_active = true
 	_battle_panel.visible = true
@@ -1612,6 +1721,7 @@ func _btl_choose_command(idx: int) -> void:
 	if not gs:
 		return
 	var m: Dictionary = gs.party[_btl_actor]
+	_btl_sfx("menu_select")
 	match BTL_COMMANDS[idx]:
 		"FIGHT":
 			_btl_pending = {"type": "fight"}
@@ -1809,10 +1919,15 @@ func _btl_step() -> void:
 		return
 	while not _btl_round.is_empty():
 		var act: Dictionary = _btl_round.pop_front()
+		var enemy_side := str(act.get("side", "")) == "enemy"
+		_btl_fx = {"side": "enemy" if enemy_side else "party", "actor": int(act.get("enemy", -1)) if enemy_side else int(act.get("actor", -1)),
+			"kind": "fight" if enemy_side else str(act.get("type", "")), "spell": str(act.get("spell", "")), "hits": []}
 		var msg := _btl_resolve(act)
 		if msg != "":
 			_refresh_battle_ui(msg)
+			_btl_play_fx()
 			return
+	_btl_fx = {}
 	if not _btl_check_end():
 		_begin_party_input()
 
@@ -1827,6 +1942,8 @@ func _btl_check_end() -> bool:
 		_btl_pages.clear()
 		_battle_phase = "DEFEAT"
 		_refresh_battle_ui("The LIGHT WARRIORS have fallen...")
+		_btl_sync_visuals()
+		_btl_end_music("battle_defeat", BTL_DEFEAT_MUSIC, 1.2)
 		return true
 	return false
 
@@ -1862,8 +1979,7 @@ func _btl_resolve(act: Dictionary) -> String:
 func _btl_kill_enemy(ti: int) -> String:
 	var e: Dictionary = _btl_enemies[ti]
 	e["hp"] = 0
-	if is_instance_valid(e["sprite"]):
-		e["sprite"].visible = false
+	_btl_fx_hit("enemy", ti, "death")
 	return "\n%s was slain!" % str(e["name"])
 
 func _btl_party_attack(m: Dictionary, ti: int) -> String:
@@ -1886,8 +2002,10 @@ func _btl_party_attack(m: Dictionary, ti: int) -> String:
 			dmg += max(1, randi_range(atk, atk * 2) - def_v)
 	var txt := "%s attacks %s.\n" % [str(m.get("name", "")), str(e["name"])]
 	if hits == 0:
+		_btl_fx_hit("enemy", ti, "miss")
 		return txt + "Missed!"
 	e["hp"] = int(e["hp"]) - dmg
+	_btl_fx_hit("enemy", ti, "dmg", dmg)
 	txt += "%s%d damage." % [("%d hits! " % hits) if hits > 1 else "", dmg]
 	if int(e["hp"]) <= 0:
 		txt += _btl_kill_enemy(ti)
@@ -1920,6 +2038,7 @@ func _btl_enemy_turn(ei: int) -> String:
 	var ename := str(e["name"])
 	if int(e["sleep"]) > 0:
 		e["sleep"] = int(e["sleep"]) - 1
+		_btl_fx["kind"] = "asleep"
 		return ("%s is asleep." % ename) if int(e["sleep"]) > 0 else ("%s woke up!" % ename)
 	var ti := _btl_pick_party_target()
 	if ti < 0:
@@ -1940,8 +2059,10 @@ func _btl_enemy_turn(ei: int) -> String:
 			dmg += max(1, randi_range(atk, atk * 2) - def_v)
 	var txt := "%s attacks %s.\n" % [ename, str(m.get("name", ""))]
 	if hits == 0:
+		_btl_fx_hit("party", ti, "miss")
 		return txt + "Missed!"
 	m["hp"] = max(0, int(m.get("hp", 0)) - dmg)
+	_btl_fx_hit("party", ti, "dmg", dmg)
 	txt += "%s%d damage." % [("%d hits! " % hits) if hits > 1 else "", dmg]
 	if int(m["hp"]) <= 0:
 		txt += "\n%s has fallen!" % str(m.get("name", ""))
@@ -1958,6 +2079,7 @@ func _btl_cast(m: Dictionary, act: Dictionary) -> String:
 	var spell := str(act.get("spell", ""))
 	var who := str(m.get("name", ""))
 	if int(m.get("mp", 0)) <= 0:
+		_btl_fx["kind"] = "fizzle"
 		return "%s tries to cast %s...\nNo MP left!" % [who, spell]
 	m["mp"] = int(m.get("mp", 0)) - 1
 	var sp: Dictionary = gs.get_spell(spell)
@@ -1971,16 +2093,19 @@ func _btl_cast(m: Dictionary, act: Dictionary) -> String:
 			var t: Dictionary = gs.party[ti]
 			var amt := randi_range(eff, eff * 2)
 			t["hp"] = min(int(t.get("hp_max", 1)), int(t.get("hp", 0)) + amt)
+			_btl_fx_hit("party", ti, "heal", amt)
 			return head + "%s recovers %d HP." % [str(t.get("name", "")), amt]
 		"FOG":
 			var ti := _btl_ally_or_lowest(int(act.get("target", -1)))
 			if ti < 0:
 				return head + "No effect."
 			_btl_fog[ti] = int(_btl_fog.get(ti, 0)) + eff
+			_btl_fx_hit("party", ti, "buff")
 			return head + "%s is shrouded in fog.\nDefense up!" % str(gs.party[ti].get("name", ""))
 		"RUSE":
 			var ai := int(act["actor"])
 			_btl_evade_bonus[ai] = int(_btl_evade_bonus.get(ai, 0)) + eff
+			_btl_fx_hit("party", ai, "buff")
 			return head + "%s's image blurs.\nEvasion up!" % who
 		"FIRE", "LIT":
 			var ei := _btl_retarget(int(act.get("target", -1)))
@@ -1994,6 +2119,7 @@ func _btl_cast(m: Dictionary, act: Dictionary) -> String:
 			if randi() % 200 >= 148 + int(sp.get("accuracy", 24)) - int(ed.get("magicDefense", 16)):
 				dmg = int(dmg / 2)
 			e["hp"] = int(e["hp"]) - dmg
+			_btl_fx_hit("enemy", ei, "dmg", dmg)
 			var txt := head + "%s takes %d damage." % [str(e["name"]), dmg]
 			if int(e["hp"]) <= 0:
 				txt += _btl_kill_enemy(ei)
@@ -2006,6 +2132,7 @@ func _btl_cast(m: Dictionary, act: Dictionary) -> String:
 					continue
 				var dmg := randi_range(eff, eff * 2)
 				e["hp"] = int(e["hp"]) - dmg
+				_btl_fx_hit("enemy", i, "dmg", dmg)
 				var line := "%s takes %d." % [str(e["name"]), dmg]
 				if int(e["hp"]) <= 0:
 					_btl_kill_enemy(i)
@@ -2020,6 +2147,7 @@ func _btl_cast(m: Dictionary, act: Dictionary) -> String:
 				var e: Dictionary = _btl_enemies[i]
 				if randi() % 100 < max(10, 80 - int(e["data"].get("magicDefense", 16))):
 					e["sleep"] = randi_range(1, 3)
+					_btl_fx_hit("enemy", i, "sleep")
 					slept.append(str(e["name"]))
 			if slept.is_empty():
 				return head + "Ineffective."
@@ -2029,6 +2157,7 @@ func _btl_cast(m: Dictionary, act: Dictionary) -> String:
 			if ei < 0:
 				return head + "No effect."
 			_btl_enemies[ei]["evade_mod"] = int(_btl_enemies[ei]["evade_mod"]) - eff
+			_btl_fx_hit("enemy", ei, "buff")
 			return head + "%s is easier to hit." % str(_btl_enemies[ei]["name"])
 	return head + "Nothing happens."
 
@@ -2043,6 +2172,7 @@ func _btl_use_item(m: Dictionary, act: Dictionary) -> String:
 		return "%s uses %s.\nNo effect." % [who, item]
 	var t: Dictionary = gs.party[ti]
 	t["hp"] = min(int(t.get("hp_max", 1)), int(t.get("hp", 0)) + 30)
+	_btl_fx_hit("party", ti, "heal", 30)
 	return "%s uses %s.\n%s recovers 30 HP." % [who, item, str(t.get("name", ""))]
 
 func _btl_victory() -> void:
@@ -2061,6 +2191,7 @@ func _btl_victory() -> void:
 		_btl_pages.append(str(msg))
 	_battle_phase = "VICTORY"
 	_refresh_battle_ui("All enemies defeated!\nEach survivor gains %d EXP.  Found %d G." % [each, gp])
+	_btl_victory_fx()
 
 func _btl_next_end_page() -> void:
 	if not _btl_pages.is_empty():
@@ -2077,6 +2208,8 @@ func _btl_next_end_page() -> void:
 func _btl_close(call_cb: bool) -> void:
 	_battle_active = false
 	_battle_phase = "INACTIVE"
+	_btl_sync_visuals()
+	_btl_audio_end()
 	_battle_panel.visible = false
 	_steps_since_battle = 0
 	_update_camera_and_sprites()
@@ -2089,6 +2222,9 @@ func _btl_game_over() -> void:
 	var gs := get_node_or_null("/root/GameState")
 	_battle_active = false
 	_battle_phase = "INACTIVE"
+	_btl_sync_visuals()
+	if _btl_music:
+		_btl_music.stop()
 	_battle_panel.visible = false
 	_battle_on_victory = Callable()
 	if not gs:
@@ -2107,6 +2243,312 @@ func _btl_game_over() -> void:
 	gs.spawn_facing = "down"
 	get_tree().change_scene_to_file.call_deferred("res://scenes/Coneria.tscn")
 
+func _btl_build_party_sprites() -> void:
+	for s in _btl_party_sprites:
+		if is_instance_valid(s):
+			s.queue_free()
+	_btl_party_sprites.clear()
+	_btl_party_home.clear()
+	var gs := get_node_or_null("/root/GameState")
+	if not gs:
+		return
+	for i in range(gs.party.size()):
+		var spr := TextureRect.new()
+		spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.size = Vector2(32, 48)
+		spr.pivot_offset = spr.size / 2.0
+		var tex := _load_png_tex("res://assets/sprites/classes/%s_battle.png" % str(gs.party[i].get("sprite_slug", "fighter")))
+		if tex == null:
+			tex = _load_png_tex("res://assets/sprites/classes/fighter_battle.png")
+		spr.texture = tex
+		var home := Vector2(BTL_PARTY_X, 14 + i * 44)
+		spr.position = home
+		_btl_backdrop.add_child(spr)
+		_btl_party_sprites.append(spr)
+		_btl_party_home.append(home)
+
+func _btl_stop_fx() -> void:
+	if _btl_tween and _btl_tween.is_valid():
+		_btl_tween.kill()
+	_btl_tween = null
+	for n in _btl_fx_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_btl_fx_nodes.clear()
+	if _btl_flash:
+		_btl_flash.color.a = 0.0
+
+# Puts every battle sprite back in its resting pose for the current battle state.
+func _btl_sync_visuals(keep_dying: Array = []) -> void:
+	_btl_stop_fx()
+	for i in range(_btl_enemies.size()):
+		var e: Dictionary = _btl_enemies[i]
+		var spr = e["sprite"]
+		if not is_instance_valid(spr):
+			continue
+		spr.position = e.get("home", spr.position)
+		spr.modulate = Color(0.7, 0.8, 1.25) if int(e["sleep"]) > 0 else Color.WHITE
+		spr.visible = int(e["hp"]) > 0 or i in keep_dying
+	var gs := get_node_or_null("/root/GameState")
+	if not gs:
+		return
+	var in_menu := _battle_phase in BTL_MENU_PHASES
+	for i in range(_btl_party_sprites.size()):
+		var spr := _btl_party_sprites[i]
+		if not is_instance_valid(spr) or i >= gs.party.size():
+			continue
+		var alive: bool = gs.is_alive(gs.party[i])
+		var home := _btl_party_home[i]
+		if alive and in_menu and i == _btl_actor:
+			home.x -= 18
+		spr.position = home
+		spr.rotation = 0.0 if alive else -PI / 2.0
+		spr.modulate = Color.WHITE if alive else Color(0.55, 0.55, 0.6)
+		spr.visible = true
+
+func _btl_fx_hit(side: String, idx: int, kind: String, amount: int = 0) -> void:
+	if not _btl_fx.has("hits"):
+		_btl_fx["hits"] = []
+	_btl_fx["hits"].append({"side": side, "idx": idx, "kind": kind, "amount": amount})
+
+func _btl_fx_node(side: String, idx: int) -> Control:
+	if side == "party" and idx >= 0 and idx < _btl_party_sprites.size():
+		return _btl_party_sprites[idx]
+	if side == "enemy" and idx >= 0 and idx < _btl_enemies.size() and is_instance_valid(_btl_enemies[idx]["sprite"]):
+		return _btl_enemies[idx]["sprite"]
+	return null
+
+func _btl_fx_home(side: String, idx: int) -> Vector2:
+	if side == "party":
+		return _btl_party_home[idx]
+	return _btl_enemies[idx].get("home", _btl_enemies[idx]["sprite"].position)
+
+func _btl_impact_sfx(fx: Dictionary) -> String:
+	var kinds: Array = []
+	for h in fx["hits"]:
+		kinds.append(str(h["kind"]))
+	match str(fx["kind"]):
+		"fight":
+			if str(fx["side"]) == "enemy":
+				return "party_hurt" if "dmg" in kinds else "sword_miss"
+			return "sword_hit" if "dmg" in kinds else "sword_miss"
+		"spell":
+			match str(fx["spell"]):
+				"FIRE": return "spell_fire"
+				"LIT": return "spell_lit"
+				"CURE": return "spell_cure"
+				"SLEP": return "spell_sleep"
+				"HARM": return "spell_harm"
+			return "spell_buff"
+		"item":
+			return "spell_cure"
+		"fizzle", "run":
+			return "sword_miss"
+	return ""
+
+# Plays the animation for the action just resolved: the actor steps out, the targets
+# react with a shake, a tint and a floating number, and the slain fade away.
+func _btl_play_fx() -> void:
+	var fx := _btl_fx
+	_btl_fx = {}
+	if fx.is_empty():
+		return
+	var hits: Array = fx.get("hits", [])
+	var dying: Array = []
+	for h in hits:
+		if str(h["kind"]) == "death":
+			dying.append(int(h["idx"]))
+	_btl_sync_visuals(dying)
+	var side := str(fx["side"])
+	var actor := int(fx["actor"])
+	var kind := str(fx["kind"])
+	var spell := str(fx["spell"])
+	if kind == "asleep":
+		hits = [{"side": "enemy", "idx": actor, "kind": "sleep", "amount": 0}]
+	var tw := create_tween().set_parallel(true)
+	_btl_tween = tw
+	var col: Color = BTL_SPELL_COLORS.get(spell if kind == "spell" else "ITEM", Color.WHITE)
+	var magic := kind in ["spell", "item"]
+	var actor_node := _btl_fx_node(side, actor)
+	if kind == "run" and _battle_phase == "ESCAPED":
+		_btl_sfx("battle_escape")
+		for i in range(_btl_party_sprites.size()):
+			var ps := _btl_party_sprites[i]
+			tw.tween_property(ps, "position:x", _btl_party_home[i].x + 110, 0.45).set_delay(0.05 * i)
+			tw.tween_property(ps, "modulate:a", 0.0, 0.45).set_delay(0.05 * i)
+		return
+	if actor_node and kind != "asleep":
+		var home := _btl_fx_home(side, actor)
+		tw.tween_property(actor_node, "position", home + (Vector2(-22, 0) if side == "party" else Vector2(14, 0)), 0.1)
+		tw.tween_property(actor_node, "position", home, 0.12).set_delay(0.32)
+		if side == "enemy":
+			_btl_sfx("enemy_attack")
+			tw.tween_property(actor_node, "modulate", Color(1.9, 1.9, 1.9), 0.06)
+			tw.tween_property(actor_node, "modulate", Color.WHITE, 0.1).set_delay(0.14)
+		elif magic or kind == "fizzle":
+			_btl_sfx("item_use" if kind == "item" else "spell_cast")
+			tw.tween_property(actor_node, "modulate", col.lightened(0.2) if kind != "fizzle" else Color(0.6, 0.6, 0.6), 0.1)
+			tw.tween_property(actor_node, "modulate", Color.WHITE, 0.15).set_delay(0.3)
+	var impact := _btl_impact_sfx(fx)
+	if impact != "":
+		tw.tween_callback(_btl_sfx.bind(impact)).set_delay(0.15)
+	if spell in ["LIT", "HARM"] and _btl_flash:
+		_btl_flash.color = Color(col.r, col.g, col.b, 0.0)
+		tw.tween_property(_btl_flash, "color:a", 0.55, 0.04).set_delay(0.15)
+		tw.tween_property(_btl_flash, "color:a", 0.0, 0.2).set_delay(0.2)
+	var death_sfx := false
+	for h in hits:
+		var hs := str(h["side"])
+		var hi := int(h["idx"])
+		var hk := str(h["kind"])
+		var node := _btl_fx_node(hs, hi)
+		if node == null:
+			continue
+		var home := _btl_fx_home(hs, hi)
+		if hk == "death":
+			tw.tween_property(node, "modulate", Color(1.0, 0.25, 0.25, 1.0), 0.1).set_delay(0.38)
+			tw.tween_property(node, "modulate:a", 0.0, 0.4).set_delay(0.48)
+			if not death_sfx:
+				death_sfx = true
+				tw.tween_callback(_btl_sfx.bind("enemy_death")).set_delay(0.4)
+			continue
+		if hk == "dmg":
+			var d := 0.15
+			for dx in [5.0, -5.0, 3.0, -2.0, 0.0]:
+				tw.tween_property(node, "position", home + Vector2(dx, 0), 0.04).set_delay(d)
+				d += 0.04
+			tw.tween_property(node, "modulate", Color(1.0, 0.35, 0.35), 0.04).set_delay(0.15)
+			tw.tween_property(node, "modulate", Color.WHITE, 0.12).set_delay(0.3)
+		elif hk in ["heal", "buff", "sleep"]:
+			var tint := col if hk != "sleep" else Color(0.75, 0.6, 1.3)
+			tw.tween_property(node, "modulate", tint.lightened(0.25), 0.08).set_delay(0.15)
+			tw.tween_property(node, "modulate", Color.WHITE if hk != "sleep" else Color(0.7, 0.8, 1.25), 0.25).set_delay(0.4)
+		if magic:
+			_btl_fx_burst(tw, home + node.size / 2.0, col)
+		var txt := ""
+		var tc := NESWindow.NES_WHITE
+		match hk:
+			"dmg":
+				txt = str(int(h["amount"]))
+				tc = Color(1.0, 0.45, 0.4) if hs == "party" else NESWindow.NES_WHITE
+			"heal":
+				txt = str(int(h["amount"]))
+				tc = Color(0.45, 1.0, 0.5)
+			"miss":
+				txt = "Miss"
+			"sleep":
+				txt = "Zz"
+				tc = Color(1.0, 0.7, 0.95)
+		if txt != "":
+			_btl_fx_float(tw, txt, tc, home + Vector2(node.size.x / 2.0, 4))
+	tw.tween_callback(_btl_fx_done).set_delay(0.95)
+
+func _btl_fx_float(tw: Tween, txt: String, color: Color, at: Vector2) -> void:
+	var lbl := NESWindow.make_label(txt, at + Vector2(-30, -6), Vector2(60, 22), 16, color)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_constant_override("outline_size", 5)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.z_index = 4
+	lbl.modulate.a = 0.0
+	_btl_backdrop.add_child(lbl)
+	_btl_fx_nodes.append(lbl)
+	tw.tween_property(lbl, "modulate:a", 1.0, 0.01).set_delay(0.15)
+	tw.tween_property(lbl, "position:y", lbl.position.y - 22, 0.45).set_delay(0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.25).set_delay(0.68)
+
+func _btl_fx_burst(tw: Tween, center: Vector2, color: Color) -> void:
+	for k in range(8):
+		var p := ColorRect.new()
+		p.size = Vector2(5, 5)
+		p.color = color
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.position = center - p.size / 2.0
+		p.modulate.a = 0.0
+		p.z_index = 3
+		_btl_backdrop.add_child(p)
+		_btl_fx_nodes.append(p)
+		var dir := Vector2.RIGHT.rotated(TAU * k / 8.0)
+		tw.tween_property(p, "modulate:a", 1.0, 0.01).set_delay(0.15)
+		tw.tween_property(p, "position", p.position + dir * 26.0, 0.35).set_delay(0.15).set_ease(Tween.EASE_OUT)
+		tw.tween_property(p, "modulate:a", 0.0, 0.2).set_delay(0.4)
+
+func _btl_fx_done() -> void:
+	_btl_tween = null
+	if _battle_phase != "ESCAPED":
+		_btl_sync_visuals()
+
+func _btl_victory_fx() -> void:
+	_btl_sync_visuals()
+	_btl_end_music("battle_win", BTL_VICTORY_MUSIC, 0.9)
+	var gs := get_node_or_null("/root/GameState")
+	if not gs:
+		return
+	var tw := create_tween().set_parallel(true)
+	_btl_tween = tw
+	for i in range(_btl_party_sprites.size()):
+		if i >= gs.party.size() or not gs.is_alive(gs.party[i]):
+			continue
+		var spr := _btl_party_sprites[i]
+		var y := _btl_party_home[i].y
+		for j in range(2):
+			var d := 0.08 * i + 0.36 * j
+			tw.tween_property(spr, "position:y", y - 10, 0.16).set_delay(d).set_ease(Tween.EASE_OUT)
+			tw.tween_property(spr, "position:y", y, 0.16).set_delay(d + 0.16).set_ease(Tween.EASE_IN)
+
+func _btl_sfx(sound: String) -> void:
+	if not _btl_sfx_cache.has(sound):
+		var p := BTL_SFX_DIR + sound + ".wav"
+		_btl_sfx_cache[sound] = load(p) if ResourceLoader.exists(p) else null
+	var st = _btl_sfx_cache[sound]
+	if st == null:
+		return
+	if _btl_sfx_players.is_empty():
+		for i in range(6):
+			var pl := AudioStreamPlayer.new()
+			pl.volume_db = -4.0
+			add_child(pl)
+			_btl_sfx_players.append(pl)
+	var player := _btl_sfx_players[_btl_sfx_next]
+	_btl_sfx_next = (_btl_sfx_next + 1) % _btl_sfx_players.size()
+	player.stream = st
+	player.play()
+
+func _btl_audio_start() -> void:
+	if _btl_music == null:
+		_btl_music = AudioStreamPlayer.new()
+		_btl_music.volume_db = -6.0
+		add_child(_btl_music)
+	_scene_music_pos = -1.0
+	if _music and _music.playing:
+		_scene_music_pos = _music.get_playback_position()
+		_music.stop()
+	if ResourceLoader.exists(BTL_MUSIC):
+		var st = load(BTL_MUSIC)
+		if st is AudioStreamMP3:
+			st.loop = true
+		_btl_music.stream = st
+		_btl_music.play()
+	_btl_sfx("battle_start")
+
+# Stops the battle theme, plays the closing sting, then the result theme once it ends.
+func _btl_end_music(sting: String, music: String, delay: float) -> void:
+	if _btl_music:
+		_btl_music.stop()
+	_btl_sfx(sting)
+	var phase := _battle_phase
+	get_tree().create_timer(delay).timeout.connect(func():
+		if _battle_phase == phase and _btl_music and ResourceLoader.exists(music):
+			_btl_music.stream = load(music)
+			_btl_music.play())
+
+func _btl_audio_end() -> void:
+	if _btl_music:
+		_btl_music.stop()
+	if _music and _scene_music_pos >= 0.0:
+		_music.play(_scene_music_pos)
+
 func _refresh_battle_ui(msg: String) -> void:
 	_sync_primary_enemy()
 	var gs := get_node_or_null("/root/GameState")
@@ -2122,11 +2564,16 @@ func _refresh_battle_ui(msg: String) -> void:
 			if _battle_phase == "TARGET_ALLY" and i == _btl_target_cursor:
 				mark = "◆"
 			var hp := int(m.get("hp", 0))
-			var state := "HP %d/%d  MP %d" % [hp, int(m.get("hp_max", 0)), int(m.get("mp", 0))]
+			var state := "HP%d/%d MP%d" % [hp, int(m.get("hp_max", 0)), int(m.get("mp", 0))]
 			if hp <= 0:
-				state = "-- FALLEN --"
-			plines.append("%s%s  L%d %s\n   %s" % [mark, str(m.get("name", "")), int(m.get("level", 1)), _class_abbr(str(m.get("class", ""))), state])
-	_battle_party_label.text = "\n\n".join(plines)
+				state = "FALLEN"
+			plines.append("%s%s L%d %s" % [mark, str(m.get("name", "")), int(m.get("level", 1)), state])
+	_battle_party_label.text = "\n".join(plines)
+	if in_menu or _btl_tween == null or not _btl_tween.is_running():
+		_btl_sync_visuals()
+	_btl_ally_marker.visible = _battle_phase == "TARGET_ALLY" and _btl_target_cursor >= 0 and _btl_target_cursor < _btl_party_sprites.size()
+	if _btl_ally_marker.visible:
+		_btl_ally_marker.position = _btl_party_sprites[_btl_target_cursor].position + Vector2(-18, 12)
 	_btl_cmd_panel.visible = in_menu
 	for i in range(_btl_cmd_labels.size()):
 		var sel := _battle_phase == "PLAYER_MENU" and i == _battle_cursor
