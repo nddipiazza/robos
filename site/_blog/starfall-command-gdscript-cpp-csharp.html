@@ -55,20 +55,43 @@ og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
     native_movement_fallbacks += 1</pre>
 
 
-  <h2>What changed on screen</h2>
-  <p>Each commander had 200 supply, the in-game cap. I issued the same orders and followed the armies with the same camera in all three runs. The average frame rate gives a sense of how smoothly that camera followed. The slow-frame column shows the frame time that one frame in twenty reached or exceeded. That’s where a march that looks fine on paper can still feel rough.</p>
+  <h2 id="watch-the-crossings">What changed on screen</h2>
+  <p>Each commander had 200 supply, the in-game cap. I issued the same orders and followed the armies with the same camera in all three runs. Each result shows the average frame rate and the frame time that one frame in twenty reached or exceeded.</p>
+  <p><strong>Watch the FPS counter in the upper right.</strong> Then pick a few units and follow them as the camera pans. Look for how steadily they move and whether the ground scrolls smoothly underneath them. The clips are separate recording passes of the same test. The results beside them were measured with recording off.</p>
 
-  <div class="blog-table" role="region" aria-label="Movement benchmark results" tabindex="0">
-    <table>
-      <caption>Two full armies crossing the Lantern Vault</caption>
-      <thead><tr><th scope="col">Movement solver</th><th scope="col">Average FPS</th><th scope="col">Slow frame (p95)</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">GDScript</th><td>36</td><td>37 ms</td></tr>
-        <tr><th scope="row">C++ batch</th><td>61</td><td>23 ms</td></tr>
-        <tr><th scope="row">C# batch</th><td>48</td><td>31 ms</td></tr>
-      </tbody>
-    </table>
+  <div class="blog-performance-runs">
+    <section class="blog-performance-run" aria-labelledby="crossing-gdscript">
+      <h3 id="crossing-gdscript">GDScript cross-map test</h3>
+      <div class="blog-performance-run-body">
+        <p><strong>36 FPS</strong> average<br>37 ms slow frame (p95)</p>
+        <figure class="blog-fig blog-performance-video">
+          <iframe src="https://www.youtube-nocookie.com/embed/vcntSlRxIa0" title="GDScript benchmark recording in Starfall Command" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          <figcaption><a href="https://www.youtube.com/watch?v=vcntSlRxIa0">Watch the GDScript run on YouTube</a></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="blog-performance-run" aria-labelledby="crossing-cpp">
+      <h3 id="crossing-cpp">C++ batch cross-map test</h3>
+      <div class="blog-performance-run-body">
+        <p><strong>61 FPS</strong> average<br>23 ms slow frame (p95)</p>
+        <figure class="blog-fig blog-performance-video">
+          <iframe src="https://www.youtube-nocookie.com/embed/hvzY4W484ts" title="C++ batch benchmark recording in Starfall Command" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          <figcaption><a href="https://www.youtube.com/watch?v=hvzY4W484ts">Watch the C++ batch run on YouTube</a></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="blog-performance-run" aria-labelledby="crossing-csharp">
+      <h3 id="crossing-csharp">C# batch cross-map test</h3>
+      <div class="blog-performance-run-body">
+        <p><strong>48 FPS</strong> average<br>31 ms slow frame (p95)</p>
+        <figure class="blog-fig blog-performance-video">
+          <iframe src="https://www.youtube-nocookie.com/embed/y-8Uvm7m87A" title="C# batch benchmark recording in Starfall Command" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          <figcaption><a href="https://www.youtube.com/watch?v=y-8Uvm7m87A">Watch the C# batch run on YouTube</a></figcaption>
+        </figure>
+      </div>
+    </section>
   </div>
+
   <p>Both armies arrived in about the same real time on all three runs. The difference was how smoothly the camera could follow them. C# cut about a third off the CPU time spent in the movement phase. C++ took that phase from about 3.8 ms per tick to 0.8 ms. It was the only run to average 60 FPS, and its slower frames still took longer than the 17 ms a steady 60 gives you.</p>
 
   <details class="blog-release-notes">
