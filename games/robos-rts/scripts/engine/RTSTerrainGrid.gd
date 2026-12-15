@@ -122,6 +122,10 @@ func _rebuild_collision_index() -> void:
 
 # Reject an open rectangle with four table reads. The detailed row-run checks
 # still decide what blocks and whether a unit can move away from a cliff edge.
+func may_contain_blocker(rect: Rect2) -> bool:
+	return _has_blocked_cells(rect.position.x, rect.position.y, rect.end.x, rect.end.y)
+
+
 func _has_blocked_cells(left: float, top: float, right: float, bottom: float) -> bool:
 	var x0 := maxi(0, ceili(left) - 1)
 	var x1 := mini(size.x, floori(right) + 1)

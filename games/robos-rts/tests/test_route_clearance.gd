@@ -15,6 +15,7 @@ func _run() -> void:
 	_test_gate()
 	_test_off_grid_gate()
 	_test_corner_sweeps()
+	_test_open_cell_foundation()
 	_test_visible_start_cell()
 	_test_shoreline_corner()
 	_test_squad_rounds_shoreline()
@@ -165,6 +166,24 @@ func _test_corner_sweeps() -> void:
 	rifle.pos = gate_start
 	sim._move_on_terrain(rifle, gate_end)
 	_check(rifle.pos.is_equal_approx(gate_start), "Movement cannot sweep through the raised gate between walkable endpoints")
+
+func _test_open_cell_foundation() -> void:
+	sim.reset_state(42, 96, 96)
+	var origin := Vector2(25, 27)
+	var destination := Vector2(31, 27)
+	var rifle: Dictionary = sim.spawn_unit("rifleman", 1, origin)
+	sim._rebuild_astar_grid()
+	sim.nav_dirty = false
+	_check(sim._can_skip_ground_sweep(origin, destination, rifle.radius),
+		"An unobstructed step inside one cell can skip its terrain sweep")
+	var foundation: Dictionary = sim.spawn_unit("silo", 1, Vector2(28, 27), "", 0.2)
+	sim._index_footprint(foundation)
+	sim.nav_dirty = false
+	var expected: Vector2 = sim._clamp_to_walkable(destination, rifle.radius, false, origin)
+	sim._move_on_terrain(rifle, destination)
+	_check(expected != destination and rifle.pos == expected,
+		"A new foundation in a cached open cell restores the full sweep")
+
 
 func _test_visible_start_cell() -> void:
 	sim.reset_state(42, 96, 96)
