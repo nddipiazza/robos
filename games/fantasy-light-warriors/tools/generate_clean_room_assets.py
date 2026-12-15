@@ -42,271 +42,16 @@ ASSETS_DIR = ROOT / "assets"
 
 
 # ---------------------------------------------------------------------------
-# 1. PROCEDURAL 16x16 TILE PAINTERS & 64x64 MAP GENERATOR
+# 1. 64x64 ACT I MAPS (tile-ID renderer in ff1_map_art.py)
 # ---------------------------------------------------------------------------
 
-def _make_tile(bg: tuple[int, int, int, int]) -> tuple[Image.Image, any]:
-    im = Image.new("RGBA", (16, 16), bg)
-    return im, im.load()
-
-
-def _tile_grass(variant: int = 0) -> Image.Image:
-    im, px = _make_tile((48, 168, 44, 255))
-    hi = (92, 214, 68, 255)
-    dk = (28, 120, 26, 255)
-    for y in range(0, 16, 4):
-        for x in range((y + variant) % 4, 16, 4):
-            px[x, y] = hi
-            if x + 1 < 16 and y + 1 < 16:
-                px[x + 1, y + 1] = dk
-    return im
-
-
-def _tile_forest() -> Image.Image:
-    im = _tile_grass(1)
-    d = ImageDraw.Draw(im)
-    # Trunk
-    d.rectangle([6, 10, 9, 15], fill=(120, 72, 28, 255), outline=(40, 24, 10, 255))
-    # Canopy
-    d.ellipse([1, 1, 14, 12], fill=(24, 124, 32, 255), outline=(12, 64, 16, 255))
-    d.ellipse([3, 2, 11, 8], fill=(64, 180, 56, 255))
-    return im
-
-
-def _tile_water() -> Image.Image:
-    im, px = _make_tile((24, 88, 208, 255))
-    wave_hi = (116, 184, 252, 255)
-    wave_dk = (14, 52, 148, 255)
-    for y in (3, 7, 11, 15):
-        offset = 2 if (y // 4) % 2 else 0
-        for x in range(offset, 14, 6):
-            px[x, y] = wave_hi
-            px[x + 1, y] = wave_hi
-            if y - 1 >= 0:
-                px[x + 2, y - 1] = wave_dk
-    return im
-
-
-def _tile_mountain() -> Image.Image:
-    im = _tile_grass(2)
-    d = ImageDraw.Draw(im)
-    d.polygon([(1, 14), (6, 2), (11, 14)], fill=(156, 142, 124, 255), outline=(36, 30, 26, 255))
-    d.polygon([(6, 14), (11, 4), (15, 14)], fill=(128, 114, 98, 255), outline=(36, 30, 26, 255))
-    d.polygon([(4, 6), (6, 2), (8, 6)], fill=(238, 242, 248, 255))
-    return im
-
-
-def _tile_bridge() -> Image.Image:
-    im = _tile_water()
-    d = ImageDraw.Draw(im)
-    d.rectangle([2, 0, 13, 15], fill=(168, 112, 48, 255), outline=(64, 38, 12, 255))
-    for y in range(2, 15, 3):
-        d.line([(3, y), (12, y)], fill=(96, 58, 20, 255))
-    return im
-
-
-def _tile_cobble(base: tuple[int, int, int], mortar: tuple[int, int, int]) -> Image.Image:
-    im, px = _make_tile((*base, 255))
-    m = (*mortar, 255)
-    for y in range(16):
-        if y in (0, 7, 15):
-            for x in range(16):
-                px[x, y] = m
-        else:
-            split_x = 7 if y < 7 else 11
-            px[0, y] = m
-            px[split_x, y] = m
-            px[15, y] = m
-    return im
-
-
-def _tile_wall_brick(face: tuple[int, int, int], edge: tuple[int, int, int]) -> Image.Image:
-    im, px = _make_tile((*face, 255))
-    e = (*edge, 255)
-    hi = (min(255, face[0] + 32), min(255, face[1] + 32), min(255, face[2] + 32), 255)
-    for y in range(16):
-        for x in range(16):
-            if y in (0, 4, 8, 12) or (x + (y // 4) * 4) % 8 == 0:
-                px[x, y] = e
-            elif y in (1, 5, 9, 13):
-                px[x, y] = hi
-    return im
-
-
-def _tile_door(locked: bool = False) -> Image.Image:
-    im, _ = _make_tile((42, 28, 18, 255))
-    d = ImageDraw.Draw(im)
-    fill = (148, 88, 36, 255) if not locked else (128, 52, 68, 255)
-    d.rectangle([1, 1, 14, 15], fill=fill, outline=(24, 16, 10, 255))
-    d.line([(8, 2), (8, 14)], fill=(58, 34, 14, 255))
-    d.rectangle([10, 7, 12, 9], fill=(248, 212, 64, 255))
-    return im
-
-
-def _tile_stairs(up: bool = True) -> Image.Image:
-    im, _ = _make_tile((32, 36, 52, 255))
-    d = ImageDraw.Draw(im)
-    d.rectangle([1, 1, 14, 14], outline=(188, 196, 214, 255))
-    for i in range(4):
-        y = 3 + i * 3
-        x0 = 3 + (i * 2 if up else (3 - i) * 2)
-        d.rectangle([x0, y, 13, y + 1], fill=(224, 230, 242, 255))
-    return im
-
-
-def _tile_chest() -> Image.Image:
-    im, _ = _make_tile((44, 52, 76, 255))
-    d = ImageDraw.Draw(im)
-    d.rectangle([2, 4, 13, 13], fill=(188, 92, 28, 255), outline=(24, 14, 8, 255))
-    d.rectangle([2, 4, 13, 7], fill=(214, 118, 38, 255), outline=(24, 14, 8, 255))
-    d.rectangle([6, 6, 9, 9], fill=(252, 218, 64, 255))
-    return im
-
-
-def _tile_throne_carpet() -> Image.Image:
-    im, _ = _make_tile((176, 28, 38, 255))
-    d = ImageDraw.Draw(im)
-    d.line([(1, 0), (1, 15)], fill=(244, 204, 68, 255))
-    d.line([(14, 0), (14, 15)], fill=(244, 204, 68, 255))
-    return im
-
-
-def _build_single_map_png(map_json_path: Path, out_png_path: Path, theme: str) -> None:
-    mdata = json.loads(map_json_path.read_text(encoding="utf-8"))
-    w = int(mdata.get("width", 64))
-    h = int(mdata.get("height", 64))
-    grid = mdata.get("grid", [])
-    raw_tdefs = mdata.get("tileDefinitions", {})
-    tdefs: dict[int, dict] = {}
-    if isinstance(raw_tdefs, dict):
-        for k, v in raw_tdefs.items():
-            if isinstance(v, dict):
-                tdefs[int(v.get("tileId", int(str(k))))] = v
-
-    grass = _tile_grass(0)
-    forest = _tile_forest()
-    water = _tile_water()
-    mountain = _tile_mountain()
-    bridge = _tile_bridge()
-
-    if theme == "town":
-        floor_tile = _tile_cobble((184, 178, 162), (128, 122, 108))
-        wall_tile = _tile_wall_brick((142, 86, 54), (78, 44, 24))
-        border_tile = water
-    elif theme == "castle":
-        floor_tile = _tile_cobble((148, 158, 184), (96, 106, 132))
-        wall_tile = _tile_wall_brick((92, 102, 126), (44, 50, 68))
-        border_tile = _tile_wall_brick((52, 58, 76), (26, 30, 42))
-    elif theme == "temple":
-        floor_tile = _tile_cobble((64, 58, 96), (38, 34, 62))
-        wall_tile = _tile_wall_brick((104, 76, 142), (46, 32, 72))
-        border_tile = _tile_wall_brick((34, 24, 52), (18, 12, 28))
-    else:
-        floor_tile = grass
-        wall_tile = mountain
-        border_tile = water
-
-    canvas = Image.new("RGBA", (w * 16, h * 16), (16, 20, 36, 255))
-
-    for ry in range(h):
-        row = grid[ry] if ry < len(grid) else []
-        for rx in range(w):
-            tid = int(row[rx]) if rx < len(row) else 0
-            td = tdefs.get(tid, {})
-            walkable = bool(td.get("walkable", True))
-
-            if theme == "overworld":
-                if td.get("entranceTeleportId") is not None:
-                    tmap = int(td.get("targetMapId") or 0)
-                    if tmap == 0:
-                        tile_im = _tile_cobble((224, 196, 136), (132, 92, 44))
-                    elif tmap == 8:
-                        tile_im = _tile_wall_brick((212, 218, 232), (96, 104, 128))
-                    else:
-                        tile_im = _tile_wall_brick((128, 88, 168), (54, 34, 82))
-                elif not walkable:
-                    if td.get("ship") or td.get("canoe"):
-                        tile_im = water
-                    else:
-                        tile_im = mountain
-                elif td.get("forest"):
-                    tile_im = forest
-                else:
-                    tile_im = grass
-            else:
-                if rx in (0, w - 1) or ry in (0, h - 1):
-                    tile_im = border_tile if not walkable else floor_tile
-                elif walkable:
-                    if theme == "castle" and 11 <= rx <= 13 and 4 <= ry <= 34:
-                        tile_im = _tile_throne_carpet()
-                    else:
-                        tile_im = floor_tile
-                else:
-                    tile_im = wall_tile
-
-            canvas.paste(tile_im, (rx * 16, ry * 16))
-
-    # Overlay teleports / stairs
-    for tp in mdata.get("teleports", []):
-        if isinstance(tp, dict):
-            tx, ty = int(tp.get("x", 0)), int(tp.get("y", 0))
-            if 0 <= tx < w and 0 <= ty < h:
-                canvas.paste(_tile_stairs(up=True), (tx * 16, ty * 16))
-
-    # Overlay doors and shops
-    draw = ImageDraw.Draw(canvas)
-    shop_badges = {
-        1: ("WPN", (212, 68, 56, 255)),
-        11: ("ARM", (56, 132, 212, 255)),
-        21: ("WHT", (232, 232, 242, 255)),
-        31: ("BLK", (92, 64, 168, 255)),
-        41: ("CLN", (64, 184, 132, 255)),
-        51: ("INN", (224, 168, 48, 255)),
-        61: ("ITM", (184, 118, 52, 255)),
-    }
-    for trig in mdata.get("doorsShopsAndTriggers", []):
-        if not isinstance(trig, dict):
-            continue
-        dx, dy = int(trig.get("x", 0)), int(trig.get("y", 0))
-        ttype = str(trig.get("triggerType", ""))
-        if ttype == "shop":
-            canvas.paste(_tile_door(False), (dx * 16, dy * 16))
-            sid = int(trig.get("shopId", 0))
-            badge_txt, badge_col = shop_badges.get(sid, ("SHP", (212, 168, 56, 255)))
-            if dy > 0:
-                bx, by = dx * 16, (dy - 1) * 16
-                draw.rectangle([bx, by + 2, bx + 15, by + 14], fill=badge_col, outline=(18, 18, 26, 255))
-        elif "door" in ttype:
-            canvas.paste(_tile_door("locked" in ttype), (dx * 16, dy * 16))
-
-    # Overlay treasure chests
-    for ch in mdata.get("chests", []):
-        if isinstance(ch, dict):
-            cx, cy = int(ch.get("x", 0)), int(ch.get("y", 0))
-            if 0 <= cx < w and 0 <= cy < h:
-                canvas.paste(_tile_chest(), (cx * 16, cy * 16))
-
-    # Overworld North Bridge marker at (38, 44)
-    if theme == "overworld":
-        canvas.paste(bridge, (38 * 16, 44 * 16))
-
-    out_png_path.parent.mkdir(parents=True, exist_ok=True)
-    canvas.save(out_png_path)
-
-
 def generate_maps() -> None:
-    maps_dir = ASSETS_DIR / "maps"
-    maps_dir.mkdir(parents=True, exist_ok=True)
-    jobs = [
-        (DATA_DIR / "maps" / "map_00_coneria.json", maps_dir / "coneria.png", "town"),
-        (DATA_DIR / "maps" / "map_08_coneria_castle_1f.json", maps_dir / "coneria_castle_1f.png", "castle"),
-        (DATA_DIR / "maps" / "map_24_coneria_castle_2f.json", maps_dir / "coneria_castle_2f.png", "castle"),
-        (DATA_DIR / "maps" / "map_12_temple_of_fiends_present.json", maps_dir / "temple_of_fiends.png", "temple"),
-        (DATA_DIR / "maps" / "overworld_coneria.json", maps_dir / "overworld_coneria.png", "overworld"),
-    ]
-    for src_json, dst_png, theme in jobs:
-        if src_json.exists():
-            _build_single_map_png(src_json, dst_png, theme)
+    """Render the Act I maps tile for tile from their FF1 tile IDs (see ff1_map_art.py)."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from ff1_map_art import render_act1_maps
+
+    render_act1_maps()
 
 
 # ---------------------------------------------------------------------------
@@ -569,6 +314,12 @@ def generate_music_and_icon() -> None:
 
 
 def main() -> None:
+    import sys
+
+    if "--maps-only" in sys.argv[1:]:
+        print("Rendering the 5 Act I maps from data/maps/*.json...")
+        generate_maps()
+        return
     print("[1/4] Generating 5 clean-room 64x64 pixel-art maps from data/maps/*.json...")
     generate_maps()
     print("[2/4] Generating 12 hero classes (walk + battle) and 28 NPC sprites...")
