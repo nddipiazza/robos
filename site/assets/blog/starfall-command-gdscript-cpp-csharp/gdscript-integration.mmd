@@ -1,0 +1,18 @@
+flowchart TD
+    subgraph Startup["Benchmark setup"]
+        C["C++ GDExtension<br/>Create StarfallCrowdStepper"]
+        N["C# .NET script<br/>Instantiate CrowdStepper.cs"]
+        C --> E["SimEngine installs the selected solver"]
+        N --> E
+        E -->|"configure()"| R["Register terrain and speed callbacks"]
+    end
+    subgraph Tick["Each movement tick"]
+        G["GDScript owns unit state"] -->|"step() with unit data and tick context"| S["C++ or C# steers and resolves contacts"]
+        S -. "Ask for terrain and speed rules as needed" .-> G
+        S -->|"true"| W["Solver has written the updated unit state"]
+        W --> A["Continue the simulation"]
+        S -->|"false, no movement written"| F["Run the GDScript movement loop"]
+        G -->|"No solver installed"| F
+        F --> A
+    end
+    R --> G
