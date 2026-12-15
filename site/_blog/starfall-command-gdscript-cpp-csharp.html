@@ -127,7 +127,9 @@ og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
     <p>One rendered run per solver on Windows, with a Ryzen 9 9900X and GeForce RTX 5080, using the same Godot 4.3 .NET executable at 1280 × 720 in Compatibility mode with VSync disabled. The results use the steady part of the march, from five seconds after the order to just before the first arrivals. The headless run was a separate check for behavior. See the <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/native/README.md#try-the-c-batch">build and run commands</a> and <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">the benchmark itself</a>.</p>
   </details>
 
-  <h2 id="late-wave">What happened when the last wave hit</h2>
+  <h2 id="late-wave">Movement is better. How does the final wave run with two maxed-out armies?</h2>
+  <p>When the raiders hit and both armies opened fire, the camera started hitching again and the mission clock fell behind. There’s still a lot of work to do before a fight this size feels good to play.</p>
+
   <p>I took the same two commanders back to the Lantern Vault on Brutal. I staged both armies at full supply with the approaches open, then jumped the clock to just before the 24:40 assault. The mission sent the real wave down all three approaches, and I let the defense play through to the end.</p>
 
   <p>I timed twelve seconds on the mission clock once both commanders and the raiders were firing. The recordings follow each fight through temple activation. Look at the FPS counter in the upper right and the mission clock along the bottom. The numbers beside the videos come from the benchmark runs with recording off.</p>
@@ -201,7 +203,7 @@ og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
     </section>
   </div>
 
-  <p>The camera stayed choppy in all three recordings. C++ and C# kept the mission clock closer to real time, so attacks and movement played out sooner.</p>
+  <p>C++ and C# kept the mission clock closer to real time, so attacks and movement played out sooner.</p>
   <p>With C++, the steering phase went from about 6 ms per simulation tick down to 1 ms. The orders phase still took about 8 ms per tick on all three runs. That GDScript phase includes finding targets and processing attacks. Making the fight feel smooth will take work in that part of the engine too.</p>
   <p>You can repeat the defense from the same starting point with <code>200 --late-wave</code>. <a href="https://github.com/nddipiazza/robos/blob/5fc32a61de8d5840c859ad1c4d76a400cf2da986/games/robos-rts/native/README.md#benchmark-the-final-lantern-vault-assault">Run the benchmark</a></p>
 
