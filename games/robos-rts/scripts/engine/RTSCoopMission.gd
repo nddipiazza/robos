@@ -432,6 +432,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"vale_shared_vehicle_weapons": bool(scenario.get("vale_shared_vehicle_weapons", true)),
 		"vale_anti_air_turrets": bool(scenario.get("vale_anti_air_turrets", true)),
 		"vaelis_damaging_stuns": bool(scenario.get("vaelis_damaging_stuns", true)),
+		"vaelis_combat_balance": bool(scenario.get("vaelis_combat_balance", true)),
 		"longer_crystal_trips": bool(scenario.get("longer_crystal_trips", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
 		"borer_temple_impact_damage": bool(scenario.get("borer_temple_impact_damage", true)),

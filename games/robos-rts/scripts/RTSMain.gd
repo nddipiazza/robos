@@ -2290,11 +2290,12 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 			if not selected_owned().any(func(unit): return SimEngine.surge_block_reason(unit).is_empty()):
 				return SimEngine.surge_block_reason(pu)
 		"vaelis_leaping_strike", "vaelis_psionic_shift", "vaelis_kinetic_blast", "vaelis_crushing_grip", "vaelis_assimilation_aura", "vaelis_immobilization_wave":
-			var ready_tick: int = int(pu.get("cd_" + adef.id, 0))
-			if adef.id == "vaelis_immobilization_wave":
-				ready_tick = maxi(ready_tick, int(pu.get("vaelis_wave_ready", 0)))
+			var ready_tick := CoopCommanders.vaelis_ability_ready_tick(pu, adef.id)
 			if ready_tick > SimEngine.tick:
 				return "%s ready in %ds." % [str(adef.get("name", "Ability")), ceili(float(ready_tick - SimEngine.tick) / float(SimEngine.TICK_RATE))]
+			var energy_required := CoopCommanders.vaelis_ability_cost(SimEngine, pu, adef.id)
+			if float(pu.energy) < energy_required:
+				return "Requires %d energy." % int(energy_required)
 		"deploy_point_defense_drone":
 			var pdd_rem: int = int(pu.get("pdd_ready_tick", 0)) - SimEngine.tick
 			if pdd_rem > 0:
@@ -2583,6 +2584,11 @@ func get_card_buttons() -> Array[Dictionary]:
 		var adef := RTSData.get_ability_def(abil_id)
 		if _research_is_complete(adef):
 			continue
+		if abil_id in CoopCommanders.HERO_COMMANDS:
+			var cast_energy := CoopCommanders.vaelis_ability_cost(SimEngine, pu, abil_id)
+			if cast_energy > 0.0:
+				adef = adef.duplicate()
+				adef.desc += " Costs %d energy." % int(cast_energy)
 		if abil_id in ["fighter_assault", "fighter_intercept"]:
 			adef = adef.duplicate()
 			var seconds: float = SimEngine.fighter_transition_ticks(pu.owner) * SimEngine.TICK_DT

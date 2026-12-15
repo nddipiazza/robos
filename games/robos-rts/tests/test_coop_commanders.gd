@@ -31,6 +31,7 @@ func _run() -> void:
 		"New profiles leave mastery points unspent for both commanders.")
 	_check_unique_commander_picks(sim, coop, replay)
 	_check_vaelis_gestation(sim, coop, replay)
+	_check_vaelis_prestige_combat(sim, coop, commander)
 
 	# 2. Marshal Vale (P0) + Hierarch Neral (P2 Matrix Legate): Starting Bases, Supply, Orbital Silos, Drop Pods, Top-Bars & Allied Passives
 	var cfg_vale_neral := {
@@ -238,8 +239,10 @@ func _run() -> void:
 	_check(hero_tag > 0 and sim.units.has(hero_tag), "Brood Matriarch Vaelis emerges from Brood Nest at 4:00.")
 	var vaelis: Dictionary = sim.units[hero_tag]
 	var vaelis_wpn: Dictionary = vaelis.get("weapon", {})
-	_check(is_equal_approx(float(vaelis_wpn.get("damage", 0.0)), 55.0) and is_equal_approx(float(vaelis_wpn.get("range", 0.0)), 4.5) and str(vaelis_wpn.get("attack_type", "")) == "melee",
-		"Vaelis P0 wields 55-dmg (40 + 15 Mastery) 4.5-range Psionic Wing-Claws.")
+	_check(vaelis_wpn.damage == 55.0 and vaelis_wpn.bonus.is_empty() and vaelis_wpn.period == 1.5 and vaelis_wpn.targets_air,
+		"Vaelis attacks for 40 plus mastery every 1.5 seconds with no armor bonus.")
+	_check(vaelis.energy == 100.0 and vaelis.max_shields == 200.0 and vaelis.vaelis_wave_ready == 600 * sim.TICK_RATE,
+		"Vaelis spawns with 100 energy, a 200-point Carapace cap, and Wave locked until 10:00.")
 
 	# Verify Basic Attack Fury ramp + 4-bounce sequential Chain Reaction psionic lightning forks
 	var saved_vpos: Vector2 = vaelis.pos
@@ -259,14 +262,25 @@ func _run() -> void:
 		cf["hold_fire"] = true
 		chain_foes.append(cf)
 	sim.step_ticks(1)
+	var nest: Dictionary = sim.units.values().filter(func(u): return u.owner == 1 and u.unit_type == "brood_nest").front()
+	var nursery: Dictionary = sim.spawn_unit("spore_nursery", 1, nest.pos + Vector2(7, 0))
+	sim.players[1].crystal = 800
+	sim.players[1].aether = 800
+	_check(not sim.issue_command([nursery.tag], "research_vaelis_chain_reaction").ok, "Chain Reaction requires a Brood Lair.")
+	nest["structure_form"] = "brood_lair"
+	_check(nursery.abilities.has("research_vaelis_chain_reaction") and sim.issue_command([nursery.tag], "research_vaelis_chain_reaction").ok,
+		"The Spore Nursery can research Chain Reaction.")
+	if not nursery.production_queue.is_empty():
+		nursery.production_queue[0].progress = nursery.production_queue[0].total_time
+		sim.step_ticks(1)
 	sim.issue_command([hero_tag], "attack_target", chain_foes[0].pos, int(chain_foes[0].tag))
 	for _atk_t in range(2 * sim.TICK_RATE):
 		sim.step_ticks(1)
 		if chain_arc_hits.size() >= 4:
 			break
 	sim.projectile_fired.disconnect(on_chain_arc)
-	_check(int(vaelis.get("vaelis_fury_stacks", 0)) >= 1 and chain_arc_hits.size() == 4 and float(chain_foes[4].hp) < 500.0,
-		"Vaelis basic attack builds Fury stacks and forks Chain Reaction psionic lightning across 4 secondary foes (arcs=%d)." % chain_arc_hits.size())
+	_check(int(vaelis.get("vaelis_fury_stacks", 0)) == 1 and chain_arc_hits.size() == 4 and is_equal_approx(float(chain_foes[4].hp), 490.0),
+		"One basic attack grants one Fury stack and forks four 10-damage Chain Reaction arcs (arcs=%d)." % chain_arc_hits.size())
 	for cf_clean in chain_foes:
 		sim.units.erase(int(cf_clean.tag))
 	sim.issue_command([hero_tag], "stop")
@@ -291,14 +305,25 @@ func _run() -> void:
 	var a2_before: int = int(sim.players[2].aether)
 	_check(bool(sim.issue_command([hero_tag], "vaelis_assimilation_aura").get("ok", false)), "Vaelis activates Assimilation Aura.")
 	_check(bool(sim.issue_command([hero_tag], "vaelis_leaping_strike", victim1.pos).get("ok", false)), "Vaelis casts Rending Leap onto enemy.")
-	_check(float(vaelis.get("shields", 0.0)) > 0.0, "Mutating Carapace converts Vaelis ability damage into temporary shields.")
-	if sim.units.has(victim2.tag):
-		_check(bool(sim.issue_command([hero_tag], "vaelis_psionic_shift", victim2.pos).get("ok", false)), "Vaelis casts Psionic Shift dash.")
+	_check(vaelis.energy == 50.0 and vaelis.get("cd_vaelis_leaping_strike", 0) <= sim.tick and sim.units.has(victim2.tag),
+		"Leap spends 50 energy with no fixed cooldown and leaves nearby enemies intact.")
+	var before_shift: float = vaelis.shields
+	_check(before_shift > 0.0, "Mutating Carapace converts Vaelis ability damage into temporary shields.")
+	_check(sim.issue_command([hero_tag], "vaelis_psionic_shift", victim2.pos).ok and vaelis.energy == 0.0,
+		"Vaelis can cast Shift immediately after Leap and spends the remaining 50 energy.")
+	_check(not sim.issue_command([hero_tag], "vaelis_leaping_strike", vaelis.pos).ok, "A primary ability rejects a cast without energy.")
+	_check(vaelis.cd_vaelis_assimilation_aura == sim.tick + 120 * sim.TICK_RATE, "Assimilation Aura recharges in 120 seconds.")
 	_check(int(sim.players[1].crystal) > c1_before and int(sim.players[2].crystal) > c2_before and int(sim.players[2].aether) > a2_before,
 		"Assimilation Aura enemy kills grant bonus Crystal and Aether to BOTH allied commanders.")
 
-	# Immobilization Wave unlocks 35 seconds after Vaelis emerges.
-	sim.step_ticks(int(vaelis["vaelis_wave_ready"]) - sim.tick)
+	_check(not sim.issue_command([hero_tag], "vaelis_immobilization_wave").ok, "Wave cannot fire before 10:00.")
+	nest["structure_form"] = "brood_hive"
+	_check(sim.issue_command([nursery.tag], "research_vaelis_ability_efficiency").ok, "The Spore Nursery can research Ability Efficiency at Hive tech.")
+	if not nursery.production_queue.is_empty():
+		nursery.production_queue[0].progress = nursery.production_queue[0].total_time
+		sim.step_ticks(1)
+	_check(CoopCommanders.vaelis_ability_cost(sim, vaelis, "vaelis_leaping_strike") == 40.0, "Ability Efficiency lowers the energy cost by 20%.")
+	sim.coop_mission.seek_clock(sim, 600.0 - sim.TICK_DT)
 	var stun_foe: Dictionary = sim.spawn_unit("skirmisher", 3, (vaelis.pos as Vector2) + Vector2(10.0, 0.0))
 	stun_foe["max_hp"] = 600.0
 	stun_foe["hp"] = 600.0
@@ -307,7 +332,9 @@ func _run() -> void:
 	ally_shooter["hold_fire"] = true
 	sim.step_ticks(1)
 	var durability: float = stun_foe.hp + stun_foe.shields
-	_check(bool(sim.issue_command([hero_tag], "vaelis_immobilization_wave").get("ok", false)), "Vaelis unleashes Immobilization Wave.")
+	_check(bool(sim.issue_command([hero_tag], "vaelis_immobilization_wave").get("ok", false)), "Vaelis unleashes Immobilization Wave at 10:00.")
+	var next_wave_ready: int = vaelis.vaelis_wave_ready
+	_check(next_wave_ready == sim.tick + 144 * sim.TICK_RATE, "Ability Efficiency reduces Wave's 180-second cooldown to 144 seconds.")
 	_check(stun_foe.hp + stun_foe.shields < durability and stun_foe.get("vaelis_stun_until", 0) == sim.tick + 10 * sim.TICK_RATE,
 		"Immobilization Wave starts dealing damage and stuns for 10s.")
 	var after_cast: float = stun_foe.hp + stun_foe.shields
@@ -369,6 +396,9 @@ func _run() -> void:
 	sim.step_ticks(61 * sim.TICK_RATE)
 	_check(int(sr_vaelis.get("hero_tag", 0)) > 0 and sim.units.has(int(sr_vaelis.get("hero_tag", 0))),
 		"Brood Matriarch Vaelis revives automatically at her Brood Nest after 60s.")
+	var revived: Dictionary = sim.units.get(int(sr_vaelis.get("hero_tag", 0)), {})
+	_check(revived.get("vaelis_wave_ready", 0) == next_wave_ready,
+		"Reviving before the next Wave does not reset its cooldown.")
 	coop.leave()
 
 	# 4. 100% Camera-Gated, Fog-Compliant AI Brain + Deterministic Replay & Checkpointed Rewind Audit Across All 3 Commanders
@@ -403,7 +433,8 @@ func _run() -> void:
 	_check(trapped_units == 0, "Zero AI ground units are trapped inside base structure pockets (trapped=%d)." % trapped_units)
 
 	# Deterministic Replay + Checkpointed Rewind Verification with Co-op Commanders
-	_check(int(payload.setup.get("vaelis_initial_spawn_seconds", -1)) == 240, "Co-op recordings store Vaelis gestation of 4:00.")
+	_check(int(payload.setup.get("vaelis_initial_spawn_seconds", -1)) == 240 and payload.setup.get("vaelis_combat_balance", false),
+		"Co-op recordings store Vaelis's spawn time and combat rules.")
 	var play_res: Dictionary = replay.start_playback(payload)
 	_check(bool(play_res.get("ok", false)), "Start Replay Playback for Vaelis + Neral Co-op Commander match.")
 	sim.step_ticks(96 * sim.TICK_RATE)
@@ -484,7 +515,58 @@ func _check_vaelis_gestation(sim, coop, replay) -> void:
 	_check(replay.start_playback(legacy).ok, "Load a replay recorded before the Vaelis spawn delay.")
 	var sr := CoopCommanders.seat_runtime(sim, 1)
 	_check(int(sr.get("hero_respawn_tick", -1)) == 30 * sim.TICK_RATE, "Older replays retain the 0:30 arrival.")
+	var old_weapon: Dictionary = sim.unit_definition_for("matriarch_vaelis", 1).weapon
+	_check(old_weapon.period == 1.15 and old_weapon.bonus.get("Armored", 0) == 12.0,
+		"Older replays retain Vaelis's original weapon settings.")
 	replay.stop_playback()
+
+func _check_vaelis_prestige_combat(sim, coop, commander) -> void:
+	for prestige in [2, 3]:
+		var picks := {"1": {"commander_id": "matriarch_vaelis", "prestige": prestige, "mastery": []}, "2": {"commander_id": "hierarch_neral"}}
+		_check(coop.start_match("brutal", 0, 501, false, picks), "Start the Vaelis prestige combat fixture.")
+		commander.set_coop_partner(2, false)
+		sim.coop_mission.seek_clock(sim, 240.0 - sim.TICK_DT)
+		sim.step_ticks(1)
+		var hero: Dictionary = sim.units.get(CoopCommanders.seat_runtime(sim, 1).hero_tag, {})
+		if hero.is_empty():
+			_check(false, "Vaelis appears for prestige %d." % prestige)
+			continue
+		hero.hold_fire = true
+		var center: Vector2 = hero.pos + Vector2(6, 0)
+		var target: Dictionary = sim.spawn_unit("rifleman", 3, center)
+		var bystander: Dictionary = sim.spawn_unit("rifleman", 3, center + Vector2(0, 2.5))
+		for unit in [target, bystander]:
+			unit.hp = 1000.0
+			unit.max_hp = 1000.0
+			unit.hold_fire = true
+		sim.step_ticks(1)
+		if prestige == 2:
+			hero["vaelis_fury_stacks"] = 2
+			hero["vaelis_fury_until"] = sim.tick + 5 * sim.TICK_RATE
+			_check(sim.issue_command([hero.tag], "vaelis_leaping_strike", target.pos).ok
+				and is_equal_approx(target.hp, 750.0) and is_equal_approx(bystander.hp, 950.0)
+				and target.vaelis_stun_until == sim.tick + 3 * sim.TICK_RATE and hero.vaelis_fury_stacks == 0,
+				"P2 halves Leap damage and spends Fury in separate 50-damage arcs with a three-second stun.")
+		else:
+			_check(sim.issue_command([hero.tag], "vaelis_kinetic_blast", target.pos).ok and hero.energy == 50.0
+				and is_equal_approx(target.hp, 700.0) and is_equal_approx(bystander.hp, 1000.0),
+				"P3 Kinetic Blast spends 50 energy and strikes only the clicked target for 300.")
+			_check(not sim.issue_command([hero.tag], "vaelis_crushing_grip", bystander.pos).ok,
+				"P3 Crushing Grip requires 75 energy.")
+			hero.energy = 100.0
+			_check(sim.issue_command([hero.tag], "vaelis_crushing_grip", bystander.pos).ok and hero.energy == 25.0
+				and bystander.vaelis_stun_until == sim.tick + 5 * sim.TICK_RATE,
+				"Crushing Grip spends 75 energy and stuns for five seconds.")
+			sim.step_ticks(5 * sim.TICK_RATE)
+			_check(is_equal_approx(bystander.hp, 950.0), "Crushing Grip deals 50 damage across its full duration.")
+		sim.coop_mission.seek_clock(sim, 600.0)
+		var before_wave: float = target.hp
+		_check(sim.issue_command([hero.tag], "vaelis_immobilization_wave").ok, "Wave is available at 10:00.")
+		_check(hero.vaelis_wave_ready == sim.tick + 180 * sim.TICK_RATE and target.vaelis_stun_until == sim.tick + 10 * sim.TICK_RATE,
+			"Wave stuns for ten seconds and has its full 180-second cooldown.")
+		sim.step_ticks(10 * sim.TICK_RATE)
+		_check(is_equal_approx(target.hp, before_wave - (50.0 if prestige == 2 else 100.0)), "Wave damage applies the P2 penalty only.")
+		coop.leave()
 
 func _audit_ai_window(sim, replay, rts_data, seconds: int, mid_sec: int = 48) -> Dictionary:
 	var fog_violations: int = 0

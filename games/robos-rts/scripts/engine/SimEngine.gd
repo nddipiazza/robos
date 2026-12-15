@@ -3910,7 +3910,10 @@ func _try_finish_production(structure: Dictionary, index: int, arrivals: Array[D
 				notice.emit(structure.owner, "%s complete." % str(item.upgrade).capitalize(), "info")
 			_:
 				players[structure.owner].upgrades[item.upgrade] = item.level
-				if CoopCommanders.VALE_INFANTRY_RESEARCH.has(item.upgrade):
+				if CoopCommanders.VAELIS_RESEARCH.has(item.upgrade):
+					var title: String = RTSData.get_ability_def("research_" + item.upgrade).name.trim_prefix("Research ")
+					notice.emit(structure.owner, "%s complete." % title, "info")
+				elif CoopCommanders.VALE_INFANTRY_RESEARCH.has(item.upgrade):
 					for unit in units.values():
 						if unit.owner == structure.owner:
 							CoopCommanders.apply_vale_infantry_upgrade(unit, item.upgrade)
@@ -4247,7 +4250,9 @@ func _update_unit_timers(u: Dictionary, dt: float) -> void:
 
 	u["out_of_combat_timer"] += dt
 	var shield_delay := LadderRules.SHIELD_REGEN_DELAY_SECONDS if ladder_rules else 3.5
-	if u["max_shields"] > 0.0 and u["shields"] < u["max_shields"] and u["out_of_combat_timer"] >= shield_delay:
+	if u.get("vaelis_carapace", false):
+		u.shields = maxf(0.0, float(u.shields) - 5.0 * dt)
+	elif u["max_shields"] > 0.0 and u["shields"] < u["max_shields"] and u["out_of_combat_timer"] >= shield_delay:
 		var shield_regeneration := LadderRules.SHIELD_REGEN_PER_SECOND if ladder_rules else 6.0
 		u["shields"] = minf(u["max_shields"], u["shields"] + shield_regeneration * dt)
 
@@ -11794,6 +11799,8 @@ func unit_upgrade_level(unit: Dictionary, upgrade: String, include_armor_bonuses
 	var campaign_bonus := int(unit.get("campaign_" + upgrade, 0)) if campaign != null and unit.owner == 2 else 0
 	var owner: int = unit.get("neural_original_owner", unit.owner)
 	var upgrades: Dictionary = players.get(owner, {}).get("upgrades", {})
+	if unit.get("vaelis_carapace", false):
+		return 0
 	var airborne: bool = unit.flight_height > 0.0 and not unit.has("gravity_lifted_by")
 	if owner == CoopMission.RAIDERS and match_state.get("timed_raider_research", false):
 		return CoopMission.raider_upgrade_level(unit, upgrades, upgrade, airborne)
@@ -12027,6 +12034,10 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 	if upgrade == "fast_deployment":
 		return {} if ladder_rules or player.get("fast_deployment", false) else {"level": 1, "crystal": 150, "aether": 150, "supply": 0, "time": 45.0, "requires": []}
 	var upgrades: Dictionary = player.get("upgrades", {})
+	if CoopCommanders.VAELIS_RESEARCH.has(upgrade):
+		if match_state.get("vaelis_combat_balance", false) and CoopCommanders.has_commander(self, owner_id, "matriarch_vaelis") and not upgrades.get(upgrade, 0):
+			return CoopCommanders.VAELIS_RESEARCH[upgrade]
+		return {}
 	if campaign_research and upgrade == "concord_shields":
 		var level := int(upgrades.get(upgrade, 0))
 		return {} if level >= campaign.research_cap() else {"level": level + 1, "crystal": 150 + level * 75,

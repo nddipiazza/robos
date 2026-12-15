@@ -900,7 +900,10 @@ func _draw_coop_hero_card() -> void:
 		_bar(Rect2(r.position.x + 72.0, r.position.y + 44.0, 170.0, 13.0), clampf(sh / max_sh, 0.0, 1.0), Color("#69b7ff"), "Carapace %d" % int(round(sh)))
 
 		var stacks: int = int(hero.get("vaelis_fury_stacks", 0)) if int(hero.get("vaelis_fury_until", 0)) > SimEngine.tick else 0
-		_text(r.position + Vector2(72.0, 75.0), "FURY ×%d" % stacks, 11, Color("#d59cff") if stacks > 0 else C_MUTED)
+		var hero_status := "FURY ×%d" % stacks
+		if hero.has("energy_profile"):
+			hero_status = "%d E  ·  ×%d" % [int(hero.energy), stacks]
+		_text(r.position + Vector2(72.0, 75.0), hero_status, 11, Color("#d59cff") if stacks > 0 else C_MUTED)
 
 		var prestige: int = int(sr.get("prestige", 0))
 		var q_id: String = "vaelis_kinetic_blast" if prestige == 3 else "vaelis_leaping_strike"
@@ -909,10 +912,7 @@ func _draw_coop_hero_card() -> void:
 		for si in range(slots.size()):
 			var key_lbl: String = str(slots[si][0])
 			var aid: String = str(slots[si][1])
-			var r_tick: int = int(hero.get("cd_" + aid, 0))
-			if aid == "vaelis_immobilization_wave":
-				r_tick = maxi(r_tick, int(hero.get("vaelis_wave_ready", 0)))
-			var cd_ok: bool = SimEngine.tick >= r_tick
+			var cd_ok := CoopCommanders.vaelis_ability_ready(SimEngine, hero, aid)
 			var pip := Rect2(r.position.x + 138.0 + float(si) * 26.5, r.position.y + 61.0, 23.0, 18.0)
 			draw_rect(pip, Color(0.18, 0.11, 0.28, 0.96) if cd_ok else Color(0.06, 0.06, 0.09, 0.94), true)
 			draw_rect(pip, accent if cd_ok else C_EDGE, false, 1.0)

@@ -3929,17 +3929,17 @@ func _step_coop_commander_powers(pid: int, cfg: Dictionary, army: Array, halls: 
 			return
 		var dist_to_target: float = hpos.distance_to(p_pos)
 		if prestige == 3:
-			if dist_to_target <= 17.0 and SimEngine.tick >= int(hero.get("cd_vaelis_kinetic_blast", 0)):
+			if dist_to_target <= 17.0 and CoopCommanders.vaelis_ability_ready(SimEngine, hero, "vaelis_kinetic_blast"):
 				_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_kinetic_blast", p_pos)
 				return
-			if dist_to_target <= 15.0 and SimEngine.tick >= int(hero.get("cd_vaelis_crushing_grip", 0)):
+			if dist_to_target <= 15.0 and CoopCommanders.vaelis_ability_ready(SimEngine, hero, "vaelis_crushing_grip"):
 				_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_crushing_grip", p_pos)
 				return
 		else:
-			if dist_to_target <= 14.0 and SimEngine.tick >= int(hero.get("cd_vaelis_leaping_strike", 0)):
+			if dist_to_target <= 14.0 and CoopCommanders.vaelis_ability_ready(SimEngine, hero, "vaelis_leaping_strike"):
 				_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_leaping_strike", p_pos)
 				return
-			if dist_to_target <= 13.0 and SimEngine.tick >= int(hero.get("cd_vaelis_psionic_shift", 0)):
+			if dist_to_target <= 13.0 and CoopCommanders.vaelis_ability_ready(SimEngine, hero, "vaelis_psionic_shift"):
 				_coop_dispatch_human_order(pid, cfg, [htag], "vaelis_psionic_shift", p_pos)
 				return
 
