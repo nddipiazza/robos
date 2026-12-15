@@ -130,24 +130,78 @@ og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
   <h2 id="late-wave">What happened when the last wave hit</h2>
   <p>I took the same two commanders back to the Lantern Vault on Brutal. I staged both armies at full supply with the approaches open, then jumped the clock to just before the 24:40 assault. The mission sent the real wave down all three approaches, and I let the defense play through to the end.</p>
 
-  <figure class="blog-fig documentary">
-    <img src="{{ '/assets/blog/starfall-command-gdscript-cpp-csharp/late-wave.jpg' | relative_url }}" alt="Three raider fronts reach the two allied formations around the Lantern Temple in the Brutal final-wave test" width="1280" height="720" loading="lazy">
-    <figcaption>The C++ run, paused during the final assault. Both commanders have units on each of the three approaches.</figcaption>
-  </figure>
+  <p>I timed twelve seconds on the mission clock once both commanders and the raiders were firing. The recordings follow each fight through temple activation. Look at the FPS counter in the upper right and the mission clock along the bottom. The numbers beside the videos come from the benchmark runs with recording off.</p>
 
-  <p>I ran each solver once with the same camera and settings. Once both commanders and the raiders were firing, I timed the next twelve seconds on the mission clock. The last column tells you how long those twelve seconds took at the desk.</p>
-  <div class="blog-table" role="region" aria-label="Brutal final-wave benchmark results" tabindex="0">
-    <table>
-      <caption>The Lantern Vault final assault</caption>
-      <thead><tr><th scope="col">Movement solver</th><th scope="col">Average FPS</th><th scope="col">Slow frame (p95)</th><th scope="col">Real time for 12 game seconds</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">GDScript</th><td>24</td><td>53 ms</td><td>25 s</td></tr>
-        <tr><th scope="row">C++ batch</th><td>22</td><td>55 ms</td><td>18 s</td></tr>
-        <tr><th scope="row">C# batch</th><td>22</td><td>58 ms</td><td>19 s</td></tr>
-      </tbody>
-    </table>
+  <div class="blog-performance-runs">
+    <section class="blog-performance-run" aria-labelledby="late-wave-gdscript">
+      <h3 id="late-wave-gdscript">GDScript final-wave test</h3>
+      <div class="blog-performance-run-body">
+        <div class="blog-performance-ratings" role="group" aria-label="Measured performance">
+          <div class="blog-performance-rating">
+            <p>Average FPS <strong>24 FPS</strong></p>
+            <span class="blog-performance-track" style="--result:24" role="img" aria-label="Red zone, below 40 FPS"></span>
+          </div>
+          <div class="blog-performance-rating">
+            <p>p95 frame time <strong>53 ms</strong></p>
+            <span class="blog-performance-track blog-performance-track-p95" style="--result:53" role="img" aria-label="Red zone, above 33.3 milliseconds"></span>
+          </div>
+          <div class="blog-performance-rating">
+            <p>12 seconds in-game <strong>25 s real time</strong></p>
+          </div>
+        </div>
+        <figure class="blog-fig blog-performance-video">
+          <iframe src="https://www.youtube-nocookie.com/embed/Vpbf6Sjt7JY" title="GDScript Brutal final-wave benchmark in Starfall Command" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          <figcaption><a href="https://www.youtube.com/watch?v=Vpbf6Sjt7JY">Watch the GDScript final wave on YouTube</a></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="blog-performance-run" aria-labelledby="late-wave-cpp">
+      <h3 id="late-wave-cpp">C++ batch final-wave test</h3>
+      <div class="blog-performance-run-body">
+        <div class="blog-performance-ratings" role="group" aria-label="Measured performance">
+          <div class="blog-performance-rating">
+            <p>Average FPS <strong>22 FPS</strong></p>
+            <span class="blog-performance-track" style="--result:22" role="img" aria-label="Red zone, below 40 FPS"></span>
+          </div>
+          <div class="blog-performance-rating">
+            <p>p95 frame time <strong>55 ms</strong></p>
+            <span class="blog-performance-track blog-performance-track-p95" style="--result:55" role="img" aria-label="Red zone, above 33.3 milliseconds"></span>
+          </div>
+          <div class="blog-performance-rating">
+            <p>12 seconds in-game <strong>18 s real time</strong></p>
+          </div>
+        </div>
+        <figure class="blog-fig blog-performance-video">
+          <iframe src="https://www.youtube-nocookie.com/embed/cLBsCDgB2hQ" title="C++ batch Brutal final-wave benchmark in Starfall Command" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          <figcaption><a href="https://www.youtube.com/watch?v=cLBsCDgB2hQ">Watch the C++ batch final wave on YouTube</a></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="blog-performance-run" aria-labelledby="late-wave-csharp">
+      <h3 id="late-wave-csharp">C# batch final-wave test</h3>
+      <div class="blog-performance-run-body">
+        <div class="blog-performance-ratings" role="group" aria-label="Measured performance">
+          <div class="blog-performance-rating">
+            <p>Average FPS <strong>22 FPS</strong></p>
+            <span class="blog-performance-track" style="--result:22" role="img" aria-label="Red zone, below 40 FPS"></span>
+          </div>
+          <div class="blog-performance-rating">
+            <p>p95 frame time <strong>58 ms</strong></p>
+            <span class="blog-performance-track blog-performance-track-p95" style="--result:58" role="img" aria-label="Red zone, above 33.3 milliseconds"></span>
+          </div>
+          <div class="blog-performance-rating">
+            <p>12 seconds in-game <strong>19 s real time</strong></p>
+          </div>
+        </div>
+        <figure class="blog-fig blog-performance-video">
+          <iframe src="https://www.youtube-nocookie.com/embed/ooMmogFVeTU" title="C# batch Brutal final-wave benchmark in Starfall Command" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+          <figcaption><a href="https://www.youtube.com/watch?v=ooMmogFVeTU">Watch the C# batch final wave on YouTube</a></figcaption>
+        </figure>
+      </div>
+    </section>
   </div>
-  <p>All three runs held the temple until activation. The camera was choppy in each one, and the mission clock still fell behind. GDScript took about twenty-five real seconds to play twelve seconds of combat. C++ did it in eighteen and C# in nineteen.</p>
+
+  <p>The camera stayed choppy in all three recordings. C++ and C# kept the mission clock closer to real time, so attacks and movement played out sooner.</p>
   <p>With C++, the steering phase went from about 6 ms per simulation tick down to 1 ms. The orders phase still took about 8 ms per tick on all three runs. That GDScript phase includes finding targets and processing attacks. Making the fight feel smooth will take work in that part of the engine too.</p>
   <p>You can repeat the defense from the same starting point with <code>200 --late-wave</code>. <a href="https://github.com/nddipiazza/robos/blob/5fc32a61de8d5840c859ad1c4d76a400cf2da986/games/robos-rts/native/README.md#benchmark-the-final-lantern-vault-assault">Run the benchmark</a></p>
 

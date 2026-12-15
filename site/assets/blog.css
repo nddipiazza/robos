@@ -60,7 +60,7 @@
 .blog-performance-rating p{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 6px;margin:0 0 6px;font-size:.82rem}
 .blog-performance-rating strong{font-size:.96rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .blog-performance-track{--red-end:50%;--yellow-end:75%;--position:calc(var(--result) * 1.25%);position:relative;display:block;height:8px;border-radius:2px;background:linear-gradient(to right,#da645e var(--red-end),#e2af3f var(--red-end) var(--yellow-end),#51ad75 var(--yellow-end))}
-.blog-performance-track-p95{--red-end:33.4%;--yellow-end:66.6%;--position:calc(100% - var(--result) * 2%)}
+.blog-performance-track-p95{--red-end:52.4%;--yellow-end:76.1%;--position:clamp(0%,calc(100% - var(--result) * 100% / 70),100%)}
 .blog-performance-track::after{content:"";position:absolute;inset:-2px auto -2px var(--position);width:3px;transform:translateX(-50%);background:#211f1a;outline:1px solid #fff;border-radius:1px}
 .blog-performance-video{margin:0}
 .blog-performance-video iframe{max-width:none;aspect-ratio:5/3}
