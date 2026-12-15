@@ -31,7 +31,10 @@ function main() {
   const sums = [];
 
   for (const tpl of IPAD_APP_TEMPLATES) {
-    const gen = engine.generateXtoolProject(tpl.id);
+    const gen = engine.generateXtoolProject(
+      tpl.id,
+      tpl.id === 'voice-assistant' ? { hostIp: '' } : {}
+    );
     console.log(`\n=== Building unsigned ${gen.packageName}.ipa (${gen.bundleId}) ===`);
     execFileSync('xtool', ['dev', 'build', '-c', 'release', '--ipa'], {
       cwd: gen.projectDir,

@@ -1594,7 +1594,9 @@ function createIpadEngine(options = {}) {
       throw new Error(`Unknown iPad app template '${templateId}'. Valid ids: ${IPAD_APP_TEMPLATES.map((t) => t.id).join(', ')}`);
     }
     const state = loadState();
-    const hostIp = String(opts.hostIp || state.hostIp || detectLanIp()).trim();
+    const hostIp = opts.hostIp !== undefined
+      ? String(opts.hostIp).trim()
+      : String(state.hostIp || detectLanIp()).trim();
     const bundlePrefix = String(opts.bundlePrefix || state.bundlePrefix || 'com.robos.ipad').trim().replace(/\.+$/, '');
     const suffix = tpl.id === 'voice-assistant'
       ? 'assistant'
@@ -1914,8 +1916,8 @@ esac
     if (!ok && opts.allowPrebuiltFallback !== false && /sdk|darwin|Xcode\.xip/i.test(output)) {
       fs.mkdirSync(cacheDir, { recursive: true });
       const cachedIpa = path.join(cacheDir, `${gen.packageName}.ipa`);
-      const prebuiltUrl = `${PREBUILT_IPA_RELEASE_BASE}/${gen.packageName}.ipa`;
-      const dlRes = execRunner('curl', ['-fL', '-sS', prebuiltUrl, '-o', cachedIpa], { timeout: 120000 });
+      const prebuiltUrl = `${PREBUILT_IPA_RELEASE_BASE}/${gen.packageName}.ipa?t=${Date.now()}`;
+      const dlRes = execRunner('curl', ['-fL', '-sS', '-H', 'Cache-Control: no-cache', prebuiltUrl, '-o', cachedIpa], { timeout: 120000 });
       if (dlRes.status === 0 && fs.existsSync(cachedIpa) && fs.statSync(cachedIpa).size > 1024) {
         const instArgs = ['install', cachedIpa];
         if (targetDevice.udid) instArgs.push('-u', targetDevice.udid);
@@ -2049,7 +2051,9 @@ esac
    */
   function generateMobileConfig(opts = {}) {
     const state = loadState();
-    const hostIp = String(opts.hostIp || state.hostIp || detectLanIp()).trim();
+    const hostIp = opts.hostIp !== undefined
+      ? String(opts.hostIp).trim()
+      : String(state.hostIp || detectLanIp()).trim();
     const selectedIds = Array.isArray(opts.experienceIds) && opts.experienceIds.length
       ? new Set(opts.experienceIds)
       : null;

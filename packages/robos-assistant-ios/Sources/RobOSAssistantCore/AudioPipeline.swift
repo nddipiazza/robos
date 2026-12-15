@@ -256,12 +256,12 @@ public final class AdaptiveVadSegmenter: @unchecked Sendable {
         let rms = Float(sqrt(sumSq / Double(max(1, sampleCount))))
         let frameDurationMs = max(Int64(1), (Int64(sampleCount) * 1000) / Int64(sampleRate))
         let sensNorm = Float(100 - min(100, max(1, sensitivity))) / 100.0
-        let minSpeechRms: Float = 0.008 + sensNorm * 0.040
-        let dynamicThreshold = max(minSpeechRms, noiseFloorRms * (2.3 + sensNorm * 2.4) + 0.004)
+        let minSpeechRms: Float = 0.0025 + sensNorm * 0.018
+        let dynamicThreshold = max(minSpeechRms, noiseFloorRms * (2.2 + sensNorm * 2.2) + 0.0015)
         let speechActive = rms >= dynamicThreshold
 
-        if !speechActive && !inUtteranceState && rms < 0.06 {
-            noiseFloorRms = min(0.05, max(0.0015, 0.94 * noiseFloorRms + 0.06 * rms))
+        if !speechActive && !inUtteranceState && rms < 0.05 {
+            noiseFloorRms = min(0.04, max(0.00015, 0.94 * noiseFloorRms + 0.06 * rms))
         }
 
         let barVal = min(1.0, max(0.04, (Self.linearToDbFs(rms) + 65.0) / 55.0))

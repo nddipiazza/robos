@@ -389,6 +389,12 @@ public struct RobOSAssistantRootView: View {
                             .foregroundStyle(RobOSPalette.danger)
                     }
 
+                    if !coordinator.status.offlineSttStatusDetail.isEmpty {
+                        Text(coordinator.status.offlineSttStatusDetail)
+                            .font(.caption2)
+                            .foregroundStyle(RobOSPalette.muted)
+                    }
+
                     LiveWaveformBarsView(
                         bars: coordinator.status.waveformBars,
                         active: coordinator.status.running,
@@ -748,7 +754,7 @@ public struct RobOSAssistantRootView: View {
                     ))
                     .tint(RobOSPalette.accent)
 
-                    TextField("RobOS Server Host / LAN IP (e.g. 192.168.1.34)", text: $serverHostInput)
+                    TextField("RobOS Server Host / LAN IP (e.g. 192.168.1.25)", text: $serverHostInput)
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
 

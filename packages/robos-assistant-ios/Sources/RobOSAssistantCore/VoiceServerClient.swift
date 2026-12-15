@@ -272,11 +272,12 @@ public final class RobosVoiceServerClient: @unchecked Sendable {
         room: String = "",
         phonePort: Int = 8090
     ) -> ServerProbeResult? {
-        if !cachedHostIp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        let trimmedCached = cachedHostIp.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedCached.isEmpty {
             let cached = probeServer(
-                hostIp: cachedHostIp,
+                hostIp: trimmedCached,
                 port: port,
-                timeoutMs: 750,
+                timeoutMs: 850,
                 deviceUuid: deviceUuid,
                 assistantName: assistantName,
                 room: room,
@@ -289,6 +290,23 @@ public final class RobosVoiceServerClient: @unchecked Sendable {
         guard parts.count == 4 else { return nil }
         let prefix = "\(parts[0]).\(parts[1]).\(parts[2])."
         let myOctet = Int(parts[3])
+
+        // Probe high-likelihood RobOS server octets first (.25 standard RobOS Services host, .34, .10, .2, .100)
+        let priorityOctets = [25, 34, 10, 2, 100, 20, 50]
+        for oct in priorityOctets where oct != myOctet {
+            let candidate = "\(prefix)\(oct)"
+            if candidate == trimmedCached { continue }
+            let fastProbe = probeServer(
+                hostIp: candidate,
+                port: port,
+                timeoutMs: 850,
+                deviceUuid: deviceUuid,
+                assistantName: assistantName,
+                room: room,
+                phonePort: phonePort
+            )
+            if fastProbe.reachable { return fastProbe }
+        }
 
         final class WinnerBox: @unchecked Sendable {
             private let lock = NSLock()
@@ -305,9 +323,9 @@ public final class RobosVoiceServerClient: @unchecked Sendable {
 
         let box = WinnerBox()
         let group = DispatchGroup()
-        let sem = DispatchSemaphore(value: 36)
+        let sem = DispatchSemaphore(value: 24)
 
-        for octet in 1...254 where octet != myOctet {
+        for octet in 1...254 where octet != myOctet && !priorityOctets.contains(octet) {
             sem.wait()
             if box.get() != nil {
                 sem.signal()
@@ -325,7 +343,7 @@ public final class RobosVoiceServerClient: @unchecked Sendable {
                 let probe = self.probeServer(
                     hostIp: candidate,
                     port: port,
-                    timeoutMs: 380,
+                    timeoutMs: 700,
                     deviceUuid: deviceUuid,
                     assistantName: assistantName,
                     room: room,

@@ -190,20 +190,24 @@ public final class AppleSpeakerPlayer {
 }
 #endif
 
-// MARK: - Continuous 24/7 Microphone + On-Device Offline Speech Engine
+// MARK: - Continuous 24/7 Microphone + Live Speech Engine
 
 #if canImport(AVFoundation) && canImport(Speech)
-public final class AppleMicrophoneSpeechEngine {
+public final class AppleMicrophoneSpeechEngine: @unchecked Sendable {
+    private let lock = NSLock()
     private let audioEngine = AVAudioEngine()
-    private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private let speechRecognizer: SFSpeechRecognizer? =
+        SFSpeechRecognizer(locale: Locale(identifier: "en-US")) ?? SFSpeechRecognizer()
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var running = false
     private var latestTranscriptText: String = ""
     private var requestStartedAt = Date()
+    private var taskGeneration: UInt64 = 0
 
     public var onPcm16Frame: ((Data) -> Void)?
     public var onPartialTranscript: ((String) -> Void)?
+    public var onSttDiagnostic: ((String) -> Void)?
 
     public init() {}
 
@@ -223,7 +227,7 @@ public final class AppleMicrophoneSpeechEngine {
         #endif
     }
 
-    public static func requestPermissions(completion: @escaping (Bool, Bool) -> Void) {
+    public static func requestPermissions(completion: @escaping @Sendable (Bool, Bool) -> Void) {
         #if os(iOS)
         AVAudioApplication.requestRecordPermission { micGranted in
             SFSpeechRecognizer.requestAuthorization { sttStatus in
@@ -242,15 +246,25 @@ public final class AppleMicrophoneSpeechEngine {
     }
 
     public func start() throws {
-        guard !running else { return }
+        lock.lock()
+        let alreadyRunning = running
+        lock.unlock()
+        guard !alreadyRunning else { return }
+
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
+        // Use .default mode (never .measurement, which disables iPad MEMS mic pre-amp & beamforming!)
         try session.setCategory(
             .playAndRecord,
-            mode: .measurement,
-            options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers]
+            mode: .default,
+            options: [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP, .mixWithOthers]
         )
+        try? session.setPreferredSampleRate(48000)
+        try? session.setPreferredIOBufferDuration(0.02)
         try session.setActive(true, options: [])
+        if session.isInputGainSettable {
+            try? session.setInputGain(1.0)
+        }
         #endif
 
         let inputNode = audioEngine.inputNode
@@ -260,11 +274,18 @@ public final class AppleMicrophoneSpeechEngine {
         }
 
         inputNode.removeTap(onBus: 0)
+        lock.lock()
+        running = true
         startRecognitionTaskLocked()
+        lock.unlock()
 
-        inputNode.installTap(onBus: 0, bufferSize: 2048, format: hwFormat) { [weak self] buffer, _ in
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             guard let self = self else { return }
-            self.recognitionRequest?.append(buffer)
+            self.lock.lock()
+            let req = self.recognitionRequest
+            self.lock.unlock()
+            req?.append(buffer)
+
             let pcm16 = Self.downsampleTo16kHzPcm16Le(buffer: buffer)
             if !pcm16.isEmpty {
                 self.onPcm16Frame?(pcm16)
@@ -272,29 +293,44 @@ public final class AppleMicrophoneSpeechEngine {
         }
 
         audioEngine.prepare()
-        try audioEngine.start()
-        running = true
+        do {
+            try audioEngine.start()
+        } catch {
+            lock.lock()
+            running = false
+            teardownRecognitionTaskLocked()
+            lock.unlock()
+            inputNode.removeTap(onBus: 0)
+            throw error
+        }
     }
 
     public func stop() {
-        guard running else { return }
+        lock.lock()
+        let wasRunning = running
         running = false
+        teardownRecognitionTaskLocked()
+        lock.unlock()
+        guard wasRunning else { return }
         audioEngine.inputNode.removeTap(onBus: 0)
         audioEngine.stop()
-        teardownRecognitionTaskLocked()
     }
 
     public func consumeAndRotateTranscript() -> String {
+        lock.lock()
         let captured = latestTranscriptText.trimmingCharacters(in: .whitespacesAndNewlines)
         latestTranscriptText = ""
         if running {
             teardownRecognitionTaskLocked()
             startRecognitionTaskLocked()
         }
+        lock.unlock()
         return captured
     }
 
     public func rotateIfStaleWhenIdle() {
+        lock.lock()
+        defer { lock.unlock() }
         guard running else { return }
         if Date().timeIntervalSince(requestStartedAt) > 48 && latestTranscriptText.isEmpty {
             teardownRecognitionTaskLocked()
@@ -302,65 +338,131 @@ public final class AppleMicrophoneSpeechEngine {
         }
     }
 
+    private func scheduleRestartRecognitionTask(expectedGen: UInt64, afterSeconds: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + afterSeconds) { [weak self] in
+            guard let self = self else { return }
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            guard self.running, self.taskGeneration == expectedGen else { return }
+            self.teardownRecognitionTaskLocked()
+            self.startRecognitionTaskLocked()
+        }
+    }
+
     private func startRecognitionTaskLocked() {
-        guard SFSpeechRecognizer.authorizationStatus() == .authorized,
-              let recognizer = speechRecognizer,
-              recognizer.isAvailable else {
+        guard SFSpeechRecognizer.authorizationStatus() == .authorized else {
             return
         }
+        guard let recognizer = speechRecognizer, recognizer.isAvailable else {
+            onSttDiagnostic?("Apple Speech engine unavailable — verify Dictation is enabled in iPad Settings → General → Keyboard.")
+            return
+        }
+
+        taskGeneration &+= 1
+        let gen = taskGeneration
+
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
-        if recognizer.supportsOnDeviceRecognition {
-            req.requiresOnDeviceRecognition = true
+        req.taskHint = .dictation
+        // Do NOT force requiresOnDeviceRecognition = true; Apple Speech automatically uses on-device
+        // neural models when cached and seamlessly avoids kAFAssistantErrorDomain 1101/203 when the
+        // offline MobileAsset has not finished downloading yet.
+        req.requiresOnDeviceRecognition = false
+        if #available(iOS 16.0, macOS 13.0, *) {
+            req.addsPunctuation = true
         }
+
         self.recognitionRequest = req
         self.requestStartedAt = Date()
 
         self.recognitionTask = recognizer.recognitionTask(with: req) { [weak self] result, error in
             guard let self = self else { return }
+            self.lock.lock()
+            let stillCurrent = self.running && (self.taskGeneration == gen)
+            self.lock.unlock()
+            guard stillCurrent else { return }
+
             if let res = result {
-                let text = res.bestTranscription.formattedString
-                self.latestTranscriptText = text
-                self.onPartialTranscript?(text)
+                let text = res.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty {
+                    self.lock.lock()
+                    if self.taskGeneration == gen {
+                        self.latestTranscriptText = text
+                    }
+                    self.lock.unlock()
+                    self.onPartialTranscript?(text)
+                }
+                if res.isFinal {
+                    self.scheduleRestartRecognitionTask(expectedGen: gen, afterSeconds: 0.15)
+                    return
+                }
             }
-            if error != nil && self.running && Date().timeIntervalSince(self.requestStartedAt) > 50 {
-                self.teardownRecognitionTaskLocked()
-                self.startRecognitionTaskLocked()
+
+            if let err = error {
+                self.onSttDiagnostic?(err.localizedDescription)
+                self.scheduleRestartRecognitionTask(expectedGen: gen, afterSeconds: 0.9)
             }
         }
     }
 
     private func teardownRecognitionTaskLocked() {
+        taskGeneration &+= 1
         recognitionRequest?.endAudio()
         recognitionTask?.cancel()
         recognitionRequest = nil
         recognitionTask = nil
     }
 
-    private static func downsampleTo16kHzPcm16Le(buffer: AVAudioPCMBuffer) -> Data {
+    private static func softClipSample(_ x: Float) -> Float {
+        if abs(x) <= 0.80 { return x }
+        return Float(tanh(Double(x)))
+    }
+
+    private static func downsampleTo16kHzPcm16Le(buffer: AVAudioPCMBuffer, preGain: Float = 2.4) -> Data {
         let frameCount = Int(buffer.frameLength)
-        guard frameCount > 0, let channelData = buffer.floatChannelData else { return Data() }
-        let src = channelData[0]
         let srcRate = buffer.format.sampleRate
-        guard srcRate > 0 else { return Data() }
+        guard frameCount > 0, srcRate > 0 else { return Data() }
 
         let targetRate = 16000.0
         let ratio = srcRate / targetRate
         let outSamples = max(1, Int(Double(frameCount) / ratio))
         var out = Data(capacity: outSamples * 2)
 
-        for i in 0..<outSamples {
-            let srcPos = Double(i) * ratio
-            let idx0 = min(frameCount - 1, Int(srcPos))
-            let idx1 = min(frameCount - 1, idx0 + 1)
-            let frac = Float(srcPos - Double(idx0))
-            let sampleF = src[idx0] * (1.0 - frac) + src[idx1] * frac
-            let clamped = max(-1.0, min(1.0, sampleF))
-            let s16 = Int16(clamped * 32767.0)
-            var le = s16.littleEndian
-            Swift.withUnsafeBytes(of: &le) { out.append(contentsOf: $0) }
+        if let floatChannels = buffer.floatChannelData {
+            let src = floatChannels[0]
+            for i in 0..<outSamples {
+                let srcPos = Double(i) * ratio
+                let idx0 = min(frameCount - 1, Int(srcPos))
+                let idx1 = min(frameCount - 1, idx0 + 1)
+                let frac = Float(srcPos - Double(idx0))
+                let raw = src[idx0] * (1.0 - frac) + src[idx1] * frac
+                let boosted = softClipSample(raw * preGain)
+                let clamped = max(-1.0, min(1.0, boosted))
+                let s16 = Int16(clamped * 32767.0)
+                var le = s16.littleEndian
+                Swift.withUnsafeBytes(of: &le) { out.append(contentsOf: $0) }
+            }
+            return out
         }
-        return out
+
+        if let int16Channels = buffer.int16ChannelData {
+            let src = int16Channels[0]
+            for i in 0..<outSamples {
+                let srcPos = Double(i) * ratio
+                let idx0 = min(frameCount - 1, Int(srcPos))
+                let idx1 = min(frameCount - 1, idx0 + 1)
+                let frac = Float(srcPos - Double(idx0))
+                let raw = (Float(src[idx0]) * (1.0 - frac) + Float(src[idx1]) * frac) / 32768.0
+                let boosted = softClipSample(raw * preGain)
+                let clamped = max(-1.0, min(1.0, boosted))
+                let s16 = Int16(clamped * 32767.0)
+                var le = s16.littleEndian
+                Swift.withUnsafeBytes(of: &le) { out.append(contentsOf: $0) }
+            }
+            return out
+        }
+
+        return Data()
     }
 }
 #endif

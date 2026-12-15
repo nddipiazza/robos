@@ -160,6 +160,15 @@ public final class AssistantCoordinator: ObservableObject {
                 guard let self = self else { return }
                 if Date() < self.snapshotBox.getEchoCooldownUntil() { return }
                 self.status.livePartialTranscript = text
+                self.status.offlineSttState = .READY
+                self.syncSnapshots()
+            }
+        }
+
+        micSpeechEngine.onSttDiagnostic = { [weak self] detail in
+            Task { @MainActor [weak self] in
+                guard let self = self else { return }
+                self.status.offlineSttStatusDetail = detail
                 self.syncSnapshots()
             }
         }
@@ -221,33 +230,44 @@ public final class AssistantCoordinator: ObservableObject {
                 self.status.activeListeners = self.liveHub.activeAudioListeners
                 self.syncSnapshots()
 
-                if self.config.robosServerEnabled && !self.config.robosServerHost.isEmpty {
-                    let host = self.config.robosServerHost
-                    let port = self.config.robosServerPort
-                    let cfg = self.config
-                    DispatchQueue.global(qos: .utility).async { [weak self] in
-                        guard let self = self else { return }
-                        let probe = self.serverClient.probeServer(
-                            hostIp: host,
-                            port: port,
-                            timeoutMs: 900,
-                            deviceUuid: cfg.deviceUuid,
-                            assistantName: cfg.assistantName,
-                            room: cfg.room,
-                            phonePort: cfg.port
-                        )
-                        Task { @MainActor [weak self] in
+                if self.config.robosServerEnabled {
+                    if self.config.robosServerHost.isEmpty {
+                        if self.status.serverState != .CONNECTED && self.status.serverState != .DISCOVERING && self.status.wifiConnected {
+                            self.discoverServerOnWifi()
+                        }
+                    } else {
+                        let host = self.config.robosServerHost
+                        let port = self.config.robosServerPort
+                        let cfg = self.config
+                        DispatchQueue.global(qos: .utility).async { [weak self] in
                             guard let self = self else { return }
-                            if probe.reachable {
-                                self.status.serverState = .CONNECTED
-                                self.status.serverHost = probe.hostIp
-                                self.status.serverHostname = probe.hostname
-                                self.status.serverTtsEngine = probe.ttsEngine
-                                self.status.serverLatencyMs = probe.latencyMs
-                            } else if self.status.serverState == .CONNECTED {
-                                self.status.serverState = .OFFLINE_RECORDER_ONLY
+                            let probe = self.serverClient.probeServer(
+                                hostIp: host,
+                                port: port,
+                                timeoutMs: 900,
+                                deviceUuid: cfg.deviceUuid,
+                                assistantName: cfg.assistantName,
+                                room: cfg.room,
+                                phonePort: cfg.port
+                            )
+                            Task { @MainActor [weak self] in
+                                guard let self = self else { return }
+                                if probe.reachable {
+                                    let becameConnected = (self.status.serverState != .CONNECTED)
+                                    self.status.serverState = .CONNECTED
+                                    self.status.serverHost = probe.hostIp
+                                    self.status.serverHostname = probe.hostname
+                                    self.status.serverTtsEngine = probe.ttsEngine
+                                    self.status.serverLatencyMs = probe.latencyMs
+                                    self.syncSnapshots()
+                                    if becameConnected {
+                                        self.refreshSpeakersInBackground(host: probe.hostIp, port: port)
+                                    }
+                                } else if self.status.serverState != .DISCOVERING && self.status.wifiConnected {
+                                    // Configured IP unreachable -> automatically scan Wi-Fi subnet to self-heal (e.g. find .25)
+                                    self.discoverServerOnWifi()
+                                }
                             }
-                            self.syncSnapshots()
                         }
                     }
                 }
@@ -341,9 +361,25 @@ public final class AssistantCoordinator: ObservableObject {
         refreshArchive()
     }
 
-    public func connectToServer(host: String, port: Int) {
+    private func refreshSpeakersInBackground(host: String, port: Int) {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self = self else { return }
+            guard let sp = self.serverClient.fetchSpeakersInfo(hostIp: host, port: port), sp.ok else { return }
+            Task { @MainActor [weak self] in
+                guard let self = self else { return }
+                self.status.enrolledSpeakers = sp.enrolledNames
+                self.status.robosPeople = sp.robosPeopleNames
+                self.syncSnapshots()
+            }
+        }
+    }
+
+    public func connectToServer(host: String, port: Int, autoDiscoverFallback: Bool = true) {
         let cleanHost = host.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanHost.isEmpty else { return }
+        guard !cleanHost.isEmpty else {
+            discoverServerOnWifi()
+            return
+        }
         updateConfig {
             $0.robosServerEnabled = true
             $0.robosServerHost = cleanHost
@@ -378,10 +414,13 @@ public final class AssistantCoordinator: ObservableObject {
                         self.status.enrolledSpeakers = sp.enrolledNames
                         self.status.robosPeople = sp.robosPeopleNames
                     }
+                    self.syncSnapshots()
+                } else if autoDiscoverFallback {
+                    self.discoverServerOnWifi()
                 } else {
                     self.status.serverState = .OFFLINE_RECORDER_ONLY
+                    self.syncSnapshots()
                 }
-                self.syncSnapshots()
             }
         }
     }
@@ -437,7 +476,6 @@ public final class AssistantCoordinator: ObservableObject {
         #else
         let localTranscript = ""
         #endif
-        status.livePartialTranscript = ""
 
         let wavBytes = WavCodec.encodePcm16Mono(pcm16le: utterance.pcm16le, sampleRate: utterance.sampleRate)
         let cfg = config
@@ -447,9 +485,10 @@ public final class AssistantCoordinator: ObservableObject {
         let iso = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: Double(utterance.startedEpochMs) / 1000.0))
 
         if !serverConnected {
+            status.livePartialTranscript = ""
             // Core Rule: Recorder Mode Only — save .wav + offline transcript locally, never run actions
             let wake = cfg.wakeWordEnabled ? WakeWordParser.parse(localTranscript) : WakeWordMatch(matched: false)
-            if localTranscript.isEmpty && !cfg.saveNonSpeechNoise {
+            if localTranscript.isEmpty && !cfg.saveNonSpeechNoise && utterance.durationMs < 450 {
                 syncSnapshots()
                 return
             }
@@ -467,8 +506,8 @@ public final class AssistantCoordinator: ObservableObject {
                 wavFileName: "\(clipId).wav",
                 durationMs: utterance.durationMs,
                 peakDbFs: utterance.peakDbFs,
-                transcript: localTranscript.isEmpty ? "(ambient audio clip)" : localTranscript,
-                sttSource: "apple-ondevice-stt",
+                transcript: localTranscript.isEmpty ? "(speech clip recorded — offline)" : localTranscript,
+                sttSource: "apple-speech-stt",
                 wakeWordDetected: wake.matched,
                 wakeTrigger: wake.trigger,
                 commandQuery: wake.query,
@@ -480,6 +519,11 @@ public final class AssistantCoordinator: ObservableObject {
             refreshArchive()
             return
         }
+
+        status.livePartialTranscript = localTranscript.isEmpty
+            ? "Transcribing speech with RobOS Server Whisper…"
+            : localTranscript
+        syncSnapshots()
 
         // Connected to RobOS Voice Server (:19188) -> offload WAV for Server Whisper + Speaker ID + "Commander" skill execution
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
