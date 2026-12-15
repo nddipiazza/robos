@@ -623,7 +623,6 @@ struct RobOSWebExperienceView: View {
         ZStack {
             Color(red: 0.05, green: 0.07, blue: 0.09).ignoresSafeArea()
             RobOSWKWebView(urlString: urlString, model: model)
-                .ignoresSafeArea(edges: .bottom)
 
             if let err = model.lastError {
                 VStack(spacing: 14) {
@@ -1405,6 +1404,8 @@ struct ContentView: View {
             NavigationStack {
                 RobOSWebExperienceView(title: "Movie Player", urlString: "http://\\(resolver.hostIp):19234/movie-player/")
             }
+            .toolbarBackground(.visible, for: .tabBar)
+            .toolbarBackground(Color(red: 0.08, green: 0.07, blue: 0.06), for: .tabBar)
             .tabItem {
                 Label("Movies", systemImage: "film.fill")
             }
@@ -1412,6 +1413,8 @@ struct ContentView: View {
             NavigationStack {
                 RobOSWebExperienceView(title: "Audio Player", urlString: "http://\\(resolver.hostIp):19234/audio-player/")
             }
+            .toolbarBackground(.visible, for: .tabBar)
+            .toolbarBackground(Color(red: 0.08, green: 0.07, blue: 0.06), for: .tabBar)
             .tabItem {
                 Label("Audio", systemImage: "music.note.list")
             }
@@ -1419,6 +1422,8 @@ struct ContentView: View {
             NavigationStack {
                 RobOSWebExperienceView(title: "eBook Reader", urlString: "http://\\(resolver.hostIp):19236/")
             }
+            .toolbarBackground(.visible, for: .tabBar)
+            .toolbarBackground(Color(red: 0.08, green: 0.07, blue: 0.06), for: .tabBar)
             .tabItem {
                 Label("eBooks", systemImage: "book.pages.fill")
             }
@@ -1459,6 +1464,8 @@ struct ContentView: View {
                 }
                 .navigationTitle("RobOS Server")
             }
+            .toolbarBackground(.visible, for: .tabBar)
+            .toolbarBackground(Color(red: 0.08, green: 0.07, blue: 0.06), for: .tabBar)
             .tabItem {
                 Label("Server", systemImage: "server.rack")
             }
