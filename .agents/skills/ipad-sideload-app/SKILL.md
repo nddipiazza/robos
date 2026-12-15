@@ -112,7 +112,7 @@ Cross-compile Swift 6 / SwiftUI RobOS iPadOS applications on Linux with `xtool`,
      - On first launch, iPadOS blocks LAN sockets until the user taps **Allow** on the Local Network prompt — always re-trigger Wi-Fi subnet discovery from a background heartbeat whenever `serverState != .CONNECTED` so the app self-heals to the RobOS Server (e.g. `192.168.1.25:19188`) automatically.
    - **Primary App Icons & `CFBundleDisplayName` Length (`<= 15` chars)**:
      - Primary app icons (`Resources/AppIcon.png`) must be opaque 24-bit RGB PNG (color type `2`, no alpha channel).
-     - Keep `CFBundleDisplayName` `<= 15` characters (for example `RobOS Assistant` or `Voice Assistant`) if you want spaces preserved under the 68pt iPad Home Screen icon: iOS/iPadOS SpringBoard (`SBIconLabelImageParametersBuilder`) automatically strips spaces from ~18+ character `CFBundleDisplayName` strings (turning `"RobOS Voice Assistant"` into `"RobOSVoiceAssistant"` under the Home Screen icon while still rendering `"RobOS Voice Assistant"` with spaces in the App Switcher).
+     - Keep `CFBundleDisplayName` `<= 15` characters (for example `Voice Assistant`) if you want spaces preserved under the 68pt iPad Home Screen icon: iOS/iPadOS SpringBoard (`SBIconLabelImageParametersBuilder`) automatically strips spaces from wider strings (and even a 15-character label temporarily loses its space while the blue "recently updated" dot `•` is shown next to it — launching the app once via `dvt launch` clears the blue dot and restores `"Voice Assistant"` with its space; verify visually anytime with `pymobiledevice3 developer dvt screenshot /tmp/ipad.png --udid <UDID>`).
 
 ## Validation
 

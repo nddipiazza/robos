@@ -5,7 +5,7 @@
   <key>CFBundleName</key>
   <string>RobOS Voice Assistant</string>
   <key>CFBundleDisplayName</key>
-  <string>RobOS Voice Assistant</string>
+  <string>Voice Assistant</string>
   <key>UIRequiresFullScreen</key>
   <false/>
   <key>UIBackgroundModes</key>

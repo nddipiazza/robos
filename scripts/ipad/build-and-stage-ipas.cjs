@@ -62,11 +62,12 @@ function main() {
     const appFolder = fs.readdirSync(payloadDir).find((f) => f.endsWith('.app'));
     if (appFolder) {
       const oldAppDir = path.join(payloadDir, appFolder);
+      const iconLabel = tpl.id === 'voice-assistant' ? 'Voice Assistant' : gen.displayName;
       const lprojDir = path.join(oldAppDir, 'en.lproj');
       fs.mkdirSync(lprojDir, { recursive: true });
       fs.writeFileSync(
         path.join(lprojDir, 'InfoPlist.strings'),
-        `"CFBundleDisplayName" = "${gen.displayName}";\n"CFBundleName" = "${gen.displayName}";\n`,
+        `"CFBundleDisplayName" = "${iconLabel}";\n"CFBundleName" = "${gen.displayName}";\n`,
         'utf8'
       );
       const desiredFolder = `${gen.displayName}.app`;
