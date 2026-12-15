@@ -12,7 +12,7 @@ public let DEFAULT_ROOMS: [String] = [
     "Workshop",
 ]
 
-public struct AssistantConfig: Codable, Equatable {
+public struct AssistantConfig: Codable, Equatable, Sendable {
     public var deviceUuid: String
     public var assistantName: String
     public var room: String
@@ -160,12 +160,12 @@ public final class FileConfigStore {
     }
 }
 
-public protocol AuthVault: AnyObject {
+public protocol AuthVault: AnyObject, Sendable {
     func getPassword() -> String
     func setPassword(_ password: String)
 }
 
-public final class MemoryAuthVault: AuthVault {
+public final class MemoryAuthVault: AuthVault, @unchecked Sendable {
     private let lock = NSLock()
     private var pw: String
 
@@ -186,7 +186,7 @@ public final class MemoryAuthVault: AuthVault {
     }
 }
 
-public enum ListeningState: String, Codable {
+public enum ListeningState: String, Codable, Sendable {
     case LISTENING
     case RECORDING_SPEECH
     case AWAITING_QUERY
@@ -212,7 +212,7 @@ public enum ListeningState: String, Codable {
     }
 }
 
-public enum ServerConnectionState: String, Codable {
+public enum ServerConnectionState: String, Codable, Sendable {
     case CONNECTED
     case DISCOVERING
     case OFFLINE_RECORDER_ONLY
@@ -228,7 +228,7 @@ public enum ServerConnectionState: String, Codable {
     }
 }
 
-public enum OfflineSttState: String, Codable {
+public enum OfflineSttState: String, Codable, Sendable {
     case READY
     case DOWNLOADING
     case NOT_INSTALLED
@@ -244,7 +244,7 @@ public enum OfflineSttState: String, Codable {
     }
 }
 
-public enum ActionOutcomeStatus: String, Codable {
+public enum ActionOutcomeStatus: String, Codable, Sendable {
     case AMBIENT_RECORDED
     case SERVER_OFFLINE_RECORDED_ONLY
     case ACTION_EXECUTED
@@ -262,7 +262,7 @@ public enum ActionOutcomeStatus: String, Codable {
     }
 }
 
-public enum RecordingFilter: String, Codable, CaseIterable, Identifiable {
+public enum RecordingFilter: String, Codable, CaseIterable, Identifiable, Sendable {
     case ALL
     case IDENTIFIED_SPEAKERS
     case WAKE_COMMANDS
@@ -282,7 +282,7 @@ public enum RecordingFilter: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-public struct AudioRecordingEntry: Codable, Equatable, Identifiable {
+public struct AudioRecordingEntry: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var createdAtIso: String
     public var epochMs: Int64
@@ -355,7 +355,7 @@ public struct AudioRecordingEntry: Codable, Equatable, Identifiable {
     }
 }
 
-public struct AssistantRuntimeStatus: Equatable {
+public struct AssistantRuntimeStatus: Equatable, Sendable {
     public var running: Bool = false
     public var listeningState: ListeningState = .PAUSED
     public var errorMessage: String = ""

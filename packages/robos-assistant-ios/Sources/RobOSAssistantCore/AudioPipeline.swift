@@ -134,7 +134,7 @@ private extension Data {
     }
 }
 
-public struct FrameLevelTelemetry: Equatable {
+public struct FrameLevelTelemetry: Equatable, Sendable {
     public let speechActive: Bool
     public let inUtterance: Bool
     public let rmsDbFs: Float
@@ -143,7 +143,7 @@ public struct FrameLevelTelemetry: Equatable {
     public let bars: [Float]
 }
 
-public struct CapturedUtterance: Equatable {
+public struct CapturedUtterance: Equatable, Sendable {
     public let pcm16le: Data
     public let sampleRate: Int
     public let durationMs: Int64
@@ -152,7 +152,7 @@ public struct CapturedUtterance: Equatable {
     public let endedEpochMs: Int64
 }
 
-public final class AdaptiveVadSegmenter {
+public final class AdaptiveVadSegmenter: @unchecked Sendable {
     private let lock = NSLock()
     public let sampleRate: Int
     public var sensitivity: Int
@@ -204,6 +204,14 @@ public final class AdaptiveVadSegmenter {
         activeBuffer.removeAll(keepingCapacity: true)
         preRollWritePos = 0
         preRollFilled = 0
+    }
+
+    public func updateTuning(sensitivity: Int, silenceHangMs: Int, maxClipSeconds: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.sensitivity = min(100, max(1, sensitivity))
+        self.silenceHangMs = min(4000, max(200, silenceHangMs))
+        self.maxClipSeconds = min(300, max(10, maxClipSeconds))
     }
 
     public func processPcm16Le(
@@ -426,7 +434,7 @@ public struct ArchiveStats: Equatable {
     public let offlineRecordedCommandsCount: Int
 }
 
-public final class RecordingArchiveStore {
+public final class RecordingArchiveStore: @unchecked Sendable {
     private let lock = NSLock()
     private let rootDir: URL
     private let wavDir: URL
@@ -601,7 +609,7 @@ public final class RecordingArchiveStore {
     }
 }
 
-public final class LiveAudioHub {
+public final class LiveAudioHub: @unchecked Sendable {
     private let lock = NSLock()
     private var pcmListeners: [UUID: (Data) -> Bool] = [:]
     private var sseListeners: [UUID: (String) -> Bool] = [:]

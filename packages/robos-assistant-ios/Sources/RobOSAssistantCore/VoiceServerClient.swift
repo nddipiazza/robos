@@ -99,7 +99,7 @@ public struct EnrollSpeakerDto: Codable {
     public var sampleCount: Int? = nil
 }
 
-public struct ServerProbeResult: Equatable {
+public struct ServerProbeResult: Equatable, Sendable {
     public let reachable: Bool
     public let hostIp: String
     public let port: Int
@@ -124,7 +124,7 @@ public struct ServerProbeResult: Equatable {
     }
 }
 
-public struct ServerTurnResponse: Equatable {
+public struct ServerTurnResponse: Equatable, Sendable {
     public let ok: Bool
     public let response: String
     public let skill: String
@@ -149,7 +149,7 @@ public struct ServerTurnResponse: Equatable {
     }
 }
 
-public struct ServerAudioProcessResult: Equatable {
+public struct ServerAudioProcessResult: Equatable, Sendable {
     public let ok: Bool
     public let isSpeech: Bool
     public let transcript: String
@@ -171,14 +171,14 @@ public struct ServerAudioProcessResult: Equatable {
     public let error: String
 }
 
-public struct ServerSpeakersInfo: Equatable {
+public struct ServerSpeakersInfo: Equatable, Sendable {
     public let ok: Bool
     public let engine: String
     public let enrolledNames: [String]
     public let robosPeopleNames: [String]
 }
 
-public struct ServerSpeakerEnrollResult: Equatable {
+public struct ServerSpeakerEnrollResult: Equatable, Sendable {
     public let ok: Bool
     public let speakerId: String
     public let speakerName: String
@@ -187,7 +187,7 @@ public struct ServerSpeakerEnrollResult: Equatable {
     public let error: String
 }
 
-public final class RobosVoiceServerClient {
+public final class RobosVoiceServerClient: @unchecked Sendable {
     public init() {}
 
     public func probeServer(

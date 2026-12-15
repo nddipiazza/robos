@@ -6,6 +6,49 @@ import SwiftUI
 #endif
 
 #if canImport(SwiftUI)
+private final class CoordinatorSnapshotBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cfg: AssistantConfig
+    private var st: AssistantRuntimeStatus
+    private var echoCooldown: Date = .distantPast
+
+    init(config: AssistantConfig, status: AssistantRuntimeStatus) {
+        self.cfg = config
+        self.st = status
+    }
+
+    func update(config: AssistantConfig, status: AssistantRuntimeStatus) {
+        lock.lock()
+        self.cfg = config
+        self.st = status
+        lock.unlock()
+    }
+
+    func getConfig() -> AssistantConfig {
+        lock.lock()
+        defer { lock.unlock() }
+        return cfg
+    }
+
+    func getStatus() -> AssistantRuntimeStatus {
+        lock.lock()
+        defer { lock.unlock() }
+        return st
+    }
+
+    func getEchoCooldownUntil() -> Date {
+        lock.lock()
+        defer { lock.unlock() }
+        return echoCooldown
+    }
+
+    func setEchoCooldownUntil(_ date: Date) {
+        lock.lock()
+        self.echoCooldown = date
+        lock.unlock()
+    }
+}
+
 @MainActor
 public final class AssistantCoordinator: ObservableObject {
     @Published public var config: AssistantConfig
@@ -16,12 +59,13 @@ public final class AssistantCoordinator: ObservableObject {
     @Published public var oledBlackoutActive: Bool = false
 
     private let configStore: FileConfigStore
-    public let authVault: KeychainAuthVault
-    public let archiveStore: RecordingArchiveStore
-    public let liveHub = LiveAudioHub()
-    private let serverClient = RobosVoiceServerClient()
+    nonisolated public let authVault: KeychainAuthVault
+    nonisolated public let archiveStore: RecordingArchiveStore
+    nonisolated public let liveHub = LiveAudioHub()
+    nonisolated private let serverClient = RobosVoiceServerClient()
     private let speakerPlayer = AppleSpeakerPlayer()
-    private let vadSegmenter: AdaptiveVadSegmenter
+    nonisolated private let vadSegmenter: AdaptiveVadSegmenter
+    nonisolated private let snapshotBox: CoordinatorSnapshotBox
 
     #if canImport(AVFoundation) && canImport(Speech)
     private let micSpeechEngine = AppleMicrophoneSpeechEngine()
@@ -30,10 +74,6 @@ public final class AssistantCoordinator: ObservableObject {
     private var lanServer: LanHttpAssistantServer?
     #endif
 
-    private let stateLock = NSLock()
-    private var nonIsolatedConfigSnapshot: AssistantConfig
-    private var nonIsolatedStatusSnapshot: AssistantRuntimeStatus
-    private var echoCooldownUntil: Date = .distantPast
     private var startedAt = Date()
     private var heartbeatTimer: Timer?
 
@@ -63,8 +103,7 @@ public final class AssistantCoordinator: ObservableObject {
         initStatus.charging = batt.charging
         self.status = initStatus
 
-        self.nonIsolatedConfigSnapshot = loaded
-        self.nonIsolatedStatusSnapshot = initStatus
+        self.snapshotBox = CoordinatorSnapshotBox(config: loaded, status: initStatus)
         self.vadSegmenter = AdaptiveVadSegmenter(
             sampleRate: loaded.sampleRate,
             sensitivity: loaded.vadSensitivity,
@@ -93,10 +132,7 @@ public final class AssistantCoordinator: ObservableObject {
     }
 
     private func syncSnapshots() {
-        stateLock.lock()
-        nonIsolatedConfigSnapshot = config
-        nonIsolatedStatusSnapshot = status
-        stateLock.unlock()
+        snapshotBox.update(config: config, status: status)
     }
 
     public var hasBasicAuthPassword: Bool {
@@ -122,7 +158,7 @@ public final class AssistantCoordinator: ObservableObject {
         micSpeechEngine.onPartialTranscript = { [weak self] text in
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
-                if Date() < self.echoCooldownUntil { return }
+                if Date() < self.snapshotBox.getEchoCooldownUntil() { return }
                 self.status.livePartialTranscript = text
                 self.syncSnapshots()
             }
@@ -131,7 +167,7 @@ public final class AssistantCoordinator: ObservableObject {
         micSpeechEngine.onPcm16Frame = { [weak self] pcm16 in
             guard let self = self else { return }
             self.liveHub.publishPcm(pcm16)
-            if Date() < self.echoCooldownUntil { return }
+            if Date() < self.snapshotBox.getEchoCooldownUntil() { return }
 
             let telemetry = self.vadSegmenter.processPcm16Le(pcm16) { utterance in
                 Task { @MainActor [weak self] in
@@ -277,9 +313,11 @@ public final class AssistantCoordinator: ObservableObject {
         mutate(&draft)
         config = configStore.save(draft)
 
-        vadSegmenter.sensitivity = config.vadSensitivity
-        vadSegmenter.silenceHangMs = config.silenceHangMs
-        vadSegmenter.maxClipSeconds = config.maxClipSeconds
+        vadSegmenter.updateTuning(
+            sensitivity: config.vadSensitivity,
+            silenceHangMs: config.silenceHangMs,
+            maxClipSeconds: config.maxClipSeconds
+        )
         archiveStore.enforceRetention(maxClips: config.retentionMaxClips, maxMb: config.retentionMaxMb)
         DeviceTelemetryInspector.setKeepScreenAwake(config.keepScreenAwake || oledBlackoutActive)
 
@@ -528,7 +566,7 @@ public final class AssistantCoordinator: ObservableObject {
         }
     }
 
-    public func sendDirectCommand(_ query: String, completion: ((Result<AudioRecordingEntry, Error>) -> Void)? = nil) {
+    public func sendDirectCommand(_ query: String, completion: (@Sendable (Result<AudioRecordingEntry, Error>) -> Void)? = nil) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         guard status.actionsArmed else {
@@ -609,7 +647,7 @@ public final class AssistantCoordinator: ObservableObject {
         guard let url = archiveStore.getWavURL(idOrFileName: id),
               let data = try? Data(contentsOf: url) else { return }
         status.activePlaybackId = id
-        echoCooldownUntil = Date().addingTimeInterval(Double(max(1, data.count)) / 32000.0 + 0.6)
+        snapshotBox.setEchoCooldownUntil(Date().addingTimeInterval(Double(max(1, data.count)) / 32000.0 + 0.6))
         syncSnapshots()
         speakerPlayer.playWavData(data) { [weak self] in
             Task { @MainActor [weak self] in
@@ -619,7 +657,7 @@ public final class AssistantCoordinator: ObservableObject {
         }
     }
 
-    public func enrollSpeaker(recordingId: String, speakerName: String, completion: ((Result<AudioRecordingEntry, Error>) -> Void)? = nil) {
+    public func enrollSpeaker(recordingId: String, speakerName: String, completion: (@Sendable (Result<AudioRecordingEntry, Error>) -> Void)? = nil) {
         let host = status.serverHost.isEmpty ? config.robosServerHost : status.serverHost
         guard status.actionsArmed, !host.isEmpty else {
             completion?(.failure(NSError(domain: "RobOSAssistant", code: 409, userInfo: [NSLocalizedDescriptionKey: "Connect RobOS Server first"])))
@@ -659,19 +697,19 @@ public final class AssistantCoordinator: ObservableObject {
 
     private func playWakeAckChime() {
         let chime = WavCodec.synthesizeChimeWav(sampleRate: 16000)
-        echoCooldownUntil = Date().addingTimeInterval(0.35)
+        snapshotBox.setEchoCooldownUntil(Date().addingTimeInterval(0.35))
         speakerPlayer.playWavData(chime, completion: nil)
     }
 
     public func speakWavWithEchoGate(_ wavData: Data) {
         let estSeconds = Double(max(1, wavData.count)) / 32000.0
-        echoCooldownUntil = Date().addingTimeInterval(estSeconds + 0.75)
+        snapshotBox.setEchoCooldownUntil(Date().addingTimeInterval(estSeconds + 0.75))
         status.listeningState = .SPEAKING_REPLY
         syncSnapshots()
         speakerPlayer.playWavData(wavData) { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
-                self.echoCooldownUntil = Date().addingTimeInterval(0.45)
+                self.snapshotBox.setEchoCooldownUntil(Date().addingTimeInterval(0.45))
                 self.status.listeningState = self.status.running ? .LISTENING : .PAUSED
                 self.syncSnapshots()
             }
@@ -699,15 +737,11 @@ public final class AssistantCoordinator: ObservableObject {
 #if canImport(Network)
 extension AssistantCoordinator: LanServerBridge {
     nonisolated public func snapshotConfig() -> AssistantConfig {
-        stateLock.lock()
-        defer { stateLock.unlock() }
-        return nonIsolatedConfigSnapshot
+        snapshotBox.getConfig()
     }
 
     nonisolated public func snapshotStatus() -> AssistantRuntimeStatus {
-        stateLock.lock()
-        defer { stateLock.unlock() }
-        return nonIsolatedStatusSnapshot
+        snapshotBox.getStatus()
     }
 
     nonisolated public func handleRemoteConnect(host: String, port: Int) -> AssistantRuntimeStatus {
@@ -724,7 +758,7 @@ extension AssistantCoordinator: LanServerBridge {
         return snapshotStatus()
     }
 
-    nonisolated public func handleRemoteAsk(query: String, completion: @escaping (Result<AudioRecordingEntry, Error>) -> Void) {
+    nonisolated public func handleRemoteAsk(query: String, completion: @escaping @Sendable (Result<AudioRecordingEntry, Error>) -> Void) {
         Task { @MainActor in
             self.sendDirectCommand(query, completion: completion)
         }
@@ -736,7 +770,7 @@ extension AssistantCoordinator: LanServerBridge {
         }
     }
 
-    nonisolated public func handleRemoteEnroll(recordingId: String, speakerName: String, completion: @escaping (Result<AudioRecordingEntry, Error>) -> Void) {
+    nonisolated public func handleRemoteEnroll(recordingId: String, speakerName: String, completion: @escaping @Sendable (Result<AudioRecordingEntry, Error>) -> Void) {
         Task { @MainActor in
             self.enrollSpeaker(recordingId: recordingId, speakerName: speakerName, completion: completion)
         }

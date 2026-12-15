@@ -22,7 +22,7 @@ import UIKit
 
 // MARK: - Keychain Encrypted Basic Auth Password Vault
 
-public final class KeychainAuthVault: AuthVault {
+public final class KeychainAuthVault: AuthVault, @unchecked Sendable {
     private let service = "com.robos.ipad.assistant.basicauth"
     private let account = "lan-console-password"
     private let fallback = MemoryAuthVault()
@@ -373,12 +373,12 @@ public protocol LanServerBridge: AnyObject {
     func snapshotStatus() -> AssistantRuntimeStatus
     func handleRemoteConnect(host: String, port: Int) -> AssistantRuntimeStatus
     func handleRemoteDisconnect() -> AssistantRuntimeStatus
-    func handleRemoteAsk(query: String, completion: @escaping (Result<AudioRecordingEntry, Error>) -> Void)
+    func handleRemoteAsk(query: String, completion: @escaping @Sendable (Result<AudioRecordingEntry, Error>) -> Void)
     func handleRemoteSpeak(wavBytes: Data, caption: String)
-    func handleRemoteEnroll(recordingId: String, speakerName: String, completion: @escaping (Result<AudioRecordingEntry, Error>) -> Void)
+    func handleRemoteEnroll(recordingId: String, speakerName: String, completion: @escaping @Sendable (Result<AudioRecordingEntry, Error>) -> Void)
 }
 
-public final class LanHttpAssistantServer {
+public final class LanHttpAssistantServer: @unchecked Sendable {
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "com.robos.ipad.assistant.http", qos: .userInitiated)
     private let archiveStore: RecordingArchiveStore
