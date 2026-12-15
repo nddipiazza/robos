@@ -84,7 +84,7 @@ public final class AssistantCoordinator: ObservableObject {
         self.authVault = KeychainAuthVault()
         self.archiveStore = RecordingArchiveStore(rootDir: docs.appendingPathComponent("recordings", isDirectory: true))
 
-        var loaded = configStore.load(defaultModelName: "RobOS iPad Assistant")
+        var loaded = configStore.load(defaultModelName: "RobOS Voice Assistant")
         if loaded.robosServerHost.isEmpty && !defaultHostIp.isEmpty {
             loaded.robosServerHost = defaultHostIp
             loaded = configStore.save(loaded)

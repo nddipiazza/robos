@@ -87,7 +87,7 @@ final class RobOSAssistantCoreTests: XCTestCase {
                 createdAtIso: "2026-12-15T12:00:0\(idx)Z",
                 epochMs: Int64(idx * 1000),
                 room: "Office",
-                assistantName: "RobOS iPad Assistant",
+                assistantName: "RobOS Voice Assistant",
                 wavFileName: "clip-\(idx).wav",
                 durationMs: 500,
                 peakDbFs: -10,

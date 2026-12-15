@@ -40,7 +40,7 @@ public struct AssistantConfig: Codable, Equatable, Sendable {
 
     public init(
         deviceUuid: String = UUID().uuidString,
-        assistantName: String = "RobOS iPad Assistant",
+        assistantName: String = "RobOS Voice Assistant",
         room: String = "Living Room",
         enabled: Bool = true,
         port: Int = 8090,
@@ -95,7 +95,7 @@ public struct AssistantConfig: Codable, Equatable, Sendable {
         let trimmedUuid = copy.deviceUuid.trimmingCharacters(in: .whitespacesAndNewlines)
         copy.deviceUuid = trimmedUuid.isEmpty ? UUID().uuidString : trimmedUuid
         let trimmedName = String(copy.assistantName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
-        copy.assistantName = trimmedName.isEmpty ? "RobOS iPad Assistant" : trimmedName
+        copy.assistantName = (trimmedName.isEmpty || trimmedName == "RobOS iPad Assistant") ? "RobOS Voice Assistant" : trimmedName
         let trimmedRoom = String(copy.room.trimmingCharacters(in: .whitespacesAndNewlines).prefix(48))
         copy.room = trimmedRoom.isEmpty ? "Living Room" : trimmedRoom
         copy.port = min(65535, max(1024, copy.port))
@@ -121,7 +121,7 @@ public final class FileConfigStore {
         self.fileURL = fileURL
     }
 
-    public func load(defaultModelName: String = "RobOS iPad Assistant") -> AssistantConfig {
+    public func load(defaultModelName: String = "RobOS Voice Assistant") -> AssistantConfig {
         let fm = FileManager.default
         if !fm.fileExists(atPath: fileURL.path) {
             let initial = AssistantConfig(assistantName: defaultModelName).sanitized()
@@ -129,10 +129,14 @@ public final class FileConfigStore {
         }
         do {
             let data = try Data(contentsOf: fileURL)
-            var loaded = try JSONDecoder().decode(AssistantConfig.self, from: data).sanitized()
-            if loaded.silenceHangMs == 420 {
-                loaded.silenceHangMs = 1050
-                loaded.preRollMs = 400
+            let raw = try JSONDecoder().decode(AssistantConfig.self, from: data)
+            let hadLegacyName = raw.assistantName.trimmingCharacters(in: .whitespacesAndNewlines) == "RobOS iPad Assistant"
+            var loaded = raw.sanitized()
+            if loaded.silenceHangMs == 420 || hadLegacyName {
+                if loaded.silenceHangMs == 420 {
+                    loaded.silenceHangMs = 1050
+                    loaded.preRollMs = 400
+                }
                 return save(loaded)
             }
             return loaded

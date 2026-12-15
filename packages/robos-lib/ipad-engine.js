@@ -129,7 +129,7 @@ const IPAD_APP_TEMPLATES = [
     id: 'voice-assistant',
     packageName: 'RobOSAssistant',
     moduleName: 'RobOSAssistant',
-    displayName: 'RobOS Voice',
+    displayName: 'RobOS Voice Assistant',
     bundleId: 'com.robos.ipad.assistant',
     sourcePackageDir: 'robos-assistant-ios',
     recommendedForFreeAppleId: true,
