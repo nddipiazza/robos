@@ -33,9 +33,6 @@ keywords: "RobOS Games, AI-built games, Godot 4 games, Realm of Heroes CRPG, Tab
       <a href="{{ '/games/tabletop-rpg/' | relative_url }}" style="background-image:url('{{ '/assets/games/tabletop-still-intro.jpg' | relative_url }}')">
         <div class="in"><h3>Tabletop RPG</h3><p>A HeroQuest-inspired dungeon crawler with cartridges, fog of war and a Game Master mode.</p><span class="go">Open the box →</span></div>
       </a>
-      <a href="{{ '/games/tabletop-rpg/midterms-2026/' | relative_url }}" style="background-image:url('{{ '/assets/games/storefront/tabletop-rpg-background.jpg' | relative_url }}');--accent:#e0b252">
-        <div class="in"><h3>Midterms 2026</h3><p>Battle for the Hill: a standalone satirical Capitol dungeon adventure. Play in your browser or download the game.</p><span class="go">Enter the Capitol →</span></div>
-      </a>
       <a href="{{ '/games/starfall-command/' | relative_url }}" style="background-image:url('{{ '/assets/games/rts/frontier-hunters-live.jpg' | relative_url }}');--accent:#6ee7b7">
         <div class="in"><h3>Starfall Command</h3><p>29-operation Ashfall Signal campaign with an interactive Play Decision Tree, 19 voiced 3D cutscenes, three skirmish factions, and a Godot map editor.</p><span class="go">Take command →</span></div>
       </a>

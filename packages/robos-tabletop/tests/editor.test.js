@@ -30,9 +30,7 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
       return t.includes("robos:TabletopHero");
     });
     const baseHeroes = heroes.filter(h => (h["robos:category"] || "Base Game") === "Base Game");
-    const midtermsHeroes = heroes.filter(h => h["robos:category"] === "Midterms 2026");
     assert.strictEqual(baseHeroes.length, 4, "Must contain 4 classic Base Game heroes");
-    assert.strictEqual(midtermsHeroes.length, 4, "Must contain 4 Midterms 2026 heroes");
 
     const monsters = nodes.filter(n => {
       const t = Array.isArray(n["@type"]) ? n["@type"] : [n["@type"]];
@@ -945,11 +943,10 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
     assert.strictEqual(t3.error, "Cannot transfer to self");
   });
 
-  it("supports Category concept ('Base Game', 'Midterms 2026', and custom categories) across Monsters, Weapons, Spells, and Items", async () => {
+  it("supports Category concept ('Base Game' and custom categories) across Monsters, Weapons, Spells, and Items", async () => {
     const appModule = require(path.join(__dirname, "../renderer/app.js"));
     assert.ok(Array.isArray(appModule.DEFAULT_CATEGORIES), "DEFAULT_CATEGORIES must be exported");
     assert.ok(appModule.DEFAULT_CATEGORIES.includes("Base Game"), "Must include 'Base Game' category");
-    assert.ok(appModule.DEFAULT_CATEGORIES.includes("Midterms 2026"), "Must include 'Midterms 2026' category");
 
     // Verify KGraph entities carry robos:category
     const data = JSON.parse(fs.readFileSync(KGRAPH_TABLETOP, "utf8"));
@@ -960,91 +957,8 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
       return t.includes("robos:TabletopMonster");
     });
     const baseMonsters = monsters.filter(m => m["robos:category"] === "Base Game");
-    const midtermsMonsters = monsters.filter(m => m["robos:category"] === "Midterms 2026");
 
     assert.strictEqual(baseMonsters.length, 15, "Must have all 15 Base Game HeroQuest monsters in KGraph");
-    assert.strictEqual(midtermsMonsters.length, 11, "Must have 11 Midterms 2026 creations (8 standard monsters + 3 Hydra bosses)");
-
-    const standardMidterms = midtermsMonsters.filter(m => !m["robos:isBoss"]);
-    const hydraBosses = midtermsMonsters.filter(m => m["robos:isBoss"]);
-    assert.strictEqual(standardMidterms.length, 8, "Must have 8 standard Midterms 2026 monsters");
-    assert.strictEqual(hydraBosses.length, 3, "Must have 3 Midterms 2026 Hydra bosses");
-
-    // Check specific user-requested Midterms 2026 standard monsters
-    const campaignVolunteer = midtermsMonsters.find(m => m["@id"] === "urn:robos:tabletop:monster:campaign-volunteer");
-    assert.ok(campaignVolunteer, "Campaign Volunteer (replaces Goblin) must exist");
-    assert.strictEqual(campaignVolunteer["robos:replaces"], "Goblin");
-    assert.ok(campaignVolunteer["robos:specialAbility"].includes("Door Knocker"));
-
-    const partisanEnforcer = midtermsMonsters.find(m => m["@id"] === "urn:robos:tabletop:monster:partisan-enforcer");
-    assert.ok(partisanEnforcer, "Partisan Enforcer (replaces Dread Warrior) must exist");
-    assert.strictEqual(partisanEnforcer["robos:replaces"], "Dread Warrior");
-    assert.ok(partisanEnforcer["robos:specialAbility"].includes("Polarization"));
-
-    const spinDoctor = midtermsMonsters.find(m => m["@id"] === "urn:robos:tabletop:monster:spin-doctor");
-    assert.ok(spinDoctor, "Spin Doctor (replaces Dread Sorcerer) must exist");
-    assert.strictEqual(spinDoctor["robos:replaces"], "Dread Sorcerer");
-    assert.ok(spinDoctor["robos:specialAbility"].includes("Alternative Facts"));
-
-    // Check the 3 Hydra Bosses
-    const talarixon = midtermsMonsters.find(m => m["@id"] === "urn:robos:tabletop:monster:talarixon");
-    assert.ok(talarixon, "Talarixon (Texas Hydra) boss must exist");
-    assert.strictEqual(talarixon["robos:isBoss"], true);
-    assert.strictEqual(talarixon["robos:movementSquares"], 7);
-    assert.strictEqual(talarixon["robos:attackDice"], 5);
-    assert.strictEqual(talarixon["robos:defendDice"], 5);
-    assert.strictEqual(talarixon["robos:bodyPoints"], 6);
-    assert.strictEqual(talarixon["robos:mindPoints"], 5);
-
-    const elRogers = midtermsMonsters.find(m => m["@id"] === "urn:robos:tabletop:monster:el-rogers");
-    assert.ok(elRogers, "El-Rogers (Michigan Hydra) boss must exist");
-    assert.strictEqual(elRogers["robos:isBoss"], true);
-    assert.strictEqual(elRogers["robos:bodyPoints"], 7);
-
-    const brownsted = midtermsMonsters.find(m => m["@id"] === "urn:robos:tabletop:monster:brownsted");
-    assert.ok(brownsted, "Brownsted (Ohio Hydra) boss must exist");
-    assert.strictEqual(brownsted["robos:isBoss"], true);
-    assert.strictEqual(brownsted["robos:bodyPoints"], 8);
-
-    // Verify Midterms 2026 Weapons (illegal presidential acts)
-    const midtermsWeapons = appModule.getWeaponsByCategory("Midterms 2026");
-    assert.strictEqual(midtermsWeapons.length, 7, "Must include 7 Midterms 2026 illegal presidential act weapons");
-    assert.ok(midtermsWeapons.some(w => w.name.includes("Unapproved Foreign Bombing Run")));
-    assert.ok(midtermsWeapons.some(w => w.name.includes("Classified Bathroom")));
-    assert.ok(midtermsWeapons.some(w => w.name.includes("Midnight Blanket Pardon")));
-    assert.ok(midtermsWeapons.some(w => w.name.includes("Executive Order")));
-
-    // Verify Base Game Weapons remain intact
-    const baseWeapons = appModule.getWeaponsByCategory("Base Game");
-    assert.ok(baseWeapons.length >= 9, "Must include all 9 Base Game armory weapons/gear");
-
-    // Verify Midterms 2026 Spells (12 elemental spells) & Dread Spells (1 forbidden Dread spell)
-    const midtermsSpells = appModule.getSpellsByCategory("Midterms 2026");
-    assert.strictEqual(midtermsSpells.length, 12, "Must include 12 Midterms 2026 elemental spells (3 Fire, 3 Water, 3 Earth, 3 Air)");
-    assert.ok(midtermsSpells.some(s => s.slug === "attack-ad"));
-    assert.ok(midtermsSpells.some(s => s.slug === "outrage-inferno"));
-    assert.ok(midtermsSpells.some(s => s.slug === "october-surprise"));
-    assert.ok(midtermsSpells.some(s => s.slug === "filibuster"));
-    assert.ok(midtermsSpells.some(s => s.slug === "executive-privilege"));
-    assert.ok(midtermsSpells.some(s => s.slug === "emergency-funding"));
-    assert.ok(midtermsSpells.some(s => s.slug === "incumbent-protection"));
-    assert.ok(midtermsSpells.some(s => s.slug === "special-interest-donation"));
-    assert.ok(midtermsSpells.some(s => s.slug === "gerrymander"));
-    assert.ok(midtermsSpells.some(s => s.slug === "polling-surge"));
-    assert.ok(midtermsSpells.some(s => s.slug === "media-frenzy"));
-    assert.ok(midtermsSpells.some(s => s.slug === "landslide-victory"));
-
-    const midtermsDread = appModule.getDreadSpellsByCategory("Midterms 2026");
-    assert.strictEqual(midtermsDread.length, 1, "Must include 1 Midterms 2026 forbidden Dread spell");
-    assert.ok(midtermsDread.some(s => s.slug === "recount-of-the-damned"));
-
-    // Verify Midterms 2026 Quest Items
-    const midtermsItems = appModule.getItemsByCategory("Midterms 2026");
-    assert.strictEqual(midtermsItems.length, 5, "Must include 5 Midterms 2026 satirical quest items");
-    assert.ok(midtermsItems.some(it => it.name.includes("Snowflake")));
-    assert.ok(midtermsItems.some(it => it.name.includes("Bodily Autonomy") || it.effect.toLowerCase().includes("abortion")));
-    assert.ok(midtermsItems.some(it => it.name.includes("Party-Line Flip-Flop")));
-    assert.ok(midtermsItems.some(it => it.name.includes("Middle East")));
 
     // Verify adding a custom category and custom entities for custom quests
     const catRes = appModule.addCategory("Custom Quest 2027");
@@ -1052,7 +966,7 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
     assert.ok(appModule.getCategories().includes("Custom Quest 2027"));
 
     const customWepRes = await appModule.addCustomWeapon({
-      name: "Filibuster Podium Hammer",
+      name: "Runeforged Warhammer",
       category: "Custom Quest 2027",
       type: "Weapon",
       dice: "3 Attack Dice",
@@ -1062,7 +976,7 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
     assert.strictEqual(appModule.getWeaponsByCategory("Custom Quest 2027").length, 1);
 
     const customItemRes = await appModule.addCustomItem({
-      name: "Bipartisan Filibuster Coffee",
+      name: "Draught of Wakefulness",
       category: "Custom Quest 2027",
       type: "potion",
       effect: "Stay awake for 24 hours",
@@ -1072,10 +986,10 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
     assert.strictEqual(appModule.getItemsByCategory("Custom Quest 2027").length, 1);
 
     const customSpellRes = await appModule.addCustomSpell({
-      name: "Omnibus Bill Avalanche",
+      name: "Rockslide",
       category: "Custom Quest 2027",
       element: "earth",
-      description: "Drops a 4,000-page bill that nobody read on target monster for 3 BP damage."
+      description: "Drops a cascade of stone on target monster for 3 BP damage."
     });
     assert.strictEqual(customSpellRes.success, true);
     assert.strictEqual(appModule.getSpellsByCategory("Custom Quest 2027").length, 1);
@@ -1128,15 +1042,15 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
     assert.strictEqual(appModule.deleteCampaign(0), false, "Cannot delete the last remaining campaign");
     assert.strictEqual(appModule.getCampaigns().length, 1);
 
-    // Add a second campaign with custom heroes (e.g. Midterms 2026 party)
+    // Add a second campaign with custom heroes (e.g. a second adventuring party)
     const customCampaign = appModule.addCampaign({
-      id: "campaign-midterms-2026",
-      title: "Midterms 2026: The Swamp Filibuster",
+      id: "campaign-second-party",
+      title: "The Second Party",
       heroes: [
         {
-          "@id": "urn:robos:tabletop:hero:obama-barbarian",
-          "dcterms:title": "Obama",
-          "robos:characterName": "Obama",
+          "@id": "urn:robos:tabletop:hero:sigrid-barbarian",
+          "dcterms:title": "Sigrid",
+          "robos:characterName": "Sigrid",
           "robos:heroClass": "Barbarian",
           "robos:bodyPoints": 8,
           "robos:mindPoints": 2,
@@ -1145,9 +1059,9 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
           "robos:gold": 250
         },
         {
-          "@id": "urn:robos:tabletop:hero:hillary-elf",
-          "dcterms:title": "Hillary",
-          "robos:characterName": "Hillary",
+          "@id": "urn:robos:tabletop:hero:aelwen-elf",
+          "dcterms:title": "Aelwen",
+          "robos:characterName": "Aelwen",
           "robos:heroClass": "Elf",
           "robos:bodyPoints": 6,
           "robos:mindPoints": 4,
@@ -1156,9 +1070,9 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
           "robos:gold": 200
         },
         {
-          "@id": "urn:robos:tabletop:hero:trump-dwarf",
-          "dcterms:title": "Trump",
-          "robos:characterName": "Trump",
+          "@id": "urn:robos:tabletop:hero:borin-dwarf",
+          "dcterms:title": "Borin",
+          "robos:characterName": "Borin",
           "robos:heroClass": "Dwarf",
           "robos:bodyPoints": 7,
           "robos:mindPoints": 3,
@@ -1167,9 +1081,9 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
           "robos:gold": 500
         },
         {
-          "@id": "urn:robos:tabletop:hero:mcconnell-wizard",
-          "dcterms:title": "Senator McConnell",
-          "robos:characterName": "Senator McConnell",
+          "@id": "urn:robos:tabletop:hero:mordane-wizard",
+          "dcterms:title": "Mordane",
+          "robos:characterName": "Mordane",
           "robos:heroClass": "Wizard",
           "robos:bodyPoints": 4,
           "robos:mindPoints": 6,
@@ -1181,8 +1095,8 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
     });
 
     assert.strictEqual(appModule.getCampaigns().length, 2, "Must now have 2 campaigns");
-    assert.strictEqual(appModule.getCampaign().id, "campaign-midterms-2026", "Newly created campaign must be active");
-    assert.strictEqual(customCampaign.heroes[0]["dcterms:title"], "Obama");
+    assert.strictEqual(appModule.getCampaign().id, "campaign-second-party", "Newly created campaign must be active");
+    assert.strictEqual(customCampaign.heroes[0]["dcterms:title"], "Sigrid");
     assert.strictEqual(campaigns[0].heroes[0]["dcterms:title"], "Rogar", "Campaign 1 heroes must remain independent from Campaign 2 heroes");
 
     // Mutate gold in Campaign 2 and verify Campaign 1 hero gold is untouched
@@ -1195,9 +1109,9 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
     assert.strictEqual(appModule.getCampaign().heroes[0]["dcterms:title"], "Rogar");
 
     // Switch to Campaign 2 by ID
-    await appModule.selectCampaign("campaign-midterms-2026");
-    assert.strictEqual(appModule.getCampaign().title, "Midterms 2026: The Swamp Filibuster");
-    assert.strictEqual(appModule.getCampaign().heroes[0]["dcterms:title"], "Obama");
+    await appModule.selectCampaign("campaign-second-party");
+    assert.strictEqual(appModule.getCampaign().title, "The Second Party");
+    assert.strictEqual(appModule.getCampaign().heroes[0]["dcterms:title"], "Sigrid");
 
     // Delete Campaign 2 and verify fallback to Campaign 1
     const deleted = appModule.deleteCampaign(1);
@@ -1566,33 +1480,6 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
     assert.strictEqual(resetSpellsGrid.isCustom, false);
   });
 
-  it("includes Midterm Elections: Battle for the Hill (midterm-election-capitol) in Board Theme / Background selector and map configurations", async () => {
-    const indexHtml = fs.readFileSync(path.join(__dirname, "../renderer/index.html"), "utf8");
-    const kgraph = JSON.parse(fs.readFileSync(KGRAPH_TABLETOP, "utf8"));
-    const { listMapConfigurations, getMapConfiguration } = require(path.join(REPO_ROOT, "packages/robos-gaming"));
-    const appModule = require(path.join(__dirname, "../renderer/app.js"));
-
-    // 1. Verify midterm-election-capitol is in packages/robos-gaming map configurations
-    const configs = listMapConfigurations();
-    assert.ok(configs.some(c => c.id === "midterm-election-capitol"), "listMapConfigurations must include midterm-election-capitol");
-    const midtermCfg = getMapConfiguration("midterm-election-capitol");
-    assert.strictEqual(midtermCfg.id, "midterm-election-capitol");
-    assert.strictEqual(midtermCfg.title, "Midterm Elections: Battle for the Hill");
-    assert.strictEqual(midtermCfg.backgroundImage, "res://assets/boards/midterm_election_capitol.png");
-    assert.deepEqual(midtermCfg.gridDimensions, [26, 19]);
-
-    // 2. Verify KGraph node urn:robos:tabletop:mapconfig:midterm-election-capitol exists
-    const kgraphNode = (kgraph["robos:nodes"] || []).find(n => n["@id"] === "urn:robos:tabletop:mapconfig:midterm-election-capitol");
-    assert.ok(kgraphNode, "KGraph must contain urn:robos:tabletop:mapconfig:midterm-election-capitol");
-    assert.strictEqual(kgraphNode["robos:backgroundImage"], "res://assets/boards/midterm_election_capitol.png");
-
-    // 3. Verify #quest-bg-ref in index.html and switchMapConfiguration in app.js support midterm-election-capitol
-    assert.ok(indexHtml.includes('value="midterm-election-capitol"'), "#quest-bg-ref must include midterm-election-capitol option");
-    await appModule.switchMapConfiguration("midterm-election-capitol", true);
-    assert.strictEqual(appModule.getActiveQuest().mapConfigId, "midterm-election-capitol");
-    await appModule.switchMapConfiguration("heroquest-classic", true);
-  });
-
   it("creates new campaigns with 0 quests by default and immediately autosaves campaign and quest edits to KGraph", async () => {
     const indexHtml = fs.readFileSync(path.join(__dirname, "../renderer/index.html"), "utf8");
     const appModule = require(path.join(__dirname, "../renderer/app.js"));
@@ -1609,49 +1496,49 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
 
     // 2. Clicking '+ New Campaign' (addCampaign() with no quests prop) must create a campaign with 0 quests by default
     const newCamp = appModule.addCampaign({
-      id: "campaign-election-2026",
-      title: "Election 2026"
+      id: "campaign-new-adventure",
+      title: "New Adventure"
     });
-    assert.strictEqual(newCamp.title, "Election 2026");
+    assert.strictEqual(newCamp.title, "New Adventure");
     assert.ok(Array.isArray(newCamp.quests), "newCampaign.quests must be an array");
     assert.strictEqual(newCamp.quests.length, 0, "New campaign must have 0 quests by default");
     assert.strictEqual(appModule.getActiveQuest(), null, "Active quest must be null when new campaign has 0 quests");
 
     // 3. Verify serializeCampaignToKGraphNode and deserializeCampaignFromKGraphNode preserve 0-quest state
     const emptyNode = appModule.serializeCampaignToKGraphNode(newCamp);
-    assert.strictEqual(emptyNode["@id"], "urn:robos:tabletop:campaign:campaign-election-2026");
+    assert.strictEqual(emptyNode["@id"], "urn:robos:tabletop:campaign:campaign-new-adventure");
     assert.ok(emptyNode["@type"].includes("robos:TabletopCampaign"));
     assert.strictEqual(emptyNode["robos:quests"].length, 0, "Serialized KGraph node for new campaign must have 0 quests");
 
     const restoredEmpty = appModule.deserializeCampaignFromKGraphNode(emptyNode);
-    assert.strictEqual(restoredEmpty.id, "campaign-election-2026");
+    assert.strictEqual(restoredEmpty.id, "campaign-new-adventure");
     assert.strictEqual(restoredEmpty.quests.length, 0, "Deserialized campaign must retain 0 quests");
 
-    // 4. Click '+ New Quest' (addQuest() with no args) in 'Election 2026' campaign -> creates 1 quest with non-colliding slug and midterm-election-capitol board
+    // 4. Click '+ New Quest' (addQuest() with no args) in 'New Adventure' campaign -> creates 1 quest with non-colliding slug and the active board
     const addedQuest = appModule.addQuest();
-    assert.strictEqual(newCamp.quests.length, 1, "Election 2026 campaign must have 1 quest after addQuest()");
-    assert.strictEqual(addedQuest.slug, "election-2026-quest-1");
-    assert.strictEqual(addedQuest.title, "Quest 1: Battle for the Hill");
-    assert.strictEqual(addedQuest.mapConfigId, "midterm-election-capitol");
-    assert.strictEqual(appModule.getActiveQuest().slug, "election-2026-quest-1");
+    assert.strictEqual(newCamp.quests.length, 1, "New Adventure campaign must have 1 quest after addQuest()");
+    assert.strictEqual(addedQuest.slug, "new-adventure-quest-1");
+    assert.strictEqual(addedQuest.title, "Quest 1: Custom Dungeon");
+    assert.ok(addedQuest.mapConfigId, "New quest must use a board configuration");
+    assert.strictEqual(appModule.getActiveQuest().slug, "new-adventure-quest-1");
 
     const populatedNode = appModule.serializeCampaignToKGraphNode(newCamp, true);
     assert.strictEqual(populatedNode["robos:quests"].length, 1);
-    assert.strictEqual(populatedNode["robos:quests"][0].slug, "election-2026-quest-1");
-    assert.strictEqual(populatedNode["robos:quests"][0].mapConfigId, "midterm-election-capitol");
+    assert.strictEqual(populatedNode["robos:quests"][0].slug, "new-adventure-quest-1");
+    assert.strictEqual(populatedNode["robos:quests"][0].mapConfigId, addedQuest.mapConfigId);
 
     const saveRes = await appModule.saveCampaignToKGraph(newCamp, false);
     assert.strictEqual(saveRes.success, true, "saveCampaignToKGraph must succeed immediately");
 
     // Clean up test campaign and switch back to HeroQuest campaign 0
-    const idx = appModule.getCampaigns().findIndex(c => c.id === "campaign-election-2026");
+    const idx = appModule.getCampaigns().findIndex(c => c.id === "campaign-new-adventure");
     if (idx !== -1) {
       appModule.deleteCampaign(idx);
     }
     await appModule.selectCampaign(0);
   });
 
-  it("supports Hero Packs ('Base Game', 'Midterms 2026') in Campaign Heroes with AI-generated tokens, portraits, and portrait cards for Obama, Trump, Hillary Clinton, and Bernie Sanders", () => {
+  it("supports Hero Packs ('Base Game' and custom categories) in Campaign Heroes", () => {
     const indexHtml = fs.readFileSync(path.join(__dirname, "../renderer/index.html"), "utf8");
     const appModule = require(path.join(__dirname, "../renderer/app.js"));
 
@@ -1661,34 +1548,9 @@ describe("RobOS Tabletop Studio Editor Test Suite", () => {
     assert.ok(indexHtml.includes('id="hero-category"'), "index.html must include #hero-category selector");
     assert.ok(indexHtml.includes('id="hero-portrait-card-preview"'), "index.html must include #hero-portrait-card-preview card");
 
-    // 2. Verify Base Game & Midterms 2026 Hero Packs via getHeroesByCategory
+    // 2. Verify the Base Game Hero Pack via getHeroesByCategory
     const baseHeroes = appModule.getHeroesByCategory("Base Game");
-    const midtermsHeroes = appModule.getHeroesByCategory("Midterms 2026");
     assert.strictEqual(baseHeroes.length, 4, "Base Game Hero Pack must have 4 heroes");
-    assert.strictEqual(midtermsHeroes.length, 4, "Midterms 2026 Hero Pack must have 4 heroes");
-
-    const obama = midtermsHeroes.find(h => h["@id"] === "urn:robos:tabletop:hero:obama");
-    const trump = midtermsHeroes.find(h => h["@id"] === "urn:robos:tabletop:hero:trump");
-    const hillary = midtermsHeroes.find(h => h["@id"] === "urn:robos:tabletop:hero:hillary-clinton");
-    const bernie = midtermsHeroes.find(h => h["@id"] === "urn:robos:tabletop:hero:bernie-sanders");
-
-    assert.ok(obama && obama["robos:heroClass"] === "Barbarian", "Obama must be Barbarian class in Midterms 2026 Hero Pack");
-    assert.ok(trump && trump["robos:heroClass"] === "Dwarf", "Trump must be Dwarf class in Midterms 2026 Hero Pack");
-    assert.ok(hillary && hillary["robos:heroClass"] === "Elf", "Hillary Clinton must be Elf class in Midterms 2026 Hero Pack");
-    assert.ok(bernie && bernie["robos:heroClass"] === "Wizard", "Bernie Sanders must be Wizard class in Midterms 2026 Hero Pack");
-
-    // 3. Verify AI-generated circular tokens and portrait card illustrations exist on disk for both editor and Godot runtime
-    for (const key of ["obama", "trump", "hillary_clinton", "bernie_sanders"]) {
-      const editorToken = path.join(__dirname, `../assets/tokens/token_${key}.png`);
-      const editorPortrait = path.join(__dirname, `../assets/portraits/card_bg_${key}.png`);
-      const runtimeToken = path.join(REPO_ROOT, `games/tabletop-rpg/assets/tokens/token_${key}.png`);
-      const runtimeHeroCard = path.join(REPO_ROOT, `games/tabletop-rpg/assets/hero_cards/card_bg_${key}.png`);
-
-      assert.ok(fs.existsSync(editorToken) && fs.statSync(editorToken).size > 5000, `Editor token_${key}.png must exist`);
-      assert.ok(fs.existsSync(editorPortrait) && fs.statSync(editorPortrait).size > 5000, `Editor card_bg_${key}.png must exist`);
-      assert.ok(fs.existsSync(runtimeToken) && fs.statSync(runtimeToken).size > 5000, `Runtime token_${key}.png must exist`);
-      assert.ok(fs.existsSync(runtimeHeroCard) && fs.statSync(runtimeHeroCard).size > 5000, `Runtime hero_cards/card_bg_${key}.png must exist`);
-    }
   });
 });
 

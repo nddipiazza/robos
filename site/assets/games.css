@@ -76,5 +76,3 @@ body.game{background:#05060a;color:#f3efe6}
 .game .nav.nav-open .links a[href$="/docs/"]{display:block;color:#a39c8c}
 .game .nav.nav-open .links a:hover{background:rgba(255,255,255,.06);color:#fff}
 /* The hosted game loads after Play is clicked. */
-.browser-game-frame{display:block;width:100%;aspect-ratio:16/9;border:0;background:#08090e;border-radius:12px}
-.browser-game-frame:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}

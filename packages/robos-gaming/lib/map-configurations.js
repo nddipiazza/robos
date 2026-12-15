@@ -198,44 +198,7 @@ const REPO_ROOT = path.resolve(__dirname, '../../..');
 const CARTRIDGES_DIR = path.join(REPO_ROOT, 'games/tabletop-rpg/cartridges');
 const KGRAPH_TABLETOP_PATH = path.join(REPO_ROOT, '.robos/kgraphs/tabletop-game/package.jsonld');
 
-// 4. Midterm Elections 2026: Battle for the Hill (26×19)
-const MIDTERM_ELECTION_CAPITOL_CONFIG = {
-  id: 'midterm-election-capitol',
-  title: 'Midterm Elections: Battle for the Hill',
-  description: '26x19 Capitol Hill dungeon board featuring Legislative Committee Chambers, Rotunda Chamber, Speaker Chambers, and subterranean corridors.',
-  boardSide: 'Custom',
-  theme: 'midterm-election-capitol',
-  category: 'Midterms 2026',
-  gridDimensions: [26, 19],
-  additionalBorderTile: true,
-  backgroundImage: 'res://assets/boards/midterm_election_capitol.png',
-  localImageFile: 'assets/boards/midterm_election_capitol.png',
-  blockmapFile: 'midterm-election-capitol.blockmap.json',
-  calibration: {
-    insetLeft: 0,
-    insetTop: 0,
-    insetRight: 0,
-    insetBottom: 0,
-    cellWidth: 39.0,
-    cellHeight: 39.0,
-    tileSize: 39.0,
-    offsetX: 0,
-    offsetY: 0,
-    additionalBorderTile: true,
-    hasBorder: true
-  },
-  rooms: HEROQUEST_ROOMS,
-  doors: HEROQUEST_STANDARD_DOORS,
-  defaultStartingStair: [-1, 11],
-  outerCorridor: {
-    top: { y: 0, fromX: 0, toX: 25 },
-    bottom: { y: 18, fromX: 0, toX: 25 },
-    left: { x: 0, fromY: 0, toY: 18 },
-    right: { x: 25, fromY: 0, toY: 18 }
-  }
-};
-
-// 5. HeroQuest: First Light Side A Stone Dungeon (26×19)
+// 4. HeroQuest: First Light Side A Stone Dungeon (26×19)
 const FIRST_LIGHT_DUNGEON_CONFIG = {
   id: 'first-light-dungeon',
   title: 'HeroQuest: First Light Side A',
@@ -277,7 +240,6 @@ MAP_CONFIGURATIONS.set(FAN_DUNGEON_28x21_CONFIG.id, FAN_DUNGEON_28x21_CONFIG);
 MAP_CONFIGURATIONS.set(HEROQUEST_CLASSIC_CONFIG.id, HEROQUEST_CLASSIC_CONFIG);
 MAP_CONFIGURATIONS.set(HEROQUEST_FIRST_LIGHT_CONFIG.id, HEROQUEST_FIRST_LIGHT_CONFIG);
 MAP_CONFIGURATIONS.set(FIRST_LIGHT_DUNGEON_CONFIG.id, FIRST_LIGHT_DUNGEON_CONFIG);
-MAP_CONFIGURATIONS.set(MIDTERM_ELECTION_CAPITOL_CONFIG.id, MIDTERM_ELECTION_CAPITOL_CONFIG);
 
 const PRESET_IMMUTABLE_IDS = new Set([
   FAN_DUNGEON_28x21_CONFIG.id,
@@ -409,7 +371,6 @@ module.exports = {
   HEROQUEST_CLASSIC_CONFIG,
   HEROQUEST_FIRST_LIGHT_CONFIG,
   FIRST_LIGHT_DUNGEON_CONFIG,
-  MIDTERM_ELECTION_CAPITOL_CONFIG,
   getMapConfiguration,
   listMapConfigurations,
   registerMapConfiguration

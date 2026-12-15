@@ -56,7 +56,7 @@ const state = {
   subtool: {
     doorSize: 'single', // 'single', 'double-2x1', 'double-1x2', 'double-auto'
     doorType: 'wood-closed', // 'wood-closed', 'wood-open', 'secret'
-    monsterCategory: 'all', // 'all', 'Midterms 2026', 'Base Game'
+    monsterCategory: 'all', // 'all', 'Base Game', or a custom category
     monsterType: 'goblin',
     furnitureType: 'chest',
     furnitureRotated: false, // false: normal, true: 90 deg rotated
@@ -114,7 +114,7 @@ const state = {
 };
 
 // -------------------------------------------------------------
-// Monster Template Defaults (Base Game + Election 2026 / Midterms 2026)
+// Monster Template Defaults (Base Game)
 // -------------------------------------------------------------
 const MONSTER_DEFS = {
   // Base Game (HeroQuest Classic)
@@ -137,18 +137,6 @@ const MONSTER_DEFS = {
   'cassandria-witch-hand': { name: 'Witch Hand of Cassandria', category: 'Base Game', archetype: 'Witch Hand', bp: 4, mp: 5, atk: 4, def: 4, move: 8, isBoss: true, isUndead: false, isCaster: true, color: '#9333ea', icon: '🖐️', spells: ['cloud-of-chaos', 'rust'] },
   boss: { name: 'Dungeon Boss', category: 'Base Game', archetype: 'Orc Warlord', bp: 5, mp: 5, atk: 4, def: 4, move: 8, isBoss: true, isUndead: false, isCaster: true, color: '#e11d48', icon: '👑', spells: ['lightning-bolt', 'firestorm'] },
 
-  // Election 2026 (Midterms 2026) — 8 Standard Monsters & 3 Hydra Bosses
-  'campaign-volunteer': { name: 'Campaign Volunteer', category: 'Midterms 2026', archetype: 'Goblin', replaces: 'Goblin', specialAbility: 'Door Knocker: Move through other monsters', bp: 1, mp: 1, atk: 2, def: 1, move: 10, isBoss: false, isUndead: false, isCaster: false, color: '#16a34a', icon: '📋', spells: [] },
-  'political-operative': { name: 'Political Operative', category: 'Midterms 2026', archetype: 'Orc', replaces: 'Orc', specialAbility: 'Smear Campaign: Force reroll of one successful defend die, once per encounter', bp: 1, mp: 2, atk: 3, def: 2, move: 8, isBoss: false, isUndead: false, isCaster: false, color: '#ca8a04', icon: '🕵️', spells: [] },
-  'career-politician': { name: 'Career Politician', category: 'Midterms 2026', archetype: 'Skeleton', replaces: 'Skeleton', specialAbility: 'Reelection: On death, black shield resurrects with 1 Body Point', bp: 1, mp: 0, atk: 2, def: 2, move: 6, isBoss: false, isUndead: true, isCaster: false, color: '#94a3b8', icon: '🏛️', spells: [] },
-  bureaucrat: { name: 'Bureaucrat', category: 'Midterms 2026', archetype: 'Zombie', replaces: 'Zombie', specialAbility: 'Red Tape: Adjacent heroes roll an extra movement die and use the lowest', bp: 1, mp: 0, atk: 2, def: 3, move: 4, isBoss: false, isUndead: true, isCaster: false, color: '#475569', icon: '📎', spells: [] },
-  lobbyist: { name: 'Lobbyist', category: 'Midterms 2026', archetype: 'Mummy', replaces: 'Mummy', specialAbility: 'Bought Influence: Force reroll of one attacking skull, once per encounter', bp: 2, mp: 0, atk: 3, def: 4, move: 4, isBoss: false, isUndead: true, isCaster: false, color: '#d97706', icon: '💼', spells: [] },
-  'partisan-enforcer': { name: 'Partisan Enforcer', category: 'Midterms 2026', archetype: 'Dread Warrior', replaces: 'Dread Warrior', specialAbility: 'Polarization: +1 attack die when adjacent to another Partisan Enforcer', bp: 3, mp: 3, atk: 4, def: 4, move: 7, isBoss: false, isUndead: false, isCaster: false, color: '#dc2626', icon: '⚔️', spells: [] },
-  'super-pac-demon': { name: 'Super PAC Demon', category: 'Midterms 2026', archetype: 'Gargoyle', replaces: 'Gargoyle', specialAbility: 'Dark Money: Summon one Campaign Volunteer, once per encounter', bp: 3, mp: 4, atk: 4, def: 5, move: 6, isBoss: false, isUndead: false, isCaster: false, color: '#7c3aed', icon: '😈', spells: [] },
-  'spin-doctor': { name: 'Spin Doctor', category: 'Midterms 2026', archetype: 'Dread Sorcerer', replaces: 'Dread Sorcerer', specialAbility: 'Alternative Facts: Cancel one successful attack, once per encounter', bp: 3, mp: 5, atk: 3, def: 4, move: 7, isBoss: false, isUndead: false, isCaster: true, color: '#0284c7', icon: '🌀', spells: ['recount-of-the-damned'] },
-  talarixon: { name: 'Talarixon (Talarico + Paxton · Texas Hydra)', category: 'Midterms 2026', archetype: 'Texas Hydra', replaces: 'Texas Hydra Boss', specialAbility: 'Holy Smite (3 dice ranged) · Indictment Barrage (1–3 loses action) · Divided Authority (lose turn, 2 dice to adjacent) · Political Infighting', bp: 6, mp: 5, atk: 5, def: 5, move: 7, isBoss: true, isUndead: false, isCaster: true, color: '#b91c1c', icon: '🐍', spells: ['recount-of-the-damned'] },
-  'el-rogers': { name: 'El-Rogers (El-Sayed + Rogers · Michigan Hydra)', category: 'Midterms 2026', archetype: 'Michigan Hydra', replaces: 'Michigan Hydra Boss', specialAbility: 'Universal Healing (+2 BP once) · Security Lockdown (seal doors 1 round) · Industrial Collapse (at 3 BP, 3 dice to adjacent & -1 BP) · Political Infighting', bp: 7, mp: 4, atk: 5, def: 6, move: 6, isBoss: true, isUndead: false, isCaster: true, color: '#1d4ed8', icon: '🐲', spells: ['recount-of-the-damned'] },
-  brownsted: { name: 'Brownsted (Brown + Husted · Ohio Hydra)', category: 'Midterms 2026', archetype: 'Ohio Hydra', replaces: 'Ohio Hydra Boss', specialAbility: 'Union Strike (3 dice to adjacent) · Budget Freeze (no potions 1 round) · Bipartisan Gridlock (black shield = lose turn, skull = +1 atk) · Political Infighting', bp: 8, mp: 5, atk: 6, def: 5, move: 5, isBoss: true, isUndead: false, isCaster: true, color: '#9333ea', icon: '🐉', spells: ['recount-of-the-damned'] }
 };
 
 // Furniture dimensions (w, h)
@@ -591,26 +579,9 @@ function resolveMonsterAssetSlug(monsterOrType) {
     raw = monsterOrType;
   } else if (monsterOrType && typeof monsterOrType === 'object') {
     const idAndName = `${monsterOrType.id || ''} ${monsterOrType.name || ''}`.toLowerCase();
-    if (idAndName.includes('katie') || idAndName.includes('zacharia')) return 'katie_zacharia';
-    if (idAndName.includes('mitch') || idAndName.includes('mcconnell')) return 'mitch_mcconnell';
-    if (idAndName.includes('vance') || idAndName.includes('kamala') || idAndName.includes('war-room') || idAndName.includes('war_room')) return 'war_room_boss';
     raw = monsterOrType.type || monsterOrType.monsterType || monsterOrType.slug || monsterOrType.name || '';
   }
   const s = String(raw).toLowerCase().trim().replace(/^urn:robos:tabletop:monster:/, '');
-  if (s.includes('katie') || s.includes('zacharia')) return 'katie_zacharia';
-  if (s.includes('mitch') || s.includes('mcconnell')) return 'mitch_mcconnell';
-  if (s.includes('vance') || s.includes('kamala') || s.includes('war-room') || s.includes('war_room')) return 'war_room_boss';
-  if (s.includes('campaign-volunteer') || s.includes('campaign_volunteer')) return 'campaign_volunteer';
-  if (s.includes('political-operative') || s.includes('political_operative')) return 'political_operative';
-  if (s.includes('career-politician') || s.includes('career_politician')) return 'career_politician';
-  if (s.includes('bureaucrat')) return 'bureaucrat';
-  if (s.includes('lobbyist')) return 'lobbyist';
-  if (s.includes('partisan-enforcer') || s.includes('partisan_enforcer')) return 'partisan_enforcer';
-  if (s.includes('super-pac-demon') || s.includes('super_pac_demon')) return 'super_pac_demon';
-  if (s.includes('spin-doctor') || s.includes('spin_doctor')) return 'spin_doctor';
-  if (s.includes('talarixon')) return 'talarixon';
-  if (s.includes('el-rogers') || s.includes('el_rogers')) return 'el_rogers';
-  if (s.includes('brownsted')) return 'brownsted';
   if (s.includes('dread-warrior') || s.includes('dread_warrior') || s.includes('chaos_warrior') || s.includes('gulthor')) return 'chaos_warrior';
   if (s.includes('abomination') || s.includes('fimir')) return 'fimir';
   if (s.includes('verag') || s.includes('ulag') || s.includes('orc_warlord') || s.includes('orc-warlord')) return 'verag';
@@ -640,7 +611,7 @@ function getMonsterPortraitImage(monsterOrType) {
 
 function formatMonsterOptionLabel(slug, def) {
   if (!def) return slug;
-  const archPrefix = (def.category === 'Midterms 2026' && def.archetype && def.archetype !== def.name)
+  const archPrefix = (def.replaces && def.archetype && def.archetype !== def.name)
     ? ` — ${def.archetype}`
     : '';
   const tags = [];
@@ -661,9 +632,7 @@ function updateMonsterSuboptPreview() {
   const portImg = state.assetCache[`portrait_${assetKey}`];
   const tokSrc = tokImg?.src || '';
   const portSrc = portImg?.src || tokSrc;
-  const catBadge = def.category === 'Midterms 2026'
-    ? `<span style="color:#38bdf8; font-weight:600;">[Election 2026${def.archetype ? ' • ' + escapeHtml(def.archetype) : ''}]</span>`
-    : `<span style="color:#94a3b8;">[${escapeHtml(def.category || 'Base Game')}]</span>`;
+  const catBadge = `<span style="color:#94a3b8;">[${escapeHtml(def.category || 'Base Game')}]</span>`;
   const bossTag = def.isBoss ? ' • <span style="color:#fb7185; font-weight:700;">BOSS</span>' : '';
   const undeadTag = def.isUndead ? ' • Undead' : '';
   const casterTag = def.isCaster ? ' • Caster' : '';
@@ -716,7 +685,6 @@ function populateMonsterSelects(categoryFilter) {
   });
 
   const getCategoryGroupLabel = (cat) => {
-    if (cat === 'Midterms 2026' || cat === 'Election 2026') return '🗳️ Election 2026 (Midterms 2026)';
     if (cat === 'Base Game') return '⚔️ Base Game (HeroQuest)';
     return `📦 ${cat}`;
   };
@@ -770,7 +738,7 @@ function populateMonsterSelects(categoryFilter) {
     for (const [cat, entries] of byCategory.entries()) {
       const groupLabel = escapeHtml(getCategoryGroupLabel(cat));
       const opts = entries.map(({ slug, def }) => {
-        const label = `${def.icon ? def.icon + ' ' : ''}${def.name}${def.category === 'Midterms 2026' && def.archetype ? ' (' + def.archetype + ')' : ''}`;
+        const label = `${def.icon ? def.icon + ' ' : ''}${def.name}${def.replaces && def.archetype ? ' (' + def.archetype + ')' : ''}`;
         return `<option value="${escapeHtml(slug)}">${escapeHtml(label)}</option>`;
       });
       inspParts.push(`<optgroup label="${groupLabel}">${opts.join('')}</optgroup>`);
@@ -959,13 +927,6 @@ async function loadBlockmap(slugOrPath) {
     const dims = state.blockmap.gridDimensions || [26, 19];
     if (dom.infoBlockmapName) dom.infoBlockmapName.textContent = state.blockmap.title || state.blockmap.id || 'Custom Dungeon';
     if (dom.infoGridSize) dom.infoGridSize.textContent = `${dims[0]} × ${dims[1]}`;
-
-    // If this blockmap is the Midterm Election Capitol board (or Election 2026 quest), default monster pack filter to Midterms 2026
-    const bmIdLower = String(state.blockmap.id || slugOrPath || '').toLowerCase();
-    const qSlugLower = String(state.quest.slug || '').toLowerCase();
-    if (bmIdLower.includes('midterm') || bmIdLower.includes('election') || qSlugLower.includes('election') || qSlugLower.includes('midterm')) {
-      populateMonsterSelects('Midterms 2026');
-    }
 
     // Fit view to screen
     fitView();
@@ -1328,238 +1289,9 @@ function buildCartridgePayload() {
           defended: [{ text: 'My arcane barrier deflects your strike!', audio: 'res://assets/audio/heroes/wizard_defended.ogg' }],
           castingMagic: [{ text: 'By fire, air, and tempest, unleash the spell!', audio: 'res://assets/audio/heroes/wizard_casting_magic.ogg' }],
           death: [{ text: 'My arcane flame is extinguished... guard the realm...', audio: 'res://assets/audio/heroes/wizard_death.ogg' }]
-        },
-        obama: {
-          turnStart: [
-            { text: "Uhh... let me be clear... about hope.", audio: "res://assets/audio/heroes/obama_quote_1.ogg" },
-            { text: "Uhh... that is the audacity... of hope.", audio: "res://assets/audio/heroes/obama_quote_2.ogg" },
-            { text: "Uhh... folks... hope always finds a way.", audio: "res://assets/audio/heroes/obama_quote_3.ogg" },
-            { text: "Uhh... yes we can... roll these dice.", audio: "res://assets/audio/heroes/obama_quote_4.ogg" },
-            { text: "Uhh... make no mistake... hope is here.", audio: "res://assets/audio/heroes/obama_quote_5.ogg" },
-            { text: "Uhh... look... we are marching... with hope.", audio: "res://assets/audio/heroes/obama_quote_6.ogg" },
-            { text: "Uhh... change... has come to this dungeon.", audio: "res://assets/audio/heroes/obama_quote_7.ogg" },
-            { text: "Uhh... Michelle and I... believe in hope.", audio: "res://assets/audio/heroes/obama_quote_8.ogg" }
-          ],
-          moving: [
-            { text: "Uhh... stepping forward.", audio: "res://assets/audio/heroes/obama_move_1.ogg" },
-            { text: "Uhh... moving with hope.", audio: "res://assets/audio/heroes/obama_move_2.ogg" },
-            { text: "Uhh... let's keep moving, folks.", audio: "res://assets/audio/heroes/obama_move_3.ogg" },
-            { text: "Uhh... into the corridor.", audio: "res://assets/audio/heroes/obama_move_4.ogg" },
-            { text: "Uhh... one step closer.", audio: "res://assets/audio/heroes/obama_move_5.ogg" },
-            { text: "Uhh... on the move.", audio: "res://assets/audio/heroes/obama_move_6.ogg" }
-          ],
-          attacking: [
-            { text: "Uhh... taste the blade of hope!", audio: "res://assets/audio/heroes/obama_atk_1.ogg" },
-            { text: "Uhh... strike for change!", audio: "res://assets/audio/heroes/obama_atk_2.ogg" },
-            { text: "Uhh... feel the audacity!", audio: "res://assets/audio/heroes/obama_atk_3.ogg" },
-            { text: "Uhh... take that, folks!", audio: "res://assets/audio/heroes/obama_atk_4.ogg" },
-            { text: "Uhh... bipartisan steel!", audio: "res://assets/audio/heroes/obama_atk_5.ogg" },
-            { text: "Uhh... executive action!", audio: "res://assets/audio/heroes/obama_atk_6.ogg" }
-          ],
-          castingMagic: [
-            { text: "Uhh... taste the blade of hope!", audio: "res://assets/audio/heroes/obama_atk_1.ogg" },
-            { text: "Uhh... strike for change!", audio: "res://assets/audio/heroes/obama_atk_2.ogg" },
-            { text: "Uhh... feel the audacity!", audio: "res://assets/audio/heroes/obama_atk_3.ogg" },
-            { text: "Uhh... take that, folks!", audio: "res://assets/audio/heroes/obama_atk_4.ogg" },
-            { text: "Uhh... bipartisan steel!", audio: "res://assets/audio/heroes/obama_atk_5.ogg" },
-            { text: "Uhh... executive action!", audio: "res://assets/audio/heroes/obama_atk_6.ogg" }
-          ],
-          attacked: [
-            { text: "Uhh... watch the suit!", audio: "res://assets/audio/heroes/obama_react_1.ogg" },
-            { text: "Uhh... nice try!", audio: "res://assets/audio/heroes/obama_react_2.ogg" },
-            { text: "Uhh... excuse me!", audio: "res://assets/audio/heroes/obama_react_3.ogg" },
-            { text: "Uhh... hold on now!", audio: "res://assets/audio/heroes/obama_react_4.ogg" },
-            { text: "Uhh... not today!", audio: "res://assets/audio/heroes/obama_react_5.ogg" },
-            { text: "Uhh... folks, ouch!", audio: "res://assets/audio/heroes/obama_react_6.ogg" }
-          ],
-          defended: [
-            { text: "Uhh... watch the suit!", audio: "res://assets/audio/heroes/obama_react_1.ogg" },
-            { text: "Uhh... nice try!", audio: "res://assets/audio/heroes/obama_react_2.ogg" },
-            { text: "Uhh... excuse me!", audio: "res://assets/audio/heroes/obama_react_3.ogg" },
-            { text: "Uhh... hold on now!", audio: "res://assets/audio/heroes/obama_react_4.ogg" },
-            { text: "Uhh... not today!", audio: "res://assets/audio/heroes/obama_react_5.ogg" },
-            { text: "Uhh... folks, ouch!", audio: "res://assets/audio/heroes/obama_react_6.ogg" }
-          ],
-          death: [
-            { text: "Uhh... let me be clear... even in defeat... hope... never dies.", audio: "res://assets/audio/heroes/obama_death_1.ogg" },
-            { text: "Uhh... folks... carry on... the audacity... of hope... without me.", audio: "res://assets/audio/heroes/obama_death_2.ogg" },
-            { text: "Uhh... tell Michelle... I fought... for change... until the last roll.", audio: "res://assets/audio/heroes/obama_death_3.ogg" }
-          ]
-        },
-        trump: {
-          turnStart: [
-            { text: "They're eating the dogs!", audio: "res://assets/audio/heroes/trump_quote_1.ogg" },
-            { text: "Having built a perfect company!", audio: "res://assets/audio/heroes/trump_quote_2.ogg" },
-            { text: "I do like my garbage truck!", audio: "res://assets/audio/heroes/trump_quote_3.ogg" },
-            { text: "I took two cognitive tests — I aced them!", audio: "res://assets/audio/heroes/trump_quote_4.ogg" },
-            { text: "Two regular club championships!", audio: "res://assets/audio/heroes/trump_quote_5.ogg" },
-            { text: "She did things that nobody would ever think of!", audio: "res://assets/audio/heroes/trump_quote_6.ogg" },
-            { text: "I'm not just MAGA — I'm Dark MAGA!", audio: "res://assets/audio/heroes/trump_quote_7.ogg" },
-            { text: "We need Greenland for national security!", audio: "res://assets/audio/heroes/trump_quote_8.ogg" }
-          ],
-          moving: [
-            { text: "And I do it! He doesn't do it!", audio: "res://assets/audio/heroes/trump_move_1.ogg" },
-            { text: "Hey, this is it!", audio: "res://assets/audio/heroes/trump_move_2.ogg" },
-            { text: "What do you think?", audio: "res://assets/audio/heroes/trump_move_3.ogg" },
-            { text: "To the Gulf of America!", audio: "res://assets/audio/heroes/trump_move_4.ogg" },
-            { text: "I'd like to see him take one!", audio: "res://assets/audio/heroes/trump_move_5.ogg" },
-            { text: "Would you look at what's happening?", audio: "res://assets/audio/heroes/trump_move_6.ogg" }
-          ],
-          attacking: [
-            { text: "He can't hit a ball 50 yards!", audio: "res://assets/audio/heroes/trump_atk_1.ogg" },
-            { text: "I know how you swing!", audio: "res://assets/audio/heroes/trump_atk_2.ogg" },
-            { text: "You will not take this man down!", audio: "res://assets/audio/heroes/trump_atk_3.ogg" },
-            { text: "Sleepy Crooked Joe Biden!", audio: "res://assets/audio/heroes/trump_atk_4.ogg" },
-            { text: "He challenged me to a golf match!", audio: "res://assets/audio/heroes/trump_atk_5.ogg" },
-            { text: "That's for the free world!", audio: "res://assets/audio/heroes/trump_atk_6.ogg" }
-          ],
-          castingMagic: [
-            { text: "He can't hit a ball 50 yards!", audio: "res://assets/audio/heroes/trump_atk_1.ogg" },
-            { text: "I know how you swing!", audio: "res://assets/audio/heroes/trump_atk_2.ogg" },
-            { text: "You will not take this man down!", audio: "res://assets/audio/heroes/trump_atk_3.ogg" },
-            { text: "Sleepy Crooked Joe Biden!", audio: "res://assets/audio/heroes/trump_atk_4.ogg" },
-            { text: "He challenged me to a golf match!", audio: "res://assets/audio/heroes/trump_atk_5.ogg" },
-            { text: "That's for the free world!", audio: "res://assets/audio/heroes/trump_atk_6.ogg" }
-          ],
-          attacked: [
-            { text: "Oh, no, no, no!", audio: "res://assets/audio/heroes/trump_react_1.ogg" },
-            { text: "No way!", audio: "res://assets/audio/heroes/trump_react_2.ogg" },
-            { text: "It's a disgrace!", audio: "res://assets/audio/heroes/trump_react_3.ogg" },
-            { text: "He took none!", audio: "res://assets/audio/heroes/trump_react_4.ogg" },
-            { text: "Thank you!", audio: "res://assets/audio/heroes/trump_react_5.ogg" },
-            { text: "This is a persecution!", audio: "res://assets/audio/heroes/trump_react_6.ogg" }
-          ],
-          defended: [
-            { text: "Oh, no, no, no!", audio: "res://assets/audio/heroes/trump_react_1.ogg" },
-            { text: "No way!", audio: "res://assets/audio/heroes/trump_react_2.ogg" },
-            { text: "It's a disgrace!", audio: "res://assets/audio/heroes/trump_react_3.ogg" },
-            { text: "He took none!", audio: "res://assets/audio/heroes/trump_react_4.ogg" },
-            { text: "Thank you!", audio: "res://assets/audio/heroes/trump_react_5.ogg" },
-            { text: "This is a persecution!", audio: "res://assets/audio/heroes/trump_react_6.ogg" }
-          ],
-          death: [
-            { text: "This was never supposed to happen in America!", audio: "res://assets/audio/heroes/trump_death_1.ogg" },
-            { text: "We'll be appealing this decision!", audio: "res://assets/audio/heroes/trump_death_2.ogg" },
-            { text: "And this is what's happening in our country, and it's a shame!", audio: "res://assets/audio/heroes/trump_death_3.ogg" }
-          ]
-        },
-        'hillary-clinton': {
-          turnStart: [
-            { text: "But I cast it with conviction!", audio: "res://assets/audio/heroes/hillary_quote_1.ogg" },
-            { text: "We came, we saw, he died!", audio: "res://assets/audio/heroes/hillary_quote_2.ogg" },
-            { text: "What difference, at this point, does it make?!", audio: "res://assets/audio/heroes/hillary_quote_3.ogg" },
-            { text: "I'm always proud of Walmart and what we do!", audio: "res://assets/audio/heroes/hillary_quote_4.ogg" },
-            { text: "If you've got a business, you didn't build that!", audio: "res://assets/audio/heroes/hillary_quote_5.ogg" },
-            { text: "I've now been in 57 states!", audio: "res://assets/audio/heroes/hillary_quote_6.ogg" },
-            { text: "Not only dead broke, but in debt!", audio: "res://assets/audio/heroes/hillary_quote_7.ogg" },
-            { text: "No conscience, no empathy!", audio: "res://assets/audio/heroes/hillary_quote_8.ogg" }
-          ],
-          moving: [
-            { text: "I think one left to go!", audio: "res://assets/audio/heroes/hillary_move_1.ogg" },
-            { text: "One left to go!", audio: "res://assets/audio/heroes/hillary_move_2.ogg" },
-            { text: "I'm sure it is!", audio: "res://assets/audio/heroes/hillary_move_3.ogg" },
-            { text: "There's more work to be done!", audio: "res://assets/audio/heroes/hillary_move_4.ogg" },
-            { text: "Okay, back to the issues!", audio: "res://assets/audio/heroes/hillary_move_5.ogg" },
-            { text: "Somebody else made that happen!", audio: "res://assets/audio/heroes/hillary_move_6.ogg" }
-          ],
-          attacking: [
-            { text: "We will attack Iran!", audio: "res://assets/audio/heroes/hillary_atk_1.ogg" },
-            { text: "First we have to bring them to heel!", audio: "res://assets/audio/heroes/hillary_atk_2.ogg" },
-            { text: "Against Syria and Russia!", audio: "res://assets/audio/heroes/hillary_atk_3.ogg" },
-            { text: "We came, we saw, he died!", audio: "res://assets/audio/heroes/hillary_atk_4.ogg" },
-            { text: "I cast it with conviction!", audio: "res://assets/audio/heroes/hillary_atk_5.ogg" },
-            { text: "Okay, we'll try that, super predator!", audio: "res://assets/audio/heroes/hillary_atk_6.ogg" }
-          ],
-          castingMagic: [
-            { text: "We will attack Iran!", audio: "res://assets/audio/heroes/hillary_atk_1.ogg" },
-            { text: "First we have to bring them to heel!", audio: "res://assets/audio/heroes/hillary_atk_2.ogg" },
-            { text: "Against Syria and Russia!", audio: "res://assets/audio/heroes/hillary_atk_3.ogg" },
-            { text: "We came, we saw, he died!", audio: "res://assets/audio/heroes/hillary_atk_4.ogg" },
-            { text: "I cast it with conviction!", audio: "res://assets/audio/heroes/hillary_atk_5.ogg" },
-            { text: "Okay, we'll try that, super predator!", audio: "res://assets/audio/heroes/hillary_atk_6.ogg" }
-          ],
-          attacked: [
-            { text: "Ha ha ha!", audio: "res://assets/audio/heroes/hillary_react_1.ogg" },
-            { text: "What, like with a cloth?!", audio: "res://assets/audio/heroes/hillary_react_2.ogg" },
-            { text: "Well, I don't know!", audio: "res://assets/audio/heroes/hillary_react_3.ogg" },
-            { text: "No personal!", audio: "res://assets/audio/heroes/hillary_react_4.ogg" },
-            { text: "What difference?!", audio: "res://assets/audio/heroes/hillary_react_5.ogg" },
-            { text: "Thank you very much!", audio: "res://assets/audio/heroes/hillary_react_6.ogg" }
-          ],
-          defended: [
-            { text: "Ha ha ha!", audio: "res://assets/audio/heroes/hillary_react_1.ogg" },
-            { text: "What, like with a cloth?!", audio: "res://assets/audio/heroes/hillary_react_2.ogg" },
-            { text: "Well, I don't know!", audio: "res://assets/audio/heroes/hillary_react_3.ogg" },
-            { text: "No personal!", audio: "res://assets/audio/heroes/hillary_react_4.ogg" },
-            { text: "What difference?!", audio: "res://assets/audio/heroes/hillary_react_5.ogg" },
-            { text: "Thank you very much!", audio: "res://assets/audio/heroes/hillary_react_6.ogg" }
-          ],
-          death: [
-            { text: "Not only dead broke, but in debt! We had no money when we got there and we struggled!", audio: "res://assets/audio/heroes/hillary_death_1.ogg" },
-            { text: "What difference, at this point, does it make?!", audio: "res://assets/audio/heroes/hillary_death_2.ogg" },
-            { text: "We came, we saw, he died!", audio: "res://assets/audio/heroes/hillary_death_3.ogg" }
-          ]
-        },
-        'bernie-sanders': {
-          turnStart: [
-            { text: "They're starving to death right now!", audio: "res://assets/audio/heroes/bernie_quote_1.ogg" },
-            { text: "You have to be a wealthy person to send your kid to college!", audio: "res://assets/audio/heroes/bernie_quote_2.ogg" },
-            { text: "They've had socialist governments for decades!", audio: "res://assets/audio/heroes/bernie_quote_3.ogg" },
-            { text: "Mr. Speaker, I've got a problem!", audio: "res://assets/audio/heroes/bernie_quote_4.ogg" },
-            { text: "Two million people sleeping out on the streets!", audio: "res://assets/audio/heroes/bernie_quote_5.ogg" },
-            { text: "Let's not keep putting poor people into jail!", audio: "res://assets/audio/heroes/bernie_quote_6.ogg" },
-            { text: "The rich get richer, the poor get poorer!", audio: "res://assets/audio/heroes/bernie_quote_7.ogg" },
-            { text: "Let's talk about welfare for the rich and the powerful!", audio: "res://assets/audio/heroes/bernie_quote_8.ogg" }
-          ],
-          moving: [
-            { text: "From 46 states in America!", audio: "res://assets/audio/heroes/bernie_move_1.ogg" },
-            { text: "What we are saying very loud and clear!", audio: "res://assets/audio/heroes/bernie_move_2.ogg" },
-            { text: "80 or 90% of the people voting!", audio: "res://assets/audio/heroes/bernie_move_3.ogg" },
-            { text: "Getting tough on crime!", audio: "res://assets/audio/heroes/bernie_move_4.ogg" },
-            { text: "Jobs for the jobless!", audio: "res://assets/audio/heroes/bernie_move_5.ogg" },
-            { text: "Who is gaining that income?!", audio: "res://assets/audio/heroes/bernie_move_6.ogg" }
-          ],
-          attacking: [
-            { text: "I will be damned if I will vote for that!", audio: "res://assets/audio/heroes/bernie_atk_1.ogg" },
-            { text: "Let's deal with the causes of crime!", audio: "res://assets/audio/heroes/bernie_atk_2.ogg" },
-            { text: "They buy and sell politicians!", audio: "res://assets/audio/heroes/bernie_atk_3.ogg" },
-            { text: "Evolving into an oligarchy!", audio: "res://assets/audio/heroes/bernie_atk_4.ogg" },
-            { text: "Huge tax breaks to the wealthy!", audio: "res://assets/audio/heroes/bernie_atk_5.ogg" },
-            { text: "Ronald Reagan and his billionaire friends!", audio: "res://assets/audio/heroes/bernie_atk_6.ogg" }
-          ],
-          castingMagic: [
-            { text: "I will be damned if I will vote for that!", audio: "res://assets/audio/heroes/bernie_atk_1.ogg" },
-            { text: "Let's deal with the causes of crime!", audio: "res://assets/audio/heroes/bernie_atk_2.ogg" },
-            { text: "They buy and sell politicians!", audio: "res://assets/audio/heroes/bernie_atk_3.ogg" },
-            { text: "Evolving into an oligarchy!", audio: "res://assets/audio/heroes/bernie_atk_4.ogg" },
-            { text: "Huge tax breaks to the wealthy!", audio: "res://assets/audio/heroes/bernie_atk_5.ogg" },
-            { text: "Ronald Reagan and his billionaire friends!", audio: "res://assets/audio/heroes/bernie_atk_6.ogg" }
-          ],
-          attacked: [
-            { text: "Mr. Speaker, I've got a problem!", audio: "res://assets/audio/heroes/bernie_react_1.ogg" },
-            { text: "Grows wider!", audio: "res://assets/audio/heroes/bernie_react_2.ogg" },
-            { text: "Who are hungry!", audio: "res://assets/audio/heroes/bernie_react_3.ogg" },
-            { text: "Politicians!", audio: "res://assets/audio/heroes/bernie_react_4.ogg" },
-            { text: "I will be damned!", audio: "res://assets/audio/heroes/bernie_react_5.ogg" },
-            { text: "Out on the street!", audio: "res://assets/audio/heroes/bernie_react_6.ogg" }
-          ],
-          defended: [
-            { text: "Mr. Speaker, I've got a problem!", audio: "res://assets/audio/heroes/bernie_react_1.ogg" },
-            { text: "Grows wider!", audio: "res://assets/audio/heroes/bernie_react_2.ogg" },
-            { text: "Who are hungry!", audio: "res://assets/audio/heroes/bernie_react_3.ogg" },
-            { text: "Politicians!", audio: "res://assets/audio/heroes/bernie_react_4.ogg" },
-            { text: "I will be damned!", audio: "res://assets/audio/heroes/bernie_react_5.ogg" },
-            { text: "Out on the street!", audio: "res://assets/audio/heroes/bernie_react_6.ogg" }
-          ],
-          death: [
-            { text: "Let us give hope to people in America today who have lost hope!", audio: "res://assets/audio/heroes/bernie_death_1.ogg" },
-            { text: "They're starving to death right now!", audio: "res://assets/audio/heroes/bernie_death_2.ogg" },
-            { text: "The rich get richer, the poor get poorer, and ordinary Americans are shut out of the political system!", audio: "res://assets/audio/heroes/bernie_death_3.ogg" }
-          ]
         }
       };
       const startPos = q.startingStair || [0, 1];
-      const isElection = String(q.slug || '').includes('election') || String(q.campaign || '').includes('Midterm') || String(q.campaign || '').includes('Election');
       if (q.heroes && typeof q.heroes === 'object' && Object.keys(q.heroes).length > 0) {
         const preserved = JSON.parse(JSON.stringify(q.heroes));
         for (const hKey of Object.keys(preserved)) {
@@ -1568,16 +1300,10 @@ function buildCartridgePayload() {
             if (!Array.isArray(h.position)) h.position = startPos;
             const combined = `${hKey} ${h.id || ''} ${h.slug || ''} ${h.name || ''} ${h.characterName || ''}`.toLowerCase();
             let lookupKey = String(h.id || h.slug || hKey).toLowerCase();
-            if (combined.includes('obama') || (isElection && lookupKey === 'barbarian')) lookupKey = 'obama';
-            else if (combined.includes('trump') || (isElection && lookupKey === 'dwarf')) lookupKey = 'trump';
-            else if (combined.includes('hillary') || combined.includes('clinton') || (isElection && lookupKey === 'elf')) lookupKey = 'hillary-clinton';
-            else if (combined.includes('bernie') || combined.includes('sanders') || (isElection && lookupKey === 'wizard')) lookupKey = 'bernie-sanders';
             const fallbackAl = DEFAULT_HERO_AUDIO_LINES[lookupKey] || DEFAULT_HERO_AUDIO_LINES[String(h.heroClass || 'barbarian').toLowerCase()] || DEFAULT_HERO_AUDIO_LINES.barbarian;
             const existingAl = h.audioLines || h['robos:audioLines'];
             const firstAud = existingAl?.turnStart?.[0]?.audio || '';
-            const isElectionHero = ['obama', 'trump', 'hillary-clinton', 'bernie-sanders'].includes(lookupKey);
-            const hasClassicVoice = /\/(barbarian|dwarf|elf|wizard)_/.test(firstAud);
-            if (!existingAl || (isElectionHero && hasClassicVoice)) {
+            if (!existingAl) {
               h.audioLines = fallbackAl;
               h['robos:audioLines'] = fallbackAl;
             } else {
@@ -1587,46 +1313,6 @@ function buildCartridgePayload() {
           }
         }
         return preserved;
-      }
-      if (isElection) {
-        return {
-          obama: {
-            id: 'obama', slug: 'obama', name: 'Barack Obama', heroClass: 'Barbarian',
-            bodyPoints: 8, mindPoints: 2, attackDice: 3, defendDice: 2, gold: 120,
-            tokenAsset: 'assets/tokens/token_obama.png',
-            portraitAsset: 'assets/hero_cards/card_bg_obama.png',
-            audioLines: DEFAULT_HERO_AUDIO_LINES.obama,
-            'robos:audioLines': DEFAULT_HERO_AUDIO_LINES.obama,
-            position: startPos
-          },
-          trump: {
-            id: 'trump', slug: 'trump', name: 'Donald Trump', heroClass: 'Dwarf',
-            bodyPoints: 7, mindPoints: 3, attackDice: 2, defendDice: 2, gold: 250,
-            tokenAsset: 'assets/tokens/token_trump.png',
-            portraitAsset: 'assets/hero_cards/card_bg_trump.png',
-            audioLines: DEFAULT_HERO_AUDIO_LINES.trump,
-            'robos:audioLines': DEFAULT_HERO_AUDIO_LINES.trump,
-            position: startPos
-          },
-          'hillary-clinton': {
-            id: 'hillary-clinton', slug: 'hillary-clinton', name: 'Hillary Clinton', heroClass: 'Elf',
-            bodyPoints: 6, mindPoints: 4, attackDice: 2, defendDice: 2, gold: 150,
-            tokenAsset: 'assets/tokens/token_hillary_clinton.png',
-            portraitAsset: 'assets/hero_cards/card_bg_hillary_clinton.png',
-            audioLines: DEFAULT_HERO_AUDIO_LINES['hillary-clinton'],
-            'robos:audioLines': DEFAULT_HERO_AUDIO_LINES['hillary-clinton'],
-            position: startPos
-          },
-          'bernie-sanders': {
-            id: 'bernie-sanders', slug: 'bernie-sanders', name: 'Bernie Sanders', heroClass: 'Wizard',
-            bodyPoints: 4, mindPoints: 6, attackDice: 1, defendDice: 2, gold: 99,
-            tokenAsset: 'assets/tokens/token_bernie_sanders.png',
-            portraitAsset: 'assets/hero_cards/card_bg_bernie_sanders.png',
-            audioLines: DEFAULT_HERO_AUDIO_LINES['bernie-sanders'],
-            'robos:audioLines': DEFAULT_HERO_AUDIO_LINES['bernie-sanders'],
-            position: startPos
-          }
-        };
       }
       return {
         barbarian: {
@@ -1665,7 +1351,7 @@ function buildCartridgePayload() {
         id: q.slug,
         title: q.title,
         mapConfigurationId: bm.id || 'custom-blockmap',
-        introMovie: q.introMovie || ((/election-2026|midterm/i.test(String(q.slug || '')) || /midterm/i.test(String(bm.id || ''))) ? 'res://assets/movies/election_2026_intro_movie.ogv' : undefined),
+        introMovie: q.introMovie || undefined,
         width: dims[0],
         height: dims[1],
         additionalBorderTile: Boolean(state.hasAdditionalBorder),
@@ -1774,18 +1460,11 @@ function buildCartridgePayload() {
     },
     quests: [
       (() => {
-        const isMidterm = /election-2026|midterm/i.test(String(q.slug || '')) || /midterm/i.test(String(bm.id || ''));
         const bossMonsters = (q.monsters || []).filter(m => m.isBoss);
         const bossNames = Array.from(new Set(bossMonsters.map(m => m.name).filter(Boolean)));
         let primaryGoals = Array.isArray(q.primaryGoals) && q.primaryGoals.length > 0 ? [...q.primaryGoals] : [];
         if (primaryGoals.length === 0) {
-          if (isMidterm) {
-            primaryGoals = [
-              'Slay Talarixon (The Texas Hydra: Ken Paxton & James Talarico) in the Oval Office.',
-              'Slay El-Rogers (The Michigan Hydra: Abdul El-Sayed & Mike Rogers) in the Senate Chamber.',
-              'Slay Brownsted (The Ohio Hydra: Sherrod Brown & Jon Husted) in the House Chamber.'
-            ];
-          } else if (bossNames.length > 0) {
+          if (bossNames.length > 0) {
             primaryGoals = [
               `Locate and defeat ${bossNames.join(', ')}.`,
               'Explore the dungeon chambers and search for hidden treasures.',
@@ -1798,11 +1477,11 @@ function buildCartridgePayload() {
         return {
           id: q.slug,
           slug: q.slug,
-          campaign: q.campaign || (isMidterm ? 'Election 2026: Battle for the Hill' : 'HeroQuest'),
+          campaign: q.campaign || 'HeroQuest',
           title: q.title,
-          introMovie: q.introMovie || (isMidterm ? 'res://assets/movies/election_2026_intro_movie.ogv' : undefined),
+          introMovie: q.introMovie || undefined,
           briefing: q.briefing,
-          goldReward: Number(q.goldReward) || (isMidterm ? 150 : 100),
+          goldReward: Number(q.goldReward) || 100,
           completed: false,
           mapConfigId: bm.id || 'custom-blockmap',
           startingPosition: q.startingStair || [0, 1],
@@ -3348,11 +3027,7 @@ function preloadAssets() {
 
   const monsterAssetKeys = [
     'goblin', 'orc', 'skeleton', 'zombie', 'mummy', 'chaos_warrior', 'fimir', 'gargoyle',
-    'verag', 'orc_shaman', 'chaos_sorcerer', 'witch_lord', 'dragon', 'doomguard', 'witch_hand',
-    'campaign_volunteer', 'political_operative', 'career_politician', 'bureaucrat',
-    'lobbyist', 'partisan_enforcer', 'super_pac_demon', 'spin_doctor',
-    'talarixon', 'el_rogers', 'brownsted',
-    'katie_zacharia', 'mitch_mcconnell', 'war_room_boss'
+    'verag', 'orc_shaman', 'chaos_sorcerer', 'witch_lord', 'dragon', 'doomguard', 'witch_hand'
   ];
 
   const assetsToLoad = [
@@ -7533,18 +7208,6 @@ function interpretVoiceQuestCommands(spokenText, blockmap, quest, currentContext
   };
 
   const MONSTERS = [
-    // Election 2026 / Midterms 2026 Enemies (8 Monsters & 3 Hydra Bosses)
-    { type: 'campaign-volunteer', keys: ['campaign volunteers', 'campaign volunteer', 'volunteers', 'volunteer'] },
-    { type: 'political-operative', keys: ['political operatives', 'political operative', 'operatives', 'operative'] },
-    { type: 'career-politician', keys: ['career politicians', 'career politician', 'politicians', 'politician'] },
-    { type: 'bureaucrat', keys: ['bureaucrats', 'bureaucrat'] },
-    { type: 'lobbyist', keys: ['lobbyists', 'lobbyist'] },
-    { type: 'partisan-enforcer', keys: ['partisan enforcers', 'partisan enforcer', 'enforcers', 'enforcer'] },
-    { type: 'super-pac-demon', keys: ['super pac demons', 'super pac demon', 'super-pac demons', 'super-pac demon'] },
-    { type: 'spin-doctor', keys: ['spin doctors', 'spin doctor'] },
-    { type: 'talarixon', keys: ['talarixons', 'talarixon', 'texas hydra', 'talarico paxton'] },
-    { type: 'el-rogers', keys: ['el-rogers', 'el rogers', 'michigan hydra', 'el-sayed rogers'] },
-    { type: 'brownsted', keys: ['brownsteds', 'brownsted', 'ohio hydra', 'brown husted'] },
     // Base Game Enemies
     { type: 'chaos_sorcerer', keys: ['chaos sorcerers', 'chaos sorcerer', 'dread sorcerers', 'dread sorcerer'] },
     { type: 'orc_shaman', keys: ['orc shamans', 'orc shaman'] },

@@ -1,14 +1,15 @@
 # Storefront media
 
 These looping GIFs show actual gameplay, rather than generated animation or a
-slideshow. They are shared by the four published itch.io storefronts.
+slideshow. They are shared by the published itch.io storefronts. The Tabletop RPG
+background is the Custom Dungeon boss skirmish from its proof-of-viability run;
+it has no gameplay GIF yet.
 
 | Game | Capture source | GIF |
 | --- | --- | --- |
 | Quest: Warrior Dragon | Windows v0.0.9 export, demo controller walking the overworld; 20–28 seconds of a Godot movie capture | 768px wide, 40 frames, 24-second loop |
 | Realm of Heroes | Windows v0.0.9 export, VillageSquare fixture and real `user_input/move_to` commands; viewport screenshots sampled during movement | 960px wide, 50 frames, 30-second loop |
 | Starfall Command | `../rts/frontier-hunters-live.mp4`, 28–37 seconds | 1920px wide, 72 frames, 27.03-second loop |
-| RobOS Tabletop RPG | `../proof-of-viability-election-2026/election-2026-playthrough.webm`, 8–16 seconds | 960px wide, 48 frames, 24-second loop |
 
 Playback is one-third of the original capture speed, giving viewers more time
 to follow the action. Only GIF frame delays changed; every frame, palette,

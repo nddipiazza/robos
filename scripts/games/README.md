@@ -35,23 +35,16 @@ Existing itch.io projects can also be updated with
 `butler push <game.zip> nddipiazza/<slug>:windows --userversion <VERSION>`.
 See https://itch.io/docs/butler/pushing.html for authentication and channel names.
 
-## Midterms 2026
+## Standalone campaign editions
 
-`midterms-2026` is a standalone edition of the existing
-`election-2026-quest-1` cartridge and its modeled KGraph map
-`urn:robos:tabletop:map:election-2026-quest-1`. It uses the Tabletop engine without
-duplicating the game source. Staging sets the product title and default
-cartridge, retains that cartridge's movies and excludes other campaigns.
-The original Tabletop project retains its default campaign and cartridge list.
-
-The `Midterms 2026 standalone and browser game` workflow builds Windows,
-Linux, universal macOS and Web packages into a separate immutable release,
-`midterms-2026-v<VERSION>`. Set `GAME_RELEASE_PREFIX=midterms-2026-v` when
-running `build-all.cjs` or `publish.cjs` locally. Native startup checks verify
-that the packaged game loads the election campaign with no command-line flags.
-An optional `version` in the game's metadata pins this product independently
-of the app suite's `VERSION`, preserving immutable game downloads as the suite
-changes. All games within one release group must use the same version.
+A game entry in `site/_data/games.json` may set `cartridge` to stage the Tabletop
+engine as a standalone edition of one campaign: staging sets the product title
+and default cartridge, retains that cartridge's movies and excludes other
+campaigns. `release_prefix` puts it in its own immutable release group (set
+`GAME_RELEASE_PREFIX` when running `build-all.cjs` or `publish.cjs` locally),
+and `web: true` adds a Web package. An optional `version` pins a product
+independently of the app suite's `VERSION`. All games within one release group
+must use the same version. No standalone edition is currently published.
 
 The Web ZIP has `index.html` at its root and uses Godot's single-threaded
 Compatibility renderer. Native TCP telemetry is disabled on Web. It runs
@@ -66,8 +59,7 @@ URL; the raw `html-classic.itch.zone` asset URL rejects external hotlinks.
 
 Verification: open the exported HTML through an HTTP server, commence the quest,
 complete spell selection, roll movement dice and move a hero. Check browser
-errors, and check the final itch.io player after publishing. The campaign's
-existing full AI playthrough and report remain linked from its own game page.
+errors, and check the final itch.io player after publishing.
 
 Cutscenes use the bundled 720p Ogg Theora movies on desktop and Web. Only a real
 headless display skips playback; exported-template status is not a headless

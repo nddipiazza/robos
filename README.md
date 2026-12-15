@@ -263,7 +263,7 @@ Workflows are in `.github/workflows/`:
 | `kgraph-aggregate.yml` | Checks the aggregate graph file matches the graph packages |
 | `household.yml` | Household app and tax engine tests |
 | `pages.yml` | Builds and publishes rowbose.com |
-| `game-release.yml`, `midterms-release.yml` | Standalone game downloads |
+| `game-release.yml` | Standalone game downloads |
 | `appliance-release.yml` | Manual: adds the optional VM images to an existing release |
 
 ---

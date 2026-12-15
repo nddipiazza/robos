@@ -55,10 +55,6 @@ const ALL_MONSTER_ASSET_KEYS = [
   "goblin", "orc", "fimir", "skeleton", "zombie", "mummy",
   "chaos_warrior", "gargoyle", "verag", "chaos_sorcerer",
   "witch_lord", "orc_shaman", "dragon", "doomguard", "witch_hand",
-  "campaign_volunteer", "political_operative", "career_politician",
-  "bureaucrat", "lobbyist", "partisan_enforcer", "super_pac_demon",
-  "spin_doctor", "talarixon", "el_rogers", "brownsted",
-  "katie_zacharia", "mitch_mcconnell", "war_room_boss",
   "barbarian", "dwarf", "elf", "wizard"
 ];
 
@@ -97,20 +93,6 @@ function resolveMonsterAssetKey(monsterOrIdOrName) {
     ].filter(Boolean).join(" ");
   }
   const s = String(raw || "").toLowerCase();
-  if (s.includes("talarixon") || s.includes("talarico") || s.includes("texas hydra")) return "talarixon";
-  if (s.includes("el-rogers") || s.includes("el_rogers") || s.includes("el-sayed") || s.includes("michigan hydra")) return "el_rogers";
-  if (s.includes("brownsted") || s.includes("husted") || s.includes("ohio hydra")) return "brownsted";
-  if (s.includes("campaign-volunteer") || s.includes("campaign_volunteer") || s.includes("campaign volunteer")) return "campaign_volunteer";
-  if (s.includes("political-operative") || s.includes("political_operative") || s.includes("political operative")) return "political_operative";
-  if (s.includes("career-politician") || s.includes("career_politician") || s.includes("career politician")) return "career_politician";
-  if (s.includes("bureaucrat")) return "bureaucrat";
-  if (s.includes("lobbyist")) return "lobbyist";
-  if (s.includes("partisan-enforcer") || s.includes("partisan_enforcer") || s.includes("partisan enforcer")) return "partisan_enforcer";
-  if (s.includes("super-pac-demon") || s.includes("super_pac_demon") || s.includes("super pac demon")) return "super_pac_demon";
-  if (s.includes("spin-doctor") || s.includes("spin_doctor") || s.includes("spin doctor")) return "spin_doctor";
-  if (s.includes("katie") || s.includes("zacharia")) return "katie_zacharia";
-  if (s.includes("mitch") || s.includes("mcconnell")) return "mitch_mcconnell";
-  if (s.includes("vance") || s.includes("kamala") || s.includes("war_room")) return "war_room_boss";
   if (s.includes("doomguard")) return "doomguard";
   if (s.includes("witch-hand") || s.includes("witch_hand") || s.includes("witch hand")) return "witch_hand";
   if (s.includes("witch-lord") || s.includes("witch_lord") || s.includes("witch lord")) return "witch_lord";
@@ -167,10 +149,6 @@ function resolveHeroAssetKey(heroOrClass) {
     ].filter(Boolean).join(" ");
   }
   const s = String(raw || "").toLowerCase();
-  if (s.includes("obama")) return "obama";
-  if (s.includes("trump")) return "trump";
-  if (s.includes("hillary") || s.includes("clinton")) return "hillary_clinton";
-  if (s.includes("bernie") || s.includes("sanders")) return "bernie_sanders";
   if (s.includes("dwarf") || s.includes("dorgan")) return "dwarf";
   if (s.includes("elf") || s.includes("ladril")) return "elf";
   if (s.includes("wizard") || s.includes("telor") || s.includes("mage")) return "wizard";
@@ -204,18 +182,18 @@ function getClassAssetUrls(cls) {
 function getSpellIconUrl(spell) {
   const s = String((spell && (spell.slug || spell.name || spell.id)) || spell || "").toLowerCase();
   const elem = String((spell && spell.element) || "").toLowerCase();
-  if (s.includes("ball-of-flame") || s.includes("attack-ad")) return "../assets/icons/spell_ball_of_flame.png";
-  if (s.includes("fire-of-wrath") || s.includes("outrage-inferno")) return "../assets/icons/spell_fire_of_wrath.png";
-  if (s.includes("courage") || s.includes("october-surprise") || s.includes("fear")) return "../assets/icons/spell_courage.png";
-  if (s.includes("water-of-healing") || s.includes("emergency-funding")) return "../assets/icons/spell_water_of_healing.png";
-  if (s.includes("veil-of-mist") || s.includes("executive-privilege")) return "../assets/icons/spell_veil_of_mist.png";
-  if (s.includes("sleep") || s.includes("filibuster")) return "../assets/icons/spell_sleep.png";
-  if (s.includes("heal-body") || s.includes("special-interest")) return "../assets/icons/spell_heal_body.png";
-  if (s.includes("rock-skin") || s.includes("incumbent-protection") || s.includes("rust")) return "../assets/icons/spell_rock_skin.png";
-  if (s.includes("pass-through-rock") || s.includes("gerrymander") || s.includes("escape")) return "../assets/icons/spell_pass_through_rock.png";
-  if (s.includes("swift-wind") || s.includes("polling-surge")) return "../assets/icons/spell_swift_wind.png";
-  if (s.includes("tempest") || s.includes("media-frenzy") || s.includes("recount") || s.includes("cloud")) return "../assets/icons/spell_tempest.png";
-  if (s.includes("genie") || s.includes("landslide-victory") || s.includes("summon") || s.includes("lightning")) return "../assets/icons/spell_genie.png";
+  if (s.includes("ball-of-flame")) return "../assets/icons/spell_ball_of_flame.png";
+  if (s.includes("fire-of-wrath")) return "../assets/icons/spell_fire_of_wrath.png";
+  if (s.includes("courage") || s.includes("fear")) return "../assets/icons/spell_courage.png";
+  if (s.includes("water-of-healing")) return "../assets/icons/spell_water_of_healing.png";
+  if (s.includes("veil-of-mist")) return "../assets/icons/spell_veil_of_mist.png";
+  if (s.includes("sleep")) return "../assets/icons/spell_sleep.png";
+  if (s.includes("heal-body")) return "../assets/icons/spell_heal_body.png";
+  if (s.includes("rock-skin") || s.includes("rust")) return "../assets/icons/spell_rock_skin.png";
+  if (s.includes("pass-through-rock") || s.includes("escape")) return "../assets/icons/spell_pass_through_rock.png";
+  if (s.includes("swift-wind")) return "../assets/icons/spell_swift_wind.png";
+  if (s.includes("tempest") || s.includes("cloud")) return "../assets/icons/spell_tempest.png";
+  if (s.includes("genie") || s.includes("summon") || s.includes("lightning")) return "../assets/icons/spell_genie.png";
   if (elem === "fire") return "../assets/icons/spell_ball_of_flame.png";
   if (elem === "water") return "../assets/icons/spell_water_of_healing.png";
   if (elem === "earth") return "../assets/icons/spell_rock_skin.png";
@@ -271,113 +249,6 @@ function getTileImage(type) {
 }
 
 
-const MIDTERMS_2026_HEROES = [
-  {
-    "@id": "urn:robos:tabletop:hero:obama",
-    "@type": ["oslc_am:Resource", "robos:TabletopHero", "robos:GameCharacter", "schema:Person"],
-    "dcterms:title": "Barack Obama",
-    "robos:characterName": "Barack Obama",
-    "robos:heroClass": "Barbarian",
-    "robos:category": "Midterms 2026",
-    "robos:bodyPoints": 8,
-    "robos:mindPoints": 2,
-    "robos:attackDice": 3,
-    "robos:defendDice": 2,
-    "robos:gold": 120,
-    "robos:startingWeapon": "Broadsword of Hope & Change (3 Combat Dice)",
-    "robos:equippedWeapon": "Broadsword of Hope & Change (3 Combat Dice)",
-    "robos:equippedArmor": "Chiseled Commander Toughness (2 Defend Dice)",
-    "robos:specialAbility": "Bipartisan Cleave (Melee Specialist — Buff Silver-Haired Barbarian)",
-    "robos:tokenColor": "#b91c1c",
-    "robos:tokenAsset": "assets/tokens/token_obama.png",
-    "robos:portraitAsset": "assets/portraits/card_bg_obama.png",
-    "robos:icon": "⚔️",
-    "robos:startingPosition": [0, 12],
-    "robos:inventory": [
-      { id: "item-pot-heal-obama", name: "Potion of Executive Vigor", type: "potion", effect: "Restores up to 4 BP", value: 100 },
-      { id: "item-mic-drop-1", name: "Runic Teleprompter Shard", type: "relic", effect: "+1 Mind resistance vs Spin Doctors", value: 50 }
-    ]
-  },
-  {
-    "@id": "urn:robos:tabletop:hero:trump",
-    "@type": ["oslc_am:Resource", "robos:TabletopHero", "robos:GameCharacter", "schema:Person"],
-    "dcterms:title": "Donald Trump",
-    "robos:characterName": "Donald Trump",
-    "robos:heroClass": "Dwarf",
-    "robos:category": "Midterms 2026",
-    "robos:bodyPoints": 7,
-    "robos:mindPoints": 3,
-    "robos:attackDice": 2,
-    "robos:defendDice": 2,
-    "robos:gold": 250,
-    "robos:startingWeapon": "Gilded Dwarven Battle-Axe (2 Combat Dice)",
-    "robos:equippedWeapon": "Gilded Dwarven Battle-Axe (2 Combat Dice)",
-    "robos:equippedArmor": "Gold-Plated Rune Mail (2 Defend Dice)",
-    "robos:specialAbility": "Disarms traps & red-tape vaults without a toolkit",
-    "robos:tokenColor": "#d97706",
-    "robos:tokenAsset": "assets/tokens/token_trump.png",
-    "robos:portraitAsset": "assets/portraits/card_bg_trump.png",
-    "robos:icon": "🪓",
-    "robos:startingPosition": [1, 12],
-    "robos:inventory": [
-      { id: "item-toolkit-trump", name: "Golden Dwarven Trap Toolkit", type: "tool", effect: "Disarms any pit, boulder, or bureaucratic trap", value: 150 },
-      { id: "item-pot-heal-trump", name: "Elixir of Tremendous Stamina", type: "potion", effect: "Restores up to 4 BP", value: 100 }
-    ]
-  },
-  {
-    "@id": "urn:robos:tabletop:hero:hillary-clinton",
-    "@type": ["oslc_am:Resource", "robos:TabletopHero", "robos:GameCharacter", "schema:Person"],
-    "dcterms:title": "Hillary Clinton",
-    "robos:characterName": "Hillary Clinton",
-    "robos:heroClass": "Elf",
-    "robos:category": "Midterms 2026",
-    "robos:bodyPoints": 6,
-    "robos:mindPoints": 4,
-    "robos:attackDice": 2,
-    "robos:defendDice": 2,
-    "robos:gold": 150,
-    "robos:startingWeapon": "Lothlorien Sting-Blade (2 Combat Dice)",
-    "robos:equippedWeapon": "Lothlorien Sting-Blade (2 Combat Dice)",
-    "robos:equippedArmor": "Woodland Elven Cloak & Circlet (2 Defend Dice)",
-    "robos:specialAbility": "Sly Woodland Elf Noble — Master of blade & 1 Spell College (3 spells)",
-    "robos:tokenColor": "#059669",
-    "robos:tokenAsset": "assets/tokens/token_hillary_clinton.png",
-    "robos:portraitAsset": "assets/portraits/card_bg_hillary_clinton.png",
-    "robos:icon": "🏹",
-    "robos:startingPosition": [0, 13],
-    "robos:inventory": [
-      { id: "item-scroll-hillary", name: "Classified Elven Parchment", type: "relic", effect: "Reveals hidden doors in current corridor", value: 120 },
-      { id: "item-pot-heal-hillary", name: "Draught of Miruvor", type: "potion", effect: "Restores up to 4 BP", value: 100 }
-    ]
-  },
-  {
-    "@id": "urn:robos:tabletop:hero:bernie-sanders",
-    "@type": ["oslc_am:Resource", "robos:TabletopHero", "robos:GameCharacter", "schema:Person"],
-    "dcterms:title": "Bernie Sanders",
-    "robos:characterName": "Bernie Sanders",
-    "robos:heroClass": "Wizard",
-    "robos:category": "Midterms 2026",
-    "robos:bodyPoints": 4,
-    "robos:mindPoints": 6,
-    "robos:attackDice": 1,
-    "robos:defendDice": 2,
-    "robos:gold": 99,
-    "robos:startingWeapon": "Gnarled Oak Staff of the 99% (1 Combat Die)",
-    "robos:equippedWeapon": "Gnarled Oak Staff of the 99% (1 Combat Die)",
-    "robos:equippedArmor": "Starry Wizard Hat & Vermont Wool Mittens (2 Defend Dice)",
-    "robos:specialAbility": "Master Spellcaster — Wields 3 Elemental Spell decks (9 spells total)",
-    "robos:tokenColor": "#2563eb",
-    "robos:tokenAsset": "assets/tokens/token_bernie_sanders.png",
-    "robos:portraitAsset": "assets/portraits/card_bg_bernie_sanders.png",
-    "robos:icon": "🪄",
-    "robos:startingPosition": [1, 13],
-    "robos:inventory": [
-      { id: "item-mittens-bernie", name: "Enchanted Vermont Mittens", type: "relic", effect: "Channels crackling elemental lightning & warmth", value: 200 },
-      { id: "item-pot-heal-bernie", name: "Universal Healthcare Potion", type: "potion", effect: "Restores up to 4 BP", value: 100 }
-    ]
-  }
-];
-
 const DEFAULT_HERO_AUDIO_LINES_MAP = {
   barbarian: {
     turnStart: [{ text: "By my broadsword, clear a path!", audio: "res://assets/audio/heroes/barbarian_turn_start.ogg" }],
@@ -410,234 +281,6 @@ const DEFAULT_HERO_AUDIO_LINES_MAP = {
     defended: [{ text: "My arcane barrier deflects your strike!", audio: "res://assets/audio/heroes/wizard_defended.ogg" }],
     castingMagic: [{ text: "By fire, air, and tempest, unleash the spell!", audio: "res://assets/audio/heroes/wizard_casting_magic.ogg" }],
     death: [{ text: "My arcane flame is extinguished... guard the realm...", audio: "res://assets/audio/heroes/wizard_death.ogg" }]
-  },
-  obama: {
-    turnStart: [
-      { text: "Uhh... let me be clear... about hope.", audio: "res://assets/audio/heroes/obama_quote_1.ogg" },
-      { text: "Uhh... that is the audacity... of hope.", audio: "res://assets/audio/heroes/obama_quote_2.ogg" },
-      { text: "Uhh... folks... hope always finds a way.", audio: "res://assets/audio/heroes/obama_quote_3.ogg" },
-      { text: "Uhh... yes we can... roll these dice.", audio: "res://assets/audio/heroes/obama_quote_4.ogg" },
-      { text: "Uhh... make no mistake... hope is here.", audio: "res://assets/audio/heroes/obama_quote_5.ogg" },
-      { text: "Uhh... look... we are marching... with hope.", audio: "res://assets/audio/heroes/obama_quote_6.ogg" },
-      { text: "Uhh... change... has come to this dungeon.", audio: "res://assets/audio/heroes/obama_quote_7.ogg" },
-      { text: "Uhh... Michelle and I... believe in hope.", audio: "res://assets/audio/heroes/obama_quote_8.ogg" }
-    ],
-    moving: [
-      { text: "Uhh... stepping forward.", audio: "res://assets/audio/heroes/obama_move_1.ogg" },
-      { text: "Uhh... moving with hope.", audio: "res://assets/audio/heroes/obama_move_2.ogg" },
-      { text: "Uhh... let's keep moving, folks.", audio: "res://assets/audio/heroes/obama_move_3.ogg" },
-      { text: "Uhh... into the corridor.", audio: "res://assets/audio/heroes/obama_move_4.ogg" },
-      { text: "Uhh... one step closer.", audio: "res://assets/audio/heroes/obama_move_5.ogg" },
-      { text: "Uhh... on the move.", audio: "res://assets/audio/heroes/obama_move_6.ogg" }
-    ],
-    attacking: [
-      { text: "Uhh... taste the blade of hope!", audio: "res://assets/audio/heroes/obama_atk_1.ogg" },
-      { text: "Uhh... strike for change!", audio: "res://assets/audio/heroes/obama_atk_2.ogg" },
-      { text: "Uhh... feel the audacity!", audio: "res://assets/audio/heroes/obama_atk_3.ogg" },
-      { text: "Uhh... take that, folks!", audio: "res://assets/audio/heroes/obama_atk_4.ogg" },
-      { text: "Uhh... bipartisan steel!", audio: "res://assets/audio/heroes/obama_atk_5.ogg" },
-      { text: "Uhh... executive action!", audio: "res://assets/audio/heroes/obama_atk_6.ogg" }
-    ],
-    castingMagic: [
-      { text: "Uhh... taste the blade of hope!", audio: "res://assets/audio/heroes/obama_atk_1.ogg" },
-      { text: "Uhh... strike for change!", audio: "res://assets/audio/heroes/obama_atk_2.ogg" },
-      { text: "Uhh... feel the audacity!", audio: "res://assets/audio/heroes/obama_atk_3.ogg" },
-      { text: "Uhh... take that, folks!", audio: "res://assets/audio/heroes/obama_atk_4.ogg" },
-      { text: "Uhh... bipartisan steel!", audio: "res://assets/audio/heroes/obama_atk_5.ogg" },
-      { text: "Uhh... executive action!", audio: "res://assets/audio/heroes/obama_atk_6.ogg" }
-    ],
-    attacked: [
-      { text: "Uhh... watch the suit!", audio: "res://assets/audio/heroes/obama_react_1.ogg" },
-      { text: "Uhh... nice try!", audio: "res://assets/audio/heroes/obama_react_2.ogg" },
-      { text: "Uhh... excuse me!", audio: "res://assets/audio/heroes/obama_react_3.ogg" },
-      { text: "Uhh... hold on now!", audio: "res://assets/audio/heroes/obama_react_4.ogg" },
-      { text: "Uhh... not today!", audio: "res://assets/audio/heroes/obama_react_5.ogg" },
-      { text: "Uhh... folks, ouch!", audio: "res://assets/audio/heroes/obama_react_6.ogg" }
-    ],
-    defended: [
-      { text: "Uhh... watch the suit!", audio: "res://assets/audio/heroes/obama_react_1.ogg" },
-      { text: "Uhh... nice try!", audio: "res://assets/audio/heroes/obama_react_2.ogg" },
-      { text: "Uhh... excuse me!", audio: "res://assets/audio/heroes/obama_react_3.ogg" },
-      { text: "Uhh... hold on now!", audio: "res://assets/audio/heroes/obama_react_4.ogg" },
-      { text: "Uhh... not today!", audio: "res://assets/audio/heroes/obama_react_5.ogg" },
-      { text: "Uhh... folks, ouch!", audio: "res://assets/audio/heroes/obama_react_6.ogg" }
-    ],
-    death: [
-      { text: "Uhh... let me be clear... even in defeat... hope... never dies.", audio: "res://assets/audio/heroes/obama_death_1.ogg" },
-      { text: "Uhh... folks... carry on... the audacity... of hope... without me.", audio: "res://assets/audio/heroes/obama_death_2.ogg" },
-      { text: "Uhh... tell Michelle... I fought... for change... until the last roll.", audio: "res://assets/audio/heroes/obama_death_3.ogg" }
-    ]
-  },
-  trump: {
-    turnStart: [
-      { text: "They're eating the dogs!", audio: "res://assets/audio/heroes/trump_quote_1.ogg" },
-      { text: "Having built a perfect company!", audio: "res://assets/audio/heroes/trump_quote_2.ogg" },
-      { text: "I do like my garbage truck!", audio: "res://assets/audio/heroes/trump_quote_3.ogg" },
-      { text: "I took two cognitive tests — I aced them!", audio: "res://assets/audio/heroes/trump_quote_4.ogg" },
-      { text: "Two regular club championships!", audio: "res://assets/audio/heroes/trump_quote_5.ogg" },
-      { text: "She did things that nobody would ever think of!", audio: "res://assets/audio/heroes/trump_quote_6.ogg" },
-      { text: "I'm not just MAGA — I'm Dark MAGA!", audio: "res://assets/audio/heroes/trump_quote_7.ogg" },
-      { text: "We need Greenland for national security!", audio: "res://assets/audio/heroes/trump_quote_8.ogg" }
-    ],
-    moving: [
-      { text: "And I do it! He doesn't do it!", audio: "res://assets/audio/heroes/trump_move_1.ogg" },
-      { text: "Hey, this is it!", audio: "res://assets/audio/heroes/trump_move_2.ogg" },
-      { text: "What do you think?", audio: "res://assets/audio/heroes/trump_move_3.ogg" },
-      { text: "To the Gulf of America!", audio: "res://assets/audio/heroes/trump_move_4.ogg" },
-      { text: "I'd like to see him take one!", audio: "res://assets/audio/heroes/trump_move_5.ogg" },
-      { text: "Would you look at what's happening?", audio: "res://assets/audio/heroes/trump_move_6.ogg" }
-    ],
-    attacking: [
-      { text: "He can't hit a ball 50 yards!", audio: "res://assets/audio/heroes/trump_atk_1.ogg" },
-      { text: "I know how you swing!", audio: "res://assets/audio/heroes/trump_atk_2.ogg" },
-      { text: "You will not take this man down!", audio: "res://assets/audio/heroes/trump_atk_3.ogg" },
-      { text: "Sleepy Crooked Joe Biden!", audio: "res://assets/audio/heroes/trump_atk_4.ogg" },
-      { text: "He challenged me to a golf match!", audio: "res://assets/audio/heroes/trump_atk_5.ogg" },
-      { text: "That's for the free world!", audio: "res://assets/audio/heroes/trump_atk_6.ogg" }
-    ],
-    castingMagic: [
-      { text: "He can't hit a ball 50 yards!", audio: "res://assets/audio/heroes/trump_atk_1.ogg" },
-      { text: "I know how you swing!", audio: "res://assets/audio/heroes/trump_atk_2.ogg" },
-      { text: "You will not take this man down!", audio: "res://assets/audio/heroes/trump_atk_3.ogg" },
-      { text: "Sleepy Crooked Joe Biden!", audio: "res://assets/audio/heroes/trump_atk_4.ogg" },
-      { text: "He challenged me to a golf match!", audio: "res://assets/audio/heroes/trump_atk_5.ogg" },
-      { text: "That's for the free world!", audio: "res://assets/audio/heroes/trump_atk_6.ogg" }
-    ],
-    attacked: [
-      { text: "Oh, no, no, no!", audio: "res://assets/audio/heroes/trump_react_1.ogg" },
-      { text: "No way!", audio: "res://assets/audio/heroes/trump_react_2.ogg" },
-      { text: "It's a disgrace!", audio: "res://assets/audio/heroes/trump_react_3.ogg" },
-      { text: "He took none!", audio: "res://assets/audio/heroes/trump_react_4.ogg" },
-      { text: "Thank you!", audio: "res://assets/audio/heroes/trump_react_5.ogg" },
-      { text: "This is a persecution!", audio: "res://assets/audio/heroes/trump_react_6.ogg" }
-    ],
-    defended: [
-      { text: "Oh, no, no, no!", audio: "res://assets/audio/heroes/trump_react_1.ogg" },
-      { text: "No way!", audio: "res://assets/audio/heroes/trump_react_2.ogg" },
-      { text: "It's a disgrace!", audio: "res://assets/audio/heroes/trump_react_3.ogg" },
-      { text: "He took none!", audio: "res://assets/audio/heroes/trump_react_4.ogg" },
-      { text: "Thank you!", audio: "res://assets/audio/heroes/trump_react_5.ogg" },
-      { text: "This is a persecution!", audio: "res://assets/audio/heroes/trump_react_6.ogg" }
-    ],
-    death: [
-      { text: "This was never supposed to happen in America!", audio: "res://assets/audio/heroes/trump_death_1.ogg" },
-      { text: "We'll be appealing this decision!", audio: "res://assets/audio/heroes/trump_death_2.ogg" },
-      { text: "And this is what's happening in our country, and it's a shame!", audio: "res://assets/audio/heroes/trump_death_3.ogg" }
-    ]
-  },
-  hillary_clinton: {
-    turnStart: [
-      { text: "But I cast it with conviction!", audio: "res://assets/audio/heroes/hillary_quote_1.ogg" },
-      { text: "We came, we saw, he died!", audio: "res://assets/audio/heroes/hillary_quote_2.ogg" },
-      { text: "What difference, at this point, does it make?!", audio: "res://assets/audio/heroes/hillary_quote_3.ogg" },
-      { text: "I'm always proud of Walmart and what we do!", audio: "res://assets/audio/heroes/hillary_quote_4.ogg" },
-      { text: "If you've got a business, you didn't build that!", audio: "res://assets/audio/heroes/hillary_quote_5.ogg" },
-      { text: "I've now been in 57 states!", audio: "res://assets/audio/heroes/hillary_quote_6.ogg" },
-      { text: "Not only dead broke, but in debt!", audio: "res://assets/audio/heroes/hillary_quote_7.ogg" },
-      { text: "No conscience, no empathy!", audio: "res://assets/audio/heroes/hillary_quote_8.ogg" }
-    ],
-    moving: [
-      { text: "I think one left to go!", audio: "res://assets/audio/heroes/hillary_move_1.ogg" },
-      { text: "One left to go!", audio: "res://assets/audio/heroes/hillary_move_2.ogg" },
-      { text: "I'm sure it is!", audio: "res://assets/audio/heroes/hillary_move_3.ogg" },
-      { text: "There's more work to be done!", audio: "res://assets/audio/heroes/hillary_move_4.ogg" },
-      { text: "Okay, back to the issues!", audio: "res://assets/audio/heroes/hillary_move_5.ogg" },
-      { text: "Somebody else made that happen!", audio: "res://assets/audio/heroes/hillary_move_6.ogg" }
-    ],
-    attacking: [
-      { text: "We will attack Iran!", audio: "res://assets/audio/heroes/hillary_atk_1.ogg" },
-      { text: "First we have to bring them to heel!", audio: "res://assets/audio/heroes/hillary_atk_2.ogg" },
-      { text: "Against Syria and Russia!", audio: "res://assets/audio/heroes/hillary_atk_3.ogg" },
-      { text: "We came, we saw, he died!", audio: "res://assets/audio/heroes/hillary_atk_4.ogg" },
-      { text: "I cast it with conviction!", audio: "res://assets/audio/heroes/hillary_atk_5.ogg" },
-      { text: "Okay, we'll try that, super predator!", audio: "res://assets/audio/heroes/hillary_atk_6.ogg" }
-    ],
-    castingMagic: [
-      { text: "We will attack Iran!", audio: "res://assets/audio/heroes/hillary_atk_1.ogg" },
-      { text: "First we have to bring them to heel!", audio: "res://assets/audio/heroes/hillary_atk_2.ogg" },
-      { text: "Against Syria and Russia!", audio: "res://assets/audio/heroes/hillary_atk_3.ogg" },
-      { text: "We came, we saw, he died!", audio: "res://assets/audio/heroes/hillary_atk_4.ogg" },
-      { text: "I cast it with conviction!", audio: "res://assets/audio/heroes/hillary_atk_5.ogg" },
-      { text: "Okay, we'll try that, super predator!", audio: "res://assets/audio/heroes/hillary_atk_6.ogg" }
-    ],
-    attacked: [
-      { text: "Ha ha ha!", audio: "res://assets/audio/heroes/hillary_react_1.ogg" },
-      { text: "What, like with a cloth?!", audio: "res://assets/audio/heroes/hillary_react_2.ogg" },
-      { text: "Well, I don't know!", audio: "res://assets/audio/heroes/hillary_react_3.ogg" },
-      { text: "No personal!", audio: "res://assets/audio/heroes/hillary_react_4.ogg" },
-      { text: "What difference?!", audio: "res://assets/audio/heroes/hillary_react_5.ogg" },
-      { text: "Thank you very much!", audio: "res://assets/audio/heroes/hillary_react_6.ogg" }
-    ],
-    defended: [
-      { text: "Ha ha ha!", audio: "res://assets/audio/heroes/hillary_react_1.ogg" },
-      { text: "What, like with a cloth?!", audio: "res://assets/audio/heroes/hillary_react_2.ogg" },
-      { text: "Well, I don't know!", audio: "res://assets/audio/heroes/hillary_react_3.ogg" },
-      { text: "No personal!", audio: "res://assets/audio/heroes/hillary_react_4.ogg" },
-      { text: "What difference?!", audio: "res://assets/audio/heroes/hillary_react_5.ogg" },
-      { text: "Thank you very much!", audio: "res://assets/audio/heroes/hillary_react_6.ogg" }
-    ],
-    death: [
-      { text: "Not only dead broke, but in debt! We had no money when we got there and we struggled!", audio: "res://assets/audio/heroes/hillary_death_1.ogg" },
-      { text: "What difference, at this point, does it make?!", audio: "res://assets/audio/heroes/hillary_death_2.ogg" },
-      { text: "We came, we saw, he died!", audio: "res://assets/audio/heroes/hillary_death_3.ogg" }
-    ]
-  },
-  bernie_sanders: {
-    turnStart: [
-      { text: "They're starving to death right now!", audio: "res://assets/audio/heroes/bernie_quote_1.ogg" },
-      { text: "You have to be a wealthy person to send your kid to college!", audio: "res://assets/audio/heroes/bernie_quote_2.ogg" },
-      { text: "They've had socialist governments for decades!", audio: "res://assets/audio/heroes/bernie_quote_3.ogg" },
-      { text: "Mr. Speaker, I've got a problem!", audio: "res://assets/audio/heroes/bernie_quote_4.ogg" },
-      { text: "Two million people sleeping out on the streets!", audio: "res://assets/audio/heroes/bernie_quote_5.ogg" },
-      { text: "Let's not keep putting poor people into jail!", audio: "res://assets/audio/heroes/bernie_quote_6.ogg" },
-      { text: "The rich get richer, the poor get poorer!", audio: "res://assets/audio/heroes/bernie_quote_7.ogg" },
-      { text: "Let's talk about welfare for the rich and the powerful!", audio: "res://assets/audio/heroes/bernie_quote_8.ogg" }
-    ],
-    moving: [
-      { text: "From 46 states in America!", audio: "res://assets/audio/heroes/bernie_move_1.ogg" },
-      { text: "What we are saying very loud and clear!", audio: "res://assets/audio/heroes/bernie_move_2.ogg" },
-      { text: "80 or 90% of the people voting!", audio: "res://assets/audio/heroes/bernie_move_3.ogg" },
-      { text: "Getting tough on crime!", audio: "res://assets/audio/heroes/bernie_move_4.ogg" },
-      { text: "Jobs for the jobless!", audio: "res://assets/audio/heroes/bernie_move_5.ogg" },
-      { text: "Who is gaining that income?!", audio: "res://assets/audio/heroes/bernie_move_6.ogg" }
-    ],
-    attacking: [
-      { text: "I will be damned if I will vote for that!", audio: "res://assets/audio/heroes/bernie_atk_1.ogg" },
-      { text: "Let's deal with the causes of crime!", audio: "res://assets/audio/heroes/bernie_atk_2.ogg" },
-      { text: "They buy and sell politicians!", audio: "res://assets/audio/heroes/bernie_atk_3.ogg" },
-      { text: "Evolving into an oligarchy!", audio: "res://assets/audio/heroes/bernie_atk_4.ogg" },
-      { text: "Huge tax breaks to the wealthy!", audio: "res://assets/audio/heroes/bernie_atk_5.ogg" },
-      { text: "Ronald Reagan and his billionaire friends!", audio: "res://assets/audio/heroes/bernie_atk_6.ogg" }
-    ],
-    castingMagic: [
-      { text: "I will be damned if I will vote for that!", audio: "res://assets/audio/heroes/bernie_atk_1.ogg" },
-      { text: "Let's deal with the causes of crime!", audio: "res://assets/audio/heroes/bernie_atk_2.ogg" },
-      { text: "They buy and sell politicians!", audio: "res://assets/audio/heroes/bernie_atk_3.ogg" },
-      { text: "Evolving into an oligarchy!", audio: "res://assets/audio/heroes/bernie_atk_4.ogg" },
-      { text: "Huge tax breaks to the wealthy!", audio: "res://assets/audio/heroes/bernie_atk_5.ogg" },
-      { text: "Ronald Reagan and his billionaire friends!", audio: "res://assets/audio/heroes/bernie_atk_6.ogg" }
-    ],
-    attacked: [
-      { text: "Mr. Speaker, I've got a problem!", audio: "res://assets/audio/heroes/bernie_react_1.ogg" },
-      { text: "Grows wider!", audio: "res://assets/audio/heroes/bernie_react_2.ogg" },
-      { text: "Who are hungry!", audio: "res://assets/audio/heroes/bernie_react_3.ogg" },
-      { text: "Politicians!", audio: "res://assets/audio/heroes/bernie_react_4.ogg" },
-      { text: "I will be damned!", audio: "res://assets/audio/heroes/bernie_react_5.ogg" },
-      { text: "Out on the street!", audio: "res://assets/audio/heroes/bernie_react_6.ogg" }
-    ],
-    defended: [
-      { text: "Mr. Speaker, I've got a problem!", audio: "res://assets/audio/heroes/bernie_react_1.ogg" },
-      { text: "Grows wider!", audio: "res://assets/audio/heroes/bernie_react_2.ogg" },
-      { text: "Who are hungry!", audio: "res://assets/audio/heroes/bernie_react_3.ogg" },
-      { text: "Politicians!", audio: "res://assets/audio/heroes/bernie_react_4.ogg" },
-      { text: "I will be damned!", audio: "res://assets/audio/heroes/bernie_react_5.ogg" },
-      { text: "Out on the street!", audio: "res://assets/audio/heroes/bernie_react_6.ogg" }
-    ],
-    death: [
-      { text: "Let us give hope to people in America today who have lost hope!", audio: "res://assets/audio/heroes/bernie_death_1.ogg" },
-      { text: "They're starving to death right now!", audio: "res://assets/audio/heroes/bernie_death_2.ogg" },
-      { text: "The rich get richer, the poor get poorer, and ordinary Americans are shut out of the political system!", audio: "res://assets/audio/heroes/bernie_death_3.ogg" }
-    ]
   }
 };
 
@@ -661,9 +304,7 @@ function normalizeHeroEntity(rawHero) {
     copy["robos:heroClass"] = copy.heroClass;
   }
   if (!copy["robos:category"]) {
-    const key = resolveHeroAssetKey(copy);
-    const isMidterms = ["obama", "trump", "hillary_clinton", "bernie_sanders"].includes(key);
-    copy["robos:category"] = copy.category || (isMidterms ? "Midterms 2026" : "Base Game");
+    copy["robos:category"] = copy.category || "Base Game";
   }
   if (copy["robos:bodyPoints"] === undefined && copy.bodyPoints !== undefined) copy["robos:bodyPoints"] = copy.bodyPoints;
   if (copy["robos:mindPoints"] === undefined && copy.mindPoints !== undefined) copy["robos:mindPoints"] = copy.mindPoints;
@@ -810,15 +451,6 @@ const DEFAULT_STUDIO_MAP_CONFIGS = [
     backgroundImage: "res://assets/boards/heroquest_board.png"
   },
   {
-    id: "midterm-election-capitol",
-    title: "Midterm Elections: Battle for the Hill",
-    boardSide: "Custom",
-    category: "Midterms 2026",
-    gridDimensions: [26, 19],
-    additionalBorderTile: true,
-    backgroundImage: "res://assets/boards/midterm_election_capitol.png"
-  },
-  {
     id: "first-light-dungeon",
     title: "HeroQuest: First Light Side A",
     boardSide: "A",
@@ -848,7 +480,7 @@ let currentData = {
   gameNodes: [],
   mapConfigs: [...DEFAULT_STUDIO_MAP_CONFIGS],
   activeMapConfig: DEFAULT_STUDIO_MAP_CONFIGS[0],
-  categories: ['Base Game', 'Midterms 2026'],
+  categories: ['Base Game'],
   activeMonsterCategoryFilter: 'All',
   activeSpellItemCategoryFilter: 'All',
   activeClassTypeFilter: 'All',
@@ -2810,18 +2442,6 @@ async function initKGraphData() {
           m["robos:abilities"] = clsObj.abilities;
         }
       });
-      MIDTERMS_2026_MONSTERS.forEach(mm => {
-        if (!currentData.monsters.some(m => m["@id"] === mm["@id"])) {
-          const baseClsName = mm["robos:extendsClass"] || mm["robos:monsterArchetype"] || mm["robos:archetype"] || "Goblin";
-          const clsObj = getClassByIdOrName(baseClsName);
-          currentData.monsters.push({
-            ...mm,
-            "robos:extendsClass": baseClsName,
-            "robos:mindPoints": mm["robos:mindPoints"] !== undefined ? mm["robos:mindPoints"] : (clsObj ? clsObj.mindPoints : 2),
-            "robos:abilities": mm["robos:abilities"] || (clsObj ? clsObj.abilities : "")
-          });
-        }
-      });
 
       currentData.spells = currentData.tabletopNodes.filter(n => {
         const t = Array.isArray(n["@type"]) ? n["@type"] : [n["@type"]];
@@ -2877,7 +2497,7 @@ async function initKGraphData() {
 // 1.5. ELEMENTAL SPELL DRAFT, CATEGORIES & GRIMOIRE ENGINE
 // ==========================================
 
-const DEFAULT_CATEGORIES = ["Base Game", "Midterms 2026"];
+const DEFAULT_CATEGORIES = ["Base Game"];
 
 const ELEMENTAL_DECKS = {
   earth: {
@@ -3147,7 +2767,7 @@ const DREAD_SPELLS = [
 ];
 
 // ==========================================
-// "MIDTERMS 2026" & "BASE GAME" CONTENT PACK CATALOGS
+// "BASE GAME" CONTENT PACK CATALOGS
 // ==========================================
 
 const HEROQUEST_MONSTER_ARCHETYPES = [
@@ -3168,501 +2788,6 @@ const HEROQUEST_MONSTER_ARCHETYPES = [
   "Witch Hand"
 ];
 
-const MIDTERMS_2026_MONSTERS = [
-  {
-    "@id": "urn:robos:tabletop:monster:campaign-volunteer",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Campaign Volunteer",
-    "dcterms:description": "Replaces Goblin · Door Knocker: Move through other monsters.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:goblin",
-    "robos:replaces": "Goblin",
-    "robos:monsterArchetype": "Goblin",
-    "robos:archetype": "Goblin",
-    "robos:specialAbility": "Door Knocker: Move through other monsters",
-    "robos:abilities": "Door Knocker: Move through other monsters",
-    "robos:icon": "📋",
-    "robos:tokenAsset": "res://assets/tokens/token_campaign_volunteer.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_campaign_volunteer.png",
-    "robos:bodyPoints": 1,
-    "robos:mindPoints": 1,
-    "robos:attackDice": 2,
-    "robos:defendDice": 1,
-    "robos:movementSquares": 10,
-    "robos:roomId": "room-center-mid",
-    "robos:isBoss": false,
-    "robos:isUndead": false,
-    "robos:isSpellcaster": false,
-    "robos:spells": [],
-    "robos:tokenColor": "#16a34a",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:political-operative",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Political Operative",
-    "dcterms:description": "Replaces Orc · Smear Campaign: Force reroll of one successful defend die, once per encounter.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:orc",
-    "robos:replaces": "Orc",
-    "robos:monsterArchetype": "Orc",
-    "robos:archetype": "Orc",
-    "robos:specialAbility": "Smear Campaign: Force reroll of one successful defend die, once per encounter",
-    "robos:abilities": "Smear Campaign: Force reroll of one successful defend die, once per encounter",
-    "robos:icon": "🕵️",
-    "robos:tokenAsset": "res://assets/tokens/token_political_operative.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_political_operative.png",
-    "robos:bodyPoints": 1,
-    "robos:mindPoints": 2,
-    "robos:attackDice": 3,
-    "robos:defendDice": 2,
-    "robos:movementSquares": 8,
-    "robos:roomId": "room-nw-crypt",
-    "robos:isBoss": false,
-    "robos:isUndead": false,
-    "robos:isSpellcaster": false,
-    "robos:spells": [],
-    "robos:tokenColor": "#ca8a04",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:career-politician",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Career Politician",
-    "dcterms:description": "Replaces Skeleton · Reelection: On death, black shield resurrects with 1 Body Point.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:skeleton",
-    "robos:replaces": "Skeleton",
-    "robos:monsterArchetype": "Skeleton",
-    "robos:archetype": "Skeleton",
-    "robos:specialAbility": "Reelection: On death, black shield resurrects with 1 Body Point",
-    "robos:abilities": "Reelection: On death, black shield resurrects with 1 Body Point",
-    "robos:icon": "🏛️",
-    "robos:tokenAsset": "res://assets/tokens/token_career_politician.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_career_politician.png",
-    "robos:bodyPoints": 1,
-    "robos:mindPoints": 0,
-    "robos:attackDice": 2,
-    "robos:defendDice": 2,
-    "robos:movementSquares": 6,
-    "robos:roomId": "room-nw-crypt",
-    "robos:isBoss": false,
-    "robos:isUndead": true,
-    "robos:isSpellcaster": false,
-    "robos:spells": [],
-    "robos:tokenColor": "#94a3b8",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:bureaucrat",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Bureaucrat",
-    "dcterms:description": "Replaces Zombie · Red Tape: Adjacent heroes roll an extra movement die and use the lowest.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:zombie",
-    "robos:replaces": "Zombie",
-    "robos:monsterArchetype": "Zombie",
-    "robos:archetype": "Zombie",
-    "robos:specialAbility": "Red Tape: Adjacent heroes roll an extra movement die and use the lowest",
-    "robos:abilities": "Red Tape: Adjacent heroes roll an extra movement die and use the lowest",
-    "robos:icon": "📎",
-    "robos:tokenAsset": "res://assets/tokens/token_bureaucrat.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_bureaucrat.png",
-    "robos:bodyPoints": 1,
-    "robos:mindPoints": 0,
-    "robos:attackDice": 2,
-    "robos:defendDice": 3,
-    "robos:movementSquares": 4,
-    "robos:roomId": "room-sw-cellar",
-    "robos:isBoss": false,
-    "robos:isUndead": true,
-    "robos:isSpellcaster": false,
-    "robos:spells": [],
-    "robos:tokenColor": "#475569",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:lobbyist",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Lobbyist",
-    "dcterms:description": "Replaces Mummy · Bought Influence: Force reroll of one attacking skull, once per encounter.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:mummy",
-    "robos:replaces": "Mummy",
-    "robos:monsterArchetype": "Mummy",
-    "robos:archetype": "Mummy",
-    "robos:specialAbility": "Bought Influence: Force reroll of one attacking skull, once per encounter",
-    "robos:abilities": "Bought Influence: Force reroll of one attacking skull, once per encounter",
-    "robos:icon": "💼",
-    "robos:tokenAsset": "res://assets/tokens/token_lobbyist.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_lobbyist.png",
-    "robos:bodyPoints": 2,
-    "robos:mindPoints": 0,
-    "robos:attackDice": 3,
-    "robos:defendDice": 4,
-    "robos:movementSquares": 4,
-    "robos:roomId": "room-nw-crypt",
-    "robos:isBoss": false,
-    "robos:isUndead": true,
-    "robos:isSpellcaster": false,
-    "robos:spells": [],
-    "robos:tokenColor": "#d97706",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:partisan-enforcer",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Partisan Enforcer",
-    "dcterms:description": "Replaces Dread Warrior · Polarization: +1 attack die when adjacent to another Partisan Enforcer.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:chaos-warrior",
-    "robos:replaces": "Dread Warrior",
-    "robos:monsterArchetype": "Dread Warrior",
-    "robos:archetype": "Dread Warrior",
-    "robos:specialAbility": "Polarization: +1 attack die when adjacent to another Partisan Enforcer",
-    "robos:abilities": "Polarization: +1 attack die when adjacent to another Partisan Enforcer",
-    "robos:icon": "⚔️",
-    "robos:tokenAsset": "res://assets/tokens/token_partisan_enforcer.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_partisan_enforcer.png",
-    "robos:bodyPoints": 3,
-    "robos:mindPoints": 3,
-    "robos:attackDice": 4,
-    "robos:defendDice": 4,
-    "robos:movementSquares": 7,
-    "robos:roomId": "room-e-parlor",
-    "robos:isBoss": false,
-    "robos:isUndead": false,
-    "robos:isSpellcaster": false,
-    "robos:spells": [],
-    "robos:tokenColor": "#dc2626",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:super-pac-demon",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Super PAC Demon",
-    "dcterms:description": "Replaces Gargoyle · Dark Money: Summon one Campaign Volunteer, once per encounter.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:gargoyle",
-    "robos:replaces": "Gargoyle",
-    "robos:monsterArchetype": "Gargoyle",
-    "robos:archetype": "Gargoyle",
-    "robos:specialAbility": "Dark Money: Summon one Campaign Volunteer, once per encounter",
-    "robos:abilities": "Dark Money: Summon one Campaign Volunteer, once per encounter",
-    "robos:icon": "😈",
-    "robos:tokenAsset": "res://assets/tokens/token_super_pac_demon.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_super_pac_demon.png",
-    "robos:bodyPoints": 3,
-    "robos:mindPoints": 4,
-    "robos:attackDice": 4,
-    "robos:defendDice": 5,
-    "robos:movementSquares": 6,
-    "robos:roomId": "room-center",
-    "robos:isBoss": false,
-    "robos:isUndead": false,
-    "robos:isSpellcaster": false,
-    "robos:spells": [],
-    "robos:tokenColor": "#7c3aed",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:spin-doctor",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Spin Doctor",
-    "dcterms:description": "Replaces Dread Sorcerer · Alternative Facts: Cancel one successful attack, once per encounter.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:chaos-sorcerer",
-    "robos:replaces": "Dread Sorcerer",
-    "robos:monsterArchetype": "Chaos Sorcerer",
-    "robos:archetype": "Dread Sorcerer",
-    "robos:specialAbility": "Alternative Facts: Cancel one successful attack, once per encounter",
-    "robos:abilities": "Alternative Facts: Cancel one successful attack, once per encounter",
-    "robos:icon": "🌀",
-    "robos:tokenAsset": "res://assets/tokens/token_spin_doctor.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_spin_doctor.png",
-    "robos:bodyPoints": 3,
-    "robos:mindPoints": 5,
-    "robos:attackDice": 3,
-    "robos:defendDice": 4,
-    "robos:movementSquares": 7,
-    "robos:roomId": "room-center",
-    "robos:isBoss": false,
-    "robos:isUndead": false,
-    "robos:isSpellcaster": true,
-    "robos:spells": [
-      "urn:robos:tabletop:spell:recount-of-the-damned"
-    ],
-    "robos:tokenColor": "#0284c7",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:talarixon",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Talarixon (Talarico + Paxton · Texas Hydra)",
-    "dcterms:description": "Talarico + Paxton · Texas Hydra Boss (Move 7, Attack 5, Defend 5, Body 6, Mind 5). Special Abilities: Holy Smite (Attack a visible hero with 3 dice) · Indictment Barrage (Hero rolls movement die; 1–3 loses next action) · Divided Authority (Once per battle, loses its turn but attacks all adjacent heroes with 2 dice). Universal Hydra Rule — Political Infighting: At half starting Body Points or fewer, roll a combat die at start of turn; on a white shield, heroes choose which available special attack it uses.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:dragon",
-    "robos:replaces": "Texas Hydra Boss",
-    "robos:monsterArchetype": "Hydra Boss",
-    "robos:archetype": "Texas Hydra",
-    "robos:specialAbility": "Holy Smite (3 dice ranged) · Indictment Barrage (1–3 loses action) · Divided Authority (lose turn, 2 dice to all adjacent) · Political Infighting",
-    "robos:abilities": "Holy Smite: Attack a visible hero with 3 dice. | Indictment Barrage: Hero rolls movement die; 1–3 loses next action. | Divided Authority: Once per battle, loses its turn but attacks all adjacent heroes with 2 dice. | Political Infighting (<=3 BP): White shield lets heroes choose special attack.",
-    "robos:icon": "🐍",
-    "robos:tokenAsset": "res://assets/tokens/token_talarixon.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_talarixon.png",
-    "robos:bodyPoints": 6,
-    "robos:mindPoints": 5,
-    "robos:attackDice": 5,
-    "robos:defendDice": 5,
-    "robos:movementSquares": 7,
-    "robos:roomId": "room-nw-10",
-    "robos:isBoss": true,
-    "robos:isUndead": false,
-    "robos:isSpellcaster": true,
-    "robos:spells": [
-      "urn:robos:tabletop:spell:recount-of-the-damned"
-    ],
-    "robos:tokenColor": "#b91c1c",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:el-rogers",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "El-Rogers (El-Sayed + Rogers · Michigan Hydra)",
-    "dcterms:description": "El-Sayed + Rogers · Michigan Hydra Boss (Move 6, Attack 5, Defend 6, Body 7, Mind 4). Special Abilities: Universal Healing (Recover 2 Body Points once per battle) · Security Lockdown (Seal room doors for one round) · Industrial Collapse (At 3 Body Points, attack all adjacent heroes with 3 dice, then lose 1 Body Point). Universal Hydra Rule — Political Infighting: At half starting Body Points or fewer, roll a combat die at start of turn; on a white shield, heroes choose which available special attack it uses.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:witch-lord",
-    "robos:replaces": "Michigan Hydra Boss",
-    "robos:monsterArchetype": "Hydra Boss",
-    "robos:archetype": "Michigan Hydra",
-    "robos:specialAbility": "Universal Healing (+2 BP once) · Security Lockdown (seal doors 1 round) · Industrial Collapse (at 3 BP, 3 dice to adjacent & -1 BP) · Political Infighting",
-    "robos:abilities": "Universal Healing: Recover 2 Body Points once per battle. | Security Lockdown: Seal room doors for one round. | Industrial Collapse: At 3 Body Points, attack all adjacent heroes with 3 dice, then lose 1 Body Point. | Political Infighting (<=3 BP): White shield lets heroes choose special attack.",
-    "robos:icon": "🐲",
-    "robos:tokenAsset": "res://assets/tokens/token_el_rogers.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_el_rogers.png",
-    "robos:bodyPoints": 7,
-    "robos:mindPoints": 4,
-    "robos:attackDice": 5,
-    "robos:defendDice": 6,
-    "robos:movementSquares": 6,
-    "robos:roomId": "room-center",
-    "robos:isBoss": true,
-    "robos:isUndead": false,
-    "robos:isSpellcaster": true,
-    "robos:spells": [
-      "urn:robos:tabletop:spell:recount-of-the-damned"
-    ],
-    "robos:tokenColor": "#1d4ed8",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  },
-  {
-    "@id": "urn:robos:tabletop:monster:brownsted",
-    "@type": ["oslc_am:Resource", "robos:TabletopMonster", "robos:GameMonster", "schema:Person"],
-    "dcterms:title": "Brownsted (Brown + Husted · Ohio Hydra)",
-    "dcterms:description": "Brown + Husted · Ohio Hydra Boss (Move 5, Attack 6, Defend 5, Body 8, Mind 5). Special Abilities: Union Strike (Attack every adjacent hero with 3 dice) · Budget Freeze (Prevent heroes using potions for one round) · Bipartisan Gridlock (Roll combat die each turn: Black shield = lose turn; skull = +1 attack die). Universal Hydra Rule — Political Infighting: At half starting Body Points or fewer, roll a combat die at start of turn; on a white shield, heroes choose which available special attack it uses.",
-    "robos:category": "Midterms 2026",
-    "robos:mirrorsMonster": "urn:robos:tabletop:monster:verag-orc-warlord",
-    "robos:replaces": "Ohio Hydra Boss",
-    "robos:monsterArchetype": "Hydra Boss",
-    "robos:archetype": "Ohio Hydra",
-    "robos:specialAbility": "Union Strike (3 dice to all adjacent) · Budget Freeze (no potions 1 round) · Bipartisan Gridlock (black shield = lose turn, skull = +1 atk) · Political Infighting",
-    "robos:abilities": "Union Strike: Attack every adjacent hero with 3 dice. | Budget Freeze: Prevent heroes using potions for one round. | Bipartisan Gridlock: Roll combat die each turn. Black shield = lose turn; skull = +1 attack die. | Political Infighting (<=4 BP): White shield lets heroes choose special attack.",
-    "robos:icon": "🐉",
-    "robos:tokenAsset": "res://assets/tokens/token_brownsted.png",
-    "robos:portraitAsset": "res://assets/monster_cards/card_bg_brownsted.png",
-    "robos:bodyPoints": 8,
-    "robos:mindPoints": 5,
-    "robos:attackDice": 6,
-    "robos:defendDice": 5,
-    "robos:movementSquares": 5,
-    "robos:roomId": "room-center",
-    "robos:isBoss": true,
-    "robos:isUndead": false,
-    "robos:isSpellcaster": true,
-    "robos:spells": [
-      "urn:robos:tabletop:spell:recount-of-the-damned"
-    ],
-    "robos:tokenColor": "#9333ea",
-    "robos:package": "tabletop-game",
-    "robos:namespace": "robos.tabletop"
-  }
-];
-
-const MIDTERMS_2026_SPELLS = [
-  // Fire — Campaign Chaos
-  {
-    id: "urn:robos:tabletop:spell:attack-ad",
-    slug: "attack-ad",
-    name: "Attack Ad",
-    element: "fire",
-    subtheme: "Campaign Chaos",
-    category: "Midterms 2026",
-    icon: "📺",
-    description: "Fire — Campaign Chaos: Attack one visible monster with 2 combat dice.",
-    effect: "damage-dice",
-    val: 2
-  },
-  {
-    id: "urn:robos:tabletop:spell:outrage-inferno",
-    slug: "outrage-inferno",
-    name: "Outrage Inferno",
-    element: "fire",
-    subtheme: "Campaign Chaos",
-    category: "Midterms 2026",
-    icon: "🔥",
-    description: "Fire — Campaign Chaos: Every monster in the room rolls 1 combat die; skull = 1 damage.",
-    effect: "room-damage-dice",
-    val: 1
-  },
-  {
-    id: "urn:robos:tabletop:spell:october-surprise",
-    slug: "october-surprise",
-    name: "October Surprise",
-    element: "fire",
-    subtheme: "Campaign Chaos",
-    category: "Midterms 2026",
-    icon: "💣",
-    description: "Fire — Campaign Chaos: Hero makes an additional attack with +2 attack dice.",
-    effect: "buff-atk",
-    val: 2
-  },
-  // Water — Bureaucracy
-  {
-    id: "urn:robos:tabletop:spell:filibuster",
-    slug: "filibuster",
-    name: "Filibuster",
-    element: "water",
-    subtheme: "Bureaucracy",
-    category: "Midterms 2026",
-    icon: "⏳",
-    description: "Water — Bureaucracy: Monster loses next turn unless it rolls 5–6 on one movement die.",
-    effect: "status-sleep",
-    val: 1
-  },
-  {
-    id: "urn:robos:tabletop:spell:executive-privilege",
-    slug: "executive-privilege",
-    name: "Executive Privilege",
-    element: "water",
-    subtheme: "Bureaucracy",
-    category: "Midterms 2026",
-    icon: "🛡️",
-    description: "Water — Bureaucracy: Hero ignores all damage from the next damaging attack.",
-    effect: "buff-ignore-damage",
-    val: 1
-  },
-  {
-    id: "urn:robos:tabletop:spell:emergency-funding",
-    slug: "emergency-funding",
-    name: "Emergency Funding",
-    element: "water",
-    subtheme: "Bureaucracy",
-    category: "Midterms 2026",
-    icon: "💉",
-    description: "Water — Bureaucracy: Restore up to 4 lost Body Points.",
-    effect: "heal-bp",
-    val: 4
-  },
-  // Earth — Establishment
-  {
-    id: "urn:robos:tabletop:spell:incumbent-protection",
-    slug: "incumbent-protection",
-    name: "Incumbent Protection",
-    element: "earth",
-    subtheme: "Establishment",
-    category: "Midterms 2026",
-    icon: "🏰",
-    description: "Earth — Establishment: Hero gains +2 defend dice until suffering damage.",
-    effect: "buff-def",
-    val: 2
-  },
-  {
-    id: "urn:robos:tabletop:spell:special-interest-donation",
-    slug: "special-interest-donation",
-    name: "Special Interest Donation",
-    element: "earth",
-    subtheme: "Establishment",
-    category: "Midterms 2026",
-    icon: "💰",
-    description: "Earth — Establishment: Gain 100 gold, or 50 if a monster is visible.",
-    effect: "grant-gold",
-    val: 100
-  },
-  {
-    id: "urn:robos:tabletop:spell:gerrymander",
-    slug: "gerrymander",
-    name: "Gerrymander",
-    element: "earth",
-    subtheme: "Establishment",
-    category: "Midterms 2026",
-    icon: "🗺️",
-    description: "Earth — Establishment: Relocate one visible monster up to 4 legal squares.",
-    effect: "relocate-monster",
-    val: 4
-  },
-  // Air — Public Opinion
-  {
-    id: "urn:robos:tabletop:spell:polling-surge",
-    slug: "polling-surge",
-    name: "Polling Surge",
-    element: "air",
-    subtheme: "Public Opinion",
-    category: "Midterms 2026",
-    icon: "📈",
-    description: "Air — Public Opinion: Double next movement roll.",
-    effect: "buff-move",
-    val: 2
-  },
-  {
-    id: "urn:robos:tabletop:spell:media-frenzy",
-    slug: "media-frenzy",
-    name: "Media Frenzy",
-    element: "air",
-    subtheme: "Public Opinion",
-    category: "Midterms 2026",
-    icon: "🎙️",
-    description: "Air — Public Opinion: Monster loses next turn; Mind 4+ may resist on a 6.",
-    effect: "status-freeze",
-    val: 1
-  },
-  {
-    id: "urn:robos:tabletop:spell:landslide-victory",
-    slug: "landslide-victory",
-    name: "Landslide Victory",
-    element: "air",
-    subtheme: "Public Opinion",
-    category: "Midterms 2026",
-    icon: "🌊",
-    description: "Air — Public Opinion: Attack one visible monster with 5 combat dice.",
-    effect: "damage-dice",
-    val: 5
-  }
-];
-
-const MIDTERMS_2026_DREAD_SPELLS = [
-  {
-    id: "urn:robos:tabletop:spell:recount-of-the-damned",
-    slug: "recount-of-the-damned",
-    name: "Recount of the Damned",
-    element: "dread",
-    category: "Midterms 2026",
-    icon: "🗳️",
-    description: "Forbidden Dread Spell: All heroes in one room roll one movement die. On 1–3, they lose their next action.",
-    effect: "room-lose-action",
-    val: 3
-  }
-];
-
 const BASE_WEAPONS = [
   { id: "urn:robos:tabletop:weapon:broadsword", name: "Broadsword", type: "Weapon", dice: "3 Attack Dice", cost: "250 GP", icon: "⚔️", category: "Base Game", description: "Standard Imperial steel broadsword rolling 3 combat dice." },
   { id: "urn:robos:tabletop:weapon:shortsword", name: "Shortsword", type: "Weapon", dice: "2 Attack Dice (Diagonal)", cost: "150 GP", icon: "🗡️", category: "Base Game", description: "Balanced blade capable of striking adjacent and diagonal foes." },
@@ -3675,79 +2800,6 @@ const BASE_WEAPONS = [
   { id: "urn:robos:tabletop:weapon:toolkit", name: "Toolkit", type: "Gear", dice: "Disarm Traps on 1-5", cost: "250 GP", icon: "🔧", category: "Base Game", description: "Precision picks and wedges allowing any hero to disarm traps." }
 ];
 
-const MIDTERMS_2026_WEAPONS = [
-  {
-    id: "urn:robos:tabletop:weapon:unapproved-bombing-run",
-    name: "Unapproved Foreign Bombing Run",
-    type: "Illegal Presidential Act (Ranged)",
-    dice: "4 Attack Dice (Zero Congressional Approval)",
-    cost: "500 GP",
-    icon: "💣",
-    category: "Midterms 2026",
-    description: "Who needs a pesky declaration of war from Congress when both parties just call it a 'limited kinetic military operation' over brunch?"
-  },
-  {
-    id: "urn:robos:tabletop:weapon:classified-bathroom-box",
-    name: "Classified Bathroom Bankers Box Flail",
-    type: "Illegal Presidential Act (Melee)",
-    dice: "3 Attack Dice (Stored Next to Bathroom Chandelier)",
-    cost: "350 GP",
-    icon: "📦",
-    category: "Midterms 2026",
-    description: "A heavy cardboard box stuffed with Top Secret nuclear folders found stacked between a country-club bathroom and a classic Corvette in the garage."
-  },
-  {
-    id: "urn:robos:tabletop:weapon:midnight-pardon-gavel",
-    name: "Midnight Blanket Pardon Gavel",
-    type: "Illegal Presidential Act (Relic)",
-    dice: "3 Attack Dice (Absolves All Cronies & Family)",
-    cost: "450 GP",
-    icon: "🔨",
-    category: "Midterms 2026",
-    description: "Signed at 11:59 PM on the way to Marine One! Retroactively wipes out a decade of questionable felonies for donors, friends, and relatives."
-  },
-  {
-    id: "urn:robos:tabletop:weapon:executive-order-overreach-pen",
-    name: "Unconstitutional Executive Order Sharpie",
-    type: "Illegal Presidential Act (Wand)",
-    dice: "3 Attack Dice (Bypasses Checks & Balances)",
-    cost: "300 GP",
-    icon: "🖊️",
-    category: "Midterms 2026",
-    description: "Why pass a law through Congress when you can legislate by giant black marker and let the courts argue about it for 4 years?"
-  },
-  {
-    id: "urn:robos:tabletop:weapon:crypto-rugpull-scepter",
-    name: "Presidential Meme-Coin Rug-Pull Scepter",
-    type: "Illegal Presidential Act (Emolument)",
-    dice: "4 Attack Dice (Drains 200 GP From Voters)",
-    cost: "600 GP",
-    icon: "🪙",
-    category: "Midterms 2026",
-    description: "The Founding Fathers forgot to write 'No Official White House Crypto Pump-and-Dumps' in the Constitution!"
-  },
-  {
-    id: "urn:robos:tabletop:weapon:doj-subpoena-crossbow",
-    name: "Weaponized Subpoena Crossbow",
-    type: "Illegal Presidential Act (Ranged)",
-    dice: "3 Attack Dice (Fires Indictments Across Rooms)",
-    cost: "400 GP",
-    icon: "🏹",
-    category: "Midterms 2026",
-    description: "Turns federal agencies into a personal campaign war-room! Fires rapid-fire subpoenas and investigations at political rivals."
-  },
-  {
-    id: "urn:robos:tabletop:weapon:official-act-immunity-shield",
-    name: "'Official Act' Sovereign Immunity Shield",
-    type: "Illegal Presidential Act (Armor)",
-    dice: "+3 Defend Dice (Total Legal Invincibility)",
-    cost: "750 GP",
-    icon: "🛡️",
-    category: "Midterms 2026",
-    description: "Just declare whatever sketchy thing you just did an 'Official Core Constitutional Act' and no prosecutor in the dungeon can touch you!"
-  }
-];
-
 const BASE_QUEST_ITEMS = [
   { id: "urn:robos:tabletop:item:potion-healing", key: "potion-healing", name: "Potion of Healing", type: "potion", effect: "Restores up to 4 BP", value: 100, cost: "100 GP", icon: "🧪", category: "Base Game", description: "Brewed by the Alchemists' Guild to mend grievous dungeon wounds." },
   { id: "urn:robos:tabletop:item:holy-water", key: "holy-water", name: "Holy Water", type: "relic", effect: "Dispel/Kill Undead", value: 200, cost: "200 GP", icon: "✨", category: "Base Game", description: "Consecrated water that instantly banishes a Skeleton, Zombie, or Mummy." },
@@ -3757,72 +2809,9 @@ const BASE_QUEST_ITEMS = [
   { id: "urn:robos:tabletop:item:potion-strength", key: "potion-strength", name: "Potion of Strength", type: "potion", effect: "+2 Attack Dice for 1 turn", value: 150, cost: "150 GP", icon: "💪", category: "Base Game", description: "Grants heroic might (+2 Combat Attack Dice) on your next attack." }
 ];
 
-const MIDTERMS_2026_ITEMS = [
-  {
-    id: "urn:robos:tabletop:item:snowflake-tears",
-    key: "snowflake-tears",
-    name: "Vial of Delicate Snowflake Tears",
-    type: "potion",
-    effect: "Freezes everyone in awkward silence for 1 turn & restores 2 MP",
-    value: 150,
-    cost: "150 GP",
-    icon: "❄️",
-    category: "Midterms 2026",
-    description: "Distilled from pure comment-section meltdowns on both sides of the aisle! Makes the drinker immune to mild jokes for 1 turn."
-  },
-  {
-    id: "urn:robos:tabletop:item:bodily-autonomy-eraser",
-    key: "bodily-autonomy-eraser",
-    name: "1789 Bodily Autonomy Eraser Scroll",
-    type: "relic",
-    effect: "Takes away abortion & personal choice; forces target to lose their action",
-    value: 250,
-    cost: "250 GP",
-    icon: "📜",
-    category: "Midterms 2026",
-    description: "Takes away reproductive rights and bodily autonomy using a dusty parchment from 1789 because politicians love regulating personal healthcare."
-  },
-  {
-    id: "urn:robos:tabletop:item:party-line-flip-flops",
-    key: "party-line-flip-flops",
-    name: "Party-Line Flip-Flop Sandals",
-    type: "relic",
-    effect: "Support things just because your party does! Instant 180° pivot & +2 Move",
-    value: 200,
-    cost: "200 GP",
-    icon: "🩴",
-    category: "Midterms 2026",
-    description: "Supporting things just because your party does! Automatically spins you 180 degrees the second your party leader changes their mind."
-  },
-  {
-    id: "urn:robos:tabletop:item:middle-east-teleprompter",
-    key: "middle-east-teleprompter",
-    name: "Middle East Briefing Teleprompter Shield",
-    type: "tool",
-    effect: "Deflects impossible questions on Israel & the Middle East (+2 Defend Dice)",
-    value: 300,
-    cost: "300 GP",
-    icon: "📺",
-    category: "Midterms 2026",
-    description: "Fear of Israel and the Middle East in a town-hall debate! Pivots immediately to talking about bridges and roads while dodging all projectiles."
-  },
-  {
-    id: "urn:robos:tabletop:item:fed-printer-coin",
-    key: "fed-printer-coin",
-    name: "Money Printer Goes 'Brrrr' Crank",
-    type: "relic",
-    effect: "Prints +500 GP instantly, but raises shop prices by 50%",
-    value: 500,
-    cost: "500 GP",
-    icon: "🖨️",
-    category: "Midterms 2026",
-    description: "Cranks out fresh stimulus gold coins out of thin air while economists insist inflation isn't real!"
-  }
-];
-
 function getAllDreadSpells() {
   const map = new Map();
-  [...DREAD_SPELLS, ...MIDTERMS_2026_DREAD_SPELLS, ...(currentData.dreadSpells || [])].forEach(ds => {
+  [...DREAD_SPELLS, ...(currentData.dreadSpells || [])].forEach(ds => {
     const key = ds.slug || ds.id;
     if (key) map.set(key, ds);
   });
@@ -3835,9 +2824,6 @@ function getAllHeroSpellsCatalog() {
     ELEMENTAL_DECKS[elemKey].spells.forEach(s => {
       map.set(s.id || s.slug, { ...s, category: s.category || "Base Game" });
     });
-  });
-  MIDTERMS_2026_SPELLS.forEach(s => {
-    map.set(s.id || s.slug, { ...s, category: s.category || "Midterms 2026" });
   });
   (currentData.spells || []).forEach(n => {
     const t = Array.isArray(n["@type"]) ? n["@type"] : [n["@type"]];
@@ -3877,7 +2863,7 @@ function syncCategoryCatalogsFromKGraph() {
 
   // Sync weapons
   const wepMap = new Map();
-  [...BASE_WEAPONS, ...MIDTERMS_2026_WEAPONS, ...(currentData.weapons || [])].forEach(w => {
+  [...BASE_WEAPONS, ...(currentData.weapons || [])].forEach(w => {
     wepMap.set(w.id || w.name, { ...w, category: w.category || "Base Game" });
   });
   (currentData.tabletopNodes || []).forEach(n => {
@@ -3903,7 +2889,7 @@ function syncCategoryCatalogsFromKGraph() {
 
   // Sync quest items
   const itemMap = new Map();
-  [...BASE_QUEST_ITEMS, ...MIDTERMS_2026_ITEMS, ...(currentData.items || [])].forEach(it => {
+  [...BASE_QUEST_ITEMS, ...(currentData.items || [])].forEach(it => {
     itemMap.set(it.id || it.key || it.name, { ...it, category: it.category || "Base Game" });
   });
   (currentData.tabletopNodes || []).forEach(n => {
@@ -3945,7 +2931,7 @@ function syncCategoryCatalogsFromKGraph() {
 
   // Sync dread spells
   const dreadMap = new Map();
-  [...DREAD_SPELLS, ...MIDTERMS_2026_DREAD_SPELLS, ...(currentData.dreadSpells || [])].forEach(ds => {
+  [...DREAD_SPELLS, ...(currentData.dreadSpells || [])].forEach(ds => {
     dreadMap.set(ds.slug || ds.id, { ...ds, category: ds.category || "Base Game" });
   });
   (currentData.tabletopNodes || []).forEach(n => {
@@ -3999,7 +2985,7 @@ function addCategory(categoryName) {
 
 function getAllHeroesCatalog() {
   const heroMap = new Map();
-  [...createDefaultCampaignHeroes(), ...MIDTERMS_2026_HEROES].forEach(h => {
+  createDefaultCampaignHeroes().forEach(h => {
     const norm = normalizeHeroEntity(h);
     if (norm && norm["@id"]) heroMap.set(norm["@id"], norm);
   });
@@ -4041,8 +3027,8 @@ function setHeroCategoryFilter(category) {
 }
 
 function applyHeroPackToActiveCampaign(category = null) {
-  const targetCat = category || currentData.activeHeroCategoryFilter || "Midterms 2026";
-  const effectiveCat = targetCat === "All" ? "Midterms 2026" : targetCat;
+  const targetCat = category || currentData.activeHeroCategoryFilter || "Base Game";
+  const effectiveCat = targetCat === "All" ? "Base Game" : targetCat;
   const packHeroes = getHeroesByCategory(effectiveCat).map(h => JSON.parse(JSON.stringify(h)));
   if (packHeroes.length === 0) {
     setStatus(`No heroes found in pack '${effectiveCat}'.`);
@@ -4145,7 +3131,7 @@ function renderCategoryControlsUI() {
     cats.forEach(c => {
       const opt = document.createElement("option");
       opt.value = c;
-      opt.textContent = c === "Base Game" ? "🏰 Base Game" : (c === "Midterms 2026" ? "🗳️ Midterms 2026" : `🏷️ ${c}`);
+      opt.textContent = c === "Base Game" ? "🏰 Base Game" : `🏷️ ${c}`;
       sel.appendChild(opt);
     });
     sel.value = cats.includes(prevVal) || prevVal === "All" ? prevVal : "All";
@@ -4180,7 +3166,7 @@ function renderCategoryControlsUI() {
       const isActive = activeCat === c;
       btn.className = `btn btn-xs ${isActive ? "btn-primary" : "btn-secondary"} category-pill-btn`;
       btn.dataset.category = c;
-      const icon = c === "All" ? "🌐" : (c === "Base Game" ? "🏰" : (c === "Midterms 2026" ? "🗳️" : "🏷️"));
+      const icon = c === "All" ? "🌐" : (c === "Base Game" ? "🏰" : "🏷️");
       btn.textContent = `${icon} ${c === "All" ? "All Packs" : c}`;
       btn.onclick = () => setSpellItemCategoryFilter(c);
       pillsBar.appendChild(btn);
@@ -4429,7 +3415,7 @@ function setupCategoryControls() {
   // Load Hero Pack into Active Campaign button
   document.getElementById("btn-apply-hero-pack")?.addEventListener("click", () => {
     const sel = document.getElementById("hero-category-filter");
-    applyHeroPackToActiveCampaign(sel?.value || currentData.activeHeroCategoryFilter || "Midterms 2026");
+    applyHeroPackToActiveCampaign(sel?.value || currentData.activeHeroCategoryFilter || "Base Game");
   });
 
   // Monster tab category filter
@@ -4763,10 +3749,10 @@ function getHeroClass(h) {
   if (h["robos:heroClass"]) return h["robos:heroClass"];
   if (h.heroClass) return h.heroClass;
   const title = (h["dcterms:title"] || h.name || "").toLowerCase();
-  if (title.includes("barbarian") || title.includes("obama")) return "Barbarian";
-  if (title.includes("dwarf") || title.includes("trump")) return "Dwarf";
-  if (title.includes("elf") || title.includes("hillary")) return "Elf";
-  if (title.includes("wizard") || title.includes("bernie")) return "Wizard";
+  if (title.includes("barbarian")) return "Barbarian";
+  if (title.includes("dwarf")) return "Dwarf";
+  if (title.includes("elf")) return "Elf";
+  if (title.includes("wizard")) return "Wizard";
   return "Warrior";
 }
 
@@ -4778,10 +3764,6 @@ function getHeroName(h) {
   const heroClass = getHeroClass(h);
   if (!title || title.toLowerCase() === heroClass.toLowerCase() || title.toLowerCase() === (h["@id"] || "").toLowerCase()) {
     const id = (h["@id"] || h.id || "").toLowerCase();
-    if (id.includes("obama")) return "Barack Obama";
-    if (id.includes("trump")) return "Donald Trump";
-    if (id.includes("hillary")) return "Hillary Clinton";
-    if (id.includes("bernie")) return "Bernie Sanders";
     if (id.includes("barbarian")) return "Rogar";
     if (id.includes("dwarf")) return "Dorgan";
     if (id.includes("elf")) return "Ladril";
@@ -4843,7 +3825,7 @@ function getHeroInventory(h) {
   return h["robos:inventory"];
 }
 
-// Render Heroes Sidebar List (Supports Hero Packs: Base Game, Midterms 2026, etc.)
+// Render Heroes Sidebar List (Supports Hero Packs: Base Game and custom categories)
 function renderHeroesList() {
   if (currentData.campaign && currentData.campaign.heroes !== currentData.heroes) {
     currentData.campaign.heroes = currentData.heroes;
@@ -4869,7 +3851,7 @@ function renderHeroesList() {
     const heroClass = getHeroClass(h);
     const heroName = getHeroName(h);
     const heroCat = h["robos:category"] || h.category || "Base Game";
-    const catBadge = heroCat === "Midterms 2026" ? "🗳️ Midterms 2026" : (heroCat === "Base Game" ? "🏰 Base Game" : `🏷️ ${heroCat}`);
+    const catBadge = heroCat === "Base Game" ? "🏰 Base Game" : `🏷️ ${heroCat}`;
     const gold = h["robos:gold"] !== undefined ? h["robos:gold"] : 100;
     const tokUrl = getHeroTokenUrl(h);
 
@@ -4928,7 +3910,7 @@ function selectHero(heroId) {
   if (hero["robos:heroClass"] === undefined) hero["robos:heroClass"] = getHeroClass(hero);
   if (hero["robos:category"] === undefined) {
     const k = resolveHeroAssetKey(hero);
-    hero["robos:category"] = ["obama", "trump", "hillary_clinton", "bernie_sanders"].includes(k) ? "Midterms 2026" : "Base Game";
+    hero["robos:category"] = "Base Game";
   }
   if (hero["robos:gold"] === undefined) hero["robos:gold"] = 100;
   if (hero["robos:equippedWeapon"] === undefined) hero["robos:equippedWeapon"] = getHeroWeapon(hero);
@@ -7250,9 +6232,7 @@ function renderMonstersList() {
     const portUrl = getMonsterPortraitUrl(m);
     const cat = m["robos:category"] || "Base Game";
     const baseClass = m["robos:extendsClass"] || m["robos:monsterArchetype"] || "Goblin";
-    const catBadgeColor = cat === "Midterms 2026"
-      ? "background:rgba(245,158,11,0.18); color:#fde047; border:1px solid rgba(245,158,11,0.4);"
-      : "background:rgba(56,189,248,0.12); color:#7dd3fc; border:1px solid rgba(56,189,248,0.25);";
+    const catBadgeColor = "background:rgba(56,189,248,0.12); color:#7dd3fc; border:1px solid rgba(56,189,248,0.25);";
     div.innerHTML = `
       <div style="display:flex; flex-direction:column; width:100%; gap:2px;">
         <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:6px;">
@@ -7510,11 +6490,9 @@ function renderSpellsAndItems() {
 
   const formatCatBadge = (cat) => {
     const c = cat || "Base Game";
-    const style = c === "Midterms 2026"
-      ? "background:rgba(245,158,11,0.18); color:#fde047; border:1px solid rgba(245,158,11,0.45);"
-      : (c === "Base Game"
-        ? "background:rgba(56,189,248,0.12); color:#7dd3fc; border:1px solid rgba(56,189,248,0.28);"
-        : "background:rgba(168,85,247,0.18); color:#e9d5ff; border:1px solid rgba(168,85,247,0.45);");
+    const style = c === "Base Game"
+      ? "background:rgba(56,189,248,0.12); color:#7dd3fc; border:1px solid rgba(56,189,248,0.28);"
+      : "background:rgba(168,85,247,0.18); color:#e9d5ff; border:1px solid rgba(168,85,247,0.45);";
     return `<span class="badge entity-category-badge" data-category="${escapeHtml(c)}" style="font-size:0.68rem; padding:1px 6px; white-space:nowrap; ${style}">${escapeHtml(c)}</span>`;
   };
 
@@ -7643,7 +6621,7 @@ function renderSpellsAndItems() {
         </div>
         <div class="card-meta" style="flex:1;">${escapeHtml(s.description)}</div>
         <div class="spell-card-footer">
-          <span class="card-meta" style="margin:0; color:#c084fc;">${s.category === "Midterms 2026" ? "Spin Doctors & Hydra Bosses" : "Witch Lord & Chaos Sorcerers"}</span>
+          <span class="card-meta" style="margin:0; color:#c084fc;">Witch Lord &amp; Chaos Sorcerers</span>
           <span class="badge" style="background:#581c87; color:#f3e8ff; border:1px solid #7e22ce; font-size:0.7rem; white-space:nowrap;">Enemy Magic</span>
         </div>
       `;
@@ -7791,7 +6769,7 @@ function deserializeCampaignFromKGraphNode(node) {
   if (!node) return null;
   const campId = node["robos:campaignId"] || String(node["@id"] || "").replace(/^urn:robos:tabletop:campaign:/, "") || "campaign-custom";
   const rawQuests = Array.isArray(node["robos:quests"]) ? node["robos:quests"] : [];
-  const heroPack = node["robos:heroPack"] || (String(node["dcterms:title"] || "").toLowerCase().includes("election") ? "Midterms 2026" : "Base Game");
+  const heroPack = node["robos:heroPack"] || "Base Game";
   return {
     id: campId,
     title: node["dcterms:title"] || "Campaign",
@@ -7800,7 +6778,7 @@ function deserializeCampaignFromKGraphNode(node) {
     heroPack,
     heroes: Array.isArray(node["robos:heroes"]) && node["robos:heroes"].length > 0
       ? createDefaultCampaignHeroes(node["robos:heroes"])
-      : (heroPack === "Midterms 2026" ? createDefaultCampaignHeroes(MIDTERMS_2026_HEROES) : createDefaultCampaignHeroes()),
+      : createDefaultCampaignHeroes(),
     quests: rawQuests.map((q, idx) => ({
       id: q.id || `quest-${idx + 1}`,
       slug: q.slug || "custom-quest",
@@ -9634,19 +8612,15 @@ function addQuest(customProps = {}) {
   const campTitle = currentData.campaign?.title || "HeroQuest";
   const campSlug = slugifyCampaignOrQuestText(campTitle) || "campaign";
   const isDefaultHeroQuest = currentData.campaign?.id === "campaign-heroquest" && nextNum === 1;
-  const isElectionCampaign = /election|midterm/i.test(campTitle) || /election|midterm/i.test(customProps.title || "");
 
   const defaultSlug = isDefaultHeroQuest
     ? "custom-quest"
     : `${campSlug}-quest-${nextNum}`;
 
-  const defaultTitle = customProps.title
-    || (isElectionCampaign && nextNum === 1
-      ? `Quest 1: Battle for the Hill`
-      : `Quest ${nextNum}: Custom Dungeon`);
+  const defaultTitle = customProps.title || `Quest ${nextNum}: Custom Dungeon`;
 
   const defaultMapConfigId = customProps.mapConfigId
-    || (isElectionCampaign ? "midterm-election-capitol" : (currentData.activeMapConfig?.id || "heroquest-classic"));
+    || currentData.activeMapConfig?.id || "heroquest-classic";
 
   const resolvedSlug = customProps.slug || defaultSlug;
   const newQuest = {
@@ -9654,11 +8628,9 @@ function addQuest(customProps = {}) {
     slug: resolvedSlug,
     cartridgeFile: customProps.cartridgeFile || `${resolvedSlug}.cartridge.json`,
     title: defaultTitle,
-    briefing: customProps.briefing || (isElectionCampaign
-      ? `Enter the Capitol halls in Midterm Elections: Battle for the Hill. Navigate the chambers, overcome partisan perils, and claim victory!`
-      : `A dark shadow looms over the realm. Brave heroes must explore the dungeon depths and vanquish the lurking evil.`),
+    briefing: customProps.briefing || `A dark shadow looms over the realm. Brave heroes must explore the dungeon depths and vanquish the lurking evil.`,
     mapConfigId: defaultMapConfigId,
-    _preserveMapConfig: Boolean(customProps.mapConfigId || isElectionCampaign),
+    _preserveMapConfig: Boolean(customProps.mapConfigId),
     ruleset: customProps.ruleset || "heroquest",
     goldReward: customProps.goldReward !== undefined ? customProps.goldReward : 150,
     bossTarget: customProps.bossTarget || "gargoyle-boss",
@@ -9777,11 +8749,6 @@ function setupCampaignQuestControls() {
           if (fileStat) fileStat.textContent = `📦 ${q.cartridgeFile}`;
           const calibEl = document.getElementById("quest-bg-calib");
           if (calibEl) calibEl.textContent = q.cartridgeFile;
-        }
-        if (/election|midterm/i.test(newTitle) && !q._preserveMapConfig) {
-          q.mapConfigId = "midterm-election-capitol";
-          q._preserveMapConfig = true;
-          switchMapConfiguration("midterm-election-capitol", false);
         }
         renderCampaignQuestsList();
       }
@@ -10006,26 +8973,18 @@ function compileCurrentCartridgePayload() {
       confirmed: !!currentData.spellAllocation.confirmed
     },
     quests: currentData.campaign.quests.map(qst => {
-      const isMidterm = /election-2026|midterm/i.test(String(qst.slug || "")) || /midterm/i.test(String(qst.mapConfigId || ""));
-      let primaryGoals = Array.isArray(qst.primaryGoals) && qst.primaryGoals.length > 0 ? [...qst.primaryGoals] : [];
-      if (primaryGoals.length === 0 && isMidterm) {
-        primaryGoals = [
-          "Defeat the Capitol Bosses & Hydra Bosses (Talarixon, El-Rogers, Brownsted, Katie Zacharia, Mitch McConnell, and Drunk JD Vance & Kamala Harris).",
-          "Storm the Capitol chambers (Briefing Room, Committee Chamber, War Room & Oval Office) and expose the bipartisan slush fund.",
-          "Lead all surviving heroes safely to the Capitol Exit Stairs at [14, 2]."
-        ];
-      }
+      const primaryGoals = Array.isArray(qst.primaryGoals) && qst.primaryGoals.length > 0 ? [...qst.primaryGoals] : [];
       return {
         id: qst.slug || qst.id,
         slug: qst.slug,
-        campaign: currentData.campaign.title || (isMidterm ? "Election 2026: Battle for the Hill" : "HeroQuest"),
+        campaign: currentData.campaign.title || "HeroQuest",
         title: qst.title,
         briefing: qst.briefing,
         goldReward: qst.goldReward,
         completed: !!qst.completed,
         mapConfigId: qst.mapConfigId,
         startingPosition: qst.startingStairs,
-        bossTarget: qst.bossTarget || (isMidterm ? "talarixon" : ""),
+        bossTarget: qst.bossTarget || "",
         primaryGoals
       };
     })
@@ -10254,13 +9213,8 @@ if (typeof window !== "undefined") {
   window._tabletopCategories = {
     DEFAULT_CATEGORIES,
     HEROQUEST_MONSTER_ARCHETYPES,
-    MIDTERMS_2026_MONSTERS,
-    MIDTERMS_2026_SPELLS,
-    MIDTERMS_2026_DREAD_SPELLS,
     BASE_WEAPONS,
-    MIDTERMS_2026_WEAPONS,
     BASE_QUEST_ITEMS,
-    MIDTERMS_2026_ITEMS,
     getCategories,
     addCategory,
     getMonstersByCategory,
@@ -10755,14 +9709,8 @@ if (typeof module !== "undefined" && module.exports) {
     getHeroById,
     DEFAULT_CATEGORIES,
     HEROQUEST_MONSTER_ARCHETYPES,
-    MIDTERMS_2026_HEROES,
-    MIDTERMS_2026_MONSTERS,
-    MIDTERMS_2026_SPELLS,
-    MIDTERMS_2026_DREAD_SPELLS,
     BASE_WEAPONS,
-    MIDTERMS_2026_WEAPONS,
     BASE_QUEST_ITEMS,
-    MIDTERMS_2026_ITEMS,
     getCategories,
     addCategory,
     getAllHeroesCatalog,

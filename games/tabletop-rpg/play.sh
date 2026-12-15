@@ -122,11 +122,6 @@ while [[ $# -gt 0 ]]; do
       quest_arg="3"
       shift
       ;;
-    election|midterms|midterm|election-2026|election-2026-quest-1|midterms-2026)
-      cartridge_arg="election-2026-quest-1"
-      quest_arg="1"
-      shift
-      ;;
     *)
       game_args+=("$1")
       shift
@@ -143,8 +138,6 @@ if [[ -n "$quest_arg" ]]; then
       cartridge_arg="heroquest-fortress-fire-king"
     elif [[ "$quest_arg" == "5" || "$quest_arg" == "simple"* || "$quest_arg" == *"dialogue"* ]]; then
       cartridge_arg="simple-dialogue-quest"
-    elif [[ "$quest_arg" == *"election"* || "$quest_arg" == *"midterm"* ]]; then
-      cartridge_arg="election-2026-quest-1"
     fi
   fi
 fi
@@ -162,9 +155,6 @@ if [[ -n "$cartridge_arg" ]]; then
   elif [[ "$cartridge_arg" == *"trial"* ]]; then
     cartridge_arg="heroquest-the-trial"
     export TABLETOP_QUEST="${quest_arg:-1}"
-  elif [[ "$cartridge_arg" == *"election"* || "$cartridge_arg" == *"midterm"* ]]; then
-    cartridge_arg="election-2026-quest-1"
-    export TABLETOP_QUEST="1"
   fi
   export TABLETOP_CARTRIDGE="$cartridge_arg"
 fi

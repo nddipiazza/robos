@@ -1392,11 +1392,7 @@ func _load_hero_token_textures() -> void:
 		"barbarian": "res://assets/tokens/token_barbarian.png",
 		"dwarf": "res://assets/tokens/token_dwarf.png",
 		"elf": "res://assets/tokens/token_elf.png",
-		"wizard": "res://assets/tokens/token_wizard.png",
-		"obama": "res://assets/tokens/token_obama.png",
-		"trump": "res://assets/tokens/token_trump.png",
-		"hillary_clinton": "res://assets/tokens/token_hillary_clinton.png",
-		"bernie_sanders": "res://assets/tokens/token_bernie_sanders.png"
+		"wizard": "res://assets/tokens/token_wizard.png"
 	}
 	for k in token_map:
 		if not hero_token_textures.has(k) or hero_token_textures[k] == null:
@@ -1404,42 +1400,21 @@ func _load_hero_token_textures() -> void:
 			if tex:
 				hero_token_textures[k] = tex
 
-func _is_election_2026_quest() -> bool:
-	var c_slug = str(CartridgeManager.current_cartridge_slug).to_lower()
-	var q_id = str(active_quest_id).to_lower()
-	var cart_title = str(CartridgeManager.active_cartridge.get("metadata", {}).get("title", "")).to_lower()
-	var combined_q = "%s %s %s" % [c_slug, q_id, cart_title]
-	return "election" in combined_q or "midterm" in combined_q or "battle for the hill" in combined_q
-
 func _resolve_hero_identity_key(h: Dictionary) -> String:
 	var h_id = str(h.get("id", "")).to_lower()
-	var h_slug = str(h.get("slug", "")).to_lower()
 	var h_cls = str(h.get("heroClass", h.get("hero_class", ""))).to_lower()
 	var h_name = str(h.get("name", "")).to_lower()
 	var char_name = str(h.get("characterName", h.get("character_name", ""))).to_lower()
-	var tok_asset = str(h.get("tokenAsset", h.get("token_asset", ""))).to_lower()
-	var port_asset = str(h.get("portraitAsset", h.get("portrait_asset", ""))).to_lower()
-	var combined = "%s %s %s %s %s %s" % [h_id, h_slug, h_name, char_name, tok_asset, port_asset]
 
-	if "obama" in combined:
-		return "obama"
-	elif "trump" in combined:
-		return "trump"
-	elif "hillary" in combined or "clinton" in combined:
-		return "hillary_clinton"
-	elif "bernie" in combined or "sanders" in combined:
-		return "bernie_sanders"
-
-	var is_elec = _is_election_2026_quest()
 	if "barbarian" in h_id or "barbarian" in h_cls or "barbarian" in h_name or "berserker" in h_cls:
-		return "obama" if is_elec else "barbarian"
+		return "barbarian"
 	elif "dwarf" in h_id or "dwarf" in h_cls or "dwarf" in h_name or "dorgan" in char_name:
-		return "trump" if is_elec else "dwarf"
+		return "dwarf"
 	elif "elf" in h_id or "elf" in h_cls or "elf" in h_name or "ladril" in char_name or "ranger" in h_cls:
-		return "hillary_clinton" if is_elec else "elf"
+		return "elf"
 	elif "wizard" in h_id or "wizard" in h_cls or "wizard" in h_name or "telor" in char_name or "mage" in h_cls:
-		return "bernie_sanders" if is_elec else "wizard"
-	return "obama" if is_elec else "barbarian"
+		return "wizard"
+	return "barbarian"
 
 func get_hero_token_path(h: Dictionary) -> String:
 	var custom_asset = str(h.get("tokenAsset", h.get("token_asset", "")))
@@ -1514,21 +1489,7 @@ func _load_monster_token_textures() -> void:
 		"witch_lord": "res://assets/tokens/token_witch_lord.png",
 		"dragon": "res://assets/tokens/token_dragon.png",
 		"doomguard": "res://assets/tokens/token_doomguard.png",
-		"witch_hand": "res://assets/tokens/token_witch_hand.png",
-		"campaign_volunteer": "res://assets/tokens/token_campaign_volunteer.png",
-		"political_operative": "res://assets/tokens/token_political_operative.png",
-		"career_politician": "res://assets/tokens/token_career_politician.png",
-		"bureaucrat": "res://assets/tokens/token_bureaucrat.png",
-		"lobbyist": "res://assets/tokens/token_lobbyist.png",
-		"partisan_enforcer": "res://assets/tokens/token_partisan_enforcer.png",
-		"super_pac_demon": "res://assets/tokens/token_super_pac_demon.png",
-		"spin_doctor": "res://assets/tokens/token_spin_doctor.png",
-		"talarixon": "res://assets/tokens/token_talarixon.png",
-		"el_rogers": "res://assets/tokens/token_el_rogers.png",
-		"brownsted": "res://assets/tokens/token_brownsted.png",
-		"katie_zacharia": "res://assets/tokens/token_katie_zacharia.png",
-		"mitch_mcconnell": "res://assets/tokens/token_mitch_mcconnell.png",
-		"war_room_boss": "res://assets/tokens/token_war_room_boss.png"
+		"witch_hand": "res://assets/tokens/token_witch_hand.png"
 	}
 	for k in token_map:
 		if not monster_token_textures.has(k) or monster_token_textures[k] == null:
@@ -1543,34 +1504,6 @@ func get_monster_token_key(m: Dictionary) -> String:
 	var m_type = str(m.get("type", m.get("monsterType", m.get("monster", "")))).to_lower()
 	var combined = "%s %s %s %s" % [m_id, m_slug, m_name, m_type]
 
-	if "katie" in combined or "zacharia" in combined:
-		return "katie_zacharia"
-	if "mitch" in combined or "mcconnell" in combined:
-		return "mitch_mcconnell"
-	if "vance" in combined or "kamala" in combined or "war_room" in combined or "war-room" in combined:
-		return "war_room_boss"
-	if "talarixon" in combined:
-		return "talarixon"
-	if "el-rogers" in combined or "el_rogers" in combined:
-		return "el_rogers"
-	if "brownsted" in combined:
-		return "brownsted"
-	if "campaign-volunteer" in combined or "campaign_volunteer" in combined or "campaign volunteer" in combined:
-		return "campaign_volunteer"
-	if "political-operative" in combined or "political_operative" in combined or "political operative" in combined:
-		return "political_operative"
-	if "career-politician" in combined or "career_politician" in combined or "career politician" in combined:
-		return "career_politician"
-	if "bureaucrat" in combined:
-		return "bureaucrat"
-	if "lobbyist" in combined:
-		return "lobbyist"
-	if "partisan-enforcer" in combined or "partisan_enforcer" in combined or "partisan enforcer" in combined:
-		return "partisan_enforcer"
-	if "super-pac-demon" in combined or "super_pac_demon" in combined or "super pac demon" in combined:
-		return "super_pac_demon"
-	if "spin-doctor" in combined or "spin_doctor" in combined or "spin doctor" in combined:
-		return "spin_doctor"
 	if "witch_lord" in combined or "witch-lord" in combined or "witch lord" in combined:
 		return "witch_lord"
 	if "witch_hand" in combined or "witch-hand" in combined or "witch hand" in combined or "kessandria" in combined:
@@ -2183,15 +2116,7 @@ func get_hero_card_bg_texture(h_or_id) -> Texture2D:
 		clean_id = _resolve_hero_identity_key(h_dict)
 	else:
 		clean_id = raw_id.to_lower().strip_edges()
-		if "obama" in clean_id:
-			clean_id = "obama"
-		elif "trump" in clean_id:
-			clean_id = "trump"
-		elif "hillary" in clean_id or "clinton" in clean_id:
-			clean_id = "hillary_clinton"
-		elif "bernie" in clean_id or "sanders" in clean_id:
-			clean_id = "bernie_sanders"
-		elif "barbarian" in clean_id:
+		if "barbarian" in clean_id:
 			clean_id = "barbarian"
 		elif "dwarf" in clean_id:
 			clean_id = "dwarf"
@@ -3032,10 +2957,6 @@ func restore_saved_game(save_dict: Dictionary = {}) -> bool:
 				h["grid_pos"] = gp
 			else:
 				h["grid_pos"] = starting_stair
-			var ident_k = _resolve_hero_identity_key(h)
-			if ident_k in ["obama", "trump", "hillary_clinton", "bernie_sanders"]:
-				h["audioLines"] = _get_default_hero_audio_lines(h)
-				h["robos:audioLines"] = h["audioLines"]
 			heroes.append(h)
 
 	# Restore Monsters
@@ -3246,19 +3167,15 @@ func _load_active_cartridge(force_fresh: bool = false) -> void:
 		exit_stair = Vector2i(-1, -1)
 
 	exit_stair_hidden = bool(map_data.get("exitHidden", map_data.get("exit_hidden", map_data.get("hideExit", cart.get("exitHidden", false)))))
-	if not map_data.has("exitHidden") and not map_data.has("exit_hidden") and not map_data.has("hideExit"):
-		var map_slug_low = (starting_map_id + " " + CartridgeManager.current_cartridge_slug).to_lower()
-		if "election-2026" in map_slug_low or "midterm" in map_slug_low:
-			exit_stair_hidden = true
 
 	var cart_heroes = cart.get("heroes", {})
 	heroes.clear()
 	var h_keys: Array = cart_heroes.keys()
 	var role_priority = {
-		"barbarian": 0, "obama": 0,
-		"dwarf": 1, "trump": 1,
-		"elf": 2, "hillary-clinton": 2, "hillary_clinton": 2,
-		"wizard": 3, "bernie-sanders": 3, "bernie_sanders": 3
+		"barbarian": 0,
+		"dwarf": 1,
+		"elf": 2,
+		"wizard": 3
 	}
 	h_keys.sort_custom(func(a, b):
 		var ha = cart_heroes.get(a, {})
@@ -3284,26 +3201,25 @@ func _load_active_cartridge(force_fresh: bool = false) -> void:
 		var h_arch = str(h.get("heroClass", h.get("id", ""))).to_lower().strip_edges()
 		if h_arch == "" or not (h_arch in ["barbarian", "dwarf", "elf", "wizard"]):
 			h_arch = str(h.get("id", "")).to_lower().strip_edges()
-		var is_custom_or_election = ("election-2026" in (starting_map_id + " " + CartridgeManager.current_cartridge_slug).to_lower()) or ("custom-quest" in (starting_map_id + " " + CartridgeManager.current_cartridge_slug).to_lower())
-		var is_election = ("election-2026" in (starting_map_id + " " + CartridgeManager.current_cartridge_slug).to_lower())
-		var start_potions = ["healing_potion", "healing_potion", "healing_potion"] if is_election else (["healing_potion", "healing_potion"] if is_custom_or_election else ["healing_potion"])
+		var is_custom_quest = ("custom-quest" in (starting_map_id + " " + CartridgeManager.current_cartridge_slug).to_lower())
+		var start_potions = ["healing_potion", "healing_potion"] if is_custom_quest else ["healing_potion"]
 		match h_arch:
-			"barbarian", "obama":
+			"barbarian":
 				h["equipped_weapon"] = "broadsword"
 				h["equipped_armor"] = []
 				h["inventory"] = ["broadsword"] + start_potions
 				h["spells"] = []
-			"dwarf", "trump":
+			"dwarf":
 				h["equipped_weapon"] = "shortsword"
 				h["equipped_armor"] = []
 				h["inventory"] = ["shortsword"] + start_potions
 				h["spells"] = []
-			"elf", "hillary-clinton", "hillary_clinton":
+			"elf":
 				h["equipped_weapon"] = "shortsword"
 				h["equipped_armor"] = []
 				h["inventory"] = ["shortsword"] + start_potions
 				h["spells"] = _extract_cartridge_spells(h, "elf", cart)
-			"wizard", "bernie-sanders", "bernie_sanders":
+			"wizard":
 				h["equipped_weapon"] = "dagger"
 				h["equipped_armor"] = []
 				h["inventory"] = ["dagger", "staff"] + start_potions
@@ -3314,16 +3230,6 @@ func _load_active_cartridge(force_fresh: bool = false) -> void:
 				h["inventory"] = ["broadsword"] + start_potions
 				h["spells"] = []
 
-		if is_election:
-			match h_arch:
-				"barbarian", "obama":
-					h["equipped_armor"] = ["shield", "helmet"]
-				"dwarf", "trump":
-					h["equipped_armor"] = ["shield", "helmet"]
-				"elf", "hillary-clinton", "hillary_clinton":
-					h["equipped_armor"] = ["shield", "helmet"]
-				"wizard", "bernie-sanders", "bernie_sanders":
-					h["equipped_armor"] = ["helmet"]
 		h["used_spells"] = []
 		h["courage_active"] = false
 		h["rock_skin_active"] = false
@@ -3338,10 +3244,6 @@ func _load_active_cartridge(force_fresh: bool = false) -> void:
 		h["is_on_board"] = true
 		h["grid_pos"] = starting_stair
 		h["has_departed_start"] = false
-		var ident_k = _resolve_hero_identity_key(h)
-		if ident_k in ["obama", "trump", "hillary_clinton", "bernie_sanders"]:
-			h["audioLines"] = _get_default_hero_audio_lines(h)
-			h["robos:audioLines"] = h["audioLines"]
 		heroes.append(h)
 		h_idx += 1
 
@@ -6370,28 +6272,19 @@ func get_active_quest_objective() -> Dictionary:
 
 	var map_id = str(active_q.get("mapConfigId", map_data_obj.get("mapConfigurationId", "fan-dungeon-28x21")))
 	var q_slug = str(active_q.get("slug", current_slug))
-	var is_midterm_quest = ("election-2026" in current_slug or "midterm" in current_slug or "election-2026" in q_slug or "midterm" in q_slug or "midterm" in map_id)
 
 	var default_title = "Quest: %s" % current_slug.replace("-", " ").capitalize() if current_slug != "" else "HeroQuest"
 	var quest_title = str(active_q.get("title", cart.get("header", {}).get("title", default_title)))
-	var default_campaign = "Election 2026: Battle for the Hill" if is_midterm_quest else str(cart.get("header", {}).get("title", "HeroQuest: The Gathering Storm"))
+	var default_campaign = str(cart.get("header", {}).get("title", "HeroQuest: The Gathering Storm"))
 	var campaign_title = str(active_q.get("campaign", default_campaign))
-	var default_briefing = "Mentor George W. Bush summons Barack Obama, Donald Trump, Hillary Clinton, and Bernie Sanders to the Basement of Strategery: your mission is to stop the Elite 1% from destroying the world—though Bush has no idea how, isn't sure it will work, and wishes you 'good luck killin' them Hydras' (Talarixon, El-Rogers, and Brownsted) because he's not much help! Then, from a swirling foggy mist, girlfriends Marjorie Taylor Greene and AOC appear under a cozy blanket to share survival tips on stockpiling canned goods and manual can openers for the oncoming AI Superintelligence Apocalypse!" if is_midterm_quest else "You enter the perilous dungeon depths. Stay vigilant and vanquish your foes."
+	var default_briefing = "A dark shadow looms over the realm. Brave heroes must explore the dungeon depths and vanquish the lurking evil."
 	var briefing = str(active_q.get("briefing", cart.get("header", {}).get("description", default_briefing)))
-	if is_midterm_quest and (briefing == "Enter the Capitol halls in Midterm Elections: Battle for the Hill. Navigate the chambers, overcome partisan perils, and claim victory!" or briefing.begins_with("Enter the Capitol halls in Midterm Elections: Battle for the Hill.")):
-		briefing = default_briefing
-	var gold_reward = int(active_q.get("goldReward", 150 if is_midterm_quest else 100))
-	var intro_movie = str(active_q.get("introMovie", active_q.get("introCinematic", map_data_obj.get("introMovie", map_data_obj.get("introCinematic", "res://assets/movies/election_2026_intro_movie.ogv" if is_midterm_quest else "")))))
+	var gold_reward = int(active_q.get("goldReward", 100))
+	var intro_movie = str(active_q.get("introMovie", active_q.get("introCinematic", map_data_obj.get("introMovie", map_data_obj.get("introCinematic", "")))))
 
 	var primary_goals: Array = []
 	if active_q.has("primaryGoals") and active_q["primaryGoals"] is Array and not active_q["primaryGoals"].is_empty():
 		primary_goals = active_q["primaryGoals"].duplicate()
-	elif is_midterm_quest:
-		primary_goals = [
-			"Slay Talarixon (Texas Hydra) in the Oval Office.",
-			"Slay El-Rogers (Michigan Hydra) in the Senate Cloakroom.",
-			"Slay Brownsted (Ohio Hydra) in the Supreme Court Chamber."
-		]
 	elif q_slug == "heroquest-the-trial" or current_slug == "heroquest-the-trial" or current_slug == "trial-of-verag" or (active_q.is_empty() and current_slug == ""):
 		primary_goals = [
 			"Locate and defeat the Orc Warlord Verag in his inner catacombs.",
@@ -7688,20 +7581,6 @@ func _update_quest_objectives_hud() -> void:
 	if btn_modal_complete_quest:
 		btn_modal_complete_quest.visible = all_done
 
-func _is_hydra_target_dead(hydra_key: String) -> bool:
-	if _quest_completed or get_game_state() == "quest_victory":
-		return true
-	var key_low = hydra_key.to_lower()
-	var matched = monsters.filter(func(m):
-		var mid = str(m.get("id", "")).to_lower()
-		var mtype = str(m.get("monsterType", m.get("type", ""))).to_lower()
-		var mname = str(m.get("name", "")).to_lower()
-		return key_low in mid or key_low == mtype or key_low in mname
-	)
-	if matched.is_empty():
-		return false
-	return not matched.any(func(m): return bool(m.get("is_alive", false)) and int(m.get("current_bp", 1)) > 0)
-
 func get_quest_objectives() -> Array[Dictionary]:
 	var cart = CartridgeManager.active_cartridge
 	var active_q = get_active_quest_objective()
@@ -7710,40 +7589,6 @@ func get_quest_objectives() -> Array[Dictionary]:
 	
 	var objs: Array[Dictionary] = []
 
-	# Special 3-Hydra Objective Mode for Election 2026
-	var has_three_hydras = monsters.any(func(m): return "talarixon" in str(m.get("id", "")).to_lower() or str(m.get("monsterType", "")).to_lower() == "talarixon") \
-		and monsters.any(func(m): return "el-rogers" in str(m.get("id", "")).to_lower() or str(m.get("monsterType", "")).to_lower() == "el-rogers") \
-		and monsters.any(func(m): return "brownsted" in str(m.get("id", "")).to_lower() or str(m.get("monsterType", "")).to_lower() == "brownsted")
-
-	if "election-2026" in slug.to_lower() or "midterm" in slug.to_lower() or has_three_hydras:
-		var g1 = "Slay Talarixon (Texas Hydra) in the Oval Office."
-		var g2 = "Slay El-Rogers (Michigan Hydra) in the Senate Cloakroom."
-		var g3 = "Slay Brownsted (Ohio Hydra) in the Supreme Court Chamber."
-		if active_q.has("primaryGoals") and active_q["primaryGoals"] is Array:
-			var pg: Array = active_q["primaryGoals"]
-			if pg.size() >= 1: g1 = str(pg[0])
-			if pg.size() >= 2: g2 = str(pg[1])
-			if pg.size() >= 3: g3 = str(pg[2])
-		objs.append({
-			"id": "slay_talarixon",
-			"title": g1,
-			"completed": _is_hydra_target_dead("talarixon"),
-			"required": true
-		})
-		objs.append({
-			"id": "slay_el_rogers",
-			"title": g2,
-			"completed": _is_hydra_target_dead("el-rogers"),
-			"required": true
-		})
-		objs.append({
-			"id": "slay_brownsted",
-			"title": g3,
-			"completed": _is_hydra_target_dead("brownsted"),
-			"required": true
-		})
-		return objs
-	
 	# Boss / Primary Target Check
 	var boss_target = str(active_q.get("bossTarget", "")).to_lower()
 	if boss_target == "":
@@ -7919,30 +7764,14 @@ func complete_active_quest(quit_on_complete: bool = false) -> Dictionary:
 	auto_advance_turn = false
 
 	# Play celebratory voice dialogue sequence
-	if "election-2026" in slug.to_lower() or "midterm" in slug.to_lower():
-		_start_dialogue_sequence([
-			{
-				"speaker": "Mentor George W. Bush",
-				"text": "Well paint my puppy and call me a biscuit, you actually killed all three Hydras! Did we save the world from the Elite 1%? Heck if I know, mission accomplished!",
-				"audio": "res://assets/audio/election2026/bush_hydra3_down.ogg",
-				"duration": 11.0
-			},
-			{
-				"speaker": "MTG & AOC (From the Mist)",
-				"text": "Yay, you slew all three Hydras! Now ditch the Capitol before the AI Superintelligence finishes compiling its orbital laser, grab a crate of canned ravioli, and come snuggle under our plaid prepper blanket in the mist!",
-				"audio": "res://assets/audio/election2026/mtg_aoc_victory.ogg",
-				"duration": 13.0
-			}
-		])
-	else:
-		_start_dialogue_sequence([
-			{
-				"speaker": "mentor",
-				"text": "Hail, victorious heroes! You have proven your valor in the depths of the catacombs. Verag lies slain, and your triumph echoes across the Empire!",
-				"audio": "res://assets/audio/quest_victory.ogg",
-				"duration": 8.5
-			}
-		])
+	_start_dialogue_sequence([
+		{
+			"speaker": "mentor",
+			"text": "Hail, victorious heroes! You have proven your valor in the depths of the catacombs. Verag lies slain, and your triumph echoes across the Empire!",
+			"audio": "res://assets/audio/quest_victory.ogg",
+			"duration": 8.5
+		}
+	])
 
 	# Celebrate with floating text over living heroes
 	for h in heroes:
@@ -8987,13 +8816,13 @@ func _get_hero_ai_role(hero: Dictionary) -> String:
 		return h_arch
 	var h_id = str(hero.get("id", "")).to_lower().strip_edges()
 	match h_id:
-		"barbarian", "obama":
+		"barbarian":
 			return "barbarian"
-		"dwarf", "trump":
+		"dwarf":
 			return "dwarf"
-		"elf", "hillary-clinton", "hillary_clinton":
+		"elf":
 			return "elf"
-		"wizard", "bernie-sanders", "bernie_sanders":
+		"wizard":
 			return "wizard"
 	return "barbarian"
 
@@ -14047,25 +13876,7 @@ func _resolve_speaker_display_name(speaker_raw: String) -> String:
 		"wizard", "telor":
 			return "Telor (Wizard)"
 		"mentor":
-			if "election-2026" in CartridgeManager.current_cartridge_slug.to_lower() or "midterm" in CartridgeManager.current_cartridge_slug.to_lower():
-				return "Mentor George W. Bush"
 			return "Mentor"
-		"ken-paxton", "paxton", "ken paxton (talarixon)":
-			return "Ken Paxton (Talarixon)"
-		"james-talarico", "talarico", "james talarico (talarixon)":
-			return "James Talarico (Talarixon)"
-		"abdul-el-sayed", "el-sayed", "abdul el-sayed (el-rogers)":
-			return "Abdul El-Sayed (El-Rogers)"
-		"mike-rogers", "rogers", "mike rogers (el-rogers)":
-			return "Mike Rogers (El-Rogers)"
-		"sherrod-brown", "sherrod brown (brownsted)":
-			return "Sherrod Brown (Brownsted)"
-		"jon-husted", "husted", "jon husted (brownsted)":
-			return "Jon Husted (Brownsted)"
-		"mtg", "marjorie-taylor-greene", "marjorie taylor greene (from the mist)":
-			return "Marjorie Taylor Greene (From the Mist)"
-		"aoc", "alexandria-ocasio-cortez", "alexandria ocasio-cortez (from the mist)":
-			return "Alexandria Ocasio-Cortez (From the Mist)"
 		"zargon", "morcar":
 			return "Zargon, Master of Darkness"
 		"monster", "enemy", "foe":
@@ -14104,12 +13915,6 @@ func _find_speaker_grid_pos(speaker_raw: String) -> Vector2i:
 		s_low = s_low.substr(8).strip_edges()
 	elif s_low.begins_with("hero:"):
 		s_low = s_low.substr(5).strip_edges()
-	if "paxton" in s_low or "talarico" in s_low or "talarixon" in s_low:
-		s_low = "talarixon"
-	elif "el-sayed" in s_low or "mike rogers" in s_low or "mike-rogers" in s_low or "el-rogers" in s_low:
-		s_low = "el-rogers"
-	elif "sherrod" in s_low or "husted" in s_low or "brownsted" in s_low:
-		s_low = "brownsted"
 	for h in heroes:
 		var hid = str(h.get("id", "")).to_lower()
 		var hslug = str(h.get("slug", "")).to_lower()
@@ -14284,179 +14089,8 @@ func _check_play_first_turn_hero_audio() -> void:
 
 var _last_hero_quote_audio: Dictionary = {}
 
-func _get_election_hero_audio_dict(key: String) -> Dictionary:
-	match key:
-		"obama":
-			var turn_pool = [
-				{ "text": "Uhh... let me be clear... about hope.", "audio": "res://assets/audio/heroes/obama_quote_1.ogg" },
-				{ "text": "Uhh... that is the audacity... of hope.", "audio": "res://assets/audio/heroes/obama_quote_2.ogg" },
-				{ "text": "Uhh... folks... hope always finds a way.", "audio": "res://assets/audio/heroes/obama_quote_3.ogg" },
-				{ "text": "Uhh... yes we can... roll these dice.", "audio": "res://assets/audio/heroes/obama_quote_4.ogg" },
-				{ "text": "Uhh... make no mistake... hope is here.", "audio": "res://assets/audio/heroes/obama_quote_5.ogg" },
-				{ "text": "Uhh... look... we are marching... with hope.", "audio": "res://assets/audio/heroes/obama_quote_6.ogg" },
-				{ "text": "Uhh... change... has come to this dungeon.", "audio": "res://assets/audio/heroes/obama_quote_7.ogg" },
-				{ "text": "Uhh... Michelle and I... believe in hope.", "audio": "res://assets/audio/heroes/obama_quote_8.ogg" }
-			]
-			var move_pool = [
-				{ "text": "Uhh... stepping forward.", "audio": "res://assets/audio/heroes/obama_move_1.ogg" },
-				{ "text": "Uhh... moving with hope.", "audio": "res://assets/audio/heroes/obama_move_2.ogg" },
-				{ "text": "Uhh... let's keep moving, folks.", "audio": "res://assets/audio/heroes/obama_move_3.ogg" },
-				{ "text": "Uhh... into the corridor.", "audio": "res://assets/audio/heroes/obama_move_4.ogg" },
-				{ "text": "Uhh... one step closer.", "audio": "res://assets/audio/heroes/obama_move_5.ogg" },
-				{ "text": "Uhh... on the move.", "audio": "res://assets/audio/heroes/obama_move_6.ogg" }
-			]
-			var atk_pool = [
-				{ "text": "Uhh... taste the blade of hope!", "audio": "res://assets/audio/heroes/obama_atk_1.ogg" },
-				{ "text": "Uhh... strike for change!", "audio": "res://assets/audio/heroes/obama_atk_2.ogg" },
-				{ "text": "Uhh... feel the audacity!", "audio": "res://assets/audio/heroes/obama_atk_3.ogg" },
-				{ "text": "Uhh... take that, folks!", "audio": "res://assets/audio/heroes/obama_atk_4.ogg" },
-				{ "text": "Uhh... bipartisan steel!", "audio": "res://assets/audio/heroes/obama_atk_5.ogg" },
-				{ "text": "Uhh... executive action!", "audio": "res://assets/audio/heroes/obama_atk_6.ogg" }
-			]
-			var react_pool = [
-				{ "text": "Uhh... watch the suit!", "audio": "res://assets/audio/heroes/obama_react_1.ogg" },
-				{ "text": "Uhh... nice try!", "audio": "res://assets/audio/heroes/obama_react_2.ogg" },
-				{ "text": "Uhh... excuse me!", "audio": "res://assets/audio/heroes/obama_react_3.ogg" },
-				{ "text": "Uhh... hold on now!", "audio": "res://assets/audio/heroes/obama_react_4.ogg" },
-				{ "text": "Uhh... not today!", "audio": "res://assets/audio/heroes/obama_react_5.ogg" },
-				{ "text": "Uhh... folks, ouch!", "audio": "res://assets/audio/heroes/obama_react_6.ogg" }
-			]
-			var death_pool = [
-				{ "text": "Uhh... let me be clear... even in defeat... hope... never dies.", "audio": "res://assets/audio/heroes/obama_death_1.ogg" },
-				{ "text": "Uhh... folks... carry on... the audacity... of hope... without me.", "audio": "res://assets/audio/heroes/obama_death_2.ogg" },
-				{ "text": "Uhh... tell Michelle... I fought... for change... until the last roll.", "audio": "res://assets/audio/heroes/obama_death_3.ogg" }
-			]
-			return { "turnStart": turn_pool, "moving": move_pool, "attacking": atk_pool, "castingMagic": atk_pool, "attacked": react_pool, "defended": react_pool, "death": death_pool }
-		"trump":
-			var turn_pool = [
-				{ "text": "They're eating the dogs!", "audio": "res://assets/audio/heroes/trump_quote_1.ogg" },
-				{ "text": "Having built a perfect company!", "audio": "res://assets/audio/heroes/trump_quote_2.ogg" },
-				{ "text": "I do like my garbage truck!", "audio": "res://assets/audio/heroes/trump_quote_3.ogg" },
-				{ "text": "I took two cognitive tests — I aced them!", "audio": "res://assets/audio/heroes/trump_quote_4.ogg" },
-				{ "text": "Two regular club championships!", "audio": "res://assets/audio/heroes/trump_quote_5.ogg" },
-				{ "text": "She did things that nobody would ever think of!", "audio": "res://assets/audio/heroes/trump_quote_6.ogg" },
-				{ "text": "I'm not just MAGA — I'm Dark MAGA!", "audio": "res://assets/audio/heroes/trump_quote_7.ogg" },
-				{ "text": "We need Greenland for national security!", "audio": "res://assets/audio/heroes/trump_quote_8.ogg" }
-			]
-			var move_pool = [
-				{ "text": "And I do it! He doesn't do it!", "audio": "res://assets/audio/heroes/trump_move_1.ogg" },
-				{ "text": "Hey, this is it!", "audio": "res://assets/audio/heroes/trump_move_2.ogg" },
-				{ "text": "What do you think?", "audio": "res://assets/audio/heroes/trump_move_3.ogg" },
-				{ "text": "To the Gulf of America!", "audio": "res://assets/audio/heroes/trump_move_4.ogg" },
-				{ "text": "I'd like to see him take one!", "audio": "res://assets/audio/heroes/trump_move_5.ogg" },
-				{ "text": "Would you look at what's happening?", "audio": "res://assets/audio/heroes/trump_move_6.ogg" }
-			]
-			var atk_pool = [
-				{ "text": "He can't hit a ball 50 yards!", "audio": "res://assets/audio/heroes/trump_atk_1.ogg" },
-				{ "text": "I know how you swing!", "audio": "res://assets/audio/heroes/trump_atk_2.ogg" },
-				{ "text": "You will not take this man down!", "audio": "res://assets/audio/heroes/trump_atk_3.ogg" },
-				{ "text": "Sleepy Crooked Joe Biden!", "audio": "res://assets/audio/heroes/trump_atk_4.ogg" },
-				{ "text": "He challenged me to a golf match!", "audio": "res://assets/audio/heroes/trump_atk_5.ogg" },
-				{ "text": "That's for the free world!", "audio": "res://assets/audio/heroes/trump_atk_6.ogg" }
-			]
-			var react_pool = [
-				{ "text": "Oh, no, no, no!", "audio": "res://assets/audio/heroes/trump_react_1.ogg" },
-				{ "text": "No way!", "audio": "res://assets/audio/heroes/trump_react_2.ogg" },
-				{ "text": "It's a disgrace!", "audio": "res://assets/audio/heroes/trump_react_3.ogg" },
-				{ "text": "He took none!", "audio": "res://assets/audio/heroes/trump_react_4.ogg" },
-				{ "text": "Thank you!", "audio": "res://assets/audio/heroes/trump_react_5.ogg" },
-				{ "text": "This is a persecution!", "audio": "res://assets/audio/heroes/trump_react_6.ogg" }
-			]
-			var death_pool = [
-				{ "text": "This was never supposed to happen in America!", "audio": "res://assets/audio/heroes/trump_death_1.ogg" },
-				{ "text": "We'll be appealing this decision!", "audio": "res://assets/audio/heroes/trump_death_2.ogg" },
-				{ "text": "And this is what's happening in our country, and it's a shame!", "audio": "res://assets/audio/heroes/trump_death_3.ogg" }
-			]
-			return { "turnStart": turn_pool, "moving": move_pool, "attacking": atk_pool, "castingMagic": atk_pool, "attacked": react_pool, "defended": react_pool, "death": death_pool }
-		"hillary_clinton":
-			var turn_pool = [
-				{ "text": "But I cast it with conviction!", "audio": "res://assets/audio/heroes/hillary_quote_1.ogg" },
-				{ "text": "We came, we saw, he died!", "audio": "res://assets/audio/heroes/hillary_quote_2.ogg" },
-				{ "text": "What difference, at this point, does it make?!", "audio": "res://assets/audio/heroes/hillary_quote_3.ogg" },
-				{ "text": "I'm always proud of Walmart and what we do!", "audio": "res://assets/audio/heroes/hillary_quote_4.ogg" },
-				{ "text": "If you've got a business, you didn't build that!", "audio": "res://assets/audio/heroes/hillary_quote_5.ogg" },
-				{ "text": "I've now been in 57 states!", "audio": "res://assets/audio/heroes/hillary_quote_6.ogg" },
-				{ "text": "Not only dead broke, but in debt!", "audio": "res://assets/audio/heroes/hillary_quote_7.ogg" },
-				{ "text": "No conscience, no empathy!", "audio": "res://assets/audio/heroes/hillary_quote_8.ogg" }
-			]
-			var move_pool = [
-				{ "text": "I think one left to go!", "audio": "res://assets/audio/heroes/hillary_move_1.ogg" },
-				{ "text": "One left to go!", "audio": "res://assets/audio/heroes/hillary_move_2.ogg" },
-				{ "text": "I'm sure it is!", "audio": "res://assets/audio/heroes/hillary_move_3.ogg" },
-				{ "text": "There's more work to be done!", "audio": "res://assets/audio/heroes/hillary_move_4.ogg" },
-				{ "text": "Okay, back to the issues!", "audio": "res://assets/audio/heroes/hillary_move_5.ogg" },
-				{ "text": "Somebody else made that happen!", "audio": "res://assets/audio/heroes/hillary_move_6.ogg" }
-			]
-			var atk_pool = [
-				{ "text": "We will attack Iran!", "audio": "res://assets/audio/heroes/hillary_atk_1.ogg" },
-				{ "text": "First we have to bring them to heel!", "audio": "res://assets/audio/heroes/hillary_atk_2.ogg" },
-				{ "text": "Against Syria and Russia!", "audio": "res://assets/audio/heroes/hillary_atk_3.ogg" },
-				{ "text": "We came, we saw, he died!", "audio": "res://assets/audio/heroes/hillary_atk_4.ogg" },
-				{ "text": "I cast it with conviction!", "audio": "res://assets/audio/heroes/hillary_atk_5.ogg" },
-				{ "text": "Okay, we'll try that, super predator!", "audio": "res://assets/audio/heroes/hillary_atk_6.ogg" }
-			]
-			var react_pool = [
-				{ "text": "Ha ha ha!", "audio": "res://assets/audio/heroes/hillary_react_1.ogg" },
-				{ "text": "What, like with a cloth?!", "audio": "res://assets/audio/heroes/hillary_react_2.ogg" },
-				{ "text": "Well, I don't know!", "audio": "res://assets/audio/heroes/hillary_react_3.ogg" },
-				{ "text": "No personal!", "audio": "res://assets/audio/heroes/hillary_react_4.ogg" },
-				{ "text": "What difference?!", "audio": "res://assets/audio/heroes/hillary_react_5.ogg" },
-				{ "text": "Thank you very much!", "audio": "res://assets/audio/heroes/hillary_react_6.ogg" }
-			]
-			var death_pool = [
-				{ "text": "Not only dead broke, but in debt! We had no money when we got there and we struggled!", "audio": "res://assets/audio/heroes/hillary_death_1.ogg" },
-				{ "text": "What difference, at this point, does it make?!", "audio": "res://assets/audio/heroes/hillary_death_2.ogg" },
-				{ "text": "We came, we saw, he died!", "audio": "res://assets/audio/heroes/hillary_death_3.ogg" }
-			]
-			return { "turnStart": turn_pool, "moving": move_pool, "attacking": atk_pool, "castingMagic": atk_pool, "attacked": react_pool, "defended": react_pool, "death": death_pool }
-		"bernie_sanders":
-			var turn_pool = [
-				{ "text": "They're starving to death right now!", "audio": "res://assets/audio/heroes/bernie_quote_1.ogg" },
-				{ "text": "You have to be a wealthy person to send your kid to college!", "audio": "res://assets/audio/heroes/bernie_quote_2.ogg" },
-				{ "text": "They've had socialist governments for decades!", "audio": "res://assets/audio/heroes/bernie_quote_3.ogg" },
-				{ "text": "Mr. Speaker, I've got a problem!", "audio": "res://assets/audio/heroes/bernie_quote_4.ogg" },
-				{ "text": "Two million people sleeping out on the streets!", "audio": "res://assets/audio/heroes/bernie_quote_5.ogg" },
-				{ "text": "Let's not keep putting poor people into jail!", "audio": "res://assets/audio/heroes/bernie_quote_6.ogg" },
-				{ "text": "The rich get richer, the poor get poorer!", "audio": "res://assets/audio/heroes/bernie_quote_7.ogg" },
-				{ "text": "Let's talk about welfare for the rich and the powerful!", "audio": "res://assets/audio/heroes/bernie_quote_8.ogg" }
-			]
-			var move_pool = [
-				{ "text": "From 46 states in America!", "audio": "res://assets/audio/heroes/bernie_move_1.ogg" },
-				{ "text": "What we are saying very loud and clear!", "audio": "res://assets/audio/heroes/bernie_move_2.ogg" },
-				{ "text": "80 or 90% of the people voting!", "audio": "res://assets/audio/heroes/bernie_move_3.ogg" },
-				{ "text": "Getting tough on crime!", "audio": "res://assets/audio/heroes/bernie_move_4.ogg" },
-				{ "text": "Jobs for the jobless!", "audio": "res://assets/audio/heroes/bernie_move_5.ogg" },
-				{ "text": "Who is gaining that income?!", "audio": "res://assets/audio/heroes/bernie_move_6.ogg" }
-			]
-			var atk_pool = [
-				{ "text": "I will be damned if I will vote for that!", "audio": "res://assets/audio/heroes/bernie_atk_1.ogg" },
-				{ "text": "Let's deal with the causes of crime!", "audio": "res://assets/audio/heroes/bernie_atk_2.ogg" },
-				{ "text": "They buy and sell politicians!", "audio": "res://assets/audio/heroes/bernie_atk_3.ogg" },
-				{ "text": "Evolving into an oligarchy!", "audio": "res://assets/audio/heroes/bernie_atk_4.ogg" },
-				{ "text": "Huge tax breaks to the wealthy!", "audio": "res://assets/audio/heroes/bernie_atk_5.ogg" },
-				{ "text": "Ronald Reagan and his billionaire friends!", "audio": "res://assets/audio/heroes/bernie_atk_6.ogg" }
-			]
-			var react_pool = [
-				{ "text": "Mr. Speaker, I've got a problem!", "audio": "res://assets/audio/heroes/bernie_react_1.ogg" },
-				{ "text": "Grows wider!", "audio": "res://assets/audio/heroes/bernie_react_2.ogg" },
-				{ "text": "Who are hungry!", "audio": "res://assets/audio/heroes/bernie_react_3.ogg" },
-				{ "text": "Politicians!", "audio": "res://assets/audio/heroes/bernie_react_4.ogg" },
-				{ "text": "I will be damned!", "audio": "res://assets/audio/heroes/bernie_react_5.ogg" },
-				{ "text": "Out on the street!", "audio": "res://assets/audio/heroes/bernie_react_6.ogg" }
-			]
-			var death_pool = [
-				{ "text": "Let us give hope to people in America today who have lost hope!", "audio": "res://assets/audio/heroes/bernie_death_1.ogg" },
-				{ "text": "They're starving to death right now!", "audio": "res://assets/audio/heroes/bernie_death_2.ogg" },
-				{ "text": "The rich get richer, the poor get poorer, and ordinary Americans are shut out of the political system!", "audio": "res://assets/audio/heroes/bernie_death_3.ogg" }
-			]
-			return { "turnStart": turn_pool, "moving": move_pool, "attacking": atk_pool, "castingMagic": atk_pool, "attacked": react_pool, "defended": react_pool, "death": death_pool }
-		_:
-			return {}
-
 func _get_default_hero_audio_lines(h: Dictionary) -> Dictionary:
 	var key = _resolve_hero_identity_key(h)
-	if key in ["obama", "trump", "hillary_clinton", "bernie_sanders"]:
-		return _get_election_hero_audio_dict(key).duplicate(true)
 	match key:
 		"dwarf":
 			return {
@@ -14513,10 +14147,6 @@ func _pick_hero_situation_entry(hero: Dictionary, situation: String) -> Dictiona
 			eff_situation = "turnStart"
 			al = default_al
 	var entries = al.get(eff_situation, [])
-	if ident_key in ["obama", "trump", "hillary_clinton", "bernie_sanders"]:
-		var sit_pool = default_al.get(eff_situation, default_al.get("turnStart", []))
-		if sit_pool is Array and sit_pool.size() > 0:
-			entries = sit_pool
 	var chosen_text = ""
 	var chosen_audio = ""
 	var state_key = "%s:%s" % [ident_key, eff_situation]
@@ -14541,13 +14171,6 @@ func _pick_hero_situation_entry(hero: Dictionary, situation: String) -> Dictiona
 		chosen_audio = str(entries.get("audio", ""))
 	elif entries is String:
 		chosen_audio = str(entries)
-	if ident_key in ["obama", "trump", "hillary_clinton", "bernie_sanders"]:
-		if chosen_audio == "" or "/barbarian_" in chosen_audio or "/dwarf_" in chosen_audio or "/elf_" in chosen_audio or "/wizard_" in chosen_audio:
-			var sit_pool2 = default_al.get(eff_situation, default_al.get("turnStart", []))
-			if sit_pool2 is Array and sit_pool2.size() > 0:
-				var pick = sit_pool2[randi() % sit_pool2.size()]
-				chosen_text = str(pick.get("text", chosen_text))
-				chosen_audio = str(pick.get("audio", chosen_audio))
 	if chosen_audio != "":
 		_last_hero_quote_audio[state_key] = chosen_audio
 		_last_hero_quote_audio[ident_key] = chosen_audio
@@ -14571,35 +14194,6 @@ func _trigger_hero_death_dialogue(hero: Dictionary) -> void:
 			"timeout": 1.2
 		}
 	]
-	match ident_key:
-		"obama":
-			lines.append({
-				"speaker": "mentor",
-				"text": "Aw shoot, Barack just bit the dust! Guess hope didn't have enough defend dice! Keep swingin', y'all!",
-				"audio": "res://assets/audio/election2026/bush_death_obama.ogg",
-				"timeout": 1.2
-			})
-		"trump":
-			lines.append({
-				"speaker": "mentor",
-				"text": "Goodness gracious, Donald just got whacked! Don't worry, I'm sure he'll demand a recount in the afterlife!",
-				"audio": "res://assets/audio/election2026/bush_death_trump.ogg",
-				"timeout": 1.2
-			})
-		"hillary_clinton":
-			lines.append({
-				"speaker": "mentor",
-				"text": "Well dang it, Hillary's down for the count! Somebody check if she left any healing potions on her private server!",
-				"audio": "res://assets/audio/election2026/bush_death_hillary.ogg",
-				"timeout": 1.2
-			})
-		"bernie_sanders":
-			lines.append({
-				"speaker": "mentor",
-				"text": "Oh boy, Bernie just ran outta body points! The top one percent of dungeon monsters just claimed ninety-nine percent of his health!",
-				"audio": "res://assets/audio/election2026/bush_death_bernie.ogg",
-				"timeout": 1.2
-			})
 	_start_dialogue_sequence(lines)
 
 func _handle_hero_death(hero: Dictionary, cause_log: String = "") -> void:
@@ -14648,11 +14242,6 @@ func play_hero_situation_audio(hero: Dictionary, situation: String) -> void:
 			eff_situation = "turnStart"
 			al = default_al
 	var entries = al.get(eff_situation, [])
-	# For Election 2026 characters, always use the dedicated short situation pool (turnStart / moving / attacking / attacked / defended)
-	if ident_key in ["obama", "trump", "hillary_clinton", "bernie_sanders"]:
-		var sit_pool = default_al.get(eff_situation, default_al.get("turnStart", []))
-		if sit_pool is Array and sit_pool.size() > 0:
-			entries = sit_pool
 	var chosen_text = ""
 	var chosen_audio = ""
 	var state_key = "%s:%s" % [ident_key, eff_situation]
@@ -14677,14 +14266,6 @@ func play_hero_situation_audio(hero: Dictionary, situation: String) -> void:
 		chosen_audio = str(entries.get("audio", ""))
 	elif entries is String:
 		chosen_audio = str(entries)
-	# Ensure Election 2026 characters never fall back to classic HeroQuest voices
-	if ident_key in ["obama", "trump", "hillary_clinton", "bernie_sanders"]:
-		if chosen_audio == "" or "/barbarian_" in chosen_audio or "/dwarf_" in chosen_audio or "/elf_" in chosen_audio or "/wizard_" in chosen_audio:
-			var sit_pool2 = default_al.get(eff_situation, default_al.get("turnStart", []))
-			if sit_pool2 is Array and sit_pool2.size() > 0:
-				var pick = sit_pool2[randi() % sit_pool2.size()]
-				chosen_text = str(pick.get("text", chosen_text))
-				chosen_audio = str(pick.get("audio", chosen_audio))
 	if chosen_audio != "":
 		_last_hero_quote_audio[state_key] = chosen_audio
 		_last_hero_quote_audio[ident_key] = chosen_audio
@@ -18573,14 +18154,6 @@ func _populate_hero_detail_modal(h: Dictionary) -> void:
 		var lore_text = ""
 		var ident_key = _resolve_hero_identity_key(h)
 		match ident_key:
-			"obama":
-				lore_text = "[i]\"Let me be clear: you are Barack Obama the Barbarian, chiseled silver-haired warrior of the Capitol! Armed with the Broadsword of Hope & Change, you cleave through partisan gridlock and Super PAC gargoyles with unmatched physical power.\"[/i]\n\n[color=#ffd700]Specialty:[/color] Frontline melee powerhouse (8 BP, 3 Attack Dice) with Bipartisan Cleave."
-			"trump":
-				lore_text = "[i]\"You are Donald Trump the Dwarf — tremendous golden hair, the greatest braided Dwarven beard in the history of the realm, and gilded rune-plate armor! No bureaucratic red-tape trap or subterranean vault can stop your golden battle-axe.\"[/i]\n\n[color=#ffd700]Specialty:[/color] Innate trap disarm mastery without needing a Tool Kit; heavy gilded armor proficiency."
-			"hillary_clinton":
-				lore_text = "[i]\"You are Hillary Clinton the Woodland Elf — high-born ranger-noble of Lothlorien clad in an emerald leaf-brooch cloak and silver circlet! With a sly, knowing smile, you combine razor-sharp steel with classified arcane spellcraft.\"[/i]\n\n[color=#ffd700]Specialty:[/color] Hybrid martial warrior and elemental spellcaster (1 Spell College)."
-			"bernie_sanders":
-				lore_text = "[i]\"I am once again asking you to behold Bernie Sanders the Elemental Wizard! Wearing your tall starry wizard hat and enchanted Vermont wool mittens, you channel the arcane fury of the 99% across three full spell colleges.\"[/i]\n\n[color=#ffd700]Specialty:[/color] Supreme arcane mastery; commands three distinct elemental spell decks (9 Spells)."
 			"barbarian":
 				lore_text = "[i]\"You are Rogar the Barbarian, greatest warrior in the kingdom! Fearless in the face of Morcar's hordes, you rely on your mighty broadsword and raw physical power to vanquish evil.\"[/i]\n\n[color=#ffd700]Specialty:[/color] Unmatched melee damage and highest vitality in the party."
 			"dwarf":
@@ -24835,11 +24408,9 @@ func _draw_gm_story_trigger_markers(canvas: CanvasItem) -> void:
 		var rim_col = Color(0.65, 0.55, 0.35, 0.7) if is_trig else Color(1.0, 0.85, 0.25, 1.0)
 		canvas.draw_arc(center, radius, 0, TAU, 24, rim_col, 2.0)
 		canvas.draw_arc(center, radius * 0.75, 0, TAU, 18, Color(rim_col.r, rim_col.g, rim_col.b, 0.5), 1.0)
-		# Compact label so long markers like "Hydra 1" or "Note A" fit cleanly inside the board seal
+		# Compact label so long markers like "Note A" fit cleanly inside the board seal
 		var short_marker = marker.replace("✓", "").strip_edges()
-		if short_marker.begins_with("Hydra "):
-			short_marker = "H" + short_marker.substr(6).strip_edges()
-		elif short_marker.begins_with("Note "):
+		if short_marker.begins_with("Note "):
 			short_marker = short_marker.substr(5).strip_edges()
 		var txt = short_marker if (not is_trig and not marker.ends_with("✓")) else "%s✓" % short_marker
 		var f_sz = 12 if txt.length() <= 2 else 10
@@ -24947,19 +24518,7 @@ func _resolve_story_trigger_texture(overlay: Dictionary) -> Texture2D:
 	var candidate_paths: Array[String] = []
 	if explicit_img != "":
 		candidate_paths.append(explicit_img)
-	if "talarixon" in combined or "oval office" in combined or "san antonio" in combined or "hydra 1" in combined:
-		candidate_paths.append("res://assets/monster_cards/card_bg_talarixon.png")
-	elif "el-rogers" in combined or "el_rogers" in combined or "michigan hydra" in combined or "hydra 2" in combined or "cloakroom" in combined:
-		candidate_paths.append("res://assets/monster_cards/card_bg_el_rogers.png")
-	elif "brownsted" in combined or "ohio hydra" in combined or "hydra 3" in combined or "supreme court" in combined:
-		candidate_paths.append("res://assets/monster_cards/card_bg_brownsted.png")
-	elif "katie" in combined or "zacharia" in combined or "briefing" in combined:
-		candidate_paths.append("res://assets/monster_cards/card_bg_katie_zacharia.png")
-	elif "mitch" in combined or "mcconnell" in combined or "filibuster" in combined or "committee" in combined:
-		candidate_paths.append("res://assets/monster_cards/card_bg_mitch_mcconnell.png")
-	elif "vance" in combined or "kamala" in combined or "war room" in combined or "war-room" in combined:
-		candidate_paths.append("res://assets/monster_cards/card_bg_war_room_boss.png")
-	elif "verag" in combined:
+	if "verag" in combined:
 		candidate_paths.append("res://assets/monster_cards/card_bg_verag.png")
 	elif "witch lord" in combined or "witch-lord" in combined or "witch_lord" in combined:
 		candidate_paths.append("res://assets/monster_cards/card_bg_witch_lord.png")
@@ -24971,17 +24530,17 @@ func _resolve_story_trigger_texture(overlay: Dictionary) -> Texture2D:
 		candidate_paths.append("res://assets/monster_cards/card_bg_witch_hand.png")
 	elif "ulag" in combined or "grak" in combined or "orc shaman" in combined or "orc-shaman" in combined:
 		candidate_paths.append("res://assets/monster_cards/card_bg_orc_shaman.png")
-	elif "gargoyle" in combined or "super pac" in combined:
+	elif "gargoyle" in combined:
 		candidate_paths.append("res://assets/monster_cards/card_bg_gargoyle.png")
-	elif "mummy" in combined or "lobbyist" in combined:
+	elif "mummy" in combined:
 		candidate_paths.append("res://assets/monster_cards/card_bg_mummy.png")
-	elif "zombie" in combined or "bureaucrat" in combined:
+	elif "zombie" in combined:
 		candidate_paths.append("res://assets/monster_cards/card_bg_zombie.png")
-	elif "skeleton" in combined or "politician" in combined:
+	elif "skeleton" in combined:
 		candidate_paths.append("res://assets/monster_cards/card_bg_skeleton.png")
-	elif "orc" in combined or "operative" in combined:
+	elif "orc" in combined:
 		candidate_paths.append("res://assets/monster_cards/card_bg_orc.png")
-	elif "goblin" in combined or "volunteer" in combined:
+	elif "goblin" in combined:
 		candidate_paths.append("res://assets/monster_cards/card_bg_goblin.png")
 
 	for p in candidate_paths:
@@ -25137,7 +24696,7 @@ func _draw_story_trigger_overlay(canvas: CanvasItem) -> void:
 	canvas.draw_rect(illus_rect, ink_col, false, 2.2)
 	canvas.draw_rect(Rect2(illus_rect.position + Vector2(3, 3), illus_rect.size - Vector2(6, 6)), Color(0.92, 0.76, 0.28, 0.85), false, 1.2)
 
-	# Optional "DEFEATED / SLAIN" stamp badge on portrait when a boss/hydra is slain
+	# Optional "DEFEATED / SLAIN" stamp badge on portrait when a boss is slain
 	if "slain" in banner_text.to_lower() or "slain" in title_text.to_lower() or "✓" in marker_letter:
 		var stamp_str = "⚔️ VANQUISHED ⚔️"
 		var st_sz = font.get_string_size(stamp_str, HORIZONTAL_ALIGNMENT_CENTER, -1, 11)
