@@ -1,0 +1,34 @@
+# Starfall Command native simulation
+
+The first C++ module finds nearby bodies for crowd steering and contact resolution. Each tick, Starfall already groups bodies into spatial cells so a moving unit can look nearby instead of scanning the map. The C++ version stores those cells in a contiguous sorted array. Ground and air have separate indexes. Queries visit cells in the same order as the GDScript engine and see position changes made during the tick.
+
+The core builds with CMake and a C++17 compiler. The optional GDExtension exposes it to Godot 4.3. The co-op and campaign simulations currently use the GDScript path.
+
+## Headless build and tests
+
+Run from the repository root. Use a build directory outside the Godot project.
+
+```sh
+cmake -S games/robos-rts/native -B build/starfall-native -DCMAKE_BUILD_TYPE=Release
+cmake --build build/starfall-native --config Release --parallel
+ctest --test-dir build/starfall-native -C Release --output-on-failure
+```
+
+The C++ test compares grid results with a full scan and checks tick-start cell membership, stable ordering, movement, and flight, burrow, mineral-walk and march contact rules. Run the `crowd_grid_benchmark` executable from the build output for median and p95 grid step times with 40, 400 and 1,600 bodies. A grid step rebuilds the index, queries every body and updates each position in an open or dense formation. It measures the C++ kernel in isolation.
+
+## Check parity in Godot
+
+Use Python 3 and [godot-cpp at the Godot 4.3 stable tag](https://github.com/godotengine/godot-cpp/tree/godot-4.3-stable). On a fresh game checkout, import the project once with `godot --headless --path games/robos-rts --import`.
+
+```sh
+git clone --depth 1 --branch godot-4.3-stable https://github.com/godotengine/godot-cpp.git build/godot-cpp
+cmake -S games/robos-rts/native -B build/starfall-native -DCMAKE_BUILD_TYPE=Release \
+  -DGODOT_CPP_DIR="/absolute/path/to/build/godot-cpp" \
+  -DGODOT_EXECUTABLE="/absolute/path/to/godot"
+cmake --build build/starfall-native --config Release --parallel
+ctest --test-dir build/starfall-native -C Release --output-on-failure
+```
+
+Use the console Godot executable on Windows. The parity test loads the extension from the build directory and compares ordered results against `SimEngine._nearby_collision_bodies` for three query ranges, twelve tick phases and mixed crowds that move across cell boundaries. The generated manifest and native binaries live in the build directory.
+
+The spatial subdivision follows the uniform-grid broad phase described in [GPU Gems 3, Chapter 32, section 32.1.2](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda). The Godot adapter uses the [Godot 4.3 C++ GDExtension API](https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html).
