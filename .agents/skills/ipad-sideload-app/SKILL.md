@@ -71,15 +71,17 @@ Cross-compile Swift 6 / SwiftUI RobOS iPadOS applications on Linux with `xtool`,
    ```
    *(If `DevMode: OFF` or `xtool` is logged out, follow the `ipad-developer-mode` skill first.)*
 
-2. **Generate, Build & Sideload `RobOSiPadHub` Over USB**:
+2. **Deploy `RobOS Voice` (`voice-assistant`) or `RobOSiPadHub` (`hub`) Over USB**:
    ```bash
-   # Generate SwiftPM projects into ~/.local/share/robos/ipad/projects/
-   ./packages/robos-cli/robos-ipad generate all
+   # Sign locally with your Apple ID and install RobOS Voice Assistant onto the connected iPad
+   ./packages/robos-cli/robos-ipad deploy voice-assistant
 
-   # Cross-compile, sign with your Apple ID, and install onto the connected iPad
+   # Or generate & deploy RobOSiPadHub / RobOSSmartHome / RobOSMediaReader
+   ./packages/robos-cli/robos-ipad generate all
    ./packages/robos-cli/robos-ipad deploy hub
    ```
    - **First-Install Developer Certificate Trust on iPad**: Before launching the sideloaded app the very first time, open **Settings → General → VPN & Device Management** on the iPad, tap your Apple ID under **Developer App**, and tap **Trust**.
+   - **Free Apple ID `XTL-<TEAM_ID>.` Bundle ID Prefix**: When `xtool install` provisions an `.ipa` under a Free Apple ID, it automatically prefixes the bundle identifier with `XTL-<TEAM_ID>.` (for example `XTL-96DC322WXJ.com.robos.ipad.assistant, "1.0.0", "RobOS Voice"`) so it never collides with global App Store bundle IDs while keeping the display name (`RobOS Voice`) unchanged on the iPad Home Screen.
 
 3. **Optional — Install `SideStore` or Zero-Expiry Home Screen WebClips**:
    ```bash
@@ -93,9 +95,11 @@ Cross-compile Swift 6 / SwiftUI RobOS iPadOS applications on Linux with `xtool`,
    ./packages/robos-cli/robos-ipad serve
    ```
 
-4. **Extending RobOS iPad Apps**:
+4. **Extending RobOS iPad Apps & Cross-Platform Swift Concurrency Rules**:
    - To add a new RobOS web service tile to both `RobOSiPadHub` and the `.mobileconfig` WebClips profile, add an entry to `ROBOS_WEB_EXPERIENCES` in `packages/robos-lib/ipad-engine.js`.
-   - To add or modify native SwiftUI views, edit the Swift builders in `packages/robos-lib/ipad-engine.js`, re-run `./packages/robos-cli/robos-ipad generate all`, verify with `swift package describe`, and run the unit suite.
+   - For full multi-target apps like `packages/robos-assistant-ios`, keep platform-neutral core logic (`RobOSAssistantCore`) testable on Linux via `swift test`, and guard Apple frameworks (`SwiftUI`, `AVFoundation`, `Speech`, `Network`, `Security`) with `#if canImport(...)`.
+   - **`@MainActor` + Realtime Audio / `NWListener` Isolation Rule (Xcode 16 / Swift 6)**: When an `@MainActor` `ObservableObject` coordinator bridges to `nonisolated` `NWListener` HTTP handlers or `AVAudioEngine` tap callbacks, never read `@MainActor` `var` properties from `nonisolated` methods. Encapsulate shared snapshots and echo-gate timestamps in a `private final class SnapshotBox: @unchecked Sendable` protected by `NSLock`, store it as `nonisolated private let snapshotBox`, and mark cross-actor completion closures `@Sendable`.
+   - Primary app icons (`Resources/AppIcon.png`) must be opaque 24-bit RGB PNG (color type `2`, no alpha channel).
 
 ## Validation
 
