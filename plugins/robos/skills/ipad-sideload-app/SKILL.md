@@ -85,7 +85,10 @@ Cross-compile Swift 6 / SwiftUI RobOS iPadOS applications on Linux with `xtool`,
    - **Updating an App Currently Open in the Foreground (`installcoordinationd` Hold vs `0xe8008025` Trust Desync)**:
      - On iPadOS 17+ / 26+, running `xtool install` while the app is open in the foreground pauses at `[Installing] 100%` waiting for the foreground app to close — simply ask the user to **return to the Home Screen (or swipe the app closed)** so `xtool install` upgrades in-place while preserving certificate trust and permissions.
      - **NEVER `ideviceinstaller uninstall` the last/only app signed by a Free Apple ID certificate just to push an update**: deleting the last app for a certificate causes `libmis.dylib` to reset trust (`0xe8008025: Needs Explicit User Trust`) while `profiled` / `Settings` still caches the certificate as already trusted (hiding the blue **Trust** button until the iPad is rebooted via `pymobiledevice3 diagnostics restart`).
-     - **Launching a Sideloaded App Remotely Over USB**: After an in-place `xtool install`, mount the Personalized Developer Disk Image once per boot via `pymobiledevice3 mounter auto-mount --udid <UDID>` and launch the app directly onto the iPad screen via `pymobiledevice3 developer dvt launch XTL-<TEAM_ID>.<bundleID> --udid <UDID>`.
+     - **Zero-Touch Hot-Reload Over USB (`dvt pkill` → `xtool install` → `dvt launch`)**: Once the Personalized Developer Disk Image is mounted (`pymobiledevice3 mounter auto-mount --udid <UDID>`), you can hot-reload an open foreground app in ~12 seconds **without** touching the iPad screen, resetting developer trust, or wiping permissions/data:
+       1. `pymobiledevice3 developer dvt pkill <ExecutableName> --udid <UDID>` (closes the foreground process so `installcoordinationd` never blocks at `[Installing] 100%`)
+       2. `./packages/robos-cli/robos-ipad deploy <template> --udid <UDID>` (upgrades in-place via `xtool install`)
+       3. `pymobiledevice3 developer dvt launch XTL-<TEAM_ID>.<bundleID> --udid <UDID>` (relaunches the updated app straight onto the iPad screen)
 
 3. **Optional — Install `SideStore` or Zero-Expiry Home Screen WebClips**:
    ```bash
