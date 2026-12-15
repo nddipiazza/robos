@@ -7,7 +7,9 @@ var movers: Array[Dictionary] = []
 var staged: Array[Vector2] = []
 var capture_dir := ""
 var managed_movement := false
+var managed_packed_movement := false
 const Wire = preload("res://scripts/network/RTSWire.gd")
+const PackedCrowdMovement = preload("res://scripts/engine/RTSPackedCrowdMovement.gd")
 const LANES := [384.0, 420.0]
 const EAST_LINE := 416.0
 const CROSSING_TIMEOUT_USEC := 180_000_000
@@ -22,9 +24,14 @@ func _run() -> void:
 	managed_movement = args.has("--managed-movement")
 	if managed_movement:
 		args.remove_at(args.find("--managed-movement"))
+	managed_packed_movement = args.has("--managed-packed-movement")
+	if managed_packed_movement:
+		args.remove_at(args.find("--managed-packed-movement"))
+	var use_managed := managed_movement or managed_packed_movement
 	var native_movement_arg := args.find("--native-movement")
 	var native_grid_arg := args.find("--native-crowd")
-	if (native_movement_arg >= 0 and native_grid_arg >= 0) or (managed_movement and maxi(native_movement_arg, native_grid_arg) >= 0):
+	if (native_movement_arg >= 0 and native_grid_arg >= 0) or (use_managed and maxi(native_movement_arg, native_grid_arg) >= 0) \
+			or (managed_movement and managed_packed_movement):
 		printerr("Choose one movement backend.")
 		quit(1)
 		return
@@ -64,9 +71,9 @@ func _run() -> void:
 			quit(1)
 			return
 	sim = root.get_node("SimEngine")
-	if managed_movement:
+	if use_managed:
 		if not ClassDB.class_exists("CSharpScript"):
-			push_error("Use the .NET build of Godot for --managed-movement.")
+			push_error("Use the .NET build of Godot for managed movement.")
 			quit(1)
 			return
 		var managed_script: Script = load("res://managed/CrowdStepper.cs")
@@ -74,11 +81,16 @@ func _run() -> void:
 			push_error("Build Starfall.Managed.csproj before running the managed benchmark.")
 			quit(1)
 			return
-		sim.native_movement = managed_script.new()
-		if not sim.native_movement:
+		var stepper: RefCounted = managed_script.new()
+		if not stepper:
 			push_error("Could not create the managed movement solver.")
 			quit(1)
 			return
+		if managed_packed_movement and not stepper.has_method("step_packed"):
+			push_error("Rebuild Starfall.Managed.csproj to enable packed movement.")
+			quit(1)
+			return
+		sim.native_movement = PackedCrowdMovement.new(stepper) if managed_packed_movement else stepper
 	if not native_manifest.is_empty():
 		if GDExtensionManager.load_extension(native_manifest) != GDExtensionManager.LOAD_STATUS_OK:
 			push_error("Could not load the C++ crowd grid from " + native_manifest)
@@ -344,7 +356,8 @@ func _run_late_wave() -> void:
 	while sim.match_state.status == "playing" and Time.get_ticks_usec() < deadline:
 		await RenderingServer.frame_post_draw
 	print("LATE_OUTCOME ", JSON.stringify({"movement":_movement_backend(), "status":sim.match_state.status,
-		"reason":sim.match_state.get("reason", ""), "temple_hp":sim.match_state.temple_hp, "shots":shots}))
+		"reason":sim.match_state.get("reason", ""), "temple_hp":sim.match_state.temple_hp, "shots":shots,
+		"tick":sim.tick, "state":Wire.digest(sim)}))
 	sim.paused = true
 	root.get_node("RTSAudio").world_3d = null
 	var exercised := native_ticks > 0 if sim.native_movement else true
@@ -352,11 +365,13 @@ func _run_late_wave() -> void:
 
 
 func _grid_backend() -> String:
-	if managed_movement:
+	if managed_movement or managed_packed_movement:
 		return "csharp"
 	return "cpp" if sim.native_crowd_grid else "gdscript"
 
 func _movement_backend() -> String:
+	if managed_packed_movement:
+		return "csharp_packed"
 	if managed_movement:
 		return "csharp_batch"
 	if sim.native_movement:
