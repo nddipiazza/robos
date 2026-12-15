@@ -408,14 +408,41 @@ function renderAudioPlayerWebHtml() {
 </div>
 
 <script>
-const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const cleanTag = s => String(s ?? '').replace(/^\d*\s*[\u00ff\u00fe\ufeff]+/g, '').replace(/\u0000/g, '').trim();
+const esc = s => cleanTag(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fmtTime = sec => {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
   const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
   return m + ':' + String(s).padStart(2, '0');
 };
+function rankAlbumsByCollection(albums) {
+  const artistTotals = new Map();
+  for (const a of albums) {
+    const k = cleanTag(a.artist || 'Unknown Artist').toLowerCase();
+    artistTotals.set(k, (artistTotals.get(k) || 0) + (Number(a.trackCount) || 0));
+  }
+  return [...albums].sort((a, b) => {
+    const aFull = (a.trackCount || 0) >= 5 ? 1 : 0;
+    const bFull = (b.trackCount || 0) >= 5 ? 1 : 0;
+    if (bFull !== aFull) return bFull - aFull;
+    const aTot = artistTotals.get(cleanTag(a.artist || 'Unknown Artist').toLowerCase()) || 0;
+    const bTot = artistTotals.get(cleanTag(b.artist || 'Unknown Artist').toLowerCase()) || 0;
+    if (bTot !== aTot) return bTot - aTot;
+    return (b.trackCount || 0) - (a.trackCount || 0);
+  });
+}
+function pickFeaturedIndex(albums, excludeIdx = -1) {
+  if (!albums.length) return -1;
+  const poolSize = Math.min(40, albums.length);
+  const candidates = [];
+  for (let i = 0; i < poolSize; i++) {
+    if (i !== excludeIdx && (albums[i].trackCount || 0) >= 6) candidates.push(i);
+  }
+  if (!candidates.length) return 0;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
 
-let state = { tab: 'albums', albums: [], queue: [], qIdx: -1, shuffle: false, query: '' };
+let state = { tab: 'albums', albums: [], featuredIdx: -1, queue: [], qIdx: -1, shuffle: false, query: '' };
 const audio = document.getElementById('audio-el');
 
 async function boot() {
@@ -423,7 +450,8 @@ async function boot() {
     fetch('/api/info').then(r => r.json()),
     fetch('/api/albums').then(r => r.json()),
   ]);
-  state.albums = albRes.albums || [];
+  state.albums = rankAlbumsByCollection(albRes.albums || []);
+  state.featuredIdx = pickFeaturedIndex(state.albums);
   document.getElementById('hdr-counts').textContent =
     (info.counts?.musicTracks || 0).toLocaleString() + ' Songs · ' + state.albums.length.toLocaleString() + ' Albums';
   render();
@@ -497,7 +525,10 @@ async function render() {
   }
 
   if (state.tab === 'albums') {
-    const feat = state.albums[0];
+    if (state.featuredIdx < 0 || state.featuredIdx >= state.albums.length) {
+      state.featuredIdx = pickFeaturedIndex(state.albums);
+    }
+    const feat = state.albums[state.featuredIdx] || state.albums[0];
     const heroHtml = feat ? \`
       <div class="hero">
         <img src="\${esc(feat.artUrl)}" alt=""/>
@@ -507,6 +538,7 @@ async function render() {
           <p>\${esc(feat.artist || 'Various Artists')} · \${feat.trackCount} tracks</p>
           <button class="btn-gold" id="hero-play">▶ Play Album</button>
           <button class="btn-ghost" id="hero-shuffle">🔀 Shuffle All Albums</button>
+          <button class="btn-ghost" id="hero-next-pick">🎲 Another Pick</button>
         </div>
       </div>\` : '';
     stage.innerHTML = heroHtml + '<div class="grid">' + state.albums.slice(0, 300).map((a, idx) => \`
@@ -524,6 +556,10 @@ async function render() {
         state.shuffle = true;
         document.getElementById('btn-shuffle').classList.add('on');
         playQueue(all, Math.floor(Math.random() * Math.max(1, all.length)));
+      };
+      document.getElementById('hero-next-pick').onclick = () => {
+        state.featuredIdx = pickFeaturedIndex(state.albums, state.featuredIdx);
+        render();
       };
     }
     stage.querySelectorAll('[data-ai]').forEach(c => c.onclick = () => renderAlbumView(state.albums[Number(c.dataset.ai)]));
