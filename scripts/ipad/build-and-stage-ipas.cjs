@@ -52,7 +52,29 @@ function main() {
     const srcIpa = path.join(xtDir, ipaFile);
     const destName = `${gen.packageName}.ipa`;
     const destIpa = path.join(outDir, destName);
-    fs.copyFileSync(srcIpa, destIpa);
+
+    // Rename Payload/<Module>.app -> Payload/<DisplayName>.app and inject en.lproj/InfoPlist.strings
+    // so iPadOS Home Screen, Spotlight, and Settings -> VPN & Device Management all show the human DisplayName
+    // instead of the CamelCase Swift target name.
+    const repackDir = fs.mkdtempSync(path.join(workDir, `repack-${tpl.id}-`));
+    execFileSync('unzip', ['-q', srcIpa, '-d', repackDir]);
+    const payloadDir = path.join(repackDir, 'Payload');
+    const appFolder = fs.readdirSync(payloadDir).find((f) => f.endsWith('.app'));
+    if (appFolder) {
+      const oldAppDir = path.join(payloadDir, appFolder);
+      const lprojDir = path.join(oldAppDir, 'en.lproj');
+      fs.mkdirSync(lprojDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(lprojDir, 'InfoPlist.strings'),
+        `"CFBundleDisplayName" = "${gen.displayName}";\n"CFBundleName" = "${gen.displayName}";\n`,
+        'utf8'
+      );
+      const desiredFolder = `${gen.displayName}.app`;
+      if (desiredFolder !== appFolder) {
+        fs.renameSync(oldAppDir, path.join(payloadDir, desiredFolder));
+      }
+    }
+    execFileSync('zip', ['-qr', destIpa, 'Payload'], { cwd: repackDir });
 
     const digest = sha256Sync(destIpa);
     const size = fs.statSync(destIpa).size;
