@@ -61,7 +61,8 @@ func _run() -> void:
 		sim.step_ticks(int(first.starts) - sim.tick - 1)
 		_check(temple.hp == initial_temple_hp, "The temple takes no damage before impact")
 		sim.step_ticks(1)
-	_check(not sim.active_borer_blasts().is_empty() and temple.hp < initial_temple_hp, "The storm strikes the temple at the marked time")
+	var bolt_damage := 2.0 * float(boss.coop_damage_multiplier)
+	_check(is_equal_approx(temple.hp, initial_temple_hp - bolt_damage), "The temple loses only one bolt's HP on impact")
 	var impact_digest := Wire.digest(sim)
 	sim.restore_replay_checkpoint(checkpoint)
 	sim.step_ticks(int(first.starts) - sim.tick)
@@ -73,6 +74,7 @@ func _run() -> void:
 	temple = sim.units[sim.match_state.temple_tag]
 	sim.step_ticks(int(boss.borer_blast_ready_tick) - sim.tick - 1)
 	var temple_after_first: float = temple.hp
+	_check(is_equal_approx(temple_after_first, initial_temple_hp - bolt_damage), "Later storm pulses do not drain additional temple HP")
 	var spot: Vector2 = boss.pos + Vector2(14, 0)
 	var attacker: Dictionary = sim.spawn_unit("howitzer", 1, spot)
 	var idle: Dictionary = sim.spawn_unit("rifleman", 1, boss.pos + Vector2(2, 0))
@@ -116,15 +118,21 @@ func _run() -> void:
 	var recorded: Dictionary = replay.build_replay_payload()
 	var setup: Dictionary = recorded.get("setup", {})
 	_check(setup.get("borer_storm_blasts", false) and setup.get("borer_air_targetable", false)
-		and setup.get("side_borer_sites", false), "New co-op replays record the Borer rules and spawn sites")
+		and setup.get("side_borer_sites", false) and setup.get("borer_temple_impact_damage", false),
+		"New co-op replays record the Borer rules and spawn sites")
 	var legacy_setup := setup.duplicate(true)
 	legacy_setup.erase("side_borer_sites")
+	legacy_setup.erase("borer_temple_impact_damage")
 	var legacy := {"kind": "coop", "setup": legacy_setup}
 	if replay.start_playback(legacy).ok:
 		var legacy_temple: Dictionary = sim.units[sim.match_state.temple_tag]
 		sim.coop_mission._spawn_vault_borer(sim, "NW", 1, legacy_temple)
 		var legacy_borer: Dictionary = sim.units[sim.coop_mission.active_boss_tags.back()]
 		_check(legacy_borer.pos == sim.coop_mission.lanes["NW"].battery, "Older replays with storm blasts keep the original Borer position")
+		var legacy_hp: float = legacy_temple.hp
+		sim.step_ticks(1 + (Mission.BORER_WARNING_SECONDS + Mission.BORER_STORM_SECONDS) * sim.TICK_RATE)
+		_check(is_equal_approx(legacy_temple.hp, legacy_hp - 225.0 * float(legacy_borer.coop_damage_multiplier)),
+			"Older replays still apply each storm pulse to the temple")
 	else:
 		_check(false, "The previous co-op replay loads")
 	_check(replay.start_playback({"kind": "coop", "setup": {}}).ok and not sim.match_state.borer_storm_blasts

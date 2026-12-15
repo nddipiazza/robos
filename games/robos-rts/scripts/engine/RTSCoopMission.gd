@@ -36,6 +36,8 @@ const BORER_STORM_SECONDS := 4
 const BORER_BLAST_INTERVAL_SECONDS := 9
 const BORER_BLAST_RADIUS := 8.0
 const BORER_BLAST_DAMAGE := 225.0
+# Temple of the Past's Co-op map overrides each siege missile to 2 base damage.
+const BORER_TEMPLE_BOLT_DAMAGE := 2.0
 const RAIDER_RESEARCH := [
 	{"at": 0.0, "weapons": 1, "armor": 1, "infantry_armor": 1},
 	{"at": 600.0, "weapons": 2, "armor": 1, "infantry_armor": 1},
@@ -432,6 +434,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"vaelis_damaging_stuns": bool(scenario.get("vaelis_damaging_stuns", true)),
 		"longer_crystal_trips": bool(scenario.get("longer_crystal_trips", true)),
 		"borer_storm_blasts": bool(scenario.get("borer_storm_blasts", true)),
+		"borer_temple_impact_damage": bool(scenario.get("borer_temple_impact_damage", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
 		"side_borer_sites": bool(scenario.get("side_borer_sites", true)),
 		"timed_raider_research": bool(scenario.get("timed_raider_research", true)),
@@ -1114,6 +1117,8 @@ func _step_monolith_and_boss_abilities(sim) -> void:
 
 func _step_borer_blasts(sim, temple: Dictionary) -> void:
 	var blasts: Array = sim.match_state.borer_blasts
+	var temple_impact_damage: bool = sim.match_state.borer_temple_impact_damage
+	var pulse_damage := BORER_BLAST_DAMAGE / (BORER_STORM_SECONDS * 4.0)
 	for i in range(blasts.size() - 1, -1, -1):
 		var blast: Dictionary = blasts[i]
 		var boss: Dictionary = sim.units.get(blast.source.tag, {})
@@ -1129,11 +1134,17 @@ func _step_borer_blasts(sim, temple: Dictionary) -> void:
 		var targets: Array = sim.query_units_in_radius(blast.pos, BORER_BLAST_RADIUS)
 		targets.sort_custom(func(a, b): return a.tag < b.tag)
 		for target in targets:
-			if (target.hp > 0.0 and not target.get("nonblocking", false)
-					and (target.pos as Vector2).distance_squared_to(blast.pos) <= BORER_BLAST_RADIUS ** 2):
-				sim._apply_damage_to_target(source, target, BORER_BLAST_DAMAGE / (BORER_STORM_SECONDS * 4.0), {}, 1.0, true)
-				if sim.match_state.status != "playing":
-					return
+			if (target.hp <= 0.0 or target.get("nonblocking", false)
+					or (target.pos as Vector2).distance_squared_to(blast.pos) > BORER_BLAST_RADIUS ** 2):
+				continue
+			var damage := pulse_damage
+			if temple_impact_damage and target.tag == temple.tag:
+				if age != 0:
+					continue
+				damage = BORER_TEMPLE_BOLT_DAMAGE
+			sim._apply_damage_to_target(source, target, damage, {}, 1.0, true)
+			if sim.match_state.status != "playing":
+				return
 
 	for tag in active_boss_tags:
 		var boss: Dictionary = sim.units.get(tag, {})
