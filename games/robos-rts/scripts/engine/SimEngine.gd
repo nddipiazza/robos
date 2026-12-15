@@ -187,6 +187,7 @@ var network_clock := false
 var network_ai_events: Callable
 var replay_playing: bool = false
 var replay_nearest_rally_exit := false
+var replay_default_worker_rally_exit := false
 var replay_construction_roof_landings := false
 var replay_requires_hub_operations := false
 var replay_requires_armory_for_upgrades := false
@@ -3928,6 +3929,11 @@ func _try_finish_production(structure: Dictionary, index: int, arrivals: Array[D
 	var route: Array = structure.rally_route
 	if structure.unit_type == "brood_nest" and is_worker:
 		route = structure.worker_rally_route
+	if route.is_empty() and is_worker and (not replay_playing or replay_default_worker_rally_exit):
+		# Use the same patch as the mining rally preview for both the exit and the order.
+		var deposit := default_worker_deposit(structure)
+		if not deposit.is_empty():
+			route = [{"kind": "harvest", "target_tag": deposit.tag, "pos": deposit.pos}]
 	var first := default_rally_position(structure)
 	if not route.is_empty():
 		first = rally_waypoint_position(route.front())

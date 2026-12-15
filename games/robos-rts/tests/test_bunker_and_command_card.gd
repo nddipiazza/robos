@@ -513,14 +513,30 @@ func _test_coop_worker_rally() -> void:
 	var routes: Array = battle._production_rally_routes(hub)
 	_check(routes.size() == 1 and routes[0].waypoints[0].kind == "harvest" and routes[0].waypoints[0].target_tag == deposit.tag,
 		"The starting hub displays just the mining rally")
-	var previous_tags: Array = sim.units.keys()
-	if not sim.issue_command([hub.tag], "train_pioneer").ok:
-		_check(false, "Train a Pioneer at the starting co-op hub")
-		return
-	var train_time: float = hub.production_queue[0].total_time
-	sim.step_ticks(ceili(train_time * sim.TICK_RATE) + 1)
-	var workers: Array = sim.units.values().filter(func(unit): return unit.owner == 1 and unit.is_worker and not previous_tags.has(unit.tag))
-	_check(workers.size() == 1 and workers[0].harvest_target_tag == deposit.tag, "The Pioneer follows the displayed mining rally")
+	var exits: Array[Dictionary] = []
+	var record_exit := func(unit: Dictionary, producer: Dictionary):
+		if producer.tag == hub.tag:
+			exits.append({"pos": unit.pos, "unit": unit})
+	sim.unit_production_finished.connect(record_exit)
+	for rally in ["starting", "manual"]:
+		if rally == "manual":
+			_check(sim.issue_command([hub.tag], "rally", deposit.pos, deposit.tag).ok,
+				"The player can rally to the same patch explicitly")
+		var result: Dictionary = sim.issue_command([hub.tag], "train_pioneer")
+		_check(result.ok, "Train a Pioneer at the co-op hub with the %s rally" % rally)
+		if not result.ok:
+			break
+		var train_time: float = hub.production_queue[0].total_time
+		sim.step_ticks(ceili(train_time * sim.TICK_RATE) + 1)
+		if exits.is_empty():
+			_check(false, "The Pioneer deploys with the %s rally" % rally)
+			continue
+		var arrival: Dictionary = exits.pop_front()
+		var offset: Vector2 = arrival.pos - hub.pos
+		_check(offset.dot(deposit.pos - hub.pos) > 0.0,
+			"The Pioneer emerges on the mineral-facing side with the %s rally (exit %s, patch %s)" % [rally, offset, deposit.pos - hub.pos])
+		_check(arrival.unit.harvest_target_tag == deposit.tag, "The Pioneer follows the %s mining rally" % rally)
+	sim.unit_production_finished.disconnect(record_exit)
 
 	var destination: Vector2 = sim.default_rally_position(hub)
 	_check(sim.issue_command([hub.tag], "rally", destination).ok, "A player can replace the default mining rally")
