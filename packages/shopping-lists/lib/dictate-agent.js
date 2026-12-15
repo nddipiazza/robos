@@ -16,7 +16,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { execFile } = require('node:child_process');
 const { normalizeShoppingVoiceTranscript } = require('./defaults');
-const { executeTextCommand } = require('./text-commands');
+const { executeTextCommand, maybeAutoSyncDrive } = require('./text-commands');
 
 function requireOptional(candidates) {
   for (const p of candidates) {
@@ -364,19 +364,22 @@ async function processDictationAudio({
   const runCommands = async (cmds) => {
     const outResults = [];
     const outSummaries = [];
+    let mutated = false;
     for (const cmd of cmds) {
       const res = await executeTextCommand(store, cmd, {
         listId: effectiveListId,
-        autoSync,
+        autoSync: false,
       });
+      if (res && res.ok) mutated = true;
       outResults.push({ command: cmd, ...res });
       const msg = res.summary || res.spoken || res.text;
       if (msg) outSummaries.push(msg);
     }
-    return { outResults, outSummaries };
+    return { outResults, outSummaries, mutated };
   };
 
-  ({ outResults: results, outSummaries: summaries } = await runCommands(plan.commands));
+  let mutated = false;
+  ({ outResults: results, outSummaries: summaries, mutated } = await runCommands(plan.commands));
 
   // If offline skill command parsing did not match any actionable items and we haven't asked the AI agent yet,
   // escalate to the RobOS AI Agent (`robos-lib/ai-agent`) automatically.
@@ -387,8 +390,12 @@ async function processDictationAudio({
     });
     if (escalated.usedAgent && escalated.commands.length > 0) {
       plan = escalated;
-      ({ outResults: results, outSummaries: summaries } = await runCommands(plan.commands));
+      ({ outResults: results, outSummaries: summaries, mutated } = await runCommands(plan.commands));
     }
+  }
+
+  if (mutated && autoSync !== false) {
+    await maybeAutoSyncDrive(store, { autoSync, backgroundSync: true });
   }
 
   // Record skill invocation in SkillsExecutor telemetry if available

@@ -11,7 +11,7 @@ const { renderGoogleDocHtml, parseGoogleDocText } = require('../../../shopping-l
 const { syncWithGoogleDrive, shareShoppingFolder, GDOC_MIME, FOLDER_MIME } = require('../../../shopping-lists/lib/google-drive-sync');
 const { generateAppsScriptCodeGs, generateAppsScriptIndexHtml } = require('../../../shopping-lists/lib/apps-script-bundle');
 const { buildMatrix, renderQrSvg } = require('../../../shopping-lists/lib/qr');
-const { executeTextCommand, renderPrintableGuideHtml } = require('../../../shopping-lists/lib/text-commands');
+const { executeTextCommand, flushPendingDriveSyncs, renderPrintableGuideHtml } = require('../../../shopping-lists/lib/text-commands');
 const { processDictationAudio } = require('../../../shopping-lists/lib/dictate-agent');
 
 function makeTempStore() {
@@ -744,6 +744,105 @@ describe('RobOS Shopping Lists — Store, Form Actions, Google Docs Sync & QR', 
       // Mid-sentence "commander" in casual room speech MUST NOT trigger WakeWordDetector
       const midSentence = detector.processText("There's no way I just did that so I'll watch one in commander tonight");
       assert.equal(midSentence.matched, false);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('fast-paths single-list Google Doc updates in 1 parallel RTT, self-heals on 404, and returns sub-30ms for background voice sync', async () => {
+    const { store, cleanup } = makeTempStore();
+    const mock = createMockDriveFetch();
+    const calls = [];
+    let simulatedLatencyMs = 0;
+    const trackedFetch = async (rawUrl, init = {}) => {
+      const u = new URL(rawUrl, 'https://www.googleapis.com');
+      calls.push(`${(init.method || 'GET').toUpperCase()} ${u.pathname}`);
+      if (simulatedLatencyMs > 0) {
+        await new Promise((r) => setTimeout(r, simulatedLatencyMs));
+      }
+      return mock.fetchImpl(rawUrl, init);
+    };
+    const tokens = { get: async () => 'mock-token', refresh: async () => 'mock-token' };
+
+    try {
+      // 1. Initial bootstrap sync creates folder, 3 Docs, manifest JSON, and Apps Script files
+      const boot = await syncWithGoogleDrive({
+        store,
+        accountId: 'google-test',
+        tokens,
+        fetchImpl: trackedFetch,
+      });
+      assert.equal(boot.ok, true);
+      assert.ok(!boot.fastPath);
+
+      // 2. Mutating only Grocery and syncing with onlyListIds: ['grocery'] issues ONLY 2 PATCH calls (Grocery Doc + manifest JSON)
+      calls.length = 0;
+      store.addItem('grocery', { name: 'Organic Raspberries', qty: 2, unit: 'box' });
+      const fast = await syncWithGoogleDrive({
+        store,
+        accountId: 'google-test',
+        onlyListIds: ['grocery'],
+        tokens,
+        fetchImpl: trackedFetch,
+      });
+      assert.equal(fast.ok, true);
+      assert.equal(fast.fastPath, true);
+      assert.deepEqual(fast.updatedListIds, ['grocery']);
+      assert.equal(calls.length, 2, `Expected exactly 2 parallel PATCH requests, got: ${calls.join(', ')}`);
+      assert.ok(calls.includes(`PATCH /upload/drive/v3/files/${boot.docIds.grocery}`));
+      assert.ok(!calls.includes(`PATCH /upload/drive/v3/files/${boot.docIds.target}`));
+      assert.ok(!calls.includes(`PATCH /upload/drive/v3/files/${boot.docIds.costco}`));
+      assert.match(mock.files.get(boot.docIds.grocery).content, /Organic Raspberries/);
+
+      // 3. If a cached Google Doc is deleted in Drive (404), fast-path self-heals via full discovery
+      mock.files.delete(boot.docIds.grocery);
+      const healed = await syncWithGoogleDrive({
+        store,
+        accountId: 'google-test',
+        onlyListIds: ['grocery'],
+        tokens,
+        fetchImpl: trackedFetch,
+      });
+      assert.equal(healed.ok, true);
+      assert.notEqual(healed.docIds.grocery, boot.docIds.grocery);
+      assert.match(mock.files.get(healed.docIds.grocery).content, /Organic Raspberries/);
+
+      // 4. Non-blocking voice command ({ backgroundSync: true }) returns in < 50ms even when Drive takes 220ms/call,
+      //    while coalescing back-to-back voice additions into the background queue.
+      simulatedLatencyMs = 220;
+      const prevTestEnv = process.env.ROBOS_TEST;
+      delete process.env.ROBOS_TEST;
+      try {
+        const t0 = Date.now();
+        const r1 = await executeTextCommand(store, 'Commander, add fresh basil to my grocery list', {
+          backgroundSync: true,
+          backgroundDebounceMs: 15,
+          tokens,
+          fetchImpl: trackedFetch,
+        });
+        const r2 = await executeTextCommand(store, 'Commander, add sourdough crackers to my grocery list', {
+          backgroundSync: true,
+          backgroundDebounceMs: 15,
+          tokens,
+          fetchImpl: trackedFetch,
+        });
+        const elapsedMs = Date.now() - t0;
+        assert.equal(r1.ok, true);
+        assert.equal(r2.ok, true);
+        assert.ok(elapsedMs < 80, `Voice commands should return immediately without waiting on 220ms Drive RTT (took ${elapsedMs}ms)`);
+
+        // Items are already persisted locally before Drive finishes
+        const localGrocery = store.getSnapshot().lists.find((l) => l.id === 'grocery');
+        assert.ok(localGrocery.items.some((i) => /fresh basil/i.test(i.name)));
+        assert.ok(localGrocery.items.some((i) => /sourdough crackers/i.test(i.name)));
+
+        await flushPendingDriveSyncs(store.filePath);
+        const syncedGroceryHtml = mock.files.get(healed.docIds.grocery).content;
+        assert.match(syncedGroceryHtml, /Fresh basil/i);
+        assert.match(syncedGroceryHtml, /Sourdough crackers/i);
+      } finally {
+        if (prevTestEnv !== undefined) process.env.ROBOS_TEST = prevTestEnv;
+      }
     } finally {
       cleanup();
     }

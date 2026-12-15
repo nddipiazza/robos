@@ -168,7 +168,7 @@ class SkillsExecutor {
         const { executeTextCommand } = resolveShoppingMod('lib/text-commands');
         const store = createStore({ homeDir: this.homeDir, configDir: this.configDir });
         if (store.getSnapshot().canUndo) {
-          const shopRes = await executeTextCommand(store, 'undo');
+          const shopRes = await executeTextCommand(store, 'undo', { backgroundSync: true });
           return {
             ok: shopRes.ok,
             skill: shopRes.skill || 'shopping-lists:undo',
@@ -191,7 +191,7 @@ class SkillsExecutor {
         const { createStore } = resolveShoppingMod('lib/store');
         const { executeTextCommand } = resolveShoppingMod('lib/text-commands');
         const store = createStore({ homeDir: this.homeDir, configDir: this.configDir });
-        const shopRes = await executeTextCommand(store, normalizedShoppingQuery);
+        const shopRes = await executeTextCommand(store, normalizedShoppingQuery, { backgroundSync: true });
         return {
           ok: shopRes.ok,
           skill: shopRes.skill || 'shopping-lists',

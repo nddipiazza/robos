@@ -128,9 +128,12 @@ function computeListStats(list) {
 }
 
 function createStore(options = {}) {
-  const homeDir = options.homeDir || process.env.HOME || os.homedir();
+  const defaultHomeDir = process.env.HOME || os.homedir();
+  const homeDir = options.homeDir || defaultHomeDir;
   const configDir = options.configDir || process.env.ROBOS_CONFIG_DIR || path.join(homeDir, '.config', 'robos');
   const filePath = options.filePath || path.join(configDir, 'household', 'shopping-lists.json');
+  const accountHomeDir = options.homeDir
+    || ((options.configDir || options.filePath) ? (options.configDir || path.dirname(filePath)) : homeDir);
   const listeners = new Set();
 
   let state = null;
@@ -634,6 +637,8 @@ function createStore(options = {}) {
 
   return {
     filePath,
+    homeDir: accountHomeDir,
+    configDir,
     getSnapshot,
     reload,
     setActiveList,

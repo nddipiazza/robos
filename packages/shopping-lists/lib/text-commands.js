@@ -92,15 +92,115 @@ function isLikelyShoppingVoiceCommand(rawQuery) {
   return false;
 }
 
-async function maybeAutoSyncDrive(store, options = {}) {
+const bgSyncQueues = new Map();
+
+function scheduleCoalescedDriveSync(store, options = {}, onlyListIds = null) {
+  const key = store?.filePath || '__default__';
+  let entry = bgSyncQueues.get(key);
+  if (!entry) {
+    entry = {
+      inFlight: false,
+      timer: null,
+      pendingAll: false,
+      pendingListIds: new Set(),
+      latestStore: store,
+      latestOptions: options,
+      waiters: [],
+    };
+    bgSyncQueues.set(key, entry);
+  }
+  entry.latestStore = store;
+  entry.latestOptions = options;
+  if (Array.isArray(onlyListIds) && onlyListIds.length > 0) {
+    for (const id of onlyListIds) {
+      if (id) entry.pendingListIds.add(String(id));
+    }
+  } else {
+    entry.pendingAll = true;
+  }
+
+  const pump = async () => {
+    entry.timer = null;
+    if (entry.inFlight) return;
+    entry.inFlight = true;
+    try {
+      while (entry.pendingAll || entry.pendingListIds.size > 0) {
+        const pushAll = entry.pendingAll;
+        const batchIds = pushAll ? null : [...entry.pendingListIds];
+        entry.pendingAll = false;
+        entry.pendingListIds.clear();
+        const activeStore = entry.latestStore;
+        const activeOpts = entry.latestOptions || {};
+        try {
+          activeStore.reload?.(false);
+        } catch {}
+        try {
+          await syncWithGoogleDrive({
+            store: activeStore,
+            homeDir: activeOpts.homeDir || activeStore?.homeDir,
+            pullFromDocs: false,
+            onlyListIds: batchIds,
+            tokens: activeOpts.tokens,
+            fetchImpl: activeOpts.fetchImpl,
+          });
+        } catch {}
+      }
+    } finally {
+      entry.inFlight = false;
+      if (entry.pendingAll || entry.pendingListIds.size > 0) {
+        await pump();
+        return;
+      }
+      const waiters = entry.waiters.splice(0, entry.waiters.length);
+      for (const resolve of waiters) resolve();
+    }
+  };
+
+  if (!entry.inFlight && !entry.timer) {
+    const debounceMs = Number.isFinite(options.backgroundDebounceMs)
+      ? Math.max(0, Number(options.backgroundDebounceMs))
+      : 40;
+    entry.timer = setTimeout(() => {
+      pump().catch(() => {});
+    }, debounceMs);
+    if (entry.timer && typeof entry.timer.unref === 'function') {
+      entry.timer.unref();
+    }
+  }
+}
+
+async function flushPendingDriveSyncs(filePath = null) {
+  const entries = filePath
+    ? [bgSyncQueues.get(filePath)].filter(Boolean)
+    : [...bgSyncQueues.values()];
+  await Promise.all(
+    entries.map((entry) => {
+      if (!entry.inFlight && !entry.timer && !entry.pendingAll && entry.pendingListIds.size === 0) {
+        return Promise.resolve();
+      }
+      return new Promise((resolve) => entry.waiters.push(resolve));
+    }),
+  );
+}
+
+async function maybeAutoSyncDrive(store, options = {}, onlyListIds = null) {
   if (options.autoSync === false || process.env.ROBOS_TEST === '1') return null;
   try {
+    const homeDir = options.homeDir || store?.homeDir;
     const snap = store.getSnapshot();
-    const hasAccount = Boolean(snap.sync?.accountId) || listGoogleAccounts().some((a) => a.signedIn);
+    const hasAccount = Boolean(snap.sync?.accountId || options.tokens)
+      || listGoogleAccounts({ homeDir }).some((a) => a.signedIn);
     if (!hasAccount) return null;
+    if (options.backgroundSync === true) {
+      scheduleCoalescedDriveSync(store, { ...options, homeDir }, onlyListIds);
+      return { queued: true };
+    }
     return await syncWithGoogleDrive({
       store,
+      homeDir,
       pullFromDocs: false,
+      onlyListIds,
+      tokens: options.tokens,
       fetchImpl: options.fetchImpl,
     });
   } catch {
@@ -386,7 +486,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
     const targetId = explicitListId || defaultListId;
     const listName = snap0.lists.find((l) => l.id === targetId)?.name || targetId;
     const res = store.clearChecked(targetId);
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [targetId]);
     const msg = res.removedCount > 0
       ? `Cleared ${res.removedCount} checked item${res.removedCount === 1 ? '' : 's'} from ${listName}.`
       : `There were no checked-off items to clear on ${listName}.`;
@@ -406,7 +506,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
     const targetId = explicitListId || defaultListId;
     const listName = snap0.lists.find((l) => l.id === targetId)?.name || targetId;
     const res = store.clearAllItems(targetId);
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [targetId]);
     const msg = res.removedCount > 0
       ? `Cleared all ${res.removedCount} item${res.removedCount === 1 ? '' : 's'} from ${listName}, Commander. Say "Commander, undo" anytime to restore them.`
       : `Your ${listName} list is already empty, Commander.`;
@@ -427,7 +527,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
     const targetId = explicitListId || defaultListId;
     const listName = snap0.lists.find((l) => l.id === targetId)?.name || targetId;
     const res = store.checkAll(targetId, checked);
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [targetId]);
     const msg = `${checked ? 'Checked' : 'Unchecked'} all items in ${listName}.`;
     return {
       ok: true,
@@ -631,7 +731,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
         const r = store.addItem(targetList.id, st);
         added.push(r.item);
       }
-      await maybeAutoSyncDrive(store, options);
+      await maybeAutoSyncDrive(store, options, [targetList.id]);
       const msg = `Restocked ${added.length} ${targetList.name} staples onto your ${targetList.name} list, Commander.`;
       return { ok: true, skill: 'shopping-lists:staples', summary: msg, spoken: msg, text: msg, data: { listId: targetList.id, added } };
     }
@@ -647,7 +747,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
         const res = store.addItem(targetList.id, item);
         added.push({ listId: targetList.id, item: res.item, merged: res.merged });
       }
-      await maybeAutoSyncDrive(store, options);
+      await maybeAutoSyncDrive(store, options, [targetList.id]);
       const itemNames = added.map((a) => a.item.name);
       const msg = `Added ${matchedBundle.label} (${added.length} items) to your ${targetList.name} list, Commander: ${joinNaturalSpoken(itemNames)}.`;
       return {
@@ -688,7 +788,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
         return { ok: false, skill: 'shopping-lists:move', spoken: msg, text: msg };
       }
       const moved = store.moveItem(found.list.id, found.item.id, toListId);
-      await maybeAutoSyncDrive(store, options);
+      await maybeAutoSyncDrive(store, options, [...new Set([found.list.id, toListId])]);
       const msg = moved.sameList
         ? `"${moved.item.name}" is already on your ${moved.toList.name} list.`
         : `Moved "${moved.item.name}" from ${moved.fromList.name} to ${moved.toList.name} (${moved.item.aisle}).`;
@@ -707,7 +807,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
       return { ok: false, skill: 'shopping-lists:note', spoken: msg, text: msg };
     }
     const res = store.updateItem(found.list.id, found.item.id, { note: noteText });
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [found.list.id]);
     const msg = `Added note "${noteText}" to ${res.item.name} on ${found.list.name}.`;
     return { ok: true, skill: 'shopping-lists:note', spoken: msg, text: msg, data: res };
   }
@@ -722,7 +822,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
       return { ok: false, skill: 'shopping-lists:price', spoken: msg, text: msg };
     }
     const res = store.updateItem(found.list.id, found.item.id, { estPrice: priceVal });
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [found.list.id]);
     const msg = `Set estimated price of ${res.item.name} to $${res.item.estPrice.toFixed(2)} on ${found.list.name}.`;
     return { ok: true, skill: 'shopping-lists:price', spoken: msg, text: msg, data: res };
   }
@@ -741,7 +841,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
       return { ok: false, skill: 'shopping-lists:badge', spoken: msg, text: msg };
     }
     const res = store.updateItem(found.list.id, found.item.id, { badge });
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [found.list.id]);
     const msg = `Marked "${res.item.name}" as ${rawBadge} on ${found.list.name}.`;
     return { ok: true, skill: 'shopping-lists:badge', spoken: msg, text: msg, data: res };
   }
@@ -757,7 +857,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
       return { ok: false, skill: 'shopping-lists:uncheck', spoken: msg, text: msg };
     }
     const res = store.toggleItem(found.list.id, found.item.id, false);
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [found.list.id]);
     const msg = `Put "${res.item.name}" back on your ${found.list.name} to-buy list.`;
     return { ok: true, skill: 'shopping-lists:uncheck', spoken: msg, text: msg, data: res };
   }
@@ -782,7 +882,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
       const msg = `Could not find "${cleanedTarget}" on your shopping lists.`;
       return { ok: false, skill: 'shopping-lists:check', spoken: msg, text: msg };
     }
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [...new Set(checkedItems.map((c) => c.list.id))]);
     const msg = checkedItems.length === 1
       ? `Checked off "${checkedItems[0].item.name}" on ${checkedItems[0].list.name}.`
       : `Checked off ${checkedItems.length} items: ${joinNaturalSpoken(checkedItems.map((c) => c.item.name))}.`;
@@ -800,7 +900,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
       return { ok: false, skill: 'shopping-lists:qty', spoken: msg, text: msg };
     }
     const res = store.updateItem(found.list.id, found.item.id, { qty: found.item.qty * mult });
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [found.list.id]);
     const msg = `Updated "${res.item.name}" quantity to ${res.item.qty} ${res.item.unit} on ${found.list.name}.`;
     return { ok: true, skill: 'shopping-lists:qty', spoken: msg, text: msg, data: res };
   }
@@ -812,7 +912,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
     const found = findMatchingItem(snap0, itemQuery, explicitListId);
     if (found) {
       const res = store.adjustItemQty(found.list.id, found.item.id, delta);
-      await maybeAutoSyncDrive(store, options);
+      await maybeAutoSyncDrive(store, options, [found.list.id]);
       const msg = `Bumped "${res.item.name}" up to ${res.item.qty} ${res.item.unit} on ${found.list.name}.`;
       return { ok: true, skill: 'shopping-lists:qty', spoken: msg, text: msg, data: res };
     }
@@ -835,7 +935,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
     } else {
       res = store.updateItem(found.list.id, found.item.id, { qty: parsedNum });
     }
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [found.list.id]);
     const msg = `Updated "${res.item.name}" quantity to ${res.item.qty} ${res.item.unit} on ${found.list.name}.`;
     return { ok: true, skill: 'shopping-lists:qty', spoken: msg, text: msg, data: res };
   }
@@ -850,7 +950,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
       return { ok: false, skill: 'shopping-lists:qty', spoken: msg, text: msg };
     }
     const res = store.adjustItemQty(found.list.id, found.item.id, delta);
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [found.list.id]);
     const msg = `Updated "${res.item.name}" quantity to ${res.item.qty} ${res.item.unit} on ${found.list.name}.`;
     return { ok: true, skill: 'shopping-lists:qty', spoken: msg, text: msg, data: res };
   }
@@ -867,7 +967,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
       return { ok: false, skill: 'shopping-lists:remove', spoken: msg, text: msg };
     }
     const res = store.removeItem(found.list.id, found.item.id);
-    await maybeAutoSyncDrive(store, options);
+    await maybeAutoSyncDrive(store, options, [found.list.id]);
     const msg = `Removed "${res.removed.name}" from ${found.list.name}.`;
     return { ok: true, skill: 'shopping-lists:remove', spoken: msg, text: msg, data: res };
   }
@@ -896,7 +996,7 @@ async function executeTextCommand(store, rawInput, options = {}) {
     return { ok: false, skill: 'shopping-lists:add', summary: msg, spoken: msg, text: msg };
   }
 
-  await maybeAutoSyncDrive(store, options);
+  await maybeAutoSyncDrive(store, options, [...new Set(batchRes.added.map((e) => e.listId))]);
 
   const listMap = new Map(batchRes.state.lists.map((l) => [l.id, l]));
   const summaryParts = batchRes.added.map((entry) => {
@@ -1272,6 +1372,8 @@ module.exports = {
   formatListsSummary,
   renderPrintableChecklist,
   executeTextCommand,
+  maybeAutoSyncDrive,
+  flushPendingDriveSyncs,
   renderPrintableCommandGuideText,
   renderPrintableGuideHtml,
 };

@@ -246,10 +246,12 @@ async function syncWithGoogleDrive({
   appsScriptWebAppUrl,
   mobileLanUrl = '',
   pullFromDocs = false,
-  homeDir,
+  onlyListIds = null,
+  homeDir: explicitHomeDir,
   tokens,
   fetchImpl,
 }) {
+  const homeDir = explicitHomeDir || store?.homeDir;
   const snapBefore = store.getSnapshot();
   let effectiveAccountId = accountId || snapBefore.sync.accountId;
   if (!effectiveAccountId && !tokens) {
@@ -262,6 +264,115 @@ async function syncWithGoogleDrive({
   }
 
   const api = createGoogleDocsDriveApi({ accountId: effectiveAccountId, homeDir, tokens, fetchImpl });
+
+  // Fast-path: when pushing local item changes to an already-initialized Drive folder & Google Docs,
+  // skip folder/file pre-flight GETs, skip unchanged store Google Docs, and skip re-uploading static
+  // Apps Script files — updating only the mutated Google Doc(s) + shopping-lists.json in 1 parallel RTT.
+  // If any cached file/doc ID was deleted in Drive (HTTP 404), fall through to full discovery & self-heal.
+  const cachedFolderId = String(snapBefore.sync?.folderId || '').trim();
+  const cachedManifestId = String(snapBefore.sync?.manifestFileId || '').trim();
+  const cachedScriptFolderId = String(snapBefore.sync?.appsScriptFolderId || '').trim();
+  const cachedDocIds = snapBefore.sync?.docIds || {};
+  const allDocsCached = snapBefore.lists.length > 0
+    && snapBefore.lists.every((l) => Boolean(cachedDocIds[l.id]));
+  const canUseFastPush = !pullFromDocs
+    && !folderInput
+    && appsScriptWebAppUrl === undefined
+    && Boolean(cachedFolderId && cachedManifestId && cachedScriptFolderId && allDocsCached);
+
+  if (canUseFastPush) {
+    const folderId = cachedFolderId;
+    const folderName = snapBefore.sync.folderName || DEFAULT_FOLDER_NAME;
+    const folderUrl = snapBefore.sync.folderUrl || googleDriveFolderUrl(folderId);
+    const docIds = { ...cachedDocIds };
+    const docUrls = { ...(snapBefore.sync.docUrls || {}) };
+    for (const list of snapBefore.lists) {
+      if (!docUrls[list.id] && docIds[list.id]) {
+        docUrls[list.id] = googleDocEditUrl(docIds[list.id]);
+      }
+    }
+    const managedLink = managedShoppingLink(homeDir);
+    const effectiveWebAppUrl = snapBefore.sync.appsScriptWebAppUrl || '';
+    const syncedAt = new Date().toISOString();
+    const currentSnap = store.getSnapshot();
+
+    const rawOnly = Array.isArray(onlyListIds)
+      ? onlyListIds
+      : (onlyListIds instanceof Set ? [...onlyListIds] : []);
+    const targetSet = rawOnly.length > 0 ? new Set(rawOnly.map((id) => String(id))) : null;
+    const matchedLists = targetSet
+      ? currentSnap.lists.filter((l) => targetSet.has(l.id))
+      : currentSnap.lists;
+    const listsToPush = matchedLists.length > 0 ? matchedLists : currentSnap.lists;
+
+    const jsonPayload = JSON.stringify(
+      {
+        schema: currentSnap.schema,
+        activeListId: currentSnap.activeListId,
+        lists: currentSnap.lists,
+        sync: {
+          folderId,
+          folderUrl,
+          docIds,
+          docUrls,
+          appsScriptWebAppUrl: managedLink || effectiveWebAppUrl,
+          lastSyncedAt: syncedAt,
+        },
+        updatedAt: syncedAt,
+      },
+      null,
+      2,
+    );
+
+    try {
+      await Promise.all([
+        ...listsToPush.map((list) => {
+          const html = renderGoogleDocHtml(list, {
+            syncedAt,
+            appsScriptWebAppUrl: managedLink || effectiveWebAppUrl,
+            mobileLanUrl: managedLink ? '' : mobileLanUrl,
+            folderUrl,
+            docUrls,
+          });
+          return api.updateFileMedia(docIds[list.id], 'text/html; charset=UTF-8', html);
+        }),
+        api.updateFileMedia(cachedManifestId, 'application/json; charset=UTF-8', jsonPayload),
+      ]);
+
+      const nextState = store.updateSyncConfig({
+        accountId: effectiveAccountId,
+        folderId,
+        folderName,
+        folderUrl,
+        manifestFileId: cachedManifestId,
+        appsScriptFolderId: cachedScriptFolderId,
+        appsScriptWebAppUrl: effectiveWebAppUrl,
+        docIds,
+        docUrls,
+        lastSyncedAt: syncedAt,
+        lastSyncStatus: 'ok',
+        lastSyncMessage: `Synced ${listsToPush.map((l) => l.name).join(', ')} to Google Drive.`,
+      });
+
+      return {
+        ok: true,
+        fastPath: true,
+        updatedListIds: listsToPush.map((l) => l.id),
+        folderId,
+        folderUrl,
+        docIds,
+        docUrls,
+        pulledChanges: 0,
+        syncedAt,
+        state: nextState,
+      };
+    } catch (fastErr) {
+      // Fall through to full folder/doc resolution & creation only if a cached Drive file was deleted (404)
+      if (!fastErr || Number(fastErr.status) !== 404) {
+        throw fastErr;
+      }
+    }
+  }
 
   // 1. Resolve or create target Drive folder
   let folderId = folderInput ? parseDriveFolderId(folderInput) : snapBefore.sync.folderId;
@@ -346,20 +457,22 @@ async function syncWithGoogleDrive({
     }
   }
 
-  // 3. Push fresh mobile-formatted HTML into each native Google Doc
+  // 3. Push fresh mobile-formatted HTML into each native Google Doc in parallel
   const syncedAt = new Date().toISOString();
   const currentSnap = store.getSnapshot();
-  for (const list of currentSnap.lists) {
-    const docId = docIds[list.id];
-    const html = renderGoogleDocHtml(list, {
-      syncedAt,
-      appsScriptWebAppUrl: managedLink || effectiveWebAppUrl,
-      mobileLanUrl: managedLink ? '' : mobileLanUrl,
-      folderUrl,
-      docUrls,
-    });
-    await api.updateFileMedia(docId, 'text/html; charset=UTF-8', html);
-  }
+  await Promise.all(
+    currentSnap.lists.map((list) => {
+      const docId = docIds[list.id];
+      const html = renderGoogleDocHtml(list, {
+        syncedAt,
+        appsScriptWebAppUrl: managedLink || effectiveWebAppUrl,
+        mobileLanUrl: managedLink ? '' : mobileLanUrl,
+        folderUrl,
+        docUrls,
+      });
+      return api.updateFileMedia(docId, 'text/html; charset=UTF-8', html);
+    }),
+  );
 
   // 4. Write canonical `shopping-lists.json` in the Drive folder
   const jsonPayload = JSON.stringify(

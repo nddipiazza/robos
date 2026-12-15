@@ -301,15 +301,47 @@ function createMobileServer({ store, webDir = path.join(__dirname, '..', 'web'),
   const sseClients = new Map();
   const pkgRoot = path.join(__dirname, '..');
   let syncTimer = null;
+  let syncInFlight = false;
+  let pendingSyncAll = false;
+  const pendingSyncLists = new Set();
 
-  function scheduleBackgroundDriveSync() {
+  async function drainBackgroundDriveSync() {
+    syncTimer = null;
+    if (syncInFlight) return;
+    syncInFlight = true;
+    try {
+      while (pendingSyncAll || pendingSyncLists.size > 0) {
+        const pushAll = pendingSyncAll;
+        const batchIds = pushAll ? null : [...pendingSyncLists];
+        pendingSyncAll = false;
+        pendingSyncLists.clear();
+        await syncWithGoogleDrive({ store, onlyListIds: batchIds }).catch(() => {});
+      }
+    } finally {
+      syncInFlight = false;
+      if (pendingSyncAll || pendingSyncLists.size > 0) {
+        drainBackgroundDriveSync().catch(() => {});
+      }
+    }
+  }
+
+  function scheduleBackgroundDriveSync(onlyListIds = null) {
     if (!autoSyncDrive) return;
     const snap = store.getSnapshot();
     if (!snap.sync?.folderId && !snap.sync?.accountId) return;
+    if (Array.isArray(onlyListIds) && onlyListIds.length > 0) {
+      for (const id of onlyListIds) {
+        if (id) pendingSyncLists.add(String(id));
+      }
+    } else {
+      pendingSyncAll = true;
+    }
+    if (syncInFlight) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
-      syncWithGoogleDrive({ store }).catch(() => {});
-    }, 350);
+      drainBackgroundDriveSync().catch(() => {});
+    }, 200);
+    if (syncTimer && typeof syncTimer.unref === 'function') syncTimer.unref();
   }
 
   const unsubscribe = store.onChange((snapshot, reason) => {
@@ -320,12 +352,31 @@ function createMobileServer({ store, webDir = path.join(__dirname, '..', 'web'),
     }
   });
 
-  // Watch store file on disk so external changes ("Ok Nabu" voice commands, CLI) push live via SSE
+  // Watch store file on disk so external changes ("Commander" / "Ok Nabu" voice commands, CLI) push live via SSE immediately
   const watchedFile = store.filePath;
+  let dirWatcher = null;
+  let diskReloadTimer = null;
   if (watchedFile) {
+    const triggerDiskReload = () => {
+      clearTimeout(diskReloadTimer);
+      diskReloadTimer = setTimeout(() => {
+        try { store.reload?.(true); } catch {}
+      }, 20);
+      if (diskReloadTimer && typeof diskReloadTimer.unref === 'function') diskReloadTimer.unref();
+    };
+    try {
+      const targetBase = path.basename(watchedFile);
+      fs.mkdirSync(path.dirname(watchedFile), { recursive: true });
+      dirWatcher = fs.watch(path.dirname(watchedFile), (_eventType, filename) => {
+        if (!filename || String(filename) === targetBase) {
+          triggerDiskReload();
+        }
+      });
+      if (dirWatcher && typeof dirWatcher.unref === 'function') dirWatcher.unref();
+    } catch {}
     try {
       fs.watchFile(watchedFile, { interval: 700 }, () => {
-        try { store.reload?.(true); } catch {}
+        triggerDiskReload();
       });
     } catch {}
   }
@@ -572,22 +623,50 @@ self.addEventListener('fetch', (e) => {
         const body = await readJsonBody(req);
         let out;
         let shouldSyncDrive = true;
+        let dirtyListIds = null;
+        const activeId = () => body.listId || store.getSnapshot().activeListId;
         if (p === '/api/list/select') {
           shouldSyncDrive = false;
           out = { state: store.setActiveList(body.listId) };
         }
         else if (p === '/api/list/create') out = store.createList(body);
-        else if (p === '/api/item/add') out = store.addItem(body.listId, body);
-        else if (p === '/api/item/toggle') out = store.toggleItem(body.listId, body.itemId, body.checked);
-        else if (p === '/api/item/qty') out = store.adjustItemQty(body.listId, body.itemId, body.delta);
-        else if (p === '/api/item/update') out = store.updateItem(body.listId, body.itemId, body.patch || body);
-        else if (p === '/api/item/remove') out = store.removeItem(body.listId, body.itemId);
-        else if (p === '/api/list/clear-checked') out = store.clearChecked(body.listId);
-        else if (p === '/api/list/check-all') out = store.checkAll(body.listId, body.checked);
+        else if (p === '/api/item/add') {
+          dirtyListIds = [activeId()];
+          out = store.addItem(body.listId, body);
+        }
+        else if (p === '/api/item/toggle') {
+          dirtyListIds = [activeId()];
+          out = store.toggleItem(body.listId, body.itemId, body.checked);
+        }
+        else if (p === '/api/item/qty') {
+          dirtyListIds = [activeId()];
+          out = store.adjustItemQty(body.listId, body.itemId, body.delta);
+        }
+        else if (p === '/api/item/update') {
+          dirtyListIds = [activeId()];
+          out = store.updateItem(body.listId, body.itemId, body.patch || body);
+        }
+        else if (p === '/api/item/remove') {
+          dirtyListIds = [activeId()];
+          out = store.removeItem(body.listId, body.itemId);
+        }
+        else if (p === '/api/list/clear-checked') {
+          dirtyListIds = [activeId()];
+          out = store.clearChecked(body.listId);
+        }
+        else if (p === '/api/list/check-all') {
+          dirtyListIds = [activeId()];
+          out = store.checkAll(body.listId, body.checked);
+        }
         else if (p === '/api/list/undo') out = store.undo();
-        else if (p === '/api/smart-add') out = store.smartBatchAdd(body.text, body.listId);
+        else if (p === '/api/smart-add') {
+          out = store.smartBatchAdd(body.text, body.listId);
+          dirtyListIds = [...new Set((out.added || []).map((e) => e.listId))];
+        }
         else if (p === '/api/command') {
           const cmdRes = await executeTextCommand(store, body.command || body.text || '', { listId: body.listId, autoSync: false });
+          if (cmdRes?.data?.added) dirtyListIds = [...new Set(cmdRes.data.added.map((e) => e.listId))];
+          else if (cmdRes?.listId && cmdRes.listId !== 'all') dirtyListIds = [cmdRes.listId];
           out = { ...cmdRes, state: store.getSnapshot() };
         }
         else if (p === '/api/dictate') {
@@ -608,7 +687,7 @@ self.addEventListener('fetch', (e) => {
         else return sendJson(404, { error: 'Unknown API endpoint.' });
 
         if (shouldSyncDrive) {
-          scheduleBackgroundDriveSync();
+          scheduleBackgroundDriveSync(dirtyListIds);
         }
         if (onMutate) {
           try { onMutate(p, body); } catch {}
@@ -672,6 +751,11 @@ self.addEventListener('fetch', (e) => {
 
   function close() {
     clearTimeout(syncTimer);
+    clearTimeout(diskReloadTimer);
+    if (dirWatcher) {
+      try { dirWatcher.close(); } catch {}
+      dirWatcher = null;
+    }
     if (watchedFile) {
       try { fs.unwatchFile(watchedFile); } catch {}
     }
