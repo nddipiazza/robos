@@ -44,3 +44,22 @@ godot --path games/robos-rts --resolution 1280x720 --disable-vsync --script res:
 Repeat with `200` for the max-supply comparison. The `FIXTURE` and `CROSSING` records identify the active grid and supply per player. The grid mode supplies collision candidates to GDScript. The batch mode reads the unit state once per tick, applies ordered steering and contact corrections in C++, and writes back the resulting state. It uses the existing terrain rules for steps near obstacles and hands scripted interactions back to the existing solver before committing any movement. The benchmark reports native and fallback tick counts.
 
 The spatial subdivision follows the uniform-grid broad phase described in [GPU Gems 3, Chapter 32, section 32.1.2](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda). The Godot adapter uses the [Godot 4.3 C++ GDExtension API](https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html).
+
+## Try the C# batch
+
+The managed solver is selected by the benchmark with `--managed-movement`. Use the [Godot 4.3 .NET build](https://godotengine.org/download/archive/4.3-stable/) and a .NET SDK that can target `net6.0`. The normal game launcher can still use standard Godot.
+
+```sh
+dotnet build games/robos-rts/Starfall.Managed.csproj -p:Optimize=true
+```
+
+To compare positions and simulation state for all three backends, use the .NET Godot executable and the C++ extension manifest produced above.
+
+```sh
+cmake -DINCLUDE_MANAGED=ON -DGODOT_EXECUTABLE="/absolute/path/to/godot-dotnet" \
+  -DGAME_DIR="$PWD/games/robos-rts" \
+  -DEXTENSION_MANIFEST="/absolute/path/to/Release/starfall_native.gdextension" \
+  -P games/robos-rts/native/tests/crossing_parity.cmake
+```
+
+For a rendered language comparison, use that same .NET Godot executable for each run. Run the benchmark at `200 --cross-map` with no backend flag for GDScript, `--native-movement /path/to/starfall_native.gdextension` for C++, and `--managed-movement` for C#. Leave the C++ grid-only option out of the three-way comparison because it still runs its steering and contact loops in GDScript.

@@ -24,6 +24,10 @@ RTSCoop="*res://scripts/RTSCoopSession.gd"
 RTSDisplay="*res://scripts/RTSDisplay.gd"
 RTSReplay="*res://scripts/RTSReplay.gd"
 
+[dotnet]
+
+project/assembly_name="Starfall.Managed"
+
 [display]
 
 window/size/viewport_width=1920

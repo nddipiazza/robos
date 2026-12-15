@@ -6,6 +6,7 @@ var squads: Array[Array] = [[], []]
 var movers: Array[Dictionary] = []
 var staged: Array[Vector2] = []
 var capture_dir := ""
+var managed_movement := false
 const Wire = preload("res://scripts/network/RTSWire.gd")
 const LANES := [384.0, 420.0]
 const EAST_LINE := 416.0
@@ -18,10 +19,13 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
+	managed_movement = args.has("--managed-movement")
+	if managed_movement:
+		args.remove_at(args.find("--managed-movement"))
 	var native_movement_arg := args.find("--native-movement")
 	var native_grid_arg := args.find("--native-crowd")
-	if native_movement_arg >= 0 and native_grid_arg >= 0:
-		printerr("Choose one native benchmark mode.")
+	if (native_movement_arg >= 0 and native_grid_arg >= 0) or (managed_movement and maxi(native_movement_arg, native_grid_arg) >= 0):
+		printerr("Choose one movement backend.")
 		quit(1)
 		return
 	var native_arg := maxi(native_grid_arg, native_movement_arg)
@@ -57,6 +61,21 @@ func _run() -> void:
 			quit(1)
 			return
 	sim = root.get_node("SimEngine")
+	if managed_movement:
+		if not ClassDB.class_exists("CSharpScript"):
+			push_error("Use the .NET build of Godot for --managed-movement.")
+			quit(1)
+			return
+		var managed_script: Script = load("res://managed/CrowdStepper.cs")
+		if managed_script == null or not managed_script.can_instantiate():
+			push_error("Build Starfall.Managed.csproj before running the managed benchmark.")
+			quit(1)
+			return
+		sim.native_movement = managed_script.new()
+		if not sim.native_movement:
+			push_error("Could not create the managed movement solver.")
+			quit(1)
+			return
 	if not native_manifest.is_empty():
 		if GDExtensionManager.load_extension(native_manifest) != GDExtensionManager.LOAD_STATUS_OK:
 			push_error("Could not load the C++ crowd grid from " + native_manifest)
@@ -143,7 +162,7 @@ func _run() -> void:
 		await battle.icons.icons_ready
 	for i in range(30):
 		await RenderingServer.frame_post_draw
-	print("FIXTURE ", JSON.stringify({"mission":sim.scenario_name,"supply":[sim.players[1].supply_used,sim.players[2].supply_used],"caps":[sim.players[1].supply_cap,sim.players[2].supply_cap],"troops":[squads[0].size(),squads[1].size()],"speed":sim.sim_speed,"viewport":str(root.size),"crowd_grid":"cpp" if sim.native_crowd_grid else "gdscript","movement":_movement_backend()}))
+	print("FIXTURE ", JSON.stringify({"mission":sim.scenario_name,"supply":[sim.players[1].supply_used,sim.players[2].supply_used],"caps":[sim.players[1].supply_cap,sim.players[2].supply_cap],"troops":[squads[0].size(),squads[1].size()],"speed":sim.sim_speed,"viewport":str(root.size),"crowd_grid":_grid_backend(),"movement":_movement_backend()}))
 	sim.rts_mode = "realtime"
 	if cross_map:
 		if selected:
@@ -208,7 +227,14 @@ func _run() -> void:
 	root.get_node("RTSAudio").world_3d = null
 	quit(0)
 
+func _grid_backend() -> String:
+	if managed_movement:
+		return "csharp"
+	return "cpp" if sim.native_crowd_grid else "gdscript"
+
 func _movement_backend() -> String:
+	if managed_movement:
+		return "csharp_batch"
 	if sim.native_movement:
 		return "cpp_batch"
 	return "cpp_grid" if sim.native_crowd_grid else "gdscript"
@@ -318,7 +344,7 @@ func _run_crossing() -> void:
 			steady_ms += frame_ms
 			if frame_ms > 1000.0 / 60.0:
 				over_budget += 1
-	print("CROSSING ", JSON.stringify({"crowd_grid":"cpp" if native_requested else "gdscript",
+	print("CROSSING ", JSON.stringify({"crowd_grid":_grid_backend(),
 		"native_ok":native_ok, "movement":_movement_backend(), "troops":movers.size(),
 		"native_ticks":sim.native_movement_ticks, "fallback_ticks":sim.native_movement_fallbacks,
 		"supply":[sim.players[1].supply_used,sim.players[2].supply_used], "armies":armies,

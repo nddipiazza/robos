@@ -1,12 +1,19 @@
-foreach(backend IN ITEMS script batch)
-    set(native_args "")
+set(backends script batch)
+if(INCLUDE_MANAGED)
+    list(APPEND backends managed)
+endif()
+
+foreach(backend IN LISTS backends)
+    set(backend_args "")
     if(backend STREQUAL "batch")
-        set(native_args --native-movement "${EXTENSION_MANIFEST}")
+        set(backend_args --native-movement "${EXTENSION_MANIFEST}")
+    elseif(backend STREQUAL "managed")
+        set(backend_args --managed-movement)
     endif()
     execute_process(
         COMMAND "${GODOT_EXECUTABLE}" --headless --path "${GAME_DIR}"
             --script res://tests/e2e/coop_supply_benchmark.gd --
-            200 --cross-map --fixed-crossing ${native_args}
+            200 --cross-map --fixed-crossing ${backend_args}
         RESULT_VARIABLE status
         OUTPUT_VARIABLE output
         ERROR_VARIABLE errors
@@ -21,17 +28,16 @@ foreach(backend IN ITEMS script batch)
     if(NOT checkpoints EQUAL 6)
         message(FATAL_ERROR "Expected six ${backend} checkpoints\n${output}")
     endif()
-    if(backend STREQUAL "batch")
+    if(NOT backend STREQUAL "script")
         string(REGEX MATCHALL "\"native_ticks\":[0-9]+" counters "${output}")
         list(GET counters -1 counter)
         string(REGEX REPLACE "^.*:" "" native_ticks "${counter}")
         if(native_ticks LESS 4500)
-            message(FATAL_ERROR "The native path handled only ${native_ticks} crossing ticks\n${output}")
+            message(FATAL_ERROR "The ${backend} path handled only ${native_ticks} crossing ticks\n${output}")
         endif()
+        if(NOT script_snapshots STREQUAL "${${backend}_snapshots}")
+            message(FATAL_ERROR "Fixed-tick movement mismatch\nGDScript: ${script_snapshots}\n${backend}: ${${backend}_snapshots}")
+        endif()
+        message(STATUS "${backend} matched exact GDScript positions and simulation state at all six crossing checkpoints")
     endif()
 endforeach()
-
-if(NOT script_snapshots STREQUAL batch_snapshots)
-    message(FATAL_ERROR "Fixed-tick movement mismatch\nGDScript: ${script_snapshots}\nC++: ${batch_snapshots}")
-endif()
-message(STATUS "The C++ batch matched exact unit positions and simulation state at all six crossing checkpoints")
