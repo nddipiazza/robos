@@ -348,6 +348,9 @@ function clearVaultState() {
   selectedUuid = null;
   revealedPasswords = null;
   previewPwShown = false;
+  // Leave nothing of a locked vault in the page, not even titles and usernames.
+  for (const id of ['entry-body', 'tree-container']) { const n = $(id); if (n) n.innerHTML = ''; }
+  document.querySelectorAll('#preview-title, #preview-sub, [id^="pv-"]:not(button), [id^="pg-"]').forEach((n) => { n.textContent = ''; });
 }
 
 function renderAll() {
