@@ -1,16 +1,20 @@
 set(backends script batch)
 if(INCLUDE_MANAGED)
-    list(APPEND backends managed managed_packed)
+    list(APPEND backends managed managed_packed managed_dictionary_copy)
 endif()
 
 foreach(backend IN LISTS backends)
     set(backend_args "")
+    set(backend_timeout 100)
     if(backend STREQUAL "batch")
         set(backend_args --native-movement "${EXTENSION_MANIFEST}")
     elseif(backend STREQUAL "managed")
         set(backend_args --managed-movement)
     elseif(backend STREQUAL "managed_packed")
         set(backend_args --managed-packed-movement)
+    elseif(backend STREQUAL "managed_dictionary_copy")
+        set(backend_args --managed-dictionary-copy)
+        set(backend_timeout 240)
     endif()
     execute_process(
         COMMAND "${GODOT_EXECUTABLE}" --headless --path "${GAME_DIR}"
@@ -19,7 +23,7 @@ foreach(backend IN LISTS backends)
         RESULT_VARIABLE status
         OUTPUT_VARIABLE output
         ERROR_VARIABLE errors
-        TIMEOUT 100
+        TIMEOUT ${backend_timeout}
     )
     if(NOT status STREQUAL "0" OR errors MATCHES "SCRIPT ERROR|ERROR:")
         message(FATAL_ERROR "${backend} crossing failed (${status})\n${output}\n${errors}")

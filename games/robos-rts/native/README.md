@@ -47,7 +47,7 @@ The spatial subdivision follows the uniform-grid broad phase described in [GPU G
 
 ## Try the C# batch
 
-The benchmark selects C# with `--managed-movement` or `--managed-packed-movement`. Use the [Godot 4.3 .NET build](https://godotengine.org/download/archive/4.3-stable/) and a .NET SDK that can target `net6.0`. The normal game launcher can still use standard Godot.
+The benchmark selects C# with `--managed-movement`, `--managed-packed-movement`, or `--managed-dictionary-copy`. Use the [Godot 4.3 .NET build](https://godotengine.org/download/archive/4.3-stable/) and a .NET SDK that can target `net6.0`. The normal game launcher can still use standard Godot.
 
 ```sh
 dotnet build games/robos-rts/Starfall.Managed.csproj -p:Optimize=true
@@ -62,13 +62,13 @@ cmake -DINCLUDE_MANAGED=ON -DGODOT_EXECUTABLE="/absolute/path/to/godot-dotnet" \
   -P games/robos-rts/native/tests/crossing_parity.cmake
 ```
 
-For a rendered language comparison, use that same .NET Godot executable for each run. Run the benchmark at `200 --cross-map` with no backend flag for GDScript, `--native-movement /path/to/starfall_native.gdextension` for C++, `--managed-movement` for the dictionary-based C# solver, and `--managed-packed-movement` for the packed-array C# solver. The packed solver receives positions, velocities, and flags in batches and returns changed movement state in packed arrays. The C++ grid-only flag profiles the grid with GDScript steering and contacts.
+For a rendered language comparison, use that same .NET Godot executable for each run. Run the benchmark at `200 --cross-map` with no backend flag for GDScript, `--native-movement /path/to/starfall_native.gdextension` for C++, `--managed-movement` for direct Godot dictionary access, and `--managed-packed-movement` for packed-array transfers. Add a run with `--managed-dictionary-copy` to test copying the top-level fields of each unit into a reused .NET dictionary and writing back changed movement fields. All three C# paths use the same steering and collision solver. The C++ grid-only flag profiles the grid with GDScript steering and contacts.
 
 ## Benchmark the final Lantern Vault assault
 
 Use the same rendered command with `200 --late-wave` in place of `200 --cross-map`. The fixture stages both commanders at 200 supply, opens the approaches, and seeks to just before the final Brutal wave. The mission director spawns the attackers and applies the normal victory and defeat rules.
 
-Run GDScript, `--native-movement`, `--managed-movement`, and `--managed-packed-movement` sequentially using the same Godot executable and display settings. `LATE_COMBAT` times twelve simulated seconds once both defenders and the wave are firing. It reports frame pacing, wall-clock time, movement fallbacks, and the work spent on orders and steering, along with median simulation, world update, and HUD time per frame. `LATE_OUTCOME` records how the mission ends. Pass a capture directory immediately after `200` to save a screenshot after the timed sample.
+Run GDScript, `--native-movement`, or any managed movement backend sequentially using the same Godot executable and display settings. `LATE_COMBAT` times twelve simulated seconds once both defenders and the wave are firing. It reports frame pacing, wall-clock time, movement fallbacks, and the work spent on orders and steering, along with median simulation, world update, and HUD time per frame. `LATE_OUTCOME` records how the mission ends. Pass a capture directory immediately after `200` to save a screenshot after the timed sample.
 
 Add `--headless` before the script and `--fixed-late-wave` after `--late-wave` to sample the same combat at fixed simulation ticks without rendering. Compare the checkpoint and final state digests and shot counts across backends.
 

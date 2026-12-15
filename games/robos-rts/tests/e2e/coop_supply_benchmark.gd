@@ -7,8 +7,7 @@ var movers: Array[Dictionary] = []
 var staged: Array[Vector2] = []
 var capture_dir := ""
 var fixed_late_wave := false
-var managed_movement := false
-var managed_packed_movement := false
+var managed_backend := ""
 const Wire = preload("res://scripts/network/RTSWire.gd")
 const PackedCrowdMovement = preload("res://scripts/engine/RTSPackedCrowdMovement.gd")
 const LANES := [384.0, 420.0]
@@ -30,17 +29,21 @@ func _run() -> void:
 		if arg.begins_with("--native-combat="):
 			combat_manifest = arg.trim_prefix("--native-combat=")
 			args.remove_at(args.find(arg))
-	managed_movement = args.has("--managed-movement")
-	if managed_movement:
-		args.remove_at(args.find("--managed-movement"))
-	managed_packed_movement = args.has("--managed-packed-movement")
-	if managed_packed_movement:
-		args.remove_at(args.find("--managed-packed-movement"))
-	var use_managed := managed_movement or managed_packed_movement
+	var managed_modes := {"--managed-movement": "csharp_batch", "--managed-packed-movement": "csharp_packed",
+		"--managed-dictionary-copy": "csharp_dictionary_copy"}
+	for flag in managed_modes:
+		if not args.has(flag):
+			continue
+		if not managed_backend.is_empty():
+			printerr("Choose one movement backend.")
+			quit(1)
+			return
+		managed_backend = managed_modes[flag]
+		args.remove_at(args.find(flag))
+	var use_managed := not managed_backend.is_empty()
 	var native_movement_arg := args.find("--native-movement")
 	var native_grid_arg := args.find("--native-crowd")
-	if (native_movement_arg >= 0 and native_grid_arg >= 0) or (use_managed and maxi(native_movement_arg, native_grid_arg) >= 0) \
-			or (managed_movement and managed_packed_movement):
+	if (native_movement_arg >= 0 and native_grid_arg >= 0) or (use_managed and maxi(native_movement_arg, native_grid_arg) >= 0):
 		printerr("Choose one movement backend.")
 		quit(1)
 		return
@@ -107,11 +110,18 @@ func _run() -> void:
 			push_error("Could not create the managed movement solver.")
 			quit(1)
 			return
-		if managed_packed_movement and not stepper.has_method("step_packed"):
+		var packed := managed_backend == "csharp_packed"
+		if packed and not stepper.has_method("step_packed"):
 			push_error("Rebuild Starfall.Managed.csproj to enable packed movement.")
 			quit(1)
 			return
-		sim.native_movement = PackedCrowdMovement.new(stepper) if managed_packed_movement else stepper
+		if managed_backend == "csharp_dictionary_copy":
+			if not stepper.has_method("enable_dictionary_copy"):
+				push_error("Rebuild Starfall.Managed.csproj to enable the dictionary copy benchmark.")
+				quit(1)
+				return
+			stepper.enable_dictionary_copy()
+		sim.native_movement = PackedCrowdMovement.new(stepper) if packed else stepper
 	if not native_manifest.is_empty():
 		if not GDExtensionManager.is_extension_loaded(native_manifest) \
 				and GDExtensionManager.load_extension(native_manifest) != GDExtensionManager.LOAD_STATUS_OK:
@@ -464,15 +474,13 @@ func _print_late_outcome(shots: Array) -> void:
 
 
 func _grid_backend() -> String:
-	if managed_movement or managed_packed_movement:
+	if not managed_backend.is_empty():
 		return "csharp"
 	return "cpp" if sim.native_crowd_grid else "gdscript"
 
 func _movement_backend() -> String:
-	if managed_packed_movement:
-		return "csharp_packed"
-	if managed_movement:
-		return "csharp_batch"
+	if not managed_backend.is_empty():
+		return managed_backend
 	if sim.native_movement:
 		return "cpp_batch"
 	return "cpp_grid" if sim.native_crowd_grid else "gdscript"

@@ -22,6 +22,7 @@ public partial class CrowdStepper : RefCounted
     private double _dt;
     private int _count;
     private bool _coop, _navigationDirty, _packedStep;
+    private Dictionary<string, Variant>? _copiedUnitFields;
     private int[] _changes = System.Array.Empty<int>();
     private Vector2[] _changedVectors = System.Array.Empty<Vector2>();
 
@@ -79,6 +80,11 @@ public partial class CrowdStepper : RefCounted
         }
 
         return true;
+    }
+
+    public void enable_dictionary_copy()
+    {
+        _copiedUnitFields = new Dictionary<string, Variant>(StringComparer.Ordinal);
     }
 
     public UnitArray step_packed(int count, long[] bodyData, Vector2[] vectors, double[] scalars,
@@ -206,7 +212,8 @@ public partial class CrowdStepper : RefCounted
             var tag = tags[i];
             if (!units.TryGetValue(tag, out var value) || value.VariantType != Variant.Type.Dictionary)
                 continue;
-            var unit = value.AsGodotDictionary();
+            var source = value.AsGodotDictionary();
+            var unit = new UnitFields(source, _copiedUnitFields);
             if (unit.ContainsKey(Key.ConstructionHop))
                 return false;
             if (unit.ContainsKey(Key.ConstructionRoof) || ReadBool(unit, Key.RoadVehicle))
@@ -233,7 +240,7 @@ public partial class CrowdStepper : RefCounted
                 _actors.Add(new CrowdActor());
 
             var actor = _actors[count];
-            actor.Unit = unit;
+            actor.Unit = source;
             actor.Tag = tag.AsInt64();
             actor.Position = unit[Key.Pos].AsVector2();
             actor.Velocity = unit[Key.Vel].AsVector2();
@@ -257,6 +264,16 @@ public partial class CrowdStepper : RefCounted
                 (burrowMobile ? BodyFlags.BurrowMobile : 0) |
                 (mineralWalkers.ContainsKey(tag) ? BodyFlags.MineralWalker : 0) |
                 (marching ? BodyFlags.Marching : 0);
+            if (_copiedUnitFields is not null)
+            {
+                actor.Steer = unit.TryGetValue(Key.MarchSteer, out var steer) ? steer.AsVector2() : Vector2.Zero;
+                var path = unit[Key.Path].AsGodotArray();
+                if (path.Count > 0)
+                {
+                    actor.PathHead = path[0].AsVector2();
+                    actor.Flags |= BodyFlags.HasPath;
+                }
+            }
             AddBody(actor, count, nonblocking);
             count++;
         }
@@ -337,7 +354,7 @@ public partial class CrowdStepper : RefCounted
         var force = Vector2.Zero;
         if (moving && !sampleSteer)
         {
-            if (_packedStep)
+            if (_packedStep || _copiedUnitFields is not null)
                 force = actor.Steer;
             else if (actor.Unit.TryGetValue(Key.MarchSteer, out var cached))
                 force = cached.AsVector2();
@@ -424,7 +441,7 @@ public partial class CrowdStepper : RefCounted
 
     private bool TryFirstPathPoint(CrowdActor actor, out Variant firstPoint)
     {
-        if (_packedStep)
+        if (_packedStep || _copiedUnitFields is not null)
         {
             firstPoint = actor.PathHead;
             return actor.Has(BodyFlags.HasPath);
@@ -490,12 +507,45 @@ public partial class CrowdStepper : RefCounted
 
     private static Vector2I WalkCell(Vector2 position) => (Vector2I)(position / WalkCellSize).Floor();
 
-    private static bool ReadBool(UnitDictionary unit, Variant key) =>
+    private static bool ReadBool(UnitFields unit, UnitKey key) =>
         unit.TryGetValue(key, out var value) && value.AsBool();
+
+    private readonly record struct UnitKey(string Text, Variant Native)
+    {
+        public static implicit operator Variant(UnitKey key) => key.Native;
+    }
+
+    private readonly struct UnitFields
+    {
+        private readonly UnitDictionary _source;
+        private readonly Dictionary<string, Variant>? _copy;
+
+        public UnitFields(UnitDictionary source, Dictionary<string, Variant>? copy)
+        {
+            _source = source;
+            _copy = copy;
+            if (copy is null)
+                return;
+
+            // A per-unit copy. Cache the nested movement values during Snapshot;
+            // the same buffer can be reused for the next unit.
+            copy.Clear();
+            foreach (var field in source)
+                copy[field.Key.AsString()] = field.Value;
+        }
+
+        public Variant this[UnitKey key] => _copy is null ? _source[key.Native] : _copy[key.Text];
+
+        public bool ContainsKey(UnitKey key) =>
+            _copy is null ? _source.ContainsKey(key.Native) : _copy.ContainsKey(key.Text);
+
+        public bool TryGetValue(UnitKey key, out Variant value) =>
+            _copy is null ? _source.TryGetValue(key.Native, out value) : _copy.TryGetValue(key.Text, out value);
+    }
 
     private static class Key
     {
-        public static readonly Variant Pos = Name("pos"), Vel = Name("vel"), Radius = Name("radius"),
+        public static readonly UnitKey Pos = Name("pos"), Vel = Name("vel"), Radius = Name("radius"),
             Speed = Name("speed"), Owner = Name("owner"), FlightHeight = Name("flight_height"),
             Structure = Name("is_structure"), Walkable = Name("is_walkable_structure"),
             Burrowed = Name("burrowed"), BurrowMobile = Name("burrow_mobile"), Uprooted = Name("crawler_uprooted"),
@@ -510,6 +560,6 @@ public partial class CrowdStepper : RefCounted
 
         public static readonly StringName Idle = new("idle"), Nova = new("rift_nova"), Shade = new("mirage_shade");
 
-        private static Variant Name(string value) => new StringName(value);
+        private static UnitKey Name(string value) => new(value, new StringName(value));
     }
 }
