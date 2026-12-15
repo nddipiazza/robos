@@ -16,12 +16,35 @@ var _row_items: Label
 
 var _start_msec: int = 0
 var _accum: float = 0.0
+var _hud_built: bool = false
+var _hud_active: bool = false
 
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_start_msec = Time.get_ticks_msec()
-	_build()
+	visible = false
+	if _should_show():
+		_activate_hud()
+
+func _should_show() -> bool:
+	if OS.get_environment("ROBOS_MILESTONE_HUD") == "1":
+		return true
+	var brain := get_node_or_null("/root/PlayGameBrain")
+	return brain != null and bool(brain.get("enabled"))
+
+func _activate_hud() -> void:
+	if _hud_active:
+		return
+	_hud_active = true
+	if not _hud_built:
+		_build()
+		_hud_built = true
+	visible = true
+	var win := get_window()
+	if win:
+		win.content_scale_size = Vector2i(GAME_W, GAME_H + BAND_H)
+		win.size = Vector2i(GAME_W * 2, (GAME_H + BAND_H) * 2)
 	_refresh()
 
 func _build() -> void:
@@ -67,6 +90,10 @@ func _process(delta: float) -> void:
 	if _accum < 0.15:
 		return
 	_accum = 0.0
+	if not _hud_active:
+		if _should_show():
+			_activate_hud()
+		return
 	_refresh()
 
 func _refresh() -> void:

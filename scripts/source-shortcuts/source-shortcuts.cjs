@@ -26,14 +26,47 @@ const { parseList, formatList } = require('../../packages/app-manager/lib/gnome.
 const MENU_CATEGORIES = { 'Everyday & business': 'Office', 'Games & game tools': 'Game', 'AI & agents': 'Development',
   'Developer tools': 'Development', 'System & security': 'System' };
 
-/** Every Electron app in packages/, named the way App Manager names it. */
+const GODOT_GAMES = [
+  { id: 'fantasy-light-warriors', label: 'Fantasy: Light Warriors', description: 'Clean-Room 8-Bit Party JRPG in Godot 4' },
+  { id: 'quest-warrior-dragon', label: 'Quest: Warrior Dragon', description: '8-Bit Retro Solo JRPG in Godot 4' },
+  { id: 'robos-rts', label: 'Starfall Command RTS', description: 'Sci-Fi Real-Time Strategy in Godot 4' },
+  { id: 'crpg-realm', label: 'Realm of Heroes cRPG', description: 'Tactical Party cRPG in Godot 4' },
+  { id: 'tabletop-rpg', label: 'Tabletop Dungeon RPG', description: 'HeroQuest-Inspired Tabletop RPG in Godot 4' },
+];
+
+/** Godot 4 games in games/<id>/ so they can be installed and launched from the From Source launcher. */
+function godotGames(root) {
+  return GODOT_GAMES.flatMap(g => {
+    const dir = path.join(root, 'games', g.id);
+    if (!fs.existsSync(path.join(dir, 'project.godot'))) return [];
+    const svgPath = path.join(dir, 'icon.svg');
+    const iconSvg = fs.existsSync(svgPath) ? fs.readFileSync(svgPath, 'utf8') : null;
+    return [{ id: g.id, catalogId: g.id, kind: 'godot', dir, label: g.label, group: 'Games & game tools',
+      description: g.description, iconSvg, libs: () => [] }];
+  });
+}
+
+function findGodot(env = process.env, home = os.homedir(), sys = defaultSystem()) {
+  if (env.GODOT4_BIN && fs.existsSync(env.GODOT4_BIN)) return env.GODOT4_BIN;
+  const candidates = [
+    path.join(home, '.local/bin/godot4'),
+    '/usr/local/bin/godot4',
+    '/usr/bin/godot4',
+    '/Applications/Godot.app/Contents/MacOS/Godot',
+  ];
+  for (const c of candidates) if (fs.existsSync(c)) return c;
+  return sys.run('which', ['godot4']) || sys.run('which', ['godot']) || 'godot4';
+}
+
+/** Every Electron app in packages/ (plus Godot 4 games in games/), named the way App Manager names it. */
 function catalog(root = common.repo) {
   const { sourceCatalog, dependencies } = require('../app-manager/publish-catalog.cjs');
   return sourceCatalog(root).map(item => ({ id: item.sourceId, catalogId: item.id, label: item.label, group: item.group, description: item.description, iconSvg: item.iconSvg,
     // Sibling packages the app loads by path (robos-lib, robos-ui, …); their npm dependencies
     // are set up on first launch along with the app's. Same scan App Manager packages apps by.
     libs: () => dependencies(item.id, root).filter(lib => fs.existsSync(path.join(root, 'packages', lib, 'package.json'))) }))
-    .concat(appManager(root));
+    .concat(appManager(root))
+    .concat(godotGames(root));
 }
 
 /**
@@ -127,7 +160,7 @@ function gnomeFolder(sys, env, change) {
 }
 
 // ── Per-platform shortcut writers. Each returns the files it created. ──
-function linuxApp(app, { dir, electron, loc, desktopDir }) {
+function linuxApp(app, { dir, electron, godot, loc, desktopDir }) {
   const files = [], name = common.iconName(app.id);
   const png = path.join(dir, 'icon.png'), svg = path.join(dir, 'icon.svg');
   // Every hicolor size the dock, app grid, Alt+Tab and desktop ask for, plus the SVG.
@@ -137,12 +170,17 @@ function linuxApp(app, { dir, electron, loc, desktopDir }) {
     }
   }
   if (fs.existsSync(svg)) { const file = path.join(loc.icons, `scalable/apps/${name}.svg`); write(file, fs.readFileSync(svg)); files.push(file); }
+  const isGodot = app.kind === 'godot';
+  const tryExec = isGodot ? godot : electron;
+  const execCmd = isGodot
+    ? [godot, '--path', dir].map(quoteExec).join(' ')
+    : [electron, '--no-sandbox', `--class=${common.wmClass(app.id)}`, common.host, `--app=${app.id}`].map(quoteExec).join(' ');
   const entry = ['[Desktop Entry]', 'Version=1.5', 'Type=Application',
     `Name=${desktopValue(common.displayName(app.label, 'linux'))}`, `GenericName=${desktopValue(app.label)}`,
     `Comment=${desktopValue(app.description || `${app.label}, run from ${common.repo}`)}`,
-    `TryExec=${desktopValue(electron)}`,
+    `TryExec=${desktopValue(tryExec)}`,
     // --class sets WM_CLASS before main.js runs; source-host.cjs keeps it that way.
-    `Exec=${[electron, '--no-sandbox', `--class=${common.wmClass(app.id)}`, common.host, `--app=${app.id}`].map(quoteExec).join(' ')}`,
+    `Exec=${execCmd}`,
     `Path=${desktopValue(dir)}`, `Icon=${name}`, 'Terminal=false', 'StartupNotify=true',
     `StartupWMClass=${common.wmClass(app.id)}`, `Categories=${MENU_CATEGORIES[app.group] || 'Utility'};`,
     'Keywords=RobOS;Source;Dev;FS;', `X-RobOS-Source-App=${app.id}`, ''].join('\n');
@@ -155,7 +193,7 @@ function linuxApp(app, { dir, electron, loc, desktopDir }) {
   return files;
 }
 
-function macApp(app, { dir, electron, loc, desktopDir }) {
+function macApp(app, { dir, electron, godot, loc, desktopDir }) {
   const bundle = path.join(loc.menu, `${common.fileName(app.label, 'darwin')}.app`);
   rm(bundle);
   const plist = `<?xml version="1.0" encoding="UTF-8"?>
@@ -171,8 +209,11 @@ function macApp(app, { dir, electron, loc, desktopDir }) {
 </dict></plist>
 `;
   write(path.join(bundle, 'Contents/Info.plist'), plist);
+  const macCmd = app.kind === 'godot'
+    ? [godot, '--path', dir].map(quoteSh).join(' ')
+    : [electron, common.host, `--app=${app.id}`].map(quoteSh).join(' ');
   write(path.join(bundle, 'Contents/MacOS/launch'),
-    `#!/bin/sh\ncd ${quoteSh(dir)} || exit 1\nexec ${[electron, common.host, `--app=${app.id}`].map(quoteSh).join(' ')} "$@"\n`, 0o755);
+    `#!/bin/sh\ncd ${quoteSh(dir)} || exit 1\nexec ${macCmd} "$@"\n`, 0o755);
   const png = path.join(dir, 'icon.png');
   if (fs.existsSync(png)) write(path.join(bundle, 'Contents/Resources/icon.icns'), icons.pngToIcns(fs.readFileSync(png)));
   const files = [bundle];
@@ -184,14 +225,17 @@ function macApp(app, { dir, electron, loc, desktopDir }) {
   return files;
 }
 
-function windowsLink(app, { dir, electron, loc, desktopDir }) {
+function windowsLink(app, { dir, electron, godot, loc, desktopDir }) {
   const png = path.join(dir, 'icon.png');
-  const icon = fs.existsSync(png) ? icons.ensureIco(png, loc.icons, common.icoName(app.id)) : electron;
-  const base = { target: electron, args: `"${common.host}" --app=${app.id}`, cwd: dir,
+  const isGodot = app.kind === 'godot';
+  const target = isGodot ? godot : electron;
+  const args = isGodot ? `--path "${dir}"` : `"${common.host}" --app=${app.id}`;
+  const icon = fs.existsSync(png) ? icons.ensureIco(png, loc.icons, common.icoName(app.id)) : target;
+  const base = { target, args, cwd: dir,
     description: `${app.label}, run from ${common.repo}`, icon, appUserModelId: common.appUserModelId(app.id) };
   const links = [{ ...base, file: path.join(loc.menu, `${common.fileName(app.label, 'win32')}.lnk`) }];
   if (desktopDir) links.push({ ...base, file: path.join(desktopDir, `${common.fileName(app.label, 'win32')}.lnk`) });
-  return { links, icon: icon === electron ? null : icon };
+  return { links, icon: icon === target ? null : icon };
 }
 
 function install({ ids = [], desktop = false, dryRun = false, platform = process.platform, home = os.homedir(),
@@ -203,8 +247,10 @@ function install({ ids = [], desktop = false, dryRun = false, platform = process
   const chosen = ids.length ? ids.map(id => byId.get(id)) : apps;
   const manifest = readManifest(loc);
   const done = [], windows = [];
-  const electron = dryRun ? null : sys.sharedElectron({ log });
-  if (!dryRun && !electron) throw new Error(`Could not install Electron in ${__dirname} (run npm install there and retry)`);
+  const needsElectron = chosen.some(app => app.kind !== 'godot');
+  const electron = (dryRun || !needsElectron) ? null : sys.sharedElectron({ log });
+  if (!dryRun && needsElectron && !electron) throw new Error(`Could not install Electron in ${__dirname} (run npm install there and retry)`);
+  const godot = chosen.some(app => app.kind === 'godot') ? findGodot(env, home, sys) : null;
   // The host puts this Node first on PATH when it installs an app's dependencies, since a
   // desktop menu's PATH can lack a Node installed by nvm, fnm, Volta and the like.
   manifest.node = node;
@@ -212,12 +258,12 @@ function install({ ids = [], desktop = false, dryRun = false, platform = process
   const desktopFor = () => desktopPath ??= platform === 'win32' ? (sys.windowsDesktop() || path.join(home, 'Desktop')) :
     platform === 'darwin' ? loc.desktop : (sys.linuxDesktop() || path.join(home, 'Desktop'));
   for (const app of chosen) {
-    const dir = path.join(common.repo, 'packages', app.id);
+    const dir = app.dir || path.join(common.repo, 'packages', app.id);
     const old = manifest.apps[app.id];
     // A desktop icon, once asked for, is kept when the entry is refreshed later.
     const wantDesktop = desktop || !!old?.desktop;
     if (dryRun) { log(`would install ${common.displayName(app.label, platform)}${wantDesktop ? ' (+ desktop icon)' : ''}`); continue; }
-    const options = { dir, electron, loc, desktopDir: wantDesktop ? desktopFor() : null };
+    const options = { dir, electron, godot, loc, desktopDir: wantDesktop ? desktopFor() : null };
     let files;
     if (platform === 'win32') {
       const { links, icon } = windowsLink(app, options);
@@ -284,10 +330,10 @@ function remove({ ids = [], platform = process.platform, home = os.homedir(), en
 function list({ platform = process.platform, home = os.homedir(), env = process.env, apps = catalog(), log = console.log, json = false } = {}) {
   const manifest = readManifest(common.locations({ platform, home, env }));
   const rows = apps.map(app => {
-    const dir = path.join(common.repo, 'packages', app.id);
+    const dir = app.dir || path.join(common.repo, 'packages', app.id);
     // "setup" = dependencies get installed the next time the app is opened.
     const libs = manifest.apps[app.id]?.libs || [];
-    const ready = ![dir, ...libs.map(lib => path.join(common.repo, 'packages', lib))].some(d => setupNeeded(d).length);
+    const ready = app.kind === 'godot' ? true : ![dir, ...libs.map(lib => path.join(common.repo, 'packages', lib))].some(d => setupNeeded(d).length);
     // Only entries that run from this clone count; another clone's entries are its own.
     const record = manifest.apps[app.id]?.repo === common.repo ? manifest.apps[app.id] : null;
     return { app, ready, record };

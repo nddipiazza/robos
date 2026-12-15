@@ -20,9 +20,9 @@ GamepadSupport="*res://scripts/GamepadSupport.gd"
 [display]
 
 window/size/viewport_width=512
-window/size/viewport_height=568
+window/size/viewport_height=480
 window/size/window_width_override=1024
-window/size/window_height_override=1136
+window/size/window_height_override=960
 window/stretch/mode="canvas_items"
 
 [input]
