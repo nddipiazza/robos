@@ -22,7 +22,7 @@ function main() {
   const engine = createIpadEngine({
     configDir: path.join(workDir, 'config'),
     dataDir: path.join(workDir, 'data'),
-    hostIp: '192.168.1.34',
+    hostIp: process.env.ROBOS_SERVER_IP || '192.168.1.25',
     iconSize: 1024,
   });
 

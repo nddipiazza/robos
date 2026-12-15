@@ -69,22 +69,40 @@ const IPAD_MODEL_NAMES = {
 
 const ROBOS_WEB_EXPERIENCES = [
   {
+    id: 'movie-player',
+    title: 'Movie Player',
+    subtitle: 'Cinema & TV Shows from RobOS Media Server (:19234)',
+    port: 19234,
+    path: '/movie-player/',
+    sfSymbol: 'film.fill',
+    accentRgb: [56, 189, 248],
+  },
+  {
+    id: 'audio-player',
+    title: 'Audio Player',
+    subtitle: 'Music Library, Playlists & Streaming from RobOS Server (:19234)',
+    port: 19234,
+    path: '/audio-player/',
+    sfSymbol: 'music.note.list',
+    accentRgb: [244, 114, 182],
+  },
+  {
+    id: 'ereader',
+    title: 'eBook Reader',
+    subtitle: 'EPUB, PDF & Kindle 2-Page Spread + Calibre OPDS (:19236)',
+    port: 19236,
+    path: '/',
+    sfSymbol: 'book.pages.fill',
+    accentRgb: [52, 211, 153],
+  },
+  {
     id: 'media-server',
     title: 'RobOS Media',
-    subtitle: 'Movies, TV Shows, Audio Player & Continue Watching',
+    subtitle: 'All-in-One Launch Portal for Movies, Music & Books (:19234)',
     port: 19234,
     path: '/',
     sfSymbol: 'play.tv.fill',
     accentRgb: [232, 163, 61],
-  },
-  {
-    id: 'ereader',
-    title: 'RobOS eReader',
-    subtitle: 'EPUB, PDF & Kindle 2-Page Spread + Calibre OPDS',
-    port: 19236,
-    path: '/',
-    sfSymbol: 'book.pages.fill',
-    accentRgb: [0, 188, 212],
   },
   {
     id: 'shopping-lists',
@@ -178,19 +196,67 @@ const IPAD_APP_TEMPLATES = [
     ],
   },
   {
+    id: 'movie-player',
+    packageName: 'RobOSMoviePlayer',
+    moduleName: 'RobOSMoviePlayer',
+    displayName: 'Movie Player',
+    bundleId: 'com.robos.ipad.movieplayer',
+    recommendedForFreeAppleId: false,
+    slotCost: 1,
+    accentRgb: [56, 189, 248],
+    summary: 'Dedicated native SwiftUI iPad cinema app streaming Movies & TV Shows directly from your RobOS Media Server (:19234/movie-player/) with auto-discovery, Picture-in-Picture, and fullscreen playback.',
+    capabilities: [
+      'Auto-discovers your RobOS Server (:19234) on Wi-Fi (defaults to 192.168.1.25)',
+      'Native iPadOS Picture-in-Picture video, AirPlay & inline playback',
+      'Warm dark theater UI synced with RobOS Media Server watch progress',
+    ],
+  },
+  {
+    id: 'audio-player',
+    packageName: 'RobOSAudioPlayer',
+    moduleName: 'RobOSAudioPlayer',
+    displayName: 'Audio Player',
+    bundleId: 'com.robos.ipad.audioplayer',
+    recommendedForFreeAppleId: false,
+    slotCost: 1,
+    accentRgb: [244, 114, 182],
+    summary: 'Dedicated native SwiftUI iPad music player streaming your full music library directly from RobOS Media Server (:19234/audio-player/) with auto-discovery and background audio playback.',
+    capabilities: [
+      'Auto-discovers your RobOS Server (:19234) on Wi-Fi (defaults to 192.168.1.25)',
+      'Background audio mode (UIBackgroundModes: audio) keeps music playing when locked',
+      'Browse artists, albums, playlists & stream lossless/transcoded tracks from the server',
+    ],
+  },
+  {
+    id: 'ebook-reader',
+    packageName: 'RobOSeBookReader',
+    moduleName: 'RobOSeBookReader',
+    displayName: 'eBook Reader',
+    bundleId: 'com.robos.ipad.ebookreader',
+    recommendedForFreeAppleId: false,
+    slotCost: 1,
+    accentRgb: [52, 211, 153],
+    summary: 'Dedicated native SwiftUI iPad eBook & PDF reader connecting directly to your RobOS eBook Server (:19236) with auto-discovery, 2-page landscape spreads, bookmarks, and Calibre/OPDS library sync.',
+    capabilities: [
+      'Auto-discovers your RobOS eBook Server (:19236) on Wi-Fi (defaults to 192.168.1.25)',
+      'Reads EPUB, PDF, Amazon Kindle (AZW3/MOBI), CBZ & M4B audiobooks from the server',
+      'Warm dark & sepia 2-page iPad spreads with synced reading progress',
+    ],
+  },
+  {
     id: 'media-reader',
     packageName: 'RobOSMediaReader',
     moduleName: 'RobOSMediaReader',
-    displayName: 'RobOS Theater',
+    displayName: 'RobOS Media',
     bundleId: 'com.robos.ipad.media',
-    recommendedForFreeAppleId: false,
+    recommendedForFreeAppleId: true,
     slotCost: 1,
     accentRgb: [232, 163, 61],
-    summary: 'Dedicated warm-theater iPad cinema & book reader app connecting directly to RobOS Media Server (:19234) and RobOS eReader (:19236) with Picture-in-Picture video, background audio, and 2-page landscape book spreads.',
+    summary: 'All-in-one warm-theater iPad app combining Movie Player (:19234/movie-player/), Audio Player (:19234/audio-player/), and eBook Reader (:19236) in a single Free Apple ID slot with automatic RobOS Server discovery.',
     capabilities: [
-      'Warm-theater native tab bar switching between Movies/TV/Music (:19234) and Books (:19236)',
-      'Native iPadOS Picture-in-Picture video & inline playback',
-      'Direct OPDS 1.2 & Calibre Content Server browsing',
+      'Combines Movie Player, Audio Player & eBook Reader into 1 Free Apple ID slot',
+      'Auto-discovers your RobOS Server (:19234 & :19236) on Wi-Fi',
+      'Native iPadOS Picture-in-Picture video, background audio & 2-page book spreads',
     ],
   },
 ];
@@ -408,7 +474,14 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
-function buildInfoPlist({ displayName }) {
+function buildInfoPlist({ displayName, backgroundAudio = false }) {
+  const bgBlock = backgroundAudio
+    ? `  <key>UIBackgroundModes</key>
+  <array>
+    <string>audio</string>
+  </array>
+`
+    : '';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -417,7 +490,7 @@ function buildInfoPlist({ displayName }) {
   <string>${escapeXml(displayName)}</string>
   <key>UIRequiresFullScreen</key>
   <false/>
-  <key>UISupportedInterfaceOrientations</key>
+${bgBlock}  <key>UISupportedInterfaceOrientations</key>
   <array>
     <string>UIInterfaceOrientationPortrait</string>
     <string>UIInterfaceOrientationPortraitUpsideDown</string>
@@ -1140,42 +1213,251 @@ ${expEntries}
 `;
 }
 
+function buildServerResolverSwift() {
+  return `import Foundation
+#if canImport(Darwin)
+import Darwin
+#endif
+
+@MainActor
+final class RobOSServerResolver: ObservableObject {
+    @Published var hostIp: String
+    @Published var isDiscovering: Bool = false
+    @Published var serverReachable: Bool = false
+    @Published var statusNote: String = ""
+
+    private let probePort: Int
+    private let storageKey = "robos.host.ip"
+
+    init(defaultHostIp: String, probePort: Int = 19234) {
+        self.probePort = probePort
+        let saved = UserDefaults.standard.string(forKey: "robos.host.ip")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        self.hostIp = !saved.isEmpty ? saved : (defaultHostIp.isEmpty ? "192.168.1.25" : defaultHostIp)
+    }
+
+    func saveHost(_ ip: String) {
+        let clean = ip.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        hostIp = clean
+        UserDefaults.standard.set(clean, forKey: storageKey)
+    }
+
+    func discoverIfNeeded(force: Bool = false) async {
+        if isDiscovering { return }
+        isDiscovering = true
+        defer { isDiscovering = false }
+
+        if !force, await probe(host: hostIp) {
+            serverReachable = true
+            statusNote = "Connected to RobOS Server (\\(hostIp):\\(probePort))"
+            return
+        }
+
+        let subnet = Self.currentWifiSubnetPrefix() ?? "192.168.1."
+        let priority = [hostIp, "\\(subnet)25", "192.168.1.25", "\\(subnet)34", "\\(subnet)10", "\\(subnet)2", "\\(subnet)100"]
+        var seen = Set<String>()
+        for candidate in priority {
+            let clean = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+            if clean.isEmpty || seen.contains(clean) { continue }
+            seen.insert(clean)
+            if await probe(host: clean) {
+                saveHost(clean)
+                serverReachable = true
+                statusNote = "Connected to RobOS Server (\\(clean):\\(probePort))"
+                return
+            }
+        }
+        serverReachable = false
+        statusNote = "RobOS Server not reached on :\\(probePort) — check Wi-Fi or tap Settings"
+    }
+
+    private func probe(host: String) async -> Bool {
+        guard let url = URL(string: "http://\\(host):\\(probePort)/api/health") else { return false }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 1.6
+        do {
+            let (_, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            return (200...299).contains(code)
+        } catch {
+            return false
+        }
+    }
+
+    private static func currentWifiSubnetPrefix() -> String? {
+        #if canImport(Darwin)
+        var ifaddr: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return nil }
+        defer { freeifaddrs(ifaddr) }
+        var ptr: UnsafeMutablePointer<ifaddrs>? = first
+        while let cur = ptr {
+            defer { ptr = cur.pointee.ifa_next }
+            guard let addr = cur.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) else { continue }
+            let name = String(cString: cur.pointee.ifa_name)
+            if !name.hasPrefix("en") { continue }
+            var hostBuf = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if getnameinfo(addr, socklen_t(addr.pointee.sa_len), &hostBuf, socklen_t(hostBuf.count), nil, 0, NI_NUMERICHOST) == 0 {
+                let ip = String(cString: hostBuf)
+                let parts = ip.split(separator: ".")
+                if parts.count == 4 {
+                    return "\\(parts[0]).\\(parts[1]).\\(parts[2])."
+                }
+            }
+        }
+        #endif
+        return nil
+    }
+}
+`;
+}
+
+function buildStandaloneServerAppContentViewSwift({ defaultHostIp, title, port, urlPath, accentColor, sfSymbol, serverLabel }) {
+  return `import SwiftUI
+
+struct ContentView: View {
+    @StateObject private var resolver = RobOSServerResolver(defaultHostIp: "${defaultHostIp}", probePort: ${port})
+    @State private var showingSettings = false
+    @State private var draftIp = ""
+
+    var body: some View {
+        NavigationStack {
+            RobOSWebExperienceView(
+                title: "${title}",
+                urlString: "http://\\(resolver.hostIp):${port}${urlPath}"
+            )
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        draftIp = resolver.hostIp
+                        showingSettings = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "${sfSymbol}")
+                            Circle()
+                                .fill(resolver.serverReachable ? Color.green : Color.orange)
+                                .frame(width: 8, height: 8)
+                            Text(resolver.hostIp)
+                                .font(.caption.monospaced())
+                        }
+                    }
+                }
+            }
+            .sheet(isPresented: $showingSettings) {
+                NavigationStack {
+                    Form {
+                        Section("${serverLabel}") {
+                            TextField("RobOS Server IP", text: $draftIp)
+                                .autocorrectionDisabled()
+                            Text("Endpoint: http://\\(draftIp.isEmpty ? resolver.hostIp : draftIp):${port}${urlPath}")
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                            if !resolver.statusNote.isEmpty {
+                                Text(resolver.statusNote)
+                                    .font(.caption)
+                                    .foregroundStyle(resolver.serverReachable ? .green : .orange)
+                            }
+                        }
+                        Section {
+                            Button("Auto-Discover RobOS Server on Wi-Fi") {
+                                Task {
+                                    await resolver.discoverIfNeeded(force: true)
+                                    draftIp = resolver.hostIp
+                                }
+                            }
+                            .disabled(resolver.isDiscovering)
+                        }
+                    }
+                    .navigationTitle("RobOS Server")
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { showingSettings = false }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Save") {
+                                resolver.saveHost(draftIp)
+                                showingSettings = false
+                                Task { await resolver.discoverIfNeeded() }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .tint(.${accentColor})
+        .task {
+            await resolver.discoverIfNeeded()
+        }
+    }
+}
+`;
+}
+
 function buildMediaReaderContentViewSwift(defaultHostIp) {
   return `import SwiftUI
 
 struct ContentView: View {
-    @AppStorage("robos.host.ip") private var hostIp: String = "${defaultHostIp}"
-    @State private var showingSettings = false
+    @StateObject private var resolver = RobOSServerResolver(defaultHostIp: "${defaultHostIp}", probePort: 19234)
     @State private var draftIp = ""
 
     var body: some View {
         TabView {
             NavigationStack {
-                RobOSWebExperienceView(title: "RobOS Media (:19234)", urlString: "http://\\(hostIp):19234/")
+                RobOSWebExperienceView(title: "Movie Player", urlString: "http://\\(resolver.hostIp):19234/movie-player/")
             }
             .tabItem {
-                Label("Movies & Music", systemImage: "play.tv.fill")
+                Label("Movies", systemImage: "film.fill")
             }
 
             NavigationStack {
-                RobOSWebExperienceView(title: "RobOS eReader (:19236)", urlString: "http://\\(hostIp):19236/")
+                RobOSWebExperienceView(title: "Audio Player", urlString: "http://\\(resolver.hostIp):19234/audio-player/")
             }
             .tabItem {
-                Label("eReader & Books", systemImage: "book.pages.fill")
+                Label("Audio", systemImage: "music.note.list")
+            }
+
+            NavigationStack {
+                RobOSWebExperienceView(title: "eBook Reader", urlString: "http://\\(resolver.hostIp):19236/")
+            }
+            .tabItem {
+                Label("eBooks", systemImage: "book.pages.fill")
             }
 
             NavigationStack {
                 Form {
-                    Section("RobOS Media & eReader Server IP") {
-                        TextField("Host IP", text: $hostIp)
-                            .autocorrectionDisabled()
-                        Text("Media Server: http://\\(hostIp):19234")
+                    Section("RobOS Media & eBook Server") {
+                        TextField("Server IP", text: Binding(
+                            get: { draftIp.isEmpty ? resolver.hostIp : draftIp },
+                            set: { draftIp = $0 }
+                        ))
+                        .autocorrectionDisabled()
+                        Button("Save Server IP") {
+                            if !draftIp.isEmpty { resolver.saveHost(draftIp) }
+                            Task { await resolver.discoverIfNeeded() }
+                        }
+                        Button("Auto-Discover RobOS Server on Wi-Fi") {
+                            Task {
+                                await resolver.discoverIfNeeded(force: true)
+                                draftIp = resolver.hostIp
+                            }
+                        }
+                        .disabled(resolver.isDiscovering)
+                        if !resolver.statusNote.isEmpty {
+                            Text(resolver.statusNote)
+                                .font(.caption)
+                                .foregroundStyle(resolver.serverReachable ? .green : .orange)
+                        }
+                    }
+                    Section("Server Endpoints") {
+                        Text("Movie Player: http://\\(resolver.hostIp):19234/movie-player/")
                             .font(.caption.monospaced())
-                        Text("eReader / OPDS: http://\\(hostIp):19236")
+                        Text("Audio Player: http://\\(resolver.hostIp):19234/audio-player/")
+                            .font(.caption.monospaced())
+                        Text("eBook Reader: http://\\(resolver.hostIp):19236/")
                             .font(.caption.monospaced())
                     }
                 }
-                .navigationTitle("Server Settings")
+                .navigationTitle("RobOS Server")
             }
             .tabItem {
                 Label("Server", systemImage: "server.rack")
@@ -1183,6 +1465,9 @@ struct ContentView: View {
         }
         .preferredColorScheme(.dark)
         .tint(.orange)
+        .task {
+            await resolver.discoverIfNeeded()
+        }
     }
 }
 `;
@@ -1598,13 +1883,16 @@ function createIpadEngine(options = {}) {
       ? String(opts.hostIp).trim()
       : String(state.hostIp || detectLanIp()).trim();
     const bundlePrefix = String(opts.bundlePrefix || state.bundlePrefix || 'com.robos.ipad').trim().replace(/\.+$/, '');
-    const suffix = tpl.id === 'voice-assistant'
-      ? 'assistant'
-      : tpl.id === 'hub'
-        ? 'hub'
-        : tpl.id === 'smart-home'
-          ? 'smarthome'
-          : 'media';
+    const suffixMap = {
+      'voice-assistant': 'assistant',
+      hub: 'hub',
+      'smart-home': 'smarthome',
+      'movie-player': 'movieplayer',
+      'audio-player': 'audioplayer',
+      'ebook-reader': 'ebookreader',
+      'media-reader': 'media',
+    };
+    const suffix = suffixMap[tpl.id] || 'media';
     const bundleId = opts.bundleId || `${bundlePrefix}.${suffix}`;
 
     const projectDir = opts.outDir || path.join(projectsDir, tpl.packageName);
@@ -1716,7 +2004,8 @@ infoPath: Info.plist
 iconPath: Resources/AppIcon.png
 `;
 
-    const infoPlist = buildInfoPlist({ displayName: tpl.displayName });
+    const needsBgAudio = tpl.id === 'audio-player' || tpl.id === 'movie-player' || tpl.id === 'media-reader';
+    const infoPlist = buildInfoPlist({ displayName: tpl.displayName, backgroundAudio: needsBgAudio });
 
     const appEntrySwift = `import SwiftUI
 
@@ -1779,10 +2068,63 @@ struct ContentView: View {
         `Sources/${tpl.moduleName}/ContentView.swift`,
         `Sources/${tpl.moduleName}/SmartHomeLanView.swift`
       );
+    } else if (tpl.id === 'movie-player') {
+      fs.writeFileSync(path.join(sourcesDir, 'RobOSServerResolver.swift'), buildServerResolverSwift(), 'utf8');
+      fs.writeFileSync(path.join(sourcesDir, 'ContentView.swift'), buildStandaloneServerAppContentViewSwift({
+        defaultHostIp: hostIp,
+        title: 'Movie Player',
+        port: 19234,
+        urlPath: '/movie-player/',
+        accentColor: 'cyan',
+        sfSymbol: 'film.fill',
+        serverLabel: 'RobOS Media Server (Movies & TV)',
+      }), 'utf8');
+      fs.writeFileSync(path.join(sourcesDir, 'RobOSWebContainer.swift'), buildWebContainerSwift(), 'utf8');
+      writtenFiles.push(
+        `Sources/${tpl.moduleName}/RobOSServerResolver.swift`,
+        `Sources/${tpl.moduleName}/ContentView.swift`,
+        `Sources/${tpl.moduleName}/RobOSWebContainer.swift`
+      );
+    } else if (tpl.id === 'audio-player') {
+      fs.writeFileSync(path.join(sourcesDir, 'RobOSServerResolver.swift'), buildServerResolverSwift(), 'utf8');
+      fs.writeFileSync(path.join(sourcesDir, 'ContentView.swift'), buildStandaloneServerAppContentViewSwift({
+        defaultHostIp: hostIp,
+        title: 'Audio Player',
+        port: 19234,
+        urlPath: '/audio-player/',
+        accentColor: 'pink',
+        sfSymbol: 'music.note.list',
+        serverLabel: 'RobOS Media Server (Music Library)',
+      }), 'utf8');
+      fs.writeFileSync(path.join(sourcesDir, 'RobOSWebContainer.swift'), buildWebContainerSwift(), 'utf8');
+      writtenFiles.push(
+        `Sources/${tpl.moduleName}/RobOSServerResolver.swift`,
+        `Sources/${tpl.moduleName}/ContentView.swift`,
+        `Sources/${tpl.moduleName}/RobOSWebContainer.swift`
+      );
+    } else if (tpl.id === 'ebook-reader') {
+      fs.writeFileSync(path.join(sourcesDir, 'RobOSServerResolver.swift'), buildServerResolverSwift(), 'utf8');
+      fs.writeFileSync(path.join(sourcesDir, 'ContentView.swift'), buildStandaloneServerAppContentViewSwift({
+        defaultHostIp: hostIp,
+        title: 'eBook Reader',
+        port: 19236,
+        urlPath: '/',
+        accentColor: 'mint',
+        sfSymbol: 'book.pages.fill',
+        serverLabel: 'RobOS eBook Server (eReader & Calibre)',
+      }), 'utf8');
+      fs.writeFileSync(path.join(sourcesDir, 'RobOSWebContainer.swift'), buildWebContainerSwift(), 'utf8');
+      writtenFiles.push(
+        `Sources/${tpl.moduleName}/RobOSServerResolver.swift`,
+        `Sources/${tpl.moduleName}/ContentView.swift`,
+        `Sources/${tpl.moduleName}/RobOSWebContainer.swift`
+      );
     } else {
+      fs.writeFileSync(path.join(sourcesDir, 'RobOSServerResolver.swift'), buildServerResolverSwift(), 'utf8');
       fs.writeFileSync(path.join(sourcesDir, 'ContentView.swift'), buildMediaReaderContentViewSwift(hostIp), 'utf8');
       fs.writeFileSync(path.join(sourcesDir, 'RobOSWebContainer.swift'), buildWebContainerSwift(), 'utf8');
       writtenFiles.push(
+        `Sources/${tpl.moduleName}/RobOSServerResolver.swift`,
         `Sources/${tpl.moduleName}/ContentView.swift`,
         `Sources/${tpl.moduleName}/RobOSWebContainer.swift`
       );

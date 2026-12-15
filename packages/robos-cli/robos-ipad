@@ -27,6 +27,9 @@ function normalizeTemplateId(raw) {
   if (s === 'assistant' || s === 'voice' || s === 'robos-assistant' || s === 'robos-assistant-ios') {
     return 'voice-assistant';
   }
+  if (s === 'movie' || s === 'movies' || s === 'robos-movie-player') return 'movie-player';
+  if (s === 'audio' || s === 'music' || s === 'robos-audio-player') return 'audio-player';
+  if (s === 'ebook' || s === 'ebooks' || s === 'ereader' || s === 'books' || s === 'robos-ereader') return 'ebook-reader';
   return s;
 }
 
@@ -43,10 +46,11 @@ Commands:
   devices [--json]                      List USB-connected & saved iPads and their pairing/installed app status
   pair [--udid <udid>]                  Pair with a USB-connected iPad ("Trust This Computer")
   reveal-dev-mode [--udid <udid>]       Unhide the hidden "Developer Mode" switch inside iPad Settings -> Privacy & Security
-  generate [hub|smart-home|media-reader|all] [--host-ip <ip>]
+  generate [voice-assistant|movie-player|audio-player|ebook-reader|media-reader|hub|smart-home|all] [--host-ip <ip>]
                                         Generate native Swift 6 / SwiftUI xtool package(s)
-  build [hub|smart-home|media-reader]   Compile SwiftPM project into an iPadOS .ipa with xtool
-  deploy [hub|smart-home|media-reader] [--udid <udid>] [--host-ip <ip>]
+  build [voice-assistant|movie-player|audio-player|ebook-reader|media-reader|hub|smart-home]
+                                        Compile SwiftPM project into an iPadOS .ipa with xtool
+  deploy [voice-assistant|movie-player|audio-player|ebook-reader|media-reader|hub|smart-home] [--udid <udid>] [--host-ip <ip>]
                                         Compile, sign with your Apple ID, and sideload directly to iPad over USB
   install-ipa <path.ipa> [--udid <udid>]
                                         Sign & install any .ipa onto your connected iPad via xtool
