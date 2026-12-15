@@ -532,6 +532,7 @@ final class RobOSWebModel: ObservableObject {
     @Published var isLoading: Bool = false
     @Published var lastError: String? = nil
     @Published var currentURLString: String = ""
+    @Published var pageTitle: String = ""
     weak var webView: WKWebView?
 
     func load(_ urlString: String) {
@@ -599,8 +600,12 @@ struct RobOSWKWebView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            let docTitle = (webView.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             Task { @MainActor in
                 model.isLoading = false
+                if !docTitle.isEmpty {
+                    model.pageTitle = docTitle
+                }
             }
         }
 
@@ -651,7 +656,7 @@ struct RobOSWebExperienceView: View {
                 .padding()
             }
         }
-        .navigationTitle(title)
+        .navigationTitle(model.pageTitle.isEmpty ? title : model.pageTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -1402,7 +1407,7 @@ struct ContentView: View {
     var body: some View {
         TabView {
             NavigationStack {
-                RobOSWebExperienceView(title: "Movie Player", urlString: "http://\\(resolver.hostIp):19234/movie-player/")
+                RobOSWebExperienceView(title: "Movie Player", urlString: "http://\\(resolver.hostIp):19234/movie-player/?embed=1")
             }
             .toolbarBackground(.visible, for: .tabBar)
             .toolbarBackground(Color(red: 0.08, green: 0.07, blue: 0.06), for: .tabBar)
@@ -1411,7 +1416,7 @@ struct ContentView: View {
             }
 
             NavigationStack {
-                RobOSWebExperienceView(title: "Audio Player", urlString: "http://\\(resolver.hostIp):19234/audio-player/")
+                RobOSWebExperienceView(title: "Audio Player", urlString: "http://\\(resolver.hostIp):19234/audio-player/?embed=1")
             }
             .toolbarBackground(.visible, for: .tabBar)
             .toolbarBackground(Color(red: 0.08, green: 0.07, blue: 0.06), for: .tabBar)
@@ -1420,7 +1425,7 @@ struct ContentView: View {
             }
 
             NavigationStack {
-                RobOSWebExperienceView(title: "eBook Reader", urlString: "http://\\(resolver.hostIp):19236/")
+                RobOSWebExperienceView(title: "eBook Reader", urlString: "http://\\(resolver.hostIp):19236/?embed=1")
             }
             .toolbarBackground(.visible, for: .tabBar)
             .toolbarBackground(Color(red: 0.08, green: 0.07, blue: 0.06), for: .tabBar)

@@ -356,7 +356,9 @@ function renderAudioPlayerWebHtml() {
   .ctrl-btn.on { border-color: var(--accent); color: var(--accent); }
   .scrubber { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 200px; font-size: 12px; color: var(--muted); }
   .scrubber input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  .robos-embed .back-btn { display: none !important; }
 </style>
+<script>if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('robos-embed');</script>
 </head>
 <body>
 <header>
@@ -657,7 +659,9 @@ function renderMoviePlayerWebHtml() {
   .stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: var(--bg-elev); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
   .stage-video-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 12px; }
   .stage-video-wrap video { width: 100%; height: 100%; max-height: calc(100vh - 76px); background: #000; border-radius: 8px; }
+  .robos-embed .back-btn { display: none !important; }
 </style>
+<script>if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('robos-embed');</script>
 </head>
 <body>
 <header>
