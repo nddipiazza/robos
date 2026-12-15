@@ -79,3 +79,9 @@ Append `--native-combat=/path/to/starfall_native.gdextension` after the Godot `-
 Add `--managed-vision` to use C# for coverage stamping and fog-cell updates. It requires the .NET Godot build and the managed assembly from the build command above. The game still owns explored cells, scanner lifetimes, building memory, and replay checkpoints. These switches work in the game and in the benchmark, and can be combined with either benchmark movement backend.
 
 The final-wave benchmark reports compiled combat turns, compiled vision refreshes, and draw calls. Its fixed-tick mode also hashes fog cells and last-seen timestamps so they can be checked along with combat state and shot counts. Hybrid mesh batching runs in the regular renderer and needs no backend switch.
+
+## Windows From Source launcher
+
+The Windows From Source shortcuts can use the optimized source launcher in `scripts/source-shortcuts/launch-starfall.ps1`. Run it with `-InstallShortcuts` to update existing Starfall Desktop and Start Menu shortcuts and keep their icon. When the cached toolchains are available, the launcher keeps the managed assembly and native build current, starts the .NET engine, and enables native combat, native movement, and managed vision. The renderer uses batching and camera culling automatically.
+
+Use `-CheckBackends` to check the engine startup and `-BenchmarkFinalWave` to run the 200-supply Brutal fixture with the same backends. An interactive developer launch can select the same movement extension with `--native-movement=/path/to/starfall_native.gdextension` after the Godot `--` separator.

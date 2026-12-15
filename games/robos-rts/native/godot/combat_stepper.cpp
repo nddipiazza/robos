@@ -7,7 +7,10 @@
 #include <godot_cpp/variant/string_name.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <limits>
+#include <iterator>
 #include <vector>
 
 namespace {
@@ -55,10 +58,55 @@ public:
         return handled;
     }
 
-    Dictionary select_target(const Array &candidates, Vector2 position, double radius,
-            const Dictionary &weapon, const Dictionary &air_weapon, double ground_reach, double air_reach,
-            bool range_only, bool favors_nearest, bool expansion_rocks, bool focus_triage,
-            const Callable &accepts) {
+    Array rebuild_spatial(const Dictionary &units) const {
+        Dictionary all_cells;
+        Dictionary owner_cells;
+        Dictionary owner_bounds;
+        Dictionary owner_radii;
+        Dictionary support_types;
+        Bounds all;
+        std::vector<OwnerCells> owners;
+        const Array tags = units.keys();
+        const int64_t count = tags.size();
+        for (int64_t i = 0; i < count; ++i) {
+            const Variant tag = tags[i];
+            const Dictionary unit = units[tag];
+            const int owner = unit[key_.owner];
+            const Vector2 position = unit[key_.pos];
+            const double radius = unit[key_.radius];
+            const StringName kind = unit[key_.kind];
+            if (kind == defense_drone_ || kind == flagship_) {
+                support_types[kind] = true;
+            }
+
+            const Vector2i cell(cell_coord(position.x), cell_coord(position.y));
+            all.include(cell, radius);
+            append_to_cell(all_cells, cell, tag);
+
+            // The first appearance of each owner defines query order.
+            auto found = std::find_if(owners.begin(), owners.end(), [owner](const OwnerCells &entry) {
+                return entry.owner == owner;
+            });
+            if (found == owners.end()) {
+                owners.emplace_back(owner);
+                found = std::prev(owners.end());
+            }
+            found->bounds.include(cell, radius);
+            append_to_cell(found->cells, cell, tag);
+        }
+        for (const auto &entry : owners) {
+            owner_cells[entry.owner] = entry.cells;
+            owner_bounds[entry.owner] = entry.bounds.pack();
+            owner_radii[entry.owner] = entry.bounds.max_radius;
+        }
+        return Array::make(all_cells, owner_cells, support_types, owner_bounds, owner_radii, all.pack(), all.max_radius);
+    }
+
+    Dictionary select_hostile_target(const Dictionary &units, const Dictionary &owner_cells,
+            const Dictionary &owner_bounds, const Dictionary &owner_radii, int owner, Vector2 position,
+            double radius, double scan_radius, const Dictionary &weapon, const Dictionary &air_weapon,
+            double ground_reach, double air_reach, bool range_only, bool favors_nearest,
+            bool expansion_rocks, bool focus_triage, const Callable &accepts) const {
         const bool has_air_weapon = !air_weapon.is_empty();
         const double ground_min = weapon.get(key_.min_range, 0.0);
         const double air_min = air_weapon.get(key_.min_range, 0.0);
@@ -70,22 +118,26 @@ public:
         double best_score = -999999.0;
         int best_class = -1;
 
-        const int64_t count = candidates.size();
-        for (int64_t i = 0; i < count; ++i) {
-            const Dictionary contact = candidates[i];
+        auto consider = [&](const Dictionary &contact) {
             const Variant health = contact[key_.health];
             const StringName kind = contact[key_.kind];
             if (double(health) <= 0.0 || kind == monument_) {
-                continue;
+                return;
             }
 
             const bool uses_air = has_air_weapon && double(contact[key_.flight_height]) > 0.0;
             const double reach = uses_air ? air_reach : ground_reach;
             const double minimum = uses_air ? air_min : ground_min;
-            const double edge = std::max(0.0, position.distance_to(contact[key_.pos])
-                    - (radius + double(contact[key_.radius])));
+            const Vector2 target_position = contact[key_.pos];
+            const double target_radius = contact[key_.radius];
+            const double scan_reach = scan_radius + target_radius;
+            const auto squared_distance = position.distance_squared_to(target_position);
+            if (double(squared_distance) > scan_reach * scan_reach) {
+                return;
+            }
+            const double edge = std::max(0.0, double(std::sqrt(squared_distance)) - (radius + target_radius));
             if (edge < minimum || (range_only && edge > reach)) {
-                continue;
+                return;
             }
 
             double score = -edge;
@@ -110,17 +162,54 @@ public:
                 }
                 const Variant max_health = contact[key_.max_health];
                 const double health_fraction = health.get_type() == Variant::INT && max_health.get_type() == Variant::INT
-                        ? double(int64_t(health) / int64_t(max_health)) : double(health) / double(max_health);
+                        && int64_t(max_health) != 0 ? double(int64_t(health) / int64_t(max_health)) : double(health) / double(max_health);
                 score = priority + double(contact.get(key_.target_priority, 0)) - edge * 2.5 - health_fraction * 10.0;
             }
             const int priority_class = expansion_rocks && bool(contact.get(key_.rock, false)) ? 0 : 1;
             if (priority_class < best_class || (priority_class == best_class && score <= best_score)
                     || !bool(accepts.call(contact, uses_air ? air_weapon : weapon, edge, reach))) {
-                continue;
+                return;
             }
             best_class = priority_class;
             best_score = score;
             best = contact;
+        };
+
+        const Array owners = owner_cells.keys();
+        for (int64_t i = 0; i < owners.size(); ++i) {
+            const int contact_owner = owners[i];
+            if (contact_owner == owner) {
+                continue;
+            }
+            const bool rock_owner = expansion_rocks && (contact_owner == 0 || contact_owner == 4);
+            if (owner != raiders && !rock_owner && contact_owner != raiders) {
+                continue;
+            }
+            const Array bounds = owner_bounds[contact_owner];
+            const Dictionary cells = owner_cells[contact_owner];
+            const double reach = scan_radius + double(owner_radii[contact_owner]);
+            const int x0 = std::max(cell_coord(position.x - reach), int(bounds[0]));
+            const int y0 = std::max(cell_coord(position.y - reach), int(bounds[1]));
+            const int x1 = std::min(cell_coord(position.x + reach), int(bounds[2]));
+            const int y1 = std::min(cell_coord(position.y + reach), int(bounds[3]));
+            // Keep owner, column, row and insertion order for score ties.
+            // Geometry and health come from the live unit, which can change
+            // after the tick-start bins are built.
+            for (int x = x0; x <= x1; ++x) {
+                for (int y = y0; y <= y1; ++y) {
+                    const Variant found = cells.get(Vector2i(x, y), Variant());
+                    if (found.get_type() != Variant::ARRAY) {
+                        continue;
+                    }
+                    const Array tags = found;
+                    for (int64_t slot = 0; slot < tags.size(); ++slot) {
+                        const Variant contact = units.get(tags[slot], Variant());
+                        if (contact.get_type() == Variant::DICTIONARY) {
+                            consider(contact);
+                        }
+                    }
+                }
+            }
         }
         return best;
     }
@@ -129,12 +218,56 @@ protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("step", "sim", "tags", "units", "mineral_walkers", "directives",
                 "tick", "dt", "default_chase"), &StarfallCombatStepper::step);
-        ClassDB::bind_method(D_METHOD("select_target", "candidates", "position", "radius", "weapon", "air_weapon",
+        ClassDB::bind_method(D_METHOD("rebuild_spatial", "units"), &StarfallCombatStepper::rebuild_spatial);
+        ClassDB::bind_method(D_METHOD("select_hostile_target", "units", "owner_cells", "owner_bounds",
+                "owner_radii", "owner", "position", "radius", "scan_radius", "weapon", "air_weapon",
                 "ground_reach", "air_reach", "range_only", "favors_nearest", "expansion_rocks",
-                "focus_triage", "accepts"), &StarfallCombatStepper::select_target);
+                "focus_triage", "accepts"), &StarfallCombatStepper::select_hostile_target);
     }
 
 private:
+    static constexpr int raiders = 3;
+    static constexpr int cell_size = 8;
+
+    struct Bounds {
+        int min_x = std::numeric_limits<int>::max();
+        int min_y = std::numeric_limits<int>::max();
+        int max_x = std::numeric_limits<int>::min();
+        int max_y = std::numeric_limits<int>::min();
+        double max_radius = 0.0;
+
+        void include(Vector2i cell, double radius) {
+            min_x = std::min(min_x, cell.x);
+            min_y = std::min(min_y, cell.y);
+            max_x = std::max(max_x, cell.x);
+            max_y = std::max(max_y, cell.y);
+            max_radius = std::max(max_radius, radius);
+        }
+
+        Array pack() const { return Array::make(min_x, min_y, max_x, max_y); }
+    };
+
+    struct OwnerCells {
+        explicit OwnerCells(int id) : owner(id) {}
+        int owner;
+        Dictionary cells;
+        Bounds bounds;
+    };
+
+    static int cell_coord(double coordinate) {
+        return static_cast<int>(std::floor(coordinate / cell_size));
+    }
+
+    static void append_to_cell(Dictionary &cells, Vector2i cell, const Variant &tag) {
+        const Variant existing = cells.get(cell, Variant());
+        if (existing.get_type() == Variant::ARRAY) {
+            Array bucket = existing;
+            bucket.append(tag);
+        } else {
+            cells[cell] = Array::make(tag);
+        }
+    }
+
     bool can_step(const Dictionary &unit) const {
         if (!common_kinds_.has(unit[key_.kind]) || int(unit[key_.owner]) <= 0
                 || bool(unit.get(key_.burrowed, false)) || bool(unit[key_.structure])) {
@@ -287,7 +420,8 @@ private:
         regular_orders_ = "_step_regular_orders", move_order_ = "_step_move_order",
         acquire_ = "_acquire_automatic_target", finish_guard_ = "_finish_idle_guard",
         windup_ = "windup", backswing_ = "backswing", move_ = "move",
-        monument_ = "propaganda_statue", triage_ = "triage_specialist";
+        monument_ = "propaganda_statue", triage_ = "triage_specialist",
+        defense_drone_ = "point_defense_drone", flagship_ = "flagship_starfall";
     const String idle_ = "idle", skirmish_ = "skirmish";
     Dictionary common_kinds_;
     const Dictionary empty_;

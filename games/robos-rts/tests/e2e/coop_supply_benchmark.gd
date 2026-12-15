@@ -353,12 +353,14 @@ func _run_late_wave() -> void:
 	var sim_frames: Array[float] = []
 	var world_frames: Array[float] = []
 	var hud_frames: Array[float] = []
+	var overlay_frames: Array[float] = []
 	var draw_calls: Array[float] = []
 	var initial_tick: int = sim.tick
 	var initial_native: int = sim.native_movement_ticks
 	var initial_fallback: int = sim.native_movement_fallbacks
 	var initial_steering: int = sim.profile_usec.steering
 	var initial_orders: int = sim.profile_usec.orders
+	var initial_vision: int = sim.profile_usec.vision
 	var initial_native_turns: int = sim.native_combat_turns
 	var initial_vision_updates := _managed_vision_updates()
 	var target_tick: int = initial_tick + 12 * sim.TICK_RATE
@@ -371,6 +373,7 @@ func _run_late_wave() -> void:
 		sim_frames.append(sim.frame_sim_usec / 1000.0)
 		world_frames.append(battle.world_3d.sync_ms)
 		hud_frames.append(battle.hud.draw_ms)
+		overlay_frames.append(battle.overlay_draw_ms)
 		draw_calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		last = now
 	if sim.tick < target_tick:
@@ -388,7 +391,8 @@ func _run_late_wave() -> void:
 		"steering_ms_tick":float(sim.profile_usec.steering - initial_steering) / ticks / 1000.0,
 		"orders_ms_tick":float(sim.profile_usec.orders - initial_orders) / ticks / 1000.0,
 		"sim_frame_p50_ms":_percentile(sim_frames, 0.50), "world_p50_ms":_percentile(world_frames, 0.50),
-		"hud_p50_ms":_percentile(hud_frames, 0.50),
+		"hud_p50_ms":_percentile(hud_frames, 0.50), "overlay_p50_ms":_percentile(overlay_frames, 0.50),
+		"vision_ms_tick":float(sim.profile_usec.vision - initial_vision) / ticks / 1000.0,
 		"draw_calls_p50":_percentile(draw_calls, 0.50),
 		"native_combat_turns":sim.native_combat_turns - initial_native_turns,
 		"managed_vision_updates":_managed_vision_updates() - initial_vision_updates}))

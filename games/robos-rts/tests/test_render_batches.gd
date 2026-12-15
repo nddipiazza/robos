@@ -44,6 +44,7 @@ func _run() -> void:
 		if batch.multimesh.visible_instance_count != 80:
 			failures.append("Missing army instances")
 	_test_selection_ring_batch(sim, world, rifleman, failures)
+	_test_unit_camera_culling(sim, world, failures)
 	_test_weapon_effect_reuse(sim, world, failures)
 	_test_swarm_batches(sim, world, failures)
 	_test_production_dock(sim, world, failures)
@@ -60,6 +61,25 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 	quit(0 if failures.is_empty() else 1)
+
+func _test_unit_camera_culling(sim: Node, world: Node3D, failures: Array) -> void:
+	var outside: Dictionary = sim.spawn_unit("rifleman", 1, Vector2(195, 120))
+	var selected: Array[int] = []
+	world.sync_3d_entities(selected, 0.016)
+	if world.unit_nodes.has(outside.tag):
+		failures.append("Outside-camera unit was created inside the coarse distance check")
+	world.set_focus(outside.pos, 50)
+	world.sync_3d_entities(selected, 0.016)
+	var node: Node3D = world.unit_nodes.get(outside.tag)
+	if not node or not node.visible:
+		failures.append("Panning onto a culled unit did not show its model")
+	world.set_focus(Vector2(120, 120), 50)
+	world.sync_3d_entities(selected, 0.016)
+	if (node and node.visible) or not sim.units.has(outside.tag):
+		failures.append("Panning away must hide the model and preserve the simulation unit")
+	sim.units.erase(outside.tag)
+	world.sync_3d_entities(selected, 0.016)
+
 
 func _test_selection_ring_batch(sim: Node, world: Node3D, rifleman: Dictionary, failures: Array) -> void:
 	var selected: Array[int] = [rifleman.tag]

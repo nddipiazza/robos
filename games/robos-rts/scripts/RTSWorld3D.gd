@@ -15,6 +15,7 @@ const CAM_MIN_H := 28.0
 const CAM_MAX_H := 320.0
 const GROUND_TOP := 2.2
 const MAX_ACTIVE_FX := 192
+const UNIT_VIEW_MARGIN := 12.0
 const BORER_IMPACT_COLOR := Color("#c069ff")
 const DESTRUCTION_SMOKE := Color(0.15, 0.17, 0.19, 0.32)
 const FOG_ALPHA := [255, 152, 0]
@@ -1406,8 +1407,9 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	_sync_building_memory(local_player)
 
 	var focus := get_focus()
-	var view_reach := cam_height * 1.5 + 12.0
+	var view_reach := cam_height * 1.5 + UNIT_VIEW_MARGIN
 	var view_reach_squared := view_reach * view_reach
+	var clip_planes := camera_3d.get_frustum()
 
 	# Resources
 	var capped_vents: Array[Vector2] = []
@@ -1491,10 +1493,13 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 					if not planned_sites.has(point):
 						planned_sites[point] = true
 						_sync_build_blueprint(u, order)
-		if focus.distance_squared_to(position) > view_reach_squared or not SimEngine.can_see_unit(local_player, u):
-			if unit_nodes.has(u_tag):
-				unit_nodes[u_tag].hide()
-			_last_pos.erase(u_tag)
+		if focus.distance_squared_to(position) > view_reach_squared:
+			_hide_unit_view(u_tag)
+			continue
+		var elev := unit_model_elevation(u)
+		var origin := Vector3(position.x, elev, position.y)
+		if _outside_unit_view(origin, float(u.radius), clip_planes) or not SimEngine.can_see_unit(local_player, u):
+			_hide_unit_view(u_tag)
 			continue
 		var u_node: Node3D
 		var model_type := SimEngine.unit_model_type(u)
@@ -1521,7 +1526,6 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		var view: UnitView = _unit_views[u_tag]
 		u_node.show()
 
-		var elev := unit_model_elevation(u)
 		var silo_depth := _silo_depth(SimEngine.silo_lowered_fraction(u)) if u.has("silo_transition") else 0.0
 		var travel: float = 0.0 if u.has("construction_hop") else position.distance_to(_last_pos.get(u_tag, position))
 		var moving := travel > 0.004
@@ -1537,7 +1541,8 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			bob = 0.55 * (1.0 - progress if transition.rooted else progress)
 		if moving and not u_node.has_meta("scout_animation") and not u_node.has_meta("robotics_animation") and not u_node.has_meta("leg_pivots") and not u["is_structure"] and ut != "howitzer" and ut != "spire_walker" and ut != "mote" and ut != "lumen_carrier":
 			bob = absf(sin(anim_time * 13.0 + float(u_tag))) * 0.09
-		u_node.position = Vector3(position.x, elev + bob - silo_depth, position.y)
+		origin.y += bob - silo_depth
+		u_node.position = origin
 		u_node.rotation.y = -float(u["facing"])
 		if ut == "dusk_harrier":
 			_sync_harrier_reentry(u_node, u)
@@ -1746,6 +1751,22 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	_sync_mineral_sparks(delta)
 	_update_fx(delta)
 	sync_ms = (Time.get_ticks_usec() - sync_started) / 1000.0
+
+func _hide_unit_view(tag: int) -> void:
+	var node: Node3D = unit_nodes.get(tag)
+	if node and node.visible:
+		node.hide()
+	_last_pos.erase(tag)
+
+func _outside_unit_view(origin: Vector3, radius: float, planes: Array[Plane]) -> bool:
+	# Keep room for models, attack poses and shadows at the camera edges.
+	# get_frustum() starts with near/far; the broad distance check covers those.
+	if planes.size() < 6:
+		return false
+	var margin := UNIT_VIEW_MARGIN + 2.0 * radius
+	return planes[2].distance_to(origin) > margin or planes[3].distance_to(origin) > margin \
+		or planes[4].distance_to(origin) > margin or planes[5].distance_to(origin) > margin
+
 
 func unit_model_elevation(unit: Dictionary) -> float:
 	if not unit.has("construction_hop") and not unit.has("construction_roof_tag"):

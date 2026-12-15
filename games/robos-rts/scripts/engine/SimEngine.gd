@@ -336,8 +336,13 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--native-combat=") and not enable_native_combat(arg.trim_prefix("--native-combat=")):
 			push_warning("Could not load the native combat extension.")
+		elif arg.begins_with("--native-movement=") and not enable_native_movement(arg.trim_prefix("--native-movement=")):
+			push_warning("Could not load the native movement extension.")
 		elif arg == "--managed-vision" and not enable_managed_vision():
 			push_warning("Managed vision requires the Godot .NET build and a built Starfall.Managed project.")
+	if native_combat or native_movement or native_vision:
+		print("[StarfallBackends] ", JSON.stringify({"native_combat":native_combat != null,
+			"native_movement":native_movement != null, "managed_vision":native_vision != null}))
 	rng.seed = rng_seed
 	call_deferred("_load_startup_scenario")
 
@@ -351,6 +356,18 @@ func enable_native_combat(manifest: String) -> bool:
 		return false
 	native_combat = ClassDB.instantiate("StarfallCombatStepper")
 	return native_combat != null
+
+func enable_native_movement(manifest: String) -> bool:
+	if native_movement:
+		return true
+	if not GDExtensionManager.is_extension_loaded(manifest) \
+			and GDExtensionManager.load_extension(manifest) != GDExtensionManager.LOAD_STATUS_OK:
+		return false
+	if not ClassDB.class_exists("StarfallCrowdStepper") or not ClassDB.class_exists("StarfallCrowdGrid"):
+		return false
+	native_movement = ClassDB.instantiate("StarfallCrowdStepper")
+	native_crowd_grid = ClassDB.instantiate("StarfallCrowdGrid")
+	return native_movement != null and native_crowd_grid != null
 
 func enable_managed_vision() -> bool:
 	if native_vision:
@@ -3451,6 +3468,16 @@ func _is_point_blocked_by_static(p: Vector2, radius: float, ignore_cliffs: bool 
 	return false
 
 func _rebuild_spatial_grid() -> void:
+	if native_combat and native_combat.has_method("rebuild_spatial"):
+		var index: Array = native_combat.rebuild_spatial(units)
+		spatial_grid = index[0]
+		_spatial_by_owner = index[1]
+		_spatial_support_types = index[2]
+		_spatial_owner_bounds = index[3]
+		_spatial_owner_max_radius = index[4]
+		_spatial_all_bounds.assign(index[5])
+		_max_unit_radius = index[6]
+		return
 	spatial_grid.clear()
 	_spatial_by_owner.clear()
 	_spatial_support_types.clear()
@@ -7335,12 +7362,14 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 	var position: Vector2 = u.pos
 	var radius: float = u.radius
 
-	var candidates := query_units_in_radius(position, scan_radius, owner, true)
 	var expansion_rocks := _auto_targets_expansion_rocks(owner)
-	if native_combat and _stagger_coop_targeting and not ladder_rules:
-		return native_combat.select_target(candidates, position, radius, wpn, air_weapon, wpn_range, air_range,
+	if native_combat and _stagger_coop_targeting and not ladder_rules and owner != 0 \
+			and native_combat.has_method("select_hostile_target"):
+		return native_combat.select_hostile_target(units, _spatial_by_owner, _spatial_owner_bounds,
+			_spatial_owner_max_radius, owner, position, radius, scan_radius, wpn, air_weapon, wpn_range, air_range,
 			range_only, favors_nearest, expansion_rocks, focus_triage,
 			_accept_automatic_target.bind(u, scan_radius, guard_post, pursuit_origins, blocked_pursuits, wpn))
+	var candidates := query_units_in_radius(position, scan_radius, owner, true)
 	var has_air_weapon := not air_weapon.is_empty()
 	var best: Dictionary = {}
 	var best_score: float = -999999.0

@@ -89,6 +89,8 @@ const FACTION_CARD := Rect2(8.0, 6.0, 238.0, 31.0)
 const PATH_FEEDBACK_FADE := 1.5
 const SPLASH_RING_SEGMENTS := 32
 
+var overlay_draw_ms: float = 0.0
+
 var world_3d: Node3D
 var icons: Node
 var hud: Node2D
@@ -3427,8 +3429,10 @@ func inject_input(d: Dictionary) -> void:
 # In-world 2D overlays (unit bars, orders, markers, build ghost, selection box)
 # ---------------------------------------------------------------------------
 func _draw() -> void:
+	overlay_draw_ms = 0.0
 	if world_3d == null or hud_hidden or (campaign_hud and campaign_hud.cinematic()):
 		return
+	var started := Time.get_ticks_usec()
 	var font := ThemeDB.fallback_font
 	for warning in _area_attack_warnings():
 		_draw_area_attack_warning(warning)
@@ -3514,6 +3518,7 @@ func _draw() -> void:
 		)
 		draw_rect(sel_rect, Color(0.45, 1.0, 0.55, 0.08))
 		draw_rect(sel_rect, Color(0.55, 1.0, 0.65, 0.9), false, 1.5)
+	overlay_draw_ms = (Time.get_ticks_usec() - started) / 1000.0
 
 func _draw_mutator_zones(font: Font) -> void:
 	if SimEngine.campaign == null or SimEngine.campaign.mutators == null or SimEngine.campaign.status != "playing":
