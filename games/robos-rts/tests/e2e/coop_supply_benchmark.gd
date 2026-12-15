@@ -38,6 +38,9 @@ func _run() -> void:
 		native_manifest = args[native_arg + 1]
 		args.remove_at(native_arg + 1)
 		args.remove_at(native_arg)
+	var late_wave := args.has("--late-wave")
+	if late_wave:
+		args.remove_at(args.find("--late-wave"))
 	var cross_map := args.has("--cross-map")
 	var selected := args.has("--selected")
 	var fixed := args.has("--fixed-crossing")
@@ -50,8 +53,8 @@ func _run() -> void:
 	var total_supply := int(args[0]) if not args.is_empty() else 200
 	var valid_supply := (cross_map and total_supply == 1) or (total_supply >= 20 and total_supply <= 200 and total_supply % 2 == 0)
 	if not valid_supply or (selected and not cross_map) or (fixed and (not cross_map or selected)) \
-			or (DisplayServer.get_name() == "headless" and not fixed):
-		printerr("Use even supply from 20 to 200 and a rendered window. Use --cross-map --fixed-crossing for a headless parity run.")
+			or (late_wave and (cross_map or total_supply != 200)) or (DisplayServer.get_name() == "headless" and not fixed):
+		printerr("Use even supply from 20 to 200 and a rendered window. Use --cross-map --fixed-crossing for headless parity or 200 --late-wave for the final co-op assault.")
 		quit(1)
 		return
 	if args.size() > 1:
@@ -97,13 +100,16 @@ func _run() -> void:
 	root.get_node("RTSAudio").muted = true
 	sim.startup_complete = true
 	var commanders := {"1":{"commander_id":"marshal_vale"}, "2":{"commander_id":"hierarch_neral"}}
-	if not coop.start_match("medium", 0, 501, false, commanders):
+	if not coop.start_match("brutal" if late_wave else "medium", 0, 501, false, commanders):
 		quit(2)
 		return
 	sim.paused = true
 	sim.sim_speed = 1.0
 	ai.set_coop_partner(1, false, "medium")
 	ai.set_coop_partner(2, false, "medium")
+	if late_wave:
+		await _run_late_wave()
+		return
 	sim.coop_mission.schedule.clear()
 	for unit in sim.units.values():
 		if unit.get("is_destructible_rock", false):
@@ -151,17 +157,7 @@ func _run() -> void:
 	if fixed:
 		_run_fixed_crossing()
 		return
-	battle = load("res://scenes/RTSMain.tscn").instantiate()
-	root.add_child(battle)
-	current_scene = battle
-	battle.hover_override = Vector2(root.size) * 0.5
-	battle.world_3d.set_focus(Vector2(42, 402), 105.0)
-	battle.banner_ttl = 0.0
-	await process_frame
-	if not battle.icons.is_ready:
-		await battle.icons.icons_ready
-	for i in range(30):
-		await RenderingServer.frame_post_draw
+	await _load_battle(Vector2(42, 402), 105.0)
 	print("FIXTURE ", JSON.stringify({"mission":sim.scenario_name,"supply":[sim.players[1].supply_used,sim.players[2].supply_used],"caps":[sim.players[1].supply_cap,sim.players[2].supply_cap],"troops":[squads[0].size(),squads[1].size()],"speed":sim.sim_speed,"viewport":str(root.size),"crowd_grid":_grid_backend(),"movement":_movement_backend()}))
 	sim.rts_mode = "realtime"
 	if cross_map:
@@ -226,6 +222,134 @@ func _run() -> void:
 	sim.paused = true
 	root.get_node("RTSAudio").world_3d = null
 	quit(0)
+
+func _load_battle(focus: Vector2, height: float) -> void:
+	battle = load("res://scenes/RTSMain.tscn").instantiate()
+	root.add_child(battle)
+	current_scene = battle
+	battle.hover_override = Vector2(root.size) * 0.5
+	battle.world_3d.set_focus(focus, height)
+	battle.banner_ttl = 0.0
+	await process_frame
+	if not battle.icons.is_ready:
+		await battle.icons.icons_ready
+	for i in range(30):
+		await RenderingServer.frame_post_draw
+
+func _run_late_wave() -> void:
+	var mission = sim.coop_mission
+	var temple: Dictionary = sim.units[int(sim.match_state.temple_tag)]
+	var temple_pos: Vector2 = temple.pos
+	for unit in sim.units.values():
+		var id := str(unit.get("id", ""))
+		if unit.get("is_destructible_rock", false) and id.ends_with("_lane_rock"):
+			sim.units.erase(unit.tag)
+	for i in range(24):
+		sim.spawn_unit("silo", 1, Vector2(6.0 + 6.0 * (i % 6), 100.0 + 7.0 * (i / 6)))
+		sim.spawn_unit("resonator", 2, Vector2(6.0 + 6.0 * (i % 6), 145.0 + 7.0 * (i / 6)))
+	sim._rebuild_astar_grid()
+	sim.nav_dirty = false
+	var lanes := ["NW", "SW", "SE"]
+	var staged_supply := [0, 0]
+	for seat in range(2):
+		var owner := seat + 1
+		var kind := "rifleman" if seat == 0 else "sunblade"
+		var definition: Dictionary = root.get_node("RTSData").get_unit_def(kind)
+		var needed := (200 - int(sim.players[owner].supply_used)) / int(definition.supply_cost)
+		var deployed := 0
+		for i in range(lanes.size()):
+			var entry: Vector2 = mission.lanes[lanes[i]].entry
+			var approach := (entry - temple_pos).normalized()
+			var front := temple_pos + approach * (40.0 + 20.0 * seat)
+			var desired := ((i + 1) * needed) / lanes.size()
+			var slots: Array[Vector2] = []
+			for row in range(-4, 5):
+				for column in range(-7, 8):
+					var spot := front + approach * (row * 2.15) + approach.orthogonal() * (column * 2.15)
+					if not sim._is_point_blocked_by_static(spot, float(definition.radius)):
+						slots.append(spot)
+			slots.sort_custom(func(a, b): return a.distance_squared_to(front) < b.distance_squared_to(front))
+			var count := mini(desired - deployed, slots.size())
+			for pos in slots.slice(0, count):
+				sim.spawn_unit(kind, owner, pos)
+			deployed += count
+		staged_supply[seat] = deployed
+	sim._rebuild_spatial_grid()
+	sim._recompute_supplies()
+	sim._refresh_vision()
+	if sim.players[1].supply_used != 200 or sim.players[2].supply_used != 200 \
+			or sim.players[1].supply_cap != 200 or sim.players[2].supply_cap != 200:
+		push_error("Could not stage two 200-supply armies: " + str(staged_supply))
+		quit(3)
+		return
+
+	# Use the mission's own clock seek, director, attack orders, and end condition.
+	var final_wave_id := int(mission.schedule.size())
+	var final_event: Dictionary = mission.schedule.back()
+	mission.seek_clock(sim, float(final_event.at) - 2.0)
+	var shots := [0, 0, 0]
+	sim.weapon_attack.connect(func(attacker, target, _weapon, _shield):
+		var owner := int(attacker.owner)
+		if owner in [1, 2] and int(target.get("coop_wave_id", 0)) == final_wave_id:
+			shots[owner - 1] += 1
+		elif int(attacker.get("coop_wave_id", 0)) == final_wave_id and int(target.owner) in [0, 1, 2]:
+			shots[2] += 1)
+	await _load_battle(temple_pos + Vector2(-8, 14), 152.0)
+	print("LATE_SETUP ", JSON.stringify({"mission":sim.scenario_name, "movement":_movement_backend(),
+		"difficulty":sim.match_state.difficulty, "wave_at":final_event.at, "supply":[200, 200],
+		"roster":staged_supply, "viewport":str(root.size)}))
+	sim.rts_mode = "realtime"
+	sim.paused = false
+
+	# Measure a fixed stretch of simulated time once both defenders and the final wave are shooting.
+	var deadline := Time.get_ticks_usec() + CROSSING_TIMEOUT_USEC
+	while mini(shots[0], mini(shots[1], shots[2])) < 8 and sim.match_state.status == "playing" \
+			and Time.get_ticks_usec() < deadline:
+		await RenderingServer.frame_post_draw
+	if mini(shots[0], mini(shots[1], shots[2])) < 8:
+		push_error("The final wave did not engage both defenders: " + str(shots))
+		quit(6)
+		return
+
+	var frames: Array[float] = []
+	var opening_shots := shots.duplicate()
+	var initial_tick: int = sim.tick
+	var initial_native: int = sim.native_movement_ticks
+	var initial_fallback: int = sim.native_movement_fallbacks
+	var initial_steering: int = sim.profile_usec.steering
+	var initial_orders: int = sim.profile_usec.orders
+	var target_tick: int = initial_tick + 12 * sim.TICK_RATE
+	var start := Time.get_ticks_usec()
+	var last := start
+	while sim.tick < target_tick and sim.match_state.status == "playing" and Time.get_ticks_usec() < deadline:
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		frames.append((now - last) / 1000.0)
+		last = now
+	if sim.tick < target_tick:
+		push_error("The mission ended before the live-combat sample completed.")
+		quit(6)
+		return
+	var elapsed := (last - start) / 1000000.0
+	var ticks := int(sim.tick) - initial_tick
+	var native_ticks := int(sim.native_movement_ticks) - initial_native
+	var fallback_ticks := int(sim.native_movement_fallbacks) - initial_fallback
+	print("LATE_COMBAT ", JSON.stringify({"movement":_movement_backend(), "start_tick":initial_tick,
+		"fps":frames.size() / elapsed, "p95_ms":_percentile(frames, 0.95), "wall_s":elapsed,
+		"game_s":float(ticks) / float(sim.TICK_RATE), "native_ticks":native_ticks, "fallback_ticks":fallback_ticks,
+		"shots":[shots[0] - opening_shots[0], shots[1] - opening_shots[1], shots[2] - opening_shots[2]],
+		"steering_ms_tick":float(sim.profile_usec.steering - initial_steering) / ticks / 1000.0,
+		"orders_ms_tick":float(sim.profile_usec.orders - initial_orders) / ticks / 1000.0}))
+	await _capture("late-wave")
+	while sim.match_state.status == "playing" and Time.get_ticks_usec() < deadline:
+		await RenderingServer.frame_post_draw
+	print("LATE_OUTCOME ", JSON.stringify({"movement":_movement_backend(), "status":sim.match_state.status,
+		"reason":sim.match_state.get("reason", ""), "temple_hp":sim.match_state.temple_hp, "shots":shots}))
+	sim.paused = true
+	root.get_node("RTSAudio").world_3d = null
+	var exercised := native_ticks > 0 if sim.native_movement else true
+	quit(0 if exercised and sim.match_state.status == "finished" else 6)
+
 
 func _grid_backend() -> String:
 	if managed_movement:

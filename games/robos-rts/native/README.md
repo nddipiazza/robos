@@ -63,3 +63,9 @@ cmake -DINCLUDE_MANAGED=ON -DGODOT_EXECUTABLE="/absolute/path/to/godot-dotnet" \
 ```
 
 For a rendered language comparison, use that same .NET Godot executable for each run. Run the benchmark at `200 --cross-map` with no backend flag for GDScript, `--native-movement /path/to/starfall_native.gdextension` for C++, and `--managed-movement` for C#. Leave the C++ grid-only option out of the three-way comparison because it still runs its steering and contact loops in GDScript.
+
+## Benchmark the final Lantern Vault assault
+
+Use the same rendered command with `200 --late-wave` in place of `200 --cross-map`. The fixture stages both commanders at 200 supply, opens the approaches, and seeks to just before the final Brutal wave. The mission director spawns the attackers and applies the normal victory and defeat rules.
+
+Run GDScript, `--native-movement`, and `--managed-movement` sequentially using the same Godot executable and display settings. `LATE_COMBAT` times twelve simulated seconds once both defenders and the wave are firing. It reports frame pacing, wall-clock time, movement fallbacks, and the work spent on orders and steering. `LATE_OUTCOME` records how the mission ends. Pass a capture directory immediately after `200` to save a screenshot after the timed sample.
