@@ -23,6 +23,9 @@ const CAMPAIGN_PICKUP_KINDS := ["crystal_cache", "aether_cache", "artifact", "br
 const BATCHED_SWARM_MODELS := [
 	"skitterling", "needlewing", "skirmisher",
 ]
+const HYBRID_RIGS := [
+	"rift_reaver", "rift_destroyer", "rift_behemoth", "rift_dominator", "rift_nemesis",
+]
 const WALK_LEGS := [&"LeftLeg", &"RightLeg"]
 const AttackMotion = preload("res://scripts/RTSAttackMotion.gd")
 const BladeMelee = preload("res://scripts/RTSBladeMelee.gd")
@@ -41,6 +44,19 @@ var resources_root: Node3D
 var units_root: Node3D
 var fx_root: Node3D
 
+class UnitView:
+	var model: Node3D
+	var hover: Node3D
+	var ring: MeshInstance3D
+	var shield: MeshInstance3D
+
+	func _init(node: Node3D) -> void:
+		model = node.get_node_or_null("AttackModel") as Node3D
+		hover = (model if model else node).get_node_or_null("Hover") as Node3D
+		ring = node.get_node_or_null("SelectionRing") as MeshInstance3D
+		shield = node.get_node_or_null("ShieldBubble") as MeshInstance3D
+
+var _unit_views: Dictionary = {}
 var unit_nodes: Dictionary = {}     # tag -> Node3D
 var _howitzer_transforms: Dictionary = {} # tag -> Dictionary
 var _vaelis_motions: Dictionary = {} # tag -> Dictionary
@@ -499,6 +515,7 @@ func _rebuild_static_3d_map() -> void:
 	_clear_children(units_root)
 	_clear_children(fx_root)
 	unit_nodes.clear()
+	_unit_views.clear()
 	_howitzer_transforms.clear()
 	_building_memory_nodes.clear()
 	_unit_batches.clear()
@@ -1466,6 +1483,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 	# Keep a camera margin for edge shadows, and defer building distant models.
 	for u_tag in SimEngine.units:
 		var u: Dictionary = SimEngine.units[u_tag]
+		var position: Vector2 = u.pos
 		if local_player > 0 and u.owner == local_player and u.is_worker:
 			for order in u.orders:
 				if order.type == "build" and int(order.structure_tag) == 0:
@@ -1473,7 +1491,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 					if not planned_sites.has(point):
 						planned_sites[point] = true
 						_sync_build_blueprint(u, order)
-		if focus.distance_squared_to(u.pos) > view_reach_squared or not SimEngine.can_see_unit(local_player, u):
+		if focus.distance_squared_to(position) > view_reach_squared or not SimEngine.can_see_unit(local_player, u):
 			if unit_nodes.has(u_tag):
 				unit_nodes[u_tag].hide()
 			_last_pos.erase(u_tag)
@@ -1494,18 +1512,20 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			u_node = _create_unit_node_3d(u)
 			units_root.add_child(u_node)
 			unit_nodes[u_tag] = u_node
+			_unit_views[u_tag] = UnitView.new(u_node)
 		else:
 			u_node = unit_nodes[u_tag]
 			if u_node.get_meta("unit_type") != u.unit_type:
 				u_node.set_meta("unit_type", u.unit_type)
 
+		var view: UnitView = _unit_views[u_tag]
 		u_node.show()
 
 		var elev := unit_model_elevation(u)
 		var silo_depth := _silo_depth(SimEngine.silo_lowered_fraction(u)) if u.has("silo_transition") else 0.0
-		var travel: float = 0.0 if u.has("construction_hop") else u.pos.distance_to(_last_pos.get(u_tag, u.pos))
+		var travel: float = 0.0 if u.has("construction_hop") else position.distance_to(_last_pos.get(u_tag, position))
 		var moving := travel > 0.004
-		_last_pos[u_tag] = u["pos"]
+		_last_pos[u_tag] = position
 
 		var bob := 0.0
 		var ut := str(u["unit_type"])
@@ -1517,7 +1537,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			bob = 0.55 * (1.0 - progress if transition.rooted else progress)
 		if moving and not u_node.has_meta("scout_animation") and not u_node.has_meta("robotics_animation") and not u_node.has_meta("leg_pivots") and not u["is_structure"] and ut != "howitzer" and ut != "spire_walker" and ut != "mote" and ut != "lumen_carrier":
 			bob = absf(sin(anim_time * 13.0 + float(u_tag))) * 0.09
-		u_node.position = Vector3(u["pos"].x, elev + bob - silo_depth, u["pos"].y)
+		u_node.position = Vector3(position.x, elev + bob - silo_depth, position.y)
 		u_node.rotation.y = -float(u["facing"])
 		if ut == "dusk_harrier":
 			_sync_harrier_reentry(u_node, u)
@@ -1614,12 +1634,12 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			if transit_ring.visible:
 				var pulse := 1.0 + 0.08 * sin(anim_time * 7.0)
 				transit_ring.scale = Vector3(pulse, 0.4, pulse)
-		var model := u_node.get_node_or_null("AttackModel") as Node3D
+		var model := view.model
 		if ut == "gas_altar":
 			var plume := (model if model else u_node).find_child("VentPlume", true, false) as Node3D
 			if plume:
 				plume.visible = not u.get("campaign_vent_sealed", false)
-		var hover := (model if model else u_node).get_node_or_null("Hover")
+		var hover := view.hover
 		if hover:
 			hover.position.y = 1.1 + sin(anim_time * 2.4 + float(u_tag)) * 0.12
 		if ut == "lumen_carrier":
@@ -1634,7 +1654,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 				cargo.material_override = Models.mat("verdant_canister", Color("#ac82ed"), Color("#b98bf6"), 0.7) if u.has("campaign_canister") else cargo.get_meta(u.cargo_type)
 			_emit_mineral_harvest_sparks(u, u_tag, elev)
 
-		var sel_ring: MeshInstance3D = u_node.get_node_or_null("SelectionRing")
+		var sel_ring := view.ring
 		var ring_material: Material
 		if sel_ring:
 			var u_owner := int(u["owner"])
@@ -1648,7 +1668,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 				if not batch_selection:
 					sel_ring.material_override = ring_material
 
-		var shield_sphere: MeshInstance3D = u_node.get_node_or_null("ShieldBubble")
+		var shield_sphere := view.shield
 		if shield_sphere:
 			var barrier: bool = int(u.get("bastion_barrier_until", 0)) > SimEngine.tick and u.get("bastion_barrier_hp", 0.0) > 0.0
 			barrier = barrier or (int(u.get("mutation_barrier_until", 0)) > SimEngine.tick and u.get("mutation_barrier_hp", 0.0) > 0.0)
@@ -1677,7 +1697,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 			_sync_vault_borer_state(u_node, u, u_tag)
 		elif ut == "flagship_starfall":
 			_sync_flagship_starfall_state(u_node, u, u_tag, moving)
-		elif ut in ["rift_reaver", "rift_destroyer", "rift_behemoth", "rift_dominator", "rift_nemesis"]:
+		elif ut in HYBRID_RIGS:
 			_sync_hybrid_state(u_node, u, u_tag, moving)
 			_sync_vaelis_crowd_control(u_node, u, u_tag)
 		elif not bool(u.get("is_structure", false)):
@@ -1706,6 +1726,7 @@ func sync_3d_entities(selected_tags: Array[int], delta: float, local_player: int
 		if not SimEngine.units.has(u_tag):
 			unit_nodes[u_tag].queue_free()
 			unit_nodes.erase(u_tag)
+			_unit_views.erase(u_tag)
 			_howitzer_transforms.erase(u_tag)
 			_vaelis_motions.erase(u_tag)
 			_borer_motions.erase(u_tag)
@@ -2151,6 +2172,8 @@ func _create_unit_node_3d(u: Dictionary) -> Node3D:
 					if model_type == "sunblade":
 						root.set_meta("sunblade_rig", rig)
 						_batch_sunblade_rig(root, model, rig, cache_key)
+			if model_type in HYBRID_RIGS:
+				_batch_hybrid_rig(root, model, cache_key)
 	if not attack.is_empty():
 		root.set_meta("attack_profile", attack)
 		root.set_meta("attack_anchors", attack_anchors)
@@ -2245,6 +2268,42 @@ func _batch_sunblade_rig(node: Node3D, model: Node3D, rig: Dictionary, key: Stri
 			mesh.free()
 	node.set_meta("mesh_batch", key)
 	node.set_meta("batch_rig_pivots", pivots)
+
+func _batch_hybrid_rig(node: Node3D, model: Node3D, key: String) -> void:
+	# Keep the animated hierarchy. Only the geometry below each rigid pivot
+	# is shared, so strike, stride, tentacle and wing poses remain independent.
+	var pivots: Array[Node3D] = []
+	var pending: Array[Node3D] = [model]
+	var new_batch := not _unit_mesh_cache.has(key)
+	var parts: Array = []
+	while not pending.is_empty():
+		var pivot: Node3D = pending.pop_back()
+		var meshes: Array[MeshInstance3D] = []
+		for child in pivot.get_children():
+			if child is MeshInstance3D:
+				# The Behemoth animates this mesh directly.
+				if child.name != &"EyeFlare" and child.mesh and child.visible and child.get_child_count() == 0:
+					meshes.append(child)
+			elif child is Node3D:
+				pending.append(child)
+		if meshes.is_empty():
+			continue
+		if new_batch:
+			var rigid := Node3D.new()
+			for mesh in meshes:
+				pivot.remove_child(mesh)
+				rigid.add_child(mesh)
+			_cache_unit_mesh_parts(rigid, parts, pivots.size())
+			rigid.free()
+		else:
+			for mesh in meshes:
+				mesh.free()
+		pivots.append(pivot)
+	if new_batch:
+		_unit_mesh_cache[key] = {"parts": parts}
+	if not pivots.is_empty():
+		node.set_meta("mesh_batch", key)
+		node.set_meta("batch_rig_pivots", pivots)
 
 func _cache_siege_gun(model: Node3D) -> Dictionary:
 	var gun := model.get_node_or_null("Turret/Gun") as Node3D

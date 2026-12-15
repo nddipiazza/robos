@@ -14,9 +14,13 @@ class PlayerSight:
 	var covered_rows := PackedByteArray()
 	var previous_rows := PackedByteArray()
 	var buildings := {}
+	var cover_sources := PackedInt32Array()
+	var cover_radii := PackedFloat64Array()
 
 var size := Vector2i.ZERO
 var revision := 0
+var coverage_kernel: RefCounted
+var coverage_kernel_updates := 0
 var _players := {}
 var _disks := {}
 var _high_cells := PackedByteArray()
@@ -95,6 +99,12 @@ func _disk(radius: float) -> PackedInt32Array:
 	return _disks[radius]
 
 func _cover(sight: PlayerSight, center: Vector2i, radius: float, sees_high: bool) -> void:
+	if coverage_kernel:
+		sight.cover_sources.append(center.x)
+		sight.cover_sources.append(center.y)
+		sight.cover_sources.append(int(sees_high))
+		sight.cover_radii.append(radius)
+		return
 	var stride := size.x + 1
 	var spans := _disk(radius)
 	var top := center.y - (spans.size() >> 1)
@@ -121,9 +131,13 @@ func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = []
 	var has_elevation := not _high_cells.is_empty()
 	var has_capture := capture_appearance.is_valid()
 	for sight in _players.values():
-		sight.row_deltas.fill(0)
-		sight.high_deltas.fill(0)
-		sight.covered_rows.fill(0)
+		if coverage_kernel:
+			sight.cover_sources.clear()
+			sight.cover_radii.clear()
+		else:
+			sight.row_deltas.fill(0)
+			sight.high_deltas.fill(0)
+			sight.covered_rows.fill(0)
 	var structures: Array = []
 	var source_disks := {}
 	for unit in units.values():
@@ -168,25 +182,32 @@ func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = []
 
 	for player in _players:
 		var sight: PlayerSight = _players[player]
-		for y in range(size.y):
-			# Visit a vacated row once to turn its visible cells into explored fog.
-			if sight.covered_rows[y] == 0 and sight.previous_rows[y] == 0:
-				continue
-			sight.previous_rows[y] = sight.covered_rows[y]
-			var coverage := 0
-			var high_coverage := 0
-			for x in range(size.x):
-				var offset := y * stride + x
-				coverage += sight.row_deltas[offset]
-				if has_elevation:
-					high_coverage += sight.high_deltas[offset]
-				var index := y * size.x + x
-				var effective := high_coverage if has_elevation and _high_cells[index] != 0 else coverage
-				if effective > 0:
-					sight.cells[index] = VISIBLE
-					sight.last_seen[index] = tick + 1
-				elif sight.cells[index] == VISIBLE:
-					sight.cells[index] = EXPLORED
+		if coverage_kernel:
+			var result: Array = coverage_kernel.rasterize(size.x, size.y, tick, _high_cells,
+				sight.cover_sources, sight.cover_radii, sight.cells, sight.last_seen, sight.previous_rows)
+			sight.cells = result[0]
+			sight.last_seen = result[1]
+			sight.previous_rows = result[2]
+		else:
+			for y in range(size.y):
+				# Visit a vacated row once to turn its visible cells into explored fog.
+				if sight.covered_rows[y] == 0 and sight.previous_rows[y] == 0:
+					continue
+				sight.previous_rows[y] = sight.covered_rows[y]
+				var coverage := 0
+				var high_coverage := 0
+				for x in range(size.x):
+					var offset := y * stride + x
+					coverage += sight.row_deltas[offset]
+					if has_elevation:
+						high_coverage += sight.high_deltas[offset]
+					var index := y * size.x + x
+					var effective := high_coverage if has_elevation and _high_cells[index] != 0 else coverage
+					if effective > 0:
+						sight.cells[index] = VISIBLE
+						sight.last_seen[index] = tick + 1
+					elif sight.cells[index] == VISIBLE:
+						sight.cells[index] = EXPLORED
 		# A hidden building is a snapshot. Remove it only when its old site
 		# comes into view and can be confirmed empty.
 		for tag in sight.buildings.keys():
@@ -210,4 +231,6 @@ func update(units: Dictionary, tick: int, watch_stations: Array[Dictionary] = []
 				}
 				snapshot.merge(appearance, true)
 				sight.buildings[building.tag] = snapshot
+	if coverage_kernel:
+		coverage_kernel_updates += 1
 	revision += 1

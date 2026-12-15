@@ -465,8 +465,20 @@ func _test_hybrid_2x_models(sim: Node, world: Node3D, failures: Array) -> void:
 	for ut in types:
 		var u: Dictionary = spawned[ut]
 		var node: Node3D = world.unit_nodes.get(u.tag)
-		if node == null or node.has_meta("mesh_batch") or _vertex_count(node) < 250:
-			failures.append("Hybrid %s did not instantiate a detailed live 3D rig" % ut)
+		if node == null or not node.has_meta("batch_rig_pivots"):
+			failures.append("Hybrid %s did not keep live pivots for its batched rig" % ut)
+			return
+		var key: String = node.get_meta("mesh_batch")
+		var batches: Array = world._unit_batches[key]
+		if batches.is_empty() or not batches.all(func(batch): return batch.multimesh.visible_instance_count == 1):
+			failures.append("Hybrid %s did not submit all animated parts" % ut)
+			return
+		var vertices := _vertex_count(node)
+		for part in world._unit_mesh_cache[key].parts:
+			for surface in part.mesh.get_surface_count():
+				vertices += part.mesh.surface_get_array_len(surface)
+		if vertices < 250:
+			failures.append("Hybrid %s lost geometry from its live 3D rig" % ut)
 			return
 		var b: AABB = world._unit_pick_bounds.get(ut, AABB())
 		if float(u.radius) < 2.8 or b.size.length() < 5.5:

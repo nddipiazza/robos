@@ -13,6 +13,7 @@
 #include <limits>
 
 void register_starfall_stepper();
+void register_starfall_combat();
 
 namespace {
 
@@ -98,6 +99,7 @@ void register_starfall(ModuleInitializationLevel level) {
     if (level == MODULE_INITIALIZATION_LEVEL_SCENE) {
         ClassDB::register_class<StarfallCrowdGrid>();
         register_starfall_stepper();
+        register_starfall_combat();
     }
 }
 

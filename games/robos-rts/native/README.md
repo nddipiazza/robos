@@ -71,3 +71,11 @@ Use the same rendered command with `200 --late-wave` in place of `200 --cross-ma
 Run GDScript, `--native-movement`, `--managed-movement`, and `--managed-packed-movement` sequentially using the same Godot executable and display settings. `LATE_COMBAT` times twelve simulated seconds once both defenders and the wave are firing. It reports frame pacing, wall-clock time, movement fallbacks, and the work spent on orders and steering, along with median simulation, world update, and HUD time per frame. `LATE_OUTCOME` records how the mission ends. Pass a capture directory immediately after `200` to save a screenshot after the timed sample.
 
 Add `--headless` before the script and `--fixed-late-wave` after `--late-wave` to sample the same combat at fixed simulation ticks without rendering. Compare the checkpoint and final state digests and shot counts across backends.
+
+## Enable the combat and vision backends
+
+Append `--native-combat=/path/to/starfall_native.gdextension` after the Godot `--` separator to use the C++ common-unit combat pass during large co-op battles. It processes ordinary combatants in the same tag order as the reference solver. It calls the existing gameplay rules for unusual unit states, path changes, damage, and visibility. Target scoring uses the same ordered spatial candidates and tie-breaking rules.
+
+Add `--managed-vision` to use C# for coverage stamping and fog-cell updates. It requires the .NET Godot build and the managed assembly from the build command above. The game still owns explored cells, scanner lifetimes, building memory, and replay checkpoints. These switches work in the game and in the benchmark, and can be combined with either benchmark movement backend.
+
+The final-wave benchmark reports compiled combat turns, compiled vision refreshes, and draw calls. Its fixed-tick mode also hashes fog cells and last-seen timestamps so they can be checked along with combat state and shot counts. Hybrid mesh batching runs in the regular renderer and needs no backend switch.

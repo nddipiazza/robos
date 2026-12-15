@@ -22,6 +22,14 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
+	var managed_vision := args.has("--managed-vision")
+	if managed_vision:
+		args.remove_at(args.find("--managed-vision"))
+	var combat_manifest := ""
+	for arg in args.duplicate():
+		if arg.begins_with("--native-combat="):
+			combat_manifest = arg.trim_prefix("--native-combat=")
+			args.remove_at(args.find(arg))
 	managed_movement = args.has("--managed-movement")
 	if managed_movement:
 		args.remove_at(args.find("--managed-movement"))
@@ -76,6 +84,14 @@ func _run() -> void:
 			quit(1)
 			return
 	sim = root.get_node("SimEngine")
+	if managed_vision and not sim.enable_managed_vision():
+		push_error("Build Starfall.Managed.csproj and run Godot .NET for managed vision.")
+		quit(1)
+		return
+	if not combat_manifest.is_empty() and not sim.enable_native_combat(combat_manifest):
+		push_error("Could not load the native combat module.")
+		quit(1)
+		return
 	if use_managed:
 		if not ClassDB.class_exists("CSharpScript"):
 			push_error("Use the .NET build of Godot for managed movement.")
@@ -97,7 +113,8 @@ func _run() -> void:
 			return
 		sim.native_movement = PackedCrowdMovement.new(stepper) if managed_packed_movement else stepper
 	if not native_manifest.is_empty():
-		if GDExtensionManager.load_extension(native_manifest) != GDExtensionManager.LOAD_STATUS_OK:
+		if not GDExtensionManager.is_extension_loaded(native_manifest) \
+				and GDExtensionManager.load_extension(native_manifest) != GDExtensionManager.LOAD_STATUS_OK:
 			push_error("Could not load the C++ crowd grid from " + native_manifest)
 			quit(1)
 			return
@@ -336,11 +353,14 @@ func _run_late_wave() -> void:
 	var sim_frames: Array[float] = []
 	var world_frames: Array[float] = []
 	var hud_frames: Array[float] = []
+	var draw_calls: Array[float] = []
 	var initial_tick: int = sim.tick
 	var initial_native: int = sim.native_movement_ticks
 	var initial_fallback: int = sim.native_movement_fallbacks
 	var initial_steering: int = sim.profile_usec.steering
 	var initial_orders: int = sim.profile_usec.orders
+	var initial_native_turns: int = sim.native_combat_turns
+	var initial_vision_updates := _managed_vision_updates()
 	var target_tick: int = initial_tick + 12 * sim.TICK_RATE
 	var start := Time.get_ticks_usec()
 	var last := start
@@ -351,6 +371,7 @@ func _run_late_wave() -> void:
 		sim_frames.append(sim.frame_sim_usec / 1000.0)
 		world_frames.append(battle.world_3d.sync_ms)
 		hud_frames.append(battle.hud.draw_ms)
+		draw_calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		last = now
 	if sim.tick < target_tick:
 		push_error("The mission ended before the live-combat sample completed.")
@@ -367,7 +388,10 @@ func _run_late_wave() -> void:
 		"steering_ms_tick":float(sim.profile_usec.steering - initial_steering) / ticks / 1000.0,
 		"orders_ms_tick":float(sim.profile_usec.orders - initial_orders) / ticks / 1000.0,
 		"sim_frame_p50_ms":_percentile(sim_frames, 0.50), "world_p50_ms":_percentile(world_frames, 0.50),
-		"hud_p50_ms":_percentile(hud_frames, 0.50)}))
+		"hud_p50_ms":_percentile(hud_frames, 0.50),
+		"draw_calls_p50":_percentile(draw_calls, 0.50),
+		"native_combat_turns":sim.native_combat_turns - initial_native_turns,
+		"managed_vision_updates":_managed_vision_updates() - initial_vision_updates}))
 	await _capture("late-wave")
 	while sim.match_state.status == "playing" and Time.get_ticks_usec() < deadline:
 		await RenderingServer.frame_post_draw
@@ -390,6 +414,8 @@ func _run_fixed_late_wave(shots: Array) -> void:
 	var ticks: int = 12 * sim.TICK_RATE
 	var start_tick: int = sim.tick
 	var initial_orders: int = sim.profile_usec.orders
+	var initial_native_turns: int = sim.native_combat_turns
+	var initial_vision_updates := _managed_vision_updates()
 	var initial_fallbacks: int = sim.native_movement_fallbacks
 	var initial_native: int = sim.native_movement_ticks
 	var start := Time.get_ticks_usec()
@@ -401,11 +427,30 @@ func _run_fixed_late_wave(shots: Array) -> void:
 		return
 
 	print("FIXED_COMBAT ", JSON.stringify({"tick":sim.tick, "state":Wire.digest(sim), "shots":shots,
+		"vision":_vision_digest(), "native_combat_turns":sim.native_combat_turns - initial_native_turns,
+		"managed_vision_updates":_managed_vision_updates() - initial_vision_updates,
 		"elapsed_s":float(elapsed) / 1000000.0, "orders_ms_tick":float(sim.profile_usec.orders - initial_orders) / ticks / 1000.0,
 		"native_ticks":sim.native_movement_ticks - initial_native, "fallback_ticks":sim.native_movement_fallbacks - initial_fallbacks}))
 	sim.step_ticks(limit - int(sim.tick))
 	_print_late_outcome(shots)
 	quit(0 if sim.match_state.status == "finished" else 6)
+
+
+func _managed_vision_updates() -> int:
+	return sim.vision.coverage_kernel_updates if sim.vision else 0
+
+
+func _vision_digest() -> String:
+	if not sim.vision:
+		return ""
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	for pid in [1, 2, 3]:
+		var sight = sim.vision._players.get(pid)
+		if sight:
+			digest.update(sight.cells)
+			digest.update(sight.last_seen.to_byte_array())
+	return digest.finish().hex_encode()
 
 
 func _print_late_outcome(shots: Array) -> void:

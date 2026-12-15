@@ -267,6 +267,9 @@ var units: Dictionary = {}
 var resources: Dictionary = {}
 var spatial_grid: Dictionary = {}
 var native_crowd_grid: RefCounted
+var native_combat: RefCounted
+var native_vision: RefCounted
+var native_combat_turns := 0
 var native_movement: RefCounted:
 	set(stepper):
 		native_movement = stepper
@@ -330,8 +333,37 @@ func _ready() -> void:
 		rts_mode = env_mode.to_lower()
 	elif DisplayServer.get_name() == "headless":
 		rts_mode = "backend"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--native-combat=") and not enable_native_combat(arg.trim_prefix("--native-combat=")):
+			push_warning("Could not load the native combat extension.")
+		elif arg == "--managed-vision" and not enable_managed_vision():
+			push_warning("Managed vision requires the Godot .NET build and a built Starfall.Managed project.")
 	rng.seed = rng_seed
 	call_deferred("_load_startup_scenario")
+
+func enable_native_combat(manifest: String) -> bool:
+	if native_combat:
+		return true
+	if not GDExtensionManager.is_extension_loaded(manifest) \
+			and GDExtensionManager.load_extension(manifest) != GDExtensionManager.LOAD_STATUS_OK:
+		return false
+	if not ClassDB.class_exists("StarfallCombatStepper"):
+		return false
+	native_combat = ClassDB.instantiate("StarfallCombatStepper")
+	return native_combat != null
+
+func enable_managed_vision() -> bool:
+	if native_vision:
+		return true
+	if not ClassDB.class_exists("CSharpScript"):
+		return false
+	var vision_script: Script = load("res://managed/VisionCoverage.cs")
+	if not vision_script or not vision_script.can_instantiate():
+		return false
+	native_vision = vision_script.new()
+	if vision:
+		vision.coverage_kernel = native_vision
+	return native_vision != null
 
 func _load_startup_scenario() -> void:
 	startup_complete = true
@@ -1126,6 +1158,7 @@ func _start_vision(enabled: bool) -> void:
 		_rebuild_spatial_grid()
 	if enabled:
 		vision = Vision.new(map_width, map_height, players.keys())
+		vision.coverage_kernel = native_vision
 		if terrain_grid or not high_ground_zones.is_empty() or not ramps.is_empty():
 			vision.configure_elevation(get_elevation_at)
 		if is_coop():
@@ -2723,70 +2756,12 @@ func _step_single_tick() -> void:
 	all_tags.sort()
 	var orders_started = Time.get_ticks_usec()
 	var mineral_walkers := {}
-	for tag in all_tags:
-		if not units.has(tag):
-			continue
-		var u = units[tag]
-		if u.unit_type == "brood_larva" and _update_larva_creep(u):
-			continue
-		if u.has("expires_tick") and tick >= int(u.expires_tick):
-			_release_mining_slot(u)
-			_confirm_waiting_attack_loss(u)
-			units.erase(tag)
-			if u.is_structure:
-				nav_dirty = true
-			_recompute_supplies()
-			unit_destroyed.emit(u)
-			continue
-		u["prev_pos"] = u["pos"]
-		if u.get("campaign_incapacitated", false):
-			continue
-		if u.has("transit_finish"):
-			_update_transit_projection(u)
-			continue
-		if u.unit_type == "rift_nova" and _finish_rift_nova_if_due(u):
-			continue
-		if u.unit_type == "mirage_shade" and _finish_mirage_shade_if_due(u):
-			continue
-		if u.has("archon_warp_finish"):
-			var remaining: int = u.archon_warp_finish - tick
-			if remaining > 0:
-				u.build_progress = 1.0 - float(remaining) / ceili(LadderRules.ARCHON_WARP_SECONDS * TICK_RATE)
-				continue
-			u.erase("archon_warp_finish")
-			u.is_immobile = false
-			u.build_progress = 1.0
-			ability_triggered.emit(u, "archon_ready", u.pos)
-		_update_unit_timers(u, TICK_DT)
-		if u.unit_type == "stasis_ward" and u.build_progress >= 1.0:
-			_step_stasis_ward(u)
-			continue
-		if int(u.get("stasis_until", 0)) > tick or int(u.get("vaelis_stun_until", 0)) > tick:
-			continue
-		if u.has("recall_channel"):
-			continue
-		if _step_build_site_yield(u, TICK_DT):
-			continue
-		if u.has("support") and _step_support(u, TICK_DT):
-			continue
-		if u.is_structure and u.flight_height <= 0.0 and (not u.armed_structure or u.build_progress < 1.0):
-			continue
-		if u.armed_structure and requires_power(u.unit_type) and not is_powered(u.owner, u.pos):
-			u.attack_state = "idle"
-			continue
-		_update_unit_orders(u, TICK_DT)
-		if u.unit_type == "rail_skimmer" and not u.vel.is_zero_approx() and u.attack_state == "idle" and u.weapon_cooldown <= 0.0:
-			var contact := _find_best_attack_target(u, true)
-			if not contact.is_empty() and _edge_distance(u, contact) <= weapon_range_against(u, contact) and _execute_weapon_hit(u, contact):
-				u.weapon_cooldown = _weapon_period(u, _active_weapon(u, contact))
-		if u.is_worker and not u.orders.is_empty() and u.orders[0].type in ["harvest", "return_cargo"]:
-			var target_tag: int = u.orders[0].target_tag
-			var deposit: Dictionary = resources.get(target_tag, {})
-			var tap: Dictionary = units.get(target_tag, {}) if deposit.is_empty() else {}
-			var gathering: bool = deposit.get("resource_type") in ["crystal_field", "aether_vent"] \
-				or (tap.get("is_extractor", false) and tap.owner == u.owner)
-			if u.cargo_type in ["crystal", "aether"] or (u.orders[0].type == "harvest" and u.cargo_amount == 0 and gathering):
-				mineral_walkers[tag] = true
+	if native_combat and _stagger_coop_targeting and not ladder_rules:
+		native_combat_turns += native_combat.step(self, all_tags, units, mineral_walkers,
+			RTSCommanderAI.player_directives, tick, TICK_DT, GUARD_CHASE_RADIUS)
+	else:
+		for tag in all_tags:
+			_step_unit_order(tag, mineral_walkers)
 
 	profile_usec.orders += Time.get_ticks_usec() - orders_started
 	var steering_started = Time.get_ticks_usec()
@@ -2842,6 +2817,72 @@ func _step_single_tick() -> void:
 		campaign.step(self)
 	_sim_tick_phase = "outside"
 	emit_signal("simulation_ticked", tick)
+
+func _step_unit_order(tag: int, mineral_walkers: Dictionary) -> void:
+	if not units.has(tag):
+		return
+	var u = units[tag]
+	if u.unit_type == "brood_larva" and _update_larva_creep(u):
+		return
+	if u.has("expires_tick") and tick >= int(u.expires_tick):
+		_release_mining_slot(u)
+		_confirm_waiting_attack_loss(u)
+		units.erase(tag)
+		if u.is_structure:
+			nav_dirty = true
+		_recompute_supplies()
+		unit_destroyed.emit(u)
+		return
+	u["prev_pos"] = u["pos"]
+	if u.get("campaign_incapacitated", false):
+		return
+	if u.has("transit_finish"):
+		_update_transit_projection(u)
+		return
+	if u.unit_type == "rift_nova" and _finish_rift_nova_if_due(u):
+		return
+	if u.unit_type == "mirage_shade" and _finish_mirage_shade_if_due(u):
+		return
+	if u.has("archon_warp_finish"):
+		var remaining: int = u.archon_warp_finish - tick
+		if remaining > 0:
+			u.build_progress = 1.0 - float(remaining) / ceili(LadderRules.ARCHON_WARP_SECONDS * TICK_RATE)
+			return
+		u.erase("archon_warp_finish")
+		u.is_immobile = false
+		u.build_progress = 1.0
+		ability_triggered.emit(u, "archon_ready", u.pos)
+	_update_unit_timers(u, TICK_DT)
+	if u.unit_type == "stasis_ward" and u.build_progress >= 1.0:
+		_step_stasis_ward(u)
+		return
+	if int(u.get("stasis_until", 0)) > tick or int(u.get("vaelis_stun_until", 0)) > tick:
+		return
+	if u.has("recall_channel"):
+		return
+	if _step_build_site_yield(u, TICK_DT):
+		return
+	if u.has("support") and _step_support(u, TICK_DT):
+		return
+	if u.is_structure and u.flight_height <= 0.0 and (not u.armed_structure or u.build_progress < 1.0):
+		return
+	if u.armed_structure and requires_power(u.unit_type) and not is_powered(u.owner, u.pos):
+		u.attack_state = "idle"
+		return
+	_update_unit_orders(u, TICK_DT)
+	if u.unit_type == "rail_skimmer" and not u.vel.is_zero_approx() and u.attack_state == "idle" and u.weapon_cooldown <= 0.0:
+		var contact := _find_best_attack_target(u, true)
+		if not contact.is_empty() and _edge_distance(u, contact) <= weapon_range_against(u, contact) and _execute_weapon_hit(u, contact):
+			u.weapon_cooldown = _weapon_period(u, _active_weapon(u, contact))
+	if u.is_worker and not u.orders.is_empty() and u.orders[0].type in ["harvest", "return_cargo"]:
+		var target_tag: int = u.orders[0].target_tag
+		var deposit: Dictionary = resources.get(target_tag, {})
+		var tap: Dictionary = units.get(target_tag, {}) if deposit.is_empty() else {}
+		var gathering: bool = deposit.get("resource_type") in ["crystal_field", "aether_vent"] \
+			or (tap.get("is_extractor", false) and tap.owner == u.owner)
+		if u.cargo_type in ["crystal", "aether"] or (u.orders[0].type == "harvest" and u.cargo_amount == 0 and gathering):
+			mineral_walkers[tag] = true
+
 
 func _rebuild_astar_grid() -> void:
 	_navigation_revision += 1
@@ -4298,30 +4339,14 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 
 	if u["attack_state"] == "windup":
 		var target = units.get(u["attack_target_tag"], {})
-		if (target.is_empty() or target.hp <= 0.0 or not can_see_unit(u.owner, target)
-				or not _attack_allegiance_allows(u, target, _force_attack_order_matches(u, target))):
+		if not _can_continue_windup(u, target):
 			u["attack_state"] = "idle"
 			u.attack_target_tag = 0
 		else:
 			u["attack_state_timer"] -= dt
 			_face_attack_target(u, target)
 			if u["attack_state_timer"] <= 0.0:
-				var wpn: Dictionary = u.get("windup_weapon", {})
-				if wpn.is_empty():
-					wpn = _active_weapon(u, target)
-				var range_slop: float = LadderRules.WEAPON_RANGE_SLOP_OVERRIDES.get(u.unit_type, LadderRules.WEAPON_RANGE_SLOP)
-				if (ladder_rules and _edge_distance(u, target) > weapon_range_against(u, target) + range_slop) \
-						or not _execute_weapon_hit(u, target, {}, wpn):
-					u.attack_state = "idle"
-					return
-				u.weapon_cooldown = _weapon_period(u, wpn)
-				if ladder_rules:
-					var windup_ticks := maxi(1, ceili(float(u.attack_windup_duration) * TICK_RATE))
-					u.weapon_cooldown = maxf(0.0, u.weapon_cooldown - float(windup_ticks) / TICK_RATE * _attack_speed_multiplier(u))
-				u["attack_state"] = "backswing"
-				u["attack_state_timer"] = float(wpn.get("backswing", 0.25))
-				if ladder_rules:
-					u.attack_state_timer /= _attack_speed_multiplier(u)
+				_finish_unit_windup(u, target)
 			return
 
 	elif u["attack_state"] == "backswing":
@@ -4331,6 +4356,31 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 		if (not ladder_rules or u.attack_state == "backswing") and u["orders"].size() > 0 and u["orders"][0]["type"] != "move":
 			return
 
+	_step_regular_orders(u, dt)
+
+func _can_continue_windup(unit: Dictionary, target: Dictionary) -> bool:
+	return not target.is_empty() and target.hp > 0.0 and can_see_unit(unit.owner, target) \
+		and _attack_allegiance_allows(unit, target, _force_attack_order_matches(unit, target))
+
+func _finish_unit_windup(u: Dictionary, target: Dictionary) -> void:
+	var wpn: Dictionary = u.get("windup_weapon", {})
+	if wpn.is_empty():
+		wpn = _active_weapon(u, target)
+	var range_slop: float = LadderRules.WEAPON_RANGE_SLOP_OVERRIDES.get(u.unit_type, LadderRules.WEAPON_RANGE_SLOP)
+	if (ladder_rules and _edge_distance(u, target) > weapon_range_against(u, target) + range_slop) \
+			or not _execute_weapon_hit(u, target, {}, wpn):
+		u.attack_state = "idle"
+		return
+	u.weapon_cooldown = _weapon_period(u, wpn)
+	if ladder_rules:
+		var windup_ticks := maxi(1, ceili(float(u.attack_windup_duration) * TICK_RATE))
+		u.weapon_cooldown = maxf(0.0, u.weapon_cooldown - float(windup_ticks) / TICK_RATE * _attack_speed_multiplier(u))
+	u["attack_state"] = "backswing"
+	u["attack_state_timer"] = float(wpn.get("backswing", 0.25))
+	if ladder_rules:
+		u.attack_state_timer /= _attack_speed_multiplier(u)
+
+func _step_regular_orders(u: Dictionary, dt: float) -> void:
 	_start_waiting_target_order(u)
 	if u["orders"].is_empty():
 		if u.get("auto_repair", false) and tick % 8 == u.tag % 8 and _begin_auto_repair(u):
@@ -5905,6 +5955,10 @@ func _step_idle_guard(unit: Dictionary, dt: float) -> void:
 		var directive: Dictionary = RTSCommanderAI.player_directives.get(unit.owner, {})
 		range_only = directive.get("enabled", false) and directive.get("mode") == "skirmish"
 	var enemy := _acquire_automatic_target(unit, range_only, {}, post)
+	_finish_idle_guard(unit, enemy, dt, post, distance, chase_radius, yielding, range_only)
+
+func _finish_idle_guard(unit: Dictionary, enemy: Dictionary, dt: float, post: Vector2,
+		distance: float, chase_radius: float, yielding: bool, range_only: bool) -> void:
 	if not enemy.is_empty():
 		var reach := weapon_range_against(unit, enemy)
 		if _edge_distance(unit, enemy) <= reach:
@@ -7282,8 +7336,12 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 	var radius: float = u.radius
 
 	var candidates := query_units_in_radius(position, scan_radius, owner, true)
-	var has_air_weapon := not air_weapon.is_empty()
 	var expansion_rocks := _auto_targets_expansion_rocks(owner)
+	if native_combat and _stagger_coop_targeting and not ladder_rules:
+		return native_combat.select_target(candidates, position, radius, wpn, air_weapon, wpn_range, air_range,
+			range_only, favors_nearest, expansion_rocks, focus_triage,
+			_accept_automatic_target.bind(u, scan_radius, guard_post, pursuit_origins, blocked_pursuits, wpn))
+	var has_air_weapon := not air_weapon.is_empty()
 	var best: Dictionary = {}
 	var best_score: float = -999999.0
 	var best_priority_class := -1
@@ -7318,25 +7376,33 @@ func _find_best_attack_target(u: Dictionary, range_only: bool, pursuit_origins: 
 			score = priority + float(c.get("target_priority", 0)) - d_edge * 2.5 - (health / c.max_hp) * 10.0
 		# Expansion rocks are a fallback. A valid hostile wins even if the rock is closer.
 		var priority_class := 0 if expansion_rocks and c.get("is_destructible_rock", false) else 1
-		if priority_class < best_priority_class or (priority_class == best_priority_class and score <= best_score) \
-				or not is_hostile_contact(owner, c):
+		if priority_class < best_priority_class or (priority_class == best_priority_class and score <= best_score):
 			continue
 		var candidate_weapon := air_weapon if use_air_weapon else wpn
-		if not _can_hit_with_weapon(u, candidate_weapon, c):
-			continue
-		if u.unit_type == "sporeburst" and c.is_structure and not u.get("target_structures", false):
-			continue
-		if d_edge > reach and not _auto_pursuit_allowed(u, c, reach, scan_radius, guard_post, pursuit_origins, blocked_pursuits):
-			continue
-		if not can_see_unit(owner, c):
-			continue
-		if u.unit_type == "howitzer_emplaced" and RTSCommanderAI.controls_howitzers(owner) and not _howitzer_splash_is_safe(u, c, wpn):
+		if not _accept_automatic_target(c, candidate_weapon, d_edge, reach, u, scan_radius, guard_post,
+				pursuit_origins, blocked_pursuits, wpn):
 			continue
 		best_priority_class = priority_class
 		best_score = score
 		best = c
 
 	return best
+
+func _accept_automatic_target(contact: Dictionary, weapon: Dictionary, distance: float, reach: float,
+		attacker: Dictionary, scan_radius: float, guard_post: Vector2, pursuits: Dictionary,
+		blocked: Dictionary, ground_weapon: Dictionary) -> bool:
+	var owner: int = attacker.owner
+	if not is_hostile_contact(owner, contact) or not _can_hit_with_weapon(attacker, weapon, contact):
+		return false
+	if attacker.unit_type == "sporeburst" and contact.is_structure and not attacker.get("target_structures", false):
+		return false
+	if distance > reach and not _auto_pursuit_allowed(attacker, contact, reach, scan_radius, guard_post, pursuits, blocked):
+		return false
+	if not can_see_unit(owner, contact):
+		return false
+	return attacker.unit_type != "howitzer_emplaced" or not RTSCommanderAI.controls_howitzers(owner) \
+		or _howitzer_splash_is_safe(attacker, contact, ground_weapon)
+
 
 func _begin_attack_on(u: Dictionary, target: Dictionary) -> void:
 	if u.has("vortex_lock_state") or u.unit_type == "dreadnought":
