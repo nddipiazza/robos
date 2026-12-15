@@ -15,6 +15,16 @@ internal enum BodyFlags
     BurrowMobile = 1 << 4,
     MineralWalker = 1 << 5,
     Marching = 1 << 6,
+    Nonblocking = 1 << 7,
+    Immobile = 1 << 8,
+    Stunned = 1 << 9,
+    CliffWalk = 1 << 10,
+    Idle = 1 << 11,
+    OrdersEmpty = 1 << 12,
+    BuildSiteYield = 1 << 13,
+    Gas = 1 << 14,
+    EffectOnly = 1 << 15,
+    HasPath = 1 << 16,
 }
 
 internal sealed class CrowdActor
@@ -25,7 +35,7 @@ internal sealed class CrowdActor
     public BodyFlags Flags;
     public double Radius, Speed;
     public int Owner, PushPriority;
-    public Vector2 Position, Velocity, Steer;
+    public Vector2 Position, Velocity, Steer, PathHead;
     public bool Immobile, Stunned, CliffWalk, Idle, OrdersEmpty, BuildSiteYield;
     public bool CanSteer, CanContact, EffectOnly;
     public bool Queried, Moved, VelocityChanged, SteerChanged, Pushed, ClearPath;

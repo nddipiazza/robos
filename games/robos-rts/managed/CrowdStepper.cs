@@ -21,7 +21,24 @@ public partial class CrowdStepper : RefCounted
     private long _terrainEpoch = -1, _tick;
     private double _dt;
     private int _count;
-    private bool _coop, _navigationDirty;
+    private bool _coop, _navigationDirty, _packedStep;
+    private int[] _changes = System.Array.Empty<int>();
+    private Vector2[] _changedVectors = System.Array.Empty<Vector2>();
+
+    private const int BodyInts = 4;
+    private const int BodyVectors = 4;
+    private const int BodyScalars = 2;
+    private const int ChangeVectors = 3;
+
+    [Flags]
+    private enum Change
+    {
+        Position = 1 << 0,
+        Velocity = 1 << 1,
+        MarchSteer = 1 << 2,
+        Pushed = 1 << 3,
+        ClearPath = 1 << 4,
+    }
 
     public void configure(Callable openCell, Callable groundClip, Callable airClip, Callable blocked,
         Callable clearLine, Callable moveSpeed)
@@ -37,35 +54,14 @@ public partial class CrowdStepper : RefCounted
     public bool step(UnitArray tags, UnitDictionary units, UnitDictionary mineralWalkers, UnitDictionary footprints,
         long tick, double dt, bool coop, bool ladder, long terrainEpoch, bool navigationDirty)
     {
-        _tick = tick;
-        _dt = dt;
-        _coop = coop;
-        _navigationDirty = navigationDirty;
-        _footprints = footprints;
-        if (_terrainEpoch != terrainEpoch)
-        {
-            _terrainEpoch = terrainEpoch;
-            _openCells.Clear();
-        }
+        _packedStep = false;
+        BeginTick(footprints, tick, dt, coop, terrainEpoch, navigationDirty);
 
         if (!Snapshot(tags, units, mineralWalkers, ladder))
             return false;
 
-        // Keep moves private until both passes finish. Scripted interactions
-        // can then hand this entire tick back to the reference solver.
-        for (int i = 0; i < _count; i++)
-        {
-            var actor = _actors[i];
-            if (actor.CanSteer && !Steer(actor))
-                return false;
-        }
-
-        for (int i = 0; i < _count; i++)
-        {
-            var actor = _actors[i];
-            if (actor.CanContact)
-                ResolveContacts(actor);
-        }
+        if (!Solve())
+            return false;
 
         for (int i = 0; i < _count; i++)
         {
@@ -83,6 +79,121 @@ public partial class CrowdStepper : RefCounted
         }
 
         return true;
+    }
+
+    public UnitArray step_packed(int count, long[] bodyData, Vector2[] vectors, double[] scalars,
+        UnitDictionary footprints, long tick, double dt, bool coop, long terrainEpoch, bool navigationDirty)
+    {
+        _packedStep = true;
+        BeginTick(footprints, tick, dt, coop, terrainEpoch, navigationDirty);
+        ReadPackedBodies(count, bodyData, vectors, scalars);
+        if (!Solve())
+            return new UnitArray();
+
+        if (_changes.Length != count)
+        {
+            _changes = new int[count];
+            _changedVectors = new Vector2[count * ChangeVectors];
+        }
+        for (int i = 0; i < count; i++)
+        {
+            var actor = _actors[i];
+            var changed = (actor.Moved ? Change.Position : 0)
+                | (actor.VelocityChanged ? Change.Velocity : 0)
+                | (actor.SteerChanged ? Change.MarchSteer : 0)
+                | (actor.Pushed ? Change.Pushed : 0)
+                | (actor.ClearPath ? Change.ClearPath : 0);
+            _changes[i] = (int)changed;
+            int vectorRow = i * ChangeVectors;
+            _changedVectors[vectorRow] = actor.Position;
+            _changedVectors[vectorRow + 1] = actor.Velocity;
+            _changedVectors[vectorRow + 2] = actor.Steer;
+        }
+        return new UnitArray { _changes, _changedVectors };
+    }
+
+    private void BeginTick(UnitDictionary footprints, long tick, double dt, bool coop,
+        long terrainEpoch, bool navigationDirty)
+    {
+        _tick = tick;
+        _dt = dt;
+        _coop = coop;
+        _navigationDirty = navigationDirty;
+        _footprints = footprints;
+        if (_terrainEpoch != terrainEpoch)
+        {
+            _terrainEpoch = terrainEpoch;
+            _openCells.Clear();
+        }
+    }
+
+    private bool Solve()
+    {
+        // Keep moves private until both passes finish. Scripted interactions
+        // can then hand this entire tick back to the reference solver.
+        for (int i = 0; i < _count; i++)
+        {
+            var actor = _actors[i];
+            if (actor.CanSteer && !Steer(actor))
+                return false;
+        }
+
+        for (int i = 0; i < _count; i++)
+        {
+            var actor = _actors[i];
+            if (actor.CanContact)
+                ResolveContacts(actor);
+        }
+
+        return true;
+    }
+
+    // Rows match RTSPackedCrowdMovement.gd. GDScript supplies only bodies eligible
+    // for the batch and still owns the original unit dictionaries.
+    private void ReadPackedBodies(int count, long[] bodyData, Vector2[] vectors, double[] scalars)
+    {
+        _grid.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            if (i == _actors.Count)
+                _actors.Add(new CrowdActor());
+
+            var actor = _actors[i];
+            int row = i * BodyInts;
+            actor.Tag = bodyData[row];
+            actor.Flags = (BodyFlags)bodyData[row + 1];
+            actor.Owner = (int)bodyData[row + 2];
+            actor.PushPriority = (int)bodyData[row + 3];
+            int vectorRow = i * BodyVectors;
+            actor.Position = vectors[vectorRow];
+            actor.Velocity = vectors[vectorRow + 1];
+            actor.Steer = vectors[vectorRow + 2];
+            actor.PathHead = vectors[vectorRow + 3];
+            int scalarRow = i * BodyScalars;
+            actor.Radius = scalars[scalarRow];
+            actor.Speed = scalars[scalarRow + 1];
+            actor.Immobile = actor.Has(BodyFlags.Immobile);
+            actor.Stunned = actor.Has(BodyFlags.Stunned);
+            actor.CliffWalk = actor.Has(BodyFlags.CliffWalk);
+            actor.Idle = actor.Has(BodyFlags.Idle);
+            actor.OrdersEmpty = actor.Has(BodyFlags.OrdersEmpty);
+            actor.BuildSiteYield = actor.Has(BodyFlags.BuildSiteYield);
+            actor.CanSteer = !actor.Immobile && !actor.Stunned && !actor.Has(BodyFlags.Gas);
+            actor.CanContact = !actor.Has(BodyFlags.Nonblocking)
+                && (!actor.Has(BodyFlags.Burrowed) || actor.Has(BodyFlags.BurrowMobile));
+            actor.EffectOnly = actor.Has(BodyFlags.EffectOnly);
+            AddBody(actor, i, actor.Has(BodyFlags.Nonblocking));
+        }
+        _count = count;
+        _grid.Sort();
+    }
+
+    private void AddBody(CrowdActor actor, int index, bool nonblocking)
+    {
+        actor.Queried = actor.Moved = actor.VelocityChanged = actor.SteerChanged = actor.Pushed = actor.ClearPath = false;
+        actor.Neighbors.Clear();
+        if (!nonblocking)
+            _grid.Add(actor, index);
     }
 
     private bool Snapshot(UnitArray tags, UnitDictionary units, UnitDictionary mineralWalkers, bool ladder)
@@ -146,10 +257,7 @@ public partial class CrowdStepper : RefCounted
                 (burrowMobile ? BodyFlags.BurrowMobile : 0) |
                 (mineralWalkers.ContainsKey(tag) ? BodyFlags.MineralWalker : 0) |
                 (marching ? BodyFlags.Marching : 0);
-            actor.Queried = actor.Moved = actor.VelocityChanged = actor.SteerChanged = actor.Pushed = actor.ClearPath = false;
-            actor.Neighbors.Clear();
-            if (!nonblocking)
-                _grid.Add(actor, count);
+            AddBody(actor, count, nonblocking);
             count++;
         }
         _count = count;
@@ -227,8 +335,13 @@ public partial class CrowdStepper : RefCounted
         actor.Queried = true;
 
         var force = Vector2.Zero;
-        if (moving && !sampleSteer && actor.Unit.TryGetValue(Key.MarchSteer, out var cached))
-            force = cached.AsVector2();
+        if (moving && !sampleSteer)
+        {
+            if (_packedStep)
+                force = actor.Steer;
+            else if (actor.Unit.TryGetValue(Key.MarchSteer, out var cached))
+                force = cached.AsVector2();
+        }
         if (steerNow)
         {
             var direction = Normalized(desired);
@@ -283,7 +396,7 @@ public partial class CrowdStepper : RefCounted
         var velocity = desired + force;
         if (!force.IsZeroApprox())
         {
-            double speed = dense ? 0.0 : _moveSpeed.Call(actor.Unit, position).AsDouble();
+            double speed = dense ? 0.0 : _moveSpeed.Call(_packedStep ? (Variant)actor.Tag : actor.Unit, position).AsDouble();
             double maxSquared = dense ? desiredSquared : speed * speed;
             if (maxSquared > 0 && velocity.LengthSquared() > maxSquared)
                 velocity = Normalized(velocity) * (float)Math.Sqrt(maxSquared);
@@ -299,14 +412,27 @@ public partial class CrowdStepper : RefCounted
             double minimum = actor.Speed * _dt * 0.2;
             if (position.DistanceSquaredTo(actor.Position) < minimum * minimum)
             {
-                var path = actor.Unit[Key.Path].AsGodotArray();
-                if (path.Count > 0 && !_blocked.Call(actor.Position, actor.Radius, actor.CliffWalk).AsBool() &&
-                    !_clearLine.Call(actor.Position, path[0], actor.Radius, actor.CliffWalk).AsBool())
+                if (TryFirstPathPoint(actor, out var firstPoint) &&
+                    !_blocked.Call(actor.Position, actor.Radius, actor.CliffWalk).AsBool() &&
+                    !_clearLine.Call(actor.Position, firstPoint, actor.Radius, actor.CliffWalk).AsBool())
                     actor.ClearPath = true;
             }
         }
 
         return true;
+    }
+
+    private bool TryFirstPathPoint(CrowdActor actor, out Variant firstPoint)
+    {
+        if (_packedStep)
+        {
+            firstPoint = actor.PathHead;
+            return actor.Has(BodyFlags.HasPath);
+        }
+        var path = actor.Unit[Key.Path].AsGodotArray();
+        bool hasPath = path.Count > 0;
+        firstPoint = hasPath ? path[0] : default;
+        return hasPath;
     }
 
     private void ResolveContacts(CrowdActor actor)

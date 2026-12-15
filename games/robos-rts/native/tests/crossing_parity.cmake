@@ -1,6 +1,6 @@
 set(backends script batch)
 if(INCLUDE_MANAGED)
-    list(APPEND backends managed)
+    list(APPEND backends managed managed_packed)
 endif()
 
 foreach(backend IN LISTS backends)
@@ -9,6 +9,8 @@ foreach(backend IN LISTS backends)
         set(backend_args --native-movement "${EXTENSION_MANIFEST}")
     elseif(backend STREQUAL "managed")
         set(backend_args --managed-movement)
+    elseif(backend STREQUAL "managed_packed")
+        set(backend_args --managed-packed-movement)
     endif()
     execute_process(
         COMMAND "${GODOT_EXECUTABLE}" --headless --path "${GAME_DIR}"
