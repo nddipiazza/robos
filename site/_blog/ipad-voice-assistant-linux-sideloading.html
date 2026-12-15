@@ -9,7 +9,7 @@ tags:
   - "Linux"
   - "Shopping Lists"
   - "Media Server"
-summary: 'How we built and USB-sideloaded a native SwiftUI <a href="/apps/robos-ipad/">RobOS Voice Assistant</a> onto an iPad Pro directly from Ubuntu Linux using <code>pymobiledevice3</code> and <code>xtool</code>, cut grocery list voice latency from ~12 seconds to ~88 ms, and moved Audio Player, Movie Player, and the eBook Server onto always-on server services.'
+summary: 'How we built and USB-sideloaded a native SwiftUI <a href="/robos-assistant-ios/">RobOS Voice Assistant</a> onto an iPad Pro directly from Ubuntu Linux using <code>pymobiledevice3</code> and <code>xtool</code>, cut grocery list voice latency from ~12 seconds to ~88 ms, and moved Audio Player, Movie Player, and the eBook Server onto always-on server services.'
 description: "Direct Ubuntu-to-iPadOS Developer Mode sideloading with pymobiledevice3 and xtool, native SwiftUI RobOS Voice Assistant with 775 Commander commands, 88 ms non-blocking grocery list updates, and 24/7 server-hosted Audio, Movie, and eBook services."
 og_image: /assets/blog/ipad-voice-assistant-linux-sideloading/ipad-live.png
 og_image_alt: "RobOS Voice Assistant running natively on iPad Pro connected to plexbigass with 14 ms latency, live Apple Speech dictation, and 93% CAM++ speaker identification"
@@ -74,7 +74,8 @@ cd packages/robos-assistant-ios &amp;&amp; swift test
 bash scripts/install-server-media-players.sh</div>
 </div>
 <div class="blog-links">
-  <a href="{{ '/apps/robos-ipad/' | relative_url }}">RobOS iPad Studio docs →</a>
+  <a href="{{ '/robos-ipad/' | relative_url }}">RobOS iPad Studio docs →</a>
+  <a href="{{ '/robos-assistant-ios/' | relative_url }}">RobOS Assistant for iPad →</a>
   <span class="blog-commits">Commits:
     <a href="https://github.com/nddipiazza/robos/commit/8a461941">8a461941</a> ·
     <a href="https://github.com/ndipiazza/robos/commit/7c4fe6bd">7c4fe6bd</a> ·
