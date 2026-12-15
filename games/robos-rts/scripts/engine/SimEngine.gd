@@ -8,6 +8,8 @@ class MoveFormation extends RefCounted:
 	var spacing := 0.0
 	var rings: Array[PackedVector2Array] = []
 	var first_open_ring := {}
+	var route_revision := -1
+	var routes := {}
 
 # SimEngine.gd — Deterministic 64Hz RTS Simulation Engine (fixed-step, seeded, renderer-independent)
 # Supports 3 Factions:
@@ -77,6 +79,7 @@ const MARCH_STEER_TICKS := 6
 const MARCH_CONTACT_TICKS := 3
 const MARCH_HEADING_TICKS := 4
 const MARCH_PATH_TICKS := 24
+const MARCH_ROUTE_CELL_SIZE := 16.0
 const PATH_CELL_SIZE: float = 2.0
 const NARROW_PATH_CELL_SIZE := PATH_CELL_SIZE * 0.5
 const FOOTPRINT_LATTICE_MARGIN := 0.15
@@ -190,6 +193,7 @@ var replay_requires_armory_for_upgrades := false
 var replay_effective_vale_armory_upgrades := false
 var replay_timed_howitzer_switching := false
 var replay_staggered_coop_targeting := false
+var replay_shared_march_routes := false
 var _stagger_coop_targeting := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
@@ -416,7 +420,7 @@ func capture_replay_checkpoint() -> Dictionary:
 		"navigation_revision": _navigation_revision,
 		"ladder_last_progress_tick": _ladder_last_progress_tick,
 		"ladder_no_headquarters_since": ladder_no_headquarters_since.duplicate(true),
-		"units": units.duplicate(true),
+		"units": _copy_checkpoint_units(units),
 		"resources": resources.duplicate(true),
 		"players": players.duplicate(true),
 		"match_state": match_state.duplicate(true),
@@ -456,6 +460,29 @@ func capture_replay_checkpoint() -> Dictionary:
 		"coop_mission": coop_saved,
 	}
 
+func _copy_checkpoint_units(source: Dictionary) -> Dictionary:
+	var snapshot := source.duplicate(true)
+	var formations := {}
+	for unit in snapshot.values():
+		for order in unit.orders:
+			var formation: MoveFormation = order.get("_formation")
+			if formation == null:
+				continue
+			if not formations.has(formation):
+				# Dictionary.duplicate does not clone RefCounted formation state.
+				var copy := MoveFormation.new()
+				copy.slots = formation.slots.duplicate(true)
+				copy.bins = formation.bins.duplicate(true)
+				copy.spacing = formation.spacing
+				copy.rings = formation.rings.duplicate()
+				copy.first_open_ring = formation.first_open_ring.duplicate()
+				copy.route_revision = formation.route_revision
+				copy.routes = formation.routes.duplicate(true)
+				formations[formation] = copy
+			order["_formation"] = formations[formation]
+	return snapshot
+
+
 func restore_replay_checkpoint(cp: Dictionary) -> void:
 	tick = int(cp["tick"])
 	sim_time = float(cp["sim_time"])
@@ -466,7 +493,7 @@ func restore_replay_checkpoint(cp: Dictionary) -> void:
 	_navigation_revision = int(cp["navigation_revision"])
 	_ladder_last_progress_tick = int(cp["ladder_last_progress_tick"])
 	ladder_no_headquarters_since = (cp["ladder_no_headquarters_since"] as Array).duplicate(true)
-	units = (cp["units"] as Dictionary).duplicate(true)
+	units = _copy_checkpoint_units(cp["units"])
 	resources = (cp["resources"] as Dictionary).duplicate(true)
 	players = (cp["players"] as Dictionary).duplicate(true)
 	match_state = (cp["match_state"] as Dictionary).duplicate(true)
@@ -5923,24 +5950,31 @@ func _follow_order_path(u: Dictionary, target_pos: Vector2, dt: float, reach: fl
 
 func _prepare_order_path(u: Dictionary, order: Dictionary) -> Vector2:
 	var goal: Vector2 = order.get("target_pos", u.pos)
-	if u.path.is_empty() and order.has("_formation") and not order.has("arrival_pos"):
+	var tested_anchor := Vector2.INF
+	var tested_slot := Vector2.INF
+	var formation: MoveFormation = order.get("_formation")
+	var initial_leg: bool = u.path.is_empty() and not order.has("arrival_pos")
+	if initial_leg and formation != null:
 		# A clear path through a slot to the requested anchor needs no second
 		# full-distance scan. Obstructed approaches use the regular pathfinder.
 		var anchor := _map_clamped_position(goal, u.radius)
 		var flying: bool = u.flight_height > 0.0
 		var cliff_walk: bool = u.get("cliff_walk", false)
 		if flying or not _is_point_blocked_by_static(anchor, u.radius, cliff_walk):
-			var slot := _find_group_arrival(u, order["_formation"], anchor)
-			if slot.is_finite() and (flying or _has_clear_line_of_walk(u.pos, slot, u.radius, cliff_walk)):
-				_reserve_group_arrival(u, order, anchor, slot)
-				u.path = [slot]
+			tested_anchor = anchor
+			tested_slot = _find_group_arrival(u, formation, anchor)
+			if tested_slot.is_finite() and (flying or _has_clear_line_of_walk(u.pos, tested_slot, u.radius, cliff_walk)):
+				_reserve_group_arrival(u, order, anchor, tested_slot)
+				u.path = [tested_slot]
 				u["nav_goal"] = goal
 				_update_path_reach(u, order, goal, anchor)
-				return slot
-	if _prepare_path(u, goal, 0.05):
+				return tested_slot
+	var share_route: bool = initial_leg and order.has("_march_lane") and tested_anchor.is_finite() \
+		and (not replay_playing or replay_shared_march_routes)
+	if _prepare_path(u, goal, 0.05, INF, false, formation if share_route else null):
 		var endpoint: Vector2 = u.path.back()
 		if order.has("_formation"):
-			_apply_group_arrival(u, order)
+			_apply_group_arrival(u, order, tested_anchor, tested_slot)
 			if order.has("_march_lane") and u.path.size() > 1:
 				_spread_march_route(u, order._march_lane)
 		_update_path_reach(u, order, goal, endpoint)
@@ -5995,7 +6029,7 @@ func _update_path_reach(u: Dictionary, order: Dictionary, requested: Vector2, en
 func _can_finish_path_order(u: Dictionary, order: Dictionary) -> bool:
 	return u.flight_height > 0.0 or (not nav_dirty and not order.get("waiting_for_route", false))
 
-func _prepare_path(u: Dictionary, target_pos: Vector2, tolerance: float, reach: float = INF, prefer_crystal_gap: bool = false) -> bool:
+func _prepare_path(u: Dictionary, target_pos: Vector2, tolerance: float, reach: float = INF, prefer_crystal_gap: bool = false, formation: MoveFormation = null) -> bool:
 	if u.path.is_empty() or u.get("nav_goal", Vector2.INF).distance_squared_to(target_pos) > tolerance * tolerance:
 		if u.flight_height > 0.0:
 			u.path = [_map_clamped_position(target_pos, u.radius) if target_pos.is_finite() else u.pos]
@@ -6004,12 +6038,34 @@ func _prepare_path(u: Dictionary, target_pos: Vector2, tolerance: float, reach: 
 			u.path = [target_pos]
 		else:
 			var cliff_walk: bool = u.get("cliff_walk", false)
-			u.path = compute_smooth_path(u.pos, target_pos, u.radius, cliff_walk, reach)
+			u.path = _shared_march_path(u, target_pos, cliff_walk, formation) if formation != null \
+				else compute_smooth_path(u.pos, target_pos, u.radius, cliff_walk, reach)
 			if prefer_crystal_gap and not u.path.is_empty():
 				u.path = _prefer_crystal_gap(u.pos, u.radius, cliff_walk, u.path, target_pos, reach)
 		u["nav_goal"] = target_pos
 		return true
 	return false
+
+func _shared_march_path(unit: Dictionary, target: Vector2, cliff_walk: bool, formation: MoveFormation) -> Array[Vector2]:
+	if formation.route_revision != _navigation_revision:
+		formation.routes.clear()
+		formation.route_revision = _navigation_revision
+	var origin: Vector2 = unit.pos
+	var radius: float = unit.radius
+	var cell := (origin / MARCH_ROUTE_CELL_SIZE).floor()
+	var key := Vector4(cell.x, cell.y, radius, float(cliff_walk))
+	var route: Array[Vector2] = formation.routes.get(key, [] as Array[Vector2])
+	# The cached tail was checked at this clearance and navigation revision.
+	# Validate the new approach before joining it. Each unit still gets its
+	# own arrival slot and lane offsets.
+	for index in range(route.size() - 1):
+		if _has_clear_line_of_walk(origin, route[index], radius, cliff_walk):
+			return route.slice(index)
+	var path := compute_smooth_path(origin, target, radius, cliff_walk)
+	if route.is_empty() and path.size() > 1 and path.back() == _map_clamped_position(target, radius):
+		formation.routes[key] = path.duplicate()
+	return path
+
 
 func _prefer_crystal_gap(from: Vector2, radius: float, cliff_walk: bool, path: Array, target_pos: Vector2 = Vector2.INF, reach: float = INF) -> Array:
 	var goal: Vector2 = path.back()
@@ -6064,7 +6120,7 @@ func _prefer_crystal_gap(from: Vector2, radius: float, cliff_walk: bool, path: A
 				best_length = length
 	return best
 
-func _apply_group_arrival(u: Dictionary, order: Dictionary) -> void:
+func _apply_group_arrival(u: Dictionary, order: Dictionary, tested_anchor: Vector2, tested_slot: Vector2) -> void:
 	# Allocate at the start of each leg, from the reachable endpoint of its
 	# current path. Each queued click owns its own set of reservations.
 	var formation: MoveFormation = order["_formation"]
@@ -6077,7 +6133,7 @@ func _apply_group_arrival(u: Dictionary, order: Dictionary) -> void:
 			formation.slots.erase(slot)
 			formation.bins[Vector2i((slot / formation.spacing).floor())].erase(slot)
 			formation.first_open_ring.clear()
-		slot = _find_group_arrival(u, formation, anchor)
+		slot = tested_slot if anchor == tested_anchor else _find_group_arrival(u, formation, anchor)
 		if slot.is_finite():
 			_reserve_group_arrival(u, order, anchor, slot)
 		else:

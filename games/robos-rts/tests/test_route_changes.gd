@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_gate()
 	_test_foundation()
 	_test_destroyed_barrier()
+	_test_shared_march_obstruction()
 	print("Route changes: ", "passed" if failures.is_empty() else str(failures))
 	quit(0 if failures.is_empty() else 1)
 
@@ -89,3 +90,30 @@ func _test_destroyed_barrier() -> void:
 	_check(_still_queued(soldier, "move") and soldier.path.all(func(point): return point.y < 32), "Destroying the barrier replaces the detour with the direct crossing")
 	sim.step_ticks(700)
 	_check(soldier.orders.is_empty() and soldier.pos.distance_to(Vector2(85, 36)) < 2.0, "The new shortcut and the queued move both complete")
+
+func _test_shared_march_obstruction() -> void:
+	_corridor()
+	var troops: Array[Dictionary] = []
+	var tags: Array[int] = []
+	for index in sim.MARCH_LANE_MIN_UNITS:
+		var unit: Dictionary = sim.spawn_unit("rifleman", 1,
+			Vector2(22.0 + 2.0 * (index % 6), 8.0 + 2.0 * (index / 6)))
+		troops.append(unit)
+		tags.append(unit.tag)
+	sim.issue_command(tags, "move", Vector2(79, 18))
+	sim.step_ticks(4)
+	var formation: RefCounted = troops[0].orders[0]._formation
+	var cached_revision: int = formation.route_revision
+	_check(not formation.routes.is_empty(), "A large march caches a route through the open gap")
+	var checkpoint: Dictionary = sim.capture_replay_checkpoint()
+	sim.spawn_unit("silo", 1, Vector2(50, 24))
+	sim.step_ticks(sim.MARCH_PATH_TICKS)
+	_check(formation.route_revision > cached_revision and formation.routes.is_empty(),
+		"Units starting after the gap closes discard the earlier route")
+	_check(troops.all(func(unit): return not unit.orders.is_empty() and unit.pos.x < 48.0),
+		"The obstructed march keeps its orders on the near side")
+	sim.restore_replay_checkpoint(checkpoint)
+	var restored: RefCounted = sim.units[tags[0]].orders[0]._formation
+	_check(restored.route_revision == cached_revision and not restored.routes.is_empty()
+		and is_same(restored, sim.units[tags[-1]].orders[0]._formation),
+		"Rewinding restores the route cache shared by that move order")
