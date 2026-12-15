@@ -1,0 +1,105 @@
+---
+name: ipad-sideload-app
+description: Generate, cross-compile, sign, and sideload native Swift 6 / SwiftUI RobOS apps (RobOSiPadHub, RobOSSmartHome, RobOSMediaReader) or custom .ipa packages (SideStore) onto a Developer Mode iPad directly from Linux via xtool, manage Free Apple ID 3-slot / 7-day leases, and serve zero-expiry .mobileconfig Home Screen WebClips (:19238).
+---
+
+# Build, Sign & Sideload RobOS Apps to iPad from Linux
+
+Cross-compile Swift 6 / SwiftUI RobOS iPadOS applications on Linux with `xtool`, sign and deploy them over USB with a Free or Paid Apple ID (`packages/robos-ipad`, `packages/robos-lib/ipad-engine.js`, `packages/robos-cli/robos-ipad`), manage Free Apple ID 3-app / 7-day certificate limits with `SideStore`, and publish zero-expiry `.mobileconfig` Home Screen WebClips (`:19238`).
+
+## Input
+
+`$ARGUMENTS` — Action and template/target:
+- `deploy [hub|smart-home|media-reader]` — Generate SwiftPM project, cross-compile, sign with Apple ID, and sideload over USB (`xtool dev run`)
+- `generate [hub|smart-home|media-reader|all]` — Write valid `xtool` Swift 6 project(s) into `~/.local/share/robos/ipad/projects/`
+- `build [hub|smart-home|media-reader]` — Compile `.ipa` artifact into `<projectDir>/xtool/` (`xtool dev build --ipa`)
+- `install-ipa <path.ipa>` — Sign and sideload any pre-built `.ipa` onto the connected iPad (`xtool install`)
+- `sidestore` — Ensure `SideStore.ipa` is cached and sideload it for on-device 7-day Wi-Fi auto-refresh
+- `mobileconfig [--out robos-apps.mobileconfig]` — Generate zero-expiry Home Screen WebClips profile (or serve on `:19238`)
+
+## Architecture & Critical `xtool` / Apple Signing Rules
+
+1. **Free Apple ID 3-Slot & 7-Day Expiry Strategy**:
+   - Personal (Free) Apple IDs allow **at most 3 active sideloaded `.ipa` bundle IDs per device** and issue **7-day provisioning profiles**.
+   - **Never burn a separate `.ipa` slot per RobOS web app**:
+     - **Slot 1 — `RobOSiPadHub` (`com.robos.ipad.hub`)**: Consolidates all RobOS iPad apps into **one** native SwiftUI `NavigationSplitView` app (`RobOS Media :19234`, `RobOS eReader :19236`, **offline native Wi-Fi Smart Home** via `Network.NWConnection` UDP `:38899` WiZ + HTTP `:80` WLED, `Shopping Lists :19225`, `Dashboards :19210`, `Calendar :19226`, `Game Theater :19228`).
+     - **Slot 2 *(Optional)* — `SideStore` (`com.SideStore.SideStore`)**: Re-signs `RobOSiPadHub` directly on the iPad over Wi-Fi so apps never expire after 7 days.
+     - **Slot 3 *(Optional)* — `RobOSSmartHome` or `RobOSMediaReader`**: Dedicated standalone native app or custom dev slot.
+     - **0 Slots / Never Expires — `.mobileconfig` WebClips (`com.apple.webClip.managed`)**: Served from `http://<HOST-IP>:19238/robos-apps.mobileconfig` to place full-screen chromeless icons directly on the iPad Home Screen with zero expiry and zero slot cost.
+   - Note: `xtool` automatically prefixes bundle IDs with a team-unique prefix (e.g. `XTL-XXXX.com.robos.ipad.hub`) when signing for Free Apple IDs so global App ID collisions never occur.
+
+2. **`xtool 1.24+` SwiftPM Project Contract (`packages/robos-lib/ipad-engine.js`)**:
+   - **`Package.swift` MUST declare a single `.library` product — NOT `.executableTarget`**:
+     ```swift
+     // swift-tools-version: 6.0
+     import PackageDescription
+     let package = Package(
+         name: "RobOSiPadHub",
+         platforms: [.iOS(.v17), .macOS(.v14)],
+         products: [
+             .library(name: "RobOSiPadHub", targets: ["RobOSiPadHub"]),
+         ],
+         targets: [
+             .target(name: "RobOSiPadHub"),
+         ]
+     )
+     ```
+     `xtool`'s `Planner`/`Packer` wraps that single library target (which contains `@main struct RobOSiPadHubApp: App`) into the iOS `.app` / `.ipa` bundle.
+   - **`xtool.yml` Schema**:
+     ```yaml
+     version: 1
+     bundleID: com.robos.ipad.hub
+     infoPath: Info.plist
+     iconPath: Resources/AppIcon.png
+     ```
+   - **Opaque 24-Bit RGB App Icon Requirement**: Apple rejects iOS primary icons that contain an alpha channel (RGBA). `buildIpadAppIconPng()` in `packages/robos-lib/ipad-engine.js` generates a pure 24-bit opaque RGB PNG (`IHDR` color type `2`) at `1024x1024`.
+   - **iPadOS Multitasking & Local LAN `Info.plist` Keys**:
+     - Include all 4 orientations in both `UISupportedInterfaceOrientations` and `UISupportedInterfaceOrientations~ipad`, plus `UIRequiresFullScreen = false` so iPad Split View and Stage Manager work.
+     - Include `NSLocalNetworkUsageDescription` and `NSAppTransportSecurity` (`NSAllowsLocalNetworking = true`, `NSAllowsArbitraryLoads = true`, `NSAllowsArbitraryLoadsInWebContent = true`) so `WKWebView` and `URLSession` can reach `http://192.168.x.x:<port>` on the local network.
+   - **Swift 6 Concurrency Hygiene**: Mark `ObservableObject` view models and `WKNavigationDelegate` callbacks `@MainActor`, and guard iOS-only `UIKit`/`WebKit` imports with `#if canImport(UIKit) && canImport(WebKit)` so `swift package describe` also succeeds cleanly on Linux.
+
+## Procedure
+
+1. **Check Readiness (`DevMode: ON`, `xtool` Auth & Darwin SDK)**:
+   ```bash
+   ./packages/robos-cli/robos-ipad doctor
+   ```
+   *(If `DevMode: OFF` or `xtool` is logged out, follow the `ipad-developer-mode` skill first.)*
+
+2. **Generate, Build & Sideload `RobOSiPadHub` Over USB**:
+   ```bash
+   # Generate SwiftPM projects into ~/.local/share/robos/ipad/projects/
+   ./packages/robos-cli/robos-ipad generate all
+
+   # Cross-compile, sign with your Apple ID, and install onto the connected iPad
+   ./packages/robos-cli/robos-ipad deploy hub
+   ```
+   - **First-Install Developer Certificate Trust on iPad**: Before launching the sideloaded app the very first time, open **Settings → General → VPN & Device Management** on the iPad, tap your Apple ID under **Developer App**, and tap **Trust**.
+
+3. **Optional — Install `SideStore` or Zero-Expiry Home Screen WebClips**:
+   ```bash
+   # Sideload SideStore.ipa for on-device 7-day Wi-Fi auto-refresh
+   ./packages/robos-cli/robos-ipad sidestore
+
+   # Inspect Free Apple ID 3-slot usage & 7-day countdowns
+   ./packages/robos-cli/robos-ipad leases
+
+   # Serve zero-expiry WebClips & SideStore links on http://<HOST-IP>:19238
+   ./packages/robos-cli/robos-ipad serve
+   ```
+
+4. **Extending RobOS iPad Apps**:
+   - To add a new RobOS web service tile to both `RobOSiPadHub` and the `.mobileconfig` WebClips profile, add an entry to `ROBOS_WEB_EXPERIENCES` in `packages/robos-lib/ipad-engine.js`.
+   - To add or modify native SwiftUI views, edit the Swift builders in `packages/robos-lib/ipad-engine.js`, re-run `./packages/robos-cli/robos-ipad generate all`, verify with `swift package describe`, and run the unit suite.
+
+## Validation
+
+- Run unit and registration tests:
+  ```bash
+  node --test packages/robos-lib/ipad-engine.test.cjs packages/robos-test/tests/robos-ipad/robos-ipad.test.js
+  ```
+- Verify generated SwiftPM manifest validity under Swift 6:
+  ```bash
+  (cd ~/.local/share/robos/ipad/projects/RobOSiPadHub && ~/.local/share/swiftly/bin/swift package describe)
+  ```
+- Confirm installed app appears on the physical iPad via `ideviceinstaller -u <UDID> list` and `./packages/robos-cli/robos-ipad leases`.

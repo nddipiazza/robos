@@ -58,7 +58,9 @@
     "shopping-lists",
     "install-daw-instruments",
     "robos-users",
-    "robos-groups"
+    "robos-groups",
+    "ipad-developer-mode",
+    "ipad-sideload-app"
   ],
   "commands": [
     "view-task-plan",
@@ -110,7 +112,9 @@
     "shopping-lists",
     "install-daw-instruments",
     "robos-users",
-    "robos-groups"
+    "robos-groups",
+    "ipad-developer-mode",
+    "ipad-sideload-app"
   ],
   "compatibility": {
     "claude": ">=1.0.0",
