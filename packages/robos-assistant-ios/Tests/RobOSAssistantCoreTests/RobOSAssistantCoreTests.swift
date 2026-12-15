@@ -79,6 +79,18 @@ final class RobOSAssistantCoreTests: XCTestCase {
         XCTAssertFalse(lastTel.speechActive)
     }
 
+    func testCommanderCheatsheetCatalogCompleteness() {
+        XCTAssertEqual(CommanderCheatsheetCatalog.sections.count, 16)
+        let sum = CommanderCheatsheetCatalog.sections.reduce(0) { $0 + $1.items.count }
+        XCTAssertEqual(sum, 775)
+        XCTAssertEqual(CommanderCheatsheetCatalog.totalCommandCount, 775)
+
+        let grocery = CommanderCheatsheetCatalog.filter(query: "grocery")
+        XCTAssertFalse(grocery.isEmpty)
+        let byNumber = CommanderCheatsheetCatalog.filter(query: "14")
+        XCTAssertEqual(byNumber.first?.items.first?.phrase, "what time is it")
+    }
+
     func testAdaptiveVadSegmenterPreRollAndUtteranceCapture() {
         let vad = AdaptiveVadSegmenter(sampleRate: 16000, sensitivity: 65, silenceHangMs: 300, preRollMs: 200, maxClipSeconds: 10)
         let silenceFrame = Data(count: 3200) // 100ms @ 16kHz 16-bit mono

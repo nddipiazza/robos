@@ -219,6 +219,195 @@ struct RecordingCardContentView: View {
     }
 }
 
+// MARK: - Full-Screen "Commander" Voice Commands Cheatsheet Page (Top-Left X Close Button)
+
+struct CommanderCheatsheetPageView: View {
+    let onClose: () -> Void
+    let onSelectCommand: (String) -> Void
+
+    @State private var filterText: String = ""
+    @State private var selectedSectionId: String = ""
+
+    private var filteredSections: [CommanderCommandSection] {
+        CommanderCheatsheetCatalog.filter(
+            query: filterText,
+            sectionId: selectedSectionId.isEmpty ? nil : selectedSectionId
+        )
+    }
+
+    private var visibleCommandCount: Int {
+        filteredSections.reduce(0) { $0 + $1.items.count }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Top Header Bar with X Close Button on Top Left
+            HStack(spacing: 14) {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 38, height: 38)
+                        .background(RobOSPalette.bgCard, in: Circle())
+                        .overlay(Circle().stroke(RobOSPalette.border, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close Commands Cheatsheet")
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("RobOS \"Commander\" Voice Commands")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    Text("Complete Reference · \(visibleCommandCount) of \(CommanderCheatsheetCatalog.totalCommandCount) commands across \(CommanderCheatsheetCatalog.sections.count) categories")
+                        .font(.caption)
+                        .foregroundStyle(RobOSPalette.muted)
+                }
+
+                Spacer()
+
+                RobOSStatusPill(
+                    text: "\(visibleCommandCount) Commands",
+                    color: RobOSPalette.accent
+                )
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(RobOSPalette.bgCard)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(RobOSPalette.border).frame(height: 1)
+            }
+
+            // Search + Category Filter Strip
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(RobOSPalette.muted)
+                    TextField("Search 775 Commander voice commands (e.g. grocery, music, roku, calendar, kgraph)…", text: $filterText)
+                        .textFieldStyle(.plain)
+                        .foregroundStyle(.white)
+                    if !filterText.isEmpty {
+                        Button {
+                            filterText = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(RobOSPalette.muted)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(RobOSPalette.bgCard, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(RobOSPalette.border, lineWidth: 1))
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        Button("All (\(CommanderCheatsheetCatalog.totalCommandCount))") {
+                            selectedSectionId = ""
+                        }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.borderedProminent)
+                        .tint(selectedSectionId.isEmpty ? RobOSPalette.accent : RobOSPalette.bgCard)
+
+                        ForEach(CommanderCheatsheetCatalog.sections) { sec in
+                            Button("\(sec.title) (\(sec.items.count))") {
+                                selectedSectionId = (selectedSectionId == sec.id) ? "" : sec.id
+                            }
+                            .font(.caption.weight(.semibold))
+                            .buttonStyle(.borderedProminent)
+                            .tint(selectedSectionId == sec.id ? RobOSPalette.accent : RobOSPalette.bgCard)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(RobOSPalette.bgPrimary)
+
+            // Main Scrollable Cheatsheet Body
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    if filterText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && selectedSectionId.isEmpty {
+                        RobOSSectionCard {
+                            Text("How to Speak Them")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(RobOSPalette.accent)
+                            ForEach(0..<CommanderCheatsheetCatalog.howToSpeakLines.count, id: \.self) { idx in
+                                let row = CommanderCheatsheetCatalog.howToSpeakLines[idx]
+                                HStack(alignment: .top, spacing: 8) {
+                                    Text("\(row.label):")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.white)
+                                        .frame(width: 148, alignment: .leading)
+                                    Text(row.detail)
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(RobOSPalette.muted)
+                                }
+                            }
+                            Text("Tip: Tap any command below to load it into the Ask RobOS Assistant prompt box.")
+                                .font(.caption2)
+                                .foregroundStyle(RobOSPalette.muted)
+                        }
+                    }
+
+                    if filteredSections.isEmpty {
+                        RobOSSectionCard {
+                            Text("No voice commands match \"\(filterText)\".")
+                                .foregroundStyle(RobOSPalette.muted)
+                        }
+                    } else {
+                        let columns = [GridItem(.adaptive(minimum: 310), spacing: 10)]
+                        ForEach(filteredSections) { sec in
+                            RobOSSectionCard {
+                                HStack {
+                                    Text(sec.title)
+                                        .font(.headline)
+                                        .foregroundStyle(RobOSPalette.accent)
+                                    Spacer()
+                                    Text("\(sec.items.count)")
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(RobOSPalette.muted)
+                                }
+
+                                LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+                                    ForEach(sec.items) { cmd in
+                                        Button {
+                                            onSelectCommand(cmd.phrase)
+                                        } label: {
+                                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                                Text(String(format: "%3d.", cmd.number))
+                                                    .font(.caption.monospaced())
+                                                    .foregroundStyle(RobOSPalette.muted)
+                                                Text("Commander, ")
+                                                    .font(.caption.monospaced())
+                                                    .foregroundStyle(RobOSPalette.accent.opacity(0.85))
+                                                + Text(cmd.phrase)
+                                                    .font(.callout.monospaced())
+                                                    .foregroundStyle(.white)
+                                                Spacer(minLength: 0)
+                                            }
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 7)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                            .background(RobOSPalette.bgPrimary, in: RoundedRectangle(cornerRadius: 8))
+                                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(RobOSPalette.border, lineWidth: 1))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(RobOSPalette.bgPrimary)
+        }
+        .background(RobOSPalette.bgPrimary.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+    }
+}
+
 // MARK: - Root 4-Tab + OLED Blackout Container
 
 public struct RobOSAssistantRootView: View {
@@ -226,6 +415,7 @@ public struct RobOSAssistantRootView: View {
     @State private var selectedTab: Int = 0
     @State private var askDraft: String = ""
     @State private var toastText: String = ""
+    @State private var showingCommandsCheatsheet: Bool = false
 
     public init(coordinator: AssistantCoordinator) {
         self.coordinator = coordinator
@@ -273,10 +463,40 @@ public struct RobOSAssistantRootView: View {
             }
         }
         .preferredColorScheme(.dark)
+        #if os(iOS)
+        .fullScreenCover(isPresented: $showingCommandsCheatsheet) {
+            CommanderCheatsheetPageView(
+                onClose: { showingCommandsCheatsheet = false },
+                onSelectCommand: { phrase in
+                    askDraft = phrase
+                    selectedTab = 0
+                    showingCommandsCheatsheet = false
+                }
+            )
+        }
+        #else
+        .sheet(isPresented: $showingCommandsCheatsheet) {
+            CommanderCheatsheetPageView(
+                onClose: { showingCommandsCheatsheet = false },
+                onSelectCommand: { phrase in
+                    askDraft = phrase
+                    selectedTab = 0
+                    showingCommandsCheatsheet = false
+                }
+            )
+        }
+        #endif
     }
 
     @ToolbarContentBuilder
     private var topToolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
+            Button {
+                showingCommandsCheatsheet = true
+            } label: {
+                Label("Commands", systemImage: "list.bullet.rectangle")
+            }
+        }
         ToolbarItem(placement: .automatic) {
             Button {
                 coordinator.oledBlackoutActive = true
@@ -425,9 +645,20 @@ public struct RobOSAssistantRootView: View {
 
                 // 3. Direct Ask RobOS Assistant Prompt Box
                 RobOSSectionCard {
-                    Text("Ask RobOS Assistant")
-                        .font(.headline)
-                        .foregroundStyle(.white)
+                    HStack {
+                        Text("Ask RobOS Assistant")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                        Spacer()
+                        Button {
+                            showingCommandsCheatsheet = true
+                        } label: {
+                            Label("Commands Cheatsheet (\(CommanderCheatsheetCatalog.totalCommandCount))", systemImage: "list.bullet.rectangle")
+                                .font(.caption.bold())
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(RobOSPalette.accent)
+                    }
                     Text(serverConnected
                          ? "Send a command directly to your connected RobOS Voice Server and speak the reply."
                          : "Disabled while RobOS Server is disconnected (actions require an active RobOS Server).")
