@@ -81,7 +81,8 @@ Cross-compile Swift 6 / SwiftUI RobOS iPadOS applications on Linux with `xtool`,
    ./packages/robos-cli/robos-ipad deploy hub
    ```
    - **First-Install Developer Certificate Trust on iPad**: Before launching the sideloaded app the very first time, open **Settings → General → VPN & Device Management** on the iPad, tap your Apple ID under **Developer App**, and tap **Trust**.
-   - **Free Apple ID `XTL-<TEAM_ID>.` Bundle ID Prefix**: When `xtool install` provisions an `.ipa` under a Free Apple ID, it automatically prefixes the bundle identifier with `XTL-<TEAM_ID>.` (for example `XTL-96DC322WXJ.com.robos.ipad.assistant, "1.0.0", "RobOS Voice"`) so it never collides with global App Store bundle IDs while keeping the display name (`RobOS Voice`) unchanged on the iPad Home Screen.
+   - **Free Apple ID `XTL-<TEAM_ID>.` Bundle ID Prefix**: When `xtool install` provisions an `.ipa` under a Free Apple ID, it automatically prefixes the bundle identifier with `XTL-<TEAM_ID>.` (for example `XTL-96DC322WXJ.com.robos.ipad.assistant, "1.0.0", "RobOS Voice Assistant"`) so it never collides with global App Store bundle IDs while keeping the display name (`RobOS Voice Assistant`) unchanged on the iPad Home Screen.
+   - **Updating an App Currently Open in the Foreground (`installcoordinationd` Hold)**: On iPadOS 17+ / 26+, pushing an update via `xtool install` while the app is actively open on screen pauses at `[Installing] 100%` waiting for the foreground app to close. Either return to the iPad Home Screen / swipe the app closed first, or run `ideviceinstaller -u <UDID> uninstall XTL-<TEAM_ID>.<bundleID>` before `xtool install` for an instant 6-second clean install.
 
 3. **Optional — Install `SideStore` or Zero-Expiry Home Screen WebClips**:
    ```bash

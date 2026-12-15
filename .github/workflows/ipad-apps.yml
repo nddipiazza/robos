@@ -28,6 +28,7 @@ jobs:
           sparse-checkout: |
             packages/robos-assistant-ios
             packages/robos-lib
+            packages/app-manager
             scripts/ipad
             scripts/app-manager
             .github
