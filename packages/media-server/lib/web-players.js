@@ -53,7 +53,7 @@ function renderMediaLaunchPageHtml({ launchState = {}, ereaderBooksCount = 0 } =
   body {
     margin: 0;
     min-height: 100vh;
-    background: radial-gradient(circle at 50% 0%, #272019 0%, var(--bg) 58%);
+    background: var(--bg);
     color: var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
     display: flex;
@@ -63,212 +63,151 @@ function renderMediaLaunchPageHtml({ launchState = {}, ereaderBooksCount = 0 } =
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
-    padding: 16px 28px;
-    background: rgba(28, 24, 20, 0.88);
+    gap: 12px;
+    padding: 12px 20px;
+    background: var(--bg-elev);
     border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(10px);
     flex-wrap: wrap;
   }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand-mark {
-    width: 38px; height: 38px; border-radius: 10px;
-    background: var(--accent-soft); border: 1px solid rgba(232,163,61,0.45);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px;
-  }
-  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
-  .brand small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .hdr-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .pill-btn {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 8px 14px; border-radius: 999px;
-    background: var(--bg-card); color: var(--fg);
+  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+  .brand small { font-size: 12px; color: var(--muted); }
+  .hdr-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hdr-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 6px;
+    background: transparent; color: var(--muted);
     border: 1px solid var(--border);
-    font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer;
-    transition: border-color .15s, background .15s;
+    font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer;
   }
-  .pill-btn:hover { border-color: var(--accent); background: var(--bg-hover); }
-  .pill-btn.gold { background: var(--accent-soft); border-color: rgba(232,163,61,0.5); color: var(--accent); }
+  .hdr-link:hover { color: var(--fg); border-color: var(--border-strong); background: var(--bg-card); }
 
-  main { max-width: 1220px; width: 100%; margin: 0 auto; padding: 38px 24px 56px; flex: 1; }
-  .hero-head { text-align: center; max-width: 720px; margin: 0 auto 34px; }
-  .eyebrow {
-    display: inline-block; padding: 4px 12px; border-radius: 999px;
-    background: var(--accent-soft); color: var(--accent);
-    border: 1px solid rgba(232,163,61,0.35);
-    font-size: 11.5px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase;
-    margin-bottom: 12px;
+  main { max-width: 1120px; width: 100%; margin: 0 auto; padding: 20px; flex: 1; }
+  .section-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--dim); margin: 0 0 10px;
   }
-  .hero-head h2 { margin: 0 0 10px; font-size: clamp(26px, 4vw, 38px); letter-spacing: -0.5px; }
-  .hero-head p { margin: 0; font-size: 15.5px; color: var(--muted); line-height: 1.55; }
 
   .launch-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 22px;
-    margin-bottom: 36px;
+    gap: 12px;
+    margin-bottom: 24px;
   }
-  @media (max-width: 920px) {
+  @media (max-width: 720px) {
     .launch-grid { grid-template-columns: 1fr; }
   }
 
   .launch-card {
-    position: relative;
     display: flex;
-    flex-direction: column;
+    align-items: center;
     justify-content: space-between;
+    gap: 14px;
     text-decoration: none;
     color: var(--fg);
-    background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-elev) 100%);
-    border: 2px solid var(--border);
-    border-radius: 22px;
-    padding: 30px 26px 26px;
-    min-height: 310px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
-    transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    transition: border-color .12s ease, background .12s ease;
     cursor: pointer;
   }
-  .launch-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 26px 56px rgba(0, 0, 0, 0.58);
-  }
+  .launch-card:hover { background: var(--bg-card); border-color: var(--accent); }
   .launch-card.audio:hover { border-color: var(--rose); }
   .launch-card.movie:hover { border-color: var(--sky); }
   .launch-card.books:hover { border-color: var(--emerald); }
 
-  .lc-icon {
-    width: 68px; height: 68px; border-radius: 18px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 34px; margin-bottom: 18px;
-  }
-  .audio .lc-icon { background: rgba(244,114,182,0.14); border: 1px solid rgba(244,114,182,0.4); }
-  .movie .lc-icon { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.4); }
-  .books .lc-icon { background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.4); }
-
-  .lc-count {
-    display: inline-block; font-size: 12px; font-weight: 700;
-    padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
-    background: rgba(255,255,255,0.06); color: var(--accent);
-    border: 1px solid rgba(232,163,61,0.28);
-  }
-  .lc-title { font-size: 25px; font-weight: 800; margin: 0 0 8px; letter-spacing: -0.3px; }
-  .lc-desc { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 0 0 24px; }
-
-  .lc-cta {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    width: 100%; padding: 15px 18px; border-radius: 14px;
-    font-size: 16px; font-weight: 800; letter-spacing: 0.1px;
-    background: var(--accent); color: #15120f;
-    box-shadow: 0 8px 22px rgba(232, 163, 61, 0.28);
-    transition: filter .14s ease;
-  }
-  .launch-card:hover .lc-cta { filter: brightness(1.08); }
+  .lc-meta { min-width: 0; }
+  .lc-title { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
+  .lc-count { font-size: 12.5px; color: var(--muted); margin: 0; }
+  .lc-arrow { font-size: 16px; color: var(--dim); flex-shrink: 0; }
+  .launch-card:hover .lc-arrow { color: var(--fg); }
 
   .share-box {
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 18px 22px;
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
     flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--muted);
   }
-  .share-box strong { display: block; font-size: 14.5px; margin-bottom: 4px; }
-  .share-box span { font-size: 13px; color: var(--muted); }
   .share-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-  .shelf { margin-bottom: 32px; display: none; }
+  .shelf { margin-bottom: 24px; display: none; }
   .shelf.has-items { display: block; }
-  .shelf h3 { margin: 0 0 12px; font-size: 16px; color: var(--fg); }
-  .shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
   .mini-card {
     display: flex; gap: 10px; align-items: center;
     background: var(--bg-elev); border: 1px solid var(--border);
-    border-radius: 12px; padding: 10px; text-decoration: none; color: var(--fg);
+    border-radius: 8px; padding: 8px; text-decoration: none; color: var(--fg);
   }
-  .mini-card:hover { border-color: var(--accent); }
-  .mini-card img { width: 46px; height: 64px; object-fit: cover; border-radius: 6px; background: #0e0c0a; flex-shrink: 0; }
+  .mini-card:hover { border-color: var(--accent); background: var(--bg-card); }
+  .mini-card img { width: 42px; height: 60px; object-fit: cover; border-radius: 4px; background: #0e0c0a; flex-shrink: 0; }
   .mini-meta { min-width: 0; }
-  .mini-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mini-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .mini-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
   #toast {
-    position: fixed; bottom: 20px; right: 20px; background: #26211b; color: var(--fg);
-    border: 1px solid var(--accent); padding: 10px 16px; border-radius: 10px;
-    font-size: 13px; display: none; z-index: 90;
+    position: fixed; bottom: 16px; right: 16px; background: var(--bg-card); color: var(--fg);
+    border: 1px solid var(--border-strong); padding: 8px 14px; border-radius: 8px;
+    font-size: 12.5px; display: none; z-index: 90;
   }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <div class="brand-mark">🎬</div>
-    <div>
-      <h1 id="srv-title">RobOS Media Server</h1>
-      <small id="srv-sub">Loading library counts…</small>
-    </div>
+    <h1 id="srv-title">RobOS Media Server</h1>
+    <small id="srv-sub">Loading library…</small>
   </div>
   <div class="hdr-actions">
-    ${docUrl ? `<a class="pill-btn gold" id="btn-open-gdoc" href="${escHtml(docUrl)}" target="_blank" rel="noopener">📄 Google Drive Launch Doc</a>` : ''}
-    ${folderUrl ? `<a class="pill-btn" href="${escHtml(folderUrl)}" target="_blank" rel="noopener">📁 Drive Folder</a>` : ''}
-    <a class="pill-btn" href="/console">⚙️ Server Console &amp; MCP</a>
+    ${docUrl ? `<a class="hdr-link" id="btn-open-gdoc" href="${escHtml(docUrl)}" target="_blank" rel="noopener">Google Doc</a>` : ''}
+    ${folderUrl ? `<a class="hdr-link" href="${escHtml(folderUrl)}" target="_blank" rel="noopener">Drive</a>` : ''}
+    <a class="hdr-link" href="/console">Console</a>
   </div>
 </header>
 
 <main>
-  <div class="hero-head">
-    <span class="eyebrow">RobOS Home Theater &amp; Library</span>
-    <h2>What would you like to open?</h2>
-    <p>Tap any player below to launch your personal library in the warm theater interface — on your phone, tablet, TV browser, or computer.</p>
-  </div>
-
+  <p class="section-label">Libraries</p>
   <section class="launch-grid" aria-label="Media Player Launchers">
-    <a class="launch-card audio" id="btn-launch-audio" href="/audio-player/">
-      <div>
-        <div class="lc-icon" aria-hidden="true">🎵</div>
-        <span class="lc-count" id="badge-audio">Music &amp; Playlists</span>
-        <h3 class="lc-title">Audio Player</h3>
-        <p class="lc-desc">Stream your full song collection by album, artist, or playlist with instant search, continuous queue, and lock-screen controls.</p>
+    <a class="launch-card movie" id="btn-launch-movie" href="/movie-player/">
+      <div class="lc-meta">
+        <div class="lc-title">Movie Player</div>
+        <div class="lc-count" id="badge-movie">Movies &amp; TV Series</div>
       </div>
-      <div class="lc-cta">▶ Launch Audio Player</div>
+      <span class="lc-arrow" aria-hidden="true">→</span>
     </a>
 
-    <a class="launch-card movie" id="btn-launch-movie" href="/movie-player/">
-      <div>
-        <div class="lc-icon" aria-hidden="true">🎬</div>
-        <span class="lc-count" id="badge-movie">Movies &amp; TV Series</span>
-        <h3 class="lc-title">Movie Player</h3>
-        <p class="lc-desc">Browse 2:3 theatrical posters and multi-season TV shows with synced subtitles, resume tracking, and live HD streaming.</p>
+    <a class="launch-card audio" id="btn-launch-audio" href="/audio-player/">
+      <div class="lc-meta">
+        <div class="lc-title">Audio Player</div>
+        <div class="lc-count" id="badge-audio">Music &amp; Playlists</div>
       </div>
-      <div class="lc-cta">▶ Launch Movie Player</div>
+      <span class="lc-arrow" aria-hidden="true">→</span>
     </a>
 
     <a class="launch-card books" id="btn-launch-books" href="/ereader/">
-      <div>
-        <div class="lc-icon" aria-hidden="true">📚</div>
-        <span class="lc-count" id="badge-books">${ereaderBooksCount ? `${Number(ereaderBooksCount).toLocaleString()} Books Ready` : 'EPUB, PDF &amp; Kindle'}</span>
-        <h3 class="lc-title">Book Player</h3>
-        <p class="lc-desc">Open <strong>RobOS eReader</strong> for EPUB, PDF, Amazon Kindle (AZW3/MOBI), Series Navigator, 4 reading themes, and M4B audiobooks.</p>
+      <div class="lc-meta">
+        <div class="lc-title">eBook Reader</div>
+        <div class="lc-count" id="badge-books">${ereaderBooksCount ? `${Number(ereaderBooksCount).toLocaleString()} Books` : 'EPUB, PDF &amp; Kindle'}</div>
       </div>
-      <div class="lc-cta">▶ Launch Book Player</div>
+      <span class="lc-arrow" aria-hidden="true">→</span>
     </a>
   </section>
 
   <section class="shelf" id="continue-shelf">
-    <h3>Continue Watching &amp; Listening</h3>
+    <p class="section-label">Continue</p>
     <div class="shelf-row" id="continue-row"></div>
   </section>
 
   <section class="share-box">
-    <div>
-      <strong>📄 Shared via Google Drive Launch Doc ${tunnelUrl ? '· Public HTTPS Tunnel Active' : '· LAN Mode'}</strong>
-      <span id="gdoc-status">${docUrl ? 'Open or share your Google Doc so family members can launch Audio, Movie, or Book Player with 1 tap.' : 'Click Sync Google Doc to generate a shareable Google Drive Doc with large launch buttons.'}</span>
-    </div>
+    <span id="gdoc-status">${tunnelUrl ? 'Public HTTPS tunnel active' : 'LAN mode'}</span>
     <div class="share-actions">
-      ${docUrl ? `<button class="pill-btn" id="btn-copy-doc" data-url="${escHtml(docUrl)}">📋 Copy Google Doc Link</button>` : ''}
-      <button class="pill-btn gold" id="btn-sync-doc">🔄 Sync Google Doc</button>
+      ${docUrl ? `<button class="hdr-link" id="btn-copy-doc" data-url="${escHtml(docUrl)}">Copy Doc Link</button>` : ''}
+      <button class="hdr-link" id="btn-sync-doc">Sync Google Doc</button>
     </div>
   </section>
 </main>

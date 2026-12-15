@@ -486,7 +486,7 @@ test('RobOS Media Server indexes movies, shows, music, books & courses, serves H
     Accept: 'text/html',
   });
   assert.equal(authedPage.status, 200);
-  assert.match(authedPage.body.toString('utf8'), /Launch Audio Player/);
+  assert.match(authedPage.body.toString('utf8'), /id="btn-launch-audio"/);
 
   // Verify Google Drive Launch Doc sync builds native Google Doc with all 4 buttons
   const driveCalls = [];
