@@ -1,0 +1,83 @@
+---
+title: "Sideloading RobOS Voice Assistant onto an iPad from Ubuntu Linux — and Making Household Voice Commands Instant"
+nav_label: "iPad Voice Assistant & Linux Sideloading"
+date: 2026-12-15 18:00:00 +0000
+date_label: "Dec 15, 2026"
+tags:
+  - "iPadOS"
+  - "RobOS Voice"
+  - "Linux"
+  - "Shopping Lists"
+  - "Media Server"
+summary: 'How we built and USB-sideloaded a native SwiftUI <a href="/apps/robos-ipad/">RobOS Voice Assistant</a> onto an iPad Pro directly from Ubuntu Linux using <code>pymobiledevice3</code> and <code>xtool</code>, cut grocery list voice latency from ~12 seconds to ~88 ms, and moved Audio Player, Movie Player, and the eBook Server onto always-on server services.'
+description: "Direct Ubuntu-to-iPadOS Developer Mode sideloading with pymobiledevice3 and xtool, native SwiftUI RobOS Voice Assistant with 775 Commander commands, 88 ms non-blocking grocery list updates, and 24/7 server-hosted Audio, Movie, and eBook services."
+og_image: /assets/blog/ipad-voice-assistant-linux-sideloading/ipad-live.png
+og_image_alt: "RobOS Voice Assistant running natively on iPad Pro connected to plexbigass with 14 ms latency, live Apple Speech dictation, and 93% CAM++ speaker identification"
+---
+<div class="blog-body">
+  <p>We wanted a dedicated, always-on <strong>RobOS Voice Assistant</strong> sitting on a counter stand on an iPad Pro — listening 24/7 for <em>"Commander, ..."</em>, identifying who is speaking with CAM++ voiceprints, adding items to household shopping lists, and casting music or movies around the house — built and sideloaded directly from our Ubuntu Linux workstation without touching a Mac.</p>
+
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/ipad-voice-assistant-linux-sideloading/ipad-live.png' | relative_url }}" alt="RobOS Voice Assistant running natively on iPad Pro connected to plexbigass at 14 ms latency with live speech waveform, Commands Cheatsheet (775), and 93% CAM++ speaker match" loading="eager">
+    <figcaption><strong>Live on hardware (iPad Pro 11", iPadOS 26.5.2):</strong> RobOS Voice Assistant connected to <code>plexbigass (192.168.1.25:19188)</code> at 14 ms, running continuous Apple Neural Engine speech dictation, CAM++ speaker verification (<code>Nick · 93%</code>), and the built-in 775-command Commander Cheatsheet.</figcaption>
+  </figure>
+
+  <h2>1. Unlocking iPadOS Developer Mode &amp; Zero-Touch USB Sideloading from Linux</h2>
+  <p>On modern iPadOS, the <strong>Developer Mode</strong> toggle stays completely hidden in Settings until an authorized host triggers Apple's AMFI reveal over USB. We packaged the full Linux workflow into <strong>RobOS iPad Studio</strong> (<code>packages/robos-ipad</code>), <code>packages/robos-lib/ipad-engine.js</code>, and two reusable RobOS skills (<code>ipad-developer-mode</code> and <code>ipad-sideload-app</code>):</p>
+  <ul>
+    <li><strong>USB pairing &amp; AMFI Developer Mode reveal:</strong> <code>usbmuxd</code> + <code>libimobiledevice</code> pair the iPad over USB, then <code>pymobiledevice3 amfi reveal-developer-mode</code> unhides the Developer Mode switch in <em>Settings → Privacy &amp; Security</em>.</li>
+    <li><strong>GitHub macOS-15 unsigned IPA + Linux <code>xtool</code> signing:</strong> <code>.github/workflows/ipad-apps.yml</code> compiles the Swift 6 / SwiftUI <code>RobOSAssistant</code> app in ~2 minutes using a sparse checkout, while <code>xtool install</code> signs and installs the <code>.ipa</code> over USB directly from Ubuntu using a Free Apple ID.</li>
+    <li><strong>Zero-touch hot-reload without breaking Developer Trust:</strong> Uninstalling the sole app signed by a Free Apple ID certificate clears <code>libmis.dylib</code> trust while <code>profiled</code> caches it as trusted — causing <code>0xe8008025</code> launch failures until reboot. Replacing uninstall with an in-place sequence (<code>pymobiledevice3 developer dvt pkill</code> → <code>xtool install</code> → <code>dvt launch</code>) keeps trust intact across every rebuild.</li>
+    <li><strong>Home Screen icon label compaction:</strong> iPadOS SpringBoard strips spaces from <code>CFBundleDisplayName</code> values wider than the icon label width (turning <code>RobOS Voice Assistant</code> into <code>RobOSVoiceAssi</code>). Setting <code>CFBundleDisplayName</code> to <code>Voice Assistant</code> (15 characters) while keeping <code>RobOS Voice Assistant</code> inside the app keeps a crisp space on the Home Screen.</li>
+  </ul>
+
+  <figure class="blog-fig">
+    <img src="{{ '/assets/blog/ipad-voice-assistant-linux-sideloading/architecture.jpg' | relative_url }}" alt="RobOS iPad Studio Linux-to-iPadOS architecture schematic showing usbmuxd, pymobiledevice3, xtool signing, and LAN WebClips" loading="lazy">
+    <figcaption>End-to-end Linux-to-iPadOS architecture: USB pairing via <code>usbmuxd</code>, Developer Mode reveal &amp; DVT control via <code>pymobiledevice3</code>, Free/Paid Apple ID signing via <code>xtool</code>, and 24/7 LAN communication with the household RobOS server.</figcaption>
+  </figure>
+
+  <h2>2. Fixing Real-Room Microphone Gain, Stuck VAD &amp; Adding the 775-Command Cheatsheet</h2>
+  <p>Once installed on the iPad Pro, live room testing surfaced two subtle audio pipeline bugs in <code>packages/robos-assistant-ios</code>:</p>
+  <ul>
+    <li><strong>MEMS microphone pre-amp &amp; continuous dictation:</strong> <code>AVAudioSession.Mode.measurement</code> bypassed the iPad's mic pre-amp (idle noise floor at −84.7 dBFS, barely registering speech). Switching to <code>mode: .default</code> with <code>preGain = 1.0</code> and continuous <code>SFSpeechRecognizer</code> dictation (<code>requiresOnDeviceRecognition = false</code> with generation-guarded auto-restart) immediately brought live transcripts online.</li>
+    <li><strong>Eliminating 45-second stuck-open VAD clips:</strong> Ambient room sound kept the old noise floor from adapting, gluing 45 seconds of chatter ahead of <em>"Commander, ..."</em>. Adding a 1.2-second rolling-minimum room noise floor, a 1.15-second live-speech wake-word fast flush, and multi-sentence <code>WakeWordParser</code> / <code>wake-word.js</code> parsing made wake-word triggers crisp even in a noisy living room.</li>
+    <li><strong>Built-in 775-Command Cheatsheet:</strong> We removed hardcoded demo prompt buttons and added a full-screen <code>CommanderCheatsheetPageView</code> (with top-left <strong>X</strong> close button, instant search, and 16 category pills) generated directly from <code>docs/commander-commands.txt</code>.</li>
+  </ul>
+
+  <h2>3. Cutting Grocery List Voice Latency from ~12 Seconds to ~88 ms</h2>
+  <p>With the iPad listening smoothly, adding items to the grocery list still felt sluggish — often taking <strong>12 to 20 seconds</strong> before the item appeared and the assistant spoke confirmation. Measuring the live timestamps on <code>plexbigass (192.168.1.25)</code> pinpointed the exact bottleneck:</p>
+  <ul>
+    <li><strong>Synchronous blocking Google Drive sync on every voice turn:</strong> Unlike the <code>:19225</code> mobile web server, <code>SkillsExecutor</code> called <code>executeTextCommand</code> with blocking <code>autoSync: true</code>. Every single grocery item waited on <strong>12 sequential HTTPS requests</strong> to Google Drive — pre-flight <code>GET</code>s, re-importing unchanged <em>Target</em> and <em>Costco</em> Google Docs from HTML (~2.4 s each), updating <code>shopping-lists.json</code>, and re-uploading static Apps Script files — frequently tripping rclone's shared OAuth rate limit (<code>403 rateLimitExceeded</code>) and exponential backoff retries.</li>
+    <li><strong>Non-blocking coalesced queue + 1-RTT single-Doc fast-path:</strong> We updated <code>packages/shopping-lists/lib/google-drive-sync.js</code> with an <code>onlyListIds</code> fast-path that runs <strong>only 2 parallel <code>PATCH</code> requests</strong> (the mutated store's Google Doc + <code>shopping-lists.json</code>) and self-heals automatically on HTTP <code>404</code>. Voice commands now persist locally in <code>&lt; 5 ms</code>, enqueue Drive syncs via <code>scheduleCoalescedDriveSync</code>, and trigger instant 20 ms <code>fs.watch</code> SSE reloads on <code>:19225</code>.</li>
+  </ul>
+
+  <div class="blog-log"># Live benchmark on plexbigass (192.168.1.25)
+# Before: ~11,800 – 20,000 ms voice turnaround (12 sequential Drive API calls)
+# After:
+#   Voice command write + HTTP turnaround (:19188):   88 ms (~220 ms with Piper TTS)
+#   Visible in :19225 Shopping Lists WebApp / SSE:   < 40 ms
+#   Background Google Doc fast-path (Grocery only): 1,724 ms (2 parallel PATCH calls)</div>
+
+  <h2>4. Always-On Audio Player, Movie Player &amp; eBook Server on the Household Server</h2>
+  <p>Finally, asking <em>"Commander, play In Flames on the Kitchen speaker"</em> returned <code>Audio Player is not running on this headless server</code> because only <code>robos-ereader-server.service</code> (<code>:19236</code>, 1,051 books + Calibre + OPDS 1.2) and <code>robos-media-server.service</code> (<code>:19234</code>, 19,676 indexed items) were running as systemd user services.</p>
+  <p>We added <code>scripts/install-server-media-players.sh</code> to install and enable <code>robos-audio-player.service</code> and <code>robos-movie-player.service</code> alongside <code>robos-ereader-server.service</code> and <code>robos-media-server.service</code> on the server's active X11/VNC session (<code>DISPLAY=:1</code>), keeping all three players and their local control APIs online 24/7 for Google Cast speakers, Roku TVs, and web browsers.</p>
+
+  <div class="blog-log"># Verify Shopping Lists &amp; Voice Skills unit tests (68/68 passing)
+node --test packages/robos-test/tests/shopping-lists/unit.test.js \
+            packages/robos-test/tests/voice-prompt/skills-voice.test.js \
+            packages/robos-test/tests/voice-prompt/unit.test.js
+
+# Verify Swift core tests (7/7 passing)
+cd packages/robos-assistant-ios &amp;&amp; swift test
+
+# Install 24/7 Audio Player, Movie Player &amp; eBook Server services on your RobOS server
+bash scripts/install-server-media-players.sh</div>
+</div>
+<div class="blog-links">
+  <a href="{{ '/apps/robos-ipad/' | relative_url }}">RobOS iPad Studio docs →</a>
+  <span class="blog-commits">Commits:
+    <a href="https://github.com/nddipiazza/robos/commit/8a461941">8a461941</a> ·
+    <a href="https://github.com/ndipiazza/robos/commit/7c4fe6bd">7c4fe6bd</a> ·
+    <a href="https://github.com/ndipiazza/robos/commit/08382fdb">08382fdb</a>
+  </span>
+</div>
