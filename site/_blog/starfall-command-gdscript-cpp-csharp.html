@@ -58,12 +58,22 @@ og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
   <h2 id="watch-the-crossings">What changed on screen</h2>
   <p>Each commander had 200 supply, the in-game cap. I issued the same orders and followed the armies with the same camera in all three runs. Each result shows the average frame rate and the frame time that one frame in twenty reached or exceeded.</p>
   <p><strong>Watch the FPS counter in the upper right.</strong> Then pick a few units and follow them as the camera pans. Look for how steadily they move and whether the ground scrolls smoothly underneath them. The clips are separate recording passes of the same test. The results beside them were measured with recording off.</p>
+  <p>Farther right is better on both bars. Green starts at 60 FPS or a p95 of 16.7 ms or less. Red is below 40 FPS or above 33.3 ms.</p>
 
   <div class="blog-performance-runs">
     <section class="blog-performance-run" aria-labelledby="crossing-gdscript">
       <h3 id="crossing-gdscript">GDScript cross-map test</h3>
       <div class="blog-performance-run-body">
-        <p><strong>36 FPS</strong> average<br>37 ms slow frame (p95)</p>
+        <div class="blog-performance-ratings" role="group" aria-label="Measured performance">
+          <div class="blog-performance-rating">
+            <p>Average FPS <strong>36 FPS</strong></p>
+            <span class="blog-performance-track" style="--result:36" role="img" aria-label="Red zone, below 40 FPS"></span>
+          </div>
+          <div class="blog-performance-rating">
+            <p>p95 frame time <strong>37 ms</strong></p>
+            <span class="blog-performance-track blog-performance-track-p95" style="--result:37" role="img" aria-label="Red zone, above 33.3 milliseconds"></span>
+          </div>
+        </div>
         <figure class="blog-fig blog-performance-video">
           <iframe src="https://www.youtube-nocookie.com/embed/vcntSlRxIa0" title="GDScript benchmark recording in Starfall Command" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
           <figcaption><a href="https://www.youtube.com/watch?v=vcntSlRxIa0">Watch the GDScript run on YouTube</a></figcaption>
@@ -73,7 +83,16 @@ og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
     <section class="blog-performance-run" aria-labelledby="crossing-cpp">
       <h3 id="crossing-cpp">C++ batch cross-map test</h3>
       <div class="blog-performance-run-body">
-        <p><strong>61 FPS</strong> average<br>23 ms slow frame (p95)</p>
+        <div class="blog-performance-ratings" role="group" aria-label="Measured performance">
+          <div class="blog-performance-rating">
+            <p>Average FPS <strong>61 FPS</strong></p>
+            <span class="blog-performance-track" style="--result:61" role="img" aria-label="Green zone, at least 60 FPS"></span>
+          </div>
+          <div class="blog-performance-rating">
+            <p>p95 frame time <strong>23 ms</strong></p>
+            <span class="blog-performance-track blog-performance-track-p95" style="--result:23" role="img" aria-label="Yellow zone, above 16.7 and at most 33.3 milliseconds"></span>
+          </div>
+        </div>
         <figure class="blog-fig blog-performance-video">
           <iframe src="https://www.youtube-nocookie.com/embed/hvzY4W484ts" title="C++ batch benchmark recording in Starfall Command" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
           <figcaption><a href="https://www.youtube.com/watch?v=hvzY4W484ts">Watch the C++ batch run on YouTube</a></figcaption>
@@ -83,7 +102,16 @@ og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
     <section class="blog-performance-run" aria-labelledby="crossing-csharp">
       <h3 id="crossing-csharp">C# batch cross-map test</h3>
       <div class="blog-performance-run-body">
-        <p><strong>48 FPS</strong> average<br>31 ms slow frame (p95)</p>
+        <div class="blog-performance-ratings" role="group" aria-label="Measured performance">
+          <div class="blog-performance-rating">
+            <p>Average FPS <strong>48 FPS</strong></p>
+            <span class="blog-performance-track" style="--result:48" role="img" aria-label="Yellow zone, at least 40 and below 60 FPS"></span>
+          </div>
+          <div class="blog-performance-rating">
+            <p>p95 frame time <strong>31 ms</strong></p>
+            <span class="blog-performance-track blog-performance-track-p95" style="--result:31" role="img" aria-label="Yellow zone, above 16.7 and at most 33.3 milliseconds"></span>
+          </div>
+        </div>
         <figure class="blog-fig blog-performance-video">
           <iframe src="https://www.youtube-nocookie.com/embed/y-8Uvm7m87A" title="C# batch benchmark recording in Starfall Command" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
           <figcaption><a href="https://www.youtube.com/watch?v=y-8Uvm7m87A">Watch the C# batch run on YouTube</a></figcaption>
@@ -96,7 +124,7 @@ og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
 
   <details class="blog-release-notes">
     <summary>How to repeat the run</summary>
-    <p>One rendered run per solver on Windows, with a Ryzen 9 9900X and GeForce RTX 5080, using the same Godot 4.3 .NET executable at 1280 × 720 in Compatibility mode with VSync disabled. The table uses the steady part of the march, from five seconds after the order to just before the first arrivals. The headless run was a separate check for behavior. See the <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/native/README.md#try-the-c-batch">build and run commands</a> and <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">the benchmark itself</a>.</p>
+    <p>One rendered run per solver on Windows, with a Ryzen 9 9900X and GeForce RTX 5080, using the same Godot 4.3 .NET executable at 1280 × 720 in Compatibility mode with VSync disabled. The results use the steady part of the march, from five seconds after the order to just before the first arrivals. The headless run was a separate check for behavior. See the <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/native/README.md#try-the-c-batch">build and run commands</a> and <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">the benchmark itself</a>.</p>
   </details>
 
   <h2>Where that leaves Godot</h2>
