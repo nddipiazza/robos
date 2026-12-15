@@ -1,0 +1,60 @@
+name: Build & publish unsigned iPadOS IPAs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/robos-assistant-ios/**'
+      - 'packages/robos-lib/ipad-engine.js'
+      - 'scripts/ipad/**'
+      - '.github/workflows/ipad-apps.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipad-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Swift core unit tests for RobOS Voice Assistant
+        working-directory: packages/robos-assistant-ios
+        run: swift test
+
+      - name: Install xtool 1.24.0
+        run: |
+          curl -fL "https://github.com/xtool-org/xtool/releases/download/1.24.0/xtool.app.zip" -o /tmp/xtool.app.zip
+          unzip -q /tmp/xtool.app.zip -d /Applications
+          xattr -dr com.apple.quarantine /Applications/xtool.app || true
+          echo "/Applications/xtool.app/Contents/Resources/bin" >> "$GITHUB_PATH"
+          /Applications/xtool.app/Contents/Resources/bin/xtool --version
+
+      - name: Build unsigned iPadOS IPAs (RobOSAssistant, RobOSiPadHub, RobOSSmartHome, RobOSMediaReader)
+        run: node scripts/ipad/build-and-stage-ipas.cjs
+
+      - name: Upload built IPA artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: robos-ipad-unsigned-ipas
+          path: |
+            release/ipad/*.ipa
+            release/ipad/SHA256SUMS.txt
+            release/ipad/build-manifest.json
+          if-no-files-found: error
+
+      - name: Publish unsigned IPAs to ipad-apps-latest release
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ipad/publish-ipas.cjs

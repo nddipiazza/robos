@@ -10,9 +10,9 @@ Cross-compile Swift 6 / SwiftUI RobOS iPadOS applications on Linux with `xtool`,
 ## Input
 
 `$ARGUMENTS` — Action and template/target:
-- `deploy [hub|smart-home|media-reader]` — Generate SwiftPM project, cross-compile, sign with Apple ID, and sideload over USB (`xtool dev run`)
-- `generate [hub|smart-home|media-reader|all]` — Write valid `xtool` Swift 6 project(s) into `~/.local/share/robos/ipad/projects/`
-- `build [hub|smart-home|media-reader]` — Compile `.ipa` artifact into `<projectDir>/xtool/` (`xtool dev build --ipa`)
+- `deploy [voice-assistant|hub|smart-home|media-reader]` — Generate SwiftPM project, cross-compile (or download verified unsigned CI `.ipa` if local `Xcode.xip` Darwin SDK is not installed), sign locally with the user's Apple ID, and sideload over USB
+- `generate [voice-assistant|hub|smart-home|media-reader|all]` — Write valid `xtool` Swift 6 project(s) into `~/.local/share/robos/ipad/projects/`
+- `build [voice-assistant|hub|smart-home|media-reader]` — Compile `.ipa` artifact into `<projectDir>/xtool/` (`xtool dev build --ipa`)
 - `install-ipa <path.ipa>` — Sign and sideload any pre-built `.ipa` onto the connected iPad (`xtool install`)
 - `sidestore` — Ensure `SideStore.ipa` is cached and sideload it for on-device 7-day Wi-Fi auto-refresh
 - `mobileconfig [--out robos-apps.mobileconfig]` — Generate zero-expiry Home Screen WebClips profile (or serve on `:19238`)
@@ -56,7 +56,12 @@ Cross-compile Swift 6 / SwiftUI RobOS iPadOS applications on Linux with `xtool`,
    - **iPadOS Multitasking & Local LAN `Info.plist` Keys**:
      - Include all 4 orientations in both `UISupportedInterfaceOrientations` and `UISupportedInterfaceOrientations~ipad`, plus `UIRequiresFullScreen = false` so iPad Split View and Stage Manager work.
      - Include `NSLocalNetworkUsageDescription` and `NSAppTransportSecurity` (`NSAllowsLocalNetworking = true`, `NSAllowsArbitraryLoads = true`, `NSAllowsArbitraryLoadsInWebContent = true`) so `WKWebView` and `URLSession` can reach `http://192.168.x.x:<port>` on the local network.
-   - **Swift 6 Concurrency Hygiene**: Mark `ObservableObject` view models and `WKNavigationDelegate` callbacks `@MainActor`, and guard iOS-only `UIKit`/`WebKit` imports with `#if canImport(UIKit) && canImport(WebKit)` so `swift package describe` also succeeds cleanly on Linux.
+   - **Swift 6 Concurrency Hygiene**: Use `// swift-tools-version: 5.10` when mixing Objective-C callback APIs (`AVAudioEngine.installTap`, `SFSpeechRecognizer`, `NWConnection`, `AVAudioPlayerDelegate`), split pure cross-platform logic (`Foundation` + POSIX sockets) into a `*Core` target with `XCTest` unit tests runnable on Ubuntu Linux via `swift test`, and guard iOS-only imports with `#if canImport(UIKit)` / `#if os(iOS)`.
+
+3. **Zero-`Xcode.xip` Hybrid Unsigned `.ipa` CI + Local Linux Apple ID Signing**:
+   - Downloading a 12 GB `Xcode.xip` onto a Linux workstation is optional!
+   - `.github/workflows/ipad-apps.yml` runs on `macos-15`, executes `swift test` on `packages/robos-assistant-ios`, compiles unsigned `arm64-apple-ios` `.ipa` packages (`xtool dev build -c release --ipa` — zero Apple credentials in CI!) via `scripts/ipad/build-and-stage-ipas.cjs`, and publishes `RobOSAssistant.ipa`, `RobOSiPadHub.ipa`, `RobOSSmartHome.ipa`, and `RobOSMediaReader.ipa` to the `ipad-apps-latest` GitHub Release (`scripts/ipad/publish-ipas.cjs`).
+   - When `robos-ipad deploy <template>` runs on Linux and `Darwin iOS SDK` is not installed locally, `packages/robos-lib/ipad-engine.js` automatically downloads the unsigned `.ipa` into `~/.local/share/robos/ipad/cache/` and invokes `xtool install <cached.ipa> -u <UDID>`, which signs the Mach-O binary **locally on Linux** using the user's own `xtool auth` Apple ID and installs it straight onto the USB-connected iPad!
 
 ## Procedure
 

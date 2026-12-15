@@ -31,6 +31,7 @@ const FREE_APPLE_ID_EXPIRY_DAYS = 7;
 const PAID_APPLE_ID_EXPIRY_DAYS = 365;
 const SIDESTORE_BUNDLE_ID = 'com.SideStore.SideStore';
 const SIDESTORE_RELEASE_URL = 'https://github.com/SideStore/SideStore/releases/download/0.6.4/SideStore.ipa';
+const PREBUILT_IPA_RELEASE_BASE = process.env.ROBOS_IPAD_PREBUILT_BASE || 'https://github.com/nddipiazza/robos/releases/download/ipad-apps-latest';
 
 const IPAD_MODEL_NAMES = {
   'iPad8,1': 'iPad Pro 11-inch (1st Gen)',
@@ -124,6 +125,24 @@ const ROBOS_WEB_EXPERIENCES = [
 ];
 
 const IPAD_APP_TEMPLATES = [
+  {
+    id: 'voice-assistant',
+    packageName: 'RobOSAssistant',
+    moduleName: 'RobOSAssistant',
+    displayName: 'RobOS Voice',
+    bundleId: 'com.robos.ipad.assistant',
+    sourcePackageDir: 'robos-assistant-ios',
+    recommendedForFreeAppleId: true,
+    slotCost: 1,
+    accentRgb: [34, 197, 94],
+    summary: 'Exact iPadOS native Swift 6 / SwiftUI port of RobOS Assistant for Android: 24/7 microphone surveillance (.wav + offline on-device Apple Neural STT), live 16-bar dBFS waveform, OLED Blackout wall-mount mode, embedded LAN HTTP/WAV/SSE console (:8090), and RobOS Voice Server (:19188) Whisper + "Commander" voice action & WeSpeaker voiceprint gate.',
+    capabilities: [
+      '4 tabs matching Android 1-for-1: Listen, Recordings, Assistant, Server + OLED Blackout mode',
+      '24/7 background audio session + circular 400ms pre-roll VAD segmenter + offline on-device STT',
+      'Auto-discovers RobOS Voice Server (:19188) on Wi-Fi for Whisper + "Commander" actions & Kokoro TTS replies',
+      'Built-in LAN surveillance web console, /audio.wav live 16 kHz stream & /api/stream SSE on :8090',
+    ],
+  },
   {
     id: 'hub',
     packageName: 'RobOSiPadHub',
@@ -1577,17 +1596,94 @@ function createIpadEngine(options = {}) {
     const state = loadState();
     const hostIp = String(opts.hostIp || state.hostIp || detectLanIp()).trim();
     const bundlePrefix = String(opts.bundlePrefix || state.bundlePrefix || 'com.robos.ipad').trim().replace(/\.+$/, '');
-    const suffix = tpl.id === 'hub' ? 'hub' : tpl.id === 'smart-home' ? 'smarthome' : 'media';
+    const suffix = tpl.id === 'voice-assistant'
+      ? 'assistant'
+      : tpl.id === 'hub'
+        ? 'hub'
+        : tpl.id === 'smart-home'
+          ? 'smarthome'
+          : 'media';
     const bundleId = opts.bundleId || `${bundlePrefix}.${suffix}`;
 
     const projectDir = opts.outDir || path.join(projectsDir, tpl.packageName);
     const sourcesDir = path.join(projectDir, 'Sources', tpl.moduleName);
     const resourcesDir = path.join(projectDir, 'Resources');
 
+    if (tpl.sourcePackageDir) {
+      const repoSrcDir = path.resolve(__dirname, '..', tpl.sourcePackageDir);
+      if (fs.existsSync(path.join(repoSrcDir, 'Package.swift'))) {
+        fs.mkdirSync(projectDir, { recursive: true });
+        for (const rel of ['Package.swift', 'Info.plist', '.gitignore']) {
+          const srcFile = path.join(repoSrcDir, rel);
+          if (fs.existsSync(srcFile)) {
+            fs.copyFileSync(srcFile, path.join(projectDir, rel));
+          }
+        }
+        fs.writeFileSync(
+          path.join(projectDir, 'xtool.yml'),
+          `version: 1\nproduct: ${tpl.moduleName}\nbundleID: ${bundleId}\ninfoPath: Info.plist\niconPath: Resources/AppIcon.png\n`,
+          'utf8'
+        );
+        fs.mkdirSync(resourcesDir, { recursive: true });
+        fs.writeFileSync(path.join(resourcesDir, 'AppIcon.png'), buildIpadAppIconPng(iconSize, tpl.accentRgb));
+
+        const copyTree = (srcRoot, dstRoot) => {
+          if (!fs.existsSync(srcRoot)) return;
+          fs.mkdirSync(dstRoot, { recursive: true });
+          for (const entry of fs.readdirSync(srcRoot, { withFileTypes: true })) {
+            const s = path.join(srcRoot, entry.name);
+            const d = path.join(dstRoot, entry.name);
+            if (entry.isDirectory()) {
+              copyTree(s, d);
+            } else {
+              let content = fs.readFileSync(s);
+              if (entry.name === 'RobOSAssistantApp.swift') {
+                const patched = content.toString('utf8').replace(
+                  'AssistantCoordinator()',
+                  `AssistantCoordinator(defaultHostIp: "${hostIp}")`
+                );
+                content = Buffer.from(patched, 'utf8');
+              }
+              fs.writeFileSync(d, content);
+            }
+          }
+        };
+        copyTree(path.join(repoSrcDir, 'Sources'), path.join(projectDir, 'Sources'));
+        copyTree(path.join(repoSrcDir, 'Tests'), path.join(projectDir, 'Tests'));
+
+        const sideloadSh = `#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+SWIFTLY_ENV="\${SWIFTLY_HOME_DIR:-\$HOME/.local/share/swiftly}/env.sh"
+[[ -f "\$SWIFTLY_ENV" ]] && . "\$SWIFTLY_ENV"
+export PATH="\$HOME/.local/share/swiftly/bin:/usr/local/bin:\$PATH"
+if [[ "\${1:-deploy}" == "build" ]]; then
+  xtool dev build -c release --ipa
+else
+  xtool dev run \${ROBOS_IPAD_UDID:+-u "\$ROBOS_IPAD_UDID"}
+fi
+`;
+        const scriptPath = path.join(projectDir, 'sideload-ipad.sh');
+        fs.writeFileSync(scriptPath, sideloadSh, 'utf8');
+        fs.chmodSync(scriptPath, 0o755);
+
+        return {
+          ok: true,
+          templateId: tpl.id,
+          packageName: tpl.packageName,
+          displayName: tpl.displayName,
+          bundleId,
+          hostIp,
+          projectDir,
+          files: ['Package.swift', 'xtool.yml', 'Info.plist', 'Resources/AppIcon.png', 'Sources/RobOSAssistantCore/*', 'Sources/RobOSAssistant/*', 'sideload-ipad.sh'],
+        };
+      }
+    }
+
     fs.mkdirSync(sourcesDir, { recursive: true });
     fs.mkdirSync(resourcesDir, { recursive: true });
 
-    const packageSwift = `// swift-tools-version: 6.0
+    const packageSwift = `// swift-tools-version: 5.10
 
 import PackageDescription
 
@@ -1808,9 +1904,27 @@ esac
 
     const args = ['dev', 'run'];
     if (targetDevice.udid) args.push('-u', targetDevice.udid);
-    const res = execRunner('xtool', args, { cwd: gen.projectDir, timeout: 300000 });
-    const output = `${res.stdout}\n${res.stderr}`.trim();
-    const ok = res.status === 0;
+    let res = execRunner('xtool', args, { cwd: gen.projectDir, timeout: 300000 });
+    let output = `${res.stdout}\n${res.stderr}`.trim();
+    let ok = res.status === 0;
+
+    // Fallback when local Darwin iOS SDK (Xcode.xip) is not installed on Linux:
+    // fetch the unsigned prebuilt .ipa from GitHub Releases (ipad-apps-latest) and
+    // sign + install it locally on Linux using the user's own `xtool auth` Apple ID!
+    if (!ok && opts.allowPrebuiltFallback !== false && /sdk|darwin|Xcode\.xip/i.test(output)) {
+      fs.mkdirSync(cacheDir, { recursive: true });
+      const cachedIpa = path.join(cacheDir, `${gen.packageName}.ipa`);
+      const prebuiltUrl = `${PREBUILT_IPA_RELEASE_BASE}/${gen.packageName}.ipa`;
+      const dlRes = execRunner('curl', ['-fL', '-sS', prebuiltUrl, '-o', cachedIpa], { timeout: 120000 });
+      if (dlRes.status === 0 && fs.existsSync(cachedIpa) && fs.statSync(cachedIpa).size > 1024) {
+        const instArgs = ['install', cachedIpa];
+        if (targetDevice.udid) instArgs.push('-u', targetDevice.udid);
+        const instRes = execRunner('xtool', instArgs, { timeout: 240000 });
+        res = instRes;
+        output = `[Fetched prebuilt unsigned ${gen.packageName}.ipa -> signing locally with xtool]\n${instRes.stdout}\n${instRes.stderr}`.trim();
+        ok = instRes.status === 0;
+      }
+    }
 
     let lease = null;
     if (ok) {

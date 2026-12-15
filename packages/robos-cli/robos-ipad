@@ -22,6 +22,14 @@
 const path = require('node:path');
 const { createIpadEngine, IPAD_APP_TEMPLATES } = require('../robos-lib/ipad-engine');
 
+function normalizeTemplateId(raw) {
+  const s = String(raw || 'hub').toLowerCase();
+  if (s === 'assistant' || s === 'voice' || s === 'robos-assistant' || s === 'robos-assistant-ios') {
+    return 'voice-assistant';
+  }
+  return s;
+}
+
 function getFlag(args, name) {
   const idx = args.indexOf(name);
   return idx >= 0 && args[idx + 1] ? args[idx + 1] : '';
@@ -149,7 +157,7 @@ async function main() {
   }
 
   if (cmd === 'generate' || cmd === 'gen') {
-    const target = (args[1] && !args[1].startsWith('--') ? args[1] : 'hub').toLowerCase();
+    const target = normalizeTemplateId(args[1] && !args[1].startsWith('--') ? args[1] : 'hub');
     const ids = target === 'all' ? IPAD_APP_TEMPLATES.map((t) => t.id) : [target];
     for (const id of ids) {
       const res = engine.generateXtoolProject(id, {
@@ -163,7 +171,7 @@ async function main() {
   }
 
   if (cmd === 'build') {
-    const target = (args[1] && !args[1].startsWith('--') ? args[1] : 'hub').toLowerCase();
+    const target = normalizeTemplateId(args[1] && !args[1].startsWith('--') ? args[1] : 'hub');
     const res = engine.buildIpa(target, hostIp ? { hostIp } : {});
     if (res.output) console.log(res.output);
     if (!res.ok) {
@@ -175,7 +183,7 @@ async function main() {
   }
 
   if (cmd === 'deploy' || cmd === 'run') {
-    const target = (args[1] && !args[1].startsWith('--') ? args[1] : 'hub').toLowerCase();
+    const target = normalizeTemplateId(args[1] && !args[1].startsWith('--') ? args[1] : 'hub');
     const res = engine.deployToIpad(target, { udid, ...(hostIp ? { hostIp } : {}) });
     if (res.output) console.log(res.output);
     if (!res.ok) {

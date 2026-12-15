@@ -184,9 +184,39 @@ describe('robos-lib/ipad-engine', () => {
       assert.equal(engine.deployToIpad('hub').ok, true);
 
       // Deploying a 4th distinct bundleId under Free Apple ID is blocked with a clear message
-      const fourth = engine.deployToIpad('hub', { bundleId: 'com.robos.ipad.extra4' });
+      const fourth = engine.deployToIpad('voice-assistant');
       assert.equal(fourth.ok, false);
       assert.match(fourth.error, /3-app sideload limit reached/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('falls back to downloading prebuilt unsigned IPA and signing locally via xtool install when Darwin SDK is not installed', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'robos-ipad-fallback-'));
+    try {
+      const mockExec = createMockExec({
+        'xtool dev run -u 00008027-000639A921E3002E': { status: 1, stdout: '', stderr: 'Error: Darwin SDK is not installed (Xcode.xip required)\n' },
+        curl: (_cmd, args) => {
+          const outIdx = args.indexOf('-o');
+          if (outIdx >= 0 && args[outIdx + 1]) {
+            fs.writeFileSync(args[outIdx + 1], Buffer.alloc(4096, 0x50));
+          }
+          return { status: 0, stdout: '', stderr: '' };
+        },
+      });
+      const engine = createIpadEngine({
+        configDir: path.join(tmp, 'config'),
+        dataDir: path.join(tmp, 'data'),
+        hostIp: '192.168.1.34',
+        iconSize: 64,
+        execRunner: mockExec,
+      });
+
+      const deployed = engine.deployToIpad('voice-assistant');
+      assert.equal(deployed.ok, true);
+      assert.equal(deployed.bundleId, 'com.robos.ipad.assistant');
+      assert.match(deployed.output, /Fetched prebuilt unsigned RobOSAssistant\.ipa/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

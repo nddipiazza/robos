@@ -416,5 +416,10 @@ packages:
     type: "robos:DesktopApp"
     repository: "packages/robos-ipad"
     technology: "Electron 28 / Swift 6 & SwiftUI / xtool 1.24 / usbmuxd & libimobiledevice / SideStore & Apple Configuration Profile WebClips (:19238)"
+  - id: "urn:robos:mobile-app:robos-assistant-ios"
+    title: "RobOS Assistant for iPad"
+    type: "robos:MobileApp"
+    repository: "packages/robos-assistant-ios"
+    technology: "Swift 6 / SwiftUI / AVAudioEngine / SFSpeechRecognizer On-Device STT / Network.NWListener (:8090) / iOS Keychain / xtool"
 
 

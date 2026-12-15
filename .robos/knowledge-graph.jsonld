@@ -14747,6 +14747,22 @@
       "robos:technology": "Kotlin / Jetpack Compose / Android AudioRecord / Vosk Offline STT / WAV & SSE / RobOS Voice Server Bridge"
     },
     {
+      "@id": "urn:robos:mobile-app:robos-assistant-ios",
+      "@type": [
+        "oslc_am:Resource",
+        "robos:MobileApp",
+        "schema:MobileApplication"
+      ],
+      "dcterms:description": "Always-on iPadOS 17+ 24/7 audio surveillance recorder and RobOS Voice room assistant matching RobOS Assistant for Android: background AVAudioEngine 16 kHz mono WAV capture with circular pre-roll VAD, offline on-device Apple Neural STT, embedded LAN web console and /audio.wav stream (:8090) with iOS Keychain auth, OLED Blackout wall-mount mode, and a strict RobOS Voice Server (:19188) action gate for Whisper transcription, authorized voiceprint 'Commander' skill execution, and neural TTS replies.",
+      "dcterms:title": "RobOS Assistant for iPad",
+      "robos:namespace": "robos.applications",
+      "robos:package": "applications",
+      "robos:platform": "iOS / iPadOS",
+      "robos:repository": "packages/robos-assistant-ios",
+      "robos:schemaOrgType": "https://schema.org/MobileApplication",
+      "robos:technology": "Swift 6 / SwiftUI / AVAudioEngine / SFSpeechRecognizer On-Device STT / Network.NWListener (:8090) / iOS Keychain / xtool"
+    },
+    {
       "@id": "urn:robos:organization:acme-global",
       "@type": [
         "oslc:Organization",
@@ -40390,6 +40406,22 @@
       "robos:repository": "packages/robos-assistant-android",
       "robos:schemaOrgType": "https://schema.org/MobileApplication",
       "robos:technology": "Kotlin / Jetpack Compose / Android AudioRecord / Vosk Offline STT / WAV & SSE / RobOS Voice Server Bridge"
+    },
+    {
+      "@id": "urn:robos:mobile-app:robos-assistant-ios",
+      "@type": [
+        "oslc_am:Resource",
+        "robos:MobileApp",
+        "schema:MobileApplication"
+      ],
+      "dcterms:description": "Always-on iPadOS 17+ 24/7 audio surveillance recorder and RobOS Voice room assistant matching RobOS Assistant for Android: background AVAudioEngine 16 kHz mono WAV capture with circular pre-roll VAD, offline on-device Apple Neural STT, embedded LAN web console and /audio.wav stream (:8090) with iOS Keychain auth, OLED Blackout wall-mount mode, and a strict RobOS Voice Server (:19188) action gate for Whisper transcription, authorized voiceprint 'Commander' skill execution, and neural TTS replies.",
+      "dcterms:title": "RobOS Assistant for iPad",
+      "robos:namespace": "robos.applications",
+      "robos:package": "applications",
+      "robos:platform": "iOS / iPadOS",
+      "robos:repository": "packages/robos-assistant-ios",
+      "robos:schemaOrgType": "https://schema.org/MobileApplication",
+      "robos:technology": "Swift 6 / SwiftUI / AVAudioEngine / SFSpeechRecognizer On-Device STT / Network.NWListener (:8090) / iOS Keychain / xtool"
     },
     {
       "@id": "urn:robos:organization:acme-global",
