@@ -27,12 +27,14 @@
 
 Launch with `godot4 --path games/fantasy-light-warriors`, pick **NEW GAME**, and confirm your four Light Warriors.
 
-| Key | Action |
-|-----|--------|
-| Arrow keys | Walk / move cursor |
-| `Z`, `Enter`, `Space` | Confirm, talk, open chests, enter shops |
-| `X` | Cancel / back |
-| `C` | Field menu: TALK, SEARCH, STATUS, ITEM, MAGIC |
+| Key | Controller | Action |
+|-----|------------|--------|
+| Arrow keys | D-pad or left stick (hold to keep walking) | Walk / move cursor |
+| `Z`, `Enter`, `Space` | A / Cross | Confirm, talk, open chests, enter shops |
+| `X` | B / Circle | Cancel / back |
+| `C` | Start or Y / Triangle | Field menu: TALK, SEARCH, STATUS, ITEM, MAGIC |
+
+**Controllers are plug and play.** Any pad in Godot's built-in SDL controller database (Xbox, PlayStation DualShock/DualSense, Switch Pro, 8BitDo, Logitech, most generic USB pads) works the moment it is plugged in, even mid-game; a notice at the top of the screen names it. Buttons go by position, so on a Nintendo layout "A" is the right face button. `scripts/GamepadSupport.gd` turns the left stick into a 4-way D-pad and repeats held directions; check it headless with `godot4 --headless --path games/fantasy-light-warriors --script res://tests/test_gamepad.gd`.
 
 - **Battles**: random encounters on the overworld and in the Temple of Fiends. Each living warrior picks FIGHT, MAGIC, ITEM or RUN, then the round plays out in agility order. Victory splits EXP and gold across the living party; warriors level up with their class's stat growth. Bosses (Garland) cannot be fled.
 - **Shops** (Coneria): weapon, armor, white magic, black magic and item shops use **Buy → item → who** (equipment is equipped on the chosen warrior and the old piece goes to the pack; spells are learned by eligible classes). **Sell** returns half price. The **Inn** (30G) fully restores the party and **saves the game**; the **Clinic** revives fallen warriors.

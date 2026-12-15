@@ -16,6 +16,7 @@ NES strategy-guide archive.
 ## 📖 Table of contents
 
 - [Quick start](#quick-start)
+- [Controls & controllers](#-controls--controllers)
 - [Rapid Mode](#-rapid-mode-less-grinding)
 - [Mutators](#-mutators)
 - [Development & Environment Setup](#-development--environment-setup)
@@ -86,6 +87,19 @@ Regenerate them after changing anything under `schemas/v1/`:
 
 This requires Node.js 20 or newer and runs the pinned
 [`json-schema-to-gdscript` v0.1.0 release artifact](https://github.com/nddipiazza/json-schema-to-gdscript/releases/tag/v0.1.0).
+
+---
+
+## 🎮 Controls & controllers
+
+| Key | Controller | Action |
+|-----|------------|--------|
+| Arrow keys | D-pad or left stick | Walk / move cursor |
+| `Z`, `Enter`, `Space` | A / Cross | Confirm, advance text |
+| `X` | B / Circle | Cancel / back |
+| `B` | Start or Y / Triangle | Command menu (TALK, STATUS, ITEM, …) |
+
+**Controllers are plug and play.** Any pad in Godot's built-in SDL controller database (Xbox, PlayStation DualShock/DualSense, Switch Pro, 8BitDo, Logitech, most generic USB pads) works the moment it is plugged in, even mid-game; a notice at the top of the screen names it. Buttons go by position, so on a Nintendo layout "A" is the right face button. `src/systems/GamepadSupport.gd` turns the left stick into a 4-way D-pad; check it headless with `godot4 --headless --path games/quest-warrior-dragon --script res://tests/test_gamepad.gd`.
 
 ---
 
