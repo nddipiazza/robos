@@ -2724,9 +2724,7 @@ func _draw_tooltip(mutator_badges: Array[Dictionary]) -> void:
 			_text(Vector2(x + 22, y), str(cost["supply"]), 17, C_TEXT)
 			x += 22.0 + _text_w(str(cost["supply"]), 17) + 18.0
 		if float(cost["time"]) > 0.0:
-			var scale := SimEngine.research_time_scale(main.local_player) if adef.has("upgrade") else 1.0
-			var secs: float = float(cost["time"]) * scale
-			_text_r(r.end.x - 14, y, "%.0f s" % secs, 16, C_MUTED)
+			_text_r(r.end.x - 14, y, "%.0f s" % float(cost["time"]), 16, C_MUTED)
 		y += 8.0
 	if stats != "":
 		y += 22.0

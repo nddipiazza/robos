@@ -62,6 +62,7 @@ func _run() -> void:
 	battle.queue_free()
 	await process_frame
 	coop.leave()
+	_test_brood_carapace_times(sim, coop)
 	print("Co-op Field Armory: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
 
@@ -233,6 +234,9 @@ func _test_vehicle_armory_upgrades(sim: Node, battle: Node, base: Vector2) -> vo
 					and sim.unit_upgrade_level(infantry, "weapons") == 3 and sim.unit_upgrade_level(allied_vehicle, "weapons") == 0,
 					"Vehicle Weapons upgrades owned Workshop and Airframe Hangar units in all modes")
 			if upgrade == "vehicle_plating":
+				var expected := 160.0 + 30.0 * (level - 1)
+				_check(is_equal_approx(job.total_time, expected) and is_equal_approx(button.cost.time, expected),
+					"Co-op vehicle plating level %d uses the full duration in the queue and command card" % level)
 				_check(sim.unit_upgrade_level(vehicle, "armor") == level and sim.unit_upgrade_level(aircraft, "armor") == level
 					and sim.unit_upgrade_level(infantry, "armor") == 3 and sim.unit_upgrade_level(allied_vehicle, "armor") == 0,
 					"Shared plating improves owned vehicles and aircraft independently from infantry armor")
@@ -275,6 +279,10 @@ func _test_higher_upgrade_requirements(sim: Node, battle: Node, field_armory: Di
 			battle._trigger_card_button(button)
 			var job: Dictionary = field_armory.production_queue.back() if not field_armory.production_queue.is_empty() else {}
 			if job.get("upgrade") == upgrade and job.get("level") == level:
+				if upgrade == "infantry_armor":
+					var expected := 160.0 + 30.0 * (level - 1)
+					_check(is_equal_approx(job.total_time, expected) and is_equal_approx(button.cost.time, expected),
+						"Co-op infantry armor level %d uses the full duration in the queue and command card" % level)
 				job.progress = float(job.total_time)
 			else:
 				_check(false, "The Field Armory did not queue %s %d" % [upgrade, level])
@@ -289,6 +297,34 @@ func _test_higher_upgrade_requirements(sim: Node, battle: Node, field_armory: Di
 				_check(button.is_empty(), "%s disappears after the final level" % upgrade)
 			else:
 				_check(not button.is_empty() and button.cost.level == level + 1, "%s still offers the next level" % upgrade)
+
+func _test_brood_carapace_times(sim: Node, coop: Node) -> void:
+	var commanders := {
+		"1": {"commander_id": "matriarch_vaelis", "mastery": [[0, 0], [0, 0], [20, 0]]},
+		"2": {"commander_id": "hierarch_neral"},
+	}
+	if not coop.start_match("brutal", 0, 501, false, commanders):
+		_check(false, "Could not start the Brutal carapace research fixture")
+		return
+	sim.paused = true
+	sim.players[1].crystal = 3000
+	sim.players[1].aether = 3000
+	var nursery: Dictionary = sim.spawn_unit("spore_nursery", 1, Vector2(45, 45))
+	sim.spawn_unit("blight_spire", 1, Vector2(51, 45))
+	for level in range(1, 4):
+		var expected := 160.0 + 30.0 * (level - 1)
+		var base: Dictionary = sim.research_offer(1, "brood_carapace")
+		_check(is_equal_approx(base.get("time", 0.0), expected), "Brutal carapace level %d uses the co-op baseline" % level)
+		if not sim.issue_command([nursery.tag], "research_brood_carapace").ok:
+			_check(false, "Vaelis can queue carapace level %d" % level)
+			break
+		var job: Dictionary = nursery.production_queue.front()
+		_check(is_equal_approx(job.total_time, expected * 0.6),
+			"Vaelis's mastery reduces the corrected carapace level %d time" % level)
+		job.progress = job.total_time
+		sim.step_ticks(1)
+	coop.leave()
+
 
 func _open_hangar_module_with_hotkey(battle: Node) -> void:
 	var temporary_menu: bool = battle.match_menu == null

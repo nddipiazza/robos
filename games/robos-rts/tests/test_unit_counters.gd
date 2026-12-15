@@ -130,8 +130,8 @@ func _test_upgrade_tiers() -> void:
 			var cost := Vector2i.ZERO
 			var stock := Vector2i(player.crystal, player.aether)
 			for upgrade in ["weapons", "armor"]:
-				var offer: Dictionary = sim.research_offer(1, upgrade)
-				duration += float(offer.time) * sim.research_time_scale(1)
+				var offer: Dictionary = sim.research_purchase_offer(1, upgrade)
+				duration += ceili(float(offer.time) / sim.TICK_DT) * sim.TICK_DT
 				cost += Vector2i(offer.crystal, offer.aether)
 				_check(sim.issue_command([workshop.tag], "research_" + upgrade).ok, "Pay for level %d %s" % [level, upgrade])
 			_check(Vector2i(player.crystal, player.aether) == stock - cost, "Weapon and armor tiers charge their listed costs")

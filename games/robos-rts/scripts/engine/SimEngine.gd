@@ -191,6 +191,7 @@ var replay_construction_roof_landings := false
 var replay_requires_hub_operations := false
 var replay_requires_armory_for_upgrades := false
 var replay_effective_vale_armory_upgrades := false
+var replay_reference_armor_times := false
 var replay_timed_howitzer_switching := false
 var replay_staggered_coop_targeting := false
 var replay_shared_march_routes := false
@@ -12032,6 +12033,8 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 			return {}
 		var price: int = LadderRules.MERIDIAN_GROUP_RESEARCH[upgrade][level] if ladder_rules else 100 + level * 75
 		var seconds: float = LadderRules.MERIDIAN_GROUP_TIMES[level] if ladder_rules else 40.0 + level * 15.0
+		if not ladder_rules and upgrade in ["infantry_armor", "vehicle_plating"]:
+			seconds = _armor_tier_time(level, seconds)
 		return {"level": level + 1, "crystal": price, "aether": price, "supply": 0,
 			"time": seconds, "requires": ["vehicle_armory"] if level > 0 and upgrade.begins_with("infantry_") else []}
 	if LadderRules.MERIDIAN_SUPPORT_RESEARCH.has(upgrade):
@@ -12042,7 +12045,8 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 		if upgrades.get(upgrade, 0) or not CoopCommanders.has_commander(self, owner_id, "marshal_vale"):
 			return {}
 		var research: Dictionary = CoopCommanders.VALE_INFANTRY_RESEARCH[upgrade]
-		return {"level": 1, "crystal": research.cost, "aether": research.cost, "supply": 0, "time": research.time, "requires": []}
+		var seconds: float = 45.0 if upgrade == "torch_suit" and not _uses_reference_armor_times() else research.time
+		return {"level": 1, "crystal": research.cost, "aether": research.cost, "supply": 0, "time": seconds, "requires": []}
 	if upgrade in ["weapons", "armor"] and (ladder_rules or CoopCommanders.uses_vale_research_tracks(self, owner_id)):
 		return {}
 	var factory_research: Dictionary = LadderRules.FACTORY_RESEARCH.get(upgrade, {})
@@ -12129,8 +12133,13 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 			"time": LadderRules.BROOD_GROUND_UPGRADE_TIMES[level], "requires": LadderRules.BROOD_GROUND_UPGRADE_TECH[level]}
 	if upgrade in ["brood_melee", "brood_carapace"]:
 		var level := int(upgrades.get(upgrade, 0))
-		return {} if level >= MAX_UPGRADE_LEVEL else {"level": level + 1, "crystal": 100 + level * 50,
-			"aether": 100 + level * 50, "supply": 0, "time": 40.0 + level * 15.0,
+		if level >= MAX_UPGRADE_LEVEL:
+			return {}
+		var seconds := 40.0 + level * 15.0
+		if upgrade == "brood_carapace":
+			seconds = _armor_tier_time(level, seconds)
+		return {"level": level + 1, "crystal": 100 + level * 50,
+			"aether": 100 + level * 50, "supply": 0, "time": seconds,
 			"requires": ["blight_spire"] if level > 0 else []}
 	if not upgrades.has(upgrade):
 		return {}
@@ -12142,8 +12151,33 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 	if completed > 0 and upgrade in ["weapons", "armor"] and (not replay_playing or replay_requires_armory_for_upgrades) \
 			and CoopCommanders.has_commander(self, owner_id, "marshal_vale"):
 		requires.append("vehicle_armory")
+	var seconds := 40.0 + completed * 15.0
+	if campaign_research:
+		seconds = Campaign.INFANTRY_RESEARCH_SECONDS + completed * 30.0
+	elif upgrade == "armor":
+		seconds = _armor_tier_time(completed, seconds)
 	return {"level": completed + 1, "crystal": 100 + completed * 75, "aether": 100 + completed * 75,
-		"supply": 0, "time": Campaign.INFANTRY_RESEARCH_SECONDS + completed * 30.0 if campaign_research else 40.0 + completed * 15.0, "requires": requires}
+		"supply": 0, "time": seconds, "requires": requires}
+
+func _uses_reference_armor_times() -> bool:
+	return not replay_playing or replay_reference_armor_times
+
+func _armor_tier_time(level: int, legacy_time: float) -> float:
+	if not _uses_reference_armor_times():
+		return legacy_time
+	# Co-op uses the original 160/190/220 progression. The ladder clock uses
+	# Faster-speed durations, including for non-ladder skirmish and sandboxes.
+	return Campaign.INFANTRY_RESEARCH_SECONDS + level * 30.0 if is_coop() else LadderRules.MERIDIAN_GROUP_TIMES[level]
+
+func research_purchase_offer(owner_id: int, upgrade: String) -> Dictionary:
+	var base := research_offer(owner_id, upgrade)
+	if base.is_empty():
+		return {}
+	var duration: float = float(base.time) * research_time_scale(owner_id, upgrade)
+	var adjusted := CoopCommanders.adjust_research_cost_and_time(self, owner_id, base.crystal, base.aether, duration)
+	var offer := base.duplicate()
+	offer.merge(adjusted, true)
+	return offer
 
 func research_block_reason(owner_id: int, upgrade: String) -> String:
 	if research_offer(owner_id, upgrade).is_empty():
@@ -12218,11 +12252,10 @@ func _enqueue_research(selected: Dictionary, upgrade: String) -> bool:
 		structure = production_attachment(selected)
 	if not research_block_reason(structure.owner, upgrade).is_empty():
 		return false
-	var offer := research_offer(structure.owner, upgrade)
-	var adj_res := CoopCommanders.adjust_research_cost_and_time(self, structure.owner, int(offer.crystal), int(offer.aether), float(offer.time) * research_time_scale(structure.owner))
-	var r_crystal := int(adj_res["crystal"])
-	var r_aether := int(adj_res["aether"])
-	var r_time := float(adj_res["time"])
+	var offer := research_purchase_offer(structure.owner, upgrade)
+	var r_crystal := int(offer.crystal)
+	var r_aether := int(offer.aether)
+	var r_time := float(offer.time)
 	var player: Dictionary = players[structure.owner]
 	if player.crystal < r_crystal or player.aether < r_aether:
 		return false
@@ -12305,7 +12338,9 @@ func construction_time(unit_type: String, owner_id: int = 0) -> float:
 		return Campaign.CONSTRUCTION_TIMES[unit_type]
 	return float(RTSData.get_unit_def(unit_type).get("build_time", 20.0))
 
-func research_time_scale(owner_id: int) -> float:
+func research_time_scale(owner_id: int, upgrade: String = "") -> float:
+	if _uses_reference_armor_times() and upgrade in ["armor", "brood_carapace"]:
+		return 1.0
 	return 1.0 if ladder_rules or not match_state.is_empty() or (campaign != null and owner_id == 1) else 0.25
 
 func _recompute_supplies() -> void:

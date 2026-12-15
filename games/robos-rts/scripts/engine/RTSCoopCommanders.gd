@@ -57,7 +57,7 @@ const VALE_INFANTRY_RESEARCH := {
 	"breacher_shells": {"unit_type": "breacher", "cost": 100, "time": 60.0},
 	"breacher_foam": {"unit_type": "breacher", "cost": 75, "time": 45.0},
 	"torch_nozzles": {"unit_type": "torchguard", "cost": 100, "time": 60.0},
-	"torch_suit": {"unit_type": "torchguard", "cost": 75, "time": 45.0},
+	"torch_suit": {"unit_type": "torchguard", "cost": 75, "time": 60.0},
 }
 const HARRIER_APPROACH := Vector2(0.8, 0.6)
 const HARRIER_APPROACH_DISTANCE := 27.0

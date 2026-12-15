@@ -21,7 +21,9 @@ Feature: Meridian Guard researches lasting combat upgrades
     Then Meridian Guard has weapons level 1 and armor level 0
     And player 1 has 400 crystal, 250 aether and 1 supply used
     When the commander presses "G"
-    And the simulation advances 640 ticks
+    And the simulation advances 7314 ticks
+    Then Meridian Guard has weapons level 1 and armor level 0
+    When the simulation advances 1 ticks
     Then Meridian Guard has weapons level 1 and armor level 1
     And player 1 has 300 crystal, 150 aether and 1 supply used
 
@@ -43,6 +45,9 @@ Feature: Meridian Guard researches lasting combat upgrades
     When the simulation advances 640 ticks
     Then Meridian Guard has weapons level 1 and armor level 0
     And "armory" has 1 units in production
-    When the simulation advances 640 ticks
+    When the simulation advances 7250 ticks
+    Then Meridian Guard has weapons level 1 and armor level 0
+    And "armory" has 1 units in production
+    When the simulation advances 1 ticks
     Then Meridian Guard has weapons level 1 and armor level 1
     And "armory" has 0 units in production

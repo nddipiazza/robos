@@ -1962,7 +1962,7 @@ func ability_cost(adef: Dictionary) -> Dictionary:
 		return {"crystal": definition.crystal_cost, "aether": definition.aether_cost,
 			"time": definition.build_time, "supply": SimEngine.brood_morph_supply(adef.unit_morph), "requires": definition.requires}
 	if adef.has("upgrade"):
-		return SimEngine.research_offer(local_player, adef.upgrade)
+		return SimEngine.research_purchase_offer(local_player, adef.upgrade)
 	var def_id := str(adef.get("unit", adef.get("transit_unit", adef.get("structure", adef.get("structure_evolution", "")))))
 	if def_id == "":
 		return {}
