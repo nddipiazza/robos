@@ -6,6 +6,7 @@ var squads: Array[Array] = [[], []]
 var movers: Array[Dictionary] = []
 var staged: Array[Vector2] = []
 var capture_dir := ""
+const Wire = preload("res://scripts/network/RTSWire.gd")
 const LANES := [384.0, 420.0]
 const EAST_LINE := 416.0
 const CROSSING_TIMEOUT_USEC := 180_000_000
@@ -17,11 +18,17 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	var native_arg := args.find("--native-crowd")
+	var native_movement_arg := args.find("--native-movement")
+	var native_grid_arg := args.find("--native-crowd")
+	if native_movement_arg >= 0 and native_grid_arg >= 0:
+		printerr("Choose one native benchmark mode.")
+		quit(1)
+		return
+	var native_arg := maxi(native_grid_arg, native_movement_arg)
 	var native_manifest := ""
 	if native_arg >= 0:
 		if native_arg + 1 >= args.size() or args[native_arg + 1].is_empty():
-			printerr("--native-crowd requires a path to starfall_native.gdextension.")
+			printerr("Native mode requires a path to starfall_native.gdextension.")
 			quit(1)
 			return
 		native_manifest = args[native_arg + 1]
@@ -29,14 +36,18 @@ func _run() -> void:
 		args.remove_at(native_arg)
 	var cross_map := args.has("--cross-map")
 	var selected := args.has("--selected")
+	var fixed := args.has("--fixed-crossing")
+	if fixed:
+		args.remove_at(args.find("--fixed-crossing"))
 	if selected:
 		args.remove_at(args.find("--selected"))
 	if cross_map:
 		args.remove_at(args.find("--cross-map"))
 	var total_supply := int(args[0]) if not args.is_empty() else 200
 	var valid_supply := (cross_map and total_supply == 1) or (total_supply >= 20 and total_supply <= 200 and total_supply % 2 == 0)
-	if DisplayServer.get_name() == "headless" or not valid_supply or (selected and not cross_map):
-		printerr("Use a rendered window and even supply between 20 and 200. Cross-map mode also accepts 1 for the single-unit baseline and optionally --selected.")
+	if not valid_supply or (selected and not cross_map) or (fixed and (not cross_map or selected)) \
+			or (DisplayServer.get_name() == "headless" and not fixed):
+		printerr("Use even supply from 20 to 200 and a rendered window. Use --cross-map --fixed-crossing for a headless parity run.")
 		quit(1)
 		return
 	if args.size() > 1:
@@ -56,6 +67,12 @@ func _run() -> void:
 			push_error("The extension did not register StarfallCrowdGrid")
 			quit(1)
 			return
+		if native_movement_arg >= 0:
+			if not ClassDB.class_exists("StarfallCrowdStepper"):
+				push_error("Rebuild the native extension to enable batched movement.")
+				quit(1)
+				return
+			sim.native_movement = ClassDB.instantiate("StarfallCrowdStepper")
 	var coop := root.get_node("RTSCoop")
 	var ai := root.get_node("RTSCommanderAI")
 	root.get_node("RTSAudio").muted = true
@@ -112,6 +129,9 @@ func _run() -> void:
 		push_error("Cross-map fixture did not reach %d supply per player" % total_supply)
 		quit(3)
 		return
+	if fixed:
+		_run_fixed_crossing()
+		return
 	battle = load("res://scenes/RTSMain.tscn").instantiate()
 	root.add_child(battle)
 	current_scene = battle
@@ -123,7 +143,7 @@ func _run() -> void:
 		await battle.icons.icons_ready
 	for i in range(30):
 		await RenderingServer.frame_post_draw
-	print("FIXTURE ", JSON.stringify({"mission":sim.scenario_name,"supply":[sim.players[1].supply_used,sim.players[2].supply_used],"caps":[sim.players[1].supply_cap,sim.players[2].supply_cap],"troops":[squads[0].size(),squads[1].size()],"speed":sim.sim_speed,"viewport":str(root.size),"crowd_grid":"cpp" if sim.native_crowd_grid else "gdscript"}))
+	print("FIXTURE ", JSON.stringify({"mission":sim.scenario_name,"supply":[sim.players[1].supply_used,sim.players[2].supply_used],"caps":[sim.players[1].supply_cap,sim.players[2].supply_cap],"troops":[squads[0].size(),squads[1].size()],"speed":sim.sim_speed,"viewport":str(root.size),"crowd_grid":"cpp" if sim.native_crowd_grid else "gdscript","movement":_movement_backend()}))
 	sim.rts_mode = "realtime"
 	if cross_map:
 		if selected:
@@ -188,19 +208,50 @@ func _run() -> void:
 	root.get_node("RTSAudio").world_3d = null
 	quit(0)
 
-func _run_crossing() -> void:
-	var native_requested: bool = sim.native_crowd_grid != null
-	var initial_tick: int = sim.tick
-	var steering_usec: int = sim.profile_usec.steering
-	var start := Time.get_ticks_usec()
+func _movement_backend() -> String:
+	if sim.native_movement:
+		return "cpp_batch"
+	return "cpp_grid" if sim.native_crowd_grid else "gdscript"
+
+
+func _issue_crossing_orders() -> bool:
 	for seat in range(squads.size()):
 		if squads[seat].is_empty():
 			continue
 		var result: Dictionary = sim.issue_command(squads[seat], "move", Vector2(448, LANES[seat]))
 		if result.accepted != squads[seat].size():
 			push_error("Cross-map move rejected for player %d" % (seat + 1))
-			quit(4)
-			return
+			return false
+	return true
+
+
+func _run_fixed_crossing() -> void:
+	if not _issue_crossing_orders():
+		quit(4)
+		return
+	var previous := 0
+	for checkpoint in [24, 128, 512, 1536, 3072, 4704]:
+		sim.step_ticks(checkpoint - previous)
+		previous = checkpoint
+		var tags: Array = sim.units.keys()
+		tags.sort()
+		var positions := PackedVector2Array()
+		for tag in tags:
+			positions.append(sim.units[tag].pos)
+		print("FIXED ", JSON.stringify({"tick":sim.tick,
+			"positions":positions.to_byte_array().hex_encode().sha256_text(), "state":Wire.digest(sim),
+			"native_ticks":sim.native_movement_ticks, "fallback_ticks":sim.native_movement_fallbacks}))
+	quit(0 if sim.tick == previous and (not sim.native_movement or sim.native_movement_ticks > 0) else 5)
+
+
+func _run_crossing() -> void:
+	var native_requested: bool = sim.native_crowd_grid != null
+	var initial_tick: int = sim.tick
+	var steering_usec: int = sim.profile_usec.steering
+	var start := Time.get_ticks_usec()
+	if not _issue_crossing_orders():
+		quit(4)
+		return
 	var order_ms := (Time.get_ticks_usec() - start) / 1000.0
 	var moved := {}
 	var crossed := {}
@@ -254,13 +305,29 @@ func _run_crossing() -> void:
 			"median_game_s":arrival_game_seconds[seat][half] if half < arrivals.size() else null,
 			"p90_s":arrivals[tail] if tail < arrivals.size() else null,
 			"last_s":arrivals.back() if arrivals.size() == size else null})
-	var native_ok: bool = not native_requested or sim.native_crowd_grid != null
+	var native_ok: bool = (not native_requested or sim.native_crowd_grid != null) \
+		and (not sim.native_movement or sim.native_movement_ticks > 0)
+	var steady_frames: Array[float] = []
+	var frame_end := order_ms
+	var over_budget := 0
+	var steady_ms := 0.0
+	for frame_ms in frames:
+		frame_end += frame_ms
+		if frame_end >= 5000.0 and frame_end <= 65000.0:
+			steady_frames.append(frame_ms)
+			steady_ms += frame_ms
+			if frame_ms > 1000.0 / 60.0:
+				over_budget += 1
 	print("CROSSING ", JSON.stringify({"crowd_grid":"cpp" if native_requested else "gdscript",
-		"native_ok":native_ok, "troops":movers.size(),
+		"native_ok":native_ok, "movement":_movement_backend(), "troops":movers.size(),
+		"native_ticks":sim.native_movement_ticks, "fallback_ticks":sim.native_movement_fallbacks,
 		"supply":[sim.players[1].supply_used,sim.players[2].supply_used], "armies":armies,
 		"east_line_x":EAST_LINE, "crossed":crossed.size(), "order_ms":order_ms, "wall_s":elapsed,
 		"fps":frames.size() / (elapsed - order_ms / 1000.0),
 		"p95_ms":_percentile(frames, 0.95),
+		"steady_fps":steady_frames.size() * 1000.0 / maxf(1.0, steady_ms),
+		"steady_p95_ms":_percentile(steady_frames, 0.95) if not steady_frames.is_empty() else null,
+		"steady_over_budget_pct":over_budget * 100.0 / maxi(1, steady_frames.size()),
 		"ticks_s":ticks / elapsed, "selected":battle.selected_tags.size(),
 		"steering_ms_tick":float(sim.profile_usec.steering - steering_usec) / maxi(ticks, 1) / 1000.0,
 		"world_p50":_percentile(world, 0.5), "hud_p50":_percentile(hud, 0.5),

@@ -267,6 +267,15 @@ var units: Dictionary = {}
 var resources: Dictionary = {}
 var spatial_grid: Dictionary = {}
 var native_crowd_grid: RefCounted
+var native_movement: RefCounted:
+	set(stepper):
+		native_movement = stepper
+		if stepper:
+			stepper.configure(_walk_cell_is_open, _clamp_to_walkable, _map_clamped_position,
+				_is_point_blocked_by_static, _has_clear_line_of_walk, _native_movement_speed)
+var native_movement_ticks := 0
+var native_movement_fallbacks := 0
+var _movement_terrain_epoch := 0
 var _native_crowd_bodies: Dictionary = {}
 var _spatial_by_owner: Dictionary = {}
 var _spatial_support_types: Dictionary = {}
@@ -569,6 +578,7 @@ func restore_replay_checkpoint(cp: Dictionary) -> void:
 	_static_structures.clear()
 	_footprint_bins.clear()
 	_open_walk_cells.clear()
+	_movement_terrain_epoch += 1
 	_clearance_grids.clear()
 	_detectors.clear()
 	_town_halls.clear()
@@ -622,6 +632,7 @@ func reset_state(new_seed: int = 42, width: float = 128.0, height: float = 96.0)
 	resources.clear()
 	_footprint_bins.clear()
 	_open_walk_cells.clear()
+	_movement_terrain_epoch += 1
 	_income_buckets.clear()
 	nav_dirty = true
 	_navigation_revision = 0
@@ -2838,6 +2849,7 @@ func _rebuild_astar_grid() -> void:
 	_static_structures.clear()
 	_footprint_bins.clear()
 	_open_walk_cells.clear()
+	_movement_terrain_epoch += 1
 	_clearance_grids.clear()
 	_detectors.clear()
 	_town_halls.clear()
@@ -6549,6 +6561,12 @@ func _follow_choke_yield(unit: Dictionary, dt: float, mineral_walkers: Dictionar
 	unit.path.clear()
 
 func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_walkers: Dictionary = {}) -> void:
+	if native_movement:
+		if native_movement.step(all_tags, units, mineral_walkers, _footprint_bins, tick, dt,
+				is_coop(), ladder_rules, _movement_terrain_epoch, nav_dirty):
+			native_movement_ticks += 1
+			return
+		native_movement_fallbacks += 1
 	# Ground structures already constrain every step through the static
 	# footprint index. Keep them out of the smaller moving-body grid.
 	var ground := {}
@@ -6767,6 +6785,14 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 				_move_on_terrain(u, u.pos + correction * 0.5)
 				_move_on_terrain(n, n.pos - correction * 0.5)
 	_native_crowd_bodies.clear()
+
+
+func _native_movement_speed(unit: Dictionary, position: Vector2) -> float:
+	var previous: Vector2 = unit.pos
+	unit.pos = position
+	var speed := effective_move_speed(unit)
+	unit.pos = previous
+	return speed
 
 
 func _native_crowd_flags(unit: Dictionary, mineral_walking: bool, marching: bool) -> int:

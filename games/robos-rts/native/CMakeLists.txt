@@ -25,7 +25,12 @@ set(GODOT_CPP_DIR "" CACHE PATH "Godot 4.3 godot-cpp checkout")
 set(GODOT_EXECUTABLE "" CACHE FILEPATH "Godot console executable for bridge parity test")
 if(GODOT_CPP_DIR)
     add_subdirectory("${GODOT_CPP_DIR}" godot-cpp EXCLUDE_FROM_ALL)
-    add_library(starfall_native SHARED godot/crowd_binding.cpp)
+    add_library(starfall_native SHARED godot/crowd_binding.cpp godot/crowd_stepper.cpp)
+    if(MSVC)
+        target_compile_options(starfall_native PRIVATE /fp:strict)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(starfall_native PRIVATE -ffp-contract=off)
+    endif()
     target_link_libraries(starfall_native PRIVATE starfall_crowd godot::cpp)
     string(TOLOWER "${CMAKE_SYSTEM_NAME}" godot_platform)
     if(APPLE)
@@ -47,7 +52,14 @@ ${godot_platform} = \"./$<TARGET_FILE_NAME:starfall_native>\"
             --headless --path "${CMAKE_CURRENT_SOURCE_DIR}/.."
             --script "${CMAKE_CURRENT_SOURCE_DIR}/godot/parity.gd"
             -- "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/starfall_native.gdextension")
+        add_test(NAME crowd_crossing_parity COMMAND "${CMAKE_COMMAND}"
+            "-DGODOT_EXECUTABLE=${GODOT_EXECUTABLE}"
+            "-DGAME_DIR=${CMAKE_CURRENT_SOURCE_DIR}/.."
+            "-DEXTENSION_MANIFEST=${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/starfall_native.gdextension"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/crossing_parity.cmake")
         set_tests_properties(crowd_godot_parity PROPERTIES
-            TIMEOUT 30 FAIL_REGULAR_EXPRESSION "SCRIPT ERROR;ERROR:")
+            TIMEOUT 30 RESOURCE_LOCK starfall_control_port FAIL_REGULAR_EXPRESSION "SCRIPT ERROR;ERROR:")
+        set_tests_properties(crowd_crossing_parity PROPERTIES
+            TIMEOUT 210 RESOURCE_LOCK starfall_control_port)
     endif()
 endif()

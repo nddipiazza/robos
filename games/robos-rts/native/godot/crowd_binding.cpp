@@ -12,6 +12,8 @@
 #include <cmath>
 #include <limits>
 
+void register_starfall_stepper();
+
 namespace {
 
 using namespace godot;
@@ -95,6 +97,7 @@ private:
 void register_starfall(ModuleInitializationLevel level) {
     if (level == MODULE_INITIALIZATION_LEVEL_SCENE) {
         ClassDB::register_class<StarfallCrowdGrid>();
+        register_starfall_stepper();
     }
 }
 
