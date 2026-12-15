@@ -2,7 +2,7 @@
 
 The first C++ module finds nearby bodies for crowd steering and contact resolution. Each tick, Starfall already groups bodies into spatial cells so a moving unit can look nearby instead of scanning the map. The C++ version stores those cells in a contiguous sorted array. Ground and air have separate indexes. Queries visit cells in the same order as the GDScript engine and see position changes made during the tick.
 
-The core builds with CMake and a C++17 compiler. The optional GDExtension exposes it to Godot 4.3. The co-op and campaign simulations currently use the GDScript path.
+The core builds with CMake and a C++17 compiler. The optional GDExtension exposes it to Godot 4.3. Normal matches use the GDScript path. The rendered co-op benchmark can select the C++ grid for a direct comparison.
 
 ## Headless build and tests
 
@@ -30,5 +30,16 @@ ctest --test-dir build/starfall-native -C Release --output-on-failure
 ```
 
 Use the console Godot executable on Windows. The parity test loads the extension from the build directory and compares ordered results against `SimEngine._nearby_collision_bodies` for three query ranges, twelve tick phases and mixed crowds that move across cell boundaries. The generated manifest and native binaries live in the build directory.
+
+## Compare rendered co-op crossings
+
+Run the same fixture sequentially with both grids. Both commanders send their armies west to east on The Lantern Vault at the requested supply. The benchmark follows both armies and reports first movement, arrival times at the eastern line, FPS, p95 frame time and steering cost. Use the same window size and vsync setting for all runs.
+
+```sh
+godot --path games/robos-rts --resolution 1280x720 --disable-vsync --script res://tests/e2e/coop_supply_benchmark.gd -- 20 --cross-map
+godot --path games/robos-rts --resolution 1280x720 --disable-vsync --script res://tests/e2e/coop_supply_benchmark.gd -- 20 --cross-map --native-crowd "/absolute/path/to/Release/starfall_native.gdextension"
+```
+
+Repeat with `200` for the max-supply comparison. The `FIXTURE` and `CROSSING` records identify the active grid and supply per player. The C++ grid supplies the collision neighbors. Both runs use the same GDScript steering, terrain, pathfinding and rendering.
 
 The spatial subdivision follows the uniform-grid broad phase described in [GPU Gems 3, Chapter 32, section 32.1.2](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda). The Godot adapter uses the [Godot 4.3 C++ GDExtension API](https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html).

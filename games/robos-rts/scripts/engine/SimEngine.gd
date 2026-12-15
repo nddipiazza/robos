@@ -55,6 +55,16 @@ const COLLISION_BURIED := 1
 const COLLISION_UNDERGROUND := 2
 const COLLISION_STRUCTURE := 4
 const COLLISION_MINERAL := 8
+# Shared with BodyFlag in native/include/starfall/crowd_grid.hpp.
+enum NativeCrowdFlag {
+	AIRBORNE = 1,
+	STRUCTURE = 2,
+	WALKABLE_STRUCTURE = 4,
+	BURROWED = 8,
+	BURROW_MOBILE = 16,
+	MINERAL_WALKER = 32,
+	MARCHING = 64,
+}
 const COLLISION_SLOP := 0.008
 const COLLISION_CONTACT_SCALE := 0.92
 const LARGE_COOP_SUPPLY := 240
@@ -252,6 +262,8 @@ var next_tag: int = 1001
 var units: Dictionary = {}
 var resources: Dictionary = {}
 var spatial_grid: Dictionary = {}
+var native_crowd_grid: RefCounted
+var _native_crowd_bodies: Dictionary = {}
 var _spatial_by_owner: Dictionary = {}
 var _spatial_support_types: Dictionary = {}
 var _spatial_owner_bounds: Dictionary = {}
@@ -6484,6 +6496,10 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 	var max_ground_radius := 0.0
 	var max_air_radius := 0.0
 	var marching_tags := {}
+	var native_tags := PackedInt64Array()
+	var native_positions := PackedVector2Array()
+	var native_radii := PackedFloat64Array()
+	var native_flags := PackedInt32Array()
 	for tag in all_tags:
 		var body: Dictionary = units.get(tag, {})
 		if body.is_empty() or body.get("nonblocking", false) or body.get("campaign_road_vehicle", false) or body.has("construction_hop") or body.has("construction_roof_tag"):
@@ -6498,6 +6514,18 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 			max_ground_radius = maxf(max_ground_radius, body_radius)
 			if not body.orders.is_empty() and body.orders[0].has("_march_lane"):
 				marching_tags[tag] = true
+		if native_crowd_grid:
+			var flags := _native_crowd_flags(body, mineral_walkers.has(tag), marching_tags.has(tag))
+			if body.is_structure:
+				flags |= NativeCrowdFlag.STRUCTURE
+			if body.is_walkable_structure:
+				flags |= NativeCrowdFlag.WALKABLE_STRUCTURE
+			native_tags.append(tag)
+			native_positions.append(body.pos)
+			native_radii.append(body_radius)
+			native_flags.append(flags)
+			_native_crowd_bodies[tag] = body
+			continue
 		if body.is_walkable_structure:
 			continue
 		var flags := COLLISION_BURIED if body.get("burrowed", false) else 0
@@ -6513,6 +6541,12 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 		if not bins.has(cell):
 			bins[cell] = []
 		bins[cell].append([body, tag, body_radius, flags])
+	if native_crowd_grid and not native_crowd_grid.rebuild(native_tags, native_positions, native_radii, native_flags):
+		push_error("The C++ crowd grid rejected the collision snapshot")
+		native_crowd_grid = null
+		_native_crowd_bodies.clear()
+		_apply_steering_and_push_resolution(all_tags, dt, mineral_walkers)
+		return
 	var neighbors_by_tag := {}
 	for tag in all_tags:
 		if not units.has(tag):
@@ -6664,12 +6698,29 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 			else:
 				_move_on_terrain(u, u.pos + correction * 0.5)
 				_move_on_terrain(n, n.pos - correction * 0.5)
+	_native_crowd_bodies.clear()
+
+
+func _native_crowd_flags(unit: Dictionary, mineral_walking: bool, marching: bool) -> int:
+	return ((NativeCrowdFlag.AIRBORNE if unit.flight_height > 0.0 else 0)
+			| (NativeCrowdFlag.BURROWED if unit.get("burrowed", false) else 0)
+			| (NativeCrowdFlag.BURROW_MOBILE if unit.get("burrow_mobile", false) else 0)
+			| (NativeCrowdFlag.MINERAL_WALKER if mineral_walking else 0)
+			| (NativeCrowdFlag.MARCHING if marching else 0))
+
 
 func _march_contacts_sampled(tag: int) -> bool:
 	return (tick + tag) % MARCH_CONTACT_TICKS == 0 or tick % MARCH_STEER_TICKS == tag % MARCH_STEER_TICKS
 
 func _nearby_collision_bodies(unit: Dictionary, bins: Dictionary, max_radius: float, reach_scale: float, mineral_walkers: Dictionary, marching_tags: Dictionary) -> Array[Dictionary]:
 	var nearby: Array[Dictionary] = []
+	if native_crowd_grid:
+		var tag: int = unit.tag
+		var flags := _native_crowd_flags(unit, mineral_walkers.has(tag), marching_tags.has(tag))
+		var candidates: PackedInt64Array = native_crowd_grid.neighbors(tag, unit.pos, unit.radius, flags, reach_scale, tick)
+		for other_tag in candidates:
+			nearby.append(_native_crowd_bodies[other_tag])
+		return nearby
 	var center: Vector2 = unit.pos
 	var radius: float = unit.radius
 	var sum_radii := radius + max_radius
@@ -6723,6 +6774,8 @@ func _move_on_terrain(unit: Dictionary, pos: Vector2) -> void:
 		if _can_crush_phase_barriers(unit) and unit.pos != pos:
 			_crush_phase_barriers_on_step(unit, pos)
 		unit.pos = _clamp_to_walkable(pos, unit.radius, unit.get("cliff_walk", false), unit.pos)
+	if native_crowd_grid:
+		native_crowd_grid.set_position(unit.tag, unit.pos)
 
 func _can_crush_phase_barriers(unit: Dictionary) -> bool:
 	return ladder_rules and not unit.get("burrowed", false) and unit.attributes.has("Massive")
