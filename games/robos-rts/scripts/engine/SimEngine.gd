@@ -51,6 +51,10 @@ const SILO_TOGGLE_COOLDOWN_TICKS := TICK_RATE
 const SPLASH_INNER_RADIUS_RATIO := 0.5
 const SPATIAL_CELL_SIZE: float = 8.0
 const COLLISION_CELL_SIZE := 4.0
+const COLLISION_BURIED := 1
+const COLLISION_UNDERGROUND := 2
+const COLLISION_STRUCTURE := 4
+const COLLISION_MINERAL := 8
 const COLLISION_SLOP := 0.008
 const COLLISION_CONTACT_SCALE := 0.92
 const LARGE_COOP_SUPPLY := 240
@@ -6494,11 +6498,21 @@ func _apply_steering_and_push_resolution(all_tags: Array, dt: float, mineral_wal
 			max_ground_radius = maxf(max_ground_radius, body_radius)
 			if not body.orders.is_empty() and body.orders[0].has("_march_lane"):
 				marching_tags[tag] = true
+		if body.is_walkable_structure:
+			continue
+		var flags := COLLISION_BURIED if body.get("burrowed", false) else 0
+		if body.is_structure:
+			flags |= COLLISION_STRUCTURE | COLLISION_UNDERGROUND
+		else:
+			if body.get("burrow_mobile", false):
+				flags |= COLLISION_UNDERGROUND
+			if mineral_walkers.has(tag):
+				flags |= COLLISION_MINERAL
 		var cell := Vector2i((Vector2(body.pos) / COLLISION_CELL_SIZE).floor())
 		var bins := air if airborne else ground
 		if not bins.has(cell):
 			bins[cell] = []
-		bins[cell].append(body)
+		bins[cell].append([body, tag, body_radius, flags])
 	var neighbors_by_tag := {}
 	for tag in all_tags:
 		if not units.has(tag):
@@ -6672,23 +6686,23 @@ func _nearby_collision_bodies(unit: Dictionary, bins: Dictionary, max_radius: fl
 		return nearby
 	for x in range(first.x, last.x + 1):
 		for y in range(first.y, last.y + 1):
-			for neighbor in bins.get(Vector2i(x, y), NO_FOOTPRINTS):
-				var other_tag: int = neighbor.tag
-				if other_tag == tag or neighbor.is_walkable_structure:
+			for entry in bins.get(Vector2i(x, y), NO_FOOTPRINTS):
+				var other_tag: int = entry[1]
+				if other_tag == tag:
 					continue
 				# Only the pass that can resolve the pair needs a hard-contact
 				# candidate. Soft steering still uses neighbors on either side.
 				if contacts_only and other_tag < tag \
 						and (marching or not marching_tags.has(other_tag) or _march_contacts_sampled(other_tag)):
 					continue
-				var bound := (radius + float(neighbor.radius)) * reach_scale + 0.5
+				var neighbor: Dictionary = entry[0]
+				var bound := (radius + float(entry[2])) * reach_scale + 0.5
 				if center.distance_squared_to(neighbor.pos) > bound * bound:
 					continue
-				# Construction hops and roof occupants were excluded from the bins.
-				if (burrowed and not neighbor.is_structure and not neighbor.get("burrow_mobile", false)) \
-						or (not burrowed and neighbor.get("burrowed", false)):
+				var flags: int = entry[3]
+				if (burrowed and (flags & COLLISION_UNDERGROUND) == 0) or (not burrowed and (flags & COLLISION_BURIED) != 0):
 					continue
-				if not neighbor.is_structure and (mineral_walking or mineral_walkers.has(neighbor.tag)):
+				if (flags & COLLISION_STRUCTURE) == 0 and (mineral_walking or (flags & COLLISION_MINERAL) != 0):
 					continue
 				nearby.append(neighbor)
 	return nearby
