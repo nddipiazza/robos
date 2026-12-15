@@ -1,6 +1,8 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, clipboard, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, dialog, shell, powerMonitor } = require('electron');
+const { spawn } = require('child_process');
+const readline = require('readline');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -113,6 +115,8 @@ function getVault({ reload = false } = {}) {
     invalidateVault();
     return { ok: true, locked: st.locked, notInitialized: !st.initialized, status: st, groups: [], entries: [] };
   }
+  // Using the vault in this window counts as use: it postpones the idle auto-lock.
+  if (kdbx.touchSession(dbPath)) seenUnlocked = true;
   if (reload || !vaultCache || vaultCache.dbPath !== dbPath || vaultCache.mtimeMs !== fileMtime(dbPath)) {
     const res = kdbx.loadVault({ dbPath });
     if (!res.ok || res.locked) {
@@ -143,18 +147,114 @@ function findCachedEntry(ref) {
 
 const CLIPBOARD_CLEAR_MS = 10000;
 let clipboardTimer = null;
+let clipboardValue = null;
+
+/** Clear the clipboard now if it still holds what Pass Manager copied (used when locking). */
+function clearCopiedSecret() {
+  clearTimeout(clipboardTimer);
+  if (clipboardValue !== null) {
+    try { if (clipboard.readText() === clipboardValue) clipboard.clear(); } catch {}
+    clipboardValue = null;
+    if (win && !win.isDestroyed()) win.webContents.send('clipboard-cleared');
+  }
+}
 
 function copyToClipboard(text) {
   const value = String(text || '');
   clipboard.writeText(value);
+  clipboardValue = value;
   clearTimeout(clipboardTimer);
   clipboardTimer = setTimeout(() => {
     // Only clear it if the user has not copied something else since.
     try { if (clipboard.readText() === value) clipboard.clear(); } catch {}
+    clipboardValue = null;
     if (win && !win.isDestroyed()) win.webContents.send('clipboard-cleared');
   }, CLIPBOARD_CLEAR_MS);
   return { ok: true, clearsInMs: CLIPBOARD_CLEAR_MS };
 }
+
+// ── Auto-lock ───────────────────────────────────────────────────────────────
+// robos-lib ends a session after the idle / maximum time in the auto-lock settings, whichever
+// app asks next. While this window is open we also check every 15 seconds, so the window locks
+// itself on time, and we end every session when the screen locks or the computer goes to sleep.
+
+const AUTO_LOCK_CHECK_MS = 15000;
+let seenUnlocked = false;
+let autoLockTimer = null;
+const busWatchers = [];
+
+function notifyLocked(reason) {
+  invalidateVault();
+  clearCopiedSecret();
+  if (win && !win.isDestroyed()) win.webContents.send('kdbx:locked', { reason, dbPath: activeDbPath });
+}
+
+function checkAutoLock() {
+  if (!kdbx) return;
+  let ended = [];
+  try { ended = kdbx.expireSessions(); } catch {}
+  const unlocked = kdbx.isUnlocked(activeDbPath);
+  const mine = ended.find(e => e.dbPath === path.resolve(activeDbPath));
+  if (!unlocked && (seenUnlocked || mine)) notifyLocked(mine ? mine.reason : 'elsewhere');
+  seenUnlocked = unlocked;
+}
+
+function lockEverything(reason) {
+  if (!kdbx) return;
+  const settings = kdbx.getAutoLockSettings();
+  if (reason === 'screen-lock' && !settings.onScreenLock) return;
+  if (reason === 'suspend' && !settings.onSuspend) return;
+  const wasUnlocked = kdbx.isUnlocked(activeDbPath);
+  try { kdbx.lockDatabase({ reason }); } catch {}
+  if (wasUnlocked) notifyLocked(reason);
+  seenUnlocked = false;
+}
+
+/**
+ * Follow the desktop's screen locker and logind with `gdbus monitor`: GNOME and freedesktop
+ * screensavers announce ActiveChanged(true) when the screen locks, `loginctl lock-session`
+ * sends Session.Lock, and logind sends PrepareForSleep(true) before suspend.
+ */
+function watchDesktopLock() {
+  if (process.platform !== 'linux') return;
+  const watches = [
+    ['--session', '--dest', 'org.gnome.ScreenSaver'],
+    ['--session', '--dest', 'org.freedesktop.ScreenSaver'],
+    ['--system', '--dest', 'org.freedesktop.login1'],
+  ];
+  for (const args of watches) {
+    let child;
+    try {
+      child = spawn('gdbus', ['monitor', ...args], { stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+      continue;
+    }
+    child.on('error', () => {});
+    readline.createInterface({ input: child.stdout }).on('line', (line) => {
+      if (/ScreenSaver\.ActiveChanged \(true/.test(line) || /login1\.Session\.Lock \(\)/.test(line)) {
+        lockEverything('screen-lock');
+      } else if (/login1\.Manager\.PrepareForSleep \(true/.test(line)) {
+        lockEverything('suspend');
+      }
+    });
+    busWatchers.push(child);
+  }
+}
+
+function startAutoLock() {
+  checkAutoLock();
+  autoLockTimer = setInterval(checkAutoLock, AUTO_LOCK_CHECK_MS);
+  try {
+    powerMonitor.on('suspend', () => lockEverything('suspend'));
+    powerMonitor.on('lock-screen', () => lockEverything('screen-lock'));
+  } catch {}
+  watchDesktopLock();
+}
+
+app.on('will-quit', () => {
+  clearInterval(autoLockTimer);
+  for (const child of busWatchers) { try { child.kill(); } catch {} }
+});
 
 app.on('second-instance', () => {
   if (win) {
@@ -182,6 +282,7 @@ app.whenReady().then(() => {
     },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  startAutoLock();
   win.setMenuBarVisibility(false);
   if (_debugServer) {
     try {
@@ -231,7 +332,7 @@ ipcMain.handle('unlock-password', async (_, opts = {}) => {
     dbPath: activeDbPath,
     masterPassword: opts.masterPassword || opts.passphrase || '',
   });
-  if (res.ok) scheduleAutoSync(200);
+  if (res.ok) { seenUnlocked = true; scheduleAutoSync(200); }
   return res;
 });
 
@@ -245,7 +346,7 @@ ipcMain.handle('unlock-hardware-key', async (_, opts = {}) => {
     simulate: Boolean(opts.simulate),
     onStatus: (st) => sendTouchStatus(st),
   });
-  if (res.ok) scheduleAutoSync(200);
+  if (res.ok) { seenUnlocked = true; scheduleAutoSync(200); }
   return res;
 });
 
@@ -465,8 +566,19 @@ ipcMain.handle('get-lock-status', () => {
 
 ipcMain.handle('lock-store', (_, opts = {}) => {
   invalidateVault();
+  clearCopiedSecret();
   const res = kdbx.lockDatabase({ dbPath: opts && opts.all ? undefined : activeDbPath });
+  seenUnlocked = false;
   return res;
+});
+
+ipcMain.handle('autolock-get', () => ({ ok: true, autoLock: kdbx.getAutoLockSettings() }));
+
+ipcMain.handle('autolock-set', (_, patch = {}) => {
+  const res = kdbx.setAutoLockSettings(patch || {});
+  // A shorter limit can end the current session straight away.
+  checkAutoLock();
+  return { ...res, status: kdbx.getVaultStatus({ dbPath: activeDbPath }) };
 });
 
 ipcMain.handle('open-unlock-dialog', () => {

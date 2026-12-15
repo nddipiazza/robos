@@ -153,7 +153,7 @@ app.whenReady().then(() => {
           const cfg = hk.loadConfig();
           if (cfg.policies && cfg.policies.lockSessionOnUnplug) {
             try { execFileSync('gpgconf', ['--kill', 'gpg-agent'], { timeout: 3000 }); } catch {}
-            try { if (kdbx) kdbx.lockDatabase(); } catch {}
+            try { if (kdbx) kdbx.lockDatabase({ reason: 'key-removed' }); } catch {}
           }
         }
         mainWindow.webContents.send('hk:hotplug-changed', getFullState());

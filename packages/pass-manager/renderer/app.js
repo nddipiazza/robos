@@ -150,6 +150,13 @@ window.addEventListener('DOMContentLoaded', async () => {
       setTimeout(() => banner.classList.add('hidden'), 1000);
     }
   });
+  window.api.onLocked(({ reason } = {}) => {
+    clearVaultState();
+    stopClipboardCountdown();
+    loadEntries();
+    setStatus(lockMessage(reason, vaultStatus && vaultStatus.autoLock) || 'Database locked.', 8000);
+  });
+  initAutoLockSettings();
   window.api.onClipboardCleared(() => {
     stopClipboardCountdown();
     setStatus('Clipboard cleared.', 4000);
@@ -1128,8 +1135,25 @@ function updateSetupHwFields() {
 
 // ── Unlock / lock ───────────────────────────────────────────────────────────
 
+/** Why a database locked on its own, in words; '' when it was locked by hand. */
+function lockMessage(reason, autoLock = {}) {
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  switch (reason) {
+    case 'idle': return `Locked after ${plural(Number(autoLock.idleMinutes) || 0, 'minute', 'minutes')} without use.`;
+    case 'max-age': return `Locked ${plural(Number(autoLock.maxHours) || 0, 'hour', 'hours')} after it was unlocked.`;
+    case 'screen-lock': return 'Locked when the screen locked.';
+    case 'suspend': return 'Locked when the computer went to sleep.';
+    case 'key-removed': return 'Locked when the security key was removed.';
+    case 'elsewhere': return 'Locked by another RobOS app.';
+    default: return '';
+  }
+}
+
 function renderUnlockPanel(st) {
   $('unlock-error').classList.add('hidden');
+  const notice = lockMessage(st.lockedReason, st.autoLock);
+  $('unlock-notice').textContent = notice && st.lockedAt ? `${notice} (${fmtTime(st.lockedAt)})` : notice;
+  $('unlock-notice').classList.toggle('hidden', !notice);
   const b = st.fido2Binding || {};
   if (st.fido2Enrolled) {
     $('unlock-hw-title').textContent = `Security key: ${b.deviceName || 'FIDO2 key'}`;
@@ -1362,6 +1386,49 @@ async function doInitStore() {
 
 // ── Database settings ───────────────────────────────────────────────────────
 
+// ── Auto-lock settings (Database Settings) ─────────────────────────────────
+
+function initAutoLockSettings() {
+  const save = async () => {
+    const patch = {
+      idleMinutes: $('al-idle-on').checked ? Math.max(1, Number($('al-idle').value) || 30) : 0,
+      maxHours: $('al-max-on').checked ? Math.max(1, Number($('al-max').value) || 12) : 0,
+      onScreenLock: $('al-screen').checked,
+      onSuspend: $('al-suspend').checked,
+    };
+    const res = await window.api.autoLockSet(patch);
+    if (res && res.status) {
+      updateHeaderStatus(res.status);
+      if (res.status.locked) { await loadEntries(); return; }
+    }
+    renderAutoLock(res && res.autoLock, res && res.status);
+  };
+  for (const id of ['al-idle-on', 'al-max-on', 'al-screen', 'al-suspend', 'al-idle', 'al-max']) {
+    $(id).addEventListener('change', save);
+  }
+}
+
+function renderAutoLock(a, st) {
+  if (!a) return;
+  $('al-idle-on').checked = a.idleMinutes > 0;
+  $('al-idle').value = a.idleMinutes > 0 ? a.idleMinutes : 30;
+  $('al-idle').disabled = !(a.idleMinutes > 0);
+  $('al-max-on').checked = a.maxHours > 0;
+  $('al-max').value = a.maxHours > 0 ? a.maxHours : 12;
+  $('al-max').disabled = !(a.maxHours > 0);
+  $('al-screen').checked = Boolean(a.onScreenLock);
+  $('al-suspend').checked = Boolean(a.onSuspend);
+  const parts = [];
+  if (st && st.unlockedAt) parts.push(`Unlocked ${fmtTime(st.unlockedAt)}${st.unlockedVia ? ` with ${st.unlockedVia === 'hardware-key' ? 'the security key' : 'the password'}` : ''}.`);
+  if (st && st.locksAt) {
+    parts.push(st.locksBecause === 'max-age'
+      ? `Locks at ${fmtTime(st.locksAt)}, ${a.maxHours} hours after unlocking.`
+      : `Locks at ${fmtTime(st.locksAt)} unless it is used before then.`);
+  }
+  else if (st && st.unlocked) parts.push('No time limit: stays unlocked until you lock it or restart.');
+  $('al-status').textContent = parts.join(' ');
+}
+
 async function openDbInfoPanel() {
   const st = await window.api.getVaultStatus();
   updateHeaderStatus(st);
@@ -1382,6 +1449,7 @@ async function openDbInfoPanel() {
   } else {
     row('Details', infoRes.error);
   }
+  renderAutoLock(st.autoLock, st);
   $('dbinfo-key').textContent = st.fido2Enrolled
     ? `Enrolled: ${st.fido2Binding.deviceName}${st.fido2Binding.requireBoth2FA ? ' (key and password)' : st.fido2Binding.hardwareOnly ? ' (key only)' : ' (key or password)'}, since ${fmtTime(st.fido2Binding.enrolledAt)}`
     : 'No security key enrolled on this database.';

@@ -86,5 +86,5 @@ The full REST API, server settings and HTTPS setup are in the [Pass Manager arch
 ## Notes
 
 - Only one Pass Manager window runs at a time; a second launch focuses the first.
-- Unlocked keys are kept only in `/dev/shm` and are wiped when you lock or unplug your security key.
+- Unlocked keys are kept only in memory (`/dev/shm`). The vault locks again when you click **Lock**, after 30 minutes without use, 12 hours after you unlocked it, when your screen locks, when the computer goes to sleep, when you unplug your security key, and when you restart. You can change these limits in **Database Settings → Auto-lock**.
 - Merging needs the keystore to be unlocked. If someone changed the master password on another device, Pass Manager asks for the server copy's password.

@@ -68,6 +68,13 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('kdbx:sync-status', handler);
     return () => ipcRenderer.removeListener('kdbx:sync-status', handler);
   },
+  autoLockGet:        ()     => ipcRenderer.invoke('autolock-get'),
+  autoLockSet:        (opts) => ipcRenderer.invoke('autolock-set', opts),
+  onLocked:           (cb)   => {
+    const handler = (_, data) => cb(data);
+    ipcRenderer.on('kdbx:locked', handler);
+    return () => ipcRenderer.removeListener('kdbx:locked', handler);
+  },
   onTouchStatus:      (cb)   => {
     const handler = (_, data) => cb(data);
     ipcRenderer.on('kdbx:touch-status', handler);

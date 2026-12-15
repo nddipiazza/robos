@@ -19,7 +19,7 @@ flowchart LR
 
   subgraph ENGINE["RobOS Keystore Engine (packages/robos-lib/kdbx-vault.js)"]
     WRAP["AES-256-GCM Key Envelope<br/>robos-passwords.kdbx.fido2.json<br/>(1-Touch / Touch-Only / 2FA PBKDF2)"]
-    SHM["Volatile RAM Session Cache<br/>/dev/shm/robos-kdbx-session-UID.json (0600)<br/>Wiped on Lock or USB Unplug"]
+    SHM["Volatile RAM Session Cache<br/>/dev/shm/robos-kdbx-session-UID.json (0600)<br/>Wiped on Lock, Auto-Lock or USB Unplug"]
     CLI["keepassxc-cli Bridge<br/>db-create / ls / show / add / edit / rm / db-info"]
     HMAC --> WRAP --> SHM --> CLI
   end
@@ -44,7 +44,13 @@ flowchart LR
    - **1-Touch Physical Key OR Master Password** (unlock with a single YubiKey touch; keep Master Password as backup)
    - **Physical YubiKey Touch ONLY** (zero master password)
    - **2FA Composite Key** (`PBKDF2-HMAC-SHA256` combining Master Password + Physical YubiKey Touch)
-4. **Volatile `/dev/shm` Session & USB Unplug Auto-Lock**: Active unlocked session keys live only in `/dev/shm/robos-kdbx-session-<uid>.json` (`0600`) and are wiped immediately when you click **Lock** or unplug your YubiKey from USB.
+4. **Volatile `/dev/shm` Session & Auto-Lock**: Active unlocked session keys live only in `/dev/shm/robos-kdbx-session-<uid>.json` (`0600`), shared by the RobOS apps that use the vault. A session ends:
+   - when you click **Lock**, or the computer restarts
+   - after **30 minutes without use** or **12 hours after unlocking**, whichever comes first. Any RobOS app that next reads the session ends it (`kdbx-vault.getUnlockedSecret`), and an open Pass Manager window checks every 15 seconds. Reading the vault counts as use. A status check (`getVaultStatus`) does not, so an app that only shows whether the vault is locked never keeps it open. Sessions written before auto-lock existed count from their unlock time.
+   - when the screen locks or the computer goes to sleep, while Pass Manager is open. It follows `org.gnome.ScreenSaver` / `org.freedesktop.ScreenSaver` `ActiveChanged`, logind `Session.Lock` and `PrepareForSleep` through `gdbus monitor`.
+   - when the YubiKey is unplugged, while RobOS Hardware Keys is running with *Lock session on unplug* on.
+
+   An ended session keeps only `lockedReason` / `lockedAt`, never the key, and the unlock screen says why it is asking again. The limits are set in **Database Settings → Auto-lock** and saved as `autoLock` in `~/.config/robos/vault/vault-settings.json` (`idleMinutes`, `maxHours`, `onScreenLock`, `onSuspend`; `0` turns a time limit off). They apply to every database and every RobOS app. On lock, Pass Manager also clears a password it copied to the clipboard.
 
 ## Quick Import All From Another `.kdbx`
 

@@ -56,6 +56,25 @@ function getFido2MetaPath(dbPath) {
   return `${dbPath}.fido2.json`;
 }
 
+// ── Unlock sessions & auto-lock ─────────────────────────────────────────────
+// An unlocked database's key is kept in RAM (/dev/shm, mode 0600) so the RobOS apps that use
+// the vault share one unlock. A session ends when you click Lock, when the computer restarts,
+// and on its own: after `idleMinutes` without use, or `maxHours` after unlocking, whichever
+// comes first (the "autoLock" settings in vault-settings.json; 0 turns a limit off). Apps
+// that stay open (Pass Manager) also end every session when the screen locks or the computer
+// goes to sleep (`onScreenLock`, `onSuspend`). An ended session keeps only why and when it
+// ended, never the key, so the unlock screen can say why it is asking again.
+
+const AUTO_LOCK_DEFAULTS = Object.freeze({
+  idleMinutes: 30,
+  maxHours: 12,
+  onScreenLock: true,
+  onSuspend: true,
+});
+
+// Using the vault refreshes "last used" at most this often, to keep writes to /dev/shm rare.
+const TOUCH_INTERVAL_MS = 15000;
+
 function getVolatileSessionPath() {
   const uid = typeof process.getuid === 'function' ? process.getuid() : 'default';
   const shmDir = fs.existsSync('/dev/shm') ? '/dev/shm' : os.tmpdir();
@@ -66,42 +85,195 @@ function readVolatileSessions() {
   const p = getVolatileSessionPath();
   try {
     if (fs.existsSync(p)) {
-      return JSON.parse(fs.readFileSync(p, 'utf8'));
+      const all = JSON.parse(fs.readFileSync(p, 'utf8'));
+      if (all && typeof all === 'object' && !Array.isArray(all)) return all;
     }
   } catch {}
   return {};
 }
 
-function writeVolatileSession(dbPath, secret, unlockedVia = 'password') {
+function writeVolatileSessions(all) {
   const p = getVolatileSessionPath();
-  const all = readVolatileSessions();
-  all[path.resolve(dbPath)] = {
-    secret,
-    unlockedVia,
-    unlockedAt: new Date().toISOString(),
-  };
-  fs.writeFileSync(p, JSON.stringify(all), { mode: 0o600 });
-}
-
-function getUnlockedSecret(dbPath) {
-  const all = readVolatileSessions();
-  const item = all[path.resolve(dbPath)];
-  return item ? item.secret : null;
-}
-
-function clearVolatileSession(dbPath) {
-  const p = getVolatileSessionPath();
-  if (!dbPath) {
+  if (!Object.keys(all).length) {
     try { fs.unlinkSync(p); } catch {}
     return;
   }
-  const all = readVolatileSessions();
-  delete all[path.resolve(dbPath)];
-  if (Object.keys(all).length === 0) {
-    try { fs.unlinkSync(p); } catch {}
-  } else {
-    fs.writeFileSync(p, JSON.stringify(all), { mode: 0o600 });
+  // Write and rename, so another app never reads half a file.
+  const tmp = `${p}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(all), { mode: 0o600 });
+    fs.renameSync(tmp, p);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch {}
+    throw e;
   }
+}
+
+function writeVolatileSession(dbPath, secret, unlockedVia = 'password') {
+  const all = readVolatileSessions();
+  const now = new Date().toISOString();
+  all[path.resolve(dbPath)] = {
+    secret,
+    unlockedVia,
+    unlockedAt: now,
+    lastUsedAt: now,
+  };
+  writeVolatileSessions(all);
+}
+
+function vaultSettingsPath() {
+  return path.join(getDefaultVaultDir(), 'vault-settings.json');
+}
+
+function readVaultSettings() {
+  try {
+    const st = JSON.parse(fs.readFileSync(vaultSettingsPath(), 'utf8'));
+    return st && typeof st === 'object' ? st : {};
+  } catch {
+    return {};
+  }
+}
+
+function normalizeAutoLock(raw = {}) {
+  const num = (v, max, fallback) => {
+    const n = Number(v);
+    return v === undefined || v === null || v === '' || !Number.isFinite(n) ? fallback : Math.min(max, Math.max(0, n));
+  };
+  const bool = (v, fallback) => (v === undefined || v === null ? fallback : Boolean(v));
+  return {
+    idleMinutes: num(raw.idleMinutes, 24 * 60, AUTO_LOCK_DEFAULTS.idleMinutes),
+    maxHours: num(raw.maxHours, 7 * 24, AUTO_LOCK_DEFAULTS.maxHours),
+    onScreenLock: bool(raw.onScreenLock, AUTO_LOCK_DEFAULTS.onScreenLock),
+    onSuspend: bool(raw.onSuspend, AUTO_LOCK_DEFAULTS.onSuspend),
+  };
+}
+
+/** Auto-lock settings, shared by every database and every RobOS app on this account. */
+function getAutoLockSettings() {
+  return normalizeAutoLock(readVaultSettings().autoLock || {});
+}
+
+function setAutoLockSettings(patch = {}) {
+  const dir = getDefaultVaultDir();
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const st = readVaultSettings();
+  const merged = { ...getAutoLockSettings() };
+  for (const key of Object.keys(AUTO_LOCK_DEFAULTS)) {
+    if (patch[key] !== undefined) merged[key] = patch[key];
+  }
+  st.autoLock = normalizeAutoLock(merged);
+  fs.writeFileSync(vaultSettingsPath(), JSON.stringify(st, null, 2) + '\n', { mode: 0o600 });
+  return { ok: true, autoLock: st.autoLock };
+}
+
+/** When a session will lock on its own (ms since epoch), or null if no limit applies. */
+function sessionDeadline(item, settings = getAutoLockSettings()) {
+  if (!item || !item.secret) return null;
+  const unlockedAt = Date.parse(item.unlockedAt);
+  const lastUsedAt = Date.parse(item.lastUsedAt);
+  const deadlines = [];
+  if (settings.maxHours > 0) deadlines.push((Number.isFinite(unlockedAt) ? unlockedAt : 0) + settings.maxHours * 3600000);
+  if (settings.idleMinutes > 0) {
+    // Sessions written before auto-lock existed have no lastUsedAt: count from the unlock.
+    const base = Number.isFinite(lastUsedAt) ? lastUsedAt : (Number.isFinite(unlockedAt) ? unlockedAt : 0);
+    deadlines.push(base + settings.idleMinutes * 60000);
+  }
+  return deadlines.length ? Math.min(...deadlines) : null;
+}
+
+/** Why a session has run out ('idle' or 'max-age'), or null while it is still valid. */
+function sessionExpiry(item, settings = getAutoLockSettings(), now = Date.now()) {
+  if (!item || !item.secret) return null;
+  const unlockedAt = Date.parse(item.unlockedAt);
+  if (!Number.isFinite(unlockedAt)) return 'max-age';
+  if (settings.maxHours > 0 && now >= unlockedAt + settings.maxHours * 3600000) return 'max-age';
+  const deadline = sessionDeadline(item, settings);
+  if (deadline !== null && now >= deadline) return 'idle';
+  return null;
+}
+
+/** Replace a session with a note of why it ended; the key itself is dropped. */
+function endedSession(reason, at = new Date()) {
+  return { lockedReason: reason, lockedAt: at.toISOString() };
+}
+
+/**
+ * The unlocked key of a database, or null when it is locked. An expired session is ended
+ * here. Reading the key counts as use (it postpones the idle lock) unless touch is false:
+ * status checks pass false, so an app that only shows "locked/unlocked" never keeps a vault open.
+ */
+function getUnlockedSecret(dbPath, { touch = true } = {}) {
+  const resolved = path.resolve(dbPath);
+  const all = readVolatileSessions();
+  const item = all[resolved];
+  if (!item || !item.secret) return null;
+
+  const reason = sessionExpiry(item);
+  if (reason) {
+    all[resolved] = endedSession(reason);
+    try { writeVolatileSessions(all); } catch {}
+    return null;
+  }
+
+  if (touch) {
+    const now = Date.now();
+    const last = Date.parse(item.lastUsedAt);
+    if (!(now - last < TOUCH_INTERVAL_MS)) {
+      // Re-read right before writing, so a Lock from another app in the meantime is not undone.
+      const fresh = readVolatileSessions();
+      const cur = fresh[resolved];
+      if (cur && cur.secret === item.secret && cur.unlockedAt === item.unlockedAt) {
+        cur.lastUsedAt = new Date(now).toISOString();
+        try { writeVolatileSessions(fresh); } catch {}
+      } else {
+        return cur && cur.secret && !sessionExpiry(cur) ? cur.secret : null;
+      }
+    }
+  }
+  return item.secret;
+}
+
+function isUnlocked(dbPath) {
+  return Boolean(getUnlockedSecret(dbPath, { touch: false }));
+}
+
+/** Record that the vault is in use right now (postpones the idle lock). */
+function touchSession(dbPath) {
+  return Boolean(getUnlockedSecret(dbPath, { touch: true }));
+}
+
+/** End every session that has run out. Returns [{ dbPath, reason }] for those it ended. */
+function expireSessions({ now = Date.now() } = {}) {
+  const all = readVolatileSessions();
+  const settings = getAutoLockSettings();
+  const ended = [];
+  for (const [dbPath, item] of Object.entries(all)) {
+    const reason = sessionExpiry(item, settings, now);
+    if (reason) {
+      all[dbPath] = endedSession(reason, new Date(now));
+      ended.push({ dbPath, reason });
+    }
+  }
+  if (ended.length) writeVolatileSessions(all);
+  return ended;
+}
+
+/**
+ * End the session of one database, or of all of them when dbPath is not given. With a
+ * reason ('screen-lock', 'suspend', 'key-removed'…), a note of it is kept for the unlock screen.
+ */
+function clearVolatileSession(dbPath, reason = '') {
+  const all = readVolatileSessions();
+  const targets = dbPath ? [path.resolve(dbPath)] : Object.keys(all);
+  for (const key of targets) {
+    if (reason && all[key] && all[key].secret) all[key] = endedSession(reason);
+    else if (!reason) delete all[key];
+  }
+  if (!dbPath && !reason) {
+    try { fs.unlinkSync(getVolatileSessionPath()); } catch {}
+    return;
+  }
+  writeVolatileSessions(all);
 }
 
 function loadFido2Binding(dbPath) {
@@ -430,9 +602,11 @@ function unwrapVaultSecret({ ivHex, authTagHex, ciphertextHex }, wrappingKeyBuf)
 function getVaultStatus({ dbPath = getDefaultKdbxPath() } = {}) {
   const resolved = path.resolve(dbPath);
   const exists = fs.existsSync(resolved);
-  const unlockedSecret = getUnlockedSecret(resolved);
+  const unlockedSecret = getUnlockedSecret(resolved, { touch: false });
   const allSessions = readVolatileSessions();
   const sessionInfo = allSessions[resolved] || null;
+  const autoLock = getAutoLockSettings();
+  const deadline = unlockedSecret ? sessionDeadline(sessionInfo, autoLock) : null;
   const fido2Binding = loadFido2Binding(resolved);
 
   let hardwareKeys = [];
@@ -484,8 +658,18 @@ function getVaultStatus({ dbPath = getDefaultKdbxPath() } = {}) {
     exists,
     locked: !unlockedSecret,
     unlocked: Boolean(unlockedSecret),
-    unlockedAt: sessionInfo ? sessionInfo.unlockedAt : null,
-    unlockedVia: sessionInfo ? sessionInfo.unlockedVia : null,
+    unlockedAt: unlockedSecret && sessionInfo ? sessionInfo.unlockedAt : null,
+    unlockedVia: unlockedSecret && sessionInfo ? sessionInfo.unlockedVia : null,
+    lastUsedAt: unlockedSecret && sessionInfo ? (sessionInfo.lastUsedAt || sessionInfo.unlockedAt) : null,
+    locksAt: deadline ? new Date(deadline).toISOString() : null,
+    // 'max-age' when the next lock is the hard limit (use does not postpone it), else 'idle'.
+    locksBecause: deadline
+      ? (autoLock.maxHours > 0 && deadline === Date.parse(sessionInfo.unlockedAt) + autoLock.maxHours * 3600000 ? 'max-age' : 'idle')
+      : null,
+    autoLock,
+    // Why the last session of this database ended on its own (idle, max-age, screen-lock…).
+    lockedReason: !unlockedSecret && sessionInfo ? (sessionInfo.lockedReason || null) : null,
+    lockedAt: !unlockedSecret && sessionInfo ? (sessionInfo.lockedAt || null) : null,
     dbPath: resolved,
     dbFileName: path.basename(resolved),
     sizeBytes,
@@ -728,8 +912,8 @@ async function unlockWithHardwareKey({
   }
 }
 
-function lockDatabase({ dbPath } = {}) {
-  clearVolatileSession(dbPath || null);
+function lockDatabase({ dbPath, reason = '' } = {}) {
+  clearVolatileSession(dbPath || null, reason);
   return { ok: true, status: getVaultStatus({ dbPath: dbPath || getDefaultKdbxPath() }) };
 }
 
@@ -1501,7 +1685,7 @@ function listImportCandidates({ dbPath = getDefaultKdbxPath() } = {}) {
       dbFileName: path.basename(resolved),
       sizeBytes,
       modifiedAt,
-      unlocked: Boolean(sessions[resolved]),
+      unlocked: isUnlocked(resolved),
       hasFido2Binding: Boolean(loadFido2Binding(resolved)),
     });
   };
@@ -1554,6 +1738,13 @@ module.exports = {
   unlockWithPassword,
   unlockWithHardwareKey,
   lockDatabase,
+  isUnlocked,
+  touchSession,
+  expireSessions,
+  getAutoLockSettings,
+  setAutoLockSettings,
+  AUTO_LOCK_DEFAULTS,
+  getVolatileSessionPath,
   listEntries,
   parseEntryMetaFromXml,
   parseVaultXml,

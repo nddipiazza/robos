@@ -611,3 +611,15 @@ kbd {
 ::-webkit-scrollbar-thumb { background: #4a4a4a; border: 2px solid var(--alt-base); border-radius: 6px; }
 ::-webkit-scrollbar-thumb:hover { background: #5a5a5a; }
 ::-webkit-scrollbar-corner { background: var(--alt-base); }
+
+/* Auto-lock */
+.unlock-notice {
+  margin: 6px 0 10px;
+  padding: 6px 9px;
+  border-left: 3px solid var(--highlight);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+input.num-inline { width: 64px; padding: 2px 6px; margin: 0 2px; }
+#autolock-box label.check { flex-wrap: wrap; }

@@ -138,6 +138,7 @@
         <div class="dialog-card">
           <h2 class="dialog-title">Unlock Database</h2>
           <div id="unlock-db-path" class="path-line"></div>
+          <div id="unlock-notice" class="unlock-notice hidden"></div>
           <div class="form-row">
             <label for="unlock-pw">Enter password:</label>
             <div class="input-with-btn">
@@ -401,6 +402,15 @@
             <div class="section-label">General</div>
             <table id="dbinfo-table" class="info-table"></table>
             <pre id="dbinfo-pre" class="hidden"></pre>
+            <fieldset class="group-box" id="autolock-box">
+              <legend>Auto-lock</legend>
+              <label class="check"><input type="checkbox" id="al-idle-on"> Lock after <input type="number" id="al-idle" class="num-inline" min="1" max="1440" step="1"> minutes without use</label>
+              <label class="check"><input type="checkbox" id="al-max-on"> Lock <input type="number" id="al-max" class="num-inline" min="1" max="168" step="1"> hours after unlocking, even while in use</label>
+              <label class="check"><input type="checkbox" id="al-screen"> Lock when the screen locks</label>
+              <label class="check"><input type="checkbox" id="al-suspend"> Lock before the computer goes to sleep</label>
+              <p class="muted small">These apply to every database and every RobOS app that uses them. An unlocked database's key is kept only in memory (<code>/dev/shm</code>) and is gone after a restart.</p>
+              <div id="al-status" class="small"></div>
+            </fieldset>
             <fieldset class="group-box">
               <legend>FIDO2 security key</legend>
               <div id="dbinfo-key" class="small"></div>
