@@ -29,6 +29,7 @@ jobs:
             packages/robos-assistant-ios
             packages/robos-lib
             scripts/ipad
+            scripts/app-manager
             .github
 
       - uses: actions/setup-node@v4
