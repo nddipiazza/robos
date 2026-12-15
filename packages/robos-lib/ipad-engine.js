@@ -184,8 +184,8 @@ const DEVELOPER_MODE_STEPS = [
   },
   {
     step: 2,
-    title: 'Enable iPadOS Developer Mode (One-Time Reboot)',
-    detail: 'On your iPad, open Settings -> Privacy & Security -> scroll down to Developer Mode -> toggle ON -> tap Restart. After rebooting, unlock the iPad and tap "Turn On" in the prompt.',
+    title: 'Reveal & Enable iPadOS Developer Mode (One-Time Reboot)',
+    detail: 'Apple hides Developer Mode by default! Click "Reveal Developer Mode in Settings" on your iPad card (or run `robos-ipad reveal-dev-mode`), then re-open Settings -> Privacy & Security -> scroll to the bottom -> Developer Mode -> toggle ON -> Restart -> tap "Turn On".',
   },
   {
     step: 3,
@@ -207,6 +207,7 @@ const DEVELOPER_MODE_STEPS = [
 function buildAugmentedEnv(extraEnv = {}) {
   const home = process.env.HOME || os.homedir();
   const extraPaths = [
+    path.join(home, '.local', 'share', 'robos', 'ipad', 'venv', 'bin'),
     path.join(home, '.local', 'share', 'swiftly', 'bin'),
     path.join(home, '.swiftly', 'bin'),
     '/usr/local/bin',
@@ -1265,6 +1266,9 @@ function createIpadEngine(options = {}) {
     const installerRes = execRunner('ideviceinstaller', ['--version']);
     const ideviceinstallerInstalled = installerRes.status === 0 || /ideviceinstaller/i.test(installerRes.stdout + installerRes.stderr);
 
+    const pmdRes = execRunner('pymobiledevice3', ['version']);
+    const pymobiledeviceInstalled = pmdRes.status === 0 || /\d+\.\d+/.test(pmdRes.stdout + pmdRes.stderr);
+
     const xtoolRes = execRunner('xtool', ['--version']);
     const xtoolInstalled = xtoolRes.status === 0;
     const xtoolVersion = xtoolInstalled ? (xtoolRes.stdout || xtoolRes.stderr).trim().split(/\r?\n/)[0] : '';
@@ -1331,6 +1335,7 @@ function createIpadEngine(options = {}) {
       usbmuxd: { installed: usbmuxInstalled },
       libimobiledevice: { installed: libimobiledeviceInstalled },
       ideviceinstaller: { installed: ideviceinstallerInstalled },
+      pymobiledevice3: { installed: pymobiledeviceInstalled },
       xtool: { installed: xtoolInstalled, version: xtoolVersion },
       swift: { installed: swiftInstalled, version: swiftVersion },
       darwinSdk: { installed: darwinSdkInstalled, status: darwinSdkStatus },
@@ -1361,7 +1366,14 @@ function createIpadEngine(options = {}) {
 
       let installedRobosApps = [];
       let sideStoreInstalled = false;
+      let developerModeEnabled = null;
       if (paired) {
+        const amfiRes = execRunner('pymobiledevice3', ['amfi', 'developer-mode-status', '--udid', udid]);
+        if (amfiRes.status === 0) {
+          const txt = `${amfiRes.stdout}\n${amfiRes.stderr}`.trim().toLowerCase();
+          if (/\btrue\b/.test(txt)) developerModeEnabled = true;
+          else if (/\bfalse\b/.test(txt)) developerModeEnabled = false;
+        }
         const appsRes = execRunner('ideviceinstaller', ['-u', udid, 'list']);
         if (appsRes.status === 0) {
           const allApps = parseInstalledAppsCsv(appsRes.stdout);
@@ -1384,6 +1396,7 @@ function createIpadEngine(options = {}) {
         connected: true,
         transport: 'usb',
         paired,
+        developerModeEnabled,
         sideStoreInstalled,
         installedRobosApps,
         lastSeenAt: new Date().toISOString(),
@@ -1420,6 +1433,7 @@ function createIpadEngine(options = {}) {
         cpuArchitecture: d.cpuArchitecture,
         wifiMac: d.wifiMac,
         paired: d.paired,
+        developerModeEnabled: d.developerModeEnabled ?? null,
         sideStoreInstalled: Boolean(d.sideStoreInstalled),
         installedRobosApps: d.installedRobosApps || [],
         lastSeenAt: d.lastSeenAt,
@@ -1459,6 +1473,35 @@ function createIpadEngine(options = {}) {
       ok,
       udid: targetUdid,
       message: combined || (ok ? `Paired with ${targetUdid}` : 'Pairing failed — unlock your iPad and tap "Trust" when prompted.'),
+    };
+  }
+
+  /**
+   * Unhides the "Developer Mode" row in iPadOS Settings -> Privacy & Security
+   * via Apple's com.apple.amfi.lockdown service (`pymobiledevice3 amfi reveal-developer-mode`).
+   */
+  function revealDeveloperMode(udid) {
+    let targetUdid = udid;
+    if (!targetUdid) {
+      const found = discoverDevices();
+      targetUdid = found.devices.find((d) => d.connected)?.udid || '';
+    }
+    if (!targetUdid) {
+      return { ok: false, error: 'No USB-connected iPad detected. Plug in your iPad, unlock it, and tap Trust first.' };
+    }
+    const res = execRunner('pymobiledevice3', ['amfi', 'reveal-developer-mode', '--udid', targetUdid], { timeout: 20000 });
+    const combined = `${res.stdout}\n${res.stderr}`.trim();
+    const ok = res.status === 0;
+    const statusRes = execRunner('pymobiledevice3', ['amfi', 'developer-mode-status', '--udid', targetUdid]);
+    const developerModeEnabled = statusRes.status === 0 && /\btrue\b/i.test(`${statusRes.stdout}\n${statusRes.stderr}`);
+    discoverDevices();
+    return {
+      ok,
+      udid: targetUdid,
+      developerModeEnabled,
+      message: ok
+        ? 'Revealed Developer Mode menu on your iPad! Close/back out of Settings, reopen Settings -> Privacy & Security, scroll to the bottom under Security, and toggle Developer Mode ON.'
+        : (combined || 'Failed to reveal Developer Mode. Run `./scripts/setup-ipad-dev.sh` to ensure pymobiledevice3 is installed.'),
     };
   }
 
@@ -2192,6 +2235,7 @@ ${payloadsXml}
     inspectToolchain,
     discoverDevices,
     pairDevice,
+    revealDeveloperMode,
     getLeases,
     recordInstallLease,
     removeLease,

@@ -52,6 +52,9 @@ function renderDevices(ov) {
   container.innerHTML = devices.map((d) => {
     const badgeClass = d.connected ? (d.paired ? 'pill ok' : 'pill warn') : 'pill';
     const badgeText = d.connected ? (d.paired ? 'USB Connected & Paired' : 'USB Connected · Tap Trust') : 'Saved (Unplugged)';
+    const devBadge = d.developerModeEnabled === true
+      ? '<span class="pill ok">Developer Mode: ON</span>'
+      : (d.developerModeEnabled === false ? '<span class="pill warn">Developer Mode: OFF</span>' : '');
     const appsHtml = d.installedRobosApps?.length
       ? `<p class="muted"><strong>Installed RobOS / SideStore apps:</strong> ${d.installedRobosApps.map((a) => `<code>${esc(a.name)}</code>`).join(', ')}</p>`
       : '<p class="muted">No RobOS or SideStore .ipa installed on this iPad yet.</p>';
@@ -62,15 +65,32 @@ function renderDevices(ov) {
             <h3>${esc(d.name)}</h3>
             <p class="muted">${esc(d.modelName)} · iPadOS ${esc(d.osVersion || '?')} (${esc(d.cpuArchitecture)})</p>
           </div>
-          <span class="${badgeClass}">${esc(badgeText)}</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <span class="${badgeClass}">${esc(badgeText)}</span>
+            ${devBadge}
+          </div>
         </div>
         <p class="mono-line">UDID: ${esc(d.udid)}</p>
         ${appsHtml}
         <div class="card-actions">
+          <button class="btn primary btn-reveal-devmode" data-udid="${esc(d.udid)}" type="button">Reveal Developer Mode in iPad Settings</button>
           <button class="btn secondary btn-pair-one" data-udid="${esc(d.udid)}" type="button">Validate / Pair USB</button>
         </div>
       </div>`;
   }).join('');
+
+  container.querySelectorAll('.btn-reveal-devmode').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const res = await window.robosIpad.revealDeveloperMode(btn.dataset.udid);
+        showToast(res.message || res.error || 'Reveal sent', !res.ok);
+      } finally {
+        btn.disabled = false;
+        await refreshAll();
+      }
+    });
+  });
 
   container.querySelectorAll('.btn-pair-one').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -87,6 +107,7 @@ function renderToolchain(ov) {
     { label: 'usbmuxd USB Daemon', ok: tc.usbmuxd.installed, detail: tc.usbmuxd.installed ? 'Active socket daemon' : 'Missing (`sudo apt install usbmuxd`)' },
     { label: 'libimobiledevice', ok: tc.libimobiledevice.installed, detail: tc.libimobiledevice.installed ? 'idevice_id / ideviceinfo / idevicepair ready' : 'Missing (`libimobiledevice-utils`)' },
     { label: 'ideviceinstaller', ok: tc.ideviceinstaller.installed, detail: tc.ideviceinstaller.installed ? 'App inspector ready' : 'Missing (`ideviceinstaller`)' },
+    { label: 'pymobiledevice3 (AMFI)', ok: Boolean(tc.pymobiledevice3?.installed), detail: tc.pymobiledevice3?.installed ? 'Unhides Developer Mode menu' : 'Missing (`./scripts/setup-ipad-dev.sh`)' },
     { label: 'xtool (Linux Xcode)', ok: tc.xtool.installed, detail: tc.xtool.installed ? tc.xtool.version : 'Missing (`./scripts/setup-ipad-dev.sh`)' },
     { label: 'Swift 6 Toolchain', ok: tc.swift.installed, detail: tc.swift.installed ? tc.swift.version : 'Missing (`./scripts/setup-ipad-dev.sh`)' },
     { label: 'Darwin iOS SDK (Xcode.xip)', ok: tc.darwinSdk.installed, detail: tc.darwinSdk.status },

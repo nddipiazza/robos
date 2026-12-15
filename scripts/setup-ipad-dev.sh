@@ -92,7 +92,14 @@ fi
 echo "[1/4] Installing Ubuntu/Debian USB, iOS lockdown & Swift build tools..."
 if ! command -v ideviceinfo >/dev/null 2>&1 || ! command -v ideviceinstaller >/dev/null 2>&1 || ! command -v usbmuxd >/dev/null 2>&1; then
   sudo apt-get update -qq
-  sudo apt-get install -y -qq usbmuxd libimobiledevice-utils ideviceinstaller curl ca-certificates gnupg2 libcurl4-openssl-dev libxml2-dev libz3-dev pkg-config
+  sudo apt-get install -y -qq usbmuxd libimobiledevice-utils ideviceinstaller python3-venv curl ca-certificates gnupg2 libcurl4-openssl-dev libxml2-dev libz3-dev pkg-config
+fi
+VENV_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/robos/ipad/venv"
+if ! command -v pymobiledevice3 >/dev/null 2>&1; then
+  sudo apt-get install -y -qq python3-venv >/dev/null 2>&1 || true
+  python3 -m venv "$VENV_DIR"
+  "$VENV_DIR/bin/pip" install -q --upgrade pip pymobiledevice3
+  sudo ln -sf "$VENV_DIR/bin/pymobiledevice3" /usr/local/bin/pymobiledevice3
 fi
 
 echo "[2/4] Ensuring xtool ${XTOOL_VERSION} is installed at /usr/local/bin/xtool..."

@@ -55,6 +55,9 @@ function createMockExec(overrides = {}) {
       };
     }
     if (cmd === 'idevicepair') return { status: 0, stdout: 'SUCCESS: Validated pairing with device 00008027-000639A921E3002E\n', stderr: '' };
+    if (cmd === 'pymobiledevice3' && args[0] === 'version') return { status: 0, stdout: '6.1.0\n', stderr: '' };
+    if (cmd === 'pymobiledevice3' && args[0] === 'amfi' && args[1] === 'developer-mode-status') return { status: 0, stdout: 'true\n', stderr: '' };
+    if (cmd === 'pymobiledevice3' && args[0] === 'amfi' && args[1] === 'reveal-developer-mode') return { status: 0, stdout: '', stderr: '' };
     if (cmd === 'xtool' && args[0] === '--version') return { status: 0, stdout: 'xtool 1.24.0\n', stderr: '' };
     if (cmd === 'xtool' && args[0] === 'sdk') return { status: 0, stdout: 'Installed (iPhoneOS 26.0)\n', stderr: '' };
     if (cmd === 'xtool' && args[0] === 'auth') return { status: 0, stdout: 'Logged in (Free Apple ID)\n', stderr: '' };
@@ -123,6 +126,11 @@ describe('robos-lib/ipad-engine', () => {
       assert.equal(disc.devices[0].name, 'Test iPad Pro');
       assert.equal(disc.devices[0].modelName, 'iPad Pro 11-inch (1st Gen)');
       assert.equal(disc.devices[0].paired, true);
+      assert.equal(disc.devices[0].developerModeEnabled, true);
+
+      const rev = engine.revealDeveloperMode('00008027-000639A921E3002E');
+      assert.equal(rev.ok, true);
+      assert.match(rev.message, /Revealed Developer Mode menu/);
       assert.equal(disc.devices[0].sideStoreInstalled, true);
       assert.equal(disc.devices[0].installedRobosApps.length, 2);
     } finally {

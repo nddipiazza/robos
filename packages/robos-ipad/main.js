@@ -131,6 +131,7 @@ function registerIpc() {
   ipcMain.handle('ipad:getOverview', async () => ipadEngine.getOverview());
   ipcMain.handle('ipad:discoverDevices', async () => ipadEngine.discoverDevices());
   ipcMain.handle('ipad:pairDevice', async (_ev, udid) => ipadEngine.pairDevice(udid));
+  ipcMain.handle('ipad:revealDeveloperMode', async (_ev, udid) => ipadEngine.revealDeveloperMode(udid));
   ipcMain.handle('ipad:updateSettings', async (_ev, patch) => ipadEngine.updateSettings(patch || {}));
   ipcMain.handle('ipad:generateProject', async (_ev, templateId, opts) => ipadEngine.generateXtoolProject(templateId, opts || {}));
   ipcMain.handle('ipad:buildIpa', async (_ev, templateId, opts) => ipadEngine.buildIpa(templateId, opts || {}));

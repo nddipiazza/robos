@@ -34,6 +34,7 @@ Commands:
   doctor                                Check Linux usbmuxd, libimobiledevice, xtool, Swift 6, iOS SDK & Apple ID auth
   devices [--json]                      List USB-connected & saved iPads and their pairing/installed app status
   pair [--udid <udid>]                  Pair with a USB-connected iPad ("Trust This Computer")
+  reveal-dev-mode [--udid <udid>]       Unhide the hidden "Developer Mode" switch inside iPad Settings -> Privacy & Security
   generate [hub|smart-home|media-reader|all] [--host-ip <ip>]
                                         Generate native Swift 6 / SwiftUI xtool package(s)
   build [hub|smart-home|media-reader]   Compile SwiftPM project into an iPadOS .ipa with xtool
@@ -81,6 +82,7 @@ async function main() {
     console.log(`  ${mark(tc.usbmuxd.installed)} usbmuxd               : ${tc.usbmuxd.installed ? 'installed' : 'MISSING'}`);
     console.log(`  ${mark(tc.libimobiledevice.installed)} libimobiledevice      : ${tc.libimobiledevice.installed ? 'installed' : 'MISSING'}`);
     console.log(`  ${mark(tc.ideviceinstaller.installed)} ideviceinstaller      : ${tc.ideviceinstaller.installed ? 'installed' : 'MISSING'}`);
+    console.log(`  ${mark(tc.pymobiledevice3?.installed)} pymobiledevice3 (AMFI): ${tc.pymobiledevice3?.installed ? 'installed' : 'MISSING'}`);
     console.log(`  ${mark(tc.xtool.installed)} xtool                 : ${tc.xtool.installed ? tc.xtool.version : 'MISSING'}`);
     console.log(`  ${mark(tc.swift.installed)} Swift 6 toolchain     : ${tc.swift.installed ? tc.swift.version : 'MISSING'}`);
     console.log(`  ${mark(tc.darwinSdk.installed)} Darwin iOS SDK        : ${tc.darwinSdk.status}`);
@@ -96,7 +98,8 @@ async function main() {
     } else {
       for (const d of ov.discovery.devices) {
         const stateTag = d.connected ? (d.paired ? 'USB CONNECTED & PAIRED' : 'USB CONNECTED — NEEDS TRUST') : 'SAVED (OFFLINE)';
-        console.log(`  • ${d.name} — ${d.modelName} (iPadOS ${d.osVersion || '?'}) [${stateTag}]`);
+        const devTag = d.developerModeEnabled === true ? 'DevMode: ON' : (d.developerModeEnabled === false ? 'DevMode: OFF' : 'DevMode: ?');
+        console.log(`  • ${d.name} — ${d.modelName} (iPadOS ${d.osVersion || '?'}) [${stateTag} | ${devTag}]`);
         console.log(`    UDID: ${d.udid}`);
         if (d.installedRobosApps?.length) {
           console.log(`    Installed RobOS/SideStore apps: ${d.installedRobosApps.map((a) => `${a.name} (${a.bundleId})`).join(', ')}`);
@@ -133,6 +136,13 @@ async function main() {
 
   if (cmd === 'pair') {
     const res = engine.pairDevice(udid);
+    console.log(res.message || res.error);
+    if (!res.ok) process.exit(1);
+    return;
+  }
+
+  if (cmd === 'reveal-dev-mode' || cmd === 'reveal-developer-mode' || cmd === 'amfi') {
+    const res = engine.revealDeveloperMode(udid);
     console.log(res.message || res.error);
     if (!res.ok) process.exit(1);
     return;

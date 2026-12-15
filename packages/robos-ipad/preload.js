@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('robosIpad', {
   getOverview: () => ipcRenderer.invoke('ipad:getOverview'),
   discoverDevices: () => ipcRenderer.invoke('ipad:discoverDevices'),
   pairDevice: (udid) => ipcRenderer.invoke('ipad:pairDevice', udid),
+  revealDeveloperMode: (udid) => ipcRenderer.invoke('ipad:revealDeveloperMode', udid),
   updateSettings: (patch) => ipcRenderer.invoke('ipad:updateSettings', patch),
   generateProject: (templateId, opts) => ipcRenderer.invoke('ipad:generateProject', templateId, opts),
   buildIpa: (templateId, opts) => ipcRenderer.invoke('ipad:buildIpa', templateId, opts),

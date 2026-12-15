@@ -95,11 +95,18 @@ Apple restricts **Free Apple ID** personal development teams to **3 active sidel
 ./packages/robos-cli/robos-ipad doctor
 ```
 
-### 2. Enable Developer Mode on Your iPad
+### 2. Reveal & Enable Developer Mode on Your iPad
+
+Apple hides the **Developer Mode** switch by default on consumer iPads until `com.apple.amfi.lockdown` (`pymobiledevice3 amfi reveal-developer-mode`) unhides it:
 
 1. Connect your iPad via USB, unlock it, and tap **Trust** when prompted.
-2. Open **Settings → Privacy & Security → Developer Mode** on the iPad, toggle **Developer Mode ON**, and restart.
-3. After reboot, unlock the iPad and tap **Turn On** in the Developer Mode confirmation sheet.
+2. Unhide the **Developer Mode** menu from Linux:
+   ```bash
+   ./packages/robos-cli/robos-ipad reveal-dev-mode
+   ```
+   *(Or click **Reveal Developer Mode in iPad Settings** on your iPad card inside **RobOS iPad Studio**.)*
+3. Close/back out of the Settings app on your iPad, reopen **Settings → Privacy & Security**, scroll all the way to the bottom under **Security**, toggle **Developer Mode ON**, and tap **Restart**.
+4. After reboot, unlock the iPad and tap **Turn On** in the Developer Mode confirmation sheet.
 
 ### 3. Authenticate `xtool` & Import `Xcode.xip` (One-Time)
 
