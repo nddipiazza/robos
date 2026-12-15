@@ -1,0 +1,7 @@
+flowchart TD
+    S["Snapshot bodies into ground and air cells"]
+    Q["Choose cells that overlap the search area"]
+    C["Visit candidates in a stable order"]
+    D["Check current positions, distance and contact rules"]
+    R["Return nearby bodies to the steering loop"]
+    S --> Q --> C --> D --> R

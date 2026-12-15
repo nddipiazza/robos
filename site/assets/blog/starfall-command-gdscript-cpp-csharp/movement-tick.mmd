@@ -1,0 +1,10 @@
+flowchart TD
+    G["GDScript runs orders and owns the simulation"]
+    G -->|"One call for the movement tick"| S["C++ or C# reads the bodies into local state"]
+    S --> I["Index bodies by cell"]
+    I --> V["Steer around nearby bodies"]
+    V --> C["Resolve overlapping bodies"]
+    C -->|"Commit accepted tick"| W["Write positions to the GDScript simulation"]
+    V -. "Terrain and speed queries as needed" .-> G
+    C -. "Unsupported interaction" .-> F["Replay the tick with the GDScript solver"]
+    F --> W

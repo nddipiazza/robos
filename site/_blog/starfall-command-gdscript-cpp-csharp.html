@@ -1,0 +1,63 @@
+---
+title: "What it takes to move a full army in Godot 4"
+nav_label: "Starfall Command movement"
+date: 2026-12-15
+date_label: "Dec 15, 2026"
+summary: 'After both armies made <a href="/games/starfall-command/">Starfall Command</a> chug, I asked r/godot to look at the code. That turned into a race between the original GDScript, a C++ extension, and a C# port.'
+description: "How feedback from r/godot led to a crowd grid, batched movement, and a three-way benchmark in Starfall Command."
+og_image: /assets/blog/starfall-command-gdscript-cpp-csharp/cross-map.jpg
+og_image_alt: "Two allied armies cross the Lantern Vault in Starfall Command"
+---
+<div class="blog-body">
+  <p>In <a href="{{ '/blog/can-you-build-a-responsive-rts-game-with-godot4/' | relative_url }}">the first post</a>, I had both co-op armies defend a temple in Starfall Command. By the time the raiders arrived, panning the camera felt sticky and the mission clock was falling behind. This time I took the raiders out of the test. I wanted to see what happened when I gave two full armies one simple order: go to the other side of the map.</p>
+
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-gdscript-cpp-csharp/cross-map.jpg' | relative_url }}" alt="Starfall Command gameplay in the Lantern Vault with two allied formations near the east end of the map" width="1280" height="720" fetchpriority="high">
+    <figcaption>Both armies at the eastern edge after a C# run. They started on the far side of the map.</figcaption>
+  </figure>
+
+  <h2>What came back from r/godot</h2>
+  <p>I posted the first write-up <a href="https://www.reddit.com/r/godot/comments/1ykzx8q/can_you_build_a_responsive_rts_game_with_godot4/">on r/godot</a> and asked people to look at the source. <a href="https://www.reddit.com/r/godot/comments/1ykzx8q/comment/19u4quzo82otc/">gahel_music suggested pulling the heavy work out of GDScript</a> and laying out data for updating many units together. <a href="https://www.reddit.com/r/godot/comments/1ykzx8q/comment/19u4uc22jlzj9/">InSight89 made the case for C#</a> and <a href="https://www.reddit.com/r/godot/comments/1ykzx8q/comment/19u51uzpo33tw/">pointed out how much can be done in a single call to Godot</a>. Those two comments changed what I wanted to test. It was easy to compare languages and accidentally compare the number of calls between languages at the same time.</p>
+  <p><a href="https://www.reddit.com/r/godot/comments/1ykzx8q/comment/19u4zr159sk69/">Diablo_Incarnate went code diving</a> and spotted how often the enemy AI scans its workers to find someone for a job. Keeping lists by role would give the AI somewhere cheaper to look. That was a good catch for a busy mission. The crossing below is about the crowd code.</p>
+
+  <h2>First, make it cheap to find your neighbors</h2>
+  <p>When a rifleman steps forward, he needs to know who’s in the way. GDScript already divided the map into cells to answer that question. In the first C++ module I kept that idea and changed how the index is stored. At the start of a tick it sorts bodies by cell, with separate indexes for ground and air. A search can jump into the part of the array that covers the nearby cells and then check which bodies are actually close. The cells come from the start of the tick, and distance checks use each body’s latest position. Keeping that distinction and the same visit order matters when one unit’s nudge changes the next unit’s move.</p>
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-gdscript-cpp-csharp/crowd-grid.png' | relative_url }}" alt="A unit checks the highlighted cells around it. Nearby candidates pass the distance check and farther candidates are discarded." width="1560" height="896" loading="lazy">
+    <figcaption>Start with the nearby cells, then check the actual distance to each candidate. The grid uses the same spatial subdivision idea described in <a href="https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda">GPU Gems</a>. Starfall runs this on the CPU. <a href="https://github.com/nddipiazza/robos/blob/6301b6a9f1efc15ed99a79e479f870f474f34257/games/robos-rts/native/src/crowd_grid.cpp">C++ grid</a> · <a href="{{ '/assets/blog/starfall-command-gdscript-cpp-csharp/crowd-grid.mmd' | relative_url }}">Mermaid source</a></figcaption>
+  </figure>
+  <p>With the grid on its own, GDScript still asked for neighbors, ran the steering rules and applied the final push when bodies overlapped. Every request and the work around it were still inside the per-unit loop. That was the boundary I wanted to move.</p>
+
+  <h2>Give the compiled code the whole movement tick</h2>
+  <p>GDScript still decides where units are ordered to go. When it’s time to move them it calls the solver once, with the unit state it already has. The solver takes a snapshot, builds the spatial index, steers the units and resolves overlaps before writing the result back. It can call a GDScript terrain rule where needed. If it encounters an interaction it can’t handle, such as a worker hopping around a construction site, it returns before committing any moves and GDScript runs that tick.</p>
+
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-gdscript-cpp-csharp/movement-tick.png' | relative_url }}" alt="GDScript gives a movement tick to either C++ or C#. The solver snapshots units, indexes them, steers them and resolves contacts before writing results back." width="1560" height="956" loading="lazy">
+    <figcaption>The two compiled solvers share the same entry point. <a href="https://github.com/nddipiazza/robos/blob/6f8102784c219e4084d1b685bb9164ebeffc4cac/games/robos-rts/scripts/engine/SimEngine.gd#L6558">GDScript call site</a> · <a href="https://github.com/nddipiazza/robos/blob/6f8102784c219e4084d1b685bb9164ebeffc4cac/games/robos-rts/native/godot/crowd_stepper.cpp">C++ movement</a> · <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/managed/CrowdStepper.cs">C# movement</a> · <a href="{{ '/assets/blog/starfall-command-gdscript-cpp-csharp/movement-tick.mmd' | relative_url }}">Mermaid source</a></figcaption>
+  </figure>
+  <p>I gave C# the same job as C++. It has <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/managed/CrowdGrid.cs">its own grid</a> and keeps working data in C# collections during the tick. Both versions still have to read and write Godot’s unit dictionaries. Before timing anything, I ran the crossing headless and compared unit positions and a digest of the simulation at fixed ticks. All three matched exactly at every checkpoint. Both compiled solvers ran the whole fixture without falling back.</p>
+
+  <h2>What changed on screen</h2>
+  <p>Each commander had 200 supply, the in-game cap. I issued the same orders and followed the armies with the same camera in all three runs. The average frame rate gives a sense of how smoothly that camera followed. The slow-frame column shows the frame time that one frame in twenty reached or exceeded. That’s where a march that looks fine on paper can still feel rough.</p>
+
+  <div class="blog-table" role="region" aria-label="Movement benchmark results" tabindex="0">
+    <table>
+      <caption>Two full armies crossing the Lantern Vault</caption>
+      <thead><tr><th scope="col">Movement solver</th><th scope="col">Average FPS</th><th scope="col">Slow frame (p95)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">GDScript</th><td>36</td><td>37 ms</td></tr>
+        <tr><th scope="row">C++ batch</th><td>61</td><td>23 ms</td></tr>
+        <tr><th scope="row">C# batch</th><td>48</td><td>31 ms</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Both armies arrived in about the same real time on all three runs. The difference was how smoothly the camera could follow them. C# cut about a third off the CPU time spent in the movement phase. C++ took that phase from about 3.8 ms per tick to 0.8 ms. It was the only run to average 60 FPS, and its slower frames still took longer than the 17 ms a steady 60 gives you.</p>
+
+  <details class="blog-release-notes">
+    <summary>How to repeat the run</summary>
+    <p>One rendered run per solver on Windows, with a Ryzen 9 9900X and GeForce RTX 5080, using the same Godot 4.3 .NET executable at 1280 × 720 in Compatibility mode with VSync disabled. The table uses the steady part of the march, from five seconds after the order to just before the first arrivals. The headless run was a separate check for behavior. See the <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/native/README.md#try-the-c-batch">build and run commands</a> and <a href="https://github.com/nddipiazza/robos/blob/0f40ee0ade3a8d72191aacabfad388cd48f8bcaf/games/robos-rts/tests/e2e/coop_supply_benchmark.gd">the benchmark itself</a>.</p>
+  </details>
+
+  <h2>Where that leaves Godot</h2>
+  <p>Godot can run this march at a pace I’d be happy to play. I’d use the C++ solver for the next full-mission test. C# made a real dent and took less build setup. The question I started with is what happens when two full armies meet a late wave and everyone starts firing. That’s the test I want to run next.</p>
+</div>
