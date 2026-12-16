@@ -252,6 +252,22 @@ func _build_world() -> void:
 				continue
 			if oid == 3 and gs and gs.garland_defeated:
 				continue
+			if oid == 12 and gs and gs.vampire_defeated:
+				continue
+			if oid == 20 and gs and gs.titan_fed:
+				continue
+			if oid == 22 and gs and gs.rod_obtained:
+				continue
+			if oid == 23 and gs and gs.lute_obtained:
+				continue
+			if oid == 27 and gs and gs.lich_defeated:
+				continue
+			if oid == 28 and gs and gs.kary_defeated:
+				continue
+			if oid == 29 and gs and gs.kraken_defeated:
+				continue
+			if oid == 30 and gs and gs.tiamat_defeated:
+				continue
 			var nx := int(npc.get("x", 0))
 			var ny := int(npc.get("y", 0))
 			var gfx_id := int(obj_to_gfx.get(str(oid), oid % 30)) % 30
@@ -661,7 +677,25 @@ func _facing_to_str(v: Vector2i) -> String:
 	if v == Vector2i(1, 0): return "right"
 	return "down"
 
+func _wraps_edges() -> bool:
+	var gs := get_node_or_null("/root/GameState")
+	if gs and gs.current_map_id in [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]:
+		return true
+	return false
+
+func _wrap_tile(p: Vector2i) -> Vector2i:
+	if _wraps_edges() and not _grid.is_empty():
+		var h := _grid.size()
+		var w := (_grid[0] as Array).size()
+		return Vector2i((p.x % w + w) % w, (p.y % h + h) % h)
+	return p
+
 func _is_walkable(tx: int, ty: int) -> bool:
+	if _wraps_edges() and not _grid.is_empty():
+		var h := _grid.size()
+		var w := (_grid[0] as Array).size()
+		tx = (tx % w + w) % w
+		ty = (ty % h + h) % h
 	if ty < 0 or ty >= _grid.size():
 		return false
 	if tx < 0 or tx >= (_grid[ty] as Array).size():
@@ -674,7 +708,7 @@ func _is_walkable(tx: int, ty: int) -> bool:
 		if (tx == 152 or tx == 153) and ty == 152 and gs.bridge_built:
 			return true
 		# Canal blasted open by Nerrick with TNT
-		if gs.canal_opened and gs.in_ship and tx >= 101 and tx <= 105 and ty >= 163 and ty <= 167:
+		if gs.canal_opened and gs.in_ship and tx >= 98 and tx <= 107 and ty >= 162 and ty <= 168:
 			return true
 		# Stepping onto parked Ship or Airship boards it
 		if gs.ship_obtained and not gs.in_ship and Vector2i(tx, ty) == gs.ship_pos:
@@ -689,7 +723,7 @@ func _is_walkable(tx: int, ty: int) -> bool:
 		var td: Dictionary = _tile_defs[tid]
 		if map_key_id == "overworld" and gs:
 			if gs.in_ship:
-				return bool(td.get("ship", false)) or bool(td.get("dock", false)) or bool(td.get("walkable", false))
+				return bool(td.get("ship", false)) or bool(td.get("dock", false))
 			if gs.canoe_obtained and bool(td.get("canoe", false)):
 				return true
 		var sp := str(td.get("specialType", td.get("special", "")))
@@ -802,8 +836,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _step_direction(dir: Vector2i) -> void:
 	_hero_facing = dir
 	var prev_tile := _hero_tile
-	var next_tile := _hero_tile + dir
-	if _is_walkable(next_tile.x, next_tile.y):
+	var next_tile := _wrap_tile(_hero_tile + dir)
+	var can_step := _is_walkable(next_tile.x, next_tile.y)
+	var gs_step := get_node_or_null("/root/GameState")
+	if not can_step and map_key_id == "overworld" and gs_step and gs_step.in_ship:
+		if next_tile.y >= 0 and next_tile.y < _grid.size() and next_tile.x >= 0 and next_tile.x < (_grid[next_tile.y] as Array).size():
+			var cur_tid := int(_grid[prev_tile.y][prev_tile.x]) & 0x7F
+			var ntid2 := int(_grid[next_tile.y][next_tile.x]) & 0x7F
+			if bool(_tile_defs.get(cur_tid, {}).get("dock", false)) and bool(_tile_defs.get(ntid2, {}).get("walkable", false)):
+				can_step = true
+	if can_step:
 		var gs := get_node_or_null("/root/GameState")
 		if map_key_id == "overworld" and gs:
 			# Boarding parked Ship or Airship
@@ -813,10 +855,11 @@ func _step_direction(dir: Vector2i) -> void:
 			elif gs.ship_obtained and not gs.in_ship and not gs.in_airship and next_tile == gs.ship_pos:
 				gs.in_ship = true
 			elif gs.in_ship:
-				# Disembark onto land/dock when leaving water
+				# Stay in ship on ocean, canal, and dock tiles; disembark only when stepping onto land
 				var ntid := int(_grid[next_tile.y][next_tile.x]) & 0x7F
 				var ntd: Dictionary = _tile_defs.get(ntid, {})
-				if not bool(ntd.get("ship", false)) and not (gs.canal_opened and next_tile.x >= 101 and next_tile.x <= 105 and next_tile.y >= 163 and next_tile.y <= 167):
+				var is_water_or_dock: bool = bool(ntd.get("ship", false)) or bool(ntd.get("dock", false)) or (gs.canal_opened and next_tile.x >= 98 and next_tile.x <= 107 and next_tile.y >= 162 and next_tile.y <= 168)
+				if not is_water_or_dock:
 					gs.in_ship = false
 					gs.ship_pos = prev_tile
 				else:
@@ -1257,6 +1300,9 @@ func _check_tile_triggers(pos: Vector2i) -> void:
 				return
 			elif ttype == "normal_teleport":
 				var tmid := int(tp.get("targetMapId", -1))
+				if gs and gs.current_map_id == 41 and tmid == 47 and not gs.cube_obtained:
+					_show_dialog("Transporter", ["Transporter operation requires a CUBE."])
+					return
 				var tx := int(tp.get("targetX", 12))
 				var ty := int(tp.get("targetY", 17))
 				if tmid == 24 and tx == 12 and ty == 18:
@@ -1276,13 +1322,15 @@ func _check_tile_triggers(pos: Vector2i) -> void:
 			elif ttype in ["exit_to_overworld", "warp_previous_floor"]:
 				if gs:
 					var ret: Vector2i = gs.overworld_return_tile
-					if name == "Coneria":
+					if tp.has("targetOverworldX") and tp.has("targetOverworldY") and tp["targetOverworldX"] != null:
+						ret = Vector2i(int(tp["targetOverworldX"]), min(255, int(tp["targetOverworldY"]) + 1))
+					elif name == "Coneria":
 						ret = Vector2i(153, 162)
 					elif name == "ConeriaCastle1F":
 						ret = Vector2i(153, 160)
 					elif name == "TempleOfFiends":
 						ret = Vector2i(130, 124)
-					else:
+					elif ret == Vector2i(153, 162):
 						var reg: Dictionary = gs.map_registry.get(str(gs.current_map_id), {})
 						var oe: Array = reg.get("overworldExit", [])
 						if oe.size() == 2:
@@ -1386,18 +1434,25 @@ func _execute_command() -> void:
 
 func _interact_in_front() -> void:
 	var gs := get_node_or_null("/root/GameState")
-	# Landing the Airship on grass
-	if map_key_id == "overworld" and gs and gs.in_airship:
-		var tid := int(_grid[_hero_tile.y][_hero_tile.x]) & 0x7F
-		var td: Dictionary = _tile_defs.get(tid, {})
-		if bool(td.get("airshipLanding", false)) or (bool(td.get("walkable", false)) and not bool(td.get("forest", false))):
-			gs.in_airship = false
-			gs.airship_pos = _hero_tile
+	# Boarding / Landing the Airship on WorldMap
+	if map_key_id == "overworld" and gs:
+		if gs.airship_obtained and not gs.in_airship and _hero_tile == gs.airship_pos:
+			gs.in_airship = true
+			gs.in_ship = false
 			_refresh_vehicle_sprites()
 			_refresh_hero_sprite_texture()
 			return
-		_show_dialog("Airship", ["Cannot land here! Fly over open grassland to land."])
-		return
+		if gs.in_airship:
+			var tid := int(_grid[_hero_tile.y][_hero_tile.x]) & 0x7F
+			var td: Dictionary = _tile_defs.get(tid, {})
+			if bool(td.get("airshipLanding", false)) or (bool(td.get("walkable", false)) and not bool(td.get("forest", false))):
+				gs.in_airship = false
+				gs.airship_pos = _hero_tile
+				_refresh_vehicle_sprites()
+				_refresh_hero_sprite_texture()
+				return
+			_show_dialog("Airship", ["Cannot land here! Fly over open grassland to land."])
+			return
 	var f_tile := _hero_tile + _hero_facing
 	var shop_here = _shop_at(_hero_tile)
 	if shop_here == null:
@@ -1668,8 +1723,8 @@ func _cmd_talk() -> void:
 			_show_dialog("Bahamut", ["I am BAHAMUT, King of the Dragons. Bring me proof of your courage, to receive the honor due true Warriors."])
 		return
 
-	# 15. Lefeinish Elder (objectId 15 in Lefein) -> Chime
-	if oid == 15:
+	# 15 / 187. Lefeinish Elder (objectId 187 in Lefein) -> Chime
+	if oid in [15, 187]:
 		if gs and gs.chime_obtained:
 			_show_dialog("Lefeinish Elder", ["Use the CHIME to enter Mirage Tower in the northern desert."])
 		elif gs and gs.lefeinish_learned:
@@ -1682,11 +1737,11 @@ func _cmd_talk() -> void:
 			_show_dialog("Lefeinish Elder", ["Lu... pa... ka... (You cannot understand Lefeinish without Dr. Unne's help!)"])
 		return
 
-	# 16. Submarine Girl (objectId 16 in Onrac) -> Sea Shrine B1 (Map 46)
+	# 16. Submarine Girl (objectId 16 in Onrac) -> Sea Shrine B3 (Map 44)
 	if oid == 16:
 		if gs and gs.oxyale_obtained:
 			_show_dialog("Submarine Girl", ["WARRIORS, you have OXYALE. The mermaids wait, please help them! Boarding the submarine to the Sea Shrine!"], func():
-				_transition_to_map_id(46, 32, 32, "up")
+				_transition_to_map_id(44, 21, 42, "up")
 			)
 		else:
 			_show_dialog("Submarine Girl", ["I made a submarine to save the mermaids. But, to go deep enough it will require OXYALE."])
