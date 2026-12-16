@@ -192,7 +192,7 @@ func _choose_transition_tile(cur_map: String, goal_map: String) -> Vector2i:
 			return Vector2i(41, 47)
 		if goal_map == "TempleOfFiends":
 			return Vector2i(18, 11)
-		return Vector2i(40, 50)
+		return Vector2i(42, 50)
 	if cur_map == "ConeriaCastle1F":
 		if goal_map == "ConeriaCastle2F":
 			return Vector2i(12, 18)

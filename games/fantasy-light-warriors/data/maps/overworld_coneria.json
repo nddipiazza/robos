@@ -17,12 +17,60 @@
   "npcs": [],
   "teleports": [
     {
-      "x": 40,
+      "x": 39,
+      "y": 48,
+      "type": "enter_map",
+      "targetScene": "Coneria",
+      "targetX": 16,
+      "targetY": 21
+    },
+    {
+      "x": 39,
+      "y": 49,
+      "type": "enter_map",
+      "targetScene": "Coneria",
+      "targetX": 16,
+      "targetY": 21
+    },
+    {
+      "x": 39,
       "y": 50,
       "type": "enter_map",
       "targetScene": "Coneria",
       "targetX": 16,
       "targetY": 21
+    },
+    {
+      "x": 42,
+      "y": 48,
+      "type": "enter_map",
+      "targetScene": "Coneria",
+      "targetX": 16,
+      "targetY": 21
+    },
+    {
+      "x": 42,
+      "y": 49,
+      "type": "enter_map",
+      "targetScene": "Coneria",
+      "targetX": 16,
+      "targetY": 21
+    },
+    {
+      "x": 42,
+      "y": 50,
+      "type": "enter_map",
+      "targetScene": "Coneria",
+      "targetX": 16,
+      "targetY": 21
+    },
+    {
+      "x": 40,
+      "y": 47,
+      "type": "enter_map",
+      "targetScene": "ConeriaCastle1F",
+      "targetX": 12,
+      "targetY": 35
     },
     {
       "x": 41,
@@ -31,6 +79,14 @@
       "targetScene": "ConeriaCastle1F",
       "targetX": 12,
       "targetY": 35
+    },
+    {
+      "x": 17,
+      "y": 11,
+      "type": "enter_map",
+      "targetScene": "TempleOfFiends",
+      "targetX": 20,
+      "targetY": 29
     },
     {
       "x": 18,
