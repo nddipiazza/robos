@@ -465,8 +465,23 @@ ipcMain.handle('model-router-info', async () => {
     const catalog = await require('../robos-agent-client/providers').options({ refresh: false });
     info.policy = await router.resolvePolicy({ catalog });
   } catch (e) { info.error = e.message; }
+  const litellm = require('../robos-agent-client/litellm');
+  const loaded = (() => { try { return router.loadPolicy({}); } catch { return {}; } })();
+  const st = litellm.status(loaded.litellm || {});
+  info.litellm = { installed: st.installed, bin: st.bin ? tilde(st.bin) : '', ready: st.ready, reason: st.reason, models: st.models, port: st.port };
   info.report = router.report();
+  info.calls = litellm.callReport();
   return info;
+});
+
+let litellmInstall = null;
+ipcMain.handle('model-router-install-litellm', async () => {
+  if (!litellmInstall) {
+    litellmInstall = require('../robos-agent-client/litellm').install({ onLine: () => {} })
+      .then(r => ({ ok: true, bin: r.bin }), e => ({ ok: false, error: e.message }))
+      .finally(() => { litellmInstall = null; });
+  }
+  return litellmInstall;
 });
 
 ipcMain.handle('model-router-init', async () => {

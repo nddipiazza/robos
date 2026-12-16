@@ -1,13 +1,26 @@
 'use strict';
 // RobOS Model router: an agent choice in <robos-agent-selector> that sends each request to
-// the cheapest model in your roster that the policy says can do it, escalates to a stronger
-// model when the attempt fails (agent error, no answer, or your verify command fails), and
-// writes every attempt to a local ledger so you can compare cost per passing task.
+// the cheapest model that can do it, escalates to a stronger model when the attempt fails
+// (agent error, no answer, or your verify command fails), and writes every attempt to a local
+// ledger so you can compare cost per passing task.
+//
+// Two engines do the per-request routing:
+//   litellm  The open-source LiteLLM gateway (./litellm.js). Its complexity router scores every
+//            model call inside a Claude Code run and sends it to the small or large model.
+//            Used when LiteLLM is installed and an API key for the models is saved.
+//   rules    Built in. Picks one agent CLI and model per task from the roster below, by kind
+//            of work, keywords and prompt length. Works with signed-in CLIs and no API keys.
+// "engine": "auto" (default) uses litellm when it can run and rules otherwise.
 //
 // Policy, merged in this order (later wins):
 //   built-in defaults  <  ~/.config/robos/model-router.json  <  <repo>/.robos/model-router.json
 //
 //   {
+//     "engine":   "auto",                           // auto | litellm | rules
+//     "litellm":  { "models": { "small": "anthropic/claude-haiku-5-5",
+//                               "large": "anthropic/claude-sonnet-5-5" },
+//                   "tiers": { "SIMPLE": "small", "MEDIUM": "small", "COMPLEX": "large", "REASONING": "large" },
+//                   "port": 4141 },
 //     "roster":   { "small": { "agent": "claude", "model": "haiku" },
 //                   "large": { "agent": "claude", "model": "sonnet" } },
 //     "advisor":  { "model": "opus" },              // optional, Claude Code tiers only
@@ -23,9 +36,11 @@
 //
 // CLI:  node model-router.js policy [repo]   print the effective policy
 //       node model-router.js init            write a starter ~/.config/robos/model-router.json
-//       node model-router.js report [--since 2026-12-01]   cost per passing task by assignment
+//       node model-router.js report [--since 2026-12-01]   cost per passing task, and calls per model
+//       node model-router.js install-litellm | stop-litellm
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {spawn}=require('node:child_process');
+const litellm=require('./litellm');
 
 const ID='router';
 const LABEL='Model router';
@@ -40,6 +55,8 @@ const userPolicyFile=()=>process.env.ROBOS_MODEL_ROUTER_POLICY||path.join(config
 const ledgerFile=()=>process.env.ROBOS_MODEL_ROUTER_LEDGER||path.join(configDir(),'model-router-ledger.jsonl');
 
 const DEFAULTS=Object.freeze({
+ engine:'auto',
+ litellm:{},
  roster:null, // null: chosen from the signed-in agents, see defaultRoster()
  advisor:null,
  routes:{'one-shot':'small',plan:'large',implement:'small'},
@@ -111,8 +128,31 @@ function validateRoster(roster){
  return roster;
 }
 
-async function resolvePolicy({cwd,catalog,listProviders}={}){
+function claudeInstalled(){try{return !!require('./providers').binary('claude');}catch{return false;}}
+
+/** Which engine routes requests, and why. `status` and `claude` can be passed in by tests. */
+function chooseEngine(policy,{status,claude}={}){
+ const st=status||litellm.status(policy.litellm||{});
+ const hasClaude=claude??claudeInstalled();
+ const want=policy.engine||'auto';
+ if(want==='rules')return {engine:'rules',reason:'the policy sets engine "rules"',status:st};
+ const why=!st.ready?st.reason:(!hasClaude?'Claude Code is not installed.':'');
+ if(want==='litellm'){
+  if(why)throw Error(`The Model router policy asks for LiteLLM, but ${why.charAt(0).toLowerCase()+why.slice(1)}`);
+  return {engine:'litellm',reason:'the policy sets engine "litellm"',status:st};
+ }
+ return why?{engine:'rules',reason:`LiteLLM is not used: ${why}`,status:st}:{engine:'litellm',reason:'LiteLLM is installed and has API keys',status:st};
+}
+
+async function resolvePolicy({cwd,catalog,listProviders,litellmStatus,claude}={}){
  const policy=loadPolicy({cwd});
+ const choice=chooseEngine(policy,{status:litellmStatus,claude});
+ policy.engineInfo={engine:choice.engine,reason:choice.reason};
+ if(choice.engine==='litellm'){
+  policy.litellmModels=choice.status.models;
+  policy.litellmStatus=choice.status;
+  return policy;
+ }
  if(!policy.roster){
   const list=catalog||(listProviders?await listProviders():await require('./providers').options({refresh:false}).catch(()=>[]));
   policy.roster=defaultRoster(list);
@@ -127,6 +167,10 @@ function route({kind='one-shot',prompt='',policy,assignment='',random=Math.rando
  const mode=assignment||policy.assignment||'policy';
  if(mode==='small'||mode==='large')return {tier:mode,assignment:mode,reason:`assignment: always ${mode}`};
  if(mode==='random'){const tier=random()<0.5?'small':'large';return {tier,assignment:'random',reason:'assignment: random baseline'};}
+ if(policy.engineInfo?.engine==='litellm'){
+  if(policy.routes?.[kind]==='large')return {tier:'large',assignment:'policy',reason:`${kind} work goes to large`};
+  return {tier:'auto',assignment:'policy',reason:'LiteLLM picks the model for each call'};
+ }
  const text=String(prompt).toLowerCase(),hard=policy.hard||{};
  const keyword=(hard.keywords||[]).find(k=>text.includes(String(k).toLowerCase()));
  if(keyword&&TIERS.includes(hard.tier))return {tier:hard.tier,assignment:'policy',reason:`prompt mentions "${keyword}"`};
@@ -140,6 +184,22 @@ function nextTier(tier,policy,assignment){
  const to=policy.escalate?.to||'large';
  return to!==tier&&TIERS.includes(to)?to:null;
 }
+
+// What one attempt runs on: an agent CLI and model, plus, for LiteLLM, the proxy env.
+function tierLabel(policy,tier){
+ if(policy.engineInfo?.engine!=='litellm'){const t=policy.roster[tier];return `${tier} tier, ${t.agent}${t.model?' · '+t.model:''}`;}
+ const m=policy.litellmModels||{},name=e=>typeof e==='string'?e:(e?.model||'');
+ if(tier==='auto')return `LiteLLM complexity router (small: ${name(m.small)}, large: ${name(m.large)})`;
+ return `LiteLLM ${tier} model, ${name(m[tier])}`;
+}
+function ledgerModel(policy,tier){
+ if(policy.engineInfo?.engine!=='litellm')return policy.roster[tier].model||'';
+ const m=policy.litellmModels||{},e=m[tier];
+ return tier==='auto'?'litellm:auto':(typeof e==='string'?e:(e?.model||''));
+}
+const settle=(ms=400)=>new Promise(r=>setTimeout(r,ms));
+// LiteLLM's callback writes a task's calls as they finish; this collects one attempt's calls.
+async function attemptCalls(tag){await settle();return litellm.summarize(litellm.readCalls().filter(c=>c.task===tag));}
 
 // ── Ledger ───────────────────────────────────────────────────────────────────
 
@@ -216,14 +276,15 @@ function start(opts={}){
  const {mode='implement',prompt='',model:assignment='',cwd,onEvent=()=>{},onExit=()=>{},random,catalog,listProviders,spawnCLI}=opts;
  const kind=mode==='plan'?'plan':'implement';
  const task=crypto.randomUUID();
- const emit=e=>{try{onEvent(e);}catch{}};
+ // Claude Code warns that the router's model aliases are unknown to it; that is expected.
+ const emit=e=>{if(e?.role==='stderr'&&/unrecognized_model[^\n]*robos-(auto|small|large)/.test(String(e.text)))return;try{onEvent(e);}catch{}};
  let stopped=false,current=null,done=false;
  const finish=r=>{if(done)return;done=true;try{onExit(r);}catch{}};
  const handle={provider:ID,label:LABEL,child:{kill(){stopped=true;current?.stop();}},stop(){this.child.kill();}};
 
  (async()=>{
   let policy;
-  try{policy=await resolvePolicy({cwd,catalog,listProviders});}
+  try{policy=await resolvePolicy({cwd,catalog,listProviders,litellmStatus:opts.litellmStatus,claude:opts.claude});}
   catch(e){emit({role:'error',text:e.message});return finish({code:-1,text:'',error:e.message,provider:ID,label:LABEL});}
   const scan=(opts.guard||(p=>require('./one-shot').guard(p)))(String(prompt));
   if(scan.blocked){const error=scan.summary||'The prompt security policy blocked this prompt.';emit({role:'error',text:error});return finish({code:-1,text:'',error,provider:ID,label:LABEL});}
@@ -231,15 +292,28 @@ function start(opts={}){
   const max=Math.max(1,Number(policy.escalate?.maxAttempts)||1);
   let tier=choice.tier,reason=choice.reason,attemptPrompt=scan.text;
   for(let attempt=1;;attempt++){
-   const t=policy.roster[tier];
-   emit({role:'system',text:`Model router: attempt ${attempt} on the ${tier} tier, ${t.agent}${t.model?' · '+t.model:''} (${reason}).`});
+   const viaLitellm=policy.engineInfo.engine==='litellm',tag=`${task}:${attempt}`;
+   const t=viaLitellm?{agent:'claude',model:litellm.ALIASES[tier]}:policy.roster[tier];
+   emit({role:'system',text:`Model router: attempt ${attempt} on the ${tierLabel(policy,tier)} (${reason}).`});
    const started=Date.now();
-   const result=await new Promise(resolve=>{
+   let proxy=null,proxyError=null;
+   if(viaLitellm){try{proxy=await (opts.ensureProxy||litellm.ensureProxy)(policy.litellm||{},{onLog:text=>emit({role:'system',text:'Model router: '+text})});}catch(e){proxyError=e.message;}}
+   const result=proxyError?{code:-1,text:'',error:proxyError}:await new Promise(resolve=>{
     try{
-     current=runner.start({...opts,provider:t.agent,model:t.model||'',effort:t.effort||'',advisor:t.agent==='claude'?(t.advisor??policy.advisor?.model??''):'',prompt:attemptPrompt,guard:p=>({blocked:false,text:p}),onEvent:emit,onExit:resolve,...(spawnCLI?{spawnCLI}:{})});
+     const run=viaLitellm
+      ?{provider:'claude',model:t.model,effort:'',advisor:'',env:litellm.claudeEnv(opts.env||process.env,proxy,tag),authenticate:()=>{}}
+      :{provider:t.agent,model:t.model||'',effort:t.effort||'',advisor:t.agent==='claude'?(t.advisor??policy.advisor?.model??''):''};
+     current=runner.start({...opts,...run,prompt:attemptPrompt,guard:p=>({blocked:false,text:p}),onEvent:emit,onExit:resolve,...(spawnCLI?{spawnCLI}:{})});
     }catch(e){resolve({code:-1,text:'',error:e.message});}
    });
    current=null;
+   if(viaLitellm&&!proxyError){
+    // LiteLLM knows the real model and price of each call; Claude Code only saw the router's alias.
+    const sum=await attemptCalls(tag);
+    Object.assign(result,{usage:sum.usage,costUsd:sum.costUsd,calls:sum.calls});
+    const used=Object.entries(sum.calls).map(([m,n])=>`${m} ×${n}`).join(', ');
+    if(used)emit({role:'system',text:`Model router: LiteLLM sent this attempt's calls to ${used}.`});
+   }
    let failure=null;
    if(result.code!==0||result.error)failure={reason:result.error?'the agent reported an error':`the agent exited with code ${result.code}`,detail:result.error||result.text};
    else if(!String(result.text||'').trim())failure={reason:'the agent returned no answer'};
@@ -251,12 +325,12 @@ function start(opts={}){
     if(!verify.ok)failure={reason:`the verify command "${policy.verify}" failed`,detail:verify.output};
    }
    const ok=!failure&&!stopped;
-   record({task,kind,assignment:choice.assignment,attempt,tier,agent:t.agent,model:t.model||'',reason,ok,stopped:stopped||undefined,verify:verify?{ok:verify.ok}:undefined,durationMs:Date.now()-started,usage:result.usage,costUsd:result.costUsd,cwd});
+   record({task,kind,engine:policy.engineInfo.engine,assignment:choice.assignment,attempt,tier,agent:t.agent,model:ledgerModel(policy,tier),reason,ok,stopped:stopped||undefined,verify:verify?{ok:verify.ok}:undefined,durationMs:Date.now()-started,usage:result.usage,costUsd:result.costUsd,calls:result.calls,cwd});
    const up=nextTier(tier,policy,choice.assignment);
    if(ok||stopped||!up||attempt>=max){
-    return finish({...result,provider:ID,label:LABEL,tier,agent:t.agent,model:t.model||'',attempts:attempt,routerTask:task,error:ok?null:(result.error||failure?.reason||'Stopped.'),code:ok?0:(result.code||1)});
+    return finish({...result,provider:ID,label:LABEL,engine:policy.engineInfo.engine,tier,agent:t.agent,model:ledgerModel(policy,tier),attempts:attempt,routerTask:task,error:ok?null:(result.error||failure?.reason||'Stopped.'),code:ok?0:(result.code||1)});
    }
-   emit({role:'system',text:`Model router: escalating to the ${up} tier because ${failure.reason}.`});
+   emit({role:'system',text:`Model router: escalating to the ${up} ${viaLitellm?'model':'tier'} because ${failure.reason}.`});
    attemptPrompt=scan.text+escalationNote(failure);
    reason=`escalated: ${failure.reason}`;tier=up;
   }
@@ -271,7 +345,7 @@ async function ask(opts={}){
  const oneShot=require('./one-shot');
  const {prompt='',model:assignment='',random,catalog,listProviders,cwd}=opts;
  let policy;
- try{policy=await resolvePolicy({cwd:opts.policyCwd,catalog,listProviders});}
+ try{policy=await resolvePolicy({cwd:opts.policyCwd,catalog,listProviders,litellmStatus:opts.litellmStatus,claude:opts.claude});}
  catch(e){return {ok:false,text:'',error:e.message,provider:ID};}
  const scan=oneShot.guard(String(prompt));
  if(scan.blocked)return {ok:false,text:'',error:scan.summary,code:'prompt_security_violation',provider:ID};
@@ -279,34 +353,55 @@ async function ask(opts={}){
  const task=crypto.randomUUID(),max=Math.max(1,Number(policy.escalate?.maxAttempts)||1);
  let tier=choice.tier,reason=choice.reason;
  for(let attempt=1;;attempt++){
-  const t=policy.roster[tier],started=Date.now();
-  const res=await oneShot.ask({...opts,provider:t.agent,model:t.model||'',effort:t.effort||'',prompt:scan.text,withUsage:true,skipGuard:true,...(cwd?{cwd}:{})});
-  record({task,kind:'one-shot',assignment:choice.assignment,attempt,tier,agent:t.agent,model:t.model||'',reason,ok:!!res.ok,durationMs:Date.now()-started,usage:res.usage,costUsd:res.costUsd});
+  const started=Date.now(),viaLitellm=policy.engineInfo.engine==='litellm',tag=`${task}:${attempt}`;
+  let res,agent;
+  if(viaLitellm){
+   agent='litellm';
+   try{
+    const proxy=await (opts.ensureProxy||litellm.ensureProxy)(policy.litellm||{});
+    res=await litellm.complete(proxy,{model:litellm.ALIASES[tier],prompt:scan.text,task:tag,...(opts.timeoutMs?{timeoutMs:opts.timeoutMs}:{}),...(opts.fetchFn?{fetchFn:opts.fetchFn}:{})});
+   }catch(e){res={ok:false,text:'',error:e.message};}
+   const sum=await attemptCalls(tag);
+   Object.assign(res,{usage:sum.usage,costUsd:sum.costUsd,calls:sum.calls});
+  }else{
+   const t=policy.roster[tier];agent=t.agent;
+   res=await oneShot.ask({...opts,provider:t.agent,model:t.model||'',effort:t.effort||'',prompt:scan.text,withUsage:true,skipGuard:true,...(cwd?{cwd}:{})});
+  }
+  record({task,kind:'one-shot',engine:policy.engineInfo.engine,assignment:choice.assignment,attempt,tier,agent,model:ledgerModel(policy,tier),reason,ok:!!res.ok,durationMs:Date.now()-started,usage:res.usage,costUsd:res.costUsd,calls:res.calls});
   const up=nextTier(tier,policy,choice.assignment);
-  if(res.ok||!up||attempt>=max||res.code==='prompt_security_violation')return {...res,provider:ID,tier,agent:t.agent,model:t.model||'',attempts:attempt};
-  reason=`escalated: ${t.agent} ${res.error?'failed':'returned no answer'}`;tier=up;
+  if(res.ok||!up||attempt>=max||res.code==='prompt_security_violation')return {...res,provider:ID,engine:policy.engineInfo.engine,tier,agent,model:res.routedModel||ledgerModel(policy,tier),attempts:attempt};
+  reason=`escalated: ${agent} ${res.error?'failed':'returned no answer'}`;tier=up;
  }
 }
 
 // ── Catalog entry for <robos-agent-selector> ────────────────────────────────
 
 /** The selector entry. `catalog` is the other providers' options, used for the default roster. */
-function option(catalog=[]){
+function option(catalog=[],{litellmStatus,claude}={}){
  const item={id:ID,label:LABEL,available:true,model:'',models:ASSIGNMENTS.map(a=>({...a})),router:true};
  try{
   const policy=loadPolicy({});
+  const choice=chooseEngine(policy,{status:litellmStatus,claude});
+  item.engine=choice.engine;item.engineReason=choice.reason;
+  if(choice.engine==='litellm'){
+   const m=choice.status.models,name=e=>typeof e==='string'?e:(e?.model||'');
+   item.hint=`LiteLLM routes each call. Small: ${name(m.small)}. Large: ${name(m.large)}.`;
+   return item;
+  }
   const roster=policy.roster||defaultRoster(catalog);
   validateRoster(roster);
   const unavailable=TIERS.map(t=>roster[t].agent).filter(a=>!catalog.some(p=>p.id===a&&p.available));
   if(catalog.length&&unavailable.length)throw Error(`The Model router roster uses ${[...new Set(unavailable)].join(' and ')}, which is not signed in.`);
   item.roster=roster;
-  item.hint=`Small: ${roster.small.agent}${roster.small.model?' · '+roster.small.model:''}. Large: ${roster.large.agent}${roster.large.model?' · '+roster.large.model:''}.`;
+  item.hint=`Rules engine (${choice.reason.replace(/\.$/,'')}). Small: ${roster.small.agent}${roster.small.model?' · '+roster.small.model:''}. Large: ${roster.large.agent}${roster.large.model?' · '+roster.large.model:''}.`;
  }catch(e){item.available=false;item.error=e.message;}
  return item;
 }
 
 function starterPolicy(catalog=[]){
  return {
+  engine:'auto',
+  litellm:{models:litellm.defaultModels()||{small:'anthropic/claude-haiku-5-5',large:'anthropic/claude-sonnet-5-5'},tiers:{...litellm.DEFAULT_TIERS},port:litellm.DEFAULT_PORT},
   roster:defaultRoster(catalog)||{small:{agent:'claude',model:'haiku'},large:{agent:'claude',model:'sonnet'}},
   advisor:null,
   routes:{...DEFAULTS.routes},
@@ -317,7 +412,7 @@ function starterPolicy(catalog=[]){
  };
 }
 
-module.exports={ID,LABEL,TIERS,ASSIGNMENTS,DEFAULTS,loadPolicy,resolvePolicy,defaultRoster,validateRoster,route,start,ask,option,record,readLedger,report,formatReport,starterPolicy,userPolicyFile,ledgerFile,runVerify};
+module.exports={ID,LABEL,TIERS,ASSIGNMENTS,DEFAULTS,chooseEngine,loadPolicy,resolvePolicy,defaultRoster,validateRoster,route,start,ask,option,record,readLedger,report,formatReport,starterPolicy,userPolicyFile,ledgerFile,runVerify};
 
 if(require.main===module){
  const [cmd,...rest]=process.argv.slice(2);
@@ -334,9 +429,20 @@ if(require.main===module){
    console.log(`Wrote ${file}`);
   }else if(cmd==='report'){
    const at=rest.indexOf('--since');
-   console.log(formatReport(report(readLedger(),{since:at>=0?rest[at+1]:undefined})));
+   const since=at>=0?rest[at+1]:undefined;
+   console.log(formatReport(report(readLedger(),{since})));
+   const calls=litellm.callReport(litellm.readCalls(),{since});
+   if(calls.length){
+    console.log('\nCalls per model (LiteLLM engine):');
+    for(const r of calls)console.log(`  ${r.model.padEnd(36)} ${String(r.calls).padStart(6)} calls  ${(r.share*100).toFixed(0).padStart(3)}%  ${r.input} in / ${r.output} out  $${r.costUsd.toFixed(4)}`);
+   }
+  }else if(cmd==='install-litellm'){
+   const r=await litellm.install({onLine:l=>console.log(l)});
+   console.log(`Installed LiteLLM: ${r.bin}`);
+  }else if(cmd==='stop-litellm'){
+   console.log(litellm.stop()?'Stopped the LiteLLM proxy.':'The LiteLLM proxy was not running.');
   }else{
-   console.log('Usage: node model-router.js policy [repo] | init | report [--since YYYY-MM-DD]');
+   console.log('Usage: node model-router.js policy [repo] | init | report [--since YYYY-MM-DD] | install-litellm | stop-litellm');
    process.exit(cmd?1:0);
   }
  })().catch(e=>{console.error(e.message);process.exit(1);});

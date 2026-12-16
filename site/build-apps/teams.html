@@ -117,7 +117,7 @@ keywords: "team AI development workflow, build apps as a team, Dev Central, Task
 <tr><td>Is there a shared server for team settings?</td><td>No. Task servers, personas, templates and review defaults are files on each machine. Agree on the values, or copy the files.</td></tr>
 <tr><td>Which agents can we use?</td><td>The ones in RobOS Agents, each with the developer's own sign-in. Some apps call a specific agent CLI; see <a href="{{ '/build-apps/#agents' | relative_url }}">which agent each app runs</a>.</td></tr>
 <tr><td>Are agents sandboxed?</td><td>Not by Task Implementer. The agent runs as the developer's user without permission prompts.</td></tr>
-<tr><td>Does RobOS pick a cheaper model for easy tasks?</td><td>Yes, if you choose the Model router as the agent. It tries a small model first, moves to a larger one when the attempt or your test command fails, and logs the cost of every attempt. See <a href="{{ '/model-routing/' | relative_url }}">Model routing</a>.</td></tr>
+<tr><td>Does RobOS pick a cheaper model for easy tasks?</td><td>Yes, if you choose the Model router as the agent. It runs the open-source LiteLLM router, which sends each model call to a small or large model, retries a failed task on the large model, and logs what every call cost. See <a href="{{ '/model-routing/' | relative_url }}">Model routing</a>.</td></tr>
 <tr><td>Can reviewers rely on every reviewer-mode tab?</td><td>Not yet. Use Description, Changes and Approve; the other tabs hold sample content.</td></tr>
 </tbody>
 </table>

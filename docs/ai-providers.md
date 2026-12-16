@@ -34,7 +34,7 @@ Install one of these CLIs, sign in, and RobOS uses it. No API keys are involved.
 | Codex | `codex exec -c approval_policy=never --skip-git-repo-check <prompt>` | `codex` |
 | Gemini CLI / Antigravity | `gemini -p <prompt>` | `antigravity` |
 
-To choose the default, open **RobOS Agents**, select the agent, sign in, and click **Set as Active**. The choice is saved in `~/.config/robos/ai-provider.json`. When nothing is set, RobOS uses GitHub Copilot. You can also set the **Model router** active, which sends each request to a small or large model on these CLIs; see [Model routing]({{ site.baseurl }}{% link model-routing.md %}).
+To choose the default, open **RobOS Agents**, select the agent, sign in, and click **Set as Active**. The choice is saved in `~/.config/robos/ai-provider.json`. When nothing is set, RobOS uses GitHub Copilot. You can also set the **Model router** active, which uses the open-source LiteLLM router to send each request to a small or large model; see [Model routing]({{ site.baseurl }}{% link model-routing.md %}).
 
 The shared library behind these one-shot requests is `robos-lib/ai-agent`. These features use it:
 

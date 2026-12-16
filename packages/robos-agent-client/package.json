@@ -1,7 +1,7 @@
 {
   "name": "robos-agent-client",
   "version": "0.2.0",
-  "description": "RobOS Agent Client — agent CLI provider catalogs (Codex, AGY, Claude Code, GitHub Copilot), the Model router that picks among them, and the work-task backend invocations and runner used by Task Implementer, Dev Central and PR Review",
+  "description": "RobOS Agent Client — agent CLI provider catalogs (Codex, AGY, Claude Code, GitHub Copilot), the Model router (LiteLLM-based) that routes between them, and the work-task backend invocations and runner used by Task Implementer, Dev Central and PR Review",
   "main": "providers.js",
   "keywords": [
     "robos",

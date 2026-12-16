@@ -16,9 +16,11 @@ let dir;
 const saved = {};
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'robos-router-test-'));
-  for (const k of ['ROBOS_MODEL_ROUTER_POLICY', 'ROBOS_MODEL_ROUTER_LEDGER']) saved[k] = process.env[k];
+  for (const k of ['ROBOS_MODEL_ROUTER_POLICY', 'ROBOS_MODEL_ROUTER_LEDGER', 'ROBOS_LITELLM_BIN']) saved[k] = process.env[k];
   process.env.ROBOS_MODEL_ROUTER_POLICY = path.join(dir, 'model-router.json');
   process.env.ROBOS_MODEL_ROUTER_LEDGER = path.join(dir, 'ledger.jsonl');
+  // These tests cover the rules engine; LiteLLM has its own suite.
+  process.env.ROBOS_LITELLM_BIN = path.join(dir, 'no-litellm');
 });
 afterEach(() => {
   for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }

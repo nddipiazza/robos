@@ -4,7 +4,7 @@ layout: default
 parent: "Review & governance"
 nav_order: 2
 permalink: /model-routing.html
-description: "How model routing cuts AI token spend: the routing patterns, what Copilot Fusion, Copilot Auto and the Claude advisor do today, what the research says works, why the router should be open and yours, and how to measure the savings."
+description: "How model routing cuts AI token spend: the routing patterns, what Copilot Fusion, Copilot Auto and the Claude advisor do, what the research says works, and how the RobOS Model router uses the open-source LiteLLM router to route every call and measure the savings."
 ---
 
 # Model routing
@@ -14,7 +14,7 @@ Model routing means sending each piece of AI work to the cheapest model that can
 {: .fs-6 }
 
 {: .note }
-RobOS ships a **Model router**. Pick it as the AI agent in Task Implementer, or set it active in RobOS Agents for quick requests. It sends each request to a small model first, escalates to a larger model when an attempt fails, and records every attempt so you can check the savings. See [Use the RobOS Model router](#use-the-robos-model-router).
+RobOS ships a **Model router** built on [**LiteLLM**](https://github.com/BerriAI/litellm){: target="_blank" rel="noopener" }, an open-source (MIT) AI gateway. LiteLLM's complexity router scores every model call inside a Claude Code run, on your machine and without calling a model, and sends it to a small model such as Claude Haiku or a large one such as Claude Sonnet. RobOS adds what LiteLLM does not do: it retries a failed task on the large model, checks the result with your tests, and records which model handled each call and what it cost. See [Use the RobOS Model router](#use-the-robos-model-router).
 
 <details open markdown="block">
   <summary>On this page</summary>
@@ -29,7 +29,7 @@ RobOS ships a **Model router**. Pick it as the AI agent in Task Implementer, or 
 - **Routing is now mainstream.** GitHub Copilot ships Auto and Copilot Fusion, Anthropic ships an advisor tool, and open-source routers such as vLLM Semantic Router and RouteLLM exist. This is a well-studied space, not a new idea.
 - **The model roster matters more than the router.** A 2026 study of six commercial routers found none beat a random choice between two well-chosen models at the same cost. Pick a good cheap model and a good strong model first, then make the router clever.
 - **Parallel agents are not automatically cheaper.** Anthropic measured multi-agent systems at about 15 times the tokens of a chat. Many small workers save money only when each gets a narrow job and a cheap check.
-- **Whoever sells the tokens should not be the only one grading how many you needed.** Vendor routers are real and do save money, but their model pool, judge and measurements sit inside the company that bills you per token. The RobOS Model router keeps the policy in a file you can read, mixes agents from different vendors, and records every attempt on your machine so you can check the savings yourself.
+- **Whoever sells the tokens should not be the only one grading how many you needed.** Vendor routers are real and do save money, but their model pool, judge and measurements sit inside the company that bills you per token. The RobOS Model router runs the open-source LiteLLM router on your own machine, keeps its policy in a file you can read, and records every call so you can check the savings yourself.
 
 ## Why routing saves tokens
 
@@ -94,7 +94,9 @@ GitHub's November 17 update reported Fusion Max at 71.2% on Terminal-Bench 4.1 a
 
 - [**vLLM Semantic Router**](https://github.com/vllm-project/semantic-router){: target="_blank" rel="noopener" } routes each request by asking one decision model typed questions and applying rules to the answers. Version 0.5 (December 2026) can sit in front of Claude Code, Codex or Pi, tells main, subagent and compaction calls apart, tracks cost against a baseline, keeps routing records by default and can shadow-dispatch to other candidates to compare.
 - [**RouteLLM**](https://github.com/lm-sys/RouteLLM){: target="_blank" rel="noopener" } is the reference framework for strong/weak routing, with routers trained on public preference data.
-- [**LiteLLM**](https://docs.litellm.ai/){: target="_blank" rel="noopener" } is a proxy that puts many providers behind one API, which is the plumbing a cross-vendor router needs.
+- [**LiteLLM**](https://github.com/BerriAI/litellm){: target="_blank" rel="noopener" } (MIT) is a gateway that puts many providers behind one OpenAI- and Anthropic-compatible API. Its [complexity router](https://docs.litellm.ai/docs/tutorials/claude_code_autorouter){: target="_blank" rel="noopener" } scores each request on its own machine in under a millisecond (length, code, reasoning words, technical terms, multi-step patterns), maps the score to a SIMPLE, MEDIUM, COMPLEX or REASONING tier, and sends it to that tier's model. It works as a drop-in endpoint for Claude Code. **This is the router RobOS uses.**
+
+RobOS chose LiteLLM over vLLM Semantic Router because LiteLLM installs with `pip`, runs on any laptop's CPU, and its default classifier costs no model call. vLLM Semantic Router is the more powerful option for a team server: it runs in containers, its decision model needs about 12 GiB of memory, and it is set up through its own dashboard.
 
 ## What the evidence says, and what it doesn't
 
@@ -124,7 +126,7 @@ An open router changes who holds each dial:
 | | Vendor router | Open router run by you |
 |:---|:---|:---|
 | Routing policy | Inside the service, changes without notice | A file in your repository you can read and review |
-| Model pool | Models the vendor resells | Any agent CLI you are signed in to, from any vendor, and local models where that CLI supports them |
+| Model pool | Models the vendor resells | Any model LiteLLM can reach, from any vendor, including local models through Ollama |
 | Judge | The vendor's model | Your tests, linters and schema checks first, a model only when needed |
 | Logs | The vendor's usage page | Every call, model and token count on your machine |
 | Proof of savings | The vendor's benchmark | Your tasks, against a random two-model baseline |
@@ -147,7 +149,38 @@ This combines Anthropic's advisor strategy (cheap models do the work, a strong m
 
 ## Use the RobOS Model router
 
-The Model router is an entry in the AI agent list, next to Codex, AGY, Claude Code and GitHub Copilot. It is not a model and it does not resell anything: it starts the agent CLIs you already signed in to, with the model its policy picks, and it keeps its records on your machine. The source is [`packages/robos-agent-client/model-router.js`](https://github.com/nddipiazza/robos/blob/main/packages/robos-agent-client/model-router.js).
+The Model router is an entry in the AI agent list, next to Codex, AGY, Claude Code and GitHub Copilot. Under it are two layers:
+
+| Layer | Software | What it decides |
+|:---|:---|:---|
+| Per call | **LiteLLM** complexity router, running as a local proxy | Which model answers each request Claude Code makes while it works: reading a file and a small edit go to the small model, a multi-step design question to the large one. |
+| Per task | **RobOS Model router** ([`model-router.js`](https://github.com/nddipiazza/robos/blob/main/packages/robos-agent-client/model-router.js)) | Whether the task starts on LiteLLM's mix or goes straight to the large model, whether it passed (agent result plus your `verify` command), and whether to retry it once on the large model. It also keeps the ledger. |
+
+LiteLLM is what makes routing inside a task possible. A coding agent makes dozens of model calls per task, and most of them are routine. Picking one model per task, as the rules engine below does, still runs every one of those calls on the model chosen at the start.
+
+![RobOS Agents showing the Model router page: LiteLLM complexity router in use with Claude Haiku as the small model and Claude Sonnet as the large one, a cost per passing task table, and a calls per model table where Haiku handled 79% of calls]({{ '/assets/images/screenshots/model-router-agents-manager.png' | relative_url }})
+{: .robos-zoomable-img }
+
+*The Model router page in RobOS Agents, with a sample ledger. Look at the **Routing engine** section, which names LiteLLM and its two models, and the **Calls per model** table at the bottom: Haiku answered 34 of 43 calls (79%) for $0.01, and Sonnet the other 9 for $0.15.*
+
+### What happens when you run a task
+
+1. **RobOS starts LiteLLM** on `127.0.0.1:4141` the first time it is needed. It writes the LiteLLM config from your policy to `~/.config/robos/model-router/litellm-config.yaml`, passes your API keys from `pass` as environment variables, and protects the proxy with a random key that only RobOS knows. Later tasks reuse the running proxy.
+2. **RobOS starts Claude Code pointed at the proxy.** It sets `ANTHROPIC_BASE_URL` to the proxy and the model to `robos-auto`. Claude Code's own small and large model aliases are mapped to `robos-small` and `robos-large`, so its background calls and subagents go through the router too. The proxy needs no Claude Code sign-in.
+3. **LiteLLM routes every call.** For each request it scores the prompt and picks a tier. By default SIMPLE and MEDIUM requests go to the small model and COMPLEX and REASONING requests to the large one.
+4. **RobOS checks the result.** An attempt fails when Claude Code reports an error, exits with an error code, returns no answer, or when your `verify` command (for example `npm test`) fails.
+5. **RobOS escalates once.** A failed attempt is retried with every call pinned to the large model (`robos-large`), with a note telling it what failed and that the working tree may hold partial changes.
+6. **Both layers write to the ledger.** A small LiteLLM callback (`robos_ledger.py`) logs every call with the model LiteLLM chose, its tokens and LiteLLM's price for it, tagged with the task. RobOS adds up each attempt's calls in `~/.config/robos/model-router-ledger.jsonl`.
+
+Quick requests (generate buttons, the **?** quick-ask) take the same path without Claude Code: RobOS sends the prompt to the proxy's `robos-auto` model and LiteLLM picks the model.
+
+### Set it up
+
+1. **Save an API key.** LiteLLM calls the model APIs directly, so it needs an API key, not a Claude Code or Copilot subscription sign-in. Save an Anthropic key in **RobOS Preferences > AI**; it is stored in `pass` at `robos/ai/anthropic-key`, the same place API mode uses.
+2. **Install LiteLLM.** Open **RobOS Agents**, select **Model router**, and click **Install LiteLLM**. It creates a Python virtual environment in `~/.local/share/robos/litellm` and runs `pip install litellm[proxy]`. From a terminal: `node packages/robos-agent-client/model-router.js install-litellm`.
+3. **Pick it.** Choose **Model router** as the AI agent in Task Implementer, or click **Set as Active** in RobOS Agents for quick requests. Claude Code must be installed.
+
+The **Routing engine** section of the Model router page says which engine is in use and why. Without LiteLLM or an API key, the router falls back to its built-in rules engine, described [below](#without-litellm-the-rules-engine).
 
 ### Where you can pick it
 
@@ -155,44 +188,37 @@ The Model router is an entry in the AI agent list, next to Codex, AGY, Claude Co
 |:---|:---|
 | [Task Implementer]({{ '/task-implementer/' | relative_url }}), and other apps with the AI agent and Model fields (Audio Player, Movie Player, Party Game, Personality) | Choose **Model router** under **AI agent**. The **Model** field becomes the assignment: **Routing policy** (the default), **Always small**, **Always large**, or **Random small or large**. |
 | Quick requests: generate buttons, the **?** quick-ask, the Knowledge Graph AI Co-Pilot, RobOS Voice | Open **RobOS Agents**, select **Model router**, and click **Set as Active**. |
-| Command line | `node packages/robos-agent-client/model-router.js policy` prints the policy in effect, `init` writes a starter policy file, and `report` prints the ledger summary. |
+| Command line | `node packages/robos-agent-client/model-router.js policy` prints the policy and engine in effect, `init` writes a starter policy file, `report` prints the ledger summary and calls per model, and `stop-litellm` stops the proxy. |
 
 Dev Central and PR Review CI recovery still start their own fixed agents and do not offer it.
 
-![RobOS Agents showing the Model router page: the small tier is claude haiku, the large tier claude sonnet, and a table compares cost per passing task for the policy and random assignments]({{ '/assets/images/screenshots/model-router-agents-manager.png' | relative_url }})
-{: .robos-zoomable-img }
+### The policy file
 
-*The Model router page in RobOS Agents, with a sample ledger. Look at the roster, chosen from the signed-in Claude Code, and the table at the bottom: the policy row passed both of its tasks for $0.14 each, one after escalating, while the random baseline passed one of two.*
-
-### How it decides
-
-1. **Pick the tier.** Each request is one of three kinds: a quick request (`one-shot`), a plan, or an implementation. By default plans go to the large tier and the rest to the small tier. A prompt that mentions hard topics such as "architecture", "race condition" or "migration plan", or one over 12,000 characters, goes straight to the large tier. The app already knows what kind of work it is asking for, so there is no extra model call to classify the prompt.
-2. **Run the attempt** on that tier's agent and model. The task text and RobOS's prompt security scan are the same as for any other agent.
-3. **Check it.** An attempt fails when the agent reports an error, exits with an error code, or returns no answer. For implementation runs you can add a `verify` command, such as `npm test`; if it fails, so does the attempt.
-4. **Escalate once.** A failed small attempt is retried on the large tier, with a note that tells the stronger model what failed and that the working tree may hold partial changes. The **Always small**, **Always large** and **Random** assignments never escalate, so they work as fixed baselines.
-5. **Record it.** Every attempt is written to `~/.config/robos/model-router-ledger.jsonl` with the tier, agent, model, whether it passed, how long it took and, when the CLI reports them (Claude Code and Codex), input, output and cached tokens and the cost.
-
-### The roster and the policy file
-
-With no policy file, the router builds a two-model roster from the agents you are signed in to, preferring Claude Code (Haiku small, Sonnet large), then GitHub Copilot, Codex and AGY, and picking a small and a large model from each one's model list. To change anything, click **Create policy file** in RobOS Agents, or run `model-router.js init`, and edit `~/.config/robos/model-router.json`:
+The defaults need no file. To change them, click **Create policy file** in RobOS Agents, or run `model-router.js init`, and edit `~/.config/robos/model-router.json`:
 
 ```json
 {
-  "roster": {
-    "small": { "agent": "claude", "model": "haiku" },
-    "large": { "agent": "copilot", "model": "claude-sonnet-4.5" }
+  "engine": "auto",
+  "litellm": {
+    "models": {
+      "small": "anthropic/claude-haiku-5-5",
+      "large": "anthropic/claude-sonnet-5-5"
+    },
+    "tiers": { "SIMPLE": "small", "MEDIUM": "small", "COMPLEX": "large", "REASONING": "large" },
+    "port": 4141
   },
-  "advisor": { "model": "opus" },
   "routes": { "one-shot": "small", "plan": "large", "implement": "small" },
-  "hard": { "tier": "large", "minPromptChars": 12000, "keywords": ["architecture", "race condition"] },
   "escalate": { "to": "large", "maxAttempts": 2 },
   "verify": "npm test",
   "assignment": "policy"
 }
 ```
 
-- **roster:** the two tiers can use different agents, so the small tier can be one vendor and the large tier another. `agent` is `claude`, `copilot`, `codex` or `agy`; `model` is any model that CLI accepts, or empty for its default; `effort` is optional.
-- **advisor:** optional. On Claude Code tiers it passes `--advisor <model>`, so the cheaper model can ask a stronger one at decision points (see [Claude Code and the Claude API](#claude-code-and-the-claude-api)). Claude Code refuses pairings where the advisor ranks below the main model, and the attempt then fails.
+- **engine:** `auto` uses LiteLLM when it is installed and has keys, and the rules engine otherwise. `litellm` refuses to run without it; `rules` never uses it.
+- **litellm.models:** any [LiteLLM model name](https://docs.litellm.ai/docs/providers){: target="_blank" rel="noopener" }, so the small model can come from another vendor or run locally, for example `"small": "ollama/qwen3-coder"` with `"large": "anthropic/claude-sonnet-5-5"`. A model entry can also be an object of LiteLLM parameters, such as `{ "model": "openai/gpt-5-mini", "api_base": "..." }`. Keys for `anthropic/`, `openai/` and `gemini/` models come from `pass`; Ollama needs none. Claude Code works best when the large model is a Claude model, because it is built around Claude's tool use.
+- **litellm.tiers:** which of the two models each LiteLLM tier uses. Send MEDIUM to `large` if the small model struggles with your code.
+- **litellm.complexityRouter:** optional settings passed straight to LiteLLM's `complexity_router_config`, such as its tier boundaries or another classifier type. See the [LiteLLM complexity router docs](https://docs.litellm.ai/docs/auto_router/){: target="_blank" rel="noopener" }.
+- **routes:** `large` pins that kind of work to the large model; anything else lets LiteLLM decide. Plans start on the large model by default.
 - **verify:** a shell command run in the task's working directory after each implementation attempt. It runs with your permissions, like the agent itself.
 - **assignment:** the default for runs that do not set one; `random` makes every run a baseline run.
 
@@ -200,29 +226,52 @@ A repository can override any of these with `.robos/model-router.json` in its ro
 
 ### Read the savings
 
-The **Cost per passing task** table on the Model router page, and `model-router.js report`, group the ledger by assignment and count a task's attempts together. With the same sample ledger:
+The Model router page in RobOS Agents and `model-router.js report` show two tables.
+
+**Cost per passing task** groups tasks by assignment and counts a task's attempts together. Run some tasks with **Routing policy** and some with **Random small or large**, then compare the rows. If the policy is not cheaper per passing task than the random baseline, change the models before you change the rules.
+
+**Calls per model** shows how much of the work LiteLLM gave each model. This is the number that explains the bill: in the sample above, the small model answered four calls in five.
 
 ```text
 assignment  tasks  passed  pass rate  escalated  input tok  output tok  cached tok  cost USD  USD per passing task  avg s
 policy      2      2       100%       1          133000     9800        0           0.2800    0.1400                0.0
 random      2      1       50%        0          88000      6500        0           0.2200    0.2200                0.0
+
+Calls per model (LiteLLM engine):
+  anthropic/claude-haiku-5-5               34 calls   79%  71400 in / 6120 out  $0.0102
+  anthropic/claude-sonnet-5-5               9 calls   21%  46800 in / 5760 out  $0.1512
 ```
 
-Run some tasks with **Routing policy** and some with **Random small or large**, then compare the two rows. If the policy is not cheaper per passing task than the random baseline, change the roster before you change the rules. Cost is shown only where every attempt reported one; GitHub Copilot and AGY runs record pass or fail and time, but not tokens.
+Costs come from LiteLLM's price list for each model it called, not from Claude Code, which only sees the router's model names.
+
+### Without LiteLLM: the rules engine
+
+When LiteLLM is not installed or has no API key, the Model router uses its built-in rules engine instead. It works with the CLIs you are already signed in to and needs no API keys, but it picks one agent and one model for the whole task:
+
+- It builds a two-model roster from the signed-in agents, preferring Claude Code (Haiku small, Sonnet large), then GitHub Copilot, Codex and AGY. Set `roster` in the policy file to choose, for example `{ "small": { "agent": "copilot", "model": "gpt-5-mini" }, "large": { "agent": "claude", "model": "sonnet" } }`.
+- Plans and prompts that mention hard topics (such as "architecture" or "race condition") or run over 12,000 characters start on the large model; the rest start on the small one. Change these with `routes` and `hard`.
+- Failures escalate once, exactly as with LiteLLM. An optional `advisor` (for example `{ "model": "opus" }`) passes `--advisor` to Claude Code tiers so the cheaper model can consult a stronger one at decision points.
+- Token counts and costs are recorded for Claude Code and Codex. GitHub Copilot and AGY runs record pass or fail and time only.
+
+![The Model router page with the rules engine in use because LiteLLM is not installed: an Install LiteLLM button, and a policy with Claude Haiku as the small tier and Claude Sonnet as the large tier]({{ '/assets/images/screenshots/model-router-rules-engine.png' | relative_url }})
+{: .robos-zoomable-img }
+
+*The same page without LiteLLM. Look at **Why**, which says LiteLLM is not installed, and the **Install LiteLLM** button under it.*
 
 ### Limits
 
-- Two tiers. There is no fan-out of many parallel workers yet; the router runs one attempt at a time.
-- An escalated attempt starts a fresh agent session, so the large model re-reads the context the small one already read. That is the cache cost described under [What the evidence says](#what-the-evidence-says-and-what-it-doesnt).
-- The routing rules are keywords and prompt length. They are simple on purpose, and the random baseline is there to tell you when they are not good enough.
-- The Tier 1, 2 and 3 fields in RobOS Preferences are separate and still unused; the policy file is where the router's models are set. See [Agent tiers]({{ site.baseurl }}{% link agent-tiers.md %}).
+- The LiteLLM engine drives Claude Code. Codex, Copilot and AGY are used only by the rules engine.
+- LiteLLM's default classifier scores the words of a request, not the state of your repository, so it can misjudge a short request that is hard. The escalation step and the random baseline are there to catch that.
+- Switching models between calls re-reads context on the new model, because prompt caches belong to one model (see [What the evidence says](#what-the-evidence-says-and-what-it-doesnt)). LiteLLM has an optional `cache_aware_routing` setting for this; pass it in `litellm.complexityRouter`.
+- There is no fan-out of many parallel workers yet; the router runs one attempt at a time.
+- The Tier 1, 2 and 3 fields in RobOS Preferences are separate and still unused. See [Agent tiers]({{ site.baseurl }}{% link agent-tiers.md %}).
 
 ## Measure it yourself
 
 For a talk or an internal decision, measure on your own tasks instead of quoting vendor numbers.
 
 1. **Pick 20 to 50 real tasks with a pass/fail check,** such as closed issues with tests, or KGraph nodes with SHACL shapes. Freeze the repository state for each.
-2. **Run each task under several arms:** the frontier model alone, the small model alone, a random 50/50 choice between the two, a cascade (small, escalate on test failure), small plus advisor, and a vendor router such as Copilot Fusion at Standard and Max. The RobOS Model router runs the first five from its Model field and policy (Always large, Always small, Random, Routing policy with a `verify` command, and Routing policy with an `advisor`) and logs them all to one ledger.
+2. **Run each task under several arms:** the frontier model alone, the small model alone, a random 50/50 choice between the two, a cascade (small, escalate on test failure), small plus advisor, and a vendor router such as Copilot Fusion at Standard and Max. The RobOS Model router runs most of these from its Model field and policy (Always large, Always small, Random, and Routing policy, where LiteLLM routes each call and a `verify` command drives escalation) and logs them all to one ledger.
 3. **Record for every run:** pass or fail, input, output and cached tokens, cost at list prices, wall-clock time, and how often each arm escalated.
 4. **Report cost per passing task,** not cost per task. A cheap arm that fails half the time is not cheap.
 5. **Compare every router to the random pair.** If a router does not beat it, the roster is doing the work.
@@ -247,4 +296,5 @@ For a talk or an internal decision, measure on your own tasks instead of quoting
 - Ong et al., [RouteLLM](https://sky.cs.berkeley.edu/project/routellm/){: target="_blank" rel="noopener" }, 2024
 - Belcak et al., [Small Language Models are the Future of Agentic AI](https://arxiv.org/abs/2506.02153){: target="_blank" rel="noopener" }, NVIDIA, 2025
 - Wang et al., [Dynamic LLM Routers are Often Misguided](https://arxiv.org/abs/2610.02762){: target="_blank" rel="noopener" }, Fastino Labs, 2026
+- LiteLLM, [Auto Router with Claude Code](https://docs.litellm.ai/docs/tutorials/claude_code_autorouter){: target="_blank" rel="noopener" } and the [LiteLLM repository](https://github.com/BerriAI/litellm){: target="_blank" rel="noopener" }
 - vLLM project, [vLLM Semantic Router v0.5](https://vllm.ai/blog/2026-12-02-v0.5-vllm-sr-ariadne-release){: target="_blank" rel="noopener" }, December 2026

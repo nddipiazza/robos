@@ -2440,20 +2440,32 @@ async function renderModelRouterDetail(provider) {
           <h2>Model router</h2>
           ${isActive ? '<span class="active-badge">ACTIVE PROVIDER</span>' : `<button class="btn btn-primary btn-sm" id="btn-set-active">Set as Active</button>`}
         </div>
-        <p class="detail-sub">Sends each request to the small model first and escalates to the large model when an attempt fails. Pick it as the AI agent in Task Implementer, or set it active for quick requests.</p>
+        <p class="detail-sub">Sends each request to the cheapest model that can do it and escalates to the large model when an attempt fails. Pick it as the AI agent in Task Implementer, or set it active for quick requests.</p>
       </div>
 
       <div class="detail-section">
-        <h3 class="section-title">Roster</h3>
+        <h3 class="section-title">Routing engine</h3>
+        <div class="info-grid" id="router-engine">
+          <span class="info-label">In use</span><span class="info-value">${p.engineInfo?.engine === 'litellm' ? '<b>LiteLLM</b> complexity router (open source, MIT): routes every model call inside a Claude Code run' : '<b>Rules</b> built into RobOS: picks one agent and model per task'}</span>
+          <span class="info-label">Why</span><span class="info-value">${esc(p.engineInfo?.reason || info.error || '')}</span>
+          <span class="info-label">LiteLLM</span><span class="info-value mono">${info.litellm.installed ? esc(info.litellm.bin) : 'not installed'}</span>
+          ${info.litellm.models ? `<span class="info-label">LiteLLM models</span><span class="info-value mono">small ${esc(String(info.litellm.models.small?.model || info.litellm.models.small))}, large ${esc(String(info.litellm.models.large?.model || info.litellm.models.large))}</span>` : ''}
+        </div>
+        ${info.litellm.installed ? '' : '<div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="btn btn-sm" id="btn-router-install-litellm">Install LiteLLM</button><span class="detail-sub" id="router-install-status">Installs litellm[proxy] with pip into ~/.local/share/robos/litellm.</span></div>'}
+        ${info.litellm.installed && !info.litellm.ready ? `<p class="detail-sub">${esc(info.litellm.reason)}</p>` : ''}
+      </div>
+
+      <div class="detail-section">
+        <h3 class="section-title">Policy</h3>
         ${info.error ? `<p class="detail-sub" id="router-error">${esc(info.error)}</p>` : `
         <div class="info-grid" id="router-roster">
-          <span class="info-label">Small tier</span><span class="info-value mono">${routerTier(p.roster?.small)}</span>
-          <span class="info-label">Large tier</span><span class="info-value mono">${routerTier(p.roster?.large)}</span>
-          <span class="info-label">Advisor</span><span class="info-value mono">${p.advisor?.model ? esc(p.advisor.model) + ' (Claude Code tiers)' : 'off'}</span>
+          ${p.roster ? `<span class="info-label">Small tier</span><span class="info-value mono">${routerTier(p.roster.small)}</span>
+          <span class="info-label">Large tier</span><span class="info-value mono">${routerTier(p.roster.large)}</span>
+          <span class="info-label">Advisor</span><span class="info-value mono">${p.advisor?.model ? esc(p.advisor.model) + ' (Claude Code tiers)' : 'off'}</span>` : ''}
           <span class="info-label">Routes</span><span class="info-value mono">${esc(Object.entries(p.routes || {}).map(([k, v]) => k + ' → ' + v).join(', '))}</span>
           <span class="info-label">Escalation</span><span class="info-value mono">to ${esc(p.escalate?.to || 'large')}, at most ${esc(String(p.escalate?.maxAttempts || 1))} attempts</span>
           <span class="info-label">Verify command</span><span class="info-value mono">${esc(p.verify || 'none')}</span>
-          <span class="info-label">Roster from</span><span class="info-value">${esc(p.rosterSource || '')}</span>
+          ${p.rosterSource ? `<span class="info-label">Roster from</span><span class="info-value">${esc(p.rosterSource)}</span>` : ''}
         </div>`}
         <div class="info-grid" style="margin-top:8px">
           <span class="info-label">Policy file</span><span class="info-value mono">${esc(info.policyFile)}${info.exists ? '' : ' (not created, using defaults)'}</span>
@@ -2467,12 +2479,19 @@ async function renderModelRouterDetail(provider) {
 
       <div class="detail-section">
         <h3 class="section-title">Cost per passing task</h3>
-        ${rows.length ? `<table class="router-report" id="router-report" style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px">
+        ${rows.length ? `<table class="router-report" id="router-report" style="width:100%;max-width:880px;border-collapse:collapse;font-size:12px;margin-bottom:10px">
           <thead><tr><th align="left">Assignment</th><th align="right">Tasks</th><th align="right">Pass rate</th><th align="right">Escalated</th><th align="right">Input tokens</th><th align="right">Output tokens</th><th align="right">Cost</th><th align="right">Per passing task</th></tr></thead>
           <tbody>${rows.map(r => `<tr><td>${esc(r.assignment)}</td><td align="right">${r.tasks}</td><td align="right">${Math.round(r.passRate * 100)}%</td><td align="right">${r.escalated}</td><td align="right">${r.input}</td><td align="right">${r.output}</td><td align="right">${r.costKnownTasks === r.tasks ? money(r.costUsd) : 'partial'}</td><td align="right">${money(r.costPerPassingTask)}</td></tr>`).join('')}</tbody>
         </table>` : '<p class="detail-sub" id="router-report-empty">No routed tasks yet. Every attempt is logged to the ledger, so this table fills in as you use the router.</p>'}
         <p class="detail-sub">Ledger: <span class="mono">${esc(info.ledgerFile)}</span>. Compare the policy row with the random row before you trust the savings.</p>
       </div>
+      ${(info.calls || []).length ? `<div class="detail-section">
+        <h3 class="section-title">Calls per model (LiteLLM)</h3>
+        <table id="router-calls" style="width:100%;max-width:880px;border-collapse:collapse;font-size:12px;margin-bottom:10px">
+          <thead><tr><th align="left">Model</th><th align="right">Calls</th><th align="right">Share</th><th align="right">Input tokens</th><th align="right">Output tokens</th><th align="right">Cost</th></tr></thead>
+          <tbody>${info.calls.map(r => `<tr><td class="mono">${esc(r.model)}</td><td align="right">${r.calls}</td><td align="right">${Math.round(r.share * 100)}%</td><td align="right">${r.input}</td><td align="right">${r.output}</td><td align="right">${money(r.costUsd)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>` : ''}
     </div>`;
 
   if (!isActive) {
@@ -2486,6 +2505,14 @@ async function renderModelRouterDetail(provider) {
   document.getElementById('btn-router-init')?.addEventListener('click', async () => { await window.agents.modelRouterInit(); await renderModelRouterDetail(provider); });
   document.getElementById('btn-router-open')?.addEventListener('click', () => window.agents.modelRouterOpenPolicy());
   document.getElementById('btn-router-refresh').onclick = () => renderModelRouterDetail(provider);
+  document.getElementById('btn-router-install-litellm')?.addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    const status = document.getElementById('router-install-status');
+    status.textContent = 'Installing LiteLLM. This takes a few minutes.';
+    const r = await window.agents.modelRouterInstallLitellm();
+    if (r.ok) await renderModelRouterDetail(provider);
+    else { status.textContent = 'Install failed: ' + r.error; e.target.disabled = false; }
+  });
 }
 
 // ── Terminal launch ──────────────────────────────────────────────────────────

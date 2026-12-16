@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('agents', {
   modelRouterInfo:       ()     => ipcRenderer.invoke('model-router-info'),
   modelRouterInit:       ()     => ipcRenderer.invoke('model-router-init'),
   modelRouterOpenPolicy: ()     => ipcRenderer.invoke('model-router-open-policy'),
+  modelRouterInstallLitellm: () => ipcRenderer.invoke('model-router-install-litellm'),
 
   // GitHub Copilot
   copilotSessions:          ()    => ipcRenderer.invoke('copilot-sessions'),

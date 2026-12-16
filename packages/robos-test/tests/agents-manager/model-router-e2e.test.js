@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const { launchApp, killApp } = require('../../lib/harness');
-const { evalJS, evalClick } = require('../../lib/snapshot');
+const { evalJS, evalClick, maximizeWindow } = require('../../lib/snapshot');
 
 // Polls a DOM expression in the app window until it is truthy.
 async function waitForJS(port, expr, timeoutMs = 10000) {
@@ -48,7 +48,7 @@ describe('agents-manager Model router', () => {
     fs.writeFileSync(claudeBin, '#!/bin/sh\necho "2.1.300 (Claude Code)"\n', { mode: 0o755 });
     app = await launchApp('agents-manager', {
       ...scenarios['all-good'],
-      env: { ROBOS_CLAUDE_PATH: claudeBin, ANTHROPIC_API_KEY: 'test-key' },
+      env: { ROBOS_CLAUDE_PATH: claudeBin, ANTHROPIC_API_KEY: 'test-key', ROBOS_LITELLM_BIN: '/nonexistent/litellm' },
       files: { '.config/robos/model-router-ledger.jsonl': ledger },
     });
   });
@@ -59,6 +59,8 @@ describe('agents-manager Model router', () => {
     await evalJS(app.port, `[...document.querySelectorAll('.provider-nav-item')].find(b => b.textContent.includes('Model router')).click()`);
     await waitForJS(app.port, `!!(document.getElementById('router-roster') || document.getElementById('router-error'))`, 15000);
     const roster = await evalJS(app.port, `document.getElementById('router-roster')?.textContent || document.getElementById('router-error')?.textContent`);
+    assert.match(await evalJS(app.port, `document.getElementById('router-engine').textContent`), /Rules[\s\S]*LiteLLM is not used: LiteLLM is not installed/);
+    assert.ok(await evalJS(app.port, `!!document.getElementById('btn-router-install-litellm')`));
     assert.match(roster, /claude · haiku/);
     assert.match(roster, /claude · sonnet/);
     const report = await evalJS(app.port, `document.getElementById('router-report').textContent`);
@@ -68,7 +70,7 @@ describe('agents-manager Model router', () => {
     // The panel re-renders when provider status refreshes; capture it once it is stable.
     await new Promise(r => setTimeout(r, 1500));
     await waitForJS(app.port, `!!document.getElementById('router-report')`);
-    await screenshot(app.port, path.join(docScreenshotDir('model-router'), 'model-router-agents-manager.png'));
+    await screenshot(app.port, path.join(docScreenshotDir('model-router'), 'model-router-rules-engine.png'));
   });
 
   it('creates the policy file and sets the router active', async () => {
@@ -80,5 +82,45 @@ describe('agents-manager Model router', () => {
     await waitForJS(app.port, `!!document.querySelector('#provider-detail .active-badge')`);
     const config = JSON.parse(fs.readFileSync(path.join(app.sandboxHome, '.config/robos/ai-provider.json'), 'utf8'));
     assert.strictEqual(config.activeProvider, 'model-router');
+  });
+
+  describe('with LiteLLM installed', () => {
+    let app2, claudeBin2;
+    const call = (model, input, output, costUsd) => JSON.stringify({ ts: '2026-12-16T10:00:00Z', task: 't9:1', model, input, output, cached: 0, costUsd });
+    before(async () => {
+      const tmp = require('node:os').tmpdir();
+      claudeBin2 = path.join(tmp, `robos-fake-claude2-${process.pid}`);
+      fs.writeFileSync(claudeBin2, '#!/bin/sh\necho "2.1.300 (Claude Code)"\n', { mode: 0o755 });
+      app2 = await launchApp('agents-manager', {
+        ...scenarios['all-good'],
+        env: { ROBOS_CLAUDE_PATH: claudeBin2, ANTHROPIC_API_KEY: 'test-key' },
+        files: {
+          // Where "Install LiteLLM" puts it.
+          '.local/share/robos/litellm/bin/litellm': '#!/bin/sh\n',
+          '.config/robos/model-router-ledger.jsonl': ledger,
+          '.config/robos/model-router-calls.jsonl': [
+            ...Array(34).fill(call('anthropic/claude-haiku-5-5', 2100, 180, 0.0003)),
+            ...Array(9).fill(call('anthropic/claude-sonnet-5-5', 5200, 640, 0.0168)),
+          ].join('\n') + '\n',
+        },
+      });
+    });
+    after(async () => { await killApp(app2); fs.rmSync(claudeBin2, { force: true }); });
+
+    it('uses the LiteLLM engine and shows calls per model', async () => {
+      await waitForJS(app2.port, `[...document.querySelectorAll('.provider-nav-label')].some(e => e.textContent === 'Model router')`, 15000);
+      await evalJS(app2.port, `[...document.querySelectorAll('.provider-nav-item')].find(b => b.textContent.includes('Model router')).click()`);
+      await waitForJS(app2.port, `!!document.getElementById('router-calls')`, 15000);
+      const engine = await evalJS(app2.port, `document.getElementById('router-engine').textContent`);
+      assert.match(engine, /LiteLLM complexity router/);
+      assert.match(engine, /claude-haiku-5-5/);
+      const calls = await evalJS(app2.port, `document.getElementById('router-calls').textContent`);
+      assert.match(calls, /anthropic\/claude-haiku-5-5\s*34\s*79%/);
+      assert.match(engine, /~\/\.local\/share\/robos\/litellm\/bin\/litellm/);
+      await maximizeWindow(app2.port);
+      await new Promise(r => setTimeout(r, 1500));
+      await waitForJS(app2.port, `!!document.getElementById('router-calls')`);
+      await screenshot(app2.port, path.join(docScreenshotDir('model-router'), 'model-router-agents-manager.png'));
+    });
   });
 });
