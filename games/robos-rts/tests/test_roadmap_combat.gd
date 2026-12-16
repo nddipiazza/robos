@@ -125,6 +125,25 @@ func _test_coop_combat_help() -> void:
 		"A fresh player command takes precedence over the call")
 	sim.step_ticks(16)
 	_check(reserve.pos.x > 47.0, "An alerted reserve advances beyond normal guard acquisition")
+	reserve.pushed_timer = 0.2
+	sim.step_ticks(4)
+	_check(reserve.get("_combat_help_target") == foe.tag and reserve.orders.is_empty(),
+		"Yielding to a friendly unit pauses an assist without sending the reserve home")
+	var yielding_x: float = reserve.pos.x
+	sim.step_ticks(28)
+	_check(reserve.pos.x > yielding_x + 1.0, "The reserve resumes its pursuit after yielding")
+	var replacement: Dictionary = sim.spawn_unit("rifleman", 3, Vector2(69, 43))
+	sim.issue_command([replacement.tag], "hold_position")
+	sim.units.erase(foe.tag)
+	sim.step_ticks(1)
+	_check(reserve.get("_combat_help_target") == replacement.tag and reserve.orders.is_empty(),
+		"The reserve can switch to another nearby hostile when its original target is gone")
+	var post: Vector2 = reserve.home_pos
+	replacement.pos = Vector2(92, 43)
+	sim.step_ticks(1)
+	_check(not reserve.has("_combat_help_target") and not reserve.orders.is_empty()
+		and reserve.orders[0].get("_guard_return", false) and reserve.orders[0].target_pos == post,
+		"A foe beyond the fixed leash makes the reserve return to its original post")
 
 func _test_dense_coop_targeting() -> void:
 	var coop := root.get_node("RTSCoop")

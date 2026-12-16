@@ -200,6 +200,7 @@ var replay_timed_howitzer_switching := false
 var replay_staggered_coop_targeting := false
 var replay_shared_march_routes := false
 var replay_coop_combat_help := false
+var replay_coop_combat_help_continuity := false
 var _stagger_coop_targeting := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
@@ -6004,30 +6005,37 @@ func _step_idle_guard(unit: Dictionary, dt: float) -> void:
 func _finish_idle_guard(unit: Dictionary, enemy: Dictionary, dt: float, post: Vector2,
 		distance: float, chase_radius: float, yielding: bool, range_only: bool) -> void:
 	if unit.has("_combat_help_target"):
-		var aggressor: Dictionary = units.get(unit._combat_help_target, {})
-		if (yielding or unit.is_immobile or unit.get("hold_fire", false)
-				or aggressor.is_empty() or aggressor.hp <= 0.0 or not is_hostile_contact(unit.owner, aggressor)
-				or not can_see_unit(unit.owner, aggressor)):
-			unit.erase("_combat_help_target")
-		elif enemy.is_empty() or _edge_distance(unit, enemy) > weapon_range_against(unit, enemy):
+		var keep_assisting := not replay_playing or replay_coop_combat_help_continuity
+		# Yielding to a friendly unit pauses the pursuit. Its home post stays fixed.
+		if not yielding or not keep_assisting:
 			var assist_leash := maxf(chase_radius, GUARD_ACQUISITION_RADIUS)
-			var weapon := _active_weapon(unit, aggressor)
-			var reach := _effective_weapon_range(unit, weapon) if not weapon.is_empty() else 0.0
-			var max_target_distance: float = assist_leash - 0.25 + reach + unit.radius + aggressor.radius
-			if ((not range_only or distance >= chase_radius) and distance < assist_leash
-					and post.distance_squared_to(aggressor.pos) <= max_target_distance ** 2
-					and _can_hit_with_weapon(unit, weapon, aggressor)
-					and _edge_distance(unit, aggressor) >= float(weapon.get("min_range", 0.0))):
+			var can_assist: bool = not yielding and not unit.is_immobile and not unit.get("hold_fire", false)
+			var can_pursue := (not range_only or distance >= chase_radius) and distance < assist_leash
+			var in_range := not enemy.is_empty() and _edge_distance(unit, enemy) <= weapon_range_against(unit, enemy)
+			var aggressor: Dictionary = units.get(unit._combat_help_target, {})
+			var target_visible: bool = (not aggressor.is_empty() and aggressor.hp > 0.0
+				and is_hostile_contact(unit.owner, aggressor) and can_see_unit(unit.owner, aggressor))
+			var target_reachable: bool = target_visible and _combat_help_within_leash(unit, aggressor, post, assist_leash)
+			if keep_assisting and can_assist and can_pursue and not target_reachable:
+				# A nearby opponent can take over after the original attacker is gone.
+				aggressor = enemy if in_range else _find_best_attack_target(unit, false, {}, {}, {}, post)
+				target_reachable = (not aggressor.is_empty() and is_hostile(unit.owner, aggressor.owner)
+					and _combat_help_within_leash(unit, aggressor, post, assist_leash))
+				target_visible = target_reachable
+			if not can_assist or not target_visible or (not in_range and not (can_pursue and target_reachable)):
+				unit.erase("_combat_help_target")
+			elif not in_range:
 				enemy = aggressor
 				chase_radius = assist_leash
 				range_only = false
-				# Keep the staggered guard awake while it is answering a call.
+				unit["_combat_help_target"] = aggressor.tag
 				if _stagger_coop_targeting:
 					unit["_auto_target_tag"] = aggressor.tag
-			else:
-				unit.erase("_combat_help_target")
-		elif enemy.tag != aggressor.tag:
-			unit.erase("_combat_help_target")
+			elif enemy.tag != unit._combat_help_target:
+				if keep_assisting and is_hostile(unit.owner, enemy.owner):
+					unit["_combat_help_target"] = enemy.tag
+				else:
+					unit.erase("_combat_help_target")
 	if not enemy.is_empty():
 		var reach := weapon_range_against(unit, enemy)
 		if _edge_distance(unit, enemy) <= reach:
@@ -6062,6 +6070,15 @@ func _finish_idle_guard(unit: Dictionary, enemy: Dictionary, dt: float, post: Ve
 			_move_toward_point(unit, post, dt)
 	elif distance <= 0.35:
 		unit.erase("guard_return")
+
+func _combat_help_within_leash(unit: Dictionary, enemy: Dictionary, post: Vector2, leash: float) -> bool:
+	var weapon := _active_weapon(unit, enemy)
+	if not _can_hit_with_weapon(unit, weapon, enemy):
+		return false
+	var reach := _effective_weapon_range(unit, weapon)
+	var limit: float = leash - 0.25 + reach + unit.radius + enemy.radius
+	return (post.distance_squared_to(enemy.pos) <= limit ** 2
+		and _edge_distance(unit, enemy) >= float(weapon.get("min_range", 0.0)))
 
 func _try_order_pursuit(unit: Dictionary, enemy: Dictionary, weapon_range: float, order: Dictionary, blocked: Dictionary, dt: float) -> bool:
 	var reach: float = weapon_range + unit.radius + enemy.radius
@@ -7358,9 +7375,14 @@ func _cached_automatic_target(unit: Dictionary, target: Dictionary, range_only: 
 func _auto_pursuit_allowed(unit: Dictionary, target: Dictionary, reach: float, scan_radius: float,
 		guard_post: Vector2, pursuits: Dictionary, blocked_pursuits: Dictionary) -> bool:
 	if guard_post.is_finite():
-		var guard_reach: float = _guard_chase_radius(unit) - 0.25 + reach + unit.radius + target.radius
-		var acquisition: float = maxf(GUARD_ACQUISITION_RADIUS, reach + unit.radius + target.radius)
-		if guard_post.distance_squared_to(target.pos) > minf(guard_reach, acquisition) ** 2:
+		var chase_radius := _guard_chase_radius(unit)
+		var assisting := unit.has("_combat_help_target") and (not replay_playing or replay_coop_combat_help_continuity)
+		if assisting:
+			chase_radius = maxf(chase_radius, GUARD_ACQUISITION_RADIUS)
+		var guard_reach: float = chase_radius - 0.25 + reach + unit.radius + target.radius
+		if not assisting:
+			guard_reach = minf(guard_reach, maxf(GUARD_ACQUISITION_RADIUS, reach + unit.radius + target.radius))
+		if guard_post.distance_squared_to(target.pos) > guard_reach ** 2:
 			return false
 	if pursuits.has(target.tag):
 		var origin: Vector2 = pursuits[target.tag]

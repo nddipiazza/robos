@@ -155,6 +155,7 @@ func on_scenario_initialized(kind: String, source_data: Dictionary, extra_meta: 
 			"staggered_coop_targeting": true,
 			"shared_march_routes": true,
 			"coop_combat_help": true,
+			"coop_combat_help_continuity": true,
 			"nearest_rally_exit": true,
 			"default_worker_rally_exit": true,
 			"construction_roof_landings": true,
@@ -780,6 +781,7 @@ func _reload_playback_scenario() -> Dictionary:
 	SimEngine.replay_staggered_coop_targeting = bool(setup.get("staggered_coop_targeting", false))
 	SimEngine.replay_shared_march_routes = bool(setup.get("shared_march_routes", false))
 	SimEngine.replay_coop_combat_help = bool(setup.get("coop_combat_help", false))
+	SimEngine.replay_coop_combat_help_continuity = bool(setup.get("coop_combat_help_continuity", false))
 	var kind: String = str(setup.get("kind", playback_header.get("kind", "coop")))
 	var res: Dictionary = {"ok": false, "error": "Unsupported replay mode."}
 
