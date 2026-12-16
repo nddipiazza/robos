@@ -1,5 +1,1346 @@
 {
-  "Improved aggregation": {
+  "Original baseline": {
+    "melee-reserves": {
+      "damage": [
+        78,
+        144
+      ],
+      "frames": 480,
+      "losses": [
+        3,
+        0
+      ],
+      "scenario": "melee-reserves",
+      "start_frame": 0,
+      "tick_rate": 64,
+      "ticks": 896,
+      "units": [
+        {
+          "alive_ticks": 92,
+          "damage": 18,
+          "distance": 0,
+          "id": "front-01",
+          "idle_ticks": 40,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 224,
+          "damage": 36,
+          "distance": 0,
+          "id": "front-02",
+          "idle_ticks": 100,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 136,
+          "damage": 24,
+          "distance": 0,
+          "id": "front-03",
+          "idle_ticks": 60,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-01",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-02",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-03",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-04",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-05",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-06",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 18,
+          "distance": 0,
+          "id": "enemy-01",
+          "idle_ticks": 824,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-02",
+          "idle_ticks": 752,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-03",
+          "idle_ticks": 752,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-04",
+          "idle_ticks": 752,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 18,
+          "distance": 0,
+          "id": "enemy-05",
+          "idle_ticks": 820,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        }
+      ]
+    },
+    "allied-reinforcements": {
+      "damage": [
+        78,
+        144
+      ],
+      "frames": 480,
+      "losses": [
+        3,
+        0
+      ],
+      "scenario": "allied-reinforcements",
+      "start_frame": 480,
+      "tick_rate": 64,
+      "ticks": 896,
+      "units": [
+        {
+          "alive_ticks": 92,
+          "damage": 18,
+          "distance": 0,
+          "id": "front-01",
+          "idle_ticks": 40,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 224,
+          "damage": 36,
+          "distance": 0,
+          "id": "front-02",
+          "idle_ticks": 100,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 136,
+          "damage": 24,
+          "distance": 0,
+          "id": "front-03",
+          "idle_ticks": 60,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "partner-01",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "partner-02",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "partner-03",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "partner-04",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "partner-05",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 18,
+          "distance": 0,
+          "id": "enemy-01",
+          "idle_ticks": 824,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-02",
+          "idle_ticks": 752,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-03",
+          "idle_ticks": 752,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-04",
+          "idle_ticks": 752,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 18,
+          "distance": 0,
+          "id": "enemy-05",
+          "idle_ticks": 820,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        }
+      ]
+    },
+    "shielded-vanguard": {
+      "damage": [
+        0,
+        447
+      ],
+      "frames": 480,
+      "losses": [
+        2,
+        0
+      ],
+      "scenario": "shielded-vanguard",
+      "start_frame": 960,
+      "tick_rate": 64,
+      "ticks": 896,
+      "units": [
+        {
+          "alive_ticks": 470,
+          "damage": 0,
+          "distance": 0,
+          "id": "front-01",
+          "idle_ticks": 470,
+          "lost": true,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "front-02",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 778,
+          "damage": 0,
+          "distance": 0,
+          "id": "front-03",
+          "idle_ticks": 778,
+          "lost": true,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-01",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-02",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-03",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-04",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-05",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "reserve-06",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 112,
+          "distance": 0,
+          "id": "enemy-01",
+          "idle_ticks": 548,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "breacher"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 110,
+          "distance": 0,
+          "id": "enemy-02",
+          "idle_ticks": 548,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "breacher"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 112,
+          "distance": 0,
+          "id": "enemy-03",
+          "idle_ticks": 540,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "breacher"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 113,
+          "distance": 0,
+          "id": "enemy-04",
+          "idle_ticks": 540,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "breacher"
+        }
+      ]
+    },
+    "orders-and-distance": {
+      "damage": [
+        78,
+        144
+      ],
+      "frames": 480,
+      "losses": [
+        3,
+        0
+      ],
+      "scenario": "orders-and-distance",
+      "start_frame": 1440,
+      "tick_rate": 64,
+      "ticks": 896,
+      "units": [
+        {
+          "alive_ticks": 92,
+          "damage": 18,
+          "distance": 0,
+          "id": "front-01",
+          "idle_ticks": 40,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 224,
+          "damage": 36,
+          "distance": 0,
+          "id": "front-02",
+          "idle_ticks": 100,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 136,
+          "damage": 24,
+          "distance": 0,
+          "id": "front-03",
+          "idle_ticks": 60,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0.106875605881214,
+          "id": "reserve-01",
+          "idle_ticks": 895,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 1.43535451963544,
+          "id": "reserve-02",
+          "idle_ticks": 877,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 3.55746500566602,
+          "id": "reserve-03",
+          "idle_ticks": 861,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "hold-01",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "hold-02",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 20.5852083414793,
+          "id": "move-01",
+          "idle_ticks": 718,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 20.5436964333057,
+          "id": "move-02",
+          "idle_ticks": 723,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0,
+          "id": "distant-01",
+          "idle_ticks": 896,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0.213752761483192,
+          "id": "distant-02",
+          "idle_ticks": 894,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 18,
+          "distance": 0,
+          "id": "enemy-01",
+          "idle_ticks": 824,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-02",
+          "idle_ticks": 752,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-03",
+          "idle_ticks": 752,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-04",
+          "idle_ticks": 752,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 18,
+          "distance": 0,
+          "id": "enemy-05",
+          "idle_ticks": 820,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        }
+      ]
+    },
+    "dense-firing-line": {
+      "damage": [
+        846,
+        522
+      ],
+      "frames": 480,
+      "losses": [
+        10,
+        17
+      ],
+      "scenario": "dense-firing-line",
+      "start_frame": 1920,
+      "tick_rate": 64,
+      "ticks": 896,
+      "units": [
+        {
+          "alive_ticks": 420,
+          "damage": 60,
+          "distance": 5.45706390589476,
+          "id": "front-01",
+          "idle_ticks": 160,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 241,
+          "damage": 36,
+          "distance": 2.11220028623939,
+          "id": "front-02",
+          "idle_ticks": 80,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 198,
+          "damage": 30,
+          "distance": 1.59750156849623,
+          "id": "front-03",
+          "idle_ticks": 72,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 286,
+          "damage": 42,
+          "distance": 2.5823013619929,
+          "id": "front-04",
+          "idle_ticks": 94,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 390,
+          "damage": 54,
+          "distance": 1.37266592399283,
+          "id": "front-05",
+          "idle_ticks": 157,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 302,
+          "damage": 42,
+          "distance": 0.674995422363281,
+          "id": "front-06",
+          "idle_ticks": 124,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 302,
+          "damage": 42,
+          "distance": 0.674995422363281,
+          "id": "front-07",
+          "idle_ticks": 124,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 764,
+          "damage": 108,
+          "distance": 6.93476464226842,
+          "id": "front-08",
+          "idle_ticks": 321,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 655,
+          "damage": 90,
+          "distance": 7.58654190972447,
+          "id": "front-09",
+          "idle_ticks": 255,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 120,
+          "distance": 10.4556769982219,
+          "id": "front-10",
+          "idle_ticks": 371,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 120,
+          "distance": 11.3089540487304,
+          "id": "front-11",
+          "idle_ticks": 334,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 738,
+          "damage": 102,
+          "distance": 7.42962032022297,
+          "id": "front-12",
+          "idle_ticks": 289,
+          "lost": true,
+          "owner": 1,
+          "side": "A",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0.323698850814253,
+          "id": "reserve-01",
+          "idle_ticks": 888,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 24.4151642445213,
+          "id": "reserve-02",
+          "idle_ticks": 374,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 22.4076274683757,
+          "id": "reserve-03",
+          "idle_ticks": 277,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 28.2109683558811,
+          "id": "reserve-04",
+          "idle_ticks": 93,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 33.6386620970443,
+          "id": "reserve-05",
+          "idle_ticks": 104,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 18.9965909576276,
+          "id": "reserve-06",
+          "idle_ticks": 210,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 15.237053670804,
+          "id": "reserve-07",
+          "idle_ticks": 457,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0.326211078325287,
+          "id": "reserve-08",
+          "idle_ticks": 888,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 26.802951595193,
+          "id": "reserve-09",
+          "idle_ticks": 264,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 21.6737769865867,
+          "id": "reserve-10",
+          "idle_ticks": 394,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 28.6887107416405,
+          "id": "reserve-11",
+          "idle_ticks": 226,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 21.1120549531552,
+          "id": "reserve-12",
+          "idle_ticks": 287,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 32.7966706053121,
+          "id": "reserve-13",
+          "idle_ticks": 64,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 11.6367718923721,
+          "id": "reserve-14",
+          "idle_ticks": 660,
+          "lost": false,
+          "owner": 1,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 21.9998611607953,
+          "id": "partner-01",
+          "idle_ticks": 414,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 24.7586133253644,
+          "id": "partner-02",
+          "idle_ticks": 181,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 22.6216535527637,
+          "id": "partner-03",
+          "idle_ticks": 155,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 24.6767230267287,
+          "id": "partner-04",
+          "idle_ticks": 237,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 29.6001979976427,
+          "id": "partner-05",
+          "idle_ticks": 146,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 36.5805095571559,
+          "id": "partner-06",
+          "idle_ticks": 221,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 0.906594580766978,
+          "id": "partner-07",
+          "idle_ticks": 881,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 22.8494631150679,
+          "id": "partner-08",
+          "idle_ticks": 312,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 28.2133040338595,
+          "id": "partner-09",
+          "idle_ticks": 229,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 20.2457748949528,
+          "id": "partner-10",
+          "idle_ticks": 397,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 22.7738770805045,
+          "id": "partner-11",
+          "idle_ticks": 301,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 26.2998725133948,
+          "id": "partner-12",
+          "idle_ticks": 113,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 0,
+          "distance": 30.199235374108,
+          "id": "partner-13",
+          "idle_ticks": 68,
+          "lost": false,
+          "owner": 2,
+          "side": "A",
+          "type": "sunblade"
+        },
+        {
+          "alive_ticks": 142,
+          "damage": 24,
+          "distance": 0,
+          "id": "enemy-01",
+          "idle_ticks": 60,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 142,
+          "damage": 24,
+          "distance": 0,
+          "id": "enemy-02",
+          "idle_ticks": 60,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 142,
+          "damage": 24,
+          "distance": 0,
+          "id": "enemy-03",
+          "idle_ticks": 60,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 136,
+          "damage": 18,
+          "distance": 0,
+          "id": "enemy-04",
+          "idle_ticks": 60,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 92,
+          "damage": 12,
+          "distance": 0,
+          "id": "enemy-05",
+          "idle_ticks": 40,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 203,
+          "damage": 30,
+          "distance": 0,
+          "id": "enemy-06",
+          "idle_ticks": 83,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 184,
+          "damage": 30,
+          "distance": 0,
+          "id": "enemy-07",
+          "idle_ticks": 80,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 318,
+          "damage": 24,
+          "distance": 0,
+          "id": "enemy-08",
+          "idle_ticks": 222,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 362,
+          "damage": 30,
+          "distance": 0,
+          "id": "enemy-09",
+          "idle_ticks": 242,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 406,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-10",
+          "idle_ticks": 262,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 423,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-11",
+          "idle_ticks": 279,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 372,
+          "damage": 24,
+          "distance": 0,
+          "id": "enemy-12",
+          "idle_ticks": 278,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 504,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-13",
+          "idle_ticks": 360,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 636,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-14",
+          "idle_ticks": 492,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 896,
+          "damage": 24,
+          "distance": 0,
+          "id": "enemy-15",
+          "idle_ticks": 796,
+          "lost": false,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 758,
+          "damage": 48,
+          "distance": 0,
+          "id": "enemy-16",
+          "idle_ticks": 571,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 638,
+          "damage": 30,
+          "distance": 0,
+          "id": "enemy-17",
+          "idle_ticks": 528,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        },
+        {
+          "alive_ticks": 758,
+          "damage": 36,
+          "distance": 0,
+          "id": "enemy-18",
+          "idle_ticks": 614,
+          "lost": true,
+          "owner": 3,
+          "side": "B",
+          "type": "rifleman"
+        }
+      ]
+    }
+  },
+  "Call for help": {
     "melee-reserves": {
       "damage": [
         250,
@@ -1340,7 +2681,7 @@
       ]
     }
   },
-  "Improved 2": {
+  "Chase leash fix": {
     "melee-reserves": {
       "damage": [
         246,
