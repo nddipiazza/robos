@@ -43,26 +43,36 @@ og_image_height: 941
     <figcaption>Original baseline on the left, call for help in the middle, chase leash fix on the right. Each chapter uses the same roster, positions, orders and simulation time. <a href="https://www.youtube.com/watch?v=nVvqQmpQPLQ">Watch on YouTube</a></figcaption>
   </figure>
 
-  <h2 id="results">Who actually joined the fight?</h2>
-  <p>In the first fight, none of the six Sunblades landed a hit in the original run. Four did after we added the call for help. All six landed hits once they could yield and resume the chase. The defenders lost three riflemen in the original run, two after the help call, and one after the leash fix.</p>
-  <div class="blog-table">
-    <table>
-      <caption>Original baseline → call for help → chase leash fix. A is the defending side. Damage includes shields and can include overkill.</caption>
-      <thead><tr><th scope="col">Fight</th><th scope="col">Units lost (A / B)</th><th scope="col">Damage dealt (A / B)</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=nVvqQmpQPLQ&amp;t=0s">Melee reserves</a></th><td>3 / 0 → 2 / 5 → 1 / 5</td><td>78 / 144 → 250 / 192 → 246 / 156</td></tr>
-        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=nVvqQmpQPLQ&amp;t=16s">Allied reinforcements</a></th><td>3 / 0 → 2 / 5 → 1 / 5</td><td>78 / 144 → 244 / 204 → 258 / 173</td></tr>
-        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=nVvqQmpQPLQ&amp;t=32s">Shielded vanguard</a></th><td>2 / 0 → 1 / 3 → 0 / 4</td><td>0 / 447 → 405 / 375 → 540 / 265</td></tr>
-        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=nVvqQmpQPLQ&amp;t=48s">Orders and distance</a></th><td>3 / 0 → 2 / 5 → 2 / 5</td><td>78 / 144 → 256 / 282 → 262 / 222</td></tr>
-        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=nVvqQmpQPLQ&amp;t=64s">Dense firing line</a></th><td>10 / 17 → 6 / 18 → 0 / 18</td><td>846 / 522 → 872 / 674 → 906 / 433</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>The fights ran for the same 14 seconds of simulation time. Idle time counts ticks when a living unit is stationary and outside its attack animation, including quiet time after the fight. The CSV includes time alive alongside idle time, so an early casualty doesn’t look like a busy fighter. <a href="{{ '/assets/blog/starfall-command-combat-assist/per-unit.csv' | relative_url }}">Per-unit CSV</a> · <a href="{{ '/assets/blog/starfall-command-combat-assist/results.json' | relative_url }}">Raw test data</a></p>
-  <p>The combat test also sends the last enemy beyond the leash and checks that the reserve goes back to its original post. I replayed the five call-for-help runs with their original rules and got the same per-unit results, then ran the full co-op final-wave fixture at 200 supply per commander. The small tests explained the awkward turn. The full fight checked that the same rule still worked under a crowded load. <a href="https://github.com/nddipiazza/robos/blob/4c03f84ca181d316179a27b38b520bc2a8c17566/games/robos-rts/tests/test_roadmap_combat.gd#L100">Combat regression</a></p>
-  <p>From the repository root, run the five fixtures with Godot 4.3.</p>
-  <pre class="blog-log"><code>godot --headless --path games/robos-rts --script res://tests/e2e/coop_combat_assist.gd</code></pre>
+  <h2 id="results">Follow the wave from first shot to retreat</h2>
+  <p>I ran the melee-reserves fight again with a fixed camera. As the Sunblades advanced, I ordered all five enemy riflemen to retreat together. Watch the marked Sunblade and the dot where it started.</p>
+
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-combat-assist/help-radius.jpg' | relative_url }}" alt="Enemy riflemen fire on the blue line. A blue ring is centered on the rifleman who was hit and includes the marked Sunblade in the rear rank." width="1440" height="810" loading="lazy">
+    <figcaption>The blue ring is the 10-unit help radius around the rifleman who took the hit. It determines which idle allies can respond. The enemy riflemen are already outside that ring.</figcaption>
+  </figure>
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-combat-assist/yield-inside-leash.jpg' | relative_url }}" alt="The Sunblade pauses in friendly traffic near its starting point. The larger teal ring is centered on its original guard post." width="1440" height="810" loading="lazy">
+    <figcaption>The teal ring shows the Sunblade’s 28-unit movement limit. It’s centered on the guard post, the dot to the left of the fighter. A friendly collision pauses the Sunblade well inside that boundary.</figcaption>
+  </figure>
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-combat-assist/wave-retreats.jpg' | relative_url }}" alt="All five enemy riflemen retreat to the right, and the marked Sunblade pursues inside the teal ring centered on its guard post." width="1440" height="810" loading="lazy">
+    <figcaption>The Sunblade resumes pursuit as the whole wave pulls back. The chase ring stays in the same place.</figcaption>
+  </figure>
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-combat-assist/return-to-post.jpg' | relative_url }}" alt="The riflemen have moved past the teal ring and beyond weapon reach. An arrow points from the returning Sunblade back toward the guard post." width="1440" height="810" loading="lazy">
+    <figcaption>The Sunblade turns back once no rifleman can be reached from inside the leash. Weapon range still counts, so an enemy can cross the ring and remain a valid target for a moment.</figcaption>
+  </figure>
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-combat-assist/back-on-guard.jpg' | relative_url }}" alt="The tracked Sunblade has returned to the original guard post while the same five enemy riflemen are farther to the right." width="1440" height="810" loading="lazy">
+    <figcaption>The Sunblade is back at its original post. The same five riflemen are visible farther to the right.</figcaption>
+  </figure>
+
+  <h2 id="conclusion">Conclusion</h2>
+  <p>The call for help got the reserves into the fight when the front line took fire. Keeping each fighter’s leash tied to its original post let it make room for allies, resume the chase, and return when the wave got away. In the original melee-reserves test, none of the six Sunblades landed a hit. All six did after both fixes. The full co-op final-wave test also completed at 200 supply per commander.</p>
   <div class="blog-links">
+    <a href="{{ '/assets/blog/starfall-command-combat-assist/per-unit.csv' | relative_url }}">Per-unit results</a>
+    <a href="{{ '/assets/blog/starfall-command-combat-assist/results.json' | relative_url }}">Raw test data</a>
     <a href="https://github.com/nddipiazza/robos/blob/4c03f84ca181d316179a27b38b520bc2a8c17566/games/robos-rts/tests/e2e/coop_combat_assist.gd">Fixture source</a>
+    <a href="https://github.com/nddipiazza/robos/blob/4c03f84ca181d316179a27b38b520bc2a8c17566/games/robos-rts/tests/test_roadmap_combat.gd#L100">Combat regression</a>
   </div>
 </div>
