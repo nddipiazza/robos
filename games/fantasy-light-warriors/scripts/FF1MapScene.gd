@@ -25,6 +25,8 @@ var _doors_shops: Array = []
 var _world_root: Node2D
 var _bg_sprite: Sprite2D
 var _hero_sprite: Sprite2D
+var _ship_sprite: Sprite2D
+var _airship_sprite: Sprite2D
 var _npc_sprites: Dictionary = {}
 var _chest_markers: Dictionary = {}
 
@@ -162,8 +164,23 @@ var _debug_label: Label
 var _music: AudioStreamPlayer
 
 func _ready() -> void:
-	_load_map_json()
 	var gs := get_node_or_null("/root/GameState")
+	if gs and map_key_id == "dynamic" and gs.next_map_id >= 0:
+		var reg_entry: Dictionary = gs.map_registry.get(str(gs.next_map_id), {})
+		if not reg_entry.is_empty():
+			map_json_path = str(reg_entry.get("jsonPath", map_json_path))
+			map_image_path = str(reg_entry.get("imagePath", map_image_path))
+			music_path = str(reg_entry.get("musicPath", music_path))
+			map_key_id = str(reg_entry.get("slug", "map_%d" % gs.next_map_id))
+			gs.current_map_id = gs.next_map_id
+	elif gs:
+		match map_key_id:
+			"coneria": gs.current_map_id = 0
+			"coneria_castle_1f": gs.current_map_id = 8
+			"temple_of_fiends": gs.current_map_id = 12
+			"coneria_castle_2f": gs.current_map_id = 24
+			"overworld": gs.current_map_id = -1
+	_load_map_json()
 	if gs:
 		gs.party_created = true
 		if gs.spawn_tile != Vector2i(-1, -1):
@@ -267,11 +284,71 @@ func _build_world() -> void:
 	_hero_sprite = Sprite2D.new()
 	_hero_sprite.centered = false
 	_hero_sprite.scale = Vector2(2.0, 2.0)
+	_hero_sprite.z_index = 5
 	_refresh_hero_sprite_texture()
 	_world_root.add_child(_hero_sprite)
 
+	# Parked overworld vehicles (Ship & Airship)
+	if map_key_id == "overworld":
+		_ship_sprite = Sprite2D.new()
+		_ship_sprite.centered = false
+		_ship_sprite.scale = Vector2(2.0, 2.0)
+		_ship_sprite.z_index = 4
+		_ship_sprite.texture = _load_png_tex("res://assets/sprites/vehicles/ship.png")
+		_world_root.add_child(_ship_sprite)
+
+		_airship_sprite = Sprite2D.new()
+		_airship_sprite.centered = false
+		_airship_sprite.scale = Vector2(2.0, 2.0)
+		_airship_sprite.z_index = 6
+		_airship_sprite.texture = _load_png_tex("res://assets/sprites/vehicles/airship.png")
+		_world_root.add_child(_airship_sprite)
+		_refresh_vehicle_sprites()
+
+func _refresh_vehicle_sprites() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if not gs:
+		return
+	if _ship_sprite != null:
+		_ship_sprite.visible = gs.ship_obtained and not gs.in_ship
+		_ship_sprite.position = Vector2(gs.ship_pos.x * TILE_SIZE, gs.ship_pos.y * TILE_SIZE)
+	if _airship_sprite != null:
+		_airship_sprite.visible = gs.airship_obtained and not gs.in_airship
+		_airship_sprite.position = Vector2(gs.airship_pos.x * TILE_SIZE, gs.airship_pos.y * TILE_SIZE)
+
+func _is_river_tile(tx: int, ty: int) -> bool:
+	if map_key_id != "overworld" or ty < 0 or ty >= _grid.size():
+		return false
+	var tid := int(_grid[ty][tx]) & 0x7F
+	return bool(_tile_defs.get(tid, {}).get("canoe", false))
+
 func _refresh_hero_sprite_texture() -> void:
 	var gs := get_node_or_null("/root/GameState")
+	if map_key_id == "overworld" and gs:
+		if gs.in_airship:
+			var atex := _load_png_tex("res://assets/sprites/vehicles/airship.png")
+			if atex != null:
+				_hero_sprite.texture = atex
+				_hero_sprite.region_enabled = false
+				_hero_sprite.flip_h = (_hero_facing == Vector2i(1, 0))
+				_hero_sprite.offset = Vector2(0, -3)
+				return
+		elif gs.in_ship:
+			var stex := _load_png_tex("res://assets/sprites/vehicles/ship.png")
+			if stex != null:
+				_hero_sprite.texture = stex
+				_hero_sprite.region_enabled = false
+				_hero_sprite.flip_h = (_hero_facing == Vector2i(1, 0))
+				_hero_sprite.offset = Vector2.ZERO
+				return
+		elif gs.canoe_obtained and _is_river_tile(_hero_tile.x, _hero_tile.y):
+			var ctex := _load_png_tex("res://assets/sprites/vehicles/canoe.png")
+			if ctex != null:
+				_hero_sprite.texture = ctex
+				_hero_sprite.region_enabled = false
+				_hero_sprite.flip_h = (_hero_facing == Vector2i(1, 0))
+				_hero_sprite.offset = Vector2.ZERO
+				return
 	var slug := "fighter"
 	if gs and not gs.party.is_empty():
 		slug = str(gs.party[0].get("sprite_slug", "fighter"))
@@ -589,17 +666,37 @@ func _is_walkable(tx: int, ty: int) -> bool:
 		return false
 	if tx < 0 or tx >= (_grid[ty] as Array).size():
 		return false
+	var gs := get_node_or_null("/root/GameState")
+	if map_key_id == "overworld" and gs:
+		if gs.in_airship:
+			return true
+		# North Bridge built by King of Coneria
+		if (tx == 152 or tx == 153) and ty == 152 and gs.bridge_built:
+			return true
+		# Canal blasted open by Nerrick with TNT
+		if gs.canal_opened and gs.in_ship and tx >= 101 and tx <= 105 and ty >= 163 and ty <= 167:
+			return true
+		# Stepping onto parked Ship or Airship boards it
+		if gs.ship_obtained and not gs.in_ship and Vector2i(tx, ty) == gs.ship_pos:
+			return true
+		if gs.airship_obtained and not gs.in_airship and Vector2i(tx, ty) == gs.airship_pos:
+			return true
 	var npc_key := "%d,%d" % [tx, ty]
 	if _npc_sprites.has(npc_key):
 		return false
 	var tid := int(_grid[ty][tx]) & 0x7F
 	if _tile_defs.has(tid):
 		var td: Dictionary = _tile_defs[tid]
+		if map_key_id == "overworld" and gs:
+			if gs.in_ship:
+				return bool(td.get("ship", false)) or bool(td.get("dock", false)) or bool(td.get("walkable", false))
+			if gs.canoe_obtained and bool(td.get("canoe", false)):
+				return true
 		var sp := str(td.get("specialType", td.get("special", "")))
 		if sp in ["open_door_or_shop", "close_door", "treasure_chest"]:
 			return true
 		if sp == "locked_door_mystic_key":
-			return _has_item("Mystic Key")
+			return _has_item("Mystic Key") or (gs != null and gs.mystic_key_obtained)
 		return bool(td.get("walkable", true))
 	return true
 
@@ -704,8 +801,29 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _step_direction(dir: Vector2i) -> void:
 	_hero_facing = dir
+	var prev_tile := _hero_tile
 	var next_tile := _hero_tile + dir
 	if _is_walkable(next_tile.x, next_tile.y):
+		var gs := get_node_or_null("/root/GameState")
+		if map_key_id == "overworld" and gs:
+			# Boarding parked Ship or Airship
+			if gs.airship_obtained and not gs.in_airship and next_tile == gs.airship_pos:
+				gs.in_airship = true
+				gs.in_ship = false
+			elif gs.ship_obtained and not gs.in_ship and not gs.in_airship and next_tile == gs.ship_pos:
+				gs.in_ship = true
+			elif gs.in_ship:
+				# Disembark onto land/dock when leaving water
+				var ntid := int(_grid[next_tile.y][next_tile.x]) & 0x7F
+				var ntd: Dictionary = _tile_defs.get(ntid, {})
+				if not bool(ntd.get("ship", false)) and not (gs.canal_opened and next_tile.x >= 101 and next_tile.x <= 105 and next_tile.y >= 163 and next_tile.y <= 167):
+					gs.in_ship = false
+					gs.ship_pos = prev_tile
+				else:
+					gs.ship_pos = next_tile
+			elif gs.in_airship:
+				gs.airship_pos = next_tile
+			_refresh_vehicle_sprites()
 		_hero_tile = next_tile
 		_update_camera_and_sprites(false)
 		_check_tile_triggers(_hero_tile)
@@ -786,30 +904,30 @@ func _trigger_shop(shop_id: int) -> void:
 	_hud_panel.visible = false
 	_shop_panel.visible = true
 	var use_weapon_counter := false
-	match shop_id:
-		1:
-			_shop_type_str = "WEAPON"
-			_shop_title = "Coneria Weapon Shop"
-			use_weapon_counter = true
-		11:
-			_shop_type_str = "ARMOR"
-			_shop_title = "Coneria Armor Shop"
-			use_weapon_counter = true
-		21:
-			_shop_type_str = "WHITE"
-			_shop_title = "Coneria White Magic Shop"
-		31:
-			_shop_type_str = "BLACK"
-			_shop_title = "Coneria Black Magic Shop"
-		51:
-			_shop_type_str = "INN"
-			_shop_title = "Coneria Inn"
-		61:
-			_shop_type_str = "ITEM"
-			_shop_title = "Coneria Item Shop"
-		_:
-			_shop_type_str = "CLINIC"
-			_shop_title = "Coneria Clinic"
+	var town_title := str(_map_data.get("name", "Coneria"))
+	if shop_id >= 1 and shop_id <= 10:
+		_shop_type_str = "WEAPON"
+		_shop_title = "%s Weapon Shop" % town_title
+		use_weapon_counter = true
+	elif shop_id >= 11 and shop_id <= 20:
+		_shop_type_str = "ARMOR"
+		_shop_title = "%s Armor Shop" % town_title
+		use_weapon_counter = true
+	elif shop_id >= 21 and shop_id <= 30:
+		_shop_type_str = "WHITE"
+		_shop_title = "%s White Magic Shop" % town_title
+	elif shop_id >= 31 and shop_id <= 40:
+		_shop_type_str = "BLACK"
+		_shop_title = "%s Black Magic Shop" % town_title
+	elif shop_id >= 51 and shop_id <= 60:
+		_shop_type_str = "INN"
+		_shop_title = "%s Inn" % town_title
+	elif shop_id >= 61 and shop_id <= 70:
+		_shop_type_str = "ITEM"
+		_shop_title = "%s Item Shop" % town_title
+	else:
+		_shop_type_str = "CLINIC"
+		_shop_title = "%s Clinic" % town_title
 	match _shop_type_str:
 		"INN":
 			_shop_catalog = "Stay: %dG\nRestores HP\nand MP, and\nrecords your\njourney." % INN_PRICE
@@ -1070,61 +1188,111 @@ func _handle_shop_input(event: InputEvent) -> void:
 			1: _shop_sell_pressed()
 			_: _close_shop()
 
+func _transition_to_map_id(target_map_id: int, tx: int, ty: int, facing: String = "up") -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if gs:
+		gs.spawn_tile = Vector2i(tx, ty)
+		gs.spawn_facing = facing
+		gs.next_map_id = target_map_id
+	var scene_name := "DynamicMap"
+	match target_map_id:
+		0: scene_name = "Coneria"
+		8: scene_name = "ConeriaCastle1F"
+		12: scene_name = "TempleOfFiends"
+		24: scene_name = "ConeriaCastle2F"
+	get_tree().change_scene_to_file.call_deferred("res://scenes/%s.tscn" % scene_name)
+
 func _check_tile_triggers(pos: Vector2i) -> void:
 	var gs := get_node_or_null("/root/GameState")
 
-	# 1. Check Shop Doors in Coneria
+	# 0. Overworld special tiles (Airship desert, Caravan, Mirage Tower chime)
+	if map_key_id == "overworld" and gs:
+		if gs.in_airship:
+			return
+		var ow_tid := int(_grid[pos.y][pos.x]) & 0x7F
+		var ow_sp := str(_tile_defs.get(ow_tid, {}).get("special", ""))
+		if ow_sp == "floater_airship" and gs.floater_obtained and not gs.airship_obtained:
+			gs.airship_obtained = true
+			gs.airship_pos = pos
+			gs.in_airship = true
+			_refresh_vehicle_sprites()
+			_refresh_hero_sprite_texture()
+			_show_dialog("Airship", ["The FLOATER resonates beneath the Ryukahn Desert! An ancient AIRSHIP rises from the sands—press Confirm over grass to land!"])
+			return
+		if ow_sp == "caravan" and not gs.bottle_obtained:
+			if gs.gold >= 50000:
+				gs.gold -= 50000
+				gs.bottle_obtained = true
+				gs.add_key_item("BOTTLE", "A glowing fairy trapped inside a glass bottle.")
+				_show_dialog("Desert Caravan", ["Welcome to the Caravan! For 50,000 G, you bought the mysterious BOTTLE containing a trapped Fairy!"])
+			else:
+				_show_dialog("Desert Caravan", ["Welcome to the Caravan! I have a rare BOTTLE with a Fairy inside for 50,000 G. Come back when you have enough gold!"])
+			return
+		if ow_sp == "need_chime" and not gs.chime_obtained:
+			_show_dialog("Mirage Tower", ["The desert sands shimmer with a magical barrier. Only the Lefeinish CHIME can open the way to Mirage Tower."])
+			return
+
+	# 1. Check Shop Doors
 	var shop_tr = _shop_at(pos)
 	if shop_tr != null:
 		_trigger_shop(int(shop_tr.get("shopId", 1)))
 		return
 
-	# 2. Check Teleports & Exits
+	# 2. Check Teleports & Exits (All 61 Maps + Full 256x256 Overworld)
 	for tp in _teleports:
 		if tp is Dictionary and int(tp.get("x", -1)) == pos.x and int(tp.get("y", -1)) == pos.y:
 			var ttype := str(tp.get("type", ""))
 			if ttype == "enter_map":
-				var target_scene := str(tp.get("targetScene", "Coneria"))
+				var tmid := int(tp.get("targetMapId", -1))
+				if tmid == 23 and gs and not gs.chime_obtained:
+					_show_dialog("Mirage Tower", ["A mystical seal blocks Mirage Tower. You need the CHIME from Lefein."])
+					return
+				var target_scene := str(tp.get("targetScene", "DynamicMap"))
 				if gs:
 					gs.spawn_tile = Vector2i(int(tp.get("targetX", 16)), int(tp.get("targetY", 21)))
 					gs.spawn_facing = "up"
+					gs.next_map_id = tmid
+					gs.overworld_return_tile = Vector2i(pos.x, min(255, pos.y + 1))
 				get_tree().change_scene_to_file.call_deferred("res://scenes/%s.tscn" % target_scene)
 				return
 			elif ttype == "normal_teleport":
+				var tmid := int(tp.get("targetMapId", -1))
+				var tx := int(tp.get("targetX", 12))
+				var ty := int(tp.get("targetY", 17))
+				if tmid == 24 and tx == 12 and ty == 18:
+					ty = 17
+				elif tmid == 8 and tx == 12 and ty == 18:
+					ty = 19
+				if tmid >= 0:
+					_transition_to_map_id(tmid, tx, ty, "up" if tmid != 8 else "down")
+					return
 				var tmap_name := str(tp.get("targetMapName", ""))
 				if "Coneria Castle 2F" in tmap_name:
-					if gs:
-						gs.spawn_tile = Vector2i(12, 17)
-						gs.spawn_facing = "up"
-					get_tree().change_scene_to_file.call_deferred("res://scenes/ConeriaCastle2F.tscn")
+					_transition_to_map_id(24, 12, 17, "up")
 					return
 				elif "Coneria Castle 1F" in tmap_name:
-					if gs:
-						gs.spawn_tile = Vector2i(12, 19)
-						gs.spawn_facing = "down"
-					get_tree().change_scene_to_file.call_deferred("res://scenes/ConeriaCastle1F.tscn")
+					_transition_to_map_id(8, 12, 19, "down")
 					return
 			elif ttype in ["exit_to_overworld", "warp_previous_floor"]:
-				if name == "Coneria":
-					if gs:
-						gs.spawn_tile = Vector2i(41, 50)
-						gs.spawn_facing = "down"
-					get_tree().change_scene_to_file.call_deferred("res://scenes/WorldMap.tscn")
-					return
-				elif name == "ConeriaCastle1F":
-					if gs:
-						gs.spawn_tile = Vector2i(41, 48)
-						gs.spawn_facing = "down"
-					get_tree().change_scene_to_file.call_deferred("res://scenes/WorldMap.tscn")
-					return
-				elif name == "TempleOfFiends":
-					if gs:
-						gs.spawn_tile = Vector2i(18, 12)
-						gs.spawn_facing = "down"
-					get_tree().change_scene_to_file.call_deferred("res://scenes/WorldMap.tscn")
-					return
+				if gs:
+					var ret: Vector2i = gs.overworld_return_tile
+					if name == "Coneria":
+						ret = Vector2i(153, 162)
+					elif name == "ConeriaCastle1F":
+						ret = Vector2i(153, 160)
+					elif name == "TempleOfFiends":
+						ret = Vector2i(130, 124)
+					else:
+						var reg: Dictionary = gs.map_registry.get(str(gs.current_map_id), {})
+						var oe: Array = reg.get("overworldExit", [])
+						if oe.size() == 2:
+							ret = Vector2i(int(oe[0]), int(oe[1]))
+					gs.spawn_tile = ret
+					gs.spawn_facing = "down"
+				get_tree().change_scene_to_file.call_deferred("res://scenes/WorldMap.tscn")
+				return
 
-	# 3. Scripted first IMP on the road, then random encounters (overworld + Temple)
+	# 3. Scripted first IMP on the road, then zone-scaled random encounters (overworld + dungeons)
 	if not gs:
 		return
 	_steps_since_battle += 1
@@ -1143,16 +1311,41 @@ func _maybe_random_encounter(pos: Vector2i) -> void:
 		return
 	var table: Array = []
 	if name == "WorldMap":
-		if not gs.first_encounter_won:
+		if gs.in_airship or not gs.first_encounter_won:
 			return
 		var tid := int(_grid[pos.y][pos.x]) & 0x7F
 		if not bool((_tile_defs.get(tid, {}) as Dictionary).get("encounter", false)):
 			return
-		table = _map_data.get("encounterSlots", [])
+		if gs.in_ship:
+			table = ["2-3 SAHAG", "1-2 SHARK", "2-4 KYZOKU", "1-2 SEASNAKE"]
+		elif pos.y < 100:
+			table = ["1-2 WYVERN", "1-2 TROLL", "1-2 FROST_D", "2-3 OGRE"]
+		elif pos.x < 110:
+			table = ["2-3 ZOMBIE", "1-2 GHOUL", "1-2 OGRE", "2-3 WOLF"]
+		else:
+			table = ["1-3 IMP", "1-2 WOLF", "1-2 GRIMP"]
 	elif name == "TempleOfFiends":
 		if gs.garland_defeated:
 			return
 		table = TEMPLE_ENCOUNTERS
+	else:
+		var reg_tier := int((gs.map_registry.get(str(gs.current_map_id), {}) as Dictionary).get("encounterTier", 0))
+		if reg_tier <= 0:
+			return
+		var raw_slots: Array = _map_data.get("encounterSlots", [])
+		if not raw_slots.is_empty():
+			table = raw_slots
+		else:
+			var tier_tables := {
+				2: ["2-3 GHOUL", "1-2 GARGOYLE", "2-3 SCORP", "1-2 CRAWL"],
+				3: ["1-2 TROLL", "2-3 MUMMY", "1-2 EARTH", "2-3 COBRA"],
+				4: ["1-2 GARGOYLE", "1-2 MEDUSA", "2-3 ZOMBIE"],
+				5: ["1-2 FIRE", "1-2 RED_D", "1-2 FROST_D", "1-2 FRGIANT"],
+				6: ["2-3 SAHAG", "1-2 SHARK", "1-2 WATER", "1-2 SEATROLL"],
+				7: ["1-2 BLUE_D", "1-2 SENTRY", "1-2 AIR", "1-2 CHIMERA"],
+				8: ["1-2 GAS_D", "1-2 IRONGOL", "1-2 WORM", "1-2 EVILMAN"],
+			}
+			table = tier_tables.get(reg_tier, ["2-3 IMP", "1-2 WOLF"])
 	if table.is_empty() or randi() % ENCOUNTER_ODDS != 0:
 		return
 	var slot = table[randi() % table.size()]
@@ -1192,6 +1385,19 @@ func _execute_command() -> void:
 			_cmd_warp()
 
 func _interact_in_front() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	# Landing the Airship on grass
+	if map_key_id == "overworld" and gs and gs.in_airship:
+		var tid := int(_grid[_hero_tile.y][_hero_tile.x]) & 0x7F
+		var td: Dictionary = _tile_defs.get(tid, {})
+		if bool(td.get("airshipLanding", false)) or (bool(td.get("walkable", false)) and not bool(td.get("forest", false))):
+			gs.in_airship = false
+			gs.airship_pos = _hero_tile
+			_refresh_vehicle_sprites()
+			_refresh_hero_sprite_texture()
+			return
+		_show_dialog("Airship", ["Cannot land here! Fly over open grassland to land."])
+		return
 	var f_tile := _hero_tile + _hero_facing
 	var shop_here = _shop_at(_hero_tile)
 	if shop_here == null:
@@ -1303,6 +1509,307 @@ func _cmd_talk() -> void:
 		)
 		return
 
+	# 4. Bikke the Pirate (objectId 4 in Pravoka) -> Ship
+	if oid == 4:
+		if gs and gs.bikke_defeated:
+			_show_dialog("Bikke the Pirate", ["Okay, you got me. Take my SHIP. I won't be any more bother. I promise."])
+		else:
+			_show_dialog("Bikke the Pirate", ["Aye, I am Bikke the Pirate, and surprised I am that you scurvy dogs have the nerve to face me. Mates! Get those landlubbers!"], func():
+				_start_battle("PIRATE", {}, func():
+					if gs:
+						gs.bikke_defeated = true
+						gs.ship_obtained = true
+						gs.ship_pos = Vector2i(211, 152)
+					_show_dialog("Bikke the Pirate", ["Okay, you got me. Take my SHIP—it's docked right outside Pravoka!"])
+				)
+			)
+		return
+
+	# 5 & 6. Elf Doctor & Sleeping Elf Prince (objectIds 5, 6 in Elfland Castle) -> Mystic Key
+	if oid in [5, 6]:
+		if gs and gs.mystic_key_obtained:
+			_show_dialog("Elf Prince", ["I feel fine now. Thank you. Peace will return to ElfLand."])
+		elif gs and gs.herb_obtained:
+			_show_dialog("Elf Doctor", ["Oh, this HERB will release the Prince from Astos' curse. Look! He is waking...."], func():
+				if gs:
+					gs.elf_prince_awake = true
+					gs.mystic_key_obtained = true
+					gs.add_key_item("Mystic Key", "Unlocks the sealed treasure vaults across the world.")
+				_show_dialog("Elf Prince", ["Is this a dream?.... Are you, the LIGHT WARRIORS?.... So, as legend says, I give you the mystic KEY."])
+			)
+		else:
+			_show_dialog("Elf Doctor", ["For five years the Prince has slept under Astos' spell. Only HERB can wake him!"])
+		return
+
+	# 7. Astos, King of the Dark Elves (objectId 7 in Northwest Castle) -> Crystal
+	if oid == 7:
+		if gs and gs.astos_defeated:
+			_show_dialog("Northwest Castle", ["The Dark Elf King Astos has been vanquished."])
+		elif gs and gs.crown_obtained:
+			_show_dialog("Astos", ["HA, HA, HA! I am Astos, King of the Dark Elves. I have Matoya's CRYSTAL, and you shall give me that CROWN, now!!!"], func():
+				_start_battle("ASTOS", {}, func():
+					if gs:
+						gs.astos_defeated = true
+						gs.crystal_obtained = true
+						gs.add_key_item("CRYSTAL", "Matoya's Crystal Eye.")
+					_show_dialog("Victory", ["Astos is defeated! You recovered Matoya's CRYSTAL!"])
+				)
+			)
+		else:
+			_show_dialog("King of Northwest Castle", ["Astos double-crossed us. Go south, to the Cave of Marsh, to retrieve the CROWN. Then, bring it directly back to me!"])
+		return
+
+	# 8. Nerrick the Dwarf (objectId 8 in Dwarf Cave) -> Canal
+	if oid == 8:
+		if gs and gs.canal_opened:
+			_show_dialog("Nerrick", ["My canal is open! Sail west through it to reach the outer ocean!"])
+		elif gs and gs.tnt_obtained:
+			_show_dialog("Nerrick", ["Oh, wonderful! Nice work! Yes, yes indeed, this TNT is just what I need to finish my canal. Now excuse me while I get to work!"], func():
+				if gs:
+					gs.canal_opened = true
+				_show_dialog("Canal Opened", ["KABOOM! Nerrick blasted open the Canal! Your Ship can now sail beyond the Aldi Sea!"])
+			)
+		else:
+			_show_dialog("Nerrick", ["A rock blocks construction of my canal. If I only had TNT."])
+		return
+
+	# 9. Smyth the Dwarf (objectId 9 in Dwarf Cave) -> Excalibur
+	if oid == 9:
+		if gs and gs.excalibur_forged:
+			_show_dialog("Smyth", ["Wield EXCALIBUR with honor, Light Warriors!"])
+		elif gs and gs.adamant_obtained:
+			_show_dialog("Smyth", ["ADAMANT!! Now let me make the sword for you.... Here, the best work I've ever done. It is my gift."], func():
+				if gs:
+					gs.excalibur_forged = true
+					gs.inventory.append({"name": "Excalibur", "type": "item", "desc": "Legendary blade forged from Adamant."})
+					if not gs.party.is_empty() and gs.can_equip(gs.party[0], "Excalibur"):
+						gs.party[0]["weapon"] = "Excalibur"
+						gs.recompute_member(gs.party[0])
+				_show_dialog("Excalibur", ["Smyth forged the legendary EXCALIBUR!"])
+			)
+		else:
+			_show_dialog("Smyth", ["For the LIGHT WARRIORS I will make a truly legendary sword. However, my supply of ADAMANT is exhausted."])
+		return
+
+	# 10. Matoya the Witch (objectId 10 in Matoya's Cave) -> Herb
+	if oid == 10:
+		if gs and gs.herb_obtained:
+			_show_dialog("Matoya", ["You have no more business here. Go!!"])
+		elif gs and gs.crystal_obtained:
+			_show_dialog("Matoya", ["The Prince needs HERB? I'll trade the most powerful HERB to get my CRYSTAL back.... Oh! I can see!!"], func():
+				if gs:
+					gs.herb_obtained = true
+					gs.add_key_item("HERB", "Wakes the sleeping Elf Prince.")
+				_show_dialog("Matoya", ["You received Matoya's HERB! Bring it to the Elf Prince in Elfland Castle."])
+			)
+		else:
+			_show_dialog("Matoya", ["Where is my CRYSTAL? I can't see anything without it.... Who stole my CRYSTAL?"])
+		return
+
+	# 11. Dr. Unne (objectId 11 in Melmond) -> Lefeinish
+	if oid == 11:
+		if gs and gs.lefeinish_learned:
+			_show_dialog("Dr. Unne", ["Now you understand the ancient Lefeinish language! Visit Lefein in the northeast."])
+		elif gs and gs.slab_obtained:
+			_show_dialog("Dr. Unne", ["A SLAB!! This SLAB will lead us to solve the riddle of the Lefeinish!! Now, listen to me...."], func():
+				if gs:
+					gs.lefeinish_learned = true
+				_show_dialog("Dr. Unne", ["You learned the ancient Lefeinish language!"])
+			)
+		else:
+			_show_dialog("Dr. Unne", ["Everybody knows me. What?! You've never heard of Dr. Unne?"])
+		return
+
+	# 12. Vampire (objectId 12 in Earth Cave B3)
+	if oid == 12:
+		if gs and gs.vampire_defeated:
+			_show_dialog("Earth Cave", ["The Vampire's chamber is silent."])
+		else:
+			_show_dialog("Vampire", ["All living things are born to die. No one can defeat me, the Vampire!!"], func():
+				_start_battle("VAMPIRE", {}, func():
+					if gs:
+						gs.vampire_defeated = true
+						gs.ruby_obtained = true
+						gs.add_key_item("RUBY", "A dazzling red ruby—Titan's favorite treat.")
+					if _npc_sprites.has(key):
+						var sn = _npc_sprites[key].get("sprite")
+						if sn: sn.visible = false
+						_npc_sprites.erase(key)
+					_show_dialog("Victory", ["The Vampire is destroyed! You obtained the Star RUBY!"])
+				)
+			)
+		return
+
+	# 13. Sarda the Sage (objectId 13 in Sarda's Cave) -> Rod
+	if oid == 13:
+		if gs and gs.rod_obtained:
+			_show_dialog("Sarda", ["Take the ROD back to the Earth Cave and destroy the Earth Fiend!"])
+		else:
+			_show_dialog("Sarda", ["Use this ROD behind the Vampire's room. Hiding deep inside you will find the cause of the earth's rot."], func():
+				if gs:
+					gs.rod_obtained = true
+					gs.add_key_item("ROD", "Opens the sealed stone plate in Earth Cave B3.")
+			)
+		return
+
+	# 14. Bahamut, King of Dragons (objectId 14 in Bahamut's Room B2) -> Class Promotion!
+	if oid == 14:
+		if gs and gs.class_promoted:
+			_show_dialog("Bahamut", ["Well, well.... You have become fine Warriors. Go forth and restore the four ORBS!"])
+		elif gs and gs.tail_obtained:
+			_show_dialog("Bahamut", ["The TAIL of a rat proves your courage. I shall give you the honor due true Warriors."], func():
+				if gs:
+					var promo_msgs: Array = gs.promote_party_classes()
+					_refresh_hero_sprite_texture()
+					_update_camera_and_sprites()
+					_show_dialog("CLASS PROMOTION!", promo_msgs if not promo_msgs.is_empty() else ["The Light Warriors have been promoted!"])
+			)
+		else:
+			_show_dialog("Bahamut", ["I am BAHAMUT, King of the Dragons. Bring me proof of your courage, to receive the honor due true Warriors."])
+		return
+
+	# 15. Lefeinish Elder (objectId 15 in Lefein) -> Chime
+	if oid == 15:
+		if gs and gs.chime_obtained:
+			_show_dialog("Lefeinish Elder", ["Use the CHIME to enter Mirage Tower in the northern desert."])
+		elif gs and gs.lefeinish_learned:
+			_show_dialog("Lefeinish Elder", ["You speak our ancient tongue! Take this CHIME—it will open the Mirage Tower."], func():
+				if gs:
+					gs.chime_obtained = true
+					gs.add_key_item("CHIME", "Opens the Mirage Tower in the Yahnikurm Desert.")
+			)
+		else:
+			_show_dialog("Lefeinish Elder", ["Lu... pa... ka... (You cannot understand Lefeinish without Dr. Unne's help!)"])
+		return
+
+	# 16. Submarine Girl (objectId 16 in Onrac) -> Sea Shrine B1 (Map 46)
+	if oid == 16:
+		if gs and gs.oxyale_obtained:
+			_show_dialog("Submarine Girl", ["WARRIORS, you have OXYALE. The mermaids wait, please help them! Boarding the submarine to the Sea Shrine!"], func():
+				_transition_to_map_id(46, 32, 32, "up")
+			)
+		else:
+			_show_dialog("Submarine Girl", ["I made a submarine to save the mermaids. But, to go deep enough it will require OXYALE."])
+		return
+
+	# 17. Waterfall Robot (objectId 17 in Waterfall) -> Cube
+	if oid == 17:
+		if gs and gs.cube_obtained:
+			_show_dialog("Robot", ["Please.... save the Floating Castle...."])
+		else:
+			_show_dialog("Robot", ["Take this CUBE. With it, you can transfer to the FLOATING CASTLE."], func():
+				if gs:
+					gs.cube_obtained = true
+					gs.add_key_item("CUBE", "Activates the teleporter atop Mirage Tower 3F.")
+			)
+		return
+
+	# 19. Fairy in Gaia Spring (objectId 19 in Gaia) -> Oxyale
+	if oid == 19:
+		if gs and gs.oxyale_obtained:
+			_show_dialog("Fairy", ["Thank you for saving me. Remember! OXYALE will give you air."])
+		elif gs and gs.bottle_obtained:
+			_show_dialog("Fairy", ["That pirate trapped me in the BOTTLE. I will draw OXYALE from the bottom of the spring for you."], func():
+				if gs:
+					gs.oxyale_obtained = true
+					gs.add_key_item("OXYALE", "Allows breathing underwater in Onrac's Submarine.")
+			)
+		else:
+			_show_dialog("Fairy Spring", ["The waters shimmer... Only a Fairy released from a BOTTLE can draw OXYALE from this spring."])
+		return
+
+	# 20. Titan (objectId 20 in Titan's Tunnel) -> Eats Ruby
+	if oid == 20:
+		if gs and gs.ruby_obtained:
+			_show_dialog("Titan", ["If you want pass, give me the RUBY.... Crunch, crunch, crunch, mmm, it tastes so sweet. Rubies are my favorite."], func():
+				if gs:
+					gs.titan_fed = true
+				if _npc_sprites.has(key):
+					var sn = _npc_sprites[key].get("sprite")
+					if sn: sn.visible = false
+					_npc_sprites.erase(key)
+			)
+		else:
+			_show_dialog("Titan", ["No one passes this road. Bring me a RUBY!"])
+		return
+
+	# 21. Lukahn / Circle of Sages (objectId 21 in Crescent Lake) -> Canoe
+	if oid == 21:
+		if gs and gs.canoe_obtained:
+			_show_dialog("Lukahn", ["With this CANOE go to GURGU VOLCANO and the ICE CAVE, and restore the ORBS!"])
+		elif gs and gs.orb_earth_lit:
+			_show_dialog("Lukahn", ["Great job vanquishing the Earth FIEND. Now, the Fire FIEND wakes. With this CANOE go to the VOLCANO, and defeat that FIEND also!"], func():
+				if gs:
+					gs.canoe_obtained = true
+					gs.add_key_item("CANOE", "Allows paddling across rivers on the World Map.")
+			)
+		else:
+			_show_dialog("Lukahn", ["400 years ago, we lost control of the Wind. 200 years later Water, then Earth, and Fire followed. Defeat the Earth Fiend in the Earth Cave!"])
+		return
+
+	# 27, 28, 29, 30. The Four Elemental Fiends (Lich, Kary, Kraken, Tiamat)
+	if oid in [27, 28, 29, 30]:
+		var fiend_cfg := {
+			27: ["Lich", "LICH", "The FIEND's ball cracks open... It is LICH, Fiend of Earth!", "orb_earth_lit", "EARTH"],
+			28: ["Kary", "KARY", "I, KARY, Fiend of Fire, will burn you to ashes!!", "orb_fire_lit", "FIRE"],
+			29: ["Kraken", "KRAKEN", "Ho, Ho, Ho... I, KRAKEN, Fiend of Water, shall drag you to the abyss!!", "orb_water_lit", "WATER"],
+			30: ["Tiamat", "TIAMAT", "So, you have come this far... I, TIAMAT, Fiend of Wind, shall strike you down!!", "orb_wind_lit", "WIND"],
+		}
+		var cfg: Array = fiend_cfg[oid]
+		_show_dialog(cfg[0], [cfg[2]], func():
+			_start_battle(cfg[1], {}, func():
+				if gs:
+					match oid:
+						27:
+							gs.lich_defeated = true
+							gs.orb_earth_lit = true
+						28:
+							gs.kary_defeated = true
+							gs.orb_fire_lit = true
+						29:
+							gs.kraken_defeated = true
+							gs.orb_water_lit = true
+						30:
+							gs.tiamat_defeated = true
+							gs.orb_wind_lit = true
+				if _npc_sprites.has(key):
+					var sn = _npc_sprites[key].get("sprite")
+					if sn: sn.visible = false
+					_npc_sprites.erase(key)
+				_show_dialog("ORB RESTORED!", ["The %s ORB shines brightly once again! (%d/4 ORBS LIT)" % [cfg[4], gs.orbs_lit_count() if gs else 1]])
+			)
+		)
+		return
+
+	# 202. Black Orb Time Gate (Temple of Fiends Present -> Temple of Fiends Revisited 1F, Map 52)
+	if oid == 202:
+		if gs and gs.all_orbs_lit():
+			_show_dialog("Black Orb", ["The four ORBS now cover the black ORB.... To take a step forward is to go back 2000 years in time!"], func():
+				_transition_to_map_id(52, 20, 22, "up")
+			)
+		else:
+			_show_dialog("Black Orb", ["The black ORB glitters ominously.... But nothing happens. (%d/4 ORBS LIT)" % (gs.orbs_lit_count() if gs else 0)])
+		return
+
+	# 24, 25, 26. Garland / CHAOS Final Boss (Temple of Fiends Revisited B5, Map 59)
+	if oid in [24, 25, 26]:
+		_show_dialog("Garland / CHAOS", [
+			"Remember me, Garland? The Four FIENDS sent me back 2000 years into the past.",
+			"After 2000 years, the Time-Loop will close. I will live forever as CHAOS, and you shall meet doom!!"
+		], func():
+			_start_battle("CHAOS", {}, func():
+				if gs:
+					gs.chaos_defeated = true
+					gs.game_completed = true
+				_show_dialog("FINALE — THE LIGHT RESTORED", [
+					"CHAOS HAS FALLEN! The 2000-year Time-Loop is broken forever.",
+					"The Four Crystals shine with radiant light across Coneria, Pravoka, Elfland, Melmond, Crescent Lake, Onrac, Gaia, and Lefein.",
+					"Congratulations, LIGHT WARRIORS! You have completed Fantasy: Light Warriors!"
+				])
+			)
+		)
+		return
+
 	# Default NPC dialogue from NES text dump (switches to dialogue_2 after Princess Sara is rescued)
 	var speaker_name := str(npc.get("speaker", "Villager"))
 	var chosen_text := "This is Coneria, the dream city."
@@ -1345,8 +1852,30 @@ func _cmd_search() -> void:
 
 	var contents := str(ch.get("contents", "HEAL Potion"))
 	if gs:
+		var cl := contents.to_upper()
 		if contents.ends_with("G") and contents.split(" ")[0].is_valid_int():
 			gs.gold += contents.split(" ")[0].to_int()
+		elif "CROWN" in cl:
+			gs.crown_obtained = true
+			gs.add_key_item("CROWN", "Stolen Crown of the Northwest Castle.")
+		elif "TNT" in cl:
+			gs.tnt_obtained = true
+			gs.add_key_item("TNT", "Explosive powder for Nerrick's Canal.")
+		elif "RUBY" in cl:
+			gs.ruby_obtained = true
+			gs.add_key_item("RUBY", "Titan's favorite gem.")
+		elif "FLOATER" in cl:
+			gs.floater_obtained = true
+			gs.add_key_item("FLOATER", "Raises the ancient Airship in the Ryukahn Desert.")
+		elif "TAIL" in cl:
+			gs.tail_obtained = true
+			gs.add_key_item("TAIL", "Rat Tail — proof of courage for Bahamut.")
+		elif "SLAB" in cl:
+			gs.slab_obtained = true
+			gs.add_key_item("SLAB", "Rosetta Stone slab for Dr. Unne.")
+		elif "ADAMANT" in cl:
+			gs.adamant_obtained = true
+			gs.add_key_item("ADAMANT", "Legendary ore for Smyth to forge Excalibur.")
 		else:
 			gs.inventory.append({"name": contents, "type": "item", "desc": "Found in %s." % map_key_id})
 
@@ -1364,10 +1893,18 @@ func _cmd_status() -> void:
 	var gs := get_node_or_null("/root/GameState")
 	var lines: Array[String] = ["=== LIGHT WARRIORS PARTY STATUS ==="]
 	if gs:
-		lines.append("GOLD: %d G    BRIDGE: %s    LUTE: %s" % [
-			gs.gold,
-			"BUILT" if gs.bridge_built else "NO",
-			"YES" if gs.lute_obtained else "NO"
+		lines.append("GOLD: %d G   ORBS: %d/4 (E:%s F:%s W:%s A:%s)" % [
+			gs.gold, gs.orbs_lit_count(),
+			"*" if gs.orb_earth_lit else "-",
+			"*" if gs.orb_fire_lit else "-",
+			"*" if gs.orb_water_lit else "-",
+			"*" if gs.orb_wind_lit else "-"
+		])
+		lines.append("BRIDGE:%s  SHIP:%s  CANOE:%s  AIRSHIP:%s" % [
+			"YES" if gs.bridge_built else "NO",
+			"YES" if gs.ship_obtained else "NO",
+			"YES" if gs.canoe_obtained else "NO",
+			"YES" if gs.airship_obtained else "NO"
 		])
 		lines.append("")
 		for m in gs.party:

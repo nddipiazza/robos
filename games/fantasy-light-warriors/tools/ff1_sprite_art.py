@@ -1760,11 +1760,35 @@ def build_obj_to_gfx_map() -> dict[str, int]:
     """Map FF1 NES object IDs to our 30 distinct NPC sprite slots."""
     obj_map = {str(k): (k % 28) for k in range(216)}
 
-    # Key Act I Story Characters
+    # Key Act I-VIII Story Characters & Bosses
     obj_map["1"] = 1     # King of Coneria (Coneria Castle 2F)
     obj_map["2"] = 18    # Garland (Temple of Fiends)
     obj_map["3"] = 0     # Princess Sara (Temple of Fiends)
+    obj_map["4"] = 12    # Bikke the Pirate (Pravoka)
+    obj_map["5"] = 9     # Elf Doctor (Elfland Castle)
+    obj_map["6"] = 10    # Elf Prince (Elfland Castle)
+    obj_map["7"] = 20    # Astos, Dark Elf King (Northwest Castle)
+    obj_map["8"] = 11    # Nerrick the Dwarf (Dwarf Cave)
+    obj_map["9"] = 11    # Smyth the Dwarf (Dwarf Cave)
+    obj_map["10"] = 16   # Matoya the Witch (Matoya's Cave)
+    obj_map["11"] = 7    # Dr. Unne (Melmond)
+    obj_map["12"] = 20   # Vampire (Earth Cave B3)
+    obj_map["13"] = 7    # Sarda the Sage (Sarda's Cave)
+    obj_map["14"] = 28   # Bahamut, King of Dragons (Bahamut's Room B2)
+    obj_map["15"] = 8    # Lefeinish Elder (Lefein)
+    obj_map["16"] = 22   # Submarine Girl (Onrac)
+    obj_map["17"] = 29   # Robot (Waterfall Cave)
     obj_map["18"] = 0    # Princess Sara (Coneria Castle 2F)
+    obj_map["19"] = 21   # Fairy (Gaia Spring)
+    obj_map["20"] = 11   # Titan (Titan's Tunnel)
+    obj_map["21"] = 7    # Lukahn / Circle of Sages (Crescent Lake)
+    obj_map["24"] = 18   # Garland / Chaos (ToFR B5)
+    obj_map["25"] = 18   # Garland / Chaos (ToFR B5)
+    obj_map["26"] = 18   # Chaos (ToFR B5)
+    obj_map["27"] = 20   # Lich, Fiend of Earth (Earth Cave B5)
+    obj_map["28"] = 18   # Kary, Fiend of Fire (Gurgu Volcano B5)
+    obj_map["29"] = 20   # Kraken, Fiend of Water (Sea Shrine B5)
+    obj_map["30"] = 28   # Tiamat, Fiend of Wind (Sky Castle 5F)
 
     # Coneria Castle 1F & 2F NPCs
     obj_map["32"] = 2    # Honor Guard of Castle Coneria
@@ -1803,8 +1827,97 @@ def render_merchant_sprite_16x16() -> Image.Image:
     return _render_grid(grids[0], pal)
 
 
+# ===========================================================================
+# 5. OVERWORLD VEHICLE SPRITES (16x16: SHIP, CANOE, AIRSHIP)
+# ===========================================================================
+
+SHIP_GRID = [
+    ".......KK.......",
+    "......KAAK......",
+    ".....KWWWWK.....",
+    "....KWWWWWAK....",
+    "...KWWWWWWAAK...",
+    "...KWWWWWAAAK...",
+    "....KWWWWWKK....",
+    ".......KbK......",
+    ".KKKKKKKbKKKKKK.",
+    "KbbbbbbbbbbbbbbK",
+    ".KBBBBbbbbBBBBK.",
+    "..KBBBBBBBBBBK..",
+    "...KKKKKKKKKK...",
+    "..MMMMMMMMMMMM..",
+    "................",
+    "................",
+]
+
+CANOE_GRID = [
+    "................",
+    "................",
+    "......KKKK......",
+    ".....KHHHHK.....",
+    ".....KSSSSK.....",
+    ".....KMMMMK.....",
+    ".KKKKKMMMMKKKKK.",
+    "KbbbbbbbbbbbbbbK",
+    ".KBBBBbbbbBBBBK.",
+    "..KBBBBBBBBBBK..",
+    "...KKKKKKKKKK...",
+    "..AAAAAAAAAAAA..",
+    "................",
+    "................",
+    "................",
+    "................",
+]
+
+AIRSHIP_GRID = [
+    ".....KKKKKK.....",
+    "...KKYYYYYYKK...",
+    "..KYYWWWWWWYYK..",
+    ".KYWWAAAAAAWWYK.",
+    ".KWWAAAAAAAAWWK.",
+    "KKWAAYYYYYYAAWKK",
+    "KGGKAAAAAAAAKGGK",
+    ".KKKbbbbbbbbKKK.",
+    "..KbbbbYYbbbbK..",
+    "...KBBBBBBBBK...",
+    "....KKKKKKKK....",
+    "................",
+    ".....KKKKKK.....",
+    "....KDDDDDDK....",
+    ".....KKKKKK.....",
+    "................",
+]
+
+
+def generate_vehicle_sprites(assets_dir: Path) -> None:
+    """Generate 16x16 overworld sprites for Ship, Canoe, and Airship."""
+    veh_dir = assets_dir / "sprites" / "vehicles"
+    veh_dir.mkdir(parents=True, exist_ok=True)
+
+    ship_pal = _base_pal(
+        hair_hi=Y, hair_lo=y,
+        main_hi=(108, 184, 248, 255), main_lo=(52, 118, 224, 255),
+        trim_hi=(224, 52, 52, 255), trim_lo=(156, 28, 32, 255),
+    )
+    _render_grid(SHIP_GRID, ship_pal).save(veh_dir / "ship.png")
+
+    canoe_pal = _base_pal(
+        hair_hi=(232, 82, 36, 255), hair_lo=(168, 42, 18, 255),
+        main_hi=(216, 48, 44, 255), main_lo=(142, 24, 28, 255),
+        trim_hi=(128, 204, 252, 255), trim_lo=(52, 128, 228, 255),
+    )
+    _render_grid(CANOE_GRID, canoe_pal).save(veh_dir / "canoe.png")
+
+    airship_pal = _base_pal(
+        hair_hi=Y, hair_lo=y,
+        main_hi=(196, 206, 224, 255), main_lo=(116, 128, 152, 255),
+        trim_hi=(216, 56, 52, 255), trim_lo=(148, 32, 32, 255),
+    )
+    _render_grid(AIRSHIP_GRID, airship_pal).save(veh_dir / "airship.png")
+
+
 def generate_walk_and_npc_sprites(assets_dir: Path) -> None:
-    """Generate all 12 class walk sheets (64x16) and 30 NPC sheets (64x16) + obj_to_gfx.json."""
+    """Generate all 12 class walk sheets (64x16), 30 NPC sheets (64x16), vehicles, and obj_to_gfx.json."""
     cls_dir = assets_dir / "sprites" / "classes"
     npc_dir = assets_dir / "sprites" / "npcs"
     cls_dir.mkdir(parents=True, exist_ok=True)
@@ -1817,6 +1930,8 @@ def generate_walk_and_npc_sprites(assets_dir: Path) -> None:
     for idx, (grids, pal) in enumerate(NPC_SPRITE_SPECS):
         sheet = _make_sheet(*grids, pal)
         sheet.save(npc_dir / f"gfx_{idx:02d}.png")
+
+    generate_vehicle_sprites(assets_dir)
 
     obj_map = build_obj_to_gfx_map()
     (npc_dir / "obj_to_gfx.json").write_text(json.dumps(obj_map, indent=2), encoding="utf-8")

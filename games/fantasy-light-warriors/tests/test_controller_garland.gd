@@ -384,8 +384,8 @@ func _run() -> void:
 		return
 	_pass("Exited Coneria to WorldMap at %s" % str(sc._hero_tile))
 
-	# 3. Walk to Coneria Castle (41,47)
-	if not await _walk_to_tile("WorldMap", Vector2i(41, 47), "Walk to Coneria Castle"):
+	# 3. Walk to Coneria Castle (153,159) on full 256x256 WorldMap
+	if not await _walk_to_tile("WorldMap", Vector2i(153, 159), "Walk to Coneria Castle"):
 		quit(1)
 		return
 	sc = await _wait_scene("ConeriaCastle1F", 90)
@@ -438,8 +438,8 @@ func _run() -> void:
 		return
 	_pass("Returned to WorldMap at %s" % str(sc._hero_tile))
 
-	# 7. Walk across WorldMap to Temple of Fiends (18,11)
-	if not await _walk_to_tile("WorldMap", Vector2i(18, 11), "Walk to Temple of Fiends", 350):
+	# 7. Walk across full 256x256 WorldMap to Temple of Fiends (130,123)
+	if not await _walk_to_tile("WorldMap", Vector2i(130, 123), "Walk to Temple of Fiends", 350):
 		quit(1)
 		return
 	sc = await _wait_scene("TempleOfFiends", 90)

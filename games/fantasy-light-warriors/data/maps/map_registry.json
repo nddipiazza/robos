@@ -1,0 +1,978 @@
+{
+  "0": {
+    "mapId": 0,
+    "name": "Coneria",
+    "slug": "coneria",
+    "scene": "Coneria",
+    "jsonPath": "res://data/maps/map_00_coneria.json",
+    "imagePath": "res://assets/maps/coneria.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "town",
+    "encounterTier": 0,
+    "battleBackdrop": 2,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "1": {
+    "mapId": 1,
+    "name": "Pravoka",
+    "slug": "pravoka",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_01_pravoka.json",
+    "imagePath": "res://assets/maps/map_01_pravoka.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "town",
+    "encounterTier": 0,
+    "battleBackdrop": 2,
+    "overworldExit": [
+      210,
+      150
+    ]
+  },
+  "2": {
+    "mapId": 2,
+    "name": "Elfland",
+    "slug": "elfland",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_02_elfland.json",
+    "imagePath": "res://assets/maps/map_02_elfland.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "town",
+    "encounterTier": 0,
+    "battleBackdrop": 2,
+    "overworldExit": [
+      134,
+      222
+    ]
+  },
+  "3": {
+    "mapId": 3,
+    "name": "Melmond",
+    "slug": "melmond",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_03_melmond.json",
+    "imagePath": "res://assets/maps/map_03_melmond.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "town",
+    "encounterTier": 0,
+    "battleBackdrop": 2,
+    "overworldExit": [
+      81,
+      160
+    ]
+  },
+  "4": {
+    "mapId": 4,
+    "name": "Crescent Lake",
+    "slug": "crescent_lake",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_04_crescent_lake.json",
+    "imagePath": "res://assets/maps/map_04_crescent_lake.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "town",
+    "encounterTier": 0,
+    "battleBackdrop": 2,
+    "overworldExit": [
+      219,
+      217
+    ]
+  },
+  "5": {
+    "mapId": 5,
+    "name": "Gaia",
+    "slug": "gaia",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_05_gaia.json",
+    "imagePath": "res://assets/maps/map_05_gaia.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "town",
+    "encounterTier": 0,
+    "battleBackdrop": 2,
+    "overworldExit": [
+      222,
+      28
+    ]
+  },
+  "6": {
+    "mapId": 6,
+    "name": "Onrac",
+    "slug": "onrac",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_06_onrac.json",
+    "imagePath": "res://assets/maps/map_06_onrac.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "town",
+    "encounterTier": 0,
+    "battleBackdrop": 2,
+    "overworldExit": [
+      61,
+      58
+    ]
+  },
+  "7": {
+    "mapId": 7,
+    "name": "Lefein",
+    "slug": "lefein",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_07_lefein.json",
+    "imagePath": "res://assets/maps/map_07_lefein.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "town",
+    "encounterTier": 0,
+    "battleBackdrop": 2,
+    "overworldExit": [
+      235,
+      99
+    ]
+  },
+  "8": {
+    "mapId": 8,
+    "name": "Coneria Castle 1F",
+    "slug": "coneria_castle_1f",
+    "scene": "ConeriaCastle1F",
+    "jsonPath": "res://data/maps/map_08_coneria_castle_1f.json",
+    "imagePath": "res://assets/maps/coneria_castle_1f.png",
+    "musicPath": "res://assets/music/3_-_cornelia_castle.mp3",
+    "theme": "castle",
+    "encounterTier": 0,
+    "battleBackdrop": 4,
+    "overworldExit": [
+      153,
+      160
+    ]
+  },
+  "9": {
+    "mapId": 9,
+    "name": "Elfland Castle",
+    "slug": "elfland_castle",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_09_elfland_castle.json",
+    "imagePath": "res://assets/maps/map_09_elfland_castle.png",
+    "musicPath": "res://assets/music/3_-_cornelia_castle.mp3",
+    "theme": "castle",
+    "encounterTier": 0,
+    "battleBackdrop": 4,
+    "overworldExit": [
+      135,
+      222
+    ]
+  },
+  "10": {
+    "mapId": 10,
+    "name": "Northwest Castle",
+    "slug": "northwest_castle",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_10_northwest_castle.json",
+    "imagePath": "res://assets/maps/map_10_northwest_castle.png",
+    "musicPath": "res://assets/music/3_-_cornelia_castle.mp3",
+    "theme": "castle",
+    "encounterTier": 2,
+    "battleBackdrop": 4,
+    "overworldExit": [
+      102,
+      187
+    ]
+  },
+  "11": {
+    "mapId": 11,
+    "name": "Castle of Ordeals 1F",
+    "slug": "castle_of_ordeals_1f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_11_castle_of_ordeals_1f.json",
+    "imagePath": "res://assets/maps/map_11_castle_of_ordeals_1f.png",
+    "musicPath": "res://assets/music/3_-_cornelia_castle.mp3",
+    "theme": "castle",
+    "encounterTier": 4,
+    "battleBackdrop": 4,
+    "overworldExit": [
+      129,
+      46
+    ]
+  },
+  "12": {
+    "mapId": 12,
+    "name": "Temple of Fiends (Present)",
+    "slug": "temple_of_fiends_present",
+    "scene": "TempleOfFiends",
+    "jsonPath": "res://data/maps/map_12_temple_of_fiends_present.json",
+    "imagePath": "res://assets/maps/temple_of_fiends.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "temple",
+    "encounterTier": 1,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      130,
+      124
+    ]
+  },
+  "13": {
+    "mapId": 13,
+    "name": "Earth Cave B1",
+    "slug": "earth_cave_b1",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_13_earth_cave_b1.json",
+    "imagePath": "res://assets/maps/map_13_earth_cave_b1.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "cave",
+    "encounterTier": 3,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      65,
+      187
+    ]
+  },
+  "14": {
+    "mapId": 14,
+    "name": "Gurgu Volcano B1",
+    "slug": "gurgu_volcano_b1",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_14_gurgu_volcano_b1.json",
+    "imagePath": "res://assets/maps/map_14_gurgu_volcano_b1.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "volcano",
+    "encounterTier": 5,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      188,
+      204
+    ]
+  },
+  "15": {
+    "mapId": 15,
+    "name": "Ice Cave B1",
+    "slug": "ice_cave_b1",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_15_ice_cave_b1.json",
+    "imagePath": "res://assets/maps/map_15_ice_cave_b1.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "ice",
+    "encounterTier": 5,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      197,
+      184
+    ]
+  },
+  "16": {
+    "mapId": 16,
+    "name": "Cardia Islands",
+    "slug": "cardia_islands",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_16_cardia_islands.json",
+    "imagePath": "res://assets/maps/map_16_cardia_islands.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "cave",
+    "encounterTier": 0,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      92,
+      49
+    ]
+  },
+  "17": {
+    "mapId": 17,
+    "name": "Bahamut's Room B1",
+    "slug": "bahamut_s_room_b1",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_17_bahamut_s_room_b1.json",
+    "imagePath": "res://assets/maps/map_17_bahamut_s_room_b1.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "cave",
+    "encounterTier": 0,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      96,
+      52
+    ]
+  },
+  "18": {
+    "mapId": 18,
+    "name": "Waterfall",
+    "slug": "waterfall",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_18_waterfall.json",
+    "imagePath": "res://assets/maps/map_18_waterfall.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "cave",
+    "encounterTier": 6,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      54,
+      30
+    ]
+  },
+  "19": {
+    "mapId": 19,
+    "name": "Dwarf Cave",
+    "slug": "dwarf_cave",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_19_dwarf_cave.json",
+    "imagePath": "res://assets/maps/map_19_dwarf_cave.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "cave",
+    "encounterTier": 0,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      100,
+      156
+    ]
+  },
+  "20": {
+    "mapId": 20,
+    "name": "Matoya's Cave",
+    "slug": "matoya_s_cave",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_20_matoya_s_cave.json",
+    "imagePath": "res://assets/maps/map_20_matoya_s_cave.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "cave",
+    "encounterTier": 0,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      168,
+      118
+    ]
+  },
+  "21": {
+    "mapId": 21,
+    "name": "Sarda's Cave",
+    "slug": "sarda_s_cave",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_21_sarda_s_cave.json",
+    "imagePath": "res://assets/maps/map_21_sarda_s_cave.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "cave",
+    "encounterTier": 0,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      30,
+      191
+    ]
+  },
+  "22": {
+    "mapId": 22,
+    "name": "Marsh Cave B1",
+    "slug": "marsh_cave_b1",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_22_marsh_cave_b1.json",
+    "imagePath": "res://assets/maps/map_22_marsh_cave_b1.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "marsh",
+    "encounterTier": 2,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      102,
+      237
+    ]
+  },
+  "23": {
+    "mapId": 23,
+    "name": "Mirage Tower 1F",
+    "slug": "mirage_tower_1f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_23_mirage_tower_1f.json",
+    "imagePath": "res://assets/maps/map_23_mirage_tower_1f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "sky",
+    "encounterTier": 7,
+    "battleBackdrop": 5,
+    "overworldExit": [
+      194,
+      59
+    ]
+  },
+  "24": {
+    "mapId": 24,
+    "name": "Coneria Castle 2F",
+    "slug": "coneria_castle_2f",
+    "scene": "ConeriaCastle2F",
+    "jsonPath": "res://data/maps/map_24_coneria_castle_2f.json",
+    "imagePath": "res://assets/maps/coneria_castle_2f.png",
+    "musicPath": "res://assets/music/3_-_cornelia_castle.mp3",
+    "theme": "castle",
+    "encounterTier": 0,
+    "battleBackdrop": 4,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "25": {
+    "mapId": 25,
+    "name": "Castle of Ordeals 2F",
+    "slug": "castle_of_ordeals_2f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_25_castle_of_ordeals_2f.json",
+    "imagePath": "res://assets/maps/map_25_castle_of_ordeals_2f.png",
+    "musicPath": "res://assets/music/3_-_cornelia_castle.mp3",
+    "theme": "castle",
+    "encounterTier": 4,
+    "battleBackdrop": 4,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "26": {
+    "mapId": 26,
+    "name": "Castle of Ordeals 3F",
+    "slug": "castle_of_ordeals_3f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_26_castle_of_ordeals_3f.json",
+    "imagePath": "res://assets/maps/map_26_castle_of_ordeals_3f.png",
+    "musicPath": "res://assets/music/3_-_cornelia_castle.mp3",
+    "theme": "castle",
+    "encounterTier": 4,
+    "battleBackdrop": 4,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "27": {
+    "mapId": 27,
+    "name": "Marsh Cave B2",
+    "slug": "marsh_cave_b2",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_27_marsh_cave_b2.json",
+    "imagePath": "res://assets/maps/map_27_marsh_cave_b2.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "marsh",
+    "encounterTier": 2,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "28": {
+    "mapId": 28,
+    "name": "Marsh Cave B3",
+    "slug": "marsh_cave_b3",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_28_marsh_cave_b3.json",
+    "imagePath": "res://assets/maps/map_28_marsh_cave_b3.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "marsh",
+    "encounterTier": 2,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "29": {
+    "mapId": 29,
+    "name": "Earth Cave B2",
+    "slug": "earth_cave_b2",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_29_earth_cave_b2.json",
+    "imagePath": "res://assets/maps/map_29_earth_cave_b2.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "cave",
+    "encounterTier": 3,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "30": {
+    "mapId": 30,
+    "name": "Earth Cave B3",
+    "slug": "earth_cave_b3",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_30_earth_cave_b3.json",
+    "imagePath": "res://assets/maps/map_30_earth_cave_b3.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "cave",
+    "encounterTier": 3,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "31": {
+    "mapId": 31,
+    "name": "Earth Cave B4",
+    "slug": "earth_cave_b4",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_31_earth_cave_b4.json",
+    "imagePath": "res://assets/maps/map_31_earth_cave_b4.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "cave",
+    "encounterTier": 3,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "32": {
+    "mapId": 32,
+    "name": "Earth Cave B5",
+    "slug": "earth_cave_b5",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_32_earth_cave_b5.json",
+    "imagePath": "res://assets/maps/map_32_earth_cave_b5.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "cave",
+    "encounterTier": 3,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "33": {
+    "mapId": 33,
+    "name": "Gurgu Volcano B2",
+    "slug": "gurgu_volcano_b2",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_33_gurgu_volcano_b2.json",
+    "imagePath": "res://assets/maps/map_33_gurgu_volcano_b2.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "volcano",
+    "encounterTier": 5,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "34": {
+    "mapId": 34,
+    "name": "Gurgu Volcano B3",
+    "slug": "gurgu_volcano_b3",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_34_gurgu_volcano_b3.json",
+    "imagePath": "res://assets/maps/map_34_gurgu_volcano_b3.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "volcano",
+    "encounterTier": 5,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "35": {
+    "mapId": 35,
+    "name": "Gurgu Volcano B4",
+    "slug": "gurgu_volcano_b4",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_35_gurgu_volcano_b4.json",
+    "imagePath": "res://assets/maps/map_35_gurgu_volcano_b4.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "volcano",
+    "encounterTier": 5,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "36": {
+    "mapId": 36,
+    "name": "Gurgu Volcano B5",
+    "slug": "gurgu_volcano_b5",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_36_gurgu_volcano_b5.json",
+    "imagePath": "res://assets/maps/map_36_gurgu_volcano_b5.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "volcano",
+    "encounterTier": 5,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "37": {
+    "mapId": 37,
+    "name": "Ice Cave B2",
+    "slug": "ice_cave_b2",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_37_ice_cave_b2.json",
+    "imagePath": "res://assets/maps/map_37_ice_cave_b2.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "ice",
+    "encounterTier": 5,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "38": {
+    "mapId": 38,
+    "name": "Ice Cave B3",
+    "slug": "ice_cave_b3",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_38_ice_cave_b3.json",
+    "imagePath": "res://assets/maps/map_38_ice_cave_b3.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "ice",
+    "encounterTier": 5,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "39": {
+    "mapId": 39,
+    "name": "Bahamut's Room B2",
+    "slug": "bahamut_s_room_b2",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_39_bahamut_s_room_b2.json",
+    "imagePath": "res://assets/maps/map_39_bahamut_s_room_b2.png",
+    "musicPath": "res://assets/music/7_-_town.mp3",
+    "theme": "cave",
+    "encounterTier": 0,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "40": {
+    "mapId": 40,
+    "name": "Mirage Tower 2F",
+    "slug": "mirage_tower_2f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_40_mirage_tower_2f.json",
+    "imagePath": "res://assets/maps/map_40_mirage_tower_2f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "sky",
+    "encounterTier": 7,
+    "battleBackdrop": 5,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "41": {
+    "mapId": 41,
+    "name": "Mirage Tower 3F",
+    "slug": "mirage_tower_3f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_41_mirage_tower_3f.json",
+    "imagePath": "res://assets/maps/map_41_mirage_tower_3f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "sky",
+    "encounterTier": 7,
+    "battleBackdrop": 5,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "42": {
+    "mapId": 42,
+    "name": "Sea Shrine B5",
+    "slug": "sea_shrine_b5",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_42_sea_shrine_b5.json",
+    "imagePath": "res://assets/maps/map_42_sea_shrine_b5.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "sea",
+    "encounterTier": 6,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "43": {
+    "mapId": 43,
+    "name": "Sea Shrine B4",
+    "slug": "sea_shrine_b4",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_43_sea_shrine_b4.json",
+    "imagePath": "res://assets/maps/map_43_sea_shrine_b4.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "sea",
+    "encounterTier": 6,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "44": {
+    "mapId": 44,
+    "name": "Sea Shrine B3",
+    "slug": "sea_shrine_b3",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_44_sea_shrine_b3.json",
+    "imagePath": "res://assets/maps/map_44_sea_shrine_b3.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "sea",
+    "encounterTier": 6,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "45": {
+    "mapId": 45,
+    "name": "Sea Shrine B2",
+    "slug": "sea_shrine_b2",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_45_sea_shrine_b2.json",
+    "imagePath": "res://assets/maps/map_45_sea_shrine_b2.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "sea",
+    "encounterTier": 6,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "46": {
+    "mapId": 46,
+    "name": "Sea Shrine B1",
+    "slug": "sea_shrine_b1",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_46_sea_shrine_b1.json",
+    "imagePath": "res://assets/maps/map_46_sea_shrine_b1.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "sea",
+    "encounterTier": 6,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "47": {
+    "mapId": 47,
+    "name": "Sky Castle 1F",
+    "slug": "sky_castle_1f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_47_sky_castle_1f.json",
+    "imagePath": "res://assets/maps/map_47_sky_castle_1f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "sky",
+    "encounterTier": 7,
+    "battleBackdrop": 5,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "48": {
+    "mapId": 48,
+    "name": "Sky Castle 2F",
+    "slug": "sky_castle_2f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_48_sky_castle_2f.json",
+    "imagePath": "res://assets/maps/map_48_sky_castle_2f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "sky",
+    "encounterTier": 7,
+    "battleBackdrop": 5,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "49": {
+    "mapId": 49,
+    "name": "Sky Castle 3F",
+    "slug": "sky_castle_3f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_49_sky_castle_3f.json",
+    "imagePath": "res://assets/maps/map_49_sky_castle_3f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "sky",
+    "encounterTier": 7,
+    "battleBackdrop": 5,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "50": {
+    "mapId": 50,
+    "name": "Sky Castle 4F",
+    "slug": "sky_castle_4f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_50_sky_castle_4f.json",
+    "imagePath": "res://assets/maps/map_50_sky_castle_4f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "sky",
+    "encounterTier": 7,
+    "battleBackdrop": 5,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "51": {
+    "mapId": 51,
+    "name": "Sky Castle 5F",
+    "slug": "sky_castle_5f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_51_sky_castle_5f.json",
+    "imagePath": "res://assets/maps/map_51_sky_castle_5f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "sky",
+    "encounterTier": 7,
+    "battleBackdrop": 5,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "52": {
+    "mapId": 52,
+    "name": "Temple of Fiends Revisited 1F",
+    "slug": "temple_of_fiends_revisited_1f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_52_temple_of_fiends_revisited_1f.json",
+    "imagePath": "res://assets/maps/map_52_temple_of_fiends_revisited_1f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "temple",
+    "encounterTier": 8,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "53": {
+    "mapId": 53,
+    "name": "Temple of Fiends Revisited 2F",
+    "slug": "temple_of_fiends_revisited_2f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_53_temple_of_fiends_revisited_2f.json",
+    "imagePath": "res://assets/maps/map_53_temple_of_fiends_revisited_2f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "temple",
+    "encounterTier": 8,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "54": {
+    "mapId": 54,
+    "name": "Temple of Fiends Revisited 3F",
+    "slug": "temple_of_fiends_revisited_3f",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_54_temple_of_fiends_revisited_3f.json",
+    "imagePath": "res://assets/maps/map_54_temple_of_fiends_revisited_3f.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "temple",
+    "encounterTier": 8,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "55": {
+    "mapId": 55,
+    "name": "Temple of Fiends Revisited B1 (Earth)",
+    "slug": "temple_of_fiends_revisited_b1_earth",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_55_temple_of_fiends_revisited_b1_earth.json",
+    "imagePath": "res://assets/maps/map_55_temple_of_fiends_revisited_b1_earth.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "temple",
+    "encounterTier": 8,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "56": {
+    "mapId": 56,
+    "name": "Temple of Fiends Revisited B2 (Fire)",
+    "slug": "temple_of_fiends_revisited_b2_fire",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_56_temple_of_fiends_revisited_b2_fire.json",
+    "imagePath": "res://assets/maps/map_56_temple_of_fiends_revisited_b2_fire.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "temple",
+    "encounterTier": 8,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "57": {
+    "mapId": 57,
+    "name": "Temple of Fiends Revisited B3 (Water)",
+    "slug": "temple_of_fiends_revisited_b3_water",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_57_temple_of_fiends_revisited_b3_water.json",
+    "imagePath": "res://assets/maps/map_57_temple_of_fiends_revisited_b3_water.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "temple",
+    "encounterTier": 8,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "58": {
+    "mapId": 58,
+    "name": "Temple of Fiends Revisited B4 (Air)",
+    "slug": "temple_of_fiends_revisited_b4_air",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_58_temple_of_fiends_revisited_b4_air.json",
+    "imagePath": "res://assets/maps/map_58_temple_of_fiends_revisited_b4_air.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "temple",
+    "encounterTier": 8,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "59": {
+    "mapId": 59,
+    "name": "Temple of Fiends Revisited B5 (Chaos)",
+    "slug": "temple_of_fiends_revisited_b5_chaos",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_59_temple_of_fiends_revisited_b5_chaos.json",
+    "imagePath": "res://assets/maps/map_59_temple_of_fiends_revisited_b5_chaos.png",
+    "musicPath": "res://assets/music/5_-_temple_of_chaos.mp3",
+    "theme": "temple",
+    "encounterTier": 8,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      153,
+      162
+    ]
+  },
+  "60": {
+    "mapId": 60,
+    "name": "Titan's Tunnel",
+    "slug": "titan_s_tunnel",
+    "scene": "DynamicMap",
+    "jsonPath": "res://data/maps/map_60_titan_s_tunnel.json",
+    "imagePath": "res://assets/maps/map_60_titan_s_tunnel.png",
+    "musicPath": "res://assets/music/11_-_dungeon.mp3",
+    "theme": "cave",
+    "encounterTier": 4,
+    "battleBackdrop": 1,
+    "overworldExit": [
+      42,
+      175
+    ]
+  }
+}

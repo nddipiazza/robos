@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/FF1MapScene.gd" id="1_s"]
+[node name="DynamicMap" type="Node2D"]
+script = ExtResource("1_s")
+map_json_path = "res://data/maps/map_01_pravoka.json"
+map_image_path = "res://assets/maps/map_01_pravoka.png"
+music_path = "res://assets/music/7_-_town.mp3"
+default_spawn_tile = Vector2i(19, 32)
+default_spawn_facing = "up"
+map_key_id = "dynamic"
