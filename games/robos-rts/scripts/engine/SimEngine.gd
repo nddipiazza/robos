@@ -95,6 +95,9 @@ const HARVEST_REACH := 1.2
 const GUARD_ACQUISITION_RADIUS := 28.0
 const GUARD_CHASE_RADIUS := 12.0
 const CAMPAIGN_GUARD_CHASE_RADIUS := 5.5
+# SC2's four-unit help radius at Starfall's rifle range scale.
+const COMBAT_HELP_RADIUS := 10.0
+const COMBAT_HELP_PERIOD_TICKS := 2 * TICK_RATE
 const GAS_WORKER_SLOTS := 3
 const INCOME_WINDOW := 60
 const CRYSTAL_LINE_RADIUS := 26.0
@@ -196,6 +199,7 @@ var replay_reference_armor_times := false
 var replay_timed_howitzer_switching := false
 var replay_staggered_coop_targeting := false
 var replay_shared_march_routes := false
+var replay_coop_combat_help := false
 var _stagger_coop_targeting := false
 var _sim_tick_phase: String = "outside"
 var _issue_command_depth: int = 0
@@ -4428,6 +4432,7 @@ func _step_regular_orders(u: Dictionary, dt: float) -> void:
 		return
 
 	u.erase("guard_return")
+	u.erase("_combat_help_target")
 	if u.has("_auto_target_scan_tick"):
 		u.erase("_auto_target_scan_tick")
 		u.erase("_auto_target_tag")
@@ -5998,6 +6003,31 @@ func _step_idle_guard(unit: Dictionary, dt: float) -> void:
 
 func _finish_idle_guard(unit: Dictionary, enemy: Dictionary, dt: float, post: Vector2,
 		distance: float, chase_radius: float, yielding: bool, range_only: bool) -> void:
+	if unit.has("_combat_help_target"):
+		var aggressor: Dictionary = units.get(unit._combat_help_target, {})
+		if (yielding or unit.is_immobile or unit.get("hold_fire", false)
+				or aggressor.is_empty() or aggressor.hp <= 0.0 or not is_hostile_contact(unit.owner, aggressor)
+				or not can_see_unit(unit.owner, aggressor)):
+			unit.erase("_combat_help_target")
+		elif enemy.is_empty() or _edge_distance(unit, enemy) > weapon_range_against(unit, enemy):
+			var assist_leash := maxf(chase_radius, GUARD_ACQUISITION_RADIUS)
+			var weapon := _active_weapon(unit, aggressor)
+			var reach := _effective_weapon_range(unit, weapon) if not weapon.is_empty() else 0.0
+			var max_target_distance: float = assist_leash - 0.25 + reach + unit.radius + aggressor.radius
+			if ((not range_only or distance >= chase_radius) and distance < assist_leash
+					and post.distance_squared_to(aggressor.pos) <= max_target_distance ** 2
+					and _can_hit_with_weapon(unit, weapon, aggressor)
+					and _edge_distance(unit, aggressor) >= float(weapon.get("min_range", 0.0))):
+				enemy = aggressor
+				chase_radius = assist_leash
+				range_only = false
+				# Keep the staggered guard awake while it is answering a call.
+				if _stagger_coop_targeting:
+					unit["_auto_target_tag"] = aggressor.tag
+			else:
+				unit.erase("_combat_help_target")
+		elif enemy.tag != aggressor.tag:
+			unit.erase("_combat_help_target")
 	if not enemy.is_empty():
 		var reach := weapon_range_against(unit, enemy)
 		if _edge_distance(unit, enemy) <= reach:
@@ -6014,6 +6044,8 @@ func _finish_idle_guard(unit: Dictionary, enemy: Dictionary, dt: float, post: Ve
 				_try_automatic_charge(unit, enemy)
 				_follow_path(unit, dt)
 				return
+			if unit.get("_combat_help_target") == enemy.tag:
+				unit.erase("_combat_help_target")
 			enemy = _find_best_attack_target(unit, true)
 			if not enemy.is_empty():
 				_begin_attack_on(unit, enemy)
@@ -7870,6 +7902,10 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 	if target.has("borer_recent_hits") and attacker.get("owner", 0) in [1, 2]:
 		target.borer_recent_hits[int(attacker.get("tag", 0))] = tick
 
+	if (not weapon.is_empty() and is_coop() and (not replay_playing or replay_coop_combat_help)
+			and tick >= int(target.get("_next_combat_help_tick", 0))):
+		_call_for_combat_help(target, attacker)
+
 	# Aegis Shields absorb damage before HP
 	var armor_penalty := 2.0 if not bypass_armor and int(target.get("armor_breaker_until", 0)) > tick else 0.0
 	if target["shields"] > 0.0:
@@ -7928,6 +7964,22 @@ func _apply_damage_to_target(attacker: Dictionary, target: Dictionary, base_dmg:
 			_detonate_sporeburst(target)
 		else:
 			_remove_destroyed_unit(target)
+
+func _call_for_combat_help(victim: Dictionary, attacker: Dictionary) -> void:
+	if (victim.owner not in [1, 2, 3] or attacker.owner not in [1, 2, 3] or not is_hostile(victim.owner, attacker.owner)
+			or float(attacker.get("hp", 0.0)) <= 0.0 or not units.has(attacker.get("tag", 0))):
+		return
+	victim["_next_combat_help_tick"] = tick + COMBAT_HELP_PERIOD_TICKS
+	for ally in query_units_in_radius(victim.pos, COMBAT_HELP_RADIUS + float(victim.radius)):
+		if (ally.owner not in [1, 2, 3] or is_hostile(victim.owner, ally.owner) or ally.hp <= 0.0
+				or not ally.orders.is_empty() or ally.attack_state != "idle"
+				or ally.is_structure or ally.is_immobile or ally.is_worker or ally.get("hold_fire", false)
+				or units.has(ally.get("_combat_help_target", 0))):
+			continue
+		if not can_attack(ally, attacker) or not can_see_unit(ally.owner, attacker):
+			continue
+		ally["_combat_help_target"] = attacker.tag
+		ally.erase("_auto_target_scan_tick")
 
 func _apply_mutation_damage(target: Dictionary, amount: float, bypass_shields: bool = false) -> void:
 	if target.has("train_engine_tag"):
@@ -9107,6 +9159,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			_release_mining_slot(u)
 			u.erase("choke_yield")
 			u.erase("guard_return")
+			u.erase("_combat_help_target")
 			u["orders"].clear()
 			u["path"].clear()
 			u["vel"] = Vector2.ZERO
@@ -9118,6 +9171,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 		elif ctype == "hold_position":
 			_release_mining_slot(u)
 			u.erase("choke_yield")
+			u.erase("_combat_help_target")
 			u["orders"] = [{"type": "hold_position"}]
 			u["path"].clear()
 			u["vel"] = Vector2.ZERO
@@ -9125,6 +9179,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			accepted += 1
 			continue
 
+		u.erase("_combat_help_target")
 		if not enqueue_for_unit:
 			_release_mining_slot(u)
 			u.erase("choke_yield")

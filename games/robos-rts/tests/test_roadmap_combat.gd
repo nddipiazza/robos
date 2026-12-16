@@ -14,6 +14,7 @@ func _run() -> void:
 	_test_emplaced_splash()
 	_test_splash_boundaries()
 	_test_other_splash()
+	_test_coop_combat_help()
 	_test_dense_coop_targeting()
 	print("Roadmap combat checks: ", "passed" if failures.is_empty() else str(failures))
 	quit(0 if failures.is_empty() else 1)
@@ -95,6 +96,35 @@ func _test_other_splash() -> void:
 	sim._execute_weapon_hit(hurler, target)
 	_check(friend.max_hp == friend.hp, "Other splash weapons retain their friendly immunity")
 
+
+func _test_coop_combat_help() -> void:
+	sim.reset_state(42, 112, 80)
+	sim.match_state = {"mode": "coop"}
+	var front: Dictionary = sim.spawn_unit("sunblade", 1, Vector2(54, 40))
+	var reserve: Dictionary = sim.spawn_unit("sunblade", 1, Vector2(46, 40))
+	var partner: Dictionary = sim.spawn_unit("sunblade", 2, Vector2(46, 43))
+	var distant: Dictionary = sim.spawn_unit("sunblade", 2, Vector2(39, 40))
+	var holding: Dictionary = sim.spawn_unit("sunblade", 2, Vector2(48, 36))
+	var moving: Dictionary = sim.spawn_unit("sunblade", 2, Vector2(48, 45))
+	var foe: Dictionary = sim.spawn_unit("rifleman", 3, Vector2(67, 40))
+	sim.issue_command([front.tag, holding.tag, foe.tag], "hold_position")
+	sim.issue_command([moving.tag], "move", Vector2(30, 45))
+	sim._rebuild_spatial_grid()
+	foe.cloaked = true
+	sim._execute_weapon_hit(foe, front)
+	_check(not reserve.has("_combat_help_target"), "A call for help does not reveal a cloaked attacker")
+	front.erase("_next_combat_help_tick")
+	foe.cloaked = false
+	sim._execute_weapon_hit(foe, front)
+	_check(front.shields > 0 and reserve.get("_combat_help_target") == foe.tag
+		and partner.get("_combat_help_target") == foe.tag, "Shield hits call nearby idle fighters from either commander")
+	_check(not distant.has("_combat_help_target") and not moving.has("_combat_help_target")
+		and not holding.has("_combat_help_target"), "The call respects distance, Move and Hold Position")
+	sim.issue_command([partner.tag], "move", Vector2(30, 43), 0, "", true)
+	_check(not partner.has("_combat_help_target") and partner.orders[0].type == "move",
+		"A fresh player command takes precedence over the call")
+	sim.step_ticks(16)
+	_check(reserve.pos.x > 47.0, "An alerted reserve advances beyond normal guard acquisition")
 
 func _test_dense_coop_targeting() -> void:
 	var coop := root.get_node("RTSCoop")
