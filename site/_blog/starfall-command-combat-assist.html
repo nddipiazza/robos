@@ -5,8 +5,10 @@ date: 2026-12-16
 date_label: "Dec 16, 2026"
 summary: 'The movement work in <a href="/blog/starfall-command-gdscript-cpp-csharp/#late-wave">our previous Godot 4 performance post</a> made big armies feel snappier to command. The final-wave videos exposed a different problem in <a href="/games/starfall-command/">Starfall Command</a>. Raiders hit the front line while units right behind it stood around, often waiting for the front to fall before joining the fight. We isolated that behavior and fixed it in two stages.'
 description: "Three versions of five co-op fights show how Starfall Command, a Godot 4 RTS, got idle units to help nearby allies and return home when a chase went too far."
-og_image: /assets/blog/starfall-command-combat-assist/sunblade-comparison.jpg
-og_image_alt: "Three Starfall Command recordings compare idle Sunblades, a call for help, and pursuit with the chase leash fix"
+og_image: /assets/blog/starfall-command-combat-assist/combat-ranges.png
+og_image_alt: "Diagram showing the call-for-help radius around an ally under fire and the chase leash around a fighter’s guard post"
+og_image_width: 1672
+og_image_height: 941
 ---
 <div class="blog-body">
   <h2 id="isolating-the-fight">A smaller fight made the problem obvious</h2>
