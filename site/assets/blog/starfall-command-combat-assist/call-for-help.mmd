@@ -1,0 +1,8 @@
+flowchart TD
+    Hit["Hostile weapon hits a co-op unit"] --> Cooldown{"Can this unit call for help yet?"}
+    Cooldown -->|Yes| Nearby["Query the spatial grid around the unit that was hit"]
+    Cooldown -->|No| Wait["Keep the current response"]
+    Nearby --> Eligible{"Idle ally with a weapon that can hit the visible attacker?"}
+    Eligible -->|Yes| Alert["Remember the attacker and wake the guard scan"]
+    Eligible -->|No| Orders["Continue existing behavior"]
+    Alert --> Pursuit["Pursue from the responder's original guard post"]

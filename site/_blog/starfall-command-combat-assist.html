@@ -1,0 +1,62 @@
+---
+title: "Why did the Sunblades turn back?"
+nav_label: "Starfall Command combat assist"
+date: 2026-12-16
+date_label: "Dec 16, 2026"
+summary: 'A co-op fight in <a href="/games/starfall-command/">Starfall Command</a> exposed two bugs in quick succession. First the reserves stood still. Then they came to help and turned around halfway there.'
+description: "How a StarCraft II call-for-help rule and a fixed chase leash changed five recorded co-op battles in the Godot 4 RTS Starfall Command."
+og_image: /assets/blog/starfall-command-combat-assist/sunblade-comparison.jpg
+og_image_alt: "Side-by-side Starfall Command recordings show Sunblades turning back on the left and rejoining the fight on the right"
+---
+<div class="blog-body">
+  <p>The riflemen were already taking fire when I noticed two Sunblades in the second rank walking back the way they came. The rest of the squad was still going forward. This was in <a href="{{ '/games/starfall-command/' | relative_url }}">Starfall Command</a>, the Godot 4 RTS I’ve been building. I’d just taught the reserves to answer a call for help, so at first I thought I’d made their chase radius too small.</p>
+  <p>That guess lasted until I logged the two units’ first few steps. They turned back only a few map units from where they started. Their leash could take them all the way to the attackers. Something else had told them the fight was over.</p>
+
+  <h2 id="watch-the-fights">Watch the middle of the line</h2>
+  <p>In the first fight, follow the two Sunblades in the middle of the reserve line. On the left, they advance, get jostled and turn back. On the right, they give way for a moment and keep going. The same video pairs all five setups so you can see how the change behaves with a co-op partner, a shielded front line and a much more crowded fight.</p>
+  <figure class="blog-fig video-embed">
+    <iframe src="https://www.youtube-nocookie.com/embed/ZCqXacSHDA4" title="Five side-by-side Starfall Command combat assist comparisons" style="max-width:none;aspect-ratio:16/9" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <figcaption>Improved aggregation on the left. Improved 2 on the right. Each pair uses the same roster, positions, orders and simulation time. <a href="https://www.youtube.com/watch?v=ZCqXacSHDA4">Watch on YouTube</a></figcaption>
+  </figure>
+
+  <h2 id="call-for-help">The first fix got the reserves moving</h2>
+  <p>StarCraft II’s game data has a radius for a call for help and a separate limit for how far a unit chases. That was the distinction I wanted. Starfall’s rifle range is about two and a half times its SC2 counterpart, so I used ten Starfall units for the help radius and kept the two-second interval between calls from the same unit. <a href="https://github.com/SC2Mapster/SC2GameData/blob/master/mods/core.sc2mod/base.sc2data/GameData/GameData.xml#L7-L11">SC2 game data</a></p>
+  <p>When a hostile weapon hits a co-op unit, even if the hit only takes shields, the engine checks the nearby cells around the unit that was hit. An idle fighter can answer if it can see and hit the attacker. That includes fighters belonging to the other commander. A Move or Hold Position order wins over the alarm. <a href="https://github.com/nddipiazza/robos/commit/977288c178ea0586b95e439ddc1a385eb86701bd">Call-for-help implementation</a></p>
+
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-combat-assist/combat-ranges.png' | relative_url }}" alt="Two tactical diagrams. The hit ally is the center of the radius that recruits nearby idle fighters. Each responder’s guard post is the center of its chase leash." width="1672" height="941" loading="lazy">
+    <figcaption>The hit unit determines who can help. Each responder’s own guard post determines how far it can go. <a href="{{ '/assets/blog/starfall-command-combat-assist/call-for-help.mmd' | relative_url }}">Help selection diagram source</a></figcaption>
+  </figure>
+
+  <h2 id="fixed-leash">Making room is part of the chase</h2>
+  <p>The two Sunblades had been pushed aside by friendly traffic. We were treating the brief yield the same way we treated a lost target. That cleared the call for help, and as soon as the yield timer ran out the guard logic sent them home. A crowded approach made the bug easier to see because bumping into somebody was almost guaranteed.</p>
+  <p>Now a fighter keeps its target while it yields. When the lane clears it goes back to the fight, and it can switch to another reachable opponent near the same post if the original attacker is gone. Neither a collision nor a new target moves the post. If the fighter runs out of targets it can reach from inside the leash, it goes home. <a href="https://github.com/nddipiazza/robos/commit/4c03f84ca181d316179a27b38b520bc2a8c17566">Pursuit and replay changes</a></p>
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/starfall-command-combat-assist/guard-pursuit.png' | relative_url }}" alt="A guard starts pursuing after a help call. Friendly traffic pauses pursuit and the fighter resumes when the lane clears. With no reachable target inside the leash, it returns to its original post." width="1440" height="700" loading="lazy">
+    <figcaption>The blocked fighter keeps its current engagement. Both a resumed pursuit and a target switch use the same leash. <a href="{{ '/assets/blog/starfall-command-combat-assist/guard-pursuit.mmd' | relative_url }}">Pursuit diagram source</a></figcaption>
+  </figure>
+
+  <h2 id="results">Who actually joined the fight?</h2>
+  <p>All six Sunblades in the first setup landed hits after the fix. Four did before. The defenders lost one rifleman instead of two. They dealt slightly less damage, and the last enemy went down sooner. You can see why the damage total only tells part of the story.</p>
+  <div class="blog-table">
+    <table>
+      <caption>Improved aggregation → Improved 2. A is the defending side. Damage includes shields and can include overkill.</caption>
+      <thead><tr><th scope="col">Fight</th><th scope="col">Units lost (A / B)</th><th scope="col">Damage dealt (A / B)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=ZCqXacSHDA4&amp;t=0s">Melee reserves</a></th><td>2 / 5 → 1 / 5</td><td>250 / 192 → 246 / 156</td></tr>
+        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=ZCqXacSHDA4&amp;t=16s">Allied reinforcements</a></th><td>2 / 5 → 1 / 5</td><td>244 / 204 → 258 / 173</td></tr>
+        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=ZCqXacSHDA4&amp;t=32s">Shielded vanguard</a></th><td>1 / 3 → 0 / 4</td><td>405 / 375 → 540 / 265</td></tr>
+        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=ZCqXacSHDA4&amp;t=48s">Orders and distance</a></th><td>2 / 5 → 2 / 5</td><td>256 / 282 → 262 / 222</td></tr>
+        <tr><th scope="row"><a href="https://www.youtube.com/watch?v=ZCqXacSHDA4&amp;t=64s">Dense firing line</a></th><td>6 / 18 → 0 / 18</td><td>872 / 674 → 906 / 433</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The fights ran for the same 14 seconds of simulation time. Idle time counts ticks when a living unit is stationary and outside its attack animation, including quiet time after the fight. The CSV includes time alive alongside idle time, so an early casualty doesn’t look like a busy fighter. <a href="{{ '/assets/blog/starfall-command-combat-assist/per-unit.csv' | relative_url }}">Per-unit CSV</a> · <a href="{{ '/assets/blog/starfall-command-combat-assist/results.json' | relative_url }}">Raw test data</a></p>
+  <p>The combat test also sends the last enemy beyond the leash and checks that the reserve goes back to its original post. I replayed the five earlier runs with their original rules and got the same per-unit results, then ran the full co-op final-wave fixture at 200 supply per commander. The small tests explained the awkward turn. The full fight checked that the same rule still worked under a crowded load. <a href="https://github.com/nddipiazza/robos/blob/4c03f84ca181d316179a27b38b520bc2a8c17566/games/robos-rts/tests/test_roadmap_combat.gd#L100">Combat regression</a></p>
+  <p>From the repository root, run the five fixtures with Godot 4.3.</p>
+  <pre class="blog-log"><code>godot --headless --path games/robos-rts --script res://tests/e2e/coop_combat_assist.gd</code></pre>
+  <div class="blog-links">
+    <a href="https://github.com/nddipiazza/robos/blob/4c03f84ca181d316179a27b38b520bc2a8c17566/games/robos-rts/tests/e2e/coop_combat_assist.gd">Fixture source</a>
+    <a href="{{ '/blog/starfall-command-gdscript-cpp-csharp/' | relative_url }}">Previous post on moving a full army</a>
+  </div>
+</div>

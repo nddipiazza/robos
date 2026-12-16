@@ -1,0 +1,15 @@
+stateDiagram-v2
+    state "Guard at post" as Guard
+    state "Pursue within leash" as Pursue
+    state "Yield to friendly traffic" as Yield
+    state "Return to original post" as Return
+    state "Follow player order" as Command
+
+    Guard --> Pursue: Eligible call for help
+    Pursue --> Yield: Friendly unit pushes past
+    Yield --> Pursue: Traffic clears
+    Pursue --> Pursue: Another reachable hostile inside same leash
+    Pursue --> Return: No reachable target within leash
+    Return --> Guard: Back at post
+    Pursue --> Command: Player gives an order
+    Yield --> Command: Player gives an order
