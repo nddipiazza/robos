@@ -1767,27 +1767,27 @@ def build_obj_to_gfx_map() -> dict[str, int]:
     obj_map["18"] = 0    # Princess Sara (Coneria Castle 2F)
 
     # Coneria Castle 1F & 2F NPCs
-    obj_map["32"] = 2    # Castle Guards
+    obj_map["32"] = 2    # Honor Guard of Castle Coneria
     obj_map["34"] = 7    # Castle Scholar / Sage
     obj_map["35"] = 15   # Castle Lady
     obj_map["37"] = 2    # Castle Guard
     obj_map["38"] = 2    # Castle Guard
-    obj_map["41"] = 23   # Chancellor / Noble
-    obj_map["42"] = 15   # Castle Lady
+    obj_map["41"] = 0    # Queen Jane of Coneria
+    obj_map["42"] = 15   # Princess Sara's Sister
     obj_map["43"] = 3    # Royal Throne Guard (2F)
-    obj_map["44"] = 8    # Castle Wizard / Scholar
-    obj_map["46"] = 2    # Castle Guard
+    obj_map["44"] = 7    # Treasury Sage
+    obj_map["46"] = 2    # Treasury Guard
     obj_map["48"] = 3    # Royal Throne Guard (2F)
 
     # Coneria Town NPCs
-    obj_map["49"] = 5    # Coneria Gate Villager Woman
-    obj_map["50"] = 6    # Coneria Dancer
-    obj_map["52"] = 7    # Coneria Old Sage
-    obj_map["53"] = 25   # Coneria Townswoman
-    obj_map["54"] = 4    # Coneria Gate Villager Man
-    obj_map["55"] = 13   # Coneria Merchant
-    obj_map["56"] = 24   # Coneria Townsman
-    obj_map["57"] = 26   # Coneria Bard / Traveler
+    obj_map["49"] = 24   # Coneria Townsman (Lukahn's prophecy)
+    obj_map["50"] = 25   # Coneria Townswoman (Go to the King)
+    obj_map["52"] = 7    # Coneria Old Sage (Lukahn left for Crescent Lake)
+    obj_map["53"] = 6    # Arylon, the Dancer!
+    obj_map["54"] = 4    # Coneria Townsman (This is Coneria, the dream city)
+    obj_map["55"] = 5    # Coneria Townswoman (Matoya hint)
+    obj_map["56"] = 13   # Coneria Townsman (Matoya's Crystal hint)
+    obj_map["57"] = 26   # Traveler from Pravoka
 
     # Temple of Fiends NPCs (Bats & Black Orb Pedestal)
     for bat_oid in ("58", "59", "60", "61", "62"):

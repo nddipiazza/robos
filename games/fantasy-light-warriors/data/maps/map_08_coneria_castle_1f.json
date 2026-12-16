@@ -19757,8 +19757,10 @@
       "inRoom": false,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "The King is looking for the LIGHT WARRIORS. You do not happen to be them do you?",
+        "dialogue_2": "Yes Sir!! I belong to the Honor Guard of Castle Coneria."
+      },
+      "speaker": "Honor Guard"
     },
     {
       "mapId": 8,
@@ -19769,8 +19771,10 @@
       "inRoom": false,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "The King is looking for the LIGHT WARRIORS. You do not happen to be them do you?",
+        "dialogue_2": "Yes Sir!! I belong to the Honor Guard of Castle Coneria."
+      },
+      "speaker": "Honor Guard"
     },
     {
       "mapId": 8,
@@ -19781,8 +19785,10 @@
       "inRoom": false,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Please! Save the Princess!",
+        "dialogue_2": "Thank you for rescuing the Princess."
+      },
+      "speaker": "Castle Scholar"
     },
     {
       "mapId": 8,
@@ -19793,8 +19799,10 @@
       "inRoom": false,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Garland used to be a good knight until....",
+        "dialogue_2": "Legend says that the LUTE can break the evil gate."
+      },
+      "speaker": "Castle Lady"
     },
     {
       "mapId": 8,
@@ -19805,8 +19813,10 @@
       "inRoom": false,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "In sadness, the Queen locked herself inside.",
+        "dialogue_2": "Thank you for rescuing the Princess."
+      },
+      "speaker": "Castle Guard"
     },
     {
       "mapId": 8,
@@ -19817,8 +19827,10 @@
       "inRoom": true,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "The Princess was looking for you!",
+        "dialogue_2": "So, you are the LIGHT WARRIORS?"
+      },
+      "speaker": "Castle Guard"
     },
     {
       "mapId": 8,
@@ -19829,8 +19841,10 @@
       "inRoom": true,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "I am Jane, Queen of Coneria. Please save my daughter, Princess Sara.",
+        "dialogue_2": "Thank you for saving Princess Sara."
+      },
+      "speaker": "Queen Jane"
     },
     {
       "mapId": 8,
@@ -19841,8 +19855,10 @@
       "inRoom": true,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Oh.... My sister....",
+        "dialogue_2": "My sister is back safe! Thank you."
+      },
+      "speaker": "Sara's Sister"
     },
     {
       "mapId": 8,
@@ -19853,8 +19869,10 @@
       "inRoom": false,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "400 years ago the Treasury was locked by the mystic KEY. Our ancestors gave the KEY to the Prince of ElfLand for safekeeping.",
+        "dialogue_2": "Use that KEY. Inside what you find will be quite helpful."
+      },
+      "speaker": "Treasury Sage"
     },
     {
       "mapId": 8,
@@ -19865,8 +19883,10 @@
       "inRoom": false,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "This treasure room is locked with the mystical KEY.",
+        "dialogue_2": "400 years ago the Treasury was locked by the mystic KEY. Our ancestors gave the KEY to the Prince of ElfLand for safekeeping."
+      },
+      "speaker": "Treasury Guard"
     }
   ],
   "tileDefinitions": {

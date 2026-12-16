@@ -1250,16 +1250,17 @@ func _cmd_talk() -> void:
 
 	# 1. King of Coneria (objectId 1 in ConeriaCastle2F)
 	if oid == 1:
-		if gs and gs.princess_rescued:
-			_show_dialog("King of Coneria", [
-				"Thank you for saving the Princess! Without a doubt, you are the LIGHT WARRIORS.",
-				"Please accept my gratitude. I shall order my men to build the bridge to the north continent!"
-			], func():
+		if gs and gs.bridge_built:
+			var d3 := str(dlgs.get("dialogue_3", "The Princess always worries about you."))
+			_show_dialog("King of Coneria", [d3])
+		elif gs and gs.princess_rescued:
+			var d2 := str(dlgs.get("dialogue_2", "Thank you for saving the Princess. To aid your quest I ordered a bridge built to the continent. Go now, and make the ORBS shine again!!"))
+			_show_dialog("King of Coneria", [d2], func():
 				if gs:
 					gs.bridge_built = true
 			)
 		else:
-			var d1 := str(dlgs.get("dialogue_1", "LIGHT WARRIORS.. Just as in Lukahn's prophecy, you have come! Please rescue Princess Sara from Garland at the Temple of Fiends!"))
+			var d1 := str(dlgs.get("dialogue_1", "LIGHT WARRIORS.... Just as in Lukahn's prophecy. Garland has kidnapped the Princess. Please help her!!"))
 			_show_dialog("King of Coneria", [d1], func():
 				if gs:
 					gs.king_intro_done = true
@@ -1268,19 +1269,22 @@ func _cmd_talk() -> void:
 
 	# 2. Princess Sara in Castle (objectId 18)
 	if oid == 18:
-		_show_dialog("Princess Sara", [
-			"This LUTE has been passed down from Queen to Princess for 2000 years. Please accept it as a token of my appreciation!"
-		], func():
-			if gs:
-				gs.lute_obtained = true
-				if not _has_item("Lute"):
-					gs.inventory.append({"name": "Lute", "type": "key", "desc": "Passed down from Queen to Princess."})
-		)
+		if gs and gs.lute_obtained:
+			var s2 := str(dlgs.get("dialogue_2", "Now, get ready for your trip, and make the ORBS shine again."))
+			_show_dialog("Princess Sara", [s2])
+		else:
+			var s1 := str(dlgs.get("dialogue_1", "This LUTE has been passed down from Queen to Princess for 2000 years. Garland stole it when he kidnapped me. Please accept it as my gift, it just might come in handy."))
+			_show_dialog("Princess Sara", [s1], func():
+				if gs:
+					gs.lute_obtained = true
+					if not _has_item("Lute"):
+						gs.inventory.append({"name": "Lute", "type": "key", "desc": "Passed down from Queen to Princess."})
+			)
 		return
 
 	# 3. Garland Boss in Temple of Fiends (objectId 2)
 	if oid == 2:
-		var g_text := str(dlgs.get("dialogue_1", "No one touches my Princess!! LIGHT WARRIORS?? You impertinent fools. Come on, I, Garland, will knock you all down!!"))
+		var g_text := str(dlgs.get("dialogue_1", "No one touches my Princess!! LIGHT WARRIORS?? You impertinent fools. I, Garland, will knock you all down!!"))
 		_show_dialog("Garland", [g_text], func():
 			_start_battle("GARLAND", {}, func():
 				if _npc_sprites.has(key):
@@ -1289,7 +1293,7 @@ func _cmd_talk() -> void:
 						spr_node.visible = false
 					_npc_sprites.erase(key)
 				_show_dialog("Princess Sara", [
-					"So, you are the LIGHT WARRIORS! Thank you. Now let us return to Coneria Castle!"
+					"So, you are the LIGHT WARRIORS! Thank you."
 				], func():
 					if gs:
 						gs.garland_defeated = true
@@ -1299,13 +1303,15 @@ func _cmd_talk() -> void:
 		)
 		return
 
-	# Default NPC dialogue from NES ROM
-	var first_text := "Welcome to Coneria!"
-	for k in ["dialogue_1", "dialogue_2", "dialogue_3"]:
+	# Default NPC dialogue from NES text dump (switches to dialogue_2 after Princess Sara is rescued)
+	var speaker_name := str(npc.get("speaker", "Villager"))
+	var chosen_text := "This is Coneria, the dream city."
+	var prefer_keys := ["dialogue_2", "dialogue_1", "dialogue_3"] if (gs and gs.princess_rescued) else ["dialogue_1", "dialogue_2", "dialogue_3"]
+	for k in prefer_keys:
 		if dlgs.has(k) and str(dlgs[k]).strip_edges() != "":
-			first_text = str(dlgs[k])
+			chosen_text = str(dlgs[k])
 			break
-	_show_dialog("Villager", [first_text], func():
+	_show_dialog(speaker_name, [chosen_text], func():
 		if gs and name == "Coneria":
 			gs.talked_coneria_guard = true
 	)

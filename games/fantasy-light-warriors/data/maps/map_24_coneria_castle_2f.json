@@ -220,8 +220,11 @@
       "inRoom": true,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "LIGHT WARRIORS! Just as in Lukahn's prophecy, you have arrived. Garland has kidnapped Princess Sara\u2014please rescue her from the Temple of Fiends!"
-      }
+        "dialogue_1": "LIGHT WARRIORS.... Just as in Lukahn's prophecy. Garland has kidnapped the Princess. Please help her!!",
+        "dialogue_2": "Thank you for saving the Princess. To aid your quest I ordered a bridge built to the continent. Go now, and make the ORBS shine again!!",
+        "dialogue_3": "The Princess always worries about you."
+      },
+      "speaker": "King of Coneria"
     },
     {
       "mapId": 24,
@@ -232,8 +235,10 @@
       "inRoom": true,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Please accept this LUTE, treasured by our royal family for two thousand years!"
-      }
+        "dialogue_1": "This LUTE has been passed down from Queen to Princess for 2000 years. Garland stole it when he kidnapped me. Please accept it as my gift, it just might come in handy.",
+        "dialogue_2": "Now, get ready for your trip, and make the ORBS shine again."
+      },
+      "speaker": "Princess Sara"
     },
     {
       "mapId": 24,
@@ -244,8 +249,10 @@
       "inRoom": false,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Reports say that Garland holds the Princess in a Temple to the northwest.",
+        "dialogue_2": "Thank you for rescuing the Princess."
+      },
+      "speaker": "Royal Guard"
     },
     {
       "mapId": 24,
@@ -256,8 +263,10 @@
       "inRoom": false,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "The King is looking for the LIGHT WARRIORS. You do not happen to be them do you?",
+        "dialogue_2": "Thank you for rescuing the Princess."
+      },
+      "speaker": "Royal Guard"
     }
   ],
   "tileDefinitions": {

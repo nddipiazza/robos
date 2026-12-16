@@ -5771,8 +5771,9 @@
       "inRoom": true,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "No one touches the Princess! You Light Warriors are fools\u2014I, Garland, will knock you all down!"
-      }
+        "dialogue_1": "No one touches my Princess!! LIGHT WARRIORS?? You impertinent fools. I, Garland, will knock you all down!!"
+      },
+      "speaker": "Garland"
     },
     {
       "mapId": 12,
@@ -5783,8 +5784,9 @@
       "inRoom": true,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "So you are the Light Warriors! Thank you\u2014let us return to Coneria Castle!"
-      }
+        "dialogue_1": "So, you are the LIGHT WARRIORS! Thank you."
+      },
+      "speaker": "Princess Sara"
     },
     {
       "mapId": 12,
@@ -5795,8 +5797,9 @@
       "inRoom": true,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Kee....Kee...."
+      },
+      "speaker": "Bat"
     },
     {
       "mapId": 12,
@@ -5807,8 +5810,9 @@
       "inRoom": true,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Kee....Kee...."
+      },
+      "speaker": "Bat"
     },
     {
       "mapId": 12,
@@ -5819,8 +5823,9 @@
       "inRoom": true,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Kee....Kee...."
+      },
+      "speaker": "Bat"
     },
     {
       "mapId": 12,
@@ -5831,8 +5836,9 @@
       "inRoom": true,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Kee....Kee...."
+      },
+      "speaker": "Bat"
     },
     {
       "mapId": 12,
@@ -5843,8 +5849,9 @@
       "inRoom": true,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Kee....Kee...."
+      },
+      "speaker": "Bat"
     },
     {
       "mapId": 12,
@@ -5855,8 +5862,9 @@
       "inRoom": true,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "The black ORB glitters ominously.... But nothing happens."
+      },
+      "speaker": "Black Orb"
     }
   ],
   "tileDefinitions": {

@@ -20951,8 +20951,10 @@
       "inRoom": false,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "The King is sure that someday the LIGHT WARRIORS will come to save the Princess, just as in Lukahn's prophecy.",
+        "dialogue_2": "WARRIORS. Revive the Power of the ORBS!"
+      },
+      "speaker": "Townsman"
     },
     {
       "mapId": 0,
@@ -20963,8 +20965,10 @@
       "inRoom": false,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Go to the King.",
+        "dialogue_2": "WARRIORS. Revive the Power of the ORBS!"
+      },
+      "speaker": "Townswoman"
     },
     {
       "mapId": 0,
@@ -20975,8 +20979,10 @@
       "inRoom": false,
       "standStill": true,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Lukahn left this town, to join his colleagues at Crescent Lake.",
+        "dialogue_2": "As legend foretold, once the ORBS shine again, take them to the Temple north of here, and stand in the center."
+      },
+      "speaker": "Old Sage"
     },
     {
       "mapId": 0,
@@ -20987,8 +20993,9 @@
       "inRoom": false,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "I am Arylon, the Dancer!"
+      },
+      "speaker": "Arylon"
     },
     {
       "mapId": 0,
@@ -20999,8 +21006,9 @@
       "inRoom": false,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "This is Coneria, the dream city."
+      },
+      "speaker": "Townsman"
     },
     {
       "mapId": 0,
@@ -21011,8 +21019,10 @@
       "inRoom": false,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Please! Save the Princess!",
+        "dialogue_2": "North of Coneria lives a witch named Matoya."
+      },
+      "speaker": "Townswoman"
     },
     {
       "mapId": 0,
@@ -21023,8 +21033,10 @@
       "inRoom": false,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "Please! Save the Princess!",
+        "dialogue_2": "Matoya has poor eyesight. She needs the CRYSTAL to see."
+      },
+      "speaker": "Townsman"
     },
     {
       "mapId": 0,
@@ -21035,8 +21047,9 @@
       "inRoom": false,
       "standStill": false,
       "dialogues": {
-        "dialogue_1": "Welcome to Coneria, the dream city of the Light Warriors!"
-      }
+        "dialogue_1": "My home is Pravoka, a beautiful port city far east of here."
+      },
+      "speaker": "Traveler"
     }
   ],
   "tileDefinitions": {
