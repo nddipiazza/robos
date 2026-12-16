@@ -13,7 +13,10 @@ og_image_height: 941
 <div class="blog-body">
   <h2 id="isolating-the-fight">A smaller fight made the problem obvious</h2>
   <p>I took the problem out of the temple defense and set up five short fights with fixed rosters, positions and orders. The simplest had riflemen in front and idle Sunblades a few steps behind. Enemy riflemen opened fire, and the Sunblades stayed put for the entire baseline fight. I recorded that version, then ran the same setups after each fix.</p>
-  <p>A <strong>call for help</strong> is the signal a unit sends when it takes enemy fire. Nearby idle allies can answer if they can see and attack the enemy. A <strong>chase leash</strong> limits how far a responding fighter can pursue from its original guard post. If it runs out of reachable enemies within that boundary, it heads back.</p>
+  <div class="blog-definitions">
+    <p class="blog-definition">A <strong>call for help</strong> is the signal a unit sends when it takes enemy fire. Nearby idle allies can answer if they can see and attack the enemy.</p>
+    <p class="blog-definition">A <strong>chase leash</strong> limits how far a responding fighter can pursue from its original guard post. If it runs out of reachable enemies within that boundary, it heads back.</p>
+  </div>
 
   <h2 id="call-for-help">First, share aggro with a call for help</h2>
   <p>StarCraft II’s game data has a radius for a call for help and a separate limit for how far a unit chases. That was the distinction I wanted. Starfall’s rifle range is about two and a half times its SC2 counterpart, so I used ten Starfall units for the help radius and kept the two-second interval between calls from the same unit. <a href="https://github.com/SC2Mapster/SC2GameData/blob/master/mods/core.sc2mod/base.sc2data/GameData/GameData.xml#L7-L11">SC2 game data</a></p>
