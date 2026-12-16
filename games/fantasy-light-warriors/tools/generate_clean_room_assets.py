@@ -106,55 +106,31 @@ def _draw_char_16x16(
 
 
 def generate_class_and_npc_sprites() -> None:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from ff1_sprite_art import generate_walk_and_npc_sprites
+
     cls_dir = ASSETS_DIR / "sprites" / "classes"
-    npc_dir = ASSETS_DIR / "sprites" / "npcs"
     cls_dir.mkdir(parents=True, exist_ok=True)
-    npc_dir.mkdir(parents=True, exist_ok=True)
 
-    for slug, (tunic, skin, trim) in CLASS_PALETTES.items():
-        has_hat = "mage" in slug or "wizard" in slug
-        f_down = _draw_char_16x16(tunic, skin, trim, "down", has_hat)
-        f_up = _draw_char_16x16(tunic, skin, trim, "up", has_hat)
-        f_side = _draw_char_16x16(tunic, skin, trim, "side", has_hat)
+    # Crisp 4-frame (64x16) overworld/town/dungeon walk sheets + 30 distinct NPC sheets
+    generate_walk_and_npc_sprites(ASSETS_DIR)
 
-        walk = Image.new("RGBA", (48, 16), (0, 0, 0, 0))
-        walk.paste(f_down, (0, 0))
-        walk.paste(f_up, (16, 0))
-        walk.paste(f_side, (32, 0))
-        walk.save(cls_dir / f"{slug}_walk.png")
-
+    for slug in CLASS_PALETTES:
         # Prefer AI-generated clean-room sprite in assets/generated/class-sprite/ if present
-        ai_spr = ASSETS_DIR / "generated" / "class-sprite" / f"class-sprite-{slug.replace("_", "-")}.png"
+        ai_spr = ASSETS_DIR / "generated" / "class-sprite" / f"class-sprite-{slug.replace('_', '-')}.png"
         if ai_spr.exists():
             ai_im = Image.open(ai_spr).convert("RGBA").resize((32, 48), Image.Resampling.NEAREST)
             ai_im.save(cls_dir / f"{slug}_battle.png")
         else:
+            walk_im = Image.open(cls_dir / f"{slug}_walk.png").convert("RGBA")
+            f_side = walk_im.crop((32, 0, 48, 16))
             battle = Image.new("RGBA", (32, 48), (0, 0, 0, 0))
             scaled = f_side.resize((32, 32), Image.Resampling.NEAREST)
             battle.paste(scaled, (0, 10))
             bd = ImageDraw.Draw(battle)
             bd.rectangle([2, 4, 5, 24], fill=(224, 232, 246, 255), outline=(20, 20, 28, 255))
             battle.save(cls_dir / f"{slug}_battle.png")
-
-    # 28 NPC sprites (gfx_00..gfx_27)
-    npc_palettes = [
-        ((196, 68, 56), (244, 196, 148), (236, 204, 68)),
-        ((64, 142, 216), (244, 196, 148), (196, 208, 224)),
-        ((72, 176, 92), (244, 196, 148), (218, 184, 72)),
-        ((164, 82, 196), (244, 196, 148), (244, 218, 92)),
-        ((224, 168, 48), (244, 196, 148), (248, 244, 220)),
-        ((108, 118, 142), (244, 196, 148), (220, 64, 64)),
-    ]
-    for i in range(30):
-        tunic, skin, trim = npc_palettes[i % len(npc_palettes)]
-        spr = _draw_char_16x16(tunic, skin, trim, "down", hat=(i % 4 == 3))
-        spr.save(npc_dir / f"gfx_{i:02d}.png")
-
-    obj_map = {str(k): (k % 28) for k in range(216)}
-    obj_map["2"] = 18   # Garland
-    obj_map["3"] = 0    # Princess Sara
-    obj_map["18"] = 4   # King of Coneria
-    (npc_dir / "obj_to_gfx.json").write_text(json.dumps(obj_map, indent=2), encoding="utf-8")
 
 
 def _draw_enemy_sprite(slug: str) -> Image.Image:
@@ -217,6 +193,10 @@ def generate_enemy_and_shop_sprites() -> None:
         _draw_enemy_sprite(slug).save(en_dir / f"{slug}.png")
 
     # Shop counters (168x152)
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from ff1_sprite_art import render_merchant_sprite_16x16
+
     for fname, rack_col in (("weapon_counter.png", (196, 68, 56, 255)), ("item_counter.png", (64, 156, 112, 255))):
         im = Image.new("RGBA", (168, 152), (12, 16, 36, 255))
         d = ImageDraw.Draw(im)
@@ -225,7 +205,7 @@ def generate_enemy_and_shop_sprites() -> None:
         for sx in (18, 66, 114):
             d.rectangle([sx, 16, sx + 34, 52], fill=rack_col, outline=(228, 196, 84, 255))
         # Merchant sprite behind counter
-        clerk = _draw_char_16x16((72, 156, 92), (244, 196, 148), (236, 204, 68), "down").resize((48, 48), Image.Resampling.NEAREST)
+        clerk = render_merchant_sprite_16x16().resize((48, 48), Image.Resampling.NEAREST)
         im.paste(clerk, (60, 44), clerk)
         # Wooden counter bar
         d.rectangle([12, 92, 155, 128], fill=(156, 96, 42, 255), outline=(244, 208, 124, 255), width=2)
@@ -319,6 +299,11 @@ def main() -> None:
     if "--maps-only" in sys.argv[1:]:
         print("Rendering the 5 Act I maps from data/maps/*.json...")
         generate_maps()
+        return
+    if "--sprites-only" in sys.argv[1:]:
+        print("Generating 12 Light Warrior walk sheets, 30 NPC sheets, and shop counters...")
+        generate_class_and_npc_sprites()
+        generate_enemy_and_shop_sprites()
         return
     print("[1/4] Generating 5 clean-room 64x64 pixel-art maps from data/maps/*.json...")
     generate_maps()

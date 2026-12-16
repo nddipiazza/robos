@@ -37,6 +37,8 @@ var _move_enabled: bool = true
 const WALK_TILES_PER_SEC := 6.5
 var _view_tile: Vector2 = Vector2.ZERO
 var _walk_phase: float = 0.0
+var _npc_anim_time: float = 0.0
+const ANIMATED_NPC_GFX := [17, 19, 21, 27, 28] # Broom, Bat, Fairy, Black Orb, Dragon
 
 # UI & Dialog
 var _ui_layer: CanvasLayer
@@ -235,8 +237,8 @@ func _build_world() -> void:
 				continue
 			var nx := int(npc.get("x", 0))
 			var ny := int(npc.get("y", 0))
-			var gfx_id := int(obj_to_gfx.get(str(oid), oid % 28))
-			var spr_path := "res://assets/sprites/npcs/gfx_%02d.png" % (gfx_id % 28)
+			var gfx_id := int(obj_to_gfx.get(str(oid), oid % 30)) % 30
+			var spr_path := "res://assets/sprites/npcs/gfx_%02d.png" % gfx_id
 			var nspr := Sprite2D.new()
 			nspr.centered = false
 			nspr.scale = Vector2(2.0, 2.0)
@@ -247,7 +249,7 @@ func _build_world() -> void:
 				nspr.region_rect = Rect2(0, 0, 16, 16)
 			nspr.position = Vector2(nx * TILE_SIZE, ny * TILE_SIZE)
 			_world_root.add_child(nspr)
-			_npc_sprites["%d,%d" % [nx, ny]] = {"sprite": nspr, "data": npc}
+			_npc_sprites["%d,%d" % [nx, ny]] = {"sprite": nspr, "data": npc, "gfx_id": gfx_id}
 
 	# Opened chest overlay markers so opened chests show a subtle gold check
 	for ch in _chests:
@@ -278,19 +280,19 @@ func _refresh_hero_sprite_texture() -> void:
 	if htex != null:
 		_hero_sprite.texture = htex
 		_hero_sprite.region_enabled = true
+		var stride := _is_walking() and int(_walk_phase * 2.0) % 2 == 1
 		var frame_idx := 0
 		if _hero_facing == Vector2i(0, -1):
 			frame_idx = 1
 		elif _hero_facing.x != 0:
-			frame_idx = 2
+			frame_idx = 3 if (stride and htex.get_width() >= 64) else 2
 		_hero_sprite.region_rect = Rect2(frame_idx * 16, 0, 16, 16)
-		var stride := _is_walking() and int(_walk_phase * 2.0) % 2 == 1
 		if _hero_facing.x == 0:
 			_hero_sprite.flip_h = stride
 			_hero_sprite.offset = Vector2.ZERO
 		else:
 			_hero_sprite.flip_h = (_hero_facing == Vector2i(1, 0))
-			_hero_sprite.offset = Vector2(0, -1 if stride else 0)
+			_hero_sprite.offset = Vector2.ZERO if htex.get_width() >= 64 else Vector2(0, -1 if stride else 0)
 
 func _build_ui() -> void:
 	_ui_layer = CanvasLayer.new()
@@ -541,6 +543,14 @@ func _held_direction() -> Vector2i:
 func _process(delta: float) -> void:
 	if _hero_sprite == null:
 		return
+	_npc_anim_time += delta
+	var anim_frame := int(_npc_anim_time * 3.5) % 2
+	for entry in _npc_sprites.values():
+		var gid := int(entry.get("gfx_id", -1))
+		if gid in ANIMATED_NPC_GFX:
+			var nspr = entry.get("sprite")
+			if nspr is Sprite2D and nspr.texture != null and nspr.texture.get_width() >= 32:
+				nspr.region_rect = Rect2(anim_frame * 16, 0, 16, 16)
 	var target := Vector2(_hero_tile)
 	if _view_tile != target:
 		var lag := maxf(1.0, _view_tile.distance_to(target))
@@ -1219,6 +1229,21 @@ func _cmd_talk() -> void:
 		return
 
 	var npc: Dictionary = entry.get("data", {})
+	var nspr = entry.get("sprite")
+	var gid := int(entry.get("gfx_id", -1))
+	if nspr is Sprite2D and nspr.texture != null and nspr.texture.get_width() >= 48 and not (gid in ANIMATED_NPC_GFX):
+		var nx := int(npc.get("x", 0))
+		var ny := int(npc.get("y", 0))
+		var diff := _hero_tile - Vector2i(nx, ny)
+		if abs(diff.x) > abs(diff.y):
+			nspr.region_rect = Rect2(32, 0, 16, 16)
+			nspr.flip_h = (diff.x > 0)
+		elif diff.y < 0:
+			nspr.region_rect = Rect2(16, 0, 16, 16)
+			nspr.flip_h = false
+		else:
+			nspr.region_rect = Rect2(0, 0, 16, 16)
+			nspr.flip_h = false
 	var oid := int(npc.get("objectId", 0))
 	var dlgs: Dictionary = npc.get("dialogues", {})
 	var gs := get_node_or_null("/root/GameState")
