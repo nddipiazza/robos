@@ -468,7 +468,7 @@ ipcMain.handle('model-router-info', async () => {
   const litellm = require('../robos-agent-client/litellm');
   const loaded = (() => { try { return router.loadPolicy({}); } catch { return {}; } })();
   const st = litellm.status(loaded.litellm || {});
-  info.litellm = { installed: st.installed, bin: st.bin ? tilde(st.bin) : '', ready: st.ready, reason: st.reason, models: st.models, port: st.port };
+  info.litellm = { installed: st.installed, bin: st.bin ? tilde(st.bin) : '', ready: st.ready, reason: st.reason, models: st.models, port: st.port, classifier: loaded.litellm?.complexityRouter?.classifier_type || loaded.litellm?.classifier || 'heuristic' };
   info.report = router.report();
   info.calls = litellm.callReport();
   return info;

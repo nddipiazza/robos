@@ -73,6 +73,28 @@ function deployment(entry){
  return params;
 }
 
+// LiteLLM complexity-router classifiers RobOS can switch with litellm.classifier, and the
+// extra settings each one needs. The LLM-based ones use the small model as the judge unless
+// litellm.classifierModel names another model (robos-small, robos-large or a model_list name).
+const CLASSIFIERS={
+ heuristic:{llm:false},
+ heuristic_v2:{llm:false},
+ llm:{llm:true},
+ heuristic_first:{llm:true,defaults:{heuristic_first_max_tier:'MEDIUM'}},
+ hybrid:{llm:true,defaults:{hybrid_boundary_margin:0.03}},
+ capability:{llm:true,defaults:{capability_classifier_config:{efficient_tier:'SIMPLE',capable_tier:'REASONING',base_threshold:0.5,threshold_step:0.1}}},
+};
+
+/** complexity_router_config for litellm.classifier, before litellm.complexityRouter overrides. */
+function classifierConfig(settings={}){
+ const name=settings.classifier||'heuristic';
+ const spec=CLASSIFIERS[name];
+ if(!spec)throw Error(`Unknown LiteLLM classifier "${name}". Use one of: ${Object.keys(CLASSIFIERS).join(', ')}, or set litellm.complexityRouter.classifier_type directly.`);
+ const out={classifier_type:name,...(spec.defaults||{})};
+ if(spec.llm){const m=settings.classifierModel||'small';out.classifier_llm_config={model:ALIASES[m]||m};}
+ return out;
+}
+
 /** The LiteLLM proxy config, as an object. It is written as JSON, which YAML loaders accept. */
 function buildConfig(settings={},{models=settings.models,masterKey}={}){
  const tiers={...DEFAULT_TIERS,...(settings.tiers||{})};
@@ -81,7 +103,7 @@ function buildConfig(settings={},{models=settings.models,masterKey}={}){
   model_list:[
    {model_name:ALIASES.small,litellm_params:deployment(models.small)},
    {model_name:ALIASES.large,litellm_params:deployment(models.large)},
-   {model_name:ALIASES.auto,litellm_params:{model:'auto_router/complexity_router',complexity_router_config:{tiers:routerTiers,...(settings.complexityRouter||{})},complexity_router_default_model:ALIASES.small}},
+   {model_name:ALIASES.auto,litellm_params:{model:'auto_router/complexity_router',complexity_router_config:{...classifierConfig(settings),tiers:routerTiers,...(settings.complexityRouter||{})},complexity_router_default_model:ALIASES.small}},
   ],
   litellm_settings:{callbacks:'robos_ledger.handler',drop_params:true},
   general_settings:{master_key:masterKey},
@@ -215,4 +237,4 @@ function install({onLine=()=>{},spawnFn=spawn,python='python3'}={}){
  })();
 }
 
-module.exports={ALIASES,DEFAULT_PORT,DEFAULT_TIERS,findBinary,defaultModels,status,buildConfig,ensureProxy,stop,claudeEnv,complete,readCalls,summarize,callReport,install,callsFile,stateDir,venvDir};
+module.exports={ALIASES,DEFAULT_PORT,DEFAULT_TIERS,CLASSIFIERS,classifierConfig,findBinary,defaultModels,status,buildConfig,ensureProxy,stop,claudeEnv,complete,readCalls,summarize,callReport,install,callsFile,stateDir,venvDir};

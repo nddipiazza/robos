@@ -2449,6 +2449,7 @@ async function renderModelRouterDetail(provider) {
           <span class="info-label">In use</span><span class="info-value">${p.engineInfo?.engine === 'litellm' ? '<b>LiteLLM</b> complexity router (open source, MIT): routes every model call inside a Claude Code run' : '<b>Rules</b> built into RobOS: picks one agent and model per task'}</span>
           <span class="info-label">Why</span><span class="info-value">${esc(p.engineInfo?.reason || info.error || '')}</span>
           <span class="info-label">LiteLLM</span><span class="info-value mono">${info.litellm.installed ? esc(info.litellm.bin) : 'not installed'}</span>
+          ${p.engineInfo?.engine === 'litellm' ? `<span class="info-label">Classifier</span><span class="info-value mono" id="router-classifier">${esc(info.litellm.classifier)}</span>` : ''}
           ${info.litellm.models ? `<span class="info-label">LiteLLM models</span><span class="info-value mono">small ${esc(String(info.litellm.models.small?.model || info.litellm.models.small))}, large ${esc(String(info.litellm.models.large?.model || info.litellm.models.large))}</span>` : ''}
         </div>
         ${info.litellm.installed ? '' : '<div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="btn btn-sm" id="btn-router-install-litellm">Install LiteLLM</button><span class="detail-sub" id="router-install-status">Installs litellm[proxy] with pip into ~/.local/share/robos/litellm.</span></div>'}

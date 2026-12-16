@@ -70,6 +70,20 @@ test('the proxy config routes robos-auto through the complexity router and logs 
   assert.strictEqual(config.general_settings.master_key, 'sk-robos-x');
 });
 
+test('litellm.classifier switches the complexity router classifier and fills in what it needs', () => {
+  assert.deepStrictEqual(litellm.classifierConfig({}), { classifier_type: 'heuristic' });
+  assert.deepStrictEqual(litellm.classifierConfig({ classifier: 'heuristic_first' }), {
+    classifier_type: 'heuristic_first', heuristic_first_max_tier: 'MEDIUM', classifier_llm_config: { model: 'robos-small' },
+  });
+  assert.deepStrictEqual(litellm.classifierConfig({ classifier: 'llm', classifierModel: 'large' }).classifier_llm_config, { model: 'robos-large' });
+  assert.throws(() => litellm.classifierConfig({ classifier: 'magic' }), /Unknown LiteLLM classifier "magic"/);
+  const config = litellm.buildConfig({ classifier: 'hybrid', complexityRouter: { hybrid_boundary_margin: 0.08 } }, { models: ready().models, masterKey: 'k' });
+  const cr = config.model_list.find(m => m.model_name === 'robos-auto').litellm_params.complexity_router_config;
+  assert.strictEqual(cr.classifier_type, 'hybrid');
+  assert.strictEqual(cr.hybrid_boundary_margin, 0.08, 'complexityRouter overrides the classifier defaults');
+  assert.strictEqual(cr.tiers.SIMPLE, 'robos-small');
+});
+
 test('Claude Code runs against the proxy with the router aliases and a task header', () => {
   const env = litellm.claudeEnv({ ANTHROPIC_API_KEY: 'user-key', PATH: '/bin' }, { baseUrl: 'http://127.0.0.1:4141', masterKey: 'sk-robos-x' }, 't1:1');
   assert.strictEqual(env.ANTHROPIC_BASE_URL, 'http://127.0.0.1:4141');

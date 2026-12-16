@@ -114,6 +114,7 @@ describe('agents-manager Model router', () => {
       const engine = await evalJS(app2.port, `document.getElementById('router-engine').textContent`);
       assert.match(engine, /LiteLLM complexity router/);
       assert.match(engine, /claude-haiku-5-5/);
+      assert.match(engine, /Classifier\s*heuristic/);
       const calls = await evalJS(app2.port, `document.getElementById('router-calls').textContent`);
       assert.match(calls, /anthropic\/claude-haiku-5-5\s*34\s*79%/);
       assert.match(engine, /~\/\.local\/share\/robos\/litellm\/bin\/litellm/);

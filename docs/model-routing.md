@@ -205,6 +205,7 @@ The defaults need no file. To change them, click **Create policy file** in RobOS
       "large": "anthropic/claude-sonnet-5-5"
     },
     "tiers": { "SIMPLE": "small", "MEDIUM": "small", "COMPLEX": "large", "REASONING": "large" },
+    "classifier": "heuristic",
     "port": 4141
   },
   "routes": { "one-shot": "small", "plan": "large", "implement": "small" },
@@ -217,12 +218,55 @@ The defaults need no file. To change them, click **Create policy file** in RobOS
 - **engine:** `auto` uses LiteLLM when it is installed and has keys, and the rules engine otherwise. `litellm` refuses to run without it; `rules` never uses it.
 - **litellm.models:** any [LiteLLM model name](https://docs.litellm.ai/docs/providers){: target="_blank" rel="noopener" }, so the small model can come from another vendor or run locally, for example `"small": "ollama/qwen3-coder"` with `"large": "anthropic/claude-sonnet-5-5"`. A model entry can also be an object of LiteLLM parameters, such as `{ "model": "openai/gpt-5-mini", "api_base": "..." }`. Keys for `anthropic/`, `openai/` and `gemini/` models come from `pass`; Ollama needs none. Claude Code works best when the large model is a Claude model, because it is built around Claude's tool use.
 - **litellm.tiers:** which of the two models each LiteLLM tier uses. Send MEDIUM to `large` if the small model struggles with your code.
-- **litellm.complexityRouter:** optional settings passed straight to LiteLLM's `complexity_router_config`, such as its tier boundaries or another classifier type. See the [LiteLLM complexity router docs](https://docs.litellm.ai/docs/auto_router/){: target="_blank" rel="noopener" }.
+- **litellm.classifier:** how LiteLLM decides the tier for each call. The default, `heuristic`, costs nothing. See [LiteLLM classifiers](#litellm-classifiers) for the others and how to switch.
+- **litellm.complexityRouter:** optional settings passed straight to LiteLLM's `complexity_router_config`, such as its tier boundaries or a classifier's own settings. They win over anything RobOS fills in. See the [LiteLLM complexity router docs](https://docs.litellm.ai/docs/auto_router/){: target="_blank" rel="noopener" }.
 - **routes:** `large` pins that kind of work to the large model; anything else lets LiteLLM decide. Plans start on the large model by default.
 - **verify:** a shell command run in the task's working directory after each implementation attempt. It runs with your permissions, like the agent itself.
 - **assignment:** the default for runs that do not set one; `random` makes every run a baseline run.
 
 A repository can override any of these with `.robos/model-router.json` in its root, for example to set its own `verify` command. Read a repository's file before you run the router in it, because its `verify` command runs on your machine.
+
+### LiteLLM classifiers
+
+The classifier is the part of LiteLLM's complexity router that looks at a request and names its tier: SIMPLE, MEDIUM, COMPLEX or REASONING. The tier then picks the model through `litellm.tiers`. LiteLLM ships several classifiers. They trade the same thing: a classifier that reads the request with a model judges better, but every routing decision then costs a model call.
+
+| `litellm.classifier` | How it decides | Model call to decide? | What RobOS fills in |
+|:---|:---|:---|:---|
+| `heuristic` (default) | Scores the request on seven weighted signals: length, code, reasoning words such as "step by step", technical terms, simple-question phrases, multi-step patterns and question count. The score maps to a tier. | No, under 1 ms | Nothing |
+| `heuristic_v2` | A calibrated model bundled with LiteLLM, trained on the UltraFeedback dataset, predicts how likely each tier is to succeed on similar requests and picks the cheapest tier that clears a threshold (0.75 by default). | No | Nothing. Set `heuristic_v2_success_threshold` in `complexityRouter` to change the threshold. |
+| `llm` | Asks a model to read the request and name the tier. | Every request | The small model as the judge |
+| `heuristic_first` | Scores locally first. Requests the scorer puts at or below a ceiling tier route at once; only harder-looking ones go to the model judge, which can still send them to the small model. | Only above the ceiling | Ceiling `MEDIUM`, so the judge is asked only when the scorer would pay for the large model. The small model is the judge. |
+| `hybrid` | Scores locally and trusts the score unless it lands close to a tier boundary. Only those close calls go to the model judge. | Only near a boundary | Margin `0.03`; the small model is the judge |
+| `capability` | NVIDIA NeMo Switchyard's capability forecast: a model estimates the chance that the efficient model completes the whole task, and a fixed threshold decides. Any unusable answer goes to the capable model. | Every request | Efficient tier SIMPLE, capable tier REASONING, threshold 0.5 rising by 0.1 for uncertain tasks; the small model is the judge |
+
+**Switch with one line.** Set `litellm.classifier` in `~/.config/robos/model-router.json` (or a repository's `.robos/model-router.json`):
+
+```json
+{ "litellm": { "classifier": "heuristic_first" } }
+```
+
+RobOS rewrites the LiteLLM config and restarts the proxy on the next routed request, because the config changed. The **Routing engine** section in RobOS Agents shows the classifier in use. To use the large model as the judge, add `"classifierModel": "large"`.
+
+**Tune or go further with `complexityRouter`.** Anything there goes into LiteLLM's `complexity_router_config` unchanged and wins over RobOS's defaults:
+
+```json
+{
+  "litellm": {
+    "classifier": "hybrid",
+    "complexityRouter": { "hybrid_boundary_margin": 0.08 }
+  }
+}
+```
+
+The same field reaches the classifiers RobOS does not set up for you. Set `classifier_type` and its settings there yourself:
+
+- `oss_classifier` sends the decision to an outside routing model (Jev, Laya, Bespoke Nimble or Databricks `ai_decide`) through `opensource_classifier_config`. Those are hosted services with their own keys.
+- `custom` runs your own Python classifier through `classifier_plugin`, a dotted path to a `ClassifierPlugin` instance. Put the module in `~/.config/robos/model-router/`, which is the proxy's working directory.
+- `llm_v2` forecasts success for both models in one judge call. LiteLLM marks it experimental and meant for evaluation, and it needs model profiles and calibration data.
+
+**Which one to pick.** Start with `heuristic`: it is free and predictable. If the [calls per model](#read-the-savings) table shows hard work landing on the small model, and tasks escalating after failing there, try `heuristic_v2`, which still costs nothing. Move to `heuristic_first` or `hybrid` when a judge model is worth paying for on the unclear cases only. `llm` and `capability` pay for a judge on every call, which in a coding agent means dozens of extra calls per task. Compare each change against the random baseline before you keep it.
+
+Each classifier on this list started and routed requests through a real LiteLLM 1.113.5 proxy in the RobOS tests. The LiteLLM [complexity router README](https://github.com/BerriAI/litellm/tree/main/litellm/router_strategy/complexity_router){: target="_blank" rel="noopener" } documents every setting.
 
 ### Read the savings
 
