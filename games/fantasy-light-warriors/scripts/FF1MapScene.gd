@@ -523,6 +523,11 @@ func _free_roam() -> bool:
 	return not (_battle_active or _shop_active or _field_mode != "" or _dialog_active or _status_open or _menu_open)
 
 func _held_direction() -> Vector2i:
+	var gp := get_node_or_null("/root/GamepadSupport")
+	if gp and gp.has_method("current_direction"):
+		var gp_dir: Vector2i = gp.current_direction()
+		if gp_dir != Vector2i.ZERO:
+			return gp_dir
 	if Input.is_action_pressed("move_up") or Input.is_action_pressed("ui_up"):
 		return Vector2i(0, -1)
 	if Input.is_action_pressed("move_down") or Input.is_action_pressed("ui_down"):
@@ -683,7 +688,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if move_dir == Vector2i.ZERO or event.is_echo():
 		return
 	# Held pads walk from _process; their synthetic repeats would double-step mid-glide.
-	if _is_walking() and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+	if _is_walking() and (event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventAction):
 		return
 	_step_direction(move_dir)
 

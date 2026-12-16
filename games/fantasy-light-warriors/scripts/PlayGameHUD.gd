@@ -31,7 +31,7 @@ func _should_show() -> bool:
 	if OS.get_environment("ROBOS_MILESTONE_HUD") == "1":
 		return true
 	var brain := get_node_or_null("/root/PlayGameBrain")
-	return brain != null and bool(brain.get("enabled"))
+	return brain != null and bool(brain.active)
 
 func _activate_hud() -> void:
 	if _hud_active:

@@ -7,10 +7,14 @@ extends Node
 ##   A / Cross      -> ui_accept      B / Circle -> ui_cancel
 ##   Start, Y / △   -> cmd_menu       D-pad      -> move_*
 ## This autoload adds what the input map alone cannot do well:
-##   * the left stick becomes a clean 4-way digital D-pad with hysteresis, so a
-##     tilted stick produces exactly one press instead of a flood of motion events;
-##   * optional hold-to-repeat for directions ([gamepad] repeat_directions=true),
-##     for scenes that step once per press;
+##   * strips raw left-stick InputEventJoypadMotion from built-in ui_* actions so
+##     diagonal stick tilts or analog drift never fight the digital 4-way direction;
+##   * converts the left stick into a clean 4-way digital direction with hysteresis;
+##   * tracks physical D-pad presses (most-recently-pressed wins when rolling
+##     diagonally) without ever injecting fake InputEventJoypadButton events that
+##     could latch Input.is_joy_button_pressed() stuck;
+##   * optional hold-to-repeat for directions ([gamepad] repeat_directions=true)
+##     using InputEventAction pulses so physical button state is never corrupted;
 ##   * a short on-screen notice when a controller is connected or disconnected.
 ## Shared by Quest: Warrior Dragon and Fantasy: Light Warriors (keep both copies identical).
 
@@ -25,15 +29,29 @@ const DPAD := {
 	Vector2i(-1, 0): JOY_BUTTON_DPAD_LEFT,
 	Vector2i(1, 0): JOY_BUTTON_DPAD_RIGHT,
 }
+const BUTTON_TO_DIR := {
+	JOY_BUTTON_DPAD_UP: Vector2i(0, -1),
+	JOY_BUTTON_DPAD_DOWN: Vector2i(0, 1),
+	JOY_BUTTON_DPAD_LEFT: Vector2i(-1, 0),
+	JOY_BUTTON_DPAD_RIGHT: Vector2i(1, 0),
+}
+const DIR_ACTIONS := {
+	Vector2i(0, -1): ["move_up", "ui_up"],
+	Vector2i(0, 1): ["move_down", "ui_down"],
+	Vector2i(-1, 0): ["move_left", "ui_left"],
+	Vector2i(1, 0): ["move_right", "ui_right"],
+}
 
 var repeat_directions := false
 
 var _axes := {}        # device -> Vector2 (left stick)
 var _stick_dir := {}   # device -> Vector2i
+var _dpad_stack := {}  # device -> Array[Vector2i] (physical D-pad buttons held, most recent last)
 var _connected := {}   # device -> true (Godot also re-reports pads present at startup)
 var _repeat_device := -1
 var _repeat_dir := Vector2i.ZERO
 var _repeat_left := 0.0
+var _action_repeat_dir := Vector2i.ZERO
 var _toast_layer: CanvasLayer
 var _toast_panel: PanelContainer
 var _toast_label: Label
@@ -43,13 +61,38 @@ var _toast_left := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	repeat_directions = bool(ProjectSettings.get_setting("gamepad/repeat_directions", false))
+	_strip_raw_stick_from_ui_actions()
 	_build_toast()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	for device in Input.get_connected_joypads():
 		_on_joy_connection_changed(device, true)
 
 
+func _strip_raw_stick_from_ui_actions() -> void:
+	for act in ["ui_up", "ui_down", "ui_left", "ui_right"]:
+		if not InputMap.has_action(act):
+			continue
+		for ev in InputMap.action_get_events(act).duplicate():
+			if ev is InputEventJoypadMotion:
+				InputMap.action_erase_event(act, ev)
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		var btn := event as InputEventJoypadButton
+		if BUTTON_TO_DIR.has(btn.button_index):
+			var dir: Vector2i = BUTTON_TO_DIR[btn.button_index]
+			var stack: Array = _dpad_stack.get(btn.device, [])
+			stack.erase(dir)
+			if btn.pressed:
+				stack.append(dir)
+			else:
+				if _action_repeat_dir == dir:
+					_emit_dir_actions(dir, false)
+					_action_repeat_dir = Vector2i.ZERO
+			_dpad_stack[btn.device] = stack
+		return
+
 	if not (event is InputEventJoypadMotion):
 		return
 	var motion := event as InputEventJoypadMotion
@@ -66,12 +109,18 @@ func _input(event: InputEvent) -> void:
 	if next != current:
 		_stick_dir[motion.device] = next
 		if current != Vector2i.ZERO:
-			_emit_dpad(motion.device, current, false)
+			_emit_dir_actions(current, false)
 		if next != Vector2i.ZERO:
-			_emit_dpad(motion.device, next, true)
+			_emit_dir_actions(next, true)
 	# Raw stick motion would otherwise hit the built-in ui_* actions on every tiny
-	# movement and scroll menus uncontrollably; scenes see the D-pad events instead.
+	# movement and scroll menus uncontrollably; scenes see the digital actions instead.
 	get_viewport().set_input_as_handled()
+
+
+## Returns the single active 4-way direction from any controller (physical D-pad
+## most-recent direction or hysteresis-filtered left stick), or Vector2i.ZERO.
+func current_direction() -> Vector2i:
+	return _held_direction()[1]
 
 
 ## 4-way direction for a stick vector, keeping the current direction until the
@@ -100,6 +149,9 @@ func _process(delta: float) -> void:
 	var device: int = held[0]
 	var dir: Vector2i = held[1]
 	if dir != _repeat_dir or device != _repeat_device:
+		if _action_repeat_dir != Vector2i.ZERO and _action_repeat_dir != dir:
+			_emit_dir_actions(_action_repeat_dir, false)
+			_action_repeat_dir = Vector2i.ZERO
 		_repeat_dir = dir
 		_repeat_device = device
 		_repeat_left = REPEAT_DELAY
@@ -109,11 +161,21 @@ func _process(delta: float) -> void:
 	_repeat_left -= delta
 	if _repeat_left <= 0.0:
 		_repeat_left += REPEAT_INTERVAL
-		_emit_dpad(device, dir, false)
-		_emit_dpad(device, dir, true)
+		# Emit a fresh action pulse without touching physical joypad button state.
+		_emit_dir_actions(dir, false)
+		_emit_dir_actions(dir, true)
+		_action_repeat_dir = dir
 
 
 func _held_direction() -> Array:
+	for device in _dpad_stack:
+		var stack: Array = _dpad_stack[device]
+		# Prune any direction no longer physically held if joypad is connected.
+		while not stack.is_empty():
+			var top: Vector2i = stack[stack.size() - 1]
+			if Input.is_joy_button_pressed(device, DPAD[top]):
+				return [device, top]
+			stack.pop_back()
 	for device in _stick_dir:
 		if _stick_dir[device] != Vector2i.ZERO:
 			return [device, _stick_dir[device]]
@@ -124,13 +186,18 @@ func _held_direction() -> Array:
 	return [-1, Vector2i.ZERO]
 
 
-func _emit_dpad(device: int, dir: Vector2i, pressed: bool) -> void:
-	var ev := InputEventJoypadButton.new()
-	ev.device = device
-	ev.button_index = DPAD[dir]
-	ev.pressed = pressed
-	ev.pressure = 1.0 if pressed else 0.0
-	Input.parse_input_event(ev)
+func _emit_dir_actions(dir: Vector2i, pressed: bool) -> void:
+	var actions: Array = DIR_ACTIONS.get(dir, [])
+	for act in actions:
+		var ev := InputEventAction.new()
+		ev.action = act
+		ev.pressed = pressed
+		ev.strength = 1.0 if pressed else 0.0
+		Input.parse_input_event(ev)
+		if pressed:
+			Input.action_press.call_deferred(act, 1.0)
+		else:
+			Input.action_release.call_deferred(act)
 
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
@@ -145,9 +212,13 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 		show_toast("Controller connected: %s" % pad_name)
 	else:
 		print("[Gamepad] disconnected #%d: %s" % [device, pad_name])
+		var prev_stick: Vector2i = _stick_dir.get(device, Vector2i.ZERO)
+		if prev_stick != Vector2i.ZERO:
+			_emit_dir_actions(prev_stick, false)
 		_connected.erase(device)
 		_axes.erase(device)
 		_stick_dir.erase(device)
+		_dpad_stack.erase(device)
 		show_toast("Controller disconnected")
 
 
