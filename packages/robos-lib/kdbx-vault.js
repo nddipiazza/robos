@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync, spawn } = require('child_process');
+const platform = require('./kdbx-platform');
 
 let hkCore = null;
 try {
@@ -75,10 +76,26 @@ const AUTO_LOCK_DEFAULTS = Object.freeze({
 // Using the vault refreshes "last used" at most this often, to keep writes to /dev/shm rare.
 const TOUCH_INTERVAL_MS = 15000;
 
+function sessionUserTag() {
+  if (typeof process.getuid === 'function') return process.getuid();
+  try { return os.userInfo().username.replace(/[^A-Za-z0-9._-]/g, '_') || 'default'; } catch { return 'default'; }
+}
+
+// macOS and Windows have no RAM-backed /dev/shm: the session file then lives in the per-user
+// temp folder, which survives a restart, so each session also records when the computer started
+// and is dropped once that changes.
+function sessionsSurviveRestart() {
+  return !fs.existsSync('/dev/shm');
+}
+
 function getVolatileSessionPath() {
-  const uid = typeof process.getuid === 'function' ? process.getuid() : 'default';
-  const shmDir = fs.existsSync('/dev/shm') ? '/dev/shm' : os.tmpdir();
-  return path.join(shmDir, `robos-kdbx-session-${uid}.json`);
+  const shmDir = sessionsSurviveRestart() ? os.tmpdir() : '/dev/shm';
+  return path.join(shmDir, `robos-kdbx-session-${sessionUserTag()}.json`);
+}
+
+function fromThisBoot(item) {
+  if (!item || !item.secret || !sessionsSurviveRestart()) return true;
+  return Math.abs(Number(item.bootedAt) - platform.bootTimeMs()) <= 120000;
 }
 
 function readVolatileSessions() {
@@ -86,7 +103,12 @@ function readVolatileSessions() {
   try {
     if (fs.existsSync(p)) {
       const all = JSON.parse(fs.readFileSync(p, 'utf8'));
-      if (all && typeof all === 'object' && !Array.isArray(all)) return all;
+      if (all && typeof all === 'object' && !Array.isArray(all)) {
+        for (const [key, item] of Object.entries(all)) {
+          if (!fromThisBoot(item)) delete all[key];
+        }
+        return all;
+      }
     }
   } catch {}
   return {};
@@ -117,6 +139,7 @@ function writeVolatileSession(dbPath, secret, unlockedVia = 'password') {
     unlockedVia,
     unlockedAt: now,
     lastUsedAt: now,
+    ...(sessionsSurviveRestart() ? { bootedAt: platform.bootTimeMs() } : {}),
   };
   writeVolatileSessions(all);
 }
@@ -297,13 +320,161 @@ function saveFido2Binding(dbPath, binding) {
  * Run keepassxc-cli with the database password piped on stdin.
  */
 function runKeepassCli(args, stdinText = '', timeoutMs = 15000) {
-  const out = execFileSync('keepassxc-cli', args, {
-    input: stdinText,
-    encoding: 'utf8',
-    timeout: timeoutMs,
-    stdio: ['pipe', 'pipe', 'pipe'],
+  try {
+    return execFileSync(platform.keepassxcCli(), args, {
+      input: stdinText,
+      encoding: 'utf8',
+      timeout: timeoutMs,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+  } catch (e) {
+    throw cliMissingError(e) || e;
+  }
+}
+
+/** An error saying how to install KeePassXC when keepassxc-cli isn't there, else null. */
+function cliMissingError(e) {
+  const hint = platform.describeCliError(e);
+  if (!hint) return null;
+  const err = new Error(hint);
+  err.code = 'KEEPASSXC_MISSING';
+  err.stderr = hint;
+  return err;
+}
+
+// On Windows, programs that aren't run as administrator can't reach a security key over raw
+// HID; they have to go through Windows' own WebAuthn service, which shows its own "touch your
+// key" and PIN prompts. This runs before the enroll and unlock scripts below and takes over when
+// raw HID finds no key on Windows. It asks for the same thing as the Linux and macOS path: the
+// key's raw hmac-secret for our salt (not the hashed WebAuthn PRF value), so a key enrolled on
+// one system unlocks on the others.
+const WINDOWS_WEBAUTHN_PY = String.raw`
+import sys as _sys
+
+def _robos_windows_webauthn(mode):
+    import os, json
+    from collections.abc import Mapping
+
+    def out(obj):
+        print(json.dumps(obj), flush=True)
+
+    try:
+        from fido2.client.windows import WindowsClient
+    except ImportError:
+        try:
+            from fido2.client import WindowsClient
+        except ImportError:
+            WindowsClient = None
+    if WindowsClient is None or not WindowsClient.is_available():
+        out({"ok": False, "error": "No security key was found, and Windows' WebAuthn service is not available. Run Pass Manager as administrator, or unlock with your password."})
+        return
+
+    rp_id = _sys.argv[1]
+    origin = "https://" + rp_id
+    try:
+        from fido2.client import DefaultClientDataCollector
+        client = WindowsClient(DefaultClientDataCollector(origin, verify=lambda r, o: True), allow_hmac_secret=True)
+    except ImportError:
+        client = WindowsClient(origin, verify=lambda r, o: True, allow_hmac_secret=True)
+
+    def as_bytes(v):
+        if v is None or isinstance(v, (bytes, bytearray)):
+            return bytes(v) if v is not None else None
+        from fido2.utils import websafe_decode
+        return websafe_decode(v)
+
+    def hmac_output(selection):
+        resp = selection.get_response(0)
+        ext = getattr(resp, "client_extension_results", None) or getattr(resp, "extension_results", None) or {}
+        hs = ext.get("hmacGetSecret") if isinstance(ext, Mapping) else None
+        if hs is None:
+            return None
+        val = getattr(hs, "output1", None)
+        if val is None and isinstance(hs, Mapping):
+            val = hs.get("output1")
+        return as_bytes(val)
+
+    def assertion(cred_id, salt):
+        return client.get_assertion({
+            "challenge": os.urandom(32),
+            "rpId": rp_id,
+            "timeout": 60000,
+            "allowCredentials": [{"type": "public-key", "id": cred_id}],
+            "userVerification": "preferred",
+            "extensions": {"hmacGetSecret": {"salt1": salt}},
+        })
+
+    try:
+        if mode == "enroll":
+            out({"event": "waiting-touch", "message": "Step 1/2: Windows will ask you to touch your security key (and enter its PIN if it has one) to add it..."})
+            reg = client.make_credential({
+                "rp": {"id": rp_id, "name": "RobOS KeePassXC Keystore"},
+                "user": {"id": os.urandom(16), "name": "robos-vault", "displayName": "RobOS Keystore"},
+                "challenge": os.urandom(32),
+                "timeout": 60000,
+                "pubKeyCredParams": [{"type": "public-key", "alg": -8}, {"type": "public-key", "alg": -7}],
+                "authenticatorSelection": {"authenticatorAttachment": "cross-platform", "residentKey": "discouraged", "userVerification": "discouraged"},
+                "extensions": {"hmacCreateSecret": True},
+            })
+            att = getattr(getattr(reg, "response", reg), "attestation_object")
+            cred_id = att.auth_data.credential_data.credential_id
+            salt = os.urandom(32)
+            out({"event": "waiting-touch", "message": "Step 2/2: Touch your security key again to seal the vault key..."})
+            secret = hmac_output(assertion(cred_id, salt))
+            if not secret:
+                out({"ok": False, "error": "This security key did not return an hmac-secret through Windows. It needs FIDO2 hmac-secret support."})
+                return
+            out({
+                "ok": True, "simulated": False, "rpId": rp_id,
+                "credentialIdHex": cred_id.hex(), "saltHex": salt.hex(),
+                "hmacSecretHex": secret[:32].hex(),
+                "deviceName": "FIDO2 security key (Windows)", "aaguid": "",
+            })
+        else:
+            import time
+            cred_id = bytes.fromhex(_sys.argv[2])
+            salt = bytes.fromhex(_sys.argv[3])
+            out({"event": "waiting-touch", "message": "Windows will ask you to touch your security key to unlock the keystore..."})
+            t0 = time.time()
+            secret = hmac_output(assertion(cred_id, salt))
+            if not secret:
+                out({"ok": False, "error": "The security key did not return its unlock secret through Windows."})
+                return
+            out({"ok": True, "simulated": False, "hmacSecretHex": secret[:32].hex(), "latencyMs": int((time.time() - t0) * 1000)})
+    except Exception as e:
+        out({"ok": False, "error": "The security key request was cancelled or failed: " + str(e)})
+
+if _sys.platform == "win32":
+    try:
+        from fido2.hid import CtapHidDevice as _RobosHid
+        _robos_has_hid = bool(list(_RobosHid.list_devices()))
+    except ImportError:
+        raise
+    except Exception:
+        _robos_has_hid = False
+    if not _robos_has_hid:
+        import os as _os
+        _robos_windows_webauthn(_os.environ.get("ROBOS_FIDO_MODE", "unlock"))
+        _sys.exit(0)
+`;
+
+/** Run a security-key Python script; its stdout carries JSON lines. */
+function spawnPython(script, args, mode) {
+  const py = platform.python();
+  const proc = spawn(py.cmd, [...py.args, '-c', script, ...args], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+    env: { ...process.env, ROBOS_FIDO_MODE: mode, PYTHONIOENCODING: 'utf-8' },
   });
-  return out;
+  proc.spawnError = null;
+  proc.on('error', (e) => { proc.spawnError = e; });
+  return proc;
+}
+
+/** A security-key script failure, with install steps when Python or python-fido2 is missing. */
+function keyScriptError(proc, errBuf) {
+  return platform.describePythonError(errBuf, proc.spawnError) || errBuf.trim();
 }
 
 /**
@@ -429,9 +600,7 @@ print(json.dumps({
 }), flush=True)
 `;
 
-    const proc = spawn('python3', ['-c', pyScript, rpId, pin || ''], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const proc = spawnPython(WINDOWS_WEBAUTHN_PY + pyScript, [rpId, pin || ''], 'enroll');
 
     let result = null;
     let errBuf = '';
@@ -451,7 +620,7 @@ print(json.dumps({
     proc.stderr.on('data', (d) => { errBuf += d.toString(); });
     proc.on('close', () => {
       if (result) resolve(result);
-      else resolve({ ok: false, error: errBuf.trim() || 'Physical key enrollment timed out or failed.' });
+      else resolve({ ok: false, error: keyScriptError(proc, errBuf) || 'Physical key enrollment timed out or failed.' });
     });
   });
 }
@@ -540,9 +709,7 @@ print(json.dumps({
 }), flush=True)
 `;
 
-    const proc = spawn('python3', ['-c', pyScript, rpId, credentialIdHex, saltHex, pin || ''], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const proc = spawnPython(WINDOWS_WEBAUTHN_PY + pyScript, [rpId, credentialIdHex, saltHex, pin || ''], 'unlock');
 
     let result = null;
     let errBuf = '';
@@ -562,7 +729,7 @@ print(json.dumps({
     proc.stderr.on('data', (d) => { errBuf += d.toString(); });
     proc.on('close', () => {
       if (result) resolve(result);
-      else resolve({ ok: false, error: errBuf.trim() || 'Physical touch unlock timed out or failed.' });
+      else resolve({ ok: false, error: keyScriptError(proc, errBuf) || 'Physical touch unlock timed out or failed.' });
     });
   });
 }
@@ -781,7 +948,8 @@ async function enrollHardwareKeyOnDatabase({
   // Verify currentSecret actually opens the .kdbx database
   try {
     runKeepassCli(['ls', '-q', resolved], `${currentSecret}\n`);
-  } catch {
+  } catch (e) {
+    if (e.code === 'KEEPASSXC_MISSING') return { ok: false, error: e.message };
     return { ok: false, error: 'Invalid Master Password for this .kdbx keystore.' };
   }
 
@@ -843,7 +1011,8 @@ function unlockWithPassword({ dbPath = getDefaultKdbxPath(), masterPassword = ''
     setActiveKdbxPath(resolved);
     writeVolatileSession(resolved, effectivePassword, 'password');
     return { ok: true, unlockedVia: 'password', status: getVaultStatus({ dbPath: resolved }) };
-  } catch {
+  } catch (e) {
+    if (e.code === 'KEEPASSXC_MISSING') return { ok: false, error: e.message };
     return { ok: false, error: 'Incorrect Master Password for this KeePassXC keystore.' };
   }
 }
@@ -1485,10 +1654,10 @@ function generatePassword({ length = 32, lower = true, upper = true, numeric = t
     if (upper) args.push('-U');
     if (numeric) args.push('-n');
     if (special) args.push('-s');
-    const pw = execFileSync('keepassxc-cli', args, { encoding: 'utf8', timeout: 5000 }).trim();
+    const pw = execFileSync(platform.keepassxcCli(), args, { encoding: 'utf8', timeout: 5000, windowsHide: true }).trim();
     let estimate = '';
     try {
-      estimate = execFileSync('keepassxc-cli', ['estimate', pw], { encoding: 'utf8', timeout: 3000 }).trim();
+      estimate = execFileSync(platform.keepassxcCli(), ['estimate', pw], { encoding: 'utf8', timeout: 3000, windowsHide: true }).trim();
     } catch {}
     return { ok: true, password: pw, estimate };
   } catch (e) {

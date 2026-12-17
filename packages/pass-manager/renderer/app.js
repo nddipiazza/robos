@@ -16,6 +16,13 @@ let editing = null;            // entry being edited, or null for a new one
 let revealedPasswords = null;  // uuid -> password while "show passwords" is on
 let previewPwShown = false;
 
+// Shortcuts are written "Ctrl+…" and shown as ⌘ on a Mac, where Cmd does what Ctrl does.
+const IS_MAC = /Mac/.test(navigator.platform || navigator.userAgent);
+function keyLabel(text) {
+  if (!IS_MAC || !text) return text;
+  return text.replace(/Ctrl\+/g, '⌘').replace(/Shift\+/g, '⇧').replace(/Alt\+/g, '⌥');
+}
+
 const PREFS_KEY = 'robos-pass-manager:desktop-view';
 const COLUMNS = {
   title:    { label: 'Title',    width: 170, sort: 'text' },
@@ -666,7 +673,7 @@ function renderEntries() {
 
   const empty = $('entry-empty');
   empty.classList.toggle('hidden', visible.length > 0);
-  empty.textContent = searching ? 'No entries match your search.' : (vault.entries.length ? 'This group is empty.' : 'No entries yet. Press Ctrl+N to add one.');
+  empty.textContent = searching ? 'No entries match your search.' : (vault.entries.length ? 'This group is empty.' : `No entries yet. Press ${keyLabel('Ctrl+N')} to add one.`);
 
   renderTreeSearchState();
   renderPreview();
@@ -868,7 +875,7 @@ async function toggleShowPasswords() {
     setStatus('Passwords hidden.', 2000);
   } else {
     await refreshRevealedPasswords();
-    setStatus('Passwords shown in the list. Press Ctrl+Shift+C to hide them.', 4000);
+    setStatus(`Passwords shown in the list. Press ${keyLabel('Ctrl+Shift+C')} to hide them.`, 4000);
   }
   renderEntries();
 }
@@ -915,7 +922,7 @@ function showMenu(x, y, items) {
     const row = el('div', { class: 'menu-item' + (it.disabled ? ' disabled' : ''), role: 'menuitem' }, [
       el('span', { class: 'menu-check', text: it.checked ? '✓' : '' }),
       el('span', { class: 'menu-label', text: it.label }),
-      el('span', { class: 'menu-key', text: it.key || '' }),
+      el('span', { class: 'menu-key', text: keyLabel(it.key || '') }),
     ]);
     if (!it.disabled) row.addEventListener('mouseup', () => { hideMenu(); it.action(); });
     menu.appendChild(row);
@@ -1032,8 +1039,12 @@ const SHORTCUTS = [
 ];
 
 function initShortcuts() {
+  if (IS_MAC) {
+    for (const node of document.querySelectorAll('[title*="Ctrl+"]')) node.title = keyLabel(node.title);
+    $('search').placeholder = keyLabel($('search').placeholder);
+  }
   const table = $('shortcuts-table');
-  for (const [label, key] of SHORTCUTS) table.appendChild(el('tr', {}, [el('td', { text: label }), el('td', { class: 'kbd-cell' }, [el('kbd', { text: key })])]));
+  for (const [label, key] of SHORTCUTS) table.appendChild(el('tr', {}, [el('td', { text: label }), el('td', { class: 'kbd-cell' }, [el('kbd', { text: keyLabel(key) })])]));
   $('shortcuts-modal').addEventListener('mousedown', (ev) => { if (ev.target === $('shortcuts-modal')) toggleShortcuts(false); });
   document.querySelector('[data-close-shortcuts]').addEventListener('click', () => toggleShortcuts(false));
   document.addEventListener('keydown', onGlobalKey);

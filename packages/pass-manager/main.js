@@ -265,8 +265,12 @@ app.on('second-instance', () => {
 });
 
 app.setName('pass-manager');
+if (process.platform === 'win32') app.setAppUserModelId('com.robos.pass-manager');
 app.whenReady().then(() => {
   const iconPng = path.join(__dirname, 'icon.png');
+  if (process.platform === 'darwin' && app.dock && fs.existsSync(iconPng)) {
+    try { app.dock.setIcon(iconPng); } catch {}
+  }
   win = new BrowserWindow({
     width: 1180,
     height: 760,

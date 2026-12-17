@@ -15,9 +15,30 @@ Pass Manager keeps your passwords in a standard KeePassXC `.kdbx` file (by defau
 
 ## Requirements
 
-- `keepassxc-cli` on the PATH (Ubuntu: `apt install keepassxc-minimal` or `keepassxc`).
-- Optional: a FIDO2 security key (YubiKey or Yubico Security Key) for touch unlock.
+Pass Manager runs on Linux, macOS and Windows.
+
+- KeePassXC, for `keepassxc-cli`. Pass Manager finds it on the PATH or where the KeePassXC installer puts it, or set `ROBOS_KEEPASSXC_CLI` to its full path.
+  - Linux: `sudo apt install keepassxc-minimal` (or `keepassxc`)
+  - macOS: `brew install --cask keepassxc`
+  - Windows: `winget install KeePassXCTeam.KeePassXC`
+- Optional: a FIDO2 security key (YubiKey or Yubico Security Key) for touch unlock. This needs Python 3 with `python-fido2` (set `ROBOS_PYTHON` to pick a Python):
+  - Linux: `sudo apt install python3-fido2`
+  - macOS: `brew install python`, then `python3 -m pip install fido2`
+  - Windows: `winget install Python.Python.3.12`, then `py -m pip install fido2`. Windows only lets administrators talk to a security key directly, so Pass Manager goes through Windows' own security key prompt instead. A key added on one system unlocks the same database on the others.
 - Optional: a RobOS Server running the Pass Sync service, for sync between devices. To use a vault on your phone through Google Drive, the server also needs a Google account signed in.
+
+## Run it on macOS or Windows
+
+On Windows, Pass Manager is part of the RobOS for Windows app suite on the [download page]({{ '/download/' | relative_url }}); install KeePassXC as above. To run it from source on either system, install Node.js 20 or later and Git, then:
+
+```bash
+git clone https://github.com/nddipiazza/robos.git
+cd robos/packages/pass-manager
+npm install
+npm start
+```
+
+Pass Manager needs the rest of the repository next to it (`packages/robos-lib` and `packages/hardware-keys`), so run it from a full clone. Shortcuts use ⌘ on a Mac where KeePassXC uses Ctrl.
 
 ## Use it
 
@@ -86,5 +107,5 @@ The full REST API, server settings and HTTPS setup are in the [Pass Manager arch
 ## Notes
 
 - Only one Pass Manager window runs at a time; a second launch focuses the first.
-- Unlocked keys are kept only in memory (`/dev/shm`). The vault locks again when you click **Lock**, after 30 minutes without use, 12 hours after you unlocked it, when your screen locks, when the computer goes to sleep, when you unplug your security key, and when you restart. You can change these limits in **Database Settings → Auto-lock**.
+- Unlocked keys are kept only in memory (`/dev/shm`) on Linux. macOS and Windows have no `/dev/shm`, so the key sits in your own temp folder (readable only by you on macOS) and Pass Manager forgets it after a restart by checking when the computer started. The vault locks again when you click **Lock**, after 30 minutes without use, 12 hours after you unlocked it, when your screen locks, when the computer goes to sleep, when you unplug your security key, and when you restart. You can change these limits in **Database Settings → Auto-lock**.
 - Merging needs the keystore to be unlocked. If someone changed the master password on another device, Pass Manager asks for the server copy's password.

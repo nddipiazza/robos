@@ -44,13 +44,23 @@ flowchart LR
    - **1-Touch Physical Key OR Master Password** (unlock with a single YubiKey touch; keep Master Password as backup)
    - **Physical YubiKey Touch ONLY** (zero master password)
    - **2FA Composite Key** (`PBKDF2-HMAC-SHA256` combining Master Password + Physical YubiKey Touch)
-4. **Volatile `/dev/shm` Session & Auto-Lock**: Active unlocked session keys live only in `/dev/shm/robos-kdbx-session-<uid>.json` (`0600`), shared by the RobOS apps that use the vault. A session ends:
+4. **Volatile `/dev/shm` Session & Auto-Lock**: Active unlocked session keys live only in `/dev/shm/robos-kdbx-session-<uid>.json` (`0600`; on macOS and Windows see [macOS and Windows](#macos-and-windows)), shared by the RobOS apps that use the vault. A session ends:
    - when you click **Lock**, or the computer restarts
    - after **30 minutes without use** or **12 hours after unlocking**, whichever comes first. Any RobOS app that next reads the session ends it (`kdbx-vault.getUnlockedSecret`), and an open Pass Manager window checks every 15 seconds. Reading the vault counts as use. A status check (`getVaultStatus`) does not, so an app that only shows whether the vault is locked never keeps it open. Sessions written before auto-lock existed count from their unlock time.
    - when the screen locks or the computer goes to sleep, while Pass Manager is open. It follows `org.gnome.ScreenSaver` / `org.freedesktop.ScreenSaver` `ActiveChanged`, logind `Session.Lock` and `PrepareForSleep` through `gdbus monitor`.
    - when the YubiKey is unplugged, while RobOS Hardware Keys is running with *Lock session on unplug* on.
 
    An ended session keeps only `lockedReason` / `lockedAt`, never the key, and the unlock screen says why it is asking again. The limits are set in **Database Settings → Auto-lock** and saved as `autoLock` in `~/.config/robos/vault/vault-settings.json` (`idleMinutes`, `maxHours`, `onScreenLock`, `onSuspend`; `0` turns a time limit off). They apply to every database and every RobOS app. On lock, Pass Manager also clears a password it copied to the clipboard.
+
+## macOS and Windows
+
+Pass Manager and its engine run on Linux, macOS and Windows. The platform pieces live in `packages/robos-lib/kdbx-platform.js`:
+
+- **`keepassxc-cli`**: found on the PATH, then where the KeePassXC installers put it (`/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli`, Homebrew, `%ProgramFiles%\KeePassXC\keepassxc-cli.exe`). Apps started from the Dock or Start menu don't get the shell's PATH, which is why the fixed locations matter. `ROBOS_KEEPASSXC_CLI` overrides it. When it is missing, unlock says how to install KeePassXC instead of "wrong password".
+- **Python with `python-fido2`**: `python3` (plus Homebrew and system paths on macOS), or `py -3` / `python` on Windows, preferring one that can `import fido2`. `ROBOS_PYTHON` overrides it.
+- **Session file**: Linux keeps it in `/dev/shm`. Elsewhere it goes in the per-user temp folder, and each session records the computer's boot time (`bootedAt`), so a session from before a restart is dropped.
+- **YubiKey on Windows**: since Windows 10 1903 only elevated programs can open a FIDO key over raw HID. When raw HID finds no key on Windows, the enroll and unlock scripts switch to `WindowsClient` (Windows' WebAuthn API) and ask for the raw `hmacGetSecret` output with the same credential and salt. That is the same value the CTAP path gets (not the hashed WebAuthn PRF value), so a key enrolled on Linux unlocks the database on Windows and the other way round. Windows shows its own touch and PIN prompt.
+- **Screen lock and sleep**: Electron's `powerMonitor` (`lock-screen`, `suspend`) covers macOS and Windows; `gdbus monitor` is used only on Linux.
 
 ## Quick Import All From Another `.kdbx`
 
