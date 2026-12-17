@@ -7,8 +7,8 @@ summary: 'The movement work in <a href="/blog/starfall-command-gdscript-cpp-csha
 description: "Three versions of five co-op fights show how Starfall Command, a Godot 4 RTS, got idle units to help nearby allies and return home when a chase went too far."
 og_image: /assets/blog/starfall-command-combat-assist/combat-ranges.png
 og_image_alt: "Diagram showing the call-for-help radius around an ally under fire and the chase leash around a fighter’s guard post"
-og_image_width: 1672
-og_image_height: 941
+og_image_width: 3344
+og_image_height: 1882
 ---
 <div class="blog-body">
   <h2 id="isolating-the-fight">A smaller fight made the problem obvious</h2>
@@ -24,8 +24,8 @@ og_image_height: 941
   <p>This got the Sunblades moving as soon as the riflemen came under fire. Watching the new run exposed the next problem. Two of them started toward the fight, turned around in the middle of the advance and walked back to where they started.</p>
 
   <figure class="blog-fig documentary">
-    <img src="{{ '/assets/blog/starfall-command-combat-assist/combat-ranges.png' | relative_url }}" alt="Two tactical diagrams. The hit ally is the center of the radius that recruits nearby idle fighters. Each responder’s guard post is the center of its chase leash." width="1672" height="941" loading="lazy">
-    <figcaption>The hit unit determines who can help. Each responder’s own guard post determines how far it can go. <a href="{{ '/assets/blog/starfall-command-combat-assist/call-for-help.mmd' | relative_url }}">Help selection diagram source</a></figcaption>
+    <img src="{{ '/assets/blog/starfall-command-combat-assist/combat-ranges.png' | relative_url }}" alt="Three panels drawn to the same scale. First, a 10-unit help radius around the ally that was hit: idle allies inside it answer, an ally on a Move order and an ally outside the circle do not. Second, a helper chases the attacker inside a 28-unit leash centered on its own guard post, much larger than the help radius. Third, the attackers are out of reach, so the helper walks back to its post." width="1672" height="941" loading="lazy">
+    <figcaption>The hit unit determines who can help. Each responder’s own guard post determines how far it can go. <a href="{{ '/assets/blog/starfall-command-combat-assist/combat-ranges.svg' | relative_url }}">Diagram source (SVG)</a></figcaption>
   </figure>
 
   <h2 id="fixed-leash">Then, fix when the chase ends</h2>

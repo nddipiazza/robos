@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941" font-family="Inter, sans-serif">
+<defs><marker id="t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#6fd6b8"/></marker><marker id="o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#f5b66b"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#8fb9ed"/></marker><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#7b889c"/></marker></defs>
+<rect width="1672" height="941" fill="#101722"/>
+<text x="40" y="58" font-size="38" fill="#e8eef7" text-anchor="start" font-weight="700">Call for help vs. chase leash</text>
+<text x="40" y="92" font-size="20" fill="#a9b6c8" text-anchor="start" font-weight="400">One fight, three moments. The two circles have different centers and do different jobs.</text>
+<rect x="40" y="118" width="504" height="640" rx="14" fill="#172233" stroke="#2a3a52"/>
+<rect x="584" y="118" width="504" height="640" rx="14" fill="#172233" stroke="#2a3a52"/>
+<rect x="1128" y="118" width="504" height="640" rx="14" fill="#172233" stroke="#2a3a52"/>
+<circle cx="78" cy="158" r="17" fill="#8fb9ed"/>
+<text x="78" y="165" font-size="20" fill="#101722" text-anchor="middle" font-weight="700">1</text>
+<text x="106" y="166" font-size="24" fill="#e8eef7" text-anchor="start" font-weight="650">An ally gets shot</text>
+<text x="106" y="198" font-size="19" fill="#8fb9ed" text-anchor="start" font-weight="500">Who comes to help?</text>
+<circle cx="622" cy="158" r="17" fill="#6fd6b8"/>
+<text x="622" y="165" font-size="20" fill="#101722" text-anchor="middle" font-weight="700">2</text>
+<text x="650" y="166" font-size="24" fill="#e8eef7" text-anchor="start" font-weight="650">Helpers chase the attacker</text>
+<text x="650" y="198" font-size="19" fill="#6fd6b8" text-anchor="start" font-weight="500">How far may they follow?</text>
+<circle cx="1166" cy="158" r="17" fill="#6fd6b8"/>
+<text x="1166" y="165" font-size="20" fill="#101722" text-anchor="middle" font-weight="700">3</text>
+<text x="1194" y="166" font-size="24" fill="#e8eef7" text-anchor="start" font-weight="650">The attacker gets away</text>
+<text x="1194" y="198" font-size="19" fill="#6fd6b8" text-anchor="start" font-weight="500">When do they give up?</text>
+<circle cx="310" cy="468" r="80" fill="#8fb9ed" fill-opacity="0.12" stroke="#8fb9ed" stroke-width="2.5"/>
+<path d="M416,468 L324,468" stroke="#f5b66b" stroke-width="2.5" stroke-dasharray="3 6"/>
+<circle cx="310" cy="468" r="17" fill="none" stroke="#f5b66b" stroke-width="2"/>
+<circle cx="310" cy="468" r="10" fill="#8fb9ed" stroke="#101722" stroke-width="2"/>
+<path d="M419,468 L439,457 L439,479 Z" fill="#f5b66b"/>
+<text x="448" y="474" font-size="17" fill="#f5b66b" text-anchor="start" font-weight="600">Attacker</text>
+<text x="310" y="502" font-size="16" fill="#8fb9ed" text-anchor="middle" font-weight="600">Hit ally</text>
+<circle cx="262" cy="428" r="10" fill="#6fd6b8" stroke="#101722" stroke-width="2"/>
+<path d="M274,424 Q346.0,398 414,462" fill="none" stroke="#6fd6b8" stroke-width="2.5" marker-end="url(#t)"/>
+<circle cx="262" cy="508" r="10" fill="#6fd6b8" stroke="#101722" stroke-width="2"/>
+<path d="M274,512 Q346.0,560 414,474" fill="none" stroke="#6fd6b8" stroke-width="2.5" marker-end="url(#t)"/>
+<text x="216" y="462" font-size="17" fill="#6fd6b8" text-anchor="end" font-weight="600">Idle allies</text>
+<text x="216" y="483" font-size="17" fill="#6fd6b8" text-anchor="end" font-weight="600">→ they answer</text>
+<path d="M222,460 L250,432" stroke="#a9b6c8" stroke-width="1.5" opacity="0.7"/>
+<path d="M222,476 L250,504" stroke="#a9b6c8" stroke-width="1.5" opacity="0.7"/>
+<circle cx="334" cy="412" r="10" fill="#7b889c" stroke="#101722" stroke-width="2"/>
+<path d="M338,400 L338,368" fill="none" stroke="#7b889c" stroke-width="2.5" marker-end="url(#g)"/>
+<text x="352" y="378" font-size="16" fill="#a9b6c8" text-anchor="start" font-weight="400">Has a Move order</text>
+<text x="352" y="397" font-size="16" fill="#a9b6c8" text-anchor="start" font-weight="400">→ keeps moving</text>
+<circle cx="206" cy="556" r="10" fill="#7b889c" stroke="#101722" stroke-width="2"/>
+<text x="206" y="590" font-size="16" fill="#a9b6c8" text-anchor="middle" font-weight="400">Outside the circle</text>
+<text x="206" y="609" font-size="16" fill="#a9b6c8" text-anchor="middle" font-weight="400">→ not called</text>
+<text x="292.0" y="706" font-size="19" fill="#8fb9ed" text-anchor="middle" font-weight="650">Help radius: 10 units</text>
+<text x="292.0" y="732" font-size="17" fill="#a9b6c8" text-anchor="middle" font-weight="400">centered on the ally that was hit</text>
+<circle cx="836.0" cy="468" r="224" fill="#6fd6b8" fill-opacity="0.07" stroke="#6fd6b8" stroke-width="2.5"/>
+<circle cx="804.0" cy="540" r="80" fill="none" stroke="#8fb9ed" stroke-width="1.5" stroke-dasharray="5 6" opacity="0.6"/>
+<circle cx="804.0" cy="540" r="10" fill="#8fb9ed" stroke="#101722" stroke-width="2"/>
+<text x="804.0" y="570" font-size="15" fill="#8fb9ed" text-anchor="middle" font-weight="600">Hit ally</text>
+<g opacity="0.85">
+<text x="804.0" y="642" font-size="15" fill="#8fb9ed" text-anchor="middle" font-weight="400">help radius, same scale</text>
+</g>
+<path d="M848.0,464 Q908.0,420 958.0,442" fill="none" stroke="#6fd6b8" stroke-width="2.5" stroke-dasharray="2 7" marker-end="url(#t)"/>
+<circle cx="836.0" cy="468" r="9" fill="none" stroke="#6fd6b8" stroke-width="2.5"/>
+<path d="M821.0,468 H851.0 M836.0,453 V483" stroke="#6fd6b8" stroke-width="2.5"/>
+<circle cx="972.0" cy="444" r="10" fill="#6fd6b8" stroke="#101722" stroke-width="2"/>
+<path d="M1001.0,428 L1021.0,417 L1021.0,439 Z" fill="#f5b66b"/>
+<text x="816.0" y="444" font-size="16" fill="#6fd6b8" text-anchor="middle" font-weight="600">Helper's guard post</text>
+<text x="966.0" y="476" font-size="16" fill="#6fd6b8" text-anchor="middle" font-weight="600">Helper</text>
+<text x="1034.0" y="408" font-size="16" fill="#f5b66b" text-anchor="end" font-weight="600">Attacker</text>
+<text x="836.0" y="706" font-size="19" fill="#6fd6b8" text-anchor="middle" font-weight="650">Chase leash: 28 units</text>
+<text x="836.0" y="732" font-size="17" fill="#a9b6c8" text-anchor="middle" font-weight="400">centered on the helper's own guard post</text>
+<circle cx="1338.0" cy="468" r="224" fill="#6fd6b8" fill-opacity="0.07" stroke="#6fd6b8" stroke-width="2.5"/>
+<circle cx="1338.0" cy="468" r="9" fill="none" stroke="#6fd6b8" stroke-width="2.5"/>
+<path d="M1323.0,468 H1353.0 M1338.0,453 V483" stroke="#6fd6b8" stroke-width="2.5"/>
+<circle cx="1498.0" cy="436" r="10" fill="#6fd6b8" stroke="#101722" stroke-width="2"/>
+<path d="M1484.0,440 Q1426.0,508 1356.0,474" fill="none" stroke="#6fd6b8" stroke-width="3" stroke-dasharray="9 6" marker-end="url(#t)"/>
+<path d="M1579.0,412 L1599.0,401 L1599.0,423 Z" fill="#f5b66b"/>
+<path d="M1583.0,452 L1603.0,441 L1603.0,463 Z" fill="#f5b66b"/>
+<path d="M1575.0,492 L1595.0,481 L1595.0,503 Z" fill="#f5b66b"/>
+<text x="1622" y="532" font-size="16" fill="#f5b66b" text-anchor="end" font-weight="600">Out of</text>
+<text x="1622" y="551" font-size="16" fill="#f5b66b" text-anchor="end" font-weight="600">reach</text>
+<text x="1498.0" y="412" font-size="16" fill="#6fd6b8" text-anchor="middle" font-weight="600">Helper</text>
+<text x="1338.0" y="502" font-size="16" fill="#6fd6b8" text-anchor="middle" font-weight="600">Back to its post</text>
+<text x="1380.0" y="706" font-size="19" fill="#6fd6b8" text-anchor="middle" font-weight="650">Nothing reachable from the leash</text>
+<text x="1380.0" y="732" font-size="17" fill="#a9b6c8" text-anchor="middle" font-weight="400">so the helper walks home</text>
+<rect x="40" y="780" width="1592" height="137" rx="14" fill="#172233" stroke="#2a3a52"/>
+<text x="330" y="818" font-size="14" fill="#a9b6c8" text-anchor="start" font-weight="600">CENTERED ON</text>
+<text x="780" y="818" font-size="14" fill="#a9b6c8" text-anchor="start" font-weight="600">DECIDES</text>
+<text x="1180" y="818" font-size="14" fill="#a9b6c8" text-anchor="start" font-weight="600">SIZE</text>
+<circle cx="78" cy="850" r="8" fill="#8fb9ed"/>
+<text x="96" y="856" font-size="20" fill="#8fb9ed" text-anchor="start" font-weight="650">Call for help</text>
+<text x="330" y="856" font-size="20" fill="#e8eef7" text-anchor="start" font-weight="400">the ally that was hit</text>
+<text x="780" y="856" font-size="20" fill="#e8eef7" text-anchor="start" font-weight="400">who joins the fight</text>
+<text x="1180" y="856" font-size="20" fill="#e8eef7" text-anchor="start" font-weight="400">10 units</text>
+<circle cx="78" cy="890" r="8" fill="#6fd6b8"/>
+<text x="96" y="896" font-size="20" fill="#6fd6b8" text-anchor="start" font-weight="650">Chase leash</text>
+<text x="330" y="896" font-size="20" fill="#e8eef7" text-anchor="start" font-weight="400">each helper's own guard post</text>
+<text x="780" y="896" font-size="20" fill="#e8eef7" text-anchor="start" font-weight="400">how far a helper follows</text>
+<text x="1180" y="896" font-size="20" fill="#e8eef7" text-anchor="start" font-weight="400">28 units + weapon reach</text>
+</svg>
