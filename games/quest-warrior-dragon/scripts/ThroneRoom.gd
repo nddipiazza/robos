@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/GridMovement.gd"
 
 # ── Viewport ─────────────────────────────────────────────────────────────────
 const VW            := 512
@@ -41,7 +41,6 @@ const FR_LEFT  := [Rect2( 40, 0, 16, 16), Rect2( 60, 0, 16, 16)]
 const FR_UP    := [Rect2( 80, 0, 16, 16), Rect2(100, 0, 16, 16)]
 const FR_RIGHT := [Rect2(120, 0, 16, 16), Rect2(140, 0, 16, 16)]
 
-const MOVE_DURATION := 0.12
 
 # ── NPC dialog ────────────────────────────────────────────────────────────────
 # Keys are encoded as col*100+row for fast lookup.
@@ -173,15 +172,9 @@ var _debug_overlay: CanvasLayer
 var _debug_labels:  Array = []
 var _debug_active:  bool  = false
 var _door_unlocked := false
-var _hero_tile     := Vector2i(4, 5)
 var hero_tile: Vector2i:
 	get: return _hero_tile
 	set(v): _hero_tile = v
-var _hero_moving   := false
-var _move_t        := 0.0
-var _cam_from      := Vector2.ZERO
-var _cam_to        := Vector2.ZERO
-var _cam_world     := Vector2.ZERO
 var _hero_facing   := Vector2i(0, -1)
 var hero_facing: Vector2i:
 	get: return _hero_facing
@@ -249,6 +242,10 @@ func unlock_door() -> void:
 
 
 # ── Scene construction ────────────────────────────────────────────────────────
+
+func _init() -> void:
+	_hero_tile = Vector2i(4, 5)
+
 
 func _ready() -> void:
 	if not InputMap.has_action("cmd_menu"):
@@ -1201,38 +1198,26 @@ func move_hero(dir: Vector2i) -> void:
 		if _hero_ws: _hero_ws.set_frames(frames0, frames1)
 
 	var target := _hero_tile + dir
-	var walkable := _is_walkable(target.x, target.y)
-	print("[ThroneRoom] target=", target, " walkable=", walkable)
-	if walkable:
-		_hero_tile   = target
+	var accepted := _try_grid_step(target, _is_walkable, _tile_center_world(target.x, target.y))
+	print("[ThroneRoom] target=", target, " walkable=", accepted)
+	if accepted:
 		var ps = get_node_or_null("/root/PlayerState")
 		if ps: ps.tile_position = target
-		_hero_moving = true
-		_cam_from    = _cam_world
-		_cam_to      = _tile_center_world(target.x, target.y)
-		_move_t      = 0.0
 		if _hero_ws: _hero_ws.step()
 
 
 func _handle_move_input() -> void:
-	if Input.is_action_pressed("ui_up") or Input.is_action_pressed("move_up"):
-		move_hero(Vector2i(0, -1))
-	elif Input.is_action_pressed("ui_down") or Input.is_action_pressed("move_down"):
-		move_hero(Vector2i(0, 1))
-	elif Input.is_action_pressed("ui_left") or Input.is_action_pressed("move_left"):
-		move_hero(Vector2i(-1, 0))
-	elif Input.is_action_pressed("ui_right") or Input.is_action_pressed("move_right"):
-		move_hero(Vector2i(1, 0))
+	var dir := _movement_direction(true)
+	if dir != Vector2i.ZERO:
+		move_hero(dir)
 
 
 func _update_hero_movement(delta: float) -> void:
 	var gs_spd := get_node_or_null("/root/GameState")
 	var spd: float = 2.0 if (gs_spd and gs_spd.has_mutator("speed_hacks")) else 1.0
-	_move_t = minf(_move_t + (delta * spd) / MOVE_DURATION, 1.0)
-	_cam_world = _cam_from.lerp(_cam_to, _move_t)
+	var finished := _advance_grid_step((delta * spd) / MOVE_DURATION)
 	_update_scene_positions()
-	if _move_t >= 1.0:
-		_hero_moving = false
+	if finished:
 		_hero_ws.playing = true   # keep idle animation pulsing between steps
 		if _move_enabled and not _dialog_active and not _menu_open and not _status_open and not _item_open and not _choice_open:
 			_handle_move_input()

@@ -138,6 +138,18 @@ godot4 --import --quit --path .
 
 ## 🎮 Running & Debugging the Game
 
+### Grid movement
+
+ThroneRoom, Castle1F, WorldMap, and DungeonMap all extend `scripts/GridMovement.gd`. Towns and floors such as Charlock B4 and Garinham B4 share it through DungeonMap.
+
+Start a movement trace in the map's input handler, then follow `_try_grid_step()` in the base. The map supplies the candidate cell, its walkability check, and a camera target. The base commits an accepted cell and interpolates the camera with `_advance_grid_step()`. The calling map handles arrival effects when that method returns true. This leaves features such as courtyard exits, dungeon encounters, and overworld wrapping with the map that defines them.
+
+Run the shared movement regression from the game folder after importing the project.
+
+```sh
+godot --headless --path . --script res://tests/test_grid_movement.gd
+```
+
 ### 1. Full Game Launch (Title Screen → Save Select → Game)
 ```bash
 # Linux / macOS / WSL
