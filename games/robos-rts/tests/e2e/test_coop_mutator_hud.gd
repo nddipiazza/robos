@@ -27,8 +27,10 @@ func _run() -> void:
 		quit(1)
 		return
 	sim.paused = true
-	var initial: Array = hud.coop_mutator_badges()
-	_check(initial.size() == 1, "The reveal starts with one icon at the bottom")
+	var cards := _check_stack(sim, battle, 2, 3, false)
+	if not cards.is_empty():
+		var text_point: Vector2 = cards[0].rect.position + Vector2(38.0, 48.0)
+		_check_click_does_not_ping(battle, text_point)
 	battle.hover_override = battle.FACTION_CARD.get_center()
 	var expected: Dictionary = Commanders.get_commander_def("marshal_vale").prestiges[3]
 	_check(hud.hovered_commander_prestige() == expected, "Hovering Marshal Vale's card shows Rebel Raider's advantage and trade-off")
@@ -37,22 +39,22 @@ func _run() -> void:
 	battle.hover_override = Vector2(360, 220)
 	_check(hud.hovered_commander_prestige().is_empty(), "Moving off the commander card dismisses the prestige tooltip")
 	battle.hover_override = null
-	await create_timer(0.85).timeout
-	var badges: Array = _check_stack(sim, battle, 2, 3)
+	sim.coop_mission.seek_clock(sim, 15.0 - sim.TICK_DT)
+	_check_stack(sim, battle, 2, 3, false)
+	sim.coop_mission.seek_clock(sim, 15.2)
+	var collapsing: Array = hud.coop_mutator_badges()
+	if not cards.is_empty() and not collapsing.is_empty():
+		var width: float = collapsing[0].rect.size.x
+		_check(width > 48.0 and width < cards[0].rect.size.x and collapsing[0].description_alpha == 0.0,
+			"At 15 seconds, the description fades and the card shrinks into its icon")
+	sim.coop_mission.seek_clock(sim, 15.5)
+	var badges := _check_stack(sim, battle, 2, 3, true)
 	var snapshot: Dictionary = bytes_to_var(coop._pack_state().decompress_dynamic(32 * 1024 * 1024, FileAccess.COMPRESSION_DEFLATE))
 	_check(snapshot.match.mutators == sim.match_state.mutators, "Both co-op seats receive the same rolled mutations")
-	if not initial.is_empty() and not badges.is_empty():
-		_check(initial[0].rect.position.y > badges[0].rect.position.y, "The first icon slides up into place")
+	if not badges.is_empty():
 		var center: Vector2 = badges[0].rect.get_center()
+		_check_click_does_not_ping(battle, center)
 		battle.hover_override = center
-		battle.pending_ability = "ping"
-		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
-		click.pressed = true
-		click.position = center
-		battle._on_mouse_button(click)
-		_check(battle.pending_ability == "ping", "Clicking the icon does not place a ping on the map")
-		battle.pending_ability = ""
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var output := OS.get_environment("RTS_MUTATOR_HUD_SCREENSHOT")
@@ -67,8 +69,14 @@ func _run() -> void:
 			break
 	_check(four_seed >= 0 and coop.start_match("brutal_plus", 6, four_seed), "Launch Brutal+6 with four rolled mutations")
 	sim.paused = true
-	await create_timer(0.85).timeout
-	_check_stack(sim, battle, 4, 4)
+	_check_stack(sim, battle, 4, 4, false)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var cards_output := OS.get_environment("RTS_MUTATOR_CARDS_SCREENSHOT")
+	if not cards_output.is_empty():
+		root.get_texture().get_image().save_png(cards_output)
+	sim.coop_mission.seek_clock(sim, 15.5)
+	_check_stack(sim, battle, 4, 4, true)
 	commanders["1"]["prestige"] = 0
 	_check(coop.start_match("brutal", 0, 501, false, commanders), "Start a regular Brutal match with base Vale")
 	_check(hud.coop_mutator_badges().is_empty(), "Regular Brutal clears the previous stack")
@@ -154,19 +162,35 @@ func _hover_minimap_point(battle: Node, point: Vector2) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 
-func _check_stack(sim: Node, battle: Node, minimum: int, maximum: int) -> Array:
+func _check_click_does_not_ping(battle: Node, pos: Vector2) -> void:
+	battle.hover_override = pos
+	battle.pending_ability = "ping"
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = pos
+	battle._on_mouse_button(click)
+	_check(battle.pending_ability == "ping", "The mutation display consumes clicks before they reach the map")
+	battle.pending_ability = ""
+	battle.hover_override = null
+
+func _check_stack(sim: Node, battle: Node, minimum: int, maximum: int, compact: bool) -> Array:
 	var effects: Array = sim.match_state.get("mutators", [])
 	var badges: Array = battle.hud.coop_mutator_badges()
 	_check(effects.size() >= minimum and effects.size() <= maximum and badges.size() == effects.size(),
-		"Every rolled mutation gets exactly one badge")
+		"Every rolled mutation gets exactly one card or icon")
 	var lower_edge: float = battle.HUD_APM_RECT.position.y
 	for i in range(badges.size()):
 		var badge: Dictionary = badges[i]
 		var rect: Rect2 = badge.rect
 		_check(i < effects.size() and badge.effect == effects[i] and not str(badge.effect.detail).is_empty(),
-			"Each icon keeps the rolled name and description")
-		_check(rect.end.x == battle.HUD_APM_RECT.end.x and rect.end.y < lower_edge,
-			"Each additional icon fits above the previous one on the right")
+			"Each card or icon keeps the rolled name and full description")
+		_check(badge.compact == compact and badge.description_alpha == (0.0 if compact else 1.0),
+			"The mission clock selects full cards or compact hover icons")
+		_check(rect.end.x == battle.HUD_APM_RECT.end.x and rect.end.y < lower_edge and rect.position.y >= 0.0,
+			"Each additional card or icon fits above the previous one on the right")
+		_check(rect.size == Vector2(48.0, 48.0) if compact else rect.size.x >= 350.0 and rect.size.y > 48.0,
+			"The mutation display uses the appropriate size")
 		lower_edge = rect.position.y
 	return badges
 

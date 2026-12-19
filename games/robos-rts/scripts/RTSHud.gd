@@ -21,7 +21,6 @@ var _supply_region := Rect2()
 var _speed_region := Rect2()
 var _resource_regions: Dictionary = {}
 var _fps_region := Rect2()
-var _mutator_reveal_started_ms := -1
 var _selection_cell_tags: Array = []
 var _selection_cell_types: Dictionary = {}
 var _selection_cells: Array = []
@@ -39,7 +38,6 @@ class MinimapTerrain extends Node2D:
 
 func _ready() -> void:
 	SimEngine.scenario_loaded.connect(_invalidate_minimap)
-	SimEngine.scenario_loaded.connect(func(_name): _mutator_reveal_started_ms = -1)
 	SimEngine.terrain_changed.connect(_invalidate_minimap)
 	SimEngine.resource_depleted.connect(func(_owner, type):
 		if type == "crystal_field":
@@ -81,8 +79,14 @@ const FPS_HEALTHY := 55
 const FPS_LOW := 30
 const COOP_MUTATOR_ICON_SIZE := 48.0
 const COOP_MUTATOR_ICON_GAP := 8.0
-const COOP_MUTATOR_REVEAL_STAGGER_MS := 140
-const COOP_MUTATOR_SLIDE_MS := 260.0
+const COOP_MUTATOR_INTRO_SECONDS := 15.0
+const COOP_MUTATOR_FADE_SECONDS := 0.10
+const COOP_MUTATOR_COLLAPSE_SECONDS := 0.35
+const COOP_MUTATOR_CARD_WIDTH := 388.0
+const COOP_MUTATOR_CARD_PADDING := 14.0
+const COOP_MUTATOR_DETAIL_TOP := 36.0
+const COOP_MUTATOR_DETAIL_SIZE := 18
+const COOP_MUTATOR_TEXT_WIDTH := COOP_MUTATOR_CARD_WIDTH - COOP_MUTATOR_ICON_SIZE - 2.0 * COOP_MUTATOR_CARD_PADDING
 const COOP_MUTATOR_ACCENT := Color("#ffbe73")
 
 func _draw() -> void:
@@ -935,18 +939,23 @@ func coop_mutator_badges() -> Array[Dictionary]:
 	var chosen: Array = SimEngine.match_state.get("mutators", [])
 	if chosen.is_empty():
 		return badges
-	var now := Time.get_ticks_msec()
-	if _mutator_reveal_started_ms < 0:
-		_mutator_reveal_started_ms = now
+	var elapsed := maxf(0.0, SimEngine.sim_time - COOP_MUTATOR_INTRO_SECONDS)
+	var collapse := smoothstep(COOP_MUTATOR_FADE_SECONDS, COOP_MUTATOR_COLLAPSE_SECONDS, elapsed)
+	var description_alpha := 1.0 - clampf(elapsed / COOP_MUTATOR_FADE_SECONDS, 0.0, 1.0)
+	var compact := elapsed >= COOP_MUTATOR_COLLAPSE_SECONDS
 	var anchor := Vector2(main.HUD_APM_RECT.end.x, main.HUD_APM_RECT.position.y - 16.0)
-	var size := Vector2.ONE * COOP_MUTATOR_ICON_SIZE
-	for i in range(chosen.size()):
-		var elapsed := now - _mutator_reveal_started_ms - i * COOP_MUTATOR_REVEAL_STAGGER_MS
-		if elapsed < 0:
-			break
-		var slide := 14.0 * (1.0 - ease(clampf(float(elapsed) / COOP_MUTATOR_SLIDE_MS, 0.0, 1.0), 0.35))
-		var pos := anchor - size + Vector2(0.0, slide - i * (COOP_MUTATOR_ICON_SIZE + COOP_MUTATOR_ICON_GAP))
-		badges.append({"effect": chosen[i], "rect": Rect2(pos, size)})
+	var icon_size := Vector2.ONE * COOP_MUTATOR_ICON_SIZE
+	for effect in chosen:
+		var size := icon_size
+		if not compact:
+			var body_height := ThemeDB.fallback_font.get_multiline_string_size(
+				str(effect.detail), HORIZONTAL_ALIGNMENT_LEFT, COOP_MUTATOR_TEXT_WIDTH, COOP_MUTATOR_DETAIL_SIZE).y
+			var card_height := maxf(icon_size.y + 2.0 * COOP_MUTATOR_CARD_PADDING,
+				COOP_MUTATOR_DETAIL_TOP + ceilf(body_height) + COOP_MUTATOR_CARD_PADDING)
+			size = Vector2(COOP_MUTATOR_CARD_WIDTH, card_height).lerp(icon_size, collapse)
+		var rect := Rect2(anchor - size, size)
+		badges.append({"effect": effect, "rect": rect, "compact": compact, "description_alpha": description_alpha})
+		anchor.y = rect.position.y - COOP_MUTATOR_ICON_GAP
 	return badges
 
 func _draw_coop_mutator_badges(badges: Array[Dictionary]) -> void:
@@ -956,7 +965,17 @@ func _draw_coop_mutator_badges(badges: Array[Dictionary]) -> void:
 		var hovering := r.has_point(hover)
 		_vgrad(r, Color("#312539"), Color("#15131e"))
 		draw_rect(r, COOP_MUTATOR_ACCENT if hovering else Color("#997350"), false, 2.0 if hovering else 1.5)
-		_glyph(str(badge.effect.id), r.grow(-1.0))
+		var icon_size := Vector2.ONE * COOP_MUTATOR_ICON_SIZE
+		var icon := Rect2(Vector2(r.end.x - icon_size.x, r.get_center().y - icon_size.y * 0.5), icon_size)
+		_glyph(str(badge.effect.id), icon.grow(-1.0))
+		var alpha: float = badge.description_alpha
+		if alpha > 0.0:
+			var x := r.position.x + COOP_MUTATOR_CARD_PADDING
+			draw_string(font, Vector2(x, r.position.y + 27.0), str(badge.effect.name),
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 21, Color(COOP_MUTATOR_ACCENT, alpha))
+			var baseline := r.position.y + COOP_MUTATOR_DETAIL_TOP + font.get_ascent(COOP_MUTATOR_DETAIL_SIZE)
+			draw_multiline_string(font, Vector2(x, baseline), str(badge.effect.detail),
+				HORIZONTAL_ALIGNMENT_LEFT, COOP_MUTATOR_TEXT_WIDTH, COOP_MUTATOR_DETAIL_SIZE, -1, Color(C_TEXT, alpha))
 
 func _draw_coop_mutator_tooltip(badge: Dictionary) -> void:
 	var icon: Rect2 = badge.rect
@@ -2560,7 +2579,7 @@ func _draw_tooltip(mutator_badges: Array[Dictionary]) -> void:
 		_draw_commander_prestige_tooltip(prestige)
 		return
 	for badge in mutator_badges:
-		if badge.rect.has_point(hover):
+		if badge.compact and badge.rect.has_point(hover):
 			_draw_coop_mutator_tooltip(badge)
 			return
 	var speed_detail := speed_tooltip()
