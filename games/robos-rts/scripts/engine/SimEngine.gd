@@ -18,6 +18,10 @@ signal unit_damaged(owner_id: int, pos: Vector2)
 
 const TICK_RATE: int = 64
 const TICK_DT: float = 1.0 / float(TICK_RATE)
+const BUILD_CLEAR_TIMEOUT_TICKS := 4 * TICK_RATE
+const BUILD_CLEAR_RETRY_TICKS := 16
+const BUILD_CLEAR_ARRIVAL := 0.25
+const BUILD_SITE_BLOCKED := "build_site_blocked"
 const SPATIAL_CELL_SIZE: float = 8.0
 const PATH_CELL_SIZE: float = 2.0
 const CoopMission = preload("res://scripts/engine/RTSCoopMission.gd")
@@ -1153,19 +1157,19 @@ func _update_unit_orders(u: Dictionary, dt: float) -> void:
 		"move":
 			var target_pos: Vector2 = order.get("target_pos", u["pos"])
 			var arrival_rad: float = float(order.get("arrival_radius", 0.9))
-			if u["pos"].distance_to(target_pos) <= arrival_rad:
+			var clear_until: int = int(order.get("clear_site_until", 0))
+			var arrived: bool = u.pos.distance_to(target_pos) <= arrival_rad
+			if clear_until > 0:
+				arrived = arrived or tick >= clear_until
+			else:
+				arrived = arrived or _should_settle_in_group_arrival(u, target_pos, arrival_rad)
+			if arrived:
 				u["orders"].pop_front()
 				u["path"].clear()
 				u["home_pos"] = u["pos"]
 				u["has_home_pos"] = true
 			else:
-				if _should_settle_in_group_arrival(u, target_pos, arrival_rad):
-					u["orders"].pop_front()
-					u["path"].clear()
-					u["home_pos"] = u["pos"]
-					u["has_home_pos"] = true
-				else:
-					_follow_order_path(u, target_pos, dt)
+				_follow_order_path(u, target_pos, dt)
 
 		"hold_position":
 			var enemy = _find_best_attack_target(u, true)
@@ -1290,24 +1294,30 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 			u.orders.pop_front()
 			return
 		var build_rad = float(s_def.get("radius", 2.0))
-		if u["pos"].distance_to(build_pos) <= build_rad + u["radius"] + 1.5:
-			var m_cost = int(s_def.get("crystal_cost", 100))
-			var v_cost = int(s_def.get("aether_cost", 0))
-			var p = players[u["owner"]]
-			if p["crystal"] >= m_cost and p["aether"] >= v_cost:
-				p["crystal"] -= m_cost
-				p["aether"] -= v_cost
-				var s_unit = spawn_unit(struct_type, u["owner"], build_pos, "", 0.1)
-				order["structure_tag"] = s_unit["tag"]
-				# Alien Motes summon in structures automatically and are immediately free!
-				if u["unit_type"] == "mote":
-					s_unit["auto_summon"] = true
-					u["orders"].pop_front()
-			else:
-				emit_signal("notice", u["owner"], "Not enough %s to build." % ("crystal" if p["crystal"] < m_cost else "aether"), "error")
-				u["orders"].pop_front()
-		else:
+		var in_range: bool = u.pos.distance_to(build_pos) <= build_rad + u.radius + 1.5
+		if not in_range and not order.has("clear_deadline"):
 			_approach_target(u, build_pos, dt)
+			return
+		var m_cost = int(s_def.get("crystal_cost", 100))
+		var v_cost = int(s_def.get("aether_cost", 0))
+		var p = players[u["owner"]]
+		if p.crystal < m_cost or p.aether < v_cost:
+			emit_signal("notice", u.owner, "Not enough %s to build." % ("crystal" if p.crystal < m_cost else "aether"), "error")
+			u.orders.pop_front()
+			return
+		if not _clear_build_site(u, order, build_pos, build_rad, dt):
+			return
+		if not in_range:
+			_approach_target(u, build_pos, dt)
+			return
+		p.crystal -= m_cost
+		p.aether -= v_cost
+		var s_unit = spawn_unit(struct_type, u.owner, build_pos, "", 0.1)
+		order["structure_tag"] = s_unit.tag
+		# Alien Motes summon in structures automatically and are immediately free!
+		if u.unit_type == "mote":
+			s_unit["auto_summon"] = true
+			u.orders.pop_front()
 	else:
 		if not units.has(struct_tag):
 			u["orders"].pop_front()
@@ -1333,6 +1343,69 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 				u["orders"].pop_front()
 		else:
 			_approach_target(u, s_unit["pos"], dt)
+
+func _clear_build_site(builder: Dictionary, order: Dictionary, center: Vector2, radius: float, dt: float) -> bool:
+	var blockers := query_units_in_radius(center, radius).filter(func(unit):
+		return not unit.is_structure and not unit.is_flying and unit.hp > 0.0
+	)
+	if blockers.is_empty():
+		return true
+	if not order.has("clear_deadline"):
+		order["clear_deadline"] = tick + BUILD_CLEAR_TIMEOUT_TICKS
+		order["clear_destinations"] = {}
+	var deadline: int = order.clear_deadline
+	if tick >= deadline:
+		builder.orders.pop_front()
+		builder.path.clear()
+		notice.emit(builder.owner, "Could not build there.", BUILD_SITE_BLOCKED)
+		return false
+
+	var destinations: Dictionary = order.clear_destinations
+	if tick >= int(order.get("clear_retry", 0)):
+		order["clear_retry"] = tick + BUILD_CLEAR_RETRY_TICKS
+		for unit in blockers:
+			var allied: bool = unit.owner == builder.owner or (is_coop() and unit.owner in [1, 2] and builder.owner in [1, 2])
+			if not allied or unit.is_immobile or unit.speed <= 0.0 or destinations.has(unit.tag):
+				continue
+			if not unit.orders.is_empty() and unit.orders[0].has("clear_site_until"):
+				continue
+			var destination := _build_clear_destination(unit, center, radius, destinations, unit.tag == builder.tag)
+			if not destination.is_finite():
+				continue
+			destinations[unit.tag] = {"pos": destination, "radius": unit.radius}
+			unit.path.clear()
+			if unit.tag != builder.tag:
+				# Interrupt briefly so existing orders resume after the unit moves aside.
+				unit.orders.push_front({
+					"type": "move",
+					"target_pos": destination,
+					"arrival_radius": BUILD_CLEAR_ARRIVAL,
+					"clear_site_until": deadline
+				})
+				unit.has_home_pos = false
+				unit.attack_state = "idle"
+				unit.attack_state_timer = 0.0
+	if destinations.has(builder.tag) and blockers.has(builder):
+		_move_toward_point(builder, destinations[builder.tag].pos, dt)
+	return false
+
+func _build_clear_destination(unit: Dictionary, center: Vector2, radius: float, reserved: Dictionary, is_builder: bool) -> Vector2:
+	var outward: Vector2 = unit.pos - center
+	var angle := outward.angle() if outward.length_squared() > 0.01 else (int(unit.tag) % 12) * TAU / 12.0
+	var offsets := [0.9] if is_builder else [1.2, 3.0, 5.0]
+	for offset in offsets:
+		for spoke in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]:
+			var point: Vector2 = center + Vector2.from_angle(angle + spoke * TAU / 12.0) * (radius + unit.radius + offset)
+			if _clamp_to_walkable(point, unit.radius).distance_squared_to(point) > 0.0001:
+				continue
+			if _is_point_blocked_by_static(point, unit.radius) or not _has_clear_line_of_walk(unit.pos, point, unit.radius):
+				continue
+			if reserved.values().any(func(other): return point.distance_to(other.pos) < unit.radius + other.radius + 0.25):
+				continue
+			if query_units_in_radius(point, unit.radius).any(func(other): return other.tag != unit.tag and not other.is_flying):
+				continue
+			return point
+	return Vector2.INF
 
 func _approach_target(u: Dictionary, target_pos: Vector2, dt: float) -> void:
 	if water_cells.is_empty() and cliff_polygons.is_empty():

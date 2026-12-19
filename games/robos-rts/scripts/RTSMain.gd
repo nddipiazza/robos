@@ -6,6 +6,7 @@ extends Node2D
 const RTSWorld3DScript = preload("res://scripts/RTSWorld3D.gd")
 const RTSIconsScript = preload("res://scripts/RTSIcons.gd")
 const RTSHudScript = preload("res://scripts/RTSHud.gd")
+const BUILD_CANCEL_CLIP := "res://assets/audio/build-site-blocked.ogg"
 
 # Screen layout (1920x1080 virtual canvas)
 const HUD_TOP := 844.0
@@ -20,6 +21,7 @@ var world_3d: Node3D
 var icons: Node
 var hud: Node2D
 var match_menu: CanvasLayer
+var _build_cancel_audio: AudioStreamPlayer
 
 var local_player: int = 1
 var selected_tags: Array[int] = []
@@ -52,6 +54,13 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		set_process(false)
 		return
+	_build_cancel_audio = AudioStreamPlayer.new()
+	# Source launches can run before the editor has imported the clip.
+	if ResourceLoader.exists(BUILD_CANCEL_CLIP):
+		_build_cancel_audio.stream = load(BUILD_CANCEL_CLIP)
+	else:
+		_build_cancel_audio.stream = AudioStreamOggVorbis.load_from_file(BUILD_CANCEL_CLIP)
+	add_child(_build_cancel_audio)
 	world_3d = RTSWorld3DScript.new()
 	world_3d.name = "RTSWorld3D"
 	add_child(world_3d)
@@ -69,6 +78,8 @@ func _ready() -> void:
 	_on_scenario_loaded(SimEngine.scenario_name)
 
 func _on_scenario_loaded(_name: String) -> void:
+	if _build_cancel_audio:
+		_build_cancel_audio.stop()
 	if match_menu and not RTSCoop.active():
 		match_menu.panel.hide()
 	if not SimEngine.match_state.is_empty():
@@ -85,7 +96,13 @@ func _on_scenario_loaded(_name: String) -> void:
 	focus_on_base()
 
 func _on_notice(owner_id: int, text: String, kind: String) -> void:
-	if owner_id == local_player:
+	if owner_id != local_player:
+		return
+	if kind == SimEngine.BUILD_SITE_BLOCKED:
+		push_message(text, "error")
+		if _build_cancel_audio and not _build_cancel_audio.playing:
+			_build_cancel_audio.play()
+	else:
 		push_message(text, kind)
 
 func _on_unit_damaged(owner_id: int, pos: Vector2) -> void:

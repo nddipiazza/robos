@@ -216,7 +216,7 @@ func _refresh() -> void:
 		displayed_run = RTSCoop.run_id
 		panel.hide()
 	var playing: bool = SimEngine.match_state.get("status") == "playing"
-	var can_choose := not connected or (RTSCoop.role == "host" and (RTSCoop.run_id == 0 or SimEngine.match_state.get("status") == "finished"))
+	var can_choose: bool = not connected or (RTSCoop.role == "host" and (RTSCoop.run_id == 0 or SimEngine.match_state.get("status") == "finished"))
 	tabs.set_tab_disabled(0, connected)
 	if connected:
 		tabs.current_tab = 1
