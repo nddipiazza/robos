@@ -77,7 +77,7 @@ func _run() -> void:
 	# 3. Brutal 26:00 Script Verification (SW Waves, 8:15 Vault Borer, 9:00 NW/SE Rock Breakers + Monolith Reveal, Storm Defense, Creep, NE Chasm + Drops, 22:30 Double Boss, 24:40 Tech 7 Climax, 26:00 Victory)
 	data.difficulty = "brutal"
 	data.intensity = 0
-	data.seed = 82 # Pattern A
+	data.seed = 82 # Pattern B
 	check(sim.load_scenario_dict(data).ok, "Brutal scenario loads cleanly.")
 	var temple: Dictionary = sim.units[sim.match_state.temple_tag]
 	var enemy_faction := str(sim.match_state.get("enemy_faction", ""))

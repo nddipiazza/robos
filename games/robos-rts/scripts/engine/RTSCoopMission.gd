@@ -9,8 +9,9 @@ extends RefCounted
 # - Pattern A / Pattern B wave & boss script:
 #     * Waves 1–6 (3:00–8:15) surge up the SW Main Ramp, breaching its rocks (+ 1st Vault Borer at 8:15)
 #     * 9:00 Side-Rock Breakers smash NW/SE 2,000-HP lane rocks & auto-reveal all 3 Rift Monoliths
-#     * 13:35–13:45 2nd Vault Borer + escort
+#     * 13:45 SE Vault Borer, followed by NW at 15:45 (B) or 16:55 (A)
 #     * 15:00–16:55 NE Broken Bridge chasm air/Nemesis assault + Central Hub drop phase
+#     * 20:00 SW Vault Borer return in Pattern B
 #     * 20:45–21:30 Mass Central Hub 4-zone drop / warp-in blitz
 #     * 22:30 Simultaneous Double Vault Borer cross-fire (NW & SE)
 #     * 24:40 Final Three-Front Climax Wave (Tech 5/6/7, Strength 5/5/7 + Major Hybrids)
@@ -410,7 +411,8 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 	var expansion_vent_rocks := bool(scenario.get("expansion_vent_rocks", true))
 	if expansion_vent_rocks:
 		_spawn_expansion_vent_rocks(sim, difficulty, intensity)
-	schedule = _build_wave_schedule()
+	var expanded_borer_schedule := bool(scenario.get("expanded_borer_schedule", true))
+	schedule = _build_wave_schedule(expanded_borer_schedule)
 
 	var first_wave := _next_wave_summary(0)
 	sim.match_state = {
@@ -438,6 +440,7 @@ func begin(sim, difficulty: String, intensity: int, seed_value: int, scenario: D
 		"borer_temple_impact_damage": bool(scenario.get("borer_temple_impact_damage", true)),
 		"borer_air_targetable": bool(scenario.get("borer_air_targetable", true)),
 		"side_borer_sites": bool(scenario.get("side_borer_sites", true)),
+		"expanded_borer_schedule": expanded_borer_schedule,
 		"timed_raider_research": bool(scenario.get("timed_raider_research", true)),
 		"coop_keep_cooling_target": bool(scenario.get("coop_keep_cooling_target", true)),
 		"borer_blasts": [],
@@ -474,11 +477,11 @@ func _spawn_expansion_vent_rocks(sim, difficulty: String, intensity: int) -> voi
 		rock["covered_vent_tag"] = int(vent.tag)
 		vent["covering_rock_tag"] = int(rock.tag)
 
-func _build_wave_schedule() -> Array[Dictionary]:
+func _build_wave_schedule(expanded_borer_schedule: bool) -> Array[Dictionary]:
 	var shift := float(tuning.early_shift)
 	var b_side_first := "NW" if (rng.randi() % 2 == 0) else "SE"
 	var b_side_second := "SE" if b_side_first == "NW" else "NW"
-	var thrasher2_lane := "SE" if not pattern_b else "NW"
+	var second_borer_lane := "NW" if pattern_b and not expanded_borer_schedule else "SE"
 	var events: Array[Dictionary] = [
 		# Waves 1–6 (3:00–8:15) use the SW Main Ramp.
 		{"at": 180.0 + shift, "kind": "wave", "spawns": [{"lane": "SW", "tech": 1, "str": 1}]},
@@ -513,8 +516,8 @@ func _build_wave_schedule() -> Array[Dictionary]:
 		# 12:30 Hybrid Push (SW)
 		{"at": 750.0, "kind": "wave", "spawns": [{"lane": "SW", "tech": 4, "str": 4, "minor_hybrids": 3}]},
 		# 13:35 Escort Wave + 13:45 Second Vault Borer
-		{"at": 815.0, "kind": "wave", "spawns": [{"lane": thrasher2_lane, "tech": 5, "str": 4}]},
-		{"at": 825.0, "kind": "boss_only", "bosses": [{"lane": thrasher2_lane, "tier": 2}]},
+		{"at": 815.0, "kind": "wave", "spawns": [{"lane": second_borer_lane, "tech": 5, "str": 4}]},
+		{"at": 825.0, "kind": "boss_only", "bosses": [{"lane": second_borer_lane, "tier": 2}]},
 
 		# 15:00–16:55 NE Broken Bridge Air / Nemesis Phase + Central Hub Drop Pods / Warp-ins
 		{"at": 900.0, "kind": "wave", "spawns": [{"lane": "NE", "tech": 3, "str": 3, "air": true, "nemeses": 1}]},
@@ -560,6 +563,12 @@ func _build_wave_schedule() -> Array[Dictionary]:
 			],
 		},
 	]
+	if expanded_borer_schedule:
+		# Both patterns face the west Borer. Only Pattern B returns to the south ramp.
+		events.append({"at": 945.0 if pattern_b else 1015.0, "kind": "boss_only", "bosses": [{"lane": "NW", "tier": 2}]})
+		if pattern_b:
+			events.append({"at": 1200.0, "kind": "boss_only", "bosses": [{"lane": "SW", "tier": 2}]})
+		events.sort_custom(func(a, b): return a.at < b.at)
 	return events
 
 func _total_major_waves() -> int:

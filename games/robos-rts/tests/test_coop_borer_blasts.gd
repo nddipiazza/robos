@@ -118,13 +118,17 @@ func _run() -> void:
 	var recorded: Dictionary = replay.build_replay_payload()
 	var setup: Dictionary = recorded.get("setup", {})
 	_check(setup.get("borer_storm_blasts", false) and setup.get("borer_air_targetable", false)
-		and setup.get("side_borer_sites", false) and setup.get("borer_temple_impact_damage", false),
-		"New co-op replays record the Borer rules and spawn sites")
+		and setup.get("side_borer_sites", false) and setup.get("borer_temple_impact_damage", false)
+		and setup.get("expanded_borer_schedule", false), "New co-op replays record the Borer rules, sites, and schedule")
 	var legacy_setup := setup.duplicate(true)
 	legacy_setup.erase("side_borer_sites")
 	legacy_setup.erase("borer_temple_impact_damage")
+	legacy_setup.erase("expanded_borer_schedule")
 	var legacy := {"kind": "coop", "setup": legacy_setup}
 	if replay.start_playback(legacy).ok:
+		var legacy_boss_events: Array = sim.coop_mission.schedule.filter(func(event): return event.has("bosses"))
+		_check(legacy_boss_events.map(func(event): return event.at) == [495.0, 825.0, 1350.0],
+			"An older co-op replay keeps its original three boss events")
 		var legacy_temple: Dictionary = sim.units[sim.match_state.temple_tag]
 		sim.coop_mission._spawn_vault_borer(sim, "NW", 1, legacy_temple)
 		var legacy_borer: Dictionary = sim.units[sim.coop_mission.active_boss_tags.back()]
@@ -137,9 +141,12 @@ func _run() -> void:
 		_check(false, "The previous co-op replay loads")
 	_check(replay.start_playback({"kind": "coop", "setup": {}}).ok and not sim.match_state.borer_storm_blasts
 		and not sim.match_state.get("borer_air_targetable", true), "The oldest replays use the original Borer attacks")
-	_check(replay.start_playback(recorded).ok and sim.match_state.side_borer_sites, "New replays restore the side sites")
+	_check(replay.start_playback(recorded).ok and sim.match_state.side_borer_sites and sim.match_state.expanded_borer_schedule,
+		"New replays restore the side sites and expanded schedule")
 	replay.stop_playback()
 	_check_side_borer_routes(sim)
+	_check_borer_schedule(sim, scenario, 501, {495.0: ["SW"], 825.0: ["SE"], 1015.0: ["NW"], 1350.0: ["NW", "SE"]})
+	_check_borer_schedule(sim, scenario, 502, {495.0: ["SW"], 825.0: ["SE"], 945.0: ["NW"], 1200.0: ["SW"], 1350.0: ["NW", "SE"]})
 	print("Vault Borer blast checks: ", "passed" if failures.is_empty() else failures)
 	quit(int(not failures.is_empty()))
 
@@ -215,6 +222,25 @@ func _check_side_borer_routes(sim: Node) -> void:
 		_check(squads[lane_id].all(func(unit): return unit.pos.distance_to(routes[lane_id][1]) < 10.0),
 			"The %s ground squad reaches the far side with all Borers alive" % lane_id)
 	_check(Mission.active_vault_borers(sim.units).size() == 6, "All side Borers are still alive while the squads pass")
+
+func _check_borer_schedule(sim: Node, source: Dictionary, seed_value: int, expected: Dictionary) -> void:
+	var scenario := source.duplicate(true)
+	scenario.seed = seed_value
+	if not sim.load_scenario_dict(scenario).ok:
+		_check(false, "Load the Borer schedule for seed %d" % seed_value)
+		return
+	var mission: Mission = sim.coop_mission
+	var boss_times: Array = mission.schedule.filter(func(event): return event.has("bosses")).map(func(event): return event.at)
+	_check(boss_times == expected.keys(), "Pattern %s schedules exactly its expected Borer events" % sim.match_state.pattern)
+	var lane_ids: Array = mission.lanes.keys()
+	for seconds in expected:
+		mission.seek_clock(sim, seconds - sim.TICK_DT)
+		var first_tag: int = sim.next_tag
+		sim.step_ticks(1)
+		var spawned := Mission.active_vault_borers(sim.units).filter(func(borer): return borer.tag >= first_tag)
+		var lanes := spawned.map(func(borer): return lane_ids[borer.coop_wave_front])
+		_check(lanes == expected[seconds], "Pattern %s spawns %s together at %d:%02d" %
+			[sim.match_state.pattern, expected[seconds], int(seconds) / 60, int(seconds) % 60])
 
 func _check(condition: bool, message: String) -> void:
 	if not condition:
