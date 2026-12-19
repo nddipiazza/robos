@@ -1883,6 +1883,13 @@ func active_production_slots(producer: Dictionary) -> int:
 			return 2
 	return 1
 
+func _attachment_queue_block_reason(producer: Dictionary, attachment_type: String) -> String:
+	var queue: Array = producer.production_queue
+	# A job stalled by a lost module needs the same module to resume.
+	if queue.is_empty() or queue[0].get("requires_attachment") == attachment_type:
+		return ""
+	return "Finish or cancel production before building an attachment."
+
 func attachment_block_reason(producer: Dictionary, attachment_type: String) -> String:
 	var definition: Dictionary = RTSData.get_unit_def(attachment_type)
 	if producer.is_empty() or not units.has(producer.tag) or not _meridian_attachment_compatible(producer, attachment_type):
@@ -1895,6 +1902,9 @@ func attachment_block_reason(producer: Dictionary, attachment_type: String) -> S
 		return "Systems are jammed."
 	if not production_attachment(producer, false).is_empty():
 		return ATTACHMENT_PAD_IN_USE
+	var queue_reason := _attachment_queue_block_reason(producer, attachment_type)
+	if not queue_reason.is_empty():
+		return queue_reason
 	var pad := production_attachment_pad(producer)
 	if not can_see_position(producer.owner, pad):
 		return "The attachment pad must be visible."
@@ -2077,6 +2087,9 @@ func landing_block_reason(producer: Dictionary, position: Vector2, attachment_ty
 	var module := _detached_module_at_pad(producer, position, 0.01, attachment_type)
 	if not module.is_empty() and module.pos.is_equal_approx(pad):
 		return ""
+	var queue_reason := _attachment_queue_block_reason(producer, attachment_type)
+	if not queue_reason.is_empty():
+		return queue_reason
 	var definition := RTSData.get_unit_def(attachment_type)
 	if not can_place_structure(attachment_type, pad) or _ground_mobile_overlaps(pad, float(definition.radius)) \
 		or not is_equal_approx(get_elevation_at(pad), get_elevation_at(position)):

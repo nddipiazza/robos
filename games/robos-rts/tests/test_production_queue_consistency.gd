@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_normal_worker_training()
 	_test_power_cycle()
 	_test_tech_and_workshop()
+	_test_attachment_waits_for_production()
 	_test_attachment_cycle(true)
 	_test_attachment_cycle(false)
 	print("Production queue consistency: ", "passed" if failures.is_empty() else str(failures))
@@ -224,6 +225,38 @@ func _attack_module(gun: Dictionary, module: Dictionary) -> void:
 	_check(sim.issue_command([gun.tag], "attack_target", module.pos, module.tag).ok, "Enemy artillery targets the Research Module")
 	sim.step_ticks(32)
 	_check(not sim.units.has(module.tag), "Combat removes the Research Module")
+
+func _test_attachment_waits_for_production() -> void:
+	_load([
+		{"type": "colony_hub", "x": 16, "y": 18},
+		{"id": "hall", "type": "muster_hall", "x": 30, "y": 29},
+		{"id": "other_hall", "type": "muster_hall", "x": 51, "y": 52},
+	])
+	var hall := _unit("hall")
+	var other_hall := _unit("other_hall")
+	sim.issue_command([hall.tag], "rally", Vector2(30, 17))
+	if not _check(sim.issue_command([hall.tag], "train_rifleman").ok
+		and sim.issue_command([hall.tag], "train_rifleman").ok, "Queue two paid infantry jobs"):
+		return
+	sim.step_ticks(32)
+	var paid := _stock()
+	var front: Dictionary = hall.production_queue[0]
+	var progress: float = front.progress
+	var reason := "Finish or cancel production before building an attachment."
+	for type in ["research_module", "fabrication_module"]:
+		_check(sim.attachment_block_reason(hall, type) == reason
+			and not sim.issue_command([hall.tag], "attach_" + type).ok
+			and hall.production_queue[0].progress == progress and _stock() == paid,
+			"Reject %s while training without charging or pausing the queue" % type)
+	var selected := [hall.tag, other_hall.tag]
+	_check(sim.issue_command(selected, "attach_research_module", Vector2.ZERO, 0, sim.ONE_RESEARCH_MODULE).accepted == 1
+		and sim.production_attachment(hall, false).is_empty() and not sim.production_attachment(other_hall, false).is_empty(),
+		"Group Research Module command skips the busy Hall and uses the idle Hall")
+	_finish_front(hall)
+	_check(deployed == ["rifleman"] and not sim.issue_command([hall.tag], "attach_fabrication_module").ok,
+		"Finishing the first unit does not unblock an attachment while another is queued")
+	_check(_cancel(hall, 0) and sim.issue_command([hall.tag], "attach_fabrication_module").ok,
+		"Canceling the last job frees the Hall to build an attachment")
 
 func _test_attachment_cycle(cancel_research: bool) -> void:
 	_load([

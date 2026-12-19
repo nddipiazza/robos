@@ -126,20 +126,8 @@ func _test_module_loss() -> void:
 	sim.step_ticks(16)
 	_check(first.progress > front_progress and second.progress == paused_progress and third.progress == 0.0,
 		"The front job advances serially while the second job keeps its exact progress")
-	front_progress = first.progress
-	_check(sim.issue_command([hall.tag], ATTACH).ok and _stock() == before_rebuild - _cost(MODULE), "Pay normal construction cost to restore the second line")
-	var replacement: Dictionary = sim.production_attachment(hall, false)
-	if replacement.is_empty():
-		return
-	for _tick in range(_build_ticks(MODULE)):
-		sim.step_ticks(1)
-		if replacement.build_progress >= 1.0:
-			break
-	_check(births.is_empty() and first.progress == front_progress and second.progress == paused_progress,
-		"The rebuild pauses both paid jobs at their existing progress")
-	sim.step_ticks(1)
-	_check(sim.active_production_slots(hall) == 2 and first.progress > front_progress and second.progress > paused_progress,
-		"Restoration resumes both paid jobs in parallel")
+	_check(not sim.issue_command([hall.tag], ATTACH).ok and _stock() == before_rebuild,
+		"The surviving production line must finish before rebuilding the module")
 	var before_cancel := _stock()
 	var supply_before: int = sim.players[1].supply_used
 	var second_progress: float = second.progress
@@ -147,5 +135,14 @@ func _test_module_loss() -> void:
 		and sim.players[1].supply_used == supply_before - first.supply_cost and queue[0] == second and second.progress == second_progress,
 		"Canceling an active job refunds only its own resources and supply and preserves its neighbor")
 	sim.step_ticks(1)
-	_check(third.progress == sim.TICK_DT and fourth.progress == 0.0 and fifth.progress == 0.0,
-		"The next waiting light job takes the freed line on the next tick")
+	_check(second.progress == second_progress + sim.TICK_DT and third.progress == 0.0
+		and fourth.progress == 0.0 and fifth.progress == 0.0,
+		"The former second-lane job resumes from its saved progress in the surviving line")
+	sim.issue_command([hall.tag], "rally", Vector2(30, 47))
+	sim.step_ticks(_build_ticks("rifleman") * 4)
+	var paid := _stock()
+	_check(queue.is_empty() and births.size() == 4 and sim.issue_command([hall.tag], ATTACH).ok
+		and _stock() == paid - _cost(MODULE), "Once production drains, pay to restore the second line")
+	sim.step_ticks(_build_ticks(MODULE))
+	_check(sim.has_fabrication_module(hall) and _train(hall, ["rifleman", "rifleman"]) and sim.active_production_slots(hall) == 2,
+		"The rebuilt module restores parallel training")

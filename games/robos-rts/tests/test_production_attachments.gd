@@ -112,23 +112,34 @@ func _test_training_around_pad() -> void:
 	var hall := _reset_hall()
 	sim.spawn_unit("colony_hub", 1, Vector2(16, 18))
 	var goal := Vector2(52, 30)
-	sim.issue_command([hall.tag], "rally", goal)
-	for _unit in range(2):
-		if not _check(sim.issue_command([hall.tag], "train_rifleman").ok, "The Hall accepts training before construction"):
-			return
+	sim.issue_command([hall.tag], "rally", Vector2(30, 16))
+	if not _check(sim.issue_command([hall.tag], "train_rifleman").ok, "The Hall accepts training before construction"):
+		return
 	sim.step_ticks(32)
-	var progress: float = hall.production_queue[0].progress
+	var job: Dictionary = hall.production_queue[0]
+	var progress: float = job.progress
+	_check(not sim.issue_command([hall.tag], ABILITY).ok, "Active training blocks attachment construction")
+	sim.step_ticks(64)
+	_check(job.progress > progress, "Rejecting the attachment leaves production running")
+	sim.step_ticks(ceili((float(job.total_time) - float(job.progress)) / sim.TICK_DT))
+	var first_recruits: Array = sim.units.values().filter(func(unit): return unit.unit_type == "rifleman")
+	if not _check(first_recruits.size() == 1, "The existing job finishes before construction"):
+		return
+	var first_recruit: Dictionary = first_recruits.front()
 	var site := _start(hall)
 	if site.is_empty():
 		return
 	var paid := _stock()
-	_check(not sim.issue_command([hall.tag], "train_rifleman").ok and _stock() == paid and hall.production_queue.size() == 2,
+	_check(not sim.issue_command([hall.tag], "train_rifleman").ok and _stock() == paid and hall.production_queue.is_empty(),
 		"The Hall rejects new training without charging for it while its attachment builds")
-	sim.step_ticks(64)
-	_check(progress > 0.0 and hall.production_queue[0].progress == progress and hall.production_queue[1].progress == 0.0
-		and site.build_progress < 1.0, "An unfinished module pauses paid jobs at their current progress")
+	sim.step_ticks(build_ticks)
+	sim.issue_command([hall.tag], "rally", goal)
+	for _unit in range(2):
+		if not _check(sim.issue_command([hall.tag], "train_rifleman").ok, "The Hall accepts training after the attachment finishes"):
+			return
 	sim.step_ticks(build_ticks * 4)
-	var recruits: Array = sim.units.values().filter(func(unit): return unit.unit_type == "rifleman" and unit.owner == 1)
+	var recruits: Array = sim.units.values().filter(func(unit):
+		return unit.unit_type == "rifleman" and unit.owner == 1 and unit.tag != first_recruit.tag)
 	_check(recruits.size() == 2 and recruits.all(func(unit): return unit.pos.distance_to(goal) < 5.0),
 		"Paid recruits detour around the completed attachment to their rally")
 

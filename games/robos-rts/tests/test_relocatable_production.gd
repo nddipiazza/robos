@@ -126,6 +126,9 @@ func _test_hall_and_module() -> void:
 	_check(front.progress == progress and second.progress == progress and hall.rally_route[0].pos == rally
 		and _stock() == paid and sim.players[1].supply_used == 2,
 		"Flight preserves paid progress, exact resources, supply, and rally")
+	_check(not sim.issue_command([hall.tag], "land_research_module", Vector2(48, 29)).ok
+		and hall.production_queue.size() == 2 and _stock() == paid,
+		"A Hall with pending units cannot land and build a new attachment")
 	var near_pad := original + Vector2(0.9, 0.5)
 	_check(sim.issue_command([hall.tag], "land", near_pad).ok and hall.flight_height > 0.0
 		and hall.orders.front().target_pos == original, "Landing travels to the snapped site beside its compatible module")
