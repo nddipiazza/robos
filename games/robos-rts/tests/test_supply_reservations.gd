@@ -144,6 +144,11 @@ func _test_waiting_for_supply() -> void:
 	var player: Dictionary = sim.players[1]
 	var audio := root.get_node("RTSAudio")
 	audio.reset_stats()
+	var supply_warnings: Array[String] = []
+	var collect_warning := func(owner: int, message: String, kind: String):
+		if owner == 1 and kind == "warn":
+			supply_warnings.append(message)
+	sim.notice.connect(collect_warning)
 	sim.issue_command([_unit("attacker").tag], "hold_fire")
 	var supply: int = data.get_unit_def("howitzer").supply_cost
 	_check(sim.issue_command([producer.tag], "train_howitzer").ok, "First howitzer is ordered")
@@ -152,10 +157,12 @@ func _test_waiting_for_supply() -> void:
 	_check(sim.issue_command([producer.tag], "train_howitzer").ok, "The queue accepts another paid job over capacity")
 	var waiting: Dictionary = producer.production_queue[1]
 	sim.step_ticks(ceili(float(waiting.total_time) / sim.TICK_DT) + sim.TICK_RATE)
+	sim.notice.disconnect(collect_warning)
 	var bank := _stock(player)
 	_check(player.units_trained == 1 and player.supply_used == 14 + supply and waiting.progress == 0.0,
 		"The started job finishes over capacity and the next job waits without supply")
 	_check(audio.sfx_counts.get("alert_supply_required", 0) == 1, "Waiting plays the supply warning once")
+	_check(supply_warnings.has("Supply limit reached."), "The supply warning says the limit was reached")
 	sim.spawn_unit("silo", 1, BUILD_SITE)
 	sim.step_ticks(1)
 	_check(waiting.progress > 0.0 and player.supply_used == 14 + supply * 2 and _stock(player) == bank,

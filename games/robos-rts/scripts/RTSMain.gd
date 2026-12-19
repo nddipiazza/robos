@@ -2078,7 +2078,7 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 			return shortage
 		if SimEngine.ladder_rules and adef.has("unit") and SimEngine.training_uses_brood_slot(pu, adef.unit) \
 				and float(cost.supply) > 0.0 and float(p.get("supply_used", 0)) + float(cost.supply) > int(p.get("supply_cap", 0)):
-			return "Supply blocked. Build more supply structures."
+			return SimEngine.SUPPLY_REQUIRED_NOTICE
 	match str(adef.get("id", "")):
 		"link_tunnel":
 			if not SimEngine.linked_tunnel(pu).is_empty():
@@ -2623,10 +2623,11 @@ func get_card_buttons() -> Array[Dictionary]:
 func _trigger_card_button(btn: Dictionary, shift: bool = false) -> void:
 	var abil_id: String = btn["ability_id"]
 	var adef: Dictionary = btn["def"]
-	if str(btn["blocked"]) != "":
-		push_message(str(btn["blocked"]), "error")
+	var blocked := str(btn["blocked"])
+	if not blocked.is_empty():
+		push_message(blocked, "error")
 		if RTSAudio:
-			RTSAudio.play_ui("ui_error")
+			RTSAudio.play_ui("alert_supply_required" if blocked == SimEngine.SUPPLY_REQUIRED_NOTICE else "ui_error")
 		return
 	_repeating_target = false
 	match abil_id:
