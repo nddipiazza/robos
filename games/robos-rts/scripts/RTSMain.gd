@@ -1983,16 +1983,13 @@ func ability_cost(adef: Dictionary) -> Dictionary:
 
 func _research_is_complete(adef: Dictionary) -> bool:
 	var upgrade: String = adef.get("upgrade", "")
-	var instant: bool = adef.get("id") in ["research_vale_optics", "research_vale_afterburners"]
-	if upgrade.is_empty() and not instant:
+	if upgrade.is_empty():
 		return false
 	var player: Dictionary = SimEngine.players.get(local_player, {})
-	if instant:
-		upgrade = str(adef.id).trim_prefix("research_")
 	if upgrade in ["surge_efficiency", "fast_deployment"]:
 		return bool(player.get(upgrade, false))
 	var upgrades: Dictionary = player.get("upgrades", {})
-	return int(upgrades.get(upgrade, 0)) > 0 and (instant or SimEngine.research_offer(local_player, upgrade).is_empty())
+	return int(upgrades.get(upgrade, 0)) > 0 and SimEngine.research_offer(local_player, upgrade).is_empty()
 
 func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 	if adef.id == "attach_research_module":
@@ -2310,15 +2307,6 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 			if not selected_owned().any(func(unit): return unit.unit_type == "rail_skimmer" and int(unit.get("mine_plant_ready_tick", 0)) <= SimEngine.tick):
 				var m_rem: int = maxi(1, int(pu.get("mine_plant_ready_tick", 0)) - SimEngine.tick)
 				return "Sentinel Mine ready in %ds." % ceili(float(m_rem) / float(SimEngine.TICK_RATE))
-		"research_vale_optics", "research_vale_afterburners":
-			if _research_is_complete(adef):
-				return "Already researched."
-			var p_owner: Dictionary = SimEngine.players.get(local_player, {})
-			var r_cost := CoopCommanders.adjust_research_cost_and_time(SimEngine, local_player, 100, 100, 30.0)
-			if int(p_owner.get("crystal", 0)) < int(r_cost["crystal"]):
-				return "Requires %d crystal." % int(r_cost["crystal"])
-			if int(p_owner.get("aether", 0)) < int(r_cost["aether"]):
-				return "Requires %d aether." % int(r_cost["aether"])
 		"crawler_frenzy":
 			if not selected_owned().any(func(unit): return unit.unit_type == "bile_crawler" and int(unit.get("frenzy_ready_tick", 0)) <= SimEngine.tick):
 				var f_rem: int = maxi(1, int(pu.get("frenzy_ready_tick", 0)) - SimEngine.tick)

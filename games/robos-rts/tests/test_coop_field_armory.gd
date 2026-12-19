@@ -189,14 +189,32 @@ func _test_vehicle_armory_upgrades(sim: Node, battle: Node, base: Vector2) -> vo
 		and not sim.issue_command([vehicle.tag], "vale_afterburners").ok, "Afterburners requires the armory research")
 	battle.selected_tags.assign([vehicle_armory.tag])
 	var upgrades := ["research_vale_afterburners", "research_vale_optics"]
+	var special_times := [35.0, 140.0] # Normal uses the reference 1.2× clock.
+	_test_armory_difficulty_times(sim)
 	for i in upgrades.size():
 		var button := _find_button(battle, upgrades[i])
 		_check(not button.is_empty() and button.blocked.is_empty()
 			and button.rect.position == battle.CARD_ORIGIN + Vector2(i, 1) * (battle.CARD_BTN + battle.CARD_GAP),
 			"The Vehicle Armory offers %s in the second row" % upgrades[i])
-		if not button.is_empty():
-			battle._trigger_card_button(button)
-			_check(_find_button(battle, upgrades[i]).is_empty(), upgrades[i] + " disappears when complete")
+		if button.is_empty():
+			return
+		battle._trigger_card_button(button)
+		var upgrade: String = upgrades[i].trim_prefix("research_")
+		var job: Dictionary = vehicle_armory.production_queue.back() if not vehicle_armory.production_queue.is_empty() else {}
+		if not _check_research_job(job, upgrade, 1):
+			return
+		_check(is_equal_approx(job.total_time, special_times[i]) and is_equal_approx(button.cost.time, special_times[i])
+			and not sim.players[1].upgrades.get(upgrade, 0), upgrades[i] + " uses the advertised duration and waits for completion")
+		_check(not sim.issue_command([vehicle_armory.tag], upgrades[i]).ok, "An Armory upgrade already in the queue cannot be purchased twice")
+	for i in upgrades.size():
+		var job: Dictionary = vehicle_armory.production_queue.front()
+		var upgrade: String = upgrades[i].trim_prefix("research_")
+		_check(job.upgrade == upgrade and job.progress == 0.0, "Armory research runs in queue order")
+		job.progress = job.total_time - 2.0 * sim.TICK_DT
+		sim.step_ticks(1)
+		_check(not sim.players[1].upgrades.get(upgrade, 0), upgrades[i] + " stays locked before the last tick")
+		sim.step_ticks(1)
+		_check(_find_button(battle, upgrades[i]).is_empty(), upgrades[i] + " disappears when complete")
 	_check(sim.issue_command([vehicle.tag], "vale_afterburners").ok
 		and sim.effective_move_speed(vehicle) > speed, "Research unlocks a usable speed boost")
 	_check(is_equal_approx(sim.weapon_range_against(vehicle), vehicle_range + 1.5)
@@ -225,6 +243,9 @@ func _test_vehicle_armory_upgrades(sim: Node, battle: Node, base: Vector2) -> vo
 			var job: Dictionary = vehicle_armory.production_queue.front() if not vehicle_armory.production_queue.is_empty() else {}
 			if not _check_research_job(job, upgrade, level):
 				return
+			var expected := (160.0 + 30.0 * (level - 1)) * 1.4 / 1.2
+			_check(is_equal_approx(job.total_time, expected) and is_equal_approx(button.cost.time, expected),
+				"Co-op %s level %d uses the full duration in the queue and command card" % [upgrade, level])
 			job.progress = job.total_time
 			sim.step_ticks(1)
 			_check(sim.players[1].upgrades.get(upgrade) == level, "%s level %d completes" % [upgrade, level])
@@ -234,14 +255,37 @@ func _test_vehicle_armory_upgrades(sim: Node, battle: Node, base: Vector2) -> vo
 					and sim.unit_upgrade_level(infantry, "weapons") == 3 and sim.unit_upgrade_level(allied_vehicle, "weapons") == 0,
 					"Vehicle Weapons upgrades owned Workshop and Airframe Hangar units in all modes")
 			if upgrade == "vehicle_plating":
-				var expected := 160.0 + 30.0 * (level - 1)
-				_check(is_equal_approx(job.total_time, expected) and is_equal_approx(button.cost.time, expected),
-					"Co-op vehicle plating level %d uses the full duration in the queue and command card" % level)
 				_check(sim.unit_upgrade_level(vehicle, "armor") == level and sim.unit_upgrade_level(aircraft, "armor") == level
 					and sim.unit_upgrade_level(infantry, "armor") == 3 and sim.unit_upgrade_level(allied_vehicle, "armor") == 0,
 					"Shared plating improves owned vehicles and aircraft independently from infantry armor")
 			if level == 3:
 				_check(_find_button(battle, ability_id).is_empty(), "%s disappears after the final level" % upgrade)
+
+func _test_armory_difficulty_times(sim: Node) -> void:
+	var difficulty: String = sim.match_state.difficulty
+	var reference_speeds := {"easy": 1.2, "medium": 1.2, "hard": 1.4, "brutal": 1.4, "brutal_plus": 1.4}
+	for option in reference_speeds:
+		sim.match_state.difficulty = option
+		for level in range(3):
+			for upgrade in ["vehicle_weapons", "vehicle_plating"]:
+				sim.players[1].upgrades[upgrade] = level
+				var offer: Dictionary = sim.research_purchase_offer(1, upgrade)
+				_check(is_equal_approx(float(offer.time) / 1.4, (160.0 + 30.0 * level) / reference_speeds[option]),
+					"%s level %d matches elapsed research time on %s" % [upgrade, level + 1, option])
+		for upgrade in ["vehicle_weapons", "vehicle_plating"]:
+			sim.players[1].upgrades[upgrade] = 0
+		for upgrade in ["vale_optics", "vale_afterburners"]:
+			var offer: Dictionary = sim.research_purchase_offer(1, upgrade)
+			var base_seconds := 120.0 if upgrade == "vale_optics" else 30.0
+			_check(is_equal_approx(float(offer.time) / 1.4, base_seconds / reference_speeds[option]),
+				"%s matches elapsed research time on %s" % [upgrade, option])
+	sim.match_state.difficulty = difficulty
+	sim.replay_playing = true
+	sim.replay_reference_armor_times = true
+	_check(sim.research_offer(1, "vehicle_weapons").time == 40.0 and sim.research_offer(1, "vehicle_plating").time == 160.0
+		and sim.research_offer(1, "vale_optics").time == 0.0, "Existing replays keep their original Armory durations")
+	sim.replay_reference_armor_times = false
+	sim.replay_playing = false
 
 func _check_research_job(job: Dictionary, upgrade: String, level: int) -> bool:
 	var queued: bool = job.get("upgrade") == upgrade and job.get("level") == level

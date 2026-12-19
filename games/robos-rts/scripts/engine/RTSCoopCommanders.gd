@@ -58,6 +58,8 @@ const VALE_BIO_UNITS := ["rifleman", "torchguard", "triage_specialist", "breache
 const VALE_MECH_GROUND := ["rail_skimmer", "sentinel_mine", "howitzer", "howitzer_emplaced", "cinder_runner", "cinder_guard", "vortex_rover", "atlas_walker", "atlas_walker_precision"]
 const VALE_STARSHIPS := ["kestrel_interceptor", "night_harrier", "dreadnought", "rampart_transport", "sky_sentry", "sky_sentry_defender", "dusk_harrier", "flagship_starfall"]
 const VALE_HARRIER_RESEARCH := ["harrier_cloaking", "harrier_rotors"]
+# Advanced Optics uses the SC2 co-op research time. Afterburners uses Vale's existing offer.
+const VALE_ARMORY_RESEARCH_TIMES := {"vale_optics": 120.0, "vale_afterburners": 30.0}
 const VALE_INFANTRY_RESEARCH := {
 	"medic_injector": {"unit_type": "triage_specialist", "cost": 75, "time": 45.0},
 	"medic_cells": {"unit_type": "triage_specialist", "cost": 75, "time": 45.0},
@@ -813,10 +815,6 @@ static func modify_unit_spawn(sim, u: Dictionary) -> void:
 			abils.append("plant_sentinel_mine")
 		if _is_vale_armory_unit(utype) and "vale_afterburners" not in abils:
 			abils.append("vale_afterburners")
-		if utype == "vehicle_armory":
-			for up_ab in ["research_vale_optics", "research_vale_afterburners"]:
-				if up_ab not in abils:
-					abils.append(up_ab)
 		if utype == "workshop" and not sim.match_state.get("vale_limited_workshop_roster", true):
 			for tr_w in ["train_rail_skimmer", "train_sentinel_mine"]:
 				if tr_w not in abils and sim.get_node("/root/RTSData").abilities.has(tr_w):
@@ -1031,12 +1029,15 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 						structure.abilities.append(training)
 				if rebel_raider:
 					structure["blurb"] = "Builds Kestrel Interceptors, Night Harriers, Dreadnoughts, and Rampart Transports."
-			elif unit_type == "vehicle_armory" and uses_vale_research_tracks(sim, owner_id):
-				var research := ["research_vehicle_weapons", "research_vehicle_plating"]
-				if not sim.match_state.get("vale_shared_vehicle_weapons", false):
-					research.insert(1, "research_ship_weapons")
-				structure["abilities"] = research
-				structure["blurb"] = "Researches weapons and plating for vehicles and ships, plus Afterburners and Advanced Optics."
+			elif unit_type == "vehicle_armory":
+				if uses_vale_research_tracks(sim, owner_id):
+					var research := ["research_vehicle_weapons", "research_vehicle_plating"]
+					if not sim.match_state.get("vale_shared_vehicle_weapons", false):
+						research.insert(1, "research_ship_weapons")
+					structure["abilities"] = research
+					structure["blurb"] = "Researches weapons and plating for vehicles and ships, plus Afterburners and Advanced Optics."
+				for upgrade in VALE_ARMORY_RESEARCH_TIMES:
+					structure.abilities.append("research_" + upgrade)
 			if rebel_raider:
 				structure["requires"] = []
 				structure.erase("requires_any")
@@ -1979,7 +1980,9 @@ static func _cast_unit_extra_ability(sim, owner_id: int, u: Dictionary, cmd: Str
 		"research_vale_optics", "research_vale_afterburners":
 			if utype != "vehicle_armory" or (_uses_vale_armory_upgrades(sim) and not has_commander(sim, owner_id, "marshal_vale")):
 				return false
-			var up_key := "vale_optics" if cmd == "research_vale_optics" else "vale_afterburners"
+			var up_key := cmd.trim_prefix("research_")
+			if sim.uses_reference_vehicle_armory_times():
+				return sim._enqueue_research(u, up_key)
 			var p: Dictionary = sim.players.get(owner_id, {})
 			if int(p.get("upgrades", {}).get(up_key, 0)) > 0:
 				return false

@@ -196,6 +196,7 @@ var replay_requires_hub_operations := false
 var replay_requires_armory_for_upgrades := false
 var replay_effective_vale_armory_upgrades := false
 var replay_reference_armor_times := false
+var replay_reference_vehicle_armory_times := false
 var replay_timed_howitzer_switching := false
 var replay_staggered_coop_targeting := false
 var replay_shared_march_routes := false
@@ -3928,7 +3929,7 @@ func _try_finish_production(structure: Dictionary, index: int, arrivals: Array[D
 				notice.emit(structure.owner, "%s complete." % str(item.upgrade).capitalize(), "info")
 			_:
 				players[structure.owner].upgrades[item.upgrade] = item.level
-				if CoopCommanders.VAELIS_RESEARCH.has(item.upgrade):
+				if CoopCommanders.VAELIS_RESEARCH.has(item.upgrade) or CoopCommanders.VALE_ARMORY_RESEARCH_TIMES.has(item.upgrade):
 					var title: String = RTSData.get_ability_def("research_" + item.upgrade).name.trim_prefix("Research ")
 					notice.emit(structure.owner, "%s complete." % title, "info")
 				elif CoopCommanders.VALE_INFANTRY_RESEARCH.has(item.upgrade):
@@ -12124,6 +12125,13 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 	if upgrade == "fast_deployment":
 		return {} if ladder_rules or player.get("fast_deployment", false) else {"level": 1, "crystal": 150, "aether": 150, "supply": 0, "time": 45.0, "requires": []}
 	var upgrades: Dictionary = player.get("upgrades", {})
+	if CoopCommanders.VALE_ARMORY_RESEARCH_TIMES.has(upgrade):
+		if not CoopCommanders.has_commander(self, owner_id, "marshal_vale") or upgrades.get(upgrade, 0):
+			return {}
+		var seconds := 0.0
+		if uses_reference_vehicle_armory_times():
+			seconds = _coop_vehicle_armory_time(CoopCommanders.VALE_ARMORY_RESEARCH_TIMES[upgrade])
+		return {"level": 1, "crystal": 100, "aether": 100, "supply": 0, "time": seconds, "requires": []}
 	if CoopCommanders.VAELIS_RESEARCH.has(upgrade):
 		if match_state.get("vaelis_combat_balance", false) and CoopCommanders.has_commander(self, owner_id, "matriarch_vaelis") and not upgrades.get(upgrade, 0):
 			return CoopCommanders.VAELIS_RESEARCH[upgrade]
@@ -12140,7 +12148,9 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 			return {}
 		var price: int = LadderRules.MERIDIAN_GROUP_RESEARCH[upgrade][level] if ladder_rules else 100 + level * 75
 		var seconds: float = LadderRules.MERIDIAN_GROUP_TIMES[level] if ladder_rules else 40.0 + level * 15.0
-		if not ladder_rules and upgrade in ["infantry_armor", "vehicle_plating"]:
+		if not ladder_rules and upgrade in ["vehicle_weapons", "ship_weapons", "vehicle_plating"] and uses_reference_vehicle_armory_times():
+			seconds = _coop_vehicle_armory_time(LadderRules.MERIDIAN_GROUP_BASE_TIMES[level])
+		elif not ladder_rules and upgrade in ["infantry_armor", "vehicle_plating"]:
 			seconds = _armor_tier_time(level, seconds)
 		return {"level": level + 1, "crystal": price, "aether": price, "supply": 0,
 			"time": seconds, "requires": ["vehicle_armory"] if level > 0 and upgrade.begins_with("infantry_") else []}
@@ -12268,6 +12278,16 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 
 func _uses_reference_armor_times() -> bool:
 	return not replay_playing or replay_reference_armor_times
+
+func uses_reference_vehicle_armory_times() -> bool:
+	return not replay_playing or replay_reference_vehicle_armory_times
+
+func _coop_vehicle_armory_time(base_seconds: float) -> float:
+	var difficulty: String = match_state.get("difficulty", "brutal")
+	var tuning: Dictionary = CoopMission.DIFFICULTIES.get(difficulty, CoopMission.DIFFICULTIES.brutal)
+	# Match the reference elapsed time at the default co-op speed.
+	var reference_speed := 1.2 if difficulty in ["easy", "medium"] else 1.4
+	return base_seconds * (float(tuning.sim_speed) / reference_speed)
 
 func _armor_tier_time(level: int, legacy_time: float) -> float:
 	if not _uses_reference_armor_times():

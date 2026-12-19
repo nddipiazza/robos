@@ -163,6 +163,7 @@ func on_scenario_initialized(kind: String, source_data: Dictionary, extra_meta: 
 			"requires_armory_for_upgrades": true,
 			"effective_vale_armory_upgrades": true,
 			"reference_armor_times": true,
+			"reference_vehicle_armory_times": true,
 		},
 		"summary": {},
 	}
@@ -777,6 +778,7 @@ func _reload_playback_scenario() -> Dictionary:
 	SimEngine.replay_requires_armory_for_upgrades = bool(setup.get("requires_armory_for_upgrades", false))
 	SimEngine.replay_effective_vale_armory_upgrades = bool(setup.get("effective_vale_armory_upgrades", false))
 	SimEngine.replay_reference_armor_times = bool(setup.get("reference_armor_times", false))
+	SimEngine.replay_reference_vehicle_armory_times = bool(setup.get("reference_vehicle_armory_times", false))
 	SimEngine.replay_timed_howitzer_switching = bool(setup.get("timed_howitzer_switching", false))
 	SimEngine.replay_staggered_coop_targeting = bool(setup.get("staggered_coop_targeting", false))
 	SimEngine.replay_shared_march_routes = bool(setup.get("shared_march_routes", false))

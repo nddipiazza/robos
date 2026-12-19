@@ -189,7 +189,13 @@ const MERIDIAN_GROUP_RESEARCH := {
 	"infantry_weapons": [100, 150, 200], "infantry_armor": [100, 150, 200],
 	"vehicle_weapons": [100, 175, 250], "ship_weapons": [100, 175, 250], "vehicle_plating": [100, 175, 250],
 }
-const MERIDIAN_GROUP_TIMES := [160.0 / 1.4, 190.0 / 1.4, 220.0 / 1.4]
+# SC2 catalog research durations before the Faster clock conversion.
+const MERIDIAN_GROUP_BASE_TIMES := [160.0, 190.0, 220.0]
+const MERIDIAN_GROUP_TIMES := [
+	MERIDIAN_GROUP_BASE_TIMES[0] / 1.4,
+	MERIDIAN_GROUP_BASE_TIMES[1] / 1.4,
+	MERIDIAN_GROUP_BASE_TIMES[2] / 1.4,
+]
 const MERIDIAN_SUPPORT_RESEARCH := {
 	"stim_injectors": {"level": 1, "crystal": 100, "aether": 100, "supply": 0, "time": 100.0, "requires": []},
 	"combat_shields": {"level": 1, "crystal": 100, "aether": 100, "supply": 0, "time": 110.0 / 1.4, "requires": []},
