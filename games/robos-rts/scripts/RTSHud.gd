@@ -2275,6 +2275,31 @@ func _glyph(id: String, r: Rect2) -> void:
 				"research_reinforced_structure_armor", "research_combat_shields", "research_torch_suit":
 			draw_colored_polygon(P.call([[-16, -16], [16, -16], [16, 5], [0, 20], [-16, 5]]), Color("#6688b7"))
 			draw_polyline(P.call([[-8, 1], [-2, 7], [9, -6]]), col, 3.0 * u, true)
+		"research_infernal_catalyst":
+			draw_colored_polygon(P.call([[2, -22], [10, -11], [8, -4], [15, -8], [19, 3],
+				[15, 13], [7, 20], [-7, 20], [-16, 12], [-19, 2], [-14, -9], [-9, -2]]), Color("#ff884a"))
+			draw_colored_polygon(P.call([[2, -5], [5, 4], [10, 8], [7, 15], [0, 17],
+				[-7, 14], [-9, 8], [-4, 4]]), Color("#ffe19a"))
+		"research_smart_servos":
+			draw_polyline(P.call([[-14, 14], [13, -13]]), col, 6.0 * u, true)
+			draw_colored_polygon(P.call([[-11, 3], [0, -8], [8, 0], [-3, 11]]), Color("#447cb0"))
+			draw_polyline(P.call([[-11, 3], [0, -8], [8, 0], [-3, 11], [-11, 3]]), accent, 2.5 * u, true)
+			for joint in [Vector2(-15, 15), Vector2(14, -14)]:
+				draw_circle(c + joint * u, 6.5 * u, accent)
+				draw_circle(c + joint * u, 3.0 * u, Color("#243b54"))
+		"research_drilling_claws":
+			draw_colored_polygon(P.call([[-17, -11], [-10, -16], [11, -16], [17, -10], [14, -2], [-15, -2]]), Color("#876544"))
+			for x in [-12, 0, 12]:
+				draw_colored_polygon(P.call([[x - 5, -7], [x + 5, -7], [x + 4, 4], [x - 3, 17], [x - 5, 5]]), C_GOLD)
+			draw_polyline(P.call([[-19, 13], [-10, 19], [0, 16], [10, 19], [19, 13]]), Color("#ad9a81"), 2.3 * u, true)
+		"research_mag_accelerator":
+			var coil := Color("#c59aff")
+			draw_polyline(P.call([[-18, -10], [-12, -14], [8, -14], [14, -8]]), coil, 2.8 * u, true)
+			draw_polyline(P.call([[-18, 10], [-12, 14], [8, 14], [14, 8]]), coil, 2.8 * u, true)
+			for x in [-11, -4, 3]:
+				draw_line(c + Vector2(x, -14) * u, c + Vector2(x, -7) * u, coil, 2.0 * u, true)
+				draw_line(c + Vector2(x, 14) * u, c + Vector2(x, 7) * u, coil, 2.0 * u, true)
+			draw_colored_polygon(P.call([[-16, -3], [9, -3], [9, -6], [21, 0], [9, 6], [9, 3], [-16, 3]]), col)
 		"research_concord_shields", "bastion_barrier", "guardian_shield":
 			var cyan := Color("#89eaff")
 			draw_arc(c, 19.0 * u, 0.0, TAU, 24, cyan, 2.6 * u, true)
