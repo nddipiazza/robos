@@ -4089,7 +4089,7 @@ func _draw_saturation(unit: Dictionary, site: Dictionary, font: Font) -> void:
 	var center := world_to_screen(unit.pos, unit_height(unit) + 1.8)
 	var color := Color("#52e08a") if site.type == "aether" else Color("#5eead4")
 	if site.assigned > site.ideal:
-		color = Color("#fbbf24")
+		color = Color("#ff5d61")
 	_draw_count_badge(center, label, font, color)
 
 func _draw_count_badge(center: Vector2, label: String, font: Font, color: Color) -> void:
