@@ -153,12 +153,38 @@ func _test_melee_attack_strike_sfx() -> void:
 	_assert_combat_sfx("pioneer", "skitterling", ["arc_welder", "melee_hit"])
 	_assert_combat_sfx("mote", "skitterling", ["mote_spark", "melee_hit"])
 
+func _stream_rms_freq_hz(stream: AudioStreamWAV) -> float:
+	var pcm: PackedByteArray = stream.data
+	var sample_count: int = pcm.size() >> 1
+	if sample_count < 8:
+		return 0.0
+	var energy: float = 0.0
+	var diff_energy: float = 0.0
+	var prev: float = float(pcm.decode_s16(0)) / 32768.0
+	energy += prev * prev
+	for idx in range(1, sample_count):
+		var cur: float = float(pcm.decode_s16(idx * 2)) / 32768.0
+		var d: float = cur - prev
+		energy += cur * cur
+		diff_energy += d * d
+		prev = cur
+	if energy <= 1e-9:
+		return 0.0
+	var half_chord: float = clampf(0.5 * sqrt(diff_energy / energy), 0.0, 1.0)
+	return (float(stream.mix_rate) / PI) * asin(half_chord)
+
 func _test_all_gnarl_brood_biological_sfx() -> void:
-	# Verify non-repeating multi-variant organic foley streams are loaded and cycle without immediate repeats
-	for v_key in ["acid_spit", "thorn_volley", "corrosive_lob", "claw_slash", "mandible_bite", "chitin_cleave", "bio_melee_hit", "thorn_impact", "acid_splat", "acid_splash"]:
+	# Verify non-repeating multi-variant organic foley streams are loaded, cycle without immediate repeats,
+	# and stay in a deep low-mid biological register (never shrill >1.1 kHz cricket-chirp frequencies).
+	var gnarl_multi_keys := ["acid_spit", "thorn_volley", "corrosive_lob", "claw_slash", "mandible_bite", "chitin_cleave", "bio_melee_hit", "thorn_impact", "acid_splat", "acid_splash"]
+	for v_key in gnarl_multi_keys:
 		assert(audio.sound_variant_streams.has(v_key), "Missing sound_variant_streams for %s" % v_key)
 		var variants: Array = audio.sound_variant_streams[v_key]
 		assert(variants.size() == 3, "Expected 3 organic foley variants for %s" % v_key)
+		for v_idx in range(variants.size()):
+			var v_stream: AudioStreamWAV = variants[v_idx]
+			var rms_hz: float = _stream_rms_freq_hz(v_stream)
+			assert(rms_hz > 120.0 and rms_hz < 950.0, "Expected low-pitched organic spectrum for %s variant %d, got %.1f Hz" % [v_key, v_idx + 1, rms_hz])
 		var prev_stream: AudioStreamWAV = null
 		for _pick in range(9):
 			var picked: AudioStreamWAV = audio._pick_world_stream(v_key)
@@ -166,6 +192,18 @@ func _test_all_gnarl_brood_biological_sfx() -> void:
 			if prev_stream != null:
 				assert(picked != prev_stream, "Consecutive %s plays should not repeat the same variant stream" % v_key)
 			prev_stream = picked
+
+	var gnarl_single_keys := [
+		"thorn_impale", "volatile_burst", "rupture_discharge", "rupture_launch", "rupture_impact",
+		"spine_line", "corrosion_spore", "corrosion_spray", "broodling_launch", "locust_launch",
+		"hatchling_pool_ready", "bile_warren_ready", "brood_inject", "brood_larva_ready",
+		"brood_egg_morph", "brood_egg_hatch", "burrow_shift", "unit_death_monster"
+	]
+	for g_key in gnarl_single_keys:
+		var g_stream: AudioStreamWAV = audio.get_stream(g_key)
+		assert(g_stream != null, "Expected Gnarl Brood stream for %s" % g_key)
+		var rms_hz: float = _stream_rms_freq_hz(g_stream)
+		assert(rms_hz > 120.0 and rms_hz < 950.0, "Expected low-pitched organic spectrum for %s, got %.1f Hz" % [g_key, rms_hz])
 
 	# Default / campaign Gnarl Brood combat cues
 	_assert_combat_sfx("carapace_bulwark", "rifleman", ["chitin_cleave", "bio_melee_hit"])

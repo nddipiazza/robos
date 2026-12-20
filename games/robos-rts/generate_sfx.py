@@ -152,56 +152,62 @@ def _sticky_impulses(
     return out
 
 
+def _gnarl_warm_lp(samples: list[float], cutoff_hz: float = 1750.0) -> list[float]:
+    """DC-clean two-pole warm organic rolloff removing piercing >2.2 kHz cricket-band energy while keeping low-mid bite."""
+    hp = _one_pole_hp(samples, 42.0)
+    return _one_pole_lp(_one_pole_lp(hp, cutoff_hz + 320.0), cutoff_hz + 520.0)
+
+
 def _wet_squelch_layer(
     n: int,
     seed: int,
     t_start: float,
     dur: float,
-    f1_lo: float = 280.0,
-    f1_hi: float = 1150.0,
+    f1_lo: float = 160.0,
+    f1_hi: float = 540.0,
     bubble_count: int = 12,
 ) -> list[float]:
-    """Juicy Gnarl Brood wet squelch: gapped sticky globule bursts + 4-pole liquid formants + Minnaert bubbles."""
+    """Deep visceral Gnarl Brood wet squelch: gapped sticky globule bursts + low-mid liquid formants + thick bubbles."""
     rng = random.Random(seed)
     pink = _make_pink_noise(n, seed + 11)
-    snaps = _sticky_impulses(n, seed + 23, 3.0, 12.5, 1.8)
+    snaps = _sticky_impulses(n, seed + 23, 3.4, 13.5, 2.0)
 
-    glob_gate = [0.04] * n
-    num_globs = max(3, int(dur * 34.0))
+    glob_gate = [0.02] * n
+    num_globs = max(3, int(dur * 30.0))
     for g_idx in range(num_globs):
         gt = t_start + (g_idx / num_globs) * dur * 0.88 + rng.uniform(-0.004, 0.006)
-        gdur = rng.uniform(0.014, 0.036)
-        gamp = rng.uniform(0.55, 1.0) * (1.0 - 0.35 * (g_idx / num_globs))
+        gdur = rng.uniform(0.015, 0.038)
+        gamp = rng.uniform(0.55, 1.0) * (1.0 - 0.42 * (g_idx / num_globs))
         i0 = max(0, int(gt * SAMPLE_RATE))
         i1 = min(n, int((gt + gdur) * SAMPLE_RATE))
         for i in range(i0, i1):
             u = (i - i0) / max(1, i1 - i0)
-            glob_gate[i] = max(glob_gate[i], (math.sin(math.pi * u) ** 1.3) * gamp)
+            glob_gate[i] = max(glob_gate[i], (math.sin(math.pi * u) ** 1.45) * gamp)
 
     raw = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE - t_start
         if 0.0 <= t <= dur:
-            raw[i] = (snaps[i] * 0.92 + pink[i] * 0.36) * glob_gate[i]
+            raw[i] = (snaps[i] * 0.88 + pink[i] * 0.40) * glob_gate[i]
 
-    knots = max(6, int(dur * 48.0))
+    knots = max(6, int(dur * 42.0))
     f1_curve = _random_walk_curve(n, knots, seed + 37, f1_lo, f1_hi)
-    f2_curve = [min(6200.0, f * rng_mult) for f, rng_mult in zip(
-        f1_curve, _random_walk_curve(n, knots, seed + 53, 1.95, 2.65)
+    f2_curve = [min(1480.0, f * rng_mult) for f, rng_mult in zip(
+        f1_curve, _random_walk_curve(n, knots, seed + 53, 1.85, 2.40)
     )]
-    q1_curve = _random_walk_curve(n, max(4, knots // 2), seed + 71, 5.5, 9.5)
-    q2_curve = _random_walk_curve(n, max(4, knots // 2), seed + 89, 4.5, 8.0)
+    q1_curve = _random_walk_curve(n, max(4, knots // 2), seed + 71, 3.6, 6.0)
+    q2_curve = _random_walk_curve(n, max(4, knots // 2), seed + 89, 3.0, 5.0)
 
     band1 = _svf_bp4(raw, f1_curve, q1_curve)
     band2 = _svf_bp4(raw, f2_curve, q2_curve)
 
     bubbles = [0.0] * n
     for _ in range(bubble_count):
-        bt = t_start + (rng.random() ** 1.15) * max(0.01, dur * 0.90)
-        bdur = rng.uniform(0.0048, 0.0125)
-        bf0 = rng.uniform(320.0, 1380.0)
-        chirp = rng.uniform(0.45, 0.95)
-        bamp = rng.uniform(0.22, 0.48)
+        bt = t_start + (rng.random() ** 1.2) * max(0.01, dur * 0.88)
+        bdur = rng.uniform(0.0075, 0.018)
+        bf0 = rng.uniform(150.0, 520.0)
+        chirp = rng.uniform(0.28, 0.55)
+        bamp = rng.uniform(0.20, 0.42)
         i0 = max(0, int(bt * SAMPLE_RATE))
         i1 = min(n, int((bt + bdur) * SAMPLE_RATE))
         ph = 0.0
@@ -210,10 +216,10 @@ def _wet_squelch_layer(
             u = dt / bdur
             f_inst = bf0 * (1.0 + chirp * (u ** 1.8))
             ph += 2.0 * math.pi * f_inst / SAMPLE_RATE
-            b_env = math.sin(math.pi * u) * math.exp(-u * 1.9)
+            b_env = math.sin(math.pi * u) * math.exp(-u * 2.1)
             bubbles[i] += math.sin(ph) * b_env * bamp
 
-    return [band1[i] * 1.15 + band2[i] * 0.82 + bubbles[i] for i in range(n)]
+    return [band1[i] * 1.18 + band2[i] * 0.84 + bubbles[i] * 0.82 for i in range(n)]
 
 
 def _thorn_whiz_layer(
@@ -221,21 +227,22 @@ def _thorn_whiz_layer(
     seed: int,
     t_onset: float,
     dur: float,
-    f_hi: float = 3400.0,
-    f_lo: float = 480.0,
+    f_hi: float = 1050.0,
+    f_lo: float = 190.0,
     pass_frac: float = 0.56,
-    spin_hz: float = 28.0,
-    sharpness: float = 7.0,
+    spin_hz: float = 14.0,
+    sharpness: float = 6.5,
 ) -> list[float]:
-    """Sleek aerodynamic thorn/spine whizzing past: Doppler air-whoosh + high-Q vortex edge whistle (zero synth sine)."""
+    """Heavy aerodynamic spine/talon air-cut: deep Doppler whoosh + broad low-mid air rush (no high-Q whistle)."""
     pink = _make_pink_noise(n, seed + 5)
     white = _make_noise(n, seed + 17)
     air_edge = [0.0] * n
     air_whoosh = [0.0] * n
-    fc_edge = [1400.0] * n
-    fc_whoosh = [900.0] * n
-    q_edge = [9.5] * n
+    fc_edge = [620.0] * n
+    fc_whoosh = [320.0] * n
+    q_edge = [2.6] * n
 
+    mod_hz = min(16.0, max(8.0, spin_hz))
     for i in range(n):
         t = i / SAMPLE_RATE - t_onset
         if t < 0.0 or t > dur:
@@ -245,38 +252,39 @@ def _thorn_whiz_layer(
         doppler = 0.5 * (1.0 - s / math.sqrt(1.0 + s * s))
         f_cur = f_lo + (f_hi - f_lo) * doppler
         fc_edge[i] = f_cur
-        fc_whoosh[i] = max(260.0, f_cur * 0.58)
-        q_edge[i] = 8.5 + 4.5 * math.exp(-0.5 * (s * 0.6) ** 2)
+        fc_whoosh[i] = max(135.0, f_cur * 0.54)
+        q_edge[i] = 2.4 + 1.2 * math.exp(-0.5 * (s * 0.6) ** 2)
 
-        shimmer = 0.88 + 0.12 * math.sin(2.0 * math.pi * spin_hz * t)
-        pass_peak = 1.0 / ((1.0 + (s * 0.58) ** 2) ** 0.85)
-        win = (math.sin(math.pi * min(1.0, u)) ** 0.55) * shimmer * pass_peak
-        air_edge[i] = (white[i] * 0.65 + pink[i] * 0.45) * win
+        shimmer = 0.94 + 0.06 * math.sin(2.0 * math.pi * mod_hz * t)
+        pass_peak = 1.0 / ((1.0 + (s * 0.68) ** 2) ** 1.15)
+        win = (math.sin(math.pi * min(1.0, u)) ** 0.85) * shimmer * pass_peak
+        air_edge[i] = (pink[i] * 0.78 + white[i] * 0.22) * win
         air_whoosh[i] = pink[i] * win
 
     whiz_edge = _svf_bp4(air_edge, fc_edge, q_edge)
-    whiz_body = _svf_bp4(air_whoosh, fc_whoosh, 2.6)
-    return [whiz_edge[i] * 3.4 + whiz_body[i] * 1.45 for i in range(n)]
+    whiz_body = _svf_bp4(air_whoosh, fc_whoosh, 2.0)
+    return [whiz_edge[i] * 1.35 + whiz_body[i] * 1.55 for i in range(n)]
 
 
 def _chitin_snap_layer(n: int, t_hit: float, base_hz: float, seed: int, amp: float = 1.0) -> list[float]:
-    """Crisp exoskeleton/bone crunch: staggered micro-fracture snaps through woody/chitin 4-pole modes."""
+    """Heavy exoskeleton/bone crunch: staggered micro-fracture snaps through deep woody/chitin 4-pole modes."""
     rng = random.Random(seed)
     pink = _make_pink_noise(n, seed + 3)
     exc = [0.0] * n
     for sub_idx in range(3):
-        sub_t = t_hit + sub_idx * rng.uniform(0.0035, 0.0065)
-        sub_amp = amp * (1.0 if sub_idx == 0 else rng.uniform(0.45, 0.78))
+        sub_t = t_hit + sub_idx * rng.uniform(0.0038, 0.0070)
+        sub_amp = amp * (1.0 if sub_idx == 0 else rng.uniform(0.45, 0.76))
         i0 = max(0, int(sub_t * SAMPLE_RATE))
-        span = min(n - i0, int(0.016 * SAMPLE_RATE))
+        span = min(n - i0, int(0.019 * SAMPLE_RATE))
         for k in range(span):
             dt = k / SAMPLE_RATE
-            exc[i0 + k] += pink[i0 + k] * math.exp(-dt * 260.0) * sub_amp * 2.2
+            exc[i0 + k] += pink[i0 + k] * math.exp(-dt * 230.0) * sub_amp * 2.3
 
-    m1 = _svf_bp4(exc, base_hz, 4.6)
-    m2 = _svf_bp4(exc, base_hz * 1.71, 5.4)
-    m3 = _svf_bp4(exc, min(6800.0, base_hz * 2.63), 4.2)
-    return [m1[i] * 1.05 + m2[i] * 0.90 + m3[i] * 0.65 for i in range(n)]
+    m0 = _svf_bp4(exc, max(105.0, base_hz * 0.62), 2.4)
+    m1 = _svf_bp4(exc, base_hz * 1.15, 3.0)
+    m2 = _svf_bp4(exc, min(1250.0, base_hz * 1.85), 3.4)
+    m3 = _svf_bp4(exc, min(1620.0, base_hz * 2.55), 2.8)
+    return [m0[i] * 0.78 + m1[i] * 1.12 + m2[i] * 0.88 + m3[i] * 0.48 for i in range(n)]
 
 
 def _save_wav(name: str, samples: list[float], gain: float = 0.9) -> Path:
@@ -545,89 +553,109 @@ def gen_mortar_fire() -> list[float]:
 
 
 def gen_acid_spit(variant: int = 0) -> list[float]:
-    """Caustic Spit (Bile Crawler / Locust / Spore Watch): wet gland squelch + barbed acid-spine whizzing past."""
+    """Caustic Spit (Bile Crawler / Locust / Spore Watch): deep wet gland squelch + heavy acid-glob whoosh."""
     dur = 0.30 + 0.015 * variant
     n = int(dur * SAMPLE_RATE)
     seed = 1050 + variant * 137
+    pink = _make_pink_noise(n, seed + 5)
 
     squelch = _wet_squelch_layer(
-        n, seed, 0.0, 0.055,
-        f1_lo=330.0 + 35.0 * variant,
-        f1_hi=1240.0 + 80.0 * variant,
+        n, seed, 0.0, 0.068,
+        f1_lo=155.0 + 15.0 * variant,
+        f1_hi=510.0 + 35.0 * variant,
         bubble_count=8 + variant,
     )
-    valve_snap = _chitin_snap_layer(n, 0.003, 1140.0 + 110.0 * variant, seed + 41, amp=0.78)
+    valve_snap = _chitin_snap_layer(n, 0.003, 410.0 + 35.0 * variant, seed + 41, amp=0.82)
     whiz_main = _thorn_whiz_layer(
         n, seed + 73,
-        t_onset=0.036,
-        dur=0.175,
-        f_hi=3750.0 + 220.0 * (variant - 1),
-        f_lo=520.0 + 40.0 * variant,
-        pass_frac=0.58,
-        spin_hz=30.0 + 5.0 * variant,
-        sharpness=6.8,
+        t_onset=0.034,
+        dur=0.180,
+        f_hi=1040.0 + 65.0 * (variant - 1),
+        f_lo=210.0 + 18.0 * variant,
+        pass_frac=0.56,
+        spin_hz=13.0 + 2.0 * variant,
+        sharpness=6.2,
     )
     whiz_second = _thorn_whiz_layer(
         n, seed + 109,
-        t_onset=0.090,
-        dur=0.150,
-        f_hi=4050.0,
-        f_lo=610.0,
-        pass_frac=0.56,
-        spin_hz=35.0,
-        sharpness=7.2,
+        t_onset=0.088,
+        dur=0.155,
+        f_hi=1120.0,
+        f_lo=240.0,
+        pass_frac=0.55,
+        spin_hz=15.0,
+        sharpness=6.4,
     ) if variant == 1 else [0.0] * n
+    spit_thump = _svf_process(pink, 150.0, 2.0, "lp")
 
     out = [0.0] * n
     for i in range(n):
-        sample = squelch[i] * 1.08 + valve_snap[i] * 0.65 + whiz_main[i] * 1.52 + whiz_second[i] * 1.22
+        t = i / SAMPLE_RATE
+        thump_env = _env_ad(t, 0.002, 0.095, 2.1)
+        sample = (
+            squelch[i] * 1.22
+            + valve_snap[i] * 0.72
+            + whiz_main[i] * 1.38
+            + whiz_second[i] * 1.08
+            + spit_thump[i] * thump_env * 0.95
+        )
         out[i] = _soft_clip(sample, 1.75)
-    return out
+    return _gnarl_warm_lp(out, 1420.0)
 
 
 def gen_thorn_volley(variant: int = 0) -> list[float]:
-    """Needle Volley / Venom Needles / Brood Talons (Blight Hurler / Needlewing / Brood Keeper): crisp chitin release + razor-sharp thorns whizzing by."""
+    """Needle Volley / Venom Needles / Brood Talons: deep carapace release + heavy barbed spines rushing past."""
     dur = 0.27 + 0.015 * variant
     n = int(dur * SAMPLE_RATE)
     seed = 1520 + variant * 163
+    pink = _make_pink_noise(n, seed + 7)
 
-    # Snappy dorsal-groove chitin click + brief wet muscular contraction
-    snap = _chitin_snap_layer(n, 0.001, 1420.0 + 130.0 * variant, seed, amp=0.92)
+    # Punchy low-mid dorsal-groove chitin snap + wet muscular contraction
+    snap = _chitin_snap_layer(n, 0.001, 460.0 + 40.0 * variant, seed, amp=0.95)
     sac_squeeze = _wet_squelch_layer(
-        n, seed + 19, 0.0, 0.042,
-        f1_lo=420.0,
-        f1_hi=1480.0 + 90.0 * variant,
+        n, seed + 19, 0.0, 0.052,
+        f1_lo=175.0,
+        f1_hi=540.0 + 35.0 * variant,
         bubble_count=6 + variant,
     )
 
-    # Primary razor-sharp needle-thorn whizzing right past
+    # Primary heavy barbed spine whooshing past
     thorn1 = _thorn_whiz_layer(
         n, seed + 47,
-        t_onset=0.022,
-        dur=0.155,
-        f_hi=4250.0 + 260.0 * variant,
-        f_lo=640.0 + 45.0 * variant,
-        pass_frac=0.56,
-        spin_hz=34.0 + 6.0 * variant,
-        sharpness=7.4,
+        t_onset=0.020,
+        dur=0.158,
+        f_hi=1140.0 + 75.0 * variant,
+        f_lo=230.0 + 18.0 * variant,
+        pass_frac=0.55,
+        spin_hz=14.0 + 2.0 * variant,
+        sharpness=6.4,
     )
-    # Rapid staggered second needle whizzing past ("fwhip-fwhip!")
+    # Staggered second heavy spine rushing past
     thorn2 = _thorn_whiz_layer(
         n, seed + 89,
         t_onset=0.068 + 0.008 * variant,
-        dur=0.145,
-        f_hi=4450.0 - 190.0 * variant,
-        f_lo=580.0 + 35.0 * variant,
-        pass_frac=0.55,
-        spin_hz=39.0,
-        sharpness=7.8,
+        dur=0.148,
+        f_hi=1210.0 - 55.0 * variant,
+        f_lo=215.0 + 15.0 * variant,
+        pass_frac=0.54,
+        spin_hz=15.5,
+        sharpness=6.6,
     )
+    launch_body = _svf_process(pink, 160.0, 2.0, "lp")
 
     out = [0.0] * n
     for i in range(n):
-        sample = snap[i] * 0.78 + sac_squeeze[i] * 0.88 + thorn1[i] * 1.55 + thorn2[i] * 1.28
+        t = i / SAMPLE_RATE
+        b_env = _env_ad(t, 0.0015, 0.085, 2.2)
+        sample = (
+            snap[i] * 0.88
+            + sac_squeeze[i] * 0.98
+            + thorn1[i] * 1.40
+            + thorn2[i] * 1.15
+            + launch_body[i] * b_env * 0.92
+        )
         out[i] = _soft_clip(sample, 1.75)
-    return out
+    return _gnarl_warm_lp(out, 1450.0)
 
 
 def gen_thorn_impale() -> list[float]:
@@ -639,61 +667,61 @@ def gen_thorn_impale() -> list[float]:
 
     # Shifting living-ground earth & muscular tentacle heave
     soil_exc = [pink[i] * _env_ad(i / SAMPLE_RATE, 0.006, 0.14, 1.8) for i in range(n)]
-    soil = _svf_process(soil_exc, _random_walk_curve(n, 6, seed + 11, 95.0, 260.0), 2.3, "lp")
+    soil = _svf_process(soil_exc, _random_walk_curve(n, 6, seed + 11, 90.0, 235.0), 2.3, "lp")
     lash_whiz = _thorn_whiz_layer(
         n, seed + 29,
         t_onset=0.018,
         dur=0.145,
-        f_hi=2850.0,
-        f_lo=420.0,
+        f_hi=920.0,
+        f_lo=180.0,
         pass_frac=0.52,
-        spin_hz=24.0,
-        sharpness=6.5,
+        spin_hz=12.0,
+        sharpness=6.0,
     )
     # Heavy impaling chitin spike strike + visceral wet squelch at t=0.115
-    impale_crunch = _chitin_snap_layer(n, 0.112, 620.0, seed + 53, amp=1.35)
-    impale_squelch = _wet_squelch_layer(n, seed + 79, 0.108, 0.185, f1_lo=260.0, f1_hi=1180.0, bubble_count=12)
+    impale_crunch = _chitin_snap_layer(n, 0.112, 310.0, seed + 53, amp=1.35)
+    impale_squelch = _wet_squelch_layer(n, seed + 79, 0.108, 0.185, f1_lo=140.0, f1_hi=480.0, bubble_count=12)
 
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
-        thud = soil[i] * (1.2 + 0.9 * _env_ad(t - 0.11, 0.001, 0.12, 2.2))
-        out[i] = _soft_clip(thud + lash_whiz[i] * 1.30 + impale_crunch[i] * 1.10 + impale_squelch[i] * 1.15, 1.8)
-    return out
+        thud = soil[i] * (1.25 + 0.95 * _env_ad(t - 0.11, 0.001, 0.12, 2.2))
+        out[i] = _soft_clip(thud + lash_whiz[i] * 1.25 + impale_crunch[i] * 1.15 + impale_squelch[i] * 1.20, 1.8)
+    return _gnarl_warm_lp(out, 1380.0)
 
 
 def gen_corrosive_lob(variant: int = 0) -> list[float]:
-    """Corrosive Lob (Blight Hurler): deep wet bile-sac heave & squelch + heavy spiny pod whizzing overhead."""
+    """Corrosive Lob (Blight Hurler): deep wet bile-sac heave & squelch + heavy spiny pod arcing overhead."""
     dur = 0.36 + 0.02 * variant
     n = int(dur * SAMPLE_RATE)
     seed = 1260 + variant * 149
     pink = _make_pink_noise(n, seed)
 
-    heave_exc = [pink[i] * _env_ad(i / SAMPLE_RATE, 0.008, 0.15, 1.7) for i in range(n)]
-    heave_body = _svf_process(heave_exc, _random_walk_curve(n, 6, seed + 7, 95.0, 240.0), 2.8, "lp")
+    heave_exc = [pink[i] * _env_ad(i / SAMPLE_RATE, 0.008, 0.16, 1.7) for i in range(n)]
+    heave_body = _svf_process(heave_exc, _random_walk_curve(n, 6, seed + 7, 88.0, 215.0), 2.6, "lp")
     squelch = _wet_squelch_layer(
-        n, seed + 31, 0.004, 0.165,
-        f1_lo=220.0 + 25.0 * variant,
-        f1_hi=820.0 + 60.0 * variant,
+        n, seed + 31, 0.004, 0.175,
+        f1_lo=130.0 + 12.0 * variant,
+        f1_hi=430.0 + 28.0 * variant,
         bubble_count=12 + variant * 2,
     )
-    sac_pop = _chitin_snap_layer(n, 0.022 + 0.004 * variant, 520.0 + 45.0 * variant, seed + 59, amp=0.8)
+    sac_pop = _chitin_snap_layer(n, 0.022 + 0.004 * variant, 270.0 + 24.0 * variant, seed + 59, amp=0.85)
     pod_whiz = _thorn_whiz_layer(
         n, seed + 83,
         t_onset=0.042,
         dur=0.23,
-        f_hi=2350.0 + 150.0 * variant,
-        f_lo=440.0 + 40.0 * variant,
+        f_hi=820.0 + 55.0 * variant,
+        f_lo=175.0 + 16.0 * variant,
         pass_frac=0.54,
-        spin_hz=22.0 + 4.0 * variant,
-        sharpness=6.0,
+        spin_hz=11.0 + 2.0 * variant,
+        sharpness=5.6,
     )
 
     out = [0.0] * n
     for i in range(n):
-        sample = heave_body[i] * 1.35 + squelch[i] * 1.15 + sac_pop[i] * 0.55 + pod_whiz[i] * 1.10
+        sample = heave_body[i] * 1.40 + squelch[i] * 1.22 + sac_pop[i] * 0.62 + pod_whiz[i] * 1.05
         out[i] = _soft_clip(sample, 1.65)
-    return out
+    return _gnarl_warm_lp(out, 1320.0)
 
 
 def gen_needler_fire() -> list[float]:
@@ -763,7 +791,7 @@ def gen_prism_beam() -> list[float]:
 # ---------------------------------------------------------------------------
 
 def gen_claw_slash(variant: int = 0) -> list[float]:
-    """Razor Claws / Needle Claws (Skitterling / Broodling): scythe-talon whip, flesh tear, chitin crunch & wet squelch."""
+    """Razor Claws / Needle Claws (Skitterling / Broodling): heavy scythe-talon swipe, chitin crunch & deep wet tear."""
     dur = 0.21 + 0.01 * variant
     n = int(dur * SAMPLE_RATE)
     seed = 2010 + variant * 113
@@ -771,61 +799,61 @@ def gen_claw_slash(variant: int = 0) -> list[float]:
     talon_whip = _thorn_whiz_layer(
         n, seed,
         t_onset=0.0,
-        dur=0.082,
-        f_hi=3900.0 + 240.0 * variant,
-        f_lo=640.0,
+        dur=0.088,
+        f_hi=1080.0 + 70.0 * variant,
+        f_lo=230.0,
         pass_frac=0.42,
-        spin_hz=32.0,
-        sharpness=8.2,
+        spin_hz=14.0,
+        sharpness=6.8,
     )
-    snap1 = _chitin_snap_layer(n, 0.018, 820.0 + 90.0 * variant, seed + 19, amp=1.15)
-    snap2 = _chitin_snap_layer(n, 0.042 + 0.006 * variant, 1240.0 - 80.0 * variant, seed + 37, amp=0.92)
+    snap1 = _chitin_snap_layer(n, 0.018, 360.0 + 35.0 * variant, seed + 19, amp=1.15)
+    snap2 = _chitin_snap_layer(n, 0.042 + 0.006 * variant, 480.0 - 30.0 * variant, seed + 37, amp=0.92)
     squelch = _wet_squelch_layer(
-        n, seed + 61, 0.016, 0.145,
-        f1_lo=340.0 + 35.0 * variant,
-        f1_hi=1380.0 + 90.0 * variant,
+        n, seed + 61, 0.016, 0.148,
+        f1_lo=160.0 + 15.0 * variant,
+        f1_hi=530.0 + 35.0 * variant,
         bubble_count=10 + variant,
     )
     pink = _make_pink_noise(n, seed + 83)
-    flesh_thud = _svf_process(pink, 185.0, 1.9, "lp")
+    flesh_thud = _svf_process(pink, 175.0, 2.0, "lp")
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
-        thud_env = _env_ad(t - 0.016, 0.001, 0.090, 2.3)
+        thud_env = _env_ad(t - 0.014, 0.001, 0.095, 2.2)
         sample = (
-            talon_whip[i] * 1.10
-            + snap1[i] * 1.05
-            + snap2[i] * 0.85
-            + squelch[i] * 1.20
-            + flesh_thud[i] * thud_env * 1.05
+            talon_whip[i] * 1.05
+            + snap1[i] * 1.08
+            + snap2[i] * 0.88
+            + squelch[i] * 1.24
+            + flesh_thud[i] * thud_env * 1.25
         )
         out[i] = _soft_clip(sample, 1.75)
-    return out
+    return _gnarl_warm_lp(out, 1420.0)
 
 
 def gen_mandible_bite(variant: int = 0) -> list[float]:
-    """Mandibles (Forager): hard insectoid chitin jaw clack-crunch & wet organic chomp squelch."""
+    """Mandibles (Forager): heavy chitin jaw clack-crunch & deep organic chomp squelch."""
     dur = 0.21 + 0.01 * variant
     n = int(dur * SAMPLE_RATE)
     seed = 2220 + variant * 127
 
-    jaw1 = _chitin_snap_layer(n, 0.002, 620.0 + 55.0 * variant, seed, amp=0.95)
-    jaw2 = _chitin_snap_layer(n, 0.038 + 0.006 * variant, 840.0 - 45.0 * variant, seed + 29, amp=1.08)
+    jaw1 = _chitin_snap_layer(n, 0.002, 300.0 + 26.0 * variant, seed, amp=0.98)
+    jaw2 = _chitin_snap_layer(n, 0.038 + 0.006 * variant, 390.0 - 22.0 * variant, seed + 29, amp=1.10)
     chomp_squelch = _wet_squelch_layer(
-        n, seed + 53, 0.012, 0.145,
-        f1_lo=290.0 + 25.0 * variant,
-        f1_hi=960.0 + 75.0 * variant,
+        n, seed + 53, 0.012, 0.148,
+        f1_lo=145.0 + 14.0 * variant,
+        f1_hi=460.0 + 30.0 * variant,
         bubble_count=8 + variant,
     )
     pink = _make_pink_noise(n, seed + 79)
-    bite_body = _svf_process(pink, 210.0, 2.1, "lp")
+    bite_body = _svf_process(pink, 175.0, 2.1, "lp")
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
-        b_env = _env_ad(t - 0.035, 0.001, 0.085, 2.4)
-        sample = jaw1[i] * 0.95 + jaw2[i] * 1.05 + chomp_squelch[i] * 0.95 + bite_body[i] * b_env * 0.9
+        b_env = _env_ad(t - 0.032, 0.001, 0.090, 2.3)
+        sample = jaw1[i] * 0.98 + jaw2[i] * 1.08 + chomp_squelch[i] * 1.05 + bite_body[i] * b_env * 1.12
         out[i] = _soft_clip(sample, 1.7)
-    return out
+    return _gnarl_warm_lp(out, 1350.0)
 
 
 def gen_chitin_cleave(variant: int = 0) -> list[float]:
@@ -839,35 +867,35 @@ def gen_chitin_cleave(variant: int = 0) -> list[float]:
     tusk_whip = _thorn_whiz_layer(
         n, seed + 13,
         t_onset=0.0,
-        dur=0.125,
-        f_hi=2450.0 + 160.0 * variant,
-        f_lo=340.0,
+        dur=0.128,
+        f_hi=840.0 + 55.0 * variant,
+        f_lo=155.0,
         pass_frac=0.45,
-        spin_hz=20.0,
-        sharpness=6.8,
+        spin_hz=10.0,
+        sharpness=6.0,
     )
-    crush1 = _chitin_snap_layer(n, 0.028, 430.0 + 40.0 * variant, seed + 31, amp=1.4)
-    crush2 = _chitin_snap_layer(n, 0.056, 670.0 - 35.0 * variant, seed + 49, amp=1.15)
+    crush1 = _chitin_snap_layer(n, 0.028, 230.0 + 20.0 * variant, seed + 31, amp=1.42)
+    crush2 = _chitin_snap_layer(n, 0.056, 340.0 - 18.0 * variant, seed + 49, amp=1.15)
     gore_squelch = _wet_squelch_layer(
         n, seed + 71, 0.025, 0.21,
-        f1_lo=220.0,
-        f1_hi=1080.0 + 70.0 * variant,
+        f1_lo=125.0,
+        f1_hi=460.0 + 30.0 * variant,
         bubble_count=14 + variant * 2,
     )
-    heavy_body = _svf_process(pink, 135.0, 2.3, "lp")
+    heavy_body = _svf_process(pink, 130.0, 2.3, "lp")
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
         h_env = _env_ad(t - 0.024, 0.002, 0.165, 2.0)
         sample = (
-            tusk_whip[i] * 1.25
-            + crush1[i] * 1.15
-            + crush2[i] * 0.95
-            + gore_squelch[i] * 1.20
-            + heavy_body[i] * h_env * 1.45
+            tusk_whip[i] * 1.18
+            + crush1[i] * 1.20
+            + crush2[i] * 0.98
+            + gore_squelch[i] * 1.25
+            + heavy_body[i] * h_env * 1.50
         )
         out[i] = _soft_clip(sample, 1.85)
-    return out
+    return _gnarl_warm_lp(out, 1280.0)
 
 
 def gen_bio_melee_hit(variant: int = 0) -> list[float]:
@@ -876,20 +904,20 @@ def gen_bio_melee_hit(variant: int = 0) -> list[float]:
     n = int(dur * SAMPLE_RATE)
     seed = 2460 + variant * 103
     pink = _make_pink_noise(n, seed)
-    thud = _svf_process(pink, 165.0 + 18.0 * variant, 2.2, "lp")
-    puncture = _chitin_snap_layer(n, 0.001, 540.0 + 60.0 * variant, seed + 17, amp=0.75)
+    thud = _svf_process(pink, 145.0 + 14.0 * variant, 2.2, "lp")
+    puncture = _chitin_snap_layer(n, 0.001, 280.0 + 28.0 * variant, seed + 17, amp=0.78)
     squelch = _wet_squelch_layer(
-        n, seed + 43, 0.003, 0.125,
-        f1_lo=320.0,
-        f1_hi=1120.0 + 80.0 * variant,
+        n, seed + 43, 0.003, 0.128,
+        f1_lo=150.0,
+        f1_hi=480.0 + 35.0 * variant,
         bubble_count=6 + variant,
     )
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
-        t_env = _env_ad(t, 0.001, 0.105, 2.3)
-        out[i] = _soft_clip(thud[i] * t_env * 1.35 + puncture[i] * 0.70 + squelch[i] * 0.95, 1.65)
-    return out
+        t_env = _env_ad(t, 0.001, 0.108, 2.3)
+        out[i] = _soft_clip(thud[i] * t_env * 1.40 + puncture[i] * 0.74 + squelch[i] * 1.02, 1.65)
+    return _gnarl_warm_lp(out, 1320.0)
 
 
 def gen_light_blade_strike() -> list[float]:
@@ -1009,108 +1037,108 @@ def gen_explosion_splash() -> list[float]:
 
 
 def gen_thorn_impact(variant: int = 0) -> list[float]:
-    """Needle/thorn target hit: crisp barbed spine thwack into armor/flesh + brief wet ichor splat."""
+    """Needle/thorn target hit: heavy barbed spine thwack into armor/flesh + deep wet ichor splat."""
     dur = 0.16 + 0.01 * variant
     n = int(dur * SAMPLE_RATE)
     seed = 2980 + variant * 107
     pink = _make_pink_noise(n, seed)
-    thwack = _chitin_snap_layer(n, 0.001, 920.0 + 85.0 * variant, seed + 19, amp=1.05)
+    thwack = _chitin_snap_layer(n, 0.001, 390.0 + 35.0 * variant, seed + 19, amp=1.05)
     splat = _wet_squelch_layer(
-        n, seed + 41, 0.002, 0.115,
-        f1_lo=380.0,
-        f1_hi=1480.0 + 90.0 * variant,
+        n, seed + 41, 0.002, 0.118,
+        f1_lo=165.0,
+        f1_hi=540.0 + 35.0 * variant,
         bubble_count=7 + variant,
     )
-    body = _svf_process(pink, 210.0, 2.0, "lp")
+    body = _svf_process(pink, 175.0, 2.1, "lp")
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
-        b_env = _env_ad(t, 0.001, 0.065, 2.4)
-        out[i] = _soft_clip(thwack[i] * 0.95 + splat[i] * 1.05 + body[i] * b_env * 0.85, 1.7)
-    return out
+        b_env = _env_ad(t, 0.001, 0.072, 2.3)
+        out[i] = _soft_clip(thwack[i] * 0.98 + splat[i] * 1.12 + body[i] * b_env * 1.05, 1.7)
+    return _gnarl_warm_lp(out, 1380.0)
 
 
 def gen_acid_splat(variant: int = 0) -> list[float]:
-    """Acid projectile impact: sharp spine/glob thwack + juicy wet acid splatter & crackling fizz."""
+    """Acid projectile impact: heavy glob thwack + thick wet acid splatter & warm low-mid foam fizz."""
     dur = 0.26 + 0.015 * variant
     n = int(dur * SAMPLE_RATE)
     seed = 3110 + variant * 131
     pink = _make_pink_noise(n, seed + 13)
-    fizz_imp = _sticky_impulses(n, seed + 29, 2.0, 8.5, 0.9)
+    fizz_imp = _sticky_impulses(n, seed + 29, 2.4, 9.5, 1.3)
 
-    thwack = _chitin_snap_layer(n, 0.001, 640.0 + 65.0 * variant, seed + 41, amp=0.88)
+    thwack = _chitin_snap_layer(n, 0.001, 310.0 + 30.0 * variant, seed + 41, amp=0.90)
     wet_slap = _wet_squelch_layer(
         n, seed + 59, 0.002, 0.195,
-        f1_lo=310.0 + 30.0 * variant,
-        f1_hi=1420.0 + 95.0 * variant,
+        f1_lo=145.0 + 15.0 * variant,
+        f1_hi=520.0 + 35.0 * variant,
         bubble_count=16 + variant * 2,
     )
-    sizzle_fc = [4200.0 - 1500.0 * (i / max(1, n - 1)) for i in range(n)]
-    sizzle = _svf_bp4(fizz_imp, sizzle_fc, 2.8)
-    body = _svf_process(pink, 185.0, 2.0, "lp")
+    sizzle_fc = [1180.0 - 460.0 * (i / max(1, n - 1)) for i in range(n)]
+    sizzle = _svf_bp4(fizz_imp, sizzle_fc, 1.8)
+    body = _svf_process(pink, 165.0, 2.1, "lp")
     bub_mod = _random_walk_curve(n, 16, seed + 77, 0.35, 1.0)
 
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
         siz_env = _env_ad(t - 0.008, 0.006, 0.22, 1.9)
-        b_env = _env_ad(t, 0.001, 0.080, 2.3)
+        b_env = _env_ad(t, 0.001, 0.088, 2.2)
         sample = (
-            thwack[i] * 0.72
-            + wet_slap[i] * 1.35
-            + sizzle[i] * siz_env * bub_mod[i] * 0.38
-            + body[i] * b_env * 0.90
+            thwack[i] * 0.78
+            + wet_slap[i] * 1.38
+            + sizzle[i] * siz_env * bub_mod[i] * 0.34
+            + body[i] * b_env * 1.05
         )
         out[i] = _soft_clip(sample, 1.7)
-    return out
+    return _gnarl_warm_lp(out, 1380.0)
 
 
 def gen_acid_splash(variant: int = 0) -> list[float]:
-    """Blight Hurler / Sporeburst splash impact: heavy wet liquid splash, squelching globs & acid fizz."""
+    """Blight Hurler / Sporeburst splash impact: heavy wet liquid splash, deep squelching globs & warm foam fizz."""
     dur = 0.45 + 0.02 * variant
     n = int(dur * SAMPLE_RATE)
     seed = 3340 + variant * 157
     rng = random.Random(seed)
     pink = _make_pink_noise(n, seed + 19)
-    fizz_imp = _sticky_impulses(n, seed + 31, 1.6, 7.2, 0.95)
+    fizz_imp = _sticky_impulses(n, seed + 31, 2.0, 8.2, 1.3)
 
-    burst_exc = [pink[i] * _env_ad(i / SAMPLE_RATE, 0.002, 0.14, 2.0) for i in range(n)]
-    wet_body = _svf_process(burst_exc, _random_walk_curve(n, 7, seed + 43, 105.0, 250.0), 2.5, "lp")
+    burst_exc = [pink[i] * _env_ad(i / SAMPLE_RATE, 0.002, 0.15, 2.0) for i in range(n)]
+    wet_body = _svf_process(burst_exc, _random_walk_curve(n, 7, seed + 43, 95.0, 225.0), 2.5, "lp")
     slosh_burst = _svf_bp4(
-        [pink[i] * _env_ad(i / SAMPLE_RATE, 0.002, 0.11, 1.9) for i in range(n)],
-        _random_walk_curve(n, 8, seed + 53, 420.0, 1450.0),
-        3.8,
+        [pink[i] * _env_ad(i / SAMPLE_RATE, 0.002, 0.12, 1.9) for i in range(n)],
+        _random_walk_curve(n, 8, seed + 53, 210.0, 620.0),
+        2.6,
     )
     squelch_main = _wet_squelch_layer(
         n, seed + 67, 0.002, 0.29,
-        f1_lo=240.0 + 25.0 * variant,
-        f1_hi=1350.0 + 80.0 * variant,
+        f1_lo=130.0 + 14.0 * variant,
+        f1_hi=490.0 + 30.0 * variant,
         bubble_count=26 + variant * 3,
     )
     squelch_tail = _wet_squelch_layer(
         n, seed + 89, 0.065, 0.34,
-        f1_lo=310.0,
-        f1_hi=1580.0,
+        f1_lo=155.0,
+        f1_hi=560.0,
         bubble_count=20 + variant * 2,
     )
 
     droplets = [0.0] * n
     for _ in range(24):
         dt_on = 0.012 + (rng.random() ** 1.25) * 0.34
-        ddur = rng.uniform(0.005, 0.015)
-        df0 = rng.uniform(360.0, 1850.0)
-        damp = rng.uniform(0.18, 0.42)
+        ddur = rng.uniform(0.008, 0.020)
+        df0 = rng.uniform(135.0, 460.0)
+        damp = rng.uniform(0.18, 0.40)
         i0 = max(0, int(dt_on * SAMPLE_RATE))
         i1 = min(n, int((dt_on + ddur) * SAMPLE_RATE))
         ph = 0.0
         for i in range(i0, i1):
             u = (i - i0) / max(1, i1 - i0)
-            f_d = df0 * (1.0 + 0.72 * (u ** 1.65))
+            f_d = df0 * (1.0 + 0.34 * (u ** 1.65))
             ph += 2.0 * math.pi * f_d / SAMPLE_RATE
             droplets[i] += math.sin(ph) * math.sin(math.pi * u) * math.exp(-u * 1.85) * damp
 
-    sizzle_fc = [4600.0 - 1900.0 * (i / max(1, n - 1)) for i in range(n)]
-    sizzle = _svf_bp4(fizz_imp, sizzle_fc, 2.9)
+    sizzle_fc = [1240.0 - 520.0 * (i / max(1, n - 1)) for i in range(n)]
+    sizzle = _svf_bp4(fizz_imp, sizzle_fc, 1.8)
     fizz_mod = _random_walk_curve(n, 24, seed + 109, 0.30, 1.0)
 
     out = [0.0] * n
@@ -1118,15 +1146,15 @@ def gen_acid_splash(variant: int = 0) -> list[float]:
         t = i / SAMPLE_RATE
         siz_env = _env_ad(t - 0.012, 0.015, 0.39, 1.75)
         sample = (
-            wet_body[i] * 1.15
-            + slosh_burst[i] * 0.95
-            + squelch_main[i] * 1.30
-            + squelch_tail[i] * 0.95
-            + droplets[i] * 1.05
-            + sizzle[i] * siz_env * fizz_mod[i] * 0.42
+            wet_body[i] * 1.25
+            + slosh_burst[i] * 0.98
+            + squelch_main[i] * 1.32
+            + squelch_tail[i] * 0.98
+            + droplets[i] * 0.92
+            + sizzle[i] * siz_env * fizz_mod[i] * 0.36
         )
         out[i] = _soft_clip(sample, 1.75)
-    return out
+    return _gnarl_warm_lp(out, 1360.0)
 
 
 # ---------------------------------------------------------------------------
@@ -1271,45 +1299,45 @@ def gen_unit_death_human() -> list[float]:
 
 
 def gen_unit_death_monster() -> list[float]:
-    """Monster unit death: guttural creature vocal rasp + carapace crack + wet ichor squelch thud."""
+    """Monster unit death: deep guttural creature growl + heavy carapace crack + wet ichor squelch thud."""
     dur = 0.36
     n = int(dur * SAMPLE_RATE)
     seed = 5020
     rng = random.Random(seed)
     pink = _make_pink_noise(n, seed + 7)
 
-    # Irregular biological glottal pulse train with jitter (no pure sine sweep)
+    # Low irregular biological glottal pulse train with jitter (no pure sine sweep)
     glottal = [0.0] * n
     idx = int(0.004 * SAMPLE_RATE)
-    while idx < int(0.24 * SAMPLE_RATE):
+    while idx < int(0.25 * SAMPLE_RATE):
         t = idx / SAMPLE_RATE
-        f0 = 255.0 * math.exp(-t * 5.8) + 62.0
+        f0 = 135.0 * math.exp(-t * 5.2) + 42.0
         period = SAMPLE_RATE / f0
         jitter = rng.uniform(0.84, 1.18)
-        amp = rng.uniform(0.65, 1.0) * _env_ad(t, 0.004, 0.22, 1.5)
-        pulse_w = max(3, int(period * 0.28))
+        amp = rng.uniform(0.68, 1.0) * _env_ad(t, 0.004, 0.23, 1.5)
+        pulse_w = max(4, int(period * 0.30))
         for k in range(min(pulse_w, n - idx)):
             u = k / pulse_w
             glottal[idx + k] += amp * math.sin(math.pi * u) * (1.0 - 0.45 * u)
         idx += max(4, int(period * jitter))
 
-    rasp_src = [glottal[i] * 1.15 + pink[i] * _env_ad(i / SAMPLE_RATE, 0.005, 0.21, 1.6) * 0.48 for i in range(n)]
-    f1 = [740.0 * math.exp(-(i / SAMPLE_RATE) * 5.2) + 210.0 for i in range(n)]
-    f2 = [1720.0 * math.exp(-(i / SAMPLE_RATE) * 5.8) + 520.0 for i in range(n)]
-    formant1 = _svf_bp4(rasp_src, f1, 4.8)
-    formant2 = _svf_bp4(rasp_src, f2, 5.4)
+    rasp_src = [glottal[i] * 1.20 + pink[i] * _env_ad(i / SAMPLE_RATE, 0.005, 0.22, 1.6) * 0.46 for i in range(n)]
+    f1 = [360.0 * math.exp(-(i / SAMPLE_RATE) * 5.0) + 115.0 for i in range(n)]
+    f2 = [780.0 * math.exp(-(i / SAMPLE_RATE) * 5.5) + 245.0 for i in range(n)]
+    formant1 = _svf_bp4(rasp_src, f1, 3.6)
+    formant2 = _svf_bp4(rasp_src, f2, 3.8)
 
-    crack = _chitin_snap_layer(n, 0.026, 560.0, seed + 31, amp=1.05)
-    squelch = _wet_squelch_layer(n, seed + 59, 0.018, 0.27, f1_lo=240.0, f1_hi=1060.0, bubble_count=14)
-    body_lp = _svf_process(pink, 145.0, 2.2, "lp")
+    crack = _chitin_snap_layer(n, 0.026, 290.0, seed + 31, amp=1.08)
+    squelch = _wet_squelch_layer(n, seed + 59, 0.018, 0.27, f1_lo=135.0, f1_hi=460.0, bubble_count=14)
+    body_lp = _svf_process(pink, 135.0, 2.2, "lp")
 
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
         thud_env = _env_ad(t - 0.032, 0.003, 0.24, 1.9)
-        vocal = formant1[i] * 1.35 + formant2[i] * 0.92
-        out[i] = _soft_clip(vocal + crack[i] * 0.85 + squelch[i] * 1.10 + body_lp[i] * thud_env * 1.25, 1.75)
-    return out
+        vocal = formant1[i] * 1.40 + formant2[i] * 0.85
+        out[i] = _soft_clip(vocal + crack[i] * 0.88 + squelch[i] * 1.15 + body_lp[i] * thud_env * 1.35, 1.75)
+    return _gnarl_warm_lp(out, 1320.0)
 
 
 def gen_unit_death_alien() -> list[float]:
@@ -1912,38 +1940,38 @@ def gen_support_pulse(frequency: float, duration: float) -> list[float]:
 
 
 def gen_volatile_burst() -> list[float]:
-    """Sporeburst rupture: swollen acid-sac pop + heavy wet liquid splash, squelch & corrosive fizz."""
+    """Sporeburst rupture: swollen acid-sac pop + heavy wet liquid splash, deep squelch & warm corrosive fizz."""
     dur = 0.50
     n = int(dur * SAMPLE_RATE)
     seed = 9061
     rng = random.Random(seed)
     pink = _make_pink_noise(n, seed + 11)
-    fizz_imp = _sticky_impulses(n, seed + 23, 1.5, 6.8, 0.95)
+    fizz_imp = _sticky_impulses(n, seed + 23, 1.9, 7.8, 1.3)
 
     # Swollen membrane rupture snap + low-end organic fluid pressure pop (no pure sine sweep)
-    sac_snap = _chitin_snap_layer(n, 0.001, 490.0, seed + 37, amp=1.25)
-    pop_exc = [pink[i] * _env_ad(i / SAMPLE_RATE, 0.0015, 0.13, 2.1) for i in range(n)]
-    pop_body = _svf_process(pop_exc, _random_walk_curve(n, 6, seed + 49, 88.0, 220.0), 2.8, "lp")
+    sac_snap = _chitin_snap_layer(n, 0.001, 260.0, seed + 37, amp=1.28)
+    pop_exc = [pink[i] * _env_ad(i / SAMPLE_RATE, 0.0015, 0.14, 2.1) for i in range(n)]
+    pop_body = _svf_process(pop_exc, _random_walk_curve(n, 6, seed + 49, 82.0, 205.0), 2.8, "lp")
 
-    squelch_core = _wet_squelch_layer(n, seed + 61, 0.003, 0.28, f1_lo=230.0, f1_hi=1420.0, bubble_count=28)
-    squelch_tail = _wet_squelch_layer(n, seed + 83, 0.075, 0.36, f1_lo=320.0, f1_hi=1650.0, bubble_count=22)
+    squelch_core = _wet_squelch_layer(n, seed + 61, 0.003, 0.28, f1_lo=125.0, f1_hi=510.0, bubble_count=28)
+    squelch_tail = _wet_squelch_layer(n, seed + 83, 0.075, 0.36, f1_lo=155.0, f1_hi=580.0, bubble_count=22)
 
     droplets = [0.0] * n
     for _ in range(26):
         dt_on = 0.015 + (rng.random() ** 1.2) * 0.38
-        ddur = rng.uniform(0.005, 0.014)
-        df0 = rng.uniform(380.0, 1920.0)
-        damp = rng.uniform(0.20, 0.46)
+        ddur = rng.uniform(0.008, 0.020)
+        df0 = rng.uniform(130.0, 470.0)
+        damp = rng.uniform(0.20, 0.42)
         i0 = max(0, int(dt_on * SAMPLE_RATE))
         i1 = min(n, int((dt_on + ddur) * SAMPLE_RATE))
         ph = 0.0
         for i in range(i0, i1):
             u = (i - i0) / max(1, i1 - i0)
-            f_d = df0 * (1.0 + 0.75 * (u ** 1.65))
+            f_d = df0 * (1.0 + 0.35 * (u ** 1.65))
             ph += 2.0 * math.pi * f_d / SAMPLE_RATE
             droplets[i] += math.sin(ph) * math.sin(math.pi * u) * math.exp(-u * 1.85) * damp
 
-    sizzle = _svf_bp4(fizz_imp, [4800.0 - 2100.0 * (i / max(1, n - 1)) for i in range(n)], 3.0)
+    sizzle = _svf_bp4(fizz_imp, [1260.0 - 540.0 * (i / max(1, n - 1)) for i in range(n)], 1.8)
     fizz_mod = _random_walk_curve(n, 22, seed + 97, 0.32, 1.0)
 
     out = [0.0] * n
@@ -1951,33 +1979,33 @@ def gen_volatile_burst() -> list[float]:
         t = i / SAMPLE_RATE
         siz_env = _env_ad(t - 0.008, 0.012, 0.42, 1.8)
         sample = (
-            sac_snap[i] * 0.95
-            + pop_body[i] * 1.35
-            + squelch_core[i] * 1.35
-            + squelch_tail[i] * 0.95
-            + droplets[i] * 1.05
-            + sizzle[i] * siz_env * fizz_mod[i] * 0.44
+            sac_snap[i] * 0.98
+            + pop_body[i] * 1.42
+            + squelch_core[i] * 1.38
+            + squelch_tail[i] * 0.98
+            + droplets[i] * 0.92
+            + sizzle[i] * siz_env * fizz_mod[i] * 0.36
         )
         out[i] = _soft_clip(sample, 1.80)
-    return out
+    return _gnarl_warm_lp(out, 1360.0)
 
 
 def gen_brood_hatch(frequency: float, duration: float, seed: int) -> list[float]:
-    """Larva / Egg morph & hatch: wet embryonic membrane stretch, viscous squelch, and crisp chitin shell crack."""
+    """Larva / Egg morph & hatch: wet embryonic membrane stretch, deep viscous squelch, and warm shell crack."""
     n = int(SAMPLE_RATE * duration)
     pink = _make_pink_noise(n, seed)
-    f_lo = max(210.0, frequency * 1.35)
-    f_hi = min(1550.0, frequency * 5.8)
-    squelch = _wet_squelch_layer(n, seed + 17, 0.004, duration * 0.88, f1_lo=f_lo, f1_hi=f_hi, bubble_count=max(6, int(duration * 36)))
+    f_lo = max(115.0, frequency * 0.72)
+    f_hi = min(560.0, frequency * 2.35)
+    squelch = _wet_squelch_layer(n, seed + 17, 0.004, duration * 0.88, f1_lo=f_lo, f1_hi=f_hi, bubble_count=max(6, int(duration * 32)))
     crack_t = min(duration * 0.34, 0.072)
-    shell_crack = _chitin_snap_layer(n, crack_t, max(520.0, frequency * 3.8), seed + 43, amp=0.92)
-    warm_sac = _svf_process(pink, max(120.0, frequency * 0.95), 2.1, "lp")
+    shell_crack = _chitin_snap_layer(n, crack_t, max(260.0, frequency * 1.75), seed + 43, amp=0.92)
+    warm_sac = _svf_process(pink, max(95.0, frequency * 0.72), 2.1, "lp")
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
         swell = _env_ad(t, 0.018, max(0.06, duration - 0.022), 1.65)
-        out[i] = _soft_clip(squelch[i] * 1.15 + shell_crack[i] * 0.85 + warm_sac[i] * swell * 0.95, 1.65)
-    return out
+        out[i] = _soft_clip(squelch[i] * 1.18 + shell_crack[i] * 0.88 + warm_sac[i] * swell * 1.05, 1.65)
+    return _gnarl_warm_lp(out, 1300.0)
 
 
 def gen_ridge_pistols() -> list[float]:
@@ -2018,7 +2046,7 @@ def gen_ridge_charge_impact() -> list[float]:
 
 
 def gen_gnarl_tech_ready(hatchling_pool: bool) -> list[float]:
-    """Hatchling Pool / Bile Warren complete: bubbling nutrient-fluid churn & pulsing heart-sac throbs."""
+    """Hatchling Pool / Bile Warren complete: deep bubbling nutrient-fluid churn & pulsing heart-sac throbs."""
     dur = 0.58 if hatchling_pool else 0.72
     n = int(dur * SAMPLE_RATE)
     seed = 8751 if hatchling_pool else 8752
@@ -2031,17 +2059,18 @@ def gen_gnarl_tech_ready(hatchling_pool: bool) -> list[float]:
         env = sum(_env_ad(t - onset, 0.022, 0.21, 1.7) for onset in pulse_starts)
         throb_exc[i] = pink[i] * env
 
-    fc_lo = 105.0 if hatchling_pool else 78.0
-    fc_hi = 250.0 if hatchling_pool else 175.0
-    heart_throb = _svf_process(throb_exc, _random_walk_curve(n, 8, seed + 13, fc_lo, fc_hi), 2.8, "lp")
+    fc_lo = 95.0 if hatchling_pool else 74.0
+    fc_hi = 225.0 if hatchling_pool else 165.0
+    heart_throb = _svf_process(throb_exc, _random_walk_curve(n, 8, seed + 13, fc_lo, fc_hi), 2.7, "lp")
     pool_squelch = _wet_squelch_layer(
         n, seed + 37, 0.01, dur * 0.90,
-        f1_lo=260.0 if hatchling_pool else 195.0,
-        f1_hi=1280.0 if hatchling_pool else 940.0,
+        f1_lo=140.0 if hatchling_pool else 115.0,
+        f1_hi=490.0 if hatchling_pool else 390.0,
         bubble_count=20 if hatchling_pool else 26,
     )
-    sac_snap = _chitin_snap_layer(n, pulse_starts[-1] + 0.02, 640.0 if hatchling_pool else 460.0, seed + 71, amp=0.65)
-    return [_soft_clip(heart_throb[i] * 1.25 + pool_squelch[i] * 1.15 + sac_snap[i] * 0.55, 1.65) for i in range(n)]
+    sac_snap = _chitin_snap_layer(n, pulse_starts[-1] + 0.02, 320.0 if hatchling_pool else 240.0, seed + 71, amp=0.68)
+    out = [_soft_clip(heart_throb[i] * 1.30 + pool_squelch[i] * 1.15 + sac_snap[i] * 0.58, 1.65) for i in range(n)]
+    return _gnarl_warm_lp(out, 1280.0)
 
 
 def gen_concord_resonance(notes: tuple[float, ...], sweep: float) -> list[float]:
@@ -2078,139 +2107,153 @@ def gen_canticle_storm() -> list[float]:
 
 
 def gen_rupture_bile(impact: bool, light: bool = False) -> list[float]:
-    """Rupture Crawler: pressurized wet bile-glob shot, mortar launch, or corrosive bile splash."""
+    """Rupture Crawler: deep pressurized wet bile-glob shot, mortar launch, or corrosive bile splash."""
     if light:
-        # Primary ranged attack (rupture_discharge): wet bile-duct squelch + barbed acid-glob whizzing past
+        # Primary ranged attack (rupture_discharge): deep wet bile-duct squelch + heavy acid-glob whoosh
         dur = 0.32
         n = int(dur * SAMPLE_RATE)
         seed = 3720
-        squelch = _wet_squelch_layer(n, seed, 0.0, 0.068, f1_lo=260.0, f1_hi=1080.0, bubble_count=10)
-        duct_snap = _chitin_snap_layer(n, 0.005, 860.0, seed + 29, amp=0.75)
+        pink = _make_pink_noise(n, seed + 7)
+        squelch = _wet_squelch_layer(n, seed, 0.0, 0.075, f1_lo=140.0, f1_hi=470.0, bubble_count=10)
+        duct_snap = _chitin_snap_layer(n, 0.005, 360.0, seed + 29, amp=0.80)
         glob_whiz = _thorn_whiz_layer(
             n, seed + 53,
-            t_onset=0.042,
+            t_onset=0.040,
             dur=0.195,
-            f_hi=2950.0,
-            f_lo=450.0,
+            f_hi=960.0,
+            f_lo=185.0,
             pass_frac=0.56,
-            spin_hz=25.0,
-            sharpness=6.5,
+            spin_hz=12.0,
+            sharpness=6.0,
         )
-        return [_soft_clip(squelch[i] * 1.15 + duct_snap[i] * 0.65 + glob_whiz[i] * 1.45, 1.75) for i in range(n)]
+        duct_body = _svf_process(pink, 150.0, 2.1, "lp")
+        out = [
+            _soft_clip(
+                squelch[i] * 1.22
+                + duct_snap[i] * 0.72
+                + glob_whiz[i] * 1.35
+                + duct_body[i] * _env_ad(i / SAMPLE_RATE, 0.002, 0.10, 2.1) * 0.95,
+                1.75,
+            )
+            for i in range(n)
+        ]
+        return _gnarl_warm_lp(out, 1380.0)
 
     if not impact:
-        # Artillery mortar launch (rupture_launch): deep gut heave + thick wet suction pop + rising bile-meteor whoosh
+        # Artillery mortar launch (rupture_launch): deep gut heave + thick wet suction pop + low bile-meteor whoosh
         dur = 0.48
         n = int(dur * SAMPLE_RATE)
         seed = 3730
         pink = _make_pink_noise(n, seed)
-        heave = _svf_process([pink[i] * _env_ad(i / SAMPLE_RATE, 0.010, 0.22, 1.8) for i in range(n)], 145.0, 2.6, "lp")
-        squelch = _wet_squelch_layer(n, seed + 19, 0.008, 0.24, f1_lo=210.0, f1_hi=960.0, bubble_count=18)
-        pop_snap = _chitin_snap_layer(n, 0.032, 540.0, seed + 41, amp=0.95)
+        heave = _svf_process([pink[i] * _env_ad(i / SAMPLE_RATE, 0.010, 0.22, 1.8) for i in range(n)], 135.0, 2.5, "lp")
+        squelch = _wet_squelch_layer(n, seed + 19, 0.008, 0.24, f1_lo=125.0, f1_hi=440.0, bubble_count=18)
+        pop_snap = _chitin_snap_layer(n, 0.032, 275.0, seed + 41, amp=0.98)
         arc_whiz = _thorn_whiz_layer(
             n, seed + 67,
             t_onset=0.055,
             dur=0.31,
-            f_hi=2450.0,
-            f_lo=520.0,
+            f_hi=840.0,
+            f_lo=195.0,
             pass_frac=0.50,
-            spin_hz=19.0,
-            sharpness=5.6,
+            spin_hz=10.0,
+            sharpness=5.4,
         )
-        return [_soft_clip(heave[i] * 1.35 + squelch[i] * 1.25 + pop_snap[i] * 0.70 + arc_whiz[i] * 1.20, 1.75) for i in range(n)]
+        out = [_soft_clip(heave[i] * 1.42 + squelch[i] * 1.28 + pop_snap[i] * 0.75 + arc_whiz[i] * 1.12, 1.75) for i in range(n)]
+        return _gnarl_warm_lp(out, 1320.0)
 
-    # Artillery corrosive bile impact (rupture_impact): massive overhead acid meteor splash & sizzle
+    # Artillery corrosive bile impact (rupture_impact): massive overhead acid meteor splash & warm foam fizz
     dur = 0.62
     n = int(dur * SAMPLE_RATE)
     seed = 3710
     rng = random.Random(seed)
     pink = _make_pink_noise(n, seed + 11)
-    fizz_imp = _sticky_impulses(n, seed + 23, 1.5, 6.5, 1.0)
+    fizz_imp = _sticky_impulses(n, seed + 23, 1.9, 7.6, 1.3)
 
     whistle_in = _thorn_whiz_layer(
         n, seed + 31,
         t_onset=0.0,
         dur=0.095,
-        f_hi=2600.0,
-        f_lo=580.0,
+        f_hi=880.0,
+        f_lo=215.0,
         pass_frac=0.68,
-        spin_hz=26.0,
-        sharpness=7.2,
+        spin_hz=12.0,
+        sharpness=6.2,
     )
     impact_lp = _svf_process(
-        [pink[i] * _env_ad(i / SAMPLE_RATE - 0.055, 0.002, 0.20, 2.0) for i in range(n)],
-        _random_walk_curve(n, 8, seed + 43, 85.0, 215.0),
+        [pink[i] * _env_ad(i / SAMPLE_RATE - 0.055, 0.002, 0.21, 2.0) for i in range(n)],
+        _random_walk_curve(n, 8, seed + 43, 80.0, 200.0),
         2.7,
         "lp",
     )
-    squelch1 = _wet_squelch_layer(n, seed + 59, 0.052, 0.34, f1_lo=220.0, f1_hi=1420.0, bubble_count=30)
-    squelch2 = _wet_squelch_layer(n, seed + 79, 0.140, 0.42, f1_lo=300.0, f1_hi=1680.0, bubble_count=24)
+    squelch1 = _wet_squelch_layer(n, seed + 59, 0.052, 0.34, f1_lo=125.0, f1_hi=510.0, bubble_count=30)
+    squelch2 = _wet_squelch_layer(n, seed + 79, 0.140, 0.42, f1_lo=150.0, f1_hi=580.0, bubble_count=24)
 
     droplets = [0.0] * n
     for _ in range(30):
         dt_on = 0.065 + (rng.random() ** 1.2) * 0.46
-        ddur = rng.uniform(0.005, 0.015)
-        df0 = rng.uniform(340.0, 1950.0)
-        damp = rng.uniform(0.20, 0.46)
+        ddur = rng.uniform(0.008, 0.020)
+        df0 = rng.uniform(130.0, 480.0)
+        damp = rng.uniform(0.20, 0.42)
         i0 = max(0, int(dt_on * SAMPLE_RATE))
         i1 = min(n, int((dt_on + ddur) * SAMPLE_RATE))
         ph = 0.0
         for i in range(i0, i1):
             u = (i - i0) / max(1, i1 - i0)
-            f_d = df0 * (1.0 + 0.74 * (u ** 1.65))
+            f_d = df0 * (1.0 + 0.35 * (u ** 1.65))
             ph += 2.0 * math.pi * f_d / SAMPLE_RATE
             droplets[i] += math.sin(ph) * math.sin(math.pi * u) * math.exp(-u * 1.85) * damp
 
-    sizzle = _svf_bp4(fizz_imp, [4700.0 - 2000.0 * (i / max(1, n - 1)) for i in range(n)], 2.9)
+    sizzle = _svf_bp4(fizz_imp, [1250.0 - 530.0 * (i / max(1, n - 1)) for i in range(n)], 1.8)
     fizz_mod = _random_walk_curve(n, 26, seed + 97, 0.35, 1.0)
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
         siz_env = _env_ad(t - 0.058, 0.014, 0.50, 1.75)
         sample = (
-            whistle_in[i] * 1.05
-            + impact_lp[i] * 1.40
-            + squelch1[i] * 1.35
-            + squelch2[i] * 0.95
-            + droplets[i] * 1.05
-            + sizzle[i] * siz_env * fizz_mod[i] * 0.44
+            whistle_in[i] * 0.98
+            + impact_lp[i] * 1.48
+            + squelch1[i] * 1.38
+            + squelch2[i] * 0.98
+            + droplets[i] * 0.92
+            + sizzle[i] * siz_env * fizz_mod[i] * 0.36
         )
         out[i] = _soft_clip(sample, 1.80)
-    return out
+    return _gnarl_warm_lp(out, 1360.0)
 
 
 def gen_spine_line() -> list[float]:
-    """Spine Ambusher: rumbling earth fissure + 5 staggered subterranean chitin spines erupting & whizzing."""
+    """Spine Ambusher: rumbling earth fissure + 5 staggered subterranean heavy chitin spines erupting."""
     dur = 0.52
     n = int(dur * SAMPLE_RATE)
     seed = 6130
     pink = _make_pink_noise(n, seed)
-    gravel_imp = _sticky_impulses(n, seed + 11, 2.0, 7.5, 1.3)
+    gravel_imp = _sticky_impulses(n, seed + 11, 2.4, 8.5, 1.6)
 
     # Shifting soil & gravel rumble along the burrow line
     soil_env = [math.sin(math.pi * min(1.0, (i / SAMPLE_RATE) / 0.36)) ** 0.7 if (i / SAMPLE_RATE) < 0.36 else math.exp(-((i / SAMPLE_RATE) - 0.36) * 14.0) for i in range(n)]
-    earth_lp = _svf_process([pink[i] * soil_env[i] for i in range(n)], _random_walk_curve(n, 8, seed + 19, 85.0, 210.0), 2.3, "lp")
-    gravel_mid = _svf_bp4([gravel_imp[i] * soil_env[i] for i in range(n)], _random_walk_curve(n, 10, seed + 29, 480.0, 1350.0), 3.4)
+    earth_lp = _svf_process([pink[i] * soil_env[i] for i in range(n)], _random_walk_curve(n, 8, seed + 19, 80.0, 195.0), 2.3, "lp")
+    gravel_mid = _svf_bp4([gravel_imp[i] * soil_env[i] for i in range(n)], _random_walk_curve(n, 10, seed + 29, 220.0, 620.0), 2.5)
 
     spines = [0.0] * n
     for idx_s in range(5):
         onset = 0.008 + idx_s * 0.048
-        snap = _chitin_snap_layer(n, onset, 680.0 + idx_s * 115.0, seed + 41 + idx_s * 17, amp=1.05)
+        snap = _chitin_snap_layer(n, onset, 310.0 + idx_s * 42.0, seed + 41 + idx_s * 17, amp=1.08)
         whiz = _thorn_whiz_layer(
             n, seed + 131 + idx_s * 23,
             t_onset=onset + 0.006,
-            dur=0.115,
-            f_hi=3350.0 + idx_s * 180.0,
-            f_lo=520.0 + idx_s * 35.0,
+            dur=0.118,
+            f_hi=940.0 + idx_s * 55.0,
+            f_lo=195.0 + idx_s * 15.0,
             pass_frac=0.48,
-            spin_hz=30.0 + idx_s * 3.0,
-            sharpness=7.5,
+            spin_hz=13.0 + idx_s * 1.2,
+            sharpness=6.2,
         )
         for i in range(n):
-            spines[i] += snap[i] * 0.88 + whiz[i] * 0.92
+            spines[i] += snap[i] * 0.94 + whiz[i] * 0.86
 
-    squelch = _wet_squelch_layer(n, seed + 271, 0.015, 0.34, f1_lo=280.0, f1_hi=1220.0, bubble_count=14)
-    return [_soft_clip(earth_lp[i] * 1.15 + gravel_mid[i] * 0.55 + spines[i] + squelch[i] * 0.78, 1.80) for i in range(n)]
+    squelch = _wet_squelch_layer(n, seed + 271, 0.015, 0.34, f1_lo=145.0, f1_hi=490.0, bubble_count=14)
+    out = [_soft_clip(earth_lp[i] * 1.25 + gravel_mid[i] * 0.58 + spines[i] + squelch[i] * 0.85, 1.80) for i in range(n)]
+    return _gnarl_warm_lp(out, 1380.0)
 
 
 def gen_brood_air(kind: str) -> list[float]:
@@ -2219,33 +2262,50 @@ def gen_brood_air(kind: str) -> list[float]:
         dur = 0.30
         n = int(dur * SAMPLE_RATE)
         seed = 4910
-        squelch = _wet_squelch_layer(n, seed, 0.0, 0.065, f1_lo=310.0, f1_hi=1280.0, bubble_count=9)
-        snap = _chitin_snap_layer(n, 0.003, 980.0, seed + 17, amp=0.72)
+        pink = _make_pink_noise(n, seed + 7)
+        squelch = _wet_squelch_layer(n, seed, 0.0, 0.072, f1_lo=150.0, f1_hi=495.0, bubble_count=9)
+        snap = _chitin_snap_layer(n, 0.003, 380.0, seed + 17, amp=0.76)
         whiz = _thorn_whiz_layer(
             n, seed + 43,
-            t_onset=0.038,
-            dur=0.185,
-            f_hi=3150.0,
-            f_lo=490.0,
+            t_onset=0.036,
+            dur=0.188,
+            f_hi=980.0,
+            f_lo=195.0,
             pass_frac=0.56,
-            spin_hz=27.0,
-            sharpness=6.6,
+            spin_hz=13.0,
+            sharpness=6.0,
         )
-        return [_soft_clip(squelch[i] * 1.15 + snap[i] * 0.60 + whiz[i] * 1.45, 1.70) for i in range(n)]
+        spore_body = _svf_process(pink, 155.0, 2.0, "lp")
+        out = [
+            _soft_clip(
+                squelch[i] * 1.22
+                + snap[i] * 0.68
+                + whiz[i] * 1.36
+                + spore_body[i] * _env_ad(i / SAMPLE_RATE, 0.002, 0.095, 2.1) * 0.90,
+                1.70,
+            )
+            for i in range(n)
+        ]
+        return _gnarl_warm_lp(out, 1380.0)
 
     if kind == "corrosion_spray":
         dur = 0.48
         n = int(dur * SAMPLE_RATE)
         seed = 4920
-        fizz_imp = _sticky_impulses(n, seed + 13, 1.6, 6.2, 1.0)
-        stream_squelch = _wet_squelch_layer(n, seed + 29, 0.0, 0.43, f1_lo=280.0, f1_hi=1480.0, bubble_count=28)
-        sizzle = _svf_bp4(fizz_imp, _random_walk_curve(n, 14, seed + 53, 2400.0, 4600.0), 3.1)
+        pink = _make_pink_noise(n, seed + 5)
+        fizz_imp = _sticky_impulses(n, seed + 13, 2.0, 7.6, 1.3)
+        stream_squelch = _wet_squelch_layer(n, seed + 29, 0.0, 0.43, f1_lo=145.0, f1_hi=540.0, bubble_count=28)
+        sizzle = _svf_bp4(fizz_imp, _random_walk_curve(n, 14, seed + 53, 680.0, 1280.0), 1.9)
+        spray_body = _svf_process(pink, 165.0, 2.1, "lp")
         mod = _random_walk_curve(n, 18, seed + 71, 0.45, 1.0)
         out = [0.0] * n
         for i in range(n):
             env = _env_ad(i / SAMPLE_RATE, 0.015, 0.44, 1.6)
-            out[i] = _soft_clip(stream_squelch[i] * 1.35 + sizzle[i] * env * mod[i] * 0.52, 1.70)
-        return out
+            out[i] = _soft_clip(
+                stream_squelch[i] * 1.38 + sizzle[i] * env * mod[i] * 0.42 + spray_body[i] * env * 0.85,
+                1.70,
+            )
+        return _gnarl_warm_lp(out, 1360.0)
 
     if kind == "broodling_launch":
         # Brood Siege Flyer: heavy carapace heave + twin broodling pods hurled downward + wet impact
@@ -2253,33 +2313,45 @@ def gen_brood_air(kind: str) -> list[float]:
         n = int(dur * SAMPLE_RATE)
         seed = 4930
         pink = _make_pink_noise(n, seed)
-        wing_heave = _svf_process([pink[i] * _env_ad(i / SAMPLE_RATE, 0.008, 0.22, 1.8) for i in range(n)], 135.0, 2.4, "lp")
-        jaw_snap1 = _chitin_snap_layer(n, 0.006, 540.0, seed + 19, amp=1.10)
-        jaw_snap2 = _chitin_snap_layer(n, 0.092, 620.0, seed + 37, amp=0.95)
+        wing_heave = _svf_process([pink[i] * _env_ad(i / SAMPLE_RATE, 0.008, 0.24, 1.8) for i in range(n)], 130.0, 2.4, "lp")
+        jaw_snap1 = _chitin_snap_layer(n, 0.006, 275.0, seed + 19, amp=1.12)
+        jaw_snap2 = _chitin_snap_layer(n, 0.092, 315.0, seed + 37, amp=0.98)
         pod1 = _thorn_whiz_layer(
             n, seed + 59,
             t_onset=0.022,
             dur=0.195,
-            f_hi=3250.0,
-            f_lo=460.0,
+            f_hi=960.0,
+            f_lo=190.0,
             pass_frac=0.55,
-            spin_hz=28.0,
-            sharpness=6.8,
+            spin_hz=13.0,
+            sharpness=6.0,
         )
         pod2 = _thorn_whiz_layer(
             n, seed + 83,
             t_onset=0.105,
             dur=0.195,
-            f_hi=3480.0,
-            f_lo=510.0,
+            f_hi=1040.0,
+            f_lo=210.0,
             pass_frac=0.55,
-            spin_hz=31.0,
-            sharpness=7.0,
+            spin_hz=14.0,
+            sharpness=6.2,
         )
-        squelch = _wet_squelch_layer(n, seed + 107, 0.010, 0.36, f1_lo=250.0, f1_hi=1160.0, bubble_count=18)
-        return [_soft_clip(wing_heave[i] * 1.20 + jaw_snap1[i] * 0.85 + jaw_snap2[i] * 0.75 + pod1[i] * 1.35 + pod2[i] * 1.25 + squelch[i] * 1.05, 1.80) for i in range(n)]
+        squelch = _wet_squelch_layer(n, seed + 107, 0.010, 0.36, f1_lo=135.0, f1_hi=480.0, bubble_count=18)
+        out = [
+            _soft_clip(
+                wing_heave[i] * 1.30
+                + jaw_snap1[i] * 0.90
+                + jaw_snap2[i] * 0.80
+                + pod1[i] * 1.25
+                + pod2[i] * 1.15
+                + squelch[i] * 1.12,
+                1.80,
+            )
+            for i in range(n)
+        ]
+        return _gnarl_warm_lp(out, 1380.0)
 
-    # kind == "locust_launch": Mireweaver spawning locust wave — rapid wet egg-pod pops + chittering wing-flutter
+    # kind == "locust_launch": Mireweaver spawning locust wave — wet egg-pod pops + heavy leathery wing beats
     dur = 0.58
     n = int(dur * SAMPLE_RATE)
     seed = 4940
@@ -2287,59 +2359,61 @@ def gen_brood_air(kind: str) -> list[float]:
     pops = [0.0] * n
     for p_idx in range(5):
         onset = 0.008 + p_idx * 0.068
-        snap = _chitin_snap_layer(n, onset, 760.0 + p_idx * 70.0, seed + 17 + p_idx * 13, amp=0.82)
+        snap = _chitin_snap_layer(n, onset, 320.0 + p_idx * 28.0, seed + 17 + p_idx * 13, amp=0.86)
         whiz = _thorn_whiz_layer(
             n, seed + 101 + p_idx * 19,
             t_onset=onset + 0.012,
-            dur=0.11,
-            f_hi=3100.0 + p_idx * 120.0,
-            f_lo=680.0,
+            dur=0.115,
+            f_hi=880.0 + p_idx * 45.0,
+            f_lo=220.0,
             pass_frac=0.50,
-            spin_hz=44.0,
-            sharpness=6.4,
+            spin_hz=15.0,
+            sharpness=5.8,
         )
         for i in range(n):
-            pops[i] += snap[i] * 0.78 + whiz[i] * 0.82
+            pops[i] += snap[i] * 0.84 + whiz[i] * 0.76
 
-    squelch = _wet_squelch_layer(n, seed + 223, 0.005, 0.48, f1_lo=290.0, f1_hi=1360.0, bubble_count=24)
-    wing_buzz = _svf_bp4(pink, _random_walk_curve(n, 16, seed + 251, 950.0, 2100.0), 3.6)
+    squelch = _wet_squelch_layer(n, seed + 223, 0.005, 0.48, f1_lo=145.0, f1_hi=510.0, bubble_count=24)
+    wing_buzz = _svf_bp4(pink, _random_walk_curve(n, 14, seed + 251, 180.0, 460.0), 2.3)
     out = [0.0] * n
     for i in range(n):
         t = i / SAMPLE_RATE
-        flutter = (0.55 + 0.45 * math.sin(2.0 * math.pi * 38.0 * t)) * _env_ad(t - 0.04, 0.04, 0.48, 1.5)
-        out[i] = _soft_clip(pops[i] + squelch[i] * 1.15 + wing_buzz[i] * flutter * 0.48, 1.75)
-    return out
+        flutter = (0.62 + 0.38 * math.sin(2.0 * math.pi * 15.5 * t)) * _env_ad(t - 0.04, 0.04, 0.48, 1.5)
+        out[i] = _soft_clip(pops[i] + squelch[i] * 1.20 + wing_buzz[i] * flutter * 0.56, 1.75)
+    return _gnarl_warm_lp(out, 1340.0)
 
 
 def gen_brood_inject() -> list[float]:
-    """Brood Keeper Spawn Larvae: wet ovipositor plunge, sticky clutch squelch & membrane pop (no synth chime)."""
+    """Brood Keeper Spawn Larvae: wet ovipositor plunge, deep sticky clutch squelch & membrane pop (no synth chime)."""
     dur = 0.38
     n = int(dur * SAMPLE_RATE)
     seed = 7180
     pink = _make_pink_noise(n, seed)
-    plunge_snap = _chitin_snap_layer(n, 0.008, 610.0, seed + 19, amp=0.78)
-    squelch = _wet_squelch_layer(n, seed + 41, 0.004, 0.33, f1_lo=240.0, f1_hi=1280.0, bubble_count=20)
-    sac_throb = _svf_process([pink[i] * _env_ad(i / SAMPLE_RATE, 0.015, 0.30, 1.7) for i in range(n)], 150.0, 2.3, "lp")
-    return [_soft_clip(plunge_snap[i] * 0.72 + squelch[i] * 1.30 + sac_throb[i] * 1.05, 1.65) for i in range(n)]
+    plunge_snap = _chitin_snap_layer(n, 0.008, 295.0, seed + 19, amp=0.82)
+    squelch = _wet_squelch_layer(n, seed + 41, 0.004, 0.33, f1_lo=135.0, f1_hi=485.0, bubble_count=20)
+    sac_throb = _svf_process([pink[i] * _env_ad(i / SAMPLE_RATE, 0.015, 0.30, 1.7) for i in range(n)], 140.0, 2.3, "lp")
+    out = [_soft_clip(plunge_snap[i] * 0.76 + squelch[i] * 1.32 + sac_throb[i] * 1.12, 1.65) for i in range(n)]
+    return _gnarl_warm_lp(out, 1300.0)
 
 
 def gen_burrow_shift() -> list[float]:
-    """Gnarl Brood Burrow / Unburrow: rapid clawing earth dig, shifting gravel & carapace plate tuck (no synth chime)."""
+    """Gnarl Brood Burrow / Unburrow: deep clawing earth dig, shifting gravel & heavy carapace plate tuck."""
     dur = 0.28
     n = int(dur * SAMPLE_RATE)
     seed = 7290
     pink = _make_pink_noise(n, seed)
-    grit = _sticky_impulses(n, seed + 13, 1.8, 7.0, 1.2)
-    earth = _svf_process([pink[i] * _env_ad(i / SAMPLE_RATE, 0.008, 0.24, 1.7) for i in range(n)], 185.0, 2.1, "lp")
+    grit = _sticky_impulses(n, seed + 13, 2.2, 8.2, 1.5)
+    earth = _svf_process([pink[i] * _env_ad(i / SAMPLE_RATE, 0.008, 0.24, 1.7) for i in range(n)], 165.0, 2.1, "lp")
     dig_scrape = _svf_bp4(
         [(grit[i] * 0.8 + pink[i] * 0.4) * _env_ad(i / SAMPLE_RATE, 0.006, 0.22, 1.6) for i in range(n)],
-        _random_walk_curve(n, 9, seed + 31, 460.0, 1420.0),
-        3.2,
+        _random_walk_curve(n, 9, seed + 31, 210.0, 640.0),
+        2.4,
     )
-    claw1 = _chitin_snap_layer(n, 0.012, 720.0, seed + 53, amp=0.80)
-    claw2 = _chitin_snap_layer(n, 0.068, 580.0, seed + 71, amp=0.75)
-    claw3 = _chitin_snap_layer(n, 0.125, 490.0, seed + 89, amp=0.68)
-    return [_soft_clip(earth[i] * 1.25 + dig_scrape[i] * 0.85 + (claw1[i] + claw2[i] + claw3[i]) * 0.78, 1.65) for i in range(n)]
+    claw1 = _chitin_snap_layer(n, 0.012, 340.0, seed + 53, amp=0.82)
+    claw2 = _chitin_snap_layer(n, 0.068, 280.0, seed + 71, amp=0.78)
+    claw3 = _chitin_snap_layer(n, 0.125, 235.0, seed + 89, amp=0.70)
+    out = [_soft_clip(earth[i] * 1.32 + dig_scrape[i] * 0.88 + (claw1[i] + claw2[i] + claw3[i]) * 0.80, 1.65) for i in range(n)]
+    return _gnarl_warm_lp(out, 1280.0)
 
 
 def gen_workshop_cue(cue: str) -> list[float]:
