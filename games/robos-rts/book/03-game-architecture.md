@@ -32,11 +32,15 @@ flowchart LR
 
 </details>
 
+## How the runtime entities relate
+
+The [runtime entity diagrams](03-runtime-entities.md) show how player seats, units, orders, and production jobs relate by tag. The navigation diagram follows terrain and structure footprints into Godot’s `AStarGrid2D`, then traces the resulting waypoints into the unit record and steering.
+
 ## Where the files live
 
 ![Repository tree rooted at games/robos-rts with project settings, scenes, scripts and their engine and editor subdirectories, scenarios, assets, tests, and Python tools.](images/repository-layout.png)
 
-Open [`project.godot`](../project.godot) first. The `run/main_scene` setting points to [`scenes/RTSMain.tscn`](../scenes/RTSMain.tscn). The `[autoload]` section identifies services Godot loads at startup, including `RTSData`, `SimEngine`, `RTSCoop`, and `GameControlServer`. For the map editor, start at [`scenes/MapEditor.tscn`](../scenes/MapEditor.tscn).
+Open [`project.godot`](../project.godot) first. The `run/main_scene` setting points to [`scenes/RTSStart.tscn`](../scenes/RTSStart.tscn), which opens [`scenes/RTSMain.tscn`](../scenes/RTSMain.tscn) for a battle. The `[autoload]` section identifies services Godot loads at startup, including `RTSData`, `SimEngine`, `RTSCoop`, and `GameControlServer`. For the map editor, start at [`scenes/MapEditor.tscn`](../scenes/MapEditor.tscn).
 
 | If you want to change… | Start here |
 | --- | --- |
