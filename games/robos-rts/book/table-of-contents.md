@@ -17,40 +17,41 @@ Each chapter pairs a guided code or data change with a way to verify it, a commo
 
 1. **Your first match and your first edit** — Open `project.godot`, play Frontier Hunters, change the Pioneer’s movement speed in `RTSData.gd`, and confirm the effect in a fresh match. Use the scene tree, Inspector, and debugger on a real project. [Your first 3D game](https://docs.godotengine.org/en/4.3/getting_started/first_3d_game/index.html)
 2. **GDScript for developers coming from another language** — Read a typed function and a unit dictionary. Practice signals, exported properties, scene instances, and autoloads in a small debugging exercise. [GDScript reference](https://docs.godotengine.org/en/4.3/tutorials/scripting/gdscript/gdscript_basics.html)
-3. **Follow a right-click through the codebase** — Set a breakpoint and trace a move order from `RTSMain.gd` to `SimEngine.gd`, then watch the result reach the 3D world and HUD. Identify where to look when a click is ignored, an order is rejected, or a unit moves to the wrong place.
+3. **How Starfall Command fits together** — Read the system diagram, follow orders and match state across layers, and use the repository diagram to find the right file for a change. [Read Chapter 3](03-game-architecture.md)
+4. **Follow a right-click through the codebase** — Set a breakpoint and trace a move order from `RTSMain.gd` to `SimEngine.gd`, then watch the result reach the 3D world and HUD. Identify where to look when a click is ignored, an order is rejected, or a unit moves to the wrong place.
 
 ## Part II — Build a small playable RTS
 
-4. **A battlefield you can see and navigate** — Build a small 3D map, pan and zoom an angled camera, and project a screen click onto the ground. Compare your prototype with `RTSWorld3D.gd`.
-5. **Select units and give orders** — Add click and box selection, context-sensitive right-clicks, queued orders, and control groups. Keep selection local to the player and pass unit IDs to the simulation.
-6. **Simulate the match at a fixed rate** — Separate match state from the scene tree. Validate and queue commands, advance a fixed tick, and reproduce an outcome from the same seed and tick-by-tick inputs. Compare with Starfall Command’s 64 Hz loop.
-7. **Get units around obstacles and through crowds** — Route around blocked terrain, smooth an A* path, and steer groups across a narrow crossing. Compare individual pathfinding with local steering when units start to bunch up.
-8. **Harvest resources and build a base** — Give a worker a harvest-and-return loop. Add resource costs, construction placement and site clearance, supply, training queues, and rally points. Check that rejected orders leave resources and queues consistent.
-9. **Fight, read the battlefield, and finish a match** — Implement target acquisition, attack timing, damage, and death. Add health bars, a command card and a minimap, then end the match when the last opposing structure falls. Play a complete prototype skirmish from the opening harvest to the result.
+5. **A battlefield you can see and navigate** — Build a small 3D map, pan and zoom an angled camera, and project a screen click onto the ground. Compare your prototype with `RTSWorld3D.gd`.
+6. **Select units and give orders** — Add click and box selection, context-sensitive right-clicks, queued orders, and control groups. Keep selection local to the player and pass unit IDs to the simulation.
+7. **Simulate the match at a fixed rate** — Separate match state from the scene tree. Validate and queue commands, advance a fixed tick, and reproduce an outcome from the same seed and tick-by-tick inputs. Compare with Starfall Command’s 64 Hz loop.
+8. **Get units around obstacles and through crowds** — Route around blocked terrain, smooth an A* path, and steer groups across a narrow crossing. Compare individual pathfinding with local steering when units start to bunch up.
+9. **Harvest resources and build a base** — Give a worker a harvest-and-return loop. Add resource costs, construction placement and site clearance, supply, training queues, and rally points. Check that rejected orders leave resources and queues consistent.
+10. **Fight, read the battlefield, and finish a match** — Implement target acquisition, attack timing, damage, and death. Add health bars, a command card and a minimap, then end the match when the last opposing structure falls. Play a complete prototype skirmish from the opening harvest to the result.
 
 ## Part III — Extend Starfall Command
 
-10. **Add an original unit to the roster** — Follow an existing unit through its stable ID, stats, production building, cost, model, portrait, and command card. Add a unit and train it through the same UI a player uses.
-11. **Give the unit an ability and a faction role** — Study the Howitzer’s mobile and emplaced forms, Gnarl Brood swarm units, and Aurelian shields. Implement a small ability with target validation and a cooldown, then exercise it in a focused scenario.
-12. **Author a map and keep it editable** — Paint terrain and crossings, place starts and deposits, and study the JSON-LD scenario format. Save and reload the map, then playtest with F5 and return to editing with F10.
-13. **Make the skirmish AI use your changes** — Trace `RTSSkirmishAI.gd` from its economy decisions to paid build and attack orders. Adapt a build order to recruit your unit and compare its behavior across seeded starts.
-14. **Build a co-op defense objective** — Trace The Lantern Vault’s waves, shared objective, and victory and defeat rules. Make a small mission variant and test its outcome with a human or AI partner.
-15. **Follow a co-op command across the network** — Follow an order from the guest to the authoritative host and observe the resulting state snapshot. Compare player-hosted and dedicated sessions, then exercise AI takeover when a partner disconnects.
+11. **Add an original unit to the roster** — Follow an existing unit through its stable ID, stats, production building, cost, model, portrait, and command card. Add a unit and train it through the same UI a player uses.
+12. **Give the unit an ability and a faction role** — Study the Howitzer’s mobile and emplaced forms, Gnarl Brood swarm units, and Aurelian shields. Implement a small ability with target validation and a cooldown, then exercise it in a focused scenario.
+13. **Author a map and keep it editable** — Paint terrain and crossings, place starts and deposits, and study the JSON-LD scenario format. Save and reload the map, then playtest with F5 and return to editing with F10.
+14. **Make the skirmish AI use your changes** — Trace `RTSSkirmishAI.gd` from its economy decisions to paid build and attack orders. Adapt a build order to recruit your unit and compare its behavior across seeded starts.
+15. **Build a co-op defense objective** — Trace The Lantern Vault’s waves, shared objective, and victory and defeat rules. Make a small mission variant and test its outcome with a human or AI partner.
+16. **Follow a co-op command across the network** — Follow an order from the guest to the authoritative host and observe the resulting state snapshot. Compare player-hosted and dedicated sessions, then exercise AI takeover when a partner disconnects.
 
 ## Part IV — Debug, test, and profile your changes
 
-16. **Isolate a gameplay regression** — Make a minimal scenario and write a headless GDScript assertion for one rule. Use breakpoints and state inspection to diagnose a stuck worker, rejected build, or stalled order.
-17. **Drive a match through the bot API** — Use the Python SDK and Cucumber scenarios to observe state, issue orders, and advance deterministic tests with `/step`. Verify a paid build order and its outcome under a fixed seed.
-18. **Run the same feature on the live frame clock** — Test player input and HUD feedback in a rendered match. Use `/performance` to distinguish simulation and rendering costs, then capture a short walkthrough with the result.
+17. **Isolate a gameplay regression** — Make a minimal scenario and write a headless GDScript assertion for one rule. Use breakpoints and state inspection to diagnose a stuck worker, rejected build, or stalled order.
+18. **Drive a match through the bot API** — Use the Python SDK and Cucumber scenarios to observe state, issue orders, and advance deterministic tests with `/step`. Verify a paid build order and its outcome under a fixed seed.
+19. **Run the same feature on the live frame clock** — Test player input and HUD feedback in a rendered match. Use `/performance` to distinguish simulation and rendering costs, then capture a short walkthrough with the result.
 
 ## Part V — Optional C# and C++ labs
 
-19. **Build a read-only match panel in C#** — Set up Godot .NET, attach a C# script to a test scene, and show a small match summary from GDScript. Work through signal and data conversion at the language boundary. [Godot C# basics](https://docs.godotengine.org/en/4.3/tutorials/scripting/c_sharp/c_sharp_basics.html)
-20. **Move a measured spatial query into C++** — Build and register a small GDExtension against the project’s Godot version. Call it from GDScript, compare its results with the existing spatial query tests, and benchmark it under the same workload before deciding whether to use it. [Godot’s C++ GDExtension example](https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html)
+20. **Build a read-only match panel in C#** — Set up Godot .NET, attach a C# script to a test scene, and show a small match summary from GDScript. Work through signal and data conversion at the language boundary. [Godot C# basics](https://docs.godotengine.org/en/4.3/tutorials/scripting/c_sharp/c_sharp_basics.html)
+21. **Move a measured spatial query into C++** — Build and register a small GDExtension against the project’s Godot version. Call it from GDScript, compare its results with the existing spatial query tests, and benchmark it under the same workload before deciding whether to use it. [Godot’s C++ GDExtension example](https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html)
 
 ## Part VI — Capstone
 
-21. **Ship an original Starfall Command scenario** — Add a distinct unit or ability, give it a role on a new map, and demonstrate it in a match. Submit the patch, the playable JSON-LD scenario, a focused regression test, and a short walkthrough that shows how to reproduce the result.
+22. **Ship an original Starfall Command scenario** — Add a distinct unit or ability, give it a role on a new map, and demonstrate it in a match. Submit the patch, the playable JSON-LD scenario, a focused regression test, and a short walkthrough that shows how to reproduce the result.
 
 ## Appendices
 
