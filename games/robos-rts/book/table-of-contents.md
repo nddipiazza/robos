@@ -34,22 +34,24 @@ Each chapter pairs a guided code or data change with a way to verify it, a commo
 11. **Add an original unit to the roster** — Follow an existing unit through its stable ID, stats, production building, cost, model, portrait, and command card. Add a unit and train it through the same UI a player uses.
 12. **Give the unit an ability and a faction role** — Study the Howitzer’s mobile and emplaced forms, Gnarl Brood swarm units, and Aurelian shields. Implement a small ability with target validation and a cooldown, then exercise it in a focused scenario.
 13. **Author a map and keep it editable** — Paint terrain and crossings, place starts and deposits, and study the JSON-LD scenario format. Save and reload the map, then playtest with F5 and return to editing with F10.
-14. **Make the skirmish AI use your changes** — Trace `RTSSkirmishAI.gd` from its economy decisions to paid build and attack orders. Adapt a build order to recruit your unit and compare its behavior across seeded starts. [Source walkthrough of the Hard Rush opening](14-inside-the-skirmish-ai-opening.md)
+## Part IV — Built-in AI and co-op missions
+
+14. **How the built-in AI commands opponents and allies** — Compare the skirmish opponent, scripted raider waves, and co-op ally. Follow decisions through the shared simulation and use a seeded lab to observe the ally defending the temple. [Read Chapter 14](14-built-in-ai.md), [Hard Rush opening walkthrough](14-inside-the-skirmish-ai-opening.md)
 15. **Build a co-op defense objective** — Trace The Lantern Vault’s waves, shared objective, and victory and defeat rules. Make a small mission variant and test its outcome with a human or AI partner. [Source walkthrough of Wave 1](15-inside-a-lantern-vault-wave.md)
 16. **Inside the engine during a co-op mission** — Trace The Lantern Vault from the lobby handshake through scenario load, the 64 Hz simulation, a remote order, and the first visible result. Follow the boundary between GDScript and Godot’s native C++ services, then compare player-hosted, AI partner, and dedicated sessions. [Read Chapter 16](16-inside-the-coop-engine.md), [Guest move and snapshot walkthrough](16-inside-a-guest-move.md)
 
-## Part IV — Debug, test, and profile your changes
+## Part V — Debug, test, and profile your changes
 
 17. **Isolate a gameplay regression** — Make a minimal scenario and write a headless GDScript assertion for one rule. Use breakpoints and state inspection to diagnose a stuck worker, rejected build, or stalled order.
 18. **Drive a match through the bot API** — Use the Python SDK and Cucumber scenarios to observe state, issue orders, and advance deterministic tests with `/step`. Verify a paid build order and its outcome under a fixed seed.
 19. **Run the same feature on the live frame clock** — Test player input and HUD feedback in a rendered match. Use `/performance` to distinguish simulation and rendering costs, then capture a short walkthrough with the result.
 
-## Part V — Optional C# and C++ labs
+## Part VI — Optional C# and C++ labs
 
 20. **Build a read-only match panel in C#** — Set up Godot .NET, attach a C# script to a test scene, and show a small match summary from GDScript. Work through signal and data conversion at the language boundary. [Godot C# basics](https://docs.godotengine.org/en/4.3/tutorials/scripting/c_sharp/c_sharp_basics.html)
 21. **Move a measured spatial query into C++** — Build and register a small GDExtension against the project’s Godot version. Call it from GDScript, compare its results with the existing spatial query tests, and benchmark it under the same workload before deciding whether to use it. [Godot’s C++ GDExtension example](https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html)
 
-## Part VI — Capstone
+## Part VII — Capstone
 
 22. **Ship an original Starfall Command scenario** — Add a distinct unit or ability, give it a role on a new map, and demonstrate it in a match. Submit the patch, the playable JSON-LD scenario, a focused regression test, and a short walkthrough that shows how to reproduce the result.
 

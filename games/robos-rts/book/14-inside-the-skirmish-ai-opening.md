@@ -2,6 +2,8 @@
 
 *A source walkthrough for Chapter 14*
 
+For the full comparison with the co-op raiders and the AI ally, see [How the built-in AI commands opponents and allies](14-built-in-ai.md).
+
 Run **Frontier Hunters** on **Hard** with the **Rush** strategy and seed `6`. Leave player 1 alone and follow the built-in commander in seat 2. Its opening uses the same harvest, build, train, and attack orders available to the player. The AI picks the orders. `SimEngine` decides when they are legal, charges their costs, and advances them on fixed ticks.
 
 ![The Hard Rush AI makes decisions every 64 ticks, queues a Silo and then a Muster Hall, trains Riflemen, and issues attack-move orders when it reaches six live army units.](images/skirmish-ai-opening.png)
