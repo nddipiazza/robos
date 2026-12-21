@@ -36,7 +36,7 @@ Each chapter pairs a guided code or data change with a way to verify it, a commo
 13. **Author a map and keep it editable** — Paint terrain and crossings, place starts and deposits, and study the JSON-LD scenario format. Save and reload the map, then playtest with F5 and return to editing with F10.
 14. **Make the skirmish AI use your changes** — Trace `RTSSkirmishAI.gd` from its economy decisions to paid build and attack orders. Adapt a build order to recruit your unit and compare its behavior across seeded starts. [Source walkthrough of the Hard Rush opening](14-inside-the-skirmish-ai-opening.md)
 15. **Build a co-op defense objective** — Trace The Lantern Vault’s waves, shared objective, and victory and defeat rules. Make a small mission variant and test its outcome with a human or AI partner. [Source walkthrough of Wave 1](15-inside-a-lantern-vault-wave.md)
-16. **Inside the engine during a co-op mission** — Trace The Lantern Vault from the lobby handshake through scenario load, the 64 Hz simulation, a remote order, and the first visible result. Follow the boundary between GDScript and Godot’s native C++ services, then compare player-hosted, AI partner, and dedicated sessions. [Read Chapter 16](16-inside-the-coop-engine.md)
+16. **Inside the engine during a co-op mission** — Trace The Lantern Vault from the lobby handshake through scenario load, the 64 Hz simulation, a remote order, and the first visible result. Follow the boundary between GDScript and Godot’s native C++ services, then compare player-hosted, AI partner, and dedicated sessions. [Read Chapter 16](16-inside-the-coop-engine.md), [Guest move and snapshot walkthrough](16-inside-a-guest-move.md)
 
 ## Part IV — Debug, test, and profile your changes
 

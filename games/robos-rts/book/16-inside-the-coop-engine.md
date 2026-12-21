@@ -34,6 +34,8 @@ For the complete tick order and a measured Pioneer move, see [Inside one 64 Hz s
 
 `RTSCoopSession._process()` targets a snapshot roughly every 100 ms of frame time. `_pack_state()` collects the tick, match and player state, units, remaining deposits, and recent combat events. The session sends normal snapshots in unreliable chunks, with periodic reliable keyframes and a reliable final result. The guest’s `_apply_snapshot()` updates its local copy, and `_interpolate_units()` blends nearby position updates over subsequent frames. `RTSMain._process()` synchronizes 3D entities and requests a HUD redraw. `RTSWorld3D` presents terrain, units, and effects, while `RTSHud` shows resources and mission status. [Snapshot and interpolation code](../scripts/RTSCoopSession.gd), [3D world](../scripts/RTSWorld3D.gd), [HUD](../scripts/RTSHud.gd)
 
+For the RPC, host validation, snapshot reassembly, and a measured interpolation frame, see [Inside a co-op guest move](16-inside-a-guest-move.md).
+
 <details>
 <summary>Editable Mermaid sequence diagram</summary>
 
