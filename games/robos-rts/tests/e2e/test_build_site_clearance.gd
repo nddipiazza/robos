@@ -39,7 +39,7 @@ func _test_friendly_clearance() -> void:
 	var crystal: int = sim.players[1].crystal
 	_check(sim.issue_command([worker.tag], "build_silo", SITE).ok, "Order accepts a site occupied by friendly infantry")
 	sim.step_ticks(1)
-	_check(_silo_at(SITE).is_empty() and sim.players[1].crystal == crystal, "No foundation or charge while the footprint is occupied")
+	_check(_silo_at(SITE).is_empty() and sim.players[1].crystal == crystal - 100, "Paid order waits while the footprint is occupied")
 	var start_tick: int = sim.tick
 	for _i in sim.BUILD_CLEAR_TIMEOUT_TICKS:
 		sim.step_ticks(1)
@@ -66,7 +66,7 @@ func _test_timeout() -> void:
 	_check(worker.orders.size() == 2 and _silo_at(SITE).is_empty(), "Blocked order waits for the full timeout")
 	sim.step_ticks(1)
 	_check(worker.orders.size() == 1 and worker.orders.front().target_pos == NEXT_SITE
-		and sim.players[1].crystal == crystal and blocker.pos == SITE, "Timeout drops only the blocked order without charging or moving the enemy")
+		and sim.players[1].crystal == crystal - 100 and blocker.pos == SITE, "Timeout refunds only the blocked order and leaves the enemy in place")
 	sim.step_ticks(6 * sim.TICK_RATE)
 	_check(not _silo_at(NEXT_SITE).is_empty() and _silo_at(SITE).is_empty()
 		and sim.players[1].crystal == crystal - 100, "The next queued building proceeds normally")

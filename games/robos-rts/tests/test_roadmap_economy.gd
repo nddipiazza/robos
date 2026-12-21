@@ -166,8 +166,8 @@ func _test_gas_transfer(ruleset: String) -> void:
 	var initial_crystal: int = sim.players[1].crystal
 	sim.issue_command([workers[3]], "resume_construction", site.pos, site.tag)
 	_check(sim.construction_builder(site).get("tag") == workers[3], "The foundation identifies its replacement builder immediately")
-	sim.issue_command([workers[3]], "stop")
-	_check(sim.construction_builder(site).is_empty(), "Stopping a builder releases the foundation")
+	sim._remove_destroyed_unit(sim.units[workers[3]])
+	_check(sim.construction_builder(site).is_empty(), "Losing the builder releases the foundation")
 	sim.issue_command([workers[4]], "resume_construction", site.pos, site.tag)
 	_check(sim.construction_builder(site).get("tag") == workers[4], "Another Pioneer can claim the released foundation")
 	var destination := Vector2(46, 34)

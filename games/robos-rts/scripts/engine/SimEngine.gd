@@ -192,6 +192,7 @@ var replay_playing: bool = false
 var replay_nearest_rally_exit := false
 var replay_default_worker_rally_exit := false
 var replay_construction_roof_landings := false
+var replay_upfront_construction_payment := false
 var replay_requires_hub_operations := false
 var replay_requires_armory_for_upgrades := false
 var replay_effective_vale_armory_upgrades := false
@@ -1691,7 +1692,7 @@ func _set_burrowed(unit: Dictionary, underground: bool) -> void:
 	unit.sight_range = minf(float(definition.sight_range), BURROW_SIGHT) if underground and unit.unit_type != "spine_ambusher" else float(definition.sight_range)
 	if underground and unit.unit_type == "mireweaver":
 		unit.sight_range = 20.0
-	unit.orders.clear()
+	_discard_unit_orders(unit)
 	unit.path.clear()
 	unit.erase("choke_yield")
 	unit.vel = Vector2.ZERO
@@ -5080,24 +5081,26 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 		var in_reach: bool = u["pos"].distance_to(build_pos) <= build_rad + u["radius"] + 1.5
 		# Check visible blockers while traveling and the full footprint when the worker arrives.
 		if not _can_build(u, struct_type, build_pos, 0 if in_reach else int(u.owner)):
-			u.orders.pop_front()
+			_refund_pending_build(u, u.orders.pop_front())
 			return
 		if in_reach or order.has("clear_deadline"):
 			if not _clear_build_footprint(u, order, build_pos, build_rad):
 				return
 		if in_reach:
-			var m_cost = int(s_def.get("crystal_cost", 100))
-			var v_cost = int(s_def.get("aether_cost", 0))
+			var prepaid := order.has("construction_cost")
+			var cost: Vector2i = order.get("construction_cost", _worker_build_cost(struct_type))
 			var p = players[u["owner"]]
-			if p["crystal"] >= m_cost and p["aether"] >= v_cost:
-				p["crystal"] -= m_cost
-				p["aether"] -= v_cost
+			var shortage := "" if prepaid else resource_shortage(u.owner, cost.x, cost.y)
+			if shortage.is_empty():
+				if not prepaid:
+					p.crystal -= cost.x
+					p.aether -= cost.y
 				var orbital_silo := struct_type == "silo" and construction_time(struct_type, u.owner) == 0.0
 				var s_unit = spawn_unit(struct_type, u["owner"], build_pos, "", 1.0 if orbital_silo else 0.0)
 				if not s_unit.is_walkable_structure:
 					# Prevent moves later in this tick from entering the new foundation.
 					_index_footprint(s_unit)
-				s_unit["construction_cost"] = Vector2i(m_cost, v_cost)
+				s_unit["construction_cost"] = cost
 				if orbital_silo:
 					p["structures_built"] += 1
 					u.orders.pop_front()
@@ -5116,12 +5119,13 @@ func _process_worker_build_order(u: Dictionary, order: Dictionary, dt: float) ->
 				elif u.unit_type == "forager":
 					s_unit["auto_summon"] = true
 					s_unit["morph_worker"] = {"id": u.id, "hp": u.hp, "cargo_type": u.cargo_type, "cargo_amount": u.cargo_amount}
+					_discard_unit_orders(u)
 					_release_mining_slot(u)
 					_confirm_waiting_attack_loss(u)
 					units.erase(u.tag)
 					_recompute_supplies()
 			else:
-				emit_signal("notice", u["owner"], "Not enough %s to build." % ("crystal" if p["crystal"] < m_cost else "aether"), "error")
+				notice.emit(u.owner, shortage, "error")
 				u["orders"].pop_front()
 		else:
 			_approach_target(u, build_pos, dt)
@@ -5248,7 +5252,7 @@ func _clear_build_footprint(builder: Dictionary, order: Dictionary, point: Vecto
 	if not order.has("clear_deadline"):
 		order["clear_deadline"] = tick + BUILD_CLEAR_TIMEOUT_TICKS
 	if tick >= int(order.clear_deadline):
-		builder.orders.pop_front()
+		_refund_pending_build(builder, builder.orders.pop_front())
 		builder.path.clear()
 		notice.emit(builder.owner, "Build canceled: the footprint did not clear.", "warn")
 		return false
@@ -5371,6 +5375,29 @@ func _queue_after_pioneer_build(worker: Dictionary, command: String) -> bool:
 		return false
 	return command.begins_with("build_") or command in ["build", "resume_construction", "move", "attack", "attack_move", "attack_target", "force_attack", "harvest", "return_cargo", "repair", "follow", "patrol", "stop", "hold_position", "enter_bunker", "enter_rampart", "enter_brood_tunnel", "extract_canister"]
 
+func _worker_build_cost(structure_type: String) -> Vector2i:
+	var definition := RTSData.get_unit_def(structure_type)
+	return Vector2i(int(definition.get("crystal_cost", 100)), int(definition.get("aether_cost", 0)))
+
+func _pending_build_payment(order: Dictionary) -> Vector2i:
+	if order.get("type") == "build" and int(order.get("structure_tag", 0)) == 0:
+		return order.get("construction_cost", Vector2i.ZERO)
+	return Vector2i.ZERO
+
+func _refund_pending_build(worker: Dictionary, order: Dictionary) -> void:
+	var cost := _pending_build_payment(order)
+	if cost != Vector2i.ZERO:
+		var player: Dictionary = players[worker.owner]
+		player.crystal += cost.x
+		player.aether += cost.y
+		order.erase("construction_cost")
+
+func _discard_unit_orders(unit: Dictionary, keep: int = 0) -> void:
+	if unit.is_worker:
+		for index in range(keep, unit.orders.size()):
+			_refund_pending_build(unit, unit.orders[index])
+	unit.orders.resize(keep)
+
 func _cancel_pioneer_construction(worker: Dictionary) -> bool:
 	var order := pioneer_build_order(worker)
 	if order.is_empty():
@@ -5380,8 +5407,7 @@ func _cancel_pioneer_construction(worker: Dictionary) -> bool:
 		if site.owner != worker.owner:
 			return false
 		return _cancel_construction(site)
-	# A pending foundation has not charged the player yet.
-	worker.orders.pop_front()
+	_refund_pending_build(worker, worker.orders.pop_front())
 	worker.path.clear()
 	worker.vel = Vector2.ZERO
 	worker.erase("choke_yield")
@@ -5641,7 +5667,7 @@ func _finish_defensive_recall(source: Dictionary, position: Vector2, tags: Array
 			continue
 		var origin: Vector2 = unit.pos
 		_release_mining_slot(unit)
-		unit.orders.clear()
+		_discard_unit_orders(unit)
 		unit.path.clear()
 		unit.erase("choke_yield")
 		unit["vel"] = Vector2.ZERO
@@ -8147,6 +8173,7 @@ func _remove_destroyed_unit(unit: Dictionary) -> void:
 	if unit.hp <= 0 and campaign != null and campaign.remaining != null and campaign.remaining.incapacitate(self, unit):
 		return
 	if unit.is_worker:
+		_discard_unit_orders(unit)
 		_release_mining_slot(unit)
 	if unit.unit_type == "field_bunker" and not unit.get("passengers", []).is_empty():
 		_drop_ground_squad(unit.passengers, unit.pos, {}, unit.tag)
@@ -8360,10 +8387,10 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 				var altar: Dictionary = units.get(target_tag, {})
 				if campaign.operation.can_collect(u, altar) and can_see_unit(1, altar):
 					if replace_after_construction:
-						u.orders.resize(1)
+						_discard_unit_orders(u, 1)
 					elif not enqueue_for_unit:
 						_release_mining_slot(u)
-						u.orders.clear()
+						_discard_unit_orders(u)
 						u.path.clear()
 					u.orders.append({"type": "extract_canister", "target_tag": altar.tag, "target_pos": altar.pos})
 					accepted += 1
@@ -8837,7 +8864,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			continue
 		if ctype == "undo_queued_order":
 			if not u.is_structure and u.orders.size() > 1:
-				u.orders.pop_back()
+				_refund_pending_build(u, u.orders.pop_back())
 				accepted += 1
 			continue
 		if ctype == "reset_rally":
@@ -9031,14 +9058,14 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 				continue
 			var dropoff := {"type": "return_cargo", "target_tag": target_tag}
 			if replace_after_construction:
-				u.orders.resize(1)
+				_discard_unit_orders(u, 1)
 			if enqueue_for_unit:
 				u.orders.append(dropoff)
 			else:
 				if not u.orders.is_empty() and u.orders[0].type == "return_cargo":
 					u.orders.pop_front()
 				var current: Dictionary = u.orders.front() if not u.orders.is_empty() else {}
-				u.orders.clear()
+				_discard_unit_orders(u)
 				u.orders.append(dropoff)
 				if current.get("type") == "harvest":
 					u.orders.append(current)
@@ -9058,15 +9085,29 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			var target: Dictionary = units.get(target_tag, {})
 			if not _attack_allegiance_allows(u, target, false) or (not medic_escort and not can_attack(u, target)) or not can_see_unit(u.owner, target):
 				continue
+		var build_order := {}
 		if ctype.begins_with("build_") or ctype == "build":
-			var stype_check = ctype.trim_prefix("build_") if ctype != "build" else extra
+			var stype := ctype.trim_prefix("build_") if ctype != "build" else extra
 			if queue and u.unit_type == "forager" and u.orders.any(func(order): return order.type == "build"):
 				continue
-			if not _can_build(u, stype_check, target_pos, u.owner):
+			if not _can_build(u, stype, target_pos, u.owner):
 				continue
+			build_order = {"type": "build", "structure_type": stype, "target_pos": target_pos, "structure_tag": 0}
+			if not replay_playing or replay_upfront_construction_payment:
+				var cost := _worker_build_cost(stype)
+				var credit := Vector2i.ZERO
+				if not queue:
+					# A replacement can spend the refund from the orders it removes.
+					for index in range(1 if replace_after_construction else 0, u.orders.size()):
+						credit += _pending_build_payment(u.orders[index])
+				var shortage := resource_shortage(u.owner, cost.x - credit.x, cost.y - credit.y)
+				if not shortage.is_empty():
+					notice.emit(u.owner, shortage, "error")
+					continue
+				build_order["construction_cost"] = cost
 
 		if replace_after_construction:
-			u.orders.resize(1)
+			_discard_unit_orders(u, 1)
 		if enqueue_for_unit and ctype in ["stop", "hold_position"]:
 			u.orders.append({"type": ctype})
 			accepted += 1
@@ -9196,7 +9237,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			u.erase("choke_yield")
 			u.erase("guard_return")
 			u.erase("_combat_help_target")
-			u["orders"].clear()
+			_discard_unit_orders(u)
 			u["path"].clear()
 			u["vel"] = Vector2.ZERO
 			u["home_pos"] = u["pos"]
@@ -9208,7 +9249,8 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			_release_mining_slot(u)
 			u.erase("choke_yield")
 			u.erase("_combat_help_target")
-			u["orders"] = [{"type": "hold_position"}]
+			_discard_unit_orders(u)
+			u.orders.append({"type": "hold_position"})
 			u["path"].clear()
 			u["vel"] = Vector2.ZERO
 			u["home_pos"] = u["pos"]
@@ -9219,7 +9261,7 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 		if not enqueue_for_unit:
 			_release_mining_slot(u)
 			u.erase("choke_yield")
-			u["orders"].clear()
+			_discard_unit_orders(u)
 			u["path"].clear()
 
 		if ctype == "move":
@@ -9308,22 +9350,12 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
 			u.orders.append({"type": ctype, "target_pos": target_pos})
 			accepted += 1
 
-		elif ctype.begins_with("build_"):
-			var stype = ctype.replace("build_", "")
-			u["orders"].append({
-				"type": "build",
-				"structure_type": stype,
-				"target_pos": target_pos,
-				"structure_tag": 0
-			})
-			accepted += 1
-		elif ctype == "build":
-			u["orders"].append({
-				"type": "build",
-				"structure_type": extra if extra != "" else "silo",
-				"target_pos": target_pos,
-				"structure_tag": 0
-			})
+		elif not build_order.is_empty():
+			var cost: Vector2i = build_order.get("construction_cost", Vector2i.ZERO)
+			var player: Dictionary = players[u.owner]
+			player.crystal -= cost.x
+			player.aether -= cost.y
+			u.orders.append(build_order)
 			accepted += 1
 
 	if accepted > 0 and tick > 0 and not unit_tags.is_empty():
@@ -9380,6 +9412,7 @@ func _cancel_queued_build(worker: Dictionary, point: Vector2, structure_type: St
 				or order.target_pos != point or order.structure_type != structure_type):
 			continue
 		worker.orders.remove_at(index)
+		_refund_pending_build(worker, order)
 		if index == 0:
 			worker.path.clear()
 			worker.vel = Vector2.ZERO
@@ -9890,7 +9923,7 @@ func _end_neural_tether(tag: int) -> void:
 func _clear_controlled_unit_orders(unit: Dictionary) -> void:
 	if unit.is_worker:
 		_release_mining_slot(unit)
-	unit.orders.clear()
+	_discard_unit_orders(unit)
 	unit.path.clear()
 	unit.vel = Vector2.ZERO
 	unit.attack_state = "idle"
@@ -10743,7 +10776,7 @@ func is_bunker_infantry(unit: Dictionary) -> bool:
 func _embark_ground_unit(passengers: Array, passenger: Dictionary) -> void:
 	if passenger.is_worker:
 		_release_mining_slot(passenger)
-	passenger.orders.clear()
+	_discard_unit_orders(passenger)
 	passenger.path.clear()
 	passenger.attack_state = "idle"
 	passenger.vel = Vector2.ZERO

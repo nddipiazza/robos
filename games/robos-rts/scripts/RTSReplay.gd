@@ -159,6 +159,7 @@ func on_scenario_initialized(kind: String, source_data: Dictionary, extra_meta: 
 			"nearest_rally_exit": true,
 			"default_worker_rally_exit": true,
 			"construction_roof_landings": true,
+			"upfront_construction_payment": true,
 			"requires_hub_operations": true,
 			"requires_armory_for_upgrades": true,
 			"effective_vale_armory_upgrades": true,
@@ -775,6 +776,7 @@ func _reload_playback_scenario() -> Dictionary:
 	SimEngine.replay_nearest_rally_exit = bool(setup.get("nearest_rally_exit", false))
 	SimEngine.replay_default_worker_rally_exit = bool(setup.get("default_worker_rally_exit", false))
 	SimEngine.replay_construction_roof_landings = bool(setup.get("construction_roof_landings", false))
+	SimEngine.replay_upfront_construction_payment = bool(setup.get("upfront_construction_payment", false))
 	SimEngine.replay_requires_hub_operations = bool(setup.get("requires_hub_operations", false))
 	SimEngine.replay_requires_armory_for_upgrades = bool(setup.get("requires_armory_for_upgrades", false))
 	SimEngine.replay_effective_vale_armory_upgrades = bool(setup.get("effective_vale_armory_upgrades", false))

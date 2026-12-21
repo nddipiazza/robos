@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_cancel_active()
 	_test_cancel_pending()
 	_test_replace_pending()
+	_test_pending_build_payment()
 	await _test_group_placement()
 	if DisplayServer.get_name() != "headless":
 		await _test_cancel_input()
@@ -235,7 +236,8 @@ func _test_cancel_pending() -> void:
 	sim.issue_command([worker.tag], "move", MOVE_TO, 0, "", true)
 	_check(worker.orders.map(func(order): return order.type) == ["build", "move"],
 		"Shift-queued movement waits for a not-yet-started building")
-	_check(sim.issue_command([worker.tag], "cancel_construction").ok and sim.players[1].crystal == crystal, "Cancelling an unstarted foundation neither charges nor refunds resources")
+	_check(sim.players[1].crystal == crystal - 100, "The unstarted building has already been paid for")
+	_check(sim.issue_command([worker.tag], "cancel_construction").ok and sim.players[1].crystal == crystal, "Cancelling an unstarted building refunds all of its cost")
 	_check(worker.orders.size() == 1 and worker.orders[0].type == "move", "Pending-site cancellation retains the queued destination")
 
 func _test_replace_pending() -> void:
@@ -250,6 +252,42 @@ func _test_replace_pending() -> void:
 	sim.step_ticks(10 * sim.TICK_RATE)
 	_check(_site(distant_site).is_empty() and sim.players[1].crystal == crystal, "Replacing a pending build leaves no foundation and costs nothing")
 	_check(worker.orders.is_empty() and worker.pos.distance_to(MOVE_TO) < 2.0, "The Pioneer reaches the new destination")
+
+func _test_pending_build_payment() -> void:
+	var worker := _fixture(false)
+	var distant_hub := Vector2(65, 57)
+	var hall: Dictionary = sim.spawn_unit("muster_hall", 1, Vector2(12, 20))
+	sim.spawn_unit("colony_hub", 1, Vector2(18, 44))
+	sim.players[1].crystal = 450
+	_check(sim.issue_command([worker.tag], "build_colony_hub", distant_hub).ok and sim.players[1].crystal == 50,
+		"Accepting the expansion charges crystal before the Pioneer walks")
+	_check(sim.issue_command([hall.tag], "train_rifleman").ok and sim.players[1].crystal == 0,
+		"Training can spend the remaining crystal")
+	_check(not sim.issue_command([hall.tag], "train_rifleman").ok, "Training cannot spend the expansion payment")
+	sim.step_ticks(36 * sim.TICK_RATE)
+	_check(not _site(distant_hub, "colony_hub").is_empty() and sim.players[1].crystal == 0,
+		"The expansion starts even when nothing remains in the bank")
+
+	worker = _fixture(false)
+	var stock: Dictionary = sim.players[1]
+	stock.crystal = 150
+	stock.aether = 100
+	sim.spawn_unit("muster_hall", 1, Vector2(12, 20))
+	var workshop_site := Vector2(65, 57)
+	_check(sim.issue_command([worker.tag], "build", workshop_site, 0, "workshop").ok
+		and stock.crystal == 0 and stock.aether == 0, "A generic build order pays both resources immediately")
+	_check(not sim.issue_command([worker.tag], "build_colony_hub", SECOND_SITE).ok
+		and worker.orders.size() == 1 and worker.orders[0].target_pos == workshop_site
+		and stock.crystal == 0 and stock.aether == 0, "Rejected replacement keeps the existing payment and order")
+	_check(sim.issue_command([worker.tag], "build_workshop", SECOND_SITE).ok
+		and stock.crystal == 0 and stock.aether == 0, "An affordable replacement can use the refunded payment")
+	_check(sim.issue_command([worker.tag], "cancel_queued_build", SECOND_SITE, 0, "workshop").ok
+		and stock.crystal == 150 and stock.aether == 100, "Removing the paid placement refunds both resources")
+	_check(not sim.issue_command([worker.tag], "cancel_queued_build", SECOND_SITE, 0, "workshop").ok
+		and stock.crystal == 150 and stock.aether == 100, "Repeating the cancellation cannot refund it twice")
+	_check(sim.issue_command([worker.tag], "build_workshop", SECOND_SITE).ok, "Worker can reserve a new Workshop")
+	sim._remove_destroyed_unit(worker)
+	_check(stock.crystal == 150 and stock.aether == 100, "Losing the worker refunds an unstarted Workshop")
 
 func _test_group_placement() -> void:
 	sim.reset_state(42, 96, 80)
@@ -398,9 +436,9 @@ func _test_cancel_input() -> void:
 func _send_input(request: Dictionary) -> void:
 	root.push_input(preload("res://scripts/RTSGameInput.gd").from_request(request), true)
 
-func _site(point: Vector2) -> Dictionary:
+func _site(point: Vector2, structure_type: String = "silo") -> Dictionary:
 	for unit in sim.units.values():
-		if unit.unit_type == "silo" and unit.pos == point:
+		if unit.unit_type == structure_type and unit.pos == point:
 			return unit
 	return {}
 

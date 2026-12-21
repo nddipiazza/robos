@@ -151,7 +151,8 @@ func step_player(pid: int, cfg: Dictionary) -> void:
 		var expansion = _expansion_position(pid, base)
 		if expansion != Vector2.ZERO:
 			_build(workers, "colony_hub", expansion, true)
-			expansion_reserve = int(RTSData.get_unit_def("colony_hub").crystal_cost)
+			if not _has_funded_expansion(workers, "colony_hub"):
+				expansion_reserve = int(RTSData.get_unit_def("colony_hub").crystal_cost)
 			if p.crystal < expansion_reserve + int(RTSData.get_unit_def("rifleman").crystal_cost):
 				_attack(pid, army, cfg, false)
 				return
@@ -686,7 +687,7 @@ func _step_asymmetric_macro(pid: int, cfg: Dictionary, mine: Array, workers: Arr
 	var hall_cost: int = RTSData.get_unit_def(roster.town_hall).crystal_cost
 	var training_cost: int = RTSData.get_unit_def("skitterling" if brood else "sunblade").crystal_cost
 	var reserve_for_expansion: bool = p.crystal < hall_cost + training_cost
-	if pending_hall and (wants_expansion or needs_expansion) and reserve_for_expansion:
+	if pending_hall and (wants_expansion or needs_expansion) and reserve_for_expansion and not _has_funded_expansion(workers, roster.town_hall):
 		_attack(pid, army, cfg, false)
 		return
 	if not building_hall and (wants_expansion or needs_expansion):
@@ -2762,6 +2763,13 @@ func _coop_target_expansion(pid: int, hall_type: String = "colony_hub") -> Dicti
 		return {"site": site, "rock": rock}
 	return {}
 
+func _has_funded_expansion(workers: Array, hall_type: String) -> bool:
+	for worker in workers:
+		for order in worker.orders:
+			if order.get("structure_type", "") == hall_type and order.get("structure_tag", 0) == 0 and order.has("construction_cost"):
+				return true
+	return false
+
 func _coop_build_human(pid: int, cfg: Dictionary, workers: Array, structure_type: String, base: Vector2, exact: bool = false) -> bool:
 	if workers.is_empty():
 		return false
@@ -3047,7 +3055,7 @@ func _step_coop_macro_sc2(pid: int, cfg: Dictionary, difficulty: String, mine: A
 	var exp_plan: Dictionary = _coop_target_expansion(pid) if halls.size() < 2 else {}
 	var exp_rock_cleared: bool = not exp_plan.is_empty() and (exp_plan["rock"] as Dictionary).is_empty()
 	var want_expo: bool = halls.size() < 2 and exp_rock_cleared and finished_halls >= 1 and SimEngine.sim_time >= 135.0
-	var expansion_reserve: int = 400 if (pending_expo_builder or want_expo) else 0
+	var expansion_reserve: int = 400 if (pending_expo_builder or want_expo) and not _has_funded_expansion(workers, "colony_hub") else 0
 	var avail_crystal: int = int(p.crystal) - expansion_reserve
 
 	var air_seen: bool = int(intel.get("air_count", 0)) > 0 or SimEngine.sim_time >= 420.0
@@ -3061,11 +3069,14 @@ func _step_coop_macro_sc2(pid: int, cfg: Dictionary, difficulty: String, mine: A
 	var max_concurrent_silos: int = 2 if (int(p.supply_cap) - int(p.supply_used) <= 3 and avail_crystal >= 250) else 1
 
 	var built_step := false
-	if int(p.supply_cap) < 200 and int(p.supply_cap) - int(p.supply_used) <= supply_margin and (pending_supply - finished_supply) < max_concurrent_silos and (not pending_expo_builder or int(p.crystal) >= 500):
+	if int(p.supply_cap) < 200 and int(p.supply_cap) - int(p.supply_used) <= supply_margin and (pending_supply - finished_supply) < max_concurrent_silos and (not pending_expo_builder or avail_crystal >= 100):
 		built_step = _coop_build_human(pid, cfg, workers, "silo", base)
 	elif want_expo and not pending_expo_builder and int(p.crystal) >= 400:
 		var exp_site: Vector2 = exp_plan["site"]
 		built_step = _coop_build_human(pid, cfg, workers, "colony_hub", exp_site, true)
+		if _has_funded_expansion(workers, "colony_hub"):
+			expansion_reserve = 0
+			avail_crystal = int(p.crystal)
 	elif int(counts.get("muster_hall", 0)) == 0 and avail_crystal >= 150:
 		built_step = _coop_build_human(pid, cfg, workers, "muster_hall", base)
 	elif int(counts.get("aether_tap", 0)) == 0 and avail_crystal >= 75:
@@ -3542,7 +3553,7 @@ func _step_coop_macro_vaelis(pid: int, cfg: Dictionary, difficulty: String, mine
 	var exp_plan: Dictionary = _coop_target_expansion(pid, "brood_nest") if halls.size() < 2 else {}
 	var exp_rock_cleared: bool = not exp_plan.is_empty() and (exp_plan["rock"] as Dictionary).is_empty()
 	var want_expo: bool = halls.size() < 2 and exp_rock_cleared and pool_ready and SimEngine.sim_time >= 125.0
-	var expansion_reserve: int = 300 if (pending_expo_builder or want_expo) else 0
+	var expansion_reserve: int = 300 if (pending_expo_builder or want_expo) and not _has_funded_expansion(workers, "brood_nest") else 0
 	var avail_crystal: int = int(p.crystal) - expansion_reserve
 
 	# 1. Supply: train Drift Sacs (or build Brood Pods if no brood slots free).
@@ -3585,6 +3596,9 @@ func _step_coop_macro_vaelis(pid: int, cfg: Dictionary, difficulty: String, mine
 	if want_expo and not pending_expo_builder and int(p.crystal) >= 300:
 		var exp_site: Vector2 = exp_plan["site"]
 		built_step = _coop_build_human(pid, cfg, workers, "brood_nest", exp_site, true)
+		if _has_funded_expansion(workers, "brood_nest"):
+			expansion_reserve = 0
+			avail_crystal = int(p.crystal)
 	elif int(counts.get("hatchling_pool", 0)) == 0 and avail_crystal >= 200:
 		built_step = _coop_build_human(pid, cfg, workers, "hatchling_pool", base)
 	elif int(counts.get("spore_tap", 0)) == 0 and avail_crystal >= 75:
@@ -3746,7 +3760,7 @@ func _step_coop_macro_neral(pid: int, cfg: Dictionary, difficulty: String, mine:
 	var exp_plan: Dictionary = _coop_target_expansion(pid, "heartstone") if halls.size() < 2 else {}
 	var exp_rock_cleared: bool = not exp_plan.is_empty() and (exp_plan["rock"] as Dictionary).is_empty()
 	var want_expo: bool = halls.size() < 2 and exp_rock_cleared and finished_gates >= 1 and SimEngine.sim_time >= 130.0
-	var expansion_reserve: int = 400 if (pending_expo_builder or want_expo) else 0
+	var expansion_reserve: int = 400 if (pending_expo_builder or want_expo) and not _has_funded_expansion(workers, "heartstone") else 0
 	var avail_crystal: int = int(p.crystal) - expansion_reserve
 
 	# 2. Aurelian Concord Build Order (200/200 supply unlocked from 0:00; Resonators provide redundant local power fields)
@@ -3756,6 +3770,9 @@ func _step_coop_macro_neral(pid: int, cfg: Dictionary, difficulty: String, mine:
 	elif want_expo and not pending_expo_builder and int(p.crystal) >= 400:
 		var exp_site: Vector2 = exp_plan["site"]
 		built_step = _coop_build_human(pid, cfg, workers, "heartstone", exp_site, true)
+		if _has_funded_expansion(workers, "heartstone"):
+			expansion_reserve = 0
+			avail_crystal = int(p.crystal)
 	elif gate_count == 0 and avail_crystal >= 150:
 		built_step = _coop_build_human(pid, cfg, workers, "waystone", base)
 	elif int(counts.get("aether_prism", 0)) == 0 and avail_crystal >= 75:
