@@ -47,7 +47,7 @@ The construction and co-op ally walkthroughs use the synced game. Earlier measur
 ## Part V — Debug, test, and profile your changes
 
 17. **Isolate a gameplay regression** — Make a minimal scenario and write a headless GDScript assertion for one rule. Use breakpoints and state inspection to diagnose a stuck worker, rejected build, or stalled order.
-18. **Drive a match through the bot API** — Use the Python SDK and Cucumber scenarios to observe state, issue orders, and advance deterministic tests with `/step`. Verify a paid build order and its outcome under a fixed seed.
+18. **Build small maps for end-to-end tests** — Create paused scenario maps and drive the rendered game through its normal input handlers. Use Rifleman Surge to verify health cost, movement, fire rate, expiration, and a squad fight from screenshots and recorded game state. [Read Chapter 18](18-e2e-testing-with-rifleman-surge.md)
 19. **Run the same feature on the live frame clock** — Test player input and HUD feedback in a rendered match. Use `/performance` to distinguish simulation and rendering costs, then capture a short walkthrough with the result.
 
 ## Part VI — Optional C# and C++ labs
