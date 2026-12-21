@@ -10,6 +10,8 @@ const {
   haversineMiles,
   bearingToCompass,
   parseCallsign,
+  estimateAircraftCapacity,
+  normalizeAdsbAircraft,
   evaluateAircraftAudibility,
   formatAnnouncement,
   isWithinQuietHours,
@@ -268,10 +270,72 @@ test('NearbyFlightServiceEngine stays idle when unconfigured and announces once 
   assert.equal(announcements.length, 1);
 
   // 5. Reset returns cleanly to unconfigured
+  assert.ok(poll1.notified[0].flightDetails, 'history entry should preserve full flightDetails snapshot');
+  assert.equal(poll1.notified[0].flightDetails.typeCode, 'B738');
+  assert.match(poll1.notified[0].typicalCapacity.label, /162–189 seats/);
+
   engine.resetConfig();
   assert.equal(engine.getServiceState(), 'unconfigured');
   assert.equal(engine.config.configured, false);
   fs.rmSync(configDir, { recursive: true, force: true });
+});
+
+test('estimateAircraftCapacity and normalizeAdsbAircraft expose full telemetry and seating capacity note', () => {
+  const b738 = estimateAircraftCapacity('B738', 'UAL');
+  assert.equal(b738.minSeats, 162);
+  assert.equal(b738.maxSeats, 189);
+  assert.equal(b738.isCargo, false);
+  assert.match(b738.note, /private airline data/i);
+
+  const fdx = estimateAircraftCapacity('B763', 'FDX');
+  assert.equal(fdx.isCargo, true);
+  assert.match(fdx.label, /Cargo/i);
+
+  const ac = normalizeAdsbAircraft(
+    {
+      hex: 'a12345',
+      flight: 'UAL100 ',
+      r: 'N12345',
+      t: 'B738',
+      desc: 'BOEING 737-800',
+      ownOp: 'United Airlines',
+      category: 'A3',
+      lat: 41.98,
+      lon: -87.91,
+      alt_baro: 5200,
+      alt_geom: 5350,
+      gs: 240,
+      ias: 230,
+      tas: 248,
+      mach: 0.38,
+      track: 270,
+      roll: -12.4,
+      nav_altitude_mcp: 4000,
+      nav_qnh: 1013.2,
+      rssi: -8.5,
+      messages: 1420,
+      squawk: '4123',
+      emergency: 'none',
+      type: 'adsb_icao',
+      version: 2,
+    },
+    41.9742,
+    -87.9073
+  );
+
+  assert.equal(ac.registration, 'N12345');
+  assert.equal(ac.ownerOperator, 'United Airlines');
+  assert.equal(ac.categoryLabel, 'Large airliner (75,000–300,000 lbs)');
+  assert.equal(ac.altGeomFeet, 5350);
+  assert.equal(ac.groundSpeedMph, 276);
+  assert.equal(ac.iasKnots, 230);
+  assert.equal(ac.mach, 0.38);
+  assert.equal(ac.rollDeg, -12.4);
+  assert.equal(ac.navAltitudeMcp, 4000);
+  assert.equal(ac.rssi, -8.5);
+  assert.equal(ac.messages, 1420);
+  assert.equal(ac.typicalCapacity.minSeats, 162);
+  assert.equal(ac.raw.hex, 'a12345');
 });
 
 test('HTTP server API exposes health, status, geocode, config, poll, and reset', async () => {

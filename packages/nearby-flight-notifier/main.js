@@ -1,8 +1,8 @@
 'use strict';
 
-let app, BrowserWindow, ipcMain, dialog;
+let app, BrowserWindow, ipcMain, dialog, shell;
 try {
-  ({ app, BrowserWindow, ipcMain, dialog } = require('electron'));
+  ({ app, BrowserWindow, ipcMain, dialog, shell } = require('electron'));
 } catch (error) {
   if (process.versions.electron) throw error;
   app = {
@@ -17,6 +17,7 @@ try {
   BrowserWindow = class {};
   ipcMain = { handle: () => {} };
   dialog = {};
+  shell = { openExternal: async () => {} };
 }
 
 const path = require('node:path');
@@ -216,6 +217,14 @@ function registerIpc() {
   ipcMain.handle('flight:clearHistory', async (_ev, resetCooldowns) =>
     serviceRequest('/api/history/clear', { method: 'POST', body: { resetCooldowns: Boolean(resetCooldowns) } })
   );
+  ipcMain.handle('flight:enrich', async (_ev, payload) =>
+    serviceRequest('/api/flight/enrich', { method: 'POST', body: payload || {}, timeoutMs: 8000 })
+  );
+  ipcMain.handle('app:openExternal', async (_ev, url) => {
+    if (!url || !/^https?:\/\//i.test(String(url))) return { ok: false };
+    await shell.openExternal(String(url));
+    return { ok: true };
+  });
 }
 
 app.whenReady?.().then(() => {
