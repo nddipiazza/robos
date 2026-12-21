@@ -20,6 +20,14 @@ struct ContentView: View {
     private let bgPrimary = Color(red: 0.05, green: 0.07, blue: 0.09)
     private let bgCard = Color(red: 0.09, green: 0.11, blue: 0.14)
 
+    private var trailingToolbarPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        return .topBarTrailing
+        #else
+        return .automatic
+        #endif
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             TabView(selection: $selectedTab) {
@@ -139,7 +147,7 @@ struct ContentView: View {
             .background(bgPrimary)
             .navigationTitle("Nearby Flight Notifier")
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: trailingToolbarPlacement) {
                     stateBadge
                     if store.status?.configured == true {
                         Button(store.status?.enabled == true ? "Pause" : "Resume") {
@@ -383,7 +391,7 @@ struct ContentView: View {
             .background(bgPrimary)
             .navigationTitle("Alert History")
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: trailingToolbarPlacement) {
                     Button("Clear") {
                         Task { await store.clearHistory(resetCooldowns: false) }
                     }
@@ -541,7 +549,7 @@ struct ContentView: View {
             }
             .navigationTitle("Setup & Settings")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: trailingToolbarPlacement) {
                     stateBadge
                 }
             }
