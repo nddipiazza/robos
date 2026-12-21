@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'packages/robos-assistant-ios/**'
+      - 'packages/nearby-flight-ios/**'
       - 'packages/robos-lib/ipad-engine.js'
       - 'scripts/ipad/**'
       - '.github/workflows/ipad-apps.yml'
@@ -27,6 +28,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout: |
             packages/robos-assistant-ios
+            packages/nearby-flight-ios
             packages/robos-lib
             packages/app-manager
             scripts/ipad
@@ -39,6 +41,10 @@ jobs:
 
       - name: Run Swift core unit tests for RobOS Voice Assistant
         working-directory: packages/robos-assistant-ios
+        run: swift test
+
+      - name: Run Swift core unit tests for RobOS Flight Notifier
+        working-directory: packages/nearby-flight-ios
         run: swift test
 
       - name: Install xtool 1.24.0

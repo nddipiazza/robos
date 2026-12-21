@@ -259,6 +259,24 @@ const IPAD_APP_TEMPLATES = [
       'Native iPadOS Picture-in-Picture video, background audio & 2-page book spreads',
     ],
   },
+  {
+    id: 'nearby-flights',
+    packageName: 'RobOSFlightNotifier',
+    moduleName: 'RobOSFlightNotifier',
+    displayName: 'Flight Notifier',
+    bundleId: 'com.robos.ipad.flights',
+    sourcePackageDir: 'nearby-flight-ios',
+    recommendedForFreeAppleId: true,
+    slotCost: 1,
+    accentRgb: [0, 188, 212],
+    summary: 'Native SwiftUI iPad & iPhone manager for the RobOS Nearby Flight Service (:19240): live overhead radar Canvas, clickable flights with real-time FR24 origin/destination routes, aircraft photos & typical seating capacity, alert history, and Kitchen/Smart Speaker setup.',
+    capabilities: [
+      'Connects over Wi-Fi to RobOS Nearby Flight Service (:19240, defaults to 192.168.1.25)',
+      'Native SwiftUI live overhead radar scope with audible radius ring and heading arrows',
+      'Tap any nearby or historical flight for full ADS-B telemetry, live origin/destination route, aircraft photo & typical seating capacity',
+      'Configure your street address, Smart Speaker target, audibility ceiling/radius, and quiet hours directly from iPad',
+    ],
+  },
 ];
 
 const DEVELOPER_MODE_STEPS = [
@@ -1903,6 +1921,7 @@ function createIpadEngine(options = {}) {
       'audio-player': 'audioplayer',
       'ebook-reader': 'ebookreader',
       'media-reader': 'media',
+      'nearby-flights': 'flights',
     };
     const suffix = suffixMap[tpl.id] || 'media';
     const bundleId = opts.bundleId || `${bundlePrefix}.${suffix}`;
@@ -1943,6 +1962,12 @@ function createIpadEngine(options = {}) {
                 const patched = content.toString('utf8').replace(
                   'AssistantCoordinator()',
                   `AssistantCoordinator(defaultHostIp: "${hostIp}")`
+                );
+                content = Buffer.from(patched, 'utf8');
+              } else if (entry.name === 'RobOSFlightApp.swift' && hostIp) {
+                const patched = content.toString('utf8').replace(
+                  'FlightStore(defaultHostIp: "192.168.1.25")',
+                  `FlightStore(defaultHostIp: "${hostIp}")`
                 );
                 content = Buffer.from(patched, 'utf8');
               }
