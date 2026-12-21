@@ -86,3 +86,5 @@ For exact tick numbers, load the fixture after the first `process_frame` in a he
 | 657 | The order clears because no crystal field has stock. | 0 | 62 |
 
 A headless HUD probe exercised the real `_draw_resource_bar()` and observed `50` on the redraw after the first pickup, then `55` after delivery. For a second run, change `unlimited_resources` to `true`. The first two trips deliver `5` each while the field stays at `12`.
+
+Follow the same balance in the other direction in [Inside Provision Silo construction](09-inside-provision-silo-construction.md), which tracks the build cost and the later supply increase.
