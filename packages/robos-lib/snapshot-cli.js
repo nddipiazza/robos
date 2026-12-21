@@ -144,6 +144,7 @@ const PORT_REGISTRY = {
   'job-interview':     19234,
   'ereader':           19235,
   'robos-ipad':        19237,
+  'nearby-flight-notifier': 19239,
 };
 
 

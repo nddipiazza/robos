@@ -1,0 +1,353 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const {
+  haversineMiles,
+  bearingToCompass,
+  parseCallsign,
+  evaluateAircraftAudibility,
+  formatAnnouncement,
+  isWithinQuietHours,
+  geocodeAddress,
+  fetchNearbyFlights,
+  NearbyFlightServiceEngine,
+} = require('./flight-engine');
+const { createServer } = require('../server');
+
+function makeTempConfigDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'robos-nearby-flight-test-'));
+}
+
+test('haversineMiles and compass direction calculate accurately', () => {
+  // ~1 degree of latitude is ~69.09 miles north
+  const dist = haversineMiles(41.0, -87.0, 42.0, -87.0);
+  assert.ok(dist > 68.5 && dist < 69.5, `expected ~69.1 miles, got ${dist}`);
+  assert.equal(bearingToCompass(0).full, 'north');
+  assert.equal(bearingToCompass(45).short, 'NE');
+  assert.equal(bearingToCompass(225).full, 'southwest');
+});
+
+test('parseCallsign identifies commercial airlines vs general aviation', () => {
+  const ual = parseCallsign('UAL1422 ');
+  assert.equal(ual.isCommercial, true);
+  assert.equal(ual.airlineName, 'United Airlines');
+  assert.equal(ual.flightNumber, '1422');
+
+  const ga = parseCallsign('N6896H');
+  assert.equal(ga.isCommercial, false);
+  assert.equal(ga.callsign, 'N6896H');
+});
+
+test('evaluateAircraftAudibility enforces ground, altitude, distance, and commercial filters', () => {
+  const base = {
+    onGround: false,
+    altitudeFeet: 4500,
+    distanceMiles: 1.4,
+    isCommercial: true,
+  };
+  const rules = {
+    maxDistanceMiles: 3.0,
+    maxAltitudeFeet: 12000,
+    minAltitudeFeet: 300,
+    commercialOnly: false,
+  };
+
+  assert.equal(evaluateAircraftAudibility(base, rules).audible, true);
+  assert.equal(evaluateAircraftAudibility({ ...base, onGround: true }, rules).reason, 'on_ground');
+  assert.equal(evaluateAircraftAudibility({ ...base, altitudeFeet: 150 }, rules).reason, 'below_min_altitude');
+  assert.equal(evaluateAircraftAudibility({ ...base, altitudeFeet: 32000 }, rules).reason, 'above_max_altitude');
+  assert.equal(evaluateAircraftAudibility({ ...base, distanceMiles: 6.5 }, rules).reason, 'outside_distance');
+  assert.equal(
+    evaluateAircraftAudibility({ ...base, isCommercial: false }, { ...rules, commercialOnly: true }).reason,
+    'non_commercial'
+  );
+});
+
+test('formatAnnouncement produces natural spoken alerts for detailed and concise modes', () => {
+  const ac = {
+    callsign: 'DAL408',
+    airlineName: 'Delta Air Lines',
+    flightNumber: '408',
+    aircraftModel: 'Boeing 737',
+    distanceMiles: 0.9,
+    compassFull: 'northeast',
+    altitudeFeet: 5425,
+    route: { originName: 'Atlanta', destinationName: 'Minneapolis' },
+  };
+
+  const detailed = formatAnnouncement(ac, 'detailed');
+  assert.match(detailed, /Delta Air Lines flight 408/);
+  assert.match(detailed, /Boeing 737/);
+  assert.match(detailed, /from Atlanta to Minneapolis/);
+  assert.match(detailed, /0\.9 miles northeast/);
+  assert.match(detailed, /5400 feet/);
+
+  const concise = formatAnnouncement(ac, 'concise');
+  assert.match(concise, /Overhead flight: Delta Air Lines flight 408, 0\.9 miles northeast at 5400 feet\./);
+});
+
+test('isWithinQuietHours handles overnight windows spanning midnight', () => {
+  const qh = { enabled: true, start: '22:00', end: '07:00' };
+  assert.equal(isWithinQuietHours(qh, new Date('2026-12-21T23:30:00')), true);
+  assert.equal(isWithinQuietHours(qh, new Date('2026-12-21T06:15:00')), true);
+  assert.equal(isWithinQuietHours(qh, new Date('2026-12-21T14:00:00')), false);
+  assert.equal(isWithinQuietHours({ ...qh, enabled: false }, new Date('2026-12-21T23:30:00')), false);
+});
+
+test('geocodeAddress uses Nominatim and falls back to US Census Geocoder', async () => {
+  const mockFetch = async (url) => {
+    if (url.includes('nominatim')) {
+      return { ok: false, status: 503 };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        result: {
+          addressMatches: [
+            {
+              matchedAddress: '1600 PENNSYLVANIA AVE NW, WASHINGTON, DC, 20500',
+              coordinates: { x: -77.0365, y: 38.8977 },
+            },
+          ],
+        },
+      }),
+    };
+  };
+
+  const res = await geocodeAddress('1600 Pennsylvania Ave NW, Washington, DC', { fetchImpl: mockFetch });
+  assert.equal(res.ok, true);
+  assert.equal(res.provider, 'us-census');
+  assert.equal(res.lat, 38.8977);
+  assert.equal(res.lon, -77.0365);
+});
+
+test('fetchNearbyFlights falls back from adsb.lol to OpenSky when primary fails', async () => {
+  const mockFetch = async (url) => {
+    if (url.includes('adsb.lol') || url.includes('adsb.fi')) {
+      return { ok: false, status: 502 };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        states: [
+          ['a1b2c3', 'UAL999  ', 'United States', 0, 0, -87.905, 41.975, 1800, false, 110, 90, 0, null, 1850, '1200'],
+        ],
+      }),
+    };
+  };
+
+  const res = await fetchNearbyFlights(41.9742, -87.9073, 10, { fetchImpl: mockFetch });
+  assert.equal(res.ok, true);
+  assert.equal(res.provider, 'opensky');
+  assert.equal(res.aircraft.length, 1);
+  assert.equal(res.aircraft[0].callsign, 'UAL999');
+  assert.equal(res.aircraft[0].airlineName, 'United Airlines');
+});
+
+test('NearbyFlightServiceEngine stays idle when unconfigured and announces once configured', async () => {
+  const configDir = makeTempConfigDir();
+  let fetchCalls = 0;
+  const announcements = [];
+
+  const mockFetch = async (url) => {
+    fetchCalls += 1;
+    if (url.includes('nominatim')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          { display_name: '100 Main St, Chicago, IL', lat: '41.9742', lon: '-87.9073', type: 'house' },
+        ],
+      };
+    }
+    if (url.includes('/v2/point/')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ac: [
+            {
+              hex: 'a01234',
+              flight: 'AAL202  ',
+              t: 'B738',
+              alt_baro: 4200,
+              gs: 220,
+              track: 180,
+              lat: 41.981,
+              lon: -87.9073,
+            },
+            {
+              hex: 'b99999',
+              flight: 'DAL888  ',
+              t: 'A320',
+              alt_baro: 35000, // too high to be heard
+              gs: 450,
+              track: 90,
+              lat: 41.975,
+              lon: -87.908,
+            },
+          ],
+        }),
+      };
+    }
+    if (url.includes('/api/0/routeset')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          {
+            callsign: 'AAL202',
+            airport_codes: 'DFW-ORD',
+            _airports: [
+              { iata: 'DFW', location: 'Dallas' },
+              { iata: 'ORD', location: 'Chicago' },
+            ],
+          },
+        ],
+      };
+    }
+    return { ok: false, status: 404 };
+  };
+
+  const mockSpeakerBridge = {
+    listSpeakers: () => [{ ip: '192.168.1.10', name: 'Kitchen speaker', online: true }],
+    announce: async (target, text, opts) => {
+      announcements.push({ target, text, opts });
+      return { ok: true, results: [{ ip: target, ok: true }] };
+    },
+  };
+
+  const engine = new NearbyFlightServiceEngine({
+    configDir,
+    fetchImpl: mockFetch,
+    speakerBridge: mockSpeakerBridge,
+  });
+
+  // 1. Fresh install MUST be unconfigured and do nothing
+  assert.equal(engine.getServiceState(), 'unconfigured');
+  assert.equal(engine.isActive(), false);
+  const idleRes = await engine.pollOnce();
+  assert.equal(idleRes.skipped, true);
+  assert.equal(idleRes.reason, 'unconfigured');
+  assert.equal(fetchCalls, 0);
+  assert.equal(announcements.length, 0);
+
+  // 2. Configure street address + smart speaker
+  const cfgRes = await engine.updateConfig({
+    location: { streetAddress: '100 Main St, Chicago, IL' },
+    speaker: { target: '192.168.1.10', targetName: 'Kitchen speaker' },
+    runImmediatePoll: false,
+  });
+  assert.equal(cfgRes.ok, true);
+  assert.equal(cfgRes.config.configured, true);
+  assert.equal(cfgRes.config.enabled, true);
+  assert.equal(cfgRes.config.location.lat, 41.9742);
+  assert.equal(engine.getServiceState(), 'monitoring');
+
+  // 3. First poll announces only the audible low-altitude flight (AAL202), not the 35,000 ft flight
+  const poll1 = await engine.pollOnce();
+  assert.equal(poll1.ok, true);
+  assert.equal(poll1.audibleCount, 1);
+  assert.equal(poll1.notified.length, 1);
+  assert.equal(announcements.length, 1);
+  assert.equal(announcements[0].target, '192.168.1.10');
+  assert.match(announcements[0].text, /American Airlines flight 202/);
+  assert.match(announcements[0].text, /from Dallas to Chicago/);
+
+  // 4. Immediate second poll skips AAL202 due to cooldown
+  const poll2 = await engine.pollOnce();
+  assert.equal(poll2.ok, true);
+  assert.equal(poll2.notified.length, 0);
+  assert.equal(announcements.length, 1);
+
+  // 5. Reset returns cleanly to unconfigured
+  engine.resetConfig();
+  assert.equal(engine.getServiceState(), 'unconfigured');
+  assert.equal(engine.config.configured, false);
+  fs.rmSync(configDir, { recursive: true, force: true });
+});
+
+test('HTTP server API exposes health, status, geocode, config, poll, and reset', async () => {
+  const configDir = makeTempConfigDir();
+  const mockFetch = async (url) => {
+    if (url.includes('nominatim')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [{ display_name: '1 Infinite Loop, Cupertino, CA', lat: '37.3318', lon: '-122.0312' }],
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({ ac: [] }) };
+  };
+  const mockSpeakerBridge = {
+    listSpeakers: () => [{ ip: '192.168.1.10', name: 'Kitchen speaker', online: true }],
+    scanSpeakers: async () => ({ ok: true, speakers: [{ ip: '192.168.1.10', name: 'Kitchen speaker', online: true }] }),
+    announce: async () => ({ ok: true, results: [{ ip: '192.168.1.10', ok: true }] }),
+  };
+
+  const { server, engine } = createServer({
+    configDir,
+    fetchImpl: mockFetch,
+    speakerBridge: mockSpeakerBridge,
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const h = await (await fetch(`${base}/api/health`)).json();
+    assert.equal(h.ok, true);
+    assert.equal(h.configured, false);
+    assert.equal(h.state, 'unconfigured');
+
+    const geo = await (
+      await fetch(`${base}/api/geocode`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: '1 Infinite Loop, Cupertino, CA' }),
+      })
+    ).json();
+    assert.equal(geo.ok, true);
+    assert.equal(geo.lat, 37.3318);
+
+    const saved = await (
+      await fetch(`${base}/api/config`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          location: { streetAddress: '1 Infinite Loop, Cupertino, CA', lat: 37.3318, lon: -122.0312 },
+          speaker: { target: '192.168.1.10', targetName: 'Kitchen speaker' },
+          runImmediatePoll: false,
+        }),
+      })
+    ).json();
+    assert.equal(saved.ok, true);
+    assert.equal(saved.status.configured, true);
+    assert.equal(saved.status.state, 'monitoring');
+
+    const tst = await (
+      await fetch(`${base}/api/speakers/test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target: '192.168.1.10', message: 'Test flight alert' }),
+      })
+    ).json();
+    assert.equal(tst.ok, true);
+
+    const reset = await (await fetch(`${base}/api/config/reset`, { method: 'POST' })).json();
+    assert.equal(reset.ok, true);
+    assert.equal(reset.status.configured, false);
+  } finally {
+    engine.stop();
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(configDir, { recursive: true, force: true });
+  }
+});

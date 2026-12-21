@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RobOS Nearby Flight Notifier</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="../icon.svg" alt="" class="brand-icon" />
+        <div>
+          <h1>Nearby Flight Notifier</h1>
+          <div class="subtitle" id="header-subtitle">RobOS Overhead Flight Service Manager</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span class="state-pill state-unconfigured" id="service-state-pill">CONNECTING</span>
+        <div class="server-connect">
+          <input id="input-service-url" type="text" placeholder="http://192.168.1.25:19240" aria-label="Flight Service URL" />
+          <button id="btn-connect" class="btn btn-secondary">Connect</button>
+        </div>
+        <button id="btn-toggle-enable" class="btn btn-secondary" disabled>Pause</button>
+        <button id="btn-refresh" class="btn btn-secondary" title="Refresh status">Refresh</button>
+      </div>
+    </header>
+
+    <div id="banner-unconfigured" class="banner banner-warn hidden">
+      <div class="banner-body">
+        <strong>Configuration Required:</strong>
+        The Nearby Flight Service is currently idle and will not check flight APIs or announce anything until you set your
+        <strong>street address ("My Location")</strong> and choose a <strong>Smart Speaker</strong> below.
+      </div>
+    </div>
+
+    <div id="banner-error" class="banner banner-error hidden">
+      <div class="banner-body" id="banner-error-text"></div>
+    </div>
+
+    <div id="toast-bar" class="toast hidden"></div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="radar" id="tab-btn-radar">Live Sky &amp; Radar <span class="badge" id="badge-radar">0</span></button>
+      <button class="tab-btn" data-tab="setup" id="tab-btn-setup">Setup &amp; Settings</button>
+      <button class="tab-btn" data-tab="history" id="tab-btn-history">Alert History <span class="badge" id="badge-history">0</span></button>
+    </nav>
+
+    <main class="content">
+      <!-- TAB 1: LIVE SKY & RADAR -->
+      <section class="tab-panel active" id="panel-radar">
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-label">Audible Overhead Now</div>
+            <div class="kpi-value accent-green" id="kpi-audible">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">In Radar Range</div>
+            <div class="kpi-value accent-cyan" id="kpi-radar">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Announced</div>
+            <div class="kpi-value" id="kpi-notified">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Last Poll / Source</div>
+            <div class="kpi-value kpi-small" id="kpi-poll">Idle</div>
+          </div>
+        </div>
+
+        <div class="radar-grid">
+          <div class="card radar-card">
+            <div class="card-header">
+              <div>
+                <h2>Overhead Radar</h2>
+                <div class="muted" id="radar-location-label">My Location not configured yet</div>
+              </div>
+              <div class="btn-group">
+                <button id="btn-scan-silent" class="btn btn-secondary">Scan Sky (Silent)</button>
+                <button id="btn-poll-now" class="btn btn-primary">Check &amp; Announce</button>
+              </div>
+            </div>
+            <div class="radar-canvas-wrap">
+              <canvas id="radar-canvas" width="460" height="460"></canvas>
+            </div>
+            <div class="radar-legend">
+              <span><i class="dot dot-audible"></i> Audible Overhead</span>
+              <span><i class="dot dot-announced"></i> Recently Announced</span>
+              <span><i class="dot dot-other"></i> Outside Audible Zone</span>
+              <span class="muted" id="radar-ring-label">Inner ring: 3.0 mi &middot; Outer ring: 15 mi</span>
+            </div>
+          </div>
+
+          <div class="card flights-card">
+            <div class="card-header">
+              <div>
+                <h2>Nearby Flights</h2>
+                <div class="muted" id="flights-subtitle">Sorted closest to My Location</div>
+              </div>
+            </div>
+            <div id="flights-list" class="flights-list">
+              <div class="empty-state">Configure your address and smart speaker to start monitoring nearby aircraft.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SETUP & SETTINGS -->
+      <section class="tab-panel" id="panel-setup">
+        <div class="settings-grid">
+          <!-- Step 1: Location -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>1. My Location (Street Address)</h2>
+                <div class="muted">Enter your home street address so the service knows which flights pass overhead</div>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label for="input-address">Street Address</label>
+              <div class="inline-input">
+                <input id="input-address" type="text" placeholder="e.g. 123 Main St, Chicago, IL 60601" />
+                <button id="btn-geocode" class="btn btn-primary">Find Address</button>
+              </div>
+            </div>
+
+            <div id="geocode-candidates" class="candidates hidden"></div>
+
+            <div class="location-preview" id="location-preview">
+              <div class="muted">No location resolved yet. Enter your street address and click <strong>Find Address</strong>.</div>
+            </div>
+
+            <div class="two-col">
+              <div class="field-row">
+                <label for="input-lat">Latitude</label>
+                <input id="input-lat" type="number" step="0.00001" placeholder="Auto-filled from address" />
+              </div>
+              <div class="field-row">
+                <label for="input-lon">Longitude</label>
+                <input id="input-lon" type="number" step="0.00001" placeholder="Auto-filled from address" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Smart Speaker -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>2. Smart Speaker Notification</h2>
+                <div class="muted">Choose which RobOS Smart Speaker speaks overhead flight alerts</div>
+              </div>
+              <button id="btn-scan-speakers" class="btn btn-secondary">Scan Speakers</button>
+            </div>
+
+            <div class="field-row">
+              <label for="select-speaker">Target Smart Speaker</label>
+              <select id="select-speaker">
+                <option value="">-- Select a Smart Speaker --</option>
+              </select>
+            </div>
+
+            <div class="two-col">
+              <div class="field-row">
+                <label for="select-voice">Announcement Voice</label>
+                <select id="select-voice">
+                  <option value="af_heart">Heart (Warm Natural Female)</option>
+                  <option value="am_michael">Michael (Confident Male)</option>
+                  <option value="am_adam">Adam (Expressive Male)</option>
+                  <option value="af_bella">Bella (Friendly Female)</option>
+                  <option value="en_US-lessac-medium">Lessac (Fast Local Piper)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label for="select-style">Announcement Style</label>
+                <select id="select-style">
+                  <option value="detailed">Detailed (Airline, Aircraft, Route, Distance, Altitude)</option>
+                  <option value="concise">Concise (Flight, Distance, Altitude)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field-row checkbox-row">
+                <label>
+                  <input id="chk-chime" type="checkbox" checked />
+                  Play chime before announcement
+                </label>
+              </div>
+              <div class="field-row">
+                <label for="input-volume">Override Volume % (optional)</label>
+                <input id="input-volume" type="number" min="0" max="100" placeholder="Leave blank to keep current" />
+              </div>
+            </div>
+
+            <div class="speaker-actions">
+              <button id="btn-test-speaker" class="btn btn-secondary">Send Test Announcement</button>
+              <span class="muted" id="speaker-test-status"></span>
+            </div>
+          </div>
+
+          <!-- Step 3: Audibility Rules -->
+          <div class="card span-2">
+            <div class="card-header">
+              <div>
+                <h2>3. Audibility &amp; Polling Rules</h2>
+                <div class="muted">Tune what counts as "close enough to be heard" overhead</div>
+              </div>
+            </div>
+
+            <div class="four-col">
+              <div class="field-row">
+                <label for="input-max-dist">Max Distance (miles)</label>
+                <input id="input-max-dist" type="number" step="0.5" min="0.2" max="50" value="3.0" />
+              </div>
+              <div class="field-row">
+                <label for="input-max-alt">Max Altitude (feet)</label>
+                <input id="input-max-alt" type="number" step="500" min="500" max="60000" value="12000" />
+              </div>
+              <div class="field-row">
+                <label for="input-min-alt">Min Altitude (feet)</label>
+                <input id="input-min-alt" type="number" step="100" min="0" max="10000" value="300" />
+              </div>
+              <div class="field-row">
+                <label for="input-poll-sec">Check Interval (seconds)</label>
+                <input id="input-poll-sec" type="number" step="5" min="10" max="600" value="30" />
+              </div>
+            </div>
+
+            <div class="four-col">
+              <div class="field-row">
+                <label for="input-cooldown">Repeat Cooldown (minutes)</label>
+                <input id="input-cooldown" type="number" step="1" min="1" max="180" value="15" />
+              </div>
+              <div class="field-row">
+                <label for="input-radar-radius">Radar Display Radius (miles)</label>
+                <input id="input-radar-radius" type="number" step="1" min="3" max="100" value="15" />
+              </div>
+              <div class="field-row">
+                <label for="select-provider">Flight API Provider</label>
+                <select id="select-provider">
+                  <option value="auto">Auto (adsb.lol &rarr; adsb.fi &rarr; OpenSky)</option>
+                  <option value="adsb.lol">adsb.lol</option>
+                  <option value="adsb.fi">adsb.fi</option>
+                  <option value="opensky">OpenSky Network</option>
+                </select>
+              </div>
+              <div class="field-row checkbox-stack">
+                <label>
+                  <input id="chk-commercial-only" type="checkbox" />
+                  Commercial airlines only
+                </label>
+                <label>
+                  <input id="chk-lookup-routes" type="checkbox" checked />
+                  Look up origin/destination routes
+                </label>
+              </div>
+            </div>
+
+            <div class="quiet-hours-row">
+              <label class="inline-check">
+                <input id="chk-quiet-enabled" type="checkbox" />
+                Enable Quiet Hours (suppress smart speaker alerts)
+              </label>
+              <div class="quiet-times">
+                <span>From</span>
+                <input id="input-quiet-start" type="time" value="22:00" />
+                <span>to</span>
+                <input id="input-quiet-end" type="time" value="07:00" />
+              </div>
+            </div>
+
+            <div class="save-bar">
+              <button id="btn-reset-config" class="btn btn-danger">Reset to Unconfigured</button>
+              <div class="save-bar-right">
+                <label class="inline-check">
+                  <input id="chk-enabled" type="checkbox" checked />
+                  Active immediately after save
+                </label>
+                <button id="btn-save-config" class="btn btn-primary btn-lg">Save &amp; Activate Service</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ALERT HISTORY -->
+      <section class="tab-panel" id="panel-history">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Smart Speaker Notification History</h2>
+              <div class="muted">Overhead flights announced by the RobOS Nearby Flight Service</div>
+            </div>
+            <div class="btn-group">
+              <button id="btn-clear-history" class="btn btn-secondary">Clear History</button>
+              <button id="btn-clear-cooldowns" class="btn btn-secondary">Clear &amp; Reset Cooldowns</button>
+            </div>
+          </div>
+          <div id="history-list" class="history-list">
+            <div class="empty-state">No flight notifications sent yet.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
