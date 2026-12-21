@@ -123,3 +123,5 @@ func _run() -> void:
 | 340 | `(48.562, 16.203)` | The Pioneer is within 1.5 units of the goal. The move handler clears the order and path, and saves this position as `home_pos`. |
 
 Repeat with `--remove-silo` as a Godot user argument after `--`. At tick 64, removal sets `nav_dirty` while cell `(15, 8)` is still solid in the cached grid. At tick 65, the cell is open and the navigation revision increments. The Pioneer’s move order still targets `(50, 16)`, but its new path is just `[(50, 16)]`. Its next position is approximately `(18.916, 17.071)`, from `(18.806, 17.075)` one tick earlier. [Route changes regression](../tests/test_route_changes.gd), [route clearance regression](../tests/test_route_clearance.gd), [blocked navigation regression](../tests/test_blocked_navigation.gd)
+
+See [Inside local steering](08-inside-local-steering.md) for a measured time series of two Pioneers yielding, nudging, and replanning around each other.

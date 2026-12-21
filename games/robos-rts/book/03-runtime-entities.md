@@ -95,7 +95,7 @@ flowchart LR
     Order["Unit order<br/>Destination or target"]
     Prepare["_prepare_path()<br/>Uses the existing path when valid"]
     Path["Unit record<br/>path and nav_goal"]
-    Neighbors["spatial_grid<br/>Nearby runtime units"]
+    Neighbors["Ground and air collision bins<br/>Nearby moving bodies"]
     Steering["_apply_steering_and_push_resolution()"]
     Pose["Unit record<br/>pos and prev_pos"]
 
@@ -122,9 +122,9 @@ flowchart LR
 | `astar_grid` and `_clearance_grids` | `_navigation_grid(radius, ignore_cliffs, cell_size, lattice_offset)` reuses the default infantry grid or looks up a cached variant. `_fill_navigation_grid()` sets the region, cell size, offset, diagonal mode, and octile heuristic, then marks solid terrain and footprints. `_rebuild_astar_grid()` clears the variants when navigation is dirty. |
 | `AStarGrid2D` | Godot’s reference-counted 2D lattice pathfinder. The game calls `get_point_path(start, end, true)` so the search can return a partial route. `_trace_navigation_grid()` then checks and smooths those waypoints using the unit’s clearance. |
 | `path` and `nav_goal` | The current route and requested destination on each unit. `_prepare_path()` can give flying units a direct destination. `compute_smooth_path()` can also take a clear ground segment directly or try a finer grid when a coarse path ends short. |
-| `spatial_grid` and `_spatial_by_owner` | Runtime indexes for nearby-unit queries. Steering uses nearby bodies for local contact resolution, and combat uses spatial queries to find potential targets. Moving units influence steering without becoming fixed obstacles in the A* lattice. |
+| Ground and air collision bins | The GDScript steering pass builds moving-body bins for separation and contact correction. The simulation’s `spatial_grid` and `_spatial_by_owner` support other spatial queries, including choke-yield ally searches and combat target selection. |
 
-[Terrain implementation](../scripts/engine/RTSTerrainGrid.gd), [pathfinding and steering](../scripts/engine/SimEngine.gd), [Godot API](https://docs.godotengine.org/en/4.3/classes/class_astargrid2d.html), [measured grid rebuild and Pioneer detour](08-inside-astargrid2d.md)
+[Terrain implementation](../scripts/engine/RTSTerrainGrid.gd), [pathfinding and steering](../scripts/engine/SimEngine.gd), [Godot API](https://docs.godotengine.org/en/4.3/classes/class_astargrid2d.html), [measured grid rebuild and Pioneer detour](08-inside-astargrid2d.md), [two-Pioneer steering trace](08-inside-local-steering.md)
 
 ## Scripts and Godot objects around the simulation
 
