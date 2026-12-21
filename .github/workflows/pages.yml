@@ -55,7 +55,7 @@ jobs:
           source: ./site
           destination: ./_site
 
-      - name: Upload artifact
+      - name: Validate rendered site
         # Validate the rendered pages before publishing them.
         run: |
           node scripts/check-install-docs.cjs

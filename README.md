@@ -253,18 +253,11 @@ The first refreshes the per-app pages in `site/_apps/`. The second rebuilds the 
 
 ## CI
 
-Workflows are in `.github/workflows/`:
+GitHub Actions is intentionally kept minimal in `.github/workflows/` — releases are self-published rather than built on pushes:
 
 | Workflow | Does |
 |---|---|
-| `app-manager.yml` | Builds and tests the App Manager and app archives for every OS and CPU, and publishes releases |
-| `resume-app-release.yml` | Resumes an interrupted publish without rebuilding |
-| `windows-apps.yml` | Windows app-suite regression |
-| `kgraph-aggregate.yml` | Checks the aggregate graph file matches the graph packages |
-| `household.yml` | Household app and tax engine tests |
-| `pages.yml` | Builds and publishes rowbose.com |
-| `game-release.yml` | Standalone game downloads |
-| `appliance-release.yml` | Manual: adds the optional VM images to an existing release |
+| `pages.yml` | Builds and publishes rowbose.com to GitHub Pages |
 
 ---
 
