@@ -2,6 +2,8 @@
 
 *A source walkthrough for Chapter 10*
 
+This fixture describes the renderer at the [original walkthrough revision](https://github.com/nddipiazza/robos/tree/3ef5d6015fdf3e4e70da2b2583cd4248498fcb85/games/robos-rts). For the current renderer’s muzzle socket, recoil, and tracer timing, see [Animate troop weapons](10-troop-weapon-animations.md).
+
 Order one Rifleman to attack an enemy Provision Silo. Follow the same attacker and target tags through the command, the fixed simulation ticks, and the effect on screen. **The simulation applies damage when the windup expires.** The tracer you see is a short-lived mesh created after that hit has already been resolved.
 
 ![A Rifleman attack starts with target selection and a queued order. Fixed ticks advance the windup and resolve damage. The projectile_fired signal then creates a tracer and bursts that fade over rendered frames.](images/rifleman-combat.png)
