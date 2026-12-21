@@ -27,12 +27,12 @@ struct FlightDetailSheet: View {
                     HStack(spacing: 10) {
                         Button {
                             let msg = FlightFormatting.announcementMessage(for: flight)
-                            Task { await store.sendSpeakerAnnouncement(message: msg) }
+                            Task { await store.sendSpeakerAnnouncement(message: msg, isEmergency: flight.isEmergency == true) }
                         } label: {
-                            Label("Announce", systemImage: "speaker.wave.2.fill")
+                            Label(flight.isEmergency == true ? "Announce Emergency Loudly" : "Announce", systemImage: "speaker.wave.2.fill")
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.cyan)
+                        .tint(flight.isEmergency == true ? .red : .cyan)
 
                         if let url = FlightFormatting.adsbLolURL(for: flight.hex) {
                             Button {

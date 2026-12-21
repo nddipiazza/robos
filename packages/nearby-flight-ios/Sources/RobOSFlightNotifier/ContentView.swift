@@ -113,7 +113,11 @@ struct ContentView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if let err = store.connectionError {
+                    let activeEmergencies = (store.status?.flights ?? []).filter { $0.isEmergency == true }
+                    if !activeEmergencies.isEmpty {
+                        let summary = activeEmergencies.map { "\($0.callsign) (\($0.emergencyLabel ?? $0.squawk ?? "EMERGENCY"))" }.joined(separator: ", ")
+                        bannerView("EMERGENCY FLIGHT DETECTED: \(summary)", color: .red)
+                    } else if let err = store.connectionError {
                         bannerView(err, color: .red)
                     } else if store.status?.configured == false {
                         bannerView(
@@ -266,6 +270,7 @@ struct ContentView: View {
     }
 
     private func flightRowView(_ flight: NearbyFlight) -> some View {
+        let isEm = flight.isEmergency == true
         let isAudible = flight.audible == true
         let routeStr = FlightFormatting.routeSummary(for: flight.route)
         return VStack(alignment: .leading, spacing: 6) {
@@ -276,10 +281,10 @@ struct ContentView: View {
                 Spacer()
                 Text(FlightFormatting.reasonLabel(for: flight))
                     .font(.caption2.bold())
-                    .foregroundStyle(isAudible ? .green : .secondary)
+                    .foregroundStyle(isEm ? .red : (isAudible ? .green : .secondary))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background((isAudible ? Color.green : Color.gray).opacity(0.18))
+                    .background((isEm ? Color.red : (isAudible ? Color.green : Color.gray)).opacity(0.2))
                     .clipShape(Capsule())
             }
 
@@ -309,8 +314,8 @@ struct ContentView: View {
             .foregroundStyle(.secondary)
         }
         .padding(10)
-        .background(isAudible ? Color.green.opacity(0.09) : Color.black.opacity(0.28))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(isAudible ? Color.green.opacity(0.5) : Color.white.opacity(0.08), lineWidth: 1))
+        .background(isEm ? Color.red.opacity(0.16) : (isAudible ? Color.green.opacity(0.09) : Color.black.opacity(0.28)))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(isEm ? Color.red.opacity(0.85) : (isAudible ? Color.green.opacity(0.5) : Color.white.opacity(0.08)), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 9))
     }
 

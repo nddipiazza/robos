@@ -100,9 +100,26 @@ class SmartSpeakerBridge {
       return { ok: false, error: this.initError || 'Home Speaker service unavailable' };
     }
 
-    if (typeof options.volume === 'number' && options.volume >= 0 && options.volume <= 100) {
+    let previousVolume = null;
+    const isEmergency = Boolean(options.isEmergency);
+    const targetVolume = isEmergency
+      ? Math.max(95, typeof options.volume === 'number' ? options.volume : 95)
+      : typeof options.volume === 'number' && options.volume >= 0 && options.volume <= 100
+      ? options.volume
+      : null;
+
+    if (isEmergency) {
       try {
-        await this.service.setVolume(target, options.volume / 100, false);
+        const spk = typeof this.service.getSpeaker === 'function' ? this.service.getSpeaker(target) : null;
+        if (spk && typeof spk.volume === 'number' && spk.volume >= 0 && spk.volume <= 1) {
+          previousVolume = spk.volume;
+        }
+      } catch {}
+    }
+
+    if (targetVolume !== null) {
+      try {
+        await this.service.setVolume(target, Math.min(100, Math.max(0, targetVolume)) / 100, false);
       } catch (err) {
         console.warn('[NearbyFlight:Speaker] Volume set skipped:', err.message);
       }
@@ -111,9 +128,17 @@ class SmartSpeakerBridge {
     const res = await this.service.castTTS(target, cleanText, {
       engine: options.engine || 'kokoro',
       voice: options.voice || 'af_heart',
-      prependChime: options.prependChime !== false,
-      title: options.title || 'RobOS Nearby Flight Alert',
+      prependChime: isEmergency ? true : options.prependChime !== false,
+      title: options.title || (isEmergency ? 'EMERGENCY FLIGHT ALERT' : 'RobOS Nearby Flight Alert'),
     });
+
+    if (isEmergency && previousVolume !== null) {
+      // Restore normal speaker volume after the loud emergency announcement finishes playing
+      const restoreTimer = setTimeout(() => {
+        this.service.setVolume(target, previousVolume, false).catch(() => {});
+      }, 14000);
+      restoreTimer.unref?.();
+    }
 
     const results = Array.isArray(res?.results) ? res.results : [];
     const anyOk = results.length > 0 ? results.some((r) => r.ok) : true;

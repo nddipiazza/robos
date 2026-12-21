@@ -263,6 +263,10 @@ public struct NearbyFlight: Codable, Identifiable, Equatable, Sendable {
     public var verticalRateFpm: Int?
     public var squawk: String?
     public var emergency: String?
+    public var isEmergency: Bool?
+    public var emergencyCode: String?
+    public var emergencyLabel: String?
+    public var spokenEmergency: String?
     public var signalSource: String?
     public var rssi: Double?
     public var messages: Int?
@@ -351,6 +355,9 @@ public struct NotificationHistoryEntry: Codable, Identifiable, Equatable, Sendab
     public var aircraftModel: String?
     public var typeCode: String?
     public var typicalCapacity: AircraftCapacity?
+    public var isEmergency: Bool?
+    public var emergencyCode: String?
+    public var emergencyLabel: String?
     public var route: FlightRoute?
     public var distanceMiles: Double
     public var altitudeFeet: Int?
@@ -541,6 +548,46 @@ public enum FlightFormatting {
             identity = "An aircraft"
         }
 
+        let isEm = (flight.isEmergency == true)
+            || flight.squawk == "7700"
+            || flight.squawk == "7600"
+            || flight.squawk == "7500"
+            || {
+                let e = (flight.emergency ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                return !e.isEmpty && e != "none" && e != "0" && e != "normal"
+            }()
+
+        if isEm {
+            let spokenEm = (flight.spokenEmergency?.isEmpty == false)
+                ? flight.spokenEmergency!
+                : (flight.emergencyLabel?.isEmpty == false ? flight.emergencyLabel! : "Emergency status declared")
+            var emParts = [
+                "EMERGENCY ALERT! EMERGENCY ALERT! \(spokenEm)!",
+                "Flight overhead — \(identity)",
+            ]
+            if let model = flight.aircraftModel, !model.isEmpty {
+                emParts.append(model)
+            }
+            let orig = cleanCity(flight.route?.originName ?? flight.route?.originCode)
+            let dest = cleanCity(flight.route?.destinationName ?? flight.route?.destinationCode)
+            if !orig.isEmpty && !dest.isEmpty {
+                emParts.append("travelling from \(orig) to \(dest)")
+            } else if !dest.isEmpty {
+                emParts.append("headed to \(dest)")
+            }
+            let dist = flight.distanceMiles < 0.25
+                ? "directly overhead"
+                : String(format: "%.1f miles %@", flight.distanceMiles, flight.compassFull ?? "")
+                    .trimmingCharacters(in: .whitespaces)
+            if let alt = flight.altitudeFeet {
+                let rounded = (alt / 100) * 100
+                emParts.append("passing \(dist) at \(rounded) feet")
+            } else {
+                emParts.append("passing \(dist)")
+            }
+            return emParts.joined(separator: ", ").replacingOccurrences(of: "!, ", with: "! ") + "!"
+        }
+
         var parts = ["Flight overhead — \(identity)"]
         if let model = flight.aircraftModel, !model.isEmpty {
             parts.append(model)
@@ -569,6 +616,12 @@ public enum FlightFormatting {
     }
 
     public static func reasonLabel(for flight: NearbyFlight) -> String {
+        if flight.isEmergency == true {
+            if let code = flight.emergencyCode, !code.isEmpty {
+                return "EMERGENCY \(code)"
+            }
+            return "EMERGENCY"
+        }
         if flight.audible == true && flight.inCooldown == true { return "Announced" }
         if flight.audible == true { return "Audible Overhead" }
         switch flight.statusReason {

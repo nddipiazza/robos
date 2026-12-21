@@ -205,7 +205,8 @@ function createServer(options = {}) {
           engine: body.engine || engine.config.speaker.engine,
           prependChime: body.prependChime !== undefined ? Boolean(body.prependChime) : engine.config.speaker.prependChime,
           volume: body.volume !== undefined ? body.volume : engine.config.speaker.volume,
-          title: 'RobOS Flight Notifier Test',
+          isEmergency: Boolean(body.isEmergency),
+          title: body.isEmergency ? 'EMERGENCY FLIGHT ALERT' : 'RobOS Flight Notifier Test',
         });
         return sendJson(res, delivery.ok ? 200 : 502, {
           ...delivery,

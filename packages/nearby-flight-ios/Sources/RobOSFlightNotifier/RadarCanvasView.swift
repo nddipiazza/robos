@@ -70,7 +70,9 @@ struct RadarCanvasView: View {
                 let y = cy + sin(rad) * (frac * outerR)
 
                 let color: Color
-                if flight.audible == true {
+                if flight.isEmergency == true {
+                    color = .red
+                } else if flight.audible == true {
                     color = (flight.inCooldown == true) ? .yellow : .green
                 } else {
                     color = .cyan

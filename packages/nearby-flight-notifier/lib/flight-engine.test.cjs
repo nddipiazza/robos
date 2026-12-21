@@ -15,6 +15,7 @@ const {
   evaluateAircraftAudibility,
   formatAnnouncement,
   isWithinQuietHours,
+  detectEmergencyStatus,
   isRouteGeographicallyPlausible,
   geocodeAddress,
   fetchNearbyFlights,
@@ -300,6 +301,92 @@ test('NearbyFlightServiceEngine stays idle when unconfigured and announces once 
   engine.resetConfig();
   assert.equal(engine.getServiceState(), 'unconfigured');
   assert.equal(engine.config.configured, false);
+  fs.rmSync(configDir, { recursive: true, force: true });
+});
+
+test('detectEmergencyStatus and loud emergency announcements bypass quiet hours and boost volume', async () => {
+  assert.equal(detectEmergencyStatus('7700', 'none').isEmergency, true);
+  assert.match(detectEmergencyStatus('7700', 'none').spokenEmergency, /squawk 7700/i);
+  assert.equal(detectEmergencyStatus('7600', '').isEmergency, true);
+  assert.match(detectEmergencyStatus('7600', '').spokenEmergency, /radio failure/i);
+  assert.equal(detectEmergencyStatus('7500', '').isEmergency, true);
+  assert.equal(detectEmergencyStatus('1200', 'minfuel').isEmergency, true);
+  assert.equal(detectEmergencyStatus('1200', 'lifeguard').isEmergency, true);
+  assert.equal(detectEmergencyStatus('1200', 'none').isEmergency, false);
+
+  const msg = formatAnnouncement({
+    callsign: 'UAL1108',
+    airlineName: 'United Airlines',
+    flightNumber: '1108',
+    aircraftModel: 'Boeing 737',
+    distanceMiles: 1.4,
+    compassFull: 'north',
+    altitudeFeet: 2900,
+    squawk: '7700',
+    emergency: 'general',
+    isEmergency: true,
+    spokenEmergency: 'General emergency, squawk 7700',
+    route: { originName: 'Denver', destinationName: 'Madison' },
+  });
+  assert.match(msg, /^EMERGENCY ALERT! EMERGENCY ALERT! General emergency, squawk 7700!/);
+  assert.match(msg, /United Airlines Flight 1108/);
+  assert.match(msg, /travelling from Denver to Madison/);
+  assert.match(msg, /1\.4 miles north at 2900 feet!/);
+
+  // Verify engine announces emergency loudly (volume >= 95, isEmergency: true) even during quiet hours
+  const configDir = makeTempConfigDir();
+  const calls = [];
+  const mockFetch = async (url) => {
+    if (url.includes('/v2/point/')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ac: [
+            {
+              hex: 'e7700a',
+              flight: 'UAL1108 ',
+              t: 'B738',
+              alt_baro: 3100,
+              gs: 180,
+              track: 180,
+              squawk: '7700',
+              emergency: 'general',
+              lat: 43.15,
+              lon: -89.34,
+            },
+          ],
+        }),
+      };
+    }
+    return { ok: false, status: 404 };
+  };
+  const mockSpeaker = {
+    listSpeakers: () => [{ ip: '192.168.1.10', name: 'Kitchen speaker', online: true }],
+    announce: async (target, text, opts) => {
+      calls.push({ target, text, opts });
+      return { ok: true, results: [{ ip: target, ok: true }] };
+    },
+  };
+  const engine = new NearbyFlightServiceEngine({
+    configDir,
+    fetchImpl: mockFetch,
+    speakerBridge: mockSpeaker,
+    nowFn: () => new Date('2026-12-21T23:30:00'), // inside quiet hours 22:00-07:00
+  });
+  await engine.updateConfig({
+    location: { streetAddress: '100 Main St, Madison, WI', lat: 43.14, lon: -89.34 },
+    speaker: { target: '192.168.1.10', targetName: 'Kitchen speaker', volume: 50, prependChime: false },
+    quietHours: { enabled: true, start: '22:00', end: '07:00' },
+    runImmediatePoll: false,
+  });
+  const res = await engine.pollOnce();
+  assert.equal(res.ok, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].opts.isEmergency, true);
+  assert.equal(calls[0].opts.volume, 95);
+  assert.equal(calls[0].opts.prependChime, true);
+  assert.match(calls[0].text, /EMERGENCY ALERT! EMERGENCY ALERT!/);
   fs.rmSync(configDir, { recursive: true, force: true });
 });
 

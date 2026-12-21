@@ -30,6 +30,30 @@ final class FlightCoreTests: XCTestCase {
         XCTAssertEqual(FlightFormatting.flightAwareURL(for: flight.callsign)?.absoluteString, "https://www.flightaware.com/live/flight/UAL1108")
     }
 
+    func testEmergencyAnnouncementFormatting() {
+        var flight = NearbyFlight(
+            hex: "aa7e7c",
+            callsign: "UAL1108",
+            airlineName: "United Airlines",
+            flightNumber: "1108",
+            aircraftModel: "Boeing 737",
+            altitudeFeet: 2900,
+            distanceMiles: 1.4,
+            compassFull: "north",
+            route: FlightRoute(originCode: "DEN", originName: "Denver", destinationCode: "MSN", destinationName: "Madison")
+        )
+        flight.squawk = "7700"
+        flight.isEmergency = true
+        flight.emergencyCode = "7700"
+        flight.spokenEmergency = "General emergency, squawk 7700"
+
+        let msg = FlightFormatting.announcementMessage(for: flight)
+        XCTAssertTrue(msg.hasPrefix("EMERGENCY ALERT! EMERGENCY ALERT! General emergency, squawk 7700!"))
+        XCTAssertTrue(msg.contains("United Airlines Flight 1108"))
+        XCTAssertTrue(msg.contains("travelling from Denver to Madison"))
+        XCTAssertEqual(FlightFormatting.reasonLabel(for: flight), "EMERGENCY 7700")
+    }
+
     func testDecodeServiceStatusJSON() throws {
         let json = """
         {

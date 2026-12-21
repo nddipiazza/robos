@@ -353,7 +353,7 @@ public final class FlightStore: ObservableObject {
         }
     }
 
-    public func sendSpeakerAnnouncement(target: String? = nil, message: String? = nil) async {
+    public func sendSpeakerAnnouncement(target: String? = nil, message: String? = nil, isEmergency: Bool = false) async {
         let tgt = target ?? (selectedSpeakerTarget.isEmpty ? (status?.config.speaker.target ?? "") : selectedSpeakerTarget)
         guard !tgt.isEmpty else {
             showToast("Select a Smart Speaker first.")
@@ -365,7 +365,8 @@ public final class FlightStore: ObservableObject {
             "target": tgt,
             "voice": selectedVoice,
             "engine": selectedVoice.hasPrefix("en_US-") ? "piper" : "kokoro",
-            "prependChime": prependChime,
+            "prependChime": isEmergency ? true : prependChime,
+            "isEmergency": isEmergency,
         ]
         if let message, !message.isEmpty {
             body["message"] = message

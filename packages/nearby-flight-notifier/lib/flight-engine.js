@@ -397,6 +397,74 @@ function describeAircraftType(typeCode, rawDesc = '') {
   return '';
 }
 
+function detectEmergencyStatus(squawkRaw, emergencyRaw) {
+  const squawk = String(squawkRaw || '').trim();
+  const em = String(emergencyRaw || '').trim().toLowerCase();
+
+  if (squawk === '7700' || em === 'general') {
+    return {
+      isEmergency: true,
+      emergencyCode: squawk || '7700',
+      emergencyLabel: squawk === '7700' ? 'General Emergency (Squawk 7700)' : 'General Emergency',
+      spokenEmergency: squawk === '7700' ? 'General emergency, squawk 7700' : 'General emergency',
+    };
+  }
+  if (squawk === '7600' || em === 'nordo') {
+    return {
+      isEmergency: true,
+      emergencyCode: squawk || '7600',
+      emergencyLabel: squawk === '7600' ? 'Radio Failure (Squawk 7600)' : 'Radio Failure Emergency',
+      spokenEmergency: squawk === '7600' ? 'Radio failure emergency, squawk 7600' : 'Radio failure emergency',
+    };
+  }
+  if (squawk === '7500' || em === 'unlawful') {
+    return {
+      isEmergency: true,
+      emergencyCode: squawk || '7500',
+      emergencyLabel: squawk === '7500' ? 'Hijacking Emergency (Squawk 7500)' : 'Unlawful Interference Emergency',
+      spokenEmergency: squawk === '7500' ? 'Hijacking emergency, squawk 7500' : 'Unlawful interference emergency',
+    };
+  }
+  if (em === 'minfuel') {
+    return {
+      isEmergency: true,
+      emergencyCode: squawk || 'minfuel',
+      emergencyLabel: 'Minimum Fuel Emergency',
+      spokenEmergency: 'Minimum fuel emergency',
+    };
+  }
+  if (em === 'lifeguard') {
+    return {
+      isEmergency: true,
+      emergencyCode: squawk || 'lifeguard',
+      emergencyLabel: 'Medical Emergency (Lifeguard)',
+      spokenEmergency: 'Medical emergency lifeguard flight',
+    };
+  }
+  if (em === 'downed') {
+    return {
+      isEmergency: true,
+      emergencyCode: squawk || 'downed',
+      emergencyLabel: 'Downed Aircraft Emergency',
+      spokenEmergency: 'Downed aircraft emergency',
+    };
+  }
+  if (em && em !== 'none' && em !== '0' && em !== 'no_emergency' && em !== 'normal') {
+    return {
+      isEmergency: true,
+      emergencyCode: squawk || em,
+      emergencyLabel: `Emergency (${em.toUpperCase()})`,
+      spokenEmergency: `Emergency status ${em}`,
+    };
+  }
+  return {
+    isEmergency: false,
+    emergencyCode: '',
+    emergencyLabel: '',
+    spokenEmergency: '',
+  };
+}
+
 function isWithinQuietHours(quietHours, nowDate = new Date()) {
   if (!quietHours || !quietHours.enabled) return false;
   const parseMinutes = (hhmm) => {
@@ -454,6 +522,9 @@ function normalizeAdsbAircraft(raw, homeLat, homeLon) {
   const hex = String(raw.hex || raw.icao24 || '').trim().toLowerCase();
   const category = String(raw.category || '').trim().toUpperCase();
   const dbFlags = typeof raw.dbFlags === 'number' ? raw.dbFlags : null;
+  const squawk = String(raw.squawk || '').trim();
+  const emergency = String(raw.emergency || '').trim();
+  const emInfo = detectEmergencyStatus(squawk, emergency);
   const numOrNull = (v, decimals = null) => {
     if (typeof v !== 'number' || !Number.isFinite(v)) return null;
     return decimals === null ? Math.round(v) : Number(v.toFixed(decimals));
@@ -500,8 +571,12 @@ function normalizeAdsbAircraft(raw, homeLat, homeLon) {
         : typeof raw.geom_rate === 'number' && Number.isFinite(raw.geom_rate)
         ? Math.round(raw.geom_rate)
         : null,
-    squawk: String(raw.squawk || '').trim(),
-    emergency: String(raw.emergency || '').trim(),
+    squawk,
+    emergency,
+    isEmergency: emInfo.isEmergency,
+    emergencyCode: emInfo.emergencyCode,
+    emergencyLabel: emInfo.emergencyLabel,
+    spokenEmergency: emInfo.spokenEmergency,
     signalSource: String(raw.type || '').trim(),
     rssi: numOrNull(raw.rssi, 1),
     messages: numOrNull(raw.messages),
@@ -613,6 +688,25 @@ function formatAnnouncement(aircraft, style = 'detailed') {
     aircraft.altitudeFeet !== null && aircraft.altitudeFeet !== undefined
       ? `at ${Math.round(aircraft.altitudeFeet / 100) * 100} feet`
       : '';
+
+  const emInfo = aircraft.isEmergency
+    ? {
+        isEmergency: true,
+        spokenEmergency: aircraft.spokenEmergency || aircraft.emergencyLabel || 'Emergency status declared',
+      }
+    : detectEmergencyStatus(aircraft.squawk, aircraft.emergency);
+
+  if (emInfo.isEmergency) {
+    const emParts = [
+      `EMERGENCY ALERT! EMERGENCY ALERT! ${emInfo.spokenEmergency}!`,
+      `Flight overhead — ${identity}`,
+    ];
+    if (aircraft.aircraftModel) emParts.push(aircraft.aircraftModel);
+    if (routeText) emParts.push(routeText);
+    const posClause = [`passing ${distText}`, altText].filter(Boolean).join(' ');
+    if (posClause) emParts.push(posClause);
+    return emParts.join(', ').replace('!, ', '! ') + '!';
+  }
 
   if (style === 'concise') {
     if (routeText) {
@@ -1473,9 +1567,22 @@ class NearbyFlightServiceEngine {
       const notified = [];
       const quiet = isWithinQuietHours(this.config.quietHours, now);
 
-      if (allowNotify && !quiet && audibleNew.length > 0) {
-        // Announce at most 2 flights per poll cycle to avoid overwhelming the speaker
-        for (const ac of audibleNew.slice(0, 2)) {
+      // Emergency flights overhead/nearby always trigger loudly, bypassing quiet hours & normal cooldown
+      const emergencyRadius = Math.max(this.config.detection.maxDistanceMiles, 6.0);
+      const emergencyNew = evaluated.filter((ac) => {
+        if (!ac.isEmergency || ac.onGround) return false;
+        if (ac.distanceMiles > emergencyRadius) return false;
+        const emKey = `emergency:${ac.hex || ac.callsign}`;
+        const lastEmAt = this.notifiedAircraft.get(emKey) || null;
+        return !(lastEmAt && nowMs - lastEmAt < cooldownMs);
+      });
+
+      const normalQueue = !quiet ? audibleNew.filter((ac) => !emergencyNew.includes(ac)) : [];
+      const toAnnounce = [...emergencyNew, ...normalQueue].slice(0, Math.max(2, emergencyNew.length));
+
+      if (allowNotify && toAnnounce.length > 0) {
+        for (const ac of toAnnounce) {
+          const isEm = Boolean(ac.isEmergency);
           const key = ac.hex || ac.callsign;
           const message = formatAnnouncement(ac, this.config.detection.announcementStyle);
           const target = this.config.speaker.target;
@@ -1486,9 +1593,10 @@ class NearbyFlightServiceEngine {
               delivery = await this.speakerBridge.announce(target, message, {
                 voice: this.config.speaker.voice,
                 engine: this.config.speaker.engine,
-                prependChime: this.config.speaker.prependChime,
-                volume: this.config.speaker.volume,
-                title: `Overhead Flight: ${ac.callsign}`,
+                prependChime: isEm ? true : this.config.speaker.prependChime,
+                volume: isEm ? Math.max(95, Number(this.config.speaker.volume) || 0) : this.config.speaker.volume,
+                isEmergency: isEm,
+                title: isEm ? `EMERGENCY FLIGHT ALERT: ${ac.callsign}` : `Overhead Flight: ${ac.callsign}`,
               });
             } catch (err) {
               delivery = { ok: false, error: err.message };
@@ -1496,6 +1604,9 @@ class NearbyFlightServiceEngine {
           }
 
           this.notifiedAircraft.set(key, nowMs);
+          if (isEm) {
+            this.notifiedAircraft.set(`emergency:${key}`, nowMs);
+          }
           ac.inCooldown = true;
           ac.lastNotifiedAt = now.toISOString();
 
@@ -1509,6 +1620,9 @@ class NearbyFlightServiceEngine {
             aircraftModel: ac.aircraftModel,
             typeCode: ac.typeCode,
             typicalCapacity: ac.typicalCapacity,
+            isEmergency: isEm,
+            emergencyCode: ac.emergencyCode || '',
+            emergencyLabel: ac.emergencyLabel || '',
             route: ac.route,
             distanceMiles: ac.distanceMiles,
             altitudeFeet: ac.altitudeFeet,
@@ -1587,6 +1701,7 @@ module.exports = {
   parseCallsign,
   describeAircraftType,
   isWithinQuietHours,
+  detectEmergencyStatus,
   normalizeAdsbAircraft,
   normalizeOpenSkyState,
   evaluateAircraftAudibility,

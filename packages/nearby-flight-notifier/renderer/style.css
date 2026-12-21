@@ -364,6 +364,22 @@ html, body {
   background: rgba(34, 197, 94, 0.13);
 }
 
+.flight-row.is-emergency, .history-row.is-emergency {
+  border-color: rgba(239, 68, 68, 0.85);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.flight-row.is-emergency:hover, .history-row.is-emergency:hover {
+  border-color: #f87171;
+  background: rgba(239, 68, 68, 0.22);
+}
+
+.tag-emergency {
+  background: rgba(239, 68, 68, 0.28);
+  color: #fecaca;
+  border: 1px solid rgba(239, 68, 68, 0.75);
+}
+
 .click-hint {
   color: var(--accent);
   font-size: 11px;

@@ -166,7 +166,15 @@
       return;
     }
 
-    setErrorBanner(st.lastError ? `Flight API warning: ${st.lastError}` : '');
+    const emergencyFlights = (st.flights || []).filter((f) => f.isEmergency);
+    if (emergencyFlights.length > 0) {
+      const emNames = emergencyFlights
+        .map((f) => `${f.callsign || f.hex} (${f.emergencyLabel || f.squawk || 'EMERGENCY'})`)
+        .join(', ');
+      setErrorBanner(`EMERGENCY FLIGHT DETECTED: ${emNames}`);
+    } else {
+      setErrorBanner(st.lastError ? `Flight API warning: ${st.lastError}` : '');
+    }
 
     const svcState = st.state || 'unconfigured';
     const labels = {
@@ -251,6 +259,7 @@
   }
 
   function formatReasonBadge(f) {
+    if (f.isEmergency) return `<span class="tag tag-emergency">EMERGENCY${f.emergencyCode ? ` ${escapeHtml(f.emergencyCode)}` : ''}</span>`;
     if (f.audible && f.inCooldown) return '<span class="tag tag-announced">Announced</span>';
     if (f.audible) return '<span class="tag tag-audible">Audible Overhead</span>';
     const map = {
@@ -289,7 +298,7 @@
         const altStr = f.altitudeFeet !== null ? `${Number(f.altitudeFeet).toLocaleString()} ft` : '—';
         const spdStr = f.groundSpeedKnots !== null ? `${f.groundSpeedKnots} kt` : '—';
         return `
-          <div class="flight-row ${f.audible ? 'is-audible' : ''}" role="button" tabindex="0" data-flight-idx="${idx}">
+          <div class="flight-row ${f.isEmergency ? 'is-emergency' : f.audible ? 'is-audible' : ''}" role="button" tabindex="0" data-flight-idx="${idx}">
             <div class="flight-top">
               <div class="flight-title">${title}</div>
               ${formatReasonBadge(f)}
@@ -332,11 +341,13 @@
     container.innerHTML = history
       .map((h, idx) => {
         const timeStr = new Date(h.timestamp).toLocaleString();
-        const badge = h.ok
+        const badge = h.isEmergency
+          ? `<span class="tag tag-emergency">EMERGENCY &middot; ${escapeHtml(h.targetSpeakerName || h.targetSpeaker)}</span>`
+          : h.ok
           ? `<span class="tag tag-audible">Spoken on ${escapeHtml(h.targetSpeakerName || h.targetSpeaker)}</span>`
           : `<span class="tag tag-error">Failed: ${escapeHtml(h.error || 'speaker error')}</span>`;
         return `
-          <div class="history-row" role="button" tabindex="0" data-history-idx="${idx}">
+          <div class="history-row ${h.isEmergency ? 'is-emergency' : ''}" role="button" tabindex="0" data-history-idx="${idx}">
             <div class="history-top">
               <div class="flight-title">${escapeHtml(h.airlineName || h.callsign)} &middot; ${escapeHtml(h.callsign)}</div>
               ${badge}
@@ -683,7 +694,9 @@
       const x = cx + Math.cos(rad) * (distFrac * outerR);
       const y = cy + Math.sin(rad) * (distFrac * outerR);
 
-      const color = f.audible
+      const color = f.isEmergency
+        ? '#ef4444'
+        : f.audible
         ? f.inCooldown
           ? '#eab308'
           : '#22c55e'
@@ -1044,7 +1057,9 @@
       try {
         const f = activeModalFlight;
         const id = f.airlineName && f.flightNumber ? `${f.airlineName} Flight ${f.flightNumber}` : `Flight ${f.callsign}`;
-        const parts = [`Flight overhead — ${id}`];
+        const parts = f.isEmergency
+          ? [`EMERGENCY ALERT! EMERGENCY ALERT! ${f.spokenEmergency || f.emergencyLabel || 'Emergency status declared'}!`, `Flight overhead — ${id}`]
+          : [`Flight overhead — ${id}`];
         if (f.aircraftModel) parts.push(f.aircraftModel);
         const orig = String(f.route?.originName || f.route?.originCode || '').split(/\s*\/\s*/)[0].trim();
         const dest = String(f.route?.destinationName || f.route?.destinationCode || '').split(/\s*\/\s*/)[0].trim();
@@ -1052,12 +1067,15 @@
           parts.push(`travelling from ${orig} to ${dest}`);
         } else if (dest) {
           parts.push(`headed to ${dest}`);
-        } else if (f.distanceMiles !== undefined) {
-          const altPart = f.altitudeFeet !== null && f.altitudeFeet !== undefined ? ` at ${Math.round(f.altitudeFeet / 100) * 100} feet` : '';
-          parts.push(`passing ${Number(f.distanceMiles).toFixed(1)} miles ${f.compassFull || ''}${altPart}`.trim());
         }
-        const message = parts.join(', ') + '.';
-        const res = await window.robos.testSpeaker({ target, message });
+        if (f.isEmergency || (!orig && !dest)) {
+          if (f.distanceMiles !== undefined) {
+            const altPart = f.altitudeFeet !== null && f.altitudeFeet !== undefined ? ` at ${Math.round(f.altitudeFeet / 100) * 100} feet` : '';
+            parts.push(`passing ${Number(f.distanceMiles).toFixed(1)} miles ${f.compassFull || ''}${altPart}`.trim());
+          }
+        }
+        const message = (parts.join(', ').replace('!, ', '! ')) + (f.isEmergency ? '!' : '.');
+        const res = await window.robos.testSpeaker({ target, message, isEmergency: Boolean(f.isEmergency) });
         showToast(res?.ok ? 'Flight announced on smart speaker!' : `Speaker error: ${res?.error || 'failed'}`);
       } finally {
         btn.disabled = false;
