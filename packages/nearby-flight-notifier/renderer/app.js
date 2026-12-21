@@ -183,12 +183,31 @@
 
     const unconfiguredBanner = $('banner-unconfigured');
     if (!st.configured) {
+      const savedSpeakerName = st.config?.speaker?.targetName || st.config?.speaker?.target || '';
+      const bannerBody = unconfiguredBanner.querySelector('.banner-body');
+      if (bannerBody) {
+        if (savedSpeakerName) {
+          bannerBody.innerHTML =
+            `<strong>Enter Your Street Address:</strong> ` +
+            `<strong>${escapeHtml(savedSpeakerName)}</strong> is pre-configured as your notification speaker. ` +
+            `Enter your street address below, click <strong>Find Address</strong>, and click <strong>Save &amp; Activate Service</strong> to start monitoring overhead flights.`;
+        } else {
+          bannerBody.innerHTML =
+            `<strong>Configuration Required:</strong> ` +
+            `The Nearby Flight Service is currently idle and will not check flight APIs or announce anything until you set your ` +
+            `<strong>street address ("My Location")</strong> and choose a <strong>Smart Speaker</strong> below.`;
+        }
+      }
       unconfiguredBanner.classList.remove('hidden');
       toggleBtn.disabled = true;
       toggleBtn.textContent = 'Pause';
       if (!state.initialTabChosen) {
         state.initialTabChosen = true;
         switchTab('setup');
+        setTimeout(() => {
+          const addrInput = $('input-address');
+          if (addrInput && !addrInput.value) addrInput.focus();
+        }, 120);
       }
     } else {
       unconfiguredBanner.classList.add('hidden');
