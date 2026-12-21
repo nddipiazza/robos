@@ -118,6 +118,32 @@ godot --headless --path games/robos-rts --script res://tests/test_route_changes.
 
 Set breakpoints in `_rebuild_astar_grid()` and `_update_path_reach()`. Compare `target_pos`, `path.back()`, and `waiting_for_route` at ticks 139 and 543. Then trace `_test_destroyed_barrier()` in the same suite. Its alternate crossing makes the first route detour. Destroying the barrier opens a shorter route and the Rifleman switches to it with both orders still queued. [Gate, foundation, barrier, and shared-march tests](../tests/test_route_changes.gd)
 
+### Case study — An AI recovery order that arrived after the crossing
+
+The [AI route-recovery regression](../tests/test_ai_route_recovery.gd) runs the normal paid Gnarl Brood opening from both banks. In the east-bank run, seed 42 gives the AI the east start. A rock closes the northern bridge, a stranded Pioneer is visible on the island, and the southern bridge remains open. The test counts a troop only if it receives an attack-move with `stay_on_route`, reaches the southern bridge with that recovery recorded, and then gets within 18 units of the opposing start. It also checks that mining continues and the northern rock remains undamaged.
+
+![Before and after time series. The lead Skitterling follows almost the same map-X trajectory in both runs. With the fix it receives a recovery order at the 139-second sample on the bridge. Before the fix it first receives recovery at the 143-second sample, after crossing. The lower panel counts troops sampled on the southern bridge after receiving recovery orders.](images/ai-east-bank-recovery-time-series.svg)
+
+The route itself was available before the fix. The lead Skitterling’s original attack-move was already going south around the rock. The failed handoff was between the movement tick and the AI’s slower decision loop.
+
+1. During an attack-move, `_step_regular_orders()` calls `_try_order_pursuit()` for a target outside weapon range. If the pursuit route falls short, the simulation restores the unit’s prior `path` and `nav_goal` and sets `skirmish_route.blocked_pursuit`. In the baseline probe the lead Skitterling set that flag at tick 8832 while still east of the river.
+2. The old attack-move branch erased `blocked_pursuit` every unit tick before checking for a target. The cached failed pursuit did not necessarily retry on the next tick. The flag had already disappeared by the hard AI’s next attack decision at tick 8840. The Skitterling was still making progress on its ordinary route, so a low-movement check did not request recovery either.
+3. With the fix, the recovery request persists across unit ticks. `RTSSkirmishAI._attack()` can read it through `_route_has_stalled()`, compute a reachable destination in `_recovery_destination()`, and submit an attack-move with `stay_on_route = true`. If the camera needs time to pan, the current route record still holds the request. A successful order replaces that record. During the recovery move, automatic engagements are restricted to targets already in range.
+
+[Baseline simulation](https://github.com/nddipiazza/robos/blob/7fd02a9adc9d91d64ca54c0e9b9f35888d8f969c/games/robos-rts/scripts/engine/SimEngine.gd#L4539), [current pursuit handler](../scripts/engine/SimEngine.gd#L6121), [skirmish recovery policy](../scripts/engine/RTSSkirmishAI.gd#L1771), [fix commit](https://github.com/nddipiazza/robos/commit/71353a386fe35b399e7f8ad534153479264e88fd)
+
+| Sample | Before | After |
+| --- | --- | --- |
+| 139 s | Lead Skitterling at `(67.117, 68.520)` on the southern bridge, still on its original attack-move. | Lead Skitterling at `(66.926, 68.621)` on the same bridge with a recovery order. |
+| 143 s | The first recovery order is observed at `(33.446, 55.266)`, already on the west bank. The test has no qualifying crossing. | The lead Skitterling at `(33.624, 54.649)` reaches the opposing start’s 18-unit radius after a qualifying crossing. The opening passes with 2,470 crystal collected, up from 2,405 at the first recovery sample. |
+| 240 s | No troop was sampled on the bridge after receiving a recovery order. Ordinary attack-move troops did cross. | Nine troops were sampled on the bridge after receiving recovery orders. The northern rock stayed intact. |
+
+![Two frames captured in the game viewport using the same camera. Before the fix the first Skitterling with a recovery order is already on the west bank at 143 seconds. After the fix the selected Skitterling has its recovery order while still on the southern bridge at 139 seconds.](images/ai-east-bank-recovery-gameplay.png)
+
+*The green ring identifies the first Skitterling with a recovery order. The northern bridge remains blocked in both captures. The two frames compare the first observed recovery order in each run, so their game times differ.*
+
+Run `godot --headless --path games/robos-rts --script res://tests/test_ai_route_recovery.gd` to verify both banks. The figure uses the original east-bank setup and takes a snapshot after each `step_ticks(64)`. For the upper panel, record `pos.x` and `orders[0].get("stay_on_route", false)` for Skitterling tag 1055. For the lower panel, count each recovered tag once when its position falls in the test’s southern bridge band, `52 < x < 68` and `y >= 68`. The capture runs continue beyond the regression’s early exit at the first qualifying arrival.
+
 ## 6. Diagnose a route before tuning it
 
 | Symptom | Inspect first | Focused regression |
