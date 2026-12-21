@@ -90,3 +90,26 @@ If Godot is outside your `PATH`, use its full path for import and set `GODOT_BIN
 | The screenshot is missing or looks wrong | Check that the test is rendered, then verify the camera framing and selected unit. The JSON tells you which tick and units the viewport should be showing. |
 
 Try replacing **T** with **G** in the movement scenario. The test should fail at the first post-input health and timer check. Restore **T**, then try starting the Rifleman at 10 HP and change the expected outcome to a rejected activation. Starfall’s related research fixture already exercises a low-health Rifleman and an upgrade that reduces the cost. [Surge execution](../scripts/engine/SimEngine.gd#L9133), [ability requirements](../scripts/engine/SimEngine.gd#L11978), [movement speed](../scripts/engine/SimEngine.gd#L6481), [tick timers](../scripts/engine/SimEngine.gd#L4221), [research fixture](../tests/e2e/features/ui/28_production_attachments.feature#L68)
+
+## Debug a failing test from its screenshot
+
+A second test map starts with a single Muster Hall at `(30.5, 30)` and **200 crystal / 100 aether**. Select the Hall and press **C** to build a Fabrication Module on its east pad at `(36, 30)`. The foundation appears immediately. The test checks the payment first, then clicks the unfinished module and checks that it is selected. The failure came on the next step. The test pressed **X**, but the module’s Cancel Construction button showed **Esc**.
+
+![Three screenshots from the test at the same camera position. After X, the foundation remains and the resource HUD reads 150 crystal and 75 aether. After Escape, the pad is clear and the HUD reads 187 crystal and 93 aether. The replacement completes with 137 crystal and 68 aether remaining.](images/e2e-attachment-cancellation.png)
+
+| Run | Input and tick | Pad at `(36, 30)` | Crystal / aether |
+| --- | --- | --- | --- |
+| Both | Press **C** on the Hall at tick 0 | Unfinished module, tag `1002` | 150 / 75 |
+| Before | Press **X** on the module at tick 0 | Tag `1002` remains and the empty-pad assertion fails | 150 / 75 |
+| After | Press **Escape** on the module at tick 0 | Empty pad and the Hall’s attachment slot is released | 187 / 93 |
+| After | Rebuild with **C** and advance to tick 3,200 | Finished replacement, tag `1003` | 137 / 68 |
+
+The game had moved construction cancellation to **Escape**. The feature still used the old **X** binding. The fix changes the test input to match the current command card. `RTSMain._handle_hotkey()` issues `cancel_construction` for the selected unfinished structure. `SimEngine._issue_command_inner()` calls `_cancel_construction()`, which uses `_refund_structure()` to refund 75% of each paid cost, rounded down, unlink the attachment, and remove the foundation. The restored balance proves the refund ran. Finishing a replacement on the same pad proves the Hall can use the slot again. [Command card label](../scripts/RTSMain.gd#L2618), [Escape dispatch](../scripts/RTSMain.gd#L2984), [command handler](../scripts/engine/SimEngine.gd#L9003), [refund and removal](../scripts/engine/SimEngine.gd#L5414)
+
+Capture the viewport immediately after the input and before the assertion. This preserves the failing state even when later steps are skipped. To rerun this exact fixture from `games/robos-rts`, keep `RTS_MODE=human` and select the first scenario by its line number:
+
+```powershell
+python -m behave tests/e2e/features/ui/28_production_attachments.feature:3
+```
+
+The test writes `roadmap-attachment-selected.png`, `roadmap-attachment-after-cancel.png`, and `roadmap-production-attachment.png` to `tests/e2e/reports/`. Look at the shown shortcut and the resource counters before tracing into the simulation. [Attachment feature](../tests/e2e/features/ui/28_production_attachments.feature#L3), [engine checks for payment, cancellation, and rebuilding](../tests/test_production_attachments.gd#L68)
