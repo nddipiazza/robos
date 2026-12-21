@@ -12,8 +12,11 @@ Feature: A Muster Hall builds a Fabrication Module on its adjacent pad
     Then player 1 has 150 crystal, 75 aether and 0 supply used
     When the commander selects the building at (36, 30)
     Then the active subgroup is "fabrication_module"
-    When the commander presses "X"
-    Then no building stands at (36, 30)
+    When the commander frames (33, 30) at zoom height 37
+    Then the battlefield is captured as "attachment-selected"
+    When the commander presses "Escape"
+    Then the battlefield is captured as "attachment-after-cancel"
+    And no building stands at (36, 30)
     And player 1 has 187 crystal, 93 aether and 0 supply used
     When the commander clicks unit "hall"
     And the commander presses "C"
@@ -21,7 +24,8 @@ Feature: A Muster Hall builds a Fabrication Module on its adjacent pad
     And the simulation advances 3200 ticks
     Then a finished "fabrication_module" stands at (36, 30)
     And player 1 has 137 crystal, 68 aether and 0 supply used
-    And the battlefield is captured as "production-attachment"
+    When the commander frames (33, 30) at zoom height 37
+    Then the battlefield is captured as "production-attachment"
 
   Scenario: The occupied pad leaves the command blocked and resources untouched
     Given an RTS test scenario
