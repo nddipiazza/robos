@@ -1,12 +1,43 @@
 # Chapter 8 — How pathfinding is implemented
 
-A Rifleman is halfway to a crossing when a Provision Silo rises in the gap. The Rifleman walks up to the blocked passage, keeps both its active move and its queued follow-up, then continues when the Silo retracts. That behavior comes from three pieces working together: the navigation grid represents the current map, the route cache holds a path through that map, and the order queue remembers where the player wants to go.
+Right-click the far side of a building and a unit goes around it. Close the only crossing while a squad is on its way and the lead unit waits. Open the crossing again and the squad can pick up where it left off. Pathfinding connects the player’s destination to places the unit can actually stand. Steering handles each step of the trip, including clearance from walls and nearby units.
 
-![Three Godot gameplay frames from the same test. At tick 75 the Rifleman approaches a lowered Silo, at tick 495 it waits beside the raised Silo, and at tick 653 it has crossed the reopened passage. Both move orders remain queued across all three frames.](images/pathfinding-silo-gate.png)
+## Watch a Pioneer go around a building
 
-*The frames come from the game’s `RTSWorld3D` viewport in the gate scenario from [the route-changes regression](../tests/test_route_changes.gd). The green ring marks the same Rifleman in all three frames.*
+![Three gameplay frames following one Pioneer. The first shows a selected Pioneer and a Move destination beyond the Silo. The second shows the Pioneer passing alongside the Silo. The third shows it on the far side after finishing the order.](images/pathfinding-silo-detour.png)
 
-By the end of this chapter, you should be able to follow a command from its map position through a path query, explain why two units can get different routes for the same click, and tell a blocked route from a crowding problem at a corner. Start with `SimEngine.gd` and follow the unit tag through the steps below. [Engine](../scripts/engine/SimEngine.gd), [runtime entity diagrams](03-runtime-entities.md#navigation-entities)
+The green order line points to the requested destination. Watch the Pioneer’s selection ring in the middle frame to see the detour it actually takes. One click produces the whole trip. The test checks that the Pioneer clears the side of the Silo, then finishes the same move on the far side.
+
+## Watch a Rifleman wait for a gate
+
+![Three gameplay frames from the rendered gate test. A Rifleman approaches a lowered Silo, stops beside the raised Silo with an orange waiting marker, and crosses the reopened passage. Both move orders remain queued in all three frames.](images/pathfinding-silo-gate.png)
+
+The Rifleman has two moves queued. The commander raises the Silo while the Rifleman is approaching. With the gap closed, the orange marker shows the last reachable point and the selected unit panel reads **Waiting for route**. When the Silo lowers, the Rifleman crosses and goes on to finish the second move. The test checks the orange marker, the order queue while the passage is blocked, and the final arrival after reopening.
+
+## Run the two demonstrations
+
+Both scenarios use the rendered Godot game and the same mouse and keyboard input handlers as a player. The fixture clock is paused and advanced by the test so every screenshot has a repeatable simulation tick. The detour check accepts either side of the Silo as long as the Pioneer clears it and reaches the destination.
+
+From `games/robos-rts`, with Godot 4 available as `godot` and Python with Behave (`python -m pip install behave`):
+
+```powershell
+godot --headless --editor --import --path .
+$env:RTS_MODE = "human"
+python -m behave tests/e2e/features/ui/55_pathfinding_chapter.feature
+```
+
+If Godot is outside your `PATH`, use its full executable path for the import command and set `GODOT_BIN` to the same path for the test runner. In Bash, use `RTS_MODE=human python -m behave tests/e2e/features/ui/55_pathfinding_chapter.feature` after importing. The runner starts its own game instance and chooses a control port.
+
+Find the original PNGs and JSON checkpoints in `tests/e2e/reports/pathfinding-chapter/`. Each JSON file records the tick, visible selected-unit route feedback, unit positions, and queued orders. The figures above use the six rendered checkpoints from that feature.
+
+| Demonstration | Checkpoints | What to look for |
+| --- | --- | --- |
+| Pioneer detour | `detour-order`, `detour-corner`, `detour-arrival` | A single order goes from queued to finished. The Pioneer is alongside the Silo at tick 165 and has arrived by tick 415. |
+| Rifleman at the gate | `gate-approach`, `gate-waiting`, `gate-crossing` | Two orders are still queued at ticks 75, 495, and 653. The waiting marker appears only while the crossing is closed. |
+
+[Rendered scenarios](../tests/e2e/features/ui/55_pathfinding_chapter.feature), [screenshot and JSON capture step](../tests/e2e/steps/pathfinding_chapter_steps.py)
+
+The implementation below follows the data behind those pictures. Start with the original click, then compare the waypoints, the unit’s actual position, and the order queue when the map changes. [Engine](../scripts/engine/SimEngine.gd), [runtime entity diagrams](03-runtime-entities.md#navigation-entities)
 
 ## 1. Where the routes live
 
@@ -35,7 +66,7 @@ When someone reports “the click moved,” compare `target_pos`, `path.back()`,
 
 ## 3. Resolve a request into waypoints
 
-For an ordinary Move the call chain is `_step_unit_order()` → `_update_unit_orders()` → `_step_move_order()` → `_prepare_order_path()` → `_prepare_path()`. An empty path or a sufficiently changed destination requests a new route. For a single grounded unit, the query continues through `compute_smooth_path()` to `_compute_smooth_path()`. [Order dispatch](../scripts/engine/SimEngine.gd#L2860), [path preparation](../scripts/engine/SimEngine.gd#L6157), [route query](../scripts/engine/SimEngine.gd#L3095)
+For an ordinary Move the call chain is `_step_unit_order()` → `_update_unit_orders()` → `_step_regular_orders()` → `_step_move_order()` → `_prepare_order_path()` → `_prepare_path()`. An empty path or a sufficiently changed destination requests a new route. For a single grounded unit, the query continues through `compute_smooth_path()` to `_compute_smooth_path()`. [Order dispatch](../scripts/engine/SimEngine.gd#L2860), [Move branch](../scripts/engine/SimEngine.gd#L4442), [path preparation](../scripts/engine/SimEngine.gd#L6157), [route query](../scripts/engine/SimEngine.gd#L3095)
 
 | Step | Function | Decision |
 | --- | --- | --- |
@@ -101,7 +132,7 @@ A route can end short because the request projected onto a reachable edge, becau
 
 ### Lab — Close and reopen a Silo gate with a queued move
 
-The existing `_test_gate()` fixture uses a wall with a four-unit gap. The Rifleman starts at `(25, 24)`. It has a Move to `(76, 24)` followed by a queued Move to `(85, 36)`. The Silo sits at `(50, 24)`, initially retracted.
+The rendered scenario at the start of the chapter drives the mouse, command hotkey, and visible waiting marker. The headless `_test_gate()` fixture uses the same wall, Silo, and orders, which lets you inspect the path itself with a breakpoint. The Rifleman starts at `(25, 24)`, moves to `(76, 24)`, and has a queued Move to `(85, 36)`. The Silo at `(50, 24)` starts retracted.
 
 ```sh
 godot --headless --path games/robos-rts --script res://tests/test_route_changes.gd
