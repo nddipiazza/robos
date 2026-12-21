@@ -4539,8 +4539,6 @@ func _step_regular_orders(u: Dictionary, dt: float) -> void:
 		"attack_move", "patrol":
 			if otype == "patrol" and not order.has("patrol_origin"):
 				order["patrol_origin"] = u.pos
-			if u.has("skirmish_route"):
-				u.skirmish_route.erase("blocked_pursuit")
 			var range_only := bool(order.get("stay_on_route", false))
 			var pursuit_origins: Dictionary = order.get("_pursuit_origins", {})
 			var blocked_pursuits: Dictionary = order.get("_blocked_pursuits", {})
@@ -6141,6 +6139,8 @@ func _try_order_pursuit(unit: Dictionary, enemy: Dictionary, weapon_range: float
 		blocked[enemy.tag] = {"origin": unit.pos, "target": enemy.pos, "revision": _navigation_revision, "range": weapon_range}
 		order["_blocked_pursuits"] = blocked
 		if unit.has("skirmish_route") and remaining > (reach + 0.75) ** 2:
+			# Keep the recovery request across unit ticks and camera pans until
+			# the skirmish AI replaces this route with an accepted order.
 			unit.skirmish_route["blocked_pursuit"] = true
 		unit.path = previous_path
 		unit["nav_goal"] = previous_goal
