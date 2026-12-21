@@ -86,3 +86,5 @@ For exact ticks, load the fixture in a headless script after the first `process_
 | 1283 | Progress reaches `1.0`, HP reaches `400`, and the completion notice fires. The Pioneer’s order is gone. | 50 | 1/23 |
 
 Try `placement_for("silo", Vector2(18.3, 16))` before queuing the lab’s build. That point is `6.3` map units from the Hub. The preview accepts it, but `issue_command()` rejects it because the simulation requires `7.0` units between those centers. To trace a different failure after a valid order, the site-clearance regression test holds the footprint with an immobile unit and checks that the timeout leaves crystal untouched.
+
+See [Inside Rifleman production](09-inside-rifleman-production.md) for how a Muster Hall reserves newly available supply when it accepts a training order.
