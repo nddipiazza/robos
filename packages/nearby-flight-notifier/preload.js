@@ -14,4 +14,6 @@ contextBridge.exposeInMainWorld('robos', {
   scanSpeakers: () => ipcRenderer.invoke('flight:scanSpeakers'),
   testSpeaker: (payload) => ipcRenderer.invoke('flight:testSpeaker', payload),
   clearHistory: (resetCooldowns) => ipcRenderer.invoke('flight:clearHistory', resetCooldowns),
+  enrichFlight: (payload) => ipcRenderer.invoke('flight:enrich', payload),
+  openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
 });

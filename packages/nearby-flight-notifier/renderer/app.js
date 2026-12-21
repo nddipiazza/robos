@@ -279,7 +279,7 @@
     }
 
     container.innerHTML = flights
-      .map((f) => {
+      .map((f, idx) => {
         const title = f.airlineName && f.flightNumber
           ? `${escapeHtml(f.airlineName)} ${escapeHtml(f.flightNumber)} (${escapeHtml(f.callsign)})`
           : escapeHtml(f.callsign || f.hex);
@@ -289,7 +289,7 @@
         const altStr = f.altitudeFeet !== null ? `${Number(f.altitudeFeet).toLocaleString()} ft` : '—';
         const spdStr = f.groundSpeedKnots !== null ? `${f.groundSpeedKnots} kt` : '—';
         return `
-          <div class="flight-row ${f.audible ? 'is-audible' : ''}">
+          <div class="flight-row ${f.audible ? 'is-audible' : ''}" role="button" tabindex="0" data-flight-idx="${idx}">
             <div class="flight-top">
               <div class="flight-title">${title}</div>
               ${formatReasonBadge(f)}
@@ -300,10 +300,26 @@
               <span>Speed: ${spdStr}</span>
               ${f.aircraftModel ? `<span>${escapeHtml(f.aircraftModel)}</span>` : f.typeCode ? `<span>${escapeHtml(f.typeCode)}</span>` : ''}
               ${routeStr ? `<span>Route: ${routeStr}</span>` : ''}
+              <span class="click-hint">Details &rsaquo;</span>
             </div>
           </div>`;
       })
       .join('');
+
+    container.querySelectorAll('.flight-row[data-flight-idx]').forEach((row) => {
+      const open = () => {
+        const idx = Number(row.dataset.flightIdx);
+        const flight = flights[idx];
+        if (flight) openFlightModal(flight, null);
+      };
+      row.addEventListener('click', open);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      });
+    });
   }
 
   function renderHistoryList(st) {
@@ -314,13 +330,13 @@
       return;
     }
     container.innerHTML = history
-      .map((h) => {
+      .map((h, idx) => {
         const timeStr = new Date(h.timestamp).toLocaleString();
         const badge = h.ok
           ? `<span class="tag tag-audible">Spoken on ${escapeHtml(h.targetSpeakerName || h.targetSpeaker)}</span>`
           : `<span class="tag tag-error">Failed: ${escapeHtml(h.error || 'speaker error')}</span>`;
         return `
-          <div class="history-row">
+          <div class="history-row" role="button" tabindex="0" data-history-idx="${idx}">
             <div class="history-top">
               <div class="flight-title">${escapeHtml(h.airlineName || h.callsign)} &middot; ${escapeHtml(h.callsign)}</div>
               ${badge}
@@ -330,11 +346,254 @@
               <span>${Number(h.distanceMiles).toFixed(2)} mi ${escapeHtml(h.compassShort || '')}</span>
               <span>${h.altitudeFeet !== null ? `${Number(h.altitudeFeet).toLocaleString()} ft` : '—'}</span>
               ${h.aircraftModel ? `<span>${escapeHtml(h.aircraftModel)}</span>` : ''}
+              <span class="click-hint">Details &rsaquo;</span>
             </div>
             <div class="history-msg">&ldquo;${escapeHtml(h.message)}&rdquo;</div>
           </div>`;
       })
       .join('');
+
+    container.querySelectorAll('.history-row[data-history-idx]').forEach((row) => {
+      const open = () => {
+        const idx = Number(row.dataset.historyIdx);
+        const entry = history[idx];
+        if (entry) {
+          const flightObj = entry.flightDetails
+            ? { ...entry.flightDetails, route: entry.flightDetails.route || entry.route }
+            : entry;
+          openFlightModal(flightObj, entry);
+        }
+      };
+      row.addEventListener('click', open);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      });
+    });
+  }
+
+  let activeModalFlight = null;
+  let activeModalHistory = null;
+
+  function fmtVal(v, suffix = '') {
+    if (v === null || v === undefined || v === '') return '—';
+    return `${v}${suffix}`;
+  }
+
+  function renderDetailItem(label, value) {
+    return `<div class="detail-item"><div class="detail-key">${escapeHtml(label)}</div><div class="detail-val">${escapeHtml(value)}</div></div>`;
+  }
+
+  function renderFlightModalContent(flight, historyEntry) {
+    const title = flight.airlineName && flight.flightNumber
+      ? `${flight.airlineName} Flight ${flight.flightNumber} (${flight.callsign})`
+      : flight.callsign || flight.hex || 'Unknown Aircraft';
+
+    $('modal-flight-title').textContent = title;
+    const subParts = [
+      flight.aircraftModel || flight.typeCode || null,
+      flight.registration ? `Tail ${flight.registration}` : null,
+      flight.hex ? `ICAO ${String(flight.hex).toUpperCase()}` : null,
+    ].filter(Boolean);
+    $('modal-flight-subtitle').textContent = subParts.join(' · ') || 'Live ADS-B Aircraft Telemetry';
+
+    if (historyEntry) {
+      $('modal-flight-badge').innerHTML = historyEntry.ok
+        ? `<span class="tag tag-audible">Announced on ${escapeHtml(historyEntry.targetSpeakerName || historyEntry.targetSpeaker)}</span>`
+        : `<span class="tag tag-error">Announcement Failed</span>`;
+    } else {
+      $('modal-flight-badge').innerHTML = formatReasonBadge(flight);
+    }
+
+    const cap = flight.typicalCapacity || null;
+    const capLabel = cap?.label || 'Not available for this aircraft type';
+    const capNote =
+      cap?.note ||
+      'Exact passenger / souls-on-board count is private airline manifest data and is not broadcast over public ADS-B.';
+
+    const vrate = flight.verticalRateFpm;
+    const vrateStr =
+      vrate === null || vrate === undefined
+        ? '—'
+        : `${vrate > 0 ? '+' : ''}${Number(vrate).toLocaleString()} fpm (${vrate > 150 ? 'Climbing' : vrate < -150 ? 'Descending' : 'Level'})`;
+
+    const sections = [];
+
+    // 1. Route section
+    if (flight.route && (flight.route.originCode || flight.route.destinationCode)) {
+      const r = flight.route;
+      sections.push(`
+        <div class="detail-section">
+          <h3>Route &amp; Airports</h3>
+          <div class="route-banner">
+            <div class="route-endpoint">
+              <div class="route-code">${escapeHtml(r.originCode || r.originIcao || '—')}</div>
+              <div class="detail-val">${escapeHtml(r.originName || 'Unknown Origin')}</div>
+              ${r.originAirportName ? `<div class="muted">${escapeHtml(r.originAirportName)}${r.originCountry ? ` (${escapeHtml(r.originCountry)})` : ''}</div>` : ''}
+            </div>
+            <div class="route-arrow">&rarr;</div>
+            <div class="route-endpoint" style="text-align:right">
+              <div class="route-code">${escapeHtml(r.destinationCode || r.destinationIcao || '—')}</div>
+              <div class="detail-val">${escapeHtml(r.destinationName || 'Unknown Destination')}</div>
+              ${r.destinationAirportName ? `<div class="muted">${escapeHtml(r.destinationAirportName)}${r.destinationCountry ? ` (${escapeHtml(r.destinationCountry)})` : ''}</div>` : ''}
+            </div>
+          </div>
+        </div>`);
+    } else {
+      sections.push(`
+        <div class="detail-section">
+          <h3>Route &amp; Airports</h3>
+          <div class="muted">No public origin/destination route was published for this callsign.</div>
+        </div>`);
+    }
+
+    // 2. Identity & Seating Capacity
+    sections.push(`
+      <div class="detail-section">
+        <h3>Aircraft Identity &amp; Capacity</h3>
+        <div class="detail-grid">
+          ${renderDetailItem('Airline', fmtVal(flight.airlineName || (flight.isCommercial ? flight.airlinePrefix : 'Private / General Aviation')))}
+          ${renderDetailItem('Callsign', fmtVal(flight.callsign))}
+          ${renderDetailItem('Tail Registration', fmtVal(flight.registration))}
+          ${renderDetailItem('ICAO24 Hex', fmtVal(flight.hex ? String(flight.hex).toUpperCase() : ''))}
+          ${renderDetailItem('Aircraft Type', fmtVal(flight.aircraftModel ? `${flight.aircraftModel}${flight.typeCode ? ` (${flight.typeCode})` : ''}` : flight.typeCode))}
+          ${renderDetailItem('Emitter Category', fmtVal(flight.categoryLabel ? `${flight.category} — ${flight.categoryLabel}` : flight.category))}
+          ${renderDetailItem('Operator / Owner', fmtVal(flight.ownerOperator || flight.rawDescription))}
+          ${renderDetailItem('Year Built', fmtVal(flight.yearBuilt))}
+          ${renderDetailItem('People / Capacity (Est.)', capLabel)}
+        </div>
+        <div class="detail-note"><strong>Note on people onboard:</strong> ${escapeHtml(capNote)}</div>
+      </div>`);
+
+    // 3. Position & Audibility
+    sections.push(`
+      <div class="detail-section">
+        <h3>Position &amp; Audibility Relative to My Location</h3>
+        <div class="detail-grid">
+          ${renderDetailItem('Horizontal Distance', flight.distanceMiles !== undefined ? `${Number(flight.distanceMiles).toFixed(2)} mi${flight.distanceNm !== undefined ? ` (${Number(flight.distanceNm).toFixed(2)} NM)` : ''}` : '—')}
+          ${renderDetailItem('3D Slant Range', flight.slantDistanceMiles !== undefined ? `${Number(flight.slantDistanceMiles).toFixed(2)} mi` : '—')}
+          ${renderDetailItem('Direction / Bearing', flight.bearingDeg !== undefined ? `${flight.compassShort || ''} (${flight.bearingDeg}°)` : fmtVal(flight.compassFull))}
+          ${renderDetailItem('Elevation Above Horizon', flight.elevationDeg !== undefined ? `${flight.elevationDeg}°` : '—')}
+          ${renderDetailItem('Coordinates', Number.isFinite(flight.lat) && Number.isFinite(flight.lon) ? `${flight.lat.toFixed(5)}, ${flight.lon.toFixed(5)}` : '—')}
+          ${renderDetailItem('Audibility Status', fmtVal(flight.statusReason || (flight.audible ? 'overhead_audible' : 'logged')))}
+        </div>
+      </div>`);
+
+    // 4. Kinematics & Telemetry
+    sections.push(`
+      <div class="detail-section">
+        <h3>Flight Telemetry &amp; Kinematics</h3>
+        <div class="detail-grid">
+          ${renderDetailItem('Barometric Altitude', flight.altitudeFeet !== null && flight.altitudeFeet !== undefined ? `${Number(flight.altitudeFeet).toLocaleString()} ft` : '—')}
+          ${renderDetailItem('GPS / Geometric Alt', flight.altGeomFeet !== null && flight.altGeomFeet !== undefined ? `${Number(flight.altGeomFeet).toLocaleString()} ft` : '—')}
+          ${renderDetailItem('Vertical Rate', vrateStr)}
+          ${renderDetailItem('Ground Speed', flight.groundSpeedKnots !== null && flight.groundSpeedKnots !== undefined ? `${flight.groundSpeedKnots} kt${flight.groundSpeedMph ? ` (${flight.groundSpeedMph} mph)` : ''}` : '—')}
+          ${renderDetailItem('IAS / TAS / Mach', [flight.iasKnots !== null && flight.iasKnots !== undefined ? `IAS ${flight.iasKnots} kt` : null, flight.tasKnots !== null && flight.tasKnots !== undefined ? `TAS ${flight.tasKnots} kt` : null, flight.mach !== null && flight.mach !== undefined ? `M${flight.mach}` : null].filter(Boolean).join(' · ') || '—')}
+          ${renderDetailItem('Track / Heading', [flight.trackDeg !== null && flight.trackDeg !== undefined ? `Track ${flight.trackDeg}°` : null, flight.trueHeadingDeg !== null && flight.trueHeadingDeg !== undefined ? `True ${flight.trueHeadingDeg}°` : null, flight.magHeadingDeg !== null && flight.magHeadingDeg !== undefined ? `Mag ${flight.magHeadingDeg}°` : null].filter(Boolean).join(' · ') || '—')}
+          ${renderDetailItem('Roll / Bank Angle', flight.rollDeg !== null && flight.rollDeg !== undefined ? `${flight.rollDeg}°` : '—')}
+          ${renderDetailItem('Selected MCP Altitude', flight.navAltitudeMcp !== null && flight.navAltitudeMcp !== undefined ? `${Number(flight.navAltitudeMcp).toLocaleString()} ft` : '—')}
+          ${renderDetailItem('Altimeter (QNH)', flight.navQnh !== null && flight.navQnh !== undefined ? `${flight.navQnh} hPa` : '—')}
+        </div>
+      </div>`);
+
+    // 5. Transponder & ADS-B Signal
+    sections.push(`
+      <div class="detail-section">
+        <h3>Transponder &amp; ADS-B Signal</h3>
+        <div class="detail-grid">
+          ${renderDetailItem('Squawk Code', fmtVal(flight.squawk))}
+          ${renderDetailItem('Emergency Status', fmtVal(flight.emergency))}
+          ${renderDetailItem('Signal Source', fmtVal(flight.signalSource))}
+          ${renderDetailItem('RSSI Signal Strength', flight.rssi !== null && flight.rssi !== undefined ? `${flight.rssi} dBFS` : '—')}
+          ${renderDetailItem('Messages Received', flight.messages !== null && flight.messages !== undefined ? Number(flight.messages).toLocaleString() : '—')}
+          ${renderDetailItem('Last Seen / Pos Age', [flight.seenSec !== null && flight.seenSec !== undefined ? `${flight.seenSec}s` : null, flight.seenPosSec !== null && flight.seenPosSec !== undefined ? `pos ${flight.seenPosSec}s` : null].filter(Boolean).join(' / ') || '—')}
+          ${renderDetailItem('ADS-B Version', fmtVal(flight.adsbVersion))}
+          ${renderDetailItem('Navigation Integrity (NIC / NACp / SIL)', [flight.nic, flight.nacP, flight.sil].some((x) => x !== null && x !== undefined) ? `${fmtVal(flight.nic)} / ${fmtVal(flight.nacP)} / ${fmtVal(flight.sil)}` : '—')}
+          ${renderDetailItem('Military Flag', flight.isMilitary ? 'Yes (Military)' : 'No')}
+        </div>
+      </div>`);
+
+    // 6. Smart Speaker Notification Info (when clicked from Alert History)
+    if (historyEntry) {
+      sections.push(`
+        <div class="detail-section">
+          <h3>Smart Speaker Notification Log</h3>
+          <div class="detail-grid">
+            ${renderDetailItem('Announced At', new Date(historyEntry.timestamp).toLocaleString())}
+            ${renderDetailItem('Target Speaker', fmtVal(historyEntry.targetSpeakerName || historyEntry.targetSpeaker))}
+            ${renderDetailItem('Delivery Result', historyEntry.ok ? 'Delivered successfully' : `Failed: ${historyEntry.error || 'unknown error'}`)}
+          </div>
+          <div class="history-msg" style="margin-top:10px">&ldquo;${escapeHtml(historyEntry.message)}&rdquo;</div>
+        </div>`);
+    }
+
+    // 7. Raw API Payload
+    const rawPayload = flight.raw || flight;
+    sections.push(`
+      <div class="detail-section">
+        <details class="raw-json-details">
+          <summary>Raw ADS-B API Payload (JSON)</summary>
+          <pre class="raw-json-pre">${escapeHtml(JSON.stringify(rawPayload, null, 2))}</pre>
+        </details>
+      </div>`);
+
+    $('modal-flight-body').innerHTML = sections.join('');
+    $('btn-modal-adsblol').disabled = !flight.hex;
+    $('btn-modal-flightaware').disabled = !flight.callsign || flight.callsign === 'UNKNOWN';
+  }
+
+  async function openFlightModal(flight, historyEntry) {
+    activeModalFlight = { ...flight };
+    activeModalHistory = historyEntry || null;
+    $('modal-enrich-status').textContent = '';
+    renderFlightModalContent(activeModalFlight, activeModalHistory);
+    $('flight-modal-backdrop').classList.remove('hidden');
+
+    // Enrich live details / route on click if available
+    if (window.robos.enrichFlight && (flight.hex || flight.callsign)) {
+      $('modal-enrich-status').textContent = 'Checking live route & telemetry...';
+      try {
+        const res = await window.robos.enrichFlight({
+          hex: flight.hex,
+          callsign: flight.callsign,
+          lat: flight.lat,
+          lon: flight.lon,
+        });
+        // Ensure modal wasn't closed or switched to another flight while fetching
+        if (!activeModalFlight || activeModalFlight.hex !== flight.hex || $('flight-modal-backdrop').classList.contains('hidden')) {
+          return;
+        }
+        if (res && res.ok) {
+          if (res.liveAircraft && !activeModalHistory) {
+            activeModalFlight = {
+              ...activeModalFlight,
+              ...res.liveAircraft,
+              route: res.route || res.liveAircraft.route || activeModalFlight.route,
+            };
+          } else if (res.route && !activeModalFlight.route) {
+            activeModalFlight = { ...activeModalFlight, route: res.route };
+          }
+          renderFlightModalContent(activeModalFlight, activeModalHistory);
+          $('modal-enrich-status').textContent = res.liveAircraft
+            ? 'Live ADS-B telemetry refreshed'
+            : res.route
+            ? 'Route info enriched'
+            : '';
+        } else {
+          $('modal-enrich-status').textContent = '';
+        }
+      } catch {
+        $('modal-enrich-status').textContent = '';
+      }
+    }
+  }
+
+  function closeFlightModal() {
+    $('flight-modal-backdrop').classList.add('hidden');
+    activeModalFlight = null;
+    activeModalHistory = null;
   }
 
   function drawRadar() {
@@ -731,6 +990,58 @@
       await window.robos.clearHistory(true);
       await refreshStatus(false);
       showToast('History cleared and aircraft cooldowns reset.');
+    });
+
+    // Flight Details Modal wiring
+    $('btn-close-modal').addEventListener('click', closeFlightModal);
+    $('flight-modal-backdrop').addEventListener('click', (e) => {
+      if (e.target === $('flight-modal-backdrop')) closeFlightModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('flight-modal-backdrop').classList.contains('hidden')) {
+        closeFlightModal();
+      }
+    });
+
+    $('btn-modal-adsblol').addEventListener('click', () => {
+      if (activeModalFlight?.hex) {
+        window.robos.openExternal(`https://globe.adsb.lol/?icao=${encodeURIComponent(activeModalFlight.hex)}`);
+      }
+    });
+
+    $('btn-modal-flightaware').addEventListener('click', () => {
+      if (activeModalFlight?.callsign && activeModalFlight.callsign !== 'UNKNOWN') {
+        window.robos.openExternal(`https://www.flightaware.com/live/flight/${encodeURIComponent(activeModalFlight.callsign)}`);
+      }
+    });
+
+    $('btn-modal-announce').addEventListener('click', async () => {
+      if (!activeModalFlight) return;
+      const target = state.status?.config?.speaker?.target || $('select-speaker').value;
+      if (!target) {
+        showToast('Select a smart speaker in Setup & Settings first.');
+        return;
+      }
+      const btn = $('btn-modal-announce');
+      btn.disabled = true;
+      btn.textContent = 'Announcing...';
+      try {
+        const f = activeModalFlight;
+        const id = f.airlineName && f.flightNumber ? `${f.airlineName} flight ${f.flightNumber}` : `Flight ${f.callsign}`;
+        const modelPart = f.aircraftModel ? `, a ${f.aircraftModel}` : '';
+        const routePart =
+          f.route && f.route.originName && f.route.destinationName
+            ? `, from ${f.route.originName} to ${f.route.destinationName}`
+            : '';
+        const distPart = f.distanceMiles !== undefined ? `, ${Number(f.distanceMiles).toFixed(1)} miles ${f.compassFull || ''}` : '';
+        const altPart = f.altitudeFeet !== null && f.altitudeFeet !== undefined ? ` at ${Math.round(f.altitudeFeet / 100) * 100} feet` : '';
+        const message = activeModalHistory?.message || `Flight info: ${id}${modelPart}${routePart}${distPart}${altPart}.`;
+        const res = await window.robos.testSpeaker({ target, message });
+        showToast(res?.ok ? 'Flight announced on smart speaker!' : `Speaker error: ${res?.error || 'failed'}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Announce on Speaker';
+      }
     });
 
     await refreshStatus(true);

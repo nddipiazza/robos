@@ -15,6 +15,9 @@ const {
   DEFAULT_SERVICE_PORT,
   NearbyFlightServiceEngine,
   geocodeAddress,
+  lookupFlightRoutes,
+  normalizeAdsbAircraft,
+  isValidCoord,
 } = require('./lib/flight-engine');
 const { SmartSpeakerBridge } = require('./lib/speaker-bridge');
 
@@ -214,6 +217,57 @@ function createServer(options = {}) {
         const body = await readJsonBody(req);
         engine.clearHistory(Boolean(body.resetCooldowns));
         return sendJson(res, 200, { ok: true, status: engine.getStatus() });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/flight/enrich') {
+        const body = await readJsonBody(req);
+        const hex = String(body.hex || '').trim().toLowerCase();
+        const callsign = String(body.callsign || '').trim().toUpperCase();
+        const lat = Number(body.lat);
+        const lon = Number(body.lon);
+        const homeLat = engine.config.location?.lat;
+        const homeLon = engine.config.location?.lon;
+
+        let liveAircraft = null;
+        if (hex && /^[0-9a-f]{6}$/.test(hex) && isValidCoord(homeLat, homeLon)) {
+          try {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 5000);
+            const r = await engine.fetchImpl(`https://api.adsb.lol/v2/hex/${hex}`, {
+              signal: ctrl.signal,
+              headers: { Accept: 'application/json', 'User-Agent': 'RobOS-NearbyFlightNotifier/1.0' },
+            });
+            clearTimeout(t);
+            if (r.ok) {
+              const j = await r.json();
+              const rawAc = Array.isArray(j?.ac) && j.ac[0] ? j.ac[0] : null;
+              if (rawAc) {
+                liveAircraft = normalizeAdsbAircraft(rawAc, homeLat, homeLon);
+              }
+            }
+          } catch {}
+        }
+
+        const routeTarget = liveAircraft || {
+          callsign,
+          isCommercial: /^[A-Z]{3}\d+[A-Z]?$/.test(callsign),
+          lat: isValidCoord(lat, lon) ? lat : homeLat,
+          lon: isValidCoord(lat, lon) ? lon : homeLon,
+          route: null,
+        };
+
+        if (routeTarget.callsign && routeTarget.isCommercial && isValidCoord(routeTarget.lat, routeTarget.lon)) {
+          await lookupFlightRoutes([routeTarget], {
+            fetchImpl: engine.fetchImpl,
+            routeCache: engine.routeCache,
+          });
+        }
+
+        return sendJson(res, 200, {
+          ok: true,
+          liveAircraft,
+          route: routeTarget.route || null,
+        });
       }
 
       return sendJson(res, 404, { ok: false, error: `Not found: ${req.method} ${pathname}` });

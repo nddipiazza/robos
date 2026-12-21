@@ -131,6 +131,119 @@ const AIRCRAFT_TYPES = {
   S76: 'Sikorsky S-76 helicopter',
 };
 
+const CARGO_PREFIXES = new Set(['FDX', 'UPS', 'GTI', 'ABX', 'ATN', 'KFS', 'CLX', 'GEC', 'SQC']);
+
+// Typical seating capacity by ICAO aircraft type code.
+// Note: Exact passenger / souls-on-board counts are private airline manifest data
+// and are never broadcast over public ADS-B or public flight APIs.
+const AIRCRAFT_SEAT_CAPACITY = {
+  B737: { min: 126, max: 149, label: '~126–149 seats (typical)' },
+  B738: { min: 162, max: 189, label: '~162–189 seats (typical)' },
+  B739: { min: 177, max: 215, label: '~177–215 seats (typical)' },
+  B38M: { min: 162, max: 189, label: '~162–189 seats (typical)' },
+  B39M: { min: 178, max: 204, label: '~178–204 seats (typical)' },
+  B752: { min: 169, max: 200, label: '~169–200 seats (typical)' },
+  B753: { min: 234, max: 280, label: '~234–280 seats (typical)' },
+  B763: { min: 214, max: 269, label: '~214–269 seats (typical)' },
+  B764: { min: 240, max: 304, label: '~240–304 seats (typical)' },
+  B772: { min: 276, max: 364, label: '~276–364 seats (typical)' },
+  B77W: { min: 350, max: 400, label: '~350–400 seats (typical)' },
+  B77L: { min: 276, max: 317, label: '~276–317 seats (typical)' },
+  B788: { min: 234, max: 248, label: '~234–248 seats (typical)' },
+  B789: { min: 257, max: 296, label: '~257–296 seats (typical)' },
+  B78X: { min: 318, max: 336, label: '~318–336 seats (typical)' },
+  B744: { min: 360, max: 416, label: '~360–416 seats (typical)' },
+  B748: { min: 364, max: 467, label: '~364–467 seats (typical)' },
+  B712: { min: 106, max: 117, label: '~106–117 seats (typical)' },
+  A319: { min: 124, max: 144, label: '~124–144 seats (typical)' },
+  A320: { min: 150, max: 180, label: '~150–180 seats (typical)' },
+  A20N: { min: 150, max: 186, label: '~150–186 seats (typical)' },
+  A321: { min: 185, max: 220, label: '~185–220 seats (typical)' },
+  A21N: { min: 190, max: 236, label: '~190–236 seats (typical)' },
+  A332: { min: 230, max: 277, label: '~230–277 seats (typical)' },
+  A333: { min: 277, max: 300, label: '~277–300 seats (typical)' },
+  A339: { min: 280, max: 310, label: '~280–310 seats (typical)' },
+  A359: { min: 300, max: 350, label: '~300–350 seats (typical)' },
+  A35K: { min: 350, max: 410, label: '~350–410 seats (typical)' },
+  A388: { min: 480, max: 555, label: '~480–555 seats (typical)' },
+  BCS1: { min: 108, max: 120, label: '~108–120 seats (typical)' },
+  BCS3: { min: 130, max: 145, label: '~130–145 seats (typical)' },
+  E170: { min: 66, max: 76, label: '~66–76 seats (typical)' },
+  E75L: { min: 70, max: 76, label: '~70–76 seats (typical)' },
+  E75S: { min: 70, max: 76, label: '~70–76 seats (typical)' },
+  E190: { min: 96, max: 114, label: '~96–114 seats (typical)' },
+  E195: { min: 116, max: 132, label: '~116–132 seats (typical)' },
+  CRJ2: { min: 50, max: 50, label: '~50 seats (typical)' },
+  CRJ7: { min: 65, max: 70, label: '~65–70 seats (typical)' },
+  CRJ9: { min: 76, max: 76, label: '~76 seats (typical)' },
+  DH8D: { min: 74, max: 78, label: '~74–78 seats (typical)' },
+  MD11: { min: 2, max: 3, label: 'Cargo freighter (~2–3 flight crew)', isCargo: true },
+  C172: { min: 1, max: 4, label: 'Up to 4 seats (light aircraft)' },
+  C182: { min: 1, max: 4, label: 'Up to 4 seats (light aircraft)' },
+  C208: { min: 9, max: 14, label: 'Up to 9–14 seats (utility turboprop)' },
+  SR22: { min: 1, max: 4, label: 'Up to 4 seats (light aircraft)' },
+  PA28: { min: 1, max: 4, label: 'Up to 4 seats (light aircraft)' },
+  PC12: { min: 6, max: 9, label: 'Up to 6–9 seats (turboprop)' },
+  BE20: { min: 7, max: 9, label: 'Up to 7–9 seats (twin turboprop)' },
+  C56X: { min: 8, max: 9, label: 'Up to 8–9 seats (business jet)' },
+  CL35: { min: 8, max: 10, label: 'Up to 8–10 seats (business jet)' },
+  GLF5: { min: 14, max: 18, label: 'Up to 14–18 seats (business jet)' },
+  GLF6: { min: 14, max: 19, label: 'Up to 14–19 seats (business jet)' },
+  R44: { min: 1, max: 4, label: 'Up to 4 seats (helicopter)' },
+  R66: { min: 1, max: 5, label: 'Up to 5 seats (helicopter)' },
+  B407: { min: 1, max: 7, label: 'Up to 7 seats (helicopter)' },
+  EC35: { min: 1, max: 7, label: 'Up to 7 seats (helicopter)' },
+  EC45: { min: 1, max: 10, label: 'Up to 10 seats (helicopter)' },
+  S76: { min: 1, max: 13, label: 'Up to 13 seats (helicopter)' },
+};
+
+const EMITTER_CATEGORIES = {
+  A0: 'No ADS-B emitter category info',
+  A1: 'Light aircraft (< 15,500 lbs)',
+  A2: 'Small aircraft (15,500–75,000 lbs)',
+  A3: 'Large airliner (75,000–300,000 lbs)',
+  A4: 'High-vortex large aircraft',
+  A5: 'Heavy wide-body (> 300,000 lbs)',
+  A6: 'High-performance / fighter',
+  A7: 'Rotorcraft / helicopter',
+  B1: 'Glider / sailplane',
+  B2: 'Lighter-than-air / balloon',
+  B4: 'Ultralight / hang-glider',
+  B6: 'Unmanned aerial vehicle (UAV)',
+};
+
+function estimateAircraftCapacity(typeCode, airlinePrefix = '') {
+  const code = String(typeCode || '').trim().toUpperCase();
+  const prefix = String(airlinePrefix || '').trim().toUpperCase();
+  const note = 'Exact passenger count is private airline data and is not broadcast over public ADS-B.';
+  if (prefix && CARGO_PREFIXES.has(prefix)) {
+    return {
+      label: 'Cargo flight (~2–4 flight crew)',
+      minSeats: 2,
+      maxSeats: 4,
+      isCargo: true,
+      note,
+    };
+  }
+  const entry = code ? AIRCRAFT_SEAT_CAPACITY[code] : null;
+  if (entry) {
+    return {
+      label: entry.label,
+      minSeats: entry.min,
+      maxSeats: entry.max,
+      isCargo: Boolean(entry.isCargo),
+      note,
+    };
+  }
+  return {
+    label: 'Unknown capacity (aircraft type not in seating table)',
+    minSeats: null,
+    maxSeats: null,
+    isCargo: false,
+    note,
+  };
+}
+
 function createDefaultConfig() {
   return {
     version: 1,
@@ -316,6 +429,13 @@ function normalizeAdsbAircraft(raw, homeLat, homeLon) {
   const typeCode = String(raw.t || raw.typeCode || '').trim().toUpperCase();
   const aircraftModel = describeAircraftType(typeCode, raw.desc);
   const hex = String(raw.hex || raw.icao24 || '').trim().toLowerCase();
+  const category = String(raw.category || '').trim().toUpperCase();
+  const dbFlags = typeof raw.dbFlags === 'number' ? raw.dbFlags : null;
+  const numOrNull = (v, decimals = null) => {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    return decimals === null ? Math.round(v) : Number(v.toFixed(decimals));
+  };
+  const gsKnots = numOrNull(raw.gs);
 
   return {
     hex,
@@ -327,13 +447,30 @@ function normalizeAdsbAircraft(raw, homeLat, homeLon) {
     isCommercial: parsed.isCommercial,
     typeCode,
     aircraftModel,
-    category: String(raw.category || '').trim(),
+    rawDescription: String(raw.desc || '').trim(),
+    ownerOperator: String(raw.ownOp || '').trim(),
+    yearBuilt: String(raw.year || '').trim(),
+    category,
+    categoryLabel: EMITTER_CATEGORIES[category] || '',
+    typicalCapacity: estimateAircraftCapacity(typeCode, parsed.prefix),
+    dbFlags,
+    isMilitary: dbFlags !== null ? Boolean(dbFlags & 1) : false,
     lat,
     lon,
     onGround,
     altitudeFeet,
-    groundSpeedKnots: typeof raw.gs === 'number' && Number.isFinite(raw.gs) ? Math.round(raw.gs) : null,
-    trackDeg: typeof raw.track === 'number' && Number.isFinite(raw.track) ? Math.round(raw.track) : null,
+    altGeomFeet: numOrNull(raw.alt_geom),
+    navAltitudeMcp: numOrNull(raw.nav_altitude_mcp),
+    navQnh: numOrNull(raw.nav_qnh, 1),
+    groundSpeedKnots: gsKnots,
+    groundSpeedMph: gsKnots !== null ? Math.round(gsKnots * NM_TO_MILES) : null,
+    iasKnots: numOrNull(raw.ias),
+    tasKnots: numOrNull(raw.tas),
+    mach: numOrNull(raw.mach, 3),
+    trackDeg: numOrNull(raw.track),
+    trueHeadingDeg: numOrNull(raw.true_heading),
+    magHeadingDeg: numOrNull(raw.mag_heading),
+    rollDeg: numOrNull(raw.roll, 1),
     verticalRateFpm:
       typeof raw.baro_rate === 'number' && Number.isFinite(raw.baro_rate)
         ? Math.round(raw.baro_rate)
@@ -341,13 +478,25 @@ function normalizeAdsbAircraft(raw, homeLat, homeLon) {
         ? Math.round(raw.geom_rate)
         : null,
     squawk: String(raw.squawk || '').trim(),
+    emergency: String(raw.emergency || '').trim(),
+    signalSource: String(raw.type || '').trim(),
+    rssi: numOrNull(raw.rssi, 1),
+    messages: numOrNull(raw.messages),
+    seenSec: numOrNull(raw.seen, 1),
+    seenPosSec: numOrNull(raw.seen_pos, 1),
+    adsbVersion: numOrNull(raw.version),
+    nic: numOrNull(raw.nic),
+    nacP: numOrNull(raw.nac_p),
+    sil: numOrNull(raw.sil),
     distanceMiles: Number(distanceMiles.toFixed(2)),
+    distanceNm: Number((distanceMiles * MILES_TO_NM).toFixed(2)),
     slantDistanceMiles: Number(slantDistanceMiles.toFixed(2)),
     bearingDeg: Math.round(bearingDeg),
     compassShort: compass.short,
     compassFull: compass.full,
     elevationDeg: Math.round(elevationDeg),
     route: null,
+    raw,
   };
 }
 
@@ -659,7 +808,7 @@ async function lookupFlightRoutes(aircraftList, options = {}) {
 
   try {
     const payload = {
-      planes: toQuery.slice(0, 12).map((ac) => ({
+      planes: toQuery.slice(0, 15).map((ac) => ({
         callsign: ac.callsign,
         lat: ac.lat,
         lng: ac.lon,
@@ -688,9 +837,17 @@ async function lookupFlightRoutes(aircraftList, options = {}) {
           route = {
             airportCodes: String(row.airport_codes || ''),
             originCode: orig.iata || orig.icao || '',
+            originIcao: orig.icao || '',
+            originIata: orig.iata || '',
             originName: orig.location || orig.name || orig.iata || '',
+            originAirportName: orig.name || '',
+            originCountry: orig.countryiso2 || '',
             destinationCode: dest.iata || dest.icao || '',
+            destinationIcao: dest.icao || '',
+            destinationIata: dest.iata || '',
             destinationName: dest.location || dest.name || dest.iata || '',
+            destinationAirportName: dest.name || '',
+            destinationCountry: dest.countryiso2 || '',
           };
         } else if (row?.airport_codes && String(row.airport_codes).includes('-')) {
           const parts = String(row.airport_codes).split('-').filter(Boolean);
@@ -997,11 +1154,11 @@ class NearbyFlightServiceEngine {
 
       const audibleNew = evaluated.filter((ac) => ac.audible && !ac.inCooldown);
 
-      // Enrich audible flights (and top 6 nearby commercial flights for radar display) with route info
+      // Enrich audible flights (and top 15 nearby commercial flights for radar display) with route info
       if (this.config.detection.lookupRoutes) {
         const toEnrich = [
           ...audibleNew,
-          ...evaluated.filter((ac) => !ac.audible && ac.isCommercial).slice(0, 6),
+          ...evaluated.filter((ac) => !ac.audible && ac.isCommercial).slice(0, 15),
         ];
         if (toEnrich.length > 0) {
           await lookupFlightRoutes(toEnrich, {
@@ -1054,9 +1211,11 @@ class NearbyFlightServiceEngine {
             timestamp: now.toISOString(),
             callsign: ac.callsign,
             hex: ac.hex,
+            registration: ac.registration,
             airlineName: ac.airlineName,
             aircraftModel: ac.aircraftModel,
             typeCode: ac.typeCode,
+            typicalCapacity: ac.typicalCapacity,
             route: ac.route,
             distanceMiles: ac.distanceMiles,
             altitudeFeet: ac.altitudeFeet,
@@ -1068,6 +1227,8 @@ class NearbyFlightServiceEngine {
             message,
             ok: Boolean(delivery.ok),
             error: delivery.error || null,
+            provider: res.provider,
+            flightDetails: { ...ac },
           };
 
           this.history.unshift(entry);
@@ -1121,6 +1282,9 @@ module.exports = {
   DEFAULT_SERVICE_PORT,
   AIRLINE_PREFIXES,
   AIRCRAFT_TYPES,
+  AIRCRAFT_SEAT_CAPACITY,
+  EMITTER_CATEGORIES,
+  estimateAircraftCapacity,
   createDefaultConfig,
   isValidCoord,
   isConfigurationComplete,

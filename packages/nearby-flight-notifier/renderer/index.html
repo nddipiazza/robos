@@ -307,6 +307,31 @@
     </main>
   </div>
 
+  <!-- Flight Detail Modal -->
+  <div id="flight-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-flight-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-flight-title">Flight Details</h2>
+          <div class="muted" id="modal-flight-subtitle"></div>
+        </div>
+        <div class="modal-header-actions">
+          <span id="modal-flight-badge"></span>
+          <button id="btn-close-modal" class="btn btn-secondary" aria-label="Close flight details">&times; Close</button>
+        </div>
+      </div>
+
+      <div class="modal-toolbar">
+        <button id="btn-modal-announce" class="btn btn-primary">Announce on Speaker</button>
+        <button id="btn-modal-adsblol" class="btn btn-secondary">Track on adsb.lol</button>
+        <button id="btn-modal-flightaware" class="btn btn-secondary">View on FlightAware</button>
+        <span class="muted" id="modal-enrich-status"></span>
+      </div>
+
+      <div id="modal-flight-body" class="modal-body"></div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
