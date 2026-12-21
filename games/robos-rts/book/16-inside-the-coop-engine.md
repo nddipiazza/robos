@@ -28,7 +28,7 @@ The guest’s `RTSMain._unhandled_input()` receives a right-click. `RTSWorld3D.s
 3. Advance construction and production, then update unit timers and execute orders in sorted unit-tag order. The simulation uses Godot’s `AStarGrid2D` for grid routes and its own GDScript for path smoothing, crowd steering, and push resolution. Worker jobs, attack timings, and damage are game rules in `SimEngine.gd`.
 4. Check the mission result through `RTSCoopMission.after_tick()`, then emit `simulation_ticked`. When the temple is destroyed or the defense timer completes, the mission records the outcome and the authority stops advancing the match. [Tick, navigation, economy, and combat code](../scripts/engine/SimEngine.gd), [commander AI](../scripts/engine/RTSCommanderAI.gd), [mission result rules](../scripts/engine/RTSCoopMission.gd)
 
-For the complete call order and a measured Pioneer move from waypoints to mesh transforms, see [Inside one 64 Hz simulation tick](07-inside-a-simulation-tick.md).
+For the complete tick order and a measured Pioneer move, see [Inside one 64 Hz simulation tick](07-inside-a-simulation-tick.md). For the mission logic inside `before_tick()` and `after_tick()`, follow [Inside a Lantern Vault wave](15-inside-a-lantern-vault-wave.md).
 
 ### How state gets back to the guest
 
