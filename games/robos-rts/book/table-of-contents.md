@@ -37,7 +37,7 @@ The construction and co-op ally walkthroughs use the synced game. Earlier measur
 
 11. **Add an original unit to the roster** — Follow an existing unit through its stable ID, stats, production building, cost, model, portrait, and command card. Add a unit and train it through the same UI a player uses.
 12. **Give the unit an ability and a faction role** — Study the Howitzer’s mobile and emplaced forms, Gnarl Brood swarm units, and Aurelian shields. Implement a small ability with target validation and a cooldown, then exercise it in a focused scenario.
-13. **Build a battlefield in the Map Editor** — Follow The Lantern Vault from its early defensive basin to the current Broken Wheel. See how we laid out the plateau, starts, expansions, rock gates, and raid approaches. Edit a separate copy, playtest it in 3D, and check the routes the mission depends on. [Read Chapter 13](13-map-maker-and-the-lantern-vault.md)
+13. **Build a battlefield in the Map Editor** — Follow The Lantern Vault from its early defensive basin to the current Broken Wheel. See how we laid out the plateau, starts, expansions, rock gates, and raid approaches. Edit a separate copy, playtest it in 3D, and check the routes the mission depends on. [Read Chapter 13](13-map-maker-and-the-lantern-vault.md), [Southwest ramp breach](13-inside-the-southwest-ramp.md)
 
 ## Part IV — Built-in AI and co-op missions
 

@@ -60,6 +60,8 @@ Inside the plateau, `map.drop_zones` supplies four landing points at `(138, 226)
 
 [Rock footprints and vent IDs](../scenarios/lantern-vault-ravine.jsonld), [vision and gate initialization](../scripts/engine/RTSCoopMission.gd#L382), [vent covers](../scripts/engine/RTSCoopMission.gd#L467), [Borer placement](../scripts/engine/RTSCoopMission.gd#L865), [breach checks](../tests/test_coop_mission.gd#L402)
 
+The first southwest gap becomes walkable while the west rock still stands. Follow the terrain samples, the first Sunblade, and the two separate openings tick by tick. [Inside the Southwest Main Ramp breach](13-inside-the-southwest-ramp.md)
+
 ## 5. Open the map and read the editor
 
 From `games/robos-rts`, import the project once and launch the editor directly into the mission:
