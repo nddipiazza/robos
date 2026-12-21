@@ -1,0 +1,14 @@
+[Desktop Entry]
+X-RobOS-App=true
+Version=1.0
+Type=Application
+Name=RobOS Nearby Flight Notifier
+Comment=Detect overhead airline flights close enough to be heard near your home address and announce them on your RobOS Smart Speaker
+Exec=/usr/bin/electron /usr/local/share/robos/nearby-flight-notifier/main.js --no-sandbox --disable-gpu --disable-dev-shm-usage
+Icon=/usr/local/share/robos/nearby-flight-notifier/icon.svg
+Terminal=false
+Categories=Network;Utility;
+Keywords=flight;airline;aircraft;adsb;radar;overhead;smart-speaker;notifier;robos;
+X-RobOS-Category=Tools
+StartupWMClass=robos-nearby-flight-notifier
+StartupNotify=true

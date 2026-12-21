@@ -186,6 +186,7 @@ const EXTRA_APP_PORTS = {
   'movie-player-stream':    { port: 19215, label: 'RobOS Movie Player HTTP Range Stream & Cinema Library Server', category: 'Tools', kind: 'service' },
   'ereader-server':         { port: 19236, label: 'RobOS eReader Web, Calibre Content Server & OPDS 1.2 Service', category: 'Tools', kind: 'service' },
   'ipad-companion-server':  { port: 19238, label: 'RobOS iPad Companion & WebClip LAN Installer Server', category: 'System', kind: 'service' },
+  'nearby-flight-service':  { port: 19240, label: 'RobOS Nearby Flight Service & Smart Speaker Overhead Notifier', category: 'Tools', kind: 'service' },
   'camera-watch-share':     { port: 19221, label: 'RobOS Camera Watch Shared Cameras (live MJPEG, per-camera secret)', category: 'Security', kind: 'service' },
   'intellij-ipc-bridge':    { port: 63343, label: 'IntelliJ IDEA / IDE IPC Bridge', category: 'Dev', kind: 'ipc' },
 };

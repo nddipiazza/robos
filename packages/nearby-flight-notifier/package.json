@@ -1,0 +1,15 @@
+{
+  "name": "robos-nearby-flight-notifier",
+  "productName": "RobOS Nearby Flight Notifier",
+  "version": "1.0.0",
+  "description": "Detect overhead airline flights close enough to be heard near your home address and announce them on your RobOS Smart Speaker",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron --no-sandbox --disable-gpu --disable-dev-shm-usage .",
+    "server": "node server.js",
+    "test": "node --test lib/flight-engine.test.cjs"
+  },
+  "dependencies": {
+    "electron": "^28.0.0"
+  }
+}
