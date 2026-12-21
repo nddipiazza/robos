@@ -99,3 +99,5 @@ To reproduce the numbers, wait for the first `process_frame` in a headless test 
 | After tick 291 | `(38.776, 15.292)` | The goal is within the 1.5-unit arrival radius. `orders` and `path` are empty and `home_pos` records where it settled. |
 
 Add an idle allied Pioneer at `(20, 11)` and replay. The initial route is the same, but by tick 67 the mover’s velocity differs from the solo run. By tick 128 the ally has been nudged to approximately `(20.235, 11.250)`. Move that ally to `(20, 9)` for a debugging exercise. In this fixture, the mover reached `x ≈ 21.355` and stayed against the corner through tick 700 with a live order, a waypoint across the corner, and positive X velocity. Compare the proposed position with the return value of `_clamp_to_walkable()` to see why a unit can have a route and velocity while its position barely changes.
+
+For the combat side of `_update_unit_orders()`, follow [Inside a Rifleman attack](10-inside-a-rifleman-attack.md) from a targeted order to damage and the on-screen tracer.

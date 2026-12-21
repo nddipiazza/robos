@@ -27,7 +27,7 @@ Each chapter pairs a guided code or data change with a way to verify it, a commo
 7. **Simulate the match at a fixed rate** — Separate match state from the scene tree. Validate and queue commands, advance a fixed tick, and reproduce an outcome from the same seed and tick-by-tick inputs. [Source walkthrough of Starfall Command’s 64 Hz tick](07-inside-a-simulation-tick.md)
 8. **Get units around obstacles and through crowds** — Route around blocked terrain, smooth an A* path, and steer groups across a narrow crossing. Compare individual pathfinding with local steering when units start to bunch up.
 9. **Harvest resources and build a base** — Give a worker a harvest-and-return loop. Add resource costs, construction placement and site clearance, supply, training queues, and rally points. Check that rejected orders leave resources and queues consistent.
-10. **Fight, read the battlefield, and finish a match** — Implement target acquisition, attack timing, damage, and death. Add health bars, a command card and a minimap, then end the match when the last opposing structure falls. Play a complete prototype skirmish from the opening harvest to the result.
+10. **Fight, read the battlefield, and finish a match** — Implement target acquisition, attack timing, damage, and death. Add health bars, a command card and a minimap, then end the match when the last opposing structure falls. Play a complete prototype skirmish from the opening harvest to the result. [Source walkthrough of a Rifleman attack](10-inside-a-rifleman-attack.md)
 
 ## Part III — Extend Starfall Command
 
