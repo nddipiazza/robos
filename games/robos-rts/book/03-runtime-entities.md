@@ -124,7 +124,7 @@ flowchart LR
 | `path` and `nav_goal` | The current route and requested destination on each unit. `_prepare_path()` can give flying units a direct destination. `compute_smooth_path()` can also take a clear ground segment directly or try a finer grid when a coarse path ends short. |
 | Ground and air collision bins | The GDScript steering pass builds moving-body bins for separation and contact correction. The simulation’s `spatial_grid` and `_spatial_by_owner` support other spatial queries, including choke-yield ally searches and combat target selection. |
 
-[Terrain implementation](../scripts/engine/RTSTerrainGrid.gd), [pathfinding and steering](../scripts/engine/SimEngine.gd), [Godot API](https://docs.godotengine.org/en/4.3/classes/class_astargrid2d.html), [measured grid rebuild and Pioneer detour](08-inside-astargrid2d.md), [two-Pioneer steering trace](08-inside-local-steering.md)
+[Terrain implementation](../scripts/engine/RTSTerrainGrid.gd), [pathfinding and steering](../scripts/engine/SimEngine.gd), [Godot API](https://docs.godotengine.org/en/4.3/classes/class_astargrid2d.html), [pathfinding chapter](08-pathfinding.md)
 
 ## Scripts and Godot objects around the simulation
 

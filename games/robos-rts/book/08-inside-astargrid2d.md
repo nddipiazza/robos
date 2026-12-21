@@ -1,6 +1,6 @@
 # Inside AStarGrid2D — One Pioneer around a Provision Silo
 
-*A source walkthrough for Chapter 8*
+*A source walkthrough for [Chapter 8 — How pathfinding is implemented](08-pathfinding.md)*
 
 A Pioneer at `(12, 16)` receives a move order to `(50, 16)`. A Provision Silo at `(30, 16)` blocks the direct line. On the next simulation tick, Starfall Command marks four grid cells solid. Godot returns 20 grid points, and the game reduces them to a turn at `(31, 19)` followed by the exact destination at `(50, 16)`.
 

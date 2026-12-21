@@ -1,6 +1,6 @@
 # Inside local steering — Two Pioneers at a choke
 
-*A source walkthrough for Chapter 8*
+*A source walkthrough for [Chapter 8 — How pathfinding is implemented](08-pathfinding.md)*
 
 At tick 81, the westbound Pioneer reverses its local heading and moves toward a turnout on the east side of the choke. Its move order still points west. At tick 146 the yield ends and clears its cached path, then at tick 147 the Pioneer plans a fresh route to the same destination. A second run parks one Pioneer at the entrance so the nudge and wall-stall branches are visible.
 

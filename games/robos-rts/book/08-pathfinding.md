@@ -1,0 +1,134 @@
+# Chapter 8 — How pathfinding is implemented
+
+A Rifleman is halfway to a crossing when a Provision Silo rises in the gap. The Rifleman walks up to the blocked passage, keeps both its active move and its queued follow-up, then continues when the Silo retracts. That behavior comes from three pieces working together: the navigation grid represents the current map, the route cache holds a path through that map, and the order queue remembers where the player wants to go.
+
+![Three Godot gameplay frames from the same test. At tick 75 the Rifleman approaches a lowered Silo, at tick 495 it waits beside the raised Silo, and at tick 653 it has crossed the reopened passage. Both move orders remain queued across all three frames.](images/pathfinding-silo-gate.png)
+
+*The frames come from the game’s `RTSWorld3D` viewport in the gate scenario from [the route-changes regression](../tests/test_route_changes.gd). The green ring marks the same Rifleman in all three frames.*
+
+By the end of this chapter, you should be able to follow a command from its map position through a path query, explain why two units can get different routes for the same click, and tell a blocked route from a crowding problem at a corner. Start with `SimEngine.gd` and follow the unit tag through the steps below. [Engine](../scripts/engine/SimEngine.gd), [runtime entity diagrams](03-runtime-entities.md#navigation-entities)
+
+## 1. Where the routes live
+
+The simulation runs at 64 Hz. Its ground plane is a `Vector2` map even when the battlefield is rendered in 3D. `RTSWorld3D.screen_to_world()` projects a camera ray onto terrain and returns a map point. `RTSMain._issue_smart_right_click()` interprets an empty-ground click as Move, and `_issue_player_command()` submits it to the simulation or co-op authority. The engine stores the command immediately. A unit starts following it during the order pass of a simulation tick. [Projection](../scripts/RTSWorld3D.gd), [player input](../scripts/RTSMain.gd#L1451), [fixed tick](../scripts/engine/SimEngine.gd#L2754)
+
+| Data | What it represents | Where to look |
+| --- | --- | --- |
+| `orders[0].target_pos` | The player’s requested point for the active Move order. An interaction can also carry a `target_tag`. | `_issue_command_inner()` and `_step_move_order()` |
+| `nav_goal` and `path` | The destination used to cache the current query and the remaining map-space waypoints. The first waypoint is where the unit is trying to move now. | `_prepare_path()` and `_follow_path()` |
+| `arrival_pos` | A unit’s assigned destination slot for a group move, when the shared formation can reserve one. | `_apply_group_arrival()` and `_reserve_group_arrival()` |
+| `pos`, `prev_pos`, and `vel` | The current and prior physical positions and the velocity written by the movement pass. Local avoidance and terrain can change how far the unit actually travels. | `_step_unit_order()` and `_apply_steering_and_push_resolution()` |
+| `nav_dirty` and `_navigation_revision` | A pending change to navigable geometry and a version number for rebuilt navigation. Orders and shared march routes use the revision to revisit earlier results. | `_step_single_tick()`, `_rebuild_astar_grid()`, and `_update_path_reach()` |
+
+When someone reports “the click moved,” compare `target_pos`, `path.back()`, and `arrival_pos` before looking at the camera. They record the original click, the current route’s endpoint, and the assigned group slot. A route can end short, an arrival slot can be offset, and a unit can finish within its arrival radius. For a single ordinary Move, that radius is 1.5 map units.
+
+## 2. Turn map geometry into searchable cells
+
+`load_scenario_dict()` and `_load_skirmish()` initialize the map alongside the initial unit and resource records. Scenarios can supply rectangles and polygons for terrain features or use `RTSTerrainGrid` for sampled terrain. That helper builds indexes such as `blocked_rows` for rasterization and supplies geometry for continuous segment checks. Ramps and elevation changes matter because a line that looks short in plan view can cross a cliff lip. [Scenario loader](../scripts/engine/SimEngine.gd#L859), [terrain grid](../scripts/engine/RTSTerrainGrid.gd)
+
+`_rebuild_astar_grid()` rebuilds ledges, gathers present deposits and grounded non-walkable structures, spreads their footprints into spatial bins, and invalidates cached mobile paths and alternate grids. `_fill_navigation_grid()` then sets the `AStarGrid2D` region, cell size, and offset, calls `update()`, and marks solid cells. Godot initializes point data during `update()`, so marking obstacles belongs after it. [Grid rebuild](../scripts/engine/SimEngine.gd#L2926), [Godot AStarGrid2D reference](https://docs.godotengine.org/en/4.3/classes/class_astargrid2d.html#class-astargrid2d-method-update)
+
+- The ordinary ground grid has **2-unit cells** and an offset of half a cell. Starfall uses the octile heuristic for diagonal movement and only permits a diagonal when the adjacent cells allow it.
+- `_mark_footprint()` marks cell centers within the footprint radius plus the mover’s clearance and a small lattice margin. A Pioneer with radius 0.85 can fit through an opening that a larger unit cannot. The game keeps `_footprint_bins` for the separate, continuous checks that enforce clearance between cell centers.
+- `_navigation_grid()` reuses the default infantry grid or caches variants by radius, cliff policy, cell size, and lattice offset. If a coarse route stops short, an eligible map can use **1-unit cells**, trying integer-centered points before half-cell offsets. A continuous opening may fit the unit yet fall between rows of the coarse grid.
+- Topology changes include new buildings, destroyed blockers, and a raised or lowered Silo. A typical change sets `nav_dirty` for a rebuild on the next tick. Silo transitions can trigger a rebuild in `_update_structures()` before orders are processed that same tick. A new foundation also indexes its footprint immediately so later movement in that tick can check it. [Grid variants](../scripts/engine/SimEngine.gd#L3043), [Silo transitions](../scripts/engine/SimEngine.gd#L1809), [foundation creation](../scripts/engine/SimEngine.gd#L5072)
+
+## 3. Resolve a request into waypoints
+
+For an ordinary Move the call chain is `_step_unit_order()` → `_update_unit_orders()` → `_step_move_order()` → `_prepare_order_path()` → `_prepare_path()`. An empty path or a sufficiently changed destination requests a new route. For a single grounded unit, the query continues through `compute_smooth_path()` to `_compute_smooth_path()`. [Order dispatch](../scripts/engine/SimEngine.gd#L2860), [path preparation](../scripts/engine/SimEngine.gd#L6157), [route query](../scripts/engine/SimEngine.gd#L3095)
+
+| Step | Function | Decision |
+| --- | --- | --- |
+| Project | `_project_destination()` | Clamp the request to the map. If the goal lies inside a static blocker, search toward the unit for a clear point near the boundary. |
+| Check interaction reach | `_interaction_destination()` | If an order needs to work, gather, or engage within a specified distance, look for viable positions around the target’s perimeter. Nearby candidates can be ranked by the length of the walkable route. |
+| Try the direct segment | `_has_clear_line_of_walk()` | Test the move with the unit’s current radius and cliff policy. When it passes, the path can be just the destination. |
+| Search the lattice | `_navigation_grid()` → `_trace_navigation_grid()` | Snap the endpoints with `_find_nearest_walkable_cell()`. Call `get_point_path(start, end, true)`. A partial result can lead toward the goal as far as the connected cells permit. Try the finer grids when a coarse path ends early and the terrain warrants them. |
+| Smooth and store | `_trace_navigation_grid()` → `_prepare_path()` | Append the exact goal if the final grid point can reach it. Probe ahead along the point list and use continuous line checks to choose longer segments. Store the accepted waypoints and `nav_goal` on the unit. |
+
+The grid search considers cell IDs and returns their world positions. The exact click may sit between those points. Smoothing has to check the continuous segment each time it skips a group of cells. In the Provision Silo lab, the default grid returns 20 points and the unit stores two waypoints. In the two-Pioneer choke lab, a 1-unit grid finds the centerline the coarse grid misses. [Godot partial paths](https://docs.godotengine.org/en/4.3/classes/class_astargrid2d.html#class-astargrid2d-method-get-point-path), [Silo detour lab](08-inside-astargrid2d.md), [local steering lab](08-inside-local-steering.md)
+
+```mermaid
+flowchart TD
+    request["Move order stores target_pos"] --> prepare["_prepare_order_path() → _prepare_path()"]
+    prepare --> usable{"Cached path fits this goal?"}
+    usable -->|Yes| follow["_follow_path() → _move_toward_point()"]
+    usable -->|No| goal["_project_destination()"]
+    goal --> direct{"_has_clear_line_of_walk()"}
+    direct -->|Clear| path["Store the destination as a waypoint"]
+    direct -->|Blocked| trace["_navigation_grid() → _trace_navigation_grid()"]
+    trace --> astar["AStarGrid2D.get_point_path()"]
+    astar --> complete{"Does the coarse path reach the goal?"}
+    complete -->|Yes| smooth["Keep segments that clear the footprint"]
+    complete -->|No| fine["Try eligible 1-unit grids<br/>Keep the coarse partial route if neither reaches"]
+    fine --> smooth
+    path --> follow
+    smooth --> follow
+    follow --> steer["_apply_steering_and_push_resolution()"]
+    geometry["Gate, building, deposit, or terrain changes"] --> rebuild["_rebuild_astar_grid() clears old mobile paths"]
+    rebuild --> prepare
+    steer -->|Blocked next segment and insufficient progress| prepare
+```
+
+## 4. Follow a route through other units
+
+`_follow_path()` aims at the first waypoint. It can advance to the next waypoint once the unit is close enough to the bend and the next line is clear. `_move_toward_point()` sets the desired heading and velocity. Afterwards, `_apply_steering_and_push_resolution()` uses nearby units from ground and air collision bins to apply avoidance, yield or nudge eligible allies, resolve overlaps, and integrate movement through `_move_on_terrain()`. Near static geometry, that step can clamp or slide the motion against the wall. [Waypoint following](../scripts/engine/SimEngine.gd#L6404), [steering](../scripts/engine/SimEngine.gd#L6753), [terrain movement](../scripts/engine/SimEngine.gd#L7052)
+
+A Pioneer can have a valid A* route, positive velocity, and very little measured movement. In the idle-ally lab, its heading runs against a wall after avoidance changes the approach to the corner. The sampled low-progress check notices that the line to its next waypoint is blocked and clears the path. On the next tick `_prepare_path()` queries from the Pioneer’s current position. A head-on yield also clears a stale path when it releases the yielding unit, which then resumes its original order. [Measured steering time series and gameplay frame](08-inside-local-steering.md)
+
+### Group moves have two distinct layout decisions
+
+1. **Where each unit stops.** A group Move creates one `MoveFormation` with candidate rings and reservations. `_find_group_arrival()` tries mutually separated slots around the reachable anchor, checking the ground segment from the anchor to the slot. `_reserve_group_arrival()` records the slot; `_apply_group_arrival()` uses it to replace or append the final waypoint. Different endpoints are expected even when the selected units share the same click.
+2. **How a large column gets there.** At least 24 eligible ground movers at least 40 units from the target can receive marching lane offsets. `_shared_march_path()` can reuse a route tail within that formation if a new unit has a clear line to join it. The cache key uses a 16-unit origin bucket, radius, and cliff policy. A changed navigation revision invalidates those tails. `_spread_march_route()` only shifts a bend if both of the new adjacent segments are walkable. Some march work is staggered across ticks to limit spikes on a large group click.
+
+[Formation allocation](../scripts/engine/SimEngine.gd#L8348), [shared route cache](../scripts/engine/SimEngine.gd#L6255), [arrival slots](../scripts/engine/SimEngine.gd#L6329), [group-arrival regression](../tests/test_group_arrival.gd)
+
+### Ground movement, air routes, and interaction goals
+
+| Situation | How to follow it |
+| --- | --- |
+| **Harvest or return cargo** | In `_follow_order_path()`, inspect the requested interaction reach and `prefer_crystal_gap`. `_interaction_destination()` can seek a point near the deposit or drop-off, and `_prefer_crystal_gap()` can choose a checked crossing between crystal patches. Mineral walking changes which moving bodies participate in the contact pass. |
+| **Build or resume construction** | The build handler approaches the site, checks legality again, and clears the footprint. Friendly units asked to yield from a building site use `_step_build_site_yield()`; choke yielding is a separate behavior. |
+| **Attack-move** | The unit can pursue a visible enemy off the original route. The combat branch probes the path to attack range and can reject a speculative pursuit that cannot reach or requires a long detour. The existing attack-move remains available after contact. |
+| **Rally and production exit** | `_rally_spawn_position()` searches for room to place the newly produced unit and can check that its exit leads to the rally direction. After it spawns, its rally movement follows the ordinary order path. |
+| **Flying or cliff walking** | A flying unit’s Move uses a map-clamped direct destination. Ground units with cliff walking can ask for a different grid policy through `ignore_cliffs`. Water and solid footprints still go through the rules that apply to that unit. |
+| **AI route choice** | The built-in AI uses `compute_smooth_path()` as a reachability and distance probe before some scouting, pursuit, and attack choices. Once it submits a move, the engine runs the same order and steering code used for player moves. |
+
+[Harvest](09-inside-a-pioneer-harvest.md), [construction](09-inside-provision-silo-construction.md), [production](09-inside-rifleman-production.md), [navigation and combat](../scripts/engine/SimEngine.gd), [AI route decisions](../scripts/engine/RTSSkirmishAI.gd)
+
+## 5. Keep orders alive when the map changes
+
+A route can end short because the request projected onto a reachable edge, because only a partial path exists, or because a previously open route closed. `_update_path_reach()` checks the endpoint against the projected destination and records `waiting_for_route` for an order that had a valid route and then lost it. `_can_finish_path_order()` keeps that ground order from being consumed while the unit waits. It may still walk toward the last reachable waypoint. The revision after reopening makes it reconsider the **original** destination. In a rendered game, `order_path_resolved` feeds `RTSMain._on_order_path_resolved()`, which tracks feedback for shortened or waiting routes. [Reachability state](../scripts/engine/SimEngine.gd#L6209), [view feedback](../scripts/RTSMain.gd#L1369)
+
+### Lab — Close and reopen a Silo gate with a queued move
+
+The existing `_test_gate()` fixture uses a wall with a four-unit gap. The Rifleman starts at `(25, 24)`. It has a Move to `(76, 24)` followed by a queued Move to `(85, 36)`. The Silo sits at `(50, 24)`, initially retracted.
+
+```sh
+godot --headless --path games/robos-rts --script res://tests/test_route_changes.gd
+```
+
+| Tick in the Godot 4.8 capture | Gate | Current path endpoint | Orders | What to inspect |
+| ---: | --- | --- | ---: | --- |
+| 75 | Retracted | `(76, 24)` | 2 | Issue `extend_silo` after this tick. |
+| 139 | Raised | `(47, 25)` | 2 | The completed transition rebuilds navigation. `waiting_for_route` becomes true before the Rifleman reaches the blocked gap. |
+| 495 | Raised | `(47, 25)` | 2 | The Rifleman is waiting at about `(45.528, 24.773)`. Issue `retract_silo` after this tick. |
+| 543 | Retracted | `(76, 24)` | 2 | The rebuild clears `waiting_for_route` and movement resumes. |
+| 653 | Retracted | `(76, 24)` | 2 | The Rifleman is now on the far bank. It still has the current leg and the queued follow-up. |
+| 1153 | Retracted | Empty path | 0 | Both orders have completed. The Rifleman is within its arrival radius of `(85, 36)`. |
+
+Set breakpoints in `_rebuild_astar_grid()` and `_update_path_reach()`. Compare `target_pos`, `path.back()`, and `waiting_for_route` at ticks 139 and 543. Then trace `_test_destroyed_barrier()` in the same suite. Its alternate crossing makes the first route detour. Destroying the barrier opens a shorter route and the Rifleman switches to it with both orders still queued. [Gate, foundation, barrier, and shared-march tests](../tests/test_route_changes.gd)
+
+## 6. Diagnose a route before tuning it
+
+| Symptom | Inspect first | Focused regression |
+| --- | --- | --- |
+| A path crosses a water strip or cliff | Sampled terrain and ledge geometry, the unit’s cliff policy, and the continuous line check | [Frontier navigation](../tests/test_frontier_navigation.gd) |
+| A narrow opening only works for some units | Footprint radius, solid points on the coarse grid, and the 1-unit variant selected for that clearance | [Route clearance](../tests/test_route_clearance.gd) |
+| A unit has a waypoint and velocity but stops at a corner | Actual displacement from `prev_pos`, collision neighbors, and the segment from the current position to `path.front()` | [Choke traffic](../tests/test_choke_traffic.gd) |
+| A second queued command runs too soon | `waiting_for_route`, the current revision, and `_can_finish_path_order()` | [Route changes](../tests/test_route_changes.gd) |
+| The army clumps around the click | Assigned arrival slots, formation reservations, and the path’s reachable anchor | [Group arrival](../tests/test_group_arrival.gd) |
+| A completed unit cannot get out of its producer | Legal spawn positions, path out toward rally, and the production exit retry | [Production exits](../tests/test_production_exits.gd) |
+
+For performance, inspect navigation, orders, and steering separately. `compute_smooth_path()` adds path query time to `profile_usec.navigation`, and the game control service exposes the counters through `/performance`. Path calls made inside the order pass also count toward order time. Use the same map, unit mix, and command sequence when comparing changes. A coarser lattice can reduce search work while missing a narrow route. Faster queries can still leave local steering as the frame bottleneck. [Simulation profiling](../scripts/engine/SimEngine.gd), [performance endpoint](../scripts/GameControlServer.gd)
+
+**Exercise.** Author a crossing with two wall segments and test it with a Pioneer and a larger ground unit, each on its own Move order. Record the requested target, actual endpoint, grid variant, and whether it crossed. Adjust the opening by half a map unit and rerun. The [route-clearance tests](../tests/test_route_clearance.gd) show how to assert that a physically narrow opening is available to a small unit and unavailable to a wider one. Use the [AStarGrid2D lab](08-inside-astargrid2d.md) to print grid points and the [steering lab](08-inside-local-steering.md) to tell a clearance failure from congestion.
