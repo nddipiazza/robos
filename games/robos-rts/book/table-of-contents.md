@@ -31,6 +31,8 @@ The construction and co-op ally walkthroughs use the synced game. Earlier measur
 9. **Harvest resources and build a base** — Give a worker a harvest-and-return loop. Add resource costs, construction placement and site clearance, supply, training queues, and rally points. Check that rejected orders leave resources and queues consistent. [Pioneer harvest](09-inside-a-pioneer-harvest.md), [Provision Silo construction](09-inside-provision-silo-construction.md), [Rifleman production](09-inside-rifleman-production.md)
 10. **Fight, read the battlefield, and finish a match** — Implement target acquisition, attack timing, damage, and death. Add health bars, a command card and a minimap, then end the match when the last opposing structure falls. Play a complete prototype skirmish from the opening harvest to the result. [Source walkthrough of a Rifleman attack](10-inside-a-rifleman-attack.md)
 
+**Companion chapter — How the battlefield sounds** — Listen to the same shot at two camera positions, then follow its event into the sound mix. Pan and zoom to hear distance falloff, then compare it with UI cues, unit voices, and music. [Read the audio chapter](10-battlefield-audio.md)
+
 ## Part III — Extend Starfall Command
 
 11. **Add an original unit to the roster** — Follow an existing unit through its stable ID, stats, production building, cost, model, portrait, and command card. Add a unit and train it through the same UI a player uses.
