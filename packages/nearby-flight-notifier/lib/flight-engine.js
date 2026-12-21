@@ -133,6 +133,29 @@ const AIRCRAFT_TYPES = {
 
 const CARGO_PREFIXES = new Set(['FDX', 'UPS', 'GTI', 'ABX', 'ATN', 'KFS', 'CLX', 'GEC', 'SQC']);
 
+const AIRPORT_CITY_NAMES = {
+  MSN: 'Madison', MKE: 'Milwaukee', GRB: 'Green Bay', ATW: 'Appleton', CWA: 'Wausau', LSE: 'La Crosse',
+  ORD: "Chicago O'Hare", MDW: 'Chicago Midway', RFD: 'Rockford', PIA: 'Peoria', MLI: 'Moline',
+  MSP: 'Minneapolis', RST: 'Rochester', DLH: 'Duluth', DTW: 'Detroit', GRR: 'Grand Rapids', TVC: 'Traverse City',
+  DSM: 'Des Moines', CID: 'Cedar Rapids', OMA: 'Omaha', FSD: 'Sioux Falls', FAR: 'Fargo',
+  ATL: 'Atlanta', DFW: 'Dallas', DAL: 'Dallas Love Field', IAH: 'Houston', HOU: 'Houston Hobby', AUS: 'Austin', SAT: 'San Antonio',
+  DEN: 'Denver', COS: 'Colorado Springs', SLC: 'Salt Lake City', PHX: 'Phoenix', TUS: 'Tucson', LAS: 'Las Vegas', ABQ: 'Albuquerque',
+  LAX: 'Los Angeles', SFO: 'San Francisco', SJC: 'San Jose', OAK: 'Oakland', SAN: 'San Diego', SMF: 'Sacramento', SNA: 'Orange County', ONT: 'Ontario', BUR: 'Burbank',
+  SEA: 'Seattle', PDX: 'Portland', BOI: 'Boise', ANC: 'Anchorage', HNL: 'Honolulu', OGG: 'Maui',
+  JFK: 'New York JFK', LGA: 'New York LaGuardia', EWR: 'Newark', BOS: 'Boston', PHL: 'Philadelphia', BWI: 'Baltimore',
+  DCA: 'Washington National', IAD: 'Washington Dulles', CLT: 'Charlotte', RDU: 'Raleigh', RIC: 'Richmond', ORF: 'Norfolk',
+  MIA: 'Miami', FLL: 'Fort Lauderdale', MCO: 'Orlando', TPA: 'Tampa', RSW: 'Fort Myers', PBI: 'West Palm Beach', SRQ: 'Sarasota', JAX: 'Jacksonville',
+  BNA: 'Nashville', MEM: 'Memphis', MSY: 'New Orleans', BHM: 'Birmingham', CHS: 'Charleston', SAV: 'Savannah',
+  STL: 'St. Louis', MCI: 'Kansas City', IND: 'Indianapolis', SBN: 'South Bend', FWA: 'Fort Wayne',
+  CMH: 'Columbus', CVG: 'Cincinnati', CLE: 'Cleveland', PIT: 'Pittsburgh', SDF: 'Louisville', LEX: 'Lexington',
+  BUF: 'Buffalo', ROC: 'Rochester', SYR: 'Syracuse', ALB: 'Albany', BDL: 'Hartford', PVD: 'Providence', MHT: 'Manchester', PWM: 'Portland', BTV: 'Burlington',
+  SJU: 'San Juan', YYZ: 'Toronto', YVR: 'Vancouver', YUL: 'Montreal', YYC: 'Calgary', YOW: 'Ottawa',
+  MEX: 'Mexico City', CUN: 'Cancun', GDL: 'Guadalajara', SJD: 'Los Cabos', PVR: 'Puerto Vallarta',
+  LHR: 'London', LGW: 'London Gatwick', MAN: 'Manchester', DUB: 'Dublin', CDG: 'Paris', AMS: 'Amsterdam', FRA: 'Frankfurt', MUC: 'Munich',
+  MAD: 'Madrid', BCN: 'Barcelona', FCO: 'Rome', ZRH: 'Zurich', VIE: 'Vienna', CPH: 'Copenhagen', ARN: 'Stockholm', IST: 'Istanbul',
+  DOH: 'Doha', DXB: 'Dubai', AUH: 'Abu Dhabi', HND: 'Tokyo', NRT: 'Tokyo Narita', ICN: 'Seoul', HKG: 'Hong Kong', SIN: 'Singapore', TPE: 'Taipei', SYD: 'Sydney', AKL: 'Auckland',
+};
+
 // Typical seating capacity by ICAO aircraft type code.
 // Note: Exact passenger / souls-on-board counts are private airline manifest data
 // and are never broadcast over public ADS-B or public flight APIs.
@@ -557,11 +580,18 @@ function evaluateAircraftAudibility(aircraft, detection = {}) {
   return { audible: true, reason: 'overhead_audible' };
 }
 
+function cleanSpokenCity(name) {
+  const s = String(name || '').trim();
+  if (!s) return '';
+  // e.g. "Cincinnati / Covington" -> "Cincinnati"
+  return s.split(/\s*\/\s*/)[0].trim();
+}
+
 function formatFlightRouteText(route) {
   if (!route) return '';
-  const orig = route.originName || route.originCode || '';
-  const dest = route.destinationName || route.destinationCode || '';
-  if (orig && dest) return `from ${orig} to ${dest}`;
+  const orig = cleanSpokenCity(route.originName || route.originCode || '');
+  const dest = cleanSpokenCity(route.destinationName || route.destinationCode || '');
+  if (orig && dest) return `travelling from ${orig} to ${dest}`;
   if (dest) return `headed to ${dest}`;
   if (orig) return `departing ${orig}`;
   return '';
@@ -569,25 +599,27 @@ function formatFlightRouteText(route) {
 
 function formatAnnouncement(aircraft, style = 'detailed') {
   const identity = aircraft.airlineName && aircraft.flightNumber
-    ? `${aircraft.airlineName} flight ${aircraft.flightNumber}`
+    ? `${aircraft.airlineName} Flight ${aircraft.flightNumber}`
     : aircraft.callsign && aircraft.callsign !== 'UNKNOWN'
     ? `Flight ${aircraft.callsign}`
     : 'An aircraft';
 
+  const routeText = formatFlightRouteText(aircraft.route);
   const distText =
     aircraft.distanceMiles < 0.25
       ? 'directly overhead'
       : `${aircraft.distanceMiles.toFixed(1)} miles ${aircraft.compassFull}`;
-
   const altText =
-    aircraft.altitudeFeet !== null
+    aircraft.altitudeFeet !== null && aircraft.altitudeFeet !== undefined
       ? `at ${Math.round(aircraft.altitudeFeet / 100) * 100} feet`
       : '';
 
   if (style === 'concise') {
+    if (routeText) {
+      return `Flight overhead — ${identity}, ${routeText}.`;
+    }
     return [
-      'Overhead flight:',
-      `${identity},`,
+      `Flight overhead — ${identity},`,
       distText,
       altText,
     ]
@@ -596,16 +628,16 @@ function formatAnnouncement(aircraft, style = 'detailed') {
       .replace(/\s+,/g, ',') + '.';
   }
 
-  const parts = [`Overhead flight alert. ${identity}`];
+  const parts = [`Flight overhead — ${identity}`];
   if (aircraft.aircraftModel) {
-    parts.push(`a ${aircraft.aircraftModel}`);
+    parts.push(aircraft.aircraftModel);
   }
-  const routeText = formatFlightRouteText(aircraft.route);
   if (routeText) {
     parts.push(routeText);
+  } else {
+    const posClause = [`passing ${distText}`, altText].filter(Boolean).join(' ');
+    if (posClause) parts.push(posClause);
   }
-  const posClause = [`passing ${distText}`, altText].filter(Boolean).join(' ');
-  parts.push(posClause);
 
   return parts.join(', ') + '.';
 }
@@ -787,89 +819,344 @@ async function fetchNearbyFlights(lat, lon, radiusMiles = 15, options = {}) {
   };
 }
 
+function isRouteGeographicallyPlausible(planeLat, planeLon, origLat, origLon, destLat, destLon) {
+  if (
+    !isValidCoord(planeLat, planeLon) ||
+    !isValidCoord(origLat, origLon) ||
+    !isValidCoord(destLat, destLon)
+  ) {
+    return true;
+  }
+  const directMiles = haversineMiles(origLat, origLon, destLat, destLon);
+  const dOrig = haversineMiles(origLat, origLon, planeLat, planeLon);
+  const dDest = haversineMiles(planeLat, planeLon, destLat, destLon);
+  // Allow reasonable routing / holding detour, but reject completely unrelated routes (e.g. EWR->TPA when plane is in MSN)
+  const maxAllowed = Math.max(directMiles * 1.35 + 150, 220);
+  return dOrig + dDest <= maxAllowed;
+}
+
+async function resolveAirportInfo(code, airportCache, fetchImpl) {
+  const iata = String(code || '').trim().toUpperCase();
+  if (!iata) return null;
+  if (airportCache && airportCache.has(iata)) {
+    return airportCache.get(iata);
+  }
+  const knownCity = AIRPORT_CITY_NAMES[iata] || '';
+  let info = {
+    iata,
+    icao: '',
+    city: knownCity || iata,
+    airportName: knownCity ? `${knownCity} (${iata})` : iata,
+    country: '',
+    lat: null,
+    lon: null,
+  };
+  try {
+    const data = await fetchJsonWithTimeout(
+      `https://hexdb.io/api/v1/airport/iata/${encodeURIComponent(iata)}`,
+      {},
+      3500,
+      fetchImpl
+    );
+    if (data && data.airport) {
+      const cleanedAirport = String(data.airport)
+        .replace(/\s*\([^)]*\)\s*/g, ' ')
+        .replace(/\s+(International|Regional|Municipal|Metropolitan|County)\s+Airport$/i, '')
+        .replace(/\s+Airport$/i, '')
+        .trim();
+      info = {
+        iata: data.iata || iata,
+        icao: data.icao || '',
+        city: knownCity || cleanedAirport || iata,
+        airportName: data.airport,
+        country: data.country_code || '',
+        lat: typeof data.latitude === 'number' ? data.latitude : null,
+        lon: typeof data.longitude === 'number' ? data.longitude : null,
+      };
+    }
+  } catch {}
+  if (airportCache) airportCache.set(iata, info);
+  return info;
+}
+
+async function fetchLiveZoneRoutesFromFr24(lat, lon, radiusMiles, fetchImpl) {
+  const byHex = new Map();
+  const byCallsign = new Map();
+  if (!isValidCoord(lat, lon)) return { byHex, byCallsign };
+
+  const padMiles = Math.max(radiusMiles + 10, 25);
+  const latDelta = padMiles / 69.0;
+  const lonDelta = padMiles / (69.0 * Math.max(0.2, Math.cos(toRad(lat))));
+  const bounds = [
+    (lat + latDelta).toFixed(3),
+    (lat - latDelta).toFixed(3),
+    (lon - lonDelta).toFixed(3),
+    (lon + lonDelta).toFixed(3),
+  ].join(',');
+
+  const url = `https://data-cloud.flightradar24.com/zones/fcgi/feed.js?bounds=${bounds}&faa=1&satellite=1&mlat=1&flarm=1&adsb=1&gnd=1&air=1&vehicles=0&estimated=1`;
+  const data = await fetchJsonWithTimeout(
+    url,
+    {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/128.0.0.0 Safari/537.36',
+      },
+    },
+    5000,
+    fetchImpl
+  );
+
+  if (!data || typeof data !== 'object') return { byHex, byCallsign };
+
+  for (const [key, val] of Object.entries(data)) {
+    if (key === 'full_count' || key === 'version' || !Array.isArray(val) || val.length < 17) continue;
+    const hex = String(val[0] || '').trim().toLowerCase();
+    const origCode = String(val[11] || '').trim().toUpperCase();
+    const destCode = String(val[12] || '').trim().toUpperCase();
+    const marketingFlight = String(val[13] || '').trim().toUpperCase();
+    const callsign = String(val[16] || '').trim().toUpperCase();
+    if (!origCode && !destCode) continue;
+
+    const rec = {
+      hex,
+      callsign,
+      marketingFlight,
+      originCode: origCode,
+      destinationCode: destCode,
+    };
+    if (hex) byHex.set(hex, rec);
+    if (callsign) byCallsign.set(callsign, rec);
+  }
+
+  return { byHex, byCallsign };
+}
+
+async function lookupRouteFromAdsbDb(callsign, planeLat, planeLon, fetchImpl) {
+  const url = `https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`;
+  const data = await fetchJsonWithTimeout(url, {}, 4500, fetchImpl);
+  const fr = data?.response?.flightroute;
+  if (!fr || typeof fr !== 'object') return null;
+  const orig = fr.origin || null;
+  const dest = fr.destination || null;
+  if (!orig && !dest) return null;
+
+  // Guard against stale callsign-number reuse (e.g. airline reassigned flight number to a different route)
+  if (
+    orig &&
+    dest &&
+    !isRouteGeographicallyPlausible(
+      planeLat,
+      planeLon,
+      Number(orig.latitude),
+      Number(orig.longitude),
+      Number(dest.latitude),
+      Number(dest.longitude)
+    )
+  ) {
+    return null;
+  }
+
+  const origCode = orig?.iata_code || orig?.icao_code || '';
+  const destCode = dest?.iata_code || dest?.icao_code || '';
+  return {
+    provider: 'adsbdb',
+    airlineName: fr.airline?.name || '',
+    callsignIata: fr.callsign_iata || '',
+    airportCodes: [origCode, destCode].filter(Boolean).join('-'),
+    originCode: origCode,
+    originIcao: orig?.icao_code || '',
+    originIata: orig?.iata_code || '',
+    originName: AIRPORT_CITY_NAMES[origCode] || orig?.municipality || orig?.name || origCode,
+    originAirportName: orig?.name || '',
+    originCountry: orig?.country_iso_name || orig?.country_name || '',
+    destinationCode: destCode,
+    destinationIcao: dest?.icao_code || '',
+    destinationIata: dest?.iata_code || '',
+    destinationName: AIRPORT_CITY_NAMES[destCode] || dest?.municipality || dest?.name || destCode,
+    destinationAirportName: dest?.name || '',
+    destinationCountry: dest?.country_iso_name || dest?.country_name || '',
+  };
+}
+
+async function lookupRouteFromHexDb(callsign, fetchImpl) {
+  const url = `https://hexdb.io/api/v1/route/iata/${encodeURIComponent(callsign)}`;
+  const data = await fetchJsonWithTimeout(url, {}, 4500, fetchImpl);
+  const routeStr = String(data?.route || '').trim();
+  if (!routeStr || !routeStr.includes('-')) return null;
+  const parts = routeStr.split('-').map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const origCode = parts[0];
+  const destCode = parts[parts.length - 1];
+
+  // Try to enrich IATA airport codes with names from hexdb
+  const fetchAirport = async (code) => {
+    try {
+      return await fetchJsonWithTimeout(`https://hexdb.io/api/v1/airport/iata/${encodeURIComponent(code)}`, {}, 3500, fetchImpl);
+    } catch {
+      return null;
+    }
+  };
+  const [origInfo, destInfo] = await Promise.all([fetchAirport(origCode), fetchAirport(destCode)]);
+
+  return {
+    provider: 'hexdb',
+    airportCodes: routeStr,
+    originCode: origInfo?.iata || origCode,
+    originIcao: origInfo?.icao || '',
+    originIata: origInfo?.iata || origCode,
+    originName: origInfo?.region_name || origInfo?.airport || origCode,
+    originAirportName: origInfo?.airport || '',
+    originCountry: origInfo?.country_code || '',
+    destinationCode: destInfo?.iata || destCode,
+    destinationIcao: destInfo?.icao || '',
+    destinationIata: destInfo?.iata || destCode,
+    destinationName: destInfo?.region_name || destInfo?.airport || destCode,
+    destinationAirportName: destInfo?.airport || '',
+    destinationCountry: destInfo?.country_code || '',
+  };
+}
+
+async function lookupAircraftMetadata(hex, options = {}) {
+  const cleanHex = String(hex || '').trim().toLowerCase();
+  if (!cleanHex || !/^[0-9a-f]{6}$/.test(cleanHex)) return null;
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const cache = options.aircraftCache || null;
+  const now = Date.now();
+  const ttlMs = 6 * 60 * 60 * 1000;
+
+  if (cache && cache.has(cleanHex)) {
+    const cached = cache.get(cleanHex);
+    if (now - cached.ts < ttlMs) return cached.meta;
+  }
+
+  try {
+    const data = await fetchJsonWithTimeout(
+      `https://api.adsbdb.com/v0/aircraft/${encodeURIComponent(cleanHex)}`,
+      {},
+      4500,
+      fetchImpl
+    );
+    const ac = data?.response?.aircraft;
+    if (!ac || typeof ac !== 'object') {
+      if (cache) cache.set(cleanHex, { ts: now, meta: null });
+      return null;
+    }
+    const meta = {
+      manufacturer: String(ac.manufacturer || '').trim(),
+      exactType: String(ac.type || '').trim(),
+      icaoType: String(ac.icao_type || '').trim().toUpperCase(),
+      registration: String(ac.registration || '').trim().toUpperCase(),
+      registeredOwner: String(ac.registered_owner || '').trim(),
+      ownerCountry: String(ac.registered_owner_country_name || ac.registered_owner_country_iso_name || '').trim(),
+      photoUrl: String(ac.url_photo || '').trim(),
+      photoThumbUrl: String(ac.url_photo_thumbnail || '').trim(),
+      provider: 'adsbdb',
+    };
+    if (cache) cache.set(cleanHex, { ts: now, meta });
+    return meta;
+  } catch {
+    return null;
+  }
+}
+
 async function lookupFlightRoutes(aircraftList, options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const cache = options.routeCache || new Map();
+  const airportCache = options.airportCache || new Map();
+  const homeLat = options.homeLat;
+  const homeLon = options.homeLon;
+  const radiusMiles = options.radiusMiles || 20;
   const now = Date.now();
-  const ttlMs = 30 * 60 * 1000;
+  const positiveTtlMs = 20 * 60 * 1000;
+  const negativeTtlMs = 5 * 60 * 1000;
   const toQuery = [];
 
   for (const ac of aircraftList) {
-    if (!ac.callsign || !ac.isCommercial) continue;
-    const cached = cache.get(ac.callsign);
-    if (cached && now - cached.ts < ttlMs) {
+    if (!ac.callsign && !ac.hex) continue;
+    const cacheKey = `${ac.hex || ''}:${ac.callsign || ''}`;
+    const cached = cache.get(cacheKey);
+    if (cached && now - cached.ts < (cached.route ? positiveTtlMs : negativeTtlMs)) {
       ac.route = cached.route;
-    } else {
+      if (cached.route?.airlineName && !ac.airlineName) {
+        ac.airlineName = cached.route.airlineName;
+      }
+    } else if (!toQuery.some((q) => `${q.hex || ''}:${q.callsign || ''}` === cacheKey)) {
       toQuery.push(ac);
     }
   }
 
   if (toQuery.length === 0) return;
 
+  // #1 Primary: Real-time live origin/destination from Flightradar24 zone feed (single request for all aircraft!)
+  const refLat = isValidCoord(homeLat, homeLon) ? homeLat : toQuery[0]?.lat;
+  const refLon = isValidCoord(homeLat, homeLon) ? homeLon : toQuery[0]?.lon;
+  let fr24 = { byHex: new Map(), byCallsign: new Map() };
   try {
-    const payload = {
-      planes: toQuery.slice(0, 15).map((ac) => ({
-        callsign: ac.callsign,
-        lat: ac.lat,
-        lng: ac.lon,
-      })),
-    };
-    const rows = await fetchJsonWithTimeout(
-      'https://api.adsb.lol/api/0/routeset',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      },
-      5000,
-      fetchImpl
-    );
+    if (isValidCoord(refLat, refLon)) {
+      fr24 = await fetchLiveZoneRoutesFromFr24(refLat, refLon, radiusMiles, fetchImpl);
+    }
+  } catch {}
 
-    if (Array.isArray(rows)) {
-      for (const row of rows) {
-        const cs = String(row?.callsign || '').trim().toUpperCase();
-        if (!cs) continue;
-        const airports = Array.isArray(row?._airports) ? row._airports : [];
-        let route = null;
-        if (airports.length >= 2) {
-          const orig = airports[0];
-          const dest = airports[airports.length - 1];
-          route = {
-            airportCodes: String(row.airport_codes || ''),
-            originCode: orig.iata || orig.icao || '',
-            originIcao: orig.icao || '',
-            originIata: orig.iata || '',
-            originName: orig.location || orig.name || orig.iata || '',
-            originAirportName: orig.name || '',
-            originCountry: orig.countryiso2 || '',
-            destinationCode: dest.iata || dest.icao || '',
-            destinationIcao: dest.icao || '',
-            destinationIata: dest.iata || '',
-            destinationName: dest.location || dest.name || dest.iata || '',
-            destinationAirportName: dest.name || '',
-            destinationCountry: dest.countryiso2 || '',
-          };
-        } else if (row?.airport_codes && String(row.airport_codes).includes('-')) {
-          const parts = String(row.airport_codes).split('-').filter(Boolean);
-          if (parts.length >= 2) {
-            route = {
-              airportCodes: String(row.airport_codes),
-              originCode: parts[0],
-              originName: parts[0],
-              destinationCode: parts[parts.length - 1],
-              destinationName: parts[parts.length - 1],
-            };
-          }
-        }
-        cache.set(cs, { ts: now, route });
-        for (const ac of toQuery) {
-          if (ac.callsign === cs) ac.route = route;
+  for (const ac of toQuery) {
+    const match =
+      (ac.hex && fr24.byHex.get(String(ac.hex).toLowerCase())) ||
+      (ac.callsign && fr24.byCallsign.get(String(ac.callsign).toUpperCase()));
+    if (match && (match.originCode || match.destinationCode)) {
+      const [origInfo, destInfo] = await Promise.all([
+        match.originCode ? resolveAirportInfo(match.originCode, airportCache, fetchImpl) : Promise.resolve(null),
+        match.destinationCode ? resolveAirportInfo(match.destinationCode, airportCache, fetchImpl) : Promise.resolve(null),
+      ]);
+      const route = {
+        provider: 'fr24-live',
+        callsignIata: match.marketingFlight || '',
+        airportCodes: [match.originCode, match.destinationCode].filter(Boolean).join('-'),
+        originCode: match.originCode || '',
+        originIcao: origInfo?.icao || '',
+        originIata: origInfo?.iata || match.originCode || '',
+        originName: origInfo?.city || match.originCode || '',
+        originAirportName: origInfo?.airportName || '',
+        originCountry: origInfo?.country || '',
+        destinationCode: match.destinationCode || '',
+        destinationIcao: destInfo?.icao || '',
+        destinationIata: destInfo?.iata || match.destinationCode || '',
+        destinationName: destInfo?.city || match.destinationCode || '',
+        destinationAirportName: destInfo?.airportName || '',
+        destinationCountry: destInfo?.country || '',
+      };
+      const cacheKey = `${ac.hex || ''}:${ac.callsign || ''}`;
+      cache.set(cacheKey, { ts: now, route });
+      for (const item of aircraftList) {
+        if ((item.hex && item.hex === ac.hex) || (item.callsign && item.callsign === ac.callsign)) {
+          item.route = route;
         }
       }
     }
-  } catch {
-    // Route enrichment is best-effort; never fail flight detection if unavailable.
   }
+
+  // #2 Fallback: Geographically-validated adsbdb.com for commercial flights still missing a route
+  const unresolvedCommercial = toQuery.filter((ac) => !ac.route && ac.isCommercial && ac.callsign).slice(0, 8);
+  await Promise.all(
+    unresolvedCommercial.map(async (ac) => {
+      let route = null;
+      try {
+        route = await lookupRouteFromAdsbDb(ac.callsign, ac.lat, ac.lon, fetchImpl);
+      } catch {}
+      const cacheKey = `${ac.hex || ''}:${ac.callsign || ''}`;
+      if (route) {
+        cache.set(cacheKey, { ts: now, route });
+        for (const item of aircraftList) {
+          if (item.callsign === ac.callsign) {
+            item.route = route;
+            if (route.airlineName && !item.airlineName) {
+              item.airlineName = route.airlineName;
+            }
+          }
+        }
+      } else {
+        cache.set(cacheKey, { ts: now, route: null });
+      }
+    })
+  );
 }
 
 class NearbyFlightServiceEngine {
@@ -885,6 +1172,8 @@ class NearbyFlightServiceEngine {
     this.history = this._loadHistory();
     this.notifiedAircraft = new Map(); // key (hex or callsign) -> timestamp ms
     this.routeCache = new Map();
+    this.aircraftCache = new Map();
+    this.airportCache = new Map();
 
     this.pollTimer = null;
     this.isPolling = false;
@@ -1154,16 +1443,20 @@ class NearbyFlightServiceEngine {
 
       const audibleNew = evaluated.filter((ac) => ac.audible && !ac.inCooldown);
 
-      // Enrich audible flights (and top 15 nearby commercial flights for radar display) with route info
-      if (this.config.detection.lookupRoutes) {
+      // Enrich audible flights and nearby flights with live origin/destination route info
+      if (this.config.detection.lookupRoutes && evaluated.length > 0) {
         const toEnrich = [
           ...audibleNew,
-          ...evaluated.filter((ac) => !ac.audible && ac.isCommercial).slice(0, 15),
+          ...evaluated.filter((ac) => !ac.audible).slice(0, 15),
         ];
         if (toEnrich.length > 0) {
           await lookupFlightRoutes(toEnrich, {
             fetchImpl: this.fetchImpl,
             routeCache: this.routeCache,
+            airportCache: this.airportCache,
+            homeLat: lat,
+            homeLon: lon,
+            radiusMiles: radarRadius,
           });
         }
       }
@@ -1301,5 +1594,7 @@ module.exports = {
   geocodeAddress,
   fetchNearbyFlights,
   lookupFlightRoutes,
+  lookupAircraftMetadata,
+  isRouteGeographicallyPlausible,
   NearbyFlightServiceEngine,
 };

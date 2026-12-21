@@ -15,6 +15,7 @@ const {
   evaluateAircraftAudibility,
   formatAnnouncement,
   isWithinQuietHours,
+  isRouteGeographicallyPlausible,
   geocodeAddress,
   fetchNearbyFlights,
   NearbyFlightServiceEngine,
@@ -70,27 +71,36 @@ test('evaluateAircraftAudibility enforces ground, altitude, distance, and commer
   );
 });
 
-test('formatAnnouncement produces natural spoken alerts for detailed and concise modes', () => {
+test('formatAnnouncement produces natural spoken alerts with travelling from/to phrasing', () => {
   const ac = {
-    callsign: 'DAL408',
-    airlineName: 'Delta Air Lines',
-    flightNumber: '408',
+    callsign: 'UAL1108',
+    airlineName: 'United Airlines',
+    flightNumber: '1108',
     aircraftModel: 'Boeing 737',
     distanceMiles: 0.9,
     compassFull: 'northeast',
     altitudeFeet: 5425,
-    route: { originName: 'Atlanta', destinationName: 'Minneapolis' },
+    route: { originName: 'New York', destinationName: 'Tampa' },
   };
 
   const detailed = formatAnnouncement(ac, 'detailed');
-  assert.match(detailed, /Delta Air Lines flight 408/);
-  assert.match(detailed, /Boeing 737/);
-  assert.match(detailed, /from Atlanta to Minneapolis/);
-  assert.match(detailed, /0\.9 miles northeast/);
-  assert.match(detailed, /5400 feet/);
+  assert.equal(
+    detailed,
+    'Flight overhead — United Airlines Flight 1108, Boeing 737, travelling from New York to Tampa.'
+  );
 
   const concise = formatAnnouncement(ac, 'concise');
-  assert.match(concise, /Overhead flight: Delta Air Lines flight 408, 0\.9 miles northeast at 5400 feet\./);
+  assert.equal(
+    concise,
+    'Flight overhead — United Airlines Flight 1108, travelling from New York to Tampa.'
+  );
+
+  // Without route, falls back cleanly to distance and altitude
+  const noRoute = formatAnnouncement({ ...ac, route: null }, 'detailed');
+  assert.equal(
+    noRoute,
+    'Flight overhead — United Airlines Flight 1108, Boeing 737, passing 0.9 miles northeast at 5400 feet.'
+  );
 });
 
 test('isWithinQuietHours handles overnight windows spanning midnight', () => {
@@ -199,20 +209,31 @@ test('NearbyFlightServiceEngine stays idle when unconfigured and announces once 
         }),
       };
     }
-    if (url.includes('/api/0/routeset')) {
+    if (url.includes('data-cloud.flightradar24.com')) {
       return {
         ok: true,
         status: 200,
-        json: async () => [
-          {
-            callsign: 'AAL202',
-            airport_codes: 'DFW-ORD',
-            _airports: [
-              { iata: 'DFW', location: 'Dallas' },
-              { iata: 'ORD', location: 'Chicago' },
-            ],
+        json: async () => ({
+          full_count: 1,
+          version: 4,
+          abc123: ['A01234', 41.981, -87.9073, 180, 4200, 220, '', 'T-KORD', 'B738', 'N123AA', 1700000000, 'DFW', 'ORD', 'AA202', 0, -500, 'AAL202', 0, 'AAL'],
+        }),
+      };
+    }
+    if (url.includes('api.adsbdb.com/v0/callsign/AAL202')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          response: {
+            flightroute: {
+              callsign: 'AAL202',
+              airline: { name: 'American Airlines' },
+              origin: { iata_code: 'DFW', icao_code: 'KDFW', latitude: 32.8968, longitude: -97.038, municipality: 'Dallas', name: 'Dallas/Fort Worth International Airport' },
+              destination: { iata_code: 'ORD', icao_code: 'KORD', latitude: 41.9786, longitude: -87.9047, municipality: 'Chicago', name: "Chicago O'Hare International Airport" },
+            },
           },
-        ],
+        }),
       };
     }
     return { ok: false, status: 404 };
@@ -260,8 +281,10 @@ test('NearbyFlightServiceEngine stays idle when unconfigured and announces once 
   assert.equal(poll1.notified.length, 1);
   assert.equal(announcements.length, 1);
   assert.equal(announcements[0].target, '192.168.1.10');
-  assert.match(announcements[0].text, /American Airlines flight 202/);
-  assert.match(announcements[0].text, /from Dallas to Chicago/);
+  assert.equal(
+    announcements[0].text,
+    "Flight overhead — American Airlines Flight 202, Boeing 737, travelling from Dallas to Chicago O'Hare."
+  );
 
   // 4. Immediate second poll skips AAL202 due to cooldown
   const poll2 = await engine.pollOnce();
@@ -278,6 +301,14 @@ test('NearbyFlightServiceEngine stays idle when unconfigured and announces once 
   assert.equal(engine.getServiceState(), 'unconfigured');
   assert.equal(engine.config.configured, false);
   fs.rmSync(configDir, { recursive: true, force: true });
+});
+
+test('isRouteGeographicallyPlausible rejects stale unrelated routes and accepts on-corridor routes', () => {
+  // Plane approaching Madison, WI (43.16, -89.34):
+  // Real route DEN (39.86, -104.67) -> MSN (43.14, -89.34) MUST pass
+  assert.equal(isRouteGeographicallyPlausible(43.16, -89.34, 39.86, -104.67, 43.14, -89.34), true);
+  // Stale flight-number reuse EWR (40.69, -74.17) -> TPA (27.98, -82.53) MUST be rejected
+  assert.equal(isRouteGeographicallyPlausible(43.16, -89.34, 40.69, -74.17, 27.98, -82.53), false);
 });
 
 test('estimateAircraftCapacity and normalizeAdsbAircraft expose full telemetry and seating capacity note', () => {

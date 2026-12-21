@@ -450,18 +450,27 @@
     }
 
     // 2. Identity & Seating Capacity
+    const meta = flight.aircraftMeta || null;
+    const photoUrl = meta?.photoUrl || meta?.photoThumbUrl || '';
+    const modelDisplay = meta?.manufacturer && meta?.exactType
+      ? `${meta.manufacturer} ${meta.exactType}${flight.typeCode ? ` (${flight.typeCode})` : ''}`
+      : flight.aircraftModel
+      ? `${flight.aircraftModel}${flight.typeCode ? ` (${flight.typeCode})` : ''}`
+      : flight.typeCode;
+
     sections.push(`
       <div class="detail-section">
         <h3>Aircraft Identity &amp; Capacity</h3>
+        ${photoUrl ? `<div class="aircraft-photo-wrap"><img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(modelDisplay || flight.callsign)}" /></div>` : ''}
         <div class="detail-grid">
           ${renderDetailItem('Airline', fmtVal(flight.airlineName || (flight.isCommercial ? flight.airlinePrefix : 'Private / General Aviation')))}
           ${renderDetailItem('Callsign', fmtVal(flight.callsign))}
-          ${renderDetailItem('Tail Registration', fmtVal(flight.registration))}
+          ${renderDetailItem('Tail Registration', fmtVal(flight.registration || meta?.registration))}
           ${renderDetailItem('ICAO24 Hex', fmtVal(flight.hex ? String(flight.hex).toUpperCase() : ''))}
-          ${renderDetailItem('Aircraft Type', fmtVal(flight.aircraftModel ? `${flight.aircraftModel}${flight.typeCode ? ` (${flight.typeCode})` : ''}` : flight.typeCode))}
+          ${renderDetailItem('Aircraft Type', fmtVal(modelDisplay))}
           ${renderDetailItem('Emitter Category', fmtVal(flight.categoryLabel ? `${flight.category} — ${flight.categoryLabel}` : flight.category))}
-          ${renderDetailItem('Operator / Owner', fmtVal(flight.ownerOperator || flight.rawDescription))}
-          ${renderDetailItem('Year Built', fmtVal(flight.yearBuilt))}
+          ${renderDetailItem('Registered Owner', fmtVal(meta?.registeredOwner || flight.ownerOperator || flight.rawDescription))}
+          ${renderDetailItem('Country / Year', fmtVal([meta?.ownerCountry, flight.yearBuilt].filter(Boolean).join(' · ')))}
           ${renderDetailItem('People / Capacity (Est.)', capLabel)}
         </div>
         <div class="detail-note"><strong>Note on people onboard:</strong> ${escapeHtml(capNote)}</div>
@@ -571,15 +580,22 @@
               ...activeModalFlight,
               ...res.liveAircraft,
               route: res.route || res.liveAircraft.route || activeModalFlight.route,
+              aircraftMeta: res.aircraftMeta || activeModalFlight.aircraftMeta || null,
             };
-          } else if (res.route && !activeModalFlight.route) {
-            activeModalFlight = { ...activeModalFlight, route: res.route };
+          } else {
+            activeModalFlight = {
+              ...activeModalFlight,
+              route: res.route || activeModalFlight.route,
+              aircraftMeta: res.aircraftMeta || activeModalFlight.aircraftMeta || null,
+            };
           }
           renderFlightModalContent(activeModalFlight, activeModalHistory);
-          $('modal-enrich-status').textContent = res.liveAircraft
+          $('modal-enrich-status').textContent = res.route
+            ? `Route resolved (${res.route.originCode} → ${res.route.destinationCode})`
+            : res.liveAircraft
             ? 'Live ADS-B telemetry refreshed'
-            : res.route
-            ? 'Route info enriched'
+            : res.aircraftMeta
+            ? 'Aircraft registry info loaded'
             : '';
         } else {
           $('modal-enrich-status').textContent = '';
@@ -1027,15 +1043,20 @@
       btn.textContent = 'Announcing...';
       try {
         const f = activeModalFlight;
-        const id = f.airlineName && f.flightNumber ? `${f.airlineName} flight ${f.flightNumber}` : `Flight ${f.callsign}`;
-        const modelPart = f.aircraftModel ? `, a ${f.aircraftModel}` : '';
-        const routePart =
-          f.route && f.route.originName && f.route.destinationName
-            ? `, from ${f.route.originName} to ${f.route.destinationName}`
-            : '';
-        const distPart = f.distanceMiles !== undefined ? `, ${Number(f.distanceMiles).toFixed(1)} miles ${f.compassFull || ''}` : '';
-        const altPart = f.altitudeFeet !== null && f.altitudeFeet !== undefined ? ` at ${Math.round(f.altitudeFeet / 100) * 100} feet` : '';
-        const message = activeModalHistory?.message || `Flight info: ${id}${modelPart}${routePart}${distPart}${altPart}.`;
+        const id = f.airlineName && f.flightNumber ? `${f.airlineName} Flight ${f.flightNumber}` : `Flight ${f.callsign}`;
+        const parts = [`Flight overhead — ${id}`];
+        if (f.aircraftModel) parts.push(f.aircraftModel);
+        const orig = String(f.route?.originName || f.route?.originCode || '').split(/\s*\/\s*/)[0].trim();
+        const dest = String(f.route?.destinationName || f.route?.destinationCode || '').split(/\s*\/\s*/)[0].trim();
+        if (orig && dest) {
+          parts.push(`travelling from ${orig} to ${dest}`);
+        } else if (dest) {
+          parts.push(`headed to ${dest}`);
+        } else if (f.distanceMiles !== undefined) {
+          const altPart = f.altitudeFeet !== null && f.altitudeFeet !== undefined ? ` at ${Math.round(f.altitudeFeet / 100) * 100} feet` : '';
+          parts.push(`passing ${Number(f.distanceMiles).toFixed(1)} miles ${f.compassFull || ''}${altPart}`.trim());
+        }
+        const message = parts.join(', ') + '.';
         const res = await window.robos.testSpeaker({ target, message });
         showToast(res?.ok ? 'Flight announced on smart speaker!' : `Speaker error: ${res?.error || 'failed'}`);
       } finally {

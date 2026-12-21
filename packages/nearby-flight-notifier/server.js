@@ -16,6 +16,7 @@ const {
   NearbyFlightServiceEngine,
   geocodeAddress,
   lookupFlightRoutes,
+  lookupAircraftMetadata,
   normalizeAdsbAircraft,
   isValidCoord,
 } = require('./lib/flight-engine');
@@ -256,17 +257,29 @@ function createServer(options = {}) {
           route: null,
         };
 
-        if (routeTarget.callsign && routeTarget.isCommercial && isValidCoord(routeTarget.lat, routeTarget.lon)) {
+        if ((routeTarget.callsign || routeTarget.hex) && isValidCoord(routeTarget.lat, routeTarget.lon)) {
           await lookupFlightRoutes([routeTarget], {
             fetchImpl: engine.fetchImpl,
             routeCache: engine.routeCache,
+            airportCache: engine.airportCache,
+            homeLat: isValidCoord(homeLat, homeLon) ? homeLat : routeTarget.lat,
+            homeLon: isValidCoord(homeLat, homeLon) ? homeLon : routeTarget.lon,
+            radiusMiles: engine.config.detection?.radarRadiusMiles || 20,
           });
         }
+
+        const aircraftMeta = hex
+          ? await lookupAircraftMetadata(hex, {
+              fetchImpl: engine.fetchImpl,
+              aircraftCache: engine.aircraftCache,
+            })
+          : null;
 
         return sendJson(res, 200, {
           ok: true,
           liveAircraft,
           route: routeTarget.route || null,
+          aircraftMeta,
         });
       }
 

@@ -769,6 +769,25 @@ input:focus, select:focus {
   color: var(--text-muted);
 }
 
+.aircraft-photo-wrap {
+  margin-bottom: 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  max-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aircraft-photo-wrap img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  display: block;
+}
+
 .raw-json-details summary {
   cursor: pointer;
   color: var(--text-muted);
