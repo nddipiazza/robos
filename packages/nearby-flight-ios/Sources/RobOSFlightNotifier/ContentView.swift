@@ -273,6 +273,10 @@ struct ContentView: View {
         let isEm = flight.isEmergency == true
         let isAudible = flight.audible == true
         let routeStr = FlightFormatting.routeSummary(for: flight.route)
+        let badgeFg: Color = isEm ? .red : (isAudible ? .green : .gray)
+        let badgeBg: Color = badgeFg.opacity(0.2)
+        let rowBg: Color = isEm ? Color.red.opacity(0.16) : (isAudible ? Color.green.opacity(0.09) : Color.black.opacity(0.28))
+        let rowBorder: Color = isEm ? Color.red.opacity(0.85) : (isAudible ? Color.green.opacity(0.5) : Color.white.opacity(0.08))
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(FlightFormatting.displayTitle(for: flight))
@@ -281,10 +285,10 @@ struct ContentView: View {
                 Spacer()
                 Text(FlightFormatting.reasonLabel(for: flight))
                     .font(.caption2.bold())
-                    .foregroundStyle(isEm ? .red : (isAudible ? .green : .secondary))
+                    .foregroundStyle(badgeFg)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background((isEm ? Color.red : (isAudible ? Color.green : Color.gray)).opacity(0.2))
+                    .background(badgeBg)
                     .clipShape(Capsule())
             }
 
@@ -314,8 +318,8 @@ struct ContentView: View {
             .foregroundStyle(.secondary)
         }
         .padding(10)
-        .background(isEm ? Color.red.opacity(0.16) : (isAudible ? Color.green.opacity(0.09) : Color.black.opacity(0.28)))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(isEm ? Color.red.opacity(0.85) : (isAudible ? Color.green.opacity(0.5) : Color.white.opacity(0.08)), lineWidth: 1))
+        .background(rowBg)
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(rowBorder, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 9))
     }
 
