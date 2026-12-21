@@ -124,7 +124,7 @@ flowchart LR
 | `path` and `nav_goal` | The current route and requested destination on each unit. `_prepare_path()` can give flying units a direct destination. `compute_smooth_path()` can also take a clear ground segment directly or try a finer grid when a coarse path ends short. |
 | `spatial_grid` and `_spatial_by_owner` | Runtime indexes for nearby-unit queries. Steering uses nearby bodies for local contact resolution, and combat uses spatial queries to find potential targets. Moving units influence steering without becoming fixed obstacles in the A* lattice. |
 
-[Terrain implementation](../scripts/engine/RTSTerrainGrid.gd), [pathfinding and steering](../scripts/engine/SimEngine.gd), [Godot API](https://docs.godotengine.org/en/4.3/classes/class_astargrid2d.html)
+[Terrain implementation](../scripts/engine/RTSTerrainGrid.gd), [pathfinding and steering](../scripts/engine/SimEngine.gd), [Godot API](https://docs.godotengine.org/en/4.3/classes/class_astargrid2d.html), [measured grid rebuild and Pioneer detour](08-inside-astargrid2d.md)
 
 ## Scripts and Godot objects around the simulation
 

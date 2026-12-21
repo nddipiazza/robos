@@ -2,6 +2,8 @@
 
 *A source walkthrough for Chapters 7 and 8*
 
+For the current grid rebuild, move handler, and a measured detour around a building, see [Inside AStarGrid2D](08-inside-astargrid2d.md). The general tick lab below was measured on the [original walkthrough revision](https://github.com/nddipiazza/robos/tree/3ef5d6015fdf3e4e70da2b2583cd4248498fcb85/games/robos-rts).
+
 Select one Pioneer and right-click empty ground on the far side of an obstacle. Follow that unit’s `tag` as the input handler stores its order, the simulation computes where it can move, and the renderer places the Pioneer’s mesh. This example follows the machine running the authoritative simulation, either a local game or the co-op host.
 
 ![A move order passes from the input event into the fixed tick. The tick reads the order, follows a route, and writes the position after steering. The rendered frame uses that position to update the Pioneer’s mesh transforms.](images/simulation-tick.png)
