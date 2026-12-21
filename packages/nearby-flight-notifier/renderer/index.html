@@ -51,7 +51,7 @@
     <main class="content">
       <!-- TAB 1: LIVE SKY & RADAR -->
       <section class="tab-panel active" id="panel-radar">
-        <div class="kpi-row">
+        <div class="kpi-row kpi-row-5">
           <div class="kpi-card">
             <div class="kpi-label">Audible Overhead Now</div>
             <div class="kpi-value accent-green" id="kpi-audible">0</div>
@@ -65,8 +65,14 @@
             <div class="kpi-value" id="kpi-notified">0</div>
           </div>
           <div class="kpi-card">
+            <div class="kpi-label">API Calls Today</div>
+            <div class="kpi-value accent-cyan" id="kpi-api-calls">0</div>
+            <div class="kpi-sub muted" id="kpi-api-breakdown">Adaptive: 20s active / 60s idle</div>
+          </div>
+          <div class="kpi-card">
             <div class="kpi-label">Last Poll / Source</div>
             <div class="kpi-value kpi-small" id="kpi-poll">Idle</div>
+            <div class="kpi-sub muted" id="kpi-poll-rate"></div>
           </div>
         </div>
 
@@ -241,13 +247,17 @@
               <div class="field-row">
                 <label for="select-provider">Flight API Provider</label>
                 <select id="select-provider">
-                  <option value="auto">Auto (adsb.lol &rarr; adsb.fi &rarr; OpenSky)</option>
-                  <option value="adsb.lol">adsb.lol</option>
-                  <option value="adsb.fi">adsb.fi</option>
-                  <option value="opensky">OpenSky Network</option>
+                  <option value="auto">Auto (adsb.fi &rarr; adsb.lol &rarr; OpenSky)</option>
+                  <option value="adsb.fi">adsb.fi (~1 req/s, recommended)</option>
+                  <option value="adsb.lol">adsb.lol (500/day free cap)</option>
+                  <option value="opensky">OpenSky Network (400/day anon)</option>
                 </select>
               </div>
               <div class="field-row checkbox-stack">
+                <label>
+                  <input id="chk-adaptive-polling" type="checkbox" checked />
+                  Smart adaptive polling (20s active / 60s idle)
+                </label>
                 <label>
                   <input id="chk-commercial-only" type="checkbox" />
                   Commercial airlines only

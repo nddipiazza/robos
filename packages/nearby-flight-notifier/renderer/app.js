@@ -118,6 +118,7 @@
     $('input-cooldown').value = det.cooldownMinutes ?? 15;
     $('input-radar-radius').value = det.radarRadiusMiles ?? 15;
     $('select-provider').value = det.apiProvider || 'auto';
+    $('chk-adaptive-polling').checked = det.adaptivePolling !== false;
     $('chk-commercial-only').checked = Boolean(det.commercialOnly);
     $('chk-lookup-routes').checked = det.lookupRoutes !== false;
 
@@ -234,12 +235,32 @@
     $('badge-radar').textContent = String(st.radarCount ?? 0);
     $('badge-history').textContent = String((st.history || []).length);
 
+    const usage = st.apiUsage || {};
+    $('kpi-api-calls').textContent = String(usage.totalCallsToday ?? st.totalPolls ?? 0);
+    const provEntries = Object.entries(usage.providers || {})
+      .filter(([, v]) => (v?.callsToday || 0) > 0)
+      .sort((a, b) => (b[1].callsToday || 0) - (a[1].callsToday || 0))
+      .map(([name, v]) => {
+        const rem = typeof v.rateLimitRemaining === 'number' ? ` (${v.rateLimitRemaining} left)` : '';
+        return `${name}: ${v.callsToday}${rem}`;
+      });
+    $('kpi-api-breakdown').textContent = provEntries.length > 0
+      ? provEntries.join(' · ')
+      : `Lifetime: ${usage.totalCallsLifetime ?? 0}`;
+
     if (st.lastPollAt) {
       const t = new Date(st.lastPollAt).toLocaleTimeString();
       $('kpi-poll').textContent = `${t} (${st.lastProvider || 'api'})`;
     } else {
       $('kpi-poll').textContent = st.configured ? 'Waiting for first poll' : 'Idle (unconfigured)';
     }
+    const modeLabels = {
+      'adaptive-active': `Adaptive Active (${st.currentPollIntervalSeconds || 20}s)`,
+      'adaptive-idle': `Adaptive Idle (${st.currentPollIntervalSeconds || 60}s)`,
+      'adaptive-quiet': `Adaptive Quiet (${st.currentPollIntervalSeconds || 90}s)`,
+      fixed: `Fixed (${st.currentPollIntervalSeconds || 30}s)`,
+    };
+    $('kpi-poll-rate').textContent = st.configured ? (modeLabels[st.pollingMode] || '') : '';
 
     const cfg = st.config || {};
     const loc = cfg.location || {};
@@ -837,6 +858,7 @@
         cooldownMinutes: Number($('input-cooldown').value) || 15,
         radarRadiusMiles: Number($('input-radar-radius').value) || 15,
         apiProvider: $('select-provider').value || 'auto',
+        adaptivePolling: $('chk-adaptive-polling').checked,
         commercialOnly: $('chk-commercial-only').checked,
         lookupRoutes: $('chk-lookup-routes').checked,
         announcementStyle: $('select-style').value || 'detailed',

@@ -127,10 +127,12 @@ struct ContentView: View {
                     }
 
                     // KPI Strip
+                    let callsToday = store.status?.apiUsage?.totalCallsToday ?? store.status?.totalPolls ?? 0
+                    let rateTag = store.status?.currentPollIntervalSeconds.map { "\($0)s" } ?? "auto"
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         kpiCard("Audible Now", "\(store.status?.audibleCount ?? 0)", color: .green)
                         kpiCard("On Radar", "\(store.status?.radarCount ?? 0)", color: .cyan)
-                        kpiCard("Announced", "\(store.status?.totalNotifications ?? 0)", color: .white)
+                        kpiCard("API Calls Today", "\(callsToday) (\(rateTag))", color: .cyan)
                         kpiCard("Source", store.status?.lastProvider ?? (store.status?.configured == true ? "Waiting" : "Idle"), color: .secondary)
                     }
 
@@ -529,6 +531,7 @@ struct ContentView: View {
                     Stepper(value: $store.cooldownMinutes, in: 1...120, step: 1) {
                         LabeledContent("Repeat Cooldown", value: "\(store.cooldownMinutes) min")
                     }
+                    Toggle("Smart Adaptive Polling (20s active / 60s idle)", isOn: $store.adaptivePolling)
                     Toggle("Commercial Airlines Only", isOn: $store.commercialOnly)
                     Toggle("Look Up Origin / Destination Routes", isOn: $store.lookupRoutes)
                     Toggle("Quiet Hours (\(store.quietStart)–\(store.quietEnd))", isOn: $store.quietHoursEnabled)

@@ -145,6 +145,7 @@ function createServer(options = {}) {
         const body = await readJsonBody(req);
         const geo = await geocodeAddress(body.address || body.streetAddress || '', {
           fetchImpl: engine.fetchImpl,
+          usageTracker: engine.usageTracker,
         });
         return sendJson(res, geo.ok ? 200 : 400, geo);
       }
@@ -261,6 +262,7 @@ function createServer(options = {}) {
         if ((routeTarget.callsign || routeTarget.hex) && isValidCoord(routeTarget.lat, routeTarget.lon)) {
           await lookupFlightRoutes([routeTarget], {
             fetchImpl: engine.fetchImpl,
+            usageTracker: engine.usageTracker,
             routeCache: engine.routeCache,
             airportCache: engine.airportCache,
             homeLat: isValidCoord(homeLat, homeLon) ? homeLat : routeTarget.lat,
@@ -272,6 +274,7 @@ function createServer(options = {}) {
         const aircraftMeta = hex
           ? await lookupAircraftMetadata(hex, {
               fetchImpl: engine.fetchImpl,
+              usageTracker: engine.usageTracker,
               aircraftCache: engine.aircraftCache,
             })
           : null;

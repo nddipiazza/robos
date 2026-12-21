@@ -1,0 +1,125 @@
+---
+title: "Building RobOS Nearby Flight Notifier: Live Overhead Radar, FROM → TO Smart Speaker Alerts, Emergency 7700 Override & a Native iPad App"
+nav_label: "Nearby Flight Notifier & iPad Radar"
+date: 2026-12-21 19:45:00 +0000
+date_label: "Dec 21, 2026"
+tags:
+  - "Household"
+  - "ADS-B"
+  - "Smart Speaker"
+  - "iPadOS"
+summary: 'How we built <a href="/nearby-flight-notifier/">RobOS Nearby Flight Notifier</a> — an always-on headless ADS-B service (<code>:19240</code>), an Ubuntu desktop radar app, and a native SwiftUI <a href="/nearby-flight-ios/">iPad app</a> — that announces overhead flights (<em>"travelling from Denver to Madison"</em>) on our Kitchen smart speaker, boosts to 95% volume for Squawk <code>7700</code> emergencies, and stays safely under free API rate limits with adaptive polling.'
+description: "Building an end-to-end overhead flight notifier across a headless Node.js service (:19240), Electron desktop radar, Google Cast smart speakers, and a native SwiftUI iPad app with real-time FR24 origin/destination routes, emergency 7700 loud alerts, and smart adaptive API budgeting."
+og_image: /assets/blog/nearby-flight-notifier/desktop-radar.png
+og_image_alt: "RobOS Nearby Flight Notifier desktop radar showing overhead aircraft, audible distance ring, live routes, and clickable flight telemetry"
+---
+<div class="blog-body">
+  <p>When a jet climbs or descends low enough over your house to rattle the windows, everyone in the kitchen asks the exact same question: <em>"Where is that plane going?"</em> We built <strong>RobOS Nearby Flight Notifier</strong> (<a href="/nearby-flight-notifier/"><code>packages/nearby-flight-notifier</code></a>) and its native SwiftUI iPad counterpart (<a href="/nearby-flight-ios/"><code>packages/nearby-flight-ios</code></a>) to answer that automatically — out loud on your configured RobOS Smart Speaker, with a live radar view on both desktop and iPad.</p>
+
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/nearby-flight-notifier/desktop-radar.png' | relative_url }}" alt="RobOS Nearby Flight Notifier desktop app showing the overhead radar scope, audible zone circle, and clickable nearby flights list with live origin to destination routes" loading="eager">
+    <figcaption><strong>RobOS Nearby Flight Notifier desktop client:</strong> Live HTML5 overhead radar centered on "My Location" with the green dashed audible threshold ring, heading vectors, per-provider API usage counter, and clickable nearby flights with real-time origin → destination routes.</figcaption>
+  </figure>
+
+  <h2>1. Architecture: Idle-Until-Configured Server + Desktop &amp; Native iPad Clients</h2>
+  <p>Rather than polling public aviation APIs from every laptop or tablet, the work lives inside a single headless <code>systemd --user</code> daemon (<code>robos-nearby-flight.service</code> on port <code>:19240</code>) running on our household RobOS server. Fresh installations stay completely dormant (<code>configured: false</code>, zero outbound API calls) until you open the client app, geocode your street address via OpenStreetMap Nominatim (with US Census fallback), and pick a target Smart Speaker.</p>
+
+  <figure class="blog-fig">
+    <img src="{{ '/assets/blog/nearby-flight-notifier/architecture.jpg' | relative_url }}" alt="RobOS Nearby Flight Notifier system architecture showing live ADS-B feeds, route enrichment, emergency detector, smart speakers, desktop Electron client, and native SwiftUI iPad app" loading="lazy">
+    <figcaption>End-to-end architecture: live ADS-B feeds and route/registry APIs feed into the 4-stage <code>:19240</code> server daemon, which broadcasts spoken alerts to RobOS Smart Speakers and serves live radar, flight details, and configuration to both desktop and iPad clients.</figcaption>
+  </figure>
+
+  <pre><code class="language-mermaid">flowchart LR
+  subgraph APIs["Live Aviation &amp; Geo APIs"]
+    ADSB["ADS-B Feeds (adsb.fi · adsb.lol · OpenSky)"]
+    ROUTE["Live Routes &amp; Registry (FR24 Zone · adsbdb · hexdb)"]
+    GEO["Street Geocoder (Nominatim · US Census)"]
+  end
+
+  subgraph SVC["RobOS Nearby Flight Service (:19240)"]
+    GATE["1. Setup Gate (Idle Until Configured)"]
+    FILTER["2. Audibility &amp; Adaptive Poll (20s active / 60s idle)"]
+    ENRICH["3. Live Route, Photo &amp; Seating Capacity"]
+    EMERG["4. Emergency Detector (7700 / 7600 / 7500 → 95% Vol)"]
+    GATE --&gt; FILTER --&gt; ENRICH --&gt; EMERG
+  end
+
+  subgraph OUT["Clients &amp; Smart Speakers"]
+    SPK["RobOS Smart Speakers (Google Cast / HA Voice PE)"]
+    DESK["Ubuntu Desktop App (Electron Radar)"]
+    IPAD["Native iPad / iOS App (SwiftUI via xtool)"]
+  end
+
+  ADSB --&gt; SVC
+  ROUTE --&gt; SVC
+  GEO --&gt; SVC
+  SVC --&gt;|"TTS Alerts + 95% Emergency"| SPK
+  SVC --&gt;|"REST API :19240"| DESK
+  SVC --&gt;|"REST API :19240"| IPAD</code></pre>
+
+  <h2>2. Getting Accurate Live <code>FROM → TO</code> Routes (and Catching Stale Flight Numbers)</h2>
+  <p>Raw ADS-B transponders broadcast ICAO24 hex, callsign, registration, aircraft type, altitude, ground speed, heading, and squawk — <em>not</em> origin and destination airports. During live testing with <strong>United Airlines Flight 1108</strong> (<code>UAL1108</code>, Boeing 737-800 descending to 1,150 ft on final approach into Madison, WI), we uncovered two real-world data pitfalls:</p>
+  <ul>
+    <li><strong>Empty routeset endpoints:</strong> <code>adsb.lol</code>'s <code>/api/0/routeset</code> returned HTTP 201 with an empty body for active domestic flights.</li>
+    <li><strong>Stale callsign reuse:</strong> Community callsign tables like <code>adsbdb.com</code> mapped <code>UAL1108</code> to an older seasonal route (<code>EWR → TPA</code>, New York to Tampa — over 800 miles away from Wisconsin).</li>
+  </ul>
+  <p>We fixed both by pulling today's real-time origin and destination in a single request from Flightradar24's live zone feed (which immediately resolved <code>UAL1108</code> as <strong>Denver → Madison</strong> and <code>JIA5651</code> as <strong>Chicago O'Hare → Madison</strong>), backed by a geographic corridor check (<code>isRouteGeographicallyPlausible</code>) so stale fallback routes that do not match the aircraft's actual coordinates are rejected. Spoken announcements on the Kitchen speaker now sound natural and immediate:</p>
+
+  <div class="blog-log"># Spoken on Kitchen speaker (Google Cast via RobOS Home Speaker + Piper/Kokoro TTS)
+"Flight overhead — United Airlines Flight 1108, Boeing 737, travelling from Denver to Madison."</div>
+
+  <h2>3. Clickable Flight Details, Aircraft Photos &amp; Why Passenger Counts Are Estimates</h2>
+  <p>Clicking any row in either <strong>Nearby Flights</strong> or <strong>Alert History</strong> opens a full <strong>Flight Details</strong> modal (and sheet on iPad) that enriches the aircraft on demand via <code>POST /api/flight/enrich</code> — displaying the airport route banner, real aircraft photo and registered owner from <code>adsbdb.com</code>, 3D slant distance and elevation angle above your horizon, barometric vs. GPS altitude, vertical rate, IAS/TAS/Mach, squawk, RSSI signal strength, and the raw JSON transponder payload.</p>
+  <p>Exact live passenger counts are private airline manifest data and are never broadcast over public ADS-B. Instead, we map ICAO aircraft type codes and cargo prefixes to <strong>typical seating capacity</strong> (e.g., <code>~162–189 seats (typical)</code> for a <code>B738</code> or <code>Cargo flight (~2–4 flight crew)</code> for FedEx/UPS) with a clear note right in the modal.</p>
+
+  <figure class="blog-fig documentary">
+    <img src="{{ '/assets/blog/nearby-flight-notifier/desktop-detail-modal.png' | relative_url }}" alt="RobOS Nearby Flight Notifier flight details modal showing DEN to ORD route banner, aircraft identity, typical seating capacity note, and full ADS-B kinematics" loading="lazy">
+    <figcaption><strong>Flight Details Modal:</strong> Tapping any nearby or logged flight reveals route airports, aircraft identity, estimated typical seating capacity, 3D slant range, kinematics, transponder diagnostics, quick speaker announce, and external tracking links.</figcaption>
+  </figure>
+
+  <h2>4. Loud Emergency Override for Squawk <code>7700</code>, <code>7600</code> &amp; <code>7500</code></h2>
+  <p>If an aircraft overhead broadcasts an emergency transponder code (<strong>7700</strong> General Emergency, <strong>7600</strong> Radio Failure, <strong>7500</strong> Hijacking) or a non-normal ADS-B <code>emergency</code> flag (<code>general</code>, <code>minfuel</code>, <code>lifeguard</code> medical priority, <code>downed</code>), the service automatically escalates:</p>
+  <ul>
+    <li><strong>Bypasses Quiet Hours &amp; normal cooldowns</strong> (tracked under a separate <code>emergency:&lt;hex&gt;</code> key) and widens the emergency watch radius to at least 6 miles.</li>
+    <li><strong>Boosts smart speaker volume to 95%</strong> with an attention chime, speaks an urgent alert including distance and altitude, and restores the speaker's previous volume 14 seconds later.</li>
+    <li><strong>Highlights in red</strong> across the desktop and iPad UIs (red banner, red radar blip, red emergency badge).</li>
+  </ul>
+
+  <div class="blog-log"># Emergency spoken alert (95% speaker volume, auto-restores after broadcast)
+"EMERGENCY ALERT! EMERGENCY ALERT! General emergency, squawk 7700! Flight overhead — United Airlines Flight 1108, Boeing 737, travelling from Denver to Madison, passing 1.4 miles north at 2900 feet!"</div>
+
+  <h2>5. Respecting Free API Limits: Live Counter &amp; Smart Adaptive Polling</h2>
+  <p>Checking live response headers from <code>api.adsb.lol</code> revealed a strict keyless cap of <strong>500 requests per 24 hours</strong> (<code>x-ratelimit-limit: 500;w=86400</code>) — which fixed 30-second polling (2,880/day) would burn through in ~4 hours. Meanwhile <code>opendata.adsb.fi</code> allows ~1 request/second (~86,400/day for personal non-commercial use).</p>
+  <p>To keep usage polite without missing fast overhead jets, we added:</p>
+  <ul>
+    <li><strong><code>adsb.fi</code> as default primary</strong> in <code>auto</code> mode (<code>adsb.fi → adsb.lol → OpenSky</code>), keeping <code>adsb.lol</code> and OpenSky strictly as backups.</li>
+    <li><strong><code>ApiUsageTracker</code> &amp; header-aware backoff:</strong> Persists daily and lifetime call counts per provider, displays <strong>API Calls Today</strong> right in the dashboard KPI strip, and automatically skips a provider whenever <code>x-ratelimit-remaining &lt;= 15</code>, daily safety budget is hit, or HTTP <code>429</code> is returned.</li>
+    <li><strong>Smart Adaptive Polling:</strong> Polls every <strong>60s</strong> when the 15-mile radar ring is empty, automatically speeds up to <strong>20s</strong> as soon as an aircraft enters radar range (a 200 kt plane covers ~1.1 mi in 20s, so no overhead flight slips past), and drops to <strong>90s</strong> during quiet hours (~1,500–2,200 calls/day total — under 3% of <code>adsb.fi</code>'s limit).</li>
+  </ul>
+
+  <h2>6. Native SwiftUI iPad &amp; iOS App Sideloaded From Ubuntu Linux</h2>
+  <p>We built <a href="/nearby-flight-ios/"><code>packages/nearby-flight-ios</code></a> as a native SwiftUI app (<code>RobOSFlightNotifier</code> / <strong>Flight Notifier</strong>) with a pure-Foundation <code>RobOSFlightCore</code> target tested on Linux with <code>swift test</code>. GitHub Actions (<code>.github/workflows/ipad-apps.yml</code> on <code>macos-15</code>) compiles the unsigned <code>arm64-apple-ios</code> <code>.ipa</code>, and upgrading local <code>xtool</code> to <code>1.26.0</code> (fixing upstream Anisette auth) let us sign and sideload it directly onto our USB-connected iPad Pro from Ubuntu Linux in ~15 seconds.</p>
+
+  <div class="blog-log"># Run Node.js server/engine tests (13/13 passing) and Swift core tests (4/4 passing)
+node --test packages/nearby-flight-notifier/lib/flight-engine.test.cjs
+cd packages/nearby-flight-ios &amp;&amp; swift test
+
+# Install headless service (:19240) on your RobOS server
+bash packages/nearby-flight-notifier/bin/install-flight-service.sh
+
+# Install Ubuntu desktop "From Source" shortcut
+node scripts/source-shortcuts/source-shortcuts.cjs install nearby-flight-notifier --desktop
+
+# Sign &amp; sideload the native SwiftUI iPad app over USB from Linux
+./packages/robos-cli/robos-ipad deploy nearby-flights</div>
+</div>
+<div class="blog-links">
+  <a href="{{ '/nearby-flight-notifier/' | relative_url }}">RobOS Nearby Flight Notifier app page →</a>
+  <a href="{{ '/nearby-flight-ios/' | relative_url }}">RobOS Flight Notifier for iPad →</a>
+  <a href="{{ '/apps/' | relative_url }}">All RobOS Apps →</a>
+  <span class="blog-commits">Commits:
+    <a href="https://github.com/nddipiazza/robos/commit/da34c061">da34c061</a> ·
+    <a href="https://github.com/ndipiazza/robos/commit/801bbcf7">801bbcf7</a> ·
+    <a href="https://github.com/ndipiazza/robos/commit/758e1001">758e1001</a>
+  </span>
+</div>

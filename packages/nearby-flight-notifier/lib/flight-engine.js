@@ -295,8 +295,12 @@ function createDefaultConfig() {
       minAltitudeFeet: 300,
       commercialOnly: false,
       pollIntervalSeconds: 30,
+      adaptivePolling: true,
+      activePollIntervalSeconds: 20,
+      idlePollIntervalSeconds: 60,
+      quietPollIntervalSeconds: 90,
       cooldownMinutes: 15,
-      apiProvider: 'auto', // 'auto' | 'adsb.lol' | 'adsb.fi' | 'opensky'
+      apiProvider: 'auto', // 'auto' (adsb.fi -> adsb.lol -> opensky) | 'adsb.fi' | 'adsb.lol' | 'opensky'
       announcementStyle: 'detailed', // 'detailed' | 'concise'
       lookupRoutes: true,
     },
@@ -736,7 +740,196 @@ function formatAnnouncement(aircraft, style = 'detailed') {
   return parts.join(', ') + '.';
 }
 
-async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 9000, fetchImpl = globalThis.fetch) {
+const PROVIDER_DAILY_BUDGETS = {
+  'adsb.fi': 40000,   // ~1 req/s (~86,400/day allowed); 40k cap keeps us well below half
+  'adsb.lol': 450,    // 500/day keyless cap -> stop at 450 safety threshold
+  opensky: 350,       // 400 credits/day anonymous -> stop at 350 safety threshold
+  'fr24-live': 2500,  // only queried for new uncached flights
+  adsbdb: 500,
+  hexdb: 500,
+  nominatim: 500,
+  'us-census': 500,
+};
+
+class ApiUsageTracker {
+  constructor(options = {}) {
+    this.configDir = options.configDir || null;
+    this.usageFile = this.configDir ? path.join(this.configDir, 'nearby-flight-api-usage.json') : null;
+    this.nowFn = options.nowFn || (() => new Date());
+    this.state = this._load();
+  }
+
+  _todayKey() {
+    return this.nowFn().toISOString().slice(0, 10);
+  }
+
+  _defaultState() {
+    return {
+      todayDate: this._todayKey(),
+      totalCallsToday: 0,
+      totalCallsLifetime: 0,
+      totalErrorsToday: 0,
+      providers: {},
+    };
+  }
+
+  _load() {
+    const def = this._defaultState();
+    if (!this.usageFile) return def;
+    try {
+      if (fs.existsSync(this.usageFile)) {
+        const parsed = JSON.parse(fs.readFileSync(this.usageFile, 'utf8'));
+        const merged = { ...def, ...parsed, providers: parsed?.providers || {} };
+        this._rolloverIfNeeded(merged);
+        return merged;
+      }
+    } catch {}
+    return def;
+  }
+
+  _save() {
+    if (!this.usageFile) return;
+    try {
+      fs.mkdirSync(this.configDir, { recursive: true });
+      fs.writeFileSync(this.usageFile, JSON.stringify(this.state, null, 2));
+    } catch {}
+  }
+
+  _rolloverIfNeeded(st = this.state) {
+    const today = this._todayKey();
+    if (st.todayDate !== today) {
+      st.todayDate = today;
+      st.totalCallsToday = 0;
+      st.totalErrorsToday = 0;
+      for (const prov of Object.values(st.providers)) {
+        if (prov && typeof prov === 'object') {
+          prov.callsToday = 0;
+          prov.errorsToday = 0;
+          prov.backoffUntil = null;
+        }
+      }
+    }
+  }
+
+  _ensureProvider(provider) {
+    this._rolloverIfNeeded();
+    if (!this.state.providers[provider]) {
+      this.state.providers[provider] = {
+        callsToday: 0,
+        callsLifetime: 0,
+        errorsToday: 0,
+        lastCallAt: null,
+        dailyBudget: PROVIDER_DAILY_BUDGETS[provider] || 1000,
+        rateLimitLimit: null,
+        rateLimitRemaining: null,
+        rateLimitResetAt: null,
+        backoffUntil: null,
+      };
+    }
+    this.state.providers[provider].dailyBudget = PROVIDER_DAILY_BUDGETS[provider] || 1000;
+    return this.state.providers[provider];
+  }
+
+  canCall(provider) {
+    const rec = this._ensureProvider(provider);
+    const nowMs = this.nowFn().getTime();
+    if (rec.backoffUntil && nowMs < Date.parse(rec.backoffUntil)) {
+      return { allowed: false, reason: `backed_off_until_${rec.backoffUntil}` };
+    }
+    if (rec.callsToday >= rec.dailyBudget) {
+      return { allowed: false, reason: `daily_budget_reached_${rec.callsToday}/${rec.dailyBudget}` };
+    }
+    if (typeof rec.rateLimitRemaining === 'number' && rec.rateLimitRemaining <= 15) {
+      if (!rec.rateLimitResetAt || nowMs < Date.parse(rec.rateLimitResetAt)) {
+        return { allowed: false, reason: `ratelimit_buffer_reached_${rec.rateLimitRemaining}_remaining` };
+      }
+    }
+    return { allowed: true };
+  }
+
+  recordCall(provider, meta = {}) {
+    if (!provider) return;
+    const rec = this._ensureProvider(provider);
+    const now = this.nowFn();
+    const nowMs = now.getTime();
+
+    rec.callsToday += 1;
+    rec.callsLifetime += 1;
+    rec.lastCallAt = now.toISOString();
+    this.state.totalCallsToday += 1;
+    this.state.totalCallsLifetime += 1;
+
+    if (!meta.ok) {
+      rec.errorsToday += 1;
+      this.state.totalErrorsToday += 1;
+    }
+
+    if (typeof meta.rateLimitLimit === 'number' && Number.isFinite(meta.rateLimitLimit)) {
+      rec.rateLimitLimit = meta.rateLimitLimit;
+    }
+    if (typeof meta.rateLimitRemaining === 'number' && Number.isFinite(meta.rateLimitRemaining)) {
+      rec.rateLimitRemaining = meta.rateLimitRemaining;
+    }
+    if (typeof meta.rateLimitResetSec === 'number' && Number.isFinite(meta.rateLimitResetSec) && meta.rateLimitResetSec > 0) {
+      rec.rateLimitResetAt = new Date(nowMs + meta.rateLimitResetSec * 1000).toISOString();
+    }
+
+    if (meta.status === 429) {
+      const waitSec =
+        typeof meta.rateLimitResetSec === 'number' && meta.rateLimitResetSec > 0
+          ? Math.min(meta.rateLimitResetSec, 6 * 3600)
+          : 15 * 60;
+      rec.backoffUntil = new Date(nowMs + waitSec * 1000).toISOString();
+    } else if (typeof rec.rateLimitRemaining === 'number' && rec.rateLimitRemaining <= 15 && rec.rateLimitResetAt) {
+      rec.backoffUntil = rec.rateLimitResetAt;
+    } else if (meta.ok) {
+      rec.backoffUntil = null;
+    }
+
+    this._save();
+  }
+
+  getSnapshot() {
+    this._rolloverIfNeeded();
+    return {
+      todayDate: this.state.todayDate,
+      totalCallsToday: this.state.totalCallsToday,
+      totalCallsLifetime: this.state.totalCallsLifetime,
+      totalErrorsToday: this.state.totalErrorsToday,
+      providers: JSON.parse(JSON.stringify(this.state.providers)),
+    };
+  }
+}
+
+function parseRateLimitHeaders(res) {
+  const getH = (name) => {
+    try {
+      return res?.headers && typeof res.headers.get === 'function' ? res.headers.get(name) : null;
+    } catch {
+      return null;
+    }
+  };
+  const rawLimit = getH('x-ratelimit-limit');
+  const rawRem = getH('x-ratelimit-remaining');
+  const rawReset = getH('x-ratelimit-reset') || getH('retry-after');
+  const rateLimitLimit = rawLimit ? Number(String(rawLimit).split(',')[0].trim()) : null;
+  const rateLimitRemaining = rawRem !== null && rawRem !== '' ? Number(rawRem) : null;
+  const rateLimitResetSec = rawReset ? Number(rawReset) : null;
+  return {
+    rateLimitLimit: Number.isFinite(rateLimitLimit) ? rateLimitLimit : null,
+    rateLimitRemaining: Number.isFinite(rateLimitRemaining) ? rateLimitRemaining : null,
+    rateLimitResetSec: Number.isFinite(rateLimitResetSec) ? rateLimitResetSec : null,
+  };
+}
+
+async function fetchJsonWithTimeout(
+  url,
+  options = {},
+  timeoutMs = 9000,
+  fetchImpl = globalThis.fetch,
+  usageTracker = null,
+  providerName = null
+) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -749,10 +942,19 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 9000, fetchIm
         ...(options.headers || {}),
       },
     });
+    const rl = parseRateLimitHeaders(res);
+    if (usageTracker && providerName) {
+      usageTracker.recordCall(providerName, { ok: Boolean(res.ok), status: res.status, ...rl });
+    }
     if (!res.ok) {
       throw new Error(`HTTP ${res.status} from ${new URL(url).hostname}`);
     }
     return await res.json();
+  } catch (err) {
+    if (usageTracker && providerName && !String(err.message || '').startsWith('HTTP ')) {
+      usageTracker.recordCall(providerName, { ok: false, status: 0 });
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -764,12 +966,13 @@ async function geocodeAddress(streetAddress, options = {}) {
     return { ok: false, error: 'Please enter a street address.' };
   }
   const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const usageTracker = options.usageTracker || null;
   const errors = [];
 
   // 1. Primary: OpenStreetMap Nominatim
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&q=${encodeURIComponent(query)}`;
-    const rows = await fetchJsonWithTimeout(url, {}, 9000, fetchImpl);
+    const rows = await fetchJsonWithTimeout(url, {}, 9000, fetchImpl, usageTracker, 'nominatim');
     if (Array.isArray(rows) && rows.length > 0) {
       const candidates = rows
         .map((r) => ({
@@ -799,7 +1002,7 @@ async function geocodeAddress(streetAddress, options = {}) {
   // 2. Fallback: US Census Geocoder
   try {
     const url = `https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=${encodeURIComponent(query)}&benchmark=Public_AR_Current&format=json`;
-    const data = await fetchJsonWithTimeout(url, {}, 9000, fetchImpl);
+    const data = await fetchJsonWithTimeout(url, {}, 9000, fetchImpl, usageTracker, 'us-census');
     const matches = data?.result?.addressMatches || [];
     if (Array.isArray(matches) && matches.length > 0) {
       const candidates = matches
@@ -835,10 +1038,10 @@ async function geocodeAddress(streetAddress, options = {}) {
   };
 }
 
-async function fetchFromAdsbLol(lat, lon, radiusNm, fetchImpl) {
+async function fetchFromAdsbLol(lat, lon, radiusNm, fetchImpl, usageTracker = null) {
   const dist = Math.max(1, Math.min(250, Math.ceil(radiusNm)));
   const url = `https://api.adsb.lol/v2/point/${lat.toFixed(5)}/${lon.toFixed(5)}/${dist}`;
-  const data = await fetchJsonWithTimeout(url, {}, 9000, fetchImpl);
+  const data = await fetchJsonWithTimeout(url, {}, 9000, fetchImpl, usageTracker, 'adsb.lol');
   const rawList = Array.isArray(data?.ac) ? data.ac : [];
   return {
     provider: 'adsb.lol',
@@ -846,10 +1049,10 @@ async function fetchFromAdsbLol(lat, lon, radiusNm, fetchImpl) {
   };
 }
 
-async function fetchFromAdsbFi(lat, lon, radiusNm, fetchImpl) {
+async function fetchFromAdsbFi(lat, lon, radiusNm, fetchImpl, usageTracker = null) {
   const dist = Math.max(1, Math.min(250, Math.ceil(radiusNm)));
   const url = `https://opendata.adsb.fi/api/v3/lat/${lat.toFixed(5)}/lon/${lon.toFixed(5)}/dist/${dist}`;
-  const data = await fetchJsonWithTimeout(url, {}, 9000, fetchImpl);
+  const data = await fetchJsonWithTimeout(url, {}, 9000, fetchImpl, usageTracker, 'adsb.fi');
   const rawList = Array.isArray(data?.ac) ? data.ac : Array.isArray(data?.aircraft) ? data.aircraft : [];
   return {
     provider: 'adsb.fi',
@@ -857,7 +1060,7 @@ async function fetchFromAdsbFi(lat, lon, radiusNm, fetchImpl) {
   };
 }
 
-async function fetchFromOpenSky(lat, lon, radiusNm, fetchImpl) {
+async function fetchFromOpenSky(lat, lon, radiusNm, fetchImpl, usageTracker = null) {
   const radiusMiles = radiusNm * NM_TO_MILES;
   const latDelta = radiusMiles / 69.0;
   const lonDelta = radiusMiles / (69.0 * Math.max(0.2, Math.cos(toRad(lat))));
@@ -865,7 +1068,7 @@ async function fetchFromOpenSky(lat, lon, radiusNm, fetchImpl) {
     `https://opensky-network.org/api/states/all` +
     `?lamin=${(lat - latDelta).toFixed(4)}&lomin=${(lon - lonDelta).toFixed(4)}` +
     `&lamax=${(lat + latDelta).toFixed(4)}&lomax=${(lon + lonDelta).toFixed(4)}`;
-  const data = await fetchJsonWithTimeout(url, {}, 10000, fetchImpl);
+  const data = await fetchJsonWithTimeout(url, {}, 10000, fetchImpl, usageTracker, 'opensky');
   const states = Array.isArray(data?.states) ? data.states : [];
   return {
     provider: 'opensky',
@@ -875,25 +1078,34 @@ async function fetchFromOpenSky(lat, lon, radiusNm, fetchImpl) {
 
 async function fetchNearbyFlights(lat, lon, radiusMiles = 15, options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const usageTracker = options.usageTracker || null;
   const preferred = options.provider || 'auto';
   const radiusNm = Math.max(2, Math.min(250, radiusMiles * MILES_TO_NM));
 
+  // Auto defaults to adsb.fi (~86,400/day, 1 req/s) first, preserving adsb.lol (500/day) & OpenSky (400/day) as fallbacks
   const order =
     preferred === 'adsb.lol'
       ? ['adsb.lol', 'adsb.fi', 'opensky']
       : preferred === 'adsb.fi'
       ? ['adsb.fi', 'adsb.lol', 'opensky']
       : preferred === 'opensky'
-      ? ['opensky', 'adsb.lol', 'adsb.fi']
-      : ['adsb.lol', 'adsb.fi', 'opensky'];
+      ? ['opensky', 'adsb.fi', 'adsb.lol']
+      : ['adsb.fi', 'adsb.lol', 'opensky'];
 
   const errors = [];
   for (const prov of order) {
+    if (usageTracker) {
+      const check = usageTracker.canCall(prov);
+      if (!check.allowed) {
+        errors.push(`${prov}: skipped (${check.reason})`);
+        continue;
+      }
+    }
     try {
       let result;
-      if (prov === 'adsb.lol') result = await fetchFromAdsbLol(lat, lon, radiusNm, fetchImpl);
-      else if (prov === 'adsb.fi') result = await fetchFromAdsbFi(lat, lon, radiusNm, fetchImpl);
-      else result = await fetchFromOpenSky(lat, lon, radiusNm, fetchImpl);
+      if (prov === 'adsb.lol') result = await fetchFromAdsbLol(lat, lon, radiusNm, fetchImpl, usageTracker);
+      else if (prov === 'adsb.fi') result = await fetchFromAdsbFi(lat, lon, radiusNm, fetchImpl, usageTracker);
+      else result = await fetchFromOpenSky(lat, lon, radiusNm, fetchImpl, usageTracker);
 
       const sorted = result.aircraft
         .filter((a) => a.distanceMiles <= radiusMiles * 1.15)
@@ -929,7 +1141,7 @@ function isRouteGeographicallyPlausible(planeLat, planeLon, origLat, origLon, de
   return dOrig + dDest <= maxAllowed;
 }
 
-async function resolveAirportInfo(code, airportCache, fetchImpl) {
+async function resolveAirportInfo(code, airportCache, fetchImpl, usageTracker = null) {
   const iata = String(code || '').trim().toUpperCase();
   if (!iata) return null;
   if (airportCache && airportCache.has(iata)) {
@@ -945,38 +1157,43 @@ async function resolveAirportInfo(code, airportCache, fetchImpl) {
     lat: null,
     lon: null,
   };
-  try {
-    const data = await fetchJsonWithTimeout(
-      `https://hexdb.io/api/v1/airport/iata/${encodeURIComponent(iata)}`,
-      {},
-      3500,
-      fetchImpl
-    );
-    if (data && data.airport) {
-      const cleanedAirport = String(data.airport)
-        .replace(/\s*\([^)]*\)\s*/g, ' ')
-        .replace(/\s+(International|Regional|Municipal|Metropolitan|County)\s+Airport$/i, '')
-        .replace(/\s+Airport$/i, '')
-        .trim();
-      info = {
-        iata: data.iata || iata,
-        icao: data.icao || '',
-        city: knownCity || cleanedAirport || iata,
-        airportName: data.airport,
-        country: data.country_code || '',
-        lat: typeof data.latitude === 'number' ? data.latitude : null,
-        lon: typeof data.longitude === 'number' ? data.longitude : null,
-      };
-    }
-  } catch {}
+  if (!knownCity && (!usageTracker || usageTracker.canCall('hexdb').allowed)) {
+    try {
+      const data = await fetchJsonWithTimeout(
+        `https://hexdb.io/api/v1/airport/iata/${encodeURIComponent(iata)}`,
+        {},
+        3500,
+        fetchImpl,
+        usageTracker,
+        'hexdb'
+      );
+      if (data && data.airport) {
+        const cleanedAirport = String(data.airport)
+          .replace(/\s*\([^)]*\)\s*/g, ' ')
+          .replace(/\s+(International|Regional|Municipal|Metropolitan|County)\s+Airport$/i, '')
+          .replace(/\s+Airport$/i, '')
+          .trim();
+        info = {
+          iata: data.iata || iata,
+          icao: data.icao || '',
+          city: knownCity || cleanedAirport || iata,
+          airportName: data.airport,
+          country: data.country_code || '',
+          lat: typeof data.latitude === 'number' ? data.latitude : null,
+          lon: typeof data.longitude === 'number' ? data.longitude : null,
+        };
+      }
+    } catch {}
+  }
   if (airportCache) airportCache.set(iata, info);
   return info;
 }
 
-async function fetchLiveZoneRoutesFromFr24(lat, lon, radiusMiles, fetchImpl) {
+async function fetchLiveZoneRoutesFromFr24(lat, lon, radiusMiles, fetchImpl, usageTracker = null) {
   const byHex = new Map();
   const byCallsign = new Map();
   if (!isValidCoord(lat, lon)) return { byHex, byCallsign };
+  if (usageTracker && !usageTracker.canCall('fr24-live').allowed) return { byHex, byCallsign };
 
   const padMiles = Math.max(radiusMiles + 10, 25);
   const latDelta = padMiles / 69.0;
@@ -997,7 +1214,9 @@ async function fetchLiveZoneRoutesFromFr24(lat, lon, radiusMiles, fetchImpl) {
       },
     },
     5000,
-    fetchImpl
+    fetchImpl,
+    usageTracker,
+    'fr24-live'
   );
 
   if (!data || typeof data !== 'object') return { byHex, byCallsign };
@@ -1025,9 +1244,10 @@ async function fetchLiveZoneRoutesFromFr24(lat, lon, radiusMiles, fetchImpl) {
   return { byHex, byCallsign };
 }
 
-async function lookupRouteFromAdsbDb(callsign, planeLat, planeLon, fetchImpl) {
+async function lookupRouteFromAdsbDb(callsign, planeLat, planeLon, fetchImpl, usageTracker = null) {
+  if (usageTracker && !usageTracker.canCall('adsbdb').allowed) return null;
   const url = `https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`;
-  const data = await fetchJsonWithTimeout(url, {}, 4500, fetchImpl);
+  const data = await fetchJsonWithTimeout(url, {}, 4500, fetchImpl, usageTracker, 'adsbdb');
   const fr = data?.response?.flightroute;
   if (!fr || typeof fr !== 'object') return null;
   const orig = fr.origin || null;
@@ -1114,6 +1334,7 @@ async function lookupAircraftMetadata(hex, options = {}) {
   const cleanHex = String(hex || '').trim().toLowerCase();
   if (!cleanHex || !/^[0-9a-f]{6}$/.test(cleanHex)) return null;
   const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const usageTracker = options.usageTracker || null;
   const cache = options.aircraftCache || null;
   const now = Date.now();
   const ttlMs = 6 * 60 * 60 * 1000;
@@ -1123,12 +1344,16 @@ async function lookupAircraftMetadata(hex, options = {}) {
     if (now - cached.ts < ttlMs) return cached.meta;
   }
 
+  if (usageTracker && !usageTracker.canCall('adsbdb').allowed) return null;
+
   try {
     const data = await fetchJsonWithTimeout(
       `https://api.adsbdb.com/v0/aircraft/${encodeURIComponent(cleanHex)}`,
       {},
       4500,
-      fetchImpl
+      fetchImpl,
+      usageTracker,
+      'adsbdb'
     );
     const ac = data?.response?.aircraft;
     if (!ac || typeof ac !== 'object') {
@@ -1155,6 +1380,7 @@ async function lookupAircraftMetadata(hex, options = {}) {
 
 async function lookupFlightRoutes(aircraftList, options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const usageTracker = options.usageTracker || null;
   const cache = options.routeCache || new Map();
   const airportCache = options.airportCache || new Map();
   const homeLat = options.homeLat;
@@ -1187,7 +1413,7 @@ async function lookupFlightRoutes(aircraftList, options = {}) {
   let fr24 = { byHex: new Map(), byCallsign: new Map() };
   try {
     if (isValidCoord(refLat, refLon)) {
-      fr24 = await fetchLiveZoneRoutesFromFr24(refLat, refLon, radiusMiles, fetchImpl);
+      fr24 = await fetchLiveZoneRoutesFromFr24(refLat, refLon, radiusMiles, fetchImpl, usageTracker);
     }
   } catch {}
 
@@ -1197,8 +1423,8 @@ async function lookupFlightRoutes(aircraftList, options = {}) {
       (ac.callsign && fr24.byCallsign.get(String(ac.callsign).toUpperCase()));
     if (match && (match.originCode || match.destinationCode)) {
       const [origInfo, destInfo] = await Promise.all([
-        match.originCode ? resolveAirportInfo(match.originCode, airportCache, fetchImpl) : Promise.resolve(null),
-        match.destinationCode ? resolveAirportInfo(match.destinationCode, airportCache, fetchImpl) : Promise.resolve(null),
+        match.originCode ? resolveAirportInfo(match.originCode, airportCache, fetchImpl, usageTracker) : Promise.resolve(null),
+        match.destinationCode ? resolveAirportInfo(match.destinationCode, airportCache, fetchImpl, usageTracker) : Promise.resolve(null),
       ]);
       const route = {
         provider: 'fr24-live',
@@ -1233,7 +1459,7 @@ async function lookupFlightRoutes(aircraftList, options = {}) {
     unresolvedCommercial.map(async (ac) => {
       let route = null;
       try {
-        route = await lookupRouteFromAdsbDb(ac.callsign, ac.lat, ac.lon, fetchImpl);
+        route = await lookupRouteFromAdsbDb(ac.callsign, ac.lat, ac.lon, fetchImpl, usageTracker);
       } catch {}
       const cacheKey = `${ac.hex || ''}:${ac.callsign || ''}`;
       if (route) {
@@ -1264,6 +1490,7 @@ class NearbyFlightServiceEngine {
 
     this.config = this._loadConfig();
     this.history = this._loadHistory();
+    this.usageTracker = new ApiUsageTracker({ configDir: this.configDir, nowFn: this.nowFn });
     this.notifiedAircraft = new Map(); // key (hex or callsign) -> timestamp ms
     this.routeCache = new Map();
     this.aircraftCache = new Map();
@@ -1278,6 +1505,8 @@ class NearbyFlightServiceEngine {
     this.lastPollFlights = [];
     this.totalPolls = 0;
     this.totalNotifications = this.history.length;
+    this.currentPollIntervalSeconds = this.config.detection.pollIntervalSeconds;
+    this.pollingMode = this.config.detection.adaptivePolling !== false ? 'adaptive-idle' : 'fixed';
   }
 
   _loadConfig() {
@@ -1320,6 +1549,10 @@ class NearbyFlightServiceEngine {
     merged.detection.maxAltitudeFeet = Math.max(500, Math.min(60000, Number(merged.detection.maxAltitudeFeet) || 12000));
     merged.detection.minAltitudeFeet = Math.max(0, Math.min(merged.detection.maxAltitudeFeet - 100, Number(merged.detection.minAltitudeFeet ?? 300)));
     merged.detection.pollIntervalSeconds = Math.max(10, Math.min(600, Number(merged.detection.pollIntervalSeconds) || 30));
+    merged.detection.adaptivePolling = merged.detection.adaptivePolling !== false;
+    merged.detection.activePollIntervalSeconds = Math.max(15, Math.min(120, Number(merged.detection.activePollIntervalSeconds) || 20));
+    merged.detection.idlePollIntervalSeconds = Math.max(30, Math.min(300, Number(merged.detection.idlePollIntervalSeconds) || 60));
+    merged.detection.quietPollIntervalSeconds = Math.max(45, Math.min(600, Number(merged.detection.quietPollIntervalSeconds) || 90));
     merged.detection.cooldownMinutes = Math.max(1, Math.min(180, Number(merged.detection.cooldownMinutes) || 15));
     return merged;
   }
@@ -1367,9 +1600,24 @@ class NearbyFlightServiceEngine {
 
   stop() {
     if (this.pollTimer) {
-      clearInterval(this.pollTimer);
+      clearTimeout(this.pollTimer);
       this.pollTimer = null;
     }
+  }
+
+  _computeNextPollSchedule() {
+    const det = this.config.detection || {};
+    if (det.adaptivePolling === false) {
+      return { seconds: det.pollIntervalSeconds || 30, mode: 'fixed' };
+    }
+    if (isWithinQuietHours(this.config.quietHours, this.nowFn())) {
+      return { seconds: det.quietPollIntervalSeconds || 90, mode: 'adaptive-quiet' };
+    }
+    const hasNearbyActivity = this.lastPollFlights.length > 0;
+    if (hasNearbyActivity) {
+      return { seconds: det.activePollIntervalSeconds || 20, mode: 'adaptive-active' };
+    }
+    return { seconds: det.idlePollIntervalSeconds || 60, mode: 'adaptive-idle' };
   }
 
   _reschedule() {
@@ -1377,13 +1625,22 @@ class NearbyFlightServiceEngine {
     if (!this.isActive()) {
       return;
     }
-    const intervalMs = this.config.detection.pollIntervalSeconds * 1000;
-    this.pollTimer = setInterval(() => {
-      this.pollOnce().catch((err) => {
+    const next = this._computeNextPollSchedule();
+    this.currentPollIntervalSeconds = next.seconds;
+    this.pollingMode = next.mode;
+    this.pollTimer = setTimeout(async () => {
+      this.pollTimer = null;
+      try {
+        await this.pollOnce();
+      } catch (err) {
         this.lastError = err.message;
         console.warn('[NearbyFlight] Poll error:', err.message);
-      });
-    }, intervalMs);
+      } finally {
+        if (this.isActive()) {
+          this._reschedule();
+        }
+      }
+    }, next.seconds * 1000);
     this.pollTimer.unref?.();
   }
 
@@ -1396,7 +1653,7 @@ class NearbyFlightServiceEngine {
     const patchHasCoords =
       patch?.location && isValidCoord(Number(patch.location.lat), Number(patch.location.lon));
     if (addr && (!isValidCoord(next.location.lat, next.location.lon) || (addrChanged && !patchHasCoords))) {
-      const geo = await geocodeAddress(addr, { fetchImpl: this.fetchImpl });
+      const geo = await geocodeAddress(addr, { fetchImpl: this.fetchImpl, usageTracker: this.usageTracker });
       if (!geo.ok) {
         return { ok: false, error: geo.error };
       }
@@ -1506,6 +1763,7 @@ class NearbyFlightServiceEngine {
       const res = await fetchNearbyFlights(lat, lon, radarRadius, {
         provider: this.config.detection.apiProvider,
         fetchImpl: this.fetchImpl,
+        usageTracker: this.usageTracker,
       });
 
       this.totalPolls += 1;
@@ -1546,6 +1804,7 @@ class NearbyFlightServiceEngine {
         if (toEnrich.length > 0) {
           await lookupFlightRoutes(toEnrich, {
             fetchImpl: this.fetchImpl,
+            usageTracker: this.usageTracker,
             routeCache: this.routeCache,
             airportCache: this.airportCache,
             homeLat: lat,
@@ -1678,6 +1937,9 @@ class NearbyFlightServiceEngine {
       totalNotifications: this.totalNotifications,
       audibleCount: audibleFlights.length,
       radarCount: this.lastPollFlights.length,
+      currentPollIntervalSeconds: this.currentPollIntervalSeconds,
+      pollingMode: this.pollingMode,
+      apiUsage: this.usageTracker.getSnapshot(),
       config: this.config,
       flights: this.lastPollFlights,
       history: this.history.slice(0, 60),
@@ -1687,6 +1949,8 @@ class NearbyFlightServiceEngine {
 
 module.exports = {
   DEFAULT_SERVICE_PORT,
+  PROVIDER_DAILY_BUDGETS,
+  ApiUsageTracker,
   AIRLINE_PREFIXES,
   AIRCRAFT_TYPES,
   AIRCRAFT_SEAT_CAPACITY,

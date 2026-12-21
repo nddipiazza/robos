@@ -218,6 +218,17 @@ html, body {
   margin-bottom: 14px;
 }
 
+.kpi-row-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.kpi-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
 .kpi-card {
   background: var(--bg-card);
   border: 1px solid var(--border);

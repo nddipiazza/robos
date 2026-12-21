@@ -57,6 +57,7 @@ public struct FlightDetectionConfig: Codable, Equatable, Sendable {
     public var minAltitudeFeet: Int
     public var commercialOnly: Bool
     public var pollIntervalSeconds: Int
+    public var adaptivePolling: Bool?
     public var cooldownMinutes: Int
     public var apiProvider: String
     public var announcementStyle: String
@@ -414,6 +415,23 @@ public struct SmartSpeaker: Codable, Identifiable, Equatable, Sendable {
     }
 }
 
+public struct ProviderApiUsage: Codable, Equatable, Sendable {
+    public var callsToday: Int?
+    public var callsLifetime: Int?
+    public var errorsToday: Int?
+    public var dailyBudget: Int?
+    public var rateLimitLimit: Int?
+    public var rateLimitRemaining: Int?
+}
+
+public struct ApiUsageSnapshot: Codable, Equatable, Sendable {
+    public var todayDate: String?
+    public var totalCallsToday: Int
+    public var totalCallsLifetime: Int?
+    public var totalErrorsToday: Int?
+    public var providers: [String: ProviderApiUsage]?
+}
+
 public struct FlightServiceStatus: Codable, Equatable, Sendable {
     public var ok: Bool
     public var service: String?
@@ -431,6 +449,9 @@ public struct FlightServiceStatus: Codable, Equatable, Sendable {
     public var totalNotifications: Int?
     public var audibleCount: Int?
     public var radarCount: Int?
+    public var currentPollIntervalSeconds: Int?
+    public var pollingMode: String?
+    public var apiUsage: ApiUsageSnapshot?
     public var config: FlightServiceConfig
     public var flights: [NearbyFlight]
     public var history: [NotificationHistoryEntry]

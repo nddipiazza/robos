@@ -32,6 +32,7 @@ public final class FlightStore: ObservableObject {
     @Published public var maxAltitudeFeet: Int = 12000
     @Published public var minAltitudeFeet: Int = 300
     @Published public var pollIntervalSeconds: Int = 30
+    @Published public var adaptivePolling: Bool = true
     @Published public var cooldownMinutes: Int = 15
     @Published public var apiProvider: String = "auto"
     @Published public var commercialOnly: Bool = false
@@ -148,6 +149,7 @@ public final class FlightStore: ObservableObject {
         maxAltitudeFeet = cfg.detection.maxAltitudeFeet
         minAltitudeFeet = cfg.detection.minAltitudeFeet
         pollIntervalSeconds = cfg.detection.pollIntervalSeconds
+        adaptivePolling = cfg.detection.adaptivePolling ?? true
         cooldownMinutes = cfg.detection.cooldownMinutes
         apiProvider = cfg.detection.apiProvider
         commercialOnly = cfg.detection.commercialOnly
@@ -241,6 +243,7 @@ public final class FlightStore: ObservableObject {
                 "maxAltitudeFeet": maxAltitudeFeet,
                 "minAltitudeFeet": minAltitudeFeet,
                 "pollIntervalSeconds": pollIntervalSeconds,
+                "adaptivePolling": adaptivePolling,
                 "cooldownMinutes": cooldownMinutes,
                 "apiProvider": apiProvider,
                 "commercialOnly": commercialOnly,

@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const {
+  ApiUsageTracker,
   haversineMiles,
   bearingToCompass,
   parseCallsign,
@@ -180,7 +181,7 @@ test('NearbyFlightServiceEngine stays idle when unconfigured and announces once 
         ],
       };
     }
-    if (url.includes('/v2/point/')) {
+    if (url.includes('adsb.fi') || url.includes('/v2/point/')) {
       return {
         ok: true,
         status: 200,
@@ -337,7 +338,7 @@ test('detectEmergencyStatus and loud emergency announcements bypass quiet hours 
   const configDir = makeTempConfigDir();
   const calls = [];
   const mockFetch = async (url) => {
-    if (url.includes('/v2/point/')) {
+    if (url.includes('adsb.fi') || url.includes('/v2/point/')) {
       return {
         ok: true,
         status: 200,
@@ -387,6 +388,42 @@ test('detectEmergencyStatus and loud emergency announcements bypass quiet hours 
   assert.equal(calls[0].opts.volume, 95);
   assert.equal(calls[0].opts.prependChime, true);
   assert.match(calls[0].text, /EMERGENCY ALERT! EMERGENCY ALERT!/);
+  fs.rmSync(configDir, { recursive: true, force: true });
+});
+
+test('ApiUsageTracker tracks daily calls, enforces rate-limit buffers, and adaptive polling adjusts cadence', async () => {
+  const configDir = makeTempConfigDir();
+  const tracker = new ApiUsageTracker({ configDir });
+
+  // Normal calls counted
+  tracker.recordCall('adsb.fi', { ok: true, status: 200 });
+  tracker.recordCall('adsb.fi', { ok: true, status: 200 });
+  assert.equal(tracker.getSnapshot().totalCallsToday, 2);
+  assert.equal(tracker.getSnapshot().providers['adsb.fi'].callsToday, 2);
+  assert.equal(tracker.canCall('adsb.fi').allowed, true);
+
+  // adsb.lol rate-limit remaining <= 15 triggers safety skip before hitting 0
+  tracker.recordCall('adsb.lol', { ok: true, status: 200, rateLimitLimit: 500, rateLimitRemaining: 12, rateLimitResetSec: 3600 });
+  assert.equal(tracker.canCall('adsb.lol').allowed, false);
+
+  // HTTP 429 triggers backoff
+  tracker.recordCall('opensky', { ok: false, status: 429 });
+  assert.equal(tracker.canCall('opensky').allowed, false);
+
+  // Adaptive polling schedule: 60s when idle, 20s when flights nearby, 90s during quiet hours
+  const engine = new NearbyFlightServiceEngine({
+    configDir,
+    nowFn: () => new Date('2026-12-21T14:00:00'),
+  });
+  engine.lastPollFlights = [];
+  assert.deepEqual(engine._computeNextPollSchedule(), { seconds: 60, mode: 'adaptive-idle' });
+
+  engine.lastPollFlights = [{ hex: 'aa7e7c', callsign: 'UAL1108' }];
+  assert.deepEqual(engine._computeNextPollSchedule(), { seconds: 20, mode: 'adaptive-active' });
+
+  engine.config.quietHours = { enabled: true, start: '13:00', end: '16:00' };
+  assert.deepEqual(engine._computeNextPollSchedule(), { seconds: 90, mode: 'adaptive-quiet' });
+
   fs.rmSync(configDir, { recursive: true, force: true });
 });
 

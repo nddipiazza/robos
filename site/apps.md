@@ -49,6 +49,14 @@ keywords: "RobOS apps, app directory, desktop applications, Point of Sale, Auto 
           <p>Pre-seeded Grocery, Target, and Costco household lists with form-style add/remove buttons, 1-tap staple chips, <code>/shopping-lists</code> AI skill, and two-way Google Docs &amp; Drive sync.</p>
         </div>
       </a>
+      <a class="card app-card" href="{{ '/nearby-flight-notifier/' | relative_url }}" data-s="robos nearby flight notifier overhead flights adsb adsb.fi adsb.lol opensky fr24 smart speaker kitchen speaker squawk 7700 emergency ipad swiftui radar">
+        <img src="{{ '/assets/images/icons/nearby-flight-notifier.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
+        <div>
+          <h3>RobOS Nearby Flight Notifier</h3>
+          <code class="app-pkg">Household &amp; iPad · /nearby-flight-notifier/</code>
+          <p>Always-on overhead flight service (<code>:19240</code>), desktop radar, and native SwiftUI iPad app: speaks <em>FROM → TO</em> airline alerts on your Smart Speaker, boosts to 95% volume on Squawk <code>7700</code> emergencies, and uses smart adaptive API polling.</p>
+        </div>
+      </a>
       <a class="card app-card" href="{{ '/games/' | relative_url }}" data-s="robos games realm of heroes crpg tabletop rpg heroquest starfall command rts godot 4">
         <img src="{{ '/assets/images/icons/robos-tabletop.svg' | relative_url }}" width="40" height="40" alt="" loading="lazy">
         <div>
