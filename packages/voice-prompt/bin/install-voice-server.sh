@@ -36,10 +36,10 @@ try {
   if (!fs.existsSync(kokoroModel)) {
     voiceMain.ttsEngine.savePrefs({ engine: 'piper', voice: 'en_US-lessac-medium' });
   }
-  // Pre-warm Moonshine C++ INT8 ASR + CAM++ 512-dim Speaker ID + persistent C++ Piper daemon
-  const { getFastMoonshineRecognizer } = require('${VOICE_PKG}/lib/stt-engine');
+  // Pre-warm SOTA C++ INT8 ASR (NVIDIA Parakeet TDT 0.6B v2 / Moonshine) + CAM++ 512-dim Speaker ID + persistent C++ Piper daemon
+  const { getFastAsrRecognizer } = require('${VOICE_PKG}/lib/stt-engine');
   const { getCamPlusPlusExtractor } = require('${VOICE_PKG}/lib/speaker-id');
-  getFastMoonshineRecognizer();
+  getFastAsrRecognizer();
   getCamPlusPlusExtractor();
   voiceMain.ttsEngine._synthesizePiperCli('Warmup', path.join(os.tmpdir(), 'robos-piper-warmup.wav')).then(() => {
     try { fs.unlinkSync(path.join(os.tmpdir(), 'robos-piper-warmup.wav')); } catch {}

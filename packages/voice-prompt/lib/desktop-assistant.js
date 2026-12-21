@@ -237,8 +237,9 @@ class DesktopAssistant extends EventEmitter {
       });
       this.emit('assistant-turn', turn);
 
-      // Speak response back out loud
-      if (this.autoSpeak && this.ttsEngine && options.silent !== true) {
+      // Speak response back out loud (unless caller defers speaking unknown commands while checking registry/Gemini fallback)
+      const skipUnknownSpeech = Boolean(options.deferSpeakOnUnknown && result.skill === 'unknown-command');
+      if (this.autoSpeak && this.ttsEngine && options.silent !== true && !skipUnknownSpeech) {
         try {
           await this.ttsEngine.speak(responseText);
         } catch (err) {

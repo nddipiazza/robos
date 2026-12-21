@@ -32,6 +32,7 @@ const { DesktopAssistant } = require('./lib/desktop-assistant');
 const { SpeakerIdentifier } = require('./lib/speaker-id');
 const { defaultRegistry: voiceCommandsRegistry } = require('./lib/voice-commands-registry');
 const { defaultIntentResolver } = require('./lib/skill-intent-resolver');
+const geminiAudioFallback = require('./lib/gemini-audio-fallback');
 
 function getAppIcon() {
   const iconPng = path.join(__dirname, 'icon.png');
@@ -191,7 +192,12 @@ async function executeDesktopAssistantWithRegistryFallback(query, options = {}) 
   const cleanQuery = String(query || '').trim();
   if (!cleanQuery) return { ok: false, error: 'Empty query' };
 
-  const result = await desktopAssistant.processQuery(cleanQuery, options);
+  const shouldTryGemini = options.enableGeminiAudioFallback !== false && !options._geminiFallbackAttempted;
+  const result = await desktopAssistant.processQuery(cleanQuery, {
+    ...options,
+    enableGeminiAudioFallback: false,
+    deferSpeakOnUnknown: true,
+  });
   if (result.ok && result.turn && result.turn.skill && result.turn.skill !== 'unknown-command') {
     return result;
   }
@@ -216,6 +222,108 @@ async function executeDesktopAssistantWithRegistryFallback(query, options = {}) 
         },
       };
     }
+  }
+
+  // Local neural speech-denoiser retry (GTCRN + Parakeet TDT, ~350ms local) before calling Gemini:
+  // strips background TV / fan / room noise when first-pass ASR didn't match a known command.
+  if (shouldTryGemini && !options._denoiseRetryAttempted && process.env.ROBOS_TEST !== '1') {
+    const rawWav = Buffer.isBuffer(options.utteranceWavBuffer) ? options.utteranceWavBuffer : null;
+    if (rawWav && rawWav.length > 44 && typeof sttEngine.transcribeWavBuffer === 'function') {
+      try {
+        const denStt = await sttEngine.transcribeWavBuffer(rawWav, { denoise: true });
+        if (denStt && denStt.denoised && denStt.text) {
+          const denWake = (new WakeWordDetector({ enabled: true, cooldownMs: 0 })).processText(denStt.text);
+          const denQuery = String((denWake.matched ? denWake.query : denStt.text) || '').trim();
+          if (denQuery && denQuery.toLowerCase() !== cleanQuery.toLowerCase()) {
+            const denRes = await executeDesktopAssistantWithRegistryFallback(denQuery, {
+              ...options,
+              _denoiseRetryAttempted: true,
+              _geminiFallbackAttempted: true,
+              enableGeminiAudioFallback: false,
+            });
+            if (denRes && denRes.ok && denRes.turn && denRes.turn.skill && denRes.turn.skill !== 'unknown-command') {
+              console.log(`[robos-voice-server] GTCRN neural denoise rescued "${cleanQuery}" -> "${denQuery}"`);
+              return denRes;
+            }
+          }
+        }
+      } catch {}
+    }
+  }
+
+  // Gemini multimodal audio fallback: when local ASR + deterministic parsers could not recognize
+  // the command, send the raw WAV audio snippet to Gemini to identify the intended canonical command.
+  let geminiMeta = null;
+  if (shouldTryGemini) {
+    let wavBuf = Buffer.isBuffer(options.utteranceWavBuffer) ? options.utteranceWavBuffer : null;
+    if (!wavBuf && options.wavPath) {
+      try {
+        if (fs.existsSync(options.wavPath)) wavBuf = fs.readFileSync(options.wavPath);
+      } catch {}
+    }
+
+    if (wavBuf && wavBuf.length > 44) {
+      try {
+        const matchRes = await geminiAudioFallback.matchAudioCommand(wavBuf, {
+          localTranscript: options.fullTranscript || cleanQuery,
+          localQuery: cleanQuery,
+          invoker: options.geminiInvoker,
+          invokerVia: options.geminiInvokerVia,
+          allowInTest: options.allowGeminiInTest,
+        });
+        geminiMeta = {
+          used: false,
+          ready: matchRes.ready !== false,
+          via: matchRes.via || '',
+          model: matchRes.model || '',
+          originalQuery: cleanQuery,
+          matchedCommand: matchRes.command || '',
+          suggestedCommand: matchRes.suggestedCommand || '',
+          transcript: matchRes.transcript || '',
+          confidence: matchRes.confidence || 0,
+          reason: matchRes.reason || '',
+          setupHint: matchRes.setupHint || '',
+          elapsedMs: matchRes.elapsedMs || 0,
+        };
+
+        if (matchRes.matched && matchRes.command) {
+          console.log(`[robos-voice-server] Gemini audio fallback (${matchRes.via}, ${matchRes.elapsedMs}ms) matched "${cleanQuery}" -> "${matchRes.command}" (conf=${matchRes.confidence})`);
+          const retryRes = await executeDesktopAssistantWithRegistryFallback(matchRes.command, {
+            ...options,
+            _geminiFallbackAttempted: true,
+            enableGeminiAudioFallback: false,
+          });
+          if (retryRes && retryRes.ok && retryRes.turn && retryRes.turn.skill && retryRes.turn.skill !== 'unknown-command') {
+            geminiMeta.used = true;
+            retryRes.turn.geminiFallback = geminiMeta;
+            retryRes.turn.data = retryRes.turn.data && typeof retryRes.turn.data === 'object'
+              ? { ...retryRes.turn.data, geminiFallback: geminiMeta }
+              : { result: retryRes.turn.data ?? null, geminiFallback: geminiMeta };
+            return retryRes;
+          }
+          geminiMeta.reason = `Gemini suggested "${matchRes.command}", but it still did not match a RobOS command.`;
+        } else if (matchRes.reason) {
+          console.log(`[robos-voice-server] Gemini audio fallback did not rescue "${cleanQuery}": ${matchRes.reason}`);
+        }
+      } catch (err) {
+        geminiMeta = {
+          used: false,
+          originalQuery: cleanQuery,
+          reason: `Gemini audio fallback error: ${err.message}`,
+        };
+      }
+    }
+  }
+
+  if (geminiMeta && result && result.turn) {
+    result.turn.geminiFallback = geminiMeta;
+    result.turn.data = result.turn.data && typeof result.turn.data === 'object'
+      ? { ...result.turn.data, geminiFallback: geminiMeta }
+      : { query: cleanQuery, recognized: false, geminiFallback: geminiMeta };
+  }
+
+  if (!options.silent && ttsEngine && result && result.turn && result.turn.response) {
+    try { await ttsEngine.speak(result.turn.response); } catch {}
   }
 
   return result;
@@ -688,6 +796,16 @@ function startApiServer(overridePort) {
           ttsEngine: ttsEngine.getPrefs().engine,
           assistantState: desktopAssistant.getState(),
           wakeWordEnabled: wakeDetector.isEnabled(),
+          geminiFallback: (() => {
+            const st = geminiAudioFallback.getGeminiAuthStatus();
+            return {
+              ready: st.ready,
+              enabled: st.enabled,
+              activeBackend: st.activeBackend,
+              model: st.model,
+              signedInAccount: st.signedInAccount,
+            };
+          })(),
         }));
       }
 
@@ -1223,6 +1341,16 @@ function startApiServer(overridePort) {
           }, req.socket && req.socket.remoteAddress);
         }
         const ttsPrefs = ttsEngine.getPrefs();
+        const geminiStatus = geminiAudioFallback.getGeminiAuthStatus();
+        const asrInfo = (() => {
+          try {
+            const { getFastAsrRecognizer } = require('./lib/stt-engine');
+            const fast = getFastAsrRecognizer();
+            return fast ? { engine: fast.engine || 'sherpa-onnx', modelId: fast.modelId } : { engine: 'whisper', modelId: 'Xenova/whisper-base.en' };
+          } catch {
+            return { engine: 'whisper', modelId: 'Xenova/whisper-base.en' };
+          }
+        })();
         res.writeHead(200);
         return res.end(JSON.stringify({
           ok: true,
@@ -1232,9 +1360,60 @@ function startApiServer(overridePort) {
           assistantState: desktopAssistant.getState(),
           ttsEngine: ttsPrefs.engine || 'kokoro',
           voice: ttsPrefs.voice || 'af_heart',
+          asrEngine: asrInfo.engine,
+          asrModel: asrInfo.modelId,
           wakeWordEnabled: wakeDetector.isEnabled(),
+          geminiFallback: {
+            ready: geminiStatus.ready,
+            enabled: geminiStatus.enabled,
+            activeBackend: geminiStatus.activeBackend,
+            model: geminiStatus.model,
+            signedInAccount: geminiStatus.signedInAccount,
+            reason: geminiStatus.reason,
+          },
           connectedAssistants: listActiveAssistantNodes(),
         }));
+      }
+
+      // 10.12b Gemini Audio Command Fallback status, config & test endpoints
+      if (pathname === '/api/gemini/status' && method === 'GET') {
+        const status = geminiAudioFallback.getGeminiAuthStatus();
+        res.writeHead(200);
+        return res.end(JSON.stringify({ ok: true, ...status }));
+      }
+
+      if (pathname === '/api/gemini/config' && method === 'POST') {
+        const body = await parseBody(req);
+        if (!body || typeof body !== 'object') {
+          res.writeHead(400);
+          return res.end(JSON.stringify({ ok: false, error: 'JSON object body required' }));
+        }
+        const saved = geminiAudioFallback.saveConfig(body);
+        const status = geminiAudioFallback.getGeminiAuthStatus();
+        res.writeHead(200);
+        return res.end(JSON.stringify({
+          ok: true,
+          config: { ...saved, apiKey: saved.apiKey ? '***configured***' : '' },
+          status,
+        }));
+      }
+
+      if (pathname === '/api/gemini/match-audio' && method === 'POST') {
+        const body = await parseBody(req);
+        const wavB64 = body && typeof body === 'object' ? String(body.audioWavBase64 || '') : '';
+        if (!wavB64) {
+          res.writeHead(400);
+          return res.end(JSON.stringify({ ok: false, error: 'audioWavBase64 is required' }));
+        }
+        const matchRes = await geminiAudioFallback.matchAudioCommand(Buffer.from(wavB64, 'base64'), {
+          localTranscript: body.localTranscript || body.transcript || '',
+          localQuery: body.localQuery || body.query || '',
+          model: body.model,
+          timeoutMs: body.timeoutMs,
+          minConfidence: body.minConfidence,
+        });
+        res.writeHead(200);
+        return res.end(JSON.stringify(matchRes));
       }
 
       if (pathname === '/api/assistant-nodes' && method === 'GET') {
@@ -1512,10 +1691,11 @@ function startApiServer(overridePort) {
           try { ttsEngine.playWakePing(); } catch {}
         }
 
-        const result = await desktopAssistant.processQuery(query, {
+        const result = await executeDesktopAssistantWithRegistryFallback(query, {
           ...(typeof body === 'object' ? body : {}),
           silent: !speakOnServer,
           utteranceWavBuffer: rawWavBuffer,
+          fullTranscript: transcript,
           preIdentified: speakerMatch,
         });
         if (!result.ok) {
@@ -1538,6 +1718,7 @@ function startApiServer(overridePort) {
         }
 
         const turn = result.turn || {};
+        const geminiFallback = turn.geminiFallback || (turn.data && turn.data.geminiFallback) || null;
         // If this turn enrolled the speaker's voice, immediately reflect their identity on this clip!
         if (turn.skill === 'speaker-id:enroll' && turn.data && turn.data.speakerName) {
           speakerMatch = {
@@ -1570,17 +1751,28 @@ function startApiServer(overridePort) {
         return sendFinalResult({
           ok: true,
           isSpeech: true,
-          transcript,
-          sttSource,
+          transcript: (geminiFallback && geminiFallback.used && geminiFallback.transcript) ? geminiFallback.transcript : transcript,
+          localTranscript: transcript,
+          sttSource: (geminiFallback && geminiFallback.used) ? `${sttSource}+gemini-${geminiFallback.via || 'audio'}` : sttSource,
           wakeWordDetected: true,
           greetingOnly: false,
           actionExecuted: wasRecognized,
           trigger,
-          query,
+          query: (geminiFallback && geminiFallback.used && geminiFallback.matchedCommand) ? geminiFallback.matchedCommand : query,
+          originalQuery: query,
           response: turn.response || '',
           skill: turn.skill || '',
           actionDone: turn.actionDone || '',
           error: wasRecognized ? '' : (turn.actionDone || `No command ${query}`),
+          geminiFallbackUsed: Boolean(geminiFallback && geminiFallback.used),
+          geminiMatchedCommand: (geminiFallback && geminiFallback.matchedCommand) || '',
+          geminiTranscript: (geminiFallback && geminiFallback.transcript) || '',
+          geminiVia: (geminiFallback && geminiFallback.via) || '',
+          geminiConfidence: (geminiFallback && geminiFallback.confidence) || 0,
+          geminiReason: (geminiFallback && geminiFallback.reason) || '',
+          ...(geminiFallback && geminiFallback.ready === false && geminiFallback.setupHint
+            ? { geminiSetupHint: geminiFallback.setupHint }
+            : {}),
           speakerId: (speakerMatch && speakerMatch.identified) ? speakerMatch.speakerId : '',
           speakerName: (speakerMatch && speakerMatch.identified) ? speakerMatch.speakerName : '',
           speakerFullName: (speakerMatch && speakerMatch.identified) ? speakerMatch.fullName : '',
@@ -2336,4 +2528,5 @@ module.exports = {
   repositionHudWindow,
   voiceCommandsRegistry,
   handleExecuteVoiceCommand,
+  geminiAudioFallback,
 };

@@ -103,6 +103,9 @@ Usage:
   robos-voice deactivate              Deactivate microphone listening
   robos-voice list [--app <id>]       List recorded voice prompts
   robos-voice clear                   Clear recorded voice prompts
+  robos-voice gemini-status           Check Gemini audio fallback sign-in & backend readiness
+  robos-voice gemini-login            Install/sign in Gemini CLI on this RobOS server (or --api-key <key>)
+  robos-voice gemini-test <wav> [txt] Send a WAV snippet to Gemini command matcher and print result
 `);
     process.exit(0);
   }
@@ -327,6 +330,41 @@ Usage:
           console.log('Cleared voice prompts via local fallback.');
         }
       }
+      return;
+    }
+
+    if (command === 'gemini-status') {
+      try {
+        const res = await request('GET', '/api/gemini/status');
+        console.log(JSON.stringify(res.data, null, 2));
+      } catch {
+        const geminiFallback = require('../voice-prompt/lib/gemini-audio-fallback');
+        console.log(JSON.stringify(geminiFallback.getGeminiAuthStatus(), null, 2));
+      }
+      return;
+    }
+
+    if (command === 'gemini-login') {
+      const { spawnSync } = require('child_process');
+      const scriptPath = path.resolve(__dirname, '../voice-prompt/bin/setup-gemini-voice.sh');
+      const res = spawnSync('bash', [scriptPath, ...args.slice(1)], { stdio: 'inherit' });
+      process.exit(res.status || 0);
+    }
+
+    if (command === 'gemini-test') {
+      const wavFile = args[1];
+      const localTranscript = args.slice(2).join(' ').trim();
+      if (!wavFile || !fs.existsSync(wavFile)) {
+        console.error('Usage: robos-voice gemini-test <path-to-clip.wav> [noisy local transcript]');
+        process.exit(1);
+      }
+      const geminiFallback = require('../voice-prompt/lib/gemini-audio-fallback');
+      const wavBuf = fs.readFileSync(wavFile);
+      const res = await geminiFallback.matchAudioCommand(wavBuf, {
+        localTranscript,
+        localQuery: localTranscript,
+      });
+      console.log(JSON.stringify(res, null, 2));
       return;
     }
 

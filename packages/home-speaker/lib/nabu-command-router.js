@@ -3900,15 +3900,26 @@ async function executeNabuCommand(rawTranscript, {
     };
   }
 
-  // ── 3. All 48 RobOS Voice Skills + AI Coding Agent Fallback ─────────────────
+  // ── 3. All 48 RobOS Voice Skills + Gemini Audio Fallback ────────────────────
   let executor = skillsExecutor;
   if (!executor) {
     const { SkillsExecutor } = require('../../voice-prompt/lib/skills-executor');
     executor = new SkillsExecutor();
   }
+  let utteranceWavBuffer = null;
+  if (Buffer.isBuffer(pcmBuffer) && pcmBuffer.length > 0) {
+    try {
+      const { pcm16kToWavBuffer } = require('../../voice-prompt/lib/gemini-audio-fallback');
+      utteranceWavBuffer = pcm16kToWavBuffer(pcmBuffer);
+    } catch {}
+  }
   const skillRes = await executor.executeCommand(cleaned, {
     source: 'home-assistant-voice-pe',
     robosUser: activeUser,
+  }, {
+    utteranceWavBuffer,
+    wavPath: wavPath || null,
+    fullTranscript: rawTranscript || cleaned,
   });
   return {
     ...skillRes,

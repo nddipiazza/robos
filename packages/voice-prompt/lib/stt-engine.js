@@ -33,6 +33,39 @@ function cleanTranscript(text) {
     })
     .replace(/\b(?:b|g)rooms?\s+(#?\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|[a-z0-9\-_]+)\b/gi, 'room $1');
 
+  // High-accuracy neural ASR models (like Parakeet TDT) sometimes treat "Commander" as a
+  // third-person grammatical subject ("Commander plays a random episode" / "Commander stops music").
+  // Normalize those command verbs right after the wake word back into imperative form.
+  cleaned = cleaned.replace(
+    /\b(commander)[,\s]+(plays|adds|stops|pauses|resumes|opens|launches|sets|removes|deletes|clears|checks|mutes|unmutes|skips|restarts|lists|shows|emails|sends|schedules)\b/gi,
+    (_m, wake, verb) => {
+      const imperativeMap = {
+        plays: 'play',
+        adds: 'add',
+        stops: 'stop',
+        pauses: 'pause',
+        resumes: 'resume',
+        opens: 'open',
+        launches: 'launch',
+        sets: 'set',
+        removes: 'remove',
+        deletes: 'delete',
+        clears: 'clear',
+        checks: 'check',
+        mutes: 'mute',
+        unmutes: 'unmute',
+        skips: 'skip',
+        restarts: 'restart',
+        lists: 'list',
+        shows: 'show',
+        emails: 'email',
+        sends: 'send',
+        schedules: 'schedule',
+      };
+      return `${wake}, ${imperativeMap[verb.toLowerCase()] || verb}`;
+    }
+  );
+
   return cleaned.trim();
 }
 
@@ -78,7 +111,7 @@ function decodeWavBufferToFloat32(buffer) {
   return null;
 }
 
-function trimSilenceFloat32(samples, sampleRate = 16000, threshold = 0.012) {
+function trimSilenceFloat32(samples, sampleRate = 16000, threshold = 0.004) {
   if (!samples || samples.length === 0) return samples;
   const win = 160; // 10ms window at 16kHz
   let first = -1;
@@ -96,32 +129,136 @@ function trimSilenceFloat32(samples, sampleRate = 16000, threshold = 0.012) {
     }
   }
   if (first === -1) return new Float32Array(0);
-  const pad = Math.floor(sampleRate * 0.08); // 80ms pad on each side
+  const pad = Math.floor(sampleRate * 0.20); // 200ms pad so leading/trailing consonants are never clipped
   const start = Math.max(0, first - pad);
   const end = Math.min(samples.length, last + pad);
   return samples.subarray(start, end);
 }
 
-let _fastMoonshineRecognizer = undefined;
-function getFastMoonshineRecognizer() {
-  if (_fastMoonshineRecognizer !== undefined) return _fastMoonshineRecognizer;
+/**
+ * Gentle Automatic Gain Control (AGC) for far-field phone / room microphones.
+ * Normalizes quiet speech clips up to a clean -3 dBFS (0.72 peak), capped at 10x gain,
+ * while leaving silence untouched and never clipping loud clips.
+ */
+function normalizeAudioFloat32(samples, { targetPeak = 0.72, minPeak = 0.015, maxGain = 10.0 } = {}) {
+  if (!samples || samples.length === 0) return samples;
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const a = Math.abs(samples[i]);
+    if (a > peak) peak = a;
+  }
+  if (peak < minPeak || peak >= targetPeak * 0.85) return samples;
+  const gain = Math.min(maxGain, targetPeak / peak);
+  if (gain <= 1.05) return samples;
+  const out = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    const v = samples[i] * gain;
+    out[i] = v > 1 ? 1 : (v < -1 ? -1 : v);
+  }
+  return out;
+}
+
+let _fastAsrRecognizer = undefined;
+let _speechDenoiser = undefined;
+
+function getOptimalAsrThreads() {
+  const envThreads = parseInt(process.env.ROBOS_ASR_THREADS || '', 10);
+  if (Number.isFinite(envThreads) && envThreads > 0) return envThreads;
+  // Physical core count (logical / 2 on HT CPUs) avoids hyperthread contention in ONNX Runtime
+  const logical = Math.max(1, os.cpus().length);
+  return Math.min(4, Math.max(2, Math.floor(logical / 2)));
+}
+
+function getSpeechDenoiser() {
+  if (_speechDenoiser !== undefined) return _speechDenoiser;
   if (process.env.ROBOS_TEST === '1' || process.env.ROBOS_TEST_MODE === '1') {
-    _fastMoonshineRecognizer = null;
+    _speechDenoiser = null;
     return null;
   }
   try {
     const asrFastDir = path.join(os.homedir(), '.local/share/robos/asr-fast');
     const sherpaPath = path.join(asrFastDir, 'node_modules/sherpa-onnx-node');
+    const modelPath = path.join(asrFastDir, 'gtcrn_simple.onnx');
+    if (!fs.existsSync(sherpaPath) || !fs.existsSync(modelPath)) {
+      _speechDenoiser = null;
+      return null;
+    }
+    const sherpa = require(sherpaPath);
+    if (typeof sherpa.OfflineSpeechDenoiser !== 'function') {
+      _speechDenoiser = null;
+      return null;
+    }
+    const denoiser = new sherpa.OfflineSpeechDenoiser({
+      model: {
+        gtcrn: { model: modelPath },
+        numThreads: 2,
+        provider: 'cpu',
+        debug: 0,
+      },
+    });
+    _speechDenoiser = denoiser;
+    console.log('[stt-engine] Loaded neural GTCRN speech denoiser (gtcrn_simple.onnx)');
+    return _speechDenoiser;
+  } catch (err) {
+    console.warn('[stt-engine] GTCRN speech denoiser unavailable:', err.message);
+    _speechDenoiser = null;
+    return null;
+  }
+}
+
+function getFastAsrRecognizer() {
+  if (_fastAsrRecognizer !== undefined) return _fastAsrRecognizer;
+  if (process.env.ROBOS_TEST === '1' || process.env.ROBOS_TEST_MODE === '1') {
+    _fastAsrRecognizer = null;
+    return null;
+  }
+  try {
+    const asrFastDir = path.join(os.homedir(), '.local/share/robos/asr-fast');
+    const sherpaPath = path.join(asrFastDir, 'node_modules/sherpa-onnx-node');
+    if (!fs.existsSync(sherpaPath)) {
+      _fastAsrRecognizer = null;
+      return null;
+    }
+    const sherpa = require(sherpaPath);
+    const numThreads = getOptimalAsrThreads();
+    const forced = String(process.env.ROBOS_ASR_MODEL || '').trim().toLowerCase();
+
+    // 1. Prefer NVIDIA Parakeet TDT 0.6B v2 INT8 (#1 English Open ASR Leaderboard, ~550-750ms on CPU)
+    const parakeetDir = path.join(asrFastDir, 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8');
+    if (forced !== 'moonshine' && fs.existsSync(path.join(parakeetDir, 'encoder.int8.onnx'))) {
+      const rec = new sherpa.OfflineRecognizer({
+        featConfig: { sampleRate: 16000, featureDim: 80 },
+        modelConfig: {
+          transducer: {
+            encoder: path.join(parakeetDir, 'encoder.int8.onnx'),
+            decoder: path.join(parakeetDir, 'decoder.int8.onnx'),
+            joiner: path.join(parakeetDir, 'joiner.int8.onnx'),
+          },
+          modelType: 'nemo_transducer',
+          tokens: path.join(parakeetDir, 'tokens.txt'),
+          numThreads,
+          provider: 'cpu',
+          debug: 0,
+        },
+      });
+      const warmStream = rec.createStream();
+      warmStream.acceptWaveform({ sampleRate: 16000, samples: new Float32Array(8000) });
+      rec.decode(warmStream);
+      _fastAsrRecognizer = { rec, modelId: path.basename(parakeetDir), engine: 'parakeet-tdt' };
+      console.log(`[stt-engine] Loaded SOTA C++ ASR (${_fastAsrRecognizer.modelId}, threads=${numThreads})`);
+      return _fastAsrRecognizer;
+    }
+
+    // 2. Fallback to Moonshine INT8 (base -> tiny)
     const modelDir = fs.existsSync(path.join(asrFastDir, 'sherpa-onnx-moonshine-base-en-int8/encode.int8.onnx'))
       ? path.join(asrFastDir, 'sherpa-onnx-moonshine-base-en-int8')
       : (fs.existsSync(path.join(asrFastDir, 'sherpa-onnx-moonshine-tiny-en-int8/encode.int8.onnx'))
         ? path.join(asrFastDir, 'sherpa-onnx-moonshine-tiny-en-int8')
         : null);
-    if (!fs.existsSync(sherpaPath) || !modelDir) {
-      _fastMoonshineRecognizer = null;
+    if (!modelDir) {
+      _fastAsrRecognizer = null;
       return null;
     }
-    const sherpa = require(sherpaPath);
     const rec = new sherpa.OfflineRecognizer({
       featConfig: { sampleRate: 16000, featureDim: 80 },
       modelConfig: {
@@ -132,7 +269,7 @@ function getFastMoonshineRecognizer() {
           cachedDecoder: path.join(modelDir, 'cached_decode.int8.onnx'),
         },
         tokens: path.join(modelDir, 'tokens.txt'),
-        numThreads: Math.min(6, Math.max(2, os.cpus().length - 1)),
+        numThreads,
         provider: 'cpu',
         debug: 0,
       },
@@ -141,14 +278,18 @@ function getFastMoonshineRecognizer() {
     const warmStream = rec.createStream();
     warmStream.acceptWaveform({ sampleRate: 16000, samples: new Float32Array(4000) });
     rec.decode(warmStream);
-    _fastMoonshineRecognizer = { rec, modelId: path.basename(modelDir) };
-    console.log(`[stt-engine] Loaded fast C++ ASR (${_fastMoonshineRecognizer.modelId})`);
-    return _fastMoonshineRecognizer;
+    _fastAsrRecognizer = { rec, modelId: path.basename(modelDir), engine: 'moonshine' };
+    console.log(`[stt-engine] Loaded fast C++ ASR (${_fastAsrRecognizer.modelId}, threads=${numThreads})`);
+    return _fastAsrRecognizer;
   } catch (err) {
-    console.warn('[stt-engine] Fast Moonshine ASR unavailable, falling back to Whisper:', err.message);
-    _fastMoonshineRecognizer = null;
+    console.warn('[stt-engine] Fast C++ ASR unavailable, falling back to Whisper:', err.message);
+    _fastAsrRecognizer = null;
     return null;
   }
+}
+
+function getFastMoonshineRecognizer() {
+  return getFastAsrRecognizer();
 }
 
 function readWavToFloat32(filePath) {
@@ -973,19 +1114,37 @@ class STTEngine extends EventEmitter {
   }
 
   /**
-   * Transcribe a raw 16kHz PCM16LE WAV Buffer on the server using C++ Moonshine INT8 (or Whisper fallback).
+   * Transcribe a raw 16kHz PCM16LE WAV Buffer on the server using SOTA C++ ASR
+   * (NVIDIA Parakeet TDT 0.6B v2 INT8 -> Moonshine INT8 -> Whisper fallback),
+   * with gentle silence trimming, peak AGC gain normalization, and optional GTCRN denoising.
    */
-  async transcribeWavBuffer(wavBuffer) {
+  async transcribeWavBuffer(wavBuffer, options = {}) {
     const rawSamples = decodeWavBufferToFloat32(wavBuffer);
     if (!rawSamples || rawSamples.length < 800) {
       return { ok: true, text: '', modelId: null };
     }
-    const samples = trimSilenceFloat32(rawSamples, 16000);
-    if (!samples || samples.length < 640) {
+    const trimmed = trimSilenceFloat32(rawSamples, 16000);
+    if (!trimmed || trimmed.length < 640) {
       return { ok: true, text: '', modelId: 'vad-trimmed-empty' };
     }
+    let samples = normalizeAudioFloat32(trimmed);
+    let denoised = false;
+    if (options.denoise) {
+      const denoiser = getSpeechDenoiser();
+      if (denoiser) {
+        try {
+          const enhanced = denoiser.run({ samples, sampleRate: 16000 });
+          if (enhanced && enhanced.samples && enhanced.samples.length > 0) {
+            samples = normalizeAudioFloat32(enhanced.samples);
+            denoised = true;
+          }
+        } catch (err) {
+          console.warn('[stt-engine] GTCRN denoise error:', err.message);
+        }
+      }
+    }
 
-    const fast = getFastMoonshineRecognizer();
+    const fast = getFastAsrRecognizer();
     if (fast && fast.rec) {
       try {
         const stream = fast.rec.createStream();
@@ -996,10 +1155,11 @@ class STTEngine extends EventEmitter {
         return {
           ok: true,
           text: cleaned,
-          modelId: fast.modelId,
+          modelId: denoised ? `${fast.modelId}+gtcrn` : fast.modelId,
+          denoised,
         };
       } catch (err) {
-        console.warn('[stt-engine] Moonshine decode error, falling back:', err.message);
+        console.warn('[stt-engine] Fast C++ ASR decode error, falling back:', err.message);
       }
     }
 
@@ -1012,6 +1172,7 @@ class STTEngine extends EventEmitter {
       ok: true,
       text: cleaned,
       modelId: res?.modelId || 'Xenova/whisper-base.en',
+      denoised,
     };
   }
 }
@@ -1022,5 +1183,9 @@ module.exports = {
   readWavToFloat32,
   decodeWavBufferToFloat32,
   trimSilenceFloat32,
+  normalizeAudioFloat32,
   cleanTranscript,
+  getFastAsrRecognizer,
+  getFastMoonshineRecognizer,
+  getSpeechDenoiser,
 };

@@ -1014,10 +1014,77 @@ class SkillsExecutor {
   }
 
   /**
-   * Unrecognized command response ("No command {command}")
+   * Unrecognized command handler:
+   * If raw audio is available and Gemini audio fallback is enabled + signed in,
+   * send the audio snippet to Gemini to identify the likely canonical RobOS command
+   * and execute it once. Otherwise return `"No command {command}."`.
    */
   async executeAIAgentFallback(query, context = {}, options = {}) {
     const cleanQ = query.trim().replace(/[.!?]+$/, '');
+    let geminiMeta = null;
+
+    if (options.enableGeminiAudioFallback !== false && !options._geminiFallbackAttempted) {
+      let wavBuf = Buffer.isBuffer(options.utteranceWavBuffer) ? options.utteranceWavBuffer : null;
+      if (!wavBuf && options.wavPath) {
+        try {
+          if (fs.existsSync(options.wavPath)) wavBuf = fs.readFileSync(options.wavPath);
+        } catch {}
+      }
+
+      if (wavBuf && wavBuf.length > 44) {
+        try {
+          const geminiFallback = require('./gemini-audio-fallback');
+          const matchRes = await geminiFallback.matchAudioCommand(wavBuf, {
+            localTranscript: options.fullTranscript || query,
+            localQuery: cleanQ,
+            homeDir: this.homeDir,
+            configDir: this.configDir,
+            invoker: options.geminiInvoker,
+            invokerVia: options.geminiInvokerVia,
+            allowInTest: options.allowGeminiInTest,
+          });
+          geminiMeta = {
+            used: false,
+            ready: matchRes.ready !== false,
+            via: matchRes.via || '',
+            model: matchRes.model || '',
+            originalQuery: cleanQ,
+            matchedCommand: matchRes.command || '',
+            suggestedCommand: matchRes.suggestedCommand || '',
+            transcript: matchRes.transcript || '',
+            confidence: matchRes.confidence || 0,
+            reason: matchRes.reason || '',
+            setupHint: matchRes.setupHint || '',
+            elapsedMs: matchRes.elapsedMs || 0,
+          };
+
+          if (matchRes.matched && matchRes.command) {
+            const retryRes = await this.executeCommand(matchRes.command, context, {
+              ...options,
+              _geminiFallbackAttempted: true,
+              enableGeminiAudioFallback: false,
+            });
+            if (retryRes && retryRes.skill && retryRes.skill !== 'unknown-command') {
+              geminiMeta.used = true;
+              return {
+                ...retryRes,
+                data: retryRes.data && typeof retryRes.data === 'object'
+                  ? { ...retryRes.data, geminiFallback: geminiMeta }
+                  : { result: retryRes.data ?? null, geminiFallback: geminiMeta },
+              };
+            }
+            geminiMeta.reason = `Gemini suggested "${matchRes.command}", but it still did not match a RobOS skill.`;
+          }
+        } catch (err) {
+          geminiMeta = {
+            used: false,
+            originalQuery: cleanQ,
+            reason: `Gemini audio fallback error: ${err.message}`,
+          };
+        }
+      }
+    }
+
     const actionDone = `No command: "${cleanQ}"`;
     const response = `No command ${cleanQ}.`;
 
@@ -1027,7 +1094,11 @@ class SkillsExecutor {
       skill: 'unknown-command',
       actionDone,
       response,
-      data: { query: cleanQ, recognized: false }
+      data: {
+        query: cleanQ,
+        recognized: false,
+        ...(geminiMeta ? { geminiFallback: geminiMeta } : {}),
+      }
     };
   }
 
