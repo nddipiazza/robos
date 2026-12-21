@@ -2,6 +2,8 @@
 
 *A source walkthrough for Chapter 15*
 
+This trace uses the earlier defensive-basin layout. Chapter 13 follows the map’s revisions and documents the current 480 × 480 Broken Wheel, including its new approach coordinates and opening wave times. [How The Lantern Vault was built](13-map-maker-and-the-lantern-vault.md)
+
 Follow **Wave 1 on Hard**, with seed `81` and no mutators. The first warning names **Southwest Split**. Eight seconds later, ten raiders spawn near that lane’s entry. Follow one of the Bile Crawlers by tag to see how its initial order turns into a hit on the Lantern Temple, even after the next waves have started.
 
 ![Wave 1 uses the authored West lane. The mission warns both commanders, spawns raiders in formation at 30 seconds, and gives them attack-move orders. The simulation resolves hits and the mission updates temple HP.](images/lantern-vault-wave.png)

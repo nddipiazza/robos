@@ -37,7 +37,8 @@ The construction and co-op ally walkthroughs use the synced game. Earlier measur
 
 11. **Add an original unit to the roster** — Follow an existing unit through its stable ID, stats, production building, cost, model, portrait, and command card. Add a unit and train it through the same UI a player uses.
 12. **Give the unit an ability and a faction role** — Study the Howitzer’s mobile and emplaced forms, Gnarl Brood swarm units, and Aurelian shields. Implement a small ability with target validation and a cooldown, then exercise it in a focused scenario.
-13. **Author a map and keep it editable** — Paint terrain and crossings, place starts and deposits, and study the JSON-LD scenario format. Save and reload the map, then playtest with F5 and return to editing with F10.
+13. **Build a battlefield in the Map Editor** — Follow The Lantern Vault from its early defensive basin to the current Broken Wheel. See how we laid out the plateau, starts, expansions, rock gates, and raid approaches. Edit a separate copy, playtest it in 3D, and check the routes the mission depends on. [Read Chapter 13](13-map-maker-and-the-lantern-vault.md)
+
 ## Part IV — Built-in AI and co-op missions
 
 14. **How the built-in AI commands opponents and allies** — Compare the skirmish opponent, scripted raider waves, and co-op ally. Follow decisions through the shared simulation and use a seeded lab to observe the ally defending the temple. [Read Chapter 14](14-built-in-ai.md), [Hard Rush opening walkthrough](14-inside-the-skirmish-ai-opening.md), [Borer response and expansion walkthrough](14-inside-the-coop-ally.md)
