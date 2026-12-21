@@ -72,3 +72,5 @@ flowchart LR
 ## Practice choosing a starting point
 
 Open the project and find the three files you would inspect if a Pioneer moves correctly, its selection highlight is visible, but the command card shows the wrong action. Start in `RTSHud.gd` and trace where it gets the selected unit and its abilities. Your check is to identify the file that stores the selection, the file that defines the unit’s commands, and the file that displays them. In the next chapter, you’ll follow an order across those boundaries with the Godot debugger.
+
+For the call-by-call path through a real match, see [Chapter 16 — Inside the engine during a co-op mission](16-inside-the-coop-engine.md).
