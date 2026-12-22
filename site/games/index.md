@@ -45,6 +45,9 @@ keywords: "RobOS Games, AI-built games, Godot 4 games, Realm of Heroes CRPG, Tab
     </div>
   </section>
 
+  {% assign starfall_book = site.data.books | where: 'id', 'starfall-command' | first %}
+  {% include book-feature.html book=starfall_book catalog=true %}
+
   <section class="game-collection" id="party-games" aria-labelledby="party-games-title">
     <h2 class="h2" id="party-games-title">Party Games</h2>
     <div class="hub">

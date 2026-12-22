@@ -1,0 +1,14 @@
+<section class="book-feature" id="{{ include.book.id }}-book" aria-labelledby="{{ include.book.id }}-book-title">
+  <img src="{{ include.book.image | relative_url }}" alt="{{ include.book.image_alt | escape }}" width="1280" height="720" loading="lazy">
+  <div class="book-feature-body">
+    <p class="book-edition"><strong>Completely Free</strong><span>Edition {{ include.book.version }}</span></p>
+    <h2 id="{{ include.book.id }}-book-title">{{ include.book.title }}</h2>
+    <p>{{ include.book.description }}</p>
+    <div class="book-actions">
+      <a class="btn" href="{{ include.book.reader | relative_url }}">Read online (HTML)</a>
+      <a class="btn btn-ghost" href="{{ include.book.pdf | relative_url }}" download>Download PDF</a>
+      {% if include.catalog %}<a href="{{ '/books/' | relative_url }}">Browse Books</a>{% endif %}
+      {% if include.source %}<a href="{{ include.book.source }}">Source and labs</a>{% endif %}
+    </div>
+  </div>
+</section>

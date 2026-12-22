@@ -105,6 +105,11 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
   </div>
 </section>
 
+{% assign starfall_book = site.data.books | where: 'id', 'starfall-command' | first %}
+<div class="wrap book-feature-wrap">
+  {% include book-feature.html book=starfall_book catalog=true %}
+</div>
+
 <section id="vision">
   <div class="wrap">
     <p class="eyebrow">The vision</p>

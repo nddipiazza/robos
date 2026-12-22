@@ -1,0 +1,9 @@
+- id: starfall-command
+  title: Building a StarCraft II–Style RTS in Godot 4
+  version: "0.0.1"
+  description: Build a small RTS from scratch, then work through the real Starfall Command codebase. Follow the simulation, pathfinding, economy, combat, AI, co-op networking, and gameplay tests.
+  reader: /books/starfall-command/0.0.1/
+  pdf: /books/starfall-command/0.0.1/starfall-command-book-0.0.1.pdf
+  image: /books/starfall-command/0.0.1/images/relay-01-ready.webp
+  image_alt: A Starfall Command squad on a ridge above the guarded relay in the capstone mission.
+  source: https://github.com/nddipiazza/robos/tree/starfall-command-book-v0.0.1/games/robos-rts
