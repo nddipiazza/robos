@@ -497,6 +497,26 @@ struct ContentView: View {
 
                     Toggle("Play Chime Before Announcement", isOn: $store.prependChime)
 
+                    Toggle("Speaker Volume Override", isOn: $store.overrideVolumeEnabled)
+
+                    if store.overrideVolumeEnabled {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text("Announcement Volume")
+                                Spacer()
+                                Text("\(Int(store.overrideVolumePercent.rounded()))%")
+                                    .font(.headline.monospacedDigit())
+                                    .foregroundStyle(.cyan)
+                            }
+                            Slider(value: $store.overrideVolumePercent, in: 0...100, step: 5)
+                                .tint(.cyan)
+                        }
+                    } else {
+                        Text("Using speaker's current volume (emergencies still boost to 95%).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
                     HStack {
                         Button("Scan LAN Speakers") {
                             Task { await store.scanSpeakers() }

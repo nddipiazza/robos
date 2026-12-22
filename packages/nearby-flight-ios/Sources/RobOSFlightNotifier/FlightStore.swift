@@ -27,6 +27,8 @@ public final class FlightStore: ObservableObject {
     @Published public var selectedVoice: String = "af_heart"
     @Published public var selectedStyle: String = "detailed"
     @Published public var prependChime: Bool = true
+    @Published public var overrideVolumeEnabled: Bool = false
+    @Published public var overrideVolumePercent: Double = 70
     @Published public var maxDistanceMiles: Double = 3.0
     @Published public var radarRadiusMiles: Double = 15.0
     @Published public var maxAltitudeFeet: Int = 12000
@@ -144,6 +146,13 @@ public final class FlightStore: ObservableObject {
         selectedVoice = cfg.speaker.voice
         selectedStyle = cfg.detection.announcementStyle
         prependChime = cfg.speaker.prependChime
+        if let vol = cfg.speaker.volume {
+            overrideVolumeEnabled = true
+            overrideVolumePercent = min(100, max(0, vol))
+        } else {
+            overrideVolumeEnabled = false
+            overrideVolumePercent = 70
+        }
         maxDistanceMiles = cfg.detection.maxDistanceMiles
         radarRadiusMiles = cfg.detection.radarRadiusMiles
         maxAltitudeFeet = cfg.detection.maxAltitudeFeet
@@ -236,6 +245,7 @@ public final class FlightStore: ObservableObject {
                 "voice": selectedVoice,
                 "engine": selectedVoice.hasPrefix("en_US-") ? "piper" : "kokoro",
                 "prependChime": prependChime,
+                "volume": overrideVolumeEnabled ? Int(overrideVolumePercent.rounded()) : NSNull(),
             ],
             "detection": [
                 "maxDistanceMiles": maxDistanceMiles,
@@ -370,6 +380,7 @@ public final class FlightStore: ObservableObject {
             "engine": selectedVoice.hasPrefix("en_US-") ? "piper" : "kokoro",
             "prependChime": isEmergency ? true : prependChime,
             "isEmergency": isEmergency,
+            "volume": overrideVolumeEnabled ? Int(overrideVolumePercent.rounded()) : NSNull(),
         ]
         if let message, !message.isEmpty {
             body["message"] = message

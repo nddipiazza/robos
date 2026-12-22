@@ -102,7 +102,8 @@ final class FlightCoreTests: XCTestCase {
               "targetName": "Kitchen speaker",
               "voice": "af_heart",
               "engine": "kokoro",
-              "prependChime": true
+              "prependChime": true,
+              "volume": 65
             },
             "detection": {
               "maxDistanceMiles": 3.0,
@@ -168,5 +169,6 @@ final class FlightCoreTests: XCTestCase {
         XCTAssertEqual(decoded.flights[0].route?.originName, "Denver")
         XCTAssertEqual(decoded.flights[0].typicalCapacity?.minSeats, 162)
         XCTAssertEqual(decoded.speakers?.first?.name, "Kitchen speaker")
+        XCTAssertEqual(decoded.config.speaker.volume, 65)
     }
 }
