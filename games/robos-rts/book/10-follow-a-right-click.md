@@ -60,7 +60,13 @@ Click in the gutter left of the `_context_click(...)` line to put a breakpoint t
 
 Now switch to the game window and right-click some open ground near your Pioneer. Pick a spot well away from the crystal fields; you'll see why at Stop 2.
 
-The game freezes and the editor shows the line. Look at the stack frames:
+The game freezes and the editor shows the line.
+
+[![Godot stopped on the call to _context_click. Stack Frames shows _on_mouse_button above _unhandled_input, and Locals shows mb and the x and y components of mpos.](images/starfall-right-click-debugger.webp)](images/starfall-right-click-debugger.webp)
+
+*At Stop 1, the gutter marks the paused line. Select a frame on the left to inspect its variables in **Locals**.*
+
+Look at the stack frames:
 
 ```text
 0 - res://scripts/RTSMain.gd - at function: _on_mouse_button

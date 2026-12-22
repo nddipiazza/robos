@@ -16,7 +16,7 @@ if (edition && !/^\d+\.\d+\.\d+$/.test(edition)) {
 }
 const releaseRoot = edition && `https://rowbose.com/books/starfall-command/${edition}/`;
 const sourceRoot = edition && `https://github.com/nddipiazza/robos`;
-const sourceRef = edition && `starfall-command-book-v${edition}`;
+const sourceRef = edition && (process.argv[4] || `starfall-command-book-v${edition}`);
 const pdfName = edition && `starfall-command-book-${edition}.pdf`;
 const overview = fs.readFileSync(path.join(book, toc), "utf8");
 const entries = [...new Set(

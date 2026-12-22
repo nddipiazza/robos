@@ -175,7 +175,9 @@ The new parts:
 
 Why 20 ticks a second? It's enough for units to react quickly, few enough that you can follow along in the debugger, and cheap to run. StarCraft II runs at about 22 game steps per real second at its normal speed. Starfall uses 64, as you'll see in the peek at the end.
 
-Now make it an autoload, exactly as you did with `Score` in Chapter 2. Open **Project → Project Settings → Globals → Autoload**, pick `sim.gd`, set the name to `Sim`, and click **Add**. Every script can now reach the game as `Sim`.
+Now make it an autoload, exactly as you did with `Score` in Chapter 2. Open **Project → Project Settings → Globals → Autoload**, click **Select Script/Scene**, and choose `sim.gd`. Check that the row is named `Sim` and **Enable** is checked under **Global Variable**. Every script can now reach the game as `Sim`.
+
+[![The Autoload pane under Globals, with Sim pointing to res://sim.gd and Enable checked under Global Variable.](images/outpost-autoload.webp)](images/outpost-autoload.webp)
 
 ### Step 3: Starting a match
 

@@ -103,6 +103,10 @@ Open **Project > Project Settings > Input Map**. In the **Add New Action** box, 
 
 Each action needs a key. Click the **+** next to `camera_left`, press the **Left** arrow and click **OK**. Give the other three the Right, Up and Down arrows.
 
+[![Godot’s Input Map tab showing four camera actions, their arrow key bindings, and the plus button at the far right of each action.](images/outpost-input-map.webp)](images/outpost-input-map.webp)
+
+*Use **Add New Action** for the action’s name. The **+** on its row adds the key. When you finish, each action should have one arrow key underneath it.*
+
 You'll use letter keys for building and training in later chapters, so the camera only gets the arrows.
 
 ### Step 6: The Map script

@@ -427,7 +427,7 @@ extends Node
 var blips_expired: int = 0
 ```
 
-3. Open **Project → Project Settings**, go to the **Globals** tab, then **Autoload**. Pick `score.gd` as the path, make sure the name is `Score`, and click **Add**.
+3. Open **Project → Project Settings → Globals → Autoload**. Click **Select Script/Scene** and choose `score.gd`. Check that the row is named `Score` and **Enable** is checked under **Global Variable**. Chapter 5 shows the same [Autoload panel](05-a-fixed-rate-simulation.md#step-2-a-home-for-the-game) with `Sim` registered.
 
 Now any script can use `Score`. Update `_on_blip_expired` in `main.gd`:
 
