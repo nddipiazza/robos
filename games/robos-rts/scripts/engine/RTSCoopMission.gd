@@ -11,11 +11,14 @@ static var MAIN_RAMP_ROCK_IDS: Array = _catalog["MAIN_RAMP_ROCK_IDS"]
 static var RAIDER_RESEARCH: Array = _catalog["RAIDER_RESEARCH"]
 static var RAIDER_WEAPON_TRACKS: Array = _catalog["RAIDER_WEAPON_TRACKS"]
 static var RAIDER_ARMOR_TRACKS: Array = _catalog["RAIDER_ARMOR_TRACKS"]
-static var DIFFICULTIES: Dictionary = _catalog["DIFFICULTIES"]
+static var DIFFICULTIES: Dictionary = ConfigGraph.load_records(
+	preload("res://config/coop-difficulties.json"), "RTSCoopDifficulty", false)
 static var STRENGTH_BUDGETS: Array = _catalog["STRENGTH_BUDGETS"]
-static var DEFAULT_LANES: Dictionary = _catalog["DEFAULT_LANES"]
+static var DEFAULT_LANES: Dictionary = ConfigGraph.load_records(
+	preload("res://config/coop-lanes.json"), "RTSCoopLane", false)
 static var DEFAULT_DROP_ZONES: Array = _catalog["DEFAULT_DROP_ZONES"]
-static var ARCHETYPES: Array = _catalog["ARCHETYPES"]
+static var ARCHETYPES: Array = ConfigGraph.load_records(
+	preload("res://config/coop-archetypes.json"), "RTSCoopArchetype").values()
 static var MINOR_HYBRIDS: Array = _catalog["MINOR_HYBRIDS"]
 static var MAJOR_HYBRIDS: Array = _catalog["MAJOR_HYBRIDS"]
 static var ALL_ELITE_TYPES: Array = _catalog["ALL_ELITE_TYPES"]

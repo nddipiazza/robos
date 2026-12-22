@@ -2,49 +2,55 @@ extends RefCounted
 
 const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
 static var _catalog := ConfigGraph.load_tables(preload("res://config/ladder-balance.json"))
+static var _research_offers := ConfigGraph.load_records(
+	preload("res://config/ladder-research.json"), "RTSResearchOffer", false)
+static var _purchase_offers := ConfigGraph.load_records(
+	preload("res://config/ladder-purchase-offers.json"), "RTSPurchaseOffer", false)
+static var FACTORY_RESEARCH := ConfigGraph.load_records(
+	preload("res://config/factory-research.json"), "RTSResearchOffer", false)
 static var MINERAL_STOCK: Array = _catalog["MINERAL_STOCK"]
-static var BURROW_RESEARCH: Dictionary = _catalog["BURROW_RESEARCH"]
-static var BILE_WARREN_RESEARCH: Dictionary = _catalog["BILE_WARREN_RESEARCH"]
-static var GROOVED_SPINES_RESEARCH: Dictionary = _catalog["GROOVED_SPINES_RESEARCH"]
-static var MUSCULAR_AUGMENTS_RESEARCH: Dictionary = _catalog["MUSCULAR_AUGMENTS_RESEARCH"]
-static var NANOMUSCULAR_SWELL_RESEARCH: Dictionary = _catalog["NANOMUSCULAR_SWELL_RESEARCH"]
-static var AMBUSHER_TALONS_RESEARCH: Dictionary = _catalog["AMBUSHER_TALONS_RESEARCH"]
-static var AMBUSHER_SPINES_RESEARCH: Dictionary = _catalog["AMBUSHER_SPINES_RESEARCH"]
-static var CHITINOUS_PLATING_RESEARCH: Dictionary = _catalog["CHITINOUS_PLATING_RESEARCH"]
-static var ANABOLIC_SYNTHESIS_RESEARCH: Dictionary = _catalog["ANABOLIC_SYNTHESIS_RESEARCH"]
+static var BURROW_RESEARCH: Dictionary = _research_offers["BURROW_RESEARCH"]
+static var BILE_WARREN_RESEARCH: Dictionary = _research_offers["BILE_WARREN_RESEARCH"]
+static var GROOVED_SPINES_RESEARCH: Dictionary = _research_offers["GROOVED_SPINES_RESEARCH"]
+static var MUSCULAR_AUGMENTS_RESEARCH: Dictionary = _research_offers["MUSCULAR_AUGMENTS_RESEARCH"]
+static var NANOMUSCULAR_SWELL_RESEARCH: Dictionary = _research_offers["NANOMUSCULAR_SWELL_RESEARCH"]
+static var AMBUSHER_TALONS_RESEARCH: Dictionary = _research_offers["AMBUSHER_TALONS_RESEARCH"]
+static var AMBUSHER_SPINES_RESEARCH: Dictionary = _research_offers["AMBUSHER_SPINES_RESEARCH"]
+static var CHITINOUS_PLATING_RESEARCH: Dictionary = _research_offers["CHITINOUS_PLATING_RESEARCH"]
+static var ANABOLIC_SYNTHESIS_RESEARCH: Dictionary = _research_offers["ANABOLIC_SYNTHESIS_RESEARCH"]
 static var CRAWLER_ROOT_SECONDS: Dictionary = _catalog["CRAWLER_ROOT_SECONDS"]
-static var PNEUMATIZED_CARAPACE_RESEARCH: Dictionary = _catalog["PNEUMATIZED_CARAPACE_RESEARCH"]
+static var PNEUMATIZED_CARAPACE_RESEARCH: Dictionary = _research_offers["PNEUMATIZED_CARAPACE_RESEARCH"]
 static var DRIFT_UPGRADED_SPEED: Dictionary = _catalog["DRIFT_UPGRADED_SPEED"]
 static var BROOD_MIMIC_FORMS: Dictionary = _catalog["BROOD_MIMIC_FORMS"]
 static var GNARL_STRUCTURE_EVOLUTIONS: Dictionary = _catalog["GNARL_STRUCTURE_EVOLUTIONS"]
-static var MICROBIAL_SHROUD_RESEARCH: Dictionary = _catalog["MICROBIAL_SHROUD_RESEARCH"]
-static var NEURAL_TETHER_RESEARCH: Dictionary = _catalog["NEURAL_TETHER_RESEARCH"]
-static var METABOLIC_BOOST_RESEARCH: Dictionary = _catalog["METABOLIC_BOOST_RESEARCH"]
-static var ADRENAL_GLANDS_RESEARCH: Dictionary = _catalog["ADRENAL_GLANDS_RESEARCH"]
-static var ROLLING_SPORES_RESEARCH: Dictionary = _catalog["ROLLING_SPORES_RESEARCH"]
+static var MICROBIAL_SHROUD_RESEARCH: Dictionary = _research_offers["MICROBIAL_SHROUD_RESEARCH"]
+static var NEURAL_TETHER_RESEARCH: Dictionary = _research_offers["NEURAL_TETHER_RESEARCH"]
+static var METABOLIC_BOOST_RESEARCH: Dictionary = _research_offers["METABOLIC_BOOST_RESEARCH"]
+static var ADRENAL_GLANDS_RESEARCH: Dictionary = _research_offers["ADRENAL_GLANDS_RESEARCH"]
+static var ROLLING_SPORES_RESEARCH: Dictionary = _research_offers["ROLLING_SPORES_RESEARCH"]
 static var CONCORD_AIR_TIMES: Array = _catalog["CONCORD_AIR_TIMES"]
-static var PULSE_CRYSTALS_RESEARCH: Dictionary = _catalog["PULSE_CRYSTALS_RESEARCH"]
-static var FLUX_VANES_RESEARCH: Dictionary = _catalog["FLUX_VANES_RESEARCH"]
-static var TECTONIC_RESONANCE_RESEARCH: Dictionary = _catalog["TECTONIC_RESONANCE_RESEARCH"]
+static var PULSE_CRYSTALS_RESEARCH: Dictionary = _research_offers["PULSE_CRYSTALS_RESEARCH"]
+static var FLUX_VANES_RESEARCH: Dictionary = _research_offers["FLUX_VANES_RESEARCH"]
+static var TECTONIC_RESONANCE_RESEARCH: Dictionary = _research_offers["TECTONIC_RESONANCE_RESEARCH"]
 static var MERIDIAN_MODULE_PRODUCERS: Array = _catalog["MERIDIAN_MODULE_PRODUCERS"]
-static var PERSONAL_CLOAK_RESEARCH: Dictionary = _catalog["PERSONAL_CLOAK_RESEARCH"]
-static var INFERNAL_CATALYST_RESEARCH: Dictionary = _catalog["INFERNAL_CATALYST_RESEARCH"]
-static var SMART_SERVOS_RESEARCH: Dictionary = _catalog["SMART_SERVOS_RESEARCH"]
-static var DRILLING_CLAWS_RESEARCH: Dictionary = _catalog["DRILLING_CLAWS_RESEARCH"]
-static var MAG_ACCELERATOR_RESEARCH: Dictionary = _catalog["MAG_ACCELERATOR_RESEARCH"]
-static var FACTORY_RESEARCH: Dictionary = _catalog["FACTORY_RESEARCH"]
+static var PERSONAL_CLOAK_RESEARCH: Dictionary = _research_offers["PERSONAL_CLOAK_RESEARCH"]
+static var INFERNAL_CATALYST_RESEARCH: Dictionary = FACTORY_RESEARCH["infernal_catalyst"]
+static var SMART_SERVOS_RESEARCH: Dictionary = FACTORY_RESEARCH["smart_servos"]
+static var DRILLING_CLAWS_RESEARCH: Dictionary = FACTORY_RESEARCH["drilling_claws"]
+static var MAG_ACCELERATOR_RESEARCH: Dictionary = FACTORY_RESEARCH["mag_accelerator"]
 static var MERIDIAN_INFANTRY: Array = _catalog["MERIDIAN_INFANTRY"]
 static var MERIDIAN_VEHICLES: Array = _catalog["MERIDIAN_VEHICLES"]
 static var MERIDIAN_GROUP_RESEARCH: Dictionary = _catalog["MERIDIAN_GROUP_RESEARCH"]
 static var MERIDIAN_GROUP_BASE_TIMES: Array = _catalog["MERIDIAN_GROUP_BASE_TIMES"]
 static var MERIDIAN_GROUP_TIMES: Array = _catalog["MERIDIAN_GROUP_TIMES"]
-static var MERIDIAN_SUPPORT_RESEARCH: Dictionary = _catalog["MERIDIAN_SUPPORT_RESEARCH"]
-static var OPERATIONS_OFFER: Dictionary = _catalog["OPERATIONS_OFFER"]
-static var FORTIFICATION_OFFER: Dictionary = _catalog["FORTIFICATION_OFFER"]
+static var MERIDIAN_SUPPORT_RESEARCH := ConfigGraph.load_records(
+	preload("res://config/meridian-support-research.json"), "RTSResearchOffer", false)
+static var OPERATIONS_OFFER: Dictionary = _purchase_offers["OPERATIONS_OFFER"]
+static var FORTIFICATION_OFFER: Dictionary = _purchase_offers["FORTIFICATION_OFFER"]
 static var WATCHKEEPER_MISSILE_ACCELERATION: Dictionary = _catalog["WATCHKEEPER_MISSILE_ACCELERATION"]
 static var WATCHKEEPER_MISSILE_MAX_SPEED: Dictionary = _catalog["WATCHKEEPER_MISSILE_MAX_SPEED"]
 static var WEAPON_RANGE_SLOP_OVERRIDES: Dictionary = _catalog["WEAPON_RANGE_SLOP_OVERRIDES"]
-static var MOVEMENT_PROFILES: Dictionary = _catalog["MOVEMENT_PROFILES"]
+static var MOVEMENT_PROFILES: Dictionary = _load_movement_profiles()
 static var TURN_BEFORE_MOVING: Array = _catalog["TURN_BEFORE_MOVING"]
 static var VEHICLE_MODES: Dictionary = _catalog["VEHICLE_MODES"]
 static var BROOD_GROUND_UPGRADE_TIMES: Array = _catalog["BROOD_GROUND_UPGRADE_TIMES"]
@@ -52,12 +58,12 @@ static var BROOD_GROUND_UPGRADE_TECH: Array = _catalog["BROOD_GROUND_UPGRADE_TEC
 static var BROOD_WEAPON_UPGRADE: Dictionary = _catalog["BROOD_WEAPON_UPGRADE"]
 static var BURROW_TIMINGS: Dictionary = _catalog["BURROW_TIMINGS"]
 static var TRANSIT_COOLDOWNS: Dictionary = _catalog["TRANSIT_COOLDOWNS"]
-static var TRANSIT_RESEARCH: Dictionary = _catalog["TRANSIT_RESEARCH"]
-static var CHARGE_RESEARCH: Dictionary = _catalog["CHARGE_RESEARCH"]
-static var PHASE_STEP_RESEARCH: Dictionary = _catalog["PHASE_STEP_RESEARCH"]
-static var GLAIVE_RESEARCH: Dictionary = _catalog["GLAIVE_RESEARCH"]
-static var STORM_RESEARCH: Dictionary = _catalog["STORM_RESEARCH"]
-static var SHADOW_STRIDE_RESEARCH: Dictionary = _catalog["SHADOW_STRIDE_RESEARCH"]
+static var TRANSIT_RESEARCH: Dictionary = _research_offers["TRANSIT_RESEARCH"]
+static var CHARGE_RESEARCH: Dictionary = _research_offers["CHARGE_RESEARCH"]
+static var PHASE_STEP_RESEARCH: Dictionary = _research_offers["PHASE_STEP_RESEARCH"]
+static var GLAIVE_RESEARCH: Dictionary = _research_offers["GLAIVE_RESEARCH"]
+static var STORM_RESEARCH: Dictionary = _research_offers["STORM_RESEARCH"]
+static var SHADOW_STRIDE_RESEARCH: Dictionary = _research_offers["SHADOW_STRIDE_RESEARCH"]
 static var BROOD_MORPHS: Dictionary = _catalog["BROOD_MORPHS"]
 static var HALLUCINATIONS: Dictionary = _catalog["HALLUCINATIONS"]
 static var CONCORD_FORGE_UPGRADES: Dictionary = _catalog["CONCORD_FORGE_UPGRADES"]
@@ -332,3 +338,11 @@ const RECALL_COOLDOWN_SECONDS := 130
 const RECALL_ARRIVAL_PROTECTION_SECONDS := 0.7
 # Costs, vitals, and weapon timings below use the pinned 5.0.17 data.
 # Weapon distances still use the game's existing world scale.
+
+
+static func _load_movement_profiles() -> Dictionary:
+	var profiles := ConfigGraph.load_records(
+		preload("res://config/ladder-movement.json"), "RTSLadderMovementProfile", false)
+	for id in profiles:
+		profiles[id] = profiles[id].profile
+	return profiles

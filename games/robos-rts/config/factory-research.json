@@ -1,0 +1,55 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "requires": {
+      "@container": "@list"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:factory-research:infernal_catalyst",
+      "@type": "robos:RTSResearchOffer",
+      "id": "infernal_catalyst",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:factory-research:smart_servos",
+      "@type": "robos:RTSResearchOffer",
+      "id": "smart_servos",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": ["vehicle_armory"]
+    },
+    {
+      "@id": "urn:robos:starfall:factory-research:drilling_claws",
+      "@type": "robos:RTSResearchOffer",
+      "id": "drilling_claws",
+      "level": 1,
+      "crystal": 75,
+      "aether": 75,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": ["vehicle_armory"]
+    },
+    {
+      "@id": "urn:robos:starfall:factory-research:mag_accelerator",
+      "@type": "robos:RTSResearchOffer",
+      "id": "mag_accelerator",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 100.0,
+      "requires": []
+    }
+  ]
+}

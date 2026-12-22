@@ -1,0 +1,286 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "requires": {
+      "@container": "@list"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:ladder-research:BURROW_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "BURROW_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 71.42857142857143,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:BILE_WARREN_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "BILE_WARREN_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": ["brood_lair"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:GROOVED_SPINES_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "GROOVED_SPINES_RESEARCH",
+      "level": 1,
+      "crystal": 75,
+      "aether": 75,
+      "supply": 0,
+      "time": 50.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:MUSCULAR_AUGMENTS_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "MUSCULAR_AUGMENTS_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 64.28571428571429,
+      "requires": ["brood_lair"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:NANOMUSCULAR_SWELL_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "NANOMUSCULAR_SWELL_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 64.28571428571429,
+      "requires": ["brood_hive"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:AMBUSHER_TALONS_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "AMBUSHER_TALONS_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 57.142857142857146,
+      "requires": ["brood_hive"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:AMBUSHER_SPINES_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "AMBUSHER_SPINES_RESEARCH",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 57.142857142857146,
+      "requires": ["brood_hive"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:CHITINOUS_PLATING_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "CHITINOUS_PLATING_RESEARCH",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:ANABOLIC_SYNTHESIS_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "ANABOLIC_SYNTHESIS_RESEARCH",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 42.85714285714286,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:PNEUMATIZED_CARAPACE_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "PNEUMATIZED_CARAPACE_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 42.85714285714286,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:MICROBIAL_SHROUD_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "MICROBIAL_SHROUD_RESEARCH",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:NEURAL_TETHER_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "NEURAL_TETHER_RESEARCH",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:METABOLIC_BOOST_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "METABOLIC_BOOST_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:ADRENAL_GLANDS_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "ADRENAL_GLANDS_RESEARCH",
+      "level": 1,
+      "crystal": 200,
+      "aether": 200,
+      "supply": 0,
+      "time": 92.85714285714286,
+      "requires": ["brood_hive"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:ROLLING_SPORES_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "ROLLING_SPORES_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 71.42857142857143,
+      "requires": ["brood_lair"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:PULSE_CRYSTALS_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "PULSE_CRYSTALS_RESEARCH",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 64.28571428571429,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:FLUX_VANES_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "FLUX_VANES_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 57.142857142857146,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:TECTONIC_RESONANCE_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "TECTONIC_RESONANCE_RESEARCH",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 100.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:PERSONAL_CLOAK_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "PERSONAL_CLOAK_RESEARCH",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 85.71428571428572,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:TRANSIT_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "TRANSIT_RESEARCH",
+      "level": 1,
+      "crystal": 50,
+      "aether": 50,
+      "supply": 0,
+      "time": 100.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:CHARGE_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "CHARGE_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 100.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:PHASE_STEP_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "PHASE_STEP_RESEARCH",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 121.429,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:GLAIVE_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "GLAIVE_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 100.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:STORM_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "STORM_RESEARCH",
+      "level": 1,
+      "crystal": 200,
+      "aether": 200,
+      "supply": 0,
+      "time": 78.571,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-research:SHADOW_STRIDE_RESEARCH",
+      "@type": "robos:RTSResearchOffer",
+      "id": "SHADOW_STRIDE_RESEARCH",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 100.0,
+      "requires": []
+    }
+  ]
+}

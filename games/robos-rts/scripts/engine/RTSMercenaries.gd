@@ -1,8 +1,8 @@
 extends RefCounted
 
 const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
-static var _catalog := ConfigGraph.load_tables(preload("res://config/mercenaries.json"))
-static var OFFERS: Array = _catalog["OFFERS"]
+static var OFFERS: Array = ConfigGraph.load_records(
+	preload("res://config/mercenaries.json"), "RTSMercenaryOffer").values()
 
 # Mission identities, rather than catalog positions, keep contracts correct
 # when the player completes the campaign branches in a different order.

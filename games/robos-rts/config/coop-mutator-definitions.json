@@ -1,0 +1,88 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:fleet_claws",
+      "@type": "robos:RTSCoopMutator",
+      "id": "fleet_claws",
+      "name": "Fleet Claws",
+      "detail": "Raiders move 30% faster.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 1, "y": 0, "z": 0}
+    },
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:rapid_salvos",
+      "@type": "robos:RTSCoopMutator",
+      "id": "rapid_salvos",
+      "name": "Rapid Salvos",
+      "detail": "Raider weapon cooldowns are 25% shorter.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 2, "y": 0, "z": 0}
+    },
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:spiked_shells",
+      "@type": "robos:RTSCoopMutator",
+      "id": "spiked_shells",
+      "name": "Spiked Shells",
+      "detail": "Raiders gain 2 armor.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 2, "y": 0, "z": 0}
+    },
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:fractured_deposits",
+      "@type": "robos:RTSCoopMutator",
+      "id": "fractured_deposits",
+      "name": "Fractured Deposits",
+      "detail": "Returning workers bank 25% less crystal.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 0, "y": 0, "z": 3}
+    },
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:deeper_nests",
+      "@type": "robos:RTSCoopMutator",
+      "id": "deeper_nests",
+      "name": "Deeper Nests",
+      "detail": "Main raid columns get 25% more bodies.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 3, "y": 0, "z": 0}
+    },
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:shroud_carapace",
+      "@type": "robos:RTSCoopMutator",
+      "id": "shroud_carapace",
+      "name": "Shroud Carapace",
+      "detail": "Raiders have 35% more health.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 3, "y": 0, "z": 1}
+    },
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:seismic_rams",
+      "@type": "robos:RTSCoopMutator",
+      "id": "seismic_rams",
+      "name": "Seismic Rams",
+      "detail": "Raiders deal 60% more damage to the temple.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 0, "y": 2, "z": 0}
+    },
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:twin_sieges",
+      "@type": "robos:RTSCoopMutator",
+      "id": "twin_sieges",
+      "name": "Twin Sieges",
+      "detail": "Siege waves bring a second attacking battery.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 1, "y": 2, "z": 0}
+    },
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:underpass",
+      "@type": "robos:RTSCoopMutator",
+      "id": "underpass",
+      "name": "Underpass",
+      "detail": "Starting at wave 3, raiders breach the rear approach.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 1, "y": 1, "z": 2}
+    },
+    {
+      "@id": "urn:robos:starfall:coop-mutators:CATALOG:living_carapace",
+      "@type": "robos:RTSCoopMutator",
+      "id": "living_carapace",
+      "name": "Living Carapace",
+      "detail": "Raider attacks restore health equal to half their damage.",
+      "pressure": {"@type": "robos:RTSGridPoint3D", "x": 4, "y": 0, "z": 2}
+    }
+  ]
+}

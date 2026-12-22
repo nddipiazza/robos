@@ -4,7 +4,8 @@ const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
 static var _catalog := ConfigGraph.load_tables(preload("res://config/coop-mutators.json"))
 static var MAX_MUTATORS: Array = _catalog["MAX_MUTATORS"]
 static var BUDGETS: Array = _catalog["BUDGETS"]
-static var CATALOG: Dictionary = _catalog["CATALOG"]
+static var CATALOG: Dictionary = ConfigGraph.load_records(
+	preload("res://config/coop-mutator-definitions.json"), "RTSCoopMutator", false)
 static var SYNERGIES: Dictionary = _catalog["SYNERGIES"]
 
 # Pressure ratings measure extra enemy output, objective exposure and defender workload.

@@ -146,6 +146,168 @@ robos:RTSCoopBossGroupShape a sh:NodeShape ;
     sh:property [ sh:path robos:tier ; sh:minCount 1 ; sh:maxCount 1 ;
         sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 3 ] .
 
+robos:RTSNumberShape a sh:NodeShape ;
+    sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:decimal ] [ sh:datatype xsd:double ] ) .
+
+robos:RTSMapPointShape a sh:NodeShape ;
+    sh:class robos:RTSMapPoint ;
+    sh:property [ sh:path robos:x ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ] ;
+    sh:property [ sh:path robos:y ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ] .
+
+robos:RTSCoopDifficultyShape a sh:NodeShape ;
+    sh:targetClass robos:RTSCoopDifficulty ;
+    robos:refersFrom schema:PropertyValue ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [ sh:path robos:id ; sh:in ( "easy" "medium" "hard" "brutal" ) ] ;
+    sh:property [ sh:path robos:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path robos:sim_speed ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:temple_hp ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:monolith_hp ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:tech_cap ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 7 ] ;
+    sh:property [ sh:path robos:str_cap ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 7 ] ;
+    sh:property [ sh:path robos:str_delta ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+    sh:property [ sh:path robos:early_shift ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:damage ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:health ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:hybrid_scale ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:boss_scale ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:max_upgrades ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxInclusive 3 ] .
+
+robos:RTSCoopLaneShape a sh:NodeShape ;
+    sh:targetClass robos:RTSCoopLane ;
+    robos:refersFrom schema:Place ;
+    sh:node robos:RTSConfigNameShape ;
+    sh:property [ sh:path robos:id ; sh:in ( "SW" "NW" "SE" "NE" ) ] ;
+    sh:property [ sh:path robos:entry ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSMapPointShape ] ;
+    sh:property [ sh:path robos:battery ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSMapPointShape ] ;
+    sh:property [ sh:path robos:formation ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSMapPointShape ] ;
+    sh:property [ sh:path robos:base_anchor ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSMapPointShape ] ;
+    sh:property [ sh:path robos:rock_id ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path robos:air_only ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [
+        sh:path ( robos:creep_slots [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:node robos:RTSMapPointShape
+    ] .
+
+robos:RTSGameplayIdListShape a sh:NodeShape ;
+    sh:property [
+        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:minCount 1 ; sh:datatype xsd:string ; sh:minLength 1
+    ] .
+
+robos:RTSCoopArchetypeShape a sh:NodeShape ;
+    sh:targetClass robos:RTSCoopArchetype ;
+    robos:refersFrom schema:Organization ;
+    sh:node robos:RTSConfigNameShape ;
+    sh:property [ sh:path robos:faction ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "humans" "monsters" "aliens" ) ] ;
+    sh:property [ sh:path robos:air ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSGameplayIdListShape ] ;
+    sh:property [ sh:path robos:drop ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSGameplayIdListShape ] ;
+    sh:property [
+        sh:path ( robos:tiers [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:minCount 1 ; sh:node robos:RTSGameplayIdListShape
+    ] .
+
+robos:RTSCoopMutatorShape a sh:NodeShape ;
+    sh:targetClass robos:RTSCoopMutator ;
+    robos:refersFrom schema:PropertyValue ;
+    sh:node robos:RTSConfigNameShape ;
+    sh:property [ sh:path robos:detail ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [
+        sh:path robos:pressure ; sh:minCount 1 ; sh:maxCount 1 ; sh:class robos:RTSGridPoint3D ;
+        sh:node [
+            sh:property [ sh:path robos:x ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+            sh:property [ sh:path robos:y ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+            sh:property [ sh:path robos:z ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ]
+        ]
+    ] .
+
+robos:RTSCampaignMissionShape a sh:NodeShape ;
+    sh:targetClass robos:RTSCampaignMission ;
+    robos:refersFrom schema:quest ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [ sh:path robos:id ; sh:pattern "^campaign-[a-z0-9-]+$" ] ;
+    sh:property [ sh:path robos:title ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path robos:brief ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] .
+
+robos:RTSMercenaryOfferShape a sh:NodeShape ;
+    sh:targetClass robos:RTSMercenaryOffer ;
+    robos:refersFrom schema:Offer ;
+    sh:node robos:RTSConfigNameShape ;
+    sh:property [ sh:path robos:unit_id ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path robos:requires_any ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSGameplayIdListShape ] ;
+    sh:property [ sh:path robos:ability ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^call_[a-z0-9_]+$" ] ;
+    sh:property [ sh:path robos:hotkey ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path robos:desc ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path robos:summary ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path robos:squad_label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path robos:count ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:limit ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:cost ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:crystal ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:aether ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:supply ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:cooldown ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:hp_multiplier ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:damage_multiplier ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:speed_multiplier ; sh:maxCount 1 ; sh:minExclusive 0 ] .
+
+robos:RTSWeaponPresentationShape a sh:NodeShape ;
+    sh:targetClass robos:RTSWeaponPresentation ;
+    robos:refersFrom schema:PropertyValue ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [
+        sh:path robos:kind ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "acid" "arc" "ballistic" "beam" "cannon" "glaive" "lob" "melee" "missile" "shockwave" )
+    ] ;
+    sh:property [ sh:path robos:socket ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path robos:secondary ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path robos:color ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^#[a-fA-F0-9]{6}([a-fA-F0-9]{2})?$" ] ;
+    sh:property [ sh:path robos:flash ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:recoil ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:pitch ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ] ;
+    sh:property [ sh:path robos:kick ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:recover ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ] .
+
+robos:RTSLadderMovementProfileShape a sh:NodeShape ;
+    sh:targetClass robos:RTSLadderMovementProfile ;
+    robos:refersFrom schema:QuantitativeValue ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [
+        sh:path robos:profile ; sh:minCount 1 ; sh:maxCount 1 ; sh:class robos:RTSWorldPoint ;
+        sh:node [
+            sh:property [ sh:path robos:x ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ] ;
+            sh:property [ sh:path robos:y ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ] ;
+            sh:property [ sh:path robos:z ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ]
+        ]
+    ] .
+
+robos:RTSPurchaseOfferShape a sh:NodeShape ;
+    sh:targetClass robos:RTSPurchaseOffer ;
+    robos:refersFrom schema:Offer ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [ sh:path robos:crystal ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:aether ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:supply ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:time ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:requires ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path ( robos:requires [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:datatype xsd:string ; sh:minLength 1
+    ] ;
+    sh:property [ sh:path robos:def_id ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] .
+
+robos:RTSResearchOfferShape a sh:NodeShape ;
+    sh:targetClass robos:RTSResearchOffer ;
+    robos:refersFrom schema:Offer ;
+    sh:node robos:RTSPurchaseOfferShape ;
+    sh:property [ sh:path robos:level ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 1 ] .
+
 robos:RTSUnitTemplateShape a sh:NodeShape ;
     sh:targetClass robos:RTSUnitVariantDefinition, robos:RTSCampaignActorDefinition ;
     robos:refersFrom schema:characterAttribute ;

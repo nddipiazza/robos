@@ -8,7 +8,8 @@ static var BRANCHES: Dictionary = _catalog["BRANCHES"]
 static var DIFFICULTIES: Array = _catalog["DIFFICULTIES"]
 static var CASUAL_DISABLED_STRUCTURES: Array = _catalog["CASUAL_DISABLED_STRUCTURES"]
 static var CONSTRUCTION_TIMES: Dictionary = _catalog["CONSTRUCTION_TIMES"]
-static var MISSIONS: Array = _catalog["MISSIONS"] + RemainingData.MISSIONS
+static var MISSIONS: Array = ConfigGraph.load_records(
+	preload("res://config/campaign-missions.json"), "RTSCampaignMission").values() + RemainingData.MISSIONS
 static var ROSTER_UNLOCKS: Array = _catalog["ROSTER_UNLOCKS"] + RemainingData.UNLOCKS
 static var DEFERRED_ABILITIES: Array = _catalog["DEFERRED_ABILITIES"]
 static var DEFENSE_BUNKERS: Array = _catalog["DEFENSE_BUNKERS"]

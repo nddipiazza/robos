@@ -1,0 +1,31 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "requires": {
+      "@container": "@list"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:ladder-purchase-offers:OPERATIONS_OFFER",
+      "@type": "robos:RTSPurchaseOffer",
+      "id": "OPERATIONS_OFFER",
+      "crystal": 150,
+      "aether": 0,
+      "supply": 0,
+      "time": 35.0,
+      "requires": ["muster_hall"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-purchase-offers:FORTIFICATION_OFFER",
+      "@type": "robos:RTSPurchaseOffer",
+      "id": "FORTIFICATION_OFFER",
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 50.0,
+      "requires": ["field_armory"]
+    }
+  ]
+}

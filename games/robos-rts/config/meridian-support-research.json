@@ -1,0 +1,132 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "requires": {
+      "@container": "@list"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:stim_injectors",
+      "@type": "robos:RTSResearchOffer",
+      "id": "stim_injectors",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 100.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:combat_shields",
+      "@type": "robos:RTSResearchOffer",
+      "id": "combat_shields",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:concussive_shells",
+      "@type": "robos:RTSResearchOffer",
+      "id": "concussive_shells",
+      "level": 1,
+      "crystal": 50,
+      "aether": 50,
+      "supply": 0,
+      "time": 42.85714285714286,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:precision_tracking",
+      "@type": "robos:RTSResearchOffer",
+      "id": "precision_tracking",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 57.142857142857146,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:reinforced_structure_armor",
+      "@type": "robos:RTSResearchOffer",
+      "id": "reinforced_structure_armor",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 100.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:rampart_reactor",
+      "@type": "robos:RTSResearchOffer",
+      "id": "rampart_reactor",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 53.57142857142858,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:harrier_cloaking",
+      "@type": "robos:RTSResearchOffer",
+      "id": "harrier_cloaking",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:harrier_rotors",
+      "@type": "robos:RTSResearchOffer",
+      "id": "harrier_rotors",
+      "level": 1,
+      "crystal": 125,
+      "aether": 125,
+      "supply": 0,
+      "time": 79.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:sky_ballistics",
+      "@type": "robos:RTSResearchOffer",
+      "id": "sky_ballistics",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 78.57142857142857,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:systems_jamming",
+      "@type": "robos:RTSResearchOffer",
+      "id": "systems_jamming",
+      "level": 1,
+      "crystal": 50,
+      "aether": 50,
+      "supply": 0,
+      "time": 57.142857142857146,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:meridian-support-research:dreadnought_refit",
+      "@type": "robos:RTSResearchOffer",
+      "id": "dreadnought_refit",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 100.0,
+      "requires": []
+    }
+  ]
+}

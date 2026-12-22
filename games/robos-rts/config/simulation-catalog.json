@@ -6,31 +6,6 @@
   },
   "@graph": [
     {
-      "@id": "urn:robos:starfall:simulation-catalog:LEGACY_HUB_OPERATIONS_OFFER",
-      "@type": "robos:RTSConfigTable",
-      "id": "LEGACY_HUB_OPERATIONS_OFFER",
-      "value": {
-        "crystal": 150,
-        "aether": 50,
-        "supply": 0,
-        "time": 35.0,
-        "requires": ["muster_hall"]
-      }
-    },
-    {
-      "@id": "urn:robos:starfall:simulation-catalog:CARAPACE_MORPH_OFFER",
-      "@type": "robos:RTSConfigTable",
-      "id": "CARAPACE_MORPH_OFFER",
-      "value": {
-        "crystal": 75,
-        "aether": 50,
-        "supply": 1,
-        "time": 6.0,
-        "requires": ["blight_spire"],
-        "def_id": "carapace_bulwark"
-      }
-    },
-    {
       "@id": "urn:robos:starfall:simulation-catalog:SKIRMISH_MAPS",
       "@type": "robos:RTSConfigTable",
       "id": "SKIRMISH_MAPS",

@@ -1,0 +1,32 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "requires": {
+      "@container": "@list"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:legacy-purchase-offers:LEGACY_HUB_OPERATIONS_OFFER",
+      "@type": "robos:RTSPurchaseOffer",
+      "id": "LEGACY_HUB_OPERATIONS_OFFER",
+      "crystal": 150,
+      "aether": 50,
+      "supply": 0,
+      "time": 35.0,
+      "requires": ["muster_hall"]
+    },
+    {
+      "@id": "urn:robos:starfall:legacy-purchase-offers:CARAPACE_MORPH_OFFER",
+      "@type": "robos:RTSPurchaseOffer",
+      "id": "CARAPACE_MORPH_OFFER",
+      "crystal": 75,
+      "aether": 50,
+      "supply": 1,
+      "time": 6.0,
+      "requires": ["blight_spire"],
+      "def_id": "carapace_bulwark"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "creep_slots": {
+      "@container": "@list"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:lantern-vault:DEFAULT_LANES:SW",
+      "@type": "robos:RTSCoopLane",
+      "id": "SW",
+      "name": "Southwest Main Ramp",
+      "entry": {"@type": "robos:RTSMapPoint", "x": 24.0, "y": 456.0},
+      "battery": {"@type": "robos:RTSMapPoint", "x": 146.0, "y": 334.0},
+      "formation": {"@type": "robos:RTSMapPoint", "x": 0.707, "y": 0.707},
+      "rock_id": "",
+      "air_only": false,
+      "base_anchor": {"@type": "robos:RTSMapPoint", "x": 52.0, "y": 428.0},
+      "creep_slots": [
+        {"@type": "robos:RTSMapPoint", "x": 96.0, "y": 384.0},
+        {"@type": "robos:RTSMapPoint", "x": 116.0, "y": 364.0},
+        {"@type": "robos:RTSMapPoint", "x": 138.0, "y": 342.0},
+        {"@type": "robos:RTSMapPoint", "x": 154.0, "y": 326.0}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:DEFAULT_LANES:NW",
+      "@type": "robos:RTSCoopLane",
+      "id": "NW",
+      "name": "Northwest Causeway",
+      "entry": {"@type": "robos:RTSMapPoint", "x": 24.0, "y": 24.0},
+      "battery": {"@type": "robos:RTSMapPoint", "x": 148.0, "y": 144.0},
+      "formation": {"@type": "robos:RTSMapPoint", "x": 0.707, "y": -0.707},
+      "rock_id": "nw_lane_rock",
+      "air_only": false,
+      "base_anchor": {"@type": "robos:RTSMapPoint", "x": 52.0, "y": 52.0},
+      "creep_slots": [
+        {"@type": "robos:RTSMapPoint", "x": 88.0, "y": 86.0},
+        {"@type": "robos:RTSMapPoint", "x": 106.0, "y": 104.0},
+        {"@type": "robos:RTSMapPoint", "x": 122.0, "y": 120.0}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:DEFAULT_LANES:SE",
+      "@type": "robos:RTSCoopLane",
+      "id": "SE",
+      "name": "Southeast Causeway",
+      "entry": {"@type": "robos:RTSMapPoint", "x": 456.0, "y": 456.0},
+      "battery": {"@type": "robos:RTSMapPoint", "x": 336.0, "y": 332.0},
+      "formation": {"@type": "robos:RTSMapPoint", "x": 0.707, "y": -0.707},
+      "rock_id": "se_lane_rock",
+      "air_only": false,
+      "base_anchor": {"@type": "robos:RTSMapPoint", "x": 428.0, "y": 428.0},
+      "creep_slots": [
+        {"@type": "robos:RTSMapPoint", "x": 392.0, "y": 388.0},
+        {"@type": "robos:RTSMapPoint", "x": 376.0, "y": 372.0},
+        {"@type": "robos:RTSMapPoint", "x": 360.0, "y": 356.0}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:DEFAULT_LANES:NE",
+      "@type": "robos:RTSCoopLane",
+      "id": "NE",
+      "name": "Northeast Broken Bridge",
+      "entry": {"@type": "robos:RTSMapPoint", "x": 454.0, "y": 26.0},
+      "battery": {"@type": "robos:RTSMapPoint", "x": 380.0, "y": 100.0},
+      "formation": {"@type": "robos:RTSMapPoint", "x": 0.707, "y": 0.707},
+      "rock_id": "",
+      "air_only": true,
+      "base_anchor": {"@type": "robos:RTSMapPoint", "x": 426.0, "y": 54.0},
+      "creep_slots": []
+    }
+  ]
+}

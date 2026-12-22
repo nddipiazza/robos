@@ -1,0 +1,158 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:pioneer",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "pioneer",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 2.5, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:forager",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "forager",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 2.5, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:mote",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "mote",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 2.5, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:rifleman",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "rifleman",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:ridge_scout",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "ridge_scout",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:howitzer",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "howitzer",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 360.0, "z": 720.0}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:cinder_runner",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "cinder_runner",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 720.0, "z": 1499.9414}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:cinder_guard",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "cinder_guard",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 720.0, "z": 1499.9414}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:vortex_rover",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "vortex_rover",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 360.0, "z": 720.0}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:atlas_walker",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "atlas_walker",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 360.0, "z": 720.0}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:atlas_walker_precision",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "atlas_walker_precision",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 360.0, "z": 720.0}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:kestrel_assault",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "kestrel_assault",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 720.0, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:kestrel_interceptor",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "kestrel_interceptor",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 2.625, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:rampart_transport",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "rampart_transport",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 2.25, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:night_harrier",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "night_harrier",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 3.25, "y": 1499.9414, "z": 1499.9414}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:watchkeeper",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "watchkeeper",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 2.0, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:dreadnought",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "dreadnought",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1.0, "y": 720.0, "z": 720.0}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:needlewing",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "needlewing",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 3.5, "y": 1499.9414, "z": 1499.9414}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:spire_walker",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "spire_walker",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 720.0, "z": 720.0}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:prism_ray",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "prism_ray",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 2.0, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:sunseer",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "sunseer",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 3.0, "y": 999.8437, "z": 999.8437}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:dawn_interceptor",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "dawn_interceptor",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 3.25, "y": 1499.9414, "z": 1499.9414}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:horizon_lancer",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "horizon_lancer",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 3.0, "y": 720.0, "z": 720.0}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:fleet_carrier",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "fleet_carrier",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1.0625, "y": 720.0, "z": 720.0}
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES:crownspire",
+      "@type": "robos:RTSLadderMovementProfile",
+      "id": "crownspire",
+      "profile": {"@type": "robos:RTSWorldPoint", "x": 1.375, "y": 720.0, "z": 720.0}
+    }
+  ]
+}

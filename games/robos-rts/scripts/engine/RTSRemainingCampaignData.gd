@@ -2,7 +2,8 @@ extends RefCounted
 
 const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
 static var _catalog := ConfigGraph.load_tables(preload("res://config/remaining-campaign.json"))
-static var MISSIONS: Array = _catalog["MISSIONS"]
+static var MISSIONS: Array = ConfigGraph.load_records(
+	preload("res://config/remaining-campaign-missions.json"), "RTSCampaignMission").values()
 static var CREDITS: Array = _catalog["CREDITS"]
 static var PREREQUISITES: Array = _catalog["PREREQUISITES"]
 static var BRANCHES: Array = _catalog["BRANCHES"]

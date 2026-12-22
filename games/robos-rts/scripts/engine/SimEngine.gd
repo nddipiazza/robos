@@ -2,8 +2,10 @@ extends Node
 
 const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
 static var _catalog := ConfigGraph.load_tables(preload("res://config/simulation-catalog.json"))
-static var LEGACY_HUB_OPERATIONS_OFFER: Dictionary = _catalog["LEGACY_HUB_OPERATIONS_OFFER"]
-static var CARAPACE_MORPH_OFFER: Dictionary = _catalog["CARAPACE_MORPH_OFFER"]
+static var _legacy_purchase_offers := ConfigGraph.load_records(
+	preload("res://config/legacy-purchase-offers.json"), "RTSPurchaseOffer", false)
+static var LEGACY_HUB_OPERATIONS_OFFER: Dictionary = _legacy_purchase_offers["LEGACY_HUB_OPERATIONS_OFFER"]
+static var CARAPACE_MORPH_OFFER: Dictionary = _legacy_purchase_offers["CARAPACE_MORPH_OFFER"]
 static var SKIRMISH_MAPS: Dictionary = _catalog["SKIRMISH_MAPS"]
 static var SENTINEL_MISSILE: Dictionary = _catalog["SENTINEL_MISSILE"]
 static var VORTEX_MISSILE: Dictionary = _catalog["VORTEX_MISSILE"]

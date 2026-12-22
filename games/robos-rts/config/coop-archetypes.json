@@ -1,0 +1,179 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "tiers": {
+      "@container": "@list"
+    },
+    "air": {
+      "@container": "@list"
+    },
+    "drop": {
+      "@container": "@list"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:lantern-vault:ARCHETYPES:directorate_bio",
+      "@type": "robos:RTSCoopArchetype",
+      "id": "directorate_bio",
+      "faction": "humans",
+      "name": "Directorate Bio Vanguard",
+      "tiers": [
+        ["rifleman"],
+        ["rifleman", "triage_specialist"],
+        ["rifleman", "triage_specialist", "breacher"],
+        ["rifleman", "breacher", "torchguard"],
+        ["breacher", "torchguard", "triage_specialist", "shade_agent"],
+        ["breacher", "warden_walker", "triage_specialist", "night_harrier"],
+        ["breacher", "warden_walker", "dreadnought"]
+      ],
+      "air": ["kestrel_interceptor", "night_harrier", "dreadnought"],
+      "drop": ["rifleman", "breacher", "torchguard"]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:ARCHETYPES:directorate_mech",
+      "@type": "robos:RTSCoopArchetype",
+      "id": "directorate_mech",
+      "faction": "humans",
+      "name": "Directorate Siege Armor",
+      "tiers": [
+        ["rifleman", "cinder_runner"],
+        ["cinder_runner", "rail_skimmer"],
+        ["rail_skimmer", "warden_walker", "howitzer"],
+        ["rail_skimmer", "warden_walker", "howitzer"],
+        ["warden_walker", "howitzer", "atlas_walker"],
+        ["howitzer", "atlas_walker", "sky_sentry"],
+        ["atlas_walker", "howitzer", "dreadnought"]
+      ],
+      "air": ["kestrel_interceptor", "sky_sentry", "dreadnought"],
+      "drop": ["cinder_runner", "rail_skimmer", "warden_walker"]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:ARCHETYPES:directorate_sky",
+      "@type": "robos:RTSCoopArchetype",
+      "id": "directorate_sky",
+      "faction": "humans",
+      "name": "Directorate Shadow Fleet",
+      "tiers": [
+        ["rifleman"],
+        ["rifleman", "ridge_scout"],
+        ["breacher", "kestrel_interceptor"],
+        ["breacher", "kestrel_interceptor", "night_harrier"],
+        ["shade_agent", "kestrel_interceptor", "night_harrier"],
+        ["kestrel_interceptor", "night_harrier", "dreadnought"],
+        ["night_harrier", "dreadnought"]
+      ],
+      "air": ["kestrel_interceptor", "night_harrier", "dreadnought"],
+      "drop": ["rifleman", "ridge_scout", "shade_agent"]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:ARCHETYPES:brood_swarm",
+      "@type": "robos:RTSCoopArchetype",
+      "id": "brood_swarm",
+      "faction": "monsters",
+      "name": "Ravaging Swarm Brood",
+      "tiers": [
+        ["skitterling"],
+        ["skitterling", "sporeburst"],
+        ["skitterling", "sporeburst", "bile_crawler"],
+        ["skitterling", "sporeburst", "blight_hurler"],
+        ["skitterling", "sporeburst", "blight_hurler", "needlewing"],
+        ["skitterling", "sporeburst", "carapace_bulwark", "mireweaver"],
+        ["skitterling", "carapace_bulwark", "brood_siege_flyer"]
+      ],
+      "air": ["needlewing", "corrosion_flyer", "brood_siege_flyer"],
+      "drop": ["skitterling", "sporeburst", "bile_crawler"]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:ARCHETYPES:brood_tunnel",
+      "@type": "robos:RTSCoopArchetype",
+      "id": "brood_tunnel",
+      "faction": "monsters",
+      "name": "Subterranean Siege Brood",
+      "tiers": [
+        ["skitterling"],
+        ["bile_crawler"],
+        ["bile_crawler", "blight_hurler"],
+        ["bile_crawler", "rupture_crawler", "blight_hurler"],
+        ["bile_crawler", "blight_hurler", "spine_ambusher"],
+        ["rupture_crawler", "blight_hurler", "spine_ambusher", "siphon_wyrm"],
+        ["carapace_bulwark", "spine_ambusher", "brood_siege_flyer"]
+      ],
+      "air": ["needlewing", "corrosion_flyer", "brood_siege_flyer"],
+      "drop": ["bile_crawler", "blight_hurler", "rupture_crawler"]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:ARCHETYPES:brood_sky",
+      "@type": "robos:RTSCoopArchetype",
+      "id": "brood_sky",
+      "faction": "monsters",
+      "name": "Devouring Sky Brood",
+      "tiers": [
+        ["skitterling"],
+        ["skitterling", "bile_crawler"],
+        ["skitterling", "needlewing"],
+        ["needlewing", "corrosion_flyer"],
+        ["needlewing", "corrosion_flyer", "blight_hurler"],
+        ["needlewing", "corrosion_flyer", "siphon_wyrm", "brood_siege_flyer"],
+        ["corrosion_flyer", "brood_siege_flyer", "carapace_bulwark"]
+      ],
+      "air": ["needlewing", "corrosion_flyer", "brood_siege_flyer"],
+      "drop": ["skitterling", "bile_crawler", "blight_hurler"]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:ARCHETYPES:concord_legion",
+      "@type": "robos:RTSCoopArchetype",
+      "id": "concord_legion",
+      "faction": "aliens",
+      "name": "Concord Templar Legion",
+      "tiers": [
+        ["sunblade"],
+        ["sunblade", "skirmisher"],
+        ["sunblade", "skirmisher", "aegis_warden"],
+        ["sunblade", "skirmisher", "mirage_adept"],
+        ["sunblade", "storm_scribe", "lattice_archon"],
+        ["sunblade", "bastion_walker", "storm_scribe", "lattice_archon"],
+        ["lattice_archon", "bastion_walker", "spire_walker"]
+      ],
+      "air": ["dawn_interceptor", "prism_ray", "fleet_carrier"],
+      "drop": ["sunblade", "skirmisher", "aegis_warden"]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:ARCHETYPES:concord_robotics",
+      "@type": "robos:RTSCoopArchetype",
+      "id": "concord_robotics",
+      "faction": "aliens",
+      "name": "Concord Colossus Phalanx",
+      "tiers": [
+        ["sunblade"],
+        ["skirmisher"],
+        ["skirmisher", "bastion_walker"],
+        ["skirmisher", "bastion_walker"],
+        ["skirmisher", "bastion_walker", "spire_walker"],
+        ["bastion_walker", "rift_engine", "spire_walker"],
+        ["bastion_walker", "rift_engine", "spire_walker", "crownspire"]
+      ],
+      "air": ["void_skimmer", "prism_ray", "fleet_carrier"],
+      "drop": ["sunblade", "skirmisher", "bastion_walker"]
+    },
+    {
+      "@id": "urn:robos:starfall:lantern-vault:ARCHETYPES:concord_armada",
+      "@type": "robos:RTSCoopArchetype",
+      "id": "concord_armada",
+      "faction": "aliens",
+      "name": "Concord Celestial Armada",
+      "tiers": [
+        ["sunblade"],
+        ["skirmisher"],
+        ["skirmisher", "dawn_interceptor"],
+        ["dawn_interceptor", "prism_ray"],
+        ["dawn_interceptor", "prism_ray", "void_skimmer"],
+        ["prism_ray", "fleet_carrier"],
+        ["prism_ray", "fleet_carrier", "crownspire"]
+      ],
+      "air": ["dawn_interceptor", "prism_ray", "fleet_carrier"],
+      "drop": ["sunblade", "skirmisher", "mirage_adept"]
+    }
+  ]
+}

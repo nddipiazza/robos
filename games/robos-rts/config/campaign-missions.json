@@ -1,0 +1,106 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-cut-the-signal",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-cut-the-signal",
+      "title": "Cut the Signal",
+      "brief": "Lead Vale's squad through Vesper Gate."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-white-ridge",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-white-ridge",
+      "title": "The White Ridge Job",
+      "brief": "Build an army and seize the artifact at White Ridge."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-hold-for-dawn",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-hold-for-dawn",
+      "title": "Hold for Dawn",
+      "brief": "Defend the bridges until the rescue ship arrives."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-last-road",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-last-road",
+      "title": "The Last Road",
+      "brief": "Escort Bracken's colonists to the colony ships."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-ashfall",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-ashfall",
+      "title": "Ashfall Quarantine",
+      "brief": "Clear the infected settlement by day and defend your base after dark."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-redstone-claim",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-redstone-claim",
+      "title": "Redstone Claim",
+      "brief": "Stockpile crystal between lava surges and find the missing miners."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-shattered-shrine",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-shattered-shrine",
+      "title": "The Shattered Shrine",
+      "brief": "Reach the relic before the Brood and defeat its guardians."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-sanctuary-skies",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-sanctuary-skies",
+      "title": "Sanctuary Skies",
+      "brief": "Break three shield links and bring down the ship threatening the colonies."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-iron-intercept",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-iron-intercept",
+      "title": "Iron Intercept",
+      "brief": "Recover abandoned armor and stop eight Directorate trains across three rail lines."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-verdant-pressure",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-verdant-pressure",
+      "title": "Verdant Pressure",
+      "brief": "Escort Pioneers to the jungle vents and bring seven canisters back to base."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-vaultbreaker",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-vaultbreaker",
+      "title": "Vaultbreaker",
+      "brief": "Reclaim the laser drill and defend it while it cuts into the Concord vault."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-scrapyard-contract",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-scrapyard-contract",
+      "title": "Scrapyard Contract",
+      "brief": "Beat the Directorate to 6,000 Crystal and take its scrapyard fortress."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-glass-knife",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-glass-knife",
+      "title": "Glass Knife",
+      "brief": "Guide a Shade Agent through three Directorate facilities and cut their weapons program."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS:campaign-blackgate",
+      "@type": "robos:RTSCampaignMission",
+      "id": "campaign-blackgate",
+      "title": "Blackgate Breakout",
+      "brief": "Breach Blackgate prison with an undercover agent and free the captives."
+    }
+  ]
+}
