@@ -1,0 +1,27 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:hub-models:UNIT_FALLBACKS",
+      "@type": "robos:RTSConfigTable",
+      "id": "UNIT_FALLBACKS",
+      "value": {
+        "captain_vale": "rifleman",
+        "commander_rook": "breacher",
+        "engineer_holt": "torchguard",
+        "doctor_aster": "triage_specialist",
+        "seer_neral": "duskblade",
+        "marshal_arden": "breacher",
+        "brood_matriarch": "mireweaver",
+        "atlas_walker": "warden_walker",
+        "rampart_transport": "kestrel_interceptor",
+        "night_harrier": "kestrel_interceptor",
+        "dreadnought": "kestrel_interceptor"
+      }
+    }
+  ]
+}

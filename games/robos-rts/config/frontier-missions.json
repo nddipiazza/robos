@@ -1,0 +1,202 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:frontier-missions:REDSTONE_QUOTA",
+      "@type": "robos:RTSConfigTable",
+      "id": "REDSTONE_QUOTA",
+      "value": [7000, 8000, 8000, 8000]
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:LAVA_INTERVAL",
+      "@type": "robos:RTSConfigTable",
+      "id": "LAVA_INTERVAL",
+      "value": [300, 300, 270, 240]
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:SHRINE_GUARDIANS",
+      "@type": "robos:RTSConfigTable",
+      "id": "SHRINE_GUARDIANS",
+      "value": ["map_149", "map_150", "map_151", "map_972", "map_2021", "map_2022"]
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:SHIELD_LINKS",
+      "@type": "robos:RTSConfigTable",
+      "id": "SHIELD_LINKS",
+      "value": ["map_2466", "map_2819", "map_2915"]
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:COLONIES",
+      "@type": "robos:RTSConfigTable",
+      "id": "COLONIES",
+      "value": ["map_1678", "map_2722", "map_1594", "map_159"]
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:PURIFIER_CHARGE",
+      "@type": "robos:RTSConfigTable",
+      "id": "PURIFIER_CHARGE",
+      "value": [90, 90, 60, 45]
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:PURIFIER_WEAPON",
+      "@type": "robos:RTSConfigTable",
+      "id": "PURIFIER_WEAPON",
+      "value": {
+        "name": "Purifier Beam",
+        "sfx": "crown_lance",
+        "attack_type": "ranged",
+        "damage": 12.0,
+        "attacks": 6,
+        "range": 10.5,
+        "period": 2.21,
+        "damage_point": 0.12,
+        "backswing": 0.25,
+        "beam_width": 0.48,
+        "targets_air": true,
+        "targets_ground": true,
+        "fire_while_moving": true
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:SANCTUARY_GATHER_POINTS",
+      "@type": "robos:RTSConfigTable",
+      "id": "SANCTUARY_GATHER_POINTS",
+      "value": [
+        {"@type": "robos:RTSMapPoint", "x": 68.8, "y": 222.2},
+        {"@type": "robos:RTSMapPoint", "x": 129.3, "y": 94.2},
+        {"@type": "robos:RTSMapPoint", "x": 155.9, "y": 158.4}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:SANCTUARY_WEST_ROUTE",
+      "@type": "robos:RTSConfigTable",
+      "id": "SANCTUARY_WEST_ROUTE",
+      "value": [
+        {"@type": "robos:RTSMapPoint", "x": 121.0, "y": 136.0},
+        {"@type": "robos:RTSMapPoint", "x": 66.0, "y": 108.3}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:SANCTUARY_EAST_ROUTE",
+      "@type": "robos:RTSConfigTable",
+      "id": "SANCTUARY_EAST_ROUTE",
+      "value": [
+        {"@type": "robos:RTSMapPoint", "x": 160.3, "y": 151.0},
+        {"@type": "robos:RTSMapPoint", "x": 110.9, "y": 106.5}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:frontier-missions:SANCTUARY_RAIDS",
+      "@type": "robos:RTSConfigTable",
+      "id": "SANCTUARY_RAIDS",
+      "value": [
+        [
+          0,
+          [130, 130, 130, 130],
+          "west",
+          {
+            "sunblade": [1, 1, 1, 2],
+            "aegis_warden": [1, 1, 1, 0]
+          }
+        ],
+        [
+          0,
+          [150, 150, 150, 150],
+          "west",
+          {
+            "skirmisher": [0, 0, 1, 2]
+          }
+        ],
+        [
+          1,
+          [40, 40, 40, 50],
+          "east",
+          {
+            "skirmisher": [2, 2, 2, 2],
+            "prism_ray": [0, 0, 1, 0],
+            "spire_walker": [0, 0, 0, 1]
+          }
+        ],
+        [
+          1,
+          [60, 60, 60, 70],
+          "south_east",
+          {
+            "skirmisher": [1, 1, 1, 0],
+            "prism_ray": [0, 0, 0, 1]
+          }
+        ],
+        [
+          2,
+          [25, 25, 30, 40],
+          "east",
+          {
+            "sunblade": [2, 2, 3, 2],
+            "spire_walker": [1, 1, 1, 1]
+          }
+        ],
+        [
+          2,
+          [45, 45, 50, 60],
+          "west",
+          {
+            "dawn_interceptor": [0, 0, 1, 0],
+            "spire_walker": [0, 0, 0, 1],
+            "fleet_carrier": [0, 0, 1, 1]
+          }
+        ],
+        [
+          3,
+          [35, 35, 45, 55],
+          "west",
+          {
+            "bastion_walker": [1, 1, 0, 0],
+            "aegis_warden": [0, 0, 1, 1],
+            "fleet_carrier": [1, 1, 2, 3]
+          }
+        ],
+        [
+          3,
+          [55, 55, 65, 75],
+          "south_east",
+          {
+            "bastion_walker": [0, 0, 1, 2],
+            "sunblade": [0, 0, 1, 2]
+          }
+        ],
+        [
+          4,
+          [70, 70, 80, 90],
+          "east",
+          {
+            "skirmisher": [2, 2, 3, 2],
+            "aegis_warden": [2, 2, 3, 0],
+            "lattice_archon": [0, 0, 0, 1],
+            "storm_scribe": [0, 0, 0, 1]
+          }
+        ],
+        [
+          4,
+          [115, 115, 125, 135],
+          "south_east",
+          {
+            "prism_ray": [1, 1, 2, 1],
+            "spire_walker": [1, 1, 1, 1]
+          }
+        ],
+        [
+          4,
+          [125, 125, 135, 145],
+          "west",
+          {
+            "fleet_carrier": [0, 0, 1, 2]
+          }
+        ]
+      ]
+    }
+  ]
+}

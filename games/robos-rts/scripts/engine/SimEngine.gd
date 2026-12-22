@@ -1,5 +1,13 @@
 extends Node
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/simulation-catalog.json"))
+static var LEGACY_HUB_OPERATIONS_OFFER: Dictionary = _catalog["LEGACY_HUB_OPERATIONS_OFFER"]
+static var CARAPACE_MORPH_OFFER: Dictionary = _catalog["CARAPACE_MORPH_OFFER"]
+static var SKIRMISH_MAPS: Dictionary = _catalog["SKIRMISH_MAPS"]
+static var SENTINEL_MISSILE: Dictionary = _catalog["SENTINEL_MISSILE"]
+static var VORTEX_MISSILE: Dictionary = _catalog["VORTEX_MISSILE"]
+
 const TerrainGrid = preload("res://scripts/engine/RTSTerrainGrid.gd")
 
 class MoveFormation extends RefCounted:
@@ -121,7 +129,6 @@ const PRODUCTION_EXIT_RETRY_TICKS := 8
 const MAX_UPGRADE_LEVEL := 3
 const HUB_ENERGY_MAX := 200.0
 const HUB_POWER_COST := 50.0
-const LEGACY_HUB_OPERATIONS_OFFER := {"crystal": 150, "aether": 50, "supply": 0, "time": 35.0, "requires": ["muster_hall"]}
 const PROSPECTOR_LIFETIME_TICKS := 45 * TICK_RATE
 const TRANSPORT_PICKUP_RADIUS := 6.5
 const FIGHTER_TRANSITION_TICKS := TICK_RATE / 4
@@ -137,7 +144,6 @@ const TUNNEL_CAPACITY := 6
 const TUNNEL_TRAVEL_TICKS := 2 * 64
 const TUNNEL_EXIT_RETRY_TICKS := 16
 const CARAPACE_MORPH_TICKS := 6 * 64
-const CARAPACE_MORPH_OFFER := {"crystal": 75, "aether": 50, "supply": 1, "time": 6.0, "requires": ["blight_spire"], "def_id": "carapace_bulwark"}
 const PHASE_BARRIER_COST := 50.0
 const PHASE_BARRIER_RANGE := 14.0
 const LATTICE_BURST_COST := 75.0
@@ -173,7 +179,6 @@ const CARRIER_REARM_TICKS := 18 * TICK_RATE
 const CLOAK_ENERGY_MAX := 100.0
 const CLOAK_START_ENERGY := 25.0
 const CLOAK_DRAIN := 4.0
-const SKIRMISH_MAPS := {"frontier-hunters": "Frontier Hunters", "iron-narrows": "Iron Narrows", "glassline-basin": "Glassline Basin"}
 const Vision = preload("res://scripts/engine/RTSVision.gd")
 const LivingGround = preload("res://scripts/engine/RTSLivingGround.gd")
 const VISION_UPDATE_TICKS := 8
@@ -11268,9 +11273,6 @@ func _nearest_missile_target(source: Dictionary, reach: float, weapon: Dictionar
 			best_distance = distance
 	return best
 
-const SENTINEL_MISSILE := {"name": "Sentinel Missile", "sfx": "sentinel_missile", "targets_air": true, "targets_ground": true,
-	"no_structures": true}
-const VORTEX_MISSILE := {"name": "Vortex Lock", "sfx": "vortex_missile", "targets_air": true, "targets_ground": true}
 
 func sentinel_missile_block_reason(mine: Dictionary) -> String:
 	if mine.unit_type != "sentinel_mine_armed" or mine.has("vehicle_transition"):

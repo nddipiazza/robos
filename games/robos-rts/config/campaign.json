@@ -1,0 +1,1446 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:campaign:PREREQUISITES",
+      "@type": "robos:RTSConfigTable",
+      "id": "PREREQUISITES",
+      "value": {
+        "@type": "robos:RTSKeyedValues",
+        "entries": [
+          [1, 0],
+          [2, 1],
+          [3, 2],
+          [4, 3],
+          [5, 2],
+          [6, 2],
+          [7, 4],
+          [8, 2],
+          [9, 5],
+          [10, 6],
+          [11, 8],
+          [12, 9],
+          [13, 9]
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:FRONTIER_MINIMUM",
+      "@type": "robos:RTSConfigTable",
+      "id": "FRONTIER_MINIMUM",
+      "value": {"@type": "robos:RTSKeyedValues", "entries": [[5, 1], [7, 4], [8, 3], [10, 5], [12, 4], [13, 4]]}
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:BRANCHES",
+      "@type": "robos:RTSConfigTable",
+      "id": "BRANCHES",
+      "value": {
+        "@type": "robos:RTSKeyedValues",
+        "entries": [
+          [3, "Colonies"],
+          [4, "Colonies"],
+          [7, "Colonies"],
+          [6, "Relics"],
+          [10, "Relics"],
+          [5, "Frontier"],
+          [9, "Frontier"],
+          [12, "Frontier"],
+          [13, "Frontier"],
+          [8, "Directorate"],
+          [11, "Directorate"]
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:DIFFICULTIES",
+      "@type": "robos:RTSConfigTable",
+      "id": "DIFFICULTIES",
+      "value": ["casual", "normal", "hard", "brutal"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:CASUAL_DISABLED_STRUCTURES",
+      "@type": "robos:RTSConfigTable",
+      "id": "CASUAL_DISABLED_STRUCTURES",
+      "value": ["field_armory", "sentry_turret"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:CONSTRUCTION_TIMES",
+      "@type": "robos:RTSConfigTable",
+      "id": "CONSTRUCTION_TIMES",
+      "value": {
+        "muster_hall": 60.0,
+        "field_bunker": 30.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:MISSIONS",
+      "@type": "robos:RTSConfigTable",
+      "id": "MISSIONS",
+      "value": [
+        {
+          "id": "campaign-cut-the-signal",
+          "title": "Cut the Signal",
+          "brief": "Lead Vale's squad through Vesper Gate."
+        },
+        {
+          "id": "campaign-white-ridge",
+          "title": "The White Ridge Job",
+          "brief": "Build an army and seize the artifact at White Ridge."
+        },
+        {
+          "id": "campaign-hold-for-dawn",
+          "title": "Hold for Dawn",
+          "brief": "Defend the bridges until the rescue ship arrives."
+        },
+        {
+          "id": "campaign-last-road",
+          "title": "The Last Road",
+          "brief": "Escort Bracken's colonists to the colony ships."
+        },
+        {
+          "id": "campaign-ashfall",
+          "title": "Ashfall Quarantine",
+          "brief": "Clear the infected settlement by day and defend your base after dark."
+        },
+        {
+          "id": "campaign-redstone-claim",
+          "title": "Redstone Claim",
+          "brief": "Stockpile crystal between lava surges and find the missing miners."
+        },
+        {
+          "id": "campaign-shattered-shrine",
+          "title": "The Shattered Shrine",
+          "brief": "Reach the relic before the Brood and defeat its guardians."
+        },
+        {
+          "id": "campaign-sanctuary-skies",
+          "title": "Sanctuary Skies",
+          "brief": "Break three shield links and bring down the ship threatening the colonies."
+        },
+        {
+          "id": "campaign-iron-intercept",
+          "title": "Iron Intercept",
+          "brief": "Recover abandoned armor and stop eight Directorate trains across three rail lines."
+        },
+        {
+          "id": "campaign-verdant-pressure",
+          "title": "Verdant Pressure",
+          "brief": "Escort Pioneers to the jungle vents and bring seven canisters back to base."
+        },
+        {
+          "id": "campaign-vaultbreaker",
+          "title": "Vaultbreaker",
+          "brief": "Reclaim the laser drill and defend it while it cuts into the Concord vault."
+        },
+        {
+          "id": "campaign-scrapyard-contract",
+          "title": "Scrapyard Contract",
+          "brief": "Beat the Directorate to 6,000 Crystal and take its scrapyard fortress."
+        },
+        {
+          "id": "campaign-glass-knife",
+          "title": "Glass Knife",
+          "brief": "Guide a Shade Agent through three Directorate facilities and cut their weapons program."
+        },
+        {
+          "id": "campaign-blackgate",
+          "title": "Blackgate Breakout",
+          "brief": "Breach Blackgate prison with an undercover agent and free the captives."
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:ROSTER_UNLOCKS",
+      "@type": "robos:RTSConfigTable",
+      "id": "ROSTER_UNLOCKS",
+      "value": [
+        {
+          "units": ["rifleman"],
+          "structures": [],
+          "research": []
+        },
+        {
+          "units": ["pioneer", "triage_specialist"],
+          "structures": ["colony_hub", "silo", "aether_tap", "muster_hall", "research_module"],
+          "research": []
+        },
+        {
+          "units": [],
+          "structures": ["field_bunker", "field_armory", "sentry_turret"],
+          "research": ["weapons", "armor"]
+        },
+        {
+          "units": ["torchguard"],
+          "structures": ["fabrication_module"],
+          "research": []
+        },
+        {
+          "units": ["cinder_runner"],
+          "structures": ["quarantine_relay", "workshop"],
+          "research": []
+        },
+        {
+          "units": ["ridge_scout"],
+          "structures": [],
+          "research": []
+        },
+        {
+          "units": ["breacher"],
+          "structures": [],
+          "research": []
+        },
+        {
+          "units": ["kestrel_interceptor"],
+          "structures": ["airframe_hangar"],
+          "research": []
+        },
+        {
+          "units": ["rail_skimmer"],
+          "structures": [],
+          "research": []
+        },
+        {
+          "units": ["warden_walker"],
+          "structures": [],
+          "research": []
+        },
+        {
+          "units": ["howitzer"],
+          "structures": [],
+          "research": []
+        },
+        {
+          "units": [],
+          "structures": [],
+          "research": []
+        },
+        {
+          "units": [],
+          "structures": [],
+          "research": []
+        },
+        {
+          "units": [],
+          "structures": [],
+          "research": []
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:DEFERRED_ABILITIES",
+      "@type": "robos:RTSConfigTable",
+      "id": "DEFERRED_ABILITIES",
+      "value": ["surge", "upgrade_hub", "recon_sweep", "reinforce_supply", "deploy_prospector"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:DEFENSE_BUNKERS",
+      "@type": "robos:RTSConfigTable",
+      "id": "DEFENSE_BUNKERS",
+      "value": ["north_bunker", "west_bunker"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:HARD_ASSAULT_GUARDS",
+      "@type": "robos:RTSConfigTable",
+      "id": "HARD_ASSAULT_GUARDS",
+      "value": [
+        [
+          0,
+          "rifleman",
+          {"@type": "robos:RTSMapPoint", "x": 94.0, "y": 144.0}
+        ],
+        [
+          1,
+          "rifleman",
+          {"@type": "robos:RTSMapPoint", "x": 28.0, "y": 119.0}
+        ],
+        [
+          3,
+          "rifleman",
+          {"@type": "robos:RTSMapPoint", "x": 33.0, "y": 56.0}
+        ],
+        [
+          4,
+          "breacher",
+          {"@type": "robos:RTSMapPoint", "x": 95.0, "y": 18.0}
+        ]
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:BRUTAL_ASSAULT_GUARDS",
+      "@type": "robos:RTSConfigTable",
+      "id": "BRUTAL_ASSAULT_GUARDS",
+      "value": [
+        [
+          0,
+          "rifleman",
+          {"@type": "robos:RTSMapPoint", "x": 101.0, "y": 142.0}
+        ],
+        [
+          3,
+          "breacher",
+          {"@type": "robos:RTSMapPoint", "x": 37.0, "y": 53.0}
+        ],
+        [
+          4,
+          "rifleman",
+          {"@type": "robos:RTSMapPoint", "x": 86.0, "y": 15.0}
+        ],
+        [
+          4,
+          "howitzer",
+          {"@type": "robos:RTSMapPoint", "x": 101.0, "y": 17.0}
+        ]
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:CHECKPOINTS",
+      "@type": "robos:RTSConfigTable",
+      "id": "CHECKPOINTS",
+      "value": [
+        {
+          "title": "Clear the roadblock",
+          "point": {"@type": "robos:RTSMapPoint", "x": 95.0, "y": 141.0},
+          "guards": ["checkpoint_1", "checkpoint_2", "checkpoint_3"],
+          "cue": "road"
+        },
+        {
+          "title": "Secure the lower junction",
+          "point": {"@type": "robos:RTSMapPoint", "x": 32.0, "y": 118.0},
+          "guards": ["bend_guard"],
+          "cue": ""
+        },
+        {
+          "title": "Secure the town square",
+          "point": {"@type": "robos:RTSMapPoint", "x": 55.0, "y": 95.0},
+          "guards": ["square_1", "square_2", "square_3", "square_4"],
+          "cue": "square"
+        },
+        {
+          "title": "Break the detention convoy",
+          "point": {"@type": "robos:RTSMapPoint", "x": 37.0, "y": 59.0},
+          "guards": ["convoy_guard", "convoy_transport"],
+          "cue": "convoy"
+        },
+        {
+          "title": "Destroy the Directorate relay HQ",
+          "point": {"@type": "robos:RTSMapPoint", "x": 94.0, "y": 11.0},
+          "guards": ["relay_hq"],
+          "cue": ""
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:STATUES",
+      "@type": "robos:RTSConfigTable",
+      "id": "STATUES",
+      "value": ["statue_1", "statue_2", "statue_3", "statue_4", "statue_5", "statue_6"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:REINFORCEMENTS",
+      "@type": "robos:RTSConfigTable",
+      "id": "REINFORCEMENTS",
+      "value": {
+        "road": {
+          "point": {"@type": "robos:RTSMapPoint", "x": 82.0, "y": 142.0},
+          "units": ["rifleman", "rifleman", "rifleman"]
+        },
+        "square": {
+          "point": {"@type": "robos:RTSMapPoint", "x": 49.0, "y": 99.0},
+          "units": ["rifleman", "rifleman"]
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:UPRISING_RELAY_DEFENDERS",
+      "@type": "robos:RTSConfigTable",
+      "id": "UPRISING_RELAY_DEFENDERS",
+      "value": ["relay_guard_1", "relay_guard_2", "relay_guard_3", "relay_turret"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:UPRISING_POSTS",
+      "@type": "robos:RTSConfigTable",
+      "id": "UPRISING_POSTS",
+      "value": [
+        {"@type": "robos:RTSMapPoint", "x": 92.0, "y": 29.0},
+        {"@type": "robos:RTSMapPoint", "x": 95.0, "y": 29.0},
+        {"@type": "robos:RTSMapPoint", "x": 93.0, "y": 31.0},
+        {"@type": "robos:RTSMapPoint", "x": 96.0, "y": 31.0},
+        {"@type": "robos:RTSMapPoint", "x": 94.0, "y": 33.0},
+        {"@type": "robos:RTSMapPoint", "x": 97.0, "y": 33.0}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:UPRISING_ESCORT_OFFSETS",
+      "@type": "robos:RTSConfigTable",
+      "id": "UPRISING_ESCORT_OFFSETS",
+      "value": [
+        {"@type": "robos:RTSMapPoint", "x": -2.4, "y": -1.0},
+        {"@type": "robos:RTSMapPoint", "x": 2.4, "y": -1.0},
+        {"@type": "robos:RTSMapPoint", "x": -3.6, "y": 0.8},
+        {"@type": "robos:RTSMapPoint", "x": 3.6, "y": 0.8},
+        {"@type": "robos:RTSMapPoint", "x": -1.8, "y": 2.0},
+        {"@type": "robos:RTSMapPoint", "x": 1.8, "y": 2.0}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:UPRISING_WAVE",
+      "@type": "robos:RTSConfigTable",
+      "id": "UPRISING_WAVE",
+      "value": [
+        [
+          "rifleman",
+          {"@type": "robos:RTSMapPoint", "x": 87.0, "y": 21.0}
+        ],
+        [
+          "rifleman",
+          {"@type": "robos:RTSMapPoint", "x": 90.0, "y": 22.0}
+        ],
+        [
+          "breacher",
+          {"@type": "robos:RTSMapPoint", "x": 91.0, "y": 19.0}
+        ],
+        [
+          "rifleman",
+          {"@type": "robos:RTSMapPoint", "x": 94.0, "y": 21.0}
+        ],
+        [
+          "breacher",
+          {"@type": "robos:RTSMapPoint", "x": 95.0, "y": 23.0}
+        ],
+        [
+          "howitzer",
+          {"@type": "robos:RTSMapPoint", "x": 93.0, "y": 24.0}
+        ]
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:DIG_TARGETS",
+      "@type": "robos:RTSConfigTable",
+      "id": "DIG_TARGETS",
+      "value": ["dig_hub", "dig_hall", "dig_workshop"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:CAMP_UNITS",
+      "@type": "robos:RTSConfigTable",
+      "id": "CAMP_UNITS",
+      "value": ["camp_hall", "camp_silo", "camp_rifle_1", "camp_rifle_2", "camp_rifle_3", "camp_rifle_4", "camp_rifle_5", "camp_medic"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:CACHE_SITES",
+      "@type": "robos:RTSConfigTable",
+      "id": "CACHE_SITES",
+      "value": [
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 99.0, "y": 83.0},
+          "crystal": 100,
+          "aether": 0
+        },
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 104.0, "y": 86.0},
+          "crystal": 0,
+          "aether": 100
+        },
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 93.0, "y": 51.0},
+          "crystal": 100,
+          "aether": 0
+        },
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 100.0, "y": 55.0},
+          "crystal": 100,
+          "aether": 0
+        },
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 104.0, "y": 58.0},
+          "crystal": 0,
+          "aether": 100
+        },
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 43.0, "y": 127.0},
+          "crystal": 100,
+          "aether": 0
+        },
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 38.0, "y": 140.0},
+          "crystal": 0,
+          "aether": 100
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:DEFENSE_CACHE_SITES",
+      "@type": "robos:RTSConfigTable",
+      "id": "DEFENSE_CACHE_SITES",
+      "value": [
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 118.0, "y": 53.0},
+          "crystal": 100,
+          "aether": 0
+        },
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 125.0, "y": 55.0},
+          "crystal": 0,
+          "aether": 100
+        },
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 54.0, "y": 69.0},
+          "crystal": 100,
+          "aether": 0
+        },
+        {
+          "point": {"@type": "robos:RTSMapPoint", "x": 61.0, "y": 70.0},
+          "crystal": 0,
+          "aether": 100
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:RAIDS",
+      "@type": "robos:RTSConfigTable",
+      "id": "RAIDS",
+      "value": [
+        {
+          "at": 48,
+          "units": {
+            "rifleman": 3
+          }
+        },
+        {
+          "at": 108,
+          "units": {
+            "rifleman": 4,
+            "breacher": 1
+          }
+        },
+        {
+          "at": 170,
+          "units": {
+            "rifleman": 5,
+            "breacher": 1
+          }
+        },
+        {
+          "at": 235,
+          "units": {
+            "rifleman": 6,
+            "breacher": 2
+          }
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:RELICS",
+      "@type": "robos:RTSConfigTable",
+      "id": "RELICS",
+      "value": [
+        {"@type": "robos:RTSMapPoint", "x": 148.0, "y": 35.0},
+        {"@type": "robos:RTSMapPoint", "x": 30.0, "y": 52.0}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:STRANDED_SQUADS",
+      "@type": "robos:RTSConfigTable",
+      "id": "STRANDED_SQUADS",
+      "value": [
+        {
+          "at": 150,
+          "point": {"@type": "robos:RTSMapPoint", "x": 158.0, "y": 55.0},
+          "approach": {"@type": "robos:RTSMapPoint", "x": 150.0, "y": 56.0},
+          "direction": "northeast road",
+          "cue": "distress_north"
+        },
+        {
+          "at": 360,
+          "point": {"@type": "robos:RTSMapPoint", "x": 70.0, "y": 56.0},
+          "approach": {"@type": "robos:RTSMapPoint", "x": 79.0, "y": 56.0},
+          "direction": "lowland ruins",
+          "cue": "distress_ruins"
+        },
+        {
+          "at": 660,
+          "point": {"@type": "robos:RTSMapPoint", "x": 20.0, "y": 72.0},
+          "approach": {"@type": "robos:RTSMapPoint", "x": 29.0, "y": 72.0},
+          "direction": "western road",
+          "cue": "distress_west"
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:WAVE_LANES",
+      "@type": "robos:RTSConfigTable",
+      "id": "WAVE_LANES",
+      "value": [
+        {"@type": "robos:RTSMapPoint", "x": 138.0, "y": 8.0},
+        {"@type": "robos:RTSMapPoint", "x": 111.0, "y": 26.0},
+        {"@type": "robos:RTSMapPoint", "x": 21.0, "y": 78.0},
+        {"@type": "robos:RTSMapPoint", "x": 129.0, "y": 49.0}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:WAVES",
+      "@type": "robos:RTSConfigTable",
+      "id": "WAVES",
+      "value": [
+        {
+          "at": 50,
+          "lanes": [
+            [
+              1,
+              {
+                "skitterling": 5
+              }
+            ]
+          ]
+        },
+        {
+          "at": 125,
+          "lanes": [
+            [
+              0,
+              {
+                "skitterling": 7,
+                "bile_crawler": 2
+              }
+            ]
+          ]
+        },
+        {
+          "at": 205,
+          "lanes": [
+            [
+              2,
+              {
+                "skitterling": 9,
+                "bile_crawler": 3
+              }
+            ]
+          ]
+        },
+        {
+          "at": 295,
+          "lanes": [
+            [
+              1,
+              {
+                "skitterling": 8,
+                "bile_crawler": 3
+              }
+            ],
+            [
+              0,
+              {
+                "skitterling": 5
+              }
+            ]
+          ]
+        },
+        {
+          "at": 385,
+          "lanes": [
+            [
+              0,
+              {
+                "skitterling": 8,
+                "bile_crawler": 4
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 8,
+                "blight_hurler": 1
+              }
+            ]
+          ]
+        },
+        {
+          "at": 475,
+          "lanes": [
+            [
+              1,
+              {
+                "skitterling": 11,
+                "bile_crawler": 4,
+                "blight_hurler": 1
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 8
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 2
+              }
+            ]
+          ]
+        },
+        {
+          "at": 565,
+          "lanes": [
+            [
+              0,
+              {
+                "skitterling": 11,
+                "bile_crawler": 4,
+                "blight_hurler": 1
+              }
+            ],
+            [
+              1,
+              {
+                "skitterling": 8,
+                "carapace_bulwark": 1
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 5
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 3
+              }
+            ]
+          ]
+        },
+        {
+          "at": 655,
+          "lanes": [
+            [
+              0,
+              {
+                "skitterling": 12,
+                "bile_crawler": 5
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 14,
+                "blight_hurler": 1
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 3
+              }
+            ]
+          ]
+        },
+        {
+          "at": 745,
+          "lanes": [
+            [
+              1,
+              {
+                "skitterling": 14,
+                "bile_crawler": 6,
+                "blight_hurler": 1
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 12,
+                "carapace_bulwark": 2
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 3
+              }
+            ]
+          ]
+        },
+        {
+          "at": 835,
+          "lanes": [
+            [
+              0,
+              {
+                "skitterling": 15,
+                "bile_crawler": 6
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 13,
+                "blight_hurler": 1,
+                "carapace_bulwark": 2
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 3
+              }
+            ]
+          ]
+        },
+        {
+          "at": 925,
+          "lanes": [
+            [
+              1,
+              {
+                "skitterling": 16,
+                "bile_crawler": 6,
+                "blight_hurler": 1
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 13,
+                "carapace_bulwark": 2
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 4
+              }
+            ]
+          ]
+        },
+        {
+          "at": 990,
+          "lanes": [
+            [
+              0,
+              {
+                "skitterling": 17,
+                "bile_crawler": 6
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 13,
+                "blight_hurler": 2,
+                "carapace_bulwark": 2
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 4
+              }
+            ]
+          ]
+        },
+        {
+          "at": 1045,
+          "lanes": [
+            [
+              1,
+              {
+                "skitterling": 17,
+                "bile_crawler": 6,
+                "blight_hurler": 2
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 13,
+                "carapace_bulwark": 2
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 4
+              }
+            ]
+          ]
+        },
+        {
+          "at": 1090,
+          "lanes": [
+            [
+              0,
+              {
+                "skitterling": 15,
+                "bile_crawler": 6,
+                "blight_hurler": 2
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 13,
+                "carapace_bulwark": 2
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 4
+              }
+            ]
+          ]
+        },
+        {
+          "at": 1130,
+          "lanes": [
+            [
+              1,
+              {
+                "skitterling": 16,
+                "bile_crawler": 6,
+                "blight_hurler": 1
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 12,
+                "carapace_bulwark": 2
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 4
+              }
+            ]
+          ]
+        },
+        {
+          "at": 1160,
+          "lanes": [
+            [
+              0,
+              {
+                "skitterling": 16,
+                "bile_crawler": 6,
+                "blight_hurler": 1
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 12,
+                "carapace_bulwark": 2
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 4
+              }
+            ]
+          ]
+        },
+        {
+          "at": 1180,
+          "lanes": [
+            [
+              0,
+              {
+                "skitterling": 16,
+                "bile_crawler": 6
+              }
+            ],
+            [
+              1,
+              {
+                "skitterling": 5,
+                "blight_hurler": 1
+              }
+            ],
+            [
+              2,
+              {
+                "skitterling": 11,
+                "carapace_bulwark": 2
+              }
+            ],
+            [
+              3,
+              {
+                "needlewing": 5
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign:CUES",
+      "@type": "robos:RTSConfigTable",
+      "id": "CUES",
+      "value": {
+        "arrival": [
+          "Captain Vale",
+          "Vesper Gate, this is Vale. We're taking the relay. Follow the road and clear the Directorate checkpoints.",
+          7.5,
+          {"@type": "robos:RTSMapPoint", "x": 121.0, "y": 119.0}
+        ],
+        "road": [
+          "Corporal Trychus",
+          "Vale? Them Directorate cowards had us pinned behind the checkpoint! Got three hot rifles itching to blow some heads clean off—let's ride!",
+          9.0,
+          {"@type": "robos:RTSMapPoint", "x": 91.0, "y": 142.0}
+        ],
+        "square": [
+          "Captain Vale",
+          "Two more survivors. Fall in. Follow the road north. The Directorate has a convoy blocking the way.",
+          7.5,
+          {"@type": "robos:RTSMapPoint", "x": 54.0, "y": 95.0}
+        ],
+        "convoy": [
+          "Captain Vale",
+          "The transport is down. The detainees are clear. Take out the relay headquarters before they call for help.",
+          7.5,
+          {"@type": "robos:RTSMapPoint", "x": 37.0, "y": 59.0}
+        ],
+        "perimeter_low": [
+          "Captain Vale",
+          "We're running low. Hold the perimeter.",
+          3.25,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "uprising": [
+          "Vesper Gate Resistance",
+          "It's time to fight! Vale's here!",
+          4.5,
+          {"@type": "robos:RTSMapPoint", "x": 94.0, "y": 30.0}
+        ],
+        "signal_off": [
+          "Captain Vale",
+          "The signal is down. Vesper Gate can call for help again.",
+          4.5,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "dig_brief": [
+          "Captain Vale",
+          "The Directorate found something under White Ridge. Get the workers mining and raise an army. We need that artifact.",
+          8.0,
+          {"@type": "robos:RTSMapPoint", "x": 100.0, "y": 124.0}
+        ],
+        "camp_siege": [
+          "Corporal Trychus",
+          "White Ridge outpost hollerin'! Directorate boys are swarm-rushin' our wire—get on over here before I gotta beat 'em to death with an empty barrel!",
+          9.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "camp_rescued": [
+          "Corporal Trychus",
+          "Hot damn, owe you a jug of shine, Hoss! Boys and the muster hall are yours—now let's go paint that ridge red!",
+          7.5,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "dig_exposed": [
+          "Captain Vale",
+          "Their production line is down. Send a soldier to the excavation and secure the artifact.",
+          6.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "quarantine_start": [
+          "Captain Vale",
+          "Clear the settlement while there’s light. Fall back to the perimeter when it gets dark.",
+          6.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "quarantine_night": [
+          "Captain Vale",
+          "Nightfall. Get behind the barricades.",
+          4.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "quarantine_day": [
+          "Captain Vale",
+          "Sun’s up. Clear the next block.",
+          4.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "quarantine_vehicles": [
+          "Captain Vale",
+          "Cinder Runners incoming. Keep them moving through the streets.",
+          5.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "quarantine_mireweavers": [
+          "Captain Vale",
+          "Optional objective. Hunt down the Mireweavers for Brood research. They surface after dark, so bring a squad.",
+          9.5,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "quarantine_complete": [
+          "Captain Vale",
+          "The last building is clear. It’s safe to bring the settlers home.",
+          5.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "dig_secured": [
+          "Captain Vale",
+          "Artifact secured. Get it to the evacuation outpost. The Brood are already on the move.",
+          6.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "siege": [
+          "Pilot Sable",
+          "I'm coming for you, but I need time to reach the outpost. Keep at least one building standing until I land.",
+          7.5,
+          {"@type": "robos:RTSMapPoint", "x": 120.0, "y": 120.0}
+        ],
+        "distress_north": [
+          "Corporal Trychus",
+          "Militia boys are catchin' pure hell past the north bridge! Send a squad over there so we can stomp some bug guts!",
+          7.5,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "distress_ruins": [
+          "Captain Vale",
+          "Another distress call from the lowland ruins. Send help before the Brood cut them off.",
+          6.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "distress_west": [
+          "Corporal Trychus",
+          "Last militia squad's caught in a meat-grinder up past the west bridge—their radio's cuttin' out fast!",
+          6.5,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "pressure": [
+          "Captain Vale",
+          "They're splitting up. Cover both bridges and watch for flyers over the river.",
+          5.5,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "last_wave": [
+          "Pilot Sable",
+          "One last push. My ship's on final approach. Keep the pad clear.",
+          5.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "inbound": [
+          "Pilot Sable",
+          "Rampart inbound from the southeast. I have the landing lights.",
+          5.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "rescued": [
+          "Pilot Sable",
+          "We're on the pad. Get everyone aboard. We're going home.",
+          4.5,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "evac_arrival": [
+          "Pilot Sable",
+          "You're down. Follow the road west to Bracken. The settlers are waiting for an escort.",
+          6.0,
+          {"@type": "robos:RTSMapPoint", "x": 169.95, "y": 225.0}
+        ],
+        "evac_settlement": [
+          "Dr. Aster",
+          "You made it. The trucks will head north as soon as we're loaded. Keep the road open.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "evac_departure": [
+          "Dr. Aster",
+          "First truck is rolling. The bunkers cover the bends. Keep an escort with the truck between them.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "evac_truck_lost": [
+          "Dr. Aster",
+          "The truck is down. Some people got out. Cover them while they make for the ships.",
+          6.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "evac_complete": [
+          "Pilot Sable",
+          "Fifty aboard and climbing. Bracken is clear. Good work down there.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "redstone_start": [
+          "Captain Vale",
+          "Build up a crystal stockpile. When the siren goes, pull your crews onto high ground.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "redstone_jetpacks": [
+          "Chief Engineer Holt",
+          "Meet the Ridge Scouts. Those jetpacks carry them straight over cliffs. See the crystal and aether caches on that rock shelf? Regular infantry cannot reach them. Let the Scouts show you how it is done.",
+          14.0,
+          {"@type": "robos:RTSMapPoint", "x": 80.0, "y": 131.0}
+        ],
+        "redstone_warning": [
+          "Pilot Sable",
+          "Lava rising. Get to high ground.",
+          5.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "redstone_clear": [
+          "Pilot Sable",
+          "The low ground is clear. Mining crews can go back in.",
+          5.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "shrine_start": [
+          "Captain Vale",
+          "The Brood are converging on the shrine. We need to get there before they do.",
+          6.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "shrine_guardians": [
+          "Captain Vale",
+          "Those statues are moving. Clear them before you touch the relic.",
+          6.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "sanctuary_start": [
+          "Dr. Aster",
+          "The Concord ship is moving from colony to colony. Take out its three shield links.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "sanctuary_exposed": [
+          "Pilot Sable",
+          "All three links are down. Interceptors, you have a clear shot.",
+          5.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "sanctuary_targeted": [
+          "Dr. Aster",
+          "The ship is charging above another colony. Stop it before it fires.",
+          6.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "iron_intercept_start": [
+          "Captain Vale",
+          "Three rail lines run through this depot. Recover the Skimmers and get ahead of the freight.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "iron_intercept_track_one": [
+          "Captain Vale",
+          "Freight approaching on track one. Get in position.",
+          4.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "iron_intercept_track_two": [
+          "Captain Vale",
+          "Incoming freight on track two. Move to intercept.",
+          4.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "iron_intercept_track_three": [
+          "Captain Vale",
+          "Train coming down track three. Cut it off.",
+          4.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "verdant_pressure_start": [
+          "Dr. Aster",
+          "Send a Pioneer to each vent. Cover the crew until they get their canisters back to the Hub.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "vaultbreaker_start": [
+          "Captain Vale",
+          "Get to the Helix Drill and cover both approaches. We need it intact until the vault opens.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "scrapyard_contract_start": [
+          "Captain Vale",
+          "Six thousand crystal buys the contract. Raid their salvage yards to slow them down.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "glass_knife_start": [
+          "Shade Agent Voss",
+          "I'm inside. Watch for detectors and hold the support team back until I clear a route.",
+          7.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ],
+        "blackgate_start": [
+          "Captain Vale",
+          "Cut through the checkpoints. We'll send backup as you advance. Open the cell blocks if you can.",
+          8.0,
+          {
+            "@type": "robos:RTSMapPoint",
+            "x": {"@type": "robos:RTSInfinity", "negative": false},
+            "y": {"@type": "robos:RTSInfinity", "negative": false}
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,3409 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:abilities:worker_basic",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "worker_basic",
+      "name": "Basic Structures",
+      "hotkey": "B",
+      "target": "none",
+      "desc": "Open the construction menu."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:worker_advanced",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "worker_advanced",
+      "name": "Advanced Structures",
+      "hotkey": "V",
+      "target": "none",
+      "desc": "Open the construction menu."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:move",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "move",
+      "name": "Move",
+      "hotkey": "M",
+      "target": "point",
+      "desc": "Move to a location. Units do not stop for enemies on the way."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:stop",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "stop",
+      "name": "Stop",
+      "hotkey": "S",
+      "target": "none",
+      "desc": "Cancel the current order. Hold Shift to queue the stop."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:hold_position",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "hold_position",
+      "name": "Hold Position",
+      "hotkey": "H",
+      "target": "none",
+      "desc": "Stay in place and only fire at enemies in range. Hold Shift to queue."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:attack",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "attack",
+      "name": "Attack",
+      "hotkey": "A",
+      "target": "point_or_unit",
+      "desc": "Attack-move to a point, engaging anything met on the way, or focus a single target."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:patrol",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "patrol",
+      "name": "Patrol",
+      "hotkey": "P",
+      "target": "point",
+      "desc": "Travel back and forth, engaging visible enemies along the route."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:harvest",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "harvest",
+      "name": "Gather",
+      "hotkey": "G",
+      "target": "resource",
+      "desc": "Gather crystal or aether and return it to the nearest main base."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:return_cargo",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "return_cargo",
+      "name": "Return Cargo",
+      "hotkey": "D",
+      "target": "none",
+      "desc": "Deliver carried resources to a completed main base. Workers already gathering resume that assignment after delivery."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:repair",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "repair",
+      "name": "Repair",
+      "hotkey": "E",
+      "target": "unit",
+      "desc": "Repair a friendly mechanical unit or building. Crystal cost scales with the health restored."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:restore_vitals",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "restore_vitals",
+      "name": "Treat Wounds",
+      "hotkey": "E",
+      "target": "unit",
+      "desc": "Follow and heal a wounded biological ally. Each point restored spends one energy. Right-click to toggle Auto-Heal for nearby allies.",
+      "sfx": "vital_restore"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:inject_brood",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "inject_brood",
+      "name": "Seed Clutch",
+      "hotkey": "V",
+      "target": "unit",
+      "desc": "Spend 25 energy at a friendly Brood Nest to add two brood slots after 12 seconds. The Nest can hold up to five slots and grow one clutch at a time.",
+      "sfx": "brood_inject"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:burrow",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "burrow",
+      "name": "Burrow",
+      "hotkey": "D",
+      "target": "none",
+      "desc": "Hide below ground until surfaced. A burrowed unit cannot move or attack and has reduced sight. Enemy detection reveals it.",
+      "sfx": "burrow_shift"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:surface",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "surface",
+      "name": "Surface",
+      "hotkey": "R",
+      "target": "none",
+      "desc": "Return to clear ground and regain movement, attacks and full sight.",
+      "sfx": "burrow_shift"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:restore_aegis",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "restore_aegis",
+      "name": "Restore Shields",
+      "hotkey": "R",
+      "target": "unit",
+      "sfx": "aegis_restore",
+      "desc": "Restore shields to a friendly unit or Aegis Relay. Right-click to toggle automatic use."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:auto_aegis",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "auto_aegis",
+      "name": "Toggle Automatic Shield Restore",
+      "target": "none"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:auto_charge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "auto_charge",
+      "name": "Toggle Automatic Charge",
+      "target": "none"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:auto_repair",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "auto_repair",
+      "name": "Auto-Repair",
+      "hotkey": "Q",
+      "target": "none",
+      "desc": "Toggle repairs for idle Pioneers. They spend crystal to repair nearby friendly machinery. Manual orders take priority."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:recon_sweep",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "recon_sweep",
+      "name": "Recon Sweep",
+      "hotkey": "C",
+      "target": "point",
+      "desc": "Spend 50 Hub energy to reveal an area, including high ground, for 10 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:reinforce_supply",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "reinforce_supply",
+      "name": "Reinforce Supply",
+      "hotkey": "X",
+      "target": "unit",
+      "desc": "Spend 50 Hub energy to add 8 supply to a completed friendly Provision Silo once."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:upgrade_hub",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "upgrade_hub",
+      "name": "Upgrade Hub Operations",
+      "hotkey": "B",
+      "target": "none",
+      "desc": "Unlock Recon Sweep, Reinforce Supply and Prospector drops at this Colony Hub."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:fortify_hub",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "fortify_hub",
+      "name": "Fortify Colony Hub",
+      "hotkey": "P",
+      "target": "none",
+      "desc": "Convert this Hub into an armored command post with a ground defense cannon."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:load_hub_workers",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "load_hub_workers",
+      "name": "Shelter Pioneers",
+      "hotkey": "O",
+      "target": "none",
+      "desc": "Board up to five nearby Pioneers."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:unload_hub_workers",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "unload_hub_workers",
+      "name": "Release Pioneers",
+      "hotkey": "D",
+      "target": "none",
+      "desc": "Unload sheltered workers at the grounded Hub."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_radar_beacon",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_radar_beacon",
+      "name": "Build Radar Beacon",
+      "hotkey": "N",
+      "target": "point",
+      "structure": "radar_beacon"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:deploy_prospector",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "deploy_prospector",
+      "name": "Deploy Prospector",
+      "hotkey": "M",
+      "target": "resource",
+      "sfx": "ui_build_place",
+      "desc": "Spend 50 Hub energy to deploy a double-yield crystal miner for 45 seconds. Target a visible crystal field."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:production_boost",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "production_boost",
+      "name": "Production Boost",
+      "hotkey": "B",
+      "target": "unit",
+      "desc": "Spend 50 Heartstone energy to train units 50% faster at one powered friendly producer for 12 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:energy_recharge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "energy_recharge",
+      "name": "Energy Recharge",
+      "hotkey": "E",
+      "target": "unit",
+      "desc": "Spend 50 Heartstone energy to restore up to 50 energy near any completed friendly Heartstone. Shares a 45-second cooldown."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:salvage",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "salvage",
+      "name": "Salvage",
+      "hotkey": "V",
+      "target": "none",
+      "desc": "Recover 75% of this completed structure's cost after 5 seconds. Damage interrupts salvage. Press again to cancel."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_construction",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_construction",
+      "name": "Cancel Construction",
+      "hotkey": "Esc",
+      "target": "none",
+      "desc": "Cancel this foundation or the selected Pioneer's active building. Refunds 75% of paid construction costs; later queued orders remain."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_brood_egg",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_brood_egg",
+      "name": "Cancel Hatch",
+      "hotkey": "X",
+      "target": "none",
+      "desc": "Discard the egg and refund the crystal and aether spent on it."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:larva_morph_unit",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "larva_morph_unit",
+      "name": "Morph Larva",
+      "target": "none",
+      "desc": "Morph the selected larva into the requested Gnarl unit."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:surge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "surge",
+      "name": "Surge Injector",
+      "hotkey": "T",
+      "target": "none",
+      "desc": "Spend 10 HP for +50% movement and attack speed for 11 seconds.",
+      "hp_cost": 10.0,
+      "duration": 11.0,
+      "speed_mult": 1.5,
+      "attack_speed_mult": 1.5,
+      "sfx": "surge_activate"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:phase_step",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "phase_step",
+      "name": "Phase Step",
+      "hotkey": "B",
+      "target": "point",
+      "desc": "Teleport up to 18 range. 7 second cooldown.",
+      "max_range": 18.0,
+      "cooldown": 7.0,
+      "sfx": "phase_step"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:phase_cloak",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "phase_cloak",
+      "name": "Phase Cloak",
+      "hotkey": "C",
+      "target": "none",
+      "desc": "Spend 25 energy to cloak. Cloak drains 4 energy per second. Detectors and recon sweeps can reveal this unit.",
+      "sfx": "phase_step"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:phase_barrier",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "phase_barrier",
+      "name": "Phase Barrier",
+      "hotkey": "F",
+      "target": "point",
+      "desc": "Spend 50 energy to block ground paths in a 3-unit radius for 8 seconds.",
+      "sfx": "phase_barrier"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:lattice_burst",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "lattice_burst",
+      "name": "Lattice Burst",
+      "hotkey": "T",
+      "target": "point",
+      "desc": "Spend 75 energy. After a one-second warning, four pulses damage friendly and enemy ground and air units in a 5-unit radius. Structures are safe.",
+      "sfx": "lattice_burst"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:hold_fire",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "hold_fire",
+      "name": "Hold Fire",
+      "hotkey": "K",
+      "target": "none",
+      "desc": "Toggle automatic attacks. Explicit attack orders can still fire."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:charge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "charge",
+      "name": "Sunblade Rush",
+      "hotkey": "C",
+      "target": "none",
+      "desc": "Burst of +80% movement speed for 3.5 seconds.",
+      "duration": 3.5,
+      "sfx": "charge_activate"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:emplace",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "emplace",
+      "name": "Emplace",
+      "hotkey": "E",
+      "target": "none",
+      "desc": "Deploy over 2 seconds. Cannot fire during deployment. Range 31, minimum range 5. Splash deals half damage to allies. Cannot move while emplaced.",
+      "morph_to": "howitzer_emplaced",
+      "sfx": "siege_transform"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:mobilize",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "mobilize",
+      "name": "Mobilize",
+      "hotkey": "D",
+      "target": "none",
+      "desc": "Pack up over 2 seconds. Cannot fire or move until ready.",
+      "morph_to": "howitzer",
+      "sfx": "siege_transform"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:retract_silo",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "retract_silo",
+      "name": "Lower Silo",
+      "hotkey": "R",
+      "target": "none",
+      "desc": "Lower into the ground so units can walk over it.",
+      "morph_to": "silo_retracted",
+      "sfx": "silo_gate"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:extend_silo",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "extend_silo",
+      "name": "Raise Silo",
+      "hotkey": "R",
+      "target": "none",
+      "desc": "Raise the silo to block the path once the footprint is clear.",
+      "morph_to": "silo",
+      "sfx": "silo_gate"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_pioneer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_pioneer",
+      "name": "Train Pioneer",
+      "hotkey": "S",
+      "target": "none",
+      "unit": "pioneer"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_rifleman",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_rifleman",
+      "name": "Train Rifleman",
+      "hotkey": "A",
+      "target": "none",
+      "unit": "rifleman"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_torchguard",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_torchguard",
+      "name": "Train Torchguard",
+      "hotkey": "F",
+      "target": "none",
+      "unit": "torchguard"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:call_roadwardens",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "call_roadwardens",
+      "name": "Call Roadwardens",
+      "hotkey": "R",
+      "target": "none",
+      "desc": "Deploys four Roadwardens at this Contract Post."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_ridge_scout",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_ridge_scout",
+      "name": "Train Ridge Scout",
+      "hotkey": "R",
+      "target": "none",
+      "unit": "ridge_scout"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:ridge_charge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "ridge_charge",
+      "name": "Ridge Charge",
+      "hotkey": "D",
+      "target": "point",
+      "sfx": "ridge_charge_throw",
+      "desc": "Throw a charge that bursts after two seconds and knocks back nearby ground troops."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_breacher",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_breacher",
+      "name": "Train Breacher",
+      "hotkey": "D",
+      "target": "none",
+      "unit": "breacher"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:attach_fabrication_module",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "attach_fabrication_module",
+      "name": "Build Fabrication Module",
+      "hotkey": "C",
+      "target": "none",
+      "structure": "fabrication_module",
+      "attachment": true,
+      "desc": "Build on the east pad for two simultaneous light infantry jobs."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:attach_research_module",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "attach_research_module",
+      "name": "Build Research Module",
+      "hotkey": "X",
+      "target": "none",
+      "structure": "research_module",
+      "attachment": true,
+      "desc": "Build on the east pad to unlock upgrades for this production structure."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:lift",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "lift",
+      "name": "Lift",
+      "hotkey": "L",
+      "target": "none",
+      "desc": "Take off and pause production. Finished attachments stay on the ground."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:land",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "land",
+      "name": "Land",
+      "hotkey": "L",
+      "target": "point",
+      "desc": "Fly to a clear landing site and resume production. Land beside a compatible module to reconnect."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:land_research_module",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "land_research_module",
+      "name": "Land with Research Module",
+      "hotkey": "X",
+      "target": "point",
+      "landing": true,
+      "structure": "research_module",
+      "desc": "Land and start building a Research Module, or reconnect to an existing one for free."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:land_fabrication_module",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "land_fabrication_module",
+      "name": "Land with Fabrication Module",
+      "hotkey": "C",
+      "target": "point",
+      "landing": true,
+      "structure": "fabrication_module",
+      "desc": "Land and start building a Fabrication Module, or reconnect to an existing one for free."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:fighter_assault",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "fighter_assault",
+      "name": "Assault Mode",
+      "hotkey": "D",
+      "target": "none",
+      "sfx": "siege_transform",
+      "desc": "Land on clear ground and arm the ground-only cannons."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:fighter_intercept",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "fighter_intercept",
+      "name": "Interceptor Mode",
+      "hotkey": "E",
+      "target": "none",
+      "sfx": "siege_transform",
+      "desc": "Take off and arm the air-only missiles."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_triage_specialist",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_triage_specialist",
+      "name": "Train Triage Specialist",
+      "hotkey": "E",
+      "target": "none",
+      "unit": "triage_specialist"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_howitzer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_howitzer",
+      "name": "Train Howitzer",
+      "hotkey": "S",
+      "target": "none",
+      "unit": "howitzer"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_rail_skimmer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_rail_skimmer",
+      "name": "Build Rail Skimmer",
+      "hotkey": "N",
+      "target": "none",
+      "unit": "rail_skimmer"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_warden_walker",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_warden_walker",
+      "name": "Build Warden Walker",
+      "hotkey": "G",
+      "target": "none",
+      "unit": "warden_walker"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_kestrel_interceptor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_kestrel_interceptor",
+      "name": "Train Kestrel Interceptor",
+      "hotkey": "A",
+      "target": "none",
+      "unit": "kestrel_interceptor"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_rampart_transport",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_rampart_transport",
+      "name": "Train Rampart Transport",
+      "hotkey": "D",
+      "target": "none",
+      "unit": "rampart_transport"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:rampart_boost",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "rampart_boost",
+      "name": "Ignite Afterburners",
+      "hotkey": "B",
+      "target": "none",
+      "sfx": "phase_step",
+      "desc": "Boost movement speed for 4.29 seconds. Recharges after 14.29 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_ignition_core",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_ignition_core",
+      "name": "Build Ignition Core",
+      "hotkey": "C",
+      "target": "point",
+      "structure": "ignition_core"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_rampart_reactor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_rampart_reactor",
+      "name": "Research Rampart Reactor",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "rampart_reactor",
+      "producer": "ignition_core",
+      "desc": "Doubles the Rampart's energy regeneration."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_night_harrier",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_night_harrier",
+      "name": "Train Night Harrier",
+      "hotkey": "E",
+      "target": "none",
+      "unit": "night_harrier"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_sky_sentry",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_sky_sentry",
+      "name": "Train Sky Sentry",
+      "hotkey": "N",
+      "target": "none",
+      "unit": "sky_sentry"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:harrier_cloak",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "harrier_cloak",
+      "name": "Stealth Field",
+      "hotkey": "C",
+      "target": "none",
+      "sfx": "phase_step",
+      "desc": "Spend 25 energy to cloak. The field drains energy while active."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:sky_defender_mode",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "sky_defender_mode",
+      "name": "Defender Mode",
+      "hotkey": "E",
+      "target": "point",
+      "sfx": "siege_transform",
+      "desc": "Deploy in 2.86 seconds. The cannon can fire on ground units inside the designated zone."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:sky_fighter_mode",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "sky_fighter_mode",
+      "name": "Fighter Mode",
+      "hotkey": "D",
+      "target": "none",
+      "sfx": "siege_transform",
+      "desc": "Return to mobile air combat mode in 1.43 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_harrier_cloaking",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_harrier_cloaking",
+      "name": "Research Stealth Field",
+      "hotkey": "C",
+      "target": "none",
+      "upgrade": "harrier_cloaking",
+      "producer": "airframe_hangar",
+      "requires_attachment": "research_module"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_harrier_rotors",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_harrier_rotors",
+      "name": "Research Hyperflight Rotors",
+      "hotkey": "B",
+      "target": "none",
+      "upgrade": "harrier_rotors",
+      "producer": "airframe_hangar",
+      "requires_attachment": "research_module"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_sky_ballistics",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_sky_ballistics",
+      "name": "Research Advanced Ballistics",
+      "hotkey": "N",
+      "target": "none",
+      "upgrade": "sky_ballistics",
+      "producer": "ignition_core"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_watchkeeper",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_watchkeeper",
+      "name": "Train Watchkeeper",
+      "hotkey": "R",
+      "target": "none",
+      "unit": "watchkeeper"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_dreadnought",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_dreadnought",
+      "name": "Train Dreadnought",
+      "hotkey": "B",
+      "target": "none",
+      "unit": "dreadnought"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:deploy_bastion_turret",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "deploy_bastion_turret",
+      "name": "Deploy Bastion Turret",
+      "hotkey": "T",
+      "target": "point",
+      "sfx": "bastion_deploy",
+      "desc": "Spend 50 energy to deploy a temporary automatic turret on visible ground."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:systems_jammer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "systems_jammer",
+      "name": "Systems Jammer",
+      "hotkey": "C",
+      "target": "unit",
+      "sfx": "watchkeeper_jam_launch",
+      "desc": "Spend 75 energy to disable the attacks and abilities of a Mechanical or Psionic enemy."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:armor_breaker",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "armor_breaker",
+      "name": "Armor Breaker",
+      "hotkey": "R",
+      "target": "unit",
+      "sfx": "watchkeeper_armor_launch",
+      "desc": "Spend 75 energy on a tracking missile that reduces armor and shield armor of units in the blast."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_systems_jamming",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_systems_jamming",
+      "name": "Research Systems Jammer",
+      "hotkey": "E",
+      "target": "none",
+      "upgrade": "systems_jamming",
+      "producer": "airframe_hangar",
+      "requires_attachment": "research_module"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:dreadnought_jump",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "dreadnought_jump",
+      "name": "Tactical Jump",
+      "hotkey": "T",
+      "target": "point",
+      "sfx": "dreadnought_jump",
+      "desc": "Jump to a map position after a vulnerable windup. Recharges in 71 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:dreadnought_beam",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "dreadnought_beam",
+      "name": "Siege Beam",
+      "hotkey": "Y",
+      "target": "unit",
+      "sfx": "dreadnought_beam",
+      "desc": "Charge a beam that deals 240 spell damage. Requires Weapon Refit."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_dreadnought_refit",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_dreadnought_refit",
+      "name": "Research Weapon Refit",
+      "hotkey": "R",
+      "target": "none",
+      "upgrade": "dreadnought_refit",
+      "producer": "ignition_core"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:load_transport",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "load_transport",
+      "name": "Load Nearby Troops",
+      "hotkey": "L",
+      "target": "none",
+      "desc": "Board nearby friendly troops up to the available capacity."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:unload_transport",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "unload_transport",
+      "name": "Unload Troops",
+      "hotkey": "D",
+      "target": "point",
+      "desc": "Fly to the target and deploy all passengers at a clear ground site."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_weapons",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_weapons",
+      "name": "Research Weapons",
+      "hotkey": "W",
+      "target": "none",
+      "upgrade": "weapons",
+      "producer": "workshop",
+      "desc": "Each level adds one damage per hit to Meridian Guard combat units. Applies to units already in the field."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_armor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_armor",
+      "name": "Research Armor",
+      "hotkey": "G",
+      "target": "none",
+      "upgrade": "armor",
+      "producer": "workshop",
+      "desc": "Each level adds one armor to Meridian Guard combat units. Applies to units already in the field."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_surge_efficiency",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_surge_efficiency",
+      "name": "Research Efficient Surge",
+      "hotkey": "T",
+      "target": "none",
+      "upgrade": "surge_efficiency",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module",
+      "desc": "Riflemen and Breachers spend 5 HP when activating Surge. Applies to units already in the field."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_medic_injector",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_medic_injector",
+      "name": "Research Nano-Suture Beam",
+      "hotkey": "M",
+      "target": "none",
+      "upgrade": "medic_injector",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module",
+      "desc": "Triage Specialists restore health 30% faster."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_medic_cells",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_medic_cells",
+      "name": "Research Capacitor Caduceus",
+      "hotkey": "E",
+      "target": "none",
+      "upgrade": "medic_cells",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module",
+      "desc": "Triage Specialists spend 25% less energy per health healed. Newly trained specialists start with 25 more energy."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_breacher_shells",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_breacher_shells",
+      "name": "Research Shockwave Sabots",
+      "hotkey": "C",
+      "target": "none",
+      "upgrade": "breacher_shells",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module",
+      "desc": "Breacher hits slow nearby non-Massive enemy ground units for 2 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_breacher_foam",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_breacher_foam",
+      "name": "Research Kinetic Trauma Liner",
+      "hotkey": "K",
+      "target": "none",
+      "upgrade": "breacher_foam",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module",
+      "desc": "Breachers gain 25 maximum and current health."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_torch_nozzles",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_torch_nozzles",
+      "name": "Research Pyro-Gel Accelerant",
+      "hotkey": "F",
+      "target": "none",
+      "upgrade": "torch_nozzles",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module",
+      "desc": "Torchguard flame jets hit a 40% wider area."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_torch_suit",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_torch_suit",
+      "name": "Research Juggernaut Ceramite",
+      "hotkey": "J",
+      "target": "none",
+      "upgrade": "torch_suit",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module",
+      "desc": "Torchguards gain 2 armor."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_stim_injectors",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_stim_injectors",
+      "name": "Research Surge Injectors",
+      "hotkey": "T",
+      "target": "none",
+      "upgrade": "stim_injectors",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_combat_shields",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_combat_shields",
+      "name": "Research Combat Shields",
+      "hotkey": "C",
+      "target": "none",
+      "upgrade": "combat_shields",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module",
+      "desc": "Riflemen gain 10 maximum and current health."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_concussive_shells",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_concussive_shells",
+      "name": "Research Concussive Shells",
+      "hotkey": "G",
+      "target": "none",
+      "upgrade": "concussive_shells",
+      "producer": "muster_hall",
+      "requires_attachment": "research_module",
+      "desc": "Breacher hits briefly slow non-Massive ground units."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_infantry_weapons",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_infantry_weapons",
+      "name": "Research Infantry Weapons",
+      "hotkey": "E",
+      "target": "none",
+      "upgrade": "infantry_weapons",
+      "producer": "field_armory"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_infantry_armor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_infantry_armor",
+      "name": "Research Infantry Armor",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "infantry_armor",
+      "producer": "field_armory"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_vehicle_weapons",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_vehicle_weapons",
+      "name": "Research Vehicle Weapons",
+      "hotkey": "E",
+      "target": "none",
+      "upgrade": "vehicle_weapons",
+      "producer": "vehicle_armory"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_ship_weapons",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_ship_weapons",
+      "name": "Research Ship Weapons",
+      "hotkey": "S",
+      "target": "none",
+      "upgrade": "ship_weapons",
+      "producer": "vehicle_armory"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_vehicle_plating",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_vehicle_plating",
+      "name": "Research Vehicle and Ship Plating",
+      "hotkey": "V",
+      "target": "none",
+      "upgrade": "vehicle_plating",
+      "producer": "vehicle_armory"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_precision_tracking",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_precision_tracking",
+      "name": "Research Precision Tracking",
+      "hotkey": "H",
+      "target": "none",
+      "upgrade": "precision_tracking",
+      "producer": "field_armory"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_reinforced_structure_armor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_reinforced_structure_armor",
+      "name": "Research Reinforced Structure Armor",
+      "hotkey": "B",
+      "target": "none",
+      "upgrade": "reinforced_structure_armor",
+      "producer": "field_armory"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_forager",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_forager",
+      "name": "Spawn Forager",
+      "hotkey": "D",
+      "target": "none",
+      "unit": "forager"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_skitterling",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_skitterling",
+      "name": "Spawn Skitterling",
+      "hotkey": "Z",
+      "target": "none",
+      "unit": "skitterling"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_bile_crawler",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_bile_crawler",
+      "name": "Spawn Bile Crawler",
+      "hotkey": "R",
+      "target": "none",
+      "unit": "bile_crawler"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:morph_rupture_crawler",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "morph_rupture_crawler",
+      "name": "Morph Rupture Crawler",
+      "hotkey": "V",
+      "target": "none",
+      "unit_morph": "rupture_crawler",
+      "desc": "Spend 25 crystal, 75 aether, and one additional supply to evolve this Bile Crawler."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_rupture_morph",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_rupture_morph",
+      "name": "Cancel Rupture Morph",
+      "hotkey": "Esc",
+      "target": "none"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:caustic_barrage",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "caustic_barrage",
+      "name": "Caustic Barrage",
+      "hotkey": "C",
+      "target": "point",
+      "sfx": "rupture_launch",
+      "desc": "Fire at a point. After 2.5 seconds the impact deals 60 damage to nearby units and structures and shatters Phase Barriers."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_blight_hurler",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_blight_hurler",
+      "name": "Spawn Blight Hurler",
+      "hotkey": "H",
+      "target": "none",
+      "unit": "blight_hurler"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_carapace_bulwark",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_carapace_bulwark",
+      "name": "Spawn Carapace Bulwark",
+      "hotkey": "U",
+      "target": "none",
+      "unit": "carapace_bulwark"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_corrosion_flyer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_corrosion_flyer",
+      "name": "Hatch Corrosion Flyer",
+      "hotkey": "C",
+      "target": "none",
+      "unit": "corrosion_flyer"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_mireweaver",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_mireweaver",
+      "name": "Hatch Mireweaver",
+      "hotkey": "F",
+      "target": "none",
+      "unit": "mireweaver"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_locust_brooder",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_locust_brooder",
+      "name": "Hatch Locust Brooder",
+      "hotkey": "A",
+      "target": "none",
+      "unit": "locust_brooder"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_siphon_wyrm",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_siphon_wyrm",
+      "name": "Hatch Siphon Wyrm",
+      "hotkey": "E",
+      "target": "none",
+      "unit": "siphon_wyrm"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:siphon_structure",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "siphon_structure",
+      "name": "Siphon Structure",
+      "hotkey": "C",
+      "target": "unit",
+      "sfx": "corrosion_spray",
+      "desc": "Channel to trade up to 200 health from a friendly Gnarl structure for 50 energy."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:wyrm_grasp",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "wyrm_grasp",
+      "name": "Grasp",
+      "hotkey": "D",
+      "target": "unit",
+      "sfx": "rupture_launch",
+      "desc": "75 energy. Pull a visible unit to a nearby spot and interrupt its channel."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:blinding_cloud",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "blinding_cloud",
+      "name": "Blinding Cloud",
+      "hotkey": "B",
+      "target": "point",
+      "sfx": "corrosion_spray",
+      "desc": "100 energy. Reduces ground weapons to melee range inside the cloud."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:parasitic_cloud",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "parasitic_cloud",
+      "name": "Parasitic Cloud",
+      "hotkey": "R",
+      "target": "unit",
+      "sfx": "rupture_launch",
+      "desc": "125 energy. Attach a cloud that deals 120 damage to enemy aircraft over 7 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:launch_locusts",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "launch_locusts",
+      "name": "Launch Locusts",
+      "hotkey": "C",
+      "target": "point",
+      "sfx": "locust_launch",
+      "desc": "Launch two Flying Locusts. They live for 18 seconds and can swoop to attack on the ground."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:locust_swoop",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "locust_swoop",
+      "name": "Swoop",
+      "hotkey": "Z",
+      "target": "point",
+      "desc": "Swoop to nearby clear ground and begin attacking."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:fungal_grasp",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "fungal_grasp",
+      "name": "Fungal Grasp",
+      "hotkey": "F",
+      "target": "point",
+      "sfx": "rupture_launch",
+      "desc": "75 energy. A projectile infects enemy units for 3 seconds, dealing 30 damage, slowing them and revealing hidden units."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:microbial_shroud",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "microbial_shroud",
+      "name": "Microbial Shroud",
+      "hotkey": "C",
+      "target": "point",
+      "sfx": "rupture_launch",
+      "desc": "100 energy. Ground units inside the cloud take half damage from ranged weapons."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_microbial_shroud",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_microbial_shroud",
+      "name": "Evolve Microbial Shroud",
+      "hotkey": "W",
+      "target": "none",
+      "upgrade": "microbial_shroud",
+      "producer": "infestation_pit"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:neural_tether",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "neural_tether",
+      "name": "Neural Tether",
+      "hotkey": "E",
+      "target": "unit",
+      "sfx": "rupture_launch",
+      "desc": "100 energy. Channel for up to 11 seconds to control an enemy unit. Moving beyond tether range breaks control."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_neural_tether",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_neural_tether",
+      "name": "Evolve Neural Tether",
+      "hotkey": "E",
+      "target": "none",
+      "upgrade": "neural_tether",
+      "producer": "infestation_pit"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_drift_sac",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_drift_sac",
+      "name": "Hatch Drift Sac",
+      "hotkey": "V",
+      "target": "none",
+      "unit": "drift_sac",
+      "desc": "Unarmed flying scout that provides 8 supply while alive."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_needlewing",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_needlewing",
+      "name": "Hatch Needlewing",
+      "hotkey": "N",
+      "target": "none",
+      "unit": "needlewing",
+      "desc": "Fast flyer that fires venom needles at ground and air targets."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:corrosive_miasma",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "corrosive_miasma",
+      "name": "Corrosive Miasma",
+      "hotkey": "E",
+      "target": "point",
+      "sfx": "corrosive_lob",
+      "desc": "Spend 50 energy to warn an area for one second, then slow and damage enemy ground troops in it for eight seconds. Requires a Blight Spire."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:morph_carapace",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "morph_carapace",
+      "name": "Evolve Carapace Bulwark",
+      "hotkey": "E",
+      "target": "none",
+      "sfx": "brood_inject",
+      "desc": "Evolve into a heavily armored melee unit in six seconds. Requires a Blight Spire."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_carapace_morph",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_carapace_morph",
+      "name": "Cancel Evolution",
+      "hotkey": "X",
+      "target": "none",
+      "desc": "Stop the evolution and refund its paid resources and supply."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:morph_sporeburst",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "morph_sporeburst",
+      "name": "Evolve Sporeburst",
+      "hotkey": "E",
+      "target": "none",
+      "desc": "Evolve this Skitterling over 14 seconds for 25 crystal and 25 aether."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_sporeburst_morph",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_sporeburst_morph",
+      "name": "Cancel Evolution",
+      "hotkey": "X",
+      "target": "none",
+      "desc": "Recover the Skitterling and refund its evolution cost."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:detonate_sporeburst",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "detonate_sporeburst",
+      "name": "Detonate",
+      "hotkey": "X",
+      "target": "none",
+      "sfx": "volatile_burst",
+      "desc": "Burst immediately, including while burrowed."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:sporeburst_structures",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "sporeburst_structures",
+      "name": "Toggle Structure Targeting",
+      "hotkey": "F",
+      "target": "none",
+      "desc": "Toggle automatic attacks on structures. Direct attacks on structures are always available."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_rolling_spores",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_rolling_spores",
+      "name": "Research Rolling Spores",
+      "hotkey": "R",
+      "target": "none",
+      "upgrade": "rolling_spores",
+      "producer": "spore_nursery",
+      "desc": "Sporebursts roll faster and gain 5 maximum health. Requires a completed Blight Spire."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_metabolic_boost",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_metabolic_boost",
+      "name": "Research Metabolic Boost",
+      "hotkey": "M",
+      "target": "none",
+      "upgrade": "metabolic_boost",
+      "producer": "hatchling_pool",
+      "desc": "Increases Skitterling movement speed."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_adrenal_glands",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_adrenal_glands",
+      "name": "Research Adrenal Glands",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "adrenal_glands",
+      "producer": "hatchling_pool",
+      "desc": "Skitterlings attack 40% faster."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:seed_growth_node",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "seed_growth_node",
+      "name": "Seed Growth Tumor",
+      "hotkey": "C",
+      "target": "point",
+      "sfx": "brood_inject",
+      "desc": "Spend 25 energy to start a new Tumor on visible living ground."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:spread_growth_node",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "spread_growth_node",
+      "name": "Spread Growth Tumor",
+      "hotkey": "C",
+      "target": "point",
+      "sfx": "brood_inject",
+      "desc": "Spend the Tumor's single charge to seed a daughter on visible living ground."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:transfuse_brood",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "transfuse_brood",
+      "name": "Transfuse",
+      "hotkey": "T",
+      "target": "unit",
+      "sfx": "brood_inject",
+      "desc": "Spend 50 energy to heal a friendly biological target for 75 now and 50 over 7 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_spore_burrow",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_spore_burrow",
+      "name": "Research Spore Burrow",
+      "hotkey": "B",
+      "target": "none",
+      "upgrade": "spore_burrow",
+      "producer": "spore_nursery",
+      "desc": "Allows Sporebursts to burrow and detonate from underground."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_burrow",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_burrow",
+      "name": "Research Burrow",
+      "hotkey": "B",
+      "target": "none",
+      "upgrade": "burrow",
+      "producer": "brood_nest",
+      "desc": "Unlock Burrow for Gnarl ground units. Buried units require enemy detection to reveal."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_tunneling_claws",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_tunneling_claws",
+      "name": "Research Tunneling Claws",
+      "hotkey": "T",
+      "target": "none",
+      "upgrade": "tunneling_claws",
+      "producer": "bile_warren",
+      "desc": "Allows Bile Crawlers to move while burrowed. Requires a Brood Lair."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_glial_reconstitution",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_glial_reconstitution",
+      "name": "Research Glial Reconstitution",
+      "hotkey": "G",
+      "target": "none",
+      "upgrade": "glial_reconstitution",
+      "producer": "bile_warren",
+      "desc": "Increases Bile Crawler movement speed. Requires a Brood Lair."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:evolve_brood_lair",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "evolve_brood_lair",
+      "name": "Evolve Brood Lair",
+      "hotkey": "L",
+      "target": "none",
+      "structure_evolution": "brood_lair",
+      "desc": "Evolve this Brood Nest to unlock advanced Gnarl structures."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:evolve_brood_hive",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "evolve_brood_hive",
+      "name": "Evolve Brood Hive",
+      "hotkey": "H",
+      "target": "none",
+      "structure_evolution": "brood_hive",
+      "desc": "Evolve this Brood Lair to unlock the final Gnarl technology tier."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:evolve_greater_blight_spire",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "evolve_greater_blight_spire",
+      "name": "Evolve Greater Blight Spire",
+      "hotkey": "G",
+      "target": "none",
+      "structure_evolution": "greater_blight_spire",
+      "desc": "Evolve this Spire to unlock Brood Siege Flyers."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:morph_brood_siege_flyer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "morph_brood_siege_flyer",
+      "name": "Morph Brood Siege Flyer",
+      "hotkey": "B",
+      "target": "none",
+      "unit_morph": "brood_siege_flyer",
+      "desc": "Evolve this Corrosion Flyer into an airborne siege unit."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_siege_flyer_morph",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_siege_flyer_morph",
+      "name": "Cancel Siege Flyer Morph",
+      "hotkey": "Esc",
+      "target": "none",
+      "desc": "Return to Corrosion Flyer form and refund the morph cost."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:caustic_spray",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "caustic_spray",
+      "name": "Caustic Spray",
+      "hotkey": "C",
+      "target": "unit",
+      "sfx": "corrosion_spray",
+      "desc": "Hold position and corrode an enemy structure. Damage increases after 4.29 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_brood_melee",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_brood_melee",
+      "name": "Research Brood Melee",
+      "hotkey": "M",
+      "target": "none",
+      "upgrade": "brood_melee",
+      "producer": "spore_nursery",
+      "desc": "Improves Sporeburst damage by 2 against units and 5 against structures per level."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_vaelis_chain_reaction",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_vaelis_chain_reaction",
+      "name": "Research Chain Reaction",
+      "hotkey": "F",
+      "target": "none",
+      "upgrade": "vaelis_chain_reaction",
+      "producer": "spore_nursery",
+      "desc": "Vaelis's basic attacks arc to up to four nearby enemies for 10 damage each."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_vaelis_ability_efficiency",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_vaelis_ability_efficiency",
+      "name": "Research Ability Efficiency",
+      "hotkey": "E",
+      "target": "none",
+      "upgrade": "vaelis_ability_efficiency",
+      "producer": "spore_nursery",
+      "desc": "Reduces Vaelis's ability energy costs and cooldowns by 20%."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_brood_missiles",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_brood_missiles",
+      "name": "Research Brood Missiles",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "brood_missiles",
+      "producer": "adaptation_chamber",
+      "desc": "Improves Gnarl ranged weapon damage."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_brood_carapace",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_brood_carapace",
+      "name": "Research Ground Carapace",
+      "hotkey": "C",
+      "target": "none",
+      "upgrade": "brood_carapace",
+      "producer": "spore_nursery",
+      "desc": "Adds 1 armor to Brood ground troops per level."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_brood_air_weapons",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_brood_air_weapons",
+      "name": "Research Flyer Attacks",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "brood_air_weapons",
+      "producer": "blight_spire",
+      "desc": "Improves Gnarl flyer weapon damage."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_brood_air_armor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_brood_air_armor",
+      "name": "Research Flyer Carapace",
+      "hotkey": "C",
+      "target": "none",
+      "upgrade": "brood_air_armor",
+      "producer": "blight_spire",
+      "desc": "Adds one armor to Gnarl flyers per level."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_grooved_spines",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_grooved_spines",
+      "name": "Research Grooved Spines",
+      "hotkey": "G",
+      "target": "none",
+      "upgrade": "grooved_spines",
+      "producer": "spine_den",
+      "desc": "Extends Blight Hurler attack range."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_muscular_augments",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_muscular_augments",
+      "name": "Research Muscular Augments",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "muscular_augments",
+      "producer": "spine_den",
+      "desc": "Increases Blight Hurler movement speed on and off living ground."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_nanomuscular_swell",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_nanomuscular_swell",
+      "name": "Research Nanomuscular Swell",
+      "hotkey": "F",
+      "target": "none",
+      "upgrade": "nanomuscular_swell",
+      "producer": "spine_den",
+      "desc": "Unlocks the Blight Hurler's Lunge. Requires a Brood Hive."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:hurler_lunge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "hurler_lunge",
+      "name": "Lunge",
+      "hotkey": "L",
+      "target": "point",
+      "sfx": "burrow_shift",
+      "desc": "Move to the chosen point with double movement speed for 0.71 seconds. Recharges in 10 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:crawler_uproot",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "crawler_uproot",
+      "name": "Uproot",
+      "hotkey": "R",
+      "target": "none",
+      "sfx": "burrow_shift",
+      "desc": "Free this defense to walk. The mobile form loses its weapon and detection."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:crawler_root",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "crawler_root",
+      "name": "Root",
+      "hotkey": "D",
+      "target": "point",
+      "sfx": "burrow_shift",
+      "desc": "Walk to clear living ground and root there to restore the weapon."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_adaptive_talons",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_adaptive_talons",
+      "name": "Research Adaptive Talons",
+      "hotkey": "D",
+      "target": "none",
+      "upgrade": "adaptive_talons",
+      "producer": "ambusher_den",
+      "desc": "Speeds up Spine Ambusher movement and descent."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_seismic_spines",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_seismic_spines",
+      "name": "Research Seismic Spines",
+      "hotkey": "S",
+      "target": "none",
+      "upgrade": "seismic_spines",
+      "producer": "ambusher_den",
+      "desc": "Extends the range of the Spine Ambusher's ground attack."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_chitinous_plating",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_chitinous_plating",
+      "name": "Research Chitinous Plating",
+      "hotkey": "C",
+      "target": "none",
+      "upgrade": "chitinous_plating",
+      "producer": "carapace_cavern",
+      "desc": "Adds two armor to Carapace Bulwarks."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_anabolic_synthesis",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_anabolic_synthesis",
+      "name": "Research Anabolic Synthesis",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "anabolic_synthesis",
+      "producer": "carapace_cavern",
+      "desc": "Increases Carapace Bulwark movement speed."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_pneumatized_carapace",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_pneumatized_carapace",
+      "name": "Research Pneumatized Carapace",
+      "hotkey": "P",
+      "target": "none",
+      "upgrade": "pneumatized_carapace",
+      "producer": "brood_nest",
+      "desc": "Speeds up Drift Sacs, Drift Haulers and Spore Seers."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:morph_spore_seer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "morph_spore_seer",
+      "name": "Morph Spore Seer",
+      "hotkey": "V",
+      "target": "none",
+      "unit_morph": "spore_seer",
+      "desc": "Evolve this scout into a flying detector."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:morph_drift_hauler",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "morph_drift_hauler",
+      "name": "Morph Drift Hauler",
+      "hotkey": "T",
+      "target": "none",
+      "unit_morph": "drift_hauler",
+      "desc": "Evolve this scout into an eight-slot transport."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_seer_morph",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_seer_morph",
+      "name": "Cancel Seer Morph",
+      "hotkey": "Esc",
+      "target": "none",
+      "desc": "Return to the previous form and refund the morph cost."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_hauler_morph",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_hauler_morph",
+      "name": "Cancel Hauler Morph",
+      "hotkey": "Esc",
+      "target": "none",
+      "desc": "Return to Drift Sac form and refund the morph cost."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:seer_oversight",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "seer_oversight",
+      "name": "Oversight",
+      "hotkey": "W",
+      "target": "none",
+      "desc": "Hold position to expand vision and detection radius by 25 percent."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:seer_mobile",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "seer_mobile",
+      "name": "Resume Flight",
+      "hotkey": "R",
+      "target": "none",
+      "desc": "Return to mobile scouting."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:generate_drift_creep",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "generate_drift_creep",
+      "name": "Generate Living Ground",
+      "hotkey": "G",
+      "target": "none",
+      "desc": "Generate living ground while stationary. Requires a Brood Lair."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:contaminate_production",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "contaminate_production",
+      "name": "Contaminate",
+      "hotkey": "E",
+      "target": "unit",
+      "energy_cost": 125.0,
+      "sfx": "rupture_impact",
+      "desc": "Spend 125 energy to pause enemy unit production and research for 21.43 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:spawn_brood_mimic",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "spawn_brood_mimic",
+      "name": "Spawn Brood Mimic",
+      "hotkey": "C",
+      "target": "none",
+      "energy_cost": 50.0,
+      "sfx": "brood_egg_hatch",
+      "desc": "Spend 50 energy to hatch a temporary scout that disguises itself near an enemy."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:morph_spine_ambusher",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "morph_spine_ambusher",
+      "name": "Morph Spine Ambusher",
+      "hotkey": "E",
+      "target": "none",
+      "unit_morph": "spine_ambusher",
+      "desc": "Morph the Blight Hurler into a burrowing Spine Ambusher."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_ambusher_morph",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_ambusher_morph",
+      "name": "Cancel Spine Ambusher Morph",
+      "hotkey": "Esc",
+      "target": "none",
+      "desc": "Return to Blight Hurler form and refund the morph cost."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_brood_keeper",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_brood_keeper",
+      "name": "Spawn Brood Keeper",
+      "hotkey": "E",
+      "target": "none",
+      "unit": "brood_keeper"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_mote",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_mote",
+      "name": "Summon Mote",
+      "hotkey": "E",
+      "target": "none",
+      "unit": "mote"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_fast_deployment",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_fast_deployment",
+      "name": "Research Fast Deployment",
+      "hotkey": "F",
+      "target": "none",
+      "upgrade": "fast_deployment",
+      "producer": "waystone",
+      "desc": "Lets powered Waystones send a paid trainee directly to a visible powered site."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:fast_deploy",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "fast_deploy",
+      "name": "Fast Deploy",
+      "hotkey": "D",
+      "target": "point",
+      "desc": "Set a powered landing point for the next paid trainee. A successful deployment recharges for 20 seconds. If the site becomes unavailable, the unit uses the normal exit."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:defensive_recall",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "defensive_recall",
+      "name": "Defensive Recall",
+      "hotkey": "R",
+      "target": "point",
+      "desc": "Spend 50 energy to open a visible 8-unit recall circle for 3 seconds. Friendly mobile units that stay inside return to this Heartstone if an exit is clear."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_sunblade",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_sunblade",
+      "name": "Summon Sunblade",
+      "hotkey": "Z",
+      "target": "none",
+      "unit": "sunblade"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_skirmisher",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_skirmisher",
+      "name": "Summon Skirmisher",
+      "hotkey": "S",
+      "target": "none",
+      "unit": "skirmisher"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_spire_walker",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_spire_walker",
+      "name": "Summon Spire Walker",
+      "hotkey": "C",
+      "target": "none",
+      "unit": "spire_walker"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_aegis_warden",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_aegis_warden",
+      "name": "Summon Aegis Warden",
+      "hotkey": "G",
+      "target": "none",
+      "unit": "aegis_warden"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_lumen_carrier",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_lumen_carrier",
+      "name": "Summon Lumen Carrier",
+      "hotkey": "L",
+      "target": "none",
+      "unit": "lumen_carrier"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_farsight_wisp",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_farsight_wisp",
+      "name": "Summon Farsight Wisp",
+      "hotkey": "V",
+      "target": "none",
+      "unit": "farsight_wisp"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_veilseeker",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_veilseeker",
+      "name": "Summon Veilseeker",
+      "hotkey": "T",
+      "target": "none",
+      "unit": "veilseeker"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_crownspire",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_crownspire",
+      "name": "Summon Crownspire",
+      "hotkey": "N",
+      "target": "none",
+      "unit": "crownspire"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:deploy_power_field",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "deploy_power_field",
+      "name": "Anchor Power Field",
+      "hotkey": "E",
+      "target": "none",
+      "sfx": "power_field_anchor",
+      "desc": "Anchor in place and power nearby Concord structures and landing sites for up to 24 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:retract_power_field",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "retract_power_field",
+      "name": "Fold Power Field",
+      "hotkey": "T",
+      "target": "none",
+      "sfx": "power_field_fold",
+      "desc": "End the field and restore movement. After folding or expiring, the field takes 18 seconds to recharge."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_silo",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_silo",
+      "name": "Build Provision Silo",
+      "hotkey": "S",
+      "target": "point",
+      "structure": "silo"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_aether_tap",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_aether_tap",
+      "name": "Build Aether Tap",
+      "hotkey": "R",
+      "target": "point",
+      "structure": "aether_tap"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_muster_hall",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_muster_hall",
+      "name": "Build Muster Hall",
+      "hotkey": "B",
+      "target": "point",
+      "structure": "muster_hall"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_workshop",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_workshop",
+      "name": "Build Workshop",
+      "hotkey": "F",
+      "target": "point",
+      "structure": "workshop"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_airframe_hangar",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_airframe_hangar",
+      "name": "Build Airframe Hangar",
+      "hotkey": "S",
+      "target": "point",
+      "structure": "airframe_hangar"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_sentry_turret",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_sentry_turret",
+      "name": "Build Sentry Turret",
+      "hotkey": "T",
+      "target": "point",
+      "structure": "sentry_turret"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_field_bunker",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_field_bunker",
+      "name": "Build Field Bunker",
+      "hotkey": "U",
+      "target": "point",
+      "structure": "field_bunker"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_field_armory",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_field_armory",
+      "name": "Build Field Armory",
+      "hotkey": "E",
+      "target": "point",
+      "structure": "field_armory"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_quarantine_relay",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_quarantine_relay",
+      "name": "Build Survey Relay",
+      "hotkey": "N",
+      "target": "point",
+      "structure": "quarantine_relay"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:unload_bunker",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "unload_bunker",
+      "name": "Unload Bunker",
+      "hotkey": "U",
+      "target": "none",
+      "desc": "Deploy the garrison onto clear ground around the bunker."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_colony_hub",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_colony_hub",
+      "name": "Build Colony Hub",
+      "hotkey": "C",
+      "target": "point",
+      "structure": "colony_hub"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_heartstone",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_heartstone",
+      "name": "Summon Heartstone",
+      "hotkey": "N",
+      "target": "point",
+      "structure": "heartstone"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_resonator",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_resonator",
+      "name": "Summon Resonator",
+      "hotkey": "E",
+      "target": "point",
+      "structure": "resonator"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_waystone",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_waystone",
+      "name": "Summon Waystone",
+      "hotkey": "G",
+      "target": "point",
+      "structure": "waystone"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_concord_core",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_concord_core",
+      "name": "Summon Concord Core",
+      "hotkey": "Y",
+      "target": "point",
+      "structure": "concord_core"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_aegis_capacitor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_aegis_capacitor",
+      "name": "Summon Aegis Capacitor",
+      "hotkey": "B",
+      "target": "point",
+      "structure": "aegis_capacitor"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_twilight_array",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_twilight_array",
+      "name": "Summon Twilight Array",
+      "hotkey": "C",
+      "target": "point",
+      "structure": "twilight_array"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_canticle_archive",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_canticle_archive",
+      "name": "Summon Canticle Archive",
+      "hotkey": "T",
+      "target": "point",
+      "structure": "canticle_archive"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_veil_sanctum",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_veil_sanctum",
+      "name": "Summon Veil Sanctum",
+      "hotkey": "D",
+      "target": "point",
+      "structure": "veil_sanctum"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_prism_forge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_prism_forge",
+      "name": "Summon Prism Forge",
+      "hotkey": "F",
+      "target": "point",
+      "structure": "prism_forge"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_robotics_foundry",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_robotics_foundry",
+      "name": "Summon Robotics Foundry",
+      "hotkey": "R",
+      "target": "point",
+      "structure": "robotics_foundry"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_robotics_annex",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_robotics_annex",
+      "name": "Summon Robotics Annex",
+      "hotkey": "B",
+      "target": "point",
+      "structure": "robotics_annex"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_wisp_thrusters",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_wisp_thrusters",
+      "name": "Wisp Thrusters",
+      "hotkey": "B",
+      "target": "none",
+      "upgrade": "wisp_thrusters",
+      "producer": "robotics_annex",
+      "desc": "Increases mobile Farsight Wisp speed by 50%."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_lumen_drive",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_lumen_drive",
+      "name": "Lumen Drive",
+      "hotkey": "G",
+      "target": "none",
+      "upgrade": "lumen_drive",
+      "producer": "robotics_annex",
+      "desc": "Increases the Lumen Carrier's flight speed."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_extended_prism",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_extended_prism",
+      "name": "Extended Prism",
+      "hotkey": "E",
+      "target": "none",
+      "upgrade": "extended_prism",
+      "producer": "robotics_annex",
+      "desc": "Increases the Spire Walker's weapon range."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_bastion_walker",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_bastion_walker",
+      "name": "Summon Bastion Walker",
+      "hotkey": "I",
+      "target": "none",
+      "unit": "bastion_walker"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:bastion_barrier",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "bastion_barrier",
+      "name": "Barrier",
+      "hotkey": "B",
+      "target": "none",
+      "sfx": "bastion_barrier",
+      "desc": "Absorbs up to 100 incoming damage for two seconds. Right-click to toggle automatic use."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:auto_bastion_barrier",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "auto_bastion_barrier",
+      "name": "Toggle Automatic Barrier",
+      "target": "none"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_rift_engine",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_rift_engine",
+      "name": "Summon Rift Engine",
+      "hotkey": "D",
+      "target": "none",
+      "unit": "rift_engine"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_star_assembly",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_star_assembly",
+      "name": "Summon Star Assembly",
+      "hotkey": "S",
+      "target": "point",
+      "structure": "star_assembly"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_fleet_spire",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_fleet_spire",
+      "name": "Summon Fleet Spire",
+      "hotkey": "F",
+      "target": "point",
+      "structure": "fleet_spire"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_dawn_interceptor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_dawn_interceptor",
+      "name": "Summon Dawn Interceptor",
+      "hotkey": "X",
+      "target": "none",
+      "unit": "dawn_interceptor"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_specter_academy",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_specter_academy",
+      "name": "Build Specter Academy",
+      "hotkey": "G",
+      "target": "point",
+      "structure": "specter_academy"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_shade_agent",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_shade_agent",
+      "name": "Train Shade Agent",
+      "hotkey": "G",
+      "target": "none",
+      "unit": "shade_agent"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_agent_cloak",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_agent_cloak",
+      "name": "Research Personal Cloaking",
+      "hotkey": "C",
+      "target": "none",
+      "upgrade": "agent_cloak",
+      "producer": "specter_academy"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:agent_cloak",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "agent_cloak",
+      "name": "Personal Cloak",
+      "hotkey": "C",
+      "target": "none",
+      "sfx": "phase_step",
+      "desc": "Toggle cloaking. Activation costs 25 energy, and cloaking drains energy while active."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:agent_snipe",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "agent_snipe",
+      "name": "Steady Targeting",
+      "hotkey": "R",
+      "target": "unit",
+      "sfx": "shade_snipe_lock",
+      "desc": "Spend 50 energy to channel a precision shot at a biological unit. Damage interrupts the channel."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:agent_emp",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "agent_emp",
+      "name": "EMP Round",
+      "hotkey": "E",
+      "target": "point",
+      "sfx": "shade_emp_launch",
+      "desc": "Spend 75 energy to fire an EMP that drains nearby shields and energy, reveals cloak, and shatters barriers."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_tactical_charge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_tactical_charge",
+      "name": "Arm Tactical Charge",
+      "hotkey": "N",
+      "target": "none",
+      "unit": "tactical_charge",
+      "desc": "Spend 100 crystal and 100 aether to arm one Tactical Strike at this Academy."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:agent_strike",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "agent_strike",
+      "name": "Tactical Strike",
+      "hotkey": "N",
+      "target": "point",
+      "sfx": "shade_strike_warning",
+      "desc": "Consume one Tactical Charge and channel a large area strike for 14 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_vehicle_armory",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_vehicle_armory",
+      "name": "Build Vehicle Armory",
+      "hotkey": "A",
+      "target": "point",
+      "structure": "vehicle_armory"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_cinder_runner",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_cinder_runner",
+      "name": "Build Cinder Runner",
+      "hotkey": "E",
+      "target": "none",
+      "unit": "cinder_runner"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_cinder_guard",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_cinder_guard",
+      "name": "Build Cinder Guard",
+      "hotkey": "R",
+      "target": "none",
+      "unit": "cinder_guard"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_sentinel_mine",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_sentinel_mine",
+      "name": "Build Sentinel Mine",
+      "hotkey": "D",
+      "target": "none",
+      "unit": "sentinel_mine"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_vortex_rover",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_vortex_rover",
+      "name": "Build Vortex Rover",
+      "hotkey": "N",
+      "target": "none",
+      "unit": "vortex_rover"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_atlas_walker",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_atlas_walker",
+      "name": "Build Atlas Walker",
+      "hotkey": "T",
+      "target": "none",
+      "unit": "atlas_walker"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cinder_guard_mode",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cinder_guard_mode",
+      "name": "Guard Mode",
+      "hotkey": "D",
+      "target": "none"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cinder_runner_mode",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cinder_runner_mode",
+      "name": "Runner Mode",
+      "hotkey": "E",
+      "target": "none"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:mine_burrow",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "mine_burrow",
+      "name": "Burrow Mine",
+      "hotkey": "E",
+      "target": "none",
+      "sfx": "burrow_shift"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:mine_surface",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "mine_surface",
+      "name": "Surface Mine",
+      "hotkey": "D",
+      "target": "none",
+      "sfx": "burrow_shift"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:sentinel_missiles",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "sentinel_missiles",
+      "name": "Sentinel Missiles",
+      "hotkey": "",
+      "target": "unit"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:atlas_precision_mode",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "atlas_precision_mode",
+      "name": "Precision Mode",
+      "hotkey": "E",
+      "target": "none"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:atlas_airburst_mode",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "atlas_airburst_mode",
+      "name": "Airburst Mode",
+      "hotkey": "D",
+      "target": "none"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:vortex_lock",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "vortex_lock",
+      "name": "Lock On",
+      "hotkey": "C",
+      "target": "unit",
+      "sfx": "autocannon_fire"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_infernal_catalyst",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_infernal_catalyst",
+      "name": "Research Infernal Catalyst",
+      "hotkey": "I",
+      "target": "none",
+      "upgrade": "infernal_catalyst",
+      "producer": "workshop",
+      "requires_attachment": "research_module"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_smart_servos",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_smart_servos",
+      "name": "Research Smart Servos",
+      "hotkey": "S",
+      "target": "none",
+      "upgrade": "smart_servos",
+      "producer": "workshop",
+      "requires_attachment": "research_module"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_drilling_claws",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_drilling_claws",
+      "name": "Research Drilling Claws",
+      "hotkey": "C",
+      "target": "none",
+      "upgrade": "drilling_claws",
+      "producer": "workshop",
+      "requires_attachment": "research_module"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_mag_accelerator",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_mag_accelerator",
+      "name": "Research Magnetic Accelerator",
+      "hotkey": "R",
+      "target": "none",
+      "upgrade": "mag_accelerator",
+      "producer": "workshop",
+      "requires_attachment": "research_module"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_prism_ray",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_prism_ray",
+      "name": "Summon Prism Ray",
+      "hotkey": "V",
+      "target": "none",
+      "unit": "prism_ray"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_horizon_lancer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_horizon_lancer",
+      "name": "Summon Horizon Lancer",
+      "hotkey": "T",
+      "target": "none",
+      "unit": "horizon_lancer"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_fleet_carrier",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_fleet_carrier",
+      "name": "Summon Fleet Carrier",
+      "hotkey": "C",
+      "target": "none",
+      "unit": "fleet_carrier"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_sunseer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_sunseer",
+      "name": "Summon Sunseer",
+      "hotkey": "E",
+      "target": "none",
+      "unit": "sunseer"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:pulsar_beam",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "pulsar_beam",
+      "name": "Activate Pulsar Beam",
+      "hotkey": "C",
+      "target": "none",
+      "sfx": "aegis_restore",
+      "desc": "Spend 25 energy to activate a ground-only beam that drains energy while active."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:end_pulsar_beam",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "end_pulsar_beam",
+      "name": "Deactivate Pulsar Beam",
+      "hotkey": "D",
+      "target": "none",
+      "desc": "Turn off the beam and stop consuming energy."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:revelation",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "revelation",
+      "name": "Revelation",
+      "hotkey": "R",
+      "target": "point",
+      "sfx": "sunseer_revelation",
+      "desc": "Spend 25 energy to reveal enemy units in the area for 20 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:seed_stasis_ward",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "seed_stasis_ward",
+      "name": "Seed Stasis Ward",
+      "hotkey": "T",
+      "target": "point",
+      "sfx": "stasis_seed",
+      "desc": "Spend 25 energy to plant a cloaked ground trap."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_pursuit_fighter",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_pursuit_fighter",
+      "name": "Build Pursuit Fighter",
+      "hotkey": "I",
+      "target": "none",
+      "desc": "Spend 15 crystal to build a fighter. Right-click to toggle automatic replacements."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_concord_air_weapons",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_concord_air_weapons",
+      "name": "Research Air Weapons",
+      "hotkey": "E",
+      "target": "none",
+      "upgrade": "concord_air_weapons",
+      "producer": "concord_core"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_concord_air_armor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_concord_air_armor",
+      "name": "Research Air Armor",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "concord_air_armor",
+      "producer": "concord_core"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_pulse_crystals",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_pulse_crystals",
+      "name": "Research Pulse Crystals",
+      "hotkey": "R",
+      "target": "none",
+      "upgrade": "pulse_crystals",
+      "producer": "fleet_spire"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_flux_vanes",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_flux_vanes",
+      "name": "Research Flux Vanes",
+      "hotkey": "F",
+      "target": "none",
+      "upgrade": "flux_vanes",
+      "producer": "fleet_spire"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_tectonic_resonance",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_tectonic_resonance",
+      "name": "Research Tectonic Resonance",
+      "hotkey": "T",
+      "target": "none",
+      "upgrade": "tectonic_resonance",
+      "producer": "fleet_spire",
+      "desc": "Horizon Lancers deal an additional 40 damage to structures."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:gravity_lift",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "gravity_lift",
+      "name": "Gravity Lift",
+      "hotkey": "G",
+      "target": "unit",
+      "sfx": "aegis_restore",
+      "desc": "50 energy. Suspend a ground target in the air for 7.14 seconds while the Interceptor channels."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:prism_alignment",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "prism_alignment",
+      "name": "Prismatic Alignment",
+      "hotkey": "E",
+      "target": "none",
+      "sfx": "aegis_restore",
+      "desc": "Temporarily slow this ship and add 6 damage against armored targets."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:flagship_cloak",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "flagship_cloak",
+      "name": "Cloaking Field",
+      "hotkey": "C",
+      "target": "none",
+      "sfx": "phase_step",
+      "desc": "Cloak nearby friendly units and structures for 20 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:time_warp",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "time_warp",
+      "name": "Time Warp",
+      "hotkey": "T",
+      "target": "point",
+      "sfx": "phase_barrier",
+      "desc": "After a short delay, enemies in the field move and attack 40% slower."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:flagship_recall",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "flagship_recall",
+      "name": "Flagship Recall",
+      "hotkey": "R",
+      "target": "point",
+      "sfx": "phase_step",
+      "desc": "Recall friendly units in the target area to the Crownspire after a four-second channel."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:rift_nova_cast",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "rift_nova_cast",
+      "name": "Rift Nova",
+      "hotkey": "V",
+      "target": "point",
+      "sfx": "rift_nova_launch",
+      "desc": "Send a steerable Nova toward a point. It detonates after 2.1 seconds, hitting friendly and enemy ground units."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:surveillance_mode",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "surveillance_mode",
+      "name": "Toggle Surveillance",
+      "hotkey": "E",
+      "target": "none",
+      "desc": "Anchor this Farsight Wisp, increasing sight and detection and revealing it to opponents. Toggle again to move and cloak."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_concord_ground_weapons",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_concord_ground_weapons",
+      "name": "Ground Weapons",
+      "hotkey": "G",
+      "target": "none",
+      "upgrade": "concord_ground_weapons",
+      "producer": "prism_forge",
+      "desc": "Increases the weapon damage of Concord ground units."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_concord_ground_armor",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_concord_ground_armor",
+      "name": "Ground Armor",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "concord_ground_armor",
+      "producer": "prism_forge",
+      "desc": "Increases the armor of Concord ground units by one per level."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_concord_shields",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_concord_shields",
+      "name": "Shield Armor",
+      "hotkey": "S",
+      "target": "none",
+      "upgrade": "concord_shields",
+      "producer": "prism_forge",
+      "desc": "Increases shield armor of Concord units and structures by one per level."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_charge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_charge",
+      "name": "Research Charge",
+      "hotkey": "C",
+      "target": "none",
+      "upgrade": "charge",
+      "producer": "twilight_array",
+      "desc": "Increases Sunblade movement speed and unlocks Charge."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_phase_step",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_phase_step",
+      "name": "Research Phase Step",
+      "hotkey": "B",
+      "target": "none",
+      "upgrade": "phase_step",
+      "producer": "twilight_array",
+      "desc": "Unlocks Skirmisher Phase Step."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_resonant_glaives",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_resonant_glaives",
+      "name": "Resonant Glaives",
+      "hotkey": "A",
+      "target": "none",
+      "upgrade": "resonant_glaives",
+      "producer": "twilight_array",
+      "desc": "Increases Mirage Adept attack speed by 45%."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_transit",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_transit",
+      "name": "Research Transit",
+      "hotkey": "G",
+      "target": "none",
+      "upgrade": "transit",
+      "producer": "concord_core",
+      "desc": "Allows Waystones to transform and deploy infantry into power fields."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:open_transit",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "open_transit",
+      "name": "Open Transit Waystone",
+      "hotkey": "W",
+      "target": "none",
+      "desc": "Transform this Waystone into transit mode."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:close_transit",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "close_transit",
+      "name": "Restore Waystone",
+      "hotkey": "M",
+      "target": "none",
+      "desc": "Return to standard production."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:transit_sunblade",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "transit_sunblade",
+      "name": "Deploy Sunblade",
+      "hotkey": "Z",
+      "target": "point",
+      "transit_unit": "sunblade",
+      "desc": "Deploy a Sunblade into a friendly power field."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:transit_skirmisher",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "transit_skirmisher",
+      "name": "Deploy Skirmisher",
+      "hotkey": "S",
+      "target": "point",
+      "transit_unit": "skirmisher",
+      "desc": "Deploy a Skirmisher into a friendly power field."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:transit_aegis_warden",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "transit_aegis_warden",
+      "name": "Deploy Aegis Warden",
+      "hotkey": "E",
+      "target": "point",
+      "transit_unit": "aegis_warden",
+      "desc": "Deploy an Aegis Warden into a friendly power field."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_mirage_adept",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_mirage_adept",
+      "name": "Summon Mirage Adept",
+      "hotkey": "H",
+      "target": "none",
+      "unit": "mirage_adept"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:transit_mirage_adept",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "transit_mirage_adept",
+      "name": "Deploy Mirage Adept",
+      "hotkey": "H",
+      "target": "point",
+      "transit_unit": "mirage_adept"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:mirage_transfer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "mirage_transfer",
+      "name": "Mirage Transfer",
+      "hotkey": "F",
+      "target": "point",
+      "sfx": "mirage_transfer",
+      "desc": "Send a shade toward a point. After seven seconds the Adept transfers to it. The Adept can still move and fight."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:cancel_mirage_transfer",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "cancel_mirage_transfer",
+      "name": "Cancel Transfer",
+      "hotkey": "C",
+      "target": "none",
+      "desc": "Dismiss the shade and keep the Adept where it is."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_storm_scribe",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_storm_scribe",
+      "name": "Summon Storm Scribe",
+      "hotkey": "T",
+      "target": "none",
+      "unit": "storm_scribe"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:transit_storm_scribe",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "transit_storm_scribe",
+      "name": "Deploy Storm Scribe",
+      "hotkey": "T",
+      "target": "point",
+      "transit_unit": "storm_scribe"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_canticle_storm",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_canticle_storm",
+      "name": "Research Canticle Storm",
+      "hotkey": "T",
+      "target": "none",
+      "upgrade": "canticle_storm",
+      "producer": "canticle_archive"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:canticle_storm",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "canticle_storm",
+      "name": "Canticle Storm",
+      "hotkey": "T",
+      "target": "point",
+      "sfx": "canticle_storm",
+      "desc": "Spend 75 energy to deal up to 110 damage over six seconds to units in the area, including allies. Overlapping storms do not stack."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:scribe_feedback",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "scribe_feedback",
+      "name": "Feedback",
+      "hotkey": "F",
+      "target": "unit",
+      "sfx": "scribe_feedback",
+      "desc": "Spend 50 energy to drain an enemy unit's energy and deal half the drained amount as damage."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:train_duskblade",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "train_duskblade",
+      "name": "Summon Duskblade",
+      "hotkey": "D",
+      "target": "none",
+      "unit": "duskblade"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:transit_duskblade",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "transit_duskblade",
+      "name": "Deploy Duskblade",
+      "hotkey": "D",
+      "target": "point",
+      "transit_unit": "duskblade"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_shadow_stride",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_shadow_stride",
+      "name": "Research Shadow Stride",
+      "hotkey": "B",
+      "target": "none",
+      "upgrade": "shadow_stride",
+      "producer": "veil_sanctum"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:shadow_stride",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "shadow_stride",
+      "name": "Shadow Stride",
+      "hotkey": "B",
+      "target": "point",
+      "desc": "Teleport to visible ground up to 20 range. Brief attack delay and a 14-second cooldown."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:merge_archon",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "merge_archon",
+      "name": "Fuse Lattice Archon",
+      "hotkey": "C",
+      "target": "none",
+      "desc": "Two selected Storm Scribes or Duskblades meet and fuse into a Lattice Archon."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:guardian_shield",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "guardian_shield",
+      "name": "Guardian Shield",
+      "hotkey": "G",
+      "target": "none",
+      "sfx": "phase_barrier",
+      "desc": "Spend 75 energy to reduce ranged damage to nearby allies by two per hit for about 13 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:hallucination",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "hallucination",
+      "name": "Hallucination",
+      "hotkey": "C",
+      "target": "none",
+      "sfx": "phase_step",
+      "desc": "Choose a unit to imitate. Hallucinations last 43 seconds, deal no damage, and take double damage."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_aegis_relay",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_aegis_relay",
+      "name": "Summon Aegis Relay",
+      "hotkey": "B",
+      "target": "point",
+      "structure": "aegis_relay"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_aether_prism",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_aether_prism",
+      "name": "Summon Aether Prism",
+      "hotkey": "A",
+      "target": "point",
+      "structure": "aether_prism"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_brood_nest",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_brood_nest",
+      "name": "Grow Brood Nest",
+      "hotkey": "H",
+      "target": "point",
+      "structure": "brood_nest"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_infestation_pit",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_infestation_pit",
+      "name": "Grow Infestation Pit",
+      "hotkey": "I",
+      "target": "point",
+      "structure": "infestation_pit"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_spine_den",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_spine_den",
+      "name": "Grow Spine Den",
+      "hotkey": "H",
+      "target": "point",
+      "structure": "spine_den"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_adaptation_chamber",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_adaptation_chamber",
+      "name": "Grow Adaptation Chamber",
+      "hotkey": "V",
+      "target": "point",
+      "structure": "adaptation_chamber"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_ambusher_den",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_ambusher_den",
+      "name": "Grow Ambusher Den",
+      "hotkey": "D",
+      "target": "point",
+      "structure": "ambusher_den"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_carapace_cavern",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_carapace_cavern",
+      "name": "Grow Carapace Cavern",
+      "hotkey": "U",
+      "target": "point",
+      "structure": "carapace_cavern"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_brood_pod",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_brood_pod",
+      "name": "Grow Brood Pod",
+      "hotkey": "P",
+      "target": "point",
+      "structure": "brood_pod"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_brood_growth_node",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_brood_growth_node",
+      "name": "Grow Node",
+      "hotkey": "C",
+      "target": "point",
+      "structure": "brood_growth_node"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_spore_tap",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_spore_tap",
+      "name": "Grow Spore Tap",
+      "hotkey": "E",
+      "target": "point",
+      "structure": "spore_tap"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_blight_spire",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_blight_spire",
+      "name": "Grow Blight Spire",
+      "hotkey": "S",
+      "target": "point",
+      "structure": "blight_spire"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_spore_nursery",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_spore_nursery",
+      "name": "Grow Spore Nursery",
+      "hotkey": "N",
+      "target": "point",
+      "structure": "spore_nursery"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_hatchling_pool",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_hatchling_pool",
+      "name": "Grow Hatchling Pool",
+      "hotkey": "S",
+      "target": "point",
+      "structure": "hatchling_pool"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_bile_warren",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_bile_warren",
+      "name": "Grow Bile Warren",
+      "hotkey": "R",
+      "target": "point",
+      "structure": "bile_warren"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_spore_watch",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_spore_watch",
+      "name": "Grow Spore Watch",
+      "hotkey": "A",
+      "target": "point",
+      "structure": "spore_watch"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_thorn_watch",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_thorn_watch",
+      "name": "Grow Thorn Watch",
+      "hotkey": "C",
+      "target": "point",
+      "structure": "thorn_watch"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:build_tunnel_mouth",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "build_tunnel_mouth",
+      "name": "Grow Tunnel Mouth",
+      "hotkey": "N",
+      "target": "point",
+      "structure": "tunnel_mouth"
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:summon_brood_worm",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "summon_brood_worm",
+      "name": "Summon Tunnel Worm",
+      "hotkey": "N",
+      "target": "point",
+      "desc": "75 crystal and 75 aether. Grow a remote exit on visible, clear ground."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:load_brood_tunnel",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "load_brood_tunnel",
+      "name": "Load Tunnel",
+      "hotkey": "L",
+      "target": "unit",
+      "desc": "Select a friendly ground unit to enter this endpoint."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:unload_brood_tunnel",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "unload_brood_tunnel",
+      "name": "Unload Tunnel",
+      "hotkey": "D",
+      "target": "none",
+      "desc": "Unload the shared cargo at this endpoint, one unit at a time."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:link_tunnel",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "link_tunnel",
+      "name": "Link Entrances",
+      "hotkey": "L",
+      "target": "unit",
+      "desc": "Link this entrance to another finished, unlinked Tunnel Mouth you own."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:send_tunnel_squad",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "send_tunnel_squad",
+      "name": "Send Nearby Troops",
+      "hotkey": "S",
+      "target": "none",
+      "sfx": "mandible_bite",
+      "desc": "Send up to six nearby ground troops through the link. Only one squad can travel at a time."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:rally_worker",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "rally_worker",
+      "name": "Set Forager Rally",
+      "hotkey": "G",
+      "target": "point",
+      "desc": "Route newly hatched Foragers without changing the army rally. Shift-click adds a waypoint."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:rally",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "rally",
+      "name": "Set Rally Point",
+      "hotkey": "Y",
+      "target": "point",
+      "desc": "Set where new units move, follow or gather. Shift-click to add a waypoint."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:calldown_harrier_strike",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "calldown_harrier_strike",
+      "name": "Dusk Harrier Airstrike",
+      "hotkey": "Ctrl+X",
+      "target": "point",
+      "sfx": "laser_pulse",
+      "desc": "Call down 4 cloaked Dusk Harriers (60s). Their orbital dive strafes enemy ground units in three waves for up to 75 damage."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:calldown_flagship_starfall",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "calldown_flagship_starfall",
+      "name": "Flagship Starfall",
+      "hotkey": "Ctrl+Z",
+      "target": "point",
+      "sfx": "structure_complete",
+      "desc": "Call down Marshal Vale's 1,500-HP Flagship Starfall (60s) anywhere on the map. It has Command Aura, Nova Cannon, Tactical Jump & Point Defense Drone."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:calldown_power_matrix",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "calldown_power_matrix",
+      "name": "Project Power Matrix",
+      "hotkey": "Z",
+      "target": "point",
+      "sfx": "phase_step",
+      "desc": "Project a movable 16-radius psionic power and warp-in matrix anywhere on the map."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:calldown_orbital_lance",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "calldown_orbital_lance",
+      "name": "Orbital Strike",
+      "hotkey": "X",
+      "target": "point",
+      "sfx": "crown_lance",
+      "desc": "Fire 5 orbital plasma lances dealing 50 AoE damage (+50 vs Armored) per strike."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:calldown_aegis_overcharge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "calldown_aegis_overcharge",
+      "name": "Aegis Overcharge",
+      "hotkey": "C",
+      "target": "none",
+      "sfx": "archon_shockwave",
+      "desc": "Wrap all friendly units of both allied commanders in a 200-damage absorption barrier for 20s."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:calldown_solar_barrage",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "calldown_solar_barrage",
+      "name": "Solar Bombardment",
+      "hotkey": "V",
+      "target": "point",
+      "sfx": "howitzer_fire",
+      "desc": "Unleash 200 orbital siege shells across a 16-radius target zone over 9 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:deploy_point_defense_drone",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "deploy_point_defense_drone",
+      "name": "Point Defense Drone",
+      "hotkey": "D",
+      "target": "point",
+      "sfx": "structure_complete",
+      "desc": "Deploy a hovering interceptor drone (35s) that halves incoming ranged damage within 16 units."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:vale_afterburners",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "vale_afterburners",
+      "name": "Afterburners",
+      "hotkey": "B",
+      "target": "none",
+      "sfx": "surge_inject",
+      "desc": "Ignite thrusters for +100% movement speed for 8s (P2: +50% move speed & +100% attack speed)."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:plant_sentinel_mine",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "plant_sentinel_mine",
+      "name": "Plant Sentinel Mine",
+      "hotkey": "E",
+      "target": "point",
+      "sfx": "structure_complete",
+      "desc": "Plant a burrowed Sentinel Mine with +33% expanded trigger and blast radius."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_vale_optics",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_vale_optics",
+      "name": "Research Advanced Optics",
+      "hotkey": "O",
+      "target": "none",
+      "upgrade": "vale_optics",
+      "producer": "vehicle_armory",
+      "desc": "Permanently grants +1.5 weapon range to all vehicles and starships."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:research_vale_afterburners",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "research_vale_afterburners",
+      "name": "Research Afterburners",
+      "hotkey": "B",
+      "target": "none",
+      "upgrade": "vale_afterburners",
+      "producer": "vehicle_armory",
+      "desc": "Unlocks a temporary movement speed boost for vehicles and starships."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:vaelis_leaping_strike",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "vaelis_leaping_strike",
+      "name": "Rending Leap",
+      "hotkey": "Q",
+      "target": "point",
+      "sfx": "mandible_bite",
+      "desc": "Leap to a location or strike one ground target for 300 damage."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:vaelis_psionic_shift",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "vaelis_psionic_shift",
+      "name": "Psionic Shift",
+      "hotkey": "W",
+      "target": "point",
+      "sfx": "phase_step",
+      "desc": "Dash 14 units forward through all ground foes in a wide line for 100 armor-ignoring damage."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:vaelis_kinetic_blast",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "vaelis_kinetic_blast",
+      "name": "Kinetic Blast",
+      "hotkey": "Q",
+      "target": "point",
+      "sfx": "crown_lance",
+      "desc": "Detonate a ranged psionic blast on an air or ground enemy within 18 units for 300 burst damage."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:vaelis_crushing_grip",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "vaelis_crushing_grip",
+      "name": "Crushing Grip",
+      "hotkey": "W",
+      "target": "point",
+      "sfx": "archon_shockwave",
+      "desc": "Stun air and ground units in a small area and deal 50 damage over 5s. Slows heroic enemies."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:vaelis_assimilation_aura",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "vaelis_assimilation_aura",
+      "name": "Assimilation Aura",
+      "hotkey": "E",
+      "target": "none",
+      "sfx": "archon_shockwave",
+      "desc": "For 15s, enemies slain near Vaelis drop Crystal & Aether directly to BOTH allied commanders."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:vaelis_immobilization_wave",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "vaelis_immobilization_wave",
+      "name": "Immobilization Wave",
+      "hotkey": "R",
+      "target": "none",
+      "sfx": "archon_shockwave",
+      "desc": "Deal 100 base damage and stun enemies for 10s. Slows heroic enemies. Unlocks at 10:00."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:crawler_frenzy",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "crawler_frenzy",
+      "name": "Adrenal Frenzy",
+      "hotkey": "F",
+      "target": "none",
+      "sfx": "surge_inject",
+      "desc": "Surge with +50% attack speed and +35% movement speed for 8 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:bulwark_burrow_charge",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "bulwark_burrow_charge",
+      "name": "Burrow Charge",
+      "hotkey": "C",
+      "target": "point",
+      "sfx": "mandible_bite",
+      "desc": "Tunnel rapidly up to 13 units and erupt for 50 AoE damage and a 2-second stun."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:sunblade_whirlwind",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "sunblade_whirlwind",
+      "name": "Whirlwind",
+      "hotkey": "W",
+      "target": "none",
+      "sfx": "phase_step",
+      "desc": "Spin Psi-Blades for 2.5s, cleaving all nearby ground enemies for 45 AoE damage."
+    },
+    {
+      "@id": "urn:robos:starfall:abilities:crownspire_disintegration",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "crownspire_disintegration",
+      "name": "Disintegration",
+      "hotkey": "D",
+      "target": "unit",
+      "sfx": "crown_lance",
+      "desc": "Afflict a visible enemy within 24 units with 500 armor-ignoring damage over 20 seconds."
+    }
+  ]
+}

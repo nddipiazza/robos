@@ -1,5 +1,9 @@
 extends Control
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/hub-models.json"))
+static var UNIT_FALLBACKS: Dictionary = _catalog["UNIT_FALLBACKS"]
+
 # RTSHubStage3D.gd — Real-Time 3D Story-Mode Hub Set Engine for Starfall Command
 # Renders the 3 macro campaign environments and mutates props, Bridge orbital skyboxes,
 # Armory unit floor spawns, Cantina visitors/trophies, and Lab Relic/Crystal state.
@@ -311,19 +315,6 @@ func _floor_plane(tex_path: String, tint: Color, rough: float = 0.62, sz: float 
 	mi.material_override = m
 	_world_root.add_child(mi)
 
-const UNIT_FALLBACKS := {
-	"captain_vale": "rifleman",
-	"commander_rook": "breacher",
-	"engineer_holt": "torchguard",
-	"doctor_aster": "triage_specialist",
-	"seer_neral": "duskblade",
-	"marshal_arden": "breacher",
-	"brood_matriarch": "mireweaver",
-	"atlas_walker": "warden_walker",
-	"rampart_transport": "kestrel_interceptor",
-	"night_harrier": "kestrel_interceptor",
-	"dreadnought": "kestrel_interceptor",
-}
 
 func _spawn_unit(uid: String, owner_id: int, pos: Vector3, yaw_rad: float = 0.0, scl: float = 1.0) -> Node3D:
 	if _world_root == null:

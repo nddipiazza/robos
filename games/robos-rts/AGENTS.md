@@ -11,7 +11,7 @@ An open-source deterministic 64Hz Real-Time Strategy (RTS) game and engine built
    - **Humans (`humans` / Meridian Guard)** use per-Hub Operations, Muster Hall attachments, liftable Halls and Workshops, and separate Airframe Hangar production for the Kestrel and Rampart.
    - **Monsters (`monsters` / Gnarl Brood)** use Nest slots, a bounded living-ground layer, Seed Clutch, Skitterling burrow, paid Carapace evolution and linked Tunnel Mouths.
    - **Aliens (`aliens` / Aurelian Concord)** use overlapping power fields, powered production and deployment, mobile detection, timed barriers, damage and recall, and the late-tech Crownspire.
-   - See the [player guide](../../docs/projects/robos-rts.md) for costs, controls and complete tech paths. Keep live values in `RTSData.gd` and `SimEngine.gd`.
+   - Author shared unit, ability, campaign, co-op, audio and balance configuration in [the game catalogs](config/README.md). `RTSData.gd` indexes unit and ability definitions, and `SimEngine.gd` applies gameplay rules.
 3. **Decoupled 64Hz Simulation Core ([`scripts/engine/SimEngine.gd`](./scripts/engine/SimEngine.gd))**:
    - Runs at a deterministic 64Hz fixed step (`TICK_DT = 1.0 / 64.0`), completely decoupled from rendering FPS.
    - Implements funnel-smoothed A\* paths, RVO-style velocity steering, Allied `push priority` displacement & return-to-post, and `wind-up`/`recovery` stutter-step combat micro.

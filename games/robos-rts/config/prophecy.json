@@ -1,0 +1,58 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:prophecy:PROPHECY_FALLBACK_INTEL",
+      "@type": "robos:RTSConfigTable",
+      "id": "PROPHECY_FALLBACK_INTEL",
+      "value": {
+        "@type": "robos:RTSKeyedValues",
+        "entries": [
+          [
+            18,
+            "Seer Neral's stealth vision: evade Gnarl Brood patrols across Talion's ruined shrines to recover the ancient keepers' coordinates."
+          ],
+          [19, "Break stasis prisons across the sunken Concord sanctuary and defeat the corrupted Revenant guardian."],
+          [
+            20,
+            "Awaken ancient psionic tendrils across the badlands to read the Matriarch's origin memory before the Swarm closes in."
+          ],
+          [
+            21,
+            "Hold the Concord archive's final defensive bastion until every prophetic countermeasure is sealed into the Memory Crystal."
+          ]
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:prophecy:NODE_POSITIONS",
+      "@type": "robos:RTSConfigTable",
+      "id": "NODE_POSITIONS",
+      "value": {
+        "@type": "robos:RTSKeyedValues",
+        "entries": [
+          [
+            18,
+            {"@type": "robos:RTSMapPoint", "x": 280.0, "y": 310.0}
+          ],
+          [
+            19,
+            {"@type": "robos:RTSMapPoint", "x": 540.0, "y": 220.0}
+          ],
+          [
+            20,
+            {"@type": "robos:RTSMapPoint", "x": 800.0, "y": 310.0}
+          ],
+          [
+            21,
+            {"@type": "robos:RTSMapPoint", "x": 1060.0, "y": 230.0}
+          ]
+        ]
+      }
+    }
+  ]
+}

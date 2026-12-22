@@ -1,5 +1,9 @@
 extends Control
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/map-tools.json"))
+static var TOOLS: Array = _catalog["TOOLS"]
+
 # MapEditor.gd — Starfall Command Map Editor (scenes/MapEditor.tscn)
 # Authors RTS maps/scenarios as `scenarios/<slug>.jsonld` in the exact format SimEngine loads:
 # cliff walls, high-ground plateaus, ramps, mineral fields, vespene geysers, unit/structure spawns,
@@ -11,23 +15,6 @@ extends Control
 const MapDocumentScript = preload("res://scripts/editor/RTSMapDocument.gd")
 const MapCanvasScript = preload("res://scripts/editor/MapCanvas.gd")
 
-const TOOLS = [
-	{"id": "select", "label": "Select / Move", "key": KEY_Q},
-	{"id": "terrain_brush", "label": "Terrain Brush", "key": KEY_B},
-	{"id": "terrain_fill", "label": "Bucket Fill", "key": KEY_V},
-	{"id": "terrain_sample", "label": "Sample Terrain", "key": KEY_I},
-	{"id": "starts", "label": "Start Location", "key": KEY_S},
-	{"id": "expansions", "label": "Expansion Site", "key": KEY_A},
-	{"id": "bridges", "label": "Land Crossing", "key": KEY_C},
-	{"id": "obstacles", "label": "Cliff Wall", "key": KEY_W},
-	{"id": "high_ground", "label": "High Ground", "key": KEY_E},
-	{"id": "ramps", "label": "Ramp", "key": KEY_R},
-	{"id": "crystal_field", "label": "Crystal Field", "key": KEY_M},
-	{"id": "aether_vent", "label": "Aether Vent", "key": KEY_G},
-	{"id": "unit", "label": "Unit / Structure", "key": KEY_U},
-	{"id": "target", "label": "AI Target", "key": KEY_T},
-	{"id": "erase", "label": "Erase", "key": KEY_X}
-]
 const SNAP_OPTIONS = [0.0, 0.5, 1.0, 2.0, 4.0]
 const FACTION_LABELS = {"humans": "Humans", "monsters": "Monsters", "aliens": "Aliens"}
 

@@ -1,5 +1,10 @@
 extends Control
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/launch-menu.json"))
+static var SCENARIOS: Array = _catalog["SCENARIOS"]
+static var COOP_DIFFICULTIES: Array = _catalog["COOP_DIFFICULTIES"]
+
 # RTSStart.gd — StarCraft II-inspired Launch Stage & Top Mode Navigation Bar
 # Persistent top navigation deck: HOME (Emblem) | CAMPAIGN | CO-OP | VERSUS | CUSTOM
 # Right system cluster: CINEMATIC | OPTIONS | QUIT
@@ -21,23 +26,6 @@ const CoopPreview = preload("res://scripts/RTSCoopPreview.gd")
 const CoopMutators = preload("res://scripts/engine/RTSCoopMutators.gd")
 const CoopCommanders = preload("res://scripts/engine/RTSCoopCommanders.gd")
 
-const SCENARIOS := [
-	["starfall-canyon", "Starfall Canyon", "Three-faction showcase across canyon bridges"],
-	["colony-macro-economy", "Colony Economy", "Gather crystal & aether, expand, and field an army"],
-	["stutter-step-micro", "Rifleman Maneuvers", "Practice movement between carbine volleys"],
-	["riflemen-vs-sporebursts", "Riflemen vs Sporebursts", "Split infantry lines before the Brood closes in"],
-	["howitzer-canyon-defense", "Canyon Defense", "Hold a narrow canyon approach with emplaced Howitzers"],
-	["phase-step-spire-walker-vs-monsters", "Aurelian Assault", "Master Phase Step teleports and Spire Walker cliff-striding"],
-	["crowd-push-priority", "Choke Maneuvers", "Push heavy walkers and squads through tight ground"],
-]
-
-const COOP_DIFFICULTIES := [
-	["easy", "CASUAL", "26:00 Clock (1.4× Faster · 18m 34s) · 5,000 HP Temple · 4:30 First Wave · Tech 1–3"],
-	["medium", "NORMAL", "26:00 Clock (1.4× Faster · 18m 34s) · 5,000 HP Temple · 4:00 First Wave · +1/+1 Enemy"],
-	["hard", "HARD", "26:00 Clock (1.4× Faster · 18m 34s) · 5,000 HP Temple · 3:30 First Wave · +2/+2 Enemy"],
-	["brutal", "BRUTAL", "26:00 Clock (1.4× Faster · 18m 34s) · 5,000 HP Temple · 3:00 First Wave · Full Tech 7 & +3/+3"],
-	["brutal_plus", "BRUTAL+", "26:00 Clock (1.4× Faster · 18m 34s) · Brutal Schedule + Random Mutators (Intensity 1–6)"],
-]
 
 class HeroAtmosphere extends Control:
 	var _t := 0.0

@@ -1,0 +1,39 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:skirmish-ai:AIR_COUNTERS",
+      "@type": "robos:RTSConfigTable",
+      "id": "AIR_COUNTERS",
+      "value": {
+        "humans": "kestrel_interceptor",
+        "monsters": "bile_crawler",
+        "aliens": "skirmisher"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:skirmish-ai:DETECTORS",
+      "@type": "robos:RTSConfigTable",
+      "id": "DETECTORS",
+      "value": {
+        "humans": "sentry_turret",
+        "monsters": "spore_watch",
+        "aliens": "aegis_relay"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:skirmish-ai:COOP_BATTERY_SPOKES",
+      "@type": "robos:RTSConfigTable",
+      "id": "COOP_BATTERY_SPOKES",
+      "value": {
+        "SW": {"@type": "robos:RTSMapPoint", "x": 132.0, "y": 348.0},
+        "NW": {"@type": "robos:RTSMapPoint", "x": 134.0, "y": 130.0},
+        "SE": {"@type": "robos:RTSMapPoint", "x": 350.0, "y": 346.0}
+      }
+    }
+  ]
+}

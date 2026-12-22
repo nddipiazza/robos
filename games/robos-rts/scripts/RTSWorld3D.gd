@@ -1,5 +1,10 @@
 extends Node3D
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/world-presentation.json"))
+static var BATCHED_SWARM_MODELS: Array = _catalog["BATCHED_SWARM_MODELS"]
+static var HYBRID_RIGS: Array = _catalog["HYBRID_RIGS"]
+
 # RTSWorld3D.gd — angled-perspective renderer for the 64Hz SimEngine world.
 # The sim is the source of truth; this node only mirrors it in 3D:
 # - textured low ground, sandstone plateaus, wedge ramps, rock cliffs and a rock rim around the map
@@ -21,12 +26,6 @@ const DESTRUCTION_SMOKE := Color(0.15, 0.17, 0.19, 0.32)
 const FOG_ALPHA := [255, 152, 0]
 const CAMPAIGN_PICKUP_KINDS := ["crystal_cache", "aether_cache", "artifact", "brood_sample"]
 # These swarm models use whole-body poses, so all their geometry can share batches.
-const BATCHED_SWARM_MODELS := [
-	"skitterling", "needlewing", "skirmisher",
-]
-const HYBRID_RIGS := [
-	"rift_reaver", "rift_destroyer", "rift_behemoth", "rift_dominator", "rift_nemesis",
-]
 const WALK_LEGS := [&"LeftLeg", &"RightLeg"]
 const AttackMotion = preload("res://scripts/RTSAttackMotion.gd")
 const BladeMelee = preload("res://scripts/RTSBladeMelee.gd")

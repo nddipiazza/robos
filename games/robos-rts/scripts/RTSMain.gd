@@ -1,5 +1,12 @@
 extends Node2D
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/command-card.json"))
+static var FIELD_ARMORY_HOTKEYS: Dictionary = _catalog["FIELD_ARMORY_HOTKEYS"]
+static var AUTOCAST_COMMANDS: Dictionary = _catalog["AUTOCAST_COMMANDS"]
+static var WORKER_CARD_ROOT: Array = _catalog["WORKER_CARD_ROOT"]
+static var WORKER_BUILD_PAGES: Dictionary = _catalog["WORKER_BUILD_PAGES"]
+
 # RTSMain.gd — view shell: input, selection, commands and in-world overlays.
 # The HUD (resource readout, minimap, selection panel, command card) lives in RTSHud.gd.
 
@@ -51,39 +58,8 @@ const CONTROL_GROUP_KEYS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
 const CAMERA_KEYS := [KEY_F3, KEY_F4, KEY_F9, KEY_F11]
 const GRID_KEYS := "QWERTASDFGZXCVBUHJKL"
 const BASIC_UNIT_ORDERS := ["move", "stop", "hold_position", "patrol", "attack", "hold_fire", "harvest", "return_cargo"]
-const FIELD_ARMORY_HOTKEYS := {"research_weapons": "E", "research_armor": "A",
-	"research_infantry_weapons": "E", "research_infantry_armor": "A"}
-const AUTOCAST_COMMANDS := {"repair": "auto_repair", "restore_vitals": "auto_heal",
-	"restore_aegis": "auto_aegis", "charge": "auto_charge", "bastion_barrier": "auto_bastion_barrier",
-	"locust_swoop": "auto_locust_swoop", "build_pursuit_fighter": "auto_build_fighters", "vortex_lock": "auto_vortex_lock",
-	"sentinel_missiles": "auto_sentinel_missiles"}
 const CARD_REPEAT_DELAY := 0.35
 const CARD_REPEAT_INTERVAL := 0.075
-const WORKER_CARD_ROOT := ["move", "stop", "hold_position", "patrol", "attack", "harvest", "return_cargo", "", "", "", "worker_basic", "worker_advanced", "", "", ""]
-const WORKER_BUILD_PAGES := {
-	"pioneer": {
-		"verb": "Build", "tech": "muster_hall",
-		"basic": {0: "build_colony_hub", 1: "build_aether_tap", 2: "build_silo",
-			5: "build_muster_hall", 6: "build_field_armory", 10: "build_field_bunker", 11: "build_sentry_turret", 12: "build_radar_beacon"},
-		"advanced": {5: "build_workshop", 6: "build_specter_academy", 7: "build_vehicle_armory",
-			10: "build_airframe_hangar", 11: "build_ignition_core", 12: "build_quarantine_relay"},
-	},
-	"forager": {
-		"verb": "Grow", "tech": "brood_nest",
-		"basic": {0: "build_brood_nest", 1: "build_spore_tap", 2: "build_hatchling_pool", 3: "build_brood_pod",
-			4: "build_brood_growth_node", 5: "build_bile_warren", 6: "build_adaptation_chamber",
-			10: "build_thorn_watch", 11: "build_spore_watch"},
-		"advanced": {2: "build_blight_spire", 3: "build_ambusher_den", 5: "build_tunnel_mouth", 6: "build_spine_den",
-			7: "build_spore_nursery", 8: "build_infestation_pit", 9: "build_carapace_cavern"},
-	},
-	"mote": {
-		"verb": "Summon", "tech": "concord_core",
-		"basic": {0: "build_heartstone", 1: "build_aether_prism", 2: "build_resonator", 5: "build_waystone",
-			6: "build_concord_core", 7: "build_prism_forge", 12: "build_aegis_relay", 13: "build_aegis_capacitor"},
-		"advanced": {2: "build_twilight_array", 5: "build_robotics_foundry", 6: "build_robotics_annex",
-			7: "build_canticle_archive", 8: "build_veil_sanctum", 9: "build_star_assembly", 10: "build_fleet_spire"},
-	},
-}
 const EDGE_SCROLL_MARGIN := 14.0
 const FACTION_CARD := Rect2(8.0, 6.0, 238.0, 31.0)
 const PATH_FEEDBACK_FADE := 1.5

@@ -1,5 +1,11 @@
 extends Control
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/decision-tree.json"))
+static var DAG_NODES: Array = _catalog["DAG_NODES"]
+static var DAG_EDGES: Array = _catalog["DAG_EDGES"]
+static var STORY_DESCRIPTIONS: Dictionary = _catalog["STORY_DESCRIPTIONS"]
+
 # RTSDecisionTreeConsole.gd — Interactive Starfall Command Play Decision Tree &
 # Wings of Liberty-Style Split-Choice Deck ("Choose Your Side" + Cutscene Theater Router).
 
@@ -19,54 +25,6 @@ var _graph_canvas: Control
 var _node_buttons: Dictionary = {}
 var _deck_holder: Control
 var _status_banner: Label
-
-const DAG_NODES := [
-	{"id": "story:intro_cinematic", "col": 0, "row": 0, "title": "Opening: The Deal", "sub": "+ Saloon Whiskey", "kind": "story", "cutscene": "intro_cinematic", "req": ""},
-	{"id": "story:arc_1_vesper", "col": 0, "row": 1, "title": "Act I: Old Times", "sub": "Trychus Reunion", "kind": "story", "cutscene": "arc_1_vesper", "req": "campaign-cut-the-signal"},
-	{"id": "story:arc_2_dawn", "col": 0, "row": 2, "title": "Escape Dawn Reach", "sub": "Board Starfall", "kind": "story", "cutscene": "arc_2_dawn", "req": "campaign-hold-for-dawn"},
-
-	{"id": "branch:haven", "col": 1, "row": 0, "title": "CHOICE I: HAVEN", "sub": "Save vs. Purge", "kind": "branch", "branch": "haven", "req": "campaign-ashfall"},
-	{"id": "story:neral_crystal_arrival", "col": 1, "row": 2, "title": "Neral's Warning", "sub": "Memory Crystal", "kind": "story", "cutscene": "neral_crystal_arrival", "req": "campaign-vaultbreaker"},
-
-	{"id": "branch:covert", "col": 2, "row": 0, "title": "CHOICE II: COVERT", "sub": "Voss vs. Kael", "kind": "branch", "branch": "covert", "req": "campaign-verdant-pressure"},
-	{"id": "story:prophecy_epilogue", "col": 2, "row": 2, "title": "Echoes of Eternity", "sub": "Prophecy 4/4", "kind": "story", "cutscene": "prophecy_epilogue", "req": "campaign-last-light"},
-
-	{"id": "story:rebellion_media_blitz", "col": 3, "row": 0, "title": "Media Blitz", "sub": "FRN Override", "kind": "story", "cutscene": "rebellion_media_blitz", "req": "campaign-airwave-coup"},
-	{"id": "story:cantina_bar_fight", "col": 3, "row": 2, "title": "Cantina Bar Fight", "sub": "& Arden Pact", "kind": "story", "cutscene": "cantina_bar_fight", "req": "campaign-rift-silence"},
-
-	{"id": "branch:cinderfall", "col": 4, "row": 1, "title": "CHOICE III: VECTOR", "sub": "Tunnels vs. Sky", "kind": "branch", "branch": "cinderfall", "req": "campaign-cinderfall"},
-
-	{"id": "story:finale_fire_and_fury", "col": 5, "row": 0, "title": "Fire and Fury", "sub": "Relic Speech", "kind": "story", "cutscene": "finale_fire_and_fury", "req": "campaign-cinderfall"},
-	{"id": "story:arc_4_victory", "col": 5, "row": 2, "title": "The Showdown", "sub": "Cinderfall Dawn", "kind": "story", "cutscene": "arc_4_victory", "req": "campaign-last-charge"},
-]
-
-const DAG_EDGES := [
-	["story:intro_cinematic", "story:arc_1_vesper"],
-	["story:arc_1_vesper", "story:arc_2_dawn"],
-	["story:arc_2_dawn", "branch:haven"],
-	["story:arc_2_dawn", "story:neral_crystal_arrival"],
-	["branch:haven", "branch:covert"],
-	["story:neral_crystal_arrival", "story:prophecy_epilogue"],
-	["branch:covert", "story:rebellion_media_blitz"],
-	["story:prophecy_epilogue", "story:cantina_bar_fight"],
-	["story:rebellion_media_blitz", "story:cantina_bar_fight"],
-	["story:rebellion_media_blitz", "branch:cinderfall"],
-	["story:cantina_bar_fight", "branch:cinderfall"],
-	["branch:cinderfall", "story:finale_fire_and_fury"],
-	["story:finale_fire_and_fury", "story:arc_4_victory"],
-]
-
-const STORY_DESCRIPTIONS := {
-	"intro_cinematic": "Six-shot 3D Blackgate Penitentiary power-armor suit-up ('The Deal'), chained into Vesper Outpost Saloon ('Public Enemy') to kick off Operation 01.",
-	"arc_1_vesper": "After toppling the Vesper Gate relay, Corporal Trychus strides into the saloon in Mk-IV Breacher armor with a lucrative Aurelian Relic contract at White Ridge.",
-	"arc_2_dawn": "As Gnarl Brood swarms overrun Dawn Reach, MSV Starfall drops out of FTL overhead to clear the skies and welcome Vale's crew aboard the flagship.",
-	"neral_crystal_arrival": "Deck lights cut out aboard MSV Starfall as ancient Prelate Seer Neral delivers the Memory Crystal, revealing the apocalyptic fate awaiting a divided sector.",
-	"prophecy_epilogue": "Completing all four Memory Crystal visions reveals the Concord's glorious final stand and cements the Aurelian Relic as the sector's sole salvation.",
-	"rebellion_media_blitz": "Recovering Directorate broadcasts overrides FRN Studio 01 live on air, exposing Chancellor Morrow's betrayal of Dawn Reach and sparking capital uprisings.",
-	"cantina_bar_fight": "Tensions boil over in Deck 04 Cantina until Captain Vale short-circuits Trychus's armor with the Jukebox power conduit and seals the Cinderfall alliance with Marshal Arden.",
-	"finale_fire_and_fury": "Holding a fallen soldier's dog tags beside the towering 5-piece Aurelian Relic, Captain Vale rallies every outlaw and trooper for thirty minutes of fire and fury.",
-	"arc_4_victory": "The fully charged Aurelian Relic unleashes a planetary nova across Cinderfall; Vale breaks Morrow's kill-order standoff in the crater and walks out into a golden sunrise.",
-}
 
 
 func _ready() -> void:

@@ -1,0 +1,1088 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:cinematics:MISSION_LANDING_POINTS",
+      "@type": "robos:RTSConfigTable",
+      "id": "MISSION_LANDING_POINTS",
+      "value": [
+        {"@type": "robos:RTSMapPoint", "x": 121.0, "y": 119.0},
+        {"@type": "robos:RTSMapPoint", "x": 100.0, "y": 124.0},
+        {"@type": "robos:RTSMapPoint", "x": 120.0, "y": 120.0},
+        {"@type": "robos:RTSMapPoint", "x": 169.95, "y": 225.0},
+        {"@type": "robos:RTSMapPoint", "x": 108.0, "y": 144.5},
+        {"@type": "robos:RTSMapPoint", "x": 70.0, "y": 122.0},
+        {"@type": "robos:RTSMapPoint", "x": 104.0, "y": 147.0},
+        {"@type": "robos:RTSMapPoint", "x": 92.0, "y": 74.0},
+        {"@type": "robos:RTSMapPoint", "x": 108.0, "y": 111.0},
+        {"@type": "robos:RTSMapPoint", "x": 183.0, "y": 179.0},
+        {"@type": "robos:RTSMapPoint", "x": 58.0, "y": 169.0}
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:OPENING_CUES",
+      "@type": "robos:RTSConfigTable",
+      "id": "OPENING_CUES",
+      "value": [
+        "arrival",
+        "dig_brief",
+        "siege",
+        "evac_arrival",
+        "quarantine_start",
+        "redstone_start",
+        "shrine_start",
+        "sanctuary_start",
+        "iron_intercept_start",
+        "verdant_pressure_start",
+        "vaultbreaker_start"
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:DIORAMA_SPECS",
+      "@type": "robos:RTSConfigTable",
+      "id": "DIORAMA_SPECS",
+      "value": {
+        "m0_vesper": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#2a323a"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#0b1522"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#152436"},
+          "actors": [
+            {
+              "unit": "rampart_transport",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -5.5, "y": 4.2, "z": -3.5},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.1, "y": -0.45, "z": 0.6},
+              "yaw": 0.45
+            },
+            {
+              "unit": "rifleman",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -2.4, "y": 0.0, "z": 2.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.15, "y": 0.0, "z": -0.75},
+              "yaw": -0.6,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 4.5, "y": 0.8, "z": -2.2}
+            },
+            {
+              "unit": "rifleman",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -3.8, "y": 0.0, "z": 3.4},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.15, "y": 0.0, "z": -0.75},
+              "yaw": -0.6,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 5.2, "y": 0.8, "z": -1.5}
+            },
+            {
+              "unit": "rifleman",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -1.2, "y": 0.0, "z": 3.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.15, "y": 0.0, "z": -0.75},
+              "yaw": -0.6,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 4.0, "y": 0.8, "z": -2.8}
+            },
+            {
+              "unit": "propaganda_statue",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 5.2, "y": 0.0, "z": -2.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 2.4
+            },
+            {
+              "unit": "rifleman",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 4.2, "y": 0.0, "z": -1.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 2.5,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": -2.0, "y": 0.8, "z": 2.4}
+            },
+            {
+              "unit": "rifleman",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 5.6, "y": 0.0, "z": -1.0},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 2.5,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": -3.0, "y": 0.8, "z": 3.0}
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -8.5, "y": 4.6, "z": 9.2},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -4.2, "y": 3.4, "z": 6.4},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 1.2, "y": 1.0, "z": -0.4}
+        },
+        "m1_ridge": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#6d7b88"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#0f1c29"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#1e3142"},
+          "actors": [
+            {
+              "unit": "colony_hub",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -4.6, "y": 0.0, "z": 1.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 0.2
+            },
+            {
+              "unit": "pioneer",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -1.6, "y": 0.0, "z": 2.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.5, "y": 0.0, "z": -0.3},
+              "yaw": -0.4
+            },
+            {
+              "unit": "rifleman",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -0.4, "y": 0.0, "z": 1.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.95, "y": 0.0, "z": -0.45},
+              "yaw": -0.5,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 5.0, "y": 0.8, "z": -2.0}
+            },
+            {
+              "unit": "triage_specialist",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -1.8, "y": 0.0, "z": 1.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.85, "y": 0.0, "z": -0.4},
+              "yaw": -0.5
+            },
+            {
+              "unit": "breacher",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 4.8, "y": 0.0, "z": -2.0},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 2.6,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": -0.4, "y": 0.8, "z": 1.2}
+            },
+            {
+              "unit": "aether_prism",
+              "owner": 3,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 6.4, "y": 0.3, "z": -3.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 0.8
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -8.8, "y": 5.2, "z": 8.8},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -3.6, "y": 3.8, "z": 6.2},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 1.0, "y": 1.1, "z": -0.6}
+        },
+        "m2_bridges": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#543828"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#1a0f12"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#2e1916"},
+          "actors": [
+            {
+              "unit": "field_bunker",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -3.4, "y": 0.0, "z": 1.4},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": -0.5,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 3.8, "y": 0.5, "z": -1.6}
+            },
+            {
+              "unit": "sentry_turret",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -5.2, "y": 0.0, "z": -0.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": -0.4,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 4.2, "y": 2.8, "z": -2.5}
+            },
+            {
+              "unit": "rampart_transport",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -6.5, "y": 4.8, "z": 3.0},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.9, "y": -0.35, "z": -0.4},
+              "yaw": -0.4
+            },
+            {
+              "unit": "skitterling",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 3.4, "y": 0.0, "z": -1.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.5, "y": 0.0, "z": 0.65},
+              "yaw": 2.7
+            },
+            {
+              "unit": "skitterling",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 4.6, "y": 0.0, "z": -2.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.5, "y": 0.0, "z": 0.65},
+              "yaw": 2.7
+            },
+            {
+              "unit": "bile_crawler",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 5.5, "y": 0.0, "z": -0.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.0, "y": 0.0, "z": 0.45},
+              "yaw": 2.7,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": -3.4, "y": 0.8, "z": 1.4}
+            },
+            {
+              "unit": "needlewing",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 4.4, "y": 3.2, "z": -2.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.1, "y": -0.1, "z": 0.5},
+              "yaw": 2.6
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -8.4, "y": 4.8, "z": 8.6},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -4.8, "y": 3.6, "z": 5.8},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 0.8, "y": 1.0, "z": -0.5}
+        },
+        "m3_convoy": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#4b5836"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#0e1a14"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#1b2e22"},
+          "actors": [
+            {
+              "unit": "settlement_truck",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -4.5, "y": 0.0, "z": 2.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.35, "y": 0.0, "z": -0.65},
+              "yaw": -0.45
+            },
+            {
+              "unit": "settlement_truck",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -7.4, "y": 0.0, "z": 3.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.35, "y": 0.0, "z": -0.65},
+              "yaw": -0.45
+            },
+            {
+              "unit": "torchguard",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -1.8, "y": 0.0, "z": 0.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.1, "y": 0.0, "z": -0.5},
+              "yaw": -0.35,
+              "flame": true
+            },
+            {
+              "unit": "torchguard",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -2.6, "y": 0.0, "z": 2.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.1, "y": 0.0, "z": -0.5},
+              "yaw": -0.55,
+              "flame": true
+            },
+            {
+              "unit": "skitterling",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 3.2, "y": 0.0, "z": -1.4},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.4, "y": 0.0, "z": 0.6},
+              "yaw": 2.6
+            },
+            {
+              "unit": "skitterling",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 4.2, "y": 0.0, "z": -0.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.4, "y": 0.0, "z": 0.6},
+              "yaw": 2.6
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -7.6, "y": 4.4, "z": 8.8},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -2.4, "y": 3.3, "z": 6.0},
+          "look": {"@type": "robos:RTSWorldPoint", "x": -0.2, "y": 0.9, "z": 0.4}
+        },
+        "m4_ashfall": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#2d2628"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#12090d"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#291418"},
+          "actors": [
+            {
+              "unit": "cinder_runner",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -4.2, "y": 0.0, "z": 2.0},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.8, "y": 0.0, "z": -0.8},
+              "yaw": -0.42,
+              "flame": true
+            },
+            {
+              "unit": "cinder_runner",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -5.8, "y": 0.0, "z": 0.4},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.8, "y": 0.0, "z": -0.8},
+              "yaw": -0.42,
+              "flame": true
+            },
+            {
+              "unit": "blighted_home",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 3.6, "y": 0.0, "z": -2.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 0.3
+            },
+            {
+              "unit": "blighted_colonist",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 1.8, "y": 0.0, "z": -0.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.1, "y": 0.0, "z": 0.5},
+              "yaw": 2.6
+            },
+            {
+              "unit": "blighted_rifleman",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 2.9, "y": 0.0, "z": 0.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -0.9, "y": 0.0, "z": 0.4},
+              "yaw": 2.6
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -8.2, "y": 4.2, "z": 8.2},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -3.0, "y": 3.1, "z": 5.6},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 0.6, "y": 0.9, "z": -0.6}
+        },
+        "m5_redstone": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#4a1b12"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#1f0804"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#471509"},
+          "lava_glow": true,
+          "actors": [
+            {
+              "unit": "ridge_scout",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -3.2, "y": 0.6, "z": 1.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.4, "y": 0.35, "z": -0.7},
+              "yaw": -0.45,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 3.6, "y": 0.8, "z": -1.6}
+            },
+            {
+              "unit": "ridge_scout",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -4.6, "y": 0.2, "z": 2.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.4, "y": 0.42, "z": -0.7},
+              "yaw": -0.45
+            },
+            {
+              "unit": "pioneer",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -1.4, "y": 0.0, "z": 3.0},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -0.9, "y": 0.0, "z": 0.5},
+              "yaw": 2.4
+            },
+            {
+              "unit": "carapace_bulwark",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 4.2, "y": 0.0, "z": -1.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -0.8, "y": 0.0, "z": 0.3},
+              "yaw": 2.6
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -8.0, "y": 5.0, "z": 8.6},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -3.8, "y": 3.6, "z": 5.8},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 0.5, "y": 1.0, "z": -0.4}
+        },
+        "m6_shrine": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#24423b"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#08171c"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#133036"},
+          "actors": [
+            {
+              "unit": "aether_prism",
+              "owner": 3,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 0.8, "y": 0.2, "z": -1.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 0.5
+            },
+            {
+              "unit": "spire_walker",
+              "owner": 3,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 3.6, "y": 0.0, "z": -2.4},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -0.4, "y": 0.0, "z": 0.2},
+              "yaw": 2.5,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": -2.6, "y": 0.9, "z": 1.8}
+            },
+            {
+              "unit": "breacher",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -3.2, "y": 0.0, "z": 2.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.95, "y": 0.0, "z": -0.55},
+              "yaw": -0.5,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 3.6, "y": 1.2, "z": -2.4}
+            },
+            {
+              "unit": "breacher",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -4.6, "y": 0.0, "z": 1.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.95, "y": 0.0, "z": -0.55},
+              "yaw": -0.5,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 3.6, "y": 1.2, "z": -2.4}
+            },
+            {
+              "unit": "skitterling",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 5.2, "y": 0.0, "z": 1.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.3, "y": 0.0, "z": -0.6},
+              "yaw": -2.6
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -8.2, "y": 4.8, "z": 8.4},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -3.8, "y": 3.5, "z": 5.6},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 0.8, "y": 1.1, "z": -1.2}
+        },
+        "m7_sanctuary": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#1d3345"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#071324"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#112844"},
+          "actors": [
+            {
+              "unit": "crownspire",
+              "owner": 3,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 4.2, "y": 3.8, "z": -2.4},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -0.35, "y": 0.0, "z": 0.15},
+              "yaw": 2.6,
+              "beam_to": {"@type": "robos:RTSWorldPoint", "x": 1.5, "y": 0.0, "z": 1.2}
+            },
+            {
+              "unit": "colony_hub",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 1.5, "y": 0.0, "z": 1.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 0.2
+            },
+            {
+              "unit": "kestrel_interceptor",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -5.4, "y": 4.2, "z": 2.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.9, "y": -0.05, "z": -0.85},
+              "yaw": -0.45,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 4.2, "y": 3.8, "z": -2.4}
+            },
+            {
+              "unit": "kestrel_interceptor",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -6.8, "y": 4.7, "z": 0.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.9, "y": -0.05, "z": -0.85},
+              "yaw": -0.45,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 4.2, "y": 3.8, "z": -2.4}
+            },
+            {
+              "unit": "kestrel_interceptor",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -4.6, "y": 3.7, "z": 3.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.9, "y": -0.05, "z": -0.85},
+              "yaw": -0.45,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 4.2, "y": 3.8, "z": -2.4}
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -8.8, "y": 5.8, "z": 8.6},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -3.6, "y": 4.8, "z": 5.4},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 1.6, "y": 2.8, "z": -1.0}
+        },
+        "m8_trains": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#694c31"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#1c120a"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#382414"},
+          "actors": [
+            {
+              "unit": "rail_freight",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -5.0, "y": 0.0, "z": -1.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 2.2, "y": 0.0, "z": 0.0},
+              "yaw": 0.0
+            },
+            {
+              "unit": "rail_skimmer",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -4.2, "y": 0.0, "z": 2.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 2.1, "y": 0.0, "z": -0.15},
+              "yaw": -0.1,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 0.5, "y": 0.8, "z": -1.2}
+            },
+            {
+              "unit": "rail_skimmer",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -6.8, "y": 0.0, "z": 3.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 2.1, "y": 0.0, "z": -0.15},
+              "yaw": -0.1,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": -1.2, "y": 0.8, "z": -1.2}
+            },
+            {
+              "unit": "breacher",
+              "owner": 2,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 1.8, "y": 0.0, "z": -2.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 1.2, "y": 0.0, "z": 0.0},
+              "yaw": 1.4,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": -3.0, "y": 0.7, "z": 2.6}
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -7.5, "y": 4.4, "z": 8.5},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -1.0, "y": 3.4, "z": 6.2},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 0.5, "y": 0.8, "z": -0.8}
+        },
+        "m9_verdant": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#1f472a"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#071a10"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#113320"},
+          "actors": [
+            {
+              "unit": "gas_altar",
+              "owner": 0,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 0.4, "y": 0.0, "z": -1.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 0.0
+            },
+            {
+              "unit": "pioneer",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -1.2, "y": 0.0, "z": -0.4},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": -0.4
+            },
+            {
+              "unit": "warden_walker",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -3.4, "y": 0.0, "z": 1.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.75, "y": 0.0, "z": -0.35},
+              "yaw": -0.45,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 4.4, "y": 3.2, "z": -2.2}
+            },
+            {
+              "unit": "warden_walker",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -1.6, "y": 0.0, "z": 2.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.75, "y": 0.0, "z": -0.35},
+              "yaw": -0.45,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 4.0, "y": 0.6, "z": -1.0}
+            },
+            {
+              "unit": "prism_ray",
+              "owner": 3,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 4.4, "y": 3.2, "z": -2.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -0.85, "y": 0.0, "z": 0.35},
+              "yaw": 2.6,
+              "beam_to": {"@type": "robos:RTSWorldPoint", "x": -3.4, "y": 1.2, "z": 1.8}
+            },
+            {
+              "unit": "sunblade",
+              "owner": 3,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 4.0, "y": 0.0, "z": -1.0},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.2, "y": 0.0, "z": 0.5},
+              "yaw": 2.6
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -8.0, "y": 4.8, "z": 8.4},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -3.8, "y": 3.6, "z": 5.6},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 0.8, "y": 1.3, "z": -0.8}
+        },
+        "m10_vault": {
+          "ground": {"@type": "robos:RTSColor", "hex": "#383547"},
+          "sky": {"@type": "robos:RTSColor", "hex": "#0b0a17"},
+          "fog": {"@type": "robos:RTSColor", "hex": "#1c1930"},
+          "actors": [
+            {
+              "unit": "vault_drill",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -3.8, "y": 0.0, "z": 1.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": -0.48,
+              "beam_to": {"@type": "robos:RTSWorldPoint", "x": 5.2, "y": 1.8, "z": -3.2}
+            },
+            {
+              "unit": "vault_gate",
+              "owner": 3,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 5.2, "y": 0.0, "z": -3.2},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": 2.6
+            },
+            {
+              "unit": "howitzer_emplaced",
+              "owner": 1,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": -5.6, "y": 0.0, "z": -0.6},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 0.0, "z": 0.0},
+              "yaw": -0.4,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": 2.8, "y": 0.8, "z": -0.8}
+            },
+            {
+              "unit": "spire_walker",
+              "owner": 3,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 2.8, "y": 0.0, "z": -0.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -0.9, "y": 0.0, "z": 0.45},
+              "yaw": 2.6,
+              "fire_at": {"@type": "robos:RTSWorldPoint", "x": -3.8, "y": 1.2, "z": 1.6}
+            },
+            {
+              "unit": "sunblade",
+              "owner": 3,
+              "pos": {"@type": "robos:RTSWorldPoint", "x": 1.8, "y": 0.0, "z": 0.8},
+              "vel": {"@type": "robos:RTSWorldPoint", "x": -1.2, "y": 0.0, "z": 0.4},
+              "yaw": 2.6
+            }
+          ],
+          "cam_from": {"@type": "robos:RTSWorldPoint", "x": -8.8, "y": 5.4, "z": 8.8},
+          "cam_to": {"@type": "robos:RTSWorldPoint", "x": -4.4, "y": 4.0, "z": 5.8},
+          "look": {"@type": "robos:RTSWorldPoint", "x": 1.2, "y": 1.4, "z": -1.2}
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:DIORAMA_KEYS",
+      "@type": "robos:RTSConfigTable",
+      "id": "DIORAMA_KEYS",
+      "value": [
+        "m0_vesper",
+        "m1_ridge",
+        "m2_bridges",
+        "m3_convoy",
+        "m4_ashfall",
+        "m5_redstone",
+        "m6_shrine",
+        "m7_sanctuary",
+        "m8_trains",
+        "m9_verdant",
+        "m10_vault"
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:SURFACE_CALLOUTS",
+      "@type": "robos:RTSConfigTable",
+      "id": "SURFACE_CALLOUTS",
+      "value": [
+        "Lead Vale's squad through Vesper Gate and bring that Directorate relay down.",
+        "Build up our base, hold off the Directorate raids, and seize the artifact at White Ridge.",
+        "Defend the bridges. Keep at least one building standing until my rescue ship lands.",
+        "Escort Bracken's colonist trucks up the northern road to the evacuation ships.",
+        "Clear the infected settlement while we have daylight, and defend the barricades after dark.",
+        "Stockpile crystal between lava surges, pull crews to high ground on my mark, and find the missing miners.",
+        "Push to the sunken shrine ahead of the Brood and break the relic's Concord guardians.",
+        "Shatter all three orbital shield links so our interceptors can bring down the Purifier warship.",
+        "Hotwire them big ol' Rail Skimmers, boys, and let's derail eight Directorate freight trains in a blaze of screamin' steel!",
+        "Escort Pioneers to the jungle vents and bring seven Aether canisters safely back to the Hub.",
+        "Reclaim the Helix laser drill and hold every approach while it cuts open the Concord vault."
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:FRN_SPOKEN_REPORTS",
+      "@type": "robos:RTSConfigTable",
+      "id": "FRN_SPOKEN_REPORTS",
+      "value": [
+        "Directorate forces have imposed a total communications blackout over Vesper Gate, as Captain Vale's renegade flotilla drops out of warp in high orbit.",
+        "Breaking news from Vesper Gate: the central Directorate relay tower has fallen, and colonial resistance fighters are rallying to the Meridian Guard banner.",
+        "Sources confirm a Directorate excavation at White Ridge has been overrun following a fierce raid, with an ancient Aurelian Concord relic reported missing.",
+        "Pilot Sable has executed a daring twilight extraction at Dawn Reach, pulling the Meridian garrison out moments before Gnarl Brood swarms overran the outer bridges.",
+        "Over fifty colonist transports have safely cleared the Bracken corridor tonight, escaping off-world despite relentless Gnarl Brood ambushes along the northern highway.",
+        "Quarantine protocols have been lifted over Ashfall Haven after Meridian Guard containment teams completed a multi-day purge of the blighted districts.",
+        "Tectonic instability has peaked across Redstone Basin, yet Meridian prospectors managed to haul out a record crystal stockpile between lethal magma surges.",
+        "A Meridian strike team has recovered a second sunken relic on Talion, defeating ancient Concord war-constructs just ahead of advancing Brood packs.",
+        "Celebrations are erupting across Sanctuary tonight after Kestrel squadrons shattered a Concord Purifier's shield links and brought the warship down in flames.",
+        "Directorate supply lines on Tarsus are in ruins after Rail Skimmer outriders intercepted and destroyed eight armored freight trains across three depot tracks.",
+        "Dr. Aster's science teams on Bel'Verdant have secured seven high-purity Aether canisters from the jungle vents despite heavy Aurelian air patrols.",
+        "Historic bulletin from Aurelia Prime: the Helix laser drill has breached the sealed vault, breaking the Directorate's grip and uniting the free frontier."
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:VALE_BRIDGE_OVERRIDES",
+      "@type": "robos:RTSConfigTable",
+      "id": "VALE_BRIDGE_OVERRIDES",
+      "value": {
+        "@type": "robos:RTSKeyedValues",
+        "entries": [
+          [
+            2,
+            [
+              "vale_bridge_03",
+              "Gnarl Brood packs are converging on Dawn Reach. Hold those bridges until Sable's Rampart can pull everyone out."
+            ]
+          ],
+          [
+            3,
+            [
+              "vale_bridge_04",
+              "Bracken's colonists are out of time. Get down to the highway and escort Dr. Aster's convoy to the evac ships."
+            ]
+          ],
+          [
+            7,
+            [
+              "vale_bridge_08",
+              "A Concord Purifier warship is moving over the Sanctuary colonies. Crack its three shield links and clear the sky."
+            ]
+          ],
+          [
+            9,
+            [
+              "vale_bridge_10",
+              "We need high-purity Aether from Bel'Verdant's jungle vents before we push on Aurelia Prime. Cover our Pioneers."
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:DECISION_BRANCHES",
+      "@type": "robos:RTSConfigTable",
+      "id": "DECISION_BRANCHES",
+      "value": [
+        {
+          "id": "haven",
+          "title": "CHOICE I  ·  FATE OF THE HAVEN COLONIES",
+          "subtitle": "After Ashfall Quarantine, Concord High Executor Selene moves to glass Haven while Dr. Lira begs for time to finish a cure.",
+          "dilemma_cutscene": "dilemma_haven",
+          "unlock_mission": "campaign-ashfall",
+          "option_a": {
+            "choice_key": "sanctuary",
+            "mission_id": "campaign-sanctuary-skies",
+            "mission_title": "Sanctuary Skies",
+            "ally": "Dr. Lira & Dr. Aster",
+            "label": "PROTECT THE COLONISTS",
+            "portrait": "aster",
+            "color": {"@type": "robos:RTSColor", "hex": "#52eb94"},
+            "summary": "Shatter the Concord Purifier's three orbital shield links before it can incinerate the Haven settlements.",
+            "consequence": "Unlocks Kestrel Interceptor · Mounts Sanctuary Banner in Cantina · Plays 'A Good Man' 3D Cutscene.",
+            "outcome_cutscene": "outcome_haven_saved"
+          },
+          "option_b": {
+            "choice_key": "purge",
+            "mission_id": "campaign-cinder-haven",
+            "mission_title": "Cinder Haven",
+            "ally": "High Executor Selene",
+            "label": "PURGE THE INFESTATION",
+            "portrait": "vale",
+            "color": {"@type": "robos:RTSColor", "hex": "#ff7c52"},
+            "summary": "Enforce Concord containment protocol and burn out the spore-infected settlements yourself before the Brood spreads.",
+            "consequence": "+125,000 Credits · Mounts Purification Plaque in Cantina · Plays tragic Lab 01 'Infested' 3D Cutscene.",
+            "outcome_cutscene": "outcome_haven_infested"
+          }
+        },
+        {
+          "id": "covert",
+          "title": "CHOICE II  ·  COVERT ALLEGIANCE",
+          "subtitle": "Warden Kael asks to storm Blackgate Prison, while Shade Agent Voss warns his Aether-fueled Specters are unstable killers.",
+          "dilemma_cutscene": "dilemma_covert",
+          "unlock_mission": "campaign-verdant-pressure",
+          "option_a": {
+            "choice_key": "voss",
+            "mission_id": "campaign-glass-knife",
+            "mission_title": "Glass Knife",
+            "ally": "Shade Agent Voss",
+            "label": "SIDE WITH AGENT VOSS",
+            "portrait": "sable",
+            "color": {"@type": "robos:RTSColor", "hex": "#54efff"},
+            "summary": "Guide Shade Agent Voss through three Directorate shadow facilities to shut down Kael's rogue Specter weapons program.",
+            "consequence": "Spawns Cloaked Shade Gear in Armory · Impales Combat Knife Trophy in Cantina · Plays 'Phantom Strike' 3D Cutscene.",
+            "outcome_cutscene": "outcome_covert_voss"
+          },
+          "option_b": {
+            "choice_key": "blackgate",
+            "mission_id": "campaign-blackgate",
+            "mission_title": "Blackgate Breakout",
+            "ally": "Warden Kael",
+            "label": "SIDE WITH WARDEN KAEL",
+            "portrait": "rook",
+            "color": {"@type": "robos:RTSColor", "hex": "#b876ff"},
+            "summary": "Breach Blackgate Penitentiary to free hundreds of political dissidents and bind Kael's Specter brotherhood to your cause.",
+            "consequence": "Spawns Psionic Specter Rig in Armory · Mounts Blackgate Sign in Cantina · Plays 'A Better Tomorrow' 3D Cutscene.",
+            "outcome_cutscene": "outcome_covert_blackgate"
+          }
+        },
+        {
+          "id": "cinderfall",
+          "title": "CHOICE III  ·  CINDERFALL ASSAULT VECTOR",
+          "subtitle": "Before charging the Aurelian Relic in the finale, you can neutralize either the Brood's subterranean lava worms or their orbital sky fleet.",
+          "dilemma_cutscene": "dilemma_cinderfall",
+          "unlock_mission": "campaign-cinderfall",
+          "option_a": {
+            "choice_key": "tunnels",
+            "mission_id": "campaign-into-deep",
+            "mission_title": "Into the Deep",
+            "ally": "Corporal Trychus",
+            "label": "FLOOD BROOD TUNNELS",
+            "portrait": "rook",
+            "color": {"@type": "robos:RTSColor", "hex": "#ff9848"},
+            "summary": "Lead Vale, Trychus, and two specialists underground to arm seismic charges and drown the Brood's subterranean worm network.",
+            "consequence": "FINALE MODIFIER: Eliminates subterranean tunnel ambushes in 'The Last Charge' · Plays 'Fire in the Belly' 3D Cutscene.",
+            "outcome_cutscene": "outcome_cinderfall_tunnels"
+          },
+          "option_b": {
+            "choice_key": "sky",
+            "mission_id": "campaign-skybreaker",
+            "mission_title": "Skybreaker",
+            "ally": "Marshal Arden & Sable",
+            "label": "SHATTER ORBITAL PLATFORMS",
+            "portrait": "sable",
+            "color": {"@type": "robos:RTSColor", "hex": "#5ef4ff"},
+            "summary": "Destroy four orbital cooling towers above Cinderfall to burn the Brood's heavy air Leviathans out of the upper atmosphere.",
+            "consequence": "FINALE MODIFIER: Eliminates heavy Brood air waves in 'The Last Charge' · Plays 'Shattered Skies' 3D Cutscene.",
+            "outcome_cutscene": "outcome_cinderfall_sky"
+          }
+        }
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:DIRECT_POST_MISSION_CUTSCENE",
+      "@type": "robos:RTSConfigTable",
+      "id": "DIRECT_POST_MISSION_CUTSCENE",
+      "value": {
+        "campaign-cut-the-signal": "arc_1_vesper",
+        "campaign-hold-for-dawn": "arc_2_dawn",
+        "campaign-ashfall": "dilemma_haven",
+        "campaign-sanctuary-skies": "arc_3_sanctuary",
+        "campaign-cinder-haven": "outcome_haven_infested",
+        "campaign-verdant-pressure": "dilemma_covert",
+        "campaign-glass-knife": "outcome_covert_voss",
+        "campaign-blackgate": "outcome_covert_blackgate",
+        "campaign-vaultbreaker": "neral_crystal_arrival",
+        "campaign-last-light": "prophecy_epilogue",
+        "campaign-airwave-coup": "rebellion_media_blitz",
+        "campaign-rift-silence": "cantina_bar_fight",
+        "campaign-cinderfall": "dilemma_cinderfall",
+        "campaign-into-deep": "outcome_cinderfall_tunnels",
+        "campaign-skybreaker": "outcome_cinderfall_sky",
+        "campaign-last-charge": "arc_4_victory"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:CUTSCENE_ALIASES",
+      "@type": "robos:RTSConfigTable",
+      "id": "CUTSCENE_ALIASES",
+      "value": {
+        "cantina_trychus": "cantina_rook",
+        "saloon_old_times": "arc_1_vesper",
+        "escape_vesper_starfall": "arc_2_dawn",
+        "outcome_haven_saved": "arc_3_sanctuary",
+        "arden_bridge_comm": "cantina_bar_fight",
+        "epilogue_showdown": "arc_4_victory"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:MILESTONES",
+      "@type": "robos:RTSConfigTable",
+      "id": "MILESTONES",
+      "value": [
+        [
+          "campaign-last-charge",
+          "arc_4_victory"
+        ],
+        [
+          "campaign-skybreaker",
+          "outcome_cinderfall_sky"
+        ],
+        [
+          "campaign-into-deep",
+          "outcome_cinderfall_tunnels"
+        ],
+        [
+          "campaign-cinderfall",
+          "dilemma_cinderfall"
+        ],
+        [
+          "campaign-rift-silence",
+          "cantina_bar_fight"
+        ],
+        [
+          "campaign-airwave-coup",
+          "rebellion_media_blitz"
+        ],
+        [
+          "campaign-last-light",
+          "prophecy_epilogue"
+        ],
+        [
+          "campaign-vaultbreaker",
+          "neral_crystal_arrival"
+        ],
+        [
+          "campaign-blackgate",
+          "outcome_covert_blackgate"
+        ],
+        [
+          "campaign-glass-knife",
+          "outcome_covert_voss"
+        ],
+        [
+          "campaign-cinder-haven",
+          "outcome_haven_infested"
+        ],
+        [
+          "campaign-sanctuary-skies",
+          "arc_3_sanctuary"
+        ],
+        [
+          "campaign-hold-for-dawn",
+          "arc_2_dawn"
+        ],
+        [
+          "campaign-cut-the-signal",
+          "arc_1_vesper"
+        ]
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:cinematics:ARCHIVE",
+      "@type": "robos:RTSConfigTable",
+      "id": "ARCHIVE",
+      "value": [
+        {
+          "id": "intro_cinematic",
+          "title": "Opening I: The Deal (Blackgate Suit-Up)",
+          "category": "Opening 3D Movie"
+        },
+        {
+          "id": "saloon_whiskey_intro",
+          "title": "Opening II: Public Enemy (Vesper Saloon)",
+          "category": "Opening 3D Movie"
+        },
+        {
+          "id": "arc_1_vesper",
+          "title": "Act I: Old Times (Saloon Reunion)",
+          "category": "Act I Cutscene",
+          "completed_any": [
+            "campaign-cut-the-signal"
+          ]
+        },
+        {
+          "id": "arc_2_dawn",
+          "title": "Act II: Escape from Dawn Reach",
+          "category": "Act II Cutscene",
+          "completed_any": [
+            "campaign-hold-for-dawn"
+          ]
+        },
+        {
+          "id": "dilemma_haven",
+          "title": "Choice I Dilemma: Fate of Haven",
+          "category": "Decision Dilemma",
+          "completed_any": [
+            "campaign-ashfall"
+          ]
+        },
+        {
+          "id": "arc_3_sanctuary",
+          "title": "Choice I Outcome A: A Good Man (Saved)",
+          "category": "Branch Outcome",
+          "completed_any": [
+            "campaign-sanctuary-skies"
+          ]
+        },
+        {
+          "id": "outcome_haven_infested",
+          "title": "Choice I Outcome B: Infested (Purged)",
+          "category": "Branch Outcome",
+          "completed_any": [
+            "campaign-cinder-haven"
+          ]
+        },
+        {
+          "id": "dilemma_covert",
+          "title": "Choice II Dilemma: Ghost vs. Specter",
+          "category": "Decision Dilemma",
+          "completed_any": [
+            "campaign-verdant-pressure"
+          ]
+        },
+        {
+          "id": "outcome_covert_voss",
+          "title": "Choice II Outcome A: Phantom Strike (Voss)",
+          "category": "Branch Outcome",
+          "completed_any": [
+            "campaign-glass-knife"
+          ]
+        },
+        {
+          "id": "outcome_covert_blackgate",
+          "title": "Choice II Outcome B: A Better Tomorrow (Kael)",
+          "category": "Branch Outcome",
+          "completed_any": [
+            "campaign-blackgate"
+          ]
+        },
+        {
+          "id": "neral_crystal_arrival",
+          "title": "Prophecy I: Shadow of Prophecy (Neral)",
+          "category": "Prophecy Cutscene",
+          "completed_any": [
+            "campaign-vaultbreaker"
+          ]
+        },
+        {
+          "id": "prophecy_epilogue",
+          "title": "Prophecy II: Echoes of Eternity",
+          "category": "Prophecy Cutscene",
+          "completed_any": [
+            "campaign-last-light"
+          ]
+        },
+        {
+          "id": "rebellion_media_blitz",
+          "title": "Rebellion: Truth on the Airwaves",
+          "category": "Rebellion Cutscene",
+          "completed_any": [
+            "campaign-airwave-coup"
+          ]
+        },
+        {
+          "id": "cantina_bar_fight",
+          "title": "Stage 6: Bar Fight & Dangerous Game",
+          "category": "Flagship Cutscene",
+          "completed_any": [
+            "campaign-rift-silence",
+            "campaign-fireline"
+          ],
+          "completed_count": 18
+        },
+        {
+          "id": "dilemma_cinderfall",
+          "title": "Choice III Dilemma: Gates of Hell",
+          "category": "Decision Dilemma",
+          "completed_any": [
+            "campaign-cinderfall"
+          ]
+        },
+        {
+          "id": "outcome_cinderfall_tunnels",
+          "title": "Choice III Outcome A: Fire in the Belly",
+          "category": "Branch Outcome",
+          "completed_any": [
+            "campaign-into-deep"
+          ]
+        },
+        {
+          "id": "outcome_cinderfall_sky",
+          "title": "Choice III Outcome B: Shattered Skies",
+          "category": "Branch Outcome",
+          "completed_any": [
+            "campaign-skybreaker"
+          ]
+        },
+        {
+          "id": "finale_fire_and_fury",
+          "title": "Finale I: Fire and Fury (Trench Speech)",
+          "category": "Finale Cutscene",
+          "completed_any": [
+            "campaign-into-deep",
+            "campaign-skybreaker",
+            "campaign-last-charge"
+          ]
+        },
+        {
+          "id": "arc_4_victory",
+          "title": "Finale II: The Showdown & Sunrise",
+          "category": "Finale Cutscene",
+          "completed_any": [
+            "campaign-last-charge"
+          ]
+        },
+        {
+          "id": "frn_broadcast",
+          "title": "FRN Live: Sector News Broadcast",
+          "category": "News Cutscene"
+        },
+        {
+          "id": "bridge_vale",
+          "title": "Command Bridge: Strategic Briefing",
+          "category": "Hub Cutscene"
+        },
+        {
+          "id": "armory_intro",
+          "title": "Bay 07: Quartermaster Vane",
+          "category": "Hub Cutscene"
+        },
+        {
+          "id": "cantina_rook",
+          "title": "Cantina: Corporal Trychus",
+          "category": "Hub Cutscene"
+        },
+        {
+          "id": "lab_intro",
+          "title": "Science Deck: Dr. Aster's Lab",
+          "category": "Hub Cutscene"
+        }
+      ]
+    }
+  ]
+}

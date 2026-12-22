@@ -1,0 +1,45 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:campaign-operations:TRAIN_ROUTES",
+      "@type": "robos:RTSConfigTable",
+      "id": "TRAIN_ROUTES",
+      "value": [0, 1, 2, 1, 0, 1, 0, 1, 2]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-operations:TRAIN_WARNINGS",
+      "@type": "robos:RTSConfigTable",
+      "id": "TRAIN_WARNINGS",
+      "value": ["iron_intercept_track_one", "iron_intercept_track_two", "iron_intercept_track_three"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-operations:TRAIN_INTERVAL_SECONDS",
+      "@type": "robos:RTSConfigTable",
+      "id": "TRAIN_INTERVAL_SECONDS",
+      "value": [180, 180, 180, 150]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-operations:TRAIN_SOURCE_DISTANCES",
+      "@type": "robos:RTSConfigTable",
+      "id": "TRAIN_SOURCE_DISTANCES",
+      "value": [241.64, 220.73, 211.03]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-operations:TRAIN_TRAILING_CARS",
+      "@type": "robos:RTSConfigTable",
+      "id": "TRAIN_TRAILING_CARS",
+      "value": ["rail_freight_car", "rail_freight_car", "rail_freight_car", "rail_freight_caboose"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-operations:TRAIN_EXPRESS_SPEED",
+      "@type": "robos:RTSConfigTable",
+      "id": "TRAIN_EXPRESS_SPEED",
+      "value": [2.7, 2.7, 2.8, 2.9]
+    }
+  ]
+}

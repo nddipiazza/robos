@@ -1,0 +1,1447 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "shots": {
+      "@container": "@list"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:cutscene:intro_cinematic",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "intro_cinematic",
+      "movie": {
+        "id": "intro_cinematic",
+        "title": "STARFALL COMMAND  ·  THE DEAL",
+        "voice_cue": "intro_deal_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "deal_1_chamber",
+            "duration": 7.0,
+            "voice_cue": "intro_deal_1",
+            "sfx_cues": [
+              [
+                0.65,
+                "silo_gate"
+              ],
+              [
+                2.8,
+                "siege_mobilize"
+              ]
+            ],
+            "telemetry": "BLACKGATE PENITENTIARY  ·  SUB-LEVEL 09 CRUCIBLE",
+            "speaker": "CHANCELLOR MORROW",
+            "portrait": "",
+            "line": "They say a man never truly knows himself... until his freedom's been taken away. I wonder, Prisoner 626—how well do you know yourself?"
+          },
+          {
+            "kind": "deal_2_walk",
+            "duration": 5.8,
+            "voice_cue": "intro_deal_2",
+            "sfx_cues": [
+              [
+                0.2,
+                "silo_gate"
+              ],
+              [
+                3.85,
+                "siege_transform"
+              ]
+            ],
+            "telemetry": "CELL BLOCK 626  ·  AUTOMATED BINDING PLATFORM",
+            "speaker": "PENITENTIARY ADJUTANT",
+            "portrait": "",
+            "line": "Prisoner 626, step forward onto the crucible platform. Stand clear for neural binding."
+          },
+          {
+            "kind": "deal_3_torso",
+            "duration": 7.0,
+            "voice_cue": "intro_deal_3",
+            "sfx_cues": [
+              [
+                1.15,
+                "surge_activate"
+              ],
+              [
+                3.1,
+                "siege_transform"
+              ],
+              [
+                4.15,
+                "arc_welder"
+              ]
+            ],
+            "telemetry": "NEURAL INTERFACE  ·  CMC-IV TORSO CUIRASS",
+            "speaker": "CHANCELLOR MORROW",
+            "portrait": "",
+            "line": "Convict 626. Murderer. Pirate. Traitor. Today, Corporal Trychus, you go free. Though as you'll soon learn... even freedom has a price."
+          },
+          {
+            "kind": "deal_4_pauldrons",
+            "duration": 7.0,
+            "voice_cue": "intro_deal_4",
+            "sfx_cues": [
+              [
+                0.45,
+                "arc_welder"
+              ],
+              [
+                2.35,
+                "siege_transform"
+              ],
+              [
+                3.65,
+                "arc_welder"
+              ]
+            ],
+            "telemetry": "EXOSKELETON FORGE  ·  PERMANENT PENAL SEAL",
+            "speaker": "CHANCELLOR MORROW",
+            "portrait": "",
+            "line": "You'll carry your prison with you. That armor will be your new cell. Make no mistake—war is coming to Vesper Gate, with all its glory, and all its horror."
+          },
+          {
+            "kind": "deal_5_seal",
+            "duration": 3.8,
+            "voice_cue": "intro_deal_5",
+            "sfx_cues": [
+              [
+                0.25,
+                "siege_mobilize"
+              ],
+              [
+                2.05,
+                "silo_gate"
+              ]
+            ],
+            "telemetry": "ATMOSPHERIC LOCK  ·  HELMET BAYONET SEALED",
+            "speaker": "PENITENTIARY ADJUTANT",
+            "portrait": "",
+            "line": "Combat suit sealed... and locked."
+          },
+          {
+            "kind": "deal_6_time",
+            "duration": 5.0,
+            "voice_cue": "intro_deal_6",
+            "sfx_cues": [
+              [
+                3.55,
+                "silo_gate"
+              ],
+              [
+                3.85,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "CONVICT 626  ·  CORPORAL TRYCHUS",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "",
+            "line": "Hell... it's about damn time I got to kill somethin' again."
+          }
+        ]
+      },
+      "planet_mission": 0
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:saloon_whiskey_intro",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "saloon_whiskey_intro",
+      "movie": {
+        "id": "saloon_whiskey_intro",
+        "title": "VESPER OUTPOST SALOON  ·  PUBLIC ENEMY",
+        "voice_cue": "saloon_open_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "saloon_1_whiskey",
+            "duration": 6.4,
+            "voice_cue": "saloon_open_1",
+            "sfx_cues": [
+              [
+                0.35,
+                "vital_restore"
+              ]
+            ],
+            "telemetry": "VESPER IV  ·  BACKWATER FRONTIER SALOON",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "",
+            "line": "Three weeks since the Directorate locked down Vesper Gate. Every convoy grounded, every subspace channel dead... and nothing left in this dustbowl but warm rye whiskey."
+          },
+          {
+            "kind": "saloon_2_broadcast",
+            "duration": 6.8,
+            "voice_cue": "saloon_open_2",
+            "sfx_cues": [
+              [
+                0.18,
+                "radar_ping"
+              ]
+            ],
+            "telemetry": "FRN SPECIAL BULLETIN  ·  DIRECTORATE SECURITY WARRANT",
+            "speaker": "ANCHOR KADE VANCE  ·  FRN BROADCAST",
+            "portrait": "",
+            "line": "Directorate Security reminds all Vesper citizens: insurgent leader Captain Vale remains a wanted fugitive. All outer settlements will report to the Vesper Gate relay for mandatory relocation."
+          },
+          {
+            "kind": "saloon_3_shot_tv",
+            "duration": 6.4,
+            "voice_cue": "saloon_open_3",
+            "sfx_cues": [
+              [
+                0.55,
+                "silo_gate"
+              ],
+              [
+                2.65,
+                "shade_snipe_fire"
+              ],
+              [
+                2.85,
+                "arc_welder"
+              ]
+            ],
+            "telemetry": "SALOON BAR  ·  INTERCEPTED HIGHWAY PATROL ALERT",
+            "speaker": "PILOT SABLE",
+            "portrait": "sable",
+            "line": "Vale! Sorry to spoil a good glass of whiskey, boss, but Directorate patrols are marching detainees down the Vesper highway right now! If we don't hit that relay today, nobody gets off-world!"
+          },
+          {
+            "kind": "saloon_4_badge",
+            "duration": 6.0,
+            "voice_cue": "saloon_open_4",
+            "sfx_cues": [
+              [
+                1.65,
+                "siege_mobilize"
+              ],
+              [
+                3.1,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "VESPER TACTICAL CONSOLE  ·  OPERATION 01 READY",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Broadcast's over. Pull up the Vesper Gate sector map, Sable, and rally the rifles. It's time we cut their signal."
+          }
+        ]
+      },
+      "planet_mission": 0
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:hub_prologue",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "hub_prologue",
+      "movie": {
+        "id": "hub_prologue",
+        "title": "PROLOGUE  ·  THE ASHFALL SIGNAL",
+        "voice_cue": "prologue_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "orbital_fleet",
+            "duration": 5.5,
+            "voice_cue": "prologue_1",
+            "telemetry": "OUTER RIM  //  VESPER SECTOR BLOCKADE",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Three weeks ago the Directorate cut every subspace relay along the Rim and left the outer colonies in the dark."
+          },
+          {
+            "kind": "frn_broadcast",
+            "diorama": "m0_vesper",
+            "duration": 5.8,
+            "voice_cue": "prologue_2",
+            "headline": "VESPER SECTOR UNDER MARTIAL BLACKOUT",
+            "ticker": "FRN SPECIAL REPORT  ·  DIRECTORATE GARRISONS LOCK DOWN VESPER GATE  ·  COLONIAL SHIPPING HALTED",
+            "telemetry": "FRN INTERSTELLAR  //  EMERGENCY TRANSMISSION",
+            "speaker": "ANCHOR KADE VANCE",
+            "line": "Directorate High Command insists the Vesper comms shutdown is routine maintenance—even as renegade flotillas gather in orbit."
+          },
+          {
+            "kind": "story_bridge_brief",
+            "duration": 5.4,
+            "voice_cue": "prologue_3",
+            "telemetry": "MSV STARFALL  //  COMMAND BRIDGE",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Prep the Ramparts. We break the relay at Vesper Gate first—then we bring every stranded colony home."
+          }
+        ]
+      },
+      "planet_mission": 0
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:frn_broadcast",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "frn_broadcast",
+      "movie": {
+        "id": "frn_broadcast",
+        "title": "FRN INTERSTELLAR  ·  SECTOR BROADCAST",
+        "voice_cue": "frn_news_%s",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "frn_broadcast",
+            "diorama": null,
+            "duration": 6.2,
+            "voice_cue": "frn_news_%s",
+            "headline": null,
+            "ticker": null,
+            "telemetry": "FRN STUDIO 01  //  LIVE SECTOR FEED",
+            "speaker": "ANCHOR KADE VANCE  ·  FRN LIVE",
+            "line": null
+          },
+          {
+            "kind": "diorama_3d",
+            "diorama": null,
+            "duration": 5.6,
+            "voice_cue": "frn_drone_%s",
+            "telemetry": "RECON DRONE FEED  //  %s",
+            "speaker": "ANCHOR KADE VANCE  ·  FRN LIVE",
+            "line": "Orbital drone footage confirms heavy engagements across %s as Meridian Guard forces press deeper into the sector."
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:cantina_rook",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "cantina_rook",
+      "movie": {
+        "id": null,
+        "title": "CANTINA  ·  CORPORAL TRYCHUS",
+        "voice_cue": "cantina_rook_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_cantina_rook",
+            "duration": 5.4,
+            "voice_cue": "cantina_rook_1",
+            "telemetry": "MSV STARFALL  //  DECK 04 CANTINA",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Half the meanest killers on this deck owe Vale their hides. Slap some cold hard cash on the table, brother, and we'll paint the whole sector red for ya!"
+          },
+          {
+            "kind": "diorama_3d",
+            "diorama": null,
+            "duration": 5.2,
+            "voice_cue": "rook_sector_%s",
+            "telemetry": "TACTICAL PROJECTION  //  %s",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Next drop at %s is gonna be a real sweet bloodbath, Hoss! Swing by Bay 07 for thicker iron before we go crackin' skulls!"
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:bridge_vale",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "bridge_vale",
+      "movie": {
+        "id": "bridge_vale",
+        "title": "COMMAND BRIDGE  ·  STRATEGIC BRIEFING",
+        "voice_cue": null,
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_bridge_brief",
+            "duration": 5.4,
+            "voice_cue": null,
+            "telemetry": "MSV STARFALL  //  TACTICAL HOLO-TABLE",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": null
+          },
+          {
+            "kind": "orbital_fleet",
+            "duration": 5.2,
+            "voice_cue": "sable_course_%s",
+            "telemetry": "TARGET SECTOR  //  %s",
+            "speaker": "PILOT SABLE",
+            "portrait": "sable",
+            "line": "Course plotted for %s. Dropships are fueled and awaiting your launch order on the Mission Console."
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:armory_intro",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "armory_intro",
+      "movie": {
+        "id": "armory_intro",
+        "title": "BAY 07  ·  CHIEF QUARTERMASTER VANE",
+        "voice_cue": "armory_intro_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_armory_vane",
+            "duration": 5.6,
+            "voice_cue": "armory_intro_1",
+            "telemetry": "MSV STARFALL  //  ORDNANCE BAY 07",
+            "speaker": "QUARTERMASTER VANE",
+            "line": "Welcome to Bay 07, Commander. Every credit you pull off Directorate contracts goes straight into heavier steel and hotter barrels."
+          },
+          {
+            "kind": "diorama_3d",
+            "diorama": "m8_trains",
+            "duration": 5.0,
+            "voice_cue": "armory_intro_2",
+            "telemetry": "ARMORY PROVING SIMULATION  //  MERIDIAN HARDWARE",
+            "speaker": "QUARTERMASTER VANE",
+            "line": "Step up to the Armory Console whenever you're ready to refit infantry suits, walkers, or starfighters."
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:cantina_intro",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "cantina_intro",
+      "movie": {
+        "id": "cantina_intro",
+        "title": "VESPER OUTPOST  ·  RESISTANCE SAFEHOUSE",
+        "voice_cue": "cantina_early_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "saloon_1_whiskey",
+            "duration": 5.6,
+            "voice_cue": "cantina_early_1",
+            "telemetry": "VESPER IV  //  OUTSKIRTS RESISTANCE SAFEHOUSE",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Welcome to the Vesper hideout, Hoss! Grab a bounty off the Job Board or hit Deploy so I can start turnin' Directorate boys into red mist!"
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:cantina_intro_late",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "cantina_intro_late",
+      "movie": {
+        "id": "cantina_intro",
+        "title": "DECK 04  ·  THE RUST & THRUSTER",
+        "voice_cue": "cantina_intro_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_cantina_rook",
+            "duration": 5.6,
+            "voice_cue": "cantina_intro_1",
+            "telemetry": "MSV STARFALL  //  CREW LOUNGE & CONTRACT BOARD",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Jukebox is thumpin', whiskey's burnin', and the meanest cutthroats on the Rim are lined up at my table ready to stack bodies for cash!"
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:lab_intro",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "lab_intro",
+      "movie": {
+        "id": "lab_intro",
+        "title": "XENOBIOLOGY & RELIC LABORATORY",
+        "voice_cue": "lab_intro_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_lab_aster",
+            "duration": 6.4,
+            "voice_cue": "lab_intro_1",
+            "telemetry": "MSV STARFALL  //  SCIENCE DECK",
+            "speaker": "DR. ASTER",
+            "portrait": "aster",
+            "line": "Gnarl Brood tissue adapts under fire, and Concord crystal matrices store immense harmonic energy. Bring me samples from the field and we'll turn both to our advantage."
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:tech_unlock",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "tech_unlock",
+      "movie": {
+        "id": "tech_unlock",
+        "title": "ARMORY REFIT  ·  %s",
+        "voice_cue": "tech_%s",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "unit_trial_3d",
+            "unit_id": null,
+            "duration": 5.0,
+            "voice_cue": "tech_%s",
+            "telemetry": "BAY 07 FIELD TRIAL  //  %s ONLINE",
+            "speaker": "QUARTERMASTER VANE",
+            "line": "%s installed across the fleet. %s"
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:merc_arrival",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "merc_arrival",
+      "movie": {
+        "id": "merc_arrival",
+        "title": "CHARTER SIGNED  ·  %s",
+        "voice_cue": "hire_%s",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "unit_trial_3d",
+            "unit_id": null,
+            "dropship_entry": true,
+            "duration": 5.4,
+            "voice_cue": "hire_%s",
+            "telemetry": "DOCKING RING 03  //  %s ABOARD",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "%s just slammed into Bay 07, locked, loaded, and mean as hell! Give the word on the Contract Post and let 'em loose!"
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:lab_breakthrough",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "lab_breakthrough",
+      "movie": {
+        "id": "lab_breakthrough",
+        "title": "LAB BREAKTHROUGH  ·  %s",
+        "voice_cue": "lab_%s",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "unit_trial_3d",
+            "unit_id": null,
+            "duration": 5.0,
+            "voice_cue": "lab_%s",
+            "telemetry": "SCIENCE DECK  //  ADAPTATION VERIFIED",
+            "speaker": "DR. ASTER",
+            "portrait": "aster",
+            "line": "Synthesis complete: %s is now integrated into all Meridian deployments."
+          }
+        ]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:arc_1_vesper",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "arc_1_vesper",
+      "movie": {
+        "id": null,
+        "title": "ACT I  ·  OLD TIMES",
+        "voice_cue": "old_times_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_oldtimes_1_enter",
+            "duration": 6.4,
+            "voice_cue": "old_times_1",
+            "sfx_cues": [
+              [
+                0.25,
+                "silo_gate"
+              ],
+              [
+                1.85,
+                "siege_mobilize"
+              ]
+            ],
+            "telemetry": "VESPER OUTPOST SALOON  ·  REUNION",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Well, butter my butt and call me a biscuit! Look who's still kickin' up dust on Vesper Four! Damn good to see ya, Vale—been nine long years in a cage without killin' nobody fun!"
+          },
+          {
+            "kind": "story_oldtimes_2_holo",
+            "duration": 6.6,
+            "voice_cue": "old_times_2",
+            "sfx_cues": [
+              [
+                0.2,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "WHITE RIDGE ARTIFACT CONTRACT  ·  RELIC HOLO-SCAN",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Feast your eyes on this here holo-scan, brother. Some egghead foundation's payin' fat stacks for every Aurelian Relic we rip outta Directorate hands—startin' with a bloodbath at White Ridge!"
+          },
+          {
+            "kind": "story_oldtimes_3_toast",
+            "duration": 5.8,
+            "voice_cue": "old_times_3",
+            "sfx_cues": [
+              [
+                0.45,
+                "vital_restore"
+              ],
+              [
+                2.65,
+                "silo_gate"
+              ]
+            ],
+            "telemetry": "MERIDIAN PARTNERSHIP  ·  NEXT DROP: WHITE RIDGE",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Same old Trychus—always walking in with a loaded cannon and a half-crazy contract. Pour yourself a glass. Tomorrow we hit White Ridge."
+          }
+        ]
+      },
+      "planet_mission": 1
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:arc_2_dawn",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "arc_2_dawn",
+      "movie": {
+        "id": null,
+        "title": "ACT II  ·  ESCAPE FROM DAWN REACH",
+        "voice_cue": "escape_dawn_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_escape_1_overrun",
+            "duration": 5.8,
+            "voice_cue": "escape_dawn_1",
+            "sfx_cues": [
+              [
+                0.35,
+                "howitzer_fire"
+              ],
+              [
+                1.65,
+                "siege_mobilize"
+              ]
+            ],
+            "telemetry": "DAWN REACH PERIMETER  ·  GNARL BROOD OVERRUN",
+            "speaker": "PILOT SABLE",
+            "portrait": "sable",
+            "line": "Hold on! Gnarl Brood swarms just tore through the outer perimeter! All squads on the Rampart—we are lifting off right now!"
+          },
+          {
+            "kind": "story_escape_2_starfall_warp",
+            "duration": 6.0,
+            "voice_cue": "escape_dawn_2",
+            "sfx_cues": [
+              [
+                0.14,
+                "archon_warp"
+              ],
+              [
+                1.75,
+                "howitzer_fire"
+              ]
+            ],
+            "telemetry": "UPPER ATMOSPHERE  ·  MSV STARFALL FTL INTERCEPT",
+            "speaker": "STARFALL HELM",
+            "portrait": "",
+            "line": "MSV Starfall dropping out of FTL! Point-defense batteries locked on pursuing Needlewings—clearing an approach corridor for you, Captain!"
+          },
+          {
+            "kind": "story_escape_3_bay_dock",
+            "duration": 5.2,
+            "voice_cue": "escape_dawn_3",
+            "sfx_cues": [
+              [
+                1.45,
+                "siege_transform"
+              ],
+              [
+                2.45,
+                "arc_welder"
+              ]
+            ],
+            "telemetry": "MSV STARFALL  ·  ORDNANCE BAY 07 RECOVERY",
+            "speaker": "QUARTERMASTER VANE",
+            "portrait": "",
+            "line": "Touchdown confirmed in Bay 07! Seal the main hangar blast doors—welcome back aboard the Starfall, boss!"
+          },
+          {
+            "kind": "story_escape_4_bridge_map",
+            "duration": 6.2,
+            "voice_cue": "escape_dawn_4",
+            "sfx_cues": [
+              [
+                0.3,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "COMMAND BRIDGE  ·  FOUR CAMPAIGN ARCS UNLOCKED",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Good save, Sable. Put the sector star map on deck. Distress calls, relic leads, and Directorate convoys are lighting up the whole Rim—the real war starts now."
+          }
+        ]
+      },
+      "planet_mission": 2
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:dilemma_haven",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "dilemma_haven",
+      "movie": {
+        "id": "dilemma_haven",
+        "title": "DECISION I  ·  THE HAVEN DILEMMA",
+        "voice_cue": "dilemma_haven_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_haven_dil_1_selene",
+            "duration": 6.8,
+            "voice_cue": "dilemma_haven_1",
+            "sfx_cues": [
+              [
+                0.15,
+                "phase_burst"
+              ]
+            ],
+            "telemetry": "CONCORD FLEET HAIL  ·  PURIFIER PROTOCOL",
+            "speaker": "HIGH EXECUTOR SELENE",
+            "portrait": "",
+            "line": "Captain Vale, I am High Executor Selene of the Aurelian Concord. Your refugee colony at Haven carries latent Gnarl spores. Stand clear while our Purifier warship cleanses the surface in fire."
+          },
+          {
+            "kind": "story_haven_dil_2_lira",
+            "duration": 6.8,
+            "voice_cue": "dilemma_haven_2",
+            "sfx_cues": [
+              [
+                0.2,
+                "radar_ping"
+              ]
+            ],
+            "telemetry": "PLAY DECISION TREE  ·  SANCTUARY SKIES VS. CINDER HAVEN",
+            "speaker": "DR. LIRA",
+            "portrait": "aster",
+            "line": "No! Vale, those are innocent families down there, not monsters! I am hours away from a cure—if you shatter Selene's shield links, we can save everyone! The choice is yours!"
+          }
+        ]
+      },
+      "planet_mission": 7
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:arc_3_sanctuary",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "arc_3_sanctuary",
+      "movie": {
+        "id": null,
+        "title": "HAVEN SAVED  ·  A GOOD MAN",
+        "voice_cue": "haven_saved_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_haven_save_1_orbit",
+            "duration": 6.0,
+            "voice_cue": "haven_saved_1",
+            "sfx_cues": [
+              [
+                0.25,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "SANCTUARY ORBIT  ·  CONCORD FLEET WITHDRAWS",
+            "speaker": "HIGH EXECUTOR SELENE",
+            "portrait": "",
+            "line": "Your interceptors fought with rare valor, Captain Vale. You stake your honor on Dr. Lira's cure—our fleet will withdraw and respect your vigil."
+          },
+          {
+            "kind": "story_haven_save_2_farewell",
+            "duration": 6.0,
+            "voice_cue": "haven_saved_2",
+            "sfx_cues": [
+              [
+                0.35,
+                "vital_restore"
+              ]
+            ],
+            "telemetry": "BAY 07 DEPARTURE  ·  HAVEN COLONIES CURED",
+            "speaker": "DR. LIRA",
+            "portrait": "aster",
+            "line": "The antiserum worked, Vale! Every settlement on Haven is clear! Our people will never forget what you risked for us today."
+          }
+        ]
+      },
+      "planet_mission": 7
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:outcome_haven_infested",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "outcome_haven_infested",
+      "movie": {
+        "id": "outcome_haven_infested",
+        "title": "HAVEN'S FALL  ·  INFESTED",
+        "voice_cue": "haven_infested_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_haven_fall_1_klaxon",
+            "duration": 6.2,
+            "voice_cue": "haven_infested_1",
+            "sfx_cues": [
+              [
+                0.15,
+                "radar_ping"
+              ],
+              [
+                1.45,
+                "silo_gate"
+              ]
+            ],
+            "telemetry": "LAB 01 BIOHAZARD LOCKDOWN  ·  CONTAINMENT BREACH",
+            "speaker": "DR. ASTER",
+            "portrait": "aster",
+            "line": "Captain, seal Lab 01! Dr. Lira locked herself inside containment when the Haven purge began—bioscans show the spore virus was already in her bloodstream!"
+          },
+          {
+            "kind": "story_haven_fall_2_tragedy",
+            "duration": 6.2,
+            "voice_cue": "haven_infested_2",
+            "sfx_cues": [
+              [
+                3.65,
+                "shade_snipe_fire"
+              ]
+            ],
+            "telemetry": "QUARANTINE CHAMBER  ·  SOLEMN FAREWELL",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Easy, Lira... I'm right here. Damn this war, and damn the Brood for what it took from Haven. Rest easy, Doc."
+          }
+        ]
+      },
+      "planet_mission": 4
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:dilemma_covert",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "dilemma_covert",
+      "movie": {
+        "id": "dilemma_covert",
+        "title": "DECISION II  ·  GHOST VS. SPECTER",
+        "voice_cue": "dilemma_covert_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_cov_dil_1_kael",
+            "duration": 6.4,
+            "voice_cue": "dilemma_covert_1",
+            "sfx_cues": [
+              [
+                0.35,
+                "surge_activate"
+              ]
+            ],
+            "telemetry": "DECK 04 SHADOW BOOTH  ·  BLACKGATE PRISON PITCH",
+            "speaker": "WARDEN KAEL",
+            "portrait": "",
+            "line": "Time to settle an old score, Captain. Help me crack open Blackgate Prison—we free hundreds of political prisoners, and my Aether-trained Specters fight under your banner."
+          },
+          {
+            "kind": "story_cov_dil_2_voss",
+            "duration": 6.8,
+            "voice_cue": "dilemma_covert_2",
+            "sfx_cues": [
+              [
+                0.18,
+                "phase_burst"
+              ]
+            ],
+            "telemetry": "PLAY DECISION TREE  ·  GLASS KNIFE VS. BLACKGATE BREAKOUT",
+            "speaker": "SHADE AGENT VOSS",
+            "portrait": "",
+            "line": "Don't trust him, Vale. Shade Agent Voss on encrypted link—Kael's Specters are unstable psionic killers fueled by raw Aether gas. Help me dismantle his facilities before they turn on your crew."
+          }
+        ]
+      },
+      "planet_mission": 9
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:outcome_covert_voss",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "outcome_covert_voss",
+      "movie": {
+        "id": "outcome_covert_voss",
+        "title": "COVERT RESOLUTION  ·  PHANTOM STRIKE",
+        "voice_cue": "covert_voss_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_cov_voss_1_lunge",
+            "duration": 5.6,
+            "voice_cue": "covert_voss_1",
+            "sfx_cues": [
+              [
+                0.3,
+                "archon_warp"
+              ]
+            ],
+            "telemetry": "DECK 04 AMBUSH  ·  PSIONIC BACKLASH",
+            "speaker": "WARDEN KAEL",
+            "portrait": "",
+            "line": "You sold out your own kind to a Directorate assassin, Vale! Let's see how your hull holds up against real psionic fury!"
+          },
+          {
+            "kind": "story_cov_voss_2_strike",
+            "duration": 5.8,
+            "voice_cue": "covert_voss_2",
+            "sfx_cues": [
+              [
+                0.2,
+                "phase_burst"
+              ],
+              [
+                1.15,
+                "shade_snipe_fire"
+              ]
+            ],
+            "telemetry": "SHADE CORPS ALLIANCE  ·  TARGET NEUTRALIZED",
+            "speaker": "SHADE AGENT VOSS",
+            "portrait": "",
+            "line": "Target neutralized, Captain. Kael won't be troubling the Starfall again—and my Shade Agents are permanently at your disposal."
+          }
+        ]
+      },
+      "planet_mission": 9
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:outcome_covert_blackgate",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "outcome_covert_blackgate",
+      "movie": {
+        "id": "outcome_covert_blackgate",
+        "title": "BLACKGATE LIBERATED  ·  A BETTER TOMORROW",
+        "voice_cue": "covert_blackgate_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_cov_free_1_gates",
+            "duration": 6.2,
+            "voice_cue": "covert_blackgate_1",
+            "sfx_cues": [
+              [
+                0.25,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "BLACKGATE PENITENTIARY  ·  CELL BLOCKS OPENED",
+            "speaker": "PILOT SABLE",
+            "portrait": "sable",
+            "line": "Look at the FRN feed, Captain! Poets, scientists, and colonial dissidents walking free out of Blackgate for the first time in a decade! The whole sector is cheering!"
+          },
+          {
+            "kind": "story_cov_free_2_oath",
+            "duration": 5.8,
+            "voice_cue": "covert_blackgate_2",
+            "sfx_cues": [
+              [
+                0.35,
+                "silo_gate"
+              ]
+            ],
+            "telemetry": "MSV STARFALL BRIDGE  ·  SPECTER PACT",
+            "speaker": "WARDEN KAEL",
+            "portrait": "",
+            "line": "You kept your word when nobody else would, brother. Every Specter walking out of those cells owes their breath to the Meridian Guard."
+          }
+        ]
+      },
+      "planet_mission": 9
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:neral_crystal_arrival",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "neral_crystal_arrival",
+      "movie": {
+        "id": "neral_crystal_arrival",
+        "title": "MSV STARFALL  ·  SHADOW OF PROPHECY",
+        "voice_cue": "neral_crystal_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "neral_arrival_3d",
+            "duration": 6.2,
+            "voice_cue": "neral_crystal_1",
+            "sfx_cues": [
+              [
+                0.1,
+                "phase_burst"
+              ],
+              [
+                1.6,
+                "archon_warp"
+              ]
+            ],
+            "telemetry": "MSV STARFALL  //  POWER GRID ANOMALY — DECK LIGHTS OUT",
+            "speaker": "SEER NERAL",
+            "portrait": "",
+            "line": "From the shadow between stars I bring this Memory Crystal, Captain Vale. Look within, before the Brood extinguishes every world."
+          },
+          {
+            "kind": "story_neral_vision_apocalypse",
+            "duration": 6.4,
+            "voice_cue": "neral_vision_2",
+            "sfx_cues": [
+              [
+                0.25,
+                "howitzer_fire"
+              ]
+            ],
+            "telemetry": "MEMORY CRYSTAL FLASH  //  END OF STARS",
+            "speaker": "SEER NERAL",
+            "portrait": "",
+            "line": "Behold the dark future I witnessed among dead stars: if the Brood Matriarch falls before the Relic's true light awakens, a fallen shadow consumes all creation."
+          },
+          {
+            "kind": "neral_pedestal_3d",
+            "duration": 5.6,
+            "voice_cue": "neral_crystal_2",
+            "sfx_cues": [
+              [
+                0.15,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "LAB 01 CONTAINMENT  //  MEMORY CRYSTAL ONLINE",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Aster, secure that crystal on the lab pedestal. Whatever Neral saw at the end of time, we need to know how to stop it."
+          }
+        ]
+      },
+      "planet_mission": 10
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:prophecy_epilogue",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "prophecy_epilogue",
+      "movie": {
+        "id": "prophecy_epilogue",
+        "title": "PROPHECY COMPLETE  ·  ECHOES OF ETERNITY",
+        "voice_cue": "prophecy_epilogue_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_proph_1_stand",
+            "duration": 6.4,
+            "voice_cue": "prophecy_epilogue_1",
+            "sfx_cues": [
+              [
+                0.25,
+                "archon_warp"
+              ],
+              [
+                1.85,
+                "howitzer_fire"
+              ]
+            ],
+            "telemetry": "FINAL PROPHECY VISION  ·  LAST LIGHT OF THE CONCORD",
+            "speaker": "SEER NERAL",
+            "portrait": "",
+            "line": "The last Concord archive falls in glorious defiance, yet its final message endures within you, Captain Vale. Assemble the Aurelian Relic—hope must not die."
+          },
+          {
+            "kind": "story_proph_2_awaken",
+            "duration": 5.8,
+            "voice_cue": "prophecy_epilogue_2",
+            "sfx_cues": [
+              [
+                0.2,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "LAB 01 AWAKENING  ·  RELIC DIRECTIVE",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "I saw how everything ends if we fail, Aster. No more detours—we track down every remaining piece of that Relic before Cinderfall."
+          }
+        ]
+      },
+      "planet_mission": 10
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:rebellion_media_blitz",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "rebellion_media_blitz",
+      "movie": {
+        "id": "rebellion_media_blitz",
+        "title": "AIRWAVE COUP  ·  TRUTH ON THE AIRWAVES",
+        "voice_cue": "media_blitz_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_blitz_1_studio",
+            "duration": 6.2,
+            "voice_cue": "media_blitz_1",
+            "sfx_cues": [
+              [
+                0.18,
+                "radar_ping"
+              ],
+              [
+                1.35,
+                "arc_welder"
+              ]
+            ],
+            "telemetry": "FRN STUDIO 01  ·  PIRATE SIGNAL OVERRIDE",
+            "speaker": "ANCHOR KADE VANCE",
+            "portrait": "",
+            "line": "Wait—our studio teleprompters are being overridden! Security! That's Chancellor Morrow's own classified recording ordering the abandonment of Dawn Reach!"
+          },
+          {
+            "kind": "story_blitz_2_statue",
+            "duration": 6.0,
+            "voice_cue": "media_blitz_2",
+            "sfx_cues": [
+              [
+                0.45,
+                "howitzer_fire"
+              ],
+              [
+                2.85,
+                "siege_transform"
+              ]
+            ],
+            "telemetry": "DIRECTORATE CAPITAL  ·  CITIZEN UPRISING",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Every world in the Directorate just heard the truth from Morrow's own mouth. Watch those statues fall, Sable—the capital is waking up."
+          }
+        ]
+      },
+      "planet_mission": 8
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:cantina_bar_fight",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "cantina_bar_fight",
+      "movie": {
+        "id": null,
+        "title": "STAGE 6  ·  BAR FIGHT & DANGEROUS GAME",
+        "voice_cue": "bar_fight_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_brawl_1_shout",
+            "duration": 6.0,
+            "voice_cue": "bar_fight_1",
+            "sfx_cues": [
+              [
+                0.35,
+                "silo_gate"
+              ]
+            ],
+            "telemetry": "DECK 04 CANTINA  ·  CREW CONFRONTATION",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Have you lost your ever-lovin' mind, Vale?! Shackin' up with Marshal Arden's brasshats and droppin' straight into Cinderfall?! Hell, I love a good slaughter, boy, even when it's ours!"
+          },
+          {
+            "kind": "story_brawl_2_swing",
+            "duration": 5.6,
+            "voice_cue": "bar_fight_2",
+            "sfx_cues": [
+              [
+                1.65,
+                "siege_transform"
+              ],
+              [
+                2.25,
+                "arc_welder"
+              ]
+            ],
+            "telemetry": "THE RUST & THRUSTER  ·  CANTINA BRAWL",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Stand down, Trychus! You've had too much rye and you're tearing up my cantina—don't make me unplug that tin suit of yours!"
+          },
+          {
+            "kind": "story_brawl_3_jukebox_zap",
+            "duration": 6.0,
+            "voice_cue": "bar_fight_3",
+            "sfx_cues": [
+              [
+                1.1,
+                "arc_welder"
+              ],
+              [
+                1.55,
+                "surge_activate"
+              ]
+            ],
+            "telemetry": "HIGH-VOLTAGE JUKEBOX CONDUIT  ·  SUIT SHORT-CIRCUIT",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Fifty thousand volts off the jukebox main line says brawl's over! Cool off on the deckplates, Corporal—we're finishing what we started."
+          },
+          {
+            "kind": "story_brawl_4_arden_bridge",
+            "duration": 6.0,
+            "voice_cue": "bar_fight_4",
+            "sfx_cues": [
+              [
+                0.2,
+                "radar_ping"
+              ]
+            ],
+            "telemetry": "MSV STARFALL BRIDGE  ·  CINDERFALL INVASION PACT",
+            "speaker": "MARSHAL ARDEN",
+            "portrait": "",
+            "line": "Your crew certainly has fire, Captain Vale. All five Relic shards are aboard, and my fleet awaits your jump coordinates to Cinderfall."
+          }
+        ]
+      },
+      "planet_mission": 10
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:dilemma_cinderfall",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "dilemma_cinderfall",
+      "movie": {
+        "id": "dilemma_cinderfall",
+        "title": "DECISION III  ·  GATES OF HELL",
+        "voice_cue": "dilemma_cinder_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_cinder_dil_1_beachhead",
+            "duration": 6.2,
+            "voice_cue": "dilemma_cinder_1",
+            "sfx_cues": [
+              [
+                0.35,
+                "howitzer_fire"
+              ]
+            ],
+            "telemetry": "CINDERFALL FORWARD TRENCH CAMP  ·  WAR COUNCIL",
+            "speaker": "MARSHAL ARDEN",
+            "portrait": "",
+            "line": "We hold the volcanic beachhead, Vale, but the Brood will crush the Relic before it reaches full charge unless we cripple one of their main assault vectors today."
+          },
+          {
+            "kind": "story_cinder_dil_2_vectors",
+            "duration": 6.8,
+            "voice_cue": "dilemma_cinder_2",
+            "sfx_cues": [
+              [
+                0.2,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "PLAY DECISION TREE  ·  INTO THE DEEP VS. SKYBREAKER",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Two ways to butcher these bugs, Hoss! Take my boys Into the Deep and drown 'em boilin' alive in magma, or run Skybreaker and rain flaming meat from the clouds! Pick your poison!"
+          }
+        ]
+      },
+      "planet_mission": 5
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:outcome_cinderfall_tunnels",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "outcome_cinderfall_tunnels",
+      "movie": {
+        "id": "outcome_cinderfall_tunnels",
+        "title": "BELLY OF THE BEAST  ·  FIRE IN THE BELLY",
+        "voice_cue": "cinder_tunnels_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_cinder_out_tunnels",
+            "duration": 6.6,
+            "voice_cue": "cinder_tunnels_1",
+            "sfx_cues": [
+              [
+                0.25,
+                "howitzer_fire"
+              ],
+              [
+                1.45,
+                "siege_mobilize"
+              ]
+            ],
+            "telemetry": "SUBTERRANEAN MAGMA FLOOD  ·  BROOD TUNNELS NEUTRALIZED",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Seismic charges popped—punch it, darlin'! Woo-wee, listen to 'em sizzle! Half the planet's magma just cooked every creepy-crawly bastard under Cinderfall!"
+          }
+        ]
+      },
+      "planet_mission": 5
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:outcome_cinderfall_sky",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "outcome_cinderfall_sky",
+      "movie": {
+        "id": "outcome_cinderfall_sky",
+        "title": "SKYBREAKER  ·  SHATTERED SKIES",
+        "voice_cue": "cinder_sky_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_cinder_out_sky",
+            "duration": 6.6,
+            "voice_cue": "cinder_sky_1",
+            "sfx_cues": [
+              [
+                0.25,
+                "howitzer_fire"
+              ],
+              [
+                1.65,
+                "arc_welder"
+              ]
+            ],
+            "telemetry": "UPPER ATMOSPHERE  ·  BROOD SKY PLATFORMS DESTROYED",
+            "speaker": "PILOT SABLE",
+            "portrait": "sable",
+            "line": "Reactor cores critical—pulling clear! All four orbital platforms are burning up through the clouds, taking the Brood's heavy leviathans straight down with them!"
+          }
+        ]
+      },
+      "planet_mission": 5
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:finale_fire_and_fury",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "finale_fire_and_fury",
+      "movie": {
+        "id": "finale_fire_and_fury",
+        "title": "OPERATION 29  ·  FIRE AND FURY",
+        "voice_cue": "fire_fury_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_fury_1_dogtags",
+            "duration": 5.8,
+            "voice_cue": "fire_fury_1",
+            "sfx_cues": [
+              [
+                0.25,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "CINDERFALL RELIC RIDGE  ·  FINAL STAND",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Look around you! Half of us started this war as outlaws, refugees, and Directorate enemies—yet here we stand together at the edge of hell!"
+          },
+          {
+            "kind": "story_fury_2_speech",
+            "duration": 6.4,
+            "voice_cue": "fire_fury_2",
+            "sfx_cues": [
+              [
+                0.35,
+                "silo_gate"
+              ]
+            ],
+            "telemetry": "AURELIAN RELIC CHARGING  ·  HOLD THE LINE",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "Every colony from Vesper Gate to Sanctuary is counting on that Relic behind us! Hold these trenches, cover your brothers and sisters, and give me thirty minutes of fire and fury!"
+          },
+          {
+            "kind": "story_fury_3_charge",
+            "duration": 5.6,
+            "voice_cue": "fire_fury_3",
+            "sfx_cues": [
+              [
+                0.25,
+                "howitzer_fire"
+              ],
+              [
+                1.45,
+                "howitzer_fire"
+              ]
+            ],
+            "telemetry": "SWARM CONVERGENCE  ·  ALL BATTERIES OPEN FIRE",
+            "speaker": "MARSHAL ARDEN",
+            "portrait": "",
+            "line": "All batteries, lock onto the crater rim! Swarm signatures breaching the ash cloud—for the free frontier, open fire!"
+          }
+        ]
+      },
+      "planet_mission": 5
+    },
+    {
+      "@id": "urn:robos:starfall:cutscene:arc_4_victory",
+      "@type": "robos:RTSCutsceneDefinition",
+      "id": "arc_4_victory",
+      "movie": {
+        "id": null,
+        "title": "FINALE  ·  THE SHOWDOWN & DAWN OVER CINDERFALL",
+        "voice_cue": "showdown_end_1",
+        "planet": null,
+        "shots": [
+          {
+            "kind": "story_end_1_nova",
+            "duration": 5.8,
+            "voice_cue": "showdown_end_1",
+            "sfx_cues": [
+              [
+                0.35,
+                "archon_warp"
+              ],
+              [
+                1.25,
+                "beacon_ready"
+              ]
+            ],
+            "telemetry": "100% HARMONIC RESONANCE  ·  RELIC NOVA DETONATION",
+            "speaker": "DR. ASTER",
+            "portrait": "aster",
+            "line": "Harmonic charge at one hundred percent! Triggering the Aurelian Relic nova—everyone brace for shockwave!"
+          },
+          {
+            "kind": "story_end_2_standoff",
+            "duration": 6.8,
+            "voice_cue": "showdown_end_2",
+            "sfx_cues": [
+              [
+                2.85,
+                "silo_gate"
+              ],
+              [
+                3.65,
+                "shade_snipe_fire"
+              ]
+            ],
+            "telemetry": "CRATER CAVERN  ·  BREAKING MORROW'S DEAL",
+            "speaker": "CORPORAL TRYCHUS",
+            "portrait": "rook",
+            "line": "Chancellor Morrow wired a kill-switch right into my chestplate, boss... one squeeze on your trigger and this big dumb redneck's free to paint hell red. Funny thing, Vale... they told me freedom had a price."
+          },
+          {
+            "kind": "story_end_3_sunrise",
+            "duration": 6.6,
+            "voice_cue": "showdown_end_3",
+            "sfx_cues": [
+              [
+                0.35,
+                "vital_restore"
+              ]
+            ],
+            "telemetry": "CINDERFALL SUNRISE  ·  FREE FRONTIER CHARTER",
+            "speaker": "CAPTAIN VALE",
+            "portrait": "vale",
+            "line": "We choose our own fate, Trychus—nobody owns us anymore. Sun's finally breaking through the ash, Sable. Bring the Ramparts down... we're going home."
+          }
+        ]
+      },
+      "planet_mission": 10
+    }
+  ]
+}

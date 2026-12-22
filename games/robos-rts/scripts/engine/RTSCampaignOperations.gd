@@ -1,17 +1,20 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/campaign-operations.json"))
+static var TRAIN_ROUTES: Array = _catalog["TRAIN_ROUTES"]
+static var TRAIN_WARNINGS: Array = _catalog["TRAIN_WARNINGS"]
+static var TRAIN_INTERVAL_SECONDS: Array = _catalog["TRAIN_INTERVAL_SECONDS"]
+static var TRAIN_SOURCE_DISTANCES: Array = _catalog["TRAIN_SOURCE_DISTANCES"]
+static var TRAIN_TRAILING_CARS: Array = _catalog["TRAIN_TRAILING_CARS"]
+static var TRAIN_EXPRESS_SPEED: Array = _catalog["TRAIN_EXPRESS_SPEED"]
+
 const TRAIN_GOAL := 8
 const TRAIN_WARNING_SECONDS := 8
-const TRAIN_ROUTES := [0, 1, 2, 1, 0, 1, 0, 1, 2]
-const TRAIN_WARNINGS := ["iron_intercept_track_one", "iron_intercept_track_two", "iron_intercept_track_three"]
-const TRAIN_INTERVAL_SECONDS := [180, 180, 180, 150]
 # Original route distances to the terminal regions, in source map units.
-const TRAIN_SOURCE_DISTANCES := [241.64, 220.73, 211.03]
 const TRAIN_CAR_SPACING := 3.6
-const TRAIN_TRAILING_CARS := ["rail_freight_car", "rail_freight_car", "rail_freight_car", "rail_freight_caboose"]
 const TRAIN_CABOOSE_GAP := 4 * TRAIN_CAR_SPACING
 const TRAIN_STANDARD_SPEED := 2.0 * 0.85
-const TRAIN_EXPRESS_SPEED := [2.70, 2.70, 2.80, 2.90]
 const GAS_GOAL := 7
 const DRILL_HULL := "helix_drill"
 var workshop_definition: Dictionary

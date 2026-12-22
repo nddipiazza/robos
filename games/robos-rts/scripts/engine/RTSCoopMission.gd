@@ -1,5 +1,24 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/lantern-vault.json"))
+static var WAVE_SCHEDULE: Array = _catalog["WAVE_SCHEDULE"]
+static var EXPANDED_BORER_EVENTS: Array = _catalog["EXPANDED_BORER_EVENTS"]
+static var WARNING_LEAD_SECONDS: float = _catalog["WARNING_LEAD_SECONDS"]
+static var MAIN_RAMP_ROCK_IDS: Array = _catalog["MAIN_RAMP_ROCK_IDS"]
+static var RAIDER_RESEARCH: Array = _catalog["RAIDER_RESEARCH"]
+static var RAIDER_WEAPON_TRACKS: Array = _catalog["RAIDER_WEAPON_TRACKS"]
+static var RAIDER_ARMOR_TRACKS: Array = _catalog["RAIDER_ARMOR_TRACKS"]
+static var DIFFICULTIES: Dictionary = _catalog["DIFFICULTIES"]
+static var STRENGTH_BUDGETS: Array = _catalog["STRENGTH_BUDGETS"]
+static var DEFAULT_LANES: Dictionary = _catalog["DEFAULT_LANES"]
+static var DEFAULT_DROP_ZONES: Array = _catalog["DEFAULT_DROP_ZONES"]
+static var ARCHETYPES: Array = _catalog["ARCHETYPES"]
+static var MINOR_HYBRIDS: Array = _catalog["MINOR_HYBRIDS"]
+static var MAJOR_HYBRIDS: Array = _catalog["MAJOR_HYBRIDS"]
+static var ALL_ELITE_TYPES: Array = _catalog["ALL_ELITE_TYPES"]
+static var COOP_NON_ELIMINATION_STRUCTURES: Array = _catalog["COOP_NON_ELIMINATION_STRUCTURES"]
+
 # RTSCoopMission.gd — 26:00 "Broken Wheel" Sanctuary Holdout Director (The Lantern Vault)
 #
 # Implements:
@@ -29,7 +48,6 @@ const MONOLITH_REVEAL_TIME := 540.0
 const MONOLITH_REVEAL_DIST := 37.5
 const MONOLITH_STORM_RANGE := 23.0
 const LANE_ROCK_BREAK_SECONDS := 4
-const MAIN_RAMP_ROCK_IDS := ["sw_west_lane_rock", "sw_east_lane_rock"]
 const CRYSTAL_GATHER_SECONDS := 3.0
 const CRYSTAL_LEAVE_SECONDS := 1.1
 const BORER_WARNING_SECONDS := 4
@@ -39,209 +57,7 @@ const BORER_BLAST_RADIUS := 8.0
 const BORER_BLAST_DAMAGE := 225.0
 # Temple of the Past's Co-op map overrides each siege missile to 2 base damage.
 const BORER_TEMPLE_BOLT_DAMAGE := 2.0
-const RAIDER_RESEARCH := [
-	{"at": 0.0, "weapons": 1, "armor": 1, "infantry_armor": 1},
-	{"at": 600.0, "weapons": 2, "armor": 1, "infantry_armor": 1},
-	{"at": 900.0, "weapons": 2, "armor": 2, "infantry_armor": 2},
-	{"at": 1200.0, "weapons": 3, "armor": 3, "infantry_armor": 2},
-	{"at": 1800.0, "weapons": 3, "armor": 3, "infantry_armor": 3},
-]
-const RAIDER_WEAPON_TRACKS := ["infantry_weapons", "vehicle_weapons", "ship_weapons", "brood_melee",
-	"brood_missiles", "brood_air_weapons", "concord_ground_weapons", "concord_air_weapons"]
-const RAIDER_ARMOR_TRACKS := ["vehicle_plating", "ship_armor", "brood_carapace", "brood_air_armor",
-	"concord_ground_armor", "concord_air_armor", "concord_shields"]
 
-const DIFFICULTIES := {
-	"easy": {
-		"label": "Casual", "sim_speed": 1.4, "temple_hp": 5000.0, "monolith_hp": 2000.0,
-		"tech_cap": 3, "str_cap": 3, "str_delta": -2, "early_shift": 90.0,
-		"damage": 0.72, "health": 0.80, "hybrid_scale": 0.40, "boss_scale": 0.45, "max_upgrades": 0,
-	},
-	"medium": {
-		"label": "Normal", "sim_speed": 1.4, "temple_hp": 5000.0, "monolith_hp": 2500.0,
-		"tech_cap": 5, "str_cap": 4, "str_delta": -1, "early_shift": 60.0,
-		"damage": 0.88, "health": 0.92, "hybrid_scale": 0.65, "boss_scale": 0.65, "max_upgrades": 1,
-	},
-	"hard": {
-		"label": "Hard", "sim_speed": 1.4, "temple_hp": 5000.0, "monolith_hp": 3800.0,
-		"tech_cap": 6, "str_cap": 6, "str_delta": 0, "early_shift": 30.0,
-		"damage": 1.0, "health": 1.0, "hybrid_scale": 0.85, "boss_scale": 0.85, "max_upgrades": 2,
-	},
-	"brutal": {
-		"label": "Brutal", "sim_speed": 1.4, "temple_hp": 5000.0, "monolith_hp": 6000.0,
-		"tech_cap": 7, "str_cap": 7, "str_delta": 0, "early_shift": 0.0,
-		"damage": 1.08, "health": 1.08, "hybrid_scale": 1.0, "boss_scale": 1.0, "max_upgrades": 3,
-	},
-}
-
-const STRENGTH_BUDGETS := [0, 600, 1200, 2100, 3200, 5000, 7200, 9600]
-
-const DEFAULT_LANES := {
-	"SW": {
-		"name": "Southwest Main Ramp", "entry": Vector2(24, 456), "battery": Vector2(146, 334),
-		"formation": Vector2(0.707, 0.707), "rock_id": "", "air_only": false,
-		"base_anchor": Vector2(52, 428),
-		"creep_slots": [Vector2(96, 384), Vector2(116, 364), Vector2(138, 342), Vector2(154, 326)],
-	},
-	"NW": {
-		"name": "Northwest Causeway", "entry": Vector2(24, 24), "battery": Vector2(148, 144),
-		"formation": Vector2(0.707, -0.707), "rock_id": "nw_lane_rock", "air_only": false,
-		"base_anchor": Vector2(52, 52),
-		"creep_slots": [Vector2(88, 86), Vector2(106, 104), Vector2(122, 120)],
-	},
-	"SE": {
-		"name": "Southeast Causeway", "entry": Vector2(456, 456), "battery": Vector2(336, 332),
-		"formation": Vector2(0.707, -0.707), "rock_id": "se_lane_rock", "air_only": false,
-		"base_anchor": Vector2(428, 428),
-		"creep_slots": [Vector2(392, 388), Vector2(376, 372), Vector2(360, 356)],
-	},
-	"NE": {
-		"name": "Northeast Broken Bridge", "entry": Vector2(454, 26), "battery": Vector2(380, 100),
-		"formation": Vector2(0.707, 0.707), "rock_id": "", "air_only": true,
-		"base_anchor": Vector2(426, 54), "creep_slots": [],
-	},
-}
-
-const DEFAULT_DROP_ZONES := [
-	Vector2(138, 226), # Behind P1 West mineral line
-	Vector2(252, 344), # Behind P2 South mineral line
-	Vector2(296, 184), # NE broken cliff lip behind Temple
-	Vector2(208, 270), # Open Central Hub plaza between P1 & P2
-]
-
-const ARCHETYPES := [
-	{
-		"id": "directorate_bio", "faction": "humans", "name": "Directorate Bio Vanguard",
-		"tiers": [
-			["rifleman"],
-			["rifleman", "triage_specialist"],
-			["rifleman", "triage_specialist", "breacher"],
-			["rifleman", "breacher", "torchguard"],
-			["breacher", "torchguard", "triage_specialist", "shade_agent"],
-			["breacher", "warden_walker", "triage_specialist", "night_harrier"],
-			["breacher", "warden_walker", "dreadnought"],
-		],
-		"air": ["kestrel_interceptor", "night_harrier", "dreadnought"],
-		"drop": ["rifleman", "breacher", "torchguard"],
-	},
-	{
-		"id": "directorate_mech", "faction": "humans", "name": "Directorate Siege Armor",
-		"tiers": [
-			["rifleman", "cinder_runner"],
-			["cinder_runner", "rail_skimmer"],
-			["rail_skimmer", "warden_walker", "howitzer"],
-			["rail_skimmer", "warden_walker", "howitzer"],
-			["warden_walker", "howitzer", "atlas_walker"],
-			["howitzer", "atlas_walker", "sky_sentry"],
-			["atlas_walker", "howitzer", "dreadnought"],
-		],
-		"air": ["kestrel_interceptor", "sky_sentry", "dreadnought"],
-		"drop": ["cinder_runner", "rail_skimmer", "warden_walker"],
-	},
-	{
-		"id": "directorate_sky", "faction": "humans", "name": "Directorate Shadow Fleet",
-		"tiers": [
-			["rifleman"],
-			["rifleman", "ridge_scout"],
-			["breacher", "kestrel_interceptor"],
-			["breacher", "kestrel_interceptor", "night_harrier"],
-			["shade_agent", "kestrel_interceptor", "night_harrier"],
-			["kestrel_interceptor", "night_harrier", "dreadnought"],
-			["night_harrier", "dreadnought"],
-		],
-		"air": ["kestrel_interceptor", "night_harrier", "dreadnought"],
-		"drop": ["rifleman", "ridge_scout", "shade_agent"],
-	},
-	{
-		"id": "brood_swarm", "faction": "monsters", "name": "Ravaging Swarm Brood",
-		"tiers": [
-			["skitterling"],
-			["skitterling", "sporeburst"],
-			["skitterling", "sporeburst", "bile_crawler"],
-			["skitterling", "sporeburst", "blight_hurler"],
-			["skitterling", "sporeburst", "blight_hurler", "needlewing"],
-			["skitterling", "sporeburst", "carapace_bulwark", "mireweaver"],
-			["skitterling", "carapace_bulwark", "brood_siege_flyer"],
-		],
-		"air": ["needlewing", "corrosion_flyer", "brood_siege_flyer"],
-		"drop": ["skitterling", "sporeburst", "bile_crawler"],
-	},
-	{
-		"id": "brood_tunnel", "faction": "monsters", "name": "Subterranean Siege Brood",
-		"tiers": [
-			["skitterling"],
-			["bile_crawler"],
-			["bile_crawler", "blight_hurler"],
-			["bile_crawler", "rupture_crawler", "blight_hurler"],
-			["bile_crawler", "blight_hurler", "spine_ambusher"],
-			["rupture_crawler", "blight_hurler", "spine_ambusher", "siphon_wyrm"],
-			["carapace_bulwark", "spine_ambusher", "brood_siege_flyer"],
-		],
-		"air": ["needlewing", "corrosion_flyer", "brood_siege_flyer"],
-		"drop": ["bile_crawler", "blight_hurler", "rupture_crawler"],
-	},
-	{
-		"id": "brood_sky", "faction": "monsters", "name": "Devouring Sky Brood",
-		"tiers": [
-			["skitterling"],
-			["skitterling", "bile_crawler"],
-			["skitterling", "needlewing"],
-			["needlewing", "corrosion_flyer"],
-			["needlewing", "corrosion_flyer", "blight_hurler"],
-			["needlewing", "corrosion_flyer", "siphon_wyrm", "brood_siege_flyer"],
-			["corrosion_flyer", "brood_siege_flyer", "carapace_bulwark"],
-		],
-		"air": ["needlewing", "corrosion_flyer", "brood_siege_flyer"],
-		"drop": ["skitterling", "bile_crawler", "blight_hurler"],
-	},
-	{
-		"id": "concord_legion", "faction": "aliens", "name": "Concord Templar Legion",
-		"tiers": [
-			["sunblade"],
-			["sunblade", "skirmisher"],
-			["sunblade", "skirmisher", "aegis_warden"],
-			["sunblade", "skirmisher", "mirage_adept"],
-			["sunblade", "storm_scribe", "lattice_archon"],
-			["sunblade", "bastion_walker", "storm_scribe", "lattice_archon"],
-			["lattice_archon", "bastion_walker", "spire_walker"],
-		],
-		"air": ["dawn_interceptor", "prism_ray", "fleet_carrier"],
-		"drop": ["sunblade", "skirmisher", "aegis_warden"],
-	},
-	{
-		"id": "concord_robotics", "faction": "aliens", "name": "Concord Colossus Phalanx",
-		"tiers": [
-			["sunblade"],
-			["skirmisher"],
-			["skirmisher", "bastion_walker"],
-			["skirmisher", "bastion_walker"],
-			["skirmisher", "bastion_walker", "spire_walker"],
-			["bastion_walker", "rift_engine", "spire_walker"],
-			["bastion_walker", "rift_engine", "spire_walker", "crownspire"],
-		],
-		"air": ["void_skimmer", "prism_ray", "fleet_carrier"],
-		"drop": ["sunblade", "skirmisher", "bastion_walker"],
-	},
-	{
-		"id": "concord_armada", "faction": "aliens", "name": "Concord Celestial Armada",
-		"tiers": [
-			["sunblade"],
-			["skirmisher"],
-			["skirmisher", "dawn_interceptor"],
-			["dawn_interceptor", "prism_ray"],
-			["dawn_interceptor", "prism_ray", "void_skimmer"],
-			["prism_ray", "fleet_carrier"],
-			["prism_ray", "fleet_carrier", "crownspire"],
-		],
-		"air": ["dawn_interceptor", "prism_ray", "fleet_carrier"],
-		"drop": ["sunblade", "skirmisher", "mirage_adept"],
-	},
-]
-
-const MINOR_HYBRIDS := ["rift_reaver", "rift_destroyer"]
-const MAJOR_HYBRIDS := ["rift_behemoth", "rift_dominator"]
-const ALL_ELITE_TYPES := ["rift_reaver", "rift_destroyer", "rift_behemoth", "rift_dominator", "rift_nemesis", "vault_borer"]
-const COOP_NON_ELIMINATION_STRUCTURES := ["brood_growth_node", "stasis_ward", "bastion_turret", "projected_power_matrix"]
 
 static func qualifies_for_coop_survival(unit: Dictionary) -> bool:
 	if not bool(unit.get("is_structure", false)) or float(unit.get("hp", 0.0)) <= 0.0:
@@ -482,94 +298,30 @@ func _build_wave_schedule(expanded_borer_schedule: bool) -> Array[Dictionary]:
 	var b_side_first := "NW" if (rng.randi() % 2 == 0) else "SE"
 	var b_side_second := "SE" if b_side_first == "NW" else "NW"
 	var second_borer_lane := "NW" if pattern_b and not expanded_borer_schedule else "SE"
-	var events: Array[Dictionary] = [
-		# Waves 1–6 (3:00–8:15) use the SW Main Ramp.
-		{"at": 180.0 + shift, "kind": "wave", "spawns": [{"lane": "SW", "tech": 1, "str": 1}]},
-		{"at": (250.0 if pattern_b else 240.0) + shift * 0.75, "kind": "wave", "spawns": [{"lane": "SW", "tech": 2, "str": 2}]},
-		{"at": 360.0 + shift * 0.4, "kind": "wave", "spawns": [{"lane": "SW", "tech": 2, "str": 2, "minor_hybrids": 1}]},
-		{"at": 405.0 + shift * 0.25, "kind": "wave", "spawns": [{"lane": "SW", "tech": 1, "str": 2}]},
-		{"at": 450.0 + shift * 0.15, "kind": "wave", "spawns": [{"lane": "SW", "tech": 2, "str": 2}]},
-		{"at": 495.0, "kind": "wave", "spawns": [{"lane": "SW", "tech": 2, "str": 2}], "bosses": [{"lane": "SW", "tier": 1}]},
-
-		# 9:00 Side-Rock Breakers (NW & SE rocks attacked + Rift Monoliths auto-reveal)
-		{
-			"at": 540.0, "kind": "wave",
-			"spawns": (
-				[{"lane": "NW", "tech": 3, "str": 3}, {"lane": "SE", "tech": 3, "str": 3}]
-				if not pattern_b else
-				[{"lane": b_side_first, "tech": 3, "str": 4}]
-			),
-		},
-		# 10:00 Split Attack Wave + 1–2 Minor Hybrids
-		{"at": 600.0, "kind": "wave", "spawns": [{"lane": "NW", "tech": 4, "str": 3, "minor_hybrids": 1}, {"lane": "SE", "tech": 2, "str": 3, "minor_hybrids": 1}]},
-		# 11:00 Split or Double Opposite Side Wave
-		{
-			"at": 660.0, "kind": "wave",
-			"spawns": (
-				[{"lane": "NW", "tech": 4, "str": 3}, {"lane": "SE", "tech": 4, "str": 3}]
-				if not pattern_b else
-				[{"lane": b_side_second, "tech": 4, "str": 4}]
-			),
-		},
-		# 12:00 Center Return Wave (SW)
-		{"at": 720.0, "kind": "wave", "spawns": [{"lane": "SW", "tech": 3, "str": 4}]},
-		# 12:30 Hybrid Push (SW)
-		{"at": 750.0, "kind": "wave", "spawns": [{"lane": "SW", "tech": 4, "str": 4, "minor_hybrids": 3}]},
-		# 13:35 Escort Wave + 13:45 Second Vault Borer
-		{"at": 815.0, "kind": "wave", "spawns": [{"lane": second_borer_lane, "tech": 5, "str": 4}]},
-		{"at": 825.0, "kind": "boss_only", "bosses": [{"lane": second_borer_lane, "tier": 2}]},
-
-		# 15:00–16:55 NE Broken Bridge Air / Nemesis Phase + Central Hub Drop Pods / Warp-ins
-		{"at": 900.0, "kind": "wave", "spawns": [{"lane": "NE", "tech": 3, "str": 3, "air": true, "nemeses": 1}]},
-		{"at": 920.0, "kind": "air_followup", "spawns": [{"lane": "NE", "tech": 4, "str": 3, "air": true, "nemeses": 1}]},
-		{"at": 940.0, "kind": "drop", "zones": [0, 2], "tech": 3, "str": 2},
-		{"at": 975.0, "kind": "drop", "zones": [1, 3], "tech": 3, "str": 2},
-		{"at": 1010.0, "kind": "drop", "zones": [2, 3], "tech": 4, "str": 3},
-
-		# 18:00 Staggered Heavy Wave
-		{"at": 1080.0, "kind": "wave", "spawns": [{"lane": "SW", "tech": 5, "str": 5, "minor_hybrids": 1}, {"lane": b_side_first, "tech": 3, "str": 5}]},
-		# 19:15 & 20:05 Heavy Multi-Prong Waves (+3/+3 online)
-		{"at": 1155.0, "kind": "wave", "spawns": [{"lane": "NW", "tech": 5, "str": 4, "major_hybrids": 1}, {"lane": "SE", "tech": 4, "str": 4, "minor_hybrids": 2}]},
-		{"at": 1205.0, "kind": "wave", "spawns": [{"lane": "SW", "tech": 5, "str": 5, "major_hybrids": 1, "minor_hybrids": 1}]},
-
-		# 20:45–21:30 Mass Base Drop / Warp-in Blitz across all 4 Central Hub Drop Zones!
-		{"at": 1245.0, "kind": "wave_drop", "zones": [0, 1], "tech": 3, "str": 3},
-		{"at": 1268.0, "kind": "drop", "zones": [2, 3], "tech": 4, "str": 3},
-		{"at": 1290.0, "kind": "drop", "zones": [0, 1, 2, 3], "tech": 4, "str": 2},
-
-		# 22:00 Heavy Capital Siege Wave (SW, Tech 6 / Str 5)
-		{"at": 1320.0, "kind": "wave", "spawns": [{"lane": "SW", "tech": 6, "str": 5, "major_hybrids": 1}]},
-		# 22:30 Simultaneous Double Vault Borer Cross-Fire (NW & SE) + Split Escort!
-		{
-			"at": 1350.0, "kind": "wave",
-			"spawns": [{"lane": "NW", "tech": 4, "str": 5}, {"lane": "SE", "tech": 6, "str": 5}],
-			"bosses": [{"lane": "NW", "tier": 3}, {"lane": "SE", "tier": 3}],
-		},
-		# 23:30 Elite Hybrid Escort (NE 2x Rift Nemesis + SW Major Hybrid)
-		{
-			"at": 1410.0, "kind": "wave",
-			"spawns": [
-				{"lane": "NE", "tech": 5, "str": 4, "air": true, "nemeses": 2},
-				{"lane": "SW", "tech": 5, "str": 5, "major_hybrids": 1, "minor_hybrids": 1},
-			],
-		},
-		# 24:40 Final Three-Front Climax Wave (NW + SE + SW simultaneously, Tech 5/6/7, Str 5/5/7 + Major Hybrids!)
-		{
-			"at": 1480.0, "kind": "wave",
-			"spawns": [
-				{"lane": "NW", "tech": 5, "str": 5, "major_hybrids": 1, "minor_hybrids": 1},
-				{"lane": "SE", "tech": 6, "str": 5, "major_hybrids": 1, "minor_hybrids": 1},
-				{"lane": "SW", "tech": 7, "str": 7, "major_hybrids": 2, "minor_hybrids": 2},
-			],
-		},
-	]
+	var lane_slots := {"first_side": b_side_first, "second_side": b_side_second, "second_borer": second_borer_lane}
+	var events: Array[Dictionary] = []
+	for definition in WAVE_SCHEDULE:
+		events.append(_resolve_wave(definition, shift, lane_slots))
 	if expanded_borer_schedule:
-		# Both patterns face the west Borer. Only Pattern B returns to the south ramp.
-		events.append({"at": 945.0 if pattern_b else 1015.0, "kind": "boss_only", "bosses": [{"lane": "NW", "tier": 2}]})
-		if pattern_b:
-			events.append({"at": 1200.0, "kind": "boss_only", "bosses": [{"lane": "SW", "tier": 2}]})
+		for definition in EXPANDED_BORER_EVENTS:
+			if not definition.get("pattern_b_only", false) or pattern_b:
+				events.append(_resolve_wave(definition, shift, lane_slots))
 		events.sort_custom(func(a, b): return a.at < b.at)
 	return events
+
+func _resolve_wave(definition: Dictionary, shift: float, lane_slots: Dictionary) -> Dictionary:
+	var event := definition.duplicate(true)
+	var alternate_at: Variant = event.get("at_pattern_b", event.at)
+	event.at = (alternate_at if pattern_b else event.at) + shift * event.get("early_shift_factor", 0.0)
+	if pattern_b and event.has("spawns_pattern_b"):
+		event.spawns = event.spawns_pattern_b
+	for field in ["spawns", "bosses"]:
+		for group in event.get(field, []):
+			group.lane = lane_slots.get(group.lane, group.lane)
+	for field in ["at_pattern_b", "early_shift_factor", "spawns_pattern_b", "pattern_b_only"]:
+		event.erase(field)
+	return event
+
 
 func _total_major_waves() -> int:
 	var n := 0
@@ -617,7 +369,7 @@ func before_tick(sim) -> void:
 
 	var next_ev: Dictionary = schedule[event_cursor]
 	var ev_time := float(next_ev.at)
-	if not warned_next and str(next_ev.kind) in ["wave", "wave_drop"] and sim.sim_time >= ev_time - 14.0:
+	if not warned_next and str(next_ev.kind) in ["wave", "wave_drop"] and sim.sim_time >= ev_time - WARNING_LEAD_SECONDS:
 		warned_next = true
 		_alert(sim, "Incoming assault · %s" % _describe_event(next_ev))
 

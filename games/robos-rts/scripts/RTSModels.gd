@@ -1,49 +1,22 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/models.json"))
+static var _mats: Dictionary = _catalog["_mats"]
+static var _model_scenes: Dictionary = _catalog["_model_scenes"]
+static var BAKED_MODELS: Array = _catalog["BAKED_MODELS"]
+static var LIVE_ANIMATED_MODELS: Array = _catalog["LIVE_ANIMATED_MODELS"]
+static var HERO_BASE_MODELS: Dictionary = _catalog["HERO_BASE_MODELS"]
+static var _shader_mats: Dictionary = _catalog["_shader_mats"]
+static var GLB_ARMOR_MATS: Dictionary = _catalog["GLB_ARMOR_MATS"]
+static var GLB_TRIM_MATS: Dictionary = _catalog["GLB_TRIM_MATS"]
+static var GLB_GLOW_MATS: Dictionary = _catalog["GLB_GLOW_MATS"]
+static var PROCEDURAL_UNTINTED_UNITS: Dictionary = _catalog["PROCEDURAL_UNTINTED_UNITS"]
+
 # RTSModels.gd — low-poly models for units, structures and resources.
 # Shared by the world renderer and by the portrait renderer used in the HUD, so the
 # portraits always match what is on the battlefield. Local +X is the facing direction.
 
-static var _mats: Dictionary = {}
-static var _model_scenes: Dictionary = {}
-const BAKED_MODELS := [
-	"rifleman", "pioneer", "triage_specialist", "breacher", "prospector", "ridge_scout",
-	"shade_agent", "specter_academy",
-	"cinder_runner", "cinder_guard", "sentinel_mine", "sentinel_mine_armed", "vortex_rover", "atlas_walker", "atlas_walker_precision",
-	"ignition_core", "night_harrier", "sky_sentry", "sky_sentry_defender",
-	"watchkeeper", "bastion_turret", "dreadnought", "operations_hub", "fortified_hub", "radar_beacon", "vehicle_armory",
-	"howitzer", "howitzer_emplaced", "kestrel_interceptor", "kestrel_assault", "rampart_transport",
-	"colony_hub", "muster_hall", "silo", "silo_retracted", "aether_tap", "workshop", "airframe_hangar",
-	"field_bunker", "field_armory", "sentry_turret", "fabrication_module", "research_module",
-	"forager", "skitterling", "sporeburst", "sporeburst_cocoon", "bile_crawler", "carapace_bulwark", "blight_hurler", "brood_keeper", "drift_sac", "needlewing",
-	"spore_seer", "drift_hauler", "seer_cocoon", "hauler_cocoon",
-	"corrosion_flyer", "brood_siege_flyer", "siege_flyer_cocoon", "greater_blight_spire", "broodling",
-	"mireweaver", "locust_brooder", "locust_flying", "locust_landed", "siphon_wyrm",
-	"brood_nest", "brood_pod", "brood_growth_node", "spore_tap", "spore_watch", "thorn_watch", "blight_spire", "tunnel_mouth", "brood_tunnel_worm",
-	"hatchling_pool", "bile_warren",
-	"concord_core", "transit_waystone", "aegis_capacitor", "twilight_array", "prism_forge", "robotics_foundry", "aegis_relay_ladder",
-	"robotics_annex", "bastion_walker", "rift_engine", "mirage_adept", "mirage_shade",
-	"storm_scribe", "canticle_archive", "duskblade", "veil_sanctum", "lattice_archon",
-	"dawn_interceptor", "prism_ray", "horizon_lancer", "star_assembly", "fleet_spire", "fleet_carrier", "pursuit_fighter", "sunseer", "stasis_ward",
-	"rupture_crawler", "rupture_cocoon",
-	"brood_lair", "brood_hive", "infestation_pit", "spine_den", "adaptation_chamber", "ambusher_den", "spine_ambusher", "carapace_cavern",
-	"brood_larva", "brood_egg",
-	"mote", "sunblade", "skirmisher", "aegis_warden", "veilseeker", "farsight_wisp", "lumen_carrier", "spire_walker", "crownspire",
-	"heartstone", "resonator", "waystone", "aegis_relay", "aether_prism",
-	"propaganda_statue", "phase_barrier", "shale_barrier", "mineral_shield",
-]
-const LIVE_ANIMATED_MODELS := [
-	"torchguard",
-	"bastion_walker", "rift_engine", "mirage_adept", "storm_scribe", "duskblade", "lattice_archon",
-	"rupture_crawler", "spine_ambusher", "carapace_bulwark_ladder", "mireweaver", "locust_brooder",
-	"locust_flying", "locust_landed", "corrosion_flyer", "brood_siege_flyer", "siphon_wyrm", "dawn_interceptor", "prism_ray",
-	"horizon_lancer", "fleet_carrier", "pursuit_fighter", "sunseer", "shade_agent", "specter_academy",
-	"cinder_runner", "cinder_guard", "sentinel_mine", "sentinel_mine_armed", "vortex_rover", "atlas_walker",
-	"atlas_walker_precision", "night_harrier", "sky_sentry", "sky_sentry_defender", "watchkeeper", "bastion_turret", "dreadnought",
-	"operations_hub", "fortified_hub", "radar_beacon", "vehicle_armory", "ignition_core",
-	"stasis_ward", "star_assembly", "fleet_spire", "matriarch_vaelis", "vault_borer", "flagship_starfall",
-	"rift_reaver", "rift_destroyer", "rift_behemoth", "rift_dominator", "rift_nemesis",
-]
 
 # ---------------------------------------------------------------------------
 # Palettes
@@ -54,11 +27,6 @@ const STEEL_LIGHT := Color("#c7d0db")
 const WORK_SUIT := Color("#d98a2b")
 const VISOR := Color("#7dd3fc")
 const VALE_GOLD := Color("#edb84f")
-const HERO_BASE_MODELS := {
-	"captain_vale": "rifleman",
-	"shade_voss": "shade_agent",
-	"shade_rook": "shade_agent",
-}
 
 const CHITIN := Color("#4b3a54")
 const CHITIN_LIGHT := Color("#7b5a8c")
@@ -71,7 +39,6 @@ const CRYSTAL := Color("#4fd1ff")
 const GAS := Color("#28ff38")
 const STONE_DARK := Color("#3a4150")
 
-static var _shader_mats: Dictionary = {}
 
 static func neon_gas_pool_mat(rich: bool = false) -> ShaderMaterial:
 	var key := "neon_pool_rich" if rich else "neon_pool_std"
@@ -1923,34 +1890,6 @@ static func _add_hero_details(root: Node3D, model_id: String) -> void:
 			box(neck, Vector3(0.17, 0.07, 0.08), lens, Vector3(0, 0.20, 0.155))
 			box(back, Vector3(0.31, 0.42, 0.16), armor, Vector3(-0.11, -0.38, -0.22))
 
-const GLB_ARMOR_MATS := {
-	"graphite_primary": true, "meridianarmorlight": true, "meridianarmordark": true,
-	"armormid": true, "armorslate": true, "armordark": true, "ballisticmantle": true,
-	"darkbunkerplating": true, "charcoalarmor": true, "mat_graphitearmor": true,
-	"mat_graphiteworn": true, "brusheddarkalloy": true, "radomecomposite": true,
-	"chitinpurple": true, "chitinridge": true, "chitindark": true, "plumchitin_plates": true,
-	"plumcarapace": true, "violetchitin": true, "deepchitin": true, "darkplum": true,
-	"mat_chitin": true, "mat_chitinbody": true, "mat_chitinridge": true, "mat_chitindark": true,
-	"mat_broodflesh": true, "cocoonsacbase": true,
-	"ivoryhull": true, "concordivory": true, "mat_ivory": true, "mat_ivorylight": true,
-	"mat_indigoarmor": true, "mat_hoodindigo": true, "mat_indigostone": true,
-}
-const GLB_TRIM_MATS := {
-	"steellight": true, "steel_trim": true, "steelstructure": true, "machinedsteeltrim": true,
-	"silveralloy": true, "mat_paletrim": true, "mat_palebright": true, "mat_vanewhite": true,
-}
-const GLB_GLOW_MATS := {
-	"surf_glow": true, "surf_glow_accent": true, "teamcolor_glow": true,
-	"amber_glow": true, "telemetryglow": true, "sensorglow": true,
-}
-const PROCEDURAL_UNTINTED_UNITS := {
-	"resistance_civilian": true, "evacuee": true, "resistance_gate": true, "settlement_truck": true,
-	"gas_altar": true, "vault_gate": true, "shale_barrier": true, "quarantine_barricade": true,
-	"blighted_home": true, "blighted_complex": true, "blighted_colonist": true, "blighted_rifleman": true,
-	"mineral_shield": true, "phase_barrier": true, "rift_nova": true, "basalt_debris": true,
-	"lantern_temple": true, "projected_power_matrix": true, "vault_borer": true, "flagship_starfall": true,
-	"rift_reaver": true, "rift_destroyer": true, "rift_behemoth": true, "rift_dominator": true, "rift_nemesis": true,
-}
 
 static func _tint_procedural_body(root: Node3D, unit_type: String, owner_id: int, is_vale: bool) -> void:
 	if owner_id <= 0 or is_vale or PROCEDURAL_UNTINTED_UNITS.has(unit_type):

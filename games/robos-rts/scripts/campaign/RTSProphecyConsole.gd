@@ -1,5 +1,10 @@
 extends Control
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/prophecy.json"))
+static var PROPHECY_FALLBACK_INTEL: Dictionary = _catalog["PROPHECY_FALLBACK_INTEL"]
+static var NODE_POSITIONS: Dictionary = _catalog["NODE_POSITIONS"]
+
 # RTSProphecyConsole.gd — Seer Neral's Memory Crystal Sub-Star-Map (Lab 01)
 # Launches the 4 Aurelian Prophecy missions independently of the Bridge Star Map.
 
@@ -11,12 +16,6 @@ const Campaign = preload("res://scripts/engine/RTSCampaign.gd")
 const ConsoleTheme = preload("res://scripts/campaign/RTSConsoleTheme.gd")
 const HubState = preload("res://scripts/campaign/RTSHubState.gd")
 
-const PROPHECY_FALLBACK_INTEL := {
-	18: "Seer Neral's stealth vision: evade Gnarl Brood patrols across Talion's ruined shrines to recover the ancient keepers' coordinates.",
-	19: "Break stasis prisons across the sunken Concord sanctuary and defeat the corrupted Revenant guardian.",
-	20: "Awaken ancient psionic tendrils across the badlands to read the Matriarch's origin memory before the Swarm closes in.",
-	21: "Hold the Concord archive's final defensive bastion until every prophetic countermeasure is sealed into the Memory Crystal.",
-}
 
 var selected_mission_index := 18
 var _node_buttons: Dictionary = {}
@@ -28,12 +27,6 @@ var _difficulty_picker: OptionButton
 var _launch_btn: Button
 var _lattice_canvas: Control
 
-const NODE_POSITIONS := {
-	18: Vector2(280, 310),
-	19: Vector2(540, 220),
-	20: Vector2(800, 310),
-	21: Vector2(1060, 230),
-}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -1,0 +1,35 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:unit-variants:kestrel_assault",
+      "@type": "robos:RTSUnitVariantDefinition",
+      "id": "kestrel_assault",
+      "base_unit": "kestrel_interceptor",
+      "overrides": {
+        "name": "Kestrel Assault",
+        "blurb": "Ground mode of the Kestrel. Twin autocannons engage ground targets.",
+        "attributes": ["Armored", "Mechanical"],
+        "speed": 5.8,
+        "flight_height": 0.0,
+        "weapon": {
+          "name": "Twin Autocannons",
+          "sfx": "autocannon_fire",
+          "attack_type": "ranged",
+          "damage": 12.0,
+          "attacks": 2,
+          "range": 10.0,
+          "period": 1.3,
+          "damage_point": 0.18,
+          "backswing": 0.28,
+          "targets_air": false,
+          "targets_ground": true
+        },
+        "abilities": ["move", "stop", "hold_position", "attack", "fighter_intercept"]
+      }
+    }
+  ]
+}

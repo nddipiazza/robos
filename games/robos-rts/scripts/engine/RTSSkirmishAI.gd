@@ -1,5 +1,11 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/skirmish-ai.json"))
+static var AIR_COUNTERS: Dictionary = _catalog["AIR_COUNTERS"]
+static var DETECTORS: Dictionary = _catalog["DETECTORS"]
+static var COOP_BATTERY_SPOKES: Dictionary = _catalog["COOP_BATTERY_SPOKES"]
+
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
 const CoopCommanders = preload("res://scripts/engine/RTSCoopCommanders.gd")
 const ROUTE_CHECK_TICKS := 3 * 64
@@ -23,8 +29,6 @@ const STEALTH_EVIDENCE_TICKS := 75 * 64
 const RECON_RETRY_TICKS := 75 * 64
 const LADDER_TECH_SECONDS := 180.0
 const LADDER_BROOD_GAS_SECONDS := 50.0
-const AIR_COUNTERS := {"humans": "kestrel_interceptor", "monsters": "bile_crawler", "aliens": "skirmisher"}
-const DETECTORS := {"humans": "sentry_turret", "monsters": "spore_watch", "aliens": "aegis_relay"}
 
 # Macro decisions use the same paid commands as the player. Difficulty changes
 # cadence, worker targets and army size, never damage, income or starting assets.
@@ -2660,11 +2664,6 @@ func _try_rift_nova(pid: int, engine: Dictionary) -> bool:
 # ---------------------------------------------------------------------------
 # Co-op Partner AI (The Lantern Vault — 100% Camera-Gated Human Inputs & Fog-of-War SC2 Brain)
 # ---------------------------------------------------------------------------
-const COOP_BATTERY_SPOKES := {
-	"SW": Vector2(132.0, 348.0),
-	"NW": Vector2(134.0, 130.0),
-	"SE": Vector2(350.0, 346.0),
-}
 
 func _near_coop_temple(pos: Vector2, min_dist: float) -> bool:
 	var temple_tag := int(SimEngine.match_state.get("temple_tag", 0))

@@ -1,0 +1,451 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:campaign-actors:captain_vale",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "captain_vale",
+      "base_unit": "rifleman",
+      "weapon_damage_multiplier": 2.0,
+      "overrides": {
+        "blurb": "Expedition commander. Precision Shot breaks heavily defended targets.",
+        "max_hp": 250.0,
+        "armor": 2.0,
+        "abilities": ["move", "stop", "hold_position", "attack", "patrol", "commander_shot"],
+        "hero": true
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:commander_rook",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "commander_rook",
+      "base_unit": "breacher",
+      "weapon_damage_multiplier": 2.0,
+      "overrides": {
+        "name": "Corporal Trychus",
+        "blurb": "Heavy weapons specialist. Rapid area fire and Concussion Grenades clear groups.",
+        "max_hp": 300.0,
+        "armor": 2.0,
+        "abilities": ["move", "stop", "hold_position", "attack", "patrol", "commander_grenade"],
+        "hero": true
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:engineer_holt",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "engineer_holt",
+      "base_unit": "torchguard",
+      "weapon_damage_multiplier": 2.0,
+      "overrides": {
+        "blurb": "Combat engineer. Deploys temporary turrets to hold a firing line.",
+        "max_hp": 250.0,
+        "armor": 2.0,
+        "abilities": ["move", "stop", "hold_position", "attack", "patrol", "engineer_turret"],
+        "hero": true
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:doctor_aster",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "doctor_aster",
+      "base_unit": "triage_specialist",
+      "support_overrides": {
+        "rate": 30.0,
+        "regen": 3.0
+      },
+      "overrides": {
+        "blurb": "Field doctor. Automatically heals nearby allies and recovers between fights.",
+        "max_hp": 200.0,
+        "armor": 2.0,
+        "hero": true
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:seer_neral",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "seer_neral",
+      "base_unit": "duskblade",
+      "weapon_damage_multiplier": 2.0,
+      "overrides": {
+        "blurb": "Cloaked expedition leader. Blink crosses visible gaps; Prismatic Prison suspends enemies.",
+        "max_hp": 300.0,
+        "max_shields": 200.0,
+        "armor": 2.0,
+        "speed": 5.25,
+        "sight_range": 21.0,
+        "abilities": ["move", "stop", "hold_position", "attack", "phase_step", "seer_prison"],
+        "hero": true
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:campaign_goliath",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "campaign_goliath",
+      "base_unit": "atlas_walker",
+      "weapon_overrides": {
+        "damage": 100.0,
+        "splash_radius": 3.5
+      },
+      "overrides": {
+        "name": "Goliath Prototype",
+        "max_hp": 2500.0,
+        "armor": 3.0,
+        "radius": 2.5,
+        "speed": 4.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:experimental_skyship",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "experimental_skyship",
+      "base_unit": "dreadnought",
+      "overrides": {
+        "max_hp": 2500.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:brood_matriarch",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "brood_matriarch",
+      "base_unit": "mireweaver",
+      "overrides": {
+        "max_hp": 1000.0,
+        "armor": 3.0,
+        "speed": 4.2,
+        "weapon": {
+          "name": "Psi Lance",
+          "sfx": "crown_lance",
+          "attack_type": "ranged",
+          "damage": 60.0,
+          "range": 13.0,
+          "period": 1.8,
+          "targets_air": true,
+          "targets_ground": true
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:revenant",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "revenant",
+      "base_unit": "lattice_archon",
+      "overrides": {
+        "max_hp": 1000.0,
+        "max_shields": 1000.0,
+        "speed": 4.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:infection_carrier",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "infection_carrier",
+      "base_unit": "infestation_pit",
+      "overrides": {
+        "attributes": ["Armored", "Structure"],
+        "radius": 2.0,
+        "max_hp": 1000.0,
+        "sight_range": 10.0,
+        "abilities": [],
+        "is_worker": false,
+        "is_immobile": true,
+        "max_shields": 0.0,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:civilian_habitat",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "civilian_habitat",
+      "base_unit": "silo",
+      "overrides": {
+        "attributes": ["Armored", "Structure"],
+        "max_hp": 500.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "abilities": [],
+        "is_worker": false,
+        "is_immobile": true,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:secret_laboratory",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "secret_laboratory",
+      "base_unit": "specter_academy",
+      "overrides": {
+        "attributes": ["Armored", "Structure"],
+        "max_hp": 1000.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "abilities": [],
+        "is_worker": false,
+        "is_immobile": true,
+        "max_shields": 0.0,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:broadcast_tower",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "broadcast_tower",
+      "base_unit": "radar_beacon",
+      "overrides": {
+        "attributes": ["Armored", "Structure"],
+        "max_hp": 1000.0,
+        "armor": 1.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "abilities": [],
+        "is_worker": false,
+        "max_shields": 0.0,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:experiment_core",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "experiment_core",
+      "base_unit": "ignition_core",
+      "overrides": {
+        "attributes": ["Armored", "Structure"],
+        "max_hp": 1000.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "abilities": [],
+        "is_worker": false,
+        "is_immobile": true,
+        "max_shields": 0.0,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:memory_shrine",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "memory_shrine",
+      "base_unit": "aegis_relay",
+      "overrides": {
+        "max_hp": 1000.0,
+        "max_shields": 0.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "is_worker": false,
+        "is_immobile": true,
+        "speed": 0.0
+      },
+      "remove_fields": ["support"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:keeper_prison",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "keeper_prison",
+      "base_unit": "resonator",
+      "overrides": {
+        "max_hp": 1000.0,
+        "max_shields": 0.0,
+        "armor": 1.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "is_worker": false,
+        "is_immobile": true,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:ancient_tendril",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "ancient_tendril",
+      "base_unit": "brood_growth_node",
+      "overrides": {
+        "attributes": ["Armored", "Structure"],
+        "max_hp": 1000.0,
+        "armor": 1.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "is_worker": false,
+        "is_immobile": true,
+        "max_shields": 0.0,
+        "speed": 0.0,
+        "abilities": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:memory_archive",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "memory_archive",
+      "base_unit": "canticle_archive",
+      "overrides": {
+        "max_hp": 1500.0,
+        "max_shields": 0.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "abilities": [],
+        "is_worker": false,
+        "is_immobile": true,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:data_core",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "data_core",
+      "base_unit": "radar_beacon",
+      "overrides": {
+        "attributes": ["Armored", "Structure"],
+        "max_hp": 1000.0,
+        "armor": 1.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "abilities": [],
+        "is_worker": false,
+        "max_shields": 0.0,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:relic_vault",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "relic_vault",
+      "base_unit": "aegis_relay",
+      "overrides": {
+        "max_hp": 1000.0,
+        "max_shields": 0.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "is_worker": false,
+        "is_immobile": true,
+        "speed": 0.0
+      },
+      "remove_fields": ["support"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:distortion_generator",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "distortion_generator",
+      "base_unit": "resonator",
+      "overrides": {
+        "max_hp": 1000.0,
+        "max_shields": 0.0,
+        "armor": 1.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "is_worker": false,
+        "is_immobile": true,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:concord_prison",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "concord_prison",
+      "base_unit": "resonator",
+      "overrides": {
+        "max_hp": 1000.0,
+        "max_shields": 0.0,
+        "armor": 1.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "is_worker": false,
+        "is_immobile": true,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:cooling_tower",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "cooling_tower",
+      "base_unit": "blight_spire",
+      "overrides": {
+        "attributes": ["Armored", "Structure"],
+        "max_hp": 1000.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "is_worker": false,
+        "is_immobile": true,
+        "max_shields": 0.0,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:charged_relic",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "charged_relic",
+      "base_unit": "aegis_relay",
+      "overrides": {
+        "max_hp": 3000.0,
+        "max_shields": 0.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "abilities": ["relic_nova"],
+        "is_worker": false,
+        "is_immobile": true,
+        "speed": 0.0
+      },
+      "remove_fields": ["support"]
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:seismic_charge",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "seismic_charge",
+      "base_unit": "radar_beacon",
+      "overrides": {
+        "attributes": ["Armored", "Structure"],
+        "max_hp": 1200.0,
+        "armor": 1.0,
+        "radius": 2.0,
+        "sight_range": 10.0,
+        "abilities": [],
+        "is_worker": false,
+        "max_shields": 0.0,
+        "speed": 0.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:campaign_bulkhead",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "campaign_bulkhead",
+      "base_unit": "shale_barrier",
+      "overrides": {
+        "name": "Sealed Bulkhead",
+        "max_hp": 400.0,
+        "armor": 0.0,
+        "radius": 2.2,
+        "abilities": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:sky_devourer",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "sky_devourer",
+      "base_unit": "brood_siege_flyer",
+      "overrides": {
+        "max_hp": 2500.0,
+        "armor": 2.0,
+        "radius": 3.0,
+        "weapon": {
+          "name": "Bioplasma Volley",
+          "sfx": "broodling_launch",
+          "attack_type": "ranged",
+          "damage": 35.0,
+          "range": 22.0,
+          "period": 1.5,
+          "targets_air": true,
+          "targets_ground": true
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-actors:marshal_arden",
+      "@type": "robos:RTSCampaignActorDefinition",
+      "id": "marshal_arden",
+      "base_unit": "breacher",
+      "overrides": {
+        "max_hp": 500.0,
+        "armor": 2.0
+      }
+    }
+  ]
+}

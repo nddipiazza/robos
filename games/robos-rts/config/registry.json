@@ -1,0 +1,52 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:registry:RESOURCE_RADIUS",
+      "@type": "robos:RTSConfigTable",
+      "id": "RESOURCE_RADIUS",
+      "value": {
+        "crystal_field": 1.05,
+        "aether_vent": 2.6
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:registry:DIALOGUE_BASE_FORMS",
+      "@type": "robos:RTSConfigTable",
+      "id": "DIALOGUE_BASE_FORMS",
+      "value": {
+        "atlas_walker_precision": "atlas_walker",
+        "cinder_guard": "cinder_runner",
+        "locust_landed": "locust_flying",
+        "sentinel_mine_armed": "sentinel_mine",
+        "sky_sentry_defender": "sky_sentry"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:registry:player_colors",
+      "@type": "robos:RTSConfigTable",
+      "id": "player_colors",
+      "value": {
+        "@type": "robos:RTSKeyedValues",
+        "entries": [
+          [
+            1,
+            {"@type": "robos:RTSColor", "hex": "#1e78ff"}
+          ],
+          [
+            2,
+            {"@type": "robos:RTSColor", "hex": "#f02428"}
+          ],
+          [
+            3,
+            {"@type": "robos:RTSColor", "hex": "#f5b82e"}
+          ]
+        ]
+      }
+    }
+  ]
+}

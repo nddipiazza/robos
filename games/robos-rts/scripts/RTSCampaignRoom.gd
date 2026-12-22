@@ -1,28 +1,13 @@
 extends Control
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/campaign-rooms.json"))
+static var STATIONS: Dictionary = _catalog["STATIONS"]
+
 # Campaign stations live in their own world, independently of a paused battle.
 const Models = preload("res://scripts/RTSModels.gd")
 const TerrainGrid = preload("res://scripts/engine/RTSTerrainGrid.gd")
 const ACCENT := Color("#7ddddd")
-const STATIONS := {
-	"cantina": [["vale", "Captain Vale", "Talk", Vector3(-4.1, 1.7, 0.9)],
-		["operations", "Job Board", "Choose an operation", Vector3(0.0, 1.4, -0.4)],
-		["quartermaster", "Quartermaster", "Talk", Vector3(4.2, 1.7, 0.5)],
-		["dispatch", "Communications", "Contact Dispatch", Vector3(-5.4, 2.7, -3.0)]],
-	"bridge": [["vale", "Captain Vale", "Talk", Vector3(-4.6, 1.7, 0.3)],
-		["operations", "Star Map", "Choose an operation", Vector3(0.0, 1.4, -0.7)],
-		["dispatch", "Flight Officer", "Talk to Dispatch", Vector3(4.5, 1.7, 0.3)],
-		["archive", "Mission Archive", "Replay an operation", Vector3(5.7, 2.4, -3.0)]],
-	"hangar": [["quartermaster", "Quartermaster", "Talk", Vector3(-4.6, 1.7, 1.2)],
-		["roster", "Deployment Bay", "Inspect your units", Vector3(1.5, 1.4, -0.6)],
-		["operations", "Flight Terminal", "Choose an operation", Vector3(5.1, 1.5, 1.0)]],
-	"armory": [["quartermaster", "Quartermaster", "Talk", Vector3(-4.5, 1.7, 0.8)],
-		["refits", "Equipment Bench", "Purchase permanent refits", Vector3(0.4, 1.4, 0.0)],
-		["roster", "Armor Rack", "Inspect your units", Vector3(4.6, 2.1, -0.9)]],
-	"lab": [["brood", "Brood Specimen", "Review research", Vector3(-3.7, 1.5, 0.5)],
-		["scientist", "Science Officer", "Talk", Vector3(0.0, 1.7, -1.7)],
-		["concord", "Concord Relic", "Review research", Vector3(3.7, 1.5, 0.5)]],
-}
 
 signal station_selected(id: String)
 

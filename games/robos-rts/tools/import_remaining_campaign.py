@@ -84,11 +84,11 @@ RADIUS = dict(campaign_bulkhead=2.2, campaign_goliath=2.5, seer_neral=1.0, colon
 # Use the actual engine footprints for every imported static defense and tech
 # structure. Treating an unlisted crawler as a small mobile actor can seal a
 # corridor when its real collision footprint is created at runtime.
-definitions=(Path(__file__).resolve().parents[1]/'scripts/engine/RTSData.gd').read_text(encoding='utf-8')
-for name,body in re.findall(r'^\t"([^"]+)": \{(.*?)(?=^\t"|\Z)',definitions,re.M|re.S):
-    radius=re.search(r'"radius":\s*([0-9.]+)',body)
-    if radius and '"is_structure": true' in body:
-        RADIUS[name]=max(RADIUS.get(name,0),float(radius.group(1)))
+definitions = json.loads((Path(__file__).resolve().parents[1] / 'config/units.json').read_text(encoding='utf-8'))
+for definition in definitions['@graph']:
+    if definition.get('is_structure') and 'radius' in definition:
+        name = definition['id']
+        RADIUS[name] = max(RADIUS.get(name, 0), float(definition['radius']))
 FLY = {'dreadnought','night_harrier','kestrel_interceptor','needlewing','crownspire',
        'lumen_carrier','dawn_interceptor','fleet_carrier','prism_ray','rampart_transport','brood_siege_flyer','corrosion_flyer',
        'drift_sac','spore_seer','farsight_wisp','experimental_skyship'}

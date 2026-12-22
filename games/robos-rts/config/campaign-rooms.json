@@ -1,0 +1,128 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:campaign-rooms:STATIONS",
+      "@type": "robos:RTSConfigTable",
+      "id": "STATIONS",
+      "value": {
+        "cantina": [
+          [
+            "vale",
+            "Captain Vale",
+            "Talk",
+            {"@type": "robos:RTSWorldPoint", "x": -4.1, "y": 1.7, "z": 0.9}
+          ],
+          [
+            "operations",
+            "Job Board",
+            "Choose an operation",
+            {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 1.4, "z": -0.4}
+          ],
+          [
+            "quartermaster",
+            "Quartermaster",
+            "Talk",
+            {"@type": "robos:RTSWorldPoint", "x": 4.2, "y": 1.7, "z": 0.5}
+          ],
+          [
+            "dispatch",
+            "Communications",
+            "Contact Dispatch",
+            {"@type": "robos:RTSWorldPoint", "x": -5.4, "y": 2.7, "z": -3.0}
+          ]
+        ],
+        "bridge": [
+          [
+            "vale",
+            "Captain Vale",
+            "Talk",
+            {"@type": "robos:RTSWorldPoint", "x": -4.6, "y": 1.7, "z": 0.3}
+          ],
+          [
+            "operations",
+            "Star Map",
+            "Choose an operation",
+            {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 1.4, "z": -0.7}
+          ],
+          [
+            "dispatch",
+            "Flight Officer",
+            "Talk to Dispatch",
+            {"@type": "robos:RTSWorldPoint", "x": 4.5, "y": 1.7, "z": 0.3}
+          ],
+          [
+            "archive",
+            "Mission Archive",
+            "Replay an operation",
+            {"@type": "robos:RTSWorldPoint", "x": 5.7, "y": 2.4, "z": -3.0}
+          ]
+        ],
+        "hangar": [
+          [
+            "quartermaster",
+            "Quartermaster",
+            "Talk",
+            {"@type": "robos:RTSWorldPoint", "x": -4.6, "y": 1.7, "z": 1.2}
+          ],
+          [
+            "roster",
+            "Deployment Bay",
+            "Inspect your units",
+            {"@type": "robos:RTSWorldPoint", "x": 1.5, "y": 1.4, "z": -0.6}
+          ],
+          [
+            "operations",
+            "Flight Terminal",
+            "Choose an operation",
+            {"@type": "robos:RTSWorldPoint", "x": 5.1, "y": 1.5, "z": 1.0}
+          ]
+        ],
+        "armory": [
+          [
+            "quartermaster",
+            "Quartermaster",
+            "Talk",
+            {"@type": "robos:RTSWorldPoint", "x": -4.5, "y": 1.7, "z": 0.8}
+          ],
+          [
+            "refits",
+            "Equipment Bench",
+            "Purchase permanent refits",
+            {"@type": "robos:RTSWorldPoint", "x": 0.4, "y": 1.4, "z": 0.0}
+          ],
+          [
+            "roster",
+            "Armor Rack",
+            "Inspect your units",
+            {"@type": "robos:RTSWorldPoint", "x": 4.6, "y": 2.1, "z": -0.9}
+          ]
+        ],
+        "lab": [
+          [
+            "brood",
+            "Brood Specimen",
+            "Review research",
+            {"@type": "robos:RTSWorldPoint", "x": -3.7, "y": 1.5, "z": 0.5}
+          ],
+          [
+            "scientist",
+            "Science Officer",
+            "Talk",
+            {"@type": "robos:RTSWorldPoint", "x": 0.0, "y": 1.7, "z": -1.7}
+          ],
+          [
+            "concord",
+            "Concord Relic",
+            "Review research",
+            {"@type": "robos:RTSWorldPoint", "x": 3.7, "y": 1.5, "z": 0.5}
+          ]
+        ]
+      }
+    }
+  ]
+}

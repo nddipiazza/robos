@@ -1,0 +1,62 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:campaign-abilities:relic_nova",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "relic_nova",
+      "name": "Relic Nova",
+      "hotkey": "N",
+      "target": "none",
+      "sfx": "archon_shockwave",
+      "desc": "Discharge the relic against nearby Brood. Recharges in 210 game seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-abilities:commander_shot",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "commander_shot",
+      "name": "Precision Shot",
+      "hotkey": "D",
+      "target": "unit",
+      "sfx": "shade_rifle",
+      "cooldown_seconds": 10,
+      "desc": "Deal 200 damage to a visible enemy. Into the Deep: 300 damage along the firing line. Range 18; recharge 10 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-abilities:commander_grenade",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "commander_grenade",
+      "name": "Concussion Grenade",
+      "hotkey": "G",
+      "target": "point",
+      "sfx": "mortar_fire",
+      "cooldown_seconds": 12,
+      "desc": "Blast a small area for 100 damage. Recharges in 12 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-abilities:engineer_turret",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "engineer_turret",
+      "name": "Deploy Field Turret",
+      "hotkey": "T",
+      "target": "point",
+      "sfx": "structure_complete",
+      "cooldown_seconds": 30,
+      "desc": "Deploy a temporary turret within 10 units. Lasts 45 seconds. Recharges in 30 seconds."
+    },
+    {
+      "@id": "urn:robos:starfall:campaign-abilities:seer_prison",
+      "@type": "robos:RTSAbilityDefinition",
+      "id": "seer_prison",
+      "name": "Prismatic Prison",
+      "hotkey": "F",
+      "target": "unit",
+      "sfx": "phase_burst",
+      "cooldown_seconds": 20,
+      "desc": "Suspend a visible enemy within 16 units for 12 seconds. Recharges in 20 seconds."
+    }
+  ]
+}

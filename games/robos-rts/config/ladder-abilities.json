@@ -1,0 +1,149 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:recon_sweep",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "recon_sweep",
+      "overrides": {
+        "desc": "Spend 50 energy to grant vision and detection for 11.43 seconds."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:reinforce_supply",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "reinforce_supply",
+      "overrides": {
+        "desc": "Spend 50 energy to add eight supply and restore a Silo to 500 HP."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:upgrade_hub",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "upgrade_hub",
+      "overrides": {
+        "desc": "Unlock recon sweeps, supply reinforcements and Prospector drops. Starts with 50 energy."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:deploy_prospector",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "deploy_prospector",
+      "overrides": {
+        "hotkey": "E",
+        "desc": "Spend 50 energy to deploy a Prospector for 63 seconds. Target visible ground or a crystal field."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:train_kestrel_interceptor",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "train_kestrel_interceptor",
+      "overrides": {
+        "hotkey": "V"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:salvage",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "salvage",
+      "overrides": {
+        "name": "Salvage Structure",
+        "desc": "Recover 75% of the cost after 3.57 seconds. Incoming damage interrupts salvage."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:research_brood_melee",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "research_brood_melee",
+      "overrides": {
+        "producer": "adaptation_chamber",
+        "desc": "Improves Gnarl melee weapon damage, including Sporeburst detonation."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:research_brood_carapace",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "research_brood_carapace",
+      "overrides": {
+        "producer": "adaptation_chamber"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:inject_brood",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "inject_brood",
+      "overrides": {
+        "desc": "Spend 25 energy to add three larvae after about 29 seconds. Additional injects queue. Each Nest holds up to 19 larvae."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:phase_barrier",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "phase_barrier",
+      "overrides": {
+        "desc": "Spend 50 energy to block ground paths in a 3.75-unit radius for 11 seconds."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:production_boost",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "production_boost",
+      "overrides": {
+        "desc": "Spend 50 Heartstone energy to accelerate friendly production or research by 50% for 20 seconds."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:defensive_recall",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "defensive_recall",
+      "overrides": {
+        "desc": "Spend 50 energy to recall friendly units to this Heartstone. Units cannot move or fight during the four-second channel. Shares a 130-second cooldown."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:charge",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "charge",
+      "overrides": {
+        "target": "unit",
+        "desc": "Rush a nearby enemy after researching Charge. Right-click to toggle automatic use."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:build_aegis_relay",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "build_aegis_relay",
+      "overrides": {
+        "hotkey": "C"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:build_tunnel_mouth",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "build_tunnel_mouth",
+      "overrides": {
+        "name": "Grow Brood Tunnel Network"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:research_rolling_spores",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "research_rolling_spores",
+      "overrides": {
+        "hotkey": "C",
+        "desc": "Sporebursts roll faster and gain 5 maximum health. Requires Lair tech."
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-abilities:train_crownspire",
+      "@type": "robos:RTSAbilityOverride",
+      "id": "train_crownspire",
+      "overrides": {
+        "hotkey": "M"
+      }
+    }
+  ]
+}

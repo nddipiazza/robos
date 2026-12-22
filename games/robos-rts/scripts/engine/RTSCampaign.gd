@@ -1,205 +1,56 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/campaign.json"))
+static var PREREQUISITES: Dictionary = _catalog["PREREQUISITES"]
+static var FRONTIER_MINIMUM: Dictionary = _catalog["FRONTIER_MINIMUM"]
+static var BRANCHES: Dictionary = _catalog["BRANCHES"]
+static var DIFFICULTIES: Array = _catalog["DIFFICULTIES"]
+static var CASUAL_DISABLED_STRUCTURES: Array = _catalog["CASUAL_DISABLED_STRUCTURES"]
+static var CONSTRUCTION_TIMES: Dictionary = _catalog["CONSTRUCTION_TIMES"]
+static var MISSIONS: Array = _catalog["MISSIONS"] + RemainingData.MISSIONS
+static var ROSTER_UNLOCKS: Array = _catalog["ROSTER_UNLOCKS"] + RemainingData.UNLOCKS
+static var DEFERRED_ABILITIES: Array = _catalog["DEFERRED_ABILITIES"]
+static var DEFENSE_BUNKERS: Array = _catalog["DEFENSE_BUNKERS"]
+static var HARD_ASSAULT_GUARDS: Array = _catalog["HARD_ASSAULT_GUARDS"]
+static var BRUTAL_ASSAULT_GUARDS: Array = _catalog["BRUTAL_ASSAULT_GUARDS"]
+static var CHECKPOINTS: Array = _catalog["CHECKPOINTS"]
+static var STATUES: Array = _catalog["STATUES"]
+static var REINFORCEMENTS: Dictionary = _catalog["REINFORCEMENTS"]
+static var UPRISING_RELAY_DEFENDERS: Array = _catalog["UPRISING_RELAY_DEFENDERS"]
+static var UPRISING_POSTS: Array = _catalog["UPRISING_POSTS"]
+static var UPRISING_ESCORT_OFFSETS: Array = _catalog["UPRISING_ESCORT_OFFSETS"]
+static var UPRISING_WAVE: Array = _catalog["UPRISING_WAVE"]
+static var DIG_TARGETS: Array = _catalog["DIG_TARGETS"]
+static var CAMP_UNITS: Array = _catalog["CAMP_UNITS"]
+static var CACHE_SITES: Array = _catalog["CACHE_SITES"]
+static var DEFENSE_CACHE_SITES: Array = _catalog["DEFENSE_CACHE_SITES"]
+static var RAIDS: Array = _catalog["RAIDS"]
+static var RELICS: Array = _catalog["RELICS"]
+static var STRANDED_SQUADS: Array = _catalog["STRANDED_SQUADS"]
+static var WAVE_LANES: Array = _catalog["WAVE_LANES"]
+static var WAVES: Array = _catalog["WAVES"]
+static var CUES: Dictionary = _catalog["CUES"]
+
 enum { ASSAULT, RECOVERY, DEFENSE, EVACUATION, QUARANTINE, REDSTONE, SHRINE, SANCTUARY, RAIL, GAS, DRILL, CONTRACT, COVERT, BREAKOUT, CONTAINMENT, COLOSSUS, BROADCAST, LABORATORY, PROPHECY, REVENANT, MEMORY, LAST_STAND, ARCHIVE, FIRESTORM, RIFT, LANDING, TUNNELS, SKYBREAK, FINALE }
 
 const RemainingData = preload("res://scripts/engine/RTSRemainingCampaignData.gd")
 const RemainingMissions = preload("res://scripts/engine/RTSRemainingCampaign.gd")
 const HubData = preload("res://scripts/engine/RTSCampaignProgressionData.gd")
 const Mercenaries = preload("res://scripts/engine/RTSMercenaries.gd")
-const PREREQUISITES := {RECOVERY: ASSAULT, DEFENSE: RECOVERY, EVACUATION: DEFENSE, QUARANTINE: EVACUATION,
-	REDSTONE: DEFENSE, SHRINE: DEFENSE, SANCTUARY: QUARANTINE, RAIL: DEFENSE, GAS: REDSTONE,
-	DRILL: SHRINE, CONTRACT: RAIL, COVERT: GAS, BREAKOUT: GAS}
-const FRONTIER_MINIMUM := {REDSTONE: 1, SANCTUARY: 4, RAIL: 3, DRILL: 5, COVERT: 4, BREAKOUT: 4}
-const BRANCHES := {EVACUATION: "Colonies", QUARANTINE: "Colonies", SANCTUARY: "Colonies",
-	SHRINE: "Relics", DRILL: "Relics", REDSTONE: "Frontier", GAS: "Frontier", COVERT: "Frontier", BREAKOUT: "Frontier",
-	RAIL: "Directorate", CONTRACT: "Directorate"}
-const DIFFICULTIES := ["casual", "normal", "hard", "brutal"]
-const CASUAL_DISABLED_STRUCTURES := ["field_armory", "sentry_turret"]
-const CONSTRUCTION_TIMES := {"muster_hall": 60.0, "field_bunker": 30.0}
 const INFANTRY_RESEARCH_SECONDS := 160.0
 const DIRECTORATE_HEALING_MULTIPLIER := 1.25
-static var MISSIONS := [
-	{"id": "campaign-cut-the-signal", "title": "Cut the Signal", "brief": "Lead Vale's squad through Vesper Gate."},
-	{"id": "campaign-white-ridge", "title": "The White Ridge Job", "brief": "Build an army and seize the artifact at White Ridge."},
-	{"id": "campaign-hold-for-dawn", "title": "Hold for Dawn", "brief": "Defend the bridges until the rescue ship arrives."},
-	{"id": "campaign-last-road", "title": "The Last Road", "brief": "Escort Bracken's colonists to the colony ships."},
-	{"id": "campaign-ashfall", "title": "Ashfall Quarantine", "brief": "Clear the infected settlement by day and defend your base after dark."},
-	{"id": "campaign-redstone-claim", "title": "Redstone Claim", "brief": "Stockpile crystal between lava surges and find the missing miners."},
-	{"id": "campaign-shattered-shrine", "title": "The Shattered Shrine", "brief": "Reach the relic before the Brood and defeat its guardians."},
-	{"id": "campaign-sanctuary-skies", "title": "Sanctuary Skies", "brief": "Break three shield links and bring down the ship threatening the colonies."},
-	{"id": "campaign-iron-intercept", "title": "Iron Intercept", "brief": "Recover abandoned armor and stop eight Directorate trains across three rail lines."},
-	{"id": "campaign-verdant-pressure", "title": "Verdant Pressure", "brief": "Escort Pioneers to the jungle vents and bring seven canisters back to base."},
-	{"id": "campaign-vaultbreaker", "title": "Vaultbreaker", "brief": "Reclaim the laser drill and defend it while it cuts into the Concord vault."},
-	{"id": "campaign-scrapyard-contract", "title": "Scrapyard Contract", "brief": "Beat the Directorate to 6,000 Crystal and take its scrapyard fortress."},
-	{"id": "campaign-glass-knife", "title": "Glass Knife", "brief": "Guide a Shade Agent through three Directorate facilities and cut their weapons program."},
-	{"id": "campaign-blackgate", "title": "Blackgate Breakout", "brief": "Breach Blackgate prison with an undercover agent and free the captives."},
-] + RemainingData.MISSIONS
-static var ROSTER_UNLOCKS := [
-	{"units": ["rifleman"], "structures": [], "research": []},
-	{"units": ["pioneer", "triage_specialist"], "structures": ["colony_hub", "silo", "aether_tap", "muster_hall", "research_module"], "research": []},
-	{"units": [], "structures": ["field_bunker", "field_armory", "sentry_turret"], "research": ["weapons", "armor"]},
-	{"units": ["torchguard"], "structures": ["fabrication_module"], "research": []},
-	{"units": ["cinder_runner"], "structures": ["quarantine_relay", "workshop"], "research": []},
-	{"units": ["ridge_scout"], "structures": [], "research": []},
-	{"units": ["breacher"], "structures": [], "research": []},
-	{"units": ["kestrel_interceptor"], "structures": ["airframe_hangar"], "research": []},
-	{"units": ["rail_skimmer"], "structures": [], "research": []},
-	{"units": ["warden_walker"], "structures": [], "research": []},
-	{"units": ["howitzer"], "structures": [], "research": []},
-	{"units": [], "structures": [], "research": []},
-	{"units": [], "structures": [], "research": []},
-	{"units": [], "structures": [], "research": []},
-] + RemainingData.UNLOCKS
-const DEFERRED_ABILITIES := ["surge", "upgrade_hub", "recon_sweep", "reinforce_supply", "deploy_prospector"]
-const DEFENSE_BUNKERS := ["north_bunker", "west_bunker"]
-const HARD_ASSAULT_GUARDS := [
-	[0, "rifleman", Vector2(94, 144)], [1, "rifleman", Vector2(28, 119)],
-	[3, "rifleman", Vector2(33, 56)], [4, "breacher", Vector2(95, 18)],
-]
-const BRUTAL_ASSAULT_GUARDS := [
-	[0, "rifleman", Vector2(101, 142)], [3, "breacher", Vector2(37, 53)],
-	[4, "rifleman", Vector2(86, 15)], [4, "howitzer", Vector2(101, 17)],
-]
-const CHECKPOINTS := [
-	{"title": "Clear the roadblock", "point": Vector2(95, 141), "guards": ["checkpoint_1", "checkpoint_2", "checkpoint_3"], "cue": "road"},
-	{"title": "Secure the lower junction", "point": Vector2(32, 118), "guards": ["bend_guard"], "cue": ""},
-	{"title": "Secure the town square", "point": Vector2(55, 95), "guards": ["square_1", "square_2", "square_3", "square_4"], "cue": "square"},
-	{"title": "Break the detention convoy", "point": Vector2(37, 59), "guards": ["convoy_guard", "convoy_transport"], "cue": "convoy"},
-	{"title": "Destroy the Directorate relay HQ", "point": Vector2(94, 11), "guards": ["relay_hq"], "cue": ""},
-]
-const STATUES := ["statue_1", "statue_2", "statue_3", "statue_4", "statue_5", "statue_6"]
-const REINFORCEMENTS := {
-	"road": {"point": Vector2(82, 142), "units": ["rifleman", "rifleman", "rifleman"]},
-	"square": {"point": Vector2(49, 99), "units": ["rifleman", "rifleman"]},
-}
 const UPRISING_PERIMETER := Vector2(90, 32)
 const UPRISING_APPROACH_RADIUS := 13.5
 const UPRISING_TRIGGER_RADIUS := 9.5
-const UPRISING_RELAY_DEFENDERS := ["relay_guard_1", "relay_guard_2", "relay_guard_3", "relay_turret"]
-const UPRISING_POSTS := [
-	Vector2(92, 29), Vector2(95, 29), Vector2(93, 31),
-	Vector2(96, 31), Vector2(94, 33), Vector2(97, 33),
-]
-const UPRISING_ESCORT_OFFSETS := [
-	Vector2(-2.4, -1.0), Vector2(2.4, -1.0), Vector2(-3.6, 0.8),
-	Vector2(3.6, 0.8), Vector2(-1.8, 2.0), Vector2(1.8, 2.0),
-]
-const UPRISING_WAVE := [
-	["rifleman", Vector2(87, 21)], ["rifleman", Vector2(90, 22)],
-	["breacher", Vector2(91, 19)], ["rifleman", Vector2(94, 21)],
-	["breacher", Vector2(95, 23)], ["howitzer", Vector2(93, 24)],
-]
 const DIG_SITE := Vector2(39, 29)
-const DIG_TARGETS := ["dig_hub", "dig_hall", "dig_workshop"]
 const CAMP_BEACON := Vector2(32, 120)
-const CAMP_UNITS := [
-	"camp_hall", "camp_silo", "camp_rifle_1", "camp_rifle_2", "camp_rifle_3",
-	"camp_rifle_4", "camp_rifle_5", "camp_medic",
-]
-const CACHE_SITES := [
-	{"point": Vector2(99, 83), "crystal": 100, "aether": 0},
-	{"point": Vector2(104, 86), "crystal": 0, "aether": 100},
-	{"point": Vector2(93, 51), "crystal": 100, "aether": 0},
-	{"point": Vector2(100, 55), "crystal": 100, "aether": 0},
-	{"point": Vector2(104, 58), "crystal": 0, "aether": 100},
-	{"point": Vector2(43, 127), "crystal": 100, "aether": 0},
-	{"point": Vector2(38, 140), "crystal": 0, "aether": 100},
-]
-const DEFENSE_CACHE_SITES := [
-	{"point": Vector2(118, 53), "crystal": 100, "aether": 0},
-	{"point": Vector2(125, 55), "crystal": 0, "aether": 100},
-	{"point": Vector2(54, 69), "crystal": 100, "aether": 0},
-	{"point": Vector2(61, 70), "crystal": 0, "aether": 100},
-]
-const RAIDS := [
-	{"at": 48, "units": {"rifleman": 3}},
-	{"at": 108, "units": {"rifleman": 4, "breacher": 1}},
-	{"at": 170, "units": {"rifleman": 5, "breacher": 1}},
-	{"at": 235, "units": {"rifleman": 6, "breacher": 2}},
-]
-const RELICS := [Vector2(148, 35), Vector2(30, 52)]
-const STRANDED_SQUADS := [
-	{"at": 150, "point": Vector2(158, 55), "approach": Vector2(150, 56), "direction": "northeast road", "cue": "distress_north"},
-	{"at": 360, "point": Vector2(70, 56), "approach": Vector2(79, 56), "direction": "lowland ruins", "cue": "distress_ruins"},
-	{"at": 660, "point": Vector2(20, 72), "approach": Vector2(29, 72), "direction": "western road", "cue": "distress_west"},
-]
-const WAVE_LANES := [Vector2(138, 8), Vector2(111, 26), Vector2(21, 78), Vector2(129, 49)]
-const WAVES := [
-	{"at": 50, "lanes": [[1, {"skitterling": 5}]]},
-	{"at": 125, "lanes": [[0, {"skitterling": 7, "bile_crawler": 2}]]},
-	{"at": 205, "lanes": [[2, {"skitterling": 9, "bile_crawler": 3}]]},
-	{"at": 295, "lanes": [[1, {"skitterling": 8, "bile_crawler": 3}], [0, {"skitterling": 5}]]},
-	{"at": 385, "lanes": [[0, {"skitterling": 8, "bile_crawler": 4}], [2, {"skitterling": 8, "blight_hurler": 1}]]},
-	{"at": 475, "lanes": [[1, {"skitterling": 11, "bile_crawler": 4, "blight_hurler": 1}], [2, {"skitterling": 8}], [3, {"needlewing": 2}]]},
-	{"at": 565, "lanes": [[0, {"skitterling": 11, "bile_crawler": 4, "blight_hurler": 1}], [1, {"skitterling": 8, "carapace_bulwark": 1}], [2, {"skitterling": 5}], [3, {"needlewing": 3}]]},
-	{"at": 655, "lanes": [[0, {"skitterling": 12, "bile_crawler": 5}], [2, {"skitterling": 14, "blight_hurler": 1}], [3, {"needlewing": 3}]]},
-	{"at": 745, "lanes": [[1, {"skitterling": 14, "bile_crawler": 6, "blight_hurler": 1}], [2, {"skitterling": 12, "carapace_bulwark": 2}], [3, {"needlewing": 3}]]},
-	{"at": 835, "lanes": [[0, {"skitterling": 15, "bile_crawler": 6}], [2, {"skitterling": 13, "blight_hurler": 1, "carapace_bulwark": 2}], [3, {"needlewing": 3}]]},
-	{"at": 925, "lanes": [[1, {"skitterling": 16, "bile_crawler": 6, "blight_hurler": 1}], [2, {"skitterling": 13, "carapace_bulwark": 2}], [3, {"needlewing": 4}]]},
-	{"at": 990, "lanes": [[0, {"skitterling": 17, "bile_crawler": 6}], [2, {"skitterling": 13, "blight_hurler": 2, "carapace_bulwark": 2}], [3, {"needlewing": 4}]]},
-	{"at": 1045, "lanes": [[1, {"skitterling": 17, "bile_crawler": 6, "blight_hurler": 2}], [2, {"skitterling": 13, "carapace_bulwark": 2}], [3, {"needlewing": 4}]]},
-	{"at": 1090, "lanes": [[0, {"skitterling": 15, "bile_crawler": 6, "blight_hurler": 2}], [2, {"skitterling": 13, "carapace_bulwark": 2}], [3, {"needlewing": 4}]]},
-	{"at": 1130, "lanes": [[1, {"skitterling": 16, "bile_crawler": 6, "blight_hurler": 1}], [2, {"skitterling": 12, "carapace_bulwark": 2}], [3, {"needlewing": 4}]]},
-	{"at": 1160, "lanes": [[0, {"skitterling": 16, "bile_crawler": 6, "blight_hurler": 1}], [2, {"skitterling": 12, "carapace_bulwark": 2}], [3, {"needlewing": 4}]]},
-	{"at": 1180, "lanes": [[0, {"skitterling": 16, "bile_crawler": 6}], [1, {"skitterling": 5, "blight_hurler": 1}], [2, {"skitterling": 11, "carapace_bulwark": 2}], [3, {"needlewing": 5}]]},
-]
 const RESCUE_AT := 1200
 const TUNNEL_AT := 975
 const RESCUE_ENTRY := Vector2(165, 157)
 const LANDING_ZONE := Vector2(128, 141)
 const MILITIA_RESCUE_WINDOW_SECONDS := 180
 const ARTIFACT_PICKUP_RADIUS := 2.5
-const CUES := {
-	"arrival": ["Captain Vale", "Vesper Gate, this is Vale. We're taking the relay. Follow the road and clear the Directorate checkpoints.", 7.5, Vector2(121, 119)],
-	"road": ["Corporal Trychus", "Vale? Them Directorate cowards had us pinned behind the checkpoint! Got three hot rifles itching to blow some heads clean off—let's ride!", 9.0, Vector2(91, 142)],
-	"square": ["Captain Vale", "Two more survivors. Fall in. Follow the road north. The Directorate has a convoy blocking the way.", 7.5, Vector2(54, 95)],
-	"convoy": ["Captain Vale", "The transport is down. The detainees are clear. Take out the relay headquarters before they call for help.", 7.5, Vector2(37, 59)],
-	"perimeter_low": ["Captain Vale", "We're running low. Hold the perimeter.", 3.25, Vector2.INF],
-	"uprising": ["Vesper Gate Resistance", "It's time to fight! Vale's here!", 4.5, Vector2(94, 30)],
-	"signal_off": ["Captain Vale", "The signal is down. Vesper Gate can call for help again.", 4.5, Vector2.INF],
-	"dig_brief": ["Captain Vale", "The Directorate found something under White Ridge. Get the workers mining and raise an army. We need that artifact.", 8.0, Vector2(100, 124)],
-	"camp_siege": ["Corporal Trychus", "White Ridge outpost hollerin'! Directorate boys are swarm-rushin' our wire—get on over here before I gotta beat 'em to death with an empty barrel!", 9.0, Vector2.INF],
-	"camp_rescued": ["Corporal Trychus", "Hot damn, owe you a jug of shine, Hoss! Boys and the muster hall are yours—now let's go paint that ridge red!", 7.5, Vector2.INF],
-	"dig_exposed": ["Captain Vale", "Their production line is down. Send a soldier to the excavation and secure the artifact.", 6.0, Vector2.INF],
-	"quarantine_start": ["Captain Vale", "Clear the settlement while there’s light. Fall back to the perimeter when it gets dark.", 6.0, Vector2.INF],
-	"quarantine_night": ["Captain Vale", "Nightfall. Get behind the barricades.", 4.0, Vector2.INF],
-	"quarantine_day": ["Captain Vale", "Sun’s up. Clear the next block.", 4.0, Vector2.INF],
-	"quarantine_vehicles": ["Captain Vale", "Cinder Runners incoming. Keep them moving through the streets.", 5.0, Vector2.INF],
-	"quarantine_mireweavers": ["Captain Vale", "Optional objective. Hunt down the Mireweavers for Brood research. They surface after dark, so bring a squad.", 9.5, Vector2.INF],
-	"quarantine_complete": ["Captain Vale", "The last building is clear. It’s safe to bring the settlers home.", 5.0, Vector2.INF],
-	"dig_secured": ["Captain Vale", "Artifact secured. Get it to the evacuation outpost. The Brood are already on the move.", 6.0, Vector2.INF],
-	"siege": ["Pilot Sable", "I'm coming for you, but I need time to reach the outpost. Keep at least one building standing until I land.", 7.5, Vector2(120, 120)],
-	"distress_north": ["Corporal Trychus", "Militia boys are catchin' pure hell past the north bridge! Send a squad over there so we can stomp some bug guts!", 7.5, Vector2.INF],
-	"distress_ruins": ["Captain Vale", "Another distress call from the lowland ruins. Send help before the Brood cut them off.", 6.0, Vector2.INF],
-	"distress_west": ["Corporal Trychus", "Last militia squad's caught in a meat-grinder up past the west bridge—their radio's cuttin' out fast!", 6.5, Vector2.INF],
-	"pressure": ["Captain Vale", "They're splitting up. Cover both bridges and watch for flyers over the river.", 5.5, Vector2.INF],
-	"last_wave": ["Pilot Sable", "One last push. My ship's on final approach. Keep the pad clear.", 5.0, Vector2.INF],
-	"inbound": ["Pilot Sable", "Rampart inbound from the southeast. I have the landing lights.", 5.0, Vector2.INF],
-	"rescued": ["Pilot Sable", "We're on the pad. Get everyone aboard. We're going home.", 4.5, Vector2.INF],
-	"evac_arrival": ["Pilot Sable", "You're down. Follow the road west to Bracken. The settlers are waiting for an escort.", 6.0, Vector2(169.95, 225)],
-	"evac_settlement": ["Dr. Aster", "You made it. The trucks will head north as soon as we're loaded. Keep the road open.", 7.0, Vector2.INF],
-	"evac_departure": ["Dr. Aster", "First truck is rolling. The bunkers cover the bends. Keep an escort with the truck between them.", 7.0, Vector2.INF],
-	"evac_truck_lost": ["Dr. Aster", "The truck is down. Some people got out. Cover them while they make for the ships.", 6.0, Vector2.INF],
-	"evac_complete": ["Pilot Sable", "Fifty aboard and climbing. Bracken is clear. Good work down there.", 7.0, Vector2.INF],
-	"redstone_start": ["Captain Vale", "Build up a crystal stockpile. When the siren goes, pull your crews onto high ground.", 7.0, Vector2.INF],
-	"redstone_jetpacks": ["Chief Engineer Holt", "Meet the Ridge Scouts. Those jetpacks carry them straight over cliffs. See the crystal and aether caches on that rock shelf? Regular infantry cannot reach them. Let the Scouts show you how it is done.", 14.0, Vector2(80.0, 131.0)],
-	"redstone_warning": ["Pilot Sable", "Lava rising. Get to high ground.", 5.0, Vector2.INF],
-	"redstone_clear": ["Pilot Sable", "The low ground is clear. Mining crews can go back in.", 5.0, Vector2.INF],
-	"shrine_start": ["Captain Vale", "The Brood are converging on the shrine. We need to get there before they do.", 6.0, Vector2.INF],
-	"shrine_guardians": ["Captain Vale", "Those statues are moving. Clear them before you touch the relic.", 6.0, Vector2.INF],
-	"sanctuary_start": ["Dr. Aster", "The Concord ship is moving from colony to colony. Take out its three shield links.", 7.0, Vector2.INF],
-	"sanctuary_exposed": ["Pilot Sable", "All three links are down. Interceptors, you have a clear shot.", 5.0, Vector2.INF],
-	"sanctuary_targeted": ["Dr. Aster", "The ship is charging above another colony. Stop it before it fires.", 6.0, Vector2.INF],
-	"iron_intercept_start": ["Captain Vale", "Three rail lines run through this depot. Recover the Skimmers and get ahead of the freight.", 7.0, Vector2.INF],
-	"iron_intercept_track_one": ["Captain Vale", "Freight approaching on track one. Get in position.", 4.0, Vector2.INF],
-	"iron_intercept_track_two": ["Captain Vale", "Incoming freight on track two. Move to intercept.", 4.0, Vector2.INF],
-	"iron_intercept_track_three": ["Captain Vale", "Train coming down track three. Cut it off.", 4.0, Vector2.INF],
-	"verdant_pressure_start": ["Dr. Aster", "Send a Pioneer to each vent. Cover the crew until they get their canisters back to the Hub.", 7.0, Vector2.INF],
-	"vaultbreaker_start": ["Captain Vale", "Get to the Helix Drill and cover both approaches. We need it intact until the vault opens.", 7.0, Vector2.INF],
-	"scrapyard_contract_start": ["Captain Vale", "Six thousand crystal buys the contract. Raid their salvage yards to slow them down.", 7.0, Vector2.INF],
-	"glass_knife_start": ["Shade Agent Voss", "I'm inside. Watch for detectors and hold the support team back until I clear a route.", 7.0, Vector2.INF],
-	"blackgate_start": ["Captain Vale", "Cut through the checkpoints. We'll send backup as you advance. Open the cell blocks if you can.", 8.0, Vector2.INF],
-}
 
 var mission_index: int
 var difficulty: String

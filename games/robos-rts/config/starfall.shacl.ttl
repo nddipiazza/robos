@@ -1,0 +1,94 @@
+@prefix robos: <https://robos.dev/schema#> .
+@prefix schema: <https://schema.org/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+robos:RTSConfigIdShape a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:property [
+        sh:path robos:id ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ; sh:minLength 1
+    ] .
+
+robos:RTSConfigNameShape a sh:NodeShape ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [
+        sh:path robos:name ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ; sh:minLength 1
+    ] .
+
+robos:RTSUnitDefinitionShape a sh:NodeShape ;
+    sh:targetClass robos:RTSUnitDefinition ;
+    robos:refersFrom schema:characterAttribute ;
+    sh:node robos:RTSConfigNameShape ;
+    sh:property [ sh:path robos:faction ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "humans" "monsters" "aliens" "neutral" "relic" ) ] ;
+    sh:property [ sh:path robos:is_structure ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path robos:speed ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:build_time ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:crystal_cost ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:aether_cost ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:supply_cost ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:footprint ; sh:maxCount 1 ; sh:class robos:RTSGridSize ] ;
+    sh:property [ sh:path robos:weapon ; sh:maxCount 1 ; sh:node robos:RTSWeaponShape ] .
+
+robos:RTSWeaponShape a sh:NodeShape ;
+    robos:refersFrom schema:gameItem ;
+    sh:property [ sh:path robos:damage ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:range ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:period ; sh:maxCount 1 ; sh:minInclusive 0 ] .
+
+robos:RTSGridSizeShape a sh:NodeShape ;
+    sh:targetClass robos:RTSGridSize ;
+    robos:refersFrom schema:QuantitativeValue ;
+    sh:property [ sh:path robos:x ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+    sh:property [ sh:path robos:y ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] .
+
+robos:RTSAbilityDefinitionShape a sh:NodeShape ;
+    sh:targetClass robos:RTSAbilityDefinition ;
+    robos:refersFrom schema:Action ;
+    sh:node robos:RTSConfigNameShape ;
+    sh:property [
+        sh:path robos:target ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ; sh:minLength 1
+    ] .
+
+robos:RTSFactionDefinitionShape a sh:NodeShape ;
+    sh:targetClass robos:RTSFactionDefinition ;
+    robos:refersFrom schema:Organization ;
+    sh:node robos:RTSConfigNameShape ;
+    sh:property [ sh:path robos:worker ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path robos:town_hall ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path robos:extractor ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path robos:color ; sh:class robos:RTSColor ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+robos:RTSConfigTableShape a sh:NodeShape ;
+    sh:targetClass robos:RTSConfigTable ;
+    robos:refersFrom schema:PropertyValue ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [ sh:path robos:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:JSON ] .
+
+robos:RTSUnitTemplateShape a sh:NodeShape ;
+    sh:targetClass robos:RTSUnitVariantDefinition, robos:RTSCampaignActorDefinition ;
+    robos:refersFrom schema:characterAttribute ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [ sh:path robos:base_unit ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+robos:RTSAbilityOverrideShape a sh:NodeShape ;
+    sh:targetClass robos:RTSAbilityOverride ;
+    robos:refersFrom schema:Action ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [ sh:path robos:overrides ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:BlankNode ] .
+
+robos:RTSCutsceneDefinitionShape a sh:NodeShape ;
+    sh:targetClass robos:RTSCutsceneDefinition ;
+    robos:refersFrom schema:VideoObject ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [
+        sh:path ( robos:movie robos:title ) ;
+        sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string
+    ] ;
+    sh:property [
+        sh:path ( robos:movie robos:shots rdf:first ) ; sh:minCount 1
+    ] .

@@ -1,0 +1,38 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:factions:humans",
+      "@type": "robos:RTSFactionDefinition",
+      "id": "humans",
+      "name": "Meridian Guard",
+      "color": {"@type": "robos:RTSColor", "hex": "#4f8cf0"},
+      "town_hall": "colony_hub",
+      "worker": "pioneer",
+      "extractor": "aether_tap"
+    },
+    {
+      "@id": "urn:robos:starfall:factions:monsters",
+      "@type": "robos:RTSFactionDefinition",
+      "id": "monsters",
+      "name": "Gnarl Brood",
+      "color": {"@type": "robos:RTSColor", "hex": "#e0453a"},
+      "town_hall": "brood_nest",
+      "worker": "forager",
+      "extractor": "spore_tap"
+    },
+    {
+      "@id": "urn:robos:starfall:factions:aliens",
+      "@type": "robos:RTSFactionDefinition",
+      "id": "aliens",
+      "name": "Aurelian Concord",
+      "color": {"@type": "robos:RTSColor", "hex": "#f0c43c"},
+      "town_hall": "heartstone",
+      "worker": "mote",
+      "extractor": "aether_prism"
+    }
+  ]
+}

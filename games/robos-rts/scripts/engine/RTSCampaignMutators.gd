@@ -1,41 +1,11 @@
 extends RefCounted
 
-const ACTIVE := {
-	"barrier": ["Barrier", "Shield after the\nfirst hit"],
-	"black_death": ["Black Death", "Dead carriers\nspread plague"],
-	"mineral_shields": ["Mineral Shields", "Shields block\ncrystal mining"],
-	"time_warp": ["Time Warp", "Fields slow moves\nand attacks"],
-	"going_nuclear": ["Going Nuclear", "Incoming\norbital strikes"],
-	"speed_freaks": ["Speed Freaks", "Enemies move\n50% faster"],
-	"long_range": ["Long Range", "Enemy guns\nreach farther"],
-	"concussive_attacks": ["Concussive Attacks", "Enemy hits\nslow your units"],
-	"just_die": ["Just Die!", "Each enemy\nrevives once"],
-	"walking_infested": ["Walking Infested", "Dead enemies\nspawn Broodlings"],
-	"self_destruction": ["Self Destruction", "Enemies explode\nafter death"],
-	"scorched_earth": ["Scorched Earth", "Dead enemies\nleave fires"],
-	"life_leech": ["Life Leech", "Enemies heal\nby dealing damage"],
-	"shortsighted": ["Shortsighted", "Your forces see\nless of the map"],
-}
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/campaign-mutators.json"))
+static var ACTIVE: Dictionary = _catalog["ACTIVE"]
+static var UPCOMING: Array = _catalog["UPCOMING"]
+static var HAZARDS: Dictionary = _catalog["HAZARDS"]
 
-const UPCOMING := [
-	"Afraid of the Dark", "Aggressive Deployment", "Alien Incubation", "Avenger",
-	"Blizzard", "Boom Bots", "Chaos Studios", "Cold Is the Void", "Darkness", "Diffusion",
-	"Double Edged", "Eminent Domain", "Evasive Maneuvers", "Fatal Attraction", "Fear",
-	"Fireworks", "Fowl Play", "Gift Exchange", "Hardened Will", "Heroes from the Storm", "Inspiration", "Kill Bots",
-	"Laser Drill", "Lava Burst", "Magneficent", "Micro Transactions", "Missile Command",
-	"Moment of Silence", "Mutually Assured Destruction", "Orbital Strike", "Outbreak",
-	"Photon Overload", "Polarity", "Power Overwhelming", "Propagators", "Purifier Beam",
-	"Random Yet Memorable", "Sharing Is Caring", "Slim Pickings", "Snow Brawl", "Temporal Field",
-	"Transmutation", "Trick or Treat", "Twister", "Vertigo", "Void Reanimators",
-	"Void Rifts", "We Move Unseen",
-]
-
-const HAZARDS := {
-	"time_warp": [8.0, 2, 10],
-	"going_nuclear": [10.0, 5, 0],
-	"self_destruction": [4.0, 2, 0],
-	"scorched_earth": [4.0, 0, 12],
-}
 
 var ids: Array
 var zones: Array[Dictionary] = []

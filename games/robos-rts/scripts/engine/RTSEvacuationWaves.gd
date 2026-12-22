@@ -1,95 +1,12 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/evacuation-waves.json"))
+static var CHECKPOINTS: Array = _catalog["CHECKPOINTS"]
+static var CONVOYS: Array = _catalog["CONVOYS"]
+
 # Wave counts are ordered Casual, Normal, Hard, and Brutal.
 # Causeway checkpoints and encounter counts come from THanson01.
-const CHECKPOINTS := [
-	[4, Vector2(66.945, 196.005)],
-	[6, Vector2(72.915, 183.555)],
-	[7, Vector2(83.685, 172.77)],
-	[9, Vector2(95.01, 162.765)],
-	[10, Vector2(104.37, 151.83)],
-	[12, Vector2(112.575, 138.78)],
-	[14, Vector2(118.725, 125.025)],
-	[15, Vector2(115.755, 110.61)],
-	[17, Vector2(112.815, 95.715)],
-	[18, Vector2(123.045, 86.13)],
-	[19, Vector2(129.99, 77.955)],
-]
 
 # Each encounter has a checkpoint index, entry kind, position, and roster.
 # Tunnel encounters also carry the number of timed packs.
-const CONVOYS := [
-	[  # Convoy 1
-		[6, "burrow", Vector2(125.13, 125.085), {"skitterling": [3, 3, 3, 5], "blight_hurler": [0, 0, 1, 1]}],
-		[7, "west", Vector2.ZERO, {"skitterling": [4, 5, 8, 12]}],
-	],
-	[  # Convoy 2
-		[0, "west", Vector2.ZERO, {"skitterling": [7, 7, 9, 12]}],
-		[1, "west", Vector2.ZERO, {"skitterling": [8, 8, 10, 5], "blight_hurler": [0, 0, 0, 1]}],
-		[3, "east", Vector2.ZERO, {"blight_hurler": [1, 1, 1, 1], "skitterling": [0, 0, 6, 10]}],
-		[4, "east", Vector2.ZERO, {"skitterling": [6, 6, 7, 10]}],
-		[5, "east", Vector2.ZERO, {"skitterling": [6, 6, 8, 11]}],
-		[6, "west", Vector2.ZERO, {"skitterling": [5, 5, 7, 11], "blight_hurler": [1, 1, 1, 0]}],
-		[7, "west", Vector2.ZERO, {"skitterling": [9, 9, 12, 12], "blight_hurler": [1, 1, 1, 1], "bile_crawler": [0, 0, 0, 1]}],
-		[9, "west", Vector2.ZERO, {"skitterling": [5, 5, 7, 9]}],
-	],
-	[  # Convoy 3
-		[0, "west", Vector2.ZERO, {"skitterling": [17, 10, 14, 21], "blight_hurler": [0, 1, 1, 1]}],
-		[2, "west", Vector2.ZERO, {"bile_crawler": [0, 0, 0, 2]}],
-		[2, "east", Vector2.ZERO, {"skitterling": [4, 4, 8, 5]}],
-		[4, "east", Vector2.ZERO, {"skitterling": [9, 9, 13, 18], "blight_hurler": [1, 1, 1, 1]}],
-		[4, "burrow", Vector2(105.06, 172.44), {"skitterling": [3, 3, 8, 5], "blight_hurler": [0, 0, 0, 1]}],
-		[6, "west", Vector2.ZERO, {"skitterling": [8, 14, 14, 11], "blight_hurler": [1, 1, 1, 1], "bile_crawler": [0, 0, 2, 3]}],
-		[7, "east", Vector2.ZERO, {"needlewing": [0, 1, 2, 2]}],
-		[9, "burrow", Vector2(111.63, 73.515), {"skitterling": [2, 2, 3, 7], "blight_hurler": [0, 0, 1, 1]}],
-	],
-	[  # Convoy 4
-		[1, "drop", Vector2(63.015, 176.685), {"skitterling": [4, 4, 8, 12]}],
-		[1, "west", Vector2.ZERO, {"needlewing": [0, 0, 0, 1]}],
-		[2, "drop", Vector2(73.455, 165), {"skitterling": [14, 14, 16, 12], "bile_crawler": [0, 0, 1, 2]}],
-		[3, "drop", Vector2(86.97, 173.4), {"skitterling": [5, 5, 4, 9], "blight_hurler": [1, 1, 1, 0], "bile_crawler": [0, 0, 1, 2]}],
-		[5, "drop", Vector2(141.195, 139.995), {"skitterling": [11, 17, 22, 25]}],
-		[6, "drop", Vector2(124.83, 123.66), {"blight_hurler": [1, 2, 2, 1], "bile_crawler": [0, 0, 0, 1]}],
-		[6, "west", Vector2.ZERO, {"skitterling": [8, 0, 12, 13], "sporeburst": [0, 0, 1, 1]}],
-		[7, "west", Vector2.ZERO, {"skitterling": [5, 5, 9, 11], "needlewing": [0, 1, 1, 0], "sporeburst": [0, 0, 1, 2]}],
-		[8, "drop", Vector2(115.365, 95.64), {"skitterling": [4, 4, 8, 12], "blight_hurler": [1, 1, 1, 1], "bile_crawler": [0, 0, 1, 2]}],
-	],
-	[  # Convoy 5
-		[0, "west", Vector2.ZERO, {"skitterling": [8, 12, 13, 8], "blight_hurler": [1, 1, 0, 1], "sporeburst": [0, 0, 2, 3]}],
-		[2, "tunnel", Vector2(67.26, 170.61), {"skitterling": [2, 2, 2, 2]}, [4, 4, 6, 7]],
-		[5, "east", Vector2.ZERO, {"skitterling": [7, 7, 8, 12], "blight_hurler": [1, 1, 1, 2], "bile_crawler": [0, 0, 2, 2], "needlewing": [0, 0, 1, 1]}],
-		[6, "tunnel", Vector2(134.145, 133.14), {"skitterling": [2, 2, 0, 0], "blight_hurler": [0, 0, 1, 1]}, [3, 4, 1, 1]],
-		[6, "west", Vector2.ZERO, {"blight_hurler": [3, 3, 0, 0], "skitterling": [0, 0, 12, 16], "needlewing": [0, 0, 1, 1]}],
-		[8, "tunnel", Vector2(93.63, 92.685), {"skitterling": [2, 2, 0, 0], "bile_crawler": [0, 0, 1, 2]}, [3, 3, 1, 1]],
-		[10, "tunnel", Vector2(133.635, 89.55), {"skitterling": [2, 2, 2, 2]}, [2, 2, 3, 0]],
-		[10, "tunnel", Vector2(133.635, 89.55), {"sporeburst": [1, 1, 1, 1]}, [0, 0, 0, 1]],
-	],
-	[  # Convoy 6
-		[0, "west", Vector2.ZERO, {"skitterling": [12, 8, 7, 10], "blight_hurler": [1, 2, 1, 0], "carapace_bulwark": [0, 0, 1, 1]}],
-		[1, "drop", Vector2(78.45, 184.77), {"bile_crawler": [0, 0, 2, 2], "blight_hurler": [0, 0, 0, 1]}],
-		[1, "tunnel", Vector2(61.965, 179.835), {"skitterling": [2, 2, 2, 2]}, [4, 4, 5, 6]],
-		[2, "west", Vector2.ZERO, {"needlewing": [0, 1, 1, 1]}],
-		[3, "east", Vector2.ZERO, {"needlewing": [0, 0, 0, 1]}],
-		[5, "east", Vector2.ZERO, {"skitterling": [12, 16, 22, 25], "mireweaver": [0, 0, 0, 1], "sporeburst": [0, 0, 1, 0]}],
-		[6, "tunnel", Vector2(114.705, 123.36), {"skitterling": [2, 2, 2, 2]}, [3, 3, 4, 5]],
-		[7, "west", Vector2.ZERO, {"skitterling": [12, 12, 7, 19], "blight_hurler": [1, 1, 1, 0], "sporeburst": [0, 0, 2, 3]}],
-		[7, "east", Vector2.ZERO, {"needlewing": [0, 1, 1, 1]}],
-		[8, "drop", Vector2(106.05, 89.64), {"skitterling": [9, 9, 13, 16], "bile_crawler": [0, 0, 1, 1]}],
-		[9, "tunnel", Vector2(119.82, 87.615), {"skitterling": [2, 2, 2, 2]}, [3, 3, 3, 3]],
-		[9, "west", Vector2.ZERO, {"bile_crawler": [0, 0, 2, 0]}],
-		[10, "burrow", Vector2(134.94, 87.24), {"carapace_bulwark": [0, 0, 0, 1]}],
-	],
-	[  # Alternating final convoy on Brutal
-		[0, "west", Vector2.ZERO, {"skitterling": [11, 13, 10, 7], "blight_hurler": [1, 1, 0, 0], "carapace_bulwark": [0, 0, 1, 1], "mireweaver": [0, 0, 0, 1], "bile_crawler": [0, 0, 0, 1]}],
-		[1, "drop", Vector2(62.46, 189.99), {"skitterling": [5, 5, 8, 12]}],
-		[1, "tunnel", Vector2(66.375, 163.35), {"bile_crawler": [2, 2, 2, 2]}, [1, 1, 2, 2]],
-		[3, "west", Vector2.ZERO, {"needlewing": [0, 1, 1, 1]}],
-		[3, "east", Vector2.ZERO, {"needlewing": [0, 1, 1, 1]}],
-		[5, "east", Vector2.ZERO, {"skitterling": [12, 16, 19, 22], "sporeburst": [0, 0, 1, 2], "blight_hurler": [0, 0, 1, 1], "needlewing": [0, 0, 1, 1]}],
-		[6, "tunnel", Vector2(126.675, 117.39), {"skitterling": [2, 2, 2, 2]}, [3, 3, 4, 4]],
-		[7, "west", Vector2.ZERO, {"skitterling": [7, 7, 13, 17], "blight_hurler": [1, 1, 1, 1], "sporeburst": [0, 0, 2, 0], "needlewing": [0, 0, 1, 1]}],
-		[8, "drop", Vector2(117.54, 91.17), {"skitterling": [6, 6, 0, 0], "blight_hurler": [0, 0, 1, 0], "bile_crawler": [0, 0, 0, 2]}],
-		[9, "tunnel", Vector2(143.565, 89.19), {"skitterling": [2, 2, 2, 2]}, [3, 3, 4, 3]],
-		[9, "burrow", Vector2(95.94, 89.28), {"carapace_bulwark": [0, 0, 1, 1]}],
-	],
-]

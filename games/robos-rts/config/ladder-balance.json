@@ -1,0 +1,1792 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MINERAL_STOCK",
+      "@type": "robos:RTSConfigTable",
+      "id": "MINERAL_STOCK",
+      "value": [1800, 900, 1800, 900, 1800, 900, 1800, 900]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:BURROW_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "BURROW_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 71.42857142857143,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:BILE_WARREN_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "BILE_WARREN_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 78.57142857142857,
+        "requires": ["brood_lair"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:GROOVED_SPINES_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "GROOVED_SPINES_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 75,
+        "aether": 75,
+        "supply": 0,
+        "time": 50.0,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MUSCULAR_AUGMENTS_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "MUSCULAR_AUGMENTS_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 64.28571428571429,
+        "requires": ["brood_lair"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:NANOMUSCULAR_SWELL_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "NANOMUSCULAR_SWELL_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 64.28571428571429,
+        "requires": ["brood_hive"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:AMBUSHER_TALONS_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "AMBUSHER_TALONS_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 57.142857142857146,
+        "requires": ["brood_hive"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:AMBUSHER_SPINES_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "AMBUSHER_SPINES_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 57.142857142857146,
+        "requires": ["brood_hive"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:CHITINOUS_PLATING_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "CHITINOUS_PLATING_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 78.57142857142857,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:ANABOLIC_SYNTHESIS_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "ANABOLIC_SYNTHESIS_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 42.85714285714286,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:CRAWLER_ROOT_SECONDS",
+      "@type": "robos:RTSConfigTable",
+      "id": "CRAWLER_ROOT_SECONDS",
+      "value": {
+        "spore_watch": 8.571428571428571,
+        "thorn_watch": 3.5714285714285716
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:PNEUMATIZED_CARAPACE_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "PNEUMATIZED_CARAPACE_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 42.85714285714286,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:DRIFT_UPGRADED_SPEED",
+      "@type": "robos:RTSConfigTable",
+      "id": "DRIFT_UPGRADED_SPEED",
+      "value": {
+        "drift_sac": 6.574999999999999,
+        "drift_hauler": 7.5,
+        "spore_seer": 11.7999999999999990
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:BROOD_MIMIC_FORMS",
+      "@type": "robos:RTSConfigTable",
+      "id": "BROOD_MIMIC_FORMS",
+      "value": {
+        "humans": "rifleman",
+        "aliens": "sunblade",
+        "monsters": "skitterling"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:GNARL_STRUCTURE_EVOLUTIONS",
+      "@type": "robos:RTSConfigTable",
+      "id": "GNARL_STRUCTURE_EVOLUTIONS",
+      "value": {
+        "brood_lair": "brood_nest",
+        "brood_hive": "brood_lair",
+        "greater_blight_spire": "blight_spire"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MICROBIAL_SHROUD_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "MICROBIAL_SHROUD_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 78.57142857142857,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:NEURAL_TETHER_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "NEURAL_TETHER_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 78.57142857142857,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:METABOLIC_BOOST_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "METABOLIC_BOOST_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 78.57142857142857,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:ADRENAL_GLANDS_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "ADRENAL_GLANDS_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 200,
+        "aether": 200,
+        "supply": 0,
+        "time": 92.85714285714286,
+        "requires": ["brood_hive"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:ROLLING_SPORES_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "ROLLING_SPORES_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 71.42857142857143,
+        "requires": ["brood_lair"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:CONCORD_AIR_TIMES",
+      "@type": "robos:RTSConfigTable",
+      "id": "CONCORD_AIR_TIMES",
+      "value": [128.57142857142858, 153.57142857142858, 178.57142857142858]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:PULSE_CRYSTALS_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "PULSE_CRYSTALS_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 64.28571428571429,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:FLUX_VANES_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "FLUX_VANES_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 57.142857142857146,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:TECTONIC_RESONANCE_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "TECTONIC_RESONANCE_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 100.0,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MERIDIAN_MODULE_PRODUCERS",
+      "@type": "robos:RTSConfigTable",
+      "id": "MERIDIAN_MODULE_PRODUCERS",
+      "value": ["muster_hall", "workshop", "airframe_hangar"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:PERSONAL_CLOAK_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "PERSONAL_CLOAK_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 85.71428571428572,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:INFERNAL_CATALYST_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "INFERNAL_CATALYST_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 78.57142857142857,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:SMART_SERVOS_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "SMART_SERVOS_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 78.57142857142857,
+        "requires": ["vehicle_armory"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:DRILLING_CLAWS_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "DRILLING_CLAWS_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 75,
+        "aether": 75,
+        "supply": 0,
+        "time": 78.57142857142857,
+        "requires": ["vehicle_armory"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MAG_ACCELERATOR_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "MAG_ACCELERATOR_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 100.0,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:FACTORY_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "FACTORY_RESEARCH",
+      "value": {
+        "infernal_catalyst": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 78.57142857142857,
+          "requires": []
+        },
+        "smart_servos": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 78.57142857142857,
+          "requires": ["vehicle_armory"]
+        },
+        "drilling_claws": {
+          "level": 1,
+          "crystal": 75,
+          "aether": 75,
+          "supply": 0,
+          "time": 78.57142857142857,
+          "requires": ["vehicle_armory"]
+        },
+        "mag_accelerator": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 100.0,
+          "requires": []
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MERIDIAN_INFANTRY",
+      "@type": "robos:RTSConfigTable",
+      "id": "MERIDIAN_INFANTRY",
+      "value": ["rifleman", "breacher", "ridge_scout", "shade_agent"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MERIDIAN_VEHICLES",
+      "@type": "robos:RTSConfigTable",
+      "id": "MERIDIAN_VEHICLES",
+      "value": [
+        "howitzer",
+        "howitzer_emplaced",
+        "cinder_runner",
+        "cinder_guard",
+        "sentinel_mine",
+        "sentinel_mine_armed",
+        "vortex_rover",
+        "atlas_walker",
+        "atlas_walker_precision"
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MERIDIAN_GROUP_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "MERIDIAN_GROUP_RESEARCH",
+      "value": {
+        "infantry_weapons": [100, 150, 200],
+        "infantry_armor": [100, 150, 200],
+        "vehicle_weapons": [100, 175, 250],
+        "ship_weapons": [100, 175, 250],
+        "vehicle_plating": [100, 175, 250]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MERIDIAN_GROUP_BASE_TIMES",
+      "@type": "robos:RTSConfigTable",
+      "id": "MERIDIAN_GROUP_BASE_TIMES",
+      "value": [160.0, 190.0, 220.0]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MERIDIAN_GROUP_TIMES",
+      "@type": "robos:RTSConfigTable",
+      "id": "MERIDIAN_GROUP_TIMES",
+      "value": [114.285714285714291, 135.71428571428572, 157.14285714285714]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MERIDIAN_SUPPORT_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "MERIDIAN_SUPPORT_RESEARCH",
+      "value": {
+        "stim_injectors": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 100.0,
+          "requires": []
+        },
+        "combat_shields": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 78.57142857142857,
+          "requires": []
+        },
+        "concussive_shells": {
+          "level": 1,
+          "crystal": 50,
+          "aether": 50,
+          "supply": 0,
+          "time": 42.85714285714286,
+          "requires": []
+        },
+        "precision_tracking": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 57.142857142857146,
+          "requires": []
+        },
+        "reinforced_structure_armor": {
+          "level": 1,
+          "crystal": 150,
+          "aether": 150,
+          "supply": 0,
+          "time": 100.0,
+          "requires": []
+        },
+        "rampart_reactor": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 53.57142857142858,
+          "requires": []
+        },
+        "harrier_cloaking": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 78.57142857142857,
+          "requires": []
+        },
+        "harrier_rotors": {
+          "level": 1,
+          "crystal": 125,
+          "aether": 125,
+          "supply": 0,
+          "time": 79.0,
+          "requires": []
+        },
+        "sky_ballistics": {
+          "level": 1,
+          "crystal": 150,
+          "aether": 150,
+          "supply": 0,
+          "time": 78.57142857142857,
+          "requires": []
+        },
+        "systems_jamming": {
+          "level": 1,
+          "crystal": 50,
+          "aether": 50,
+          "supply": 0,
+          "time": 57.142857142857146,
+          "requires": []
+        },
+        "dreadnought_refit": {
+          "level": 1,
+          "crystal": 150,
+          "aether": 150,
+          "supply": 0,
+          "time": 100.0,
+          "requires": []
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:OPERATIONS_OFFER",
+      "@type": "robos:RTSConfigTable",
+      "id": "OPERATIONS_OFFER",
+      "value": {
+        "crystal": 150,
+        "aether": 0,
+        "supply": 0,
+        "time": 35.0,
+        "requires": ["muster_hall"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:FORTIFICATION_OFFER",
+      "@type": "robos:RTSConfigTable",
+      "id": "FORTIFICATION_OFFER",
+      "value": {
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 50.0,
+        "requires": ["field_armory"]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:WATCHKEEPER_MISSILE_ACCELERATION",
+      "@type": "robos:RTSConfigTable",
+      "id": "WATCHKEEPER_MISSILE_ACCELERATION",
+      "value": {
+        "systems_jammer": 78.4,
+        "armor_breaker": 19.6
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:WATCHKEEPER_MISSILE_MAX_SPEED",
+      "@type": "robos:RTSConfigTable",
+      "id": "WATCHKEEPER_MISSILE_MAX_SPEED",
+      "value": {
+        "systems_jammer": 105.0,
+        "armor_breaker": 56.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:WEAPON_RANGE_SLOP_OVERRIDES",
+      "@type": "robos:RTSConfigTable",
+      "id": "WEAPON_RANGE_SLOP_OVERRIDES",
+      "value": {
+        "sentry_turret": 0.0,
+        "sky_sentry_defender": 0.0,
+        "spore_watch": 0.0,
+        "thorn_watch": 0.0,
+        "aegis_relay": 0.0,
+        "spire_walker": 0.0,
+        "carapace_bulwark": 3.125,
+        "needlewing": 5.0,
+        "prism_ray": 5.0,
+        "crownspire": 10.0
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:MOVEMENT_PROFILES",
+      "@type": "robos:RTSConfigTable",
+      "id": "MOVEMENT_PROFILES",
+      "value": {
+        "pioneer": {"@type": "robos:RTSWorldPoint", "x": 2.5, "y": 999.8437, "z": 999.8437},
+        "forager": {"@type": "robos:RTSWorldPoint", "x": 2.5, "y": 999.8437, "z": 999.8437},
+        "mote": {"@type": "robos:RTSWorldPoint", "x": 2.5, "y": 999.8437, "z": 999.8437},
+        "rifleman": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 999.8437, "z": 999.8437},
+        "ridge_scout": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 999.8437, "z": 999.8437},
+        "howitzer": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 360.0, "z": 720.0},
+        "cinder_runner": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 720.0, "z": 1499.9414},
+        "cinder_guard": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 720.0, "z": 1499.9414},
+        "vortex_rover": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 360.0, "z": 720.0},
+        "atlas_walker": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 360.0, "z": 720.0},
+        "atlas_walker_precision": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 360.0, "z": 720.0},
+        "kestrel_assault": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 720.0, "z": 999.8437},
+        "kestrel_interceptor": {"@type": "robos:RTSWorldPoint", "x": 2.625, "y": 999.8437, "z": 999.8437},
+        "rampart_transport": {"@type": "robos:RTSWorldPoint", "x": 2.25, "y": 999.8437, "z": 999.8437},
+        "night_harrier": {"@type": "robos:RTSWorldPoint", "x": 3.25, "y": 1499.9414, "z": 1499.9414},
+        "watchkeeper": {"@type": "robos:RTSWorldPoint", "x": 2.0, "y": 999.8437, "z": 999.8437},
+        "dreadnought": {"@type": "robos:RTSWorldPoint", "x": 1.0, "y": 720.0, "z": 720.0},
+        "needlewing": {"@type": "robos:RTSWorldPoint", "x": 3.5, "y": 1499.9414, "z": 1499.9414},
+        "spire_walker": {"@type": "robos:RTSWorldPoint", "x": 1000.0, "y": 720.0, "z": 720.0},
+        "prism_ray": {"@type": "robos:RTSWorldPoint", "x": 2.0, "y": 999.8437, "z": 999.8437},
+        "sunseer": {"@type": "robos:RTSWorldPoint", "x": 3.0, "y": 999.8437, "z": 999.8437},
+        "dawn_interceptor": {"@type": "robos:RTSWorldPoint", "x": 3.25, "y": 1499.9414, "z": 1499.9414},
+        "horizon_lancer": {"@type": "robos:RTSWorldPoint", "x": 3.0, "y": 720.0, "z": 720.0},
+        "fleet_carrier": {"@type": "robos:RTSWorldPoint", "x": 1.0625, "y": 720.0, "z": 720.0},
+        "crownspire": {"@type": "robos:RTSWorldPoint", "x": 1.375, "y": 720.0, "z": 720.0}
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:TURN_BEFORE_MOVING",
+      "@type": "robos:RTSConfigTable",
+      "id": "TURN_BEFORE_MOVING",
+      "value": ["howitzer", "atlas_walker", "atlas_walker_precision"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:VEHICLE_MODES",
+      "@type": "robos:RTSConfigTable",
+      "id": "VEHICLE_MODES",
+      "value": {
+        "cinder_guard_mode": {
+          "source": "cinder_runner",
+          "form": "cinder_guard",
+          "duration": 2.857142857142857,
+          "tech": "vehicle_armory",
+          "upgrade": "smart_servos",
+          "fast": 1.4285714285714286
+        },
+        "cinder_runner_mode": {
+          "source": "cinder_guard",
+          "form": "cinder_runner",
+          "duration": 2.857142857142857,
+          "upgrade": "smart_servos",
+          "fast": 1.4285714285714286
+        },
+        "mine_burrow": {
+          "source": "sentinel_mine",
+          "form": "sentinel_mine_armed",
+          "duration": 2.142857142857143,
+          "upgrade": "drilling_claws",
+          "fast": 0.7142857142857143
+        },
+        "mine_surface": {
+          "source": "sentinel_mine_armed",
+          "form": "sentinel_mine",
+          "duration": 1.4285714285714286,
+          "upgrade": "drilling_claws",
+          "fast": 0.7142857142857143
+        },
+        "atlas_precision_mode": {
+          "source": "atlas_walker",
+          "form": "atlas_walker_precision",
+          "duration": 1.7857142857142858,
+          "upgrade": "smart_servos",
+          "fast": 0.7142857142857143
+        },
+        "atlas_airburst_mode": {
+          "source": "atlas_walker_precision",
+          "form": "atlas_walker",
+          "duration": 1.7857142857142858,
+          "upgrade": "smart_servos",
+          "fast": 0.7142857142857143
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:BROOD_GROUND_UPGRADE_TIMES",
+      "@type": "robos:RTSConfigTable",
+      "id": "BROOD_GROUND_UPGRADE_TIMES",
+      "value": [114.285714285714291, 135.71428571428572, 157.14285714285714]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:BROOD_GROUND_UPGRADE_TECH",
+      "@type": "robos:RTSConfigTable",
+      "id": "BROOD_GROUND_UPGRADE_TECH",
+      "value": [
+        [],
+        ["brood_lair"],
+        ["brood_hive"]
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:BROOD_WEAPON_UPGRADE",
+      "@type": "robos:RTSConfigTable",
+      "id": "BROOD_WEAPON_UPGRADE",
+      "value": {
+        "locust_landed": "brood_missiles",
+        "skitterling": "brood_melee",
+        "sporeburst": "brood_melee",
+        "carapace_bulwark": "brood_melee",
+        "broodling": "brood_melee",
+        "brood_keeper": "brood_missiles",
+        "bile_crawler": "brood_missiles",
+        "rupture_crawler": "brood_missiles",
+        "blight_hurler": "brood_missiles",
+        "spine_ambusher": "brood_missiles"
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:BURROW_TIMINGS",
+      "@type": "robos:RTSConfigTable",
+      "id": "BURROW_TIMINGS",
+      "value": {
+        "forager": {"@type": "robos:RTSWorldPoint", "x": 0.952, "y": 0.357, "z": 0.179},
+        "brood_keeper": {"@type": "robos:RTSWorldPoint", "x": 1.429, "y": 0.714, "z": 0.179},
+        "skitterling": {"@type": "robos:RTSWorldPoint", "x": 0.952, "y": 0.469, "z": 0.179},
+        "sporeburst": {"@type": "robos:RTSWorldPoint", "x": 0.952, "y": 0.357, "z": 0.179},
+        "bile_crawler": {"@type": "robos:RTSWorldPoint", "x": 1.071, "y": 0.714, "z": 0.357},
+        "rupture_crawler": {"@type": "robos:RTSWorldPoint", "x": 1.25, "y": 0.536, "z": 0.179},
+        "blight_hurler": {"@type": "robos:RTSWorldPoint", "x": 0.952, "y": 0.595, "z": 0.179},
+        "carapace_bulwark": {"@type": "robos:RTSWorldPoint", "x": 1.786, "y": 0.714, "z": 0.179},
+        "spine_ambusher": {"@type": "robos:RTSWorldPoint", "x": 2.0, "y": 0.714, "z": 0.089},
+        "mireweaver": {"@type": "robos:RTSWorldPoint", "x": 1.071, "y": 0.714, "z": 0.179},
+        "locust_brooder": {"@type": "robos:RTSWorldPoint", "x": 1.071, "y": 0.714, "z": 0.179}
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:TRANSIT_COOLDOWNS",
+      "@type": "robos:RTSConfigTable",
+      "id": "TRANSIT_COOLDOWNS",
+      "value": {
+        "sunblade": 28.0,
+        "skirmisher": 32.2,
+        "aegis_warden": 32.2,
+        "mirage_adept": 28.0,
+        "storm_scribe": 44.8,
+        "duskblade": 44.8
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:TRANSIT_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "TRANSIT_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 50,
+        "aether": 50,
+        "supply": 0,
+        "time": 100.0,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:CHARGE_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "CHARGE_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 100.0,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:PHASE_STEP_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "PHASE_STEP_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 150,
+        "aether": 150,
+        "supply": 0,
+        "time": 121.429,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:GLAIVE_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "GLAIVE_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 100.0,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:STORM_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "STORM_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 200,
+        "aether": 200,
+        "supply": 0,
+        "time": 78.571,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:SHADOW_STRIDE_RESEARCH",
+      "@type": "robos:RTSConfigTable",
+      "id": "SHADOW_STRIDE_RESEARCH",
+      "value": {
+        "level": 1,
+        "crystal": 100,
+        "aether": 100,
+        "supply": 0,
+        "time": 100.0,
+        "requires": []
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:BROOD_MORPHS",
+      "@type": "robos:RTSConfigTable",
+      "id": "BROOD_MORPHS",
+      "value": {
+        "rupture_crawler": {
+          "source": "bile_crawler",
+          "cocoon": "rupture_cocoon",
+          "cancel": "cancel_rupture_morph",
+          "ready": "rupture_ready"
+        },
+        "spine_ambusher": {
+          "source": "blight_hurler",
+          "cocoon": "ambusher_cocoon",
+          "cancel": "cancel_ambusher_morph",
+          "ready": "ambusher_ready"
+        },
+        "spore_seer": {
+          "source": "drift_sac",
+          "alternate_source": "drift_hauler",
+          "cocoon": "seer_cocoon",
+          "cancel": "cancel_seer_morph",
+          "ready": "seer_ready"
+        },
+        "drift_hauler": {
+          "source": "drift_sac",
+          "cocoon": "hauler_cocoon",
+          "cancel": "cancel_hauler_morph",
+          "ready": "hauler_ready"
+        },
+        "brood_siege_flyer": {
+          "source": "corrosion_flyer",
+          "cocoon": "siege_flyer_cocoon",
+          "cancel": "cancel_siege_flyer_morph",
+          "ready": "siege_flyer_ready"
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:HALLUCINATIONS",
+      "@type": "robos:RTSConfigTable",
+      "id": "HALLUCINATIONS",
+      "value": {
+        "sunblade": {
+          "count": 2,
+          "hotkey": "Z"
+        },
+        "skirmisher": {
+          "count": 2,
+          "hotkey": "S"
+        },
+        "mirage_adept": {
+          "count": 2,
+          "hotkey": "H"
+        },
+        "storm_scribe": {
+          "count": 2,
+          "hotkey": "T"
+        },
+        "lattice_archon": {
+          "count": 1,
+          "hotkey": "A"
+        },
+        "bastion_walker": {
+          "count": 1,
+          "hotkey": "I"
+        },
+        "spire_walker": {
+          "count": 1,
+          "hotkey": "C"
+        },
+        "lumen_carrier": {
+          "count": 1,
+          "hotkey": "W"
+        },
+        "rift_engine": {
+          "count": 1,
+          "hotkey": "D"
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:CONCORD_FORGE_UPGRADES",
+      "@type": "robos:RTSConfigTable",
+      "id": "CONCORD_FORGE_UPGRADES",
+      "value": {
+        "concord_ground_weapons": [100, 150, 200],
+        "concord_ground_armor": [100, 150, 200],
+        "concord_shields": [150, 200, 250]
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:CONCORD_FORGE_TIMES",
+      "@type": "robos:RTSConfigTable",
+      "id": "CONCORD_FORGE_TIMES",
+      "value": [121.429, 144.643, 167.857]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:ROBOTICS_UPGRADES",
+      "@type": "robos:RTSConfigTable",
+      "id": "ROBOTICS_UPGRADES",
+      "value": {
+        "wisp_thrusters": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 57.143,
+          "requires": []
+        },
+        "lumen_drive": {
+          "level": 1,
+          "crystal": 100,
+          "aether": 100,
+          "supply": 0,
+          "time": 57.143,
+          "requires": []
+        },
+        "extended_prism": {
+          "level": 1,
+          "crystal": 150,
+          "aether": 150,
+          "supply": 0,
+          "time": 100.0,
+          "requires": []
+        }
+      }
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:NON_ELIMINATION_STRUCTURES",
+      "@type": "robos:RTSConfigTable",
+      "id": "NON_ELIMINATION_STRUCTURES",
+      "value": ["brood_growth_node", "stasis_ward", "bastion_turret"]
+    },
+    {
+      "@id": "urn:robos:starfall:ladder-balance:UNITS",
+      "@type": "robos:RTSConfigTable",
+      "id": "UNITS",
+      "value": {
+        "pioneer": {
+          "cargo_size": 1,
+          "speed": 9.84375,
+          "additional_abilities": ["build_specter_academy", "build_vehicle_armory", "build_ignition_core", "build_radar_beacon"],
+          "weapon": {
+            "period": 1.071,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "damage_per_upgrade": 0
+          }
+        },
+        "rifleman": {
+          "cargo_size": 1,
+          "speed": 7.875,
+          "weapon": {
+            "range": 12.5,
+            "period": 0.615,
+            "damage_point": 0.03571428571428572,
+            "backswing": 0.5357142857142857
+          }
+        },
+        "ridge_scout": {
+          "bunker_garrison": true,
+          "cargo_size": 1
+        },
+        "muster_hall": {
+          "trains": ["rifleman", "ridge_scout", "breacher", "shade_agent"],
+          "abilities": [
+            "train_rifleman",
+            "train_ridge_scout",
+            "train_breacher",
+            "train_shade_agent",
+            "rally",
+            "attach_fabrication_module",
+            "attach_research_module",
+            "research_stim_injectors",
+            "research_combat_shields",
+            "research_concussive_shells",
+            "lift"
+          ]
+        },
+        "research_module": {
+          "crystal_cost": 50,
+          "aether_cost": 25,
+          "max_hp": 400.0,
+          "blurb": "Enables advanced units and research for its attached Meridian producer."
+        },
+        "fabrication_module": {
+          "crystal_cost": 50,
+          "aether_cost": 50,
+          "max_hp": 400.0,
+          "blurb": "Adds a second line for units that require no Research Module."
+        },
+        "workshop": {
+          "trains": ["howitzer", "cinder_runner", "cinder_guard", "sentinel_mine", "vortex_rover", "atlas_walker"],
+          "abilities": [
+            "train_howitzer",
+            "rally",
+            "lift",
+            "attach_fabrication_module",
+            "attach_research_module",
+            "train_cinder_runner",
+            "train_cinder_guard",
+            "train_sentinel_mine",
+            "train_vortex_rover",
+            "train_atlas_walker",
+            "research_infernal_catalyst",
+            "research_smart_servos",
+            "research_drilling_claws",
+            "research_mag_accelerator"
+          ]
+        },
+        "field_armory": {
+          "campaign_only": false,
+          "max_hp": 850.0,
+          "radius": 3.125,
+          "sight_range": 22.5,
+          "blurb": "Researches infantry weapons, infantry armor and upgrades for Meridian structures.",
+          "abilities": [
+            "research_infantry_weapons",
+            "research_infantry_armor",
+            "research_precision_tracking",
+            "research_reinforced_structure_armor"
+          ]
+        },
+        "vehicle_armory": {
+          "abilities": ["research_vehicle_weapons", "research_ship_weapons", "research_vehicle_plating"]
+        },
+        "sentry_turret": {
+          "requires": ["field_armory"],
+          "crystal_cost": 100,
+          "max_hp": 250.0,
+          "armor": 0.0,
+          "radius": 1.875,
+          "sight_range": 27.5,
+          "detection_radius": 27.5,
+          "blurb": "Detects cloaked and burrowed units and fires twin missiles at aircraft. Requires a Field Armory.",
+          "weapon": {
+            "name": "Longbow Missiles",
+            "targets_ground": false,
+            "attacks": 2,
+            "range": 17.5,
+            "period": 0.615,
+            "damage_point": 0.1192857142857143,
+            "backswing": 0.35714285714285715
+          }
+        },
+        "field_bunker": {
+          "campaign_only": false,
+          "max_hp": 400.0,
+          "radius": 3.125,
+          "sight_range": 25.0,
+          "additional_abilities": ["salvage"]
+        },
+        "silo": {
+          "abilities": ["retract_silo"]
+        },
+        "silo_retracted": {
+          "abilities": ["extend_silo"]
+        },
+        "airframe_hangar": {
+          "max_hp": 1300.0,
+          "lift_speed": 2.35,
+          "lift_duration_ms": 900,
+          "land_duration_ms": 1000,
+          "trains": ["kestrel_interceptor", "rampart_transport", "night_harrier", "sky_sentry", "watchkeeper", "dreadnought"],
+          "additional_abilities": [
+            "attach_fabrication_module",
+            "attach_research_module",
+            "lift",
+            "train_night_harrier",
+            "train_sky_sentry",
+            "research_harrier_cloaking",
+            "research_harrier_rotors",
+            "train_watchkeeper",
+            "train_dreadnought",
+            "research_systems_jamming"
+          ]
+        },
+        "kestrel_interceptor": {
+          "crystal_cost": 125,
+          "aether_cost": 75,
+          "supply_cost": 2,
+          "max_hp": 135.0,
+          "armor": 0.0,
+          "radius": 1.875,
+          "speed": 9.625,
+          "sight_range": 25.0,
+          "weapon": {
+            "damage": 10.0,
+            "attacks": 2,
+            "bonus": {
+              "Armored": 4.0
+            },
+            "range": 22.5,
+            "period": 1.4285714285714286,
+            "damage_point": 0.03571428571428572,
+            "backswing": 0.35714285714285715
+          }
+        },
+        "kestrel_assault": {
+          "supply_cost": 2,
+          "max_hp": 135.0,
+          "armor": 0.0,
+          "radius": 1.875,
+          "speed": 7.875,
+          "sight_range": 25.0,
+          "cargo_size": 2,
+          "weapon": {
+            "damage": 12.0,
+            "attacks": 1,
+            "bonus": {
+              "Mechanical": 8.0
+            },
+            "bonus_per_upgrade": {
+              "Mechanical": 1.0
+            },
+            "range": 15.0,
+            "period": 0.7142857142857143,
+            "damage_point": 0.1192857142857143,
+            "backswing": 0.35714285714285715
+          }
+        },
+        "rampart_transport": {
+          "speed": 8.75,
+          "radius": 1.875,
+          "transport_capacity": 8,
+          "sight_range": 27.5,
+          "blurb": "Flying eight-slot transport with an automatic healing beam and short afterburner boost.",
+          "additional_abilities": ["hold_position", "restore_vitals", "rampart_boost"],
+          "support": {
+            "stat": "hp",
+            "ability": "restore_vitals",
+            "starting_energy": 50.0,
+            "max_energy": 200.0,
+            "regen": 0.7875,
+            "rate": 12.6,
+            "hp_per_energy": 3.0,
+            "range": 10.0
+          }
+        },
+        "breacher": {
+          "cargo_size": 2,
+          "speed": 7.875,
+          "attachment_required": "research_module",
+          "weapon": {
+            "range": 15.0,
+            "period": 1.071,
+            "damage_point": 0.0,
+            "backswing": 0.0,
+            "concussive_slow": 0.0,
+            "bonus_per_upgrade": {
+              "Armored": 1.0
+            }
+          }
+        },
+        "howitzer": {
+          "speed": 7.875,
+          "attachment_required": "research_module",
+          "weapon": {
+            "period": 0.743,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "damage_per_upgrade": 2,
+            "bonus_per_upgrade": {
+              "Armored": 1.0
+            }
+          }
+        },
+        "howitzer_emplaced": {
+          "weapon": {
+            "damage": 40.0,
+            "period": 2.14,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "damage_per_upgrade": 4,
+            "bonus": {
+              "Armored": 30.0
+            },
+            "bonus_per_upgrade": {
+              "Armored": 1.0
+            }
+          }
+        },
+        "brood_nest": {
+          "crystal_cost": 275,
+          "supply_provided": 6,
+          "hp_regen": 0.3828,
+          "sight_range": 30.0,
+          "living_ground_radius": 32.5,
+          "trains": [
+            "forager",
+            "skitterling",
+            "bile_crawler",
+            "blight_hurler",
+            "drift_sac",
+            "needlewing",
+            "brood_keeper",
+            "carapace_bulwark",
+            "corrosion_flyer",
+            "mireweaver",
+            "locust_brooder",
+            "siphon_wyrm"
+          ],
+          "additional_abilities": [
+            "research_burrow",
+            "research_pneumatized_carapace",
+            "train_carapace_bulwark",
+            "train_corrosion_flyer",
+            "train_mireweaver",
+            "train_locust_brooder",
+            "train_siphon_wyrm"
+          ]
+        },
+        "brood_larva": {
+          "additional_abilities": ["train_carapace_bulwark", "train_corrosion_flyer", "train_mireweaver", "train_locust_brooder", "train_siphon_wyrm"]
+        },
+        "forager": {
+          "max_hp": 40.0,
+          "speed": 9.84375,
+          "hp_regen": 0.3828,
+          "abilities": [
+            "move",
+            "stop",
+            "hold_position",
+            "attack",
+            "harvest",
+            "build_brood_nest",
+            "build_brood_pod",
+            "build_spore_tap",
+            "build_blight_spire",
+            "build_spore_watch",
+            "build_tunnel_mouth",
+            "build_spore_nursery"
+          ],
+          "additional_abilities": [
+            "build_hatchling_pool",
+            "build_bile_warren",
+            "build_infestation_pit",
+            "build_spine_den",
+            "build_adaptation_chamber",
+            "build_ambusher_den",
+            "build_carapace_cavern",
+            "build_thorn_watch"
+          ],
+          "weapon": {
+            "damage": 5.0,
+            "period": 1.071,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "damage_per_upgrade": 0
+          }
+        },
+        "brood_keeper": {
+          "crystal_cost": 175,
+          "aether_cost": 0,
+          "max_hp": 175.0,
+          "requires": ["hatchling_pool"],
+          "hp_regen": 0.3828,
+          "speed": 3.28125,
+          "living_ground_speed_bonus": 1.6667,
+          "radius": 2.1875,
+          "sight_range": 22.5,
+          "cargo_size": 2,
+          "additional_abilities": ["seed_growth_node", "transfuse_brood"],
+          "energy_profile": {
+            "max": 200.0,
+            "start": 25.0,
+            "regen": 0.7875
+          },
+          "weapon": {
+            "name": "Brood Talons",
+            "sfx": "thorn_volley",
+            "impact_sfx": "thorn_impact",
+            "attack_type": "ranged",
+            "damage": 4.0,
+            "attacks": 2,
+            "range": 12.5,
+            "period": 0.714,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "targets_air": false
+          },
+          "air_weapon": {
+            "name": "Caustic Spines",
+            "sfx": "thorn_volley",
+            "impact_sfx": "acid_splat",
+            "attack_type": "ranged",
+            "damage": 9.0,
+            "attacks": 1,
+            "range": 17.5,
+            "period": 0.714,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "targets_air": true,
+            "targets_ground": false
+          }
+        },
+        "skitterling": {
+          "crystal_cost": 50,
+          "supply_cost": 0.5,
+          "hatch_count": 2,
+          "requires": ["hatchling_pool"],
+          "max_hp": 35.0,
+          "hp_regen": 0.3828,
+          "speed": 10.33585,
+          "radius": 0.9375,
+          "weapon": {
+            "damage": 5.0,
+            "period": 0.497,
+            "damage_point": 0.1193,
+            "backswing": 0.3571
+          }
+        },
+        "sporeburst": {
+          "supply_cost": 0.5,
+          "speed": 8.75,
+          "radius": 0.9375,
+          "sight_range": 20.0,
+          "hp_regen": 0.3828,
+          "weapon": {
+            "splash_radius": 5.5
+          }
+        },
+        "brood_growth_node": {
+          "name": "Growth Tumor",
+          "morph_only": true,
+          "crystal_cost": 0,
+          "blurb": "A burrowed living-ground source. Each mature Tumor can seed one daughter.",
+          "attributes": ["Light", "Biological", "Structure"],
+          "max_hp": 50.0,
+          "hp_regen": 0.3828,
+          "radius": 1.25,
+          "sight_range": 27.5,
+          "footprint": {"@type": "robos:RTSGridSize", "x": 1, "y": 1},
+          "living_ground_radius": 26.25,
+          "abilities": ["spread_growth_node"]
+        },
+        "drift_sac": {
+          "crystal_cost": 100,
+          "max_hp": 200.0,
+          "radius": 2.1875,
+          "speed": 2.25,
+          "sight_range": 27.5,
+          "hp_regen": 0.3828,
+          "blurb": "Unarmed supply scout. Can morph into a transport or detector after Lair tech.",
+          "transport_capacity": 0,
+          "transport_unit": "",
+          "abilities": ["move", "stop", "hold_position", "morph_spore_seer", "morph_drift_hauler", "generate_drift_creep"]
+        },
+        "bile_crawler": {
+          "hp_regen": 0.3828,
+          "requires": ["bile_warren"],
+          "speed": 7.875,
+          "abilities": ["move", "stop", "hold_position", "attack"],
+          "additional_abilities": ["morph_rupture_crawler"],
+          "weapon": {
+            "targets_air": false,
+            "range": 10.0,
+            "period": 1.429,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "damage_per_upgrade": 2
+          }
+        },
+        "bile_warren": {
+          "additional_abilities": ["research_tunneling_claws", "research_glial_reconstitution"]
+        },
+        "tunnel_mouth": {
+          "name": "Brood Tunnel Network",
+          "requires": ["brood_lair"],
+          "requires_living_ground": true,
+          "crystal_cost": 150,
+          "aether_cost": 150,
+          "max_hp": 850.0,
+          "radius": 3.75,
+          "hp_regen": 0.3828,
+          "sight_range": 25.0,
+          "blurb": "Grows Worm exits on visible ground. All your endpoints share the same tunnel cargo.",
+          "abilities": ["summon_brood_worm", "load_brood_tunnel", "unload_brood_tunnel", "stop", "rally"]
+        },
+        "carapace_bulwark": {
+          "requires": ["carapace_cavern"],
+          "blurb": "Massive Gnarl ground unit with a cleaving melee strike.",
+          "crystal_cost": 275,
+          "aether_cost": 200,
+          "supply_cost": 6,
+          "max_hp": 500.0,
+          "armor": 2.0,
+          "radius": 2.5,
+          "sight_range": 22.5,
+          "cargo_size": 8,
+          "hp_regen": 0.3828,
+          "speed": 10.33585,
+          "attributes": ["Armored", "Biological", "Massive"],
+          "push_priority": 5,
+          "weapon": {
+            "name": "Chitin Blades",
+            "sfx": "chitin_cleave",
+            "impact_sfx": "bio_melee_hit",
+            "damage": 35.0,
+            "damage_per_upgrade": 3.0,
+            "bonus": {},
+            "range": 2.5,
+            "period": 0.615,
+            "damage_point": 0.238,
+            "backswing": 0.3571,
+            "cleave_radius": 5.0,
+            "cleave_fraction": 0.33
+          }
+        },
+        "blight_hurler": {
+          "requires": ["spine_den"],
+          "hp_regen": 0.3828,
+          "blurb": "Fast ranged support with needle volleys that target ground and air.",
+          "crystal_cost": 100,
+          "aether_cost": 50,
+          "supply_cost": 2,
+          "max_hp": 90.0,
+          "armor": 0.0,
+          "speed": 7.875,
+          "attributes": ["Light", "Biological"],
+          "abilities": ["move", "stop", "hold_position", "attack", "morph_spine_ambusher", "hurler_lunge"],
+          "weapon": {
+            "name": "Needle Volley",
+            "sfx": "thorn_volley",
+            "impact_sfx": "thorn_impact",
+            "attack_type": "ranged",
+            "damage": 12.0,
+            "range": 12.5,
+            "period": 0.589,
+            "damage_point": 0.1,
+            "backswing": 0.4005,
+            "targets_ground": true,
+            "targets_air": true,
+            "bonus": {},
+            "target_priority": {},
+            "splash_radius": 0.0,
+            "damage_per_upgrade": 1
+          }
+        },
+        "spore_nursery": {
+          "requires": ["hatchling_pool"],
+          "hp_regen": 0.3828,
+          "abilities": ["research_rolling_spores"]
+        },
+        "spore_tap": {
+          "crystal_cost": 25
+        },
+        "spore_watch": {
+          "requires": [],
+          "requires_any": ["hatchling_pool", "adaptation_chamber"],
+          "requires_living_ground": true,
+          "blurb": "A rooted detector with a rapid anti-air acid attack.",
+          "crystal_cost": 75,
+          "armor": 1.0,
+          "radius": 2.5,
+          "sight_range": 27.5,
+          "detection_radius": 27.5,
+          "hp_regen": 0.3828,
+          "abilities": ["attack", "crawler_uproot"],
+          "weapon": {
+            "name": "Airborne Acid",
+            "sfx": "acid_spit",
+            "impact_sfx": "acid_splat",
+            "attack_type": "ranged",
+            "damage": 20.0,
+            "bonus": {
+              "Biological": 10.0
+            },
+            "range": 17.5,
+            "period": 0.615,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "targets_ground": false,
+            "targets_air": true
+          }
+        },
+        "blight_spire": {
+          "requires": ["brood_lair"],
+          "requires_living_ground": true,
+          "blurb": "Grows on living ground and unlocks Needlewing production.",
+          "crystal_cost": 150,
+          "aether_cost": 150,
+          "max_hp": 850.0,
+          "hp_regen": 0.3828,
+          "abilities": ["research_brood_air_weapons", "research_brood_air_armor", "evolve_greater_blight_spire"]
+        },
+        "needlewing": {
+          "requires": ["blight_spire"],
+          "max_hp": 120.0,
+          "hp_regen": 1.4,
+          "armor": 0.0,
+          "speed": 14.0,
+          "radius": 1.25,
+          "sight_range": 27.5,
+          "weapon": {
+            "damage": 9.0,
+            "damage_per_upgrade": 1,
+            "bonus": {},
+            "targets_air": true,
+            "period": 1.089,
+            "damage_point": 0.0,
+            "backswing": 0.3571,
+            "range": 7.5,
+            "bounce_range": 7.5,
+            "bounce_falloff": [0.3333333333333333, 0.1111111111111111]
+          }
+        },
+        "mote": {
+          "max_hp": 20.0,
+          "max_shields": 20.0,
+          "armor": 0.0,
+          "cargo_size": 1,
+          "speed": 9.84375,
+          "additional_abilities": [
+            "build_concord_core",
+            "build_aegis_capacitor",
+            "build_twilight_array",
+            "build_prism_forge",
+            "build_robotics_foundry",
+            "build_robotics_annex",
+            "build_canticle_archive",
+            "build_veil_sanctum",
+            "build_star_assembly",
+            "build_fleet_spire"
+          ],
+          "weapon": {
+            "damage": 5.0,
+            "period": 1.071,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "damage_per_upgrade": 0
+          }
+        },
+        "sunblade": {
+          "speed": 7.875,
+          "cargo_size": 2,
+          "weapon": {
+            "damage": 8.0,
+            "attacks": 2,
+            "period": 0.857,
+            "damage_point": 0.0,
+            "backswing": 0.3571
+          }
+        },
+        "skirmisher": {
+          "cargo_size": 2,
+          "speed": 10.33585,
+          "requires": ["concord_core"],
+          "abilities": ["move", "stop", "hold_position", "attack", "phase_step"],
+          "weapon": {
+            "period": 1.336,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "bonus_per_upgrade": {
+              "Armored": 1.0
+            }
+          }
+        },
+        "aegis_warden": {
+          "requires": ["concord_core"],
+          "cargo_size": 2,
+          "blurb": "Support caster with an anti-shield beam, temporary barriers and a moving ranged-damage shield.",
+          "attributes": ["Mechanical", "Psionic"],
+          "crystal_cost": 50,
+          "aether_cost": 100,
+          "max_hp": 40.0,
+          "max_shields": 40.0,
+          "armor": 1.0,
+          "radius": 1.25,
+          "speed": 8.75,
+          "sight_range": 25.0,
+          "energy_profile": {
+            "start": 50.0,
+            "max": 200.0,
+            "regen": 0.7875
+          },
+          "abilities": ["move", "stop", "hold_position", "attack", "phase_barrier", "guardian_shield", "hallucination"],
+          "weapon": {
+            "name": "Disruption Beam",
+            "attack_type": "ranged",
+            "damage": 6.0,
+            "shield_bonus": 4.0,
+            "damage_per_upgrade": 1.0,
+            "range": 12.5,
+            "period": 0.714,
+            "targets_air": true,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "sfx": "prism_beam"
+          }
+        },
+        "phase_barrier": {
+          "radius": 3.75,
+          "lifetime_seconds": 11
+        },
+        "waystone": {
+          "requires": ["resonator"],
+          "trains": ["sunblade", "skirmisher", "mirage_adept", "storm_scribe", "duskblade", "aegis_warden"],
+          "abilities": [
+            "train_sunblade",
+            "train_skirmisher",
+            "train_mirage_adept",
+            "train_storm_scribe",
+            "rally",
+            "open_transit",
+            "train_duskblade",
+            "train_aegis_warden"
+          ]
+        },
+        "crownspire": {
+          "blurb": "The Concord flagship. Can cloak nearby allies, slow enemies, or recall allies to its position.",
+          "crystal_cost": 400,
+          "aether_cost": 400,
+          "supply_cost": 8,
+          "requires": ["fleet_spire"],
+          "max_hp": 350.0,
+          "max_shields": 350.0,
+          "armor": 2.0,
+          "radius": 3.4375,
+          "speed": 5.625,
+          "sight_range": 35.0,
+          "attributes": ["Armored", "Mechanical", "Massive", "Heroic", "Air"],
+          "additional_abilities": ["flagship_cloak", "time_warp", "flagship_recall"],
+          "weapon": {
+            "name": "Purifier Beam",
+            "damage": 6.0,
+            "attacks": 4,
+            "secondary_targets": 3,
+            "bonus": {},
+            "range": 17.5,
+            "period": 1.129,
+            "damage_point": 0.0,
+            "backswing": 0.3571
+          }
+        },
+        "farsight_wisp": {
+          "blurb": "A cloaked flying detector. Surveillance reveals it and increases sight and detection.",
+          "crystal_cost": 25,
+          "aether_cost": 75,
+          "max_hp": 40.0,
+          "max_shields": 30.0,
+          "armor": 0.0,
+          "speed": 7.05,
+          "sight_range": 27.5,
+          "detection_radius": 27.5,
+          "lifetime_seconds": 0,
+          "abilities": ["move", "stop", "surveillance_mode"]
+        },
+        "lumen_carrier": {
+          "blurb": "A flying transport that anchors in place to provide a persistent fast deployment field.",
+          "crystal_cost": 250,
+          "aether_cost": 0,
+          "supply_cost": 2,
+          "max_hp": 80.0,
+          "max_shields": 100.0,
+          "armor": 0.0,
+          "speed": 10.33585,
+          "flight_height": 5.2,
+          "transport_capacity": 8,
+          "abilities": ["move", "stop", "load_transport", "unload_transport", "deploy_power_field", "retract_power_field"]
+        },
+        "spire_walker": {
+          "crystal_cost": 300,
+          "aether_cost": 200,
+          "supply_cost": 6,
+          "speed": 7.875,
+          "max_hp": 250.0,
+          "max_shields": 100.0,
+          "armor": 1.0,
+          "cargo_size": 8,
+          "requires": ["robotics_annex"],
+          "vision_over_cliffs": true,
+          "weapon": {
+            "damage": 10.0,
+            "attacks": 2,
+            "bonus": {
+              "Light": 5.0
+            },
+            "damage_per_upgrade": 1,
+            "range": 17.5,
+            "targets_air": false,
+            "targets_ground": true
+          }
+        },
+        "resonator": {
+          "power_radius": 16.25
+        },
+        "aether_prism": {
+          "max_hp": 300.0,
+          "max_shields": 300.0
+        },
+        "aegis_relay": {
+          "blurb": "A powered defense that attacks ground and air units and detects nearby cloaked enemies.",
+          "requires": ["prism_forge"],
+          "crystal_cost": 150,
+          "radius": 2.5,
+          "sight_range": 27.5,
+          "detection_radius": 27.5,
+          "support": {},
+          "abilities": ["attack", "hold_fire"],
+          "weapon": {
+            "name": "Prism Bolt",
+            "damage": 20.0,
+            "damage_per_upgrade": 0,
+            "targets_air": true,
+            "targets_ground": true,
+            "range": 17.5,
+            "period": 0.893,
+            "damage_point": 0.1193,
+            "backswing": 0.3571,
+            "sfx": "forge_relay_fire",
+            "attack_type": "ranged"
+          }
+        },
+        "colony_hub": {
+          "crystal_cost": 400,
+          "supply_provided": 15,
+          "sight_range": 27.5,
+          "transport_capacity": 5,
+          "transport_unit": "pioneer",
+          "lift_speed": 2.35,
+          "lift_duration_ms": 2680,
+          "land_duration_ms": 2680,
+          "abilities": [
+            "train_pioneer",
+            "rally",
+            "recon_sweep",
+            "reinforce_supply",
+            "upgrade_hub",
+            "fortify_hub",
+            "deploy_prospector",
+            "lift",
+            "load_hub_workers",
+            "unload_hub_workers"
+          ]
+        },
+        "prospector": {
+          "max_hp": 60.0,
+          "speed": 9.843749999999998,
+          "radius": 0.9375,
+          "sight_range": 20.0,
+          "blurb": "Temporary mining machine. Hauls 25 crystal per trip and can repair friendly mechanical units.",
+          "additional_abilities": ["repair"]
+        },
+        "heartstone": {
+          "crystal_cost": 400,
+          "supply_provided": 15,
+          "trains": ["mote", "crownspire"],
+          "additional_abilities": ["energy_recharge", "train_crownspire"],
+          "energy_profile": {
+            "max": 200.0,
+            "start": 50.0,
+            "regen": 0.7875
+          }
+        }
+      }
+    }
+  ]
+}

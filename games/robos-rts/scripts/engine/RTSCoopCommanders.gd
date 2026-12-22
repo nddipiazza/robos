@@ -1,5 +1,22 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/coop-commanders.json"))
+static var COMMANDER_ORDER: Array = _catalog["COMMANDER_ORDER"]
+static var VAELIS_FURY_TARGETS: Array = _catalog["VAELIS_FURY_TARGETS"]
+static var VAELIS_RESEARCH: Dictionary = _catalog["VAELIS_RESEARCH"]
+static var CALLDOWN_COMMANDS: Array = _catalog["CALLDOWN_COMMANDS"]
+static var HERO_COMMANDS: Array = _catalog["HERO_COMMANDS"]
+static var UNIT_EXTRA_COMMANDS: Array = _catalog["UNIT_EXTRA_COMMANDS"]
+static var VALE_BIO_UNITS: Array = _catalog["VALE_BIO_UNITS"]
+static var VALE_MECH_GROUND: Array = _catalog["VALE_MECH_GROUND"]
+static var VALE_STARSHIPS: Array = _catalog["VALE_STARSHIPS"]
+static var VALE_HARRIER_RESEARCH: Array = _catalog["VALE_HARRIER_RESEARCH"]
+static var VALE_ARMORY_RESEARCH_TIMES: Dictionary = _catalog["VALE_ARMORY_RESEARCH_TIMES"]
+static var VALE_INFANTRY_RESEARCH: Dictionary = _catalog["VALE_INFANTRY_RESEARCH"]
+static var HARRIER_IMPACT_TICKS: Array = _catalog["HARRIER_IMPACT_TICKS"]
+static var COMMANDERS: Dictionary = _catalog["COMMANDERS"]
+
 # RTSCoopCommanders.gd — Playable Co-op Commanders, Top-Bar Calldowns, Revivable Hero Kit,
 # Allied Global Passives, 90-Point Masteries, and P0-P3 Prestige State Mutators.
 #
@@ -9,7 +26,6 @@ extends RefCounted
 # 3. hierarch_neral   — Hierarch Neral, Hierarch of the Concord (Aurelian Concord / aliens)
 
 const PROFILE_PATH := "user://coop_commanders_profile.json"
-const COMMANDER_ORDER := ["marshal_vale", "matriarch_vaelis", "hierarch_neral"]
 const MASTERY_SET_COUNT := 3
 const MASTERY_POINTS_PER_SET := 30
 const MASTERY_MAX_POINTS := MASTERY_SET_COUNT * MASTERY_POINTS_PER_SET
@@ -18,396 +34,16 @@ const VAELIS_INITIAL_SPAWN_SECONDS := 240
 const VAELIS_REVIVE_SECONDS := 60
 const VAELIS_WAVE_INITIAL_SECONDS := 600
 const VAELIS_GRIP_RADIUS := 4.375
-const VAELIS_FURY_TARGETS := [1, 2, 3, 6, 12]
-const VAELIS_RESEARCH := {
-	"vaelis_chain_reaction": {"level": 1, "crystal": 150, "aether": 150, "supply": 0, "time": 90.0, "requires": ["brood_lair"]},
-	"vaelis_ability_efficiency": {"level": 1, "crystal": 200, "aether": 200, "supply": 0, "time": 120.0, "requires": ["brood_hive"]},
-}
 
-const CALLDOWN_COMMANDS := [
-	"calldown_harrier_strike",
-	"calldown_flagship_starfall",
-	"calldown_power_matrix",
-	"calldown_orbital_lance",
-	"calldown_aegis_overcharge",
-	"calldown_solar_barrage",
-]
 
-const HERO_COMMANDS := [
-	"vaelis_leaping_strike",
-	"vaelis_psionic_shift",
-	"vaelis_kinetic_blast",
-	"vaelis_crushing_grip",
-	"vaelis_assimilation_aura",
-	"vaelis_immobilization_wave",
-]
-
-const UNIT_EXTRA_COMMANDS := [
-	"deploy_point_defense_drone",
-	"vale_afterburners",
-	"plant_sentinel_mine",
-	"research_vale_optics",
-	"research_vale_afterburners",
-	"crawler_frenzy",
-	"bulwark_burrow_charge",
-	"sunblade_whirlwind",
-	"crownspire_disintegration",
-]
-
-const VALE_BIO_UNITS := ["rifleman", "torchguard", "triage_specialist", "breacher"]
-const VALE_MECH_GROUND := ["rail_skimmer", "sentinel_mine", "howitzer", "howitzer_emplaced", "cinder_runner", "cinder_guard", "vortex_rover", "atlas_walker", "atlas_walker_precision"]
-const VALE_STARSHIPS := ["kestrel_interceptor", "night_harrier", "dreadnought", "rampart_transport", "sky_sentry", "sky_sentry_defender", "dusk_harrier", "flagship_starfall"]
-const VALE_HARRIER_RESEARCH := ["harrier_cloaking", "harrier_rotors"]
 # Advanced Optics uses the SC2 co-op research time. Afterburners uses Vale's existing offer.
-const VALE_ARMORY_RESEARCH_TIMES := {"vale_optics": 120.0, "vale_afterburners": 30.0}
-const VALE_INFANTRY_RESEARCH := {
-	"medic_injector": {"unit_type": "triage_specialist", "cost": 75, "time": 45.0},
-	"medic_cells": {"unit_type": "triage_specialist", "cost": 75, "time": 45.0},
-	"breacher_shells": {"unit_type": "breacher", "cost": 100, "time": 60.0},
-	"breacher_foam": {"unit_type": "breacher", "cost": 75, "time": 45.0},
-	"torch_nozzles": {"unit_type": "torchguard", "cost": 100, "time": 60.0},
-	"torch_suit": {"unit_type": "torchguard", "cost": 75, "time": 60.0},
-}
 const HARRIER_APPROACH := Vector2(0.8, 0.6)
 const HARRIER_APPROACH_DISTANCE := 27.0
 const HARRIER_ENTRY_HEIGHT := 38.0
 const HARRIER_DESCENT_TICKS := 112
-const HARRIER_IMPACT_TICKS := [36, 60, 84]
 const HARRIER_IMPACT_RADIUS := 9.0
 const HARRIER_STRIKE_DAMAGE := 75.0
 
-const COMMANDERS := {
-	"marshal_vale": {
-		"id": "marshal_vale",
-		"name": "Marshal Vale",
-		"short_name": "Vale",
-		"title": "Renegade Marshal",
-		"faction": "humans",
-		"faction_label": "Meridian Guard",
-		"accent": "#46cbe8",
-		"archetype": "Orbital Drop-Pod Macro & Tactical Fleet",
-		"summary": "Completes Orbital Silos when a Pioneer reaches the build site, drops combat units to the frontline in half the time, and calls down cloaked Dusk Harriers and the Flagship Starfall.",
-		"allied_passive_title": "Frontier Munitions (Allied Global)",
-		"allied_passive_desc": "+15% combat unit attack speed for BOTH allied commanders.",
-		"kit_highlights": [
-			"Orbital Drop Pods: -50% Muster Hall & unit train time; Orbital Silos finish on arrival",
-			"Top-Bar: Dusk Harrier Airstrike (4 cloaked craft) & Flagship Starfall",
-			"Stabilizer Medpacks: Triage Specialists heal Biological & Mechanical units",
-		],
-		"top_bar": {
-			"name": "Orbital Command Deck",
-			"resource_model": "cooldown_only",
-			"max_energy": 0.0,
-			"start_energy": 0.0,
-			"regen_per_min": 0.0,
-			"calldowns": [
-				{
-					"id": "calldown_harrier_strike",
-					"name": "Harrier Strike",
-					"full_name": "Dusk Harrier Airstrike",
-					"hotkey": "Ctrl+X",
-					"target": "point",
-					"energy": 0.0,
-					"cooldown": 240.0,
-					"initial_coolup": 60.0,
-					"desc": "Call down 4 cloaked Dusk Harriers (60s). Their orbital dive strafes enemy ground units in three waves for up to 75 damage.",
-				},
-				{
-					"id": "calldown_flagship_starfall",
-					"name": "The Starfall",
-					"full_name": "Flagship Starfall",
-					"hotkey": "Ctrl+Z",
-					"target": "point",
-					"energy": 0.0,
-					"cooldown": 360.0,
-					"initial_coolup": 120.0,
-					"requires_vision": false,
-					"desc": "Call down Vale's 1,500-HP Flagship (60s) anywhere on the map. It has Nova Cannon, Tactical Jump & PDD.",
-				},
-			],
-		},
-		"hero": {},
-		"mastery_sets": [
-			{
-				"index": 1,
-				"title": "Set 1 · Tech vs. Drop-Pod Haste",
-				"opt_a": "Research Resource Cost",
-				"opt_a_fmt": "-%d%% cost",
-				"opt_a_mult": 2,
-				"opt_b": "Drop-Pod Unit Speed (15s)",
-				"opt_b_fmt": "+%d%% AS/MS",
-				"opt_b_mult": 2,
-			},
-			{
-				"index": 2,
-				"title": "Set 2 · Orbital Calldown Cooldowns",
-				"opt_a": "Flagship Starfall Cooldown",
-				"opt_a_fmt": "-%ds CD",
-				"opt_a_mult": 4,
-				"opt_b": "Harrier Airstrike Cooldown",
-				"opt_b_fmt": "-%ds CD",
-				"opt_b_mult": 4,
-			},
-			{
-				"index": 3,
-				"title": "Set 3 · Triage Splash vs. Mech Haste",
-				"opt_a": "Triage Secondary Heal",
-				"opt_a_fmt": "+%d%% splash",
-				"opt_a_mult": 3,
-				"opt_b": "Mechanical Attack Speed",
-				"opt_b_fmt": "+%d%% mech AS",
-				"opt_b_mult": 1,
-			},
-		],
-		"prestiges": [
-			{
-				"tier": 0,
-				"name": "P0 · Renegade Marshal",
-				"advantage": "Full Level-15 kit: Prospector drops, -20% Mech Aether cost, and Drop-Pod deployments.",
-				"disadvantage": "None.",
-			},
-			{
-				"tier": 1,
-				"name": "P1 · Backwater Marshal",
-				"advantage": "Biological combat units gain +100% maximum HP.",
-				"disadvantage": "Colony Hubs cannot deploy orbital Prospectors.",
-			},
-			{
-				"tier": 2,
-				"name": "P2 · Rough Rider",
-				"advantage": "Afterburners also grants +100% attack speed and recharges 50% faster.",
-				"disadvantage": "Removes the 20% Mechanical Aether discount; Afterburners costs 10 HP.",
-			},
-			{
-				"tier": 3,
-				"name": "P3 · Rebel Raider",
-				"advantage": "Workshop, Airframe Hangar, and Vehicle Armory need no tech prerequisites. Starships cost 30% less Aether and speed up Top-Bar cooldowns (+1% per supply).",
-				"disadvantage": "All combat units cost +35% more Crystal.",
-			},
-		],
-	},
-	"matriarch_vaelis": {
-		"id": "matriarch_vaelis",
-		"name": "Brood Matriarch Vaelis",
-		"short_name": "Vaelis",
-		"title": "Sovereign of the Brood",
-		"faction": "monsters",
-		"faction_label": "Gnarl Brood",
-		"accent": "#c074ff",
-		"archetype": "Playable Apex Hero, Living Ground & Abyssal Tunnels",
-		"summary": "Commands the battlefield personally as an auto-reviving psionic Hero while blanketing lanes in Virulent Living Ground and erupting zero-cost Abyssal Worms anywhere in sight.",
-		"allied_passive_title": "Virulent Living Ground (Allied Global)",
-		"allied_passive_desc": "+30% attack speed & +3.5 HP/s regen to BOTH commanders' ground units on living ground (+60% / +7 HP/s on P1).",
-		"kit_highlights": [
-			"Playable Hero Vaelis: Carapace Shields, Assimilation resource drops & 27r Stun Wave",
-			"Abyssal Tunnel Network: 0-cost Abyssal Worms with Detector & shared ally transport",
-			"Swarm Evolutions: Armor-zeroing Skitterlings, 5-bounce Needlewings & reviving Bulwarks",
-		],
-		"top_bar": {
-			"name": "Matriarch Synaptic Link",
-			"resource_model": "none",
-			"max_energy": 0.0,
-			"start_energy": 0.0,
-			"regen_per_min": 0.0,
-			"calldowns": [],
-		},
-		"hero": {
-			"unit_type": "matriarch_vaelis",
-			"name": "Matriarch Vaelis",
-			"spawn_sec": VAELIS_INITIAL_SPAWN_SECONDS,
-			"revive_sec": VAELIS_REVIVE_SECONDS,
-		},
-		"mastery_sets": [
-			{
-				"index": 1,
-				"title": "Set 1 · Vaelis Energy vs. Claws",
-				"opt_a": "Vaelis Energy Regeneration",
-				"opt_a_fmt": "+%.1f%% regen",
-				"opt_a_mult": 1.5,
-				"opt_b": "Vaelis Base Attack Damage",
-				"opt_b_fmt": "+%d dmg",
-				"opt_b_mult": 1,
-			},
-			{
-				"index": 2,
-				"title": "Set 2 · Swarm Aether vs. Wave Damage",
-				"opt_a": "Combat Unit Aether Cost",
-				"opt_a_fmt": "-%d%% Aether",
-				"opt_a_mult": 1,
-				"opt_b": "Immobilization Wave Damage",
-				"opt_b_fmt": "+%d%% dmg",
-				"opt_b_mult": 3.3334,
-			},
-			{
-				"index": 3,
-				"title": "Set 3 · Evolutions vs. Hero Power",
-				"opt_a": "Evolution Cost & Time",
-				"opt_a_fmt": "-%d%% cost/time",
-				"opt_a_mult": 2,
-				"opt_b": "Vaelis Ability Power & Attack Speed",
-				"opt_b_fmt": "+%d%% pwr/AS",
-				"opt_b_mult": 1,
-			},
-		],
-		"prestiges": [
-			{
-				"tier": 0,
-				"name": "P0 · Sovereign of the Brood",
-				"advantage": "Full Level-15 kit: Hero Vaelis, Virulent Living Ground, and 0-cost Abyssal Worms.",
-				"disadvantage": "None.",
-			},
-			{
-				"tier": 1,
-				"name": "P1 · Malevolent Matriarch",
-				"advantage": "Doubles Virulent Living Ground bonuses (+60% attack speed & +7.0 HP/s regen for both allies).",
-				"disadvantage": "Tunnel Mouths and Abyssal Worms are unavailable.",
-			},
-			{
-				"tier": 2,
-				"name": "P2 · Fury Unbound",
-				"advantage": "Leap or Shift spends Fury on lightning arcs that deal 50 damage per hit and stun for 3s.",
-				"disadvantage": "Halves Mutating Carapace generation and the damage of Leap, Shift, and Immobilization Wave.",
-			},
-			{
-				"tier": 3,
-				"name": "P3 · Desolate Sovereign",
-				"advantage": "Ranged air+ground Psionic Energy Blast attack, +100% Assimilation Aura drops, and ranged Kinetic Blast & Crushing Grip.",
-				"disadvantage": "Replaces Leap and Shift, giving up their mobility.",
-			},
-		],
-	},
-	"hierarch_neral": {
-		"id": "hierarch_neral",
-		"name": "Hierarch Neral",
-		"short_name": "Neral",
-		"title": "Hierarch of the Concord",
-		"faction": "aliens",
-		"faction_label": "Aurelian Concord",
-		"accent": "#f5c451",
-		"archetype": "200-Supply Global Warp-In & Arkship Conduit",
-		"summary": "Starts at 200/200 max supply with 3-charge instant warp-ins across all tech tiers, shields both armies from fatal blows via Aegis Ward, and fires orbital barrages from the Arkship Conduit.",
-		"allied_passive_title": "Aegis Ward (Allied Global Death-Save)",
-		"allied_passive_desc": "Intercepts lethal damage on ANY friendly unit of either commander, granting 5s invulnerability + 15%..30% HP/shield heal (240s unit CD).",
-		"kit_highlights": [
-			"Glory of the Concord: 200/200 supply at 0:00 + 3-charge universal warp-ins",
-			"Arkship Conduit (200 Energy): Power Matrix, Orbital Strike, Aegis Overcharge & Solar Barrage",
-			"High Archons & Plasma Surge Storms that heal friendly shields while burning foes",
-		],
-		"top_bar": {
-			"name": "Arkship Conduit",
-			"resource_model": "pooled_energy",
-			"max_energy": 200.0,
-			"start_energy": 50.0,
-			"regen_per_min": 17.0,
-			"calldowns": [
-				{
-					"id": "calldown_power_matrix",
-					"name": "Power Matrix",
-					"full_name": "Project Power Matrix",
-					"requires_vision": false,
-					"hotkey": "Alt+1",
-					"target": "point",
-					"energy": 0.0,
-					"cooldown": 15.0,
-					"initial_coolup": 0.0,
-					"desc": "Project a movable 16-radius power & warp-in matrix anywhere on the map (P2: 25E, 0s CD + mass unit teleport).",
-				},
-				{
-					"id": "calldown_orbital_lance",
-					"name": "Orbital Strike",
-					"full_name": "Orbital Strike",
-					"hotkey": "Alt+2",
-					"target": "point",
-					"energy": 50.0,
-					"cooldown": 5.0,
-					"initial_coolup": 0.0,
-					"desc": "Fire 5 orbital plasma lances dealing 50 AoE (+50 vs Armored) per shot (P3: spawns 5 Unbound Fanatics).",
-				},
-				{
-					"id": "calldown_aegis_overcharge",
-					"name": "Aegis Overcharge",
-					"full_name": "Aegis Overcharge",
-					"hotkey": "Alt+3",
-					"target": "none",
-					"energy": 50.0,
-					"cooldown": 180.0,
-					"initial_coolup": 0.0,
-					"desc": "Grant a 200-damage absorption barrier for 20s to ALL friendly units of both commanders.",
-				},
-				{
-					"id": "calldown_solar_barrage",
-					"name": "Solar Barrage",
-					"full_name": "Solar Bombardment",
-					"hotkey": "Alt+4",
-					"target": "point",
-					"energy": 0.0,
-					"cooldown": 300.0,
-					"initial_coolup": 120.0,
-					"desc": "Unleash 200 orbital siege shells across a 16-radius zone over 9 seconds.",
-				},
-			],
-		},
-		"hero": {},
-		"mastery_sets": [
-			{
-				"index": 1,
-				"title": "Set 1 · Overcharge vs. Aegis Ward",
-				"opt_a": "Aegis Overcharge Barrier & Duration",
-				"opt_a_fmt": "+%d%% shield/dur",
-				"opt_a_mult": 3,
-				"opt_b": "Aegis Ward Death-Save Heal",
-				"opt_b_fmt": "+%.1f%% heal",
-				"opt_b_mult": 0.5,
-			},
-			{
-				"index": 2,
-				"title": "Set 2 · Arkship Regen vs. Warp Haste",
-				"opt_a": "Arkship Energy & Cooldown Speed",
-				"opt_a_fmt": "+%.1f%% regen/CD",
-				"opt_a_mult": 1.5,
-				"opt_b": "Warp-In Unit Haste (20s)",
-				"opt_b_fmt": "+%d%% AS/MS",
-				"opt_b_mult": 2,
-			},
-			{
-				"index": 3,
-				"title": "Set 3 · Boost vs. Max Arkship Energy",
-				"opt_a": "Production Boost Efficiency",
-				"opt_a_fmt": "+%.1f%% boost",
-				"opt_a_mult": 1.5,
-				"opt_b": "Starting & Max Arkship Energy",
-				"opt_b_fmt": "+%d energy",
-				"opt_b_mult": 3,
-			},
-		],
-		"prestiges": [
-			{
-				"tier": 0,
-				"name": "P0 · Hierarch of the Concord",
-				"advantage": "Full Level-15 kit: 200/200 supply, 3-charge warp-ins, allied Aegis Ward, and Arkship Conduit.",
-				"disadvantage": "None.",
-			},
-			{
-				"tier": 1,
-				"name": "P1 · Valorous Inspirator",
-				"advantage": "+100% combat unit active ability power (Whirlwind, Storm, Barrier, Rift Nova, Disintegration) & -50% Archon merge time.",
-				"disadvantage": "All combat units cost +30% more Crystal and Aether.",
-			},
-			{
-				"tier": 2,
-				"name": "P2 · Matrix Legate",
-				"advantage": "Project Power Matrix has 0s cooldown and teleports all of Neral's combat units inside the previous matrix with Warp Haste.",
-				"disadvantage": "Project Power Matrix costs 25 Arkship Energy per cast.",
-			},
-			{
-				"tier": 3,
-				"name": "P3 · Arkship Commandant",
-				"advantage": "Orbital Strike warps in 5 Unbound Fanatics (15s); cuts Aegis Overcharge cost (25E) and cooldown (90s) by 50%.",
-				"disadvantage": "Disables Aegis Ward completely; Aegis Overcharge becomes a targeted 18-radius AoE.",
-			},
-		],
-	},
-}
 
 # ---------------------------------------------------------------------------
 # Profile & Config Normalization

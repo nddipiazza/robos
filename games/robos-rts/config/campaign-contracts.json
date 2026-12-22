@@ -1,0 +1,15 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:campaign-contracts:SALVAGE_RENEW_SECONDS",
+      "@type": "robos:RTSConfigTable",
+      "id": "SALVAGE_RENEW_SECONDS",
+      "value": [120, 120, 160, 180]
+    }
+  ]
+}

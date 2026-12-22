@@ -1,35 +1,32 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/quarantine.json"))
+static var SPAWNERS: Array = _catalog["SPAWNERS"]
+static var CARRIERS: Array = _catalog["CARRIERS"]
+static var CARRIER_HEALTH: Array = _catalog["CARRIER_HEALTH"]
+static var CARRIER_ARMOR: Array = _catalog["CARRIER_ARMOR"]
+static var CARRIER_DAMAGE: Array = _catalog["CARRIER_DAMAGE"]
+static var CARRIER_WEAPON: Dictionary = _catalog["CARRIER_WEAPON"]
+static var FIRST_DAY: Array = _catalog["FIRST_DAY"]
+static var DAY: Array = _catalog["DAY"]
+static var NIGHT: Array = _catalog["NIGHT"]
+static var TIERS: Array = _catalog["TIERS"]
+static var POPULATION: Array = _catalog["POPULATION"]
+static var RIFLES: Array = _catalog["RIFLES"]
+static var COOLDOWN: Array = _catalog["COOLDOWN"]
+static var APPROACHES: Array = _catalog["APPROACHES"]
+static var OPENING: Array = _catalog["OPENING"]
+static var WORKSHOP_PADS: Array = _catalog["WORKSHOP_PADS"]
+static var REINFORCEMENT_RINGS: Array = _catalog["REINFORCEMENT_RINGS"]
+static var INFECTED: Array = _catalog["INFECTED"]
+
 const Waves = preload("res://scripts/engine/RTSQuarantineWaves.gd")
-const SPAWNERS := ["blighted_home", "blighted_complex"]
 const TARGETS := 144
 const HUB := "settlement_117"
 const BARRICADE := "barricade_17"
-const CARRIERS := ["carrier_1110", "carrier_927"]
-const CARRIER_HEALTH := [180.0, 280.0, 360.0, 440.0]
-const CARRIER_ARMOR := [0.0, 1.0, 1.0, 2.0]
-const CARRIER_DAMAGE := [10.0, 16.0, 20.0, 24.0]
-const CARRIER_WEAPON := {
-	"name": "Acid Volley", "attack_type": "ranged", "sfx": "acid_spit", "range": 10.5,
-	"period": 1.6, "damage_point": 0.25, "splash_radius": 2.5, "full_splash_radius": 0.8,
-	"no_structures": true,
-}
-const FIRST_DAY := [120, 120, 90, 90]
-const DAY := [360, 240, 180, 135]
-const NIGHT := [210, 210, 195, 195]
-const TIERS := [13, 30, 50, 70, 90, 110, 144]
-const POPULATION := [[50, 50, 70, 90], [50, 50, 55, 70], [50, 50, 60, 80],
-	[50, 50, 70, 90], [50, 50, 80, 100], [50, 50, 80, 100], [50, 50, 90, 125]]
-const RIFLES := [[0, 0, 0, 0], [4, 4, 5, 6], [4, 4, 5, 6],
-	[6, 6, 8, 10], [8, 8, 10, 12], [10, 10, 12, 14], [12, 12, 14, 18]]
-const COOLDOWN := [[45, 45, 35, 30], [40, 40, 30, 25], [35, 35, 25, 20]]
-const APPROACHES := [Vector2(96.825, 80.82), Vector2(155.595, 115.41), Vector2(70.095, 162.225)]
-const OPENING := [Vector2(83.295, 63.735), Vector2(183.75, 112.305)]
 const BREACH_APPROACH := Vector2(66.12, 168.195)
 const LANDING := Vector2(115.5, 123)
-const WORKSHOP_PADS := [Vector2(103.5, 118.5), Vector2(102, 117), Vector2(102, 121.5)]
-const REINFORCEMENT_RINGS := [0.0, 3.4, 6.8, 10.2, 13.6, 17.0]
-const INFECTED := ["blighted_colonist", "blighted_rifleman", "carapace_bulwark"]
 
 var night := false
 var night_number := 0

@@ -1,7 +1,10 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/campaign-contracts.json"))
+static var SALVAGE_RENEW_SECONDS: Array = _catalog["SALVAGE_RENEW_SECONDS"]
+
 const CONTRACT_PRICE := 6000
-const SALVAGE_RENEW_SECONDS := [120, 120, 160, 180]
 const AGENT_ID := "field_agent"
 var workshop_definition: Dictionary
 var roadwarden_contract = preload("res://scripts/engine/RTSEvacuation.gd").new()

@@ -1,5 +1,9 @@
 extends Control
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var BROOD_TIDE: Array = ConfigGraph.load_tables(
+	preload("res://config/cutscene-staging.json"))["BROOD_TIDE"]
+
 signal movie_finished(movie_id: String, skipped: bool)
 
 const Models = preload("res://scripts/RTSModels.gd")
@@ -2023,23 +2027,8 @@ func _stage_intro_swarm() -> void:
 	_spawn_model("tunnel_mouth", 2, Vector3(-4.8, 0.0, -9.5), Vector3(0, 0, 8), 0.95)
 
 	# Surging ground & aerial Gnarl Brood swarm charging toward +Z!
-	var brood_tide := [
-		{"u": "carapace_bulwark", "p": Vector3(0.0, 0.0, -6.2), "v": Vector3(0.0, 0.0, 1.45), "s": 0.95, "air": false},
-		{"u": "rupture_crawler", "p": Vector3(-4.6, 0.0, -7.2), "v": Vector3(0.15, 0.0, 1.55), "s": 0.90, "air": false},
-		{"u": "spine_ambusher", "p": Vector3(4.6, 0.0, -6.8), "v": Vector3(-0.15, 0.0, 1.65), "s": 0.90, "air": false},
-		{"u": "blight_hurler", "p": Vector3(-7.2, 0.0, -9.2), "v": Vector3(0.1, 0.0, 1.45), "s": 0.92, "air": false},
-		{"u": "skitterling", "p": Vector3(-2.2, 0.0, -2.8), "v": Vector3(-0.1, 0.0, 2.25), "s": 0.95, "air": false},
-		{"u": "skitterling", "p": Vector3(2.1, 0.0, -2.6), "v": Vector3(0.1, 0.0, 2.35), "s": 0.95, "air": false},
-		{"u": "skitterling", "p": Vector3(0.1, 0.0, -1.4), "v": Vector3(0.0, 0.0, 2.45), "s": 0.95, "air": false},
-		{"u": "skitterling", "p": Vector3(-4.3, 0.0, -3.2), "v": Vector3(-0.2, 0.0, 2.30), "s": 0.95, "air": false},
-		{"u": "skitterling", "p": Vector3(4.2, 0.0, -3.1), "v": Vector3(0.2, 0.0, 2.30), "s": 0.95, "air": false},
-		{"u": "brood_siege_flyer", "p": Vector3(-3.4, 3.8, -9.8), "v": Vector3(0.1, -0.04, 1.9), "s": 0.88, "air": true},
-		{"u": "corrosion_flyer", "p": Vector3(3.8, 3.5, -8.2), "v": Vector3(-0.1, -0.04, 2.1), "s": 0.88, "air": true},
-		{"u": "needlewing", "p": Vector3(0.4, 3.1, -5.2), "v": Vector3(0.0, -0.03, 2.6), "s": 0.92, "air": true},
-		{"u": "needlewing", "p": Vector3(-4.8, 3.3, -5.8), "v": Vector3(0.2, -0.03, 2.6), "s": 0.92, "air": true},
-	]
-	for idx in brood_tide.size():
-		var b: Dictionary = brood_tide[idx]
+	for idx in BROOD_TIDE.size():
+		var b: Dictionary = BROOD_TIDE[idx]
 		var bm := _spawn_model(str(b.u), 2, b.p, (b.p as Vector3) + (b.v as Vector3) * 8.0, float(b.s))
 		if bm:
 			_actors.append({

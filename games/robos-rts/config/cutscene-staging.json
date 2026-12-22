@@ -1,0 +1,239 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {
+      "@type": "@json"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:cutscene-staging:BROOD_TIDE",
+      "@type": "robos:RTSConfigTable",
+      "id": "BROOD_TIDE",
+      "value": [
+        {
+          "u": "carapace_bulwark",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.0,
+            "y": 0.0,
+            "z": -6.2
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.45
+          },
+          "s": 0.95,
+          "air": false
+        },
+        {
+          "u": "rupture_crawler",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -4.6,
+            "y": 0.0,
+            "z": -7.2
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.15,
+            "y": 0.0,
+            "z": 1.55
+          },
+          "s": 0.9,
+          "air": false
+        },
+        {
+          "u": "spine_ambusher",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 4.6,
+            "y": 0.0,
+            "z": -6.8
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -0.15,
+            "y": 0.0,
+            "z": 1.65
+          },
+          "s": 0.9,
+          "air": false
+        },
+        {
+          "u": "blight_hurler",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -7.2,
+            "y": 0.0,
+            "z": -9.2
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.1,
+            "y": 0.0,
+            "z": 1.45
+          },
+          "s": 0.92,
+          "air": false
+        },
+        {
+          "u": "skitterling",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -2.2,
+            "y": 0.0,
+            "z": -2.8
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -0.1,
+            "y": 0.0,
+            "z": 2.25
+          },
+          "s": 0.95,
+          "air": false
+        },
+        {
+          "u": "skitterling",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 2.1,
+            "y": 0.0,
+            "z": -2.6
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.1,
+            "y": 0.0,
+            "z": 2.35
+          },
+          "s": 0.95,
+          "air": false
+        },
+        {
+          "u": "skitterling",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.1,
+            "y": 0.0,
+            "z": -1.4
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.0,
+            "y": 0.0,
+            "z": 2.45
+          },
+          "s": 0.95,
+          "air": false
+        },
+        {
+          "u": "skitterling",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -4.3,
+            "y": 0.0,
+            "z": -3.2
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -0.2,
+            "y": 0.0,
+            "z": 2.3
+          },
+          "s": 0.95,
+          "air": false
+        },
+        {
+          "u": "skitterling",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 4.2,
+            "y": 0.0,
+            "z": -3.1
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.2,
+            "y": 0.0,
+            "z": 2.3
+          },
+          "s": 0.95,
+          "air": false
+        },
+        {
+          "u": "brood_siege_flyer",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -3.4,
+            "y": 3.8,
+            "z": -9.8
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.1,
+            "y": -0.04,
+            "z": 1.9
+          },
+          "s": 0.88,
+          "air": true
+        },
+        {
+          "u": "corrosion_flyer",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 3.8,
+            "y": 3.5,
+            "z": -8.2
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -0.1,
+            "y": -0.04,
+            "z": 2.1
+          },
+          "s": 0.88,
+          "air": true
+        },
+        {
+          "u": "needlewing",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.4,
+            "y": 3.1,
+            "z": -5.2
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.0,
+            "y": -0.03,
+            "z": 2.6
+          },
+          "s": 0.92,
+          "air": true
+        },
+        {
+          "u": "needlewing",
+          "p": {
+            "@type": "robos:RTSWorldPoint",
+            "x": -4.8,
+            "y": 3.3,
+            "z": -5.8
+          },
+          "v": {
+            "@type": "robos:RTSWorldPoint",
+            "x": 0.2,
+            "y": -0.03,
+            "z": 2.6
+          },
+          "s": 0.92,
+          "air": true
+        }
+      ]
+    }
+  ]
+}

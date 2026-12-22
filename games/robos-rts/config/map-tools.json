@@ -1,0 +1,91 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:map-tools:TOOLS",
+      "@type": "robos:RTSConfigTable",
+      "id": "TOOLS",
+      "value": [
+        {
+          "id": "select",
+          "label": "Select / Move",
+          "key": 81
+        },
+        {
+          "id": "terrain_brush",
+          "label": "Terrain Brush",
+          "key": 66
+        },
+        {
+          "id": "terrain_fill",
+          "label": "Bucket Fill",
+          "key": 86
+        },
+        {
+          "id": "terrain_sample",
+          "label": "Sample Terrain",
+          "key": 73
+        },
+        {
+          "id": "starts",
+          "label": "Start Location",
+          "key": 83
+        },
+        {
+          "id": "expansions",
+          "label": "Expansion Site",
+          "key": 65
+        },
+        {
+          "id": "bridges",
+          "label": "Land Crossing",
+          "key": 67
+        },
+        {
+          "id": "obstacles",
+          "label": "Cliff Wall",
+          "key": 87
+        },
+        {
+          "id": "high_ground",
+          "label": "High Ground",
+          "key": 69
+        },
+        {
+          "id": "ramps",
+          "label": "Ramp",
+          "key": 82
+        },
+        {
+          "id": "crystal_field",
+          "label": "Crystal Field",
+          "key": 77
+        },
+        {
+          "id": "aether_vent",
+          "label": "Aether Vent",
+          "key": 71
+        },
+        {
+          "id": "unit",
+          "label": "Unit / Structure",
+          "key": 85
+        },
+        {
+          "id": "target",
+          "label": "AI Target",
+          "key": 84
+        },
+        {
+          "id": "erase",
+          "label": "Erase",
+          "key": 88
+        }
+      ]
+    }
+  ]
+}

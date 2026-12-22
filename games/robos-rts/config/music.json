@@ -1,0 +1,29 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "value": {"@type": "@json"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:music:TRACK_TITLES",
+      "@type": "robos:RTSConfigTable",
+      "id": "TRACK_TITLES",
+      "value": [
+        "",
+        "Destiny of Retribution",
+        "Light Years Collide",
+        "End Times",
+        "The Dungeon Master",
+        "Bloodlines",
+        "The Winner's Edge",
+        "At Saturn's Gate / The Resistance Is Due",
+        "Hidden Agenda (Instrumental)",
+        "Time Will Tell (If Our Love Is Gonna Last)",
+        "Shadows of the Green",
+        "Robot's Revolt",
+        "Believe Again"
+      ]
+    }
+  ]
+}

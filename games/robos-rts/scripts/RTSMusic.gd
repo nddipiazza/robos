@@ -1,5 +1,9 @@
 extends Node
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/music.json"))
+static var TRACK_TITLES: Array = _catalog["TRACK_TITLES"]
+
 signal jukebox_changed
 
 const ALBUM_DIR := "res://assets/audio/music/bloodlines"
@@ -23,7 +27,6 @@ const SHADOWS_GAIN_DB := GAMEPLAY_GAIN_DB - 1.3
 const TITLE_SCENE := "res://scenes/RTSStart.tscn"
 const BATTLE_SCENE := "res://scenes/RTSMain.tscn"
 const JUKEBOX_PLAYLIST := "jukebox-originals"
-const TRACK_TITLES := ["", "Destiny of Retribution", "Light Years Collide", "End Times", "The Dungeon Master", "Bloodlines", "The Winner's Edge", "At Saturn's Gate / The Resistance Is Due", "Hidden Agenda (Instrumental)", "Time Will Tell (If Our Love Is Gonna Last)", "Shadows of the Green", "Robot's Revolt", "Believe Again"]
 
 var volume_percent := DEFAULT_VOLUME
 var _players: Array[AudioStreamPlayer] = []

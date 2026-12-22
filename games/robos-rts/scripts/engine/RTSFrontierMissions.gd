@@ -1,40 +1,26 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/frontier-missions.json"))
+static var REDSTONE_QUOTA: Array = _catalog["REDSTONE_QUOTA"]
+static var LAVA_INTERVAL: Array = _catalog["LAVA_INTERVAL"]
+static var SHRINE_GUARDIANS: Array = _catalog["SHRINE_GUARDIANS"]
+static var SHIELD_LINKS: Array = _catalog["SHIELD_LINKS"]
+static var COLONIES: Array = _catalog["COLONIES"]
+static var PURIFIER_CHARGE: Array = _catalog["PURIFIER_CHARGE"]
+static var PURIFIER_WEAPON: Dictionary = _catalog["PURIFIER_WEAPON"]
+static var SANCTUARY_GATHER_POINTS: Array = _catalog["SANCTUARY_GATHER_POINTS"]
+static var SANCTUARY_WEST_ROUTE: Array = _catalog["SANCTUARY_WEST_ROUTE"]
+static var SANCTUARY_EAST_ROUTE: Array = _catalog["SANCTUARY_EAST_ROUTE"]
+static var SANCTUARY_RAIDS: Array = _catalog["SANCTUARY_RAIDS"]
+
 const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
 enum SanctuarySite { SOUTH, NORTH, EAST }
 
-const REDSTONE_QUOTA := [7000, 8000, 8000, 8000]
 const FIRST_LAVA_DELAY := 60
-const LAVA_INTERVAL := [300, 300, 270, 240]
 const LAVA_DURATION := 25
-const SHRINE_GUARDIANS := ["map_149", "map_150", "map_151", "map_972", "map_2021", "map_2022"]
-const SHIELD_LINKS := ["map_2466", "map_2819", "map_2915"]
-const COLONIES := ["map_1678", "map_2722", "map_1594", "map_159"]
-const PURIFIER_CHARGE := [90, 90, 60, 45]
-const PURIFIER_WEAPON := {
-	"name": "Purifier Beam", "sfx": "crown_lance", "attack_type": "ranged",
-	"damage": 12.0, "attacks": 6, "range": 10.5, "period": 2.21,
-	"damage_point": 0.12, "backswing": 0.25, "beam_width": 0.48,
-	"targets_air": true, "targets_ground": true, "fire_while_moving": true,
-}
-const SANCTUARY_GATHER_POINTS := [Vector2(68.8, 222.2), Vector2(129.3, 94.2), Vector2(155.9, 158.4)]
-const SANCTUARY_WEST_ROUTE := [Vector2(121, 136), Vector2(66, 108.3)]
-const SANCTUARY_EAST_ROUTE := [Vector2(160.3, 151), Vector2(110.9, 106.5)]
 # Each row gives the number of colonies lost, the delay within that phase,
 # the approach, and unit counts in Casual/Normal/Hard/Brutal order.
-const SANCTUARY_RAIDS := [
-	[0, [130, 130, 130, 130], "west", {"sunblade": [1, 1, 1, 2], "aegis_warden": [1, 1, 1, 0]}],
-	[0, [150, 150, 150, 150], "west", {"skirmisher": [0, 0, 1, 2]}],
-	[1, [40, 40, 40, 50], "east", {"skirmisher": [2, 2, 2, 2], "prism_ray": [0, 0, 1, 0], "spire_walker": [0, 0, 0, 1]}],
-	[1, [60, 60, 60, 70], "south_east", {"skirmisher": [1, 1, 1, 0], "prism_ray": [0, 0, 0, 1]}],
-	[2, [25, 25, 30, 40], "east", {"sunblade": [2, 2, 3, 2], "spire_walker": [1, 1, 1, 1]}],
-	[2, [45, 45, 50, 60], "west", {"dawn_interceptor": [0, 0, 1, 0], "spire_walker": [0, 0, 0, 1], "fleet_carrier": [0, 0, 1, 1]}],
-	[3, [35, 35, 45, 55], "west", {"bastion_walker": [1, 1, 0, 0], "aegis_warden": [0, 0, 1, 1], "fleet_carrier": [1, 1, 2, 3]}],
-	[3, [55, 55, 65, 75], "south_east", {"bastion_walker": [0, 0, 1, 2], "sunblade": [0, 0, 1, 2]}],
-	[4, [70, 70, 80, 90], "east", {"skirmisher": [2, 2, 3, 2], "aegis_warden": [2, 2, 3, 0], "lattice_archon": [0, 0, 0, 1], "storm_scribe": [0, 0, 0, 1]}],
-	[4, [115, 115, 125, 135], "south_east", {"prism_ray": [1, 1, 2, 1], "spire_walker": [1, 1, 1, 1]}],
-	[4, [125, 125, 135, 145], "west", {"fleet_carrier": [0, 0, 1, 2]}],
-]
 
 var workshop_definition: Dictionary
 var hall_definition: Dictionary

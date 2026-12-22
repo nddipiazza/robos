@@ -1,5 +1,14 @@
 extends RefCounted
 
+const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _catalog := ConfigGraph.load_tables(preload("res://config/hub-scenes.json"))
+static var RELIC_MISSIONS: Array = _catalog["RELIC_MISSIONS"]
+static var PROPHECY_INDICES: Array = _catalog["PROPHECY_INDICES"]
+static var ARMORY_BAY_SLOTS: Array = _catalog["ARMORY_BAY_SLOTS"]
+static var ORBIT_PROFILES: Dictionary = _catalog["ORBIT_PROFILES"]
+static var MISSION_ORBIT_MAP: Dictionary = _catalog["MISSION_ORBIT_MAP"]
+static var EXTENDED_NEWS: Dictionary = _catalog["EXTENDED_NEWS"]
+
 # RTSHubState.gd — 5-Layer State Machine for the Starfall Command Story-Mode Hub:
 #   1. Macro Hub Location State: Stage 1 (Vesper Saloon) -> Stages 2-6 (MSV Starfall) -> Stage 7 (Cinderfall Forward Camp)
 #   2. Compartment Gating & Tab Alert Badges ("!")
@@ -10,140 +19,9 @@ extends RefCounted
 const Campaign = preload("res://scripts/engine/RTSCampaign.gd")
 const HubData = preload("res://scripts/engine/RTSCampaignHubData.gd")
 
-const RELIC_MISSIONS := [
-	"campaign-white-ridge",
-	"campaign-shattered-shrine",
-	"campaign-vaultbreaker",
-	"campaign-broken-archive",
-	"campaign-fireline",
-	"campaign-rift-silence",
-]
 
-const PROPHECY_INDICES := [18, 19, 20, 21] # Echoes in Stone, False Sanctuary, Memory of the Swarm, Last Light
+# Echoes in Stone, False Sanctuary, Memory of the Swarm, Last Light
 
-const ARMORY_BAY_SLOTS := [
-	{"unit_id": "torchguard", "title": "Torchguard", "subtitle": "Infantry Tech", "cat": "infantry", "requires": "campaign-last-road", "pos": Vector3(-5.8, 0.0, -0.8), "yaw": 0.55, "scale": 1.18},
-	{"unit_id": "ridge_scout", "title": "Ridge Scout", "subtitle": "Infantry Tech", "cat": "infantry", "requires": "campaign-redstone-claim", "pos": Vector3(-6.8, 0.0, 1.8), "yaw": 0.65, "scale": 1.15},
-	{"unit_id": "breacher", "title": "Breacher", "subtitle": "Infantry Tech", "cat": "infantry", "requires": "campaign-shattered-shrine", "pos": Vector3(5.8, 0.0, 1.6), "yaw": -0.65, "scale": 1.18},
-	{"unit_id": "cinder_runner", "title": "Cinder Runner", "subtitle": "Vehicles Tech", "cat": "vehicles", "requires": "campaign-ashfall", "pos": Vector3(-5.6, 0.0, -4.2), "yaw": 0.42, "scale": 1.05},
-	{"unit_id": "rail_skimmer", "title": "Rail Skimmer", "subtitle": "Vehicles Tech", "cat": "vehicles", "requires": "campaign-iron-intercept", "pos": Vector3(-3.2, 0.0, -6.2), "yaw": 0.35, "scale": 1.05},
-	{"unit_id": "warden_walker", "title": "Warden Walker", "subtitle": "Vehicles Tech", "cat": "vehicles", "requires": "campaign-verdant-pressure", "pos": Vector3(4.8, 0.0, -4.6), "yaw": -0.45, "scale": 0.98},
-	{"unit_id": "howitzer", "title": "Howitzer", "subtitle": "Vehicles Tech", "cat": "vehicles", "requires": "campaign-vaultbreaker", "pos": Vector3(6.8, 0.0, -1.8), "yaw": -0.52, "scale": 0.96},
-	{"unit_id": "atlas_walker", "title": "Atlas Goliath", "subtitle": "Heavy Gantry", "cat": "vehicles", "requires": "campaign-colossus-run", "pos": Vector3(0.0, 0.0, -8.4), "yaw": 0.08, "scale": 1.05},
-	{"unit_id": "kestrel_interceptor", "title": "Kestrel Fighter", "subtitle": "Starships Tech", "cat": "starships", "requires": "campaign-sanctuary-skies", "pos": Vector3(-4.2, 3.3, -5.6), "yaw": 0.38, "scale": 0.95},
-	{"unit_id": "rampart_transport", "title": "Rampart Dropship", "subtitle": "Starships Tech", "cat": "starships", "requires": "campaign-broken-archive", "pos": Vector3(4.2, 3.4, -6.4), "yaw": -0.42, "scale": 0.92},
-	{"unit_id": "night_harrier", "title": "Night Harrier", "subtitle": "Starships Tech", "cat": "starships", "requires": "campaign-fireline", "pos": Vector3(-1.8, 4.1, -8.2), "yaw": 0.22, "scale": 0.92},
-	{"unit_id": "dreadnought", "title": "Dreadnought Rig", "subtitle": "Capital Tech", "cat": "starships", "requires": "campaign-rift-silence", "pos": Vector3(2.2, 4.4, -9.2), "yaw": -0.25, "scale": 0.62},
-]
-
-const ORBIT_PROFILES := {
-	"vesper": {
-		"world_label": "VESPER IV  ·  FRONTIER BADLANDS",
-		"phenomenon": "shuttles",
-		"deck_tint": Color("#ffb978"),
-		"space_bg": Color("#090d16"),
-		"planet": {"primary": Color("#8b6748"), "secondary": Color("#3b4a58"), "accent": Color("#d4ad82"), "atmo": Color("#74b6e8"), "clouds": 0.36, "glow": Color("#ffab5e"), "glow_strength": 0.28, "seed": 1.1},
-	},
-	"spores": {
-		"world_label": "AGRIA / ASHFALL  ·  SPORE CLOUD QUARANTINE",
-		"phenomenon": "spores",
-		"deck_tint": Color("#b4e68a"),
-		"space_bg": Color("#0b1410"),
-		"planet": {"primary": Color("#6d8246"), "secondary": Color("#324530"), "accent": Color("#c4b66c"), "atmo": Color("#9ce07e"), "clouds": 0.54, "glow": Color("#a8ff62"), "glow_strength": 0.34, "seed": 4.9},
-	},
-	"magma": {
-		"world_label": "REDSTONE / FIRELINE  ·  SOLAR MAGMA ORBIT",
-		"phenomenon": "magma",
-		"deck_tint": Color("#ff7238"),
-		"space_bg": Color("#1a0906"),
-		"planet": {"primary": Color("#7c2818"), "secondary": Color("#2a0e0a"), "accent": Color("#ff6828"), "atmo": Color("#ff7438"), "clouds": 0.16, "glow": Color("#ff4400"), "glow_strength": 0.88, "seed": 7.5},
-	},
-	"shrine_asteroids": {
-		"world_label": "TALION / AURELIA  ·  RELIC ASTEROID RING",
-		"phenomenon": "asteroids",
-		"deck_tint": Color("#62ecff"),
-		"space_bg": Color("#071320"),
-		"planet": {"primary": Color("#346864"), "secondary": Color("#1a3544"), "accent": Color("#8ce0cc"), "atmo": Color("#5ef0dc"), "clouds": 0.48, "glow": Color("#54f2ff"), "glow_strength": 0.44, "seed": 8.8},
-	},
-	"wreckage": {
-		"world_label": "TARSUS ORBIT  ·  SHIPYARD DEBRIS GRAVEYARD",
-		"phenomenon": "wreckage",
-		"deck_tint": Color("#dba86e"),
-		"space_bg": Color("#120f0d"),
-		"planet": {"primary": Color("#966c44"), "secondary": Color("#4d3520"), "accent": Color("#deb078"), "atmo": Color("#dfa668"), "clouds": 0.22, "glow": Color("#ffae54"), "glow_strength": 0.28, "seed": 11.4},
-	},
-	"capital_city": {
-		"world_label": "DIRECTORATE CORE  ·  ORBITAL CITY GRID",
-		"phenomenon": "city_glow",
-		"deck_tint": Color("#ffd478"),
-		"space_bg": Color("#10111a"),
-		"planet": {"primary": Color("#585c68"), "secondary": Color("#282c38"), "accent": Color("#ffd26a"), "atmo": Color("#f5c46c"), "clouds": 0.26, "glow": Color("#ffc246"), "glow_strength": 0.66, "seed": 15.6},
-	},
-	"cinderfall_dawn": {
-		"world_label": "CINDERFALL HIGH ORBIT  ·  SECTOR LIBERATED",
-		"phenomenon": "shuttles",
-		"deck_tint": Color("#ffcb84"),
-		"space_bg": Color("#0c121c"),
-		"planet": {"primary": Color("#68483c"), "secondary": Color("#2c2228"), "accent": Color("#f2a868"), "atmo": Color("#84c8ff"), "clouds": 0.42, "glow": Color("#ff9848"), "glow_strength": 0.38, "seed": 19.2},
-	},
-	"warp_transit": {
-		"world_label": "DEEP SPACE  ·  FTL WARP TRANSIT",
-		"phenomenon": "warp",
-		"deck_tint": Color("#84dcff"),
-		"space_bg": Color("#050c18"),
-		"planet": {"primary": Color("#223854"), "secondary": Color("#101c30"), "accent": Color("#74c8ff"), "atmo": Color("#54b8ff"), "clouds": 0.60, "glow": Color("#48c4ff"), "glow_strength": 0.50, "seed": 22.0},
-	},
-}
-
-const MISSION_ORBIT_MAP := {
-	"campaign-cut-the-signal": "vesper",
-	"campaign-white-ridge": "vesper",
-	"campaign-hold-for-dawn": "vesper",
-	"campaign-last-road": "spores",
-	"campaign-ashfall": "spores",
-	"campaign-cinder-haven": "spores",
-	"campaign-redstone-claim": "magma",
-	"campaign-fireline": "magma",
-	"campaign-shattered-shrine": "shrine_asteroids",
-	"campaign-sanctuary-skies": "shrine_asteroids",
-	"campaign-verdant-pressure": "shrine_asteroids",
-	"campaign-vaultbreaker": "shrine_asteroids",
-	"campaign-echoes-stone": "shrine_asteroids",
-	"campaign-false-sanctuary": "shrine_asteroids",
-	"campaign-swarm-memory": "shrine_asteroids",
-	"campaign-last-light": "shrine_asteroids",
-	"campaign-rift-silence": "shrine_asteroids",
-	"campaign-iron-intercept": "wreckage",
-	"campaign-scrapyard-contract": "wreckage",
-	"campaign-broken-archive": "wreckage",
-	"campaign-colossus-run": "capital_city",
-	"campaign-airwave-coup": "capital_city",
-	"campaign-beneath-glass": "capital_city",
-	"campaign-glass-knife": "capital_city",
-	"campaign-blackgate": "capital_city",
-	"campaign-cinderfall": "cinderfall_dawn",
-	"campaign-into-deep": "cinderfall_dawn",
-	"campaign-skybreaker": "cinderfall_dawn",
-	"campaign-last-charge": "cinderfall_dawn",
-}
-
-const EXTENDED_NEWS := {
-	"campaign-cinder-haven": ["CINDER HAVEN PURGED OF INFESTATION", "FRN BULLETIN  ·  MERIDIAN STRIKE TEAMS CONTAIN SPORE CARRIERS ACROSS HAVEN SETTLEMENTS"],
-	"campaign-colossus-run": ["PROTOTYPE GOLIATH STOLEN FROM VALHALLA PROVING GROUNDS", "BREAKING  ·  AUTONOMOUS ATLAS COLOSSUS RAMPAGES THROUGH FIVE DIRECTORATE GARRISONS"],
-	"campaign-airwave-coup": ["FRN BROADCAST TOWERS SEIZED IN SURPRISE BLITZ", "EMERGENCY FEED  ·  VALE REBELS BROADCAST CLASSIFIED DIRECTORATE ARCHIVES ACROSS CAPITAL"],
-	"campaign-beneath-glass": ["BLACK-BUDGET SCIENCE COMPLEX DESTROYED", "CLASSIFIED LEAK  ·  SEISMIC COLLAPSE REPORTED BENEATH DIRECTORATE CONTAINMENT FACILITY"],
-	"campaign-echoes-stone": ["ANCIENT SHRINES FLARE ACROSS DEAD WORLD", "DEEP-RIM SENSORS  ·  UNIDENTIFIED CONCORD STALKER SIGHTED EVADING BROOD SWARMS"],
-	"campaign-false-sanctuary": ["CONCORD KEEPERS FREED FROM STASIS", "OUTER RIM  ·  REVENANT CONSTRUCT DEFEATED NEAR FORGOTTEN AURELIAN SANCTUARY"],
-	"campaign-swarm-memory": ["MASSIVE PSIONIC ECHO DETECTED IN BADLANDS", "SCIENCE ALERT  ·  ANCIENT OVERMIND TENDRILS AWAKEN BRIEFLY BEFORE GOING DARK"],
-	"campaign-last-light": ["PROPHETIC ARCHIVE SEALED IN FINAL STAND", "MEMORY CRYSTAL VISION COMPLETE  ·  MERIDIAN COMMAND PREPARES RELIC COUNTERMEASURE"],
-	"campaign-broken-archive": ["FLOODED DATA VAULTS DEMOLISHED AHEAD OF SWARM", "EVACUATION COMPLETE  ·  BROOD MATRIARCH DENIED ACCESS TO RELIC COORDINATES"],
-	"campaign-fireline": ["SOLAR FIRESTORM SWEEPS RELIC EXCAVATION", "SOLAR ALERT  ·  MERIDIAN MOBILE BASES OUTRUN CORONAL WAVE WITH FOURTH RELIC SHARD"],
-	"campaign-rift-silence": ["CAPITAL FLEET BREACHES DISTORTION RIFT", "FINAL RELIC RECOVERED  ·  MARSHAL ARDEN STAGES ALLIED ARMADA FOR CINDERFALL INVASION"],
-	"campaign-cinderfall": ["ALLIED FORCES ESTABLISH CINDERFALL BEACHHEAD", "FRONTLINE DISPATCH  ·  VALE BREAKS SIEGE AROUND MARSHAL ARDEN'S FORWARD TRENCH CAMP"],
-	"campaign-into-deep": ["SEISMIC CHARGES FLOOD CINDERFALL BROOD TUNNELS", "SUBTERRANEAN VICTORY  ·  VALE'S FOUR SPECIALISTS CRIPPLE UNDERGROUND SWARM REINFORCEMENTS"],
-	"campaign-skybreaker": ["ORBITAL COOLING PLATFORMS SHATTERED ABOVE CINDERFALL", "AIR SUPERIORITY SECURED  ·  STARFALL FLEET CLEARS LEVIATHANS FROM UPPER ATMOSPHERE"],
-	"campaign-last-charge": ["CHARGED RELIC ERUPTS — CINDERFALL SWARM BROKEN!", "HISTORIC VICTORY  ·  MATRIARCH DEFEATED AS FREE FRONTIER COLONIES CELEBRATE ACROSS THE RIM"],
-}
 
 static func _load_cfg() -> ConfigFile:
 	var cfg := ConfigFile.new()
