@@ -2,8 +2,10 @@ extends RefCounted
 
 const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
 static var _catalog := ConfigGraph.load_tables(preload("res://config/lantern-vault.json"))
-static var WAVE_SCHEDULE: Array = _catalog["WAVE_SCHEDULE"]
-static var EXPANDED_BORER_EVENTS: Array = _catalog["EXPANDED_BORER_EVENTS"]
+static var _wave_schedules := ConfigGraph.load_records(
+	preload("res://config/lantern-vault-waves.json"), "RTSCoopWaveSchedule")
+static var WAVE_SCHEDULE: Array = _wave_schedules["WAVE_SCHEDULE"].waves
+static var EXPANDED_BORER_EVENTS: Array = _wave_schedules["EXPANDED_BORER_EVENTS"].waves
 static var WARNING_LEAD_SECONDS: float = _catalog["WARNING_LEAD_SECONDS"]
 static var MAIN_RAMP_ROCK_IDS: Array = _catalog["MAIN_RAMP_ROCK_IDS"]
 static var RAIDER_RESEARCH: Array = _catalog["RAIDER_RESEARCH"]

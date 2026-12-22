@@ -69,6 +69,83 @@ robos:RTSConfigTableShape a sh:NodeShape ;
     sh:node robos:RTSConfigIdShape ;
     sh:property [ sh:path robos:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:JSON ] .
 
+robos:RTSCoopWaveScheduleShape a sh:NodeShape ;
+    sh:targetClass robos:RTSCoopWaveSchedule ;
+    sh:targetNode <urn:robos:starfall:lantern-vault:WAVE_SCHEDULE>,
+        <urn:robos:starfall:lantern-vault:EXPANDED_BORER_EVENTS> ;
+    robos:refersFrom schema:ItemList ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [ sh:path rdf:type ; sh:hasValue robos:RTSCoopWaveSchedule ] ;
+    sh:property [ sh:path robos:waves ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path ( robos:waves [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:minCount 1 ; sh:node robos:RTSCoopWaveShape
+    ] .
+
+robos:RTSCoopWaveShape a sh:NodeShape ;
+    robos:refersFrom schema:Event ;
+    sh:property [ sh:path robos:at ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:at_pattern_b ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:early_shift_factor ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:pattern_b_only ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path robos:kind ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path ( robos:spawns [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:node robos:RTSCoopRaiderGroupShape
+    ] ;
+    sh:property [
+        sh:path ( robos:spawns_pattern_b [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:node robos:RTSCoopRaiderGroupShape
+    ] ;
+    sh:property [
+        sh:path ( robos:bosses [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:node robos:RTSCoopBossGroupShape
+    ] ;
+    sh:or (
+        [
+            sh:property [ sh:path robos:kind ; sh:in ( "wave" "air_followup" ) ] ;
+            sh:property [ sh:path ( robos:spawns rdf:first ) ; sh:minCount 1 ]
+        ]
+        [
+            sh:property [ sh:path robos:kind ; sh:hasValue "boss_only" ] ;
+            sh:property [ sh:path ( robos:bosses rdf:first ) ; sh:minCount 1 ]
+        ]
+        [
+            sh:property [ sh:path robos:kind ; sh:in ( "drop" "wave_drop" ) ] ;
+            sh:node robos:RTSCoopForceBudgetShape ;
+            sh:property [
+                sh:path ( robos:zones [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+                sh:minCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0
+            ]
+        ]
+    ) .
+
+robos:RTSCoopForceBudgetShape a sh:NodeShape ;
+    robos:refersFrom schema:QuantitativeValue ;
+    sh:property [ sh:path robos:tech ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 7 ] ;
+    sh:property [ sh:path robos:str ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 7 ] .
+
+robos:RTSCoopLaneGroupShape a sh:NodeShape ;
+    robos:refersFrom schema:Place ;
+    sh:property [
+        sh:path robos:lane ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "SW" "NW" "SE" "NE" "first_side" "second_side" "second_borer" )
+    ] .
+
+robos:RTSCoopRaiderGroupShape a sh:NodeShape ;
+    sh:node robos:RTSCoopLaneGroupShape, robos:RTSCoopForceBudgetShape ;
+    sh:property [ sh:path robos:air ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path robos:minor_hybrids ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:major_hybrids ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:nemeses ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] .
+
+robos:RTSCoopBossGroupShape a sh:NodeShape ;
+    sh:node robos:RTSCoopLaneGroupShape ;
+    sh:property [ sh:path robos:tier ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 3 ] .
+
 robos:RTSUnitTemplateShape a sh:NodeShape ;
     sh:targetClass robos:RTSUnitVariantDefinition, robos:RTSCampaignActorDefinition ;
     robos:refersFrom schema:characterAttribute ;
