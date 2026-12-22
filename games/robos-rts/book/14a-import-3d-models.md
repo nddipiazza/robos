@@ -31,6 +31,10 @@ In Blender, open a new file. Hover over the 3D Viewport, select the default obje
 
 Click the garage in the **Outliner**, the scene tree at the top right. Use **View → Frame Selected** to center the viewport on it. Orbit with the middle mouse button and scroll to zoom. The **Material Preview** shading button at the top right of the viewport lets you see the door and wall colors. Hold off on editing the material until you can see the original palette.
 
+[![Blender’s Layout workspace with the imported garage selected, the door and wall colors visible in Material Preview, and building-garage highlighted in the Outliner.](images/blender-garage-imported.webp)](images/blender-garage-imported.webp)
+
+*The donor immediately after import. In the viewport’s Item sidebar, the X and Y dimensions read 1 m.*
+
 In Blender’s **Object Mode**, moving an object moves its mesh as a whole. In **Edit Mode**, you can move individual vertices, edges and faces. You’ll stay in Object Mode for this first lab. The donor supplies the shell, and you’ll make a separate cube into a roof panel. Keeping those meshes separate lets Starfall tint just the panel.
 
 ## Fit it to the Workshop
@@ -40,6 +44,10 @@ Starfall positions a structure by the model’s origin. This garage already has 
 1. Select the imported garage and rename the **object** `WorkshopShell` with **F2**.
 2. Press **S**, type `5.4`, and confirm. The shell now spans about 5.4 units in both ground directions. Leave its location at the origin.
 3. Choose **Object → Apply → Scale**, or use **Ctrl+A → Scale**. The geometry keeps its size and the object reads `1, 1, 1` for Scale. Open the sidebar with **N** and verify that **Dimensions** are about `5.4 × 5.4 × 2.97`.
+
+[![Blender’s Item sidebar with WorkshopShell selected. Scale is 1.000 on each axis and Dimensions are 5.4 m, 5.4 m, and 2.97 m.](images/blender-workshop-scale.webp)](images/blender-workshop-scale.webp)
+
+*Check both groups of fields after applying the scale. Scale shows 1.000 on each axis and Dimensions still show the enlarged shell.*
 
 Blender uses `Z` for height. Godot uses `Y`. The glTF exporter converts the axes when **+Y Up** is enabled. The two ground dimensions in this step are Blender’s `X` and `Y`. Compare these measurements against the model in Godot after import. [Blender glTF exporter](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)
 
@@ -56,6 +64,10 @@ Add a cube with **Shift+A → Mesh → Cube**. Press **F2** and name the object 
 
 Apply the cube’s scale after setting the dimensions. In **Material Properties**, choose **New**. Give the panel an orange **Base Color** and set **Roughness** to about 0.65 for a matte finish. The orange makes the edit clear in Blender. In Godot the game makes this mesh blue for player one and uses the other player’s color for player two.
 
+[![Blender with the orange roof panel selected. The Outliner shows Surf_team_roof as a separate object, the Item sidebar shows its placement and dimensions, and Material Properties shows the orange Base Color.](images/blender-workshop-roof.webp)](images/blender-workshop-roof.webp)
+
+*The selected roof panel at `Z = 2.86`. The Outliner, Item sidebar, and Material Properties show its name, dimensions, and paint.*
+
 The object name is the connection. Starfall’s `_apply_baked_team_colors()` finds `MeshInstance3D` children whose names contain `surf_team` and overrides those meshes’ materials. The garage shell keeps Kenney’s palette. If you join the panel into the shell mesh, the override may recolor the whole shell or miss the panel name entirely. [Team-color function](../scripts/RTSModels.gd#L1923)
 
 The stock export also has an empty called `RallyPoint`. To preserve that scene detail, add **Empty → Plain Axes**, name it `RallyPoint`, and set its Blender location to `(0.24, -3.096, 0)`. The visual world batches this Workshop into meshes, and the simulation sets the actual rally destination. The empty documents the original export’s placement and is available on the imported scene.
@@ -65,6 +77,10 @@ The stock export also has an empty called `RallyPoint`. To preserve that scene d
 1. Use **File → External Data → Pack Resources**. Save a `.blend` file in your art working directory. That’s where you return to change the roof or add a detail.
 2. Choose **File → Export → glTF 2.0**, and set **Format** to **glTF Binary (.glb)**. Keep **+Y Up** enabled. This small file has only the shell, roof and empty, so export the whole scene. If you added lights or a camera to inspect the model, select the three asset nodes and turn on **Selected Objects**.
 3. Export as `workshop.glb` in a temporary folder. Import that file into a blank Blender scene if you want to check that the palette, both meshes and the empty survive the export.
+
+[![Blender’s glTF export dialog with Format set to glTF Binary (.glb), +Y Up checked under Transform, and workshop.glb in the filename field.](images/blender-workshop-export.webp)](images/blender-workshop-export.webp)
+
+*Check **Format** and **+Y Up** on the right, then confirm the filename at the bottom.*
 
 Blender edits the source file. Godot imports the GLB as a scene resource and can ship that resource with the game. It can also import a `.blend` through a locally installed Blender. Using a GLB lets someone else run and import this game build with Godot alone. [Godot 3D import formats](https://docs.godotengine.org/en/4.8/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html)
 
