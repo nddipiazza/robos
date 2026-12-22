@@ -14,6 +14,7 @@ const {
   estimateAircraftCapacity,
   normalizeAdsbAircraft,
   evaluateAircraftAudibility,
+  abbreviateSpokenAircraftModel,
   formatAnnouncement,
   isWithinQuietHours,
   detectEmergencyStatus,
@@ -102,6 +103,37 @@ test('formatAnnouncement produces natural spoken alerts with travelling from/to 
   assert.equal(
     noRoute,
     'Flight overhead — United Airlines Flight 1108, Boeing 737, passing 0.9 miles northeast at 5400 feet.'
+  );
+});
+
+test('abbreviateSpokenAircraftModel abbreviates models with more than one slash or dash for speech', () => {
+  assert.equal(abbreviateSpokenAircraftModel('PIPER PA-28-140/150/160/180'), 'PIPER PA-28');
+  assert.equal(abbreviateSpokenAircraftModel('EMBRAER ERJ-170-200LR'), 'EMBRAER ERJ-170');
+  assert.equal(abbreviateSpokenAircraftModel('DE HAVILLAND DHC-8-402Q'), 'DE HAVILLAND DHC-8');
+  assert.equal(abbreviateSpokenAircraftModel('BOMBARDIER CL-600-2B19'), 'BOMBARDIER CL-600');
+  assert.equal(abbreviateSpokenAircraftModel('CESSNA 172N/P/R/S'), 'CESSNA 172N');
+  assert.equal(abbreviateSpokenAircraftModel('Cessna 172 / 182 / 206'), 'Cessna 172');
+  assert.equal(abbreviateSpokenAircraftModel('BEECH 35-C33/E33/F33 Bonanza'), 'BEECH 35-C33 Bonanza');
+  assert.equal(abbreviateSpokenAircraftModel('Boeing 737-700/800'), 'Boeing 737-700');
+
+  // Models with 0 or 1 slash/dash are preserved unchanged
+  assert.equal(abbreviateSpokenAircraftModel('Boeing 737'), 'Boeing 737');
+  assert.equal(abbreviateSpokenAircraftModel('Bombardier CRJ-700'), 'Bombardier CRJ-700');
+  assert.equal(abbreviateSpokenAircraftModel('Pilatus PC-12'), 'Pilatus PC-12');
+  assert.equal(abbreviateSpokenAircraftModel('HAWKER BEECHCRAFT Hawker 750/850'), 'HAWKER BEECHCRAFT Hawker 750/850');
+
+  // Used when voicing notifications while keeping raw model untouched on the flight object
+  const piperMsg = formatAnnouncement({
+    callsign: 'N94DL',
+    aircraftModel: 'PIPER PA-28-140/150/160/180',
+    distanceMiles: 1.2,
+    compassFull: 'north',
+    altitudeFeet: 2550,
+    route: { originName: 'Wittman', destinationName: 'Madison' },
+  });
+  assert.equal(
+    piperMsg,
+    'Flight overhead — Flight N94DL, PIPER PA-28, travelling from Wittman to Madison.'
   );
 });
 

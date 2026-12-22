@@ -558,6 +558,42 @@ public enum FlightFormatting {
         return ""
     }
 
+    public static func abbreviateSpokenAircraftModel(_ model: String?) -> String {
+        let raw = (model ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return "" }
+        let sepCount = raw.filter { $0 == "-" || $0 == "/" }.count
+        guard sepCount > 1 else { return raw }
+
+        let slashCollapsed = raw.replacingOccurrences(
+            of: #"\s*/\s*"#,
+            with: "/",
+            options: .regularExpression
+        )
+        let normalized = slashCollapsed.replacingOccurrences(
+            of: #"(\w)\s*-\s*(\d)"#,
+            with: "$1-$2",
+            options: .regularExpression
+        )
+
+        let tokens = normalized
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .map { token -> String in
+                var t = token
+                if let slashIdx = t.firstIndex(of: "/"), slashIdx > t.startIndex {
+                    t = String(t[..<slashIdx])
+                }
+                let dashParts = t.split(separator: "-", omittingEmptySubsequences: true)
+                if dashParts.count > 2 {
+                    t = "\(dashParts[0])-\(dashParts[1])"
+                }
+                return t
+            }
+            .filter { !$0.isEmpty }
+
+        return tokens.joined(separator: " ")
+    }
+
     public static func announcementMessage(for flight: NearbyFlight) -> String {
         let identity: String
         if let airline = flight.airlineName, !airline.isEmpty,
@@ -568,6 +604,8 @@ public enum FlightFormatting {
         } else {
             identity = "An aircraft"
         }
+
+        let spokenModel = abbreviateSpokenAircraftModel(flight.aircraftModel)
 
         let isEm = (flight.isEmergency == true)
             || flight.squawk == "7700"
@@ -586,8 +624,8 @@ public enum FlightFormatting {
                 "EMERGENCY ALERT! EMERGENCY ALERT! \(spokenEm)!",
                 "Flight overhead — \(identity)",
             ]
-            if let model = flight.aircraftModel, !model.isEmpty {
-                emParts.append(model)
+            if !spokenModel.isEmpty {
+                emParts.append(spokenModel)
             }
             let orig = cleanCity(flight.route?.originName ?? flight.route?.originCode)
             let dest = cleanCity(flight.route?.destinationName ?? flight.route?.destinationCode)
@@ -610,8 +648,8 @@ public enum FlightFormatting {
         }
 
         var parts = ["Flight overhead — \(identity)"]
-        if let model = flight.aircraftModel, !model.isEmpty {
-            parts.append(model)
+        if !spokenModel.isEmpty {
+            parts.append(spokenModel)
         }
         let orig = cleanCity(flight.route?.originName ?? flight.route?.originCode)
         let dest = cleanCity(flight.route?.destinationName ?? flight.route?.destinationCode)

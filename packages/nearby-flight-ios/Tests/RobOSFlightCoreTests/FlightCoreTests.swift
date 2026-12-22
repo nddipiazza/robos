@@ -30,6 +30,28 @@ final class FlightCoreTests: XCTestCase {
         XCTAssertEqual(FlightFormatting.flightAwareURL(for: flight.callsign)?.absoluteString, "https://www.flightaware.com/live/flight/UAL1108")
     }
 
+    func testAbbreviateSpokenAircraftModel() {
+        XCTAssertEqual(FlightFormatting.abbreviateSpokenAircraftModel("PIPER PA-28-140/150/160/180"), "PIPER PA-28")
+        XCTAssertEqual(FlightFormatting.abbreviateSpokenAircraftModel("EMBRAER ERJ-170-200LR"), "EMBRAER ERJ-170")
+        XCTAssertEqual(FlightFormatting.abbreviateSpokenAircraftModel("Cessna 172 / 182 / 206"), "Cessna 172")
+        XCTAssertEqual(FlightFormatting.abbreviateSpokenAircraftModel("Bombardier CRJ-700"), "Bombardier CRJ-700")
+        XCTAssertEqual(FlightFormatting.abbreviateSpokenAircraftModel("HAWKER BEECHCRAFT Hawker 750/850"), "HAWKER BEECHCRAFT Hawker 750/850")
+
+        let piper = NearbyFlight(
+            hex: "ad0b25",
+            callsign: "N94DL",
+            aircraftModel: "PIPER PA-28-140/150/160/180",
+            altitudeFeet: 2550,
+            distanceMiles: 1.27,
+            compassFull: "north",
+            route: FlightRoute(originCode: "OSH", originName: "Wittman", destinationCode: "MSN", destinationName: "Madison")
+        )
+        XCTAssertEqual(
+            FlightFormatting.announcementMessage(for: piper),
+            "Flight overhead — Flight N94DL, PIPER PA-28, travelling from Wittman to Madison."
+        )
+    }
+
     func testEmergencyAnnouncementFormatting() {
         var flight = NearbyFlight(
             hex: "aa7e7c",

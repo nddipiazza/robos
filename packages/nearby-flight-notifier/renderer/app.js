@@ -1082,7 +1082,28 @@
         const parts = f.isEmergency
           ? [`EMERGENCY ALERT! EMERGENCY ALERT! ${f.spokenEmergency || f.emergencyLabel || 'Emergency status declared'}!`, `Flight overhead — ${id}`]
           : [`Flight overhead — ${id}`];
-        if (f.aircraftModel) parts.push(f.aircraftModel);
+        const abbreviateSpokenModel = (model) => {
+          const raw = String(model || '').trim();
+          if (!raw) return '';
+          if ((raw.match(/[-/]/g) || []).length <= 1) return raw;
+          return raw
+            .replace(/\s*\/\s*/g, '/')
+            .replace(/(\w)\s*-\s*(\d)/g, '$1-$2')
+            .split(/\s+/)
+            .map((token) => {
+              let t = token;
+              const slashIdx = t.indexOf('/');
+              if (slashIdx > 0) t = t.slice(0, slashIdx);
+              const dashParts = t.split('-').filter(Boolean);
+              if (dashParts.length > 2) t = `${dashParts[0]}-${dashParts[1]}`;
+              return t;
+            })
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+        };
+        const spokenModel = abbreviateSpokenModel(f.aircraftModel);
+        if (spokenModel) parts.push(spokenModel);
         const orig = String(f.route?.originName || f.route?.originCode || '').split(/\s*\/\s*/)[0].trim();
         const dest = String(f.route?.destinationName || f.route?.destinationCode || '').split(/\s*\/\s*/)[0].trim();
         if (orig && dest) {

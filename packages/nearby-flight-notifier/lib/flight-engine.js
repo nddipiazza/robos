@@ -666,6 +666,35 @@ function cleanSpokenCity(name) {
   return s.split(/\s*\/\s*/)[0].trim();
 }
 
+function abbreviateSpokenAircraftModel(model) {
+  const raw = String(model || '').trim();
+  if (!raw) return '';
+  const totalSeps = (raw.match(/[-/]/g) || []).length;
+  if (totalSeps <= 1) return raw;
+
+  const normalized = raw
+    .replace(/\s*\/\s*/g, '/')
+    .replace(/(\w)\s*-\s*(\d)/g, '$1-$2');
+
+  return normalized
+    .split(/\s+/)
+    .map((token) => {
+      let t = token;
+      const slashIdx = t.indexOf('/');
+      if (slashIdx > 0) {
+        t = t.slice(0, slashIdx);
+      }
+      const dashParts = t.split('-').filter(Boolean);
+      if (dashParts.length > 2) {
+        t = `${dashParts[0]}-${dashParts[1]}`;
+      }
+      return t;
+    })
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+}
+
 function formatFlightRouteText(route) {
   if (!route) return '';
   const orig = cleanSpokenCity(route.originName || route.originCode || '');
@@ -700,12 +729,14 @@ function formatAnnouncement(aircraft, style = 'detailed') {
       }
     : detectEmergencyStatus(aircraft.squawk, aircraft.emergency);
 
+  const spokenModel = abbreviateSpokenAircraftModel(aircraft.aircraftModel);
+
   if (emInfo.isEmergency) {
     const emParts = [
       `EMERGENCY ALERT! EMERGENCY ALERT! ${emInfo.spokenEmergency}!`,
       `Flight overhead — ${identity}`,
     ];
-    if (aircraft.aircraftModel) emParts.push(aircraft.aircraftModel);
+    if (spokenModel) emParts.push(spokenModel);
     if (routeText) emParts.push(routeText);
     const posClause = [`passing ${distText}`, altText].filter(Boolean).join(' ');
     if (posClause) emParts.push(posClause);
@@ -727,8 +758,8 @@ function formatAnnouncement(aircraft, style = 'detailed') {
   }
 
   const parts = [`Flight overhead — ${identity}`];
-  if (aircraft.aircraftModel) {
-    parts.push(aircraft.aircraftModel);
+  if (spokenModel) {
+    parts.push(spokenModel);
   }
   if (routeText) {
     parts.push(routeText);
@@ -1964,6 +1995,7 @@ module.exports = {
   bearingToCompass,
   parseCallsign,
   describeAircraftType,
+  abbreviateSpokenAircraftModel,
   isWithinQuietHours,
   detectEmergencyStatus,
   normalizeAdsbAircraft,
