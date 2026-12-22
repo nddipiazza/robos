@@ -18,7 +18,7 @@ def main():
     parser.add_argument('--output', type=Path, help='Override the ignored report directory for an independent run')
     args = parser.parse_args()
     if not args.godot:
-        parser.error('Pass --godot with the Godot 4.3 executable path')
+        parser.error('Pass --godot with the Godot 4.8 executable path')
     game = Path(__file__).resolve().parents[1]
     output = args.output or game / 'tests/e2e/reports/remaining-campaign-checks'
     output.mkdir(parents=True, exist_ok=True)

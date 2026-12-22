@@ -4,7 +4,7 @@ The RTS service hosts one Starfall Command 1v1 match at a time. It runs the same
 
 ## Host a match
 
-From the repository root, run this with Node.js 20 or later and Godot 4.3. Use `--godot` to point to your executable, set `GODOT_BIN`, or put `godot` on `PATH`.
+From the repository root, run this with Node.js 20 or later and Godot 4.8. Use `--godot` to point to your executable, set `GODOT_BIN`, or put `godot` on `PATH`.
 
 ```powershell
 node packages/robos-game-server/server.mjs --godot 'C:\path\to\Godot.exe' --bind 0.0.0.0

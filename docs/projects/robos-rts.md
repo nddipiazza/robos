@@ -10,7 +10,7 @@ description: "Play the Ashfall Signal campaign or skirmish across three maps and
 # RobOS RTS: Starfall Command
 {: .no_toc }
 
-Starfall Command is a Godot 4.3 real-time strategy game. Play the 29-operation **Ashfall Signal** single-player campaign with its interactive **Play Decision Tree** and **19 real-time 3D voiced cutscenes**, or skirmish against the AI on Frontier Hunters, Iron Narrows, or Glassline Basin. Pick Meridian Guard, Gnarl Brood, or Aurelian Concord independently for either side in skirmish. The deterministic simulation runs at 64 ticks per second and supports interactive play, scripted bots, and headless tests. Visit [rowbose.com/games/starfall-command/](/games/starfall-command/) and [Starfall Command Documentation](/games/starfall-command/docs/) for the interactive video theater.
+Starfall Command is a Godot 4.8 real-time strategy game. Play the 29-operation **Ashfall Signal** single-player campaign with its interactive **Play Decision Tree** and **19 real-time 3D voiced cutscenes**, or skirmish against the AI on Frontier Hunters, Iron Narrows, or Glassline Basin. Pick Meridian Guard, Gnarl Brood, or Aurelian Concord independently for either side in skirmish. The deterministic simulation runs at 64 ticks per second and supports interactive play, scripted bots, and headless tests. Visit [rowbose.com/games/starfall-command/](/games/starfall-command/) and [Starfall Command Documentation](/games/starfall-command/docs/) for the interactive video theater.
 {: .fs-6 }
 
 <details open markdown="block">
@@ -117,7 +117,7 @@ Press **Alt+Enter** or **Shift+F11** to switch between fullscreen and your previ
 
 Use `-- --skip-title` to open the default battlefield directly or `-- --scenario=<slug>` to launch a scenario.
 
-From a source checkout, use Godot 4.3 or newer. On Linux or macOS, set `GODOT_BIN` if `godot4` or `godot` is absent from `PATH`.
+From a source checkout, use Godot 4.8 or newer. On Linux or macOS, set `GODOT_BIN` if `godot4` or `godot` is absent from `PATH`.
 
 ```bash
 games/robos-rts/play.sh
@@ -126,7 +126,7 @@ games/robos-rts/play.sh
 On Windows, open `games/robos-rts/project.godot` in Godot and press **F5** to launch the project. You can also launch directly from the repository root in PowerShell.
 
 ```powershell
-& "C:\path\to\Godot_v4.3-stable_win64.exe" --path .\games\robos-rts
+godot --path games/robos-rts
 ```
 
 In **Skirmish**, pick a map, both factions, and a difficulty. AI profiles include Rush, Balanced, Economy and Siege. Playback runs from 1× to 8×. **F8** opens match options during play, and **F1** opens the controls overlay. If you want the current roadmap mechanics in a packaged build, compare its source revision with [the roadmap build](https://github.com/nddipiazza/robos/commit/801e889558100575837d4288052720e08d508bf7).
@@ -781,6 +781,6 @@ The title and roadmap screenshots come from the rendered suites above. They save
 games/robos-rts/capture_screenshots.py --only 05,06
 ```
 
-It needs `xvfb-run`, Godot 4.3 and Pillow.
+It needs `xvfb-run`, Godot 4.8 and Pillow.
 
 Flying buildings retain a translucent silhouette at their committed landing destination, including the attachment when using attachment landing. The silhouette clears on Stop, destruction or touchdown. Colony Hubs must leave a three-unit gap between their footprint and a live crystal patch when building or landing.

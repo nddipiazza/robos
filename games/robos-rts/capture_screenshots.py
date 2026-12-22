@@ -10,7 +10,7 @@ saves JPEGs. Nothing is mocked: every frame is the game rendering its own sim st
     ./capture_screenshots.py --only 05,06          # shots whose name starts with these prefixes
     ./capture_screenshots.py --out /tmp/shots --png
 
-Needs: Godot 4.3 (GODOT_BIN or on PATH), xvfb-run, and Pillow for JPEG output (PNG is kept without it).
+Needs: Godot 4.8 (GODOT_BIN or on PATH), xvfb-run, and Pillow for JPEG output (PNG is kept without it).
 """
 
 from __future__ import annotations

@@ -745,7 +745,7 @@ class GLBSceneBuilder {
 
 function createConcordSupportMaterials(scene) {
   // Both material names AND mesh/node names carry Surf_TEAM_ / Surf_GLOW_ prefixes
-  // so Godot 4.3 surface_get_name(), material.resource_name, and node names all match!
+  // so Godot surface_get_name(), material.resource_name, and node names all match!
   const Surf_TEAM = scene.addMaterial({
     name: 'Surf_TEAM_Panel',
     baseColorHex: '#3c7ef0',

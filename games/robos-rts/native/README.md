@@ -2,7 +2,7 @@
 
 The first C++ module finds nearby bodies for crowd steering and contact resolution. Each tick, Starfall already groups bodies into spatial cells so a moving unit can look nearby instead of scanning the map. The C++ version stores those cells in a contiguous sorted array. Ground and air have separate indexes. Queries visit cells in the same order as the GDScript engine and see position changes made during the tick.
 
-The core builds with CMake and a C++17 compiler. The optional GDExtension exposes it to Godot 4.3. Normal matches use the GDScript path. The co-op benchmark can select the C++ grid or the batched C++ movement solver.
+The core builds with CMake and a C++17 compiler. The optional GDExtension exposes it to Godot 4.8. Normal matches use the GDScript path. The co-op benchmark can select the C++ grid or the batched C++ movement solver.
 
 ## Headless build and tests
 
@@ -18,10 +18,12 @@ The C++ test compares grid results with a full scan and checks tick-start cell m
 
 ## Check parity in Godot
 
-Use Python 3 and [godot-cpp at the Godot 4.3 stable tag](https://github.com/godotengine/godot-cpp/tree/godot-4.3-stable). On a fresh game checkout, import the project once with `godot --headless --path games/robos-rts --import`.
+Use Python 3 and [the godot-cpp revision with the stable Godot 4.8 API](https://github.com/godotengine/godot-cpp/tree/7d69bf214ce5f4bd2a75ce9047f606bdd536e679). On a fresh game checkout, import the project once with `godot --headless --path games/robos-rts --import`.
 
 ```sh
-git clone --depth 1 --branch godot-4.3-stable https://github.com/godotengine/godot-cpp.git build/godot-cpp
+git init build/godot-cpp
+git -C build/godot-cpp fetch --depth 1 https://github.com/godotengine/godot-cpp.git 7d69bf214ce5f4bd2a75ce9047f606bdd536e679
+git -C build/godot-cpp checkout --detach FETCH_HEAD
 cmake -S games/robos-rts/native -B build/starfall-native -DCMAKE_BUILD_TYPE=Release \
   -DGODOT_CPP_DIR="/absolute/path/to/build/godot-cpp" \
   -DGODOT_EXECUTABLE="/absolute/path/to/godot"
@@ -43,11 +45,11 @@ godot --path games/robos-rts --resolution 1280x720 --disable-vsync --script res:
 
 Repeat with `200` for the max-supply comparison. The `FIXTURE` and `CROSSING` records identify the active grid and supply per player. The grid mode supplies collision candidates to GDScript. The batch mode reads the unit state once per tick, applies ordered steering and contact corrections in C++, and writes back the resulting state. It uses the existing terrain rules for steps near obstacles and hands scripted interactions back to the existing solver before committing any movement. The benchmark reports native and fallback tick counts.
 
-The spatial subdivision follows the uniform-grid broad phase described in [GPU Gems 3, Chapter 32, section 32.1.2](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda). The Godot adapter uses the [Godot 4.3 C++ GDExtension API](https://docs.godotengine.org/en/4.3/tutorials/scripting/gdextension/gdextension_cpp_example.html).
+The spatial subdivision follows the uniform-grid broad phase described in [GPU Gems 3, Chapter 32, section 32.1.2](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda). The Godot adapter uses the [Godot 4.8 C++ GDExtension API](https://docs.godotengine.org/en/4.8/tutorials/scripting/cpp/gdextension_cpp_example.html).
 
 ## Try the C# batch
 
-The benchmark selects C# with `--managed-movement` or `--managed-packed-movement`. Use the [Godot 4.3 .NET build](https://godotengine.org/download/archive/4.3-stable/) and a .NET SDK that can target `net6.0`. The normal game launcher can still use standard Godot.
+The benchmark selects C# with `--managed-movement` or `--managed-packed-movement`. Use the [Godot 4.8 .NET build](https://godotengine.org/download/archive/4.8-stable/) and the .NET 10 SDK. The normal game launcher can still use standard Godot.
 
 ```sh
 dotnet build games/robos-rts/Starfall.Managed.csproj -p:Optimize=true

@@ -22,7 +22,7 @@ What RobOS contains for games today: three Godot projects you can run and read, 
 
 ## Games in this repository
 
-All three are Godot 4.3 projects (`config/features` in each `project.godot` lists 4.3 and the GL Compatibility renderer).
+These games use the GL Compatibility renderer. Starfall Command targets Godot 4.8. Check `config/features` in each game’s `project.godot` for its engine version.
 
 | Path | Game | Notes |
 |:---|:---|:---|

@@ -9,10 +9,13 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1')
 $project = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../games/robos-rts'))
 $tools = Join-Path $env:USERPROFILE '.cache/robos-tools'
-$vanilla = Join-Path $tools 'godot-4.3/Godot_v4.3-stable_win64.exe'
-$mono = Join-Path $tools 'godot-4.3-dotnet/Godot_v4.3-stable_mono_win64'
-$dotnet = Join-Path $tools 'dotnet-6-sdk'
-$monoExe = Join-Path $mono 'Godot_v4.3-stable_mono_win64.exe'
+$vanilla = Join-Path $tools 'godot-4.8/Godot_v4.8-stable_win64.exe'
+if ($env:GODOT_BIN -and (Test-Path -LiteralPath $env:GODOT_BIN -PathType Leaf)) {
+    $vanilla = $env:GODOT_BIN
+}
+$mono = Join-Path $tools 'godot-4.8-dotnet/Godot_v4.8-stable_mono_win64'
+$dotnet = Join-Path $tools 'dotnet-10-sdk'
+$monoExe = Join-Path $mono 'Godot_v4.8-stable_mono_win64.exe'
 
 if ($InstallShortcuts) {
     $name = 'RobOS Starfall Command (From Source).lnk'
@@ -49,16 +52,11 @@ function Test-CurrentArtifact($file, $sources) {
 
 function Get-NativeManifest {
     $native = Join-Path $project 'native'
-    $stableBuild = Join-Path $tools 'starfall-native-build'
-    $warmBuild = Join-Path $env:TEMP 'starfall-native-build'
-    $homeEntry = 'CMAKE_HOME_DIRECTORY:INTERNAL=' + $native.Replace('\', '/')
-    $build = $stableBuild
-    $warmCache = Join-Path $warmBuild 'CMakeCache.txt'
-    if ((Test-Path -LiteralPath $warmCache) -and ((Get-Content -LiteralPath $warmCache) -contains $homeEntry)) {
-        $build = $warmBuild
-    }
+    $build = Join-Path $project '.godot/starfall-native-4.8'
     $dll = Join-Path $build 'Release/libstarfall_native.dll'
     $manifest = Join-Path $build 'Release/starfall_native.gdextension'
+    $compiler = Get-ChildItem -LiteralPath (Join-Path $tools 'llvm-mingw') -Filter 'clang++.exe' -Recurse -File -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty FullName
     $sources = @(
         Get-Item -LiteralPath (Join-Path $native 'CMakeLists.txt')
         Get-ChildItem -LiteralPath @((Join-Path $native 'godot'), (Join-Path $native 'src'), (Join-Path $native 'include')) -Recurse -File |
@@ -69,12 +67,14 @@ function Get-NativeManifest {
             Select-Object -First 1 -ExpandProperty FullName
         if (-not $cmake) { return }
         if (-not (Test-Path -LiteralPath (Join-Path $build 'CMakeCache.txt'))) {
-            $godotCpp = Join-Path $tools 'godot-cpp-4.3'
+            $godotCpp = Join-Path $tools 'godot-cpp-4.8'
             $ninja = Join-Path $tools 'ninja/ninja.exe'
-            $compiler = Get-ChildItem -LiteralPath (Join-Path $tools 'llvm-mingw') -Filter 'clang++.exe' -Recurse -File -ErrorAction SilentlyContinue |
-                Select-Object -First 1 -ExpandProperty FullName
             if (-not $compiler -or -not (Test-Path -LiteralPath $ninja) -or -not (Test-Path -LiteralPath $godotCpp)) { return }
-            & $cmake -S $native -B $build -G Ninja '-DCMAKE_BUILD_TYPE=Release' '-DBUILD_TESTING=OFF' "-DCMAKE_MAKE_PROGRAM=$ninja" "-DCMAKE_CXX_COMPILER=$compiler" "-DGODOT_CPP_DIR=$godotCpp" | Out-Host
+            $configure = @('-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=OFF',
+                "-DCMAKE_MAKE_PROGRAM=$ninja", "-DCMAKE_CXX_COMPILER=$compiler", "-DGODOT_CPP_DIR=$godotCpp")
+            $python = Join-Path $tools 'starfall-voice-venv/Scripts/python.exe'
+            if (Test-Path -LiteralPath $python -PathType Leaf) { $configure += "-DPython3_EXECUTABLE=$python" }
+            & $cmake -S $native -B $build -G Ninja @configure | Out-Host
             if ($LASTEXITCODE -ne 0) { return }
         }
         & $cmake --build $build --config Release --target starfall_native | Out-Host
@@ -88,6 +88,14 @@ function Get-NativeManifest {
     if (-not (Test-Path -LiteralPath $target)) {
         [IO.Directory]::CreateDirectory($runtime) | Out-Null
         [IO.File]::Copy($dll, (Join-Path $runtime 'libstarfall_native.dll'), $true)
+        if ($compiler) {
+            foreach ($dependency in @('libc++.dll', 'libunwind.dll')) {
+                $candidate = Join-Path (Split-Path -Parent $compiler) $dependency
+                if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+                    [IO.File]::Copy($candidate, (Join-Path $runtime $dependency), $true)
+                }
+            }
+        }
         [IO.File]::Copy($manifest, $target, $true)
     }
     return $target

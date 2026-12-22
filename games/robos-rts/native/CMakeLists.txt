@@ -21,9 +21,10 @@ if(BUILD_TESTING)
     target_link_libraries(crowd_grid_benchmark PRIVATE starfall_crowd)
 endif()
 
-set(GODOT_CPP_DIR "" CACHE PATH "Godot 4.3 godot-cpp checkout")
+set(GODOT_CPP_DIR "" CACHE PATH "godot-cpp checkout with the Godot 4.8 API")
 set(GODOT_EXECUTABLE "" CACHE FILEPATH "Godot console executable for bridge parity test")
 if(GODOT_CPP_DIR)
+    set(GODOTCPP_API_VERSION "4.8" CACHE STRING "Godot API used by Starfall" FORCE)
     add_subdirectory("${GODOT_CPP_DIR}" godot-cpp EXCLUDE_FROM_ALL)
     add_library(starfall_native SHARED godot/crowd_binding.cpp godot/crowd_stepper.cpp godot/combat_stepper.cpp)
     if(MSVC)
@@ -39,7 +40,7 @@ if(GODOT_CPP_DIR)
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/starfall_native.gdextension" CONTENT
 "[configuration]
 entry_symbol = \"starfall_native_init\"
-compatibility_minimum = \"4.3\"
+compatibility_minimum = \"4.8\"
 
 [libraries]
 ${godot_platform} = \"./$<TARGET_FILE_NAME:starfall_native>\"
