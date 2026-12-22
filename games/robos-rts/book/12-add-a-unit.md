@@ -392,6 +392,8 @@ Run the fixture again and train a Marksman. Now it's a soldier in your team's co
 
 The Marksman is built from the Rifleman's *code* body, not from its `.glb` model file, so it looks simpler than the Rifleman beside it. That's normal for a new unit. A designer can make it a proper model later, and nothing else in the game needs to change when they do.
 
+The [Blender chapter](14a-import-3d-models.md) shows how to adapt an existing CC0 model, export a GLB, and verify the result in Starfall before you build your own art.
+
 You didn't have to do anything for the button picture or the portrait in the selection panel. When the game starts, `RTSIcons.gd` takes a picture of every unit in `RTSData.units` using these same models, so both update on their own.
 
 ## What the Marksman still doesn't have

@@ -15,6 +15,8 @@ godot --headless --path . --script res://book/labs/chapter-17/trace_first_wave.g
 
 The [weapon capture lab](../14-make-combat-look-and-sound-right.md#separate-the-hit-from-its-picture) needs a rendered window. It exports the source frames and checkpoints for all four weapon examples.
 
+The [Blender model lab](../14a-import-3d-models.md) includes Kenney’s donor garage and palette, an editable `.blend`, a finished GLB and a test yard that verifies the Workshop can still train a Howitzer.
+
 The [KGraph configuration chapter](../09a-kgraph-config.md) runs the offline schema checker and traces the first Pioneer in a seeded skirmish.
 
 ## Follow the unit, ability and capstone sequence

@@ -44,6 +44,7 @@ Read the chapters in order. Each one uses only what earlier chapters have alread
 12. **[Add an original unit](12-add-a-unit.md)** — Follow an existing unit through the code, then add your own and train it in a match.
 13. **[Give a unit an ability](13-give-a-unit-an-ability.md)** — Study the Rifleman's Surge Injector, then build a small ability with a cooldown.
 14. **[Make combat look and sound right](14-make-combat-look-and-sound-right.md)** — Time weapon effects and sounds so they match the hits in the simulation.
+   - **[14A. Bring a 3D model from Blender into Starfall](14a-import-3d-models.md)** — Start with a CC0 garage, add a team-colored roof panel, and verify the finished Workshop in a match.
 15. **[Build a battlefield in the Map Editor](15-build-a-map.md)** — Learn the scenario format and lay out a map, using The Lantern Vault as the example.
 
 ## Part V — AI and co-op

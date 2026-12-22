@@ -1,0 +1,20 @@
+{
+  "@type": "robos:RTSTestScenario",
+  "name": "Workshop Model Lab",
+  "seed": 42,
+  "paused": true,
+  "decor": false,
+  "fog_of_war": false,
+  "map": {"width": 72, "height": 60},
+  "players": {
+    "1": {"faction": "humans", "crystal": 500, "aether": 500},
+    "2": {"faction": "humans"}
+  },
+  "units": [
+    {"id": "workshop_demo", "type": "workshop", "owner": 1, "x": 33, "y": 29},
+    {"id": "hub", "type": "colony_hub", "owner": 1, "x": 21, "y": 22},
+    {"id": "hall", "type": "muster_hall", "owner": 1, "x": 21, "y": 34},
+    {"id": "observer", "type": "pioneer", "owner": 1, "x": 37, "y": 34},
+    {"id": "far_hub", "type": "colony_hub", "owner": 2, "x": 65, "y": 51}
+  ]
+}
