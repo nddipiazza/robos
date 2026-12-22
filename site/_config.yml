@@ -73,7 +73,7 @@ defaults:
       sitemap: false
 
   - scope:
-      path: "books/starfall-command/0.0.1"
+      path: "books/starfall-command"
     values:
       sitemap: false
 
