@@ -1,0 +1,31 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://building_view.gd" id="1_view"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_body"]
+top_radius = 0.85
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Material_ring"]
+shading_mode = 0
+albedo_color = Color(0.3, 1, 0.4, 1)
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring"]
+material = SubResource("Material_ring")
+inner_radius = 1.1
+outer_radius = 1.22
+
+[node name="Building" type="Node3D"]
+script = ExtResource("1_view")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.5, 0)
+mesh = SubResource("CylinderMesh_body")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.05, 0)
+visible = false
+mesh = SubResource("TorusMesh_ring")

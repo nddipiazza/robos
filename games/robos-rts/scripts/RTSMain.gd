@@ -174,7 +174,21 @@ func _ready() -> void:
 	match_menu.campaign_restart_requested.connect(campaign_hud.open_restart_picker)
 	health_bar_mode = match_menu.health_bars.selected
 	_on_scenario_loaded(SimEngine.scenario_name)
+	if "--match-panel" in OS.get_cmdline_user_args():
+		_add_match_panel()
 	RTSNetwork.ready_for_match()
+
+func _add_match_panel() -> void:
+	if not ClassDB.class_exists("CSharpScript"):
+		return
+	var script: Script = load("res://managed/lab/MatchPanel.cs")
+	if script == null or not script.can_instantiate():
+		push_warning("Build Starfall.Managed.csproj to see the match panel.")
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	layer.add_child(script.new())
 
 func _issue_player_command(tags: Array, command: String, point := Vector2.ZERO, target := 0, extra := "", queue := false) -> Dictionary:
 	if SimEngine.replay_playing or observer_player >= 0:

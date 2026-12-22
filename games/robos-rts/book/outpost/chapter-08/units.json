@@ -1,0 +1,98 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:outpost:unit:worker",
+      "@type": "robos:OutpostUnitDefinition",
+      "id": "worker",
+      "building": false,
+      "radius": 0.5,
+      "speed": 6.0,
+      "cost": 50,
+      "supply": 1,
+      "seconds": 12.0,
+      "hotkey": "Q",
+      "builds": [
+        "depot",
+        "barracks"
+      ],
+      "trains": [],
+      "hp": 40,
+      "damage": 5,
+      "range": 0.2,
+      "windup": 0.2,
+      "cooldown": 1.5
+    },
+    {
+      "@id": "urn:robos:outpost:unit:soldier",
+      "@type": "robos:OutpostUnitDefinition",
+      "id": "soldier",
+      "building": false,
+      "radius": 0.6,
+      "speed": 5.0,
+      "cost": 75,
+      "supply": 1,
+      "seconds": 16.0,
+      "hotkey": "Q",
+      "builds": [],
+      "trains": [],
+      "hp": 45,
+      "damage": 6,
+      "range": 5.0,
+      "windup": 0.05,
+      "cooldown": 0.6
+    },
+    {
+      "@id": "urn:robos:outpost:unit:base",
+      "@type": "robos:OutpostUnitDefinition",
+      "id": "base",
+      "building": true,
+      "radius": 2.5,
+      "speed": 0.0,
+      "cost": 400,
+      "supply": 10,
+      "seconds": 60.0,
+      "hotkey": "",
+      "builds": [],
+      "trains": [
+        "worker"
+      ],
+      "hp": 1000
+    },
+    {
+      "@id": "urn:robos:outpost:unit:depot",
+      "@type": "robos:OutpostUnitDefinition",
+      "id": "depot",
+      "building": true,
+      "radius": 1.5,
+      "speed": 0.0,
+      "cost": 100,
+      "supply": 8,
+      "seconds": 15.0,
+      "hotkey": "D",
+      "builds": [],
+      "trains": [],
+      "hp": 400
+    },
+    {
+      "@id": "urn:robos:outpost:unit:barracks",
+      "@type": "robos:OutpostUnitDefinition",
+      "id": "barracks",
+      "building": true,
+      "radius": 2.0,
+      "speed": 0.0,
+      "cost": 150,
+      "supply": 0,
+      "seconds": 20.0,
+      "hotkey": "B",
+      "builds": [],
+      "trains": [
+        "soldier"
+      ],
+      "hp": 800
+    }
+  ]
+}

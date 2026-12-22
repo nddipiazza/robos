@@ -177,7 +177,8 @@ func _check_battle_warnings(image: Image, scale: Vector2) -> void:
 		var key := Vector3(warning.position[0], warning.position[1], warning.radius)
 		_check(is_equal_approx(warning.remaining, earliest[key]), "The shared warning counts down to the earliest hit")
 
-	var expected := Color("#ef6b5c")
+	# Sample the opaque HP fill to catch a warning covering or tinting the bar.
+	var expected := Color("#ff282e")
 	var sampled := 0
 	for unit in warned_units.values():
 		var head: Vector2 = battle.world_to_screen(unit.pos, battle.unit_height(unit) + 0.6)
@@ -185,7 +186,7 @@ func _check_battle_warnings(image: Image, scale: Vector2) -> void:
 			continue
 		var color := image.get_pixelv(Vector2i((head + Vector2(-8, -9)) * scale))
 		var error := absf(color.r - expected.r) + absf(color.g - expected.g) + absf(color.b - expected.b)
-		_check(error < 0.05, "A threatened enemy health bar draws above its splash warning (%s)" % color)
+		_check(error < 0.05, "A threatened enemy health bar draws above its splash warning (expected %s, got %s)" % [expected, color])
 		sampled += 1
 	_check(sampled > 0, "The busy frame includes a wounded target inside a warning")
 

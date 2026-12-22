@@ -1,8 +1,15 @@
 import json
 
-from behave import then, when
+from behave import given, then, when
 
 from tactical_controls_steps import find_unit
+
+
+@given("the pathfinding fixture keeps the cursor away from the window edge")
+def park_camera_cursor(context):
+    # The desktop cursor can pan the camera between projection and a scripted click.
+    result = context.client.ui(hover=[1450, 820])
+    assert result["ok"], result
 
 
 @then('"{unit}" passes alongside "{building}" with at least {clearance:f} units of lateral clearance')

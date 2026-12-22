@@ -1,0 +1,146 @@
+diff --git a/games/robos-rts/config/units.json b/games/robos-rts/config/units.json
+--- a/games/robos-rts/config/units.json
++++ b/games/robos-rts/config/units.json
+@@ -799,6 +799,51 @@
+       }
+     },
+     {
++      "@id": "urn:robos:starfall:units:marksman",
++      "@type": "robos:RTSUnitDefinition",
++      "id": "marksman",
++      "name": "Marksman",
++      "blurb": "Long-range infantry. Slow to fire, hard to reach.",
++      "faction": "humans",
++      "is_structure": false,
++      "is_worker": false,
++      "attributes": [
++        "Light",
++        "Biological"
++      ],
++      "crystal_cost": 75,
++      "aether_cost": 25,
++      "supply_cost": 1,
++      "build_time": 30.0,
++      "max_hp": 40.0,
++      "max_shields": 0.0,
++      "armor": 0.0,
++      "radius": 0.85,
++      "speed": 6.4,
++      "sight_range": 22.0,
++      "push_priority": 2,
++      "weapon": {
++        "name": "LR-2 Longrifle",
++        "targets_air": true,
++        "sfx": "rifle_fire",
++        "attack_type": "ranged",
++        "damage": 14.0,
++        "bonus": {},
++        "attacks": 1,
++        "range": 16.0,
++        "period": 1.5,
++        "damage_point": 0.05,
++        "backswing": 0.3,
++        "splash_radius": 0.0
++      },
++      "abilities": [
++        "move",
++        "stop",
++        "hold_position",
++        "attack"
++      ]
++    },
++    {
+       "@id": "urn:robos:starfall:units:ridge_scout",
+       "@type": "robos:RTSUnitDefinition",
+       "id": "ridge_scout",
+@@ -1984,8 +2029,14 @@
+       "blurb": "Trains Riflemen, Breachers and Triage Specialists. Requires a Provision Silo.",
+       "faction": "humans",
+       "is_structure": true,
+-      "requires": ["silo"],
+-      "attributes": ["Armored", "Mechanical", "Structure"],
++      "requires": [
++        "silo"
++      ],
++      "attributes": [
++        "Armored",
++        "Mechanical",
++        "Structure"
++      ],
+       "crystal_cost": 150,
+       "aether_cost": 0,
+       "supply_provided": 0,
+@@ -1997,16 +2048,27 @@
+       "lift_speed": 3.2,
+       "lift_duration_ms": 900,
+       "land_duration_ms": 1000,
+-      "footprint": {"@type": "robos:RTSGridSize", "x": 3, "y": 3},
++      "footprint": {
++        "@type": "robos:RTSGridSize",
++        "x": 3,
++        "y": 3
++      },
+       "sight_range": 20.0,
+       "push_priority": 100,
+-      "trains": ["rifleman", "breacher", "triage_specialist", "torchguard"],
++      "trains": [
++        "rifleman",
++        "breacher",
++        "triage_specialist",
++        "torchguard",
++        "marksman"
++      ],
+       "abilities": [
+         "train_rifleman",
+         "train_breacher",
+         "rally",
+         "train_triage_specialist",
+         "train_torchguard",
++        "train_marksman",
+         "attach_fabrication_module",
+         "attach_research_module",
+         "research_surge_efficiency",
+diff --git a/games/robos-rts/config/abilities.json b/games/robos-rts/config/abilities.json
+--- a/games/robos-rts/config/abilities.json
++++ b/games/robos-rts/config/abilities.json
+@@ -430,6 +430,15 @@
+       "hotkey": "A",
+       "target": "none",
+       "unit": "rifleman"
++    },
++    {
++      "@id": "urn:robos:starfall:abilities:train_marksman",
++      "@type": "robos:RTSAbilityDefinition",
++      "id": "train_marksman",
++      "name": "Train Marksman",
++      "hotkey": "R",
++      "target": "none",
++      "unit": "marksman"
+     },
+     {
+       "@id": "urn:robos:starfall:abilities:train_torchguard",
+diff --git a/games/robos-rts/scripts/RTSModels.gd b/games/robos-rts/scripts/RTSModels.gd
+index 84313338299e3c33f135e0c2487f1f7bcab33ba3..e7a4459cde32ab098a6b9639d5168132ea85dc43 100644
+--- a/games/robos-rts/scripts/RTSModels.gd
++++ b/games/robos-rts/scripts/RTSModels.gd
+@@ -408,6 +408,7 @@ static func build(model_id: String, owner_id: int) -> Node3D:
+ 		"prospector": _prospector(root, team, glow)
+ 		"rifleman": _rifleman(root, team, is_vale)
+ 		"ridge_scout": _rifleman(root, team, false)
++		"marksman": _marksman(root, team)
+ 		"shade_agent":
+ 			var trim := _shade_hero_armor(model_id)
+ 			_rifleman(root, trim if trim != null else team, false)
+@@ -2412,6 +2413,12 @@ static func _prospector(root: Node3D, team: Material, glow: Material) -> void:
+ 	cyl(root, 0.10, 0.27, 0.72, steel, Vector3(0.73, 0.57, 0), Vector3(0, 0, -90), 8)
+ 	sph(root, 0.14, glow, Vector3(0.43, 0.88, 0))
+
++static func _marksman(root: Node3D, team: Material) -> void:
++	_rifleman(root, team, false)
++	var dark := mat("h_dark", STEEL_DARK, Color.BLACK, 1.0, 0.4, 0.6)
++	box(root, Vector3(0.55, 0.07, 0.07), dark, Vector3(1.45, 1.02, 0.18))
++	box(root, Vector3(0.34, 0.1, 0.1), dark, Vector3(0.6, 1.14, 0.18))
++
+ static func _rifleman(root: Node3D, team: Material, is_vale: bool) -> void:
+ 	var armor := _vale_armor() if is_vale else mat("h_armor", STEEL, Color.BLACK, 1.0, 0.35, 0.55)
+ 	if is_vale:
