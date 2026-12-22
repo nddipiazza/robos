@@ -20,7 +20,7 @@ Read the chapters in order. Each one uses only what earlier chapters have alread
 
 ## Part I — Get started
 
-1. **[Your first match and your first edit](01-your-first-match.md)** — Find your way around the Godot editor, play a skirmish, make the worker unit faster, and see the difference.
+1. **[Your first match and your first edit](01-your-first-match.md)** — Play a skirmish, read your first JSON and JSON-LD records, and make the worker unit faster.
 2. **[GDScript for programmers from another language](02-gdscript-for-programmers.md)** — Learn the GDScript you need: types, dictionaries, signals, scenes, and autoloads.
 
 ## Part II — Build Outpost, a small RTS of your own

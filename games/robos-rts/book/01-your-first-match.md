@@ -7,6 +7,7 @@ In [Chapter 0](00-before-you-start.md) you installed Godot 4.8 and cloned the re
 - How to open an existing project in Godot's Project Manager.
 - What the main parts of the Godot editor are for.
 - How to start a skirmish match in Starfall and play the first few minutes.
+- How to read JSON and recognize what JSON-LD adds.
 - Where Starfall keeps its unit stats, and how to change one safely on a Git branch.
 
 There's no programming theory in this chapter. The aim is to get comfortable: to know where things are, and to see that changing the game is something you can do today.
@@ -135,28 +136,68 @@ Get into this habit now. Every experiment in this book starts on its own branch.
 
 ## Step 6: Find the Pioneer's speed
 
-Starfall keeps the base stats of its units and buildings in [`config/units.json`](../config/units.json). The file is a KGraph catalog written in JSON-LD. Each record has a graph identity (`@id`), a schema class (`@type`), and a short gameplay ID (`id`).
+Starfall loads the base stats of its units and buildings from [`config/units.json`](../config/units.json). You can open this catalog in a text editor and change a stat without changing a script.
 
-Open `games/robos-rts/config/units.json` in your text editor and search for `"id": "pioneer"`. Here are the identity, cost, health and speed fields from that record.
+### Read a JSON object
+
+**JSON** stands for JavaScript Object Notation. It’s a plain-text format for storing and exchanging data. Here are a few Pioneer fields as plain JSON. [JSON specification](https://www.rfc-editor.org/rfc/rfc8259.html)
 
 ```json
 {
-  "@id": "urn:robos:starfall:units:pioneer",
-  "@type": "robos:RTSUnitDefinition",
-  "id": "pioneer",
   "name": "Pioneer",
-  "crystal_cost": 50,
-  "aether_cost": 0,
-  "supply_cost": 1,
-  "build_time": 17.0,
-  "max_hp": 45.0,
-  "speed": 7.0
+  "speed": 7.0,
+  "is_worker": true,
+  "attributes": ["Light", "Biological", "Mechanical"],
+  "weapon": {
+    "name": "Arc Welder",
+    "damage": 5.0
+  }
 }
 ```
 
-The Pioneer costs 50 crystal and one supply, takes 17 seconds to train, and has 45 health. It moves at seven map units per second. For scale, Frontier Hunters is 256 units across. The rest of the record includes its Arc Welder and its available commands.
+Braces `{}` hold an **object**, like a dictionary written out as text. Each property has a double-quoted key, a colon and a value. Here, `"Pioneer"` is a string, `7.0` is a number and `true` is a Boolean. Keep the speed unquoted so it stays a number.
 
-The game looks up `pioneer` and displays `Pioneer`. Chapter 9A follows this record through the [configuration schema, Godot startup, and spawn](09a-kgraph-config.md).
+Brackets `[]` hold an **array**, an ordered list of values. The Pioneer’s attributes are an array of strings. Its `weapon` property holds a second object, so `weapon.damage` is the value inside that object. Indentation makes this nesting easier to see.
+
+Commas separate properties and array entries. The last item before its closing brace or bracket has no comma. Standard JSON also requires double quotes around strings and keys and has no comment syntax. These rules apply to the rest of the file when you make your edit.
+
+### Read the JSON-LD catalog
+
+**JSON-LD** means JSON for Linked Data. It uses the same JSON syntax and adds keywords that let graph tools identify records and interpret their fields. Here is the shape of the actual catalog, shortened to one unit. The file still ends in `.json`. You can spot JSON-LD by the keywords in its contents. [JSON-LD 1.1](https://www.w3.org/TR/json-ld11/)
+
+```json
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:units:pioneer",
+      "@type": "robos:RTSUnitDefinition",
+      "id": "pioneer",
+      "name": "Pioneer",
+      "crystal_cost": 50,
+      "supply_cost": 1,
+      "build_time": 17.0,
+      "max_hp": 45.0,
+      "speed": 7.0
+    }
+  ]
+}
+```
+
+| Field | What it does here |
+| --- | --- |
+| `@context` | Defines the `robos:` prefix and gives unprefixed keys such as `speed` a vocabulary. A graph tool reads that key as `https://robos.dev/schema#speed`. |
+| `@graph` | Holds the catalog’s records. In the actual file, the Pioneer is one of many entries in this array. |
+| `@id` | Identifies the Pioneer definition in the graph. |
+| `@type` | Classifies it as a unit definition, so the validator can apply the rules for that class. |
+| `id` | Gives Starfall a short key. The Meridian Guard faction file says `"worker": "pioneer"`, and the game looks up that key in the unit catalog. |
+
+Open `games/robos-rts/config/units.json` in your text editor and search for `"id": "pioneer"`. In that record, find the numeric `"speed": 7.0` field. It means seven map units per second. The neighboring data also tells you that a Pioneer costs 50 crystal and one supply, takes 17 seconds to train and has 45 health.
+
+JSON supplies the syntax. JSON-LD gives the record an identity and the fields a vocabulary. The separate SHACL schema can then check the values, such as requiring speed to be at least zero. Follow all three layers in [Chapter 9A](09a-kgraph-config.md).
 
 ## Step 7: Double it
 
@@ -166,7 +207,7 @@ Change `7.0` to `14.0`:
   "speed": 14.0,
 ```
 
-Save the file. Leave the trailing comma where more properties follow.
+Save the file. Keep the comma after `14.0` because another property follows it in the catalog.
 
 Make sure you changed the line inside the Pioneer's entry. Every unit has a `"speed"` line, and the search may have taken you past the Pioneer if you pressed Enter more than once. The lines just above should still say `"radius": 0.85` and `"max_hp": 45.0`.
 
