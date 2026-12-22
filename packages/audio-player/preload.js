@@ -56,6 +56,7 @@ contextBridge.exposeInMainWorld('robosAudio', {
   recordPlay: (trackId) => ipcRenderer.invoke('audio:record-play', trackId),
   setLoved: (ids, loved) => ipcRenderer.invoke('audio:set-loved', { ids, loved }),
   showInFolder: (filePath) => ipcRenderer.invoke('audio:show-in-folder', filePath),
+  deleteTracksFromDisk: (tracks) => ipcRenderer.invoke('audio:delete-tracks-from-disk', tracks),
   aiPlaylistGenerate: (request, count, dj, agent) => ipcRenderer.invoke('audio:ai-playlist-generate', { request, count, dj, agent }),
   aiFixMetadataPreview: (opts) => ipcRenderer.invoke('audio:ai-fix-metadata-preview', opts || {}),
   aiFixMetadataApply: (opts) => ipcRenderer.invoke('audio:ai-fix-metadata-apply', opts || {}),

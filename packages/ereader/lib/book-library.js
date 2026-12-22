@@ -53,6 +53,38 @@ function httpGetBuffer(url, timeoutMs = 15000) {
   });
 }
 
+function httpPostJson(url, body = {}, timeoutMs = 20000) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const mod = u.protocol === 'https:' ? https : http;
+    const payload = JSON.stringify(body);
+    const req = mod.request({
+      hostname: u.hostname,
+      port: u.port || (u.protocol === 'https:' ? 443 : 80),
+      path: u.pathname + u.search,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(payload),
+      },
+      timeout: timeoutMs,
+    }, (res) => {
+      let raw = '';
+      res.on('data', c => { raw += c; });
+      res.on('end', () => {
+        try {
+          resolve(JSON.parse(raw));
+        } catch {
+          resolve({ ok: Boolean(res.statusCode && res.statusCode < 400), status: res.statusCode });
+        }
+      });
+    });
+    req.on('timeout', () => { req.destroy(); reject(new Error(`Timed out: ${url}`)); });
+    req.on('error', reject);
+    req.end(payload);
+  });
+}
+
 function normalizeServerUrl(rawUrl) {
   let s = String(rawUrl || '').trim().replace(/\/+$/, '');
   if (!s) return 'http://127.0.0.1:19234';
@@ -815,6 +847,238 @@ class BookLibrary {
     this.shelves = this.shelves.filter(s => s.id !== shelfId);
     this._saveShelves();
     return this.shelves;
+  }
+
+  /**
+   * Permanently delete one or more books from their backing filesystem
+   * (local disk, RobOS Media Server `:19234`, or remote `host:/path` SSH),
+   * clean up cached copies/artwork, and prune them from the library, shelves, and stats.
+   */
+  async deleteBooksFromDisk(bookIds = []) {
+    const ids = [...new Set(
+      (Array.isArray(bookIds) ? bookIds : [bookIds])
+        .map(x => String(x || '').trim())
+        .filter(Boolean)
+    )];
+    if (!ids.length) {
+      return { ok: false, error: 'No book IDs specified for deletion', deleted: [], deletedIds: [], failed: [] };
+    }
+
+    const deleted = [];
+    const deletedIds = new Set();
+    const deletedRemoteItemIds = new Set();
+    const failed = [];
+    const mediaServiceGroups = new Map(); // endpoint -> Map<remoteItemId, book[]>
+
+    const cleanupLocalCachesForBook = (book) => {
+      if (!book) return;
+      const cacheCandidates = [
+        path.join(this.cacheDir, 'art', `${book.id}.jpg`),
+        path.join(this.cacheDir, 'art', `${book.id}.png`),
+      ];
+      if (book.filePath) {
+        const stem = path.basename(book.filePath, path.extname(book.filePath));
+        cacheCandidates.push(path.join(this.cacheDir, 'converted', `${stem}.epub`));
+        // For remote books, book.filePath is inside this.cacheDir
+        const relToCache = path.relative(path.resolve(this.cacheDir), path.resolve(book.filePath));
+        if (relToCache && !relToCache.startsWith('..') && !path.isAbsolute(relToCache)) {
+          cacheCandidates.push(book.filePath);
+        }
+      }
+      for (const candidate of cacheCandidates) {
+        try {
+          if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+            fs.unlinkSync(candidate);
+          }
+        } catch {}
+      }
+    };
+
+    for (const id of ids) {
+      const book = this.getBook(id);
+      if (!book) {
+        failed.push({ id, error: 'Book not found in library' });
+        continue;
+      }
+
+      if (book.sourceKind === 'calibre-server') {
+        failed.push({
+          id: book.id,
+          title: book.title || book.id,
+          error: 'Read-only external Calibre/OPDS feeds do not support remote file deletion',
+        });
+        continue;
+      }
+
+      const remoteItemId = book.remoteItemId || book.mediaService?.remoteItemId || null;
+      const msEndpoint = book.mediaService?.endpoint || null;
+      if (book.sourceKind === 'media-service' || (msEndpoint && remoteItemId)) {
+        const endpoint = normalizeServerUrl(msEndpoint);
+        if (!mediaServiceGroups.has(endpoint)) mediaServiceGroups.set(endpoint, new Map());
+        const group = mediaServiceGroups.get(endpoint);
+        const rid = String(remoteItemId);
+        if (!group.has(rid)) group.set(rid, []);
+        group.get(rid).push(book);
+        continue;
+      }
+
+      if (book.sourceKind === 'ssh' || book.remoteSpec?.host) {
+        try {
+          await sshFs.deleteRemoteSshBook(book.remoteSpec);
+          cleanupLocalCachesForBook(book);
+          deletedIds.add(book.id);
+          deleted.push({
+            id: book.id,
+            title: book.title || '',
+            location: `${book.remoteSpec.host}:${book.remoteSpec.remotePath}`,
+            remote: true,
+          });
+          // Best-effort sync if a RobOS Media Server is also running on the same host
+          const detItemId = 'itm_' + crypto.createHash('sha1').update(String(book.remoteSpec.remotePath)).digest('hex').slice(0, 16);
+          deletedRemoteItemIds.add(detItemId);
+          const matchingSrv = this.folders.find(
+            f => f.kind === 'media-service' && (f.endpoint || '').includes(book.remoteSpec.host)
+          );
+          if (matchingSrv) {
+            const srvUrl = normalizeServerUrl(matchingSrv.endpoint || matchingSrv.path);
+            await httpPostJson(`${srvUrl}/api/items/delete`, { ids: [detItemId] }, 5000).catch(() => {});
+          }
+        } catch (err) {
+          failed.push({
+            id: book.id,
+            title: book.title || book.id,
+            location: `${book.remoteSpec?.host || ''}:${book.remoteSpec?.remotePath || ''}`,
+            error: err.message || String(err),
+          });
+        }
+        continue;
+      }
+
+      // Local filesystem book (`local`, `local-file`, `calibre-db`)
+      const fp = book.filePath;
+      if (!fp || typeof fp !== 'string' || !path.isAbsolute(fp)) {
+        failed.push({ id: book.id, title: book.title || book.id, error: 'Book has no valid local filesystem path' });
+        continue;
+      }
+      try {
+        if (fs.existsSync(fp)) {
+          const st = fs.statSync(fp);
+          if (!st.isFile()) {
+            failed.push({ id: book.id, title: book.title || fp, location: fp, error: 'Target path is not a regular file' });
+            continue;
+          }
+          fs.unlinkSync(fp);
+          cleanupLocalCachesForBook(book);
+          deletedIds.add(book.id);
+          deleted.push({ id: book.id, title: book.title || '', location: fp, remote: false });
+        } else {
+          cleanupLocalCachesForBook(book);
+          deletedIds.add(book.id);
+          deleted.push({ id: book.id, title: book.title || '', location: fp, remote: false, alreadyMissing: true });
+        }
+      } catch (err) {
+        failed.push({ id: book.id, title: book.title || fp, location: fp, error: err.message || String(err) });
+      }
+    }
+
+    for (const [endpoint, group] of mediaServiceGroups.entries()) {
+      const remoteIds = [...group.keys()];
+      try {
+        const res = await httpPostJson(`${endpoint}/api/items/delete`, { ids: remoteIds }, 20000);
+        if (!res || (!Array.isArray(res.deleted) && !Array.isArray(res.failed))) {
+          throw new Error(res?.error || `Media Server at ${endpoint} did not accept /api/items/delete`);
+        }
+        const remoteDeletedSet = new Set(Array.isArray(res.deletedIds) ? res.deletedIds : (res.deleted || []).map(d => d.id));
+        for (const rid of remoteDeletedSet) {
+          deletedRemoteItemIds.add(rid);
+          for (const book of group.get(rid) || []) {
+            cleanupLocalCachesForBook(book);
+            deletedIds.add(book.id);
+            deleted.push({
+              id: book.id,
+              title: book.title || '',
+              location: book.remoteFilePath || endpoint,
+              remote: true,
+              endpoint,
+            });
+          }
+        }
+        for (const f of res.failed || []) {
+          const matched = group.get(String(f.id)) || [];
+          if (matched.length) {
+            for (const book of matched) {
+              failed.push({
+                id: book.id,
+                title: book.title || f.title || f.id,
+                location: book.remoteFilePath || f.filePath || endpoint,
+                error: f.error || 'Media Server rejected file deletion',
+              });
+            }
+          } else {
+            failed.push({ id: f.id, title: f.title || f.id, error: f.error || 'Media Server rejected file deletion' });
+          }
+        }
+      } catch (err) {
+        for (const booksForRid of group.values()) {
+          for (const book of booksForRid) {
+            failed.push({
+              id: book.id,
+              title: book.title || book.id,
+              location: book.remoteFilePath || endpoint,
+              error: `Media Server (${endpoint}): ${err.message || String(err)}`,
+            });
+          }
+        }
+      }
+    }
+
+    if (deletedIds.size > 0) {
+      this.tracks = this.tracks.filter(b => b && !deletedIds.has(b.id));
+      this._saveLibrary();
+
+      let shelvesChanged = false;
+      const now = new Date().toISOString();
+      for (const sh of this.shelves) {
+        if (sh && Array.isArray(sh.bookIds)) {
+          const nextIds = sh.bookIds.filter(bid => !deletedIds.has(bid));
+          if (nextIds.length !== sh.bookIds.length) {
+            sh.bookIds = nextIds;
+            sh.updatedAt = now;
+            shelvesChanged = true;
+          }
+        }
+      }
+      if (shelvesChanged) this._saveShelves();
+
+      let statsChanged = false;
+      for (const id of deletedIds) {
+        if (Object.prototype.hasOwnProperty.call(this.stats, id)) {
+          delete this.stats[id];
+          statsChanged = true;
+        }
+      }
+      if (statsChanged) this._saveStats();
+
+      if (deletedRemoteItemIds.size > 0) {
+        const msBooksFile = path.join(this.configDir, 'books-library.json');
+        const msSnap = readJson(msBooksFile, null);
+        if (msSnap && Array.isArray(msSnap.books)) {
+          const nextBooks = msSnap.books.filter(b => b && !deletedRemoteItemIds.has(b.id));
+          if (nextBooks.length !== msSnap.books.length) {
+            writeJsonAtomic(msBooksFile, { ...msSnap, updatedAt: now, books: nextBooks });
+          }
+        }
+      }
+    }
+
+    return {
+      ok: failed.length === 0 && deleted.length > 0,
+      partialSuccess: deleted.length > 0 && failed.length > 0,
+      error: failed.length > 0 ? failed.map(f => `${f.title || f.id}: ${f.error}`).slice(0, 3).join(' · ') : undefined,
+      deleted,
+      deletedIds: [...deletedIds],
+      failed,
+    };
   }
 
   getSnapshot() {

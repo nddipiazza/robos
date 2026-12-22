@@ -222,6 +222,15 @@ export default function TrackList({
           {actions.fixMetadata && (
             <button className="btn-chip" onClick={() => actions.fixMetadata(selectedTracks())}>✦ AI Fix Metadata</button>
           )}
+          {actions.requestDeleteTracks && (
+            <button
+              className="btn-chip"
+              style={{ color: '#e88a86', borderColor: 'rgba(217, 83, 79, 0.4)' }}
+              onClick={() => actions.requestDeleteTracks(selectedTracks())}
+            >
+              <Icon name="trash" size={11} /> Delete files…
+            </button>
+          )}
           <button className="btn-chip" onClick={(e) => openMenu(e, collectionMenuItems(selectedTracks(), ctx))}><Icon name="more" size={12} /></button>
           <button className="btn-chip" onClick={() => setSelected(new Set())}>Clear</button>
         </div>

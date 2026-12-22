@@ -58,6 +58,7 @@ const webBridge = {
     return { ok: true };
   },
   revealInFolder: async () => ({ ok: false }),
+  deleteBooksFromDisk: (bookIds) => httpJson('/api/books/delete', { method: 'POST', body: JSON.stringify({ bookIds }) }),
   onStateUpdated: () => () => {},
 };
 

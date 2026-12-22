@@ -225,6 +225,50 @@ class MediaLibrary {
     return changed;
   }
 
+  /**
+   * Remove tracks by ID from the in-memory library, persisted library cache,
+   * playlists, and play stats.
+   */
+  removeTracksByIds(trackIds = []) {
+    const idSet = new Set((Array.isArray(trackIds) ? trackIds : [trackIds]).filter(Boolean));
+    if (!idSet.size) return { removedCount: 0 };
+
+    const before = this.tracks.length;
+    this.tracks = this.tracks.filter(t => t && !idSet.has(t.id));
+    const removedCount = before - this.tracks.length;
+
+    let playlistsChanged = false;
+    if (Array.isArray(this.playlists)) {
+      const now = new Date().toISOString();
+      for (const pl of this.playlists) {
+        if (pl && Array.isArray(pl.tracks)) {
+          const prevLen = pl.tracks.length;
+          pl.tracks = pl.tracks.filter(t => t && !idSet.has(t.id));
+          if (pl.tracks.length !== prevLen) {
+            pl.updatedAt = now;
+            playlistsChanged = true;
+          }
+        }
+      }
+    }
+    if (playlistsChanged) this._savePlaylists();
+
+    let statsChanged = false;
+    if (this.stats && typeof this.stats === 'object') {
+      for (const id of idSet) {
+        if (Object.prototype.hasOwnProperty.call(this.stats, id)) {
+          delete this.stats[id];
+          statsChanged = true;
+        }
+      }
+    }
+    if (statsChanged) this._saveStats();
+
+    this._rebuildIndexes();
+    this._saveCache();
+    return { removedCount };
+  }
+
   // ── Cover art (content-addressed, persisted under artDir) ─────────────────
 
   _rememberArt(artId, art) {

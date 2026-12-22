@@ -558,6 +558,22 @@ async function fetchAudioCatalogTracks(endpoint, { folderId, virtualRoot, server
   return { info, tracks };
 }
 
+/**
+ * Permanently delete one or more items from a remote RobOS Media Server's
+ * filesystem and catalog via POST /api/items/delete.
+ */
+async function deleteMediaServerItems(endpoint, ids, { timeoutMs = 20000 } = {}) {
+  const base = normalizeServerUrl(endpoint);
+  if (!base) throw new Error('Invalid Media Server endpoint URL');
+  const cleanIds = [...new Set((Array.isArray(ids) ? ids : [ids]).map(x => String(x || '').trim()).filter(Boolean))];
+  if (!cleanIds.length) return { ok: true, deleted: [], deletedIds: [], failed: [] };
+  const res = await httpPostJson(`${base}/api/items/delete`, { ids: cleanIds }, {}, timeoutMs);
+  if (!res || (!Array.isArray(res.deleted) && !Array.isArray(res.failed))) {
+    throw new Error(res?.error || `Media Server at ${base} did not accept /api/items/delete`);
+  }
+  return res;
+}
+
 // ── Background Auto-Reconciliation into Movie Player, Audio Player & MCP ─────
 
 async function notifyRunningPlayer(configDir, controlFileName) {
@@ -1137,6 +1153,7 @@ module.exports = {
   convertItemToAudioTrack,
   fetchMovieCatalogTracks,
   fetchAudioCatalogTracks,
+  deleteMediaServerItems,
   syncMediaServicesToLocalApps,
   resetAndLoadPlayerLibraries,
   startMediaServiceAutoSync,

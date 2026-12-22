@@ -356,6 +356,12 @@ function renderAudioPlayerWebHtml() {
   .ctrl-btn.on { border-color: var(--accent); color: var(--accent); }
   .scrubber { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 200px; font-size: 12px; color: var(--muted); }
   .scrubber input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  .btn-del { background: transparent; color: #f29b97; border: 1px solid rgba(217,83,79,0.45); border-radius: 8px; padding: 7px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .btn-del:hover { background: rgba(217,83,79,0.18); border-color: #d9534f; }
+  .del-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 90; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .del-overlay.open { display: flex; }
+  .del-card { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 14px; max-width: 540px; width: 100%; padding: 20px 22px; box-shadow: 0 20px 48px rgba(0,0,0,0.65); }
+  .del-list { max-height: 200px; overflow-y: auto; background: rgba(0,0,0,0.28); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 12px 0; font-size: 12.5px; }
   .robos-embed .back-btn { display: none !important; }
 </style>
 <script>if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('robos-embed');</script>
@@ -407,6 +413,21 @@ function renderAudioPlayerWebHtml() {
   <audio id="audio-el" preload="metadata"></audio>
 </div>
 
+<div class="del-overlay" id="del-modal">
+  <div class="del-card">
+    <h3 id="del-title" style="margin:0 0 8px;color:#f29b97;">Delete from Filesystem?</h3>
+    <p style="margin:0;font-size:13.5px;color:var(--muted);line-height:1.45;">
+      This will <strong style="color:var(--fg);">permanently delete</strong> the selected audio file(s) from the RobOS Media Server filesystem and catalog. <strong style="color:var(--fg);">This action cannot be undone.</strong>
+    </p>
+    <div class="del-list" id="del-list"></div>
+    <div id="del-err" style="display:none;color:#f29b97;font-size:12.5px;margin-bottom:10px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="btn-ghost" id="del-cancel">Cancel</button>
+      <button class="btn-gold" id="del-confirm" style="background:#c94440;color:#fff;margin-right:0;">Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const cleanTag = s => String(s ?? '').replace(/^\d*\s*[\u00ff\u00fe\ufeff]+/g, '').replace(/\u0000/g, '').trim();
 const esc = s => cleanTag(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -442,8 +463,64 @@ function pickFeaturedIndex(albums, excludeIdx = -1) {
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-let state = { tab: 'albums', albums: [], featuredIdx: -1, queue: [], qIdx: -1, shuffle: false, query: '' };
+let state = { tab: 'albums', albums: [], featuredIdx: -1, queue: [], qIdx: -1, shuffle: false, query: '', pendingDelete: [] };
 const audio = document.getElementById('audio-el');
+
+function promptDeleteTracks(items) {
+  const list = (Array.isArray(items) ? items : [items]).filter(x => x && x.id);
+  if (!list.length) return;
+  state.pendingDelete = list;
+  document.getElementById('del-title').textContent = 'Delete ' + (list.length === 1 ? 'File' : list.length + ' Files') + ' from Filesystem?';
+  document.getElementById('del-list').innerHTML = list.slice(0, 25).map(t =>
+    '<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
+    '<strong>' + esc(t.title || 'Untitled') + '</strong>' + (t.artist ? ' — ' + esc(t.artist) : '') +
+    '<div style="font-size:11px;color:var(--muted);word-break:break-all;"><code>' + esc(t.filePath || t.id) + '</code></div></div>'
+  ).join('') + (list.length > 25 ? '<div style="padding-top:4px;color:var(--muted);">…and ' + (list.length - 25) + ' more file(s)</div>' : '');
+  const errEl = document.getElementById('del-err');
+  errEl.style.display = 'none';
+  errEl.textContent = '';
+  document.getElementById('del-modal').classList.add('open');
+}
+
+document.getElementById('del-cancel').onclick = () => {
+  state.pendingDelete = [];
+  document.getElementById('del-modal').classList.remove('open');
+};
+
+document.getElementById('del-confirm').onclick = async () => {
+  if (!state.pendingDelete.length) return;
+  const btn = document.getElementById('del-confirm');
+  btn.disabled = true;
+  btn.textContent = 'Deleting…';
+  try {
+    const ids = state.pendingDelete.map(t => t.id);
+    const res = await fetch('/api/items/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    }).then(r => r.json());
+    if (!res.ok && (!res.deletedIds || !res.deletedIds.length)) {
+      const msg = (res.failed && res.failed[0] && res.failed[0].error) || res.error || 'Failed to delete file(s)';
+      const errEl = document.getElementById('del-err');
+      errEl.textContent = msg;
+      errEl.style.display = 'block';
+    } else {
+      const delSet = new Set(res.deletedIds || []);
+      state.queue = state.queue.filter(t => !delSet.has(t.id));
+      renderQueue();
+      state.pendingDelete = [];
+      document.getElementById('del-modal').classList.remove('open');
+      await boot();
+    }
+  } catch (err) {
+    const errEl = document.getElementById('del-err');
+    errEl.textContent = err.message || String(err);
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Delete Permanently';
+  }
+};
 
 async function boot() {
   const [info, albRes] = await Promise.all([
@@ -519,8 +596,9 @@ async function render() {
     const res = await fetch('/api/catalog?type=music&q=' + encodeURIComponent(q) + '&limit=200').then(r => r.json());
     const tracks = res.items || [];
     stage.innerHTML = '<h2>Songs matching “' + esc(q) + '” (' + tracks.length + ')</h2>' +
-      tracks.map((t, i) => '<div class="track-row" data-ti="' + i + '"><div><strong>' + esc(t.title) + '</strong><div style="font-size:12px;color:var(--muted);">' + esc(t.artist || '') + (t.album ? ' · ' + esc(t.album) : '') + '</div></div><button class="btn-gold">▶ Play</button></div>').join('');
+      tracks.map((t, i) => '<div class="track-row" data-ti="' + i + '"><div><strong>' + esc(t.title) + '</strong><div style="font-size:12px;color:var(--muted);">' + esc(t.artist || '') + (t.album ? ' · ' + esc(t.album) : '') + '</div></div><div style="display:flex;gap:8px;"><button class="btn-gold">▶ Play</button><button class="btn-del" data-del="' + i + '" title="Delete file from server">🗑</button></div></div>').join('');
     stage.querySelectorAll('[data-ti]').forEach(r => r.onclick = () => playQueue(tracks, Number(r.dataset.ti)));
+    stage.querySelectorAll('[data-del]').forEach(b => b.onclick = (e) => { e.stopPropagation(); promptDeleteTracks([tracks[Number(b.dataset.del)]]); });
     return;
   }
 
@@ -585,8 +663,9 @@ async function render() {
     const res = await fetch('/api/catalog?type=music&limit=250').then(r => r.json());
     const tracks = res.items || [];
     stage.innerHTML = '<h2>All Songs (' + (res.total || tracks.length).toLocaleString() + ')</h2>' +
-      tracks.map((t, i) => '<div class="track-row" data-ti="' + i + '"><div><strong>' + esc(t.title) + '</strong><div style="font-size:12px;color:var(--muted);">' + esc(t.artist || '') + (t.album ? ' · ' + esc(t.album) : '') + '</div></div><button class="btn-gold">▶ Play</button></div>').join('');
+      tracks.map((t, i) => '<div class="track-row" data-ti="' + i + '"><div><strong>' + esc(t.title) + '</strong><div style="font-size:12px;color:var(--muted);">' + esc(t.artist || '') + (t.album ? ' · ' + esc(t.album) : '') + '</div></div><div style="display:flex;gap:8px;"><button class="btn-gold">▶ Play</button><button class="btn-del" data-del="' + i + '" title="Delete file from server">🗑</button></div></div>').join('');
     stage.querySelectorAll('[data-ti]').forEach(r => r.onclick = () => playQueue(tracks, Number(r.dataset.ti)));
+    stage.querySelectorAll('[data-del]').forEach(b => b.onclick = (e) => { e.stopPropagation(); promptDeleteTracks([tracks[Number(b.dataset.del)]]); });
   } else if (state.tab === 'playlists') {
     const res = await fetch('/api/playlists').then(r => r.json());
     const pls = res.playlists || [];
@@ -598,11 +677,13 @@ async function render() {
 function renderAlbumView(album) {
   const stage = document.getElementById('stage');
   stage.innerHTML = '<button class="btn-ghost" id="back-alb" style="margin-bottom:14px;">← Back to Albums</button>' +
-    '<div class="hero"><img src="' + esc(album.artUrl) + '" alt=""/><div class="hero-meta"><h2>' + esc(album.album) + '</h2><p>' + esc(album.artist) + ' · ' + album.trackCount + ' songs</p><button class="btn-gold" id="play-all-alb">▶ Play Album</button></div></div>' +
-    (album.tracks || []).map((t, i) => '<div class="track-row" data-ti="' + i + '"><div><strong>' + (t.trackNumber ? t.trackNumber + '. ' : '') + esc(t.title) + '</strong><div style="font-size:12px;color:var(--muted);">' + esc(t.artist || '') + '</div></div><button class="btn-gold">▶</button></div>').join('');
+    '<div class="hero"><img src="' + esc(album.artUrl) + '" alt=""/><div class="hero-meta"><h2>' + esc(album.album) + '</h2><p>' + esc(album.artist) + ' · ' + album.trackCount + ' songs</p><button class="btn-gold" id="play-all-alb">▶ Play Album</button><button class="btn-del" id="del-all-alb">🗑 Delete Album Files…</button></div></div>' +
+    (album.tracks || []).map((t, i) => '<div class="track-row" data-ti="' + i + '"><div><strong>' + (t.trackNumber ? t.trackNumber + '. ' : '') + esc(t.title) + '</strong><div style="font-size:12px;color:var(--muted);">' + esc(t.artist || '') + '</div></div><div style="display:flex;gap:8px;"><button class="btn-gold">▶</button><button class="btn-del" data-del="' + i + '" title="Delete file from server">🗑</button></div></div>').join('');
   document.getElementById('back-alb').onclick = render;
   document.getElementById('play-all-alb').onclick = () => playQueue(album.tracks, 0);
+  document.getElementById('del-all-alb').onclick = () => promptDeleteTracks(album.tracks || []);
   stage.querySelectorAll('[data-ti]').forEach(r => r.onclick = () => playQueue(album.tracks, Number(r.dataset.ti)));
+  stage.querySelectorAll('[data-del]').forEach(b => b.onclick = (e) => { e.stopPropagation(); promptDeleteTracks([album.tracks[Number(b.dataset.del)]]); });
 }
 
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
@@ -695,6 +776,14 @@ function renderMoviePlayerWebHtml() {
   .stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: var(--bg-elev); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
   .stage-video-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 12px; }
   .stage-video-wrap video { width: 100%; height: 100%; max-height: calc(100vh - 76px); background: #000; border-radius: 8px; }
+  .btn-del { background: rgba(21,18,15,0.88); color: #f29b97; border: 1px solid rgba(217,83,79,0.45); border-radius: 8px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .btn-del:hover { background: rgba(217,83,79,0.22); border-color: #d9534f; }
+  .poster-del { position: absolute; top: 8px; left: 8px; background: rgba(21,18,15,0.86); color: #f29b97; border: 1px solid rgba(217,83,79,0.45); border-radius: 6px; padding: 3px 7px; font-size: 11px; cursor: pointer; opacity: 0; transition: opacity .14s; }
+  .poster-card:hover .poster-del { opacity: 1; }
+  .del-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 95; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .del-overlay.open { display: flex; }
+  .del-card { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 14px; max-width: 540px; width: 100%; padding: 20px 22px; box-shadow: 0 20px 48px rgba(0,0,0,0.65); }
+  .del-list { max-height: 200px; overflow-y: auto; background: rgba(0,0,0,0.28); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 12px 0; font-size: 12.5px; }
   .robos-embed .back-btn { display: none !important; }
 </style>
 <script>if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('robos-embed');</script>
@@ -728,6 +817,7 @@ function renderMoviePlayerWebHtml() {
       <button class="btn-ghost" id="btn-speed">1x Speed</button>
       <button class="btn-ghost" id="btn-pip">PiP</button>
       <button class="btn-ghost" id="btn-transcode">Switch Stream Mode</button>
+      <button class="btn-del" id="btn-delete-stage">🗑 Delete File…</button>
       <button class="btn-gold" id="btn-close-stage">Close ✕</button>
     </div>
   </div>
@@ -738,11 +828,91 @@ function renderMoviePlayerWebHtml() {
   </div>
 </div>
 
+<div class="del-overlay" id="del-modal">
+  <div class="del-card">
+    <h3 id="del-title" style="margin:0 0 8px;color:#f29b97;">Delete from Filesystem?</h3>
+    <p style="margin:0;font-size:13.5px;color:var(--muted);line-height:1.45;">
+      This will <strong style="color:var(--fg);">permanently delete</strong> the selected video file(s) from the RobOS Media Server filesystem and catalog. <strong style="color:var(--fg);">This action cannot be undone.</strong>
+    </p>
+    <div class="del-list" id="del-list"></div>
+    <div id="del-err" style="display:none;color:#f29b97;font-size:12.5px;margin-bottom:10px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="btn-ghost" id="del-cancel">Cancel</button>
+      <button class="btn-gold" id="del-confirm" style="background:#c94440;color:#fff;margin-right:0;">Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-let state = { tab: 'movies', query: '', activeItem: null, usingTranscode: false, speedIdx: 1 };
+let state = { tab: 'movies', query: '', activeItem: null, usingTranscode: false, speedIdx: 1, pendingDelete: [], activeSlug: null, activeSeason: null };
 const speeds = [0.75, 1, 1.25, 1.5, 2];
 const video = document.getElementById('video-el');
+
+function promptDeleteItems(items) {
+  const list = (Array.isArray(items) ? items : [items]).filter(x => x && x.id);
+  if (!list.length) return;
+  state.pendingDelete = list;
+  document.getElementById('del-title').textContent = 'Delete ' + (list.length === 1 ? 'File' : list.length + ' Files') + ' from Filesystem?';
+  document.getElementById('del-list').innerHTML = list.slice(0, 25).map(it =>
+    '<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);">' +
+    '<strong>' + esc(it.episodeCode ? (it.episodeCode + ' — ' + (it.episodeTitle || it.title)) : (it.title || 'Untitled')) + '</strong>' +
+    '<div style="font-size:11px;color:var(--muted);word-break:break-all;"><code>' + esc(it.filePath || it.id) + '</code></div></div>'
+  ).join('') + (list.length > 25 ? '<div style="padding-top:4px;color:var(--muted);">…and ' + (list.length - 25) + ' more file(s)</div>' : '');
+  const errEl = document.getElementById('del-err');
+  errEl.style.display = 'none';
+  errEl.textContent = '';
+  document.getElementById('del-modal').classList.add('open');
+}
+
+document.getElementById('del-cancel').onclick = () => {
+  state.pendingDelete = [];
+  document.getElementById('del-modal').classList.remove('open');
+};
+
+document.getElementById('del-confirm').onclick = async () => {
+  if (!state.pendingDelete.length) return;
+  const btn = document.getElementById('del-confirm');
+  btn.disabled = true;
+  btn.textContent = 'Deleting…';
+  try {
+    const ids = state.pendingDelete.map(x => x.id);
+    const res = await fetch('/api/items/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    }).then(r => r.json());
+    if (!res.ok && (!res.deletedIds || !res.deletedIds.length)) {
+      const msg = (res.failed && res.failed[0] && res.failed[0].error) || res.error || 'Failed to delete file(s)';
+      const errEl = document.getElementById('del-err');
+      errEl.textContent = msg;
+      errEl.style.display = 'block';
+    } else {
+      const delSet = new Set(res.deletedIds || []);
+      if (state.activeItem && delSet.has(state.activeItem.id)) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        document.getElementById('stage-modal').classList.remove('open');
+        state.activeItem = null;
+      }
+      state.pendingDelete = [];
+      document.getElementById('del-modal').classList.remove('open');
+      if (state.activeSlug) {
+        await renderShowNavigator(state.activeSlug, state.activeSeason);
+      } else {
+        await boot();
+      }
+    }
+  } catch (err) {
+    const errEl = document.getElementById('del-err');
+    errEl.textContent = err.message || String(err);
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Delete Permanently';
+  }
+};
 
 async function boot() {
   const info = await fetch('/api/info').then(r => r.json());
@@ -770,6 +940,7 @@ async function render() {
   }
 
   if (state.tab === 'movies') {
+    state.activeSlug = null;
     const res = await fetch('/api/catalog?type=movie&limit=300').then(r => r.json());
     const items = res.items || [];
     const feat = items[0];
@@ -781,10 +952,14 @@ async function render() {
           <h2>\${esc(feat.title)}\${feat.year ? ' (' + feat.year + ')' : ''}</h2>
           <p>\${esc(feat.overview || (feat.qualityBadge ? feat.qualityBadge + ' · Ready for instant theater playback.' : 'Stream directly from your RobOS Media Server.'))}</p>
           <button class="btn-gold" id="hero-watch">▶ Watch Movie</button>
+          <button class="btn-del" id="hero-del">🗑 Delete File…</button>
         </div>
       </div>\` : '';
     main.innerHTML = hero + '<h2>All Movies (' + (res.total || items.length).toLocaleString() + ')</h2>' + renderPosterGrid(items);
-    if (feat) document.getElementById('hero-watch').onclick = () => openCinema(feat);
+    if (feat) {
+      document.getElementById('hero-watch').onclick = () => openCinema(feat);
+      document.getElementById('hero-del').onclick = () => promptDeleteItems([feat]);
+    }
     bindPosters(main, items);
   } else if (state.tab === 'shows') {
     const res = await fetch('/api/shows').then(r => r.json());
@@ -819,6 +994,7 @@ function renderPosterGrid(items) {
   return '<div class="poster-grid">' + items.map((it, i) => \`
     <div class="poster-card" data-pi="\${i}">
       <img loading="lazy" src="\${esc(it.artUrl)}" alt=""/>
+      <button class="poster-del" data-pdel="\${i}" title="Delete file from filesystem">🗑</button>
       \${it.qualityBadge ? '<span class="badge-q">' + esc(it.qualityBadge) + '</span>' : ''}
       <div class="poster-body">
         <div class="poster-title">\${esc(it.title)}</div>
@@ -831,14 +1007,23 @@ function bindPosters(container, items) {
   container.querySelectorAll('[data-pi]').forEach(c => {
     c.onclick = () => openCinema(items[Number(c.dataset.pi)]);
   });
+  container.querySelectorAll('[data-pdel]').forEach(b => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const target = items[Number(b.dataset.pdel)];
+      promptDeleteItems([target?.item || target]);
+    };
+  });
 }
 
 async function renderShowNavigator(slug, activeSeason = null) {
   const show = await fetch('/api/shows/' + encodeURIComponent(slug)).then(r => r.json());
-  if (!show.ok) return;
+  if (!show.ok) { state.activeSlug = null; return render(); }
   const seasons = show.seasons || [];
   const chosenSeason = activeSeason != null ? activeSeason : (seasons[0]?.seasonNumber ?? 1);
   const seasonObj = seasons.find(s => s.seasonNumber === chosenSeason) || seasons[0] || { episodes: [] };
+  state.activeSlug = slug;
+  state.activeSeason = chosenSeason;
 
   const main = document.getElementById('main');
   main.innerHTML = \`
@@ -852,6 +1037,7 @@ async function renderShowNavigator(slug, activeSeason = null) {
         <div class="season-pills">
           \${seasons.map(sn => '<button class="btn-ghost ' + (sn.seasonNumber === chosenSeason ? 'active' : '') + '" data-sn="' + sn.seasonNumber + '">Season ' + sn.seasonNumber + ' (' + sn.episodeCount + ')</button>').join('')}
         </div>
+        \${(seasonObj.episodes || []).length ? '<button class="btn-del" id="del-season">🗑 Delete Season ' + chosenSeason + ' Files…</button>' : ''}
       </div>
     </div>
     <div id="ep-list">
@@ -861,12 +1047,18 @@ async function renderShowNavigator(slug, activeSeason = null) {
             <strong>\${esc(ep.episodeCode)} — \${esc(ep.episodeTitle || ep.title)}</strong>
             <div style="font-size:12px;color:var(--muted);margin-top:2px;">\${esc(ep.qualityBadge || '')}</div>
           </div>
-          <button class="btn-gold">▶ Play</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-gold">▶ Play</button>
+            <button class="btn-del" data-edel="\${idx}" title="Delete episode file from server">🗑</button>
+          </div>
         </div>\`).join('')}
     </div>\`;
-  document.getElementById('back-shows').onclick = render;
+  document.getElementById('back-shows').onclick = () => { state.activeSlug = null; render(); };
+  const delSeasonBtn = document.getElementById('del-season');
+  if (delSeasonBtn) delSeasonBtn.onclick = () => promptDeleteItems(seasonObj.episodes || []);
   main.querySelectorAll('[data-sn]').forEach(b => b.onclick = () => renderShowNavigator(slug, Number(b.dataset.sn)));
   main.querySelectorAll('[data-ei]').forEach(r => r.onclick = () => openCinema(seasonObj.episodes[Number(r.dataset.ei)]));
+  main.querySelectorAll('[data-edel]').forEach(b => b.onclick = (e) => { e.stopPropagation(); promptDeleteItems([seasonObj.episodes[Number(b.dataset.edel)]]); });
 }
 
 function openCinema(item) {
@@ -891,6 +1083,10 @@ function openCinema(item) {
   document.getElementById('stage-modal').classList.add('open');
   video.play().catch(() => {});
 }
+
+document.getElementById('btn-delete-stage').onclick = () => {
+  if (state.activeItem) promptDeleteItems([state.activeItem]);
+};
 
 document.getElementById('btn-close-stage').onclick = () => {
   if (state.activeItem && video.currentTime > 3) {

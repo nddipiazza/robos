@@ -1,7 +1,7 @@
 import React from 'react';
 import { Icon } from './Icon.jsx';
 import { formatDuration } from '../lib/library-index.js';
-import { useLibrary, Cover, LoveButton } from './library-ui.jsx';
+import { useLibrary, Cover, LoveButton, canDeleteTrackFromFilesystem } from './library-ui.jsx';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 
@@ -55,6 +55,16 @@ export default function TrackInfo({ track, onClose }) {
               )}
               {track.filePath && !track.cloud && !track.mediaService && !track.peer && (
                 <button className="btn-chip" onClick={() => actions.showInFolder(track)}>Show in file manager</button>
+              )}
+              {canDeleteTrackFromFilesystem(track) && actions.requestDeleteTracks && (
+                <button
+                  id="btn-track-info-delete-disk"
+                  className="btn-chip"
+                  style={{ color: '#e88a86', borderColor: 'rgba(217, 83, 79, 0.4)' }}
+                  onClick={() => { onClose(); actions.requestDeleteTracks([track]); }}
+                >
+                  <Icon name="trash" size={11} /> Delete from filesystem…
+                </button>
               )}
             </div>
           </div>

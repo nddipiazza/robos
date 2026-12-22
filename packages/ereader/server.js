@@ -407,6 +407,36 @@ function createEreaderServer(options = {}) {
         return;
       }
 
+      // ── Book Filesystem Deletion ───────────────────────────────────────────
+      if (req.method === 'POST' && pathname === '/api/books/delete') {
+        const body = await readJsonBody(req);
+        const ids = Array.isArray(body?.bookIds) ? body.bookIds : (Array.isArray(body?.ids) ? body.ids : (body?.bookId ? [body.bookId] : []));
+        const result = await bookLibrary.deleteBooksFromDisk(ids);
+        if (result.deletedIds?.length) {
+          for (const fn of onReloadCallbacks) { try { fn(); } catch {} }
+        }
+        const ok = Boolean(result.ok || result.partialSuccess);
+        return sendJson(res, ok ? 200 : 400, {
+          ...bookLibrary.getSnapshot(),
+          ...result,
+          ok,
+        });
+      }
+
+      if (req.method === 'DELETE' && pathname.startsWith('/api/books/')) {
+        const bookId = decodeURIComponent(pathname.slice('/api/books/'.length));
+        const result = await bookLibrary.deleteBooksFromDisk([bookId]);
+        if (result.deletedIds?.length) {
+          for (const fn of onReloadCallbacks) { try { fn(); } catch {} }
+        }
+        const ok = Boolean(result.ok || result.partialSuccess);
+        return sendJson(res, ok ? 200 : 400, {
+          ...bookLibrary.getSnapshot(),
+          ...result,
+          ok,
+        });
+      }
+
       // ── Book Reader Endpoints: TOC, Chapter, CBZ Page, Search ──────────────
       if (req.method === 'GET' && pathname.startsWith('/api/books/')) {
         const parts = pathname.slice('/api/books/'.length).split('/').filter(Boolean);

@@ -15,7 +15,7 @@ import { Splitter, useColumns, useLayoutPref } from './resizable.jsx';
 import { castClock, CastProgress, useCastPlaying } from './castClock.jsx';
 import { useVirtualDj } from './useVirtualDj.js';
 import { useSpeakerTakeover } from './useSpeakerTakeover.js';
-import { LibraryContext, ContextMenu, LoveButton, Cover, artUrlFor } from './library-ui.jsx';
+import { LibraryContext, ContextMenu, LoveButton, Cover, artUrlFor, canDeleteTrackFromFilesystem } from './library-ui.jsx';
 import { albumKeyOf, fold, splitGenres, sortTracks, getTrackWatchState } from '../lib/library-index.js';
 
 const DEFAULT_QUEUE = [];
@@ -103,6 +103,9 @@ export default function App() {
   const [showAiPlaylist, setShowAiPlaylist] = useState(false);
   const [showDjSettings, setShowDjSettings] = useState(false);
   const [tracksForAiFix, setTracksForAiFix] = useState(null); // null = closed, [] = open for library, [t1, t2] = open for subset
+  const [tracksPendingDelete, setTracksPendingDelete] = useState(null);
+  const [deletingTracks, setDeletingTracks] = useState(false);
+  const [deleteTracksError, setDeleteTracksError] = useState('');
   // Agent, model and effort picked in <robos-agent-selector>, remembered between sessions.
   const [aiAgent, setAiAgent] = useState(playerPrefs.aiAgent || null);
   const [quickPlaylistName, setQuickPlaylistName] = useState('');
@@ -1787,6 +1790,102 @@ export default function App() {
     if (!res || !res.ok) showStatus('That file is not reachable right now.');
   };
 
+  const requestDeleteTracks = (tracks) => {
+    const seen = new Set();
+    const clean = [];
+    for (const t of Array.isArray(tracks) ? tracks : []) {
+      if (!canDeleteTrackFromFilesystem(t)) continue;
+      const key = t.id || t.filePath;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      clean.push(t);
+    }
+    if (!clean.length) {
+      showStatus('Selected item(s) cannot be deleted from the filesystem.');
+      return;
+    }
+    setDeleteTracksError('');
+    setTracksPendingDelete(clean);
+  };
+
+  const confirmDeleteTracksFromDisk = async () => {
+    if (!tracksPendingDelete || !tracksPendingDelete.length || deletingTracks) return;
+    if (!window.robosAudio?.deleteTracksFromDisk) {
+      setDeleteTracksError('Filesystem deletion is unavailable in this session.');
+      return;
+    }
+    setDeletingTracks(true);
+    setDeleteTracksError('');
+    try {
+      const payload = tracksPendingDelete.map(t => ({
+        id: t.id,
+        title: t.title,
+        filePath: t.filePath,
+        mediaService: t.mediaService || null,
+        cloud: t.cloud || null,
+        peer: t.peer || null,
+      }));
+      const res = await window.robosAudio.deleteTracksFromDisk(payload);
+      const deletedIdSet = new Set(Array.isArray(res?.deletedIds) ? res.deletedIds : []);
+
+      if (res?.library) setLibrary(res.library);
+      else await loadLibrary();
+      if (Array.isArray(res?.playlists)) setPlaylists(res.playlists);
+      else await refreshPlaylists();
+
+      if (deletedIdSet.size > 0) {
+        setStats(prev => {
+          const next = { ...prev };
+          for (const id of deletedIdSet) delete next[id];
+          return next;
+        });
+        setInfoTrack(prev => (prev && deletedIdSet.has(prev.id) ? null : prev));
+
+        if (currentTrack && deletedIdSet.has(currentTrack.id)) {
+          try { playerRef.current?.audio?.current?.pause(); } catch {}
+          try { videoRef.current?.pause(); } catch {}
+          if (outputTarget !== 'local' && activeCastSession) {
+            try { handleStopCast(); } catch {}
+          }
+          setIsPlaying(false);
+        }
+
+        const removedBefore = playlist
+          .slice(0, currentTrackIndex)
+          .filter(t => t && deletedIdSet.has(t.id)).length;
+        const nextQueue = playlist.filter(t => t && !deletedIdSet.has(t.id));
+        const nextIdx = nextQueue.length === 0
+          ? 0
+          : Math.max(0, Math.min(currentTrackIndex - removedBefore, nextQueue.length - 1));
+        setPlaylist(nextQueue);
+        setCurrentTrackIndex(nextIdx);
+      }
+
+      const failedList = Array.isArray(res?.failed) ? res.failed : [];
+      if (failedList.length > 0) {
+        const remaining = tracksPendingDelete.filter(t => !deletedIdSet.has(t.id));
+        setTracksPendingDelete(remaining.length ? remaining : null);
+        const msg = failedList.map(f => `${f.title || f.id}: ${f.error}`).slice(0, 3).join(' · ');
+        setDeleteTracksError(msg || res?.error || 'Some files could not be deleted.');
+        if (deletedIdSet.size > 0) {
+          showStatus(`Deleted ${deletedIdSet.size} file(s); ${failedList.length} failed.`);
+        }
+      } else if (!res?.ok && deletedIdSet.size === 0) {
+        setDeleteTracksError(res?.error || 'Could not delete the selected file(s).');
+      } else {
+        const count = deletedIdSet.size || tracksPendingDelete.length;
+        setTracksPendingDelete(null);
+        showStatus(count === 1
+          ? `Deleted "${tracksPendingDelete[0].title}" from filesystem.`
+          : `Deleted ${count} video files from filesystem.`);
+      }
+    } catch (err) {
+      setDeleteTracksError(err.message || String(err));
+    } finally {
+      setDeletingTracks(false);
+    }
+  };
+
   const openMenu = useCallback((e, items) => {
     e.preventDefault?.();
     e.stopPropagation?.();
@@ -1872,6 +1971,7 @@ export default function App() {
       saveProgress: saveTrackProgress,
       showInfo: setInfoTrack,
       showInFolder,
+      requestDeleteTracks,
       goToAlbumOf,
       goToArtist,
       goToGenre,
@@ -3903,6 +4003,96 @@ export default function App() {
         onConnect={handleAddMediaService}
         appKind="movie"
       />
+      {tracksPendingDelete && tracksPendingDelete.length > 0 && (() => {
+        const count = tracksPendingDelete.length;
+        const remoteCount = tracksPendingDelete.filter(t => Boolean(t.mediaService?.endpoint)).length;
+        const localCount = count - remoteCount;
+        const whereDesc = remoteCount > 0 && localCount > 0
+          ? 'both your local disk and the connected RobOS Media Server filesystem'
+          : (remoteCount > 0 ? 'the RobOS Media Server filesystem' : 'your local disk');
+        return (
+          <div
+            className="modal-overlay"
+            onClick={() => { if (!deletingTracks) { setTracksPendingDelete(null); setDeleteTracksError(''); } }}
+          >
+            <div
+              id="modal-confirm-delete-files"
+              className="modal-card"
+              style={{ maxWidth: '580px', width: '92%' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#e88a86' }}>
+                <Icon name="trash" size={18} />
+                Delete {count === 1 ? 'File' : `${count} Files`} from Filesystem?
+              </h3>
+              <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary, #c9c3bb)', lineHeight: 1.45, margin: '6px 0 12px' }}>
+                This will <strong>permanently delete</strong> {count === 1 ? 'this video file' : `these ${count} video files`} from {whereDesc} and remove {count === 1 ? 'it' : 'them'} from your library and watchlists. <strong>This action cannot be undone.</strong>
+              </p>
+              <div style={{
+                maxHeight: '220px',
+                overflowY: 'auto',
+                background: 'var(--bg-secondary, rgba(0,0,0,0.28))',
+                border: '1px solid var(--border, rgba(255,255,255,0.08))',
+                borderRadius: '6px',
+                padding: '8px 10px',
+                marginBottom: '12px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '7px',
+              }}>
+                {tracksPendingDelete.slice(0, 25).map((t, idx) => {
+                  const isRemote = Boolean(t.mediaService?.endpoint);
+                  const badge = isRemote
+                    ? `Server: ${t.mediaService.serverName || t.mediaService.endpoint}`
+                    : 'Local';
+                  const loc = isRemote
+                    ? (t.mediaService.remoteFilePath || `${t.mediaService.endpoint} (${t.mediaService.remoteItemId})`)
+                    : t.filePath;
+                  return (
+                    <div key={t.id || idx} style={{ fontSize: '0.78rem', borderBottom: idx < Math.min(count, 25) - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none', paddingBottom: '5px' }}>
+                      <div style={{ fontWeight: 600, color: 'var(--text-primary, #f4efe8)' }}>
+                        {t.title || 'Untitled'}{t.album ? ` — ${t.album}` : ''}
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #9a948c)', wordBreak: 'break-all', marginTop: '2px' }}>
+                        <span style={{ color: isRemote ? 'var(--accent, #d99b52)' : '#9ec5ab', fontWeight: 600 }}>[{badge}]</span>{' '}
+                        <code>{loc}</code>
+                      </div>
+                    </div>
+                  );
+                })}
+                {count > 25 && (
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    …and {count - 25} more file(s)
+                  </div>
+                )}
+              </div>
+              {deleteTracksError && (
+                <div className="cloud-error" style={{ marginBottom: '12px' }}>
+                  {deleteTracksError}
+                </div>
+              )}
+              <div className="modal-actions">
+                <button
+                  className="btn-secondary"
+                  disabled={deletingTracks}
+                  onClick={() => { setTracksPendingDelete(null); setDeleteTracksError(''); }}
+                >
+                  Cancel
+                </button>
+                <button
+                  id="btn-confirm-delete-files"
+                  className="btn-accent"
+                  disabled={deletingTracks}
+                  style={{ background: '#c94440', borderColor: '#c94440', color: '#fff' }}
+                  onClick={confirmDeleteTracksFromDisk}
+                >
+                  {deletingTracks ? 'Deleting…' : (count === 1 ? 'Delete File Permanently' : `Delete ${count} Files Permanently`)}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       <ContextMenu menu={menu} onClose={closeMenu} />
       {infoTrack && <TrackInfo track={infoTrack} onClose={() => setInfoTrack(null)} />}
 

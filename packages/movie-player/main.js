@@ -1773,6 +1773,172 @@ ipcMain.handle('audio:show-in-folder', async (_evt, filePath) => {
   return { ok: true };
 });
 
+ipcMain.handle('audio:delete-tracks-from-disk', async (_evt, payload) => {
+  try {
+    const rawItems = Array.isArray(payload)
+      ? payload
+      : (Array.isArray(payload?.tracks) ? payload.tracks : (Array.isArray(payload?.trackIds) ? payload.trackIds : []));
+    if (!rawItems.length) {
+      return { ok: false, error: 'No items specified for deletion', deleted: [], deletedIds: [], failed: [] };
+    }
+
+    const byId = new Map(mediaLibrary.tracks.map(t => [t.id, t]));
+    const targets = [];
+    const seen = new Set();
+    for (const entry of rawItems) {
+      const id = typeof entry === 'string' ? entry : entry?.id;
+      const libTrack = id ? byId.get(id) : null;
+      const candidate = libTrack || (entry && typeof entry === 'object' ? entry : null);
+      if (!candidate) {
+        if (id) targets.push({ id, _missingInLibrary: true });
+        continue;
+      }
+      const key = candidate.id || candidate.filePath;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      targets.push({ track: candidate, inLibrary: Boolean(libTrack) });
+    }
+
+    const deleted = [];
+    const deletedTrackIds = new Set();
+    const failed = [];
+    const remoteGroups = new Map(); // endpoint -> Map<remoteItemId, track[]>
+
+    for (const item of targets) {
+      if (item._missingInLibrary) {
+        failed.push({ id: item.id, error: 'Item not found in library' });
+        continue;
+      }
+      const track = item.track;
+      if (track.mediaService?.endpoint && track.mediaService?.remoteItemId) {
+        const endpoint = mediaServiceClientLib
+          ? mediaServiceClientLib.normalizeServerUrl(track.mediaService.endpoint)
+          : String(track.mediaService.endpoint).replace(/\/+$/, '');
+        if (!remoteGroups.has(endpoint)) remoteGroups.set(endpoint, new Map());
+        const group = remoteGroups.get(endpoint);
+        const rid = String(track.mediaService.remoteItemId);
+        if (!group.has(rid)) group.set(rid, []);
+        group.get(rid).push(track);
+        continue;
+      }
+
+      if (track.cloud || track.peer) {
+        failed.push({
+          id: track.id,
+          title: track.title || track.filePath || track.id,
+          error: 'Cloud and peer stream items cannot be deleted from local filesystem',
+        });
+        continue;
+      }
+
+      const fp = track.filePath;
+      if (!fp || typeof fp !== 'string' || !path.isAbsolute(fp)) {
+        failed.push({ id: track.id, title: track.title || track.id, error: 'Item does not have a valid local file path' });
+        continue;
+      }
+
+      if (!item.inLibrary) {
+        const ext = path.extname(fp).toLowerCase();
+        const allowedVideoExts = new Set([
+          '.mp4', '.mkv', '.webm', '.mov', '.m4v', '.avi', '.ogv', '.ts', '.m2ts',
+          '.mpg', '.mpeg', '.flv', '.wmv', '.3gp', '.mp3', '.flac', '.wav', '.ogg', '.m4a',
+        ]);
+        if (!allowedVideoExts.has(ext)) {
+          failed.push({ id: track.id, title: track.title || fp, error: 'Refusing to delete non-media file outside library' });
+          continue;
+        }
+      }
+
+      try {
+        if (fs.existsSync(fp)) {
+          const st = fs.statSync(fp);
+          if (!st.isFile()) {
+            failed.push({ id: track.id, title: track.title || fp, filePath: fp, error: 'Target path is not a regular file' });
+            continue;
+          }
+          fs.unlinkSync(fp);
+          if (track.id) deletedTrackIds.add(track.id);
+          deleted.push({ id: track.id, title: track.title || '', filePath: fp, remote: false });
+        } else if (item.inLibrary) {
+          if (track.id) deletedTrackIds.add(track.id);
+          deleted.push({ id: track.id, title: track.title || '', filePath: fp, remote: false, alreadyMissing: true });
+        } else {
+          failed.push({ id: track.id, title: track.title || fp, filePath: fp, error: 'File does not exist on disk' });
+        }
+      } catch (err) {
+        failed.push({ id: track.id, title: track.title || fp, filePath: fp, error: err.message || String(err) });
+      }
+    }
+
+    for (const [endpoint, group] of remoteGroups.entries()) {
+      const remoteIds = [...group.keys()];
+      try {
+        if (!mediaServiceClientLib || typeof mediaServiceClientLib.deleteMediaServerItems !== 'function') {
+          throw new Error('Media Server client library does not support remote deletion');
+        }
+        const res = await mediaServiceClientLib.deleteMediaServerItems(endpoint, remoteIds);
+        const remoteDeletedSet = new Set(Array.isArray(res?.deletedIds) ? res.deletedIds : (res?.deleted || []).map(d => d.id));
+        for (const rid of remoteDeletedSet) {
+          for (const t of group.get(rid) || []) {
+            if (t.id) deletedTrackIds.add(t.id);
+            deleted.push({
+              id: t.id,
+              title: t.title || '',
+              filePath: t.mediaService?.remoteFilePath || endpoint,
+              remote: true,
+              endpoint,
+            });
+          }
+        }
+        for (const f of res?.failed || []) {
+          const matched = group.get(String(f.id)) || [];
+          if (matched.length) {
+            for (const t of matched) {
+              failed.push({
+                id: t.id,
+                title: t.title || f.title || f.id,
+                filePath: t.mediaService?.remoteFilePath || f.filePath || endpoint,
+                error: f.error || 'Server rejected file deletion',
+              });
+            }
+          } else {
+            failed.push({ id: f.id, title: f.title || f.id, error: f.error || 'Server rejected file deletion' });
+          }
+        }
+      } catch (err) {
+        for (const tracksForRid of group.values()) {
+          for (const t of tracksForRid) {
+            failed.push({
+              id: t.id,
+              title: t.title || t.id,
+              filePath: t.mediaService?.remoteFilePath || endpoint,
+              error: `Media Server (${endpoint}): ${err.message || String(err)}`,
+            });
+          }
+        }
+      }
+    }
+
+    if (deletedTrackIds.size > 0) {
+      mediaLibrary.removeTracksByIds([...deletedTrackIds]);
+      try { castService._saveStreamServerEndpoint(); } catch {}
+      if (mediaSync) mediaSync.notifyLocalChange();
+      sendToWindow('audio:playlists-updated', { playlists: mediaLibrary.getPlaylists() });
+    }
+
+    return {
+      ok: failed.length === 0 && deleted.length > 0,
+      deleted,
+      deletedIds: [...deletedTrackIds],
+      failed,
+      library: mediaLibrary.getLibrary(),
+      playlists: mediaLibrary.getPlaylists(),
+    };
+  } catch (err) {
+    return { ok: false, error: err.message || String(err), deleted: [], deletedIds: [], failed: [] };
+  }
+});
+
 // ── RobOS cloud storage (Data Sources FTP / SFTP connections) ───────────────
 
 function sendToWindow(channel, payload) {

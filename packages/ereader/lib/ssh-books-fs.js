@@ -424,6 +424,65 @@ function ensureRemoteBookCached(book, { cacheRoot = null } = {}) {
   });
 }
 
+/**
+ * Permanently deletes a remote book file over SSH (`host:/remote/path`),
+ * verifying that it has a valid eBook extension and is not a directory.
+ */
+function deleteRemoteSshBook(remoteSpec, { timeoutMs = 15000 } = {}) {
+  if (!remoteSpec || !remoteSpec.host || !remoteSpec.remotePath) {
+    return Promise.reject(new Error('Missing SSH remote book specification'));
+  }
+  const remotePath = String(remoteSpec.remotePath).trim();
+  if (!remotePath.startsWith('/') || remotePath === '/') {
+    return Promise.reject(new Error(`Invalid remote book path: ${remotePath}`));
+  }
+  const ext = path.posix.extname(remotePath).toLowerCase();
+  if (!formats.EBOOK_EXTS.has(ext) && ext !== '.txt' && ext !== '.md') {
+    return Promise.reject(new Error(`Refusing to delete remote non-book file: ${remotePath}`));
+  }
+  if (remoteSpec.rootSpec) {
+    const colonIdx = String(remoteSpec.rootSpec).indexOf(':');
+    const rootPath = colonIdx >= 0 ? String(remoteSpec.rootSpec).slice(colonIdx + 1) : '';
+    if (rootPath && rootPath.startsWith('/')) {
+      const normRoot = path.posix.resolve(rootPath);
+      const normTarget = path.posix.resolve(remotePath);
+      const rel = path.posix.relative(normRoot, normTarget);
+      if (!rel || rel.startsWith('..') || path.posix.isAbsolute(rel)) {
+        return Promise.reject(new Error(`Refusing to delete remote file outside root folder ${normRoot}`));
+      }
+    }
+  }
+
+  const target = sshTarget(remoteSpec);
+  const safeRemote = `'${remotePath.replace(/'/g, `'\\''`)}'`;
+
+  return new Promise((resolve, reject) => {
+    const proc = spawn('ssh', [
+      '-o', 'BatchMode=yes',
+      '-o', 'ConnectTimeout=8',
+      '-o', 'StrictHostKeyChecking=accept-new',
+      target,
+      `if [ -d ${safeRemote} ]; then echo "Target is a directory" >&2; exit 2; fi; rm -f -- ${safeRemote}`,
+    ], { stdio: ['ignore', 'pipe', 'pipe'] });
+
+    let stderr = '';
+    const timer = setTimeout(() => {
+      try { proc.kill(); } catch {}
+      reject(new Error(`Timed out deleting ${target}:${remotePath}`));
+    }, timeoutMs);
+
+    proc.stderr.on('data', c => { stderr += c.toString('utf8'); });
+    proc.on('error', (err) => { clearTimeout(timer); reject(err); });
+    proc.on('close', (code) => {
+      clearTimeout(timer);
+      if (code !== 0) {
+        return reject(new Error(stderr.trim() || `SSH rm exited with code ${code}`));
+      }
+      resolve({ ok: true, host: remoteSpec.host, remotePath });
+    });
+  });
+}
+
 module.exports = {
   SSH_SPEC_RE,
   parseFolderSpec,
@@ -431,5 +490,6 @@ module.exports = {
   scanLocalBooksDirectory,
   scanRemoteSshBooks,
   ensureRemoteBookCached,
+  deleteRemoteSshBook,
   localCachePathForRemote,
 };

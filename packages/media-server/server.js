@@ -770,6 +770,22 @@ function createMediaServer(options = {}) {
         return sendJson(res, 200, { ok: true, albums: store.listAlbums(baseUrl) });
       }
 
+      if (req.method === 'POST' && pathname === '/api/items/delete') {
+        const body = await readJsonBody(req);
+        const ids = Array.isArray(body?.ids) ? body.ids : (body?.id ? [body.id] : []);
+        const result = store.deleteItemsFromDisk(ids);
+        return sendJson(res, result.ok ? 200 : (result.deleted.length ? 207 : 400), result);
+      }
+
+      if (req.method === 'DELETE' && pathname.startsWith('/api/items/')) {
+        const rawSeg = pathname.slice('/api/items/'.length);
+        const exactId = decodeURIComponent(String(rawSeg || ''));
+        const id = store.byId.has(exactId) ? exactId : cleanItemId(rawSeg);
+        if (!store.byId.has(id)) return sendJson(res, 404, { ok: false, error: 'Item not found' });
+        const result = store.deleteItemsFromDisk([id]);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
       if (req.method === 'GET' && pathname.startsWith('/api/items/')) {
         const id = cleanItemId(pathname.slice('/api/items/'.length));
         const raw = store.byId.get(id);

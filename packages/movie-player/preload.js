@@ -69,6 +69,7 @@ contextBridge.exposeInMainWorld('robosAudio', {
   clearWatchHistory: (ids, keys) => ipcRenderer.invoke('audio:clear-watch-history', { ids: ids || [], keys: keys || [] }),
   importWatchHistory: (opts) => ipcRenderer.invoke('audio:import-watch-history', opts || {}),
   showInFolder: (filePath) => ipcRenderer.invoke('audio:show-in-folder', filePath),
+  deleteTracksFromDisk: (tracks) => ipcRenderer.invoke('audio:delete-tracks-from-disk', tracks),
   aiPlaylistGenerate: (request, count, dj, agent) => ipcRenderer.invoke('audio:ai-playlist-generate', { request, count, dj, agent }),
   fetchPublicMetadata: (opts) => ipcRenderer.invoke('audio:fetch-public-metadata', opts || {}),
   cancelPublicMetadata: () => ipcRenderer.invoke('audio:cancel-public-metadata'),

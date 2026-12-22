@@ -14750,6 +14750,7 @@
     convert: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("polyline", { points: "17 1 21 5 17 9" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M3 11V9a4 4 0 0 1 4-4h14" }), /* @__PURE__ */ import_react.default.createElement("polyline", { points: "7 23 3 19 7 15" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M21 13v2a4 4 0 0 1-4 4H3" })),
     plus: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("line", { x1: "12", y1: "5", x2: "12", y2: "19" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "5", y1: "12", x2: "19", y2: "12" })),
     close: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("line", { x1: "18", y1: "6", x2: "6", y2: "18" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "6", y1: "6", x2: "18", y2: "18" })),
+    trash: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("polyline", { points: "3 6 5 6 21 6" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M10 11v6" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M14 11v6" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" })),
     columns: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("rect", { x: "3", y: "3", width: "18", height: "18", rx: "2" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "12", y1: "3", x2: "12", y2: "21" })),
     headphones: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("path", { d: "M3 18v-6a9 9 0 0 1 18 0v6" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" }))
   };
@@ -14829,6 +14830,7 @@
       return { ok: true };
     },
     revealInFolder: async () => ({ ok: false }),
+    deleteBooksFromDisk: (bookIds) => httpJson("/api/books/delete", { method: "POST", body: JSON.stringify({ bookIds }) }),
     onStateUpdated: () => () => {
     }
   };
@@ -15374,59 +15376,111 @@
     { id: "cafe", name: "Quiet Bookshop Ambience", desc: "Gentle warm room tone for afternoon chapters", freq: 340 }
   ];
   var LAST_BOOK_KEY = "robos-ereader.active-book.v1";
-  function BookCoverCard({ book, stat, artBaseUrl, onRead, onInspect, onToggleLoved }) {
+  function canDeleteBookFromFilesystem(book) {
+    return Boolean(book && book.sourceKind !== "calibre-server");
+  }
+  function describeBookFilesystemLocation(book) {
+    if (!book) return { badge: "Local", location: "", isRemote: false };
+    if (book.sourceKind === "media-service" || book.mediaService?.endpoint) {
+      const srv = book.mediaService?.serverName || book.mediaService?.endpoint || "RobOS Media Server";
+      return {
+        badge: `Server: ${srv}`,
+        location: book.remoteFilePath || `${book.mediaService?.endpoint || ""} (${book.remoteItemId || book.id})`,
+        isRemote: true
+      };
+    }
+    if (book.sourceKind === "ssh" || book.remoteSpec?.host) {
+      const host = book.remoteSpec?.user ? `${book.remoteSpec.user}@${book.remoteSpec.host}` : book.remoteSpec?.host;
+      return {
+        badge: `SSH: ${host}`,
+        location: book.remoteSpec?.remotePath || book.filePath || "",
+        isRemote: true
+      };
+    }
+    return {
+      badge: "Local",
+      location: book.filePath || "",
+      isRemote: false
+    };
+  }
+  function BookCoverCard({ book, stat, artBaseUrl, onRead, onInspect, onToggleLoved, onDelete }) {
     const pct = stat?.progressPct || 0;
     const completed = Boolean(stat?.completed);
     const loved = Boolean(stat?.loved);
     const coverUrl = `${artBaseUrl}/api/art/${encodeURIComponent(book.id)}.jpg`;
-    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card", onDoubleClick: () => onRead(book) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-poster-wrap", onClick: () => onRead(book) }, /* @__PURE__ */ import_react3.default.createElement(
-      "img",
+    return /* @__PURE__ */ import_react3.default.createElement(
+      "div",
       {
-        src: coverUrl,
-        alt: book.title,
-        loading: "lazy",
-        className: "book-poster-img"
-      }
-    ), /* @__PURE__ */ import_react3.default.createElement("span", { className: `book-fmt-badge fmt-${(book.formatFamily || "epub").toLowerCase()}` }, book.bookFormat), completed ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "book-watched-badge", title: "Finished" }, "\u2713 READ") : pct > 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-progress-track", title: `${pct}% read` }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-progress-fill", style: { width: `${Math.max(4, pct)}%` } })) : null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-poster-overlay" }, /* @__PURE__ */ import_react3.default.createElement(
-      "button",
-      {
-        type: "button",
-        className: "poster-play-btn",
-        onClick: (e) => {
-          e.stopPropagation();
-          onRead(book);
-        },
-        title: "Open in Reader"
-      },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 20 }),
-      /* @__PURE__ */ import_react3.default.createElement("span", null, pct > 0 && !completed ? "Resume" : "Read")
-    ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "poster-overlay-actions" }, /* @__PURE__ */ import_react3.default.createElement(
-      "button",
-      {
-        type: "button",
-        className: `poster-mini-btn ${loved ? "loved" : ""}`,
-        onClick: (e) => {
-          e.stopPropagation();
-          onToggleLoved(book);
-        },
-        title: loved ? "Remove from Reading List" : "Add to My Reading List"
-      },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "heart", size: 14, fill: loved ? "currentColor" : "none" })
-    ), /* @__PURE__ */ import_react3.default.createElement(
-      "button",
-      {
-        type: "button",
-        className: "poster-mini-btn",
-        onClick: (e) => {
-          e.stopPropagation();
+        className: "book-card",
+        onDoubleClick: () => onRead(book),
+        onContextMenu: (e) => {
+          e.preventDefault();
           onInspect(book);
-        },
-        title: "Book Details & Calibre Actions"
+        }
       },
-      "\u2022\u2022\u2022"
-    )))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card-meta" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card-title", title: book.title, onClick: () => onInspect(book) }, book.title), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card-sub", title: (0, import_library_index.normalizeAuthorDisplay)(book.author) }, book.series ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "book-series-tag" }, book.series, book.seriesIndex != null ? ` #${book.seriesIndex}` : "") : (0, import_library_index.normalizeAuthorDisplay)(book.author))));
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-poster-wrap", onClick: () => onRead(book) }, /* @__PURE__ */ import_react3.default.createElement(
+        "img",
+        {
+          src: coverUrl,
+          alt: book.title,
+          loading: "lazy",
+          className: "book-poster-img"
+        }
+      ), /* @__PURE__ */ import_react3.default.createElement("span", { className: `book-fmt-badge fmt-${(book.formatFamily || "epub").toLowerCase()}` }, book.bookFormat), completed ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "book-watched-badge", title: "Finished" }, "\u2713 READ") : pct > 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-progress-track", title: `${pct}% read` }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-progress-fill", style: { width: `${Math.max(4, pct)}%` } })) : null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-poster-overlay" }, /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "poster-play-btn",
+          onClick: (e) => {
+            e.stopPropagation();
+            onRead(book);
+          },
+          title: "Open in Reader"
+        },
+        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 20 }),
+        /* @__PURE__ */ import_react3.default.createElement("span", null, pct > 0 && !completed ? "Resume" : "Read")
+      ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "poster-overlay-actions" }, /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: `poster-mini-btn ${loved ? "loved" : ""}`,
+          onClick: (e) => {
+            e.stopPropagation();
+            onToggleLoved(book);
+          },
+          title: loved ? "Remove from Reading List" : "Add to My Reading List"
+        },
+        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "heart", size: 14, fill: loved ? "currentColor" : "none" })
+      ), /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "poster-mini-btn",
+          onClick: (e) => {
+            e.stopPropagation();
+            onInspect(book);
+          },
+          title: "Book Details & Calibre Actions"
+        },
+        "\u2022\u2022\u2022"
+      ), onDelete && canDeleteBookFromFilesystem(book) && /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "poster-mini-btn",
+          style: { color: "#f29b97" },
+          onClick: (e) => {
+            e.stopPropagation();
+            onDelete([book]);
+          },
+          title: "Delete Book from Filesystem\u2026"
+        },
+        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 13 })
+      )))),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card-meta" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card-title", title: book.title, onClick: () => onInspect(book) }, book.title), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card-sub", title: (0, import_library_index.normalizeAuthorDisplay)(book.author) }, book.series ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "book-series-tag" }, book.series, book.seriesIndex != null ? ` #${book.seriesIndex}` : "") : (0, import_library_index.normalizeAuthorDisplay)(book.author)))
+    );
   }
-  function PosterShelfRow({ title, subtitle, books, stats, artBaseUrl, onRead, onInspect, onToggleLoved, onViewAll }) {
+  function PosterShelfRow({ title, subtitle, books, stats, artBaseUrl, onRead, onInspect, onToggleLoved, onDelete, onViewAll }) {
     if (!books || books.length === 0) return null;
     return /* @__PURE__ */ import_react3.default.createElement("section", { className: "plex-shelf-row" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-shelf-header" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h3", null, title), subtitle && /* @__PURE__ */ import_react3.default.createElement("span", { className: "plex-shelf-sub" }, subtitle)), onViewAll && /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: onViewAll }, "View All (", books.length, ")")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-shelf-scroller" }, books.slice(0, 18).map((book) => /* @__PURE__ */ import_react3.default.createElement(
       BookCoverCard,
@@ -15437,7 +15491,8 @@
         artBaseUrl,
         onRead,
         onInspect,
-        onToggleLoved
+        onToggleLoved,
+        onDelete
       }
     ))));
   }
@@ -15481,6 +15536,10 @@
     const [olQueryTitle, setOlQueryTitle] = (0, import_react3.useState)("");
     const [olResults, setOlResults] = (0, import_react3.useState)([]);
     const [olBusy, setOlBusy] = (0, import_react3.useState)(false);
+    const [selectedBookIds, setSelectedBookIds] = (0, import_react3.useState)(() => /* @__PURE__ */ new Set());
+    const [booksPendingDelete, setBooksPendingDelete] = (0, import_react3.useState)(null);
+    const [deletingBooks, setDeletingBooks] = (0, import_react3.useState)(false);
+    const [deleteBooksError, setDeleteBooksError] = (0, import_react3.useState)("");
     const [activeAmbient, setActiveAmbient] = (0, import_react3.useState)(null);
     const [toast, setToast] = (0, import_react3.useState)("");
     const audioCtxRef = (0, import_react3.useRef)(null);
@@ -15549,6 +15608,71 @@
       if (res?.stats) setStats(res.stats);
       else if (res?.changed) setStats((prev) => ({ ...prev, ...res.changed }));
       showStatus(!cur ? `Marked \u201C${book.title}\u201D as Read` : `Marked \u201C${book.title}\u201D as Unread`);
+    };
+    const requestDeleteBooks = (targetBooks) => {
+      const seen = /* @__PURE__ */ new Set();
+      const clean = [];
+      for (const b of Array.isArray(targetBooks) ? targetBooks : []) {
+        if (!canDeleteBookFromFilesystem(b) || !b.id || seen.has(b.id)) continue;
+        seen.add(b.id);
+        clean.push(b);
+      }
+      if (!clean.length) {
+        showStatus("Selected book(s) cannot be deleted from the filesystem.");
+        return;
+      }
+      setDeleteBooksError("");
+      setBooksPendingDelete(clean);
+    };
+    const confirmDeleteBooksFromDisk = async () => {
+      if (!booksPendingDelete || !booksPendingDelete.length || deletingBooks) return;
+      if (typeof api.deleteBooksFromDisk !== "function") {
+        setDeleteBooksError("Filesystem deletion is unavailable in this session.");
+        return;
+      }
+      setDeletingBooks(true);
+      setDeleteBooksError("");
+      try {
+        const ids = booksPendingDelete.map((b) => b.id);
+        const res = await api.deleteBooksFromDisk(ids);
+        applySnapshot(res);
+        const deletedIdSet = new Set(Array.isArray(res?.deletedIds) ? res.deletedIds : []);
+        if (deletedIdSet.size > 0) {
+          setSelectedBookIds((prev) => {
+            const next = new Set(prev);
+            for (const id of deletedIdSet) next.delete(id);
+            return next;
+          });
+          setInspectBook((prev) => prev && deletedIdSet.has(prev.id) ? null : prev);
+          if (activeBookId && deletedIdSet.has(activeBookId)) {
+            setActiveBookId(null);
+            try {
+              localStorage.removeItem(LAST_BOOK_KEY);
+            } catch {
+            }
+            if (activeTab === "reader") setActiveTab("library");
+          }
+        }
+        const failedList = Array.isArray(res?.failed) ? res.failed : [];
+        if (failedList.length > 0) {
+          const remaining = booksPendingDelete.filter((b) => !deletedIdSet.has(b.id));
+          setBooksPendingDelete(remaining.length ? remaining : null);
+          const msg = failedList.map((f) => `${f.title || f.id}: ${f.error}`).slice(0, 3).join(" \xB7 ");
+          setDeleteBooksError(msg || res?.error || "Some book files could not be deleted.");
+          if (deletedIdSet.size > 0) {
+            showStatus(`Deleted ${deletedIdSet.size} book(s); ${failedList.length} failed.`);
+          }
+        } else {
+          const count = deletedIdSet.size || booksPendingDelete.length;
+          const firstTitle = booksPendingDelete[0]?.title || "book";
+          setBooksPendingDelete(null);
+          showStatus(count === 1 ? `Deleted \u201C${firstTitle}\u201D from filesystem.` : `Deleted ${count} book files from filesystem.`);
+        }
+      } catch (err) {
+        setDeleteBooksError(err.message || String(err));
+      } finally {
+        setDeletingBooks(false);
+      }
     };
     const handleAddSourceSubmit = async (e) => {
       e.preventDefault();
@@ -15926,7 +16050,8 @@
         artBaseUrl,
         onRead: openBookInReader,
         onInspect: setInspectBook,
-        onToggleLoved: toggleLoved
+        onToggleLoved: toggleLoved,
+        onDelete: requestDeleteBooks
       }
     )))) : detailFilter ? /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "detail-breadcrumb" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", onClick: () => setDetailFilter(null) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "chevronLeft", size: 14 }), " Back"), /* @__PURE__ */ import_react3.default.createElement("h2", null, detailFilter.label, " (", displayedGridBooks.length, ")")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-grid" }, displayedGridBooks.map((b) => /* @__PURE__ */ import_react3.default.createElement(
       BookCoverCard,
@@ -15937,7 +16062,8 @@
         artBaseUrl,
         onRead: openBookInReader,
         onInspect: setInspectBook,
-        onToggleLoved: toggleLoved
+        onToggleLoved: toggleLoved,
+        onDelete: requestDeleteBooks
       }
     )))) : section === "home" ? (
       /* Plex Home Deck: Hero Banner + Horizontal Categorized Shelves */
@@ -15948,7 +16074,17 @@
           alt: heroBook.title,
           className: "plex-hero-cover"
         }
-      ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-copy" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-badges" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hero-kicker" }, stats[heroBook.id]?.inProgress ? "CONTINUE READING" : "FEATURED IN YOUR LIBRARY"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, heroBook.bookFormat), heroBook.series && /* @__PURE__ */ import_react3.default.createElement("span", { className: "series-pill" }, heroBook.series, heroBook.seriesIndex != null ? ` #${heroBook.seriesIndex}` : "")), /* @__PURE__ */ import_react3.default.createElement("h2", null, heroBook.title), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-author" }, "By ", /* @__PURE__ */ import_react3.default.createElement("strong", null, (0, import_library_index.normalizeAuthorDisplay)(heroBook.author)), heroBook.year ? ` \xB7 ${heroBook.year}` : "", heroBook.genre ? ` \xB7 ${heroBook.genre}` : ""), /* @__PURE__ */ import_react3.default.createElement("p", { className: "plex-hero-overview" }, heroBook.overview), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-hero-read", className: "btn-accent", onClick: () => openBookInReader(heroBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 16 }), stats[heroBook.id]?.inProgress ? `Resume (${stats[heroBook.id].progressPct}%)` : "Read Now"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => toggleLoved(heroBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "heart", size: 15, fill: stats[heroBook.id]?.loved ? "currentColor" : "none" }), stats[heroBook.id]?.loved ? "In Reading List" : "+ Reading List"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setConvertModalBook(heroBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "convert", size: 15 }), " Convert Format"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(heroBook) }, "Details")))), /* @__PURE__ */ import_react3.default.createElement(
+      ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-copy" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-badges" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hero-kicker" }, stats[heroBook.id]?.inProgress ? "CONTINUE READING" : "FEATURED IN YOUR LIBRARY"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, heroBook.bookFormat), heroBook.series && /* @__PURE__ */ import_react3.default.createElement("span", { className: "series-pill" }, heroBook.series, heroBook.seriesIndex != null ? ` #${heroBook.seriesIndex}` : "")), /* @__PURE__ */ import_react3.default.createElement("h2", null, heroBook.title), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-author" }, "By ", /* @__PURE__ */ import_react3.default.createElement("strong", null, (0, import_library_index.normalizeAuthorDisplay)(heroBook.author)), heroBook.year ? ` \xB7 ${heroBook.year}` : "", heroBook.genre ? ` \xB7 ${heroBook.genre}` : ""), /* @__PURE__ */ import_react3.default.createElement("p", { className: "plex-hero-overview" }, heroBook.overview), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-hero-read", className: "btn-accent", onClick: () => openBookInReader(heroBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 16 }), stats[heroBook.id]?.inProgress ? `Resume (${stats[heroBook.id].progressPct}%)` : "Read Now"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => toggleLoved(heroBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "heart", size: 15, fill: stats[heroBook.id]?.loved ? "currentColor" : "none" }), stats[heroBook.id]?.loved ? "In Reading List" : "+ Reading List"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setConvertModalBook(heroBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "convert", size: 15 }), " Convert Format"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(heroBook) }, "Details"), canDeleteBookFromFilesystem(heroBook) && /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          className: "btn-secondary",
+          style: { color: "#f29b97", borderColor: "rgba(217, 83, 79, 0.45)" },
+          title: "Delete from filesystem",
+          onClick: () => requestDeleteBooks([heroBook])
+        },
+        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 14 }),
+        " Delete"
+      )))), /* @__PURE__ */ import_react3.default.createElement(
         PosterShelfRow,
         {
           title: "Continue Reading",
@@ -15959,6 +16095,7 @@
           onRead: openBookInReader,
           onInspect: setInspectBook,
           onToggleLoved: toggleLoved,
+          onDelete: requestDeleteBooks,
           onViewAll: () => setSection("continue")
         }
       ), /* @__PURE__ */ import_react3.default.createElement(
@@ -15972,6 +16109,7 @@
           onRead: openBookInReader,
           onInspect: setInspectBook,
           onToggleLoved: toggleLoved,
+          onDelete: requestDeleteBooks,
           onViewAll: () => setSection("all")
         }
       ), index.kindleBooks.length > 0 && /* @__PURE__ */ import_react3.default.createElement(
@@ -15985,6 +16123,7 @@
           onRead: openBookInReader,
           onInspect: setInspectBook,
           onToggleLoved: toggleLoved,
+          onDelete: requestDeleteBooks,
           onViewAll: () => {
             setFormatFilter("KINDLE");
             setSection("all");
@@ -16001,6 +16140,7 @@
           onRead: openBookInReader,
           onInspect: setInspectBook,
           onToggleLoved: toggleLoved,
+          onDelete: requestDeleteBooks,
           onViewAll: () => {
             setFormatFilter("PDF");
             setSection("all");
@@ -16017,6 +16157,7 @@
           onRead: openBookInReader,
           onInspect: setInspectBook,
           onToggleLoved: toggleLoved,
+          onDelete: requestDeleteBooks,
           onViewAll: () => setDetailFilter({ type: "genre", key: g.key, label: g.name })
         }
       )))
@@ -16056,9 +16197,63 @@
       },
       /* @__PURE__ */ import_react3.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(g.coverBook.id)}.jpg`, alt: g.name }),
       /* @__PURE__ */ import_react3.default.createElement("div", { className: "collection-tile-info" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, g.name), /* @__PURE__ */ import_react3.default.createElement("span", null, g.count.toLocaleString(), " book", g.count === 1 ? "" : "s"))
-    )))) : section === "table" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-table-wrap" }, /* @__PURE__ */ import_react3.default.createElement("table", { className: "book-table" }, /* @__PURE__ */ import_react3.default.createElement("thead", null, /* @__PURE__ */ import_react3.default.createElement("tr", null, /* @__PURE__ */ import_react3.default.createElement("th", null, "Title"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Author"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Series"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Format"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Year"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Size"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Progress"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Actions"))), /* @__PURE__ */ import_react3.default.createElement("tbody", null, displayedGridBooks.slice(0, 400).map((b) => {
+    )))) : section === "table" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-table-wrap" }, selectedBookIds.size > 0 && (() => {
+      const selectedList = books.filter((b) => selectedBookIds.has(b.id) && canDeleteBookFromFilesystem(b));
+      return /* @__PURE__ */ import_react3.default.createElement("div", { style: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "8px 12px",
+        marginBottom: "10px",
+        borderRadius: "8px",
+        background: "rgba(232, 163, 61, 0.12)",
+        border: "1px solid rgba(232, 163, 61, 0.35)"
+      } }, /* @__PURE__ */ import_react3.default.createElement("strong", { style: { fontSize: "13px" } }, selectedBookIds.size, " book(s) selected"), selectedList.length > 0 && /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          className: "row-btn danger",
+          style: { display: "inline-flex", alignItems: "center", gap: "5px" },
+          onClick: () => requestDeleteBooks(selectedList)
+        },
+        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 13 }),
+        " Delete ",
+        selectedList.length,
+        " File(s) from Filesystem\u2026"
+      ), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setSelectedBookIds(/* @__PURE__ */ new Set()) }, "Clear Selection"));
+    })(), /* @__PURE__ */ import_react3.default.createElement("table", { className: "book-table" }, /* @__PURE__ */ import_react3.default.createElement("thead", null, /* @__PURE__ */ import_react3.default.createElement("tr", null, /* @__PURE__ */ import_react3.default.createElement("th", { style: { width: "32px" } }, /* @__PURE__ */ import_react3.default.createElement(
+      "input",
+      {
+        type: "checkbox",
+        "aria-label": "Select visible books",
+        checked: displayedGridBooks.slice(0, 400).length > 0 && displayedGridBooks.slice(0, 400).every((b) => selectedBookIds.has(b.id)),
+        onChange: (e) => {
+          const visible = displayedGridBooks.slice(0, 400);
+          if (e.target.checked) {
+            setSelectedBookIds(new Set(visible.map((b) => b.id)));
+          } else {
+            setSelectedBookIds(/* @__PURE__ */ new Set());
+          }
+        }
+      }
+    )), /* @__PURE__ */ import_react3.default.createElement("th", null, "Title"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Author"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Series"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Format"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Year"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Size"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Progress"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Actions"))), /* @__PURE__ */ import_react3.default.createElement("tbody", null, displayedGridBooks.slice(0, 400).map((b) => {
       const st = stats[b.id] || {};
-      return /* @__PURE__ */ import_react3.default.createElement("tr", { key: b.id, onDoubleClick: () => openBookInReader(b) }, /* @__PURE__ */ import_react3.default.createElement("td", { className: "td-title" }, b.title), /* @__PURE__ */ import_react3.default.createElement("td", null, (0, import_library_index.normalizeAuthorDisplay)(b.author)), /* @__PURE__ */ import_react3.default.createElement("td", null, b.series ? `${b.series}${b.seriesIndex != null ? ` #${b.seriesIndex}` : ""}` : "\u2014"), /* @__PURE__ */ import_react3.default.createElement("td", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, b.bookFormat)), /* @__PURE__ */ import_react3.default.createElement("td", null, b.year || "\u2014"), /* @__PURE__ */ import_react3.default.createElement("td", null, (0, import_library_index.formatBytes)(b.sizeBytes)), /* @__PURE__ */ import_react3.default.createElement("td", null, st.completed ? "\u2713 Read" : st.progressPct ? `${st.progressPct}%` : "New"), /* @__PURE__ */ import_react3.default.createElement("td", null, /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => openBookInReader(b) }, "Read"), " ", /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setInspectBook(b) }, "Info")));
+      const checked = selectedBookIds.has(b.id);
+      return /* @__PURE__ */ import_react3.default.createElement("tr", { key: b.id, onDoubleClick: () => openBookInReader(b) }, /* @__PURE__ */ import_react3.default.createElement("td", null, /* @__PURE__ */ import_react3.default.createElement(
+        "input",
+        {
+          type: "checkbox",
+          checked,
+          "aria-label": `Select ${b.title}`,
+          onChange: (e) => {
+            setSelectedBookIds((prev) => {
+              const next = new Set(prev);
+              if (e.target.checked) next.add(b.id);
+              else next.delete(b.id);
+              return next;
+            });
+          }
+        }
+      )), /* @__PURE__ */ import_react3.default.createElement("td", { className: "td-title" }, b.title), /* @__PURE__ */ import_react3.default.createElement("td", null, (0, import_library_index.normalizeAuthorDisplay)(b.author)), /* @__PURE__ */ import_react3.default.createElement("td", null, b.series ? `${b.series}${b.seriesIndex != null ? ` #${b.seriesIndex}` : ""}` : "\u2014"), /* @__PURE__ */ import_react3.default.createElement("td", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, b.bookFormat)), /* @__PURE__ */ import_react3.default.createElement("td", null, b.year || "\u2014"), /* @__PURE__ */ import_react3.default.createElement("td", null, (0, import_library_index.formatBytes)(b.sizeBytes)), /* @__PURE__ */ import_react3.default.createElement("td", null, st.completed ? "\u2713 Read" : st.progressPct ? `${st.progressPct}%` : "New"), /* @__PURE__ */ import_react3.default.createElement("td", null, /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => openBookInReader(b) }, "Read"), " ", /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setInspectBook(b) }, "Info"), canDeleteBookFromFilesystem(b) && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, " ", /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn danger", title: "Delete from filesystem", onClick: () => requestDeleteBooks([b]) }, "Delete"))));
     })))) : /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading" }, section === "continue" ? "Continue Reading" : section === "loved" ? "My Reading List" : section === "finished" ? "Finished Books" : "All Books", " (", displayedGridBooks.length.toLocaleString(), ")"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-grid" }, displayedGridBooks.slice(0, 240).map((b) => /* @__PURE__ */ import_react3.default.createElement(
       BookCoverCard,
       {
@@ -16068,7 +16263,8 @@
         artBaseUrl,
         onRead: openBookInReader,
         onInspect: setInspectBook,
-        onToggleLoved: toggleLoved
+        onToggleLoved: toggleLoved,
+        onDelete: requestDeleteBooks
       }
     )))))), showFolderDrawer && /* @__PURE__ */ import_react3.default.createElement("aside", { className: "folder-panel" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-panel-head" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, "Library Sources (", folders.length, ")"), /* @__PURE__ */ import_react3.default.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setShowAddSourceModal(true) }, "+ Add"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => handleRescan(null) }, "Refresh"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-list-scroll" }, folders.map((f) => /* @__PURE__ */ import_react3.default.createElement("div", { key: f.id, className: `folder-card ${folderScope === f.id ? "active" : ""}` }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-card-main", onClick: () => setFolderScope(folderScope === f.id ? "" : f.id) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: f.kind === "local" ? "folder" : "server", size: 15 }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-card-text" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, f.label), /* @__PURE__ */ import_react3.default.createElement("span", null, f.path), /* @__PURE__ */ import_react3.default.createElement("span", null, f.bookCount.toLocaleString(), " books \xB7 ", f.seriesCount || 0, " series"))), f.syncError && /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-error" }, f.syncError), /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-card-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => handleRescan(f.id) }, syncingFolderId === f.id ? "Syncing\u2026" : "Rescan"), /* @__PURE__ */ import_react3.default.createElement(
       "button",
@@ -16118,7 +16314,16 @@
           className: "volume-thumb",
           onClick: () => openBookInReader(b)
         }
-      ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "volume-body" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "volume-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "volume-num" }, b.seriesIndex != null ? `Book #${b.seriesIndex}` : `Vol. ${idx + 1}`), /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, b.bookFormat), st.completed && /* @__PURE__ */ import_react3.default.createElement("span", { className: "read-tag" }, "\u2713 Finished"), !st.completed && st.progressPct > 0 && /* @__PURE__ */ import_react3.default.createElement("span", { className: "prog-tag" }, st.progressPct, "% Read")), /* @__PURE__ */ import_react3.default.createElement("h3", { onClick: () => openBookInReader(b) }, b.title), /* @__PURE__ */ import_react3.default.createElement("p", null, b.overview)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "volume-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(b) }, st.inProgress ? "Resume" : "Read"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(b) }, "Info")));
+      ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "volume-body" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "volume-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "volume-num" }, b.seriesIndex != null ? `Book #${b.seriesIndex}` : `Vol. ${idx + 1}`), /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, b.bookFormat), st.completed && /* @__PURE__ */ import_react3.default.createElement("span", { className: "read-tag" }, "\u2713 Finished"), !st.completed && st.progressPct > 0 && /* @__PURE__ */ import_react3.default.createElement("span", { className: "prog-tag" }, st.progressPct, "% Read")), /* @__PURE__ */ import_react3.default.createElement("h3", { onClick: () => openBookInReader(b) }, b.title), /* @__PURE__ */ import_react3.default.createElement("p", null, b.overview)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "volume-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(b) }, st.inProgress ? "Resume" : "Read"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(b) }, "Info"), canDeleteBookFromFilesystem(b) && /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          className: "btn-secondary",
+          style: { color: "#f29b97", borderColor: "rgba(217, 83, 79, 0.45)" },
+          title: "Delete from filesystem",
+          onClick: () => requestDeleteBooks([b])
+        },
+        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 14 })
+      )));
     }))) : /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-empty" }, /* @__PURE__ */ import_react3.default.createElement("p", null, "No multi-book series detected yet.")))), activeTab === "reader" && /* @__PURE__ */ import_react3.default.createElement(
       ReaderView,
       {
@@ -16178,7 +16383,8 @@
           artBaseUrl,
           onRead: openBookInReader,
           onInspect: setInspectBook,
-          onToggleLoved: toggleLoved
+          onToggleLoved: toggleLoved,
+          onDelete: requestDeleteBooks
         }
       ))));
     })())), activeTab === "calibre" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-hub" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-cards-grid" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-panel" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "Calibre SDK & Format Engine"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "panel-desc" }, "RobOS eReader combines Calibre CLI tools (", /* @__PURE__ */ import_react3.default.createElement("code", null, "ebook-convert"), ", ", /* @__PURE__ */ import_react3.default.createElement("code", null, "calibredb"), ", ", /* @__PURE__ */ import_react3.default.createElement("code", null, "ebook-meta"), ") with a zero-dependency native EPUB, PDF & Amazon Kindle (KF8/AZW3 HUFF-CDIC + MOBI) reader."), /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-kv-list" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "Calibre Suite:"), " ", /* @__PURE__ */ import_react3.default.createElement("strong", null, calibreStatus?.installed ? `Installed (${calibreStatus.version || "Active"})` : "Using Native RobOS Fallback Engine")), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "ebook-convert:"), " ", /* @__PURE__ */ import_react3.default.createElement("code", null, calibreStatus?.binaries?.ebookConvert || "Native EPUB/TXT fallback")), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "calibredb / SQLite:"), " ", /* @__PURE__ */ import_react3.default.createElement("code", null, calibreStatus?.binaries?.calibredb || "node:sqlite DatabaseSync ready")), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "Supported Formats:"), " ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "EPUB, PDF, AZW, AZW3, AZW4, MOBI, PRC, KFX, CBZ, FB2, M4B, TXT, MD")))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-panel" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "OPDS 1.2 & Calibre Content Server Feeds"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "panel-desc" }, "Connect KOReader, Foliate, Moon+ Reader, Panels, or any Calibre client directly to your RobOS Server or desktop eReader:"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-endpoints" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "endpoint-row" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "OPDS 1.2 Catalog:"), /* @__PURE__ */ import_react3.default.createElement("code", null, serverInfo?.opdsUrl || "http://192.168.1.25:19236/opds"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => {
@@ -16274,7 +16480,101 @@
     ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions" }, api.isElectron && /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "btn-secondary", onClick: handlePickNativeFolder }, "Browse Local Folder\u2026"), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => setShowAddSourceModal(false) }, "Cancel"), /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-submit-source", type: "submit", className: "btn-accent", disabled: Boolean(syncingFolderId) }, syncingFolderId ? "Indexing Books\u2026" : "Connect & Index Books"))))), inspectBook && /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-backdrop", onClick: () => setInspectBook(null) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-card modal-book-detail", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-detail-grid" }, /* @__PURE__ */ import_react3.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(inspectBook.id)}.jpg`, alt: inspectBook.title, className: "detail-cover" }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "detail-info" }, /* @__PURE__ */ import_react3.default.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 6 } }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, inspectBook.bookFormat), inspectBook.series && /* @__PURE__ */ import_react3.default.createElement("span", { className: "series-pill" }, inspectBook.series, inspectBook.seriesIndex != null ? ` #${inspectBook.seriesIndex}` : "")), /* @__PURE__ */ import_react3.default.createElement("h2", null, inspectBook.title), /* @__PURE__ */ import_react3.default.createElement("p", { className: "detail-author" }, (0, import_library_index.normalizeAuthorDisplay)(inspectBook.author), " ", inspectBook.year ? `\xB7 ${inspectBook.year}` : ""), /* @__PURE__ */ import_react3.default.createElement("p", { className: "detail-overview" }, inspectBook.overview), /* @__PURE__ */ import_react3.default.createElement("div", { className: "detail-tech" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "Path:"), " ", /* @__PURE__ */ import_react3.default.createElement("code", null, inspectBook.remoteSpec ? `${inspectBook.remoteSpec.host}:${inspectBook.remoteSpec.remotePath}` : inspectBook.remoteFilePath || inspectBook.filePath)), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "Size:"), " ", /* @__PURE__ */ import_react3.default.createElement("strong", null, (0, import_library_index.formatBytes)(inspectBook.sizeBytes)), " \xB7 ", /* @__PURE__ */ import_react3.default.createElement("span", null, "Genre:"), " ", /* @__PURE__ */ import_react3.default.createElement("strong", null, inspectBook.genre))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions", style: { justifyContent: "flex-start", marginTop: 16 } }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(inspectBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 15 }), " Read Now"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => toggleLoved(inspectBook) }, stats[inspectBook.id]?.loved ? "\u2665 Saved in Reading List" : "+ Reading List"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => toggleFinished(inspectBook) }, stats[inspectBook.id]?.completed ? "Mark Unread" : "\u2713 Mark Read"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => {
       setConvertModalBook(inspectBook);
       setInspectBook(null);
-    } }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "convert", size: 14 }), " Convert Format"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(null) }, "Close")))))), convertModalBook && /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-backdrop", onClick: () => setConvertModalBook(null) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "Convert Format \u2014 Calibre SDK"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setConvertModalBook(null) }, "\xD7")), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleRunConvert, className: "modal-form" }, /* @__PURE__ */ import_react3.default.createElement("p", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Source: ", /* @__PURE__ */ import_react3.default.createElement("strong", null, convertModalBook.title), " (", /* @__PURE__ */ import_react3.default.createElement("code", null, convertModalBook.bookFormat), ")"), /* @__PURE__ */ import_react3.default.createElement("label", null, "Target eBook Format"), /* @__PURE__ */ import_react3.default.createElement("select", { value: convertTargetFmt, onChange: (e) => setConvertTargetFmt(e.target.value) }, /* @__PURE__ */ import_react3.default.createElement("option", { value: "epub" }, "EPUB (.epub \u2014 Universal Open Standard)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "azw3" }, "Amazon Kindle KF8 (.azw3)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "mobi" }, "Amazon Mobipocket (.mobi)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "pdf" }, "PDF Document (.pdf)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "txt" }, "Plain Text (.txt)")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => setConvertModalBook(null) }, "Cancel"), /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-confirm-convert", type: "submit", className: "btn-accent", disabled: converting }, converting ? "Converting with Calibre\u2026" : `Convert to ${convertTargetFmt.toUpperCase()}`))))), showAiModal && /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-backdrop", onClick: () => setShowAiModal(false) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "\u2726 AI Reading List Curator (Optional)"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setShowAiModal(false) }, "\xD7")), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleGenerateAiShelf, className: "modal-form" }, /* @__PURE__ */ import_react3.default.createElement("p", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Describe a mood, topic, or learning goal. Your configured RobOS Agent picks and orders matching books from your library."), /* @__PURE__ */ import_react3.default.createElement(
+    } }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "convert", size: 14 }), " Convert Format"), api.isElectron && (inspectBook.sourceKind === "local" || inspectBook.sourceKind === "local-file" || inspectBook.sourceKind === "calibre-db") && /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => api.revealInFolder(inspectBook.id) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "folder", size: 14 }), " Show in File Manager"), canDeleteBookFromFilesystem(inspectBook) && /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        id: "btn-book-detail-delete-disk",
+        className: "btn-secondary",
+        style: { color: "#f29b97", borderColor: "rgba(217, 83, 79, 0.45)", display: "inline-flex", alignItems: "center", gap: "6px" },
+        onClick: () => {
+          const target = inspectBook;
+          setInspectBook(null);
+          requestDeleteBooks([target]);
+        }
+      },
+      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 14 }),
+      " Delete from Filesystem\u2026"
+    ), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(null) }, "Close")))))), booksPendingDelete && booksPendingDelete.length > 0 && (() => {
+      const count = booksPendingDelete.length;
+      const locs = booksPendingDelete.map(describeBookFilesystemLocation);
+      const remoteCount = locs.filter((l) => l.isRemote).length;
+      const localCount = count - remoteCount;
+      const whereDesc = remoteCount > 0 && localCount > 0 ? "both your local disk and the remote RobOS Server filesystem" : remoteCount > 0 ? "the RobOS Server filesystem" : "your local disk";
+      return /* @__PURE__ */ import_react3.default.createElement(
+        "div",
+        {
+          className: "modal-backdrop",
+          onClick: () => {
+            if (!deletingBooks) {
+              setBooksPendingDelete(null);
+              setDeleteBooksError("");
+            }
+          }
+        },
+        /* @__PURE__ */ import_react3.default.createElement(
+          "div",
+          {
+            id: "modal-confirm-delete-books",
+            className: "modal-card",
+            style: { maxWidth: "580px", width: "92%" },
+            onClick: (e) => e.stopPropagation()
+          },
+          /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react3.default.createElement("h3", { style: { display: "flex", alignItems: "center", gap: "8px", color: "#f29b97", margin: 0 } }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 18 }), "Delete ", count === 1 ? "Book File" : `${count} Book Files`, " from Filesystem?"), /* @__PURE__ */ import_react3.default.createElement(
+            "button",
+            {
+              className: "row-btn",
+              disabled: deletingBooks,
+              onClick: () => {
+                setBooksPendingDelete(null);
+                setDeleteBooksError("");
+              }
+            },
+            "\xD7"
+          )),
+          /* @__PURE__ */ import_react3.default.createElement("p", { style: { fontSize: "13.5px", color: "var(--text-secondary, #d8cbb8)", lineHeight: 1.48, margin: "8px 0 12px" } }, "This will ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "permanently delete"), " ", count === 1 ? "this book file" : `these ${count} book files`, " from ", whereDesc, " and remove ", count === 1 ? "it" : "them", " from your library, reading shelves, and progress history. ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "This action cannot be undone.")),
+          /* @__PURE__ */ import_react3.default.createElement("div", { style: {
+            maxHeight: "220px",
+            overflowY: "auto",
+            background: "rgba(0, 0, 0, 0.28)",
+            border: "1px solid rgba(255, 255, 255, 0.09)",
+            borderRadius: "8px",
+            padding: "9px 11px",
+            marginBottom: "12px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px"
+          } }, booksPendingDelete.slice(0, 25).map((b, idx) => {
+            const info = locs[idx];
+            return /* @__PURE__ */ import_react3.default.createElement("div", { key: b.id || idx, style: { fontSize: "12.5px", borderBottom: idx < Math.min(count, 25) - 1 ? "1px solid rgba(255,255,255,0.06)" : "none", paddingBottom: "6px" } }, /* @__PURE__ */ import_react3.default.createElement("div", { style: { fontWeight: 600, color: "#f6efe2" } }, b.title || "Untitled Book", b.author ? ` \u2014 ${(0, import_library_index.normalizeAuthorDisplay)(b.author)}` : "", " ", b.bookFormat ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill", style: { fontSize: "10px", marginLeft: 4 } }, b.bookFormat) : null), /* @__PURE__ */ import_react3.default.createElement("div", { style: { fontSize: "11.5px", color: "#a89f92", wordBreak: "break-all", marginTop: "3px" } }, /* @__PURE__ */ import_react3.default.createElement("span", { style: { color: info.isRemote ? "#e8a33d" : "#9ec5ab", fontWeight: 600 } }, "[", info.badge, "]"), " ", /* @__PURE__ */ import_react3.default.createElement("code", null, info.location)));
+          }), count > 25 && /* @__PURE__ */ import_react3.default.createElement("div", { style: { fontSize: "12px", color: "var(--text-muted)" } }, "\u2026and ", count - 25, " more book file(s)")),
+          deleteBooksError && /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-error", style: { marginBottom: "12px" } }, deleteBooksError),
+          /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react3.default.createElement(
+            "button",
+            {
+              type: "button",
+              className: "btn-secondary",
+              disabled: deletingBooks,
+              onClick: () => {
+                setBooksPendingDelete(null);
+                setDeleteBooksError("");
+              }
+            },
+            "Cancel"
+          ), /* @__PURE__ */ import_react3.default.createElement(
+            "button",
+            {
+              id: "btn-confirm-delete-books",
+              type: "button",
+              className: "btn-accent",
+              disabled: deletingBooks,
+              style: { background: "#c94440", borderColor: "#c94440", color: "#fff" },
+              onClick: confirmDeleteBooksFromDisk
+            },
+            deletingBooks ? "Deleting\u2026" : count === 1 ? "Delete File Permanently" : `Delete ${count} Files Permanently`
+          ))
+        )
+      );
+    })(), convertModalBook && /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-backdrop", onClick: () => setConvertModalBook(null) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "Convert Format \u2014 Calibre SDK"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setConvertModalBook(null) }, "\xD7")), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleRunConvert, className: "modal-form" }, /* @__PURE__ */ import_react3.default.createElement("p", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Source: ", /* @__PURE__ */ import_react3.default.createElement("strong", null, convertModalBook.title), " (", /* @__PURE__ */ import_react3.default.createElement("code", null, convertModalBook.bookFormat), ")"), /* @__PURE__ */ import_react3.default.createElement("label", null, "Target eBook Format"), /* @__PURE__ */ import_react3.default.createElement("select", { value: convertTargetFmt, onChange: (e) => setConvertTargetFmt(e.target.value) }, /* @__PURE__ */ import_react3.default.createElement("option", { value: "epub" }, "EPUB (.epub \u2014 Universal Open Standard)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "azw3" }, "Amazon Kindle KF8 (.azw3)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "mobi" }, "Amazon Mobipocket (.mobi)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "pdf" }, "PDF Document (.pdf)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "txt" }, "Plain Text (.txt)")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => setConvertModalBook(null) }, "Cancel"), /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-confirm-convert", type: "submit", className: "btn-accent", disabled: converting }, converting ? "Converting with Calibre\u2026" : `Convert to ${convertTargetFmt.toUpperCase()}`))))), showAiModal && /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-backdrop", onClick: () => setShowAiModal(false) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "\u2726 AI Reading List Curator (Optional)"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setShowAiModal(false) }, "\xD7")), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleGenerateAiShelf, className: "modal-form" }, /* @__PURE__ */ import_react3.default.createElement("p", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Describe a mood, topic, or learning goal. Your configured RobOS Agent picks and orders matching books from your library."), /* @__PURE__ */ import_react3.default.createElement(
       "textarea",
       {
         rows: 3,

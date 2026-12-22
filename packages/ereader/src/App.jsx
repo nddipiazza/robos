@@ -36,14 +36,50 @@ const AMBIENT_PRESETS = [
 
 const LAST_BOOK_KEY = 'robos-ereader.active-book.v1';
 
-function BookCoverCard({ book, stat, artBaseUrl, onRead, onInspect, onToggleLoved }) {
+function canDeleteBookFromFilesystem(book) {
+  return Boolean(book && book.sourceKind !== 'calibre-server');
+}
+
+function describeBookFilesystemLocation(book) {
+  if (!book) return { badge: 'Local', location: '', isRemote: false };
+  if (book.sourceKind === 'media-service' || book.mediaService?.endpoint) {
+    const srv = book.mediaService?.serverName || book.mediaService?.endpoint || 'RobOS Media Server';
+    return {
+      badge: `Server: ${srv}`,
+      location: book.remoteFilePath || `${book.mediaService?.endpoint || ''} (${book.remoteItemId || book.id})`,
+      isRemote: true,
+    };
+  }
+  if (book.sourceKind === 'ssh' || book.remoteSpec?.host) {
+    const host = book.remoteSpec?.user ? `${book.remoteSpec.user}@${book.remoteSpec.host}` : book.remoteSpec?.host;
+    return {
+      badge: `SSH: ${host}`,
+      location: book.remoteSpec?.remotePath || book.filePath || '',
+      isRemote: true,
+    };
+  }
+  return {
+    badge: 'Local',
+    location: book.filePath || '',
+    isRemote: false,
+  };
+}
+
+function BookCoverCard({ book, stat, artBaseUrl, onRead, onInspect, onToggleLoved, onDelete }) {
   const pct = stat?.progressPct || 0;
   const completed = Boolean(stat?.completed);
   const loved = Boolean(stat?.loved);
   const coverUrl = `${artBaseUrl}/api/art/${encodeURIComponent(book.id)}.jpg`;
 
   return (
-    <div className="book-card" onDoubleClick={() => onRead(book)}>
+    <div
+      className="book-card"
+      onDoubleClick={() => onRead(book)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onInspect(book);
+      }}
+    >
       <div className="book-poster-wrap" onClick={() => onRead(book)}>
         <img
           src={coverUrl}
@@ -89,6 +125,17 @@ function BookCoverCard({ book, stat, artBaseUrl, onRead, onInspect, onToggleLove
             >
               •••
             </button>
+            {onDelete && canDeleteBookFromFilesystem(book) && (
+              <button
+                type="button"
+                className="poster-mini-btn"
+                style={{ color: '#f29b97' }}
+                onClick={(e) => { e.stopPropagation(); onDelete([book]); }}
+                title="Delete Book from Filesystem…"
+              >
+                <Icon name="trash" size={13} />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -111,7 +158,7 @@ function BookCoverCard({ book, stat, artBaseUrl, onRead, onInspect, onToggleLove
   );
 }
 
-function PosterShelfRow({ title, subtitle, books, stats, artBaseUrl, onRead, onInspect, onToggleLoved, onViewAll }) {
+function PosterShelfRow({ title, subtitle, books, stats, artBaseUrl, onRead, onInspect, onToggleLoved, onDelete, onViewAll }) {
   if (!books || books.length === 0) return null;
   return (
     <section className="plex-shelf-row">
@@ -136,6 +183,7 @@ function PosterShelfRow({ title, subtitle, books, stats, artBaseUrl, onRead, onI
             onRead={onRead}
             onInspect={onInspect}
             onToggleLoved={onToggleLoved}
+            onDelete={onDelete}
           />
         ))}
       </div>
@@ -186,6 +234,11 @@ export default function App() {
   const [olQueryTitle, setOlQueryTitle] = useState('');
   const [olResults, setOlResults] = useState([]);
   const [olBusy, setOlBusy] = useState(false);
+
+  const [selectedBookIds, setSelectedBookIds] = useState(() => new Set());
+  const [booksPendingDelete, setBooksPendingDelete] = useState(null);
+  const [deletingBooks, setDeletingBooks] = useState(false);
+  const [deleteBooksError, setDeleteBooksError] = useState('');
 
   const [activeAmbient, setActiveAmbient] = useState(null);
   const [toast, setToast] = useState('');
@@ -260,6 +313,74 @@ export default function App() {
     if (res?.stats) setStats(res.stats);
     else if (res?.changed) setStats(prev => ({ ...prev, ...res.changed }));
     showStatus(!cur ? `Marked “${book.title}” as Read` : `Marked “${book.title}” as Unread`);
+  };
+
+  const requestDeleteBooks = (targetBooks) => {
+    const seen = new Set();
+    const clean = [];
+    for (const b of Array.isArray(targetBooks) ? targetBooks : []) {
+      if (!canDeleteBookFromFilesystem(b) || !b.id || seen.has(b.id)) continue;
+      seen.add(b.id);
+      clean.push(b);
+    }
+    if (!clean.length) {
+      showStatus('Selected book(s) cannot be deleted from the filesystem.');
+      return;
+    }
+    setDeleteBooksError('');
+    setBooksPendingDelete(clean);
+  };
+
+  const confirmDeleteBooksFromDisk = async () => {
+    if (!booksPendingDelete || !booksPendingDelete.length || deletingBooks) return;
+    if (typeof api.deleteBooksFromDisk !== 'function') {
+      setDeleteBooksError('Filesystem deletion is unavailable in this session.');
+      return;
+    }
+    setDeletingBooks(true);
+    setDeleteBooksError('');
+    try {
+      const ids = booksPendingDelete.map(b => b.id);
+      const res = await api.deleteBooksFromDisk(ids);
+      applySnapshot(res);
+
+      const deletedIdSet = new Set(Array.isArray(res?.deletedIds) ? res.deletedIds : []);
+      if (deletedIdSet.size > 0) {
+        setSelectedBookIds(prev => {
+          const next = new Set(prev);
+          for (const id of deletedIdSet) next.delete(id);
+          return next;
+        });
+        setInspectBook(prev => (prev && deletedIdSet.has(prev.id) ? null : prev));
+        if (activeBookId && deletedIdSet.has(activeBookId)) {
+          setActiveBookId(null);
+          try { localStorage.removeItem(LAST_BOOK_KEY); } catch {}
+          if (activeTab === 'reader') setActiveTab('library');
+        }
+      }
+
+      const failedList = Array.isArray(res?.failed) ? res.failed : [];
+      if (failedList.length > 0) {
+        const remaining = booksPendingDelete.filter(b => !deletedIdSet.has(b.id));
+        setBooksPendingDelete(remaining.length ? remaining : null);
+        const msg = failedList.map(f => `${f.title || f.id}: ${f.error}`).slice(0, 3).join(' · ');
+        setDeleteBooksError(msg || res?.error || 'Some book files could not be deleted.');
+        if (deletedIdSet.size > 0) {
+          showStatus(`Deleted ${deletedIdSet.size} book(s); ${failedList.length} failed.`);
+        }
+      } else {
+        const count = deletedIdSet.size || booksPendingDelete.length;
+        const firstTitle = booksPendingDelete[0]?.title || 'book';
+        setBooksPendingDelete(null);
+        showStatus(count === 1
+          ? `Deleted “${firstTitle}” from filesystem.`
+          : `Deleted ${count} book files from filesystem.`);
+      }
+    } catch (err) {
+      setDeleteBooksError(err.message || String(err));
+    } finally {
+      setDeletingBooks(false);
+    }
   };
 
   const handleAddSourceSubmit = async (e) => {
@@ -702,6 +823,7 @@ export default function App() {
                           onRead={openBookInReader}
                           onInspect={setInspectBook}
                           onToggleLoved={toggleLoved}
+                          onDelete={requestDeleteBooks}
                         />
                       ))}
                     </div>
@@ -724,6 +846,7 @@ export default function App() {
                           onRead={openBookInReader}
                           onInspect={setInspectBook}
                           onToggleLoved={toggleLoved}
+                          onDelete={requestDeleteBooks}
                         />
                       ))}
                     </div>
@@ -772,6 +895,16 @@ export default function App() {
                             <button className="btn-secondary" onClick={() => setInspectBook(heroBook)}>
                               Details
                             </button>
+                            {canDeleteBookFromFilesystem(heroBook) && (
+                              <button
+                                className="btn-secondary"
+                                style={{ color: '#f29b97', borderColor: 'rgba(217, 83, 79, 0.45)' }}
+                                title="Delete from filesystem"
+                                onClick={() => requestDeleteBooks([heroBook])}
+                              >
+                                <Icon name="trash" size={14} /> Delete
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -786,6 +919,7 @@ export default function App() {
                       onRead={openBookInReader}
                       onInspect={setInspectBook}
                       onToggleLoved={toggleLoved}
+                      onDelete={requestDeleteBooks}
                       onViewAll={() => setSection('continue')}
                     />
 
@@ -798,6 +932,7 @@ export default function App() {
                       onRead={openBookInReader}
                       onInspect={setInspectBook}
                       onToggleLoved={toggleLoved}
+                      onDelete={requestDeleteBooks}
                       onViewAll={() => setSection('all')}
                     />
 
@@ -811,6 +946,7 @@ export default function App() {
                         onRead={openBookInReader}
                         onInspect={setInspectBook}
                         onToggleLoved={toggleLoved}
+                        onDelete={requestDeleteBooks}
                         onViewAll={() => { setFormatFilter('KINDLE'); setSection('all'); }}
                       />
                     )}
@@ -825,6 +961,7 @@ export default function App() {
                         onRead={openBookInReader}
                         onInspect={setInspectBook}
                         onToggleLoved={toggleLoved}
+                        onDelete={requestDeleteBooks}
                         onViewAll={() => { setFormatFilter('PDF'); setSection('all'); }}
                       />
                     )}
@@ -839,6 +976,7 @@ export default function App() {
                         onRead={openBookInReader}
                         onInspect={setInspectBook}
                         onToggleLoved={toggleLoved}
+                        onDelete={requestDeleteBooks}
                         onViewAll={() => setDetailFilter({ type: 'genre', key: g.key, label: g.name })}
                       />
                     ))}
@@ -921,9 +1059,51 @@ export default function App() {
                   </div>
                 ) : section === 'table' ? (
                   <div className="book-table-wrap">
+                    {selectedBookIds.size > 0 && (() => {
+                      const selectedList = books.filter(b => selectedBookIds.has(b.id) && canDeleteBookFromFilesystem(b));
+                      return (
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '8px 12px',
+                          marginBottom: '10px',
+                          borderRadius: '8px',
+                          background: 'rgba(232, 163, 61, 0.12)',
+                          border: '1px solid rgba(232, 163, 61, 0.35)',
+                        }}>
+                          <strong style={{ fontSize: '13px' }}>{selectedBookIds.size} book(s) selected</strong>
+                          {selectedList.length > 0 && (
+                            <button
+                              className="row-btn danger"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                              onClick={() => requestDeleteBooks(selectedList)}
+                            >
+                              <Icon name="trash" size={13} /> Delete {selectedList.length} File(s) from Filesystem…
+                            </button>
+                          )}
+                          <button className="row-btn" onClick={() => setSelectedBookIds(new Set())}>Clear Selection</button>
+                        </div>
+                      );
+                    })()}
                     <table className="book-table">
                       <thead>
                         <tr>
+                          <th style={{ width: '32px' }}>
+                            <input
+                              type="checkbox"
+                              aria-label="Select visible books"
+                              checked={displayedGridBooks.slice(0, 400).length > 0 && displayedGridBooks.slice(0, 400).every(b => selectedBookIds.has(b.id))}
+                              onChange={(e) => {
+                                const visible = displayedGridBooks.slice(0, 400);
+                                if (e.target.checked) {
+                                  setSelectedBookIds(new Set(visible.map(b => b.id)));
+                                } else {
+                                  setSelectedBookIds(new Set());
+                                }
+                              }}
+                            />
+                          </th>
                           <th>Title</th>
                           <th>Author</th>
                           <th>Series</th>
@@ -937,8 +1117,24 @@ export default function App() {
                       <tbody>
                         {displayedGridBooks.slice(0, 400).map(b => {
                           const st = stats[b.id] || {};
+                          const checked = selectedBookIds.has(b.id);
                           return (
                             <tr key={b.id} onDoubleClick={() => openBookInReader(b)}>
+                              <td>
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  aria-label={`Select ${b.title}`}
+                                  onChange={(e) => {
+                                    setSelectedBookIds(prev => {
+                                      const next = new Set(prev);
+                                      if (e.target.checked) next.add(b.id);
+                                      else next.delete(b.id);
+                                      return next;
+                                    });
+                                  }}
+                                />
+                              </td>
                               <td className="td-title">{b.title}</td>
                               <td>{normalizeAuthorDisplay(b.author)}</td>
                               <td>{b.series ? `${b.series}${b.seriesIndex != null ? ` #${b.seriesIndex}` : ''}` : '—'}</td>
@@ -949,6 +1145,14 @@ export default function App() {
                               <td>
                                 <button className="row-btn" onClick={() => openBookInReader(b)}>Read</button>{' '}
                                 <button className="row-btn" onClick={() => setInspectBook(b)}>Info</button>
+                                {canDeleteBookFromFilesystem(b) && (
+                                  <>
+                                    {' '}
+                                    <button className="row-btn danger" title="Delete from filesystem" onClick={() => requestDeleteBooks([b])}>
+                                      Delete
+                                    </button>
+                                  </>
+                                )}
                               </td>
                             </tr>
                           );
@@ -974,6 +1178,7 @@ export default function App() {
                           onRead={openBookInReader}
                           onInspect={setInspectBook}
                           onToggleLoved={toggleLoved}
+                          onDelete={requestDeleteBooks}
                         />
                       ))}
                     </div>
@@ -1103,6 +1308,16 @@ export default function App() {
                               {st.inProgress ? 'Resume' : 'Read'}
                             </button>
                             <button className="btn-secondary" onClick={() => setInspectBook(b)}>Info</button>
+                            {canDeleteBookFromFilesystem(b) && (
+                              <button
+                                className="btn-secondary"
+                                style={{ color: '#f29b97', borderColor: 'rgba(217, 83, 79, 0.45)' }}
+                                title="Delete from filesystem"
+                                onClick={() => requestDeleteBooks([b])}
+                              >
+                                <Icon name="trash" size={14} />
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
@@ -1207,6 +1422,7 @@ export default function App() {
                           onRead={openBookInReader}
                           onInspect={setInspectBook}
                           onToggleLoved={toggleLoved}
+                          onDelete={requestDeleteBooks}
                         />
                       ))}
                     </div>
@@ -1495,6 +1711,21 @@ export default function App() {
                   <button className="btn-secondary" onClick={() => { setConvertModalBook(inspectBook); setInspectBook(null); }}>
                     <Icon name="convert" size={14} /> Convert Format
                   </button>
+                  {api.isElectron && (inspectBook.sourceKind === 'local' || inspectBook.sourceKind === 'local-file' || inspectBook.sourceKind === 'calibre-db') && (
+                    <button className="btn-secondary" onClick={() => api.revealInFolder(inspectBook.id)}>
+                      <Icon name="folder" size={14} /> Show in File Manager
+                    </button>
+                  )}
+                  {canDeleteBookFromFilesystem(inspectBook) && (
+                    <button
+                      id="btn-book-detail-delete-disk"
+                      className="btn-secondary"
+                      style={{ color: '#f29b97', borderColor: 'rgba(217, 83, 79, 0.45)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      onClick={() => { const target = inspectBook; setInspectBook(null); requestDeleteBooks([target]); }}
+                    >
+                      <Icon name="trash" size={14} /> Delete from Filesystem…
+                    </button>
+                  )}
                   <button className="btn-secondary" onClick={() => setInspectBook(null)}>Close</button>
                 </div>
               </div>
@@ -1502,6 +1733,106 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* ── MODAL: CONFIRM FILESYSTEM DELETION ───────────────────────────── */}
+      {booksPendingDelete && booksPendingDelete.length > 0 && (() => {
+        const count = booksPendingDelete.length;
+        const locs = booksPendingDelete.map(describeBookFilesystemLocation);
+        const remoteCount = locs.filter(l => l.isRemote).length;
+        const localCount = count - remoteCount;
+        const whereDesc = remoteCount > 0 && localCount > 0
+          ? 'both your local disk and the remote RobOS Server filesystem'
+          : (remoteCount > 0 ? 'the RobOS Server filesystem' : 'your local disk');
+        return (
+          <div
+            className="modal-backdrop"
+            onClick={() => { if (!deletingBooks) { setBooksPendingDelete(null); setDeleteBooksError(''); } }}
+          >
+            <div
+              id="modal-confirm-delete-books"
+              className="modal-card"
+              style={{ maxWidth: '580px', width: '92%' }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="modal-head">
+                <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f29b97', margin: 0 }}>
+                  <Icon name="trash" size={18} />
+                  Delete {count === 1 ? 'Book File' : `${count} Book Files`} from Filesystem?
+                </h3>
+                <button
+                  className="row-btn"
+                  disabled={deletingBooks}
+                  onClick={() => { setBooksPendingDelete(null); setDeleteBooksError(''); }}
+                >
+                  ×
+                </button>
+              </div>
+              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary, #d8cbb8)', lineHeight: 1.48, margin: '8px 0 12px' }}>
+                This will <strong>permanently delete</strong> {count === 1 ? 'this book file' : `these ${count} book files`} from {whereDesc} and remove {count === 1 ? 'it' : 'them'} from your library, reading shelves, and progress history. <strong>This action cannot be undone.</strong>
+              </p>
+              <div style={{
+                maxHeight: '220px',
+                overflowY: 'auto',
+                background: 'rgba(0, 0, 0, 0.28)',
+                border: '1px solid rgba(255, 255, 255, 0.09)',
+                borderRadius: '8px',
+                padding: '9px 11px',
+                marginBottom: '12px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}>
+                {booksPendingDelete.slice(0, 25).map((b, idx) => {
+                  const info = locs[idx];
+                  return (
+                    <div key={b.id || idx} style={{ fontSize: '12.5px', borderBottom: idx < Math.min(count, 25) - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none', paddingBottom: '6px' }}>
+                      <div style={{ fontWeight: 600, color: '#f6efe2' }}>
+                        {b.title || 'Untitled Book'}
+                        {b.author ? ` — ${normalizeAuthorDisplay(b.author)}` : ''}{' '}
+                        {b.bookFormat ? <span className="fmt-pill" style={{ fontSize: '10px', marginLeft: 4 }}>{b.bookFormat}</span> : null}
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#a89f92', wordBreak: 'break-all', marginTop: '3px' }}>
+                        <span style={{ color: info.isRemote ? '#e8a33d' : '#9ec5ab', fontWeight: 600 }}>[{info.badge}]</span>{' '}
+                        <code>{info.location}</code>
+                      </div>
+                    </div>
+                  );
+                })}
+                {count > 25 && (
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    …and {count - 25} more book file(s)
+                  </div>
+                )}
+              </div>
+              {deleteBooksError && (
+                <div className="folder-error" style={{ marginBottom: '12px' }}>
+                  {deleteBooksError}
+                </div>
+              )}
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={deletingBooks}
+                  onClick={() => { setBooksPendingDelete(null); setDeleteBooksError(''); }}
+                >
+                  Cancel
+                </button>
+                <button
+                  id="btn-confirm-delete-books"
+                  type="button"
+                  className="btn-accent"
+                  disabled={deletingBooks}
+                  style={{ background: '#c94440', borderColor: '#c94440', color: '#fff' }}
+                  onClick={confirmDeleteBooksFromDisk}
+                >
+                  {deletingBooks ? 'Deleting…' : (count === 1 ? 'Delete File Permanently' : `Delete ${count} Files Permanently`)}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── MODAL: CALIBRE FORMAT CONVERTER ──────────────────────────────── */}
       {convertModalBook && (

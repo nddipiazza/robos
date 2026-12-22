@@ -352,6 +352,17 @@ ipcMain.handle('ereader:reveal-in-folder', (_ev, bookId) => {
   return { ok: false };
 });
 
+ipcMain.handle('ereader:delete-books-from-disk', async (_ev, bookIds) => {
+  const res = await bookLibrary.deleteBooksFromDisk(bookIds);
+  const state = buildRendererState();
+  broadcastState();
+  return {
+    ...state,
+    ...res,
+    ok: Boolean(res.ok || res.partialSuccess),
+  };
+});
+
 // ── Window & Embedded Stream/OPDS Server Lifecycle ───────────────────────────
 
 async function createWindow() {

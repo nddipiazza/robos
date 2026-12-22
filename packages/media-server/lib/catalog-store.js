@@ -298,6 +298,156 @@ class MediaCatalogStore {
     return { removed: true, removedItems: beforeItems - this.items.length };
   }
 
+  /**
+   * Permanently delete one or more catalog items from the filesystem and prune
+   * them from the Media Server catalog and playlists.
+   *
+   * Strictly enforces that every target file resides inside one of the server's
+   * configured service root directories (including symlink resolution).
+   */
+  deleteItemsFromDisk(ids = []) {
+    const targetIds = [...new Set(
+      (Array.isArray(ids) ? ids : [ids])
+        .map(x => String(x || '').trim())
+        .filter(Boolean)
+    )];
+    if (!targetIds.length) {
+      return { ok: false, error: 'No item IDs provided', deleted: [], deletedIds: [], failed: [], catalogRevision: this.catalogRevision };
+    }
+
+    const allowedResolvedRoots = [];
+    const allowedRealRoots = [];
+    for (const svc of this.config.services || []) {
+      for (const folder of svc.folders || []) {
+        const trimmed = String(folder || '').trim();
+        if (!trimmed) continue;
+        const resolved = path.resolve(trimmed);
+        if (!allowedResolvedRoots.includes(resolved)) allowedResolvedRoots.push(resolved);
+        try {
+          if (fs.existsSync(resolved)) {
+            const real = fs.realpathSync(resolved);
+            if (!allowedRealRoots.includes(real)) allowedRealRoots.push(real);
+          }
+        } catch {}
+      }
+    }
+
+    const isStrictlyInside = (candidate, root) => {
+      const rel = path.relative(root, candidate);
+      return Boolean(rel) && !rel.startsWith('..') && !path.isAbsolute(rel);
+    };
+
+    const deleted = [];
+    const deletedIds = new Set();
+    const failed = [];
+
+    for (const id of targetIds) {
+      const item = this.byId.get(id);
+      if (!item) {
+        failed.push({ id, error: 'Item not found in media server catalog' });
+        continue;
+      }
+      if (!item.filePath) {
+        failed.push({ id, title: item.title || id, error: 'Item has no filesystem path' });
+        continue;
+      }
+
+      const resolvedTarget = path.resolve(item.filePath);
+      const withinResolvedRoot = allowedResolvedRoots.some(r => isStrictlyInside(resolvedTarget, r));
+
+      let exists = false;
+      try {
+        fs.lstatSync(resolvedTarget);
+        exists = true;
+      } catch (err) {
+        if (err && err.code !== 'ENOENT') {
+          failed.push({ id, title: item.title || id, filePath: item.filePath, error: err.message || String(err) });
+          continue;
+        }
+      }
+
+      if (exists) {
+        try {
+          const realTarget = fs.realpathSync(resolvedTarget);
+          const allowedRealSet = allowedRealRoots.length ? allowedRealRoots : allowedResolvedRoots;
+          const withinRealRoot = allowedRealSet.some(r => isStrictlyInside(realTarget, r));
+          if (!withinResolvedRoot || !withinRealRoot) {
+            failed.push({
+              id,
+              title: item.title || id,
+              filePath: item.filePath,
+              error: 'Refusing to delete file outside configured media service folders',
+            });
+            continue;
+          }
+          const st = fs.statSync(resolvedTarget);
+          if (!st.isFile()) {
+            failed.push({
+              id,
+              title: item.title || id,
+              filePath: item.filePath,
+              error: 'Target path is not a regular file',
+            });
+            continue;
+          }
+          fs.unlinkSync(resolvedTarget);
+          deletedIds.add(item.id);
+          deleted.push({ id: item.id, title: item.title || '', filePath: item.filePath });
+        } catch (err) {
+          failed.push({
+            id,
+            title: item.title || id,
+            filePath: item.filePath,
+            error: err.message || String(err),
+          });
+        }
+      } else {
+        if (!withinResolvedRoot) {
+          failed.push({
+            id,
+            title: item.title || id,
+            filePath: item.filePath,
+            error: 'Refusing to remove path outside configured media service folders',
+          });
+          continue;
+        }
+        // File was already deleted externally — prune stale catalog record
+        deletedIds.add(item.id);
+        deleted.push({ id: item.id, title: item.title || '', filePath: item.filePath, alreadyMissing: true });
+      }
+    }
+
+    if (deletedIds.size > 0) {
+      this.items = this.items.filter(i => i && !deletedIds.has(i.id));
+      let playlistsChanged = false;
+      if (Array.isArray(this.playlists)) {
+        for (const pl of this.playlists) {
+          if (pl && Array.isArray(pl.itemIds)) {
+            const nextIds = pl.itemIds.filter(pid => !deletedIds.has(pid));
+            if (nextIds.length !== pl.itemIds.length) {
+              pl.itemIds = nextIds;
+              pl.updatedAt = new Date().toISOString();
+              playlistsChanged = true;
+            }
+          }
+        }
+      }
+      if (playlistsChanged) {
+        this._writeJsonAtomic(this.playlistsFile, this.playlists);
+      }
+      this._rebuildMaps();
+      this._saveCatalog();
+    }
+
+    return {
+      ok: failed.length === 0 || deleted.length > 0,
+      deleted,
+      deletedIds: [...deletedIds],
+      failed,
+      catalogRevision: this.catalogRevision,
+    };
+  }
+
   // ── Incremental Multi-Media Scanner ────────────────────────────────────────
 
   _acceptsExtension(ext, kind) {

@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('robosEreader', {
   copyText: (text) => ipcRenderer.invoke('ereader:copy-text', text),
   openExternal: (url) => ipcRenderer.invoke('ereader:open-external', url),
   revealInFolder: (bookId) => ipcRenderer.invoke('ereader:reveal-in-folder', bookId),
+  deleteBooksFromDisk: (bookIds) => ipcRenderer.invoke('ereader:delete-books-from-disk', bookIds),
   onStateUpdated: (cb) => {
     const handler = (_ev, data) => cb(data);
     ipcRenderer.on('ereader:state-updated', handler);

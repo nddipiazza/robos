@@ -137,9 +137,17 @@ export function ContextMenu({ menu, onClose }) {
 
 // ── Menu builders shared by library rows, album cards and the queue panel ────
 
+export function canDeleteTrackFromFilesystem(t) {
+  if (!t) return false;
+  if (t.mediaService?.endpoint && t.mediaService?.remoteItemId) return true;
+  if (t.filePath && !t.cloud && !t.peer && !t.mediaService) return true;
+  return false;
+}
+
 export function collectionMenuItems(tracks, ctx, { label } = {}) {
   const { actions, stats } = ctx;
   const allLoved = tracks.length > 0 && tracks.every(t => (stats[t.id] || {}).loved);
+  const deletable = (tracks || []).filter(canDeleteTrackFromFilesystem);
   return [
     label ? { header: label } : null,
     { label: 'Play', icon: 'play', onClick: () => actions.playTracks(tracks, 0) },
@@ -151,6 +159,13 @@ export function collectionMenuItems(tracks, ctx, { label } = {}) {
     actions.fixMetadata ? { label: '✦ AI Fix Metadata…', icon: 'sparkle', onClick: () => actions.fixMetadata(tracks) } : null,
     { label: allLoved ? 'Remove from Loved' : 'Love', icon: allLoved ? 'heartFill' : 'heart', onClick: () => actions.setLoved(tracks, !allLoved) },
     actions.hasSpeakers ? { label: 'Cast to speaker', icon: 'cast', onClick: () => actions.castTracks(tracks) } : null,
+    deletable.length > 0 && actions.requestDeleteTracks ? { separator: true } : null,
+    deletable.length > 0 && actions.requestDeleteTracks ? {
+      label: deletable.length === 1 ? 'Delete from filesystem…' : `Delete ${deletable.length} files from filesystem…`,
+      icon: 'trash',
+      danger: true,
+      onClick: () => actions.requestDeleteTracks(deletable),
+    } : null,
   ];
 }
 
@@ -158,6 +173,7 @@ export function trackMenuItems(tracks, ctx, { allTracks = null, index = 0, extra
   const { actions, stats } = ctx;
   const single = tracks.length === 1 ? tracks[0] : null;
   const allLoved = tracks.every(t => (stats[t.id] || {}).loved);
+  const deletable = (tracks || []).filter(canDeleteTrackFromFilesystem);
   const items = [
     tracks.length > 1 ? { header: `${tracks.length} tracks selected` } : null,
     {
@@ -183,6 +199,15 @@ export function trackMenuItems(tracks, ctx, { allTracks = null, index = 0, extra
     if (single.filePath && !single.cloud && !single.mediaService && !single.peer) {
       items.push({ label: 'Show in file manager', icon: 'external', onClick: () => actions.showInFolder(single) });
     }
+  }
+  if (deletable.length > 0 && actions.requestDeleteTracks) {
+    items.push({ separator: true });
+    items.push({
+      label: deletable.length === 1 ? 'Delete from filesystem…' : `Delete ${deletable.length} files from filesystem…`,
+      icon: 'trash',
+      danger: true,
+      onClick: () => actions.requestDeleteTracks(deletable),
+    });
   }
   return items;
 }

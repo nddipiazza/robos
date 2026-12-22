@@ -18941,9 +18941,16 @@
       })
     );
   }
+  function canDeleteTrackFromFilesystem(t) {
+    if (!t) return false;
+    if (t.mediaService?.endpoint && t.mediaService?.remoteItemId) return true;
+    if (t.filePath && !t.cloud && !t.peer && !t.mediaService) return true;
+    return false;
+  }
   function collectionMenuItems(tracks, ctx, { label } = {}) {
     const { actions, stats } = ctx;
     const allLoved = tracks.length > 0 && tracks.every((t) => (stats[t.id] || {}).loved);
+    const deletable = (tracks || []).filter(canDeleteTrackFromFilesystem);
     return [
       label ? { header: label } : null,
       { label: "Play", icon: "play", onClick: () => actions.playTracks(tracks, 0) },
@@ -18954,13 +18961,21 @@
       { label: "Add to playlist\u2026", icon: "list", onClick: () => actions.addToPlaylist(tracks) },
       actions.fixMetadata ? { label: "\u2726 AI Fix Metadata\u2026", icon: "sparkle", onClick: () => actions.fixMetadata(tracks) } : null,
       { label: allLoved ? "Remove from Loved" : "Love", icon: allLoved ? "heartFill" : "heart", onClick: () => actions.setLoved(tracks, !allLoved) },
-      actions.hasSpeakers ? { label: "Cast to speaker", icon: "cast", onClick: () => actions.castTracks(tracks) } : null
+      actions.hasSpeakers ? { label: "Cast to speaker", icon: "cast", onClick: () => actions.castTracks(tracks) } : null,
+      deletable.length > 0 && actions.requestDeleteTracks ? { separator: true } : null,
+      deletable.length > 0 && actions.requestDeleteTracks ? {
+        label: deletable.length === 1 ? "Delete from filesystem\u2026" : `Delete ${deletable.length} files from filesystem\u2026`,
+        icon: "trash",
+        danger: true,
+        onClick: () => actions.requestDeleteTracks(deletable)
+      } : null
     ];
   }
   function trackMenuItems(tracks, ctx, { allTracks = null, index = 0, extra = [] } = {}) {
     const { actions, stats } = ctx;
     const single = tracks.length === 1 ? tracks[0] : null;
     const allLoved = tracks.every((t) => (stats[t.id] || {}).loved);
+    const deletable = (tracks || []).filter(canDeleteTrackFromFilesystem);
     const items = [
       tracks.length > 1 ? { header: `${tracks.length} tracks selected` } : null,
       {
@@ -18986,6 +19001,15 @@
       if (single.filePath && !single.cloud && !single.mediaService && !single.peer) {
         items.push({ label: "Show in file manager", icon: "external", onClick: () => actions.showInFolder(single) });
       }
+    }
+    if (deletable.length > 0 && actions.requestDeleteTracks) {
+      items.push({ separator: true });
+      items.push({
+        label: deletable.length === 1 ? "Delete from filesystem\u2026" : `Delete ${deletable.length} files from filesystem\u2026`,
+        icon: "trash",
+        danger: true,
+        onClick: () => actions.requestDeleteTracks(deletable)
+      });
     }
     return items;
   }
@@ -19198,7 +19222,16 @@
         )
       );
     }
-    return /* @__PURE__ */ import_react15.default.createElement("div", { className: "track-list", id }, selected.size > 1 && /* @__PURE__ */ import_react15.default.createElement("div", { className: "selection-bar" }, /* @__PURE__ */ import_react15.default.createElement("span", null, /* @__PURE__ */ import_react15.default.createElement("strong", null, selected.size), " selected"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.playTracks(selectedTracks(), 0) }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "play", size: 11 }), " Play"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.queueTracks(selectedTracks(), "next") }, "Play next"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.queueTracks(selectedTracks(), "end") }, "Add to queue"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.addToPlaylist(selectedTracks()) }, "Add to playlist\u2026"), actions.fixMetadata && /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.fixMetadata(selectedTracks()) }, "\u2726 AI Fix Metadata"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: (e) => openMenu(e, collectionMenuItems(selectedTracks(), ctx)) }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "more", size: 12 })), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => setSelected(/* @__PURE__ */ new Set()) }, "Clear")), header, /* @__PURE__ */ import_react15.default.createElement("div", { className: "tl-body", ref: listRef, tabIndex: 0, onKeyDown: handleKeyDown, style: { height: rowCount * ROW_HEIGHT } }, rows));
+    return /* @__PURE__ */ import_react15.default.createElement("div", { className: "track-list", id }, selected.size > 1 && /* @__PURE__ */ import_react15.default.createElement("div", { className: "selection-bar" }, /* @__PURE__ */ import_react15.default.createElement("span", null, /* @__PURE__ */ import_react15.default.createElement("strong", null, selected.size), " selected"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.playTracks(selectedTracks(), 0) }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "play", size: 11 }), " Play"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.queueTracks(selectedTracks(), "next") }, "Play next"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.queueTracks(selectedTracks(), "end") }, "Add to queue"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.addToPlaylist(selectedTracks()) }, "Add to playlist\u2026"), actions.fixMetadata && /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => actions.fixMetadata(selectedTracks()) }, "\u2726 AI Fix Metadata"), actions.requestDeleteTracks && /* @__PURE__ */ import_react15.default.createElement(
+      "button",
+      {
+        className: "btn-chip",
+        style: { color: "#e88a86", borderColor: "rgba(217, 83, 79, 0.4)" },
+        onClick: () => actions.requestDeleteTracks(selectedTracks())
+      },
+      /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "trash", size: 11 }),
+      " Delete files\u2026"
+    ), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: (e) => openMenu(e, collectionMenuItems(selectedTracks(), ctx)) }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "more", size: 12 })), /* @__PURE__ */ import_react15.default.createElement("button", { className: "btn-chip", onClick: () => setSelected(/* @__PURE__ */ new Set()) }, "Clear")), header, /* @__PURE__ */ import_react15.default.createElement("div", { className: "tl-body", ref: listRef, tabIndex: 0, onKeyDown: handleKeyDown, style: { height: rowCount * ROW_HEIGHT } }, rows));
   }
   var COLUMN_SIZES = {
     num: { width: "42px", fixed: true },
@@ -20217,7 +20250,20 @@ ${t.artist || ""}${t.album ? ` \u2014 ${t.album}` : ""}`,
     } }, "Go to album"), actions.fixMetadata && /* @__PURE__ */ import_react18.default.createElement("button", { id: "btn-track-info-ai-fix", className: "btn-chip", onClick: () => {
       onClose();
       actions.fixMetadata([track]);
-    } }, "\u2726 AI Fix Metadata"), track.filePath && !track.cloud && !track.mediaService && !track.peer && /* @__PURE__ */ import_react18.default.createElement("button", { className: "btn-chip", onClick: () => actions.showInFolder(track) }, "Show in file manager")))), /* @__PURE__ */ import_react18.default.createElement("dl", { className: "track-info-grid" }, rows.map(([k, v]) => /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, { key: k }, /* @__PURE__ */ import_react18.default.createElement("dt", null, k), /* @__PURE__ */ import_react18.default.createElement("dd", { title: String(v) }, String(v))))), /* @__PURE__ */ import_react18.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react18.default.createElement("button", { className: "btn-secondary", onClick: onClose }, "Close"))));
+    } }, "\u2726 AI Fix Metadata"), track.filePath && !track.cloud && !track.mediaService && !track.peer && /* @__PURE__ */ import_react18.default.createElement("button", { className: "btn-chip", onClick: () => actions.showInFolder(track) }, "Show in file manager"), canDeleteTrackFromFilesystem(track) && actions.requestDeleteTracks && /* @__PURE__ */ import_react18.default.createElement(
+      "button",
+      {
+        id: "btn-track-info-delete-disk",
+        className: "btn-chip",
+        style: { color: "#e88a86", borderColor: "rgba(217, 83, 79, 0.4)" },
+        onClick: () => {
+          onClose();
+          actions.requestDeleteTracks([track]);
+        }
+      },
+      /* @__PURE__ */ import_react18.default.createElement(Icon2, { name: "trash", size: 11 }),
+      " Delete from filesystem\u2026"
+    )))), /* @__PURE__ */ import_react18.default.createElement("dl", { className: "track-info-grid" }, rows.map(([k, v]) => /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, { key: k }, /* @__PURE__ */ import_react18.default.createElement("dt", null, k), /* @__PURE__ */ import_react18.default.createElement("dd", { title: String(v) }, String(v))))), /* @__PURE__ */ import_react18.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react18.default.createElement("button", { className: "btn-secondary", onClick: onClose }, "Close"))));
   }
 
   // src/AiPlaylist.jsx
@@ -21487,6 +21533,9 @@ Inspect all selected media files and fix missing, noisy, or incomplete metadata 
     const [showAiPlaylist, setShowAiPlaylist] = (0, import_react25.useState)(false);
     const [showDjSettings, setShowDjSettings] = (0, import_react25.useState)(false);
     const [tracksForAiFix, setTracksForAiFix] = (0, import_react25.useState)(null);
+    const [tracksPendingDelete, setTracksPendingDelete] = (0, import_react25.useState)(null);
+    const [deletingTracks, setDeletingTracks] = (0, import_react25.useState)(false);
+    const [deleteTracksError, setDeleteTracksError] = (0, import_react25.useState)("");
     const [aiAgent, setAiAgent] = (0, import_react25.useState)(playerPrefs.aiAgent || null);
     const [quickPlaylistName, setQuickPlaylistName] = (0, import_react25.useState)("");
     const playerRef = (0, import_react25.useRef)(null);
@@ -22543,6 +22592,94 @@ Inspect all selected media files and fix missing, noisy, or incomplete metadata 
       const res = await window.robosAudio.showInFolder(track.filePath).catch(() => null);
       if (!res || !res.ok) showStatus("That file is not reachable right now.");
     };
+    const requestDeleteTracks = (tracks) => {
+      const seen = /* @__PURE__ */ new Set();
+      const clean = [];
+      for (const t of Array.isArray(tracks) ? tracks : []) {
+        if (!canDeleteTrackFromFilesystem(t)) continue;
+        const key = t.id || t.filePath;
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        clean.push(t);
+      }
+      if (!clean.length) {
+        showStatus("Selected track(s) cannot be deleted from the filesystem.");
+        return;
+      }
+      setDeleteTracksError("");
+      setTracksPendingDelete(clean);
+    };
+    const confirmDeleteTracksFromDisk = async () => {
+      if (!tracksPendingDelete || !tracksPendingDelete.length || deletingTracks) return;
+      if (!window.robosAudio?.deleteTracksFromDisk) {
+        setDeleteTracksError("Filesystem deletion is unavailable in this session.");
+        return;
+      }
+      setDeletingTracks(true);
+      setDeleteTracksError("");
+      try {
+        const payload = tracksPendingDelete.map((t) => ({
+          id: t.id,
+          title: t.title,
+          filePath: t.filePath,
+          mediaService: t.mediaService || null,
+          cloud: t.cloud || null,
+          peer: t.peer || null
+        }));
+        const res = await window.robosAudio.deleteTracksFromDisk(payload);
+        const deletedIdSet = new Set(Array.isArray(res?.deletedIds) ? res.deletedIds : []);
+        if (res?.library) setLibrary(res.library);
+        else await loadLibrary();
+        if (Array.isArray(res?.playlists)) setPlaylists(res.playlists);
+        else await refreshPlaylists();
+        if (deletedIdSet.size > 0) {
+          setStats((prev) => {
+            const next = { ...prev };
+            for (const id of deletedIdSet) delete next[id];
+            return next;
+          });
+          setInfoTrack((prev) => prev && deletedIdSet.has(prev.id) ? null : prev);
+          if (currentTrack && deletedIdSet.has(currentTrack.id)) {
+            try {
+              playerRef.current?.audio?.current?.pause();
+            } catch {
+            }
+            if (outputTarget !== "local" && activeCastSession) {
+              try {
+                handleStopCast();
+              } catch {
+              }
+            }
+            setIsPlaying(false);
+          }
+          const removedBefore = playlist.slice(0, currentTrackIndex).filter((t) => t && deletedIdSet.has(t.id)).length;
+          const nextQueue = playlist.filter((t) => t && !deletedIdSet.has(t.id));
+          const nextIdx = nextQueue.length === 0 ? 0 : Math.max(0, Math.min(currentTrackIndex - removedBefore, nextQueue.length - 1));
+          setPlaylist(nextQueue);
+          setCurrentTrackIndex(nextIdx);
+        }
+        const failedList = Array.isArray(res?.failed) ? res.failed : [];
+        if (failedList.length > 0) {
+          const remaining = tracksPendingDelete.filter((t) => !deletedIdSet.has(t.id));
+          setTracksPendingDelete(remaining.length ? remaining : null);
+          const msg = failedList.map((f) => `${f.title || f.id}: ${f.error}`).slice(0, 3).join(" \xB7 ");
+          setDeleteTracksError(msg || res?.error || "Some files could not be deleted.");
+          if (deletedIdSet.size > 0) {
+            showStatus(`Deleted ${deletedIdSet.size} file(s); ${failedList.length} failed.`);
+          }
+        } else if (!res?.ok && deletedIdSet.size === 0) {
+          setDeleteTracksError(res?.error || "Could not delete the selected file(s).");
+        } else {
+          const count = deletedIdSet.size || tracksPendingDelete.length;
+          setTracksPendingDelete(null);
+          showStatus(count === 1 ? `Deleted "${tracksPendingDelete[0].title}" from filesystem.` : `Deleted ${count} audio files from filesystem.`);
+        }
+      } catch (err) {
+        setDeleteTracksError(err.message || String(err));
+      } finally {
+        setDeletingTracks(false);
+      }
+    };
     const openMenu = (0, import_react25.useCallback)((e, items) => {
       e.preventDefault?.();
       e.stopPropagation?.();
@@ -22582,6 +22719,7 @@ Inspect all selected media files and fix missing, noisy, or incomplete metadata 
         setLoved: setLovedTracks,
         showInfo: setInfoTrack,
         showInFolder,
+        requestDeleteTracks,
         goToAlbumOf,
         goToArtist,
         goToGenre
@@ -23602,6 +23740,75 @@ Inspect all selected media files and fix missing, noisy, or incomplete metadata 
           appKind: "audio"
         }
       ),
+      tracksPendingDelete && tracksPendingDelete.length > 0 && (() => {
+        const count = tracksPendingDelete.length;
+        const remoteCount = tracksPendingDelete.filter((t) => Boolean(t.mediaService?.endpoint)).length;
+        const localCount = count - remoteCount;
+        const whereDesc = remoteCount > 0 && localCount > 0 ? "both your local disk and the connected RobOS Media Server filesystem" : remoteCount > 0 ? "the RobOS Media Server filesystem" : "your local disk";
+        return /* @__PURE__ */ import_react25.default.createElement(
+          "div",
+          {
+            className: "modal-overlay",
+            onClick: () => {
+              if (!deletingTracks) {
+                setTracksPendingDelete(null);
+                setDeleteTracksError("");
+              }
+            }
+          },
+          /* @__PURE__ */ import_react25.default.createElement(
+            "div",
+            {
+              id: "modal-confirm-delete-files",
+              className: "modal-card",
+              style: { maxWidth: "580px", width: "92%" },
+              onClick: (e) => e.stopPropagation()
+            },
+            /* @__PURE__ */ import_react25.default.createElement("h3", { style: { display: "flex", alignItems: "center", gap: "8px", color: "#e88a86" } }, /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: "trash", size: 18 }), "Delete ", count === 1 ? "File" : `${count} Files`, " from Filesystem?"),
+            /* @__PURE__ */ import_react25.default.createElement("p", { style: { fontSize: "0.84rem", color: "var(--text-secondary, #c9c3bb)", lineHeight: 1.45, margin: "6px 0 12px" } }, "This will ", /* @__PURE__ */ import_react25.default.createElement("strong", null, "permanently delete"), " ", count === 1 ? "this audio file" : `these ${count} audio files`, " from ", whereDesc, " and remove ", count === 1 ? "it" : "them", " from your library and playlists. ", /* @__PURE__ */ import_react25.default.createElement("strong", null, "This action cannot be undone.")),
+            /* @__PURE__ */ import_react25.default.createElement("div", { style: {
+              maxHeight: "220px",
+              overflowY: "auto",
+              background: "var(--bg-secondary, rgba(0,0,0,0.28))",
+              border: "1px solid var(--border, rgba(255,255,255,0.08))",
+              borderRadius: "6px",
+              padding: "8px 10px",
+              marginBottom: "12px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "7px"
+            } }, tracksPendingDelete.slice(0, 25).map((t, idx) => {
+              const isRemote = Boolean(t.mediaService?.endpoint);
+              const badge = isRemote ? `Server: ${t.mediaService.serverName || t.mediaService.endpoint}` : "Local";
+              const loc = isRemote ? t.mediaService.remoteFilePath || `${t.mediaService.endpoint} (${t.mediaService.remoteItemId})` : t.filePath;
+              return /* @__PURE__ */ import_react25.default.createElement("div", { key: t.id || idx, style: { fontSize: "0.78rem", borderBottom: idx < Math.min(count, 25) - 1 ? "1px solid rgba(255,255,255,0.05)" : "none", paddingBottom: "5px" } }, /* @__PURE__ */ import_react25.default.createElement("div", { style: { fontWeight: 600, color: "var(--text-primary, #f4efe8)" } }, t.title || "Untitled", t.artist ? ` \u2014 ${t.artist}` : ""), /* @__PURE__ */ import_react25.default.createElement("div", { style: { fontSize: "0.72rem", color: "var(--text-muted, #9a948c)", wordBreak: "break-all", marginTop: "2px" } }, /* @__PURE__ */ import_react25.default.createElement("span", { style: { color: isRemote ? "var(--accent, #d99b52)" : "#9ec5ab", fontWeight: 600 } }, "[", badge, "]"), " ", /* @__PURE__ */ import_react25.default.createElement("code", null, loc)));
+            }), count > 25 && /* @__PURE__ */ import_react25.default.createElement("div", { style: { fontSize: "0.75rem", color: "var(--text-muted)" } }, "\u2026and ", count - 25, " more file(s)")),
+            deleteTracksError && /* @__PURE__ */ import_react25.default.createElement("div", { className: "cloud-error", style: { marginBottom: "12px" } }, deleteTracksError),
+            /* @__PURE__ */ import_react25.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react25.default.createElement(
+              "button",
+              {
+                className: "btn-secondary",
+                disabled: deletingTracks,
+                onClick: () => {
+                  setTracksPendingDelete(null);
+                  setDeleteTracksError("");
+                }
+              },
+              "Cancel"
+            ), /* @__PURE__ */ import_react25.default.createElement(
+              "button",
+              {
+                id: "btn-confirm-delete-files",
+                className: "btn-accent",
+                disabled: deletingTracks,
+                style: { background: "#c94440", borderColor: "#c94440", color: "#fff" },
+                onClick: confirmDeleteTracksFromDisk
+              },
+              deletingTracks ? "Deleting\u2026" : count === 1 ? "Delete File Permanently" : `Delete ${count} Files Permanently`
+            ))
+          )
+        );
+      })(),
       /* @__PURE__ */ import_react25.default.createElement(ContextMenu, { menu, onClose: closeMenu }),
       infoTrack && /* @__PURE__ */ import_react25.default.createElement(TrackInfo, { track: infoTrack, onClose: () => setInfoTrack(null) }),
       statusMsg && /* @__PURE__ */ import_react25.default.createElement("div", { className: "toast" }, statusMsg)
