@@ -180,7 +180,7 @@ export function trackMenuItems(tracks, ctx, { allTracks = null, index = 0, extra
     items.push({ label: 'Go to album', icon: 'disc', onClick: () => actions.goToAlbumOf(single) });
     items.push({ label: 'Go to artist', icon: 'artist', onClick: () => actions.goToArtist(single.artist) });
     items.push({ label: 'Track info', icon: 'info', onClick: () => actions.showInfo(single) });
-    if (single.filePath && !single.cloud) {
+    if (single.filePath && !single.cloud && !single.mediaService && !single.peer) {
       items.push({ label: 'Show in file manager', icon: 'external', onClick: () => actions.showInFolder(single) });
     }
   }

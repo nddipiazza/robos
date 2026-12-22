@@ -19335,7 +19335,7 @@
       items.push({ label: "View Movie / Show Details", icon: "disc", onClick: () => actions.goToAlbumOf(single) });
       items.push({ label: "View Release Format", icon: "artist", onClick: () => actions.goToArtist(single.artist) });
       items.push({ label: "Media & Stream Info", icon: "info", onClick: () => actions.showInfo(single) });
-      if (single.filePath && !single.cloud) {
+      if (single.filePath && !single.cloud && !single.mediaService && !single.peer) {
         items.push({ label: "Show in file manager", icon: "external", onClick: () => actions.showInFolder(single) });
       }
     }
@@ -21609,8 +21609,9 @@ ${t.artist || ""}${t.album ? ` \u2014 ${t.album}` : ""}${ws.completed ? "\n\u271
       ["Views", st.plays || 0],
       ["Last Watched", when2(st.lastPlayed)],
       ["Added to Library", when2(track.addedAt)],
-      ["Source", track.cloud ? `Cloud (${track.cloud.driverType || "remote"})${track.cloud.cached ? ", cached locally" : ""}` : track.filePath ? "Local file" : "Stream"],
-      ["Location", track.cloud ? track.cloud.remotePath : track.filePath || track.src]
+      ["Source", track.mediaService ? `${track.mediaService.serverName || "RobOS Media Server"}${track.mediaService.endpoint ? ` (${track.mediaService.endpoint})` : ""}` : track.peer ? `RobOS P2P Peer (${track.peer.endpoint || "remote"})` : track.cloud ? `Cloud (${track.cloud.driverType || "remote"})${track.cloud.cached ? ", cached locally" : ""}` : track.filePath ? "Local file" : "Stream"],
+      ["Location", track.mediaService ? track.mediaService.remoteFilePath || track.mediaService.streamUrl || track.src : track.cloud ? track.cloud.remotePath : track.filePath || track.src],
+      ["Stream URL", track.mediaService?.remoteFilePath ? track.mediaService.streamUrl || track.src : null]
     ].filter(([, v]) => v !== null && v !== void 0 && v !== "");
     return /* @__PURE__ */ import_react19.default.createElement("div", { className: "modal-overlay", onClick: onClose }, /* @__PURE__ */ import_react19.default.createElement("div", { className: "modal-card track-info-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react19.default.createElement("div", { className: "track-info-head" }, /* @__PURE__ */ import_react19.default.createElement(Cover, { artId: track.artId, name: track.album || track.title, size: 96 }), /* @__PURE__ */ import_react19.default.createElement("div", { className: "track-info-title" }, /* @__PURE__ */ import_react19.default.createElement("h3", null, track.title), /* @__PURE__ */ import_react19.default.createElement("span", null, track.artist, track.album ? ` \u2014 ${track.album}` : ""), /* @__PURE__ */ import_react19.default.createElement("div", { className: "track-info-actions" }, /* @__PURE__ */ import_react19.default.createElement(LoveButton, { track, size: 16 }), /* @__PURE__ */ import_react19.default.createElement("button", { className: "btn-chip", onClick: () => {
       onClose();
@@ -21624,7 +21625,7 @@ ${t.artist || ""}${t.album ? ` \u2014 ${t.album}` : ""}${ws.completed ? "\n\u271
     } }, /* @__PURE__ */ import_react19.default.createElement(Icon2, { name: "locate", size: 10 }), " Fetch Poster & Metadata"), actions.fixMetadata && /* @__PURE__ */ import_react19.default.createElement("button", { id: "btn-track-info-ai-fix", className: "btn-chip", onClick: () => {
       onClose();
       actions.fixMetadata([track]);
-    } }, "\u2726 AI Fix Metadata"), track.filePath && !track.cloud && /* @__PURE__ */ import_react19.default.createElement("button", { className: "btn-chip", onClick: () => actions.showInFolder(track) }, "Show in file manager")))), /* @__PURE__ */ import_react19.default.createElement("dl", { className: "track-info-grid" }, rows.map(([k, v]) => /* @__PURE__ */ import_react19.default.createElement(import_react19.default.Fragment, { key: k }, /* @__PURE__ */ import_react19.default.createElement("dt", null, k), /* @__PURE__ */ import_react19.default.createElement("dd", { title: String(v) }, String(v))))), /* @__PURE__ */ import_react19.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react19.default.createElement("button", { className: "btn-secondary", onClick: onClose }, "Close"))));
+    } }, "\u2726 AI Fix Metadata"), track.filePath && !track.cloud && !track.mediaService && !track.peer && /* @__PURE__ */ import_react19.default.createElement("button", { className: "btn-chip", onClick: () => actions.showInFolder(track) }, "Show in file manager")))), /* @__PURE__ */ import_react19.default.createElement("dl", { className: "track-info-grid" }, rows.map(([k, v]) => /* @__PURE__ */ import_react19.default.createElement(import_react19.default.Fragment, { key: k }, /* @__PURE__ */ import_react19.default.createElement("dt", null, k), /* @__PURE__ */ import_react19.default.createElement("dd", { title: String(v) }, String(v))))), /* @__PURE__ */ import_react19.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react19.default.createElement("button", { className: "btn-secondary", onClick: onClose }, "Close"))));
   }
 
   // src/AiPlaylist.jsx

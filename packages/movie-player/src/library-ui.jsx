@@ -207,7 +207,7 @@ export function trackMenuItems(tracks, ctx, { allTracks = null, index = 0, extra
     items.push({ label: 'View Movie / Show Details', icon: 'disc', onClick: () => actions.goToAlbumOf(single) });
     items.push({ label: 'View Release Format', icon: 'artist', onClick: () => actions.goToArtist(single.artist) });
     items.push({ label: 'Media & Stream Info', icon: 'info', onClick: () => actions.showInfo(single) });
-    if (single.filePath && !single.cloud) {
+    if (single.filePath && !single.cloud && !single.mediaService && !single.peer) {
       items.push({ label: 'Show in file manager', icon: 'external', onClick: () => actions.showInFolder(single) });
     }
   }

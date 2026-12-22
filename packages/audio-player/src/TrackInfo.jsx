@@ -27,8 +27,13 @@ export default function TrackInfo({ track, onClose }) {
     ['Plays', st.plays || 0],
     ['Last played', when(st.lastPlayed)],
     ['Added', when(track.addedAt)],
-    ['Source', track.cloud ? `Cloud (${track.cloud.driverType || 'remote'})${track.cloud.cached ? ', cached locally' : ''}` : (track.filePath ? 'Local file' : 'Stream')],
-    ['Location', track.cloud ? track.cloud.remotePath : (track.filePath || track.src)],
+    ['Source', track.mediaService
+      ? `${track.mediaService.serverName || 'RobOS Media Server'}${track.mediaService.endpoint ? ` (${track.mediaService.endpoint})` : ''}`
+      : (track.cloud ? `Cloud (${track.cloud.driverType || 'remote'})${track.cloud.cached ? ', cached locally' : ''}` : (track.filePath ? 'Local file' : 'Stream'))],
+    ['Location', track.mediaService
+      ? (track.mediaService.remoteFilePath || track.mediaService.streamUrl || track.src)
+      : (track.cloud ? track.cloud.remotePath : (track.filePath || track.src))],
+    ['Stream URL', track.mediaService?.remoteFilePath ? (track.mediaService.streamUrl || track.src) : null],
   ].filter(([, v]) => v !== null && v !== undefined && v !== '');
 
   return (
@@ -48,7 +53,7 @@ export default function TrackInfo({ track, onClose }) {
                   ✦ AI Fix Metadata
                 </button>
               )}
-              {track.filePath && !track.cloud && (
+              {track.filePath && !track.cloud && !track.mediaService && !track.peer && (
                 <button className="btn-chip" onClick={() => actions.showInFolder(track)}>Show in file manager</button>
               )}
             </div>
