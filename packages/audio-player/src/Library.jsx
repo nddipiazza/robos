@@ -52,6 +52,43 @@ export function folderOwnsTrack(folder, filePath) {
   return false;
 }
 
+export function parseScopeId(scope) {
+  if (!scope || typeof scope !== 'string') return null;
+  if (scope.startsWith('msdir:')) {
+    const rest = scope.slice(6);
+    const colon = rest.indexOf(':');
+    if (colon > 0) return { kind: 'msdir', folderId: rest.slice(0, colon), dirPath: rest.slice(colon + 1) };
+  }
+  if (scope.startsWith('localdir:')) {
+    const rest = scope.slice(9);
+    const colon = rest.indexOf(':');
+    if (colon > 0) return { kind: 'localdir', folderId: rest.slice(0, colon), dirPath: rest.slice(colon + 1) };
+  }
+  return { kind: 'folder', folderId: scope, dirPath: null };
+}
+
+export function trackMatchesScope(scope, folders, track) {
+  const parsed = parseScopeId(scope);
+  if (!parsed) return true;
+  if (!track) return false;
+  const folder = folders.find(f => f.id === parsed.folderId);
+  if (!folder || !folderOwnsTrack(folder, track.filePath)) return false;
+  if (parsed.kind === 'folder') return true;
+  const normalize = p => String(p || '').replace(/\\/g, '/').replace(/\/+$/, '');
+  const prefix = normalize(parsed.dirPath);
+  if (!prefix) return true;
+  if (parsed.kind === 'msdir') {
+    const rFile = normalize(track.mediaService?.remoteFilePath);
+    const rRoot = normalize(track.mediaService?.remoteRootDir);
+    return rRoot === prefix || rFile === prefix || rFile.startsWith(prefix + '/') || rRoot.startsWith(prefix + '/');
+  }
+  if (parsed.kind === 'localdir') {
+    const lFile = normalize(track.filePath);
+    return lFile === prefix || lFile.startsWith(prefix + '/');
+  }
+  return true;
+}
+
 /**
  * Library browser: category navigation (albums, artists, songs, genres, decades,
  * composers), smart collections, detail pages and grouped search.
@@ -92,10 +129,16 @@ export default function Library({
     if (contentRef.current) contentRef.current.scrollTop = 0;
   }, [nav]);
 
-  const scopeFolder = folders.find(f => f.id === prefs.scope) || null;
+  const parsedScope = parseScopeId(prefs.scope);
+  const scopeFolder = parsedScope ? (folders.find(f => f.id === parsedScope.folderId) || null) : null;
+  const activeScopeId = scopeFolder ? prefs.scope : null;
   const scopedTracks = useMemo(
-    () => (scopeFolder ? tracks.filter(t => folderOwnsTrack(scopeFolder, t.filePath)) : tracks),
-    [tracks, scopeFolder]
+    () => (activeScopeId ? tracks.filter(t => trackMatchesScope(activeScopeId, folders, t)) : tracks),
+    [tracks, activeScopeId, folders]
+  );
+  const folderNavCount = useMemo(
+    () => folders.reduce((sum, f) => sum + (f.kind === 'media-service' && Array.isArray(f.serverFolders) && f.serverFolders.length > 0 ? f.serverFolders.length : 1), 0),
+    [folders]
   );
   const index = useMemo(() => buildIndex(scopedTracks), [scopedTracks]);
 
@@ -135,6 +178,7 @@ export default function Library({
       <SectionView
         section={section}
         index={index}
+        tracks={tracks}
         go={go}
         prefs={prefs}
         setPref={setPref}
@@ -142,7 +186,7 @@ export default function Library({
         folders={folders}
         folderProps={{
           ...folderProps,
-          activeId: prefs.scope || null,
+          activeId: activeScopeId,
           onSelect: (id) => { setPref('scope', id); go({ section: 'songs' }); },
         }}
       />
@@ -177,7 +221,7 @@ export default function Library({
         </div>
         <div className="lib-nav-group">
           <span className="lib-nav-heading">Sources</span>
-          <NavItem item={{ id: 'folders', label: 'Folders', icon: 'folder' }} count={folders.length} active={!detail && !searching && section === 'folders'} onClick={() => go({ section: 'folders' })} />
+          <NavItem item={{ id: 'folders', label: 'Folders', icon: 'folder' }} count={folderNavCount} active={!detail && !searching && section === 'folders'} onClick={() => go({ section: 'folders' })} />
         </div>
         <div className="lib-nav-footer">
           <span>{plural(index.tracks.length, 'song')}</span>
@@ -238,11 +282,23 @@ export default function Library({
               id="library-scope"
               className="lib-select"
               title="Limit the library to one folder"
-              value={scopeFolder ? scopeFolder.id : ''}
+              value={activeScopeId || ''}
               onChange={(e) => setPref('scope', e.target.value || null)}
             >
               <option value="">All folders</option>
-              {folders.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+              {folders.map(f => (
+                <React.Fragment key={f.id}>
+                  <option value={f.id}>{f.label}</option>
+                  {Array.isArray(f.serverFolders) && f.serverFolders.map(sf => (
+                    <option key={sf.id} value={sf.id}>
+                      {`  ↳ ${sf.path} (${(sf.trackCount || 0).toLocaleString()})`}
+                    </option>
+                  ))}
+                </React.Fragment>
+              ))}
+              {activeScopeId && parsedScope && parsedScope.dirPath && !folders.some(f => Array.isArray(f.serverFolders) && f.serverFolders.some(sf => sf.id === activeScopeId)) && (
+                <option value={activeScopeId}>{`    ↳ ${parsedScope.dirPath} (${scopedTracks.length.toLocaleString()})`}</option>
+              )}
             </select>
           )}
           <button id="btn-browse-refresh" className="btn-icon-only" onClick={onRefresh} title="Reload library index">
@@ -511,11 +567,11 @@ function TopSection({ index, go, stats }) {
   );
 }
 
-function FoldersSection({ folders, folderProps }) {
+function FoldersSection({ folders, tracks, folderProps }) {
   return (
     <div className="lib-folders">
-      <p className="section-sub">Folders feed the library. Pick one to browse only its music, or use “All folders” in the toolbar.</p>
-      <FolderPanel folders={folders} {...folderProps} />
+      <p className="section-sub">Folders feed the library. Pick any server folder, subfolder, or local folder to browse only its music, or use “All folders” in the toolbar.</p>
+      <FolderPanel folders={folders} tracks={tracks} {...folderProps} />
     </div>
   );
 }

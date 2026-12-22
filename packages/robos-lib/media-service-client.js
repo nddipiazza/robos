@@ -377,6 +377,38 @@ async function discoverMediaServersOnLan(opts = {}) {
 
 // ── Track Conversion for Movie Player & Audio Player ─────────────────────────
 
+function normalizeRemoteDirPath(p) {
+  return String(p || '').replace(/\\/g, '/').replace(/\/+$/, '');
+}
+
+function extractServerFolders(info, kinds = ['music']) {
+  const kindSet = new Set(Array.isArray(kinds) ? kinds : [kinds]);
+  const out = [];
+  const seen = new Set();
+  for (const svc of (Array.isArray(info?.services) ? info.services : [])) {
+    if (!svc || svc.enabled === false) continue;
+    if (kindSet.size && !kindSet.has(svc.kind) && !kindSet.has(svc.id)) continue;
+    const statusByPath = new Map(
+      (Array.isArray(svc.foldersStatus) ? svc.foldersStatus : [])
+        .filter(fs => fs && fs.path)
+        .map(fs => [normalizeRemoteDirPath(fs.path), fs.exists !== false])
+    );
+    for (const rawDir of (Array.isArray(svc.folders) ? svc.folders : [])) {
+      const cleanPath = normalizeRemoteDirPath(rawDir);
+      if (!cleanPath || seen.has(cleanPath)) continue;
+      seen.add(cleanPath);
+      out.push({
+        path: cleanPath,
+        label: path.posix.basename(cleanPath) || cleanPath,
+        serviceId: svc.id || svc.kind || '',
+        serviceName: svc.name || '',
+        exists: statusByPath.has(cleanPath) ? statusByPath.get(cleanPath) : true,
+      });
+    }
+  }
+  return out;
+}
+
 function convertItemToMovieTrack(item, { endpoint, folderId, virtualRoot, serverId, serverName }) {
   const base = normalizeServerUrl(endpoint);
   const ext = item.ext || (item.streamFormat === 'mkv' ? '.mkv' : '.mp4');
@@ -435,6 +467,9 @@ function convertItemToMovieTrack(item, { endpoint, folderId, virtualRoot, server
       artUrl,
       subtitlesUrl,
       needsTranscode: Boolean(item.needsTranscode),
+      remoteRootDir: item.rootDir ? normalizeRemoteDirPath(item.rootDir) : null,
+      remoteFilePath: item.filePath ? String(item.filePath).replace(/\\/g, '/') : null,
+      serviceId: item.serviceId || null,
     },
   };
 }
@@ -486,6 +521,9 @@ function convertItemToAudioTrack(item, { endpoint, folderId, virtualRoot, server
       transcodeUrl,
       artUrl,
       lyricsUrl,
+      remoteRootDir: item.rootDir ? normalizeRemoteDirPath(item.rootDir) : null,
+      remoteFilePath: item.filePath ? String(item.filePath).replace(/\\/g, '/') : null,
+      serviceId: item.serviceId || 'music',
     },
   };
 }
@@ -627,6 +665,9 @@ async function syncMediaServicesToLocalApps(opts = {}) {
     const movieLibFile = path.join(cfgDir, 'movie-library.json');
     const audioLibFile = path.join(cfgDir, 'audio-library.json');
 
+    const movieServerFolders = extractServerFolders(info, ['movies', 'shows', 'education']);
+    const audioServerFolders = extractServerFolders(info, ['music']);
+
     // Always ensure folder entries exist in movie-folders.json and audio-folders.json
     if (srv.autoConnectMoviePlayer !== false) {
       const mFoldersFile = path.join(cfgDir, 'movie-folders.json');
@@ -641,6 +682,8 @@ async function syncMediaServicesToLocalApps(opts = {}) {
           endpoint: url,
           path: url,
           serverId: info.serverId,
+          serverName: info.serverName || srv.name || 'RobOS Media Server',
+          serverFolders: movieServerFolders,
           syncEnabled: idx >= 0 ? mFolders[idx].syncEnabled !== false : true,
           lastSynced: new Date().toISOString(),
         };
@@ -663,6 +706,8 @@ async function syncMediaServicesToLocalApps(opts = {}) {
           endpoint: url,
           path: url,
           serverId: info.serverId,
+          serverName: info.serverName || srv.name || 'RobOS Media Server',
+          serverFolders: audioServerFolders,
           syncEnabled: idx >= 0 ? aFolders[idx].syncEnabled !== false : true,
           lastSynced: new Date().toISOString(),
         };
@@ -672,8 +717,20 @@ async function syncMediaServicesToLocalApps(opts = {}) {
       }
     }
 
+    let audioMissingRemoteDirs = false;
+    if (srv.autoConnectAudioPlayer !== false && fs.existsSync(audioLibFile)) {
+      const curAudioLib = readJson(audioLibFile, null);
+      const sampleMs = Array.isArray(curAudioLib?.tracks)
+        ? curAudioLib.tracks.find(t => t?.mediaService?.endpoint === url)
+        : null;
+      if (sampleMs && sampleMs.mediaService.remoteRootDir === undefined) {
+        audioMissingRemoteDirs = true;
+      }
+    }
+
     const needsFullCatalogSync = Boolean(opts.force)
       || prevRev !== info.catalogRevision
+      || audioMissingRemoteDirs
       || (srv.autoConnectMoviePlayer !== false && !fs.existsSync(movieLibFile))
       || (srv.autoConnectAudioPlayer !== false && !fs.existsSync(audioLibFile));
 
@@ -1075,6 +1132,7 @@ module.exports = {
   setAutoSyncPlayers,
   probeMediaServer,
   discoverMediaServersOnLan,
+  extractServerFolders,
   convertItemToMovieTrack,
   convertItemToAudioTrack,
   fetchMovieCatalogTracks,

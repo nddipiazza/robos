@@ -218,12 +218,47 @@ class LibraryFolders {
       const legacyRootDir = (f.kind === 'cloud' && f.isPrimaryLinkedFolder && this.cloud && typeof this.cloud.localDirFor === 'function')
         ? this.cloud.localDirFor(f.connectionId, '/')
         : null;
+      const ownedTracks = this.mediaLibrary.tracks.filter(t => this._owns(f, t.filePath));
+      let serverFolders = null;
+      if (f.kind === 'media-service') {
+        const normDir = p => String(p || '').replace(/\\/g, '/').replace(/\/+$/, '');
+        const countsByRoot = new Map();
+        for (const t of ownedTracks) {
+          const rDir = normDir(t?.mediaService?.remoteRootDir);
+          if (rDir) countsByRoot.set(rDir, (countsByRoot.get(rDir) || 0) + 1);
+        }
+        const byPath = new Map();
+        for (const sf of (Array.isArray(f.serverFolders) ? f.serverFolders : [])) {
+          const p = normDir(sf?.path);
+          if (!p) continue;
+          byPath.set(p, {
+            id: `msdir:${f.id}:${p}`,
+            path: p,
+            label: sf.label || path.posix.basename(p) || p,
+            exists: sf.exists !== false,
+            trackCount: countsByRoot.get(p) || 0,
+          });
+        }
+        for (const [rDir, cnt] of countsByRoot.entries()) {
+          if (!byPath.has(rDir)) {
+            byPath.set(rDir, {
+              id: `msdir:${f.id}:${rDir}`,
+              path: rDir,
+              label: path.posix.basename(rDir) || rDir,
+              exists: true,
+              trackCount: cnt,
+            });
+          }
+        }
+        serverFolders = [...byPath.values()];
+      }
       return {
         ...f,
+        serverFolders,
         cloudKey: f.kind === 'cloud' ? this.cloudIdentity(f.connectionId, f.path, connections) : null,
         localRoot: this.localRoot(f),
         legacyRootDir,
-        trackCount: this.mediaLibrary.tracks.filter(t => this._owns(f, t.filePath)).length,
+        trackCount: ownedTracks.length,
         connectionName: f.kind === 'media-service' ? (f.serverName || 'RobOS Media Server') : (conn ? conn.name : null),
         connectionMissing: f.kind === 'cloud' && !conn,
         protocol: f.kind === 'media-service' ? 'media-service' : (conn ? conn.driverType : null),
@@ -460,6 +495,9 @@ class LibraryFolders {
             endpoint,
             remoteItemId: item.id,
             streamUrl: item.streamUrl || `${endpoint}/stream/${encodeURIComponent(item.id)}${ext}`,
+            remoteRootDir: item.rootDir ? String(item.rootDir).replace(/\\/g, '/').replace(/\/+$/, '') : null,
+            remoteFilePath: item.filePath ? String(item.filePath).replace(/\\/g, '/') : null,
+            serviceId: item.serviceId || 'music',
           },
         };
       });
@@ -470,6 +508,25 @@ class LibraryFolders {
       if (f.label.startsWith('RobOS Media Service (')) {
         f.label = `${info.serverName} (Music)`;
       }
+    }
+    if (info && Array.isArray(info.services)) {
+      if (_mediaServiceClient && typeof _mediaServiceClient.extractServerFolders === 'function') {
+        f.serverFolders = _mediaServiceClient.extractServerFolders(info, ['music']);
+      } else {
+        const seen = new Set();
+        const sfs = [];
+        for (const svc of info.services) {
+          if (!svc || svc.enabled === false || (svc.kind !== 'music' && svc.id !== 'music')) continue;
+          for (const rawDir of (svc.folders || [])) {
+            const clean = String(rawDir || '').replace(/\\/g, '/').replace(/\/+$/, '');
+            if (!clean || seen.has(clean)) continue;
+            seen.add(clean);
+            sfs.push({ path: clean, label: path.posix.basename(clean) || clean, exists: true });
+          }
+        }
+        f.serverFolders = sfs;
+      }
+      this._save();
     }
 
     const ml = this.mediaLibrary;

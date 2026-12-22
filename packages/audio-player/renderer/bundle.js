@@ -17890,8 +17890,8 @@
     const browse = async (id, p, force = false) => {
       if (!id) return;
       if (id !== connId) setConnId(id);
-      const normPath = p || "/";
-      const cacheKey = `${id}::${normPath}`;
+      const normPath2 = p || "/";
+      const cacheKey = `${id}::${normPath2}`;
       if (!force && dirCacheRef.current.has(cacheKey)) {
         setError("");
         setSelected(/* @__PURE__ */ new Set());
@@ -17901,7 +17901,7 @@
       setLoading(true);
       setError("");
       setSelected(/* @__PURE__ */ new Set());
-      const res = await window.robosAudio.cloudList(id, normPath, force);
+      const res = await window.robosAudio.cloudList(id, normPath2, force);
       setLoading(false);
       if (!res.ok) {
         setError(res.error);
@@ -18420,16 +18420,165 @@
     if (p === "s3") return "S3";
     return p ? p.toUpperCase() : "Cloud";
   };
-  function FolderPanel({ folders, activeId, onSelect, onAddLocal, onAddCloud, onOpenMediaService, onRescan, onRename, onRemove, onEnabled, busyId }) {
+  var normPath = (p) => String(p || "").replace(/\\/g, "/").replace(/\/+$/, "");
+  function listChildDirectories(tracks, folderId, parentPath, isMediaService) {
+    const prefix = normPath(parentPath);
+    if (!prefix || !Array.isArray(tracks) || !tracks.length) return [];
+    const childMap = /* @__PURE__ */ new Map();
+    const prefixSlash = prefix + "/";
+    for (const t of tracks) {
+      if (!t) continue;
+      if (isMediaService && t.mediaService?.folderId && t.mediaService.folderId !== folderId) continue;
+      const rawFile = isMediaService ? t.mediaService?.remoteFilePath : t.filePath;
+      if (!rawFile) continue;
+      const cleanFile = normPath(rawFile);
+      if (!cleanFile.startsWith(prefixSlash)) continue;
+      const rel = cleanFile.slice(prefixSlash.length);
+      const slashIdx = rel.indexOf("/");
+      if (slashIdx <= 0) continue;
+      const childName = rel.slice(0, slashIdx);
+      const childFullPath = `${prefix}/${childName}`;
+      const afterChild = rel.slice(slashIdx + 1);
+      const deeperSlash = afterChild.indexOf("/");
+      let entry = childMap.get(childFullPath);
+      if (!entry) {
+        entry = {
+          id: `${isMediaService ? "msdir" : "localdir"}:${folderId}:${childFullPath}`,
+          name: childName,
+          path: childFullPath,
+          trackCount: 0,
+          hasSubdirs: false
+        };
+        childMap.set(childFullPath, entry);
+      }
+      entry.trackCount += 1;
+      if (deeperSlash > 0) entry.hasSubdirs = true;
+    }
+    return [...childMap.values()].sort(
+      (a, b) => a.name.localeCompare(b.name, void 0, { numeric: true, sensitivity: "base" })
+    );
+  }
+  function SubfolderTree({
+    tracks,
+    folderId,
+    parentPath,
+    isMediaService,
+    activeId,
+    onSelect,
+    expanded,
+    toggleExpand,
+    depth = 1
+  }) {
+    const children = (0, import_react12.useMemo)(
+      () => listChildDirectories(tracks, folderId, parentPath, isMediaService),
+      [tracks, folderId, parentPath, isMediaService]
+    );
+    if (!children.length) return null;
+    return /* @__PURE__ */ import_react12.default.createElement("div", { className: "server-subfolders" }, children.map((ch) => {
+      const isOpen = expanded.has(ch.id);
+      const isActive = activeId === ch.id;
+      return /* @__PURE__ */ import_react12.default.createElement("div", { key: ch.id, className: "server-subfolder-group" }, /* @__PURE__ */ import_react12.default.createElement(
+        "div",
+        {
+          className: `server-folder-row subfolder ${isActive ? "active" : ""}`,
+          style: { paddingLeft: `${26 + depth * 16}px` },
+          onClick: () => onSelect(ch.id),
+          title: `${ch.path} (${ch.trackCount.toLocaleString()} tracks)`
+        },
+        ch.hasSubdirs ? /* @__PURE__ */ import_react12.default.createElement(
+          "button",
+          {
+            type: "button",
+            className: `folder-chevron ${isOpen ? "open" : ""}`,
+            "aria-label": `${isOpen ? "Collapse" : "Expand"} ${ch.name}`,
+            onClick: (e) => {
+              e.stopPropagation();
+              toggleExpand(ch.id);
+            }
+          },
+          /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "chevron", size: 12 })
+        ) : /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-chevron-spacer" }),
+        /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "folder", size: 14 }),
+        /* @__PURE__ */ import_react12.default.createElement("span", { className: "server-folder-name" }, ch.name),
+        /* @__PURE__ */ import_react12.default.createElement("span", { className: "server-folder-count" }, ch.trackCount.toLocaleString(), " ", ch.trackCount === 1 ? "track" : "tracks")
+      ), isOpen && ch.hasSubdirs && /* @__PURE__ */ import_react12.default.createElement(
+        SubfolderTree,
+        {
+          tracks,
+          folderId,
+          parentPath: ch.path,
+          isMediaService,
+          activeId,
+          onSelect,
+          expanded,
+          toggleExpand,
+          depth: depth + 1
+        }
+      ));
+    }));
+  }
+  function FolderPanel({
+    folders,
+    tracks = [],
+    activeId,
+    onSelect,
+    onAddLocal,
+    onAddCloud,
+    onOpenMediaService,
+    onRescan,
+    onRename,
+    onRemove,
+    onEnabled,
+    busyId
+  }) {
     const [confirmId, setConfirmId] = (0, import_react12.useState)(null);
     const [alsoTracks, setAlsoTracks] = (0, import_react12.useState)(true);
     const [editId, setEditId] = (0, import_react12.useState)(null);
     const [editValue, setEditValue] = (0, import_react12.useState)("");
+    const [expanded, setExpanded] = (0, import_react12.useState)(() => /* @__PURE__ */ new Set());
+    const toggleExpand = (key) => {
+      setExpanded((prev) => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
+    };
     const commitRename = (id) => {
       if (editValue.trim()) onRename(id, editValue);
       setEditId(null);
     };
-    return /* @__PURE__ */ import_react12.default.createElement("aside", { className: "folder-panel" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-panel-head" }, /* @__PURE__ */ import_react12.default.createElement("span", null, "Library Folders (", folders.length, ")"), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-head-actions" }, onOpenMediaService && /* @__PURE__ */ import_react12.default.createElement(
+    const totalRootFolders = folders.reduce(
+      (sum, f) => sum + (f.kind === "media-service" && Array.isArray(f.serverFolders) && f.serverFolders.length > 0 ? f.serverFolders.length : 1),
+      0
+    );
+    const rootHasSubdirs = (0, import_react12.useMemo)(() => {
+      const flags = /* @__PURE__ */ new Set();
+      if (!Array.isArray(tracks) || !tracks.length) return flags;
+      const watchedRoots = [];
+      for (const f of folders) {
+        if (f.kind === "media-service" && Array.isArray(f.serverFolders)) {
+          for (const sf of f.serverFolders) {
+            if (sf?.path) watchedRoots.push({ id: sf.id, prefix: normPath(sf.path) + "/", isMs: true, folderId: f.id });
+          }
+        } else if (f.kind === "local" && f.path) {
+          watchedRoots.push({ id: `localdir:${f.id}:${normPath(f.path)}`, prefix: normPath(f.path) + "/", isMs: false, folderId: f.id });
+        }
+      }
+      if (!watchedRoots.length) return flags;
+      for (const t of tracks) {
+        if (flags.size === watchedRoots.length) break;
+        for (const r of watchedRoots) {
+          if (flags.has(r.id)) continue;
+          const fp = normPath(r.isMs ? t?.mediaService?.remoteFilePath : t?.filePath);
+          if (fp.startsWith(r.prefix) && fp.slice(r.prefix.length).includes("/")) {
+            flags.add(r.id);
+          }
+        }
+      }
+      return flags;
+    }, [folders, tracks]);
+    return /* @__PURE__ */ import_react12.default.createElement("aside", { className: "folder-panel" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-panel-head" }, /* @__PURE__ */ import_react12.default.createElement("span", null, "Library Folders (", totalRootFolders, ")"), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-head-actions" }, onOpenMediaService && /* @__PURE__ */ import_react12.default.createElement(
       "button",
       {
         className: "row-btn",
@@ -18438,48 +18587,120 @@
         onClick: onOpenMediaService
       },
       "+ Media Service"
-    ), /* @__PURE__ */ import_react12.default.createElement("button", { className: "row-btn", title: "Add a folder from this computer", onClick: onAddLocal }, "+ Local"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "row-btn", title: "Browse Cloud Storage folders", onClick: onAddCloud }, "+ Cloud"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "row-btn", title: "Refresh folders marked Keep synced", onClick: () => onRescan(null), disabled: !folders.length || !!busyId }, "Refresh all"))), /* @__PURE__ */ import_react12.default.createElement("div", { className: `folder-row ${activeId === null ? "active" : ""}`, onClick: () => onSelect(null) }, /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "library", size: 15 }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-text" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-name" }, "All Library Tracks"), /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-sub" }, "Combined view across all folders"))), folders.length === 0 && /* @__PURE__ */ import_react12.default.createElement("p", { className: "folder-empty" }, "No folders linked yet. Add a local folder or link folders in RobOS Data Sources (Google Drive, OneDrive, SFTP, FTP)."), folders.map((f) => /* @__PURE__ */ import_react12.default.createElement("div", { key: f.id, className: `folder-item ${activeId === f.id ? "active" : ""} ${f.available ? "" : "unavailable"}` }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-row", onClick: () => onSelect(f.id) }, /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: f.kind === "cloud" || f.kind === "media-service" ? "cloud" : "folder", size: 15 }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-text" }, editId === f.id ? /* @__PURE__ */ import_react12.default.createElement(
-      "input",
-      {
-        className: "folder-edit",
-        autoFocus: true,
-        value: editValue,
-        onClick: (e) => e.stopPropagation(),
-        onChange: (e) => setEditValue(e.target.value),
-        onBlur: () => commitRename(f.id),
-        onKeyDown: (e) => {
-          if (e.key === "Enter") commitRename(f.id);
-          if (e.key === "Escape") setEditId(null);
+    ), /* @__PURE__ */ import_react12.default.createElement("button", { className: "row-btn", title: "Add a folder from this computer", onClick: onAddLocal }, "+ Local"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "row-btn", title: "Browse Cloud Storage folders", onClick: onAddCloud }, "+ Cloud"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "row-btn", title: "Refresh folders marked Keep synced", onClick: () => onRescan(null), disabled: !folders.length || !!busyId }, "Refresh all"))), /* @__PURE__ */ import_react12.default.createElement("div", { className: `folder-row ${activeId === null ? "active" : ""}`, onClick: () => onSelect(null) }, /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "library", size: 15 }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-text" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-name" }, "All Library Tracks"), /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-sub" }, "Combined view across all folders"))), folders.length === 0 && /* @__PURE__ */ import_react12.default.createElement("p", { className: "folder-empty" }, "No folders linked yet. Add a local folder or link folders in RobOS Data Sources (Google Drive, OneDrive, SFTP, FTP)."), folders.map((f) => {
+      const serverFolders = f.kind === "media-service" && Array.isArray(f.serverFolders) ? f.serverFolders : [];
+      const localTreeKey = f.kind === "local" && f.path ? `localdir:${f.id}:${normPath(f.path)}` : null;
+      const localHasSubs = localTreeKey ? rootHasSubdirs.has(localTreeKey) : false;
+      const localOpen = localTreeKey ? expanded.has(localTreeKey) : false;
+      return /* @__PURE__ */ import_react12.default.createElement("div", { key: f.id, className: `folder-item ${activeId === f.id ? "active" : ""} ${f.available ? "" : "unavailable"}` }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-row", onClick: () => onSelect(f.id) }, localHasSubs && /* @__PURE__ */ import_react12.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: `folder-chevron ${localOpen ? "open" : ""}`,
+          "aria-label": `${localOpen ? "Collapse" : "Expand"} ${f.label} subfolders`,
+          onClick: (e) => {
+            e.stopPropagation();
+            toggleExpand(localTreeKey);
+          }
+        },
+        /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "chevron", size: 12 })
+      ), /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: f.kind === "cloud" || f.kind === "media-service" ? "cloud" : "folder", size: 15 }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-text" }, editId === f.id ? /* @__PURE__ */ import_react12.default.createElement(
+        "input",
+        {
+          className: "folder-edit",
+          autoFocus: true,
+          value: editValue,
+          onClick: (e) => e.stopPropagation(),
+          onChange: (e) => setEditValue(e.target.value),
+          onBlur: () => commitRename(f.id),
+          onKeyDown: (e) => {
+            if (e.key === "Enter") commitRename(f.id);
+            if (e.key === "Escape") setEditId(null);
+          }
         }
-      }
-    ) : /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-name", onDoubleClick: () => {
-      setEditId(f.id);
-      setEditValue(f.label);
-    }, title: "Double-click to rename" }, f.label), /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-sub", title: f.kind === "cloud" || f.kind === "media-service" ? `${providerLabel(f.protocol)} \xB7 ${f.connectionName || ""} (${f.path})` : f.path }, f.kind === "media-service" ? `RobOS Media Service (MCP) \xB7 ${f.endpoint || f.path}` : f.kind === "cloud" ? f.connectionMissing ? "Connection removed from Data Sources" : `${providerLabel(f.protocol)} \xB7 ${f.connectionName}` : f.available ? f.path : `${f.path} (not found)`), /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-sub" }, /* @__PURE__ */ import_react12.default.createElement("strong", null, f.trackCount, " track", f.trackCount === 1 ? "" : "s"), " \xB7 ", when(f.lastSynced)))), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-actions" }, /* @__PURE__ */ import_react12.default.createElement("label", { className: "folder-sub", title: "Keep this folder synced and check for updates at startup" }, /* @__PURE__ */ import_react12.default.createElement(
-      "input",
-      {
-        type: "checkbox",
-        "aria-label": `Keep ${f.label} synced`,
-        checked: f.syncEnabled !== false,
-        disabled: !!busyId,
-        onChange: (e) => onEnabled(f.id, e.target.checked)
-      }
-    ), " Keep synced"), /* @__PURE__ */ import_react12.default.createElement(
-      "button",
-      {
-        className: "row-btn",
-        style: f.trackCount === 0 && !f.lastSynced ? { color: "#00bcd4", borderColor: "rgba(0,188,212,0.4)" } : void 0,
-        onClick: () => onRescan(f.id),
-        disabled: !!busyId || f.connectionMissing || f.syncEnabled === false
-      },
-      busyId === f.id ? "Syncing..." : "Refresh"
-    ), /* @__PURE__ */ import_react12.default.createElement("button", { className: "row-btn row-btn-stop", onClick: () => {
-      setConfirmId(confirmId === f.id ? null : f.id);
-      setAlsoTracks(true);
-    } }, "Remove")), f.syncError && /* @__PURE__ */ import_react12.default.createElement("p", { className: "cloud-error", role: "status" }, "Could not check for updates: ", f.syncError, ". Existing tracks are available; refresh to retry."), confirmId === f.id && /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-confirm" }, /* @__PURE__ */ import_react12.default.createElement("label", null, /* @__PURE__ */ import_react12.default.createElement("input", { type: "checkbox", checked: alsoTracks, onChange: (e) => setAlsoTracks(e.target.checked) }), "Also remove its ", f.trackCount, " track", f.trackCount === 1 ? "" : "s", " from the library", f.kind === "cloud" ? " and delete the downloaded copies" : ""), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-confirm-actions" }, /* @__PURE__ */ import_react12.default.createElement("button", { className: "btn-secondary", onClick: () => setConfirmId(null) }, "Cancel"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "btn-accent", onClick: () => {
-      setConfirmId(null);
-      onRemove(f.id, alsoTracks);
-    } }, "Remove folder"))))));
+      ) : /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-name", onDoubleClick: () => {
+        setEditId(f.id);
+        setEditValue(f.label);
+      }, title: "Double-click to rename" }, f.label), /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-sub", title: f.kind === "cloud" || f.kind === "media-service" ? `${providerLabel(f.protocol)} \xB7 ${f.connectionName || ""} (${f.path})` : f.path }, f.kind === "media-service" ? `RobOS Media Service (MCP) \xB7 ${f.endpoint || f.path}` : f.kind === "cloud" ? f.connectionMissing ? "Connection removed from Data Sources" : `${providerLabel(f.protocol)} \xB7 ${f.connectionName}` : f.available ? f.path : `${f.path} (not found)`), /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-sub" }, /* @__PURE__ */ import_react12.default.createElement("strong", null, f.trackCount.toLocaleString(), " track", f.trackCount === 1 ? "" : "s"), serverFolders.length > 0 && ` across ${serverFolders.length} server folder${serverFolders.length === 1 ? "" : "s"}`, " \xB7 ", when(f.lastSynced)))), serverFolders.length > 0 && /* @__PURE__ */ import_react12.default.createElement("div", { className: "server-folders-list", "aria-label": `Folders on ${f.label}` }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "server-folders-heading" }, "Folders on server (", serverFolders.length, ")"), serverFolders.map((sf) => {
+        const hasSubs = rootHasSubdirs.has(sf.id);
+        const isOpen = expanded.has(sf.id);
+        const isActive = activeId === sf.id;
+        return /* @__PURE__ */ import_react12.default.createElement("div", { key: sf.id, className: "server-folder-group" }, /* @__PURE__ */ import_react12.default.createElement(
+          "div",
+          {
+            className: `server-folder-row ${isActive ? "active" : ""} ${sf.exists === false ? "unavailable" : ""}`,
+            onClick: () => onSelect(sf.id),
+            title: `Browse tracks in ${sf.path}`
+          },
+          hasSubs ? /* @__PURE__ */ import_react12.default.createElement(
+            "button",
+            {
+              type: "button",
+              className: `folder-chevron ${isOpen ? "open" : ""}`,
+              "aria-label": `${isOpen ? "Collapse" : "Expand"} ${sf.path}`,
+              onClick: (e) => {
+                e.stopPropagation();
+                toggleExpand(sf.id);
+              }
+            },
+            /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "chevron", size: 12 })
+          ) : /* @__PURE__ */ import_react12.default.createElement("span", { className: "folder-chevron-spacer" }),
+          /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "folder", size: 14 }),
+          /* @__PURE__ */ import_react12.default.createElement("div", { className: "server-folder-meta" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "server-folder-name" }, sf.label), /* @__PURE__ */ import_react12.default.createElement("span", { className: "server-folder-path" }, sf.path)),
+          /* @__PURE__ */ import_react12.default.createElement("span", { className: "server-folder-count" }, (sf.trackCount || 0).toLocaleString(), " ", (sf.trackCount || 0) === 1 ? "track" : "tracks")
+        ), isOpen && hasSubs && /* @__PURE__ */ import_react12.default.createElement(
+          SubfolderTree,
+          {
+            tracks,
+            folderId: f.id,
+            parentPath: sf.path,
+            isMediaService: true,
+            activeId,
+            onSelect,
+            expanded,
+            toggleExpand,
+            depth: 1
+          }
+        ));
+      })), localHasSubs && localOpen && /* @__PURE__ */ import_react12.default.createElement("div", { className: "server-folders-list" }, /* @__PURE__ */ import_react12.default.createElement(
+        SubfolderTree,
+        {
+          tracks,
+          folderId: f.id,
+          parentPath: f.path,
+          isMediaService: false,
+          activeId,
+          onSelect,
+          expanded,
+          toggleExpand,
+          depth: 0
+        }
+      )), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-actions" }, /* @__PURE__ */ import_react12.default.createElement("label", { className: "folder-sub", title: "Keep this folder synced and check for updates at startup" }, /* @__PURE__ */ import_react12.default.createElement(
+        "input",
+        {
+          type: "checkbox",
+          "aria-label": `Keep ${f.label} synced`,
+          checked: f.syncEnabled !== false,
+          disabled: !!busyId,
+          onChange: (e) => onEnabled(f.id, e.target.checked)
+        }
+      ), " Keep synced"), /* @__PURE__ */ import_react12.default.createElement(
+        "button",
+        {
+          className: "row-btn",
+          style: f.trackCount === 0 && !f.lastSynced ? { color: "#00bcd4", borderColor: "rgba(0,188,212,0.4)" } : void 0,
+          onClick: () => onRescan(f.id),
+          disabled: !!busyId || f.connectionMissing || f.syncEnabled === false
+        },
+        busyId === f.id ? "Syncing..." : "Refresh"
+      ), /* @__PURE__ */ import_react12.default.createElement("button", { className: "row-btn row-btn-stop", onClick: () => {
+        setConfirmId(confirmId === f.id ? null : f.id);
+        setAlsoTracks(true);
+      } }, "Remove")), f.syncError && /* @__PURE__ */ import_react12.default.createElement("p", { className: "cloud-error", role: "status" }, "Could not check for updates: ", f.syncError, ". Existing tracks are available; refresh to retry."), confirmId === f.id && /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-confirm" }, /* @__PURE__ */ import_react12.default.createElement("label", null, /* @__PURE__ */ import_react12.default.createElement("input", { type: "checkbox", checked: alsoTracks, onChange: (e) => setAlsoTracks(e.target.checked) }), "Also remove its ", f.trackCount.toLocaleString(), " track", f.trackCount === 1 ? "" : "s", " from the library", f.kind === "cloud" ? " and delete the downloaded copies" : ""), /* @__PURE__ */ import_react12.default.createElement("div", { className: "folder-confirm-actions" }, /* @__PURE__ */ import_react12.default.createElement("button", { className: "btn-secondary", onClick: () => setConfirmId(null) }, "Cancel"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "btn-accent", onClick: () => {
+        setConfirmId(null);
+        onRemove(f.id, alsoTracks);
+      } }, "Remove folder"))));
+    }));
   }
 
   // src/TrackList.jsx
@@ -19096,6 +19317,41 @@
     }
     return false;
   }
+  function parseScopeId(scope) {
+    if (!scope || typeof scope !== "string") return null;
+    if (scope.startsWith("msdir:")) {
+      const rest = scope.slice(6);
+      const colon = rest.indexOf(":");
+      if (colon > 0) return { kind: "msdir", folderId: rest.slice(0, colon), dirPath: rest.slice(colon + 1) };
+    }
+    if (scope.startsWith("localdir:")) {
+      const rest = scope.slice(9);
+      const colon = rest.indexOf(":");
+      if (colon > 0) return { kind: "localdir", folderId: rest.slice(0, colon), dirPath: rest.slice(colon + 1) };
+    }
+    return { kind: "folder", folderId: scope, dirPath: null };
+  }
+  function trackMatchesScope(scope, folders, track) {
+    const parsed = parseScopeId(scope);
+    if (!parsed) return true;
+    if (!track) return false;
+    const folder = folders.find((f) => f.id === parsed.folderId);
+    if (!folder || !folderOwnsTrack(folder, track.filePath)) return false;
+    if (parsed.kind === "folder") return true;
+    const normalize = (p) => String(p || "").replace(/\\/g, "/").replace(/\/+$/, "");
+    const prefix = normalize(parsed.dirPath);
+    if (!prefix) return true;
+    if (parsed.kind === "msdir") {
+      const rFile = normalize(track.mediaService?.remoteFilePath);
+      const rRoot = normalize(track.mediaService?.remoteRootDir);
+      return rRoot === prefix || rFile === prefix || rFile.startsWith(prefix + "/") || rRoot.startsWith(prefix + "/");
+    }
+    if (parsed.kind === "localdir") {
+      const lFile = normalize(track.filePath);
+      return lFile === prefix || lFile.startsWith(prefix + "/");
+    }
+    return true;
+  }
   function Library({
     tracks,
     folders,
@@ -19128,10 +19384,16 @@
       setQuery("");
       if (contentRef.current) contentRef.current.scrollTop = 0;
     }, [nav]);
-    const scopeFolder = folders.find((f) => f.id === prefs.scope) || null;
+    const parsedScope = parseScopeId(prefs.scope);
+    const scopeFolder = parsedScope ? folders.find((f) => f.id === parsedScope.folderId) || null : null;
+    const activeScopeId = scopeFolder ? prefs.scope : null;
     const scopedTracks = (0, import_react16.useMemo)(
-      () => scopeFolder ? tracks.filter((t) => folderOwnsTrack(scopeFolder, t.filePath)) : tracks,
-      [tracks, scopeFolder]
+      () => activeScopeId ? tracks.filter((t) => trackMatchesScope(activeScopeId, folders, t)) : tracks,
+      [tracks, activeScopeId, folders]
+    );
+    const folderNavCount = (0, import_react16.useMemo)(
+      () => folders.reduce((sum, f) => sum + (f.kind === "media-service" && Array.isArray(f.serverFolders) && f.serverFolders.length > 0 ? f.serverFolders.length : 1), 0),
+      [folders]
     );
     const index = (0, import_react16.useMemo)(() => (0, import_library_index2.buildIndex)(scopedTracks), [scopedTracks]);
     const go = (view) => onNavigate(view);
@@ -19166,6 +19428,7 @@
         {
           section,
           index,
+          tracks,
           go,
           prefs,
           setPref,
@@ -19173,7 +19436,7 @@
           folders,
           folderProps: {
             ...folderProps,
-            activeId: prefs.scope || null,
+            activeId: activeScopeId,
             onSelect: (id) => {
               setPref("scope", id);
               go({ section: "songs" });
@@ -19195,7 +19458,7 @@
         max: 420,
         defaultWidth: NAV_WIDTH
       }
-    ), /* @__PURE__ */ import_react16.default.createElement("nav", { className: "lib-nav", "aria-label": "Library categories" }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "lib-nav-heading" }, "Library"), LIBRARY_SECTIONS.map((s) => /* @__PURE__ */ import_react16.default.createElement(NavItem, { key: s.id, item: s, count: counts[s.id], active: !detail && !searching && section === s.id, onClick: () => go({ section: s.id }) }))), /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "lib-nav-heading" }, "Collections"), LIBRARY_COLLECTIONS.map((s) => /* @__PURE__ */ import_react16.default.createElement(NavItem, { key: s.id, item: s, count: s.id === "loved" ? lovedCount : null, active: !detail && !searching && section === s.id, onClick: () => go({ section: s.id }) }))), /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "lib-nav-heading" }, "Sources"), /* @__PURE__ */ import_react16.default.createElement(NavItem, { item: { id: "folders", label: "Folders", icon: "folder" }, count: folders.length, active: !detail && !searching && section === "folders", onClick: () => go({ section: "folders" }) })), /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-nav-footer" }, /* @__PURE__ */ import_react16.default.createElement("span", null, (0, import_library_index2.plural)(index.tracks.length, "song")), /* @__PURE__ */ import_react16.default.createElement("span", null, (0, import_library_index2.plural)(index.albums.length, "album"), " \xB7 ", (0, import_library_index2.formatLongDuration)(index.totalDuration)), onAiPlaylist && /* @__PURE__ */ import_react16.default.createElement(
+    ), /* @__PURE__ */ import_react16.default.createElement("nav", { className: "lib-nav", "aria-label": "Library categories" }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "lib-nav-heading" }, "Library"), LIBRARY_SECTIONS.map((s) => /* @__PURE__ */ import_react16.default.createElement(NavItem, { key: s.id, item: s, count: counts[s.id], active: !detail && !searching && section === s.id, onClick: () => go({ section: s.id }) }))), /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "lib-nav-heading" }, "Collections"), LIBRARY_COLLECTIONS.map((s) => /* @__PURE__ */ import_react16.default.createElement(NavItem, { key: s.id, item: s, count: s.id === "loved" ? lovedCount : null, active: !detail && !searching && section === s.id, onClick: () => go({ section: s.id }) }))), /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "lib-nav-heading" }, "Sources"), /* @__PURE__ */ import_react16.default.createElement(NavItem, { item: { id: "folders", label: "Folders", icon: "folder" }, count: folderNavCount, active: !detail && !searching && section === "folders", onClick: () => go({ section: "folders" }) })), /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-nav-footer" }, /* @__PURE__ */ import_react16.default.createElement("span", null, (0, import_library_index2.plural)(index.tracks.length, "song")), /* @__PURE__ */ import_react16.default.createElement("span", null, (0, import_library_index2.plural)(index.albums.length, "album"), " \xB7 ", (0, import_library_index2.formatLongDuration)(index.totalDuration)), onAiPlaylist && /* @__PURE__ */ import_react16.default.createElement(
       "button",
       {
         id: "btn-library-ai-playlist",
@@ -19244,11 +19507,12 @@
         id: "library-scope",
         className: "lib-select",
         title: "Limit the library to one folder",
-        value: scopeFolder ? scopeFolder.id : "",
+        value: activeScopeId || "",
         onChange: (e) => setPref("scope", e.target.value || null)
       },
       /* @__PURE__ */ import_react16.default.createElement("option", { value: "" }, "All folders"),
-      folders.map((f) => /* @__PURE__ */ import_react16.default.createElement("option", { key: f.id, value: f.id }, f.label))
+      folders.map((f) => /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, { key: f.id }, /* @__PURE__ */ import_react16.default.createElement("option", { value: f.id }, f.label), Array.isArray(f.serverFolders) && f.serverFolders.map((sf) => /* @__PURE__ */ import_react16.default.createElement("option", { key: sf.id, value: sf.id }, `  \u21B3 ${sf.path} (${(sf.trackCount || 0).toLocaleString()})`)))),
+      activeScopeId && parsedScope && parsedScope.dirPath && !folders.some((f) => Array.isArray(f.serverFolders) && f.serverFolders.some((sf) => sf.id === activeScopeId)) && /* @__PURE__ */ import_react16.default.createElement("option", { value: activeScopeId }, `    \u21B3 ${parsedScope.dirPath} (${scopedTracks.length.toLocaleString()})`)
     ), /* @__PURE__ */ import_react16.default.createElement("button", { id: "btn-browse-refresh", className: "btn-icon-only", onClick: onRefresh, title: "Reload library index" }, /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "history", size: 15 })), /* @__PURE__ */ import_react16.default.createElement("button", { id: "btn-browse-add-folder", className: "btn-accent", onClick: onAddFolder, title: "Add a music folder" }, /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "plus", size: 14 }), /* @__PURE__ */ import_react16.default.createElement("span", null, "Add folder")), /* @__PURE__ */ import_react16.default.createElement("button", { className: "btn-secondary", onClick: onAddFiles, title: "Add individual audio files" }, /* @__PURE__ */ import_react16.default.createElement("span", null, "Add files"))), /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-content", ref: contentRef }, /* @__PURE__ */ import_react16.default.createElement(ScrollContainerContext.Provider, { value: contentRef }, body))));
   }
   function NavItem({ item, count, active, onClick }) {
@@ -19373,8 +19637,8 @@
     const topArtists = (0, import_react16.useMemo)(() => (0, import_library_index2.sortArtists)(index.artists.filter((a) => !a.isPlaceholder), "plays", stats).filter((a) => a.tracks.some((t) => (stats[t.id] || {}).plays)).slice(0, 8), [index, stats]);
     return /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, topArtists.length > 0 && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement(SectionHeader, { title: "Top artists" }), /* @__PURE__ */ import_react16.default.createElement(ArtistGrid, { artists: topArtists, go })), /* @__PURE__ */ import_react16.default.createElement(SectionHeader, { title: "Top songs", subtitle: top.length ? `Top ${top.length}` : null, tracks: top }), /* @__PURE__ */ import_react16.default.createElement(TrackList, { id: "library-top", tracks: top, emptyText: "Play some music and your favourites will rise to the top." }));
   }
-  function FoldersSection({ folders, folderProps }) {
-    return /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-folders" }, /* @__PURE__ */ import_react16.default.createElement("p", { className: "section-sub" }, "Folders feed the library. Pick one to browse only its music, or use \u201CAll folders\u201D in the toolbar."), /* @__PURE__ */ import_react16.default.createElement(FolderPanel, { folders, ...folderProps }));
+  function FoldersSection({ folders, tracks, folderProps }) {
+    return /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-folders" }, /* @__PURE__ */ import_react16.default.createElement("p", { className: "section-sub" }, "Folders feed the library. Pick any server folder, subfolder, or local folder to browse only its music, or use \u201CAll folders\u201D in the toolbar."), /* @__PURE__ */ import_react16.default.createElement(FolderPanel, { folders, tracks, ...folderProps }));
   }
   function toggleSort(sort, key) {
     if (sort && sort.key === key) return { key, dir: sort.dir === "asc" ? "desc" : "asc" };

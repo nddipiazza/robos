@@ -98,3 +98,31 @@ test('My Drive root is scoped per account, distinct Google folder IDs stay separ
   connections[1].user = 'two@example.test'; connections[1].folders[0].folderId = 'root';
   assert.equal(folders.list().length, 2);
 });
+
+test('media-service folders surface configured serverFolders with per-folder track counts', t => {
+  const { folders, mediaLibrary } = fixture(t);
+  const ms = folders.add({ kind: 'media-service', endpoint: 'http://192.168.1.25:19234', label: 'RobOS Media Server (Music)' });
+  ms.serverFolders = [
+    { path: '/downloads/music', label: 'music', exists: true },
+    { path: '/downloads/Dianas MUSIC', label: 'Dianas MUSIC', exists: true },
+    { path: '/downloads/video game music', label: 'video game music', exists: true },
+  ];
+  const vRoot = folders.localRoot(ms);
+  mediaLibrary.tracks = [
+    { id: 't1', filePath: path.join(vRoot, 'itm_1.mp3'), mediaService: { folderId: ms.id, remoteRootDir: '/downloads/music', remoteFilePath: '/downloads/music/Death/song1.mp3' } },
+    { id: 't2', filePath: path.join(vRoot, 'itm_2.mp3'), mediaService: { folderId: ms.id, remoteRootDir: '/downloads/music', remoteFilePath: '/downloads/music/Death/song2.mp3' } },
+    { id: 't3', filePath: path.join(vRoot, 'itm_3.mp3'), mediaService: { folderId: ms.id, remoteRootDir: '/downloads/Dianas MUSIC', remoteFilePath: '/downloads/Dianas MUSIC/NSYNC/song3.mp3' } },
+  ];
+  const listed = folders.list().find(f => f.id === ms.id);
+  assert.ok(listed, 'media-service folder should be listed');
+  assert.equal(listed.trackCount, 3);
+  assert.equal(listed.serverFolders.length, 3);
+  assert.deepEqual(
+    listed.serverFolders.map(sf => ({ path: sf.path, trackCount: sf.trackCount })),
+    [
+      { path: '/downloads/music', trackCount: 2 },
+      { path: '/downloads/Dianas MUSIC', trackCount: 1 },
+      { path: '/downloads/video game music', trackCount: 0 },
+    ]
+  );
+});
