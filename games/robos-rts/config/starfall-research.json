@@ -1,0 +1,57 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#",
+    "requires": {
+      "@container": "@list"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:starfall-research:surge_efficiency",
+      "@type": "robos:RTSResearchOffer",
+      "id": "surge_efficiency",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 45.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:starfall-research:fast_deployment",
+      "@type": "robos:RTSResearchOffer",
+      "id": "fast_deployment",
+      "level": 1,
+      "crystal": 150,
+      "aether": 150,
+      "supply": 0,
+      "time": 45.0,
+      "requires": []
+    },
+    {
+      "@id": "urn:robos:starfall:starfall-research:rolling_spores",
+      "@type": "robos:RTSResearchOffer",
+      "id": "rolling_spores",
+      "level": 1,
+      "crystal": 100,
+      "aether": 100,
+      "supply": 0,
+      "time": 71.0,
+      "requires": [
+        "blight_spire"
+      ]
+    },
+    {
+      "@id": "urn:robos:starfall:starfall-research:spore_burrow",
+      "@type": "robos:RTSResearchOffer",
+      "id": "spore_burrow",
+      "level": 1,
+      "crystal": 50,
+      "aether": 50,
+      "supply": 0,
+      "time": 45.0,
+      "requires": []
+    }
+  ]
+}

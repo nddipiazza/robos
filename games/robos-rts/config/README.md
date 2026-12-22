@@ -7,7 +7,8 @@ The files here are game assets written in [JSON-LD 1.1](https://www.w3.org/TR/js
 | Pioneer speed, a unit’s cost, a weapon, or what a building trains | [units.json](units.json) |
 | Command labels, hotkeys and ability parameters | [abilities.json](abilities.json) |
 | Competitive balance and command overrides | [ladder-balance.json](ladder-balance.json), [ladder-movement.json](ladder-movement.json), and [ladder-abilities.json](ladder-abilities.json) |
-| Research prices and times | [ladder-research.json](ladder-research.json), [factory-research.json](factory-research.json), and [meridian-support-research.json](meridian-support-research.json) |
+| Research prices and times | [starfall-research.json](starfall-research.json), [ladder-research.json](ladder-research.json), [factory-research.json](factory-research.json), and [meridian-support-research.json](meridian-support-research.json) |
+| Shared mining, building, production, supply, vision, and faction power tuning | [simulation-tuning.json](simulation-tuning.json) |
 | Co-op lanes, compositions, difficulty and mutators | [coop-lanes.json](coop-lanes.json), [coop-archetypes.json](coop-archetypes.json), [coop-difficulties.json](coop-difficulties.json), and [coop-mutator-definitions.json](coop-mutator-definitions.json) |
 | Co-op wave timeline and additional Borer events | [lantern-vault-waves.json](lantern-vault-waves.json) |
 | Campaign missions and veteran squad offers | [campaign-missions.json](campaign-missions.json), [remaining-campaign-missions.json](remaining-campaign-missions.json), and [mercenaries.json](mercenaries.json) |
@@ -20,7 +21,9 @@ The files here are game assets written in [JSON-LD 1.1](https://www.w3.org/TR/js
 
 The generic table shape checks a record’s identity and the presence of its JSON payload. Add a domain shape when it can catch a mistake the game would otherwise meet at runtime. For example, `RTSCoopWaveSchedule` exposes the wave list to SHACL. Its shapes require a timestamp, check the expected payload for each event kind, and reuse lane and raid-budget constraints across spawn groups. [Wave schedule shape](starfall.shacl.ttl#L72)
 
-The catalog regression test exercises mistakes that used to pass the generic check. It covers a missing co-op lane entry or difficulty cap, an unknown squad unit or campaign scenario, a missing weapon effect kind or movement coordinate, and a negative research price. The SHACL shapes constrain fields and the Python validator resolves short IDs against the unit catalog and scenario files. [Regression test](../tools/test_validate_config_graph.py)
+`simulation-tuning.json` uses `RTSSimulationTuning`. Times ending in `_seconds` use game seconds. `SimEngine.gd` converts tick-based durations to whole ticks once at startup using the fixed 64 Hz clock. Fields ending in `_ticks` are intervals counted directly in ticks. Starfall, competitive, and co-op rules can select mode-specific values. For example, competitive and co-op modes can replace the default gathering time while still using the shared crystal yield.
+
+The catalog regression test exercises invalid data, including a negative mining yield, a construction refund above 100%, a zero-second damage pulse interval, and a misspelled research prerequisite. The SHACL shapes constrain fields and the Python validator resolves short IDs against the unit catalog and scenario files. [Regression test](../tools/test_validate_config_graph.py)
 
 Restart the game after editing a catalog. Run the [SHACL](https://www.w3.org/TR/shacl/) shapes and local ID checks before committing configuration edits. In a Python environment where `pyshacl` is installed, run this from the repository root.
 

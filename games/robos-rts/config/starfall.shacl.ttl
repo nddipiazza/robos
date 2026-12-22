@@ -331,3 +331,151 @@ robos:RTSCutsceneDefinitionShape a sh:NodeShape ;
     sh:property [
         sh:path ( robos:movie robos:shots rdf:first ) ; sh:minCount 1
     ] .
+
+# Shared engine gameplay tuning. A timed rule needs at least one simulation tick.
+robos:RTSTickDurationShape a sh:NodeShape ;
+    sh:node robos:RTSNumberShape ;
+    sh:minInclusive 0.015625 .
+
+robos:RTSSimulationTuningShape a sh:NodeShape ;
+    sh:targetNode <urn:robos:starfall:simulation-tuning:default> ;
+    sh:class robos:RTSSimulationTuning ;
+    robos:refersFrom schema:PropertyValue ;
+    sh:node robos:RTSConfigIdShape ;
+    sh:property [ sh:path robos:id ; sh:hasValue "default" ] ;
+    sh:property [ sh:path robos:economy ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSSimulationEconomyShape ] ;
+    sh:property [ sh:path robos:construction ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSSimulationConstructionShape ] ;
+    sh:property [ sh:path robos:production ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSSimulationProductionShape ] ;
+    sh:property [ sh:path robos:engagement ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSSimulationEngagementShape ] ;
+    sh:property [ sh:path robos:vision ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSSimulationVisionShape ] ;
+    sh:property [ sh:path robos:meridian ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSSimulationMeridianShape ] ;
+    sh:property [ sh:path robos:gnarl ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSSimulationGnarlShape ] ;
+    sh:property [ sh:path robos:concord ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSSimulationConcordShape ] .
+
+robos:RTSSimulationEconomyShape a sh:NodeShape ;
+    sh:property [ sh:path robos:reach ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:aether_worker_slots ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:crystal_line_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:crystal_queue_recheck_ticks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:gather_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:crystal_yield ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:rich_crystal_yield ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:aether_yield ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:rich_aether_yield ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:prospector_yield_multiplier ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] .
+
+robos:RTSSimulationConstructionShape a sh:NodeShape ;
+    sh:property [ sh:path robos:site_clear_timeout_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:site_clear_retry_ticks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:cancellation_refund ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path robos:work_reach ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:worker_shift_min_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:worker_shift_max_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:worker_hop_speed ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:worker_roof_landing_chance ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path robos:repair_hp_per_second ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:auto_repair_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:town_hall_resource_clearance ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:silo_raise_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:silo_lower_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:silo_toggle_cooldown_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:repair_reach ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:repair_cost_fraction ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path robos:evolution_cancellation_refund ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path robos:worker_shift_min_seconds ; sh:lessThanOrEquals robos:worker_shift_max_seconds ] .
+
+robos:RTSSimulationProductionShape a sh:NodeShape ;
+    sh:property [ sh:path robos:max_rally_waypoints ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:attachment_pad_offset ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSMapPointShape ] ;
+    sh:property [ sh:path robos:attachment_landing_snap ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:flight_height ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:queue_capacity ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:exit_retry_ticks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:max_player_supply ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] .
+
+robos:RTSSimulationEngagementShape a sh:NodeShape ;
+    sh:property [ sh:path robos:splash_inner_radius_ratio ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path robos:medic_escort_search_range ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:medic_escort_refresh_ticks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:guard_acquisition_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:guard_chase_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:campaign_guard_chase_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:help_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:help_period_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:shield_regen_delay_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:shield_regen_per_second ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:coop_target_scan_ticks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] .
+
+robos:RTSSimulationVisionShape a sh:NodeShape ;
+    sh:property [ sh:path robos:brush_reveal_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:watch_station_capture_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:watch_station_sight_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:burrow_sight_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] .
+
+robos:RTSSimulationMeridianShape a sh:NodeShape ;
+    sh:property [ sh:path robos:hub_max_energy ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:hub_power_energy_cost ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:ladder_hub_energy_per_second ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:legacy_hub_energy_per_second ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:prospector_lifetime_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:transport_pickup_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:worker_transport_pickup_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:fighter_transition_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:fighter_servos_transition_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:legacy_fighter_transition_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:howitzer_transition_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:fast_deployment_cooldown_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:sweep_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:sweep_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:salvage_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:salvage_refund_fraction ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path robos:reinforced_supply ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:cloak_max_energy ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:cloak_start_energy ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:cloak_drain_per_second ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:hub_power_energy_cost ; sh:lessThanOrEquals robos:hub_max_energy ] ;
+    sh:property [ sh:path robos:cloak_start_energy ; sh:lessThanOrEquals robos:cloak_max_energy ] .
+
+robos:RTSSimulationGnarlShape a sh:NodeShape ;
+    sh:property [ sh:path robos:miasma_energy_cost ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:miasma_cast_range ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:miasma_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:miasma_warning_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:miasma_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:tunnel_capacity ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:tunnel_travel_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:tunnel_exit_retry_ticks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:carapace_morph_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:initial_brood_slots ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:brood_slot_recharge_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:brood_slot_cap ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:brood_inject_energy_cost ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:brood_inject_cast_range ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:brood_inject_delay_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:brood_inject_slots ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path robos:ridge_charge_range ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:ridge_charge_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:ridge_charge_delay_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:ridge_charge_cooldown_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:initial_brood_slots ; sh:lessThanOrEquals robos:brood_slot_cap ] .
+
+robos:RTSSimulationConcordShape a sh:NodeShape ;
+    sh:property [ sh:path robos:phase_barrier_energy_cost ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:phase_barrier_cast_range ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:lattice_burst_energy_cost ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:lattice_burst_cast_range ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:lattice_burst_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:lattice_burst_warning_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:lattice_burst_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:lattice_burst_pulse_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:lattice_burst_damage ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:production_boost_energy_cost ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:production_boost_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:production_boost_rate ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:defensive_recall_energy_cost ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path robos:defensive_recall_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:defensive_recall_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:power_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:carrier_power_radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSNumberShape ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path robos:carrier_power_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] ;
+    sh:property [ sh:path robos:carrier_rearm_seconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:node robos:RTSTickDurationShape ] .

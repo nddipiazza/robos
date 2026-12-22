@@ -24,6 +24,11 @@ class ConfigValidationTest(unittest.TestCase):
             ("attack-effects", "rifleman", ("kind",), None, SystemExit, "robos:kind"),
             ("ladder-movement", "needlewing", ("profile", "x"), None, SystemExit, "robos:x"),
             ("ladder-research", "BURROW_RESEARCH", ("crystal",), -50, SystemExit, "robos:crystal"),
+            ("simulation-tuning", "default", ("economy", "crystal_yield"), -5, SystemExit, "robos:crystal_yield"),
+            ("simulation-tuning", "default", ("construction", "cancellation_refund"), 1.2, SystemExit, "robos:cancellation_refund"),
+            ("simulation-tuning", "default", ("construction", "worker_shift_min_seconds"), 10, SystemExit, "robos:worker_shift_min_seconds"),
+            ("simulation-tuning", "default", ("concord", "lattice_burst_pulse_seconds"), 0, SystemExit, "robos:lattice_burst_pulse_seconds"),
+            ("starfall-research", "rolling_spores", ("requires", 0), "misspelled_spire", ValueError, "rolling_spores.requires"),
         ]
         with TemporaryDirectory() as directory:
             config = Path(directory) / "config"

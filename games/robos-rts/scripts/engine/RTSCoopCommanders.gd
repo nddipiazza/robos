@@ -787,7 +787,7 @@ static func apply_supply_overrides(sim) -> void:
 		return
 	for seat in [1, 2]:
 		if has_commander(sim, seat, "hierarch_neral") and sim.players.has(seat):
-			sim.players[seat]["supply_cap"] = 200
+			sim.players[seat]["supply_cap"] = sim.MAX_PLAYER_SUPPLY
 
 static func on_unit_trained_from_structure(sim, structure: Dictionary, new_unit: Dictionary) -> void:
 	if not is_active(sim) or new_unit.is_empty() or bool(new_unit.get("is_worker", false)):

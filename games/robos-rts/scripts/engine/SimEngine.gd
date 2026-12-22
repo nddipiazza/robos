@@ -1,6 +1,8 @@
 extends Node
 
 const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+static var _starfall_research := ConfigGraph.load_records(
+	preload("res://config/starfall-research.json"), "RTSResearchOffer", false)
 static var _catalog := ConfigGraph.load_tables(preload("res://config/simulation-catalog.json"))
 static var _legacy_purchase_offers := ConfigGraph.load_records(
 	preload("res://config/legacy-purchase-offers.json"), "RTSPurchaseOffer", false)
@@ -51,16 +53,18 @@ signal match_finished
 signal mission_ended(won: bool)
 
 const TICK_RATE: int = 64
-const BUILD_CLEAR_TIMEOUT_TICKS := 4 * TICK_RATE
-const BUILD_CLEAR_RETRY_TICKS := 16
+static var _tuning: Dictionary = ConfigGraph.load_records(
+	preload("res://config/simulation-tuning.json"), "RTSSimulationTuning", false)["default"]
+static var BUILD_CLEAR_TIMEOUT_TICKS: int = roundi(_tuning.construction.site_clear_timeout_seconds * TICK_RATE)
+static var BUILD_CLEAR_RETRY_TICKS: int = _tuning.construction.site_clear_retry_ticks
 const TICK_DT: float = 1.0 / float(TICK_RATE)
 const SUPPLY_REQUIRED_NOTICE := "Supply limit reached."
 const CRYSTAL_SHORTAGE := "Not enough crystal."
 const AETHER_SHORTAGE := "Not enough aether."
-const SILO_RAISE_TICKS := TICK_RATE
-const SILO_LOWER_TICKS := TICK_RATE * 3 / 4
-const SILO_TOGGLE_COOLDOWN_TICKS := TICK_RATE
-const SPLASH_INNER_RADIUS_RATIO := 0.5
+static var SILO_RAISE_TICKS: int = roundi(_tuning.construction.silo_raise_seconds * TICK_RATE)
+static var SILO_LOWER_TICKS: int = roundi(_tuning.construction.silo_lower_seconds * TICK_RATE)
+static var SILO_TOGGLE_COOLDOWN_TICKS: int = roundi(_tuning.construction.silo_toggle_cooldown_seconds * TICK_RATE)
+static var SPLASH_INNER_RADIUS_RATIO: float = _tuning.engagement.splash_inner_radius_ratio
 const SPATIAL_CELL_SIZE: float = 8.0
 const COLLISION_CELL_SIZE := 4.0
 const COLLISION_BURIED := 1
@@ -80,10 +84,10 @@ enum NativeCrowdFlag {
 const COLLISION_SLOP := 0.008
 const COLLISION_CONTACT_SCALE := 0.92
 const LARGE_COOP_SUPPLY := 240
-const COOP_TARGET_SCAN_TICKS := 6
+static var COOP_TARGET_SCAN_TICKS: int = _tuning.engagement.coop_target_scan_ticks
 const AI_MEDIC_ESCORT := "ai_medic_escort"
-const MEDIC_ESCORT_SEARCH_RANGE := 30.0
-const MEDIC_ESCORT_REFRESH_TICKS := 16
+static var MEDIC_ESCORT_SEARCH_RANGE: float = _tuning.engagement.medic_escort_search_range
+static var MEDIC_ESCORT_REFRESH_TICKS: int = _tuning.engagement.medic_escort_refresh_ticks
 const MARCH_LANE_MIN_UNITS := 24
 const MARCH_STEER_TICKS := 6
 const MARCH_CONTACT_TICKS := 3
@@ -93,97 +97,113 @@ const MARCH_ROUTE_CELL_SIZE := 16.0
 const PATH_CELL_SIZE: float = 2.0
 const NARROW_PATH_CELL_SIZE := PATH_CELL_SIZE * 0.5
 const FOOTPRINT_LATTICE_MARGIN := 0.15
-const BRUSH_REVEAL_RADIUS := 6.0
-const WATCH_STATION_CAPTURE := 4.0
-const WATCH_STATION_SIGHT := 32.0
+static var BRUSH_REVEAL_RADIUS: float = _tuning.vision.brush_reveal_radius
+static var WATCH_STATION_CAPTURE: float = _tuning.vision.watch_station_capture_radius
+static var WATCH_STATION_SIGHT: float = _tuning.vision.watch_station_sight_radius
 const FOOTPRINT_BIN_SIZE := 8.0
 const INFANTRY_CLEARANCE := 0.85
 const MAX_GROUND_CLEARANCE := 2.0
 const WALK_TRACE_STEP := PATH_CELL_SIZE * 0.6
 const NO_FOOTPRINTS: Array = []
-const HARVEST_REACH := 1.2
-const GUARD_ACQUISITION_RADIUS := 28.0
-const GUARD_CHASE_RADIUS := 12.0
-const CAMPAIGN_GUARD_CHASE_RADIUS := 5.5
+static var HARVEST_REACH: float = _tuning.economy.reach
+static var GUARD_ACQUISITION_RADIUS: float = _tuning.engagement.guard_acquisition_radius
+static var GUARD_CHASE_RADIUS: float = _tuning.engagement.guard_chase_radius
+static var CAMPAIGN_GUARD_CHASE_RADIUS: float = _tuning.engagement.campaign_guard_chase_radius
 # SC2's four-unit help radius at Starfall's rifle range scale.
-const COMBAT_HELP_RADIUS := 10.0
-const COMBAT_HELP_PERIOD_TICKS := 2 * TICK_RATE
-const GAS_WORKER_SLOTS := 3
+static var COMBAT_HELP_RADIUS: float = _tuning.engagement.help_radius
+static var COMBAT_HELP_PERIOD_TICKS: int = roundi(_tuning.engagement.help_period_seconds * TICK_RATE)
+static var GAS_WORKER_SLOTS: int = _tuning.economy.aether_worker_slots
 const INCOME_WINDOW := 60
-const CRYSTAL_LINE_RADIUS := 26.0
-const CRYSTAL_QUEUE_RECHECK_TICKS := TICK_RATE / 4
-const CONSTRUCTION_REFUND := 0.75
-const CONSTRUCTION_WORK_REACH := 1.8
-const CONSTRUCTION_SHIFT_MIN_TICKS := 13 * TICK_RATE / 2
-const CONSTRUCTION_SHIFT_MAX_TICKS := 17 * TICK_RATE / 2
-const CONSTRUCTION_HOP_SPEED := 9.0
-const CONSTRUCTION_ROOF_LANDING_CHANCE := 0.5
-const REPAIR_HP_PER_SECOND := 12.0
-const AUTO_REPAIR_RADIUS := 8.0
-const MAX_RALLY_WAYPOINTS := 8
-const ATTACHMENT_PAD_OFFSET := Vector2(5.5, 0.0)
+static var CRYSTAL_LINE_RADIUS: float = _tuning.economy.crystal_line_radius
+static var CRYSTAL_QUEUE_RECHECK_TICKS: int = _tuning.economy.crystal_queue_recheck_ticks
+static var CONSTRUCTION_REFUND: float = _tuning.construction.cancellation_refund
+static var CONSTRUCTION_WORK_REACH: float = _tuning.construction.work_reach
+static var CONSTRUCTION_SHIFT_MIN_TICKS: int = roundi(_tuning.construction.worker_shift_min_seconds * TICK_RATE)
+static var CONSTRUCTION_SHIFT_MAX_TICKS: int = roundi(_tuning.construction.worker_shift_max_seconds * TICK_RATE)
+static var CONSTRUCTION_HOP_SPEED: float = _tuning.construction.worker_hop_speed
+static var CONSTRUCTION_ROOF_LANDING_CHANCE: float = _tuning.construction.worker_roof_landing_chance
+static var REPAIR_REACH: float = _tuning.construction.repair_reach
+static var REPAIR_COST_FRACTION: float = _tuning.construction.repair_cost_fraction
+static var EVOLUTION_CANCELLATION_REFUND: float = _tuning.construction.evolution_cancellation_refund
+static var REPAIR_HP_PER_SECOND: float = _tuning.construction.repair_hp_per_second
+static var AUTO_REPAIR_RADIUS: float = _tuning.construction.auto_repair_radius
+static var MAX_RALLY_WAYPOINTS: int = _tuning.production.max_rally_waypoints
+static var ATTACHMENT_PAD_OFFSET: Vector2 = _tuning.production.attachment_pad_offset
 const ATTACHMENT_PAD_IN_USE := "The attachment pad is already in use."
 const ONE_RESEARCH_MODULE := "one_research_module"
-const ATTACHMENT_LANDING_SNAP := 2.0
-const PRODUCTION_FLIGHT_HEIGHT := 8.0
-const PRODUCTION_QUEUE_CAPACITY := 5
-const PRODUCTION_EXIT_RETRY_TICKS := 8
+static var ATTACHMENT_LANDING_SNAP: float = _tuning.production.attachment_landing_snap
+static var PRODUCTION_FLIGHT_HEIGHT: float = _tuning.production.flight_height
+static var PRODUCTION_QUEUE_CAPACITY: int = _tuning.production.queue_capacity
+static var PRODUCTION_EXIT_RETRY_TICKS: int = _tuning.production.exit_retry_ticks
 const MAX_UPGRADE_LEVEL := 3
-const HUB_ENERGY_MAX := 200.0
-const HUB_POWER_COST := 50.0
-const PROSPECTOR_LIFETIME_TICKS := 45 * TICK_RATE
-const TRANSPORT_PICKUP_RADIUS := 6.5
-const FIGHTER_TRANSITION_TICKS := TICK_RATE / 4
-const FIGHTER_SERVOS_TRANSITION_TICKS := TICK_RATE / 8
-const LEGACY_FIGHTER_TRANSITION_TICKS := 96
-const HOWITZER_TRANSITION_TICKS := 2 * TICK_RATE
-const MIASMA_COST := 50.0
-const MIASMA_RANGE := 17.0
-const MIASMA_RADIUS := 6.0
-const MIASMA_WARNING_TICKS := 64
-const MIASMA_DURATION_TICKS := 8 * 64
-const TUNNEL_CAPACITY := 6
-const TUNNEL_TRAVEL_TICKS := 2 * 64
-const TUNNEL_EXIT_RETRY_TICKS := 16
-const CARAPACE_MORPH_TICKS := 6 * 64
-const PHASE_BARRIER_COST := 50.0
-const PHASE_BARRIER_RANGE := 14.0
-const LATTICE_BURST_COST := 75.0
-const LATTICE_BURST_RANGE := 16.0
-const LATTICE_BURST_RADIUS := 5.0
-const LATTICE_BURST_WARNING_TICKS := 64
-const LATTICE_BURST_DURATION_TICKS := 128
-const LATTICE_BURST_PULSE_TICKS := 32
-const LATTICE_BURST_DAMAGE := 18.0
-const PRODUCTION_BOOST_COST := 50.0
-const PRODUCTION_BOOST_TICKS := 12 * TICK_RATE
-const PRODUCTION_BOOST_RATE := 1.5
-const DEFENSIVE_RECALL_COST := 50.0
-const DEFENSIVE_RECALL_RADIUS := 8.0
-const DEFENSIVE_RECALL_TICKS := 3 * TICK_RATE
-const FAST_DEPLOYMENT_COOLDOWN_TICKS := 20 * TICK_RATE
-const SWEEP_RADIUS := 24.0
-const SWEEP_TICKS := 10 * TICK_RATE
-const SALVAGE_TICKS := 5 * TICK_RATE
-const REINFORCED_SUPPLY := 8
-const BROOD_SLOTS := 3
-const BROOD_RECHARGE := 12.0
-const BROOD_SLOT_CAP := 5
-const BROOD_INJECT_COST := 25.0
-const BROOD_INJECT_RANGE := 7.0
-const BROOD_INJECT_DELAY := 12 * TICK_RATE
-const BROOD_INJECT_SLOTS := 2
-const BURROW_SIGHT := 8.0
-const POWER_RADIUS := 18.0
-const CARRIER_POWER_RADIUS := 12.0
-const CARRIER_POWER_TICKS := 24 * TICK_RATE
-const CARRIER_REARM_TICKS := 18 * TICK_RATE
-const CLOAK_ENERGY_MAX := 100.0
-const CLOAK_START_ENERGY := 25.0
-const CLOAK_DRAIN := 4.0
+static var HUB_ENERGY_MAX: float = _tuning.meridian.hub_max_energy
+static var HUB_POWER_COST: float = _tuning.meridian.hub_power_energy_cost
+static var PROSPECTOR_LIFETIME_TICKS: int = roundi(_tuning.meridian.prospector_lifetime_seconds * TICK_RATE)
+static var TRANSPORT_PICKUP_RADIUS: float = _tuning.meridian.transport_pickup_radius
+static var FIGHTER_TRANSITION_TICKS: int = roundi(_tuning.meridian.fighter_transition_seconds * TICK_RATE)
+static var FIGHTER_SERVOS_TRANSITION_TICKS: int = roundi(_tuning.meridian.fighter_servos_transition_seconds * TICK_RATE)
+static var LEGACY_FIGHTER_TRANSITION_TICKS: int = roundi(_tuning.meridian.legacy_fighter_transition_seconds * TICK_RATE)
+static var HOWITZER_TRANSITION_TICKS: int = roundi(_tuning.meridian.howitzer_transition_seconds * TICK_RATE)
+static var MIASMA_COST: float = _tuning.gnarl.miasma_energy_cost
+static var MIASMA_RANGE: float = _tuning.gnarl.miasma_cast_range
+static var MIASMA_RADIUS: float = _tuning.gnarl.miasma_radius
+static var MIASMA_WARNING_TICKS: int = roundi(_tuning.gnarl.miasma_warning_seconds * TICK_RATE)
+static var MIASMA_DURATION_TICKS: int = roundi(_tuning.gnarl.miasma_seconds * TICK_RATE)
+static var TUNNEL_CAPACITY: int = _tuning.gnarl.tunnel_capacity
+static var TUNNEL_TRAVEL_TICKS: int = roundi(_tuning.gnarl.tunnel_travel_seconds * TICK_RATE)
+static var TUNNEL_EXIT_RETRY_TICKS: int = _tuning.gnarl.tunnel_exit_retry_ticks
+static var CARAPACE_MORPH_TICKS: int = roundi(_tuning.gnarl.carapace_morph_seconds * TICK_RATE)
+static var PHASE_BARRIER_COST: float = _tuning.concord.phase_barrier_energy_cost
+static var PHASE_BARRIER_RANGE: float = _tuning.concord.phase_barrier_cast_range
+static var LATTICE_BURST_COST: float = _tuning.concord.lattice_burst_energy_cost
+static var LATTICE_BURST_RANGE: float = _tuning.concord.lattice_burst_cast_range
+static var LATTICE_BURST_RADIUS: float = _tuning.concord.lattice_burst_radius
+static var LATTICE_BURST_WARNING_TICKS: int = roundi(_tuning.concord.lattice_burst_warning_seconds * TICK_RATE)
+static var LATTICE_BURST_DURATION_TICKS: int = roundi(_tuning.concord.lattice_burst_seconds * TICK_RATE)
+static var LATTICE_BURST_PULSE_TICKS: int = roundi(_tuning.concord.lattice_burst_pulse_seconds * TICK_RATE)
+static var LATTICE_BURST_DAMAGE: float = _tuning.concord.lattice_burst_damage
+static var PRODUCTION_BOOST_COST: float = _tuning.concord.production_boost_energy_cost
+static var PRODUCTION_BOOST_TICKS: int = roundi(_tuning.concord.production_boost_seconds * TICK_RATE)
+static var PRODUCTION_BOOST_RATE: float = _tuning.concord.production_boost_rate
+static var DEFENSIVE_RECALL_COST: float = _tuning.concord.defensive_recall_energy_cost
+static var DEFENSIVE_RECALL_RADIUS: float = _tuning.concord.defensive_recall_radius
+static var DEFENSIVE_RECALL_TICKS: int = roundi(_tuning.concord.defensive_recall_seconds * TICK_RATE)
+static var FAST_DEPLOYMENT_COOLDOWN_TICKS: int = roundi(_tuning.meridian.fast_deployment_cooldown_seconds * TICK_RATE)
+static var SWEEP_RADIUS: float = _tuning.meridian.sweep_radius
+static var SWEEP_TICKS: int = roundi(_tuning.meridian.sweep_seconds * TICK_RATE)
+static var SALVAGE_TICKS: int = roundi(_tuning.meridian.salvage_seconds * TICK_RATE)
+static var SALVAGE_REFUND_FRACTION: float = _tuning.meridian.salvage_refund_fraction
+static var REINFORCED_SUPPLY: int = _tuning.meridian.reinforced_supply
+static var BROOD_SLOTS: int = _tuning.gnarl.initial_brood_slots
+static var BROOD_RECHARGE: float = _tuning.gnarl.brood_slot_recharge_seconds
+static var BROOD_SLOT_CAP: int = _tuning.gnarl.brood_slot_cap
+static var BROOD_INJECT_COST: float = _tuning.gnarl.brood_inject_energy_cost
+static var BROOD_INJECT_RANGE: float = _tuning.gnarl.brood_inject_cast_range
+static var BROOD_INJECT_DELAY: int = roundi(_tuning.gnarl.brood_inject_delay_seconds * TICK_RATE)
+static var BROOD_INJECT_SLOTS: int = _tuning.gnarl.brood_inject_slots
+static var BURROW_SIGHT: float = _tuning.vision.burrow_sight_radius
+static var POWER_RADIUS: float = _tuning.concord.power_radius
+static var CARRIER_POWER_RADIUS: float = _tuning.concord.carrier_power_radius
+static var CARRIER_POWER_TICKS: int = roundi(_tuning.concord.carrier_power_seconds * TICK_RATE)
+static var CARRIER_REARM_TICKS: int = roundi(_tuning.concord.carrier_rearm_seconds * TICK_RATE)
+static var CLOAK_ENERGY_MAX: float = _tuning.meridian.cloak_max_energy
+static var CLOAK_START_ENERGY: float = _tuning.meridian.cloak_start_energy
+static var CLOAK_DRAIN: float = _tuning.meridian.cloak_drain_per_second
 const Vision = preload("res://scripts/engine/RTSVision.gd")
 const LivingGround = preload("res://scripts/engine/RTSLivingGround.gd")
 const VISION_UPDATE_TICKS := 8
+static var DEFAULT_GATHER_SECONDS: float = _tuning.economy.gather_seconds
+static var CRYSTAL_YIELD: int = _tuning.economy.crystal_yield
+static var RICH_CRYSTAL_YIELD: int = _tuning.economy.rich_crystal_yield
+static var AETHER_YIELD: int = _tuning.economy.aether_yield
+static var RICH_AETHER_YIELD: int = _tuning.economy.rich_aether_yield
+static var PROSPECTOR_YIELD_MULTIPLIER: int = _tuning.economy.prospector_yield_multiplier
+static var MAX_PLAYER_SUPPLY: int = _tuning.production.max_player_supply
+static var STARFALL_SHIELD_REGEN_DELAY: float = _tuning.engagement.shield_regen_delay_seconds
+static var STARFALL_SHIELD_REGEN_RATE: float = _tuning.engagement.shield_regen_per_second
+static var LADDER_HUB_ENERGY_REGEN: float = _tuning.meridian.ladder_hub_energy_per_second
+static var LEGACY_HUB_ENERGY_REGEN: float = _tuning.meridian.legacy_hub_energy_per_second
+static var WORKER_TRANSPORT_PICKUP_RADIUS: float = _tuning.meridian.worker_transport_pickup_radius
 
 enum CrystalSelection { LINE_ASSIGNMENT, OPEN_SLOT, REACHABLE_PATCH }
 
@@ -272,10 +292,10 @@ var caustic_strikes: Array[Dictionary] = []
 var unseen_weapon_hits: Dictionary = {}
 var lattice_bursts: Array[Dictionary] = []
 var ridge_charges: Array[Dictionary] = []
-const RIDGE_CHARGE_RANGE := 12.5
-const RIDGE_CHARGE_RADIUS := 5.0
-const RIDGE_CHARGE_DELAY_TICKS := 2 * TICK_RATE
-const RIDGE_CHARGE_COOLDOWN_TICKS := 14 * TICK_RATE
+static var RIDGE_CHARGE_RANGE: float = _tuning.gnarl.ridge_charge_range
+static var RIDGE_CHARGE_RADIUS: float = _tuning.gnarl.ridge_charge_radius
+static var RIDGE_CHARGE_DELAY_TICKS: int = roundi(_tuning.gnarl.ridge_charge_delay_seconds * TICK_RATE)
+static var RIDGE_CHARGE_COOLDOWN_TICKS: int = roundi(_tuning.gnarl.ridge_charge_cooldown_seconds * TICK_RATE)
 
 var players: Dictionary = {}
 var next_tag: int = 1001
@@ -342,6 +362,9 @@ var _detectors: Array[Dictionary] = []
 var _gas_source_by_tap: Dictionary = {}
 var _gas_tap_by_vent: Dictionary = {}
 var _income_buckets: Dictionary = {}
+
+func simulation_tuning_digest() -> String:
+	return JSON.stringify([_tuning, _starfall_research], "", true, true).sha256_text()
 
 func _ready() -> void:
 	var env_mode = OS.get_environment("RTS_MODE")
@@ -1739,7 +1762,7 @@ func _finish_burrow_transition(unit: Dictionary) -> void:
 		issue_command([unit.tag], order.type, order.pos, order.tag, "", order.queue)
 
 # Town halls need three tiles of clearance at 2.5 world units per tile.
-const TOWN_HALL_RESOURCE_CLEARANCE := 7.5
+static var TOWN_HALL_RESOURCE_CLEARANCE: float = _tuning.construction.town_hall_resource_clearance
 
 func town_hall_resource_block_reason(structure_type: String, pos: Vector2) -> String:
 	var definition := RTSData.get_unit_def(structure_type)
@@ -2393,8 +2416,8 @@ func deposit_present(deposit: Dictionary) -> bool:
 
 func deposit_yield(deposit: Dictionary) -> int:
 	if deposit.resource_type == "crystal_field":
-		return 7 if deposit.rich else 5
-	return 6 if deposit.rich else 4
+		return RICH_CRYSTAL_YIELD if deposit.rich else CRYSTAL_YIELD
+	return RICH_AETHER_YIELD if deposit.rich else AETHER_YIELD
 
 func unit_upgrade_detail(unit: Dictionary) -> String:
 	if not ladder_rules:
@@ -3689,10 +3712,10 @@ func _update_structures(dt: float) -> void:
 			var recharge_rate := PRODUCTION_BOOST_RATE if int(u.get("production_boost_until", -1)) >= tick else 1.0
 			u.transit_charge = maxf(0.0, u.transit_charge - dt * recharge_rate)
 		if u.unit_type == "colony_hub" and ladder_rules and u.get("hub_operations", false):
-			u.energy = minf(HUB_ENERGY_MAX, u.energy + 0.7875 * dt)
+			u.energy = minf(HUB_ENERGY_MAX, u.energy + LADDER_HUB_ENERGY_REGEN * dt)
 		elif not ladder_rules and (u.unit_type == "colony_hub" or u.unit_type == "heartstone"):
 			if not u.has("energy_profile"):
-				u.energy = minf(HUB_ENERGY_MAX, u.energy + 0.75 * dt)
+				u.energy = minf(HUB_ENERGY_MAX, u.energy + LEGACY_HUB_ENERGY_REGEN * dt)
 		if u.unit_type == "tunnel_mouth" and u.has("tunnel_arrival"):
 			_step_tunnel_squad(u)
 		if u.has("brood_tunnel_unload"):
@@ -4276,11 +4299,11 @@ func _update_unit_timers(u: Dictionary, dt: float) -> void:
 		u["slow_timer"] = max(0.0, u["slow_timer"] - dt)
 
 	u["out_of_combat_timer"] += dt
-	var shield_delay := LadderRules.SHIELD_REGEN_DELAY_SECONDS if ladder_rules else 3.5
+	var shield_delay := LadderRules.SHIELD_REGEN_DELAY_SECONDS if ladder_rules else STARFALL_SHIELD_REGEN_DELAY
 	if u.get("vaelis_carapace", false):
 		u.shields = maxf(0.0, float(u.shields) - 5.0 * dt)
 	elif u["max_shields"] > 0.0 and u["shields"] < u["max_shields"] and u["out_of_combat_timer"] >= shield_delay:
-		var shield_regeneration := LadderRules.SHIELD_REGEN_PER_SECOND if ladder_rules else 6.0
+		var shield_regeneration := LadderRules.SHIELD_REGEN_PER_SECOND if ladder_rules else STARFALL_SHIELD_REGEN_RATE
 		u["shields"] = minf(u["max_shields"], u["shields"] + shield_regeneration * dt)
 
 	if u["weapon_cooldown"] > 0.0:
@@ -5027,7 +5050,7 @@ func _process_worker_harvest_order(u: Dictionary, order: Dictionary, dt: float) 
 		if not is_gas and prev_timer <= 0.0 and u["harvest_timer"] > 0.0:
 			if not resources.has(source_tag) or int(resources[source_tag].amount) > 0 or unlimited_resources:
 				emit_signal("resource_gathered", u, "crystal", target_entity["pos"])
-		var gather_seconds := 1.75
+		var gather_seconds := DEFAULT_GATHER_SECONDS
 		var leave_seconds := 0.0
 		if ladder_rules:
 			gather_seconds = LadderRules.AETHER_GATHER_SECONDS if is_gas else LadderRules.CRYSTAL_GATHER_SECONDS
@@ -5042,9 +5065,9 @@ func _process_worker_harvest_order(u: Dictionary, order: Dictionary, dt: float) 
 				u["harvest_leave_tick"] = tick + ceili(leave_seconds * TICK_RATE)
 			u.cargo_type = "aether" if is_gas else "crystal"
 			var source: Dictionary = resources.get(source_tag, {})
-			u.cargo_amount = deposit_yield(source) if not source.is_empty() else (4 if is_gas else 5)
+			u.cargo_amount = deposit_yield(source) if not source.is_empty() else (AETHER_YIELD if is_gas else CRYSTAL_YIELD)
 			if u.unit_type == "prospector":
-				u.cargo_amount = LadderRules.PROSPECTOR_LADDER_YIELD if ladder_rules else u.cargo_amount * 2
+				u.cargo_amount = LadderRules.PROSPECTOR_LADDER_YIELD if ladder_rules else u.cargo_amount * PROSPECTOR_YIELD_MULTIPLIER
 			if resources.has(source_tag) and not unlimited_resources:
 				u.cargo_amount = mini(u.cargo_amount, int(source.amount))
 				source.amount -= u.cargo_amount
@@ -5423,7 +5446,7 @@ func _cancel_construction(site: Dictionary) -> bool:
 		return false
 	var costs: Vector2i = site.get("construction_cost", Vector2i.ZERO)
 	var builder := construction_builder(site)
-	_refund_structure(site, costs)
+	_refund_structure(site, costs, CONSTRUCTION_REFUND)
 	if not builder.is_empty():
 		builder.orders.pop_front()
 		builder.path.clear()
@@ -5435,7 +5458,7 @@ func _cancel_construction(site: Dictionary) -> bool:
 	emit_signal("notice", site.owner, "%s construction cancelled." % site.name, "info")
 	return true
 
-func _refund_structure(site: Dictionary, costs: Vector2i, fraction: float = CONSTRUCTION_REFUND) -> void:
+func _refund_structure(site: Dictionary, costs: Vector2i, fraction: float) -> void:
 	var player: Dictionary = players[site.owner]
 	player.crystal += floori(costs.x * fraction)
 	player.aether += floori(costs.y * fraction)
@@ -5764,7 +5787,7 @@ func salvage_block_reason(structure: Dictionary) -> String:
 	return ""
 
 func salvage_refund_fraction(structure: Dictionary) -> float:
-	return 1.0 if campaign_bunker_salvage(structure) else CONSTRUCTION_REFUND
+	return 1.0 if campaign_bunker_salvage(structure) else SALVAGE_REFUND_FRACTION
 
 func salvage_duration_ticks(structure: Dictionary = {}) -> int:
 	if campaign_bunker_salvage(structure):
@@ -5802,15 +5825,15 @@ func _process_repair_order(worker: Dictionary, order: Dictionary, dt: float) -> 
 		worker.orders.pop_front()
 		worker.path.clear()
 		return
-	if _edge_distance(worker, target) > 1.1:
-		_follow_order_path(worker, target.pos, dt, target.radius + worker.radius + 1.1)
+	if _edge_distance(worker, target) > REPAIR_REACH:
+		_follow_order_path(worker, target.pos, dt, target.radius + worker.radius + REPAIR_REACH)
 		return
 	worker.facing = (target.pos - worker.pos).angle()
 	if ladder_rules:
 		_repair_ladder_target(target, player, dt)
 		return
 	var replacement_cost: float = RTSData.get_unit_def(target.unit_type).get("crystal_cost", 0)
-	var price_per_hp: float = replacement_cost * 0.25 / target.max_hp
+	var price_per_hp: float = replacement_cost * REPAIR_COST_FRACTION / target.max_hp
 	var hp := minf(REPAIR_HP_PER_SECOND * dt, target.max_hp - target.hp)
 	if price_per_hp > 0.0:
 		var credit: float = target.get("repair_credit", 0.0)
@@ -5826,8 +5849,8 @@ func _repair_ladder_target(target: Dictionary, player: Dictionary, dt: float) ->
 	var duration := maxf(1.0, float(definition.get("build_time", target.build_total_time)))
 	var hp := minf(float(target.max_hp) / duration * dt, target.max_hp - target.hp)
 	var prices := {
-		"crystal": float(definition.get("crystal_cost", 0)) * 0.25 / target.max_hp,
-		"aether": float(definition.get("aether_cost", 0)) * 0.25 / target.max_hp,
+		"crystal": float(definition.get("crystal_cost", 0)) * REPAIR_COST_FRACTION / target.max_hp,
+		"aether": float(definition.get("aether_cost", 0)) * REPAIR_COST_FRACTION / target.max_hp,
 	}
 	for resource in prices:
 		var price_per_hp: float = prices[resource]
@@ -10798,7 +10821,7 @@ func _board_ground_squad(carrier: Dictionary, capacity: int, tunnel: bool = fals
 	if free_slots <= 0:
 		return false
 	var accepts_worker: bool = ladder_rules and (carrier.get("is_town_hall", false) or carrier.unit_type in ["lumen_carrier", "drift_hauler", "rampart_transport"])
-	var pickup := 12.5 if accepts_worker else TRANSPORT_PICKUP_RADIUS
+	var pickup := WORKER_TRANSPORT_PICKUP_RADIUS if accepts_worker else TRANSPORT_PICKUP_RADIUS
 	var candidates := units.values().filter(func(unit):
 		if carrier.pos.distance_squared_to(unit.pos) > pickup * pickup:
 			return false
@@ -12157,10 +12180,8 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 	var campaign_research := campaign != null and owner_id == 1
 	if campaign_research and not campaign.allows_research(upgrade):
 		return {}
-	if upgrade == "surge_efficiency":
-		return {} if ladder_rules or player.get("surge_efficiency", false) else {"level": 1, "crystal": 100, "aether": 100, "supply": 0, "time": 45.0, "requires": []}
-	if upgrade == "fast_deployment":
-		return {} if ladder_rules or player.get("fast_deployment", false) else {"level": 1, "crystal": 150, "aether": 150, "supply": 0, "time": 45.0, "requires": []}
+	if upgrade in ["surge_efficiency", "fast_deployment"]:
+		return {} if ladder_rules or player.get(upgrade, false) else _starfall_research[upgrade].duplicate(true)
 	var upgrades: Dictionary = player.get("upgrades", {})
 	if CoopCommanders.VALE_ARMORY_RESEARCH_TIMES.has(upgrade):
 		if not CoopCommanders.has_commander(self, owner_id, "marshal_vale") or upgrades.get(upgrade, 0):
@@ -12255,10 +12276,7 @@ func research_offer(owner_id: int, upgrade: String) -> Dictionary:
 	if upgrade in ["rolling_spores", "spore_burrow"]:
 		if ladder_rules:
 			return LadderRules.ROLLING_SPORES_RESEARCH if upgrade == "rolling_spores" and not upgrades.get(upgrade, 0) else {}
-		var rolling := upgrade == "rolling_spores"
-		return {} if upgrades.get(upgrade, 0) else {"level": 1, "crystal": 100 if rolling else 50,
-			"aether": 100 if rolling else 50, "supply": 0, "time": 71.0 if rolling else 45.0,
-			"requires": ["blight_spire"] if rolling else []}
+		return {} if upgrades.get(upgrade, 0) else _starfall_research[upgrade].duplicate(true)
 	if upgrade == "metabolic_boost":
 		return LadderRules.METABOLIC_BOOST_RESEARCH if ladder_rules and not upgrades.get(upgrade, 0) else {}
 	if upgrade == "adrenal_glands":
@@ -12489,7 +12507,7 @@ func _cancel_training(structure: Dictionary, index: int) -> bool:
 			if structure.brood_slots - structure.brood_bonus_slots == BROOD_SLOTS:
 				structure.brood_recharge = 0.0
 	var definition: Dictionary = RTSData.get_unit_def(item.get("unit_type", ""))
-	var refund := 0.75 if item.get("structure_evolution", false) else 1.0
+	var refund := EVOLUTION_CANCELLATION_REFUND if item.get("structure_evolution", false) else 1.0
 	player.crystal += floori(int(item.get("crystal_cost", definition.get("crystal_cost", 50))) * refund)
 	player.aether += floori(int(item.get("aether_cost", definition.get("aether_cost", 0))) * refund)
 	_recompute_supplies()
@@ -12533,7 +12551,7 @@ func _recompute_supplies() -> void:
 		for passenger in brood_tunnel_cargo.get(pid, []):
 			if not passenger.get("hallucinated", false):
 				players[pid]["supply_used"] += RTSData.get_unit_def(passenger.unit_type).get("supply_cost", 1)
-		players[pid]["supply_cap"] = mini(200, players[pid]["supply_cap"])
+		players[pid]["supply_cap"] = mini(MAX_PLAYER_SUPPLY, players[pid]["supply_cap"])
 	CoopCommanders.apply_supply_overrides(self)
 
 func is_dropoff(unit: Dictionary, owner_id: int) -> bool:

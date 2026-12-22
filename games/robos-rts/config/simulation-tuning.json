@@ -1,0 +1,141 @@
+{
+  "@context": {
+    "robos": "https://robos.dev/schema#",
+    "@vocab": "https://robos.dev/schema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:robos:starfall:simulation-tuning:default",
+      "@type": "robos:RTSSimulationTuning",
+      "id": "default",
+      "economy": {
+        "reach": 1.2,
+        "aether_worker_slots": 3,
+        "crystal_line_radius": 26.0,
+        "crystal_queue_recheck_ticks": 16,
+        "gather_seconds": 1.75,
+        "crystal_yield": 5,
+        "rich_crystal_yield": 7,
+        "aether_yield": 4,
+        "rich_aether_yield": 6,
+        "prospector_yield_multiplier": 2
+      },
+      "construction": {
+        "site_clear_timeout_seconds": 4.0,
+        "site_clear_retry_ticks": 16,
+        "cancellation_refund": 0.75,
+        "work_reach": 1.8,
+        "worker_shift_min_seconds": 6.5,
+        "worker_shift_max_seconds": 8.5,
+        "worker_hop_speed": 9.0,
+        "worker_roof_landing_chance": 0.5,
+        "repair_hp_per_second": 12.0,
+        "auto_repair_radius": 8.0,
+        "town_hall_resource_clearance": 7.5,
+        "silo_raise_seconds": 1.0,
+        "silo_lower_seconds": 0.75,
+        "silo_toggle_cooldown_seconds": 1.0,
+        "repair_reach": 1.1,
+        "repair_cost_fraction": 0.25,
+        "evolution_cancellation_refund": 0.75
+      },
+      "production": {
+        "max_rally_waypoints": 8,
+        "attachment_pad_offset": {
+          "@type": "robos:RTSMapPoint",
+          "x": 5.5,
+          "y": 0.0
+        },
+        "attachment_landing_snap": 2.0,
+        "flight_height": 8.0,
+        "queue_capacity": 5,
+        "exit_retry_ticks": 8,
+        "max_player_supply": 200
+      },
+      "engagement": {
+        "splash_inner_radius_ratio": 0.5,
+        "medic_escort_search_range": 30.0,
+        "medic_escort_refresh_ticks": 16,
+        "guard_acquisition_radius": 28.0,
+        "guard_chase_radius": 12.0,
+        "campaign_guard_chase_radius": 5.5,
+        "help_radius": 10.0,
+        "help_period_seconds": 2.0,
+        "shield_regen_delay_seconds": 3.5,
+        "shield_regen_per_second": 6.0,
+        "coop_target_scan_ticks": 6
+      },
+      "vision": {
+        "brush_reveal_radius": 6.0,
+        "watch_station_capture_radius": 4.0,
+        "watch_station_sight_radius": 32.0,
+        "burrow_sight_radius": 8.0
+      },
+      "meridian": {
+        "hub_max_energy": 200.0,
+        "hub_power_energy_cost": 50.0,
+        "ladder_hub_energy_per_second": 0.7875,
+        "legacy_hub_energy_per_second": 0.75,
+        "prospector_lifetime_seconds": 45.0,
+        "transport_pickup_radius": 6.5,
+        "worker_transport_pickup_radius": 12.5,
+        "fighter_transition_seconds": 0.25,
+        "fighter_servos_transition_seconds": 0.125,
+        "legacy_fighter_transition_seconds": 1.5,
+        "howitzer_transition_seconds": 2.0,
+        "fast_deployment_cooldown_seconds": 20.0,
+        "sweep_radius": 24.0,
+        "sweep_seconds": 10.0,
+        "salvage_seconds": 5.0,
+        "salvage_refund_fraction": 0.75,
+        "reinforced_supply": 8,
+        "cloak_max_energy": 100.0,
+        "cloak_start_energy": 25.0,
+        "cloak_drain_per_second": 4.0
+      },
+      "gnarl": {
+        "miasma_energy_cost": 50.0,
+        "miasma_cast_range": 17.0,
+        "miasma_radius": 6.0,
+        "miasma_warning_seconds": 1.0,
+        "miasma_seconds": 8.0,
+        "tunnel_capacity": 6,
+        "tunnel_travel_seconds": 2.0,
+        "tunnel_exit_retry_ticks": 16,
+        "carapace_morph_seconds": 6.0,
+        "initial_brood_slots": 3,
+        "brood_slot_recharge_seconds": 12.0,
+        "brood_slot_cap": 5,
+        "brood_inject_energy_cost": 25.0,
+        "brood_inject_cast_range": 7.0,
+        "brood_inject_delay_seconds": 12.0,
+        "brood_inject_slots": 2,
+        "ridge_charge_range": 12.5,
+        "ridge_charge_radius": 5.0,
+        "ridge_charge_delay_seconds": 2.0,
+        "ridge_charge_cooldown_seconds": 14.0
+      },
+      "concord": {
+        "phase_barrier_energy_cost": 50.0,
+        "phase_barrier_cast_range": 14.0,
+        "lattice_burst_energy_cost": 75.0,
+        "lattice_burst_cast_range": 16.0,
+        "lattice_burst_radius": 5.0,
+        "lattice_burst_warning_seconds": 1.0,
+        "lattice_burst_seconds": 2.0,
+        "lattice_burst_pulse_seconds": 0.5,
+        "lattice_burst_damage": 18.0,
+        "production_boost_energy_cost": 50.0,
+        "production_boost_seconds": 12.0,
+        "production_boost_rate": 1.5,
+        "defensive_recall_energy_cost": 50.0,
+        "defensive_recall_radius": 8.0,
+        "defensive_recall_seconds": 3.0,
+        "power_radius": 18.0,
+        "carrier_power_radius": 12.0,
+        "carrier_power_seconds": 24.0,
+        "carrier_rearm_seconds": 18.0
+      }
+    }
+  ]
+}

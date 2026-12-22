@@ -2534,7 +2534,7 @@ func _draw_supply_tooltip() -> void:
 	_text(r.position + Vector2(14, 27), "Supply  %d / %d" % [ceili(p.supply_used), p.supply_cap], 19, C_GOLD)
 	_text(r.position + Vector2(14, 54), "%s deployed  ·  %s reserved" % [str(p.supply_used - reserved), str(reserved)], 16)
 	_text(r.position + Vector2(14, 79), "%s free now" % str(maxf(0, p.supply_cap - p.supply_used)), 16)
-	_text(r.position + Vector2(14, 104), "+%d capacity under construction" % mini(building, 200 - p.supply_cap), 16, C_MUTED)
+	_text(r.position + Vector2(14, 104), "+%d capacity under construction" % mini(building, SimEngine.MAX_PLAYER_SUPPLY - p.supply_cap), 16, C_MUTED)
 
 func speed_tooltip() -> String:
 	var unit: Dictionary = main.primary_unit()

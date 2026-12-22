@@ -37,6 +37,10 @@ def check_gameplay_references(catalogs):
     for identifier, faction in catalogs["factions"].items():
         for field in ("worker", "town_hall", "extractor"):
             check_reference(f"{identifier}.{field}", faction[field], units)
+    for identifier, offer in catalogs["starfall-research"].items():
+        check_reference(identifier, "research_" + identifier, catalogs["abilities"])
+        for requirement in offer["requires"]:
+            check_reference(f"{identifier}.requires", requirement, units)
     for identifier in catalogs["ladder-abilities"]:
         check_reference(identifier, identifier, catalogs["abilities"])
 

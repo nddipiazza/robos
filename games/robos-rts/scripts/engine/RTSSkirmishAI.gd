@@ -129,7 +129,7 @@ func step_player(pid: int, cfg: Dictionary) -> void:
 		if u.unit_type in ["silo", "silo_retracted"] and u.build_progress >= 1:
 			finished_supply += 1
 	var needs_muster_hall := int(counts.get("muster_hall", 0)) == 0
-	var needs_supply: bool = p.supply_cap < 200 and p.supply_cap - p.supply_used <= 4 and pending_supply == finished_supply
+	var needs_supply: bool = p.supply_cap < SimEngine.MAX_PLAYER_SUPPLY and p.supply_cap - p.supply_used <= 4 and pending_supply == finished_supply
 	if needs_supply or (needs_muster_hall and pending_supply == 0):
 		_build(workers, "silo", base)
 		return
@@ -550,7 +550,7 @@ func _step_asymmetric_macro(pid: int, cfg: Dictionary, mine: Array, workers: Arr
 				var evolution := RTSCommanderAI.issue_order([nest.tag], "evolve_" + next_form)
 				if evolution.ok or evolution.get("camera_pending", false):
 					break
-	if needs_power or (p.supply_cap < 200 and p.supply_cap - p.supply_used <= 4):
+	if needs_power or (p.supply_cap < SimEngine.MAX_PLAYER_SUPPLY and p.supply_cap - p.supply_used <= 4):
 		if ladder_brood:
 			var pending_sac := halls.any(func(hall):
 				return hall.production_queue.any(func(job): return job.get("unit_type") == "drift_sac"))
@@ -3068,7 +3068,7 @@ func _step_coop_macro_sc2(pid: int, cfg: Dictionary, difficulty: String, mine: A
 	var max_concurrent_silos: int = 2 if (int(p.supply_cap) - int(p.supply_used) <= 3 and avail_crystal >= 250) else 1
 
 	var built_step := false
-	if int(p.supply_cap) < 200 and int(p.supply_cap) - int(p.supply_used) <= supply_margin and (pending_supply - finished_supply) < max_concurrent_silos and (not pending_expo_builder or avail_crystal >= 100):
+	if int(p.supply_cap) < SimEngine.MAX_PLAYER_SUPPLY and int(p.supply_cap) - int(p.supply_used) <= supply_margin and (pending_supply - finished_supply) < max_concurrent_silos and (not pending_expo_builder or avail_crystal >= 100):
 		built_step = _coop_build_human(pid, cfg, workers, "silo", base)
 	elif want_expo and not pending_expo_builder and int(p.crystal) >= 400:
 		var exp_site: Vector2 = exp_plan["site"]
@@ -3562,7 +3562,7 @@ func _step_coop_macro_vaelis(pid: int, cfg: Dictionary, difficulty: String, mine
 			if str(job.get("unit_type", "")) == "drift_sac":
 				pending_sacs += 1
 	var supply_margin: int = 6 if int(p.supply_cap) < 80 else 10
-	if int(p.supply_cap) < 200 and int(p.supply_cap) - int(p.supply_used) <= supply_margin and pending_sacs < 2 and int(p.crystal) >= 100:
+	if int(p.supply_cap) < SimEngine.MAX_PLAYER_SUPPLY and int(p.supply_cap) - int(p.supply_used) <= supply_margin and pending_sacs < 2 and int(p.crystal) >= 100:
 		for nest in halls:
 			if float(nest.build_progress) >= 1.0 and int(nest.get("brood_slots", 0)) > 0:
 				var sres: Dictionary = _coop_dispatch_human_order(pid, cfg, [nest.tag], "train_drift_sac")

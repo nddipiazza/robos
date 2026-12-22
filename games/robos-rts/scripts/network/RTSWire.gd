@@ -77,12 +77,9 @@ static func compatibility_digest(sim: Node) -> String:
 	var definitions: Node = sim.get_node("/root/RTSData")
 	var map_id: String = sim.match_state.map_id
 	var data: Array = [VERSION, sim.skirmish_map_config(map_id), definitions.units, definitions.abilities, definitions.faction_info,
-		sim.CONSTRUCTION_WORK_REACH, sim.CONSTRUCTION_SHIFT_MIN_TICKS, sim.CONSTRUCTION_SHIFT_MAX_TICKS,
-		sim.CONSTRUCTION_HOP_SPEED, sim.CONSTRUCTION_ROOF_LANDING_CHANCE, sim.TOWN_HALL_RESOURCE_CLEARANCE,
-		sim.FIGHTER_TRANSITION_TICKS, sim.FIGHTER_SERVOS_TRANSITION_TICKS, sim.MARCH_ROUTE_CELL_SIZE]
+		sim.simulation_tuning_digest(), sim.MARCH_ROUTE_CELL_SIZE]
 	if sim.ladder_rules:
 		data.append([LadderRules.ID, LadderRules.MINERAL_STOCK, LadderRules.GAS_STOCK, LadderRules.UNITS,
-			sim.RIDGE_CHARGE_RANGE, sim.RIDGE_CHARGE_RADIUS, sim.RIDGE_CHARGE_DELAY_TICKS, sim.RIDGE_CHARGE_COOLDOWN_TICKS,
 			LadderRules.NATURAL_LARVA_SECONDS, LadderRules.INJECT_SECONDS, LadderRules.INJECT_LARVAE,
 			LadderRules.INJECT_HANDOFF_SECONDS, LadderRules.INJECT_RELEASE_SECONDS, LadderRules.LARVA_LIMIT,
 			LadderRules.LARVA_OFF_CREEP_SECONDS, LadderRules.STALEMATE_WARNING_SECONDS,
