@@ -2185,6 +2185,19 @@ body {
 .lib-select:focus { border-color: var(--accent); }
 .lib-sort { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--text-muted); }
 .lib-content { flex: 1; overflow-y: auto; padding: 16px 20px 28px; position: relative; }
+.scope-filter-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(232, 163, 61, 0.35);
+  background: rgba(232, 163, 61, 0.08);
+  font-size: 0.78rem;
+  color: var(--text-main);
+}
+.scope-filter-banner .btn-chip { margin-left: auto; }
 
 .section-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 22px 0 10px; }
 .lib-content > .section-header:first-child, .search-results > .section-header:first-child { margin-top: 0; }

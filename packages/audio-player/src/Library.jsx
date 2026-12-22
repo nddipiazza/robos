@@ -132,10 +132,32 @@ export default function Library({
   const parsedScope = parseScopeId(prefs.scope);
   const scopeFolder = parsedScope ? (folders.find(f => f.id === parsedScope.folderId) || null) : null;
   const activeScopeId = scopeFolder ? prefs.scope : null;
-  const scopedTracks = useMemo(
-    () => (activeScopeId ? tracks.filter(t => trackMatchesScope(activeScopeId, folders, t)) : tracks),
-    [tracks, activeScopeId, folders]
-  );
+
+  // Self-healing: if a server-folder scope (`msdir:...`) is active against a pre-upgrade
+  // library cache whose tracks lack `remoteRootDir`/`remoteFilePath`, show the full server's
+  // tracks instead of 0 tracks and trigger a one-time refresh of that Media Service folder.
+  const msHasRemotePaths = useMemo(() => {
+    if (!scopeFolder || parsedScope?.kind !== 'msdir') return true;
+    return tracks.some(t => folderOwnsTrack(scopeFolder, t.filePath) && (t.mediaService?.remoteRootDir || t.mediaService?.remoteFilePath));
+  }, [tracks, scopeFolder, parsedScope?.kind]);
+
+  const autoUpgradedRef = useRef(new Set());
+  useEffect(() => {
+    if (scopeFolder && parsedScope?.kind === 'msdir' && !msHasRemotePaths && tracks.length > 0 && folderProps?.onRescan) {
+      if (!autoUpgradedRef.current.has(scopeFolder.id)) {
+        autoUpgradedRef.current.add(scopeFolder.id);
+        folderProps.onRescan(scopeFolder.id);
+      }
+    }
+  }, [scopeFolder, parsedScope?.kind, msHasRemotePaths, tracks.length, folderProps]);
+
+  const scopedTracks = useMemo(() => {
+    if (!activeScopeId) return tracks;
+    if (parsedScope?.kind === 'msdir' && !msHasRemotePaths) {
+      return tracks.filter(t => folderOwnsTrack(scopeFolder, t.filePath));
+    }
+    return tracks.filter(t => trackMatchesScope(activeScopeId, folders, t));
+  }, [tracks, activeScopeId, folders, parsedScope?.kind, msHasRemotePaths, scopeFolder]);
   const folderNavCount = useMemo(
     () => folders.reduce((sum, f) => sum + (f.kind === 'media-service' && Array.isArray(f.serverFolders) && f.serverFolders.length > 0 ? f.serverFolders.length : 1), 0),
     [folders]
@@ -312,6 +334,18 @@ export default function Library({
           </button>
         </div>
         <div className="lib-content" ref={contentRef}>
+          {activeScopeId && section !== 'folders' && tracks.length > 0 && (
+            <div className="scope-filter-banner" role="status">
+              <Icon name="folder" size={14} />
+              <span>
+                Filtered to <strong>{parsedScope?.dirPath || scopeFolder?.label}</strong>
+                {' '}({scopedTracks.length.toLocaleString()} of {tracks.length.toLocaleString()} songs)
+              </span>
+              <button type="button" className="btn-chip" onClick={() => setPref('scope', null)}>
+                Show all folders
+              </button>
+            </div>
+          )}
           <ScrollContainerContext.Provider value={contentRef}>
             {body}
           </ScrollContainerContext.Provider>

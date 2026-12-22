@@ -19387,10 +19387,26 @@
     const parsedScope = parseScopeId(prefs.scope);
     const scopeFolder = parsedScope ? folders.find((f) => f.id === parsedScope.folderId) || null : null;
     const activeScopeId = scopeFolder ? prefs.scope : null;
-    const scopedTracks = (0, import_react16.useMemo)(
-      () => activeScopeId ? tracks.filter((t) => trackMatchesScope(activeScopeId, folders, t)) : tracks,
-      [tracks, activeScopeId, folders]
-    );
+    const msHasRemotePaths = (0, import_react16.useMemo)(() => {
+      if (!scopeFolder || parsedScope?.kind !== "msdir") return true;
+      return tracks.some((t) => folderOwnsTrack(scopeFolder, t.filePath) && (t.mediaService?.remoteRootDir || t.mediaService?.remoteFilePath));
+    }, [tracks, scopeFolder, parsedScope?.kind]);
+    const autoUpgradedRef = (0, import_react16.useRef)(/* @__PURE__ */ new Set());
+    (0, import_react16.useEffect)(() => {
+      if (scopeFolder && parsedScope?.kind === "msdir" && !msHasRemotePaths && tracks.length > 0 && folderProps?.onRescan) {
+        if (!autoUpgradedRef.current.has(scopeFolder.id)) {
+          autoUpgradedRef.current.add(scopeFolder.id);
+          folderProps.onRescan(scopeFolder.id);
+        }
+      }
+    }, [scopeFolder, parsedScope?.kind, msHasRemotePaths, tracks.length, folderProps]);
+    const scopedTracks = (0, import_react16.useMemo)(() => {
+      if (!activeScopeId) return tracks;
+      if (parsedScope?.kind === "msdir" && !msHasRemotePaths) {
+        return tracks.filter((t) => folderOwnsTrack(scopeFolder, t.filePath));
+      }
+      return tracks.filter((t) => trackMatchesScope(activeScopeId, folders, t));
+    }, [tracks, activeScopeId, folders, parsedScope?.kind, msHasRemotePaths, scopeFolder]);
     const folderNavCount = (0, import_react16.useMemo)(
       () => folders.reduce((sum, f) => sum + (f.kind === "media-service" && Array.isArray(f.serverFolders) && f.serverFolders.length > 0 ? f.serverFolders.length : 1), 0),
       [folders]
@@ -19513,7 +19529,7 @@
       /* @__PURE__ */ import_react16.default.createElement("option", { value: "" }, "All folders"),
       folders.map((f) => /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, { key: f.id }, /* @__PURE__ */ import_react16.default.createElement("option", { value: f.id }, f.label), Array.isArray(f.serverFolders) && f.serverFolders.map((sf) => /* @__PURE__ */ import_react16.default.createElement("option", { key: sf.id, value: sf.id }, `  \u21B3 ${sf.path} (${(sf.trackCount || 0).toLocaleString()})`)))),
       activeScopeId && parsedScope && parsedScope.dirPath && !folders.some((f) => Array.isArray(f.serverFolders) && f.serverFolders.some((sf) => sf.id === activeScopeId)) && /* @__PURE__ */ import_react16.default.createElement("option", { value: activeScopeId }, `    \u21B3 ${parsedScope.dirPath} (${scopedTracks.length.toLocaleString()})`)
-    ), /* @__PURE__ */ import_react16.default.createElement("button", { id: "btn-browse-refresh", className: "btn-icon-only", onClick: onRefresh, title: "Reload library index" }, /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "history", size: 15 })), /* @__PURE__ */ import_react16.default.createElement("button", { id: "btn-browse-add-folder", className: "btn-accent", onClick: onAddFolder, title: "Add a music folder" }, /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "plus", size: 14 }), /* @__PURE__ */ import_react16.default.createElement("span", null, "Add folder")), /* @__PURE__ */ import_react16.default.createElement("button", { className: "btn-secondary", onClick: onAddFiles, title: "Add individual audio files" }, /* @__PURE__ */ import_react16.default.createElement("span", null, "Add files"))), /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-content", ref: contentRef }, /* @__PURE__ */ import_react16.default.createElement(ScrollContainerContext.Provider, { value: contentRef }, body))));
+    ), /* @__PURE__ */ import_react16.default.createElement("button", { id: "btn-browse-refresh", className: "btn-icon-only", onClick: onRefresh, title: "Reload library index" }, /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "history", size: 15 })), /* @__PURE__ */ import_react16.default.createElement("button", { id: "btn-browse-add-folder", className: "btn-accent", onClick: onAddFolder, title: "Add a music folder" }, /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "plus", size: 14 }), /* @__PURE__ */ import_react16.default.createElement("span", null, "Add folder")), /* @__PURE__ */ import_react16.default.createElement("button", { className: "btn-secondary", onClick: onAddFiles, title: "Add individual audio files" }, /* @__PURE__ */ import_react16.default.createElement("span", null, "Add files"))), /* @__PURE__ */ import_react16.default.createElement("div", { className: "lib-content", ref: contentRef }, activeScopeId && section !== "folders" && tracks.length > 0 && /* @__PURE__ */ import_react16.default.createElement("div", { className: "scope-filter-banner", role: "status" }, /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "folder", size: 14 }), /* @__PURE__ */ import_react16.default.createElement("span", null, "Filtered to ", /* @__PURE__ */ import_react16.default.createElement("strong", null, parsedScope?.dirPath || scopeFolder?.label), " ", "(", scopedTracks.length.toLocaleString(), " of ", tracks.length.toLocaleString(), " songs)"), /* @__PURE__ */ import_react16.default.createElement("button", { type: "button", className: "btn-chip", onClick: () => setPref("scope", null) }, "Show all folders")), /* @__PURE__ */ import_react16.default.createElement(ScrollContainerContext.Provider, { value: contentRef }, body))));
   }
   function NavItem({ item, count, active, onClick }) {
     return /* @__PURE__ */ import_react16.default.createElement("button", { id: `lib-nav-${item.id}`, className: `lib-nav-item ${active ? "active" : ""}`, onClick }, /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: item.icon, size: 15 }), /* @__PURE__ */ import_react16.default.createElement("span", { className: "lib-nav-label" }, item.label), count != null && /* @__PURE__ */ import_react16.default.createElement("span", { className: "lib-nav-count" }, count.toLocaleString()));
