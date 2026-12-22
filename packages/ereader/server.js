@@ -23,6 +23,17 @@ const formats = require('./lib/ebook-formats');
 const calibreSdk = require('./lib/calibre-sdk');
 const { generateAiReadingList } = require('./lib/ai-librarian');
 
+let smartSpeakerVolLib = null;
+for (const p of [
+  path.resolve(__dirname, '..', 'robos-lib', 'smart-speaker-volume'),
+  '/usr/local/share/robos/robos-lib/smart-speaker-volume',
+]) {
+  try {
+    smartSpeakerVolLib = require(p);
+    break;
+  } catch {}
+}
+
 const DEFAULT_EREADER_PORT = 19236;
 
 function detectLanIp() {
@@ -405,6 +416,30 @@ function createEreaderServer(options = {}) {
           downloadName: isDownload ? path.basename(localFile) : '',
         });
         return;
+      }
+
+      // ── Smart Speakers Volume REST API ─────────────────────────────────────
+      if (req.method === 'GET' && pathname === '/api/smart-speakers') {
+        if (!smartSpeakerVolLib) return sendJson(res, 200, { ok: true, speakers: [] });
+        const scanLan = url.searchParams.get('scan') === '1';
+        const speakers = await smartSpeakerVolLib.listSmartSpeakers({
+          configDir: bookLibrary.configDir,
+          includeTvs: false,
+          scanLan,
+          probeStatus: true,
+        });
+        return sendJson(res, 200, { ok: true, speakers });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/smart-speakers/volume') {
+        if (!smartSpeakerVolLib) return sendJson(res, 501, { ok: false, error: 'Smart speaker volume module unavailable' });
+        const body = await readJsonBody(req);
+        const result = await smartSpeakerVolLib.setSmartSpeakerVolume({
+          ...body,
+          configDir: bookLibrary.configDir,
+          includeTvs: false,
+        });
+        return sendJson(res, result.ok ? 200 : 400, result);
       }
 
       // ── Book Filesystem Deletion ───────────────────────────────────────────

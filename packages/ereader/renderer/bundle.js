@@ -778,7 +778,7 @@
   var require_react_dom_production = __commonJS({
     "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
-      var React5 = require_react();
+      var React6 = require_react();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
         if (1 < arguments.length) {
@@ -820,7 +820,7 @@
           implementation
         };
       }
-      var ReactSharedInternals = React5.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React6.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       function getCrossOriginStringAs(as, input) {
         if ("font" === as) return "";
         if ("string" === typeof input)
@@ -962,7 +962,7 @@
     "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       var Scheduler = require_scheduler();
-      var React5 = require_react();
+      var React6 = require_react();
       var ReactDOM = require_react_dom();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
@@ -1255,7 +1255,7 @@
         return null;
       }
       var isArrayImpl = Array.isArray;
-      var ReactSharedInternals = React5.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React6.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var sharedNotPendingObject = {
         pending: false,
@@ -14404,7 +14404,7 @@
           0 === i && attemptExplicitHydrationTarget(target);
         }
       };
-      var isomorphicReactPackageVersion$jscomp$inline_2043 = React5.version;
+      var isomorphicReactPackageVersion$jscomp$inline_2043 = React6.version;
       if ("19.3.1" !== isomorphicReactPackageVersion$jscomp$inline_2043)
         throw Error(
           formatProdErrorMessage(
@@ -14718,11 +14718,11 @@
   });
 
   // src/index.jsx
-  var import_react4 = __toESM(require_react());
+  var import_react5 = __toESM(require_react());
   var import_client = __toESM(require_client());
 
   // src/App.jsx
-  var import_react3 = __toESM(require_react());
+  var import_react4 = __toESM(require_react());
 
   // src/Icon.jsx
   var import_react = __toESM(require_react());
@@ -14740,6 +14740,8 @@
     sparkle: /* @__PURE__ */ import_react.default.createElement("path", { d: "m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z" }),
     refresh: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M21 3v5h-5" })),
     volume: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("polygon", { points: "11 5 6 9 2 9 2 15 6 15 11 19 11 5" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M15.54 8.46a5 5 0 0 1 0 7.07" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M19.07 4.93a10 10 0 0 1 0 14.14" })),
+    volumeMute: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("polygon", { points: "11 5 6 9 2 9 2 15 6 15 11 19 11 5" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "23", y1: "9", x2: "17", y2: "15" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "17", y1: "9", x2: "23", y2: "15" })),
+    speaker: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("rect", { x: "5", y: "2", width: "14", height: "20", rx: "2" }), /* @__PURE__ */ import_react.default.createElement("circle", { cx: "12", cy: "14", r: "4" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "12", y1: "6", x2: "12.01", y2: "6" })),
     stop: /* @__PURE__ */ import_react.default.createElement("rect", { x: "6", y: "6", width: "12", height: "12", rx: "2" }),
     check: /* @__PURE__ */ import_react.default.createElement("polyline", { points: "20 6 9 17 4 12" }),
     chevronLeft: /* @__PURE__ */ import_react.default.createElement("polyline", { points: "15 18 9 12 15 6" }),
@@ -14774,7 +14776,7 @@
   }
 
   // src/ReaderView.jsx
-  var import_react2 = __toESM(require_react());
+  var import_react3 = __toESM(require_react());
 
   // src/api.js
   async function httpJson(url, options = {}) {
@@ -14831,10 +14833,310 @@
     },
     revealInFolder: async () => ({ ok: false }),
     deleteBooksFromDisk: (bookIds) => httpJson("/api/books/delete", { method: "POST", body: JSON.stringify({ bookIds }) }),
+    listSmartSpeakers: (opts = {}) => httpJson(`/api/smart-speakers?scan=${opts.scanLan ? "1" : "0"}`),
+    setSmartSpeakerVolume: (payload = {}) => httpJson("/api/smart-speakers/volume", { method: "POST", body: JSON.stringify(payload) }),
     onStateUpdated: () => () => {
     }
   };
   var api = typeof window !== "undefined" && window.robosEreader ? window.robosEreader : webBridge;
+
+  // src/SmartSpeakerVolume.jsx
+  var import_react2 = __toESM(require_react());
+  function clamp01(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 0.65;
+    return Math.max(0, Math.min(1, n));
+  }
+  function InlineSpeakerVolume({
+    device,
+    label = "",
+    isAll = false,
+    allAverageVolume = 0.65,
+    allMuted = false,
+    onSetVolume,
+    onToggleMute,
+    onOpenMixer = null,
+    compact = false
+  }) {
+    const extVol = isAll ? clamp01(allAverageVolume) : clamp01(device?.volume ?? 0.65);
+    const muted = isAll ? Boolean(allMuted) : Boolean(device?.muted);
+    const [draft, setDraft] = (0, import_react2.useState)(extVol);
+    const draggingRef = (0, import_react2.useRef)(false);
+    const debounceRef = (0, import_react2.useRef)(null);
+    (0, import_react2.useEffect)(() => {
+      if (!draggingRef.current) {
+        setDraft(extVol);
+      }
+    }, [extVol, device?.ip, isAll]);
+    (0, import_react2.useEffect)(() => () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    }, []);
+    const targetIp = isAll ? "all" : device?.ip;
+    if (!targetIp) return null;
+    const commitSlider = (nextVal, immediate = false) => {
+      const v = clamp01(nextVal);
+      setDraft(v);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (immediate) {
+        onSetVolume?.(targetIp, v, v === 0);
+      } else {
+        debounceRef.current = setTimeout(() => {
+          onSetVolume?.(targetIp, v, v === 0);
+        }, 110);
+      }
+    };
+    const pct = Math.round((muted ? 0 : draft) * 100);
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "div",
+      {
+        className: "smart-vol-inline",
+        style: {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: compact ? "5px" : "7px",
+          padding: compact ? "3px 7px" : "5px 10px",
+          borderRadius: "8px",
+          background: "rgba(255,255,255,0.04)",
+          border: "1px solid rgba(255,255,255,0.1)"
+        },
+        title: `${isAll ? "All Smart Speakers" : device?.name || "Smart Speaker"} Volume (${pct}%)`
+      },
+      label && /* @__PURE__ */ import_react2.default.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: onOpenMixer || void 0,
+          style: {
+            background: "transparent",
+            border: "none",
+            color: "#d8cbb8",
+            fontSize: "11.5px",
+            fontWeight: 600,
+            cursor: onOpenMixer ? "pointer" : "default",
+            padding: 0,
+            maxWidth: "105px",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis"
+          },
+          title: onOpenMixer ? "Choose room speaker / open volume mixer" : label
+        },
+        label
+      ),
+      /* @__PURE__ */ import_react2.default.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => onToggleMute?.(targetIp, !muted),
+          style: {
+            background: "transparent",
+            border: "none",
+            color: muted ? "#f29b97" : "#e8a33d",
+            cursor: "pointer",
+            padding: "2px",
+            display: "inline-flex",
+            alignItems: "center"
+          },
+          title: muted ? "Unmute smart speaker" : "Mute smart speaker"
+        },
+        /* @__PURE__ */ import_react2.default.createElement(Icon, { name: muted || pct === 0 ? "volumeMute" : "volume", size: 15 })
+      ),
+      !compact && /* @__PURE__ */ import_react2.default.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => commitSlider(draft - 0.05, true),
+          style: {
+            background: "rgba(255,255,255,0.06)",
+            border: "1px solid rgba(255,255,255,0.1)",
+            color: "#f6efe2",
+            borderRadius: "5px",
+            width: "20px",
+            height: "20px",
+            lineHeight: "16px",
+            fontSize: "12px",
+            cursor: "pointer",
+            padding: 0
+          },
+          title: "Decrease volume 5%"
+        },
+        "\u2212"
+      ),
+      /* @__PURE__ */ import_react2.default.createElement(
+        "input",
+        {
+          type: "range",
+          min: "0",
+          max: "100",
+          step: "1",
+          value: pct,
+          "aria-label": `${isAll ? "All smart speakers" : device?.name || "Smart speaker"} volume`,
+          style: { width: compact ? "68px" : "92px", accentColor: "#e8a33d", cursor: "pointer" },
+          onPointerDown: () => {
+            draggingRef.current = true;
+          },
+          onPointerUp: (e) => {
+            draggingRef.current = false;
+            commitSlider(Number(e.currentTarget.value) / 100, true);
+          },
+          onChange: (e) => commitSlider(Number(e.target.value) / 100, false)
+        }
+      ),
+      !compact && /* @__PURE__ */ import_react2.default.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => commitSlider(draft + 0.05, true),
+          style: {
+            background: "rgba(255,255,255,0.06)",
+            border: "1px solid rgba(255,255,255,0.1)",
+            color: "#f6efe2",
+            borderRadius: "5px",
+            width: "20px",
+            height: "20px",
+            lineHeight: "16px",
+            fontSize: "12px",
+            cursor: "pointer",
+            padding: 0
+          },
+          title: "Increase volume 5%"
+        },
+        "+"
+      ),
+      /* @__PURE__ */ import_react2.default.createElement("span", { style: { fontSize: "11.5px", fontWeight: 600, minWidth: "32px", textAlign: "right", color: muted ? "#f29b97" : "#d8cbb8" } }, muted ? "Mute" : `${pct}%`),
+      onOpenMixer && /* @__PURE__ */ import_react2.default.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: onOpenMixer,
+          style: { background: "transparent", border: "none", color: "#b5a795", cursor: "pointer", padding: "2px", display: "inline-flex" },
+          title: "All Smart Speakers Volume Mixer"
+        },
+        /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "speaker", size: 13 })
+      )
+    );
+  }
+  function SmartSpeakerMixerPopover({
+    open,
+    onClose,
+    speakers = [],
+    activeIp = "",
+    isScanning = false,
+    onRefresh,
+    onSetVolume,
+    onToggleMute,
+    onSelectSpeaker = null
+  }) {
+    const panelRef = (0, import_react2.useRef)(null);
+    (0, import_react2.useEffect)(() => {
+      if (!open) return void 0;
+      const onKey = (e) => {
+        if (e.key === "Escape") onClose?.();
+      };
+      const onDown = (e) => {
+        if (panelRef.current && !panelRef.current.contains(e.target)) {
+          if (e.target.closest && e.target.closest("[data-speaker-mixer-toggle]")) return;
+          onClose?.();
+        }
+      };
+      window.addEventListener("keydown", onKey);
+      window.addEventListener("mousedown", onDown);
+      return () => {
+        window.removeEventListener("keydown", onKey);
+        window.removeEventListener("mousedown", onDown);
+      };
+    }, [open, onClose]);
+    if (!open) return null;
+    const avgVol = speakers.length ? speakers.reduce((sum, s) => sum + clamp01(s.volume ?? 0.65), 0) / speakers.length : 0.65;
+    const allMuted = speakers.length > 0 && speakers.every((s) => s.muted);
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "div",
+      {
+        ref: panelRef,
+        id: "smart-speaker-volume-popover",
+        style: {
+          position: "fixed",
+          top: "62px",
+          right: "20px",
+          width: "410px",
+          maxWidth: "calc(100vw - 32px)",
+          maxHeight: "76vh",
+          overflowY: "auto",
+          zIndex: 1200,
+          background: "#221d18",
+          border: "1px solid rgba(232, 163, 61, 0.45)",
+          borderRadius: "12px",
+          padding: "14px 16px",
+          boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)",
+          color: "#f6efe2"
+        },
+        onClick: (e) => e.stopPropagation()
+      },
+      /* @__PURE__ */ import_react2.default.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "12px" } }, /* @__PURE__ */ import_react2.default.createElement("div", { style: { display: "flex", alignItems: "center", gap: "8px" } }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "volume", size: 17 }), /* @__PURE__ */ import_react2.default.createElement("strong", { style: { fontSize: "14px" } }, "Smart Speaker Volume")), /* @__PURE__ */ import_react2.default.createElement("div", { style: { display: "flex", alignItems: "center", gap: "6px" } }, onRefresh && /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "row-btn", disabled: isScanning, onClick: onRefresh }, isScanning ? "Scanning\u2026" : "Scan LAN"), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "row-btn", onClick: onClose, "aria-label": "Close speaker volume mixer" }, "\u2715"))),
+      speakers.length === 0 ? /* @__PURE__ */ import_react2.default.createElement("div", { style: { fontSize: "12.5px", color: "#a89f92", padding: "12px 4px" } }, "No Smart Speakers discovered yet. Click ", /* @__PURE__ */ import_react2.default.createElement("strong", null, "Scan LAN"), " to find Google Cast & ESPHome smart speakers on your network.") : /* @__PURE__ */ import_react2.default.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "9px" } }, speakers.length > 1 && /* @__PURE__ */ import_react2.default.createElement("div", { style: {
+        padding: "9px 10px",
+        borderRadius: "9px",
+        background: "rgba(232, 163, 61, 0.11)",
+        border: "1px solid rgba(232, 163, 61, 0.34)",
+        display: "flex",
+        flexDirection: "column",
+        gap: "6px"
+      } }, /* @__PURE__ */ import_react2.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "12.5px" } }, /* @__PURE__ */ import_react2.default.createElement("strong", { style: { color: "#e8a33d" } }, "All Smart Speakers (", speakers.length, ")"), onSelectSpeaker && /* @__PURE__ */ import_react2.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "row-btn",
+          style: { fontSize: "11px", padding: "2px 8px" },
+          onClick: () => onSelectSpeaker("all")
+        },
+        activeIp === "all" ? "\u25CF Toolbar Pin" : "Pin to Reader"
+      )), /* @__PURE__ */ import_react2.default.createElement(
+        InlineSpeakerVolume,
+        {
+          isAll: true,
+          allAverageVolume: avgVol,
+          allMuted,
+          onSetVolume,
+          onToggleMute
+        }
+      )), speakers.map((spk) => {
+        const isPinned = activeIp === spk.ip;
+        return /* @__PURE__ */ import_react2.default.createElement(
+          "div",
+          {
+            key: spk.ip,
+            style: {
+              padding: "9px 10px",
+              borderRadius: "9px",
+              background: isPinned ? "rgba(232, 163, 61, 0.09)" : "rgba(0, 0, 0, 0.24)",
+              border: isPinned ? "1px solid rgba(232, 163, 61, 0.45)" : "1px solid rgba(255, 255, 255, 0.07)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "6px"
+            }
+          },
+          /* @__PURE__ */ import_react2.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" } }, /* @__PURE__ */ import_react2.default.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ import_react2.default.createElement("div", { style: { fontSize: "13px", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, spk.name), /* @__PURE__ */ import_react2.default.createElement("div", { style: { fontSize: "11px", color: "#a89f92" } }, spk.model || "Smart Speaker", " \xB7 ", /* @__PURE__ */ import_react2.default.createElement("code", null, spk.ip))), onSelectSpeaker && /* @__PURE__ */ import_react2.default.createElement(
+            "button",
+            {
+              type: "button",
+              className: "row-btn",
+              style: { fontSize: "11px", padding: "2px 8px", flexShrink: 0 },
+              onClick: () => onSelectSpeaker(spk.ip)
+            },
+            isPinned ? "\u25CF Toolbar Pin" : "Pin to Reader"
+          )),
+          /* @__PURE__ */ import_react2.default.createElement(
+            InlineSpeakerVolume,
+            {
+              device: spk,
+              onSetVolume,
+              onToggleMute
+            }
+          )
+        );
+      }))
+    );
+  }
 
   // src/ReaderView.jsx
   var THEMES = [
@@ -14864,9 +15166,14 @@
     onProgressUpdated,
     onStatMutated,
     onOpenConvertModal,
-    onBackToLibrary
+    onBackToLibrary,
+    smartSpeakers = [],
+    selectedSpeakerIp = "",
+    onSetSpeakerVolume = null,
+    onToggleSpeakerMute = null,
+    onOpenSpeakerMixer = null
   }) {
-    const [prefs, setPrefs] = (0, import_react2.useState)(() => ({
+    const [prefs, setPrefs] = (0, import_react3.useState)(() => ({
       theme: "theater",
       font: "serif",
       fontSize: 19,
@@ -14875,33 +15182,33 @@
       pdfTextMode: false,
       ...loadReaderPrefs()
     }));
-    const [toc, setToc] = (0, import_react2.useState)(null);
-    const [loadingToc, setLoadingToc] = (0, import_react2.useState)(false);
-    const [chapterIndex, setChapterIndex] = (0, import_react2.useState)(0);
-    const [chapterData, setChapterData] = (0, import_react2.useState)(null);
-    const [loadingChapter, setLoadingChapter] = (0, import_react2.useState)(false);
-    const [errorMsg, setErrorMsg] = (0, import_react2.useState)("");
-    const [pageNumber, setPageNumber] = (0, import_react2.useState)(1);
-    const [showTocDrawer, setShowTocDrawer] = (0, import_react2.useState)(true);
-    const [showAnnotationsDrawer, setShowAnnotationsDrawer] = (0, import_react2.useState)(false);
-    const [showSearchBar, setShowSearchBar] = (0, import_react2.useState)(false);
-    const [searchQuery, setSearchQuery] = (0, import_react2.useState)("");
-    const [searchHits, setSearchHits] = (0, import_react2.useState)([]);
-    const [searching, setSearching] = (0, import_react2.useState)(false);
-    const [selectedExcerpt, setSelectedExcerpt] = (0, import_react2.useState)("");
-    const [highlightNote, setHighlightNote] = (0, import_react2.useState)("");
-    const [speaking, setSpeaking] = (0, import_react2.useState)(false);
-    const [audioSpeed, setAudioSpeed] = (0, import_react2.useState)(1);
-    const readerScrollRef = (0, import_react2.useRef)(null);
-    const audioElRef = (0, import_react2.useRef)(null);
-    (0, import_react2.useEffect)(() => {
+    const [toc, setToc] = (0, import_react3.useState)(null);
+    const [loadingToc, setLoadingToc] = (0, import_react3.useState)(false);
+    const [chapterIndex, setChapterIndex] = (0, import_react3.useState)(0);
+    const [chapterData, setChapterData] = (0, import_react3.useState)(null);
+    const [loadingChapter, setLoadingChapter] = (0, import_react3.useState)(false);
+    const [errorMsg, setErrorMsg] = (0, import_react3.useState)("");
+    const [pageNumber, setPageNumber] = (0, import_react3.useState)(1);
+    const [showTocDrawer, setShowTocDrawer] = (0, import_react3.useState)(true);
+    const [showAnnotationsDrawer, setShowAnnotationsDrawer] = (0, import_react3.useState)(false);
+    const [showSearchBar, setShowSearchBar] = (0, import_react3.useState)(false);
+    const [searchQuery, setSearchQuery] = (0, import_react3.useState)("");
+    const [searchHits, setSearchHits] = (0, import_react3.useState)([]);
+    const [searching, setSearching] = (0, import_react3.useState)(false);
+    const [selectedExcerpt, setSelectedExcerpt] = (0, import_react3.useState)("");
+    const [highlightNote, setHighlightNote] = (0, import_react3.useState)("");
+    const [speaking, setSpeaking] = (0, import_react3.useState)(false);
+    const [audioSpeed, setAudioSpeed] = (0, import_react3.useState)(1);
+    const readerScrollRef = (0, import_react3.useRef)(null);
+    const audioElRef = (0, import_react3.useRef)(null);
+    (0, import_react3.useEffect)(() => {
       try {
         localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
       } catch {
       }
     }, [prefs]);
     const setPref = (k, v) => setPrefs((prev) => ({ ...prev, [k]: v }));
-    (0, import_react2.useEffect)(() => {
+    (0, import_react3.useEffect)(() => {
       if (!book) return;
       let cancelled = false;
       setLoadingToc(true);
@@ -14933,7 +15240,7 @@
         cancelled = true;
       };
     }, [book?.id]);
-    (0, import_react2.useEffect)(() => {
+    (0, import_react3.useEffect)(() => {
       if (!book || !toc) return;
       const needsChapterFetch = toc.mode === "chapters" || toc.mode === "pdf" && prefs.pdfTextMode;
       if (!needsChapterFetch) return;
@@ -14962,7 +15269,7 @@
         cancelled = true;
       };
     }, [book?.id, toc, chapterIndex, pageNumber, prefs.pdfTextMode]);
-    const goPrev = (0, import_react2.useCallback)(() => {
+    const goPrev = (0, import_react3.useCallback)(() => {
       if (!toc) return;
       if (toc.mode === "pdf" || toc.mode === "comic") {
         setPageNumber((p) => {
@@ -14982,7 +15289,7 @@
       }
       setChapterIndex((idx) => Math.max(0, idx - 1));
     }, [toc, book?.id, prefs.spread, onProgressUpdated]);
-    const goNext = (0, import_react2.useCallback)(() => {
+    const goNext = (0, import_react3.useCallback)(() => {
       if (!toc) return;
       if (toc.mode === "pdf" || toc.mode === "comic") {
         const maxP = toc.pageCount || 9999;
@@ -15003,7 +15310,7 @@
       }
       setChapterIndex((idx) => Math.min((toc.chapterCount || 1) - 1, idx + 1));
     }, [toc, book?.id, prefs.spread, onProgressUpdated]);
-    (0, import_react2.useEffect)(() => {
+    (0, import_react3.useEffect)(() => {
       const onKey = (e) => {
         if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
         if (e.key === "ArrowLeft") {
@@ -15076,7 +15383,7 @@
       }
     };
     if (!book) {
-      return /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-empty" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-empty-card" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "openBook", size: 44 }), /* @__PURE__ */ import_react2.default.createElement("h2", null, "Choose a Book from Your Library"), /* @__PURE__ */ import_react2.default.createElement("p", null, "Open any EPUB, PDF, Amazon Kindle (AZW3, MOBI, AZW, KFX), Comic (CBZ), or Audiobook (M4B) from ", /* @__PURE__ */ import_react2.default.createElement("strong", null, "All Books"), " or ", /* @__PURE__ */ import_react2.default.createElement("strong", null, "Series & Authors"), "."), /* @__PURE__ */ import_react2.default.createElement("button", { id: "btn-reader-browse", className: "btn-accent", onClick: onBackToLibrary }, "Browse Library")));
+      return /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-empty" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-empty-card" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 44 }), /* @__PURE__ */ import_react3.default.createElement("h2", null, "Choose a Book from Your Library"), /* @__PURE__ */ import_react3.default.createElement("p", null, "Open any EPUB, PDF, Amazon Kindle (AZW3, MOBI, AZW, KFX), Comic (CBZ), or Audiobook (M4B) from ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "All Books"), " or ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "Series & Authors"), "."), /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-reader-browse", className: "btn-accent", onClick: onBackToLibrary }, "Browse Library")));
     }
     const activeTheme = THEMES.find((t) => t.id === prefs.theme) || THEMES[0];
     const activeFont = FONTS.find((f) => f.id === prefs.font) || FONTS[0];
@@ -15084,7 +15391,7 @@
     const highlights = bookStat?.highlights || [];
     const overallPct = bookStat?.progressPct || 0;
     const coverSrc = `${artBaseUrl}/api/art/${encodeURIComponent(book.id)}.jpg`;
-    return /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-shell" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-toolbar" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-toolbar-left" }, /* @__PURE__ */ import_react2.default.createElement("button", { className: "btn-icon", id: "btn-reader-back", onClick: onBackToLibrary, title: "Back to Library" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "chevronLeft", size: 15 }), " Library"), /* @__PURE__ */ import_react2.default.createElement(
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-shell" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-toolbar" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-toolbar-left" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", id: "btn-reader-back", onClick: onBackToLibrary, title: "Back to Library" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "chevronLeft", size: 15 }), " Library"), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: `btn-icon ${showTocDrawer ? "active" : ""}`,
@@ -15092,9 +15399,9 @@
         onClick: () => setShowTocDrawer((v) => !v),
         title: "Toggle Table of Contents"
       },
-      /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "list", size: 15 }),
+      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "list", size: 15 }),
       " Contents"
-    ), /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-book-meta" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "reader-book-title" }, book.title), /* @__PURE__ */ import_react2.default.createElement("span", { className: "reader-book-sub" }, book.author, book.series ? ` \xB7 ${book.series}${book.seriesIndex != null ? ` #${book.seriesIndex}` : ""}` : "", /* @__PURE__ */ import_react2.default.createElement("span", { className: "fmt-pill" }, book.bookFormat)))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-toolbar-right" }, toc?.mode === "pdf" && /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-book-meta" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "reader-book-title" }, book.title), /* @__PURE__ */ import_react3.default.createElement("span", { className: "reader-book-sub" }, book.author, book.series ? ` \xB7 ${book.series}${book.seriesIndex != null ? ` #${book.seriesIndex}` : ""}` : "", /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, book.bookFormat)))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-toolbar-right" }, toc?.mode === "pdf" && /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: `btn-icon ${prefs.pdfTextMode ? "active" : ""}`,
@@ -15103,7 +15410,7 @@
         title: "Switch between Native PDF Page View and Reflowable Dark-Mode Text"
       },
       prefs.pdfTextMode ? "PDF Page View" : "Reflow Text"
-    ), (toc?.mode === "chapters" || prefs.pdfTextMode) && /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-theme-swatches", role: "group", "aria-label": "Reading theme" }, THEMES.map((th) => /* @__PURE__ */ import_react2.default.createElement(
+    ), (toc?.mode === "chapters" || prefs.pdfTextMode) && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-theme-swatches", role: "group", "aria-label": "Reading theme" }, THEMES.map((th) => /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         key: th.id,
@@ -15113,7 +15420,7 @@
         title: `${th.label} theme`
       },
       "Aa"
-    ))), /* @__PURE__ */ import_react2.default.createElement(
+    ))), /* @__PURE__ */ import_react3.default.createElement(
       "select",
       {
         className: "reader-select",
@@ -15121,8 +15428,8 @@
         value: prefs.font,
         onChange: (e) => setPref("font", e.target.value)
       },
-      FONTS.map((f) => /* @__PURE__ */ import_react2.default.createElement("option", { key: f.id, value: f.id }, f.label))
-    ), /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-stepper" }, /* @__PURE__ */ import_react2.default.createElement("button", { className: "btn-icon", onClick: () => setPref("fontSize", Math.max(13, prefs.fontSize - 1)), title: "Smaller text" }, "A\u2212"), /* @__PURE__ */ import_react2.default.createElement("span", null, prefs.fontSize, "px"), /* @__PURE__ */ import_react2.default.createElement("button", { className: "btn-icon", onClick: () => setPref("fontSize", Math.min(30, prefs.fontSize + 1)), title: "Larger text" }, "A+")), /* @__PURE__ */ import_react2.default.createElement(
+      FONTS.map((f) => /* @__PURE__ */ import_react3.default.createElement("option", { key: f.id, value: f.id }, f.label))
+    ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-stepper" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", onClick: () => setPref("fontSize", Math.max(13, prefs.fontSize - 1)), title: "Smaller text" }, "A\u2212"), /* @__PURE__ */ import_react3.default.createElement("span", null, prefs.fontSize, "px"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", onClick: () => setPref("fontSize", Math.min(30, prefs.fontSize + 1)), title: "Larger text" }, "A+")), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: `btn-icon ${prefs.spread ? "active" : ""}`,
@@ -15130,10 +15437,10 @@
         onClick: () => setPref("spread", !prefs.spread),
         title: "Toggle 2-Page Book Spread vs Scroll"
       },
-      /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "columns", size: 15 }),
+      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "columns", size: 15 }),
       " ",
       prefs.spread ? "2-Page" : "Scroll"
-    )), /* @__PURE__ */ import_react2.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: `btn-icon ${speaking ? "active" : ""}`,
@@ -15141,9 +15448,28 @@
         onClick: toggleReadAloud,
         title: "Read current chapter aloud with RobOS Voice"
       },
-      /* @__PURE__ */ import_react2.default.createElement(Icon, { name: speaking ? "stop" : "volume", size: 15 }),
+      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: speaking ? "stop" : "volume", size: 15 }),
       speaking ? "Stop Voice" : "Read Aloud"
-    ), /* @__PURE__ */ import_react2.default.createElement("button", { className: "btn-icon", id: "btn-add-bookmark", onClick: handleAddBookmark, title: "Bookmark this page/chapter" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "bookmark", size: 15 }), " Bookmark"), /* @__PURE__ */ import_react2.default.createElement(
+    ), smartSpeakers.length > 0 && onSetSpeakerVolume && (() => {
+      const isAll = selectedSpeakerIp === "all";
+      const pinned = isAll ? null : smartSpeakers.find((s) => s.ip === selectedSpeakerIp) || smartSpeakers[0];
+      const avg = smartSpeakers.reduce((acc, s) => acc + (typeof s.volume === "number" ? s.volume : 0.65), 0) / smartSpeakers.length;
+      const allMuted = smartSpeakers.every((s) => s.muted);
+      return /* @__PURE__ */ import_react3.default.createElement(
+        InlineSpeakerVolume,
+        {
+          compact: true,
+          isAll,
+          device: pinned,
+          label: isAll ? "All Speakers" : pinned?.name || "Speaker",
+          allAverageVolume: avg,
+          allMuted,
+          onSetVolume: onSetSpeakerVolume,
+          onToggleMute: onToggleSpeakerMute,
+          onOpenMixer: onOpenSpeakerMixer
+        }
+      );
+    })(), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", id: "btn-add-bookmark", onClick: handleAddBookmark, title: "Bookmark this page/chapter" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "bookmark", size: 15 }), " Bookmark"), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: `btn-icon ${showAnnotationsDrawer ? "active" : ""}`,
@@ -15154,7 +15480,7 @@
       "Notes (",
       bookmarks.length + highlights.length,
       ")"
-    ), /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: `btn-icon ${showSearchBar ? "active" : ""}`,
@@ -15162,8 +15488,8 @@
         onClick: () => setShowSearchBar((v) => !v),
         title: "Search inside book"
       },
-      /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "search", size: 15 })
-    ), /* @__PURE__ */ import_react2.default.createElement(
+      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "search", size: 15 })
+    ), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: "btn-icon",
@@ -15171,9 +15497,9 @@
         onClick: () => onOpenConvertModal?.(book),
         title: "Convert book format with Calibre SDK"
       },
-      /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "convert", size: 15 }),
+      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "convert", size: 15 }),
       " Convert"
-    ))), showSearchBar && /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-search-panel" }, /* @__PURE__ */ import_react2.default.createElement("form", { onSubmit: runSearch, className: "reader-search-form" }, /* @__PURE__ */ import_react2.default.createElement(
+    ))), showSearchBar && /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-search-panel" }, /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: runSearch, className: "reader-search-form" }, /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         id: "reader-search-input",
@@ -15183,10 +15509,10 @@
         onChange: (e) => setSearchQuery(e.target.value),
         autoFocus: true
       }
-    ), /* @__PURE__ */ import_react2.default.createElement("button", { type: "submit", className: "btn-accent", disabled: searching }, searching ? "Searching\u2026" : "Find"), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => {
+    ), /* @__PURE__ */ import_react3.default.createElement("button", { type: "submit", className: "btn-accent", disabled: searching }, searching ? "Searching\u2026" : "Find"), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => {
       setShowSearchBar(false);
       setSearchHits([]);
-    } }, "Close")), searchHits.length > 0 && /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-search-hits" }, searchHits.map((h, i) => /* @__PURE__ */ import_react2.default.createElement(
+    } }, "Close")), searchHits.length > 0 && /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-search-hits" }, searchHits.map((h, i) => /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         key: i,
@@ -15196,9 +15522,9 @@
           else setChapterIndex(h.chapterIndex);
         }
       },
-      /* @__PURE__ */ import_react2.default.createElement("strong", null, h.chapterTitle),
-      /* @__PURE__ */ import_react2.default.createElement("span", null, "\u2026", h.snippet, "\u2026")
-    )))), selectedExcerpt && /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-highlight-bar" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "highlight-preview" }, "\u201C", selectedExcerpt.slice(0, 110), selectedExcerpt.length > 110 ? "\u2026" : "", "\u201D"), /* @__PURE__ */ import_react2.default.createElement(
+      /* @__PURE__ */ import_react3.default.createElement("strong", null, h.chapterTitle),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, "\u2026", h.snippet, "\u2026")
+    )))), selectedExcerpt && /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-highlight-bar" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "highlight-preview" }, "\u201C", selectedExcerpt.slice(0, 110), selectedExcerpt.length > 110 ? "\u2026" : "", "\u201D"), /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         type: "text",
@@ -15207,9 +15533,9 @@
         value: highlightNote,
         onChange: (e) => setHighlightNote(e.target.value)
       }
-    ), /* @__PURE__ */ import_react2.default.createElement("button", { id: "btn-save-highlight", className: "btn-accent", onClick: handleSaveHighlight }, "Save Highlight"), /* @__PURE__ */ import_react2.default.createElement("button", { className: "btn-secondary", onClick: () => setSelectedExcerpt("") }, "Dismiss")), /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-body" }, showTocDrawer && toc && /* @__PURE__ */ import_react2.default.createElement("aside", { className: "reader-toc-drawer" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "drawer-head" }, /* @__PURE__ */ import_react2.default.createElement("span", null, "Table of Contents (", toc.chapters?.length || 0, ")"), /* @__PURE__ */ import_react2.default.createElement("button", { className: "row-btn", onClick: () => setShowTocDrawer(false) }, "Hide")), /* @__PURE__ */ import_react2.default.createElement("div", { className: "drawer-scroll" }, (toc.chapters || []).map((ch) => {
+    ), /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-save-highlight", className: "btn-accent", onClick: handleSaveHighlight }, "Save Highlight"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setSelectedExcerpt("") }, "Dismiss")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-body" }, showTocDrawer && toc && /* @__PURE__ */ import_react3.default.createElement("aside", { className: "reader-toc-drawer" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "drawer-head" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Table of Contents (", toc.chapters?.length || 0, ")"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setShowTocDrawer(false) }, "Hide")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "drawer-scroll" }, (toc.chapters || []).map((ch) => {
       const isActive = toc.mode === "pdf" ? pageNumber >= (ch.pageNumber || 1) && pageNumber < (ch.pageNumber || 1) + 5 : chapterIndex === ch.index;
-      return /* @__PURE__ */ import_react2.default.createElement(
+      return /* @__PURE__ */ import_react3.default.createElement(
         "button",
         {
           key: ch.id || ch.index,
@@ -15219,18 +15545,18 @@
             else setChapterIndex(ch.index);
           }
         },
-        /* @__PURE__ */ import_react2.default.createElement("span", { className: "toc-label" }, ch.title)
+        /* @__PURE__ */ import_react3.default.createElement("span", { className: "toc-label" }, ch.title)
       );
-    }))), /* @__PURE__ */ import_react2.default.createElement(
+    }))), /* @__PURE__ */ import_react3.default.createElement(
       "div",
       {
         className: "reader-viewport",
         style: toc?.mode === "chapters" || prefs.pdfTextMode ? { backgroundColor: activeTheme.bg, color: activeTheme.fg } : void 0,
         onMouseUp: handleTextSelection
       },
-      loadingToc && /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-loading" }, "Opening ", /* @__PURE__ */ import_react2.default.createElement("strong", null, book.title), " (", book.bookFormat, ")\u2026"),
-      errorMsg && /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-error" }, /* @__PURE__ */ import_react2.default.createElement("p", null, errorMsg), /* @__PURE__ */ import_react2.default.createElement("button", { className: "btn-accent", onClick: () => onOpenConvertModal?.(book) }, "Convert with Calibre SDK")),
-      !loadingToc && !errorMsg && toc?.mode === "pdf" && !prefs.pdfTextMode && /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-pdf-stage" }, /* @__PURE__ */ import_react2.default.createElement(
+      loadingToc && /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-loading" }, "Opening ", /* @__PURE__ */ import_react3.default.createElement("strong", null, book.title), " (", book.bookFormat, ")\u2026"),
+      errorMsg && /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-error" }, /* @__PURE__ */ import_react3.default.createElement("p", null, errorMsg), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-accent", onClick: () => onOpenConvertModal?.(book) }, "Convert with Calibre SDK")),
+      !loadingToc && !errorMsg && toc?.mode === "pdf" && !prefs.pdfTextMode && /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-pdf-stage" }, /* @__PURE__ */ import_react3.default.createElement(
         "iframe",
         {
           key: `${toc.streamUrl}#page=${pageNumber}`,
@@ -15239,7 +15565,7 @@
           className: "reader-pdf-frame"
         }
       )),
-      !loadingToc && !errorMsg && toc?.mode === "comic" && /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-comic-stage" }, /* @__PURE__ */ import_react2.default.createElement(
+      !loadingToc && !errorMsg && toc?.mode === "comic" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-comic-stage" }, /* @__PURE__ */ import_react3.default.createElement(
         "img",
         {
           src: `${artBaseUrl}/api/books/${encodeURIComponent(book.id)}/comic-page/${Math.max(0, pageNumber - 1)}`,
@@ -15247,7 +15573,7 @@
           className: "reader-comic-img"
         }
       )),
-      !loadingToc && !errorMsg && toc?.mode === "audiobook" && /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-audiobook-stage" }, /* @__PURE__ */ import_react2.default.createElement("img", { src: coverSrc, alt: book.title, className: "audiobook-cover" }), /* @__PURE__ */ import_react2.default.createElement("h2", null, book.title), /* @__PURE__ */ import_react2.default.createElement("p", { className: "audiobook-author" }, book.author), /* @__PURE__ */ import_react2.default.createElement(
+      !loadingToc && !errorMsg && toc?.mode === "audiobook" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-audiobook-stage" }, /* @__PURE__ */ import_react3.default.createElement("img", { src: coverSrc, alt: book.title, className: "audiobook-cover" }), /* @__PURE__ */ import_react3.default.createElement("h2", null, book.title), /* @__PURE__ */ import_react3.default.createElement("p", { className: "audiobook-author" }, book.author), /* @__PURE__ */ import_react3.default.createElement(
         "audio",
         {
           ref: audioElRef,
@@ -15264,7 +15590,7 @@
             }
           }
         }
-      ), /* @__PURE__ */ import_react2.default.createElement("div", { className: "audiobook-controls" }, [0.85, 1, 1.25, 1.5, 1.75, 2].map((spd) => /* @__PURE__ */ import_react2.default.createElement(
+      ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "audiobook-controls" }, [0.85, 1, 1.25, 1.5, 1.75, 2].map((spd) => /* @__PURE__ */ import_react3.default.createElement(
         "button",
         {
           key: spd,
@@ -15277,7 +15603,7 @@
         spd,
         "x"
       )))),
-      !loadingToc && !errorMsg && (toc?.mode === "chapters" || prefs.pdfTextMode) && /* @__PURE__ */ import_react2.default.createElement(
+      !loadingToc && !errorMsg && (toc?.mode === "chapters" || prefs.pdfTextMode) && /* @__PURE__ */ import_react3.default.createElement(
         "div",
         {
           ref: readerScrollRef,
@@ -15288,7 +15614,7 @@
             lineHeight: prefs.lineHeight
           }
         },
-        loadingChapter ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-loading" }, "Loading chapter\u2026") : chapterData ? /* @__PURE__ */ import_react2.default.createElement("article", { className: "reader-chapter-article" }, /* @__PURE__ */ import_react2.default.createElement("header", { className: "reader-chapter-header" }, /* @__PURE__ */ import_react2.default.createElement("span", { className: "reader-chapter-kicker" }, "Chapter ", (chapterData.index ?? chapterIndex) + 1, " of ", toc?.chapterCount || chapterData.totalChapters || 1), /* @__PURE__ */ import_react2.default.createElement("h2", null, chapterData.title)), /* @__PURE__ */ import_react2.default.createElement(
+        loadingChapter ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-loading" }, "Loading chapter\u2026") : chapterData ? /* @__PURE__ */ import_react3.default.createElement("article", { className: "reader-chapter-article" }, /* @__PURE__ */ import_react3.default.createElement("header", { className: "reader-chapter-header" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "reader-chapter-kicker" }, "Chapter ", (chapterData.index ?? chapterIndex) + 1, " of ", toc?.chapterCount || chapterData.totalChapters || 1), /* @__PURE__ */ import_react3.default.createElement("h2", null, chapterData.title)), /* @__PURE__ */ import_react3.default.createElement(
           "div",
           {
             className: "reader-chapter-html",
@@ -15296,7 +15622,7 @@
           }
         )) : null
       )
-    ), showAnnotationsDrawer && /* @__PURE__ */ import_react2.default.createElement("aside", { className: "reader-toc-drawer reader-notes-drawer" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "drawer-head" }, /* @__PURE__ */ import_react2.default.createElement("span", null, "Bookmarks & Highlights"), /* @__PURE__ */ import_react2.default.createElement("button", { className: "row-btn", onClick: () => setShowAnnotationsDrawer(false) }, "Hide")), /* @__PURE__ */ import_react2.default.createElement("div", { className: "drawer-scroll" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "notes-group-title" }, "Bookmarks (", bookmarks.length, ")"), bookmarks.length === 0 && /* @__PURE__ */ import_react2.default.createElement("p", { className: "notes-empty" }, "No bookmarks yet."), bookmarks.map((bm) => /* @__PURE__ */ import_react2.default.createElement("div", { key: bm.id, className: "note-card" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "note-card-top" }, /* @__PURE__ */ import_react2.default.createElement(
+    ), showAnnotationsDrawer && /* @__PURE__ */ import_react3.default.createElement("aside", { className: "reader-toc-drawer reader-notes-drawer" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "drawer-head" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Bookmarks & Highlights"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setShowAnnotationsDrawer(false) }, "Hide")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "drawer-scroll" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "notes-group-title" }, "Bookmarks (", bookmarks.length, ")"), bookmarks.length === 0 && /* @__PURE__ */ import_react3.default.createElement("p", { className: "notes-empty" }, "No bookmarks yet."), bookmarks.map((bm) => /* @__PURE__ */ import_react3.default.createElement("div", { key: bm.id, className: "note-card" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "note-card-top" }, /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: "note-jump",
@@ -15306,7 +15632,7 @@
         }
       },
       bm.label
-    ), /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: "note-del",
@@ -15316,7 +15642,7 @@
         }
       },
       "\xD7"
-    )), bm.excerpt && /* @__PURE__ */ import_react2.default.createElement("p", { className: "note-excerpt" }, bm.excerpt))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "notes-group-title", style: { marginTop: 14 } }, "Highlights (", highlights.length, ")"), highlights.length === 0 && /* @__PURE__ */ import_react2.default.createElement("p", { className: "notes-empty" }, "Select any passage in the book to save a highlight."), highlights.map((hl) => /* @__PURE__ */ import_react2.default.createElement("div", { key: hl.id, className: "note-card highlight-card" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "note-card-top" }, /* @__PURE__ */ import_react2.default.createElement("button", { className: "note-jump", onClick: () => setChapterIndex(hl.chapterIndex || 0) }, "Chapter ", (hl.chapterIndex || 0) + 1), /* @__PURE__ */ import_react2.default.createElement(
+    )), bm.excerpt && /* @__PURE__ */ import_react3.default.createElement("p", { className: "note-excerpt" }, bm.excerpt))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "notes-group-title", style: { marginTop: 14 } }, "Highlights (", highlights.length, ")"), highlights.length === 0 && /* @__PURE__ */ import_react3.default.createElement("p", { className: "notes-empty" }, "Select any passage in the book to save a highlight."), highlights.map((hl) => /* @__PURE__ */ import_react3.default.createElement("div", { key: hl.id, className: "note-card highlight-card" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "note-card-top" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "note-jump", onClick: () => setChapterIndex(hl.chapterIndex || 0) }, "Chapter ", (hl.chapterIndex || 0) + 1), /* @__PURE__ */ import_react3.default.createElement(
       "button",
       {
         className: "note-del",
@@ -15326,7 +15652,7 @@
         }
       },
       "\xD7"
-    )), /* @__PURE__ */ import_react2.default.createElement("blockquote", { className: "note-quote" }, "\u201C", hl.text, "\u201D"), hl.note && /* @__PURE__ */ import_react2.default.createElement("p", { className: "note-excerpt" }, hl.note)))))), /* @__PURE__ */ import_react2.default.createElement("footer", { className: "reader-footer" }, /* @__PURE__ */ import_react2.default.createElement("button", { className: "btn-icon", id: "btn-prev-chapter", onClick: goPrev }, /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "chevronLeft", size: 15 }), toc?.mode === "pdf" || toc?.mode === "comic" ? "Prev Page" : "Previous"), /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-progress-center" }, toc?.mode === "pdf" || toc?.mode === "comic" ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-page-jump" }, /* @__PURE__ */ import_react2.default.createElement("span", null, "Page"), /* @__PURE__ */ import_react2.default.createElement(
+    )), /* @__PURE__ */ import_react3.default.createElement("blockquote", { className: "note-quote" }, "\u201C", hl.text, "\u201D"), hl.note && /* @__PURE__ */ import_react3.default.createElement("p", { className: "note-excerpt" }, hl.note)))))), /* @__PURE__ */ import_react3.default.createElement("footer", { className: "reader-footer" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", id: "btn-prev-chapter", onClick: goPrev }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "chevronLeft", size: 15 }), toc?.mode === "pdf" || toc?.mode === "comic" ? "Prev Page" : "Previous"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-progress-center" }, toc?.mode === "pdf" || toc?.mode === "comic" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-page-jump" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Page"), /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         type: "number",
@@ -15340,7 +15666,7 @@
           });
         }
       }
-    ), /* @__PURE__ */ import_react2.default.createElement("span", null, "of ", toc.pageCount || "?", " \xB7 ", overallPct, "% Read")) : /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-chapter-progress" }, /* @__PURE__ */ import_react2.default.createElement("span", null, chapterData?.title || `Section ${chapterIndex + 1}`, " (", chapterIndex + 1, " / ", toc?.chapterCount || 1, ") \xB7 ", /* @__PURE__ */ import_react2.default.createElement("strong", null, overallPct, "%")), /* @__PURE__ */ import_react2.default.createElement(
+    ), /* @__PURE__ */ import_react3.default.createElement("span", null, "of ", toc.pageCount || "?", " \xB7 ", overallPct, "% Read")) : /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-chapter-progress" }, /* @__PURE__ */ import_react3.default.createElement("span", null, chapterData?.title || `Section ${chapterIndex + 1}`, " (", chapterIndex + 1, " / ", toc?.chapterCount || 1, ") \xB7 ", /* @__PURE__ */ import_react3.default.createElement("strong", null, overallPct, "%")), /* @__PURE__ */ import_react3.default.createElement(
       "input",
       {
         type: "range",
@@ -15349,7 +15675,7 @@
         value: chapterIndex,
         onChange: (e) => setChapterIndex(Number(e.target.value))
       }
-    ))), /* @__PURE__ */ import_react2.default.createElement("button", { className: "btn-icon", id: "btn-next-chapter", onClick: goNext }, toc?.mode === "pdf" || toc?.mode === "comic" ? "Next Page" : "Next", /* @__PURE__ */ import_react2.default.createElement(Icon, { name: "chevronRight", size: 15 }))));
+    ))), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", id: "btn-next-chapter", onClick: goNext }, toc?.mode === "pdf" || toc?.mode === "comic" ? "Next Page" : "Next", /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "chevronRight", size: 15 }))));
   }
 
   // src/App.jsx
@@ -15376,6 +15702,7 @@
     { id: "cafe", name: "Quiet Bookshop Ambience", desc: "Gentle warm room tone for afternoon chapters", freq: 340 }
   ];
   var LAST_BOOK_KEY = "robos-ereader.active-book.v1";
+  var PINNED_SPEAKER_KEY = "robos-ereader.smart-speaker.v1";
   function canDeleteBookFromFilesystem(book) {
     return Boolean(book && book.sourceKind !== "calibre-server");
   }
@@ -15408,7 +15735,7 @@
     const completed = Boolean(stat?.completed);
     const loved = Boolean(stat?.loved);
     const coverUrl = `${artBaseUrl}/api/art/${encodeURIComponent(book.id)}.jpg`;
-    return /* @__PURE__ */ import_react3.default.createElement(
+    return /* @__PURE__ */ import_react4.default.createElement(
       "div",
       {
         className: "book-card",
@@ -15418,7 +15745,7 @@
           onInspect(book);
         }
       },
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-poster-wrap", onClick: () => onRead(book) }, /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-poster-wrap", onClick: () => onRead(book) }, /* @__PURE__ */ import_react4.default.createElement(
         "img",
         {
           src: coverUrl,
@@ -15426,7 +15753,7 @@
           loading: "lazy",
           className: "book-poster-img"
         }
-      ), /* @__PURE__ */ import_react3.default.createElement("span", { className: `book-fmt-badge fmt-${(book.formatFamily || "epub").toLowerCase()}` }, book.bookFormat), completed ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "book-watched-badge", title: "Finished" }, "\u2713 READ") : pct > 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-progress-track", title: `${pct}% read` }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-progress-fill", style: { width: `${Math.max(4, pct)}%` } })) : null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-poster-overlay" }, /* @__PURE__ */ import_react3.default.createElement(
+      ), /* @__PURE__ */ import_react4.default.createElement("span", { className: `book-fmt-badge fmt-${(book.formatFamily || "epub").toLowerCase()}` }, book.bookFormat), completed ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "book-watched-badge", title: "Finished" }, "\u2713 READ") : pct > 0 ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-progress-track", title: `${pct}% read` }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-progress-fill", style: { width: `${Math.max(4, pct)}%` } })) : null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-poster-overlay" }, /* @__PURE__ */ import_react4.default.createElement(
         "button",
         {
           type: "button",
@@ -15437,9 +15764,9 @@
           },
           title: "Open in Reader"
         },
-        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 20 }),
-        /* @__PURE__ */ import_react3.default.createElement("span", null, pct > 0 && !completed ? "Resume" : "Read")
-      ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "poster-overlay-actions" }, /* @__PURE__ */ import_react3.default.createElement(
+        /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "openBook", size: 20 }),
+        /* @__PURE__ */ import_react4.default.createElement("span", null, pct > 0 && !completed ? "Resume" : "Read")
+      ), /* @__PURE__ */ import_react4.default.createElement("div", { className: "poster-overlay-actions" }, /* @__PURE__ */ import_react4.default.createElement(
         "button",
         {
           type: "button",
@@ -15450,8 +15777,8 @@
           },
           title: loved ? "Remove from Reading List" : "Add to My Reading List"
         },
-        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "heart", size: 14, fill: loved ? "currentColor" : "none" })
-      ), /* @__PURE__ */ import_react3.default.createElement(
+        /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "heart", size: 14, fill: loved ? "currentColor" : "none" })
+      ), /* @__PURE__ */ import_react4.default.createElement(
         "button",
         {
           type: "button",
@@ -15463,7 +15790,7 @@
           title: "Book Details & Calibre Actions"
         },
         "\u2022\u2022\u2022"
-      ), onDelete && canDeleteBookFromFilesystem(book) && /* @__PURE__ */ import_react3.default.createElement(
+      ), onDelete && canDeleteBookFromFilesystem(book) && /* @__PURE__ */ import_react4.default.createElement(
         "button",
         {
           type: "button",
@@ -15475,14 +15802,14 @@
           },
           title: "Delete Book from Filesystem\u2026"
         },
-        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 13 })
+        /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "trash", size: 13 })
       )))),
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card-meta" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card-title", title: book.title, onClick: () => onInspect(book) }, book.title), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-card-sub", title: (0, import_library_index.normalizeAuthorDisplay)(book.author) }, book.series ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "book-series-tag" }, book.series, book.seriesIndex != null ? ` #${book.seriesIndex}` : "") : (0, import_library_index.normalizeAuthorDisplay)(book.author)))
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-card-meta" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-card-title", title: book.title, onClick: () => onInspect(book) }, book.title), /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-card-sub", title: (0, import_library_index.normalizeAuthorDisplay)(book.author) }, book.series ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "book-series-tag" }, book.series, book.seriesIndex != null ? ` #${book.seriesIndex}` : "") : (0, import_library_index.normalizeAuthorDisplay)(book.author)))
     );
   }
   function PosterShelfRow({ title, subtitle, books, stats, artBaseUrl, onRead, onInspect, onToggleLoved, onDelete, onViewAll }) {
     if (!books || books.length === 0) return null;
-    return /* @__PURE__ */ import_react3.default.createElement("section", { className: "plex-shelf-row" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-shelf-header" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h3", null, title), subtitle && /* @__PURE__ */ import_react3.default.createElement("span", { className: "plex-shelf-sub" }, subtitle)), onViewAll && /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: onViewAll }, "View All (", books.length, ")")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-shelf-scroller" }, books.slice(0, 18).map((book) => /* @__PURE__ */ import_react3.default.createElement(
+    return /* @__PURE__ */ import_react4.default.createElement("section", { className: "plex-shelf-row" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "plex-shelf-header" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h3", null, title), subtitle && /* @__PURE__ */ import_react4.default.createElement("span", { className: "plex-shelf-sub" }, subtitle)), onViewAll && /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: onViewAll }, "View All (", books.length, ")")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "plex-shelf-scroller" }, books.slice(0, 18).map((book) => /* @__PURE__ */ import_react4.default.createElement(
       BookCoverCard,
       {
         key: book.id,
@@ -15497,54 +15824,64 @@
     ))));
   }
   function App() {
-    const [activeTab, setActiveTab] = (0, import_react3.useState)("library");
-    const [books, setBooks] = (0, import_react3.useState)([]);
-    const [folders, setFolders] = (0, import_react3.useState)([]);
-    const [shelves, setShelves] = (0, import_react3.useState)([]);
-    const [stats, setStats] = (0, import_react3.useState)({});
-    const [calibreStatus, setCalibreStatus] = (0, import_react3.useState)(null);
-    const [serverInfo, setServerInfo] = (0, import_react3.useState)(null);
-    const [section, setSection] = (0, import_react3.useState)("home");
-    const [detailFilter, setDetailFilter] = (0, import_react3.useState)(null);
-    const [formatFilter, setFormatFilter] = (0, import_react3.useState)("ALL");
-    const [folderScope, setFolderScope] = (0, import_react3.useState)("");
-    const [sortBy, setSortBy] = (0, import_react3.useState)("recent");
-    const [searchQuery, setSearchQuery] = (0, import_react3.useState)("");
-    const [showFolderDrawer, setShowFolderDrawer] = (0, import_react3.useState)(false);
-    const [activeBookId, setActiveBookId] = (0, import_react3.useState)(() => {
+    const [activeTab, setActiveTab] = (0, import_react4.useState)("library");
+    const [books, setBooks] = (0, import_react4.useState)([]);
+    const [folders, setFolders] = (0, import_react4.useState)([]);
+    const [shelves, setShelves] = (0, import_react4.useState)([]);
+    const [stats, setStats] = (0, import_react4.useState)({});
+    const [calibreStatus, setCalibreStatus] = (0, import_react4.useState)(null);
+    const [serverInfo, setServerInfo] = (0, import_react4.useState)(null);
+    const [section, setSection] = (0, import_react4.useState)("home");
+    const [detailFilter, setDetailFilter] = (0, import_react4.useState)(null);
+    const [formatFilter, setFormatFilter] = (0, import_react4.useState)("ALL");
+    const [folderScope, setFolderScope] = (0, import_react4.useState)("");
+    const [sortBy, setSortBy] = (0, import_react4.useState)("recent");
+    const [searchQuery, setSearchQuery] = (0, import_react4.useState)("");
+    const [showFolderDrawer, setShowFolderDrawer] = (0, import_react4.useState)(false);
+    const [activeBookId, setActiveBookId] = (0, import_react4.useState)(() => {
       try {
         return localStorage.getItem(LAST_BOOK_KEY) || null;
       } catch {
         return null;
       }
     });
-    const [selectedSeriesKey, setSelectedSeriesKey] = (0, import_react3.useState)("");
-    const [selectedShelfId, setSelectedShelfId] = (0, import_react3.useState)("");
-    const [inspectBook, setInspectBook] = (0, import_react3.useState)(null);
-    const [showAddSourceModal, setShowAddSourceModal] = (0, import_react3.useState)(false);
-    const [sourceMode, setSourceMode] = (0, import_react3.useState)("ssh");
-    const [sourceInput, setSourceInput] = (0, import_react3.useState)("192.168.1.25:/downloads/books");
-    const [sourceLabel, setSourceLabel] = (0, import_react3.useState)("");
-    const [syncingFolderId, setSyncingFolderId] = (0, import_react3.useState)(null);
-    const [convertModalBook, setConvertModalBook] = (0, import_react3.useState)(null);
-    const [convertTargetFmt, setConvertTargetFmt] = (0, import_react3.useState)("epub");
-    const [converting, setConverting] = (0, import_react3.useState)(false);
-    const [showAiModal, setShowAiModal] = (0, import_react3.useState)(false);
-    const [aiPrompt, setAiPrompt] = (0, import_react3.useState)("");
-    const [aiBusy, setAiBusy] = (0, import_react3.useState)(false);
-    const [newShelfName, setNewShelfName] = (0, import_react3.useState)("");
-    const [olQueryTitle, setOlQueryTitle] = (0, import_react3.useState)("");
-    const [olResults, setOlResults] = (0, import_react3.useState)([]);
-    const [olBusy, setOlBusy] = (0, import_react3.useState)(false);
-    const [selectedBookIds, setSelectedBookIds] = (0, import_react3.useState)(() => /* @__PURE__ */ new Set());
-    const [booksPendingDelete, setBooksPendingDelete] = (0, import_react3.useState)(null);
-    const [deletingBooks, setDeletingBooks] = (0, import_react3.useState)(false);
-    const [deleteBooksError, setDeleteBooksError] = (0, import_react3.useState)("");
-    const [activeAmbient, setActiveAmbient] = (0, import_react3.useState)(null);
-    const [toast, setToast] = (0, import_react3.useState)("");
-    const audioCtxRef = (0, import_react3.useRef)(null);
-    const ambientNodesRef = (0, import_react3.useRef)(null);
-    const toastTimerRef = (0, import_react3.useRef)(null);
+    const [selectedSeriesKey, setSelectedSeriesKey] = (0, import_react4.useState)("");
+    const [selectedShelfId, setSelectedShelfId] = (0, import_react4.useState)("");
+    const [inspectBook, setInspectBook] = (0, import_react4.useState)(null);
+    const [showAddSourceModal, setShowAddSourceModal] = (0, import_react4.useState)(false);
+    const [sourceMode, setSourceMode] = (0, import_react4.useState)("ssh");
+    const [sourceInput, setSourceInput] = (0, import_react4.useState)("192.168.1.25:/downloads/books");
+    const [sourceLabel, setSourceLabel] = (0, import_react4.useState)("");
+    const [syncingFolderId, setSyncingFolderId] = (0, import_react4.useState)(null);
+    const [convertModalBook, setConvertModalBook] = (0, import_react4.useState)(null);
+    const [convertTargetFmt, setConvertTargetFmt] = (0, import_react4.useState)("epub");
+    const [converting, setConverting] = (0, import_react4.useState)(false);
+    const [showAiModal, setShowAiModal] = (0, import_react4.useState)(false);
+    const [aiPrompt, setAiPrompt] = (0, import_react4.useState)("");
+    const [aiBusy, setAiBusy] = (0, import_react4.useState)(false);
+    const [newShelfName, setNewShelfName] = (0, import_react4.useState)("");
+    const [olQueryTitle, setOlQueryTitle] = (0, import_react4.useState)("");
+    const [olResults, setOlResults] = (0, import_react4.useState)([]);
+    const [olBusy, setOlBusy] = (0, import_react4.useState)(false);
+    const [selectedBookIds, setSelectedBookIds] = (0, import_react4.useState)(() => /* @__PURE__ */ new Set());
+    const [booksPendingDelete, setBooksPendingDelete] = (0, import_react4.useState)(null);
+    const [deletingBooks, setDeletingBooks] = (0, import_react4.useState)(false);
+    const [deleteBooksError, setDeleteBooksError] = (0, import_react4.useState)("");
+    const [smartSpeakers, setSmartSpeakers] = (0, import_react4.useState)([]);
+    const [scanningSpeakers, setScanningSpeakers] = (0, import_react4.useState)(false);
+    const [showSpeakerVolMixer, setShowSpeakerVolMixer] = (0, import_react4.useState)(false);
+    const [selectedSpeakerIp, setSelectedSpeakerIp] = (0, import_react4.useState)(() => {
+      try {
+        return localStorage.getItem(PINNED_SPEAKER_KEY) || "";
+      } catch {
+        return "";
+      }
+    });
+    const [activeAmbient, setActiveAmbient] = (0, import_react4.useState)(null);
+    const [toast, setToast] = (0, import_react4.useState)("");
+    const audioCtxRef = (0, import_react4.useRef)(null);
+    const ambientNodesRef = (0, import_react4.useRef)(null);
+    const toastTimerRef = (0, import_react4.useRef)(null);
     const showStatus = (msg) => {
       setToast(msg);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -15559,15 +15896,86 @@
       if (snap.calibreStatus) setCalibreStatus(snap.calibreStatus);
       if (snap.serverInfo) setServerInfo(snap.serverInfo);
     };
-    (0, import_react3.useEffect)(() => {
+    const refreshSmartSpeakers = async (scanLan = false) => {
+      if (typeof api.listSmartSpeakers !== "function") return;
+      if (scanLan) setScanningSpeakers(true);
+      try {
+        const res = await api.listSmartSpeakers({ scanLan });
+        const list = Array.isArray(res?.speakers) ? res.speakers : Array.isArray(res) ? res : [];
+        setSmartSpeakers(list);
+        if (list.length > 0) {
+          setSelectedSpeakerIp((prev) => prev && (prev === "all" || list.some((s) => s.ip === prev)) ? prev : list[0].ip);
+        }
+        if (scanLan) showStatus(`Found ${list.length} Smart Speaker(s) on network.`);
+      } catch (err) {
+        if (scanLan) showStatus(`Speaker scan error: ${err.message}`);
+      } finally {
+        if (scanLan) setScanningSpeakers(false);
+      }
+    };
+    const applySpeakerPatch = (targetIp, patchFn) => {
+      setSmartSpeakers((prev) => prev.map((s) => {
+        if (!s) return s;
+        if (targetIp === "all" || s.ip === targetIp) {
+          const next = patchFn(s);
+          return {
+            ...next,
+            volumePct: Math.round((typeof next.volume === "number" ? next.volume : 0.65) * 100)
+          };
+        }
+        return s;
+      }));
+    };
+    const handleSetSpeakerVolume = async (targetIp, level, muted) => {
+      if (!targetIp || typeof api.setSmartSpeakerVolume !== "function") return;
+      const clamped = Math.max(0, Math.min(1, Number(level)));
+      applySpeakerPatch(targetIp, (s) => ({
+        ...s,
+        volume: clamped,
+        muted: typeof muted === "boolean" ? muted : clamped === 0 ? true : false
+      }));
+      try {
+        await api.setSmartSpeakerVolume({
+          ip: targetIp,
+          level: clamped,
+          ...typeof muted === "boolean" ? { muted } : {}
+        });
+      } catch (err) {
+        showStatus(`Volume error: ${err.message}`);
+      }
+    };
+    const handleToggleSpeakerMute = async (targetIp, explicitMuted) => {
+      if (!targetIp || typeof api.setSmartSpeakerVolume !== "function") return;
+      const spk = smartSpeakers.find((s) => s.ip === targetIp);
+      const nextMuted = typeof explicitMuted === "boolean" ? explicitMuted : !Boolean(spk?.muted);
+      applySpeakerPatch(targetIp, (s) => ({ ...s, muted: nextMuted }));
+      try {
+        await api.setSmartSpeakerVolume({
+          ip: targetIp,
+          muted: nextMuted,
+          action: nextMuted ? "mute" : "unmute"
+        });
+      } catch (err) {
+        showStatus(`Mute error: ${err.message}`);
+      }
+    };
+    const handleSelectPinnedSpeaker = (ip) => {
+      setSelectedSpeakerIp(ip);
+      try {
+        localStorage.setItem(PINNED_SPEAKER_KEY, ip);
+      } catch {
+      }
+    };
+    (0, import_react4.useEffect)(() => {
       api.getState().then(applySnapshot).catch((err) => showStatus(`Load error: ${err.message}`));
+      refreshSmartSpeakers(false);
       const unsub = api.onStateUpdated((snap) => applySnapshot(snap));
       return () => {
         if (typeof unsub === "function") unsub();
       };
     }, []);
     const artBaseUrl = serverInfo?.baseUrl || "";
-    const scopedBooks = (0, import_react3.useMemo)(() => {
+    const scopedBooks = (0, import_react4.useMemo)(() => {
       let list = books;
       if (folderScope) list = list.filter((b) => b.folderId === folderScope);
       if (formatFilter !== "ALL") {
@@ -15575,13 +15983,13 @@
       }
       return list;
     }, [books, folderScope, formatFilter]);
-    const index = (0, import_react3.useMemo)(() => (0, import_library_index.buildBookIndex)(scopedBooks, stats), [scopedBooks, stats]);
-    const deferredQuery = (0, import_react3.useDeferredValue)(searchQuery);
-    const searchResults = (0, import_react3.useMemo)(
+    const index = (0, import_react4.useMemo)(() => (0, import_library_index.buildBookIndex)(scopedBooks, stats), [scopedBooks, stats]);
+    const deferredQuery = (0, import_react4.useDeferredValue)(searchQuery);
+    const searchResults = (0, import_react4.useMemo)(
       () => deferredQuery.trim() ? (0, import_library_index.searchBooksIndex)(index, deferredQuery) : null,
       [index, deferredQuery]
     );
-    const activeBook = (0, import_react3.useMemo)(
+    const activeBook = (0, import_react4.useMemo)(
       () => books.find((b) => b.id === activeBookId) || index.continueReading[0] || index.recentlyAdded[0] || null,
       [books, activeBookId, index]
     );
@@ -15818,7 +16226,7 @@
       } catch {
       }
     };
-    const displayedGridBooks = (0, import_react3.useMemo)(() => {
+    const displayedGridBooks = (0, import_react4.useMemo)(() => {
       if (detailFilter) {
         if (detailFilter.type === "author") {
           const found = index.authors.find((a) => a.key === detailFilter.key);
@@ -15842,12 +16250,12 @@
       if (section === "finished") return index.finishedBooks;
       return (0, import_library_index.sortBooks)(index.books, sortBy, stats);
     }, [index, section, detailFilter, sortBy, stats]);
-    const activeSeriesObj = (0, import_react3.useMemo)(() => {
+    const activeSeriesObj = (0, import_react4.useMemo)(() => {
       if (!index.series.length) return null;
       return index.series.find((s) => s.key === selectedSeriesKey) || index.series[0];
     }, [index.series, selectedSeriesKey]);
     const heroBook = index.continueReading[0] || index.series[0]?.coverBook || index.recentlyAdded[0] || null;
-    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "ereader-app" }, /* @__PURE__ */ import_react3.default.createElement("header", { className: "app-header" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "header-brand" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "brand-icon-badge" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 20 })), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h1", null, "RobOS eReader"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "subtitle" }, books.length.toLocaleString(), " Books \xB7 EPUB, PDF & Amazon Kindle \xB7 ", calibreStatus?.installed ? `Calibre ${calibreStatus.version || "SDK"} Ready` : "Native + OPDS 1.2"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "header-actions" }, /* @__PURE__ */ import_react3.default.createElement(
+    return /* @__PURE__ */ import_react4.default.createElement("div", { className: "ereader-app" }, /* @__PURE__ */ import_react4.default.createElement("header", { className: "app-header" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "header-brand" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "brand-icon-badge" }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "openBook", size: 20 })), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h1", null, "RobOS eReader"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "subtitle" }, books.length.toLocaleString(), " Books \xB7 EPUB, PDF & Amazon Kindle \xB7 ", calibreStatus?.installed ? `Calibre ${calibreStatus.version || "SDK"} Ready` : "Native + OPDS 1.2"))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "header-actions" }, /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "btn-open-add-source",
@@ -15855,9 +16263,9 @@
         onClick: () => setShowAddSourceModal(true),
         title: "Connect 192.168.1.25:/downloads/books, RobOS Media Server, local folder, or Calibre Library"
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "plus", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "plus", size: 14 }),
       " Add Books / Server"
-    ), api.isElectron && /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", id: "btn-open-files", onClick: handlePickFiles, title: "Open individual EPUB, PDF, AZW3, or MOBI files" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "folder", size: 14 }), " Open File"), /* @__PURE__ */ import_react3.default.createElement(
+    ), api.isElectron && /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-icon", id: "btn-open-files", onClick: handlePickFiles, title: "Open individual EPUB, PDF, AZW3, or MOBI files" }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "folder", size: 14 }), " Open File"), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         className: "btn-icon",
@@ -15865,9 +16273,9 @@
         onClick: () => setShowAiModal(true),
         title: "Optional AI Reading List Curator"
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "sparkle", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "sparkle", size: 14 }),
       " AI Librarian"
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         className: "btn-icon",
@@ -15876,81 +16284,109 @@
         disabled: Boolean(syncingFolderId),
         title: "Rescan all connected book folders & servers"
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "refresh", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "refresh", size: 14 }),
       " ",
       syncingFolderId ? "Syncing\u2026" : "Sync"
-    ))), /* @__PURE__ */ import_react3.default.createElement("nav", { className: "nav-tabs", "aria-label": "Primary sections" }, /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
+      "button",
+      {
+        className: `btn-icon ${showSpeakerVolMixer ? "active" : ""}`,
+        id: "btn-smart-speaker-volume",
+        "data-speaker-mixer-toggle": "1",
+        onClick: () => {
+          if (!showSpeakerVolMixer) refreshSmartSpeakers(false);
+          setShowSpeakerVolMixer((v) => !v);
+        },
+        title: "Control volume & mute on Smart Speakers across your home"
+      },
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "volume", size: 14 }),
+      " Speaker Vol ",
+      smartSpeakers.length ? `(${smartSpeakers.length})` : ""
+    ))), /* @__PURE__ */ import_react4.default.createElement(
+      SmartSpeakerMixerPopover,
+      {
+        open: showSpeakerVolMixer,
+        onClose: () => setShowSpeakerVolMixer(false),
+        speakers: smartSpeakers,
+        activeIp: selectedSpeakerIp,
+        isScanning: scanningSpeakers,
+        onRefresh: () => refreshSmartSpeakers(true),
+        onSetVolume: handleSetSpeakerVolume,
+        onToggleMute: handleToggleSpeakerMute,
+        onSelectSpeaker: handleSelectPinnedSpeaker
+      }
+    ), /* @__PURE__ */ import_react4.default.createElement("nav", { className: "nav-tabs", "aria-label": "Primary sections" }, /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "tab-library",
         className: `tab-btn ${activeTab === "library" ? "active" : ""}`,
         onClick: () => setActiveTab("library")
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "grid", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "grid", size: 14 }),
       " Library (",
       books.length,
       ")"
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "tab-series",
         className: `tab-btn ${activeTab === "series" ? "active" : ""}`,
         onClick: () => setActiveTab("series")
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "library", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "library", size: 14 }),
       " Series & Authors (",
       index.series.length,
       ")"
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "tab-reader",
         className: `tab-btn ${activeTab === "reader" ? "active" : ""}`,
         onClick: () => setActiveTab("reader")
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "openBook", size: 14 }),
       " Now Reading ",
       activeBook ? `\xB7 ${activeBook.title.slice(0, 22)}` : ""
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "tab-shelves",
         className: `tab-btn ${activeTab === "shelves" ? "active" : ""}`,
         onClick: () => setActiveTab("shelves")
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "heart", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "heart", size: 14 }),
       " Shelves & Lists (",
       shelves.length + (index.readingList.length ? 1 : 0),
       ")"
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "tab-calibre",
         className: `tab-btn ${activeTab === "calibre" ? "active" : ""}`,
         onClick: () => setActiveTab("calibre")
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "convert", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "convert", size: 14 }),
       " Calibre & OPDS"
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "tab-history",
         className: `tab-btn ${activeTab === "history" ? "active" : ""}`,
         onClick: () => setActiveTab("history")
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "clock", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "clock", size: 14 }),
       " Reading History"
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "tab-ambient",
         className: `tab-btn ${activeTab === "ambient" ? "active" : ""}`,
         onClick: () => setActiveTab("ambient")
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "headphones", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "headphones", size: 14 }),
       " Soundscapes ",
       activeAmbient ? "\u25CF" : ""
-    )), /* @__PURE__ */ import_react3.default.createElement("main", { className: "ereader-main" }, activeTab === "library" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-layout" }, /* @__PURE__ */ import_react3.default.createElement("aside", { className: "lib-sidebar" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-nav-heading" }, "Browse Books"), BROWSE_SECTIONS.map((item) => /* @__PURE__ */ import_react3.default.createElement(
+    )), /* @__PURE__ */ import_react4.default.createElement("main", { className: "ereader-main" }, activeTab === "library" && /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-layout" }, /* @__PURE__ */ import_react4.default.createElement("aside", { className: "lib-sidebar" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-nav-heading" }, "Browse Books"), BROWSE_SECTIONS.map((item) => /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         key: item.id,
@@ -15961,11 +16397,11 @@
           setSection(item.id);
         }
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: item.icon, size: 15 }),
-      /* @__PURE__ */ import_react3.default.createElement("span", null, item.label)
-    ))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-nav-heading" }, "Reading Progress & Lists"), LIST_SECTIONS.map((item) => {
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: item.icon, size: 15 }),
+      /* @__PURE__ */ import_react4.default.createElement("span", null, item.label)
+    ))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-nav-heading" }, "Reading Progress & Lists"), LIST_SECTIONS.map((item) => {
       const cnt = item.id === "continue" ? index.continueReading.length : item.id === "loved" ? index.readingList.length : item.id === "finished" ? index.finishedBooks.length : null;
-      return /* @__PURE__ */ import_react3.default.createElement(
+      return /* @__PURE__ */ import_react4.default.createElement(
         "button",
         {
           key: item.id,
@@ -15976,19 +16412,19 @@
             setSection(item.id);
           }
         },
-        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: item.icon, size: 15 }),
-        /* @__PURE__ */ import_react3.default.createElement("span", null, item.label),
-        cnt ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "nav-badge" }, cnt) : null
+        /* @__PURE__ */ import_react4.default.createElement(Icon, { name: item.icon, size: 15 }),
+        /* @__PURE__ */ import_react4.default.createElement("span", null, item.label),
+        cnt ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "nav-badge" }, cnt) : null
       );
-    })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-nav-heading" }, "Formats"), ["ALL", "EPUB", "PDF", "KINDLE", "AUDIOBOOK"].map((fmt) => /* @__PURE__ */ import_react3.default.createElement(
+    })), /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-nav-group" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-nav-heading" }, "Formats"), ["ALL", "EPUB", "PDF", "KINDLE", "AUDIOBOOK"].map((fmt) => /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         key: fmt,
         className: `lib-nav-item ${formatFilter === fmt ? "active" : ""}`,
         onClick: () => setFormatFilter(fmt)
       },
-      /* @__PURE__ */ import_react3.default.createElement("span", null, fmt === "ALL" ? "All Formats" : fmt === "KINDLE" ? "Amazon Kindle (AZW3/MOBI)" : fmt)
-    )))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-content" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-toolbar" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "search-box" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "search", size: 15 }), /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("span", null, fmt === "ALL" ? "All Formats" : fmt === "KINDLE" ? "Amazon Kindle (AZW3/MOBI)" : fmt)
+    )))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-content" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-toolbar" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "search-box" }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "search", size: 15 }), /* @__PURE__ */ import_react4.default.createElement(
       "input",
       {
         id: "library-search-input",
@@ -15997,7 +16433,7 @@
         value: searchQuery,
         onChange: (e) => setSearchQuery(e.target.value)
       }
-    ), searchQuery && /* @__PURE__ */ import_react3.default.createElement("button", { className: "clear-search", onClick: () => setSearchQuery("") }, "\xD7")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-toolbar-controls" }, folders.length > 1 && /* @__PURE__ */ import_react3.default.createElement(
+    ), searchQuery && /* @__PURE__ */ import_react4.default.createElement("button", { className: "clear-search", onClick: () => setSearchQuery("") }, "\xD7")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-toolbar-controls" }, folders.length > 1 && /* @__PURE__ */ import_react4.default.createElement(
       "select",
       {
         className: "toolbar-select",
@@ -16005,9 +16441,9 @@
         onChange: (e) => setFolderScope(e.target.value),
         "aria-label": "Filter by source folder"
       },
-      /* @__PURE__ */ import_react3.default.createElement("option", { value: "" }, "All Sources (", folders.length, ")"),
-      folders.map((f) => /* @__PURE__ */ import_react3.default.createElement("option", { key: f.id, value: f.id }, f.label, " (", f.bookCount, ")"))
-    ), /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("option", { value: "" }, "All Sources (", folders.length, ")"),
+      folders.map((f) => /* @__PURE__ */ import_react4.default.createElement("option", { key: f.id, value: f.id }, f.label, " (", f.bookCount, ")"))
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "select",
       {
         className: "toolbar-select",
@@ -16015,33 +16451,33 @@
         onChange: (e) => setSortBy(e.target.value),
         "aria-label": "Sort books"
       },
-      /* @__PURE__ */ import_react3.default.createElement("option", { value: "recent" }, "Recently Added"),
-      /* @__PURE__ */ import_react3.default.createElement("option", { value: "title" }, "Title (A\u2013Z)"),
-      /* @__PURE__ */ import_react3.default.createElement("option", { value: "author" }, "Author (A\u2013Z)"),
-      /* @__PURE__ */ import_react3.default.createElement("option", { value: "series" }, "Series Order"),
-      /* @__PURE__ */ import_react3.default.createElement("option", { value: "year" }, "Release Year"),
-      /* @__PURE__ */ import_react3.default.createElement("option", { value: "format" }, "Format"),
-      /* @__PURE__ */ import_react3.default.createElement("option", { value: "progress" }, "Reading Progress")
-    ), /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("option", { value: "recent" }, "Recently Added"),
+      /* @__PURE__ */ import_react4.default.createElement("option", { value: "title" }, "Title (A\u2013Z)"),
+      /* @__PURE__ */ import_react4.default.createElement("option", { value: "author" }, "Author (A\u2013Z)"),
+      /* @__PURE__ */ import_react4.default.createElement("option", { value: "series" }, "Series Order"),
+      /* @__PURE__ */ import_react4.default.createElement("option", { value: "year" }, "Release Year"),
+      /* @__PURE__ */ import_react4.default.createElement("option", { value: "format" }, "Format"),
+      /* @__PURE__ */ import_react4.default.createElement("option", { value: "progress" }, "Reading Progress")
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "btn-toggle-folders",
         className: `btn-icon ${showFolderDrawer ? "active" : ""}`,
         onClick: () => setShowFolderDrawer((v) => !v)
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "folder", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "folder", size: 14 }),
       " Sources (",
       folders.length,
       ")"
-    ))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-scroll" }, books.length === 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "empty-library-hero" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 48 }), /* @__PURE__ */ import_react3.default.createElement("h2", null, "Welcome to RobOS eReader \u2014 Your Plex for Books"), /* @__PURE__ */ import_react3.default.createElement("p", null, "Point RobOS eReader at a local folder, ", /* @__PURE__ */ import_react3.default.createElement("code", null, "192.168.1.25:/downloads/books"), ", a ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "RobOS Media Server"), ", or a ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "Calibre Library"), " to browse EPUB, PDF, and Amazon Kindle books with rich cover art and instant reading."), /* @__PURE__ */ import_react3.default.createElement("div", { className: "empty-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-accent", onClick: () => {
+    ))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-scroll" }, books.length === 0 ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "empty-library-hero" }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "openBook", size: 48 }), /* @__PURE__ */ import_react4.default.createElement("h2", null, "Welcome to RobOS eReader \u2014 Your Plex for Books"), /* @__PURE__ */ import_react4.default.createElement("p", null, "Point RobOS eReader at a local folder, ", /* @__PURE__ */ import_react4.default.createElement("code", null, "192.168.1.25:/downloads/books"), ", a ", /* @__PURE__ */ import_react4.default.createElement("strong", null, "RobOS Media Server"), ", or a ", /* @__PURE__ */ import_react4.default.createElement("strong", null, "Calibre Library"), " to browse EPUB, PDF, and Amazon Kindle books with rich cover art and instant reading."), /* @__PURE__ */ import_react4.default.createElement("div", { className: "empty-actions" }, /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-accent", onClick: () => {
       setSourceMode("ssh");
       setSourceInput("192.168.1.25:/downloads/books");
       setShowAddSourceModal(true);
-    } }, "Connect 192.168.1.25:/downloads/books"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => {
+    } }, "Connect 192.168.1.25:/downloads/books"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => {
       setSourceMode("media-service");
       setSourceInput("http://192.168.1.25:19234");
       setShowAddSourceModal(true);
-    } }, "Connect RobOS Media Server (:19234)"), api.isElectron && /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: handlePickNativeFolder }, "Add Local Folder\u2026"))) : searchResults ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "search-results-view" }, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading" }, "Search Results for \u201C", searchQuery, "\u201D (", searchResults.books.length, ")"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-grid" }, searchResults.books.map((b) => /* @__PURE__ */ import_react3.default.createElement(
+    } }, "Connect RobOS Media Server (:19234)"), api.isElectron && /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: handlePickNativeFolder }, "Add Local Folder\u2026"))) : searchResults ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "search-results-view" }, /* @__PURE__ */ import_react4.default.createElement("h2", { className: "section-heading" }, "Search Results for \u201C", searchQuery, "\u201D (", searchResults.books.length, ")"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-grid" }, searchResults.books.map((b) => /* @__PURE__ */ import_react4.default.createElement(
       BookCoverCard,
       {
         key: b.id,
@@ -16053,7 +16489,7 @@
         onToggleLoved: toggleLoved,
         onDelete: requestDeleteBooks
       }
-    )))) : detailFilter ? /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "detail-breadcrumb" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", onClick: () => setDetailFilter(null) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "chevronLeft", size: 14 }), " Back"), /* @__PURE__ */ import_react3.default.createElement("h2", null, detailFilter.label, " (", displayedGridBooks.length, ")")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-grid" }, displayedGridBooks.map((b) => /* @__PURE__ */ import_react3.default.createElement(
+    )))) : detailFilter ? /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "detail-breadcrumb" }, /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-icon", onClick: () => setDetailFilter(null) }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "chevronLeft", size: 14 }), " Back"), /* @__PURE__ */ import_react4.default.createElement("h2", null, detailFilter.label, " (", displayedGridBooks.length, ")")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-grid" }, displayedGridBooks.map((b) => /* @__PURE__ */ import_react4.default.createElement(
       BookCoverCard,
       {
         key: b.id,
@@ -16067,14 +16503,14 @@
       }
     )))) : section === "home" ? (
       /* Plex Home Deck: Hero Banner + Horizontal Categorized Shelves */
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-home-deck" }, heroBook && /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-banner" }, /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "plex-home-deck" }, heroBook && /* @__PURE__ */ import_react4.default.createElement("div", { className: "plex-hero-banner" }, /* @__PURE__ */ import_react4.default.createElement(
         "img",
         {
           src: `${artBaseUrl}/api/art/${encodeURIComponent(heroBook.id)}.jpg`,
           alt: heroBook.title,
           className: "plex-hero-cover"
         }
-      ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-copy" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-badges" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hero-kicker" }, stats[heroBook.id]?.inProgress ? "CONTINUE READING" : "FEATURED IN YOUR LIBRARY"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, heroBook.bookFormat), heroBook.series && /* @__PURE__ */ import_react3.default.createElement("span", { className: "series-pill" }, heroBook.series, heroBook.seriesIndex != null ? ` #${heroBook.seriesIndex}` : "")), /* @__PURE__ */ import_react3.default.createElement("h2", null, heroBook.title), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-author" }, "By ", /* @__PURE__ */ import_react3.default.createElement("strong", null, (0, import_library_index.normalizeAuthorDisplay)(heroBook.author)), heroBook.year ? ` \xB7 ${heroBook.year}` : "", heroBook.genre ? ` \xB7 ${heroBook.genre}` : ""), /* @__PURE__ */ import_react3.default.createElement("p", { className: "plex-hero-overview" }, heroBook.overview), /* @__PURE__ */ import_react3.default.createElement("div", { className: "plex-hero-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-hero-read", className: "btn-accent", onClick: () => openBookInReader(heroBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 16 }), stats[heroBook.id]?.inProgress ? `Resume (${stats[heroBook.id].progressPct}%)` : "Read Now"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => toggleLoved(heroBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "heart", size: 15, fill: stats[heroBook.id]?.loved ? "currentColor" : "none" }), stats[heroBook.id]?.loved ? "In Reading List" : "+ Reading List"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setConvertModalBook(heroBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "convert", size: 15 }), " Convert Format"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(heroBook) }, "Details"), canDeleteBookFromFilesystem(heroBook) && /* @__PURE__ */ import_react3.default.createElement(
+      ), /* @__PURE__ */ import_react4.default.createElement("div", { className: "plex-hero-copy" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "plex-hero-badges" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "hero-kicker" }, stats[heroBook.id]?.inProgress ? "CONTINUE READING" : "FEATURED IN YOUR LIBRARY"), /* @__PURE__ */ import_react4.default.createElement("span", { className: "fmt-pill" }, heroBook.bookFormat), heroBook.series && /* @__PURE__ */ import_react4.default.createElement("span", { className: "series-pill" }, heroBook.series, heroBook.seriesIndex != null ? ` #${heroBook.seriesIndex}` : "")), /* @__PURE__ */ import_react4.default.createElement("h2", null, heroBook.title), /* @__PURE__ */ import_react4.default.createElement("div", { className: "plex-hero-author" }, "By ", /* @__PURE__ */ import_react4.default.createElement("strong", null, (0, import_library_index.normalizeAuthorDisplay)(heroBook.author)), heroBook.year ? ` \xB7 ${heroBook.year}` : "", heroBook.genre ? ` \xB7 ${heroBook.genre}` : ""), /* @__PURE__ */ import_react4.default.createElement("p", { className: "plex-hero-overview" }, heroBook.overview), /* @__PURE__ */ import_react4.default.createElement("div", { className: "plex-hero-actions" }, /* @__PURE__ */ import_react4.default.createElement("button", { id: "btn-hero-read", className: "btn-accent", onClick: () => openBookInReader(heroBook) }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "openBook", size: 16 }), stats[heroBook.id]?.inProgress ? `Resume (${stats[heroBook.id].progressPct}%)` : "Read Now"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => toggleLoved(heroBook) }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "heart", size: 15, fill: stats[heroBook.id]?.loved ? "currentColor" : "none" }), stats[heroBook.id]?.loved ? "In Reading List" : "+ Reading List"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => setConvertModalBook(heroBook) }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "convert", size: 15 }), " Convert Format"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(heroBook) }, "Details"), canDeleteBookFromFilesystem(heroBook) && /* @__PURE__ */ import_react4.default.createElement(
         "button",
         {
           className: "btn-secondary",
@@ -16082,9 +16518,9 @@
           title: "Delete from filesystem",
           onClick: () => requestDeleteBooks([heroBook])
         },
-        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 14 }),
+        /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "trash", size: 14 }),
         " Delete"
-      )))), /* @__PURE__ */ import_react3.default.createElement(
+      )))), /* @__PURE__ */ import_react4.default.createElement(
         PosterShelfRow,
         {
           title: "Continue Reading",
@@ -16098,7 +16534,7 @@
           onDelete: requestDeleteBooks,
           onViewAll: () => setSection("continue")
         }
-      ), /* @__PURE__ */ import_react3.default.createElement(
+      ), /* @__PURE__ */ import_react4.default.createElement(
         PosterShelfRow,
         {
           title: "Recently Added Books",
@@ -16112,7 +16548,7 @@
           onDelete: requestDeleteBooks,
           onViewAll: () => setSection("all")
         }
-      ), index.kindleBooks.length > 0 && /* @__PURE__ */ import_react3.default.createElement(
+      ), index.kindleBooks.length > 0 && /* @__PURE__ */ import_react4.default.createElement(
         PosterShelfRow,
         {
           title: "Amazon Kindle Editions (AZW3 & MOBI)",
@@ -16129,7 +16565,7 @@
             setSection("all");
           }
         }
-      ), index.pdfBooks.length > 0 && /* @__PURE__ */ import_react3.default.createElement(
+      ), index.pdfBooks.length > 0 && /* @__PURE__ */ import_react4.default.createElement(
         PosterShelfRow,
         {
           title: "PDF Books, Handbooks & Periodicals",
@@ -16146,7 +16582,7 @@
             setSection("all");
           }
         }
-      ), index.genres.slice(0, 3).map((g) => /* @__PURE__ */ import_react3.default.createElement(
+      ), index.genres.slice(0, 3).map((g) => /* @__PURE__ */ import_react4.default.createElement(
         PosterShelfRow,
         {
           key: g.key,
@@ -16161,45 +16597,45 @@
           onViewAll: () => setDetailFilter({ type: "genre", key: g.key, label: g.name })
         }
       )))
-    ) : section === "authors" ? /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading" }, "Authors (", index.authors.length, ")"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "collection-grid" }, index.authors.map((a) => /* @__PURE__ */ import_react3.default.createElement(
+    ) : section === "authors" ? /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h2", { className: "section-heading" }, "Authors (", index.authors.length, ")"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "collection-grid" }, index.authors.map((a) => /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         key: a.key,
         className: "collection-tile",
         onClick: () => setDetailFilter({ type: "author", key: a.key, label: a.name })
       },
-      /* @__PURE__ */ import_react3.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(a.coverBook.id)}.jpg`, alt: a.name }),
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "collection-tile-info" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, a.name), /* @__PURE__ */ import_react3.default.createElement("span", null, a.count, " book", a.count === 1 ? "" : "s", a.seriesCount ? ` \xB7 ${a.seriesCount} series` : ""))
-    )))) : section === "series_grid" ? /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading" }, "Book Series & Box Sets (", index.series.length, ")"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "collection-grid" }, index.series.map((s) => /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(a.coverBook.id)}.jpg`, alt: a.name }),
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "collection-tile-info" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, a.name), /* @__PURE__ */ import_react4.default.createElement("span", null, a.count, " book", a.count === 1 ? "" : "s", a.seriesCount ? ` \xB7 ${a.seriesCount} series` : ""))
+    )))) : section === "series_grid" ? /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h2", { className: "section-heading" }, "Book Series & Box Sets (", index.series.length, ")"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "collection-grid" }, index.series.map((s) => /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         key: s.key,
         className: "collection-tile",
         onClick: () => setDetailFilter({ type: "series", key: s.key, label: s.name })
       },
-      /* @__PURE__ */ import_react3.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(s.coverBook.id)}.jpg`, alt: s.name }),
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "collection-tile-info" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, s.name), /* @__PURE__ */ import_react3.default.createElement("span", null, s.count, " volumes \xB7 ", s.author))
-    )))) : section === "formats" ? /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading" }, "Formats & Containers"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "collection-grid" }, index.formats.map((f) => /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(s.coverBook.id)}.jpg`, alt: s.name }),
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "collection-tile-info" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, s.name), /* @__PURE__ */ import_react4.default.createElement("span", null, s.count, " volumes \xB7 ", s.author))
+    )))) : section === "formats" ? /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h2", { className: "section-heading" }, "Formats & Containers"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "collection-grid" }, index.formats.map((f) => /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         key: f.key,
         className: "collection-tile",
         onClick: () => setDetailFilter({ type: "format", key: f.key, label: `${f.name} Books` })
       },
-      /* @__PURE__ */ import_react3.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(f.books[0].id)}.jpg`, alt: f.name }),
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "collection-tile-info" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, f.name), /* @__PURE__ */ import_react3.default.createElement("span", null, f.count.toLocaleString(), " book", f.count === 1 ? "" : "s"))
-    )))) : section === "genres" ? /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading" }, "Genres & Subjects (", index.genres.length, ")"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "collection-grid" }, index.genres.map((g) => /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(f.books[0].id)}.jpg`, alt: f.name }),
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "collection-tile-info" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, f.name), /* @__PURE__ */ import_react4.default.createElement("span", null, f.count.toLocaleString(), " book", f.count === 1 ? "" : "s"))
+    )))) : section === "genres" ? /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h2", { className: "section-heading" }, "Genres & Subjects (", index.genres.length, ")"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "collection-grid" }, index.genres.map((g) => /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         key: g.key,
         className: "collection-tile",
         onClick: () => setDetailFilter({ type: "genre", key: g.key, label: g.name })
       },
-      /* @__PURE__ */ import_react3.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(g.coverBook.id)}.jpg`, alt: g.name }),
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "collection-tile-info" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, g.name), /* @__PURE__ */ import_react3.default.createElement("span", null, g.count.toLocaleString(), " book", g.count === 1 ? "" : "s"))
-    )))) : section === "table" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-table-wrap" }, selectedBookIds.size > 0 && (() => {
+      /* @__PURE__ */ import_react4.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(g.coverBook.id)}.jpg`, alt: g.name }),
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "collection-tile-info" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, g.name), /* @__PURE__ */ import_react4.default.createElement("span", null, g.count.toLocaleString(), " book", g.count === 1 ? "" : "s"))
+    )))) : section === "table" ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-table-wrap" }, selectedBookIds.size > 0 && (() => {
       const selectedList = books.filter((b) => selectedBookIds.has(b.id) && canDeleteBookFromFilesystem(b));
-      return /* @__PURE__ */ import_react3.default.createElement("div", { style: {
+      return /* @__PURE__ */ import_react4.default.createElement("div", { style: {
         display: "flex",
         alignItems: "center",
         gap: "10px",
@@ -16208,19 +16644,19 @@
         borderRadius: "8px",
         background: "rgba(232, 163, 61, 0.12)",
         border: "1px solid rgba(232, 163, 61, 0.35)"
-      } }, /* @__PURE__ */ import_react3.default.createElement("strong", { style: { fontSize: "13px" } }, selectedBookIds.size, " book(s) selected"), selectedList.length > 0 && /* @__PURE__ */ import_react3.default.createElement(
+      } }, /* @__PURE__ */ import_react4.default.createElement("strong", { style: { fontSize: "13px" } }, selectedBookIds.size, " book(s) selected"), selectedList.length > 0 && /* @__PURE__ */ import_react4.default.createElement(
         "button",
         {
           className: "row-btn danger",
           style: { display: "inline-flex", alignItems: "center", gap: "5px" },
           onClick: () => requestDeleteBooks(selectedList)
         },
-        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 13 }),
+        /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "trash", size: 13 }),
         " Delete ",
         selectedList.length,
         " File(s) from Filesystem\u2026"
-      ), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setSelectedBookIds(/* @__PURE__ */ new Set()) }, "Clear Selection"));
-    })(), /* @__PURE__ */ import_react3.default.createElement("table", { className: "book-table" }, /* @__PURE__ */ import_react3.default.createElement("thead", null, /* @__PURE__ */ import_react3.default.createElement("tr", null, /* @__PURE__ */ import_react3.default.createElement("th", { style: { width: "32px" } }, /* @__PURE__ */ import_react3.default.createElement(
+      ), /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => setSelectedBookIds(/* @__PURE__ */ new Set()) }, "Clear Selection"));
+    })(), /* @__PURE__ */ import_react4.default.createElement("table", { className: "book-table" }, /* @__PURE__ */ import_react4.default.createElement("thead", null, /* @__PURE__ */ import_react4.default.createElement("tr", null, /* @__PURE__ */ import_react4.default.createElement("th", { style: { width: "32px" } }, /* @__PURE__ */ import_react4.default.createElement(
       "input",
       {
         type: "checkbox",
@@ -16235,10 +16671,10 @@
           }
         }
       }
-    )), /* @__PURE__ */ import_react3.default.createElement("th", null, "Title"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Author"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Series"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Format"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Year"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Size"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Progress"), /* @__PURE__ */ import_react3.default.createElement("th", null, "Actions"))), /* @__PURE__ */ import_react3.default.createElement("tbody", null, displayedGridBooks.slice(0, 400).map((b) => {
+    )), /* @__PURE__ */ import_react4.default.createElement("th", null, "Title"), /* @__PURE__ */ import_react4.default.createElement("th", null, "Author"), /* @__PURE__ */ import_react4.default.createElement("th", null, "Series"), /* @__PURE__ */ import_react4.default.createElement("th", null, "Format"), /* @__PURE__ */ import_react4.default.createElement("th", null, "Year"), /* @__PURE__ */ import_react4.default.createElement("th", null, "Size"), /* @__PURE__ */ import_react4.default.createElement("th", null, "Progress"), /* @__PURE__ */ import_react4.default.createElement("th", null, "Actions"))), /* @__PURE__ */ import_react4.default.createElement("tbody", null, displayedGridBooks.slice(0, 400).map((b) => {
       const st = stats[b.id] || {};
       const checked = selectedBookIds.has(b.id);
-      return /* @__PURE__ */ import_react3.default.createElement("tr", { key: b.id, onDoubleClick: () => openBookInReader(b) }, /* @__PURE__ */ import_react3.default.createElement("td", null, /* @__PURE__ */ import_react3.default.createElement(
+      return /* @__PURE__ */ import_react4.default.createElement("tr", { key: b.id, onDoubleClick: () => openBookInReader(b) }, /* @__PURE__ */ import_react4.default.createElement("td", null, /* @__PURE__ */ import_react4.default.createElement(
         "input",
         {
           type: "checkbox",
@@ -16253,8 +16689,8 @@
             });
           }
         }
-      )), /* @__PURE__ */ import_react3.default.createElement("td", { className: "td-title" }, b.title), /* @__PURE__ */ import_react3.default.createElement("td", null, (0, import_library_index.normalizeAuthorDisplay)(b.author)), /* @__PURE__ */ import_react3.default.createElement("td", null, b.series ? `${b.series}${b.seriesIndex != null ? ` #${b.seriesIndex}` : ""}` : "\u2014"), /* @__PURE__ */ import_react3.default.createElement("td", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, b.bookFormat)), /* @__PURE__ */ import_react3.default.createElement("td", null, b.year || "\u2014"), /* @__PURE__ */ import_react3.default.createElement("td", null, (0, import_library_index.formatBytes)(b.sizeBytes)), /* @__PURE__ */ import_react3.default.createElement("td", null, st.completed ? "\u2713 Read" : st.progressPct ? `${st.progressPct}%` : "New"), /* @__PURE__ */ import_react3.default.createElement("td", null, /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => openBookInReader(b) }, "Read"), " ", /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setInspectBook(b) }, "Info"), canDeleteBookFromFilesystem(b) && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, " ", /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn danger", title: "Delete from filesystem", onClick: () => requestDeleteBooks([b]) }, "Delete"))));
-    })))) : /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading" }, section === "continue" ? "Continue Reading" : section === "loved" ? "My Reading List" : section === "finished" ? "Finished Books" : "All Books", " (", displayedGridBooks.length.toLocaleString(), ")"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-grid" }, displayedGridBooks.slice(0, 240).map((b) => /* @__PURE__ */ import_react3.default.createElement(
+      )), /* @__PURE__ */ import_react4.default.createElement("td", { className: "td-title" }, b.title), /* @__PURE__ */ import_react4.default.createElement("td", null, (0, import_library_index.normalizeAuthorDisplay)(b.author)), /* @__PURE__ */ import_react4.default.createElement("td", null, b.series ? `${b.series}${b.seriesIndex != null ? ` #${b.seriesIndex}` : ""}` : "\u2014"), /* @__PURE__ */ import_react4.default.createElement("td", null, /* @__PURE__ */ import_react4.default.createElement("span", { className: "fmt-pill" }, b.bookFormat)), /* @__PURE__ */ import_react4.default.createElement("td", null, b.year || "\u2014"), /* @__PURE__ */ import_react4.default.createElement("td", null, (0, import_library_index.formatBytes)(b.sizeBytes)), /* @__PURE__ */ import_react4.default.createElement("td", null, st.completed ? "\u2713 Read" : st.progressPct ? `${st.progressPct}%` : "New"), /* @__PURE__ */ import_react4.default.createElement("td", null, /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => openBookInReader(b) }, "Read"), " ", /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => setInspectBook(b) }, "Info"), canDeleteBookFromFilesystem(b) && /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, " ", /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn danger", title: "Delete from filesystem", onClick: () => requestDeleteBooks([b]) }, "Delete"))));
+    })))) : /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h2", { className: "section-heading" }, section === "continue" ? "Continue Reading" : section === "loved" ? "My Reading List" : section === "finished" ? "Finished Books" : "All Books", " (", displayedGridBooks.length.toLocaleString(), ")"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-grid" }, displayedGridBooks.slice(0, 240).map((b) => /* @__PURE__ */ import_react4.default.createElement(
       BookCoverCard,
       {
         key: b.id,
@@ -16266,7 +16702,7 @@
         onToggleLoved: toggleLoved,
         onDelete: requestDeleteBooks
       }
-    )))))), showFolderDrawer && /* @__PURE__ */ import_react3.default.createElement("aside", { className: "folder-panel" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-panel-head" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, "Library Sources (", folders.length, ")"), /* @__PURE__ */ import_react3.default.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setShowAddSourceModal(true) }, "+ Add"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => handleRescan(null) }, "Refresh"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-list-scroll" }, folders.map((f) => /* @__PURE__ */ import_react3.default.createElement("div", { key: f.id, className: `folder-card ${folderScope === f.id ? "active" : ""}` }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-card-main", onClick: () => setFolderScope(folderScope === f.id ? "" : f.id) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: f.kind === "local" ? "folder" : "server", size: 15 }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-card-text" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, f.label), /* @__PURE__ */ import_react3.default.createElement("span", null, f.path), /* @__PURE__ */ import_react3.default.createElement("span", null, f.bookCount.toLocaleString(), " books \xB7 ", f.seriesCount || 0, " series"))), f.syncError && /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-error" }, f.syncError), /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-card-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => handleRescan(f.id) }, syncingFolderId === f.id ? "Syncing\u2026" : "Rescan"), /* @__PURE__ */ import_react3.default.createElement(
+    )))))), showFolderDrawer && /* @__PURE__ */ import_react4.default.createElement("aside", { className: "folder-panel" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "folder-panel-head" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, "Library Sources (", folders.length, ")"), /* @__PURE__ */ import_react4.default.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => setShowAddSourceModal(true) }, "+ Add"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => handleRescan(null) }, "Refresh"))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "folder-list-scroll" }, folders.map((f) => /* @__PURE__ */ import_react4.default.createElement("div", { key: f.id, className: `folder-card ${folderScope === f.id ? "active" : ""}` }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "folder-card-main", onClick: () => setFolderScope(folderScope === f.id ? "" : f.id) }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: f.kind === "local" ? "folder" : "server", size: 15 }), /* @__PURE__ */ import_react4.default.createElement("div", { className: "folder-card-text" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, f.label), /* @__PURE__ */ import_react4.default.createElement("span", null, f.path), /* @__PURE__ */ import_react4.default.createElement("span", null, f.bookCount.toLocaleString(), " books \xB7 ", f.seriesCount || 0, " series"))), f.syncError && /* @__PURE__ */ import_react4.default.createElement("div", { className: "folder-error" }, f.syncError), /* @__PURE__ */ import_react4.default.createElement("div", { className: "folder-card-actions" }, /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => handleRescan(f.id) }, syncingFolderId === f.id ? "Syncing\u2026" : "Rescan"), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         className: "row-btn danger",
@@ -16276,23 +16712,23 @@
         }
       },
       "Remove"
-    ))))))), activeTab === "series" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-navigator-layout" }, /* @__PURE__ */ import_react3.default.createElement("aside", { className: "series-sidebar" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-nav-heading" }, "Book Series (", index.series.length, ")"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-list-scroll" }, index.series.map((s) => /* @__PURE__ */ import_react3.default.createElement(
+    ))))))), activeTab === "series" && /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-navigator-layout" }, /* @__PURE__ */ import_react4.default.createElement("aside", { className: "series-sidebar" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-nav-heading" }, "Book Series (", index.series.length, ")"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-list-scroll" }, index.series.map((s) => /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         key: s.key,
         className: `series-nav-btn ${activeSeriesObj?.key === s.key ? "active" : ""}`,
         onClick: () => setSelectedSeriesKey(s.key)
       },
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-nav-title" }, s.name),
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-nav-sub" }, s.count, " books \xB7 ", s.completedCount, "/", s.count, " read")
-    )))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-detail-stage" }, activeSeriesObj ? /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-banner" }, /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-nav-title" }, s.name),
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-nav-sub" }, s.count, " books \xB7 ", s.completedCount, "/", s.count, " read")
+    )))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-detail-stage" }, activeSeriesObj ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-banner" }, /* @__PURE__ */ import_react4.default.createElement(
       "img",
       {
         src: `${artBaseUrl}/api/art/${encodeURIComponent(activeSeriesObj.coverBook.id)}.jpg`,
         alt: activeSeriesObj.name,
         className: "series-banner-cover"
       }
-    ), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "hero-kicker" }, "BOOK SERIES READING ORDER"), /* @__PURE__ */ import_react3.default.createElement("h2", null, activeSeriesObj.name), /* @__PURE__ */ import_react3.default.createElement("p", { className: "plex-hero-author" }, activeSeriesObj.author, " \xB7 ", activeSeriesObj.count, " Volumes \xB7 ", activeSeriesObj.completedCount, " Finished"), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("span", { className: "hero-kicker" }, "BOOK SERIES READING ORDER"), /* @__PURE__ */ import_react4.default.createElement("h2", null, activeSeriesObj.name), /* @__PURE__ */ import_react4.default.createElement("p", { className: "plex-hero-author" }, activeSeriesObj.author, " \xB7 ", activeSeriesObj.count, " Volumes \xB7 ", activeSeriesObj.completedCount, " Finished"), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         className: "btn-accent",
@@ -16302,11 +16738,11 @@
           openBookInReader(nextUnread);
         }
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 15 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "openBook", size: 15 }),
       " Continue Series"
-    ))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-volumes-list" }, activeSeriesObj.books.map((b, idx) => {
+    ))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-volumes-list" }, activeSeriesObj.books.map((b, idx) => {
       const st = stats[b.id] || {};
-      return /* @__PURE__ */ import_react3.default.createElement("div", { key: b.id, className: "series-volume-row", onDoubleClick: () => openBookInReader(b) }, /* @__PURE__ */ import_react3.default.createElement(
+      return /* @__PURE__ */ import_react4.default.createElement("div", { key: b.id, className: "series-volume-row", onDoubleClick: () => openBookInReader(b) }, /* @__PURE__ */ import_react4.default.createElement(
         "img",
         {
           src: `${artBaseUrl}/api/art/${encodeURIComponent(b.id)}.jpg`,
@@ -16314,7 +16750,7 @@
           className: "volume-thumb",
           onClick: () => openBookInReader(b)
         }
-      ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "volume-body" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "volume-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "volume-num" }, b.seriesIndex != null ? `Book #${b.seriesIndex}` : `Vol. ${idx + 1}`), /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, b.bookFormat), st.completed && /* @__PURE__ */ import_react3.default.createElement("span", { className: "read-tag" }, "\u2713 Finished"), !st.completed && st.progressPct > 0 && /* @__PURE__ */ import_react3.default.createElement("span", { className: "prog-tag" }, st.progressPct, "% Read")), /* @__PURE__ */ import_react3.default.createElement("h3", { onClick: () => openBookInReader(b) }, b.title), /* @__PURE__ */ import_react3.default.createElement("p", null, b.overview)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "volume-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(b) }, st.inProgress ? "Resume" : "Read"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(b) }, "Info"), canDeleteBookFromFilesystem(b) && /* @__PURE__ */ import_react3.default.createElement(
+      ), /* @__PURE__ */ import_react4.default.createElement("div", { className: "volume-body" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "volume-head" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "volume-num" }, b.seriesIndex != null ? `Book #${b.seriesIndex}` : `Vol. ${idx + 1}`), /* @__PURE__ */ import_react4.default.createElement("span", { className: "fmt-pill" }, b.bookFormat), st.completed && /* @__PURE__ */ import_react4.default.createElement("span", { className: "read-tag" }, "\u2713 Finished"), !st.completed && st.progressPct > 0 && /* @__PURE__ */ import_react4.default.createElement("span", { className: "prog-tag" }, st.progressPct, "% Read")), /* @__PURE__ */ import_react4.default.createElement("h3", { onClick: () => openBookInReader(b) }, b.title), /* @__PURE__ */ import_react4.default.createElement("p", null, b.overview)), /* @__PURE__ */ import_react4.default.createElement("div", { className: "volume-actions" }, /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(b) }, st.inProgress ? "Resume" : "Read"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(b) }, "Info"), canDeleteBookFromFilesystem(b) && /* @__PURE__ */ import_react4.default.createElement(
         "button",
         {
           className: "btn-secondary",
@@ -16322,9 +16758,9 @@
           title: "Delete from filesystem",
           onClick: () => requestDeleteBooks([b])
         },
-        /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 14 })
+        /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "trash", size: 14 })
       )));
-    }))) : /* @__PURE__ */ import_react3.default.createElement("div", { className: "reader-empty" }, /* @__PURE__ */ import_react3.default.createElement("p", null, "No multi-book series detected yet.")))), activeTab === "reader" && /* @__PURE__ */ import_react3.default.createElement(
+    }))) : /* @__PURE__ */ import_react4.default.createElement("div", { className: "reader-empty" }, /* @__PURE__ */ import_react4.default.createElement("p", null, "No multi-book series detected yet.")))), activeTab === "reader" && /* @__PURE__ */ import_react4.default.createElement(
       ReaderView,
       {
         book: activeBook,
@@ -16333,9 +16769,14 @@
         onProgressUpdated: (bookId, st) => setStats((prev) => ({ ...prev, [bookId]: st })),
         onStatMutated: (bookId, st) => setStats((prev) => ({ ...prev, [bookId]: st })),
         onOpenConvertModal: (b) => setConvertModalBook(b),
-        onBackToLibrary: () => setActiveTab("library")
+        onBackToLibrary: () => setActiveTab("library"),
+        smartSpeakers,
+        selectedSpeakerIp,
+        onSetSpeakerVolume: handleSetSpeakerVolume,
+        onToggleSpeakerMute: handleToggleSpeakerMute,
+        onOpenSpeakerMixer: () => setShowSpeakerVolMixer(true)
       }
-    ), activeTab === "shelves" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-navigator-layout" }, /* @__PURE__ */ import_react3.default.createElement("aside", { className: "series-sidebar" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "lib-nav-heading" }, "Reading Shelves"), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleCreateShelf, className: "shelf-create-form" }, /* @__PURE__ */ import_react3.default.createElement(
+    ), activeTab === "shelves" && /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-navigator-layout" }, /* @__PURE__ */ import_react4.default.createElement("aside", { className: "series-sidebar" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "lib-nav-heading" }, "Reading Shelves"), /* @__PURE__ */ import_react4.default.createElement("form", { onSubmit: handleCreateShelf, className: "shelf-create-form" }, /* @__PURE__ */ import_react4.default.createElement(
       "input",
       {
         type: "text",
@@ -16343,27 +16784,27 @@
         value: newShelfName,
         onChange: (e) => setNewShelfName(e.target.value)
       }
-    ), /* @__PURE__ */ import_react3.default.createElement("button", { type: "submit", className: "btn-accent" }, "+")), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-icon", style: { width: "100%", marginBottom: 10, justifyContent: "center" }, onClick: () => setShowAiModal(true) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "sparkle", size: 14 }), " \u2726 Build Shelf with AI"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-list-scroll" }, /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement("button", { type: "submit", className: "btn-accent" }, "+")), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-icon", style: { width: "100%", marginBottom: 10, justifyContent: "center" }, onClick: () => setShowAiModal(true) }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "sparkle", size: 14 }), " \u2726 Build Shelf with AI"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-list-scroll" }, /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         className: `series-nav-btn ${!selectedShelfId ? "active" : ""}`,
         onClick: () => setSelectedShelfId("")
       },
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-nav-title" }, "\u2665 My Reading List"),
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-nav-sub" }, index.readingList.length, " saved books")
-    ), shelves.map((sh) => /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-nav-title" }, "\u2665 My Reading List"),
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-nav-sub" }, index.readingList.length, " saved books")
+    ), shelves.map((sh) => /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         key: sh.id,
         className: `series-nav-btn ${selectedShelfId === sh.id ? "active" : ""}`,
         onClick: () => setSelectedShelfId(sh.id)
       },
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-nav-title" }, sh.name),
-      /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-nav-sub" }, sh.bookIds?.length || 0, " books")
-    )))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "series-detail-stage" }, (() => {
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-nav-title" }, sh.name),
+      /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-nav-sub" }, sh.bookIds?.length || 0, " books")
+    )))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "series-detail-stage" }, (() => {
       const activeShelf = shelves.find((s) => s.id === selectedShelfId);
       const shelfBooks = activeShelf ? (activeShelf.bookIds || []).map((id) => books.find((b) => b.id === id)).filter(Boolean) : index.readingList;
-      return /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 } }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading", style: { marginBottom: 4 } }, activeShelf ? activeShelf.name : "My Reading List"), /* @__PURE__ */ import_react3.default.createElement("p", { style: { color: "var(--text-muted)", fontSize: 13 } }, activeShelf?.description || "Books starred across your library and synced across RobOS machines.")), activeShelf && /* @__PURE__ */ import_react3.default.createElement(
+      return /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 } }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h2", { className: "section-heading", style: { marginBottom: 4 } }, activeShelf ? activeShelf.name : "My Reading List"), /* @__PURE__ */ import_react4.default.createElement("p", { style: { color: "var(--text-muted)", fontSize: 13 } }, activeShelf?.description || "Books starred across your library and synced across RobOS machines.")), activeShelf && /* @__PURE__ */ import_react4.default.createElement(
         "button",
         {
           className: "row-btn danger",
@@ -16374,7 +16815,7 @@
           }
         },
         "Delete Shelf"
-      )), /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-grid" }, shelfBooks.map((b) => /* @__PURE__ */ import_react3.default.createElement(
+      )), /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-grid" }, shelfBooks.map((b) => /* @__PURE__ */ import_react4.default.createElement(
         BookCoverCard,
         {
           key: b.id,
@@ -16387,13 +16828,13 @@
           onDelete: requestDeleteBooks
         }
       ))));
-    })())), activeTab === "calibre" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-hub" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-cards-grid" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-panel" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "Calibre SDK & Format Engine"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "panel-desc" }, "RobOS eReader combines Calibre CLI tools (", /* @__PURE__ */ import_react3.default.createElement("code", null, "ebook-convert"), ", ", /* @__PURE__ */ import_react3.default.createElement("code", null, "calibredb"), ", ", /* @__PURE__ */ import_react3.default.createElement("code", null, "ebook-meta"), ") with a zero-dependency native EPUB, PDF & Amazon Kindle (KF8/AZW3 HUFF-CDIC + MOBI) reader."), /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-kv-list" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "Calibre Suite:"), " ", /* @__PURE__ */ import_react3.default.createElement("strong", null, calibreStatus?.installed ? `Installed (${calibreStatus.version || "Active"})` : "Using Native RobOS Fallback Engine")), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "ebook-convert:"), " ", /* @__PURE__ */ import_react3.default.createElement("code", null, calibreStatus?.binaries?.ebookConvert || "Native EPUB/TXT fallback")), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "calibredb / SQLite:"), " ", /* @__PURE__ */ import_react3.default.createElement("code", null, calibreStatus?.binaries?.calibredb || "node:sqlite DatabaseSync ready")), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "Supported Formats:"), " ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "EPUB, PDF, AZW, AZW3, AZW4, MOBI, PRC, KFX, CBZ, FB2, M4B, TXT, MD")))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-panel" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "OPDS 1.2 & Calibre Content Server Feeds"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "panel-desc" }, "Connect KOReader, Foliate, Moon+ Reader, Panels, or any Calibre client directly to your RobOS Server or desktop eReader:"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-endpoints" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "endpoint-row" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "OPDS 1.2 Catalog:"), /* @__PURE__ */ import_react3.default.createElement("code", null, serverInfo?.opdsUrl || "http://192.168.1.25:19236/opds"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => {
+    })())), activeTab === "calibre" && /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-hub" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-cards-grid" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-panel" }, /* @__PURE__ */ import_react4.default.createElement("h3", null, "Calibre SDK & Format Engine"), /* @__PURE__ */ import_react4.default.createElement("p", { className: "panel-desc" }, "RobOS eReader combines Calibre CLI tools (", /* @__PURE__ */ import_react4.default.createElement("code", null, "ebook-convert"), ", ", /* @__PURE__ */ import_react4.default.createElement("code", null, "calibredb"), ", ", /* @__PURE__ */ import_react4.default.createElement("code", null, "ebook-meta"), ") with a zero-dependency native EPUB, PDF & Amazon Kindle (KF8/AZW3 HUFF-CDIC + MOBI) reader."), /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-kv-list" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("span", null, "Calibre Suite:"), " ", /* @__PURE__ */ import_react4.default.createElement("strong", null, calibreStatus?.installed ? `Installed (${calibreStatus.version || "Active"})` : "Using Native RobOS Fallback Engine")), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("span", null, "ebook-convert:"), " ", /* @__PURE__ */ import_react4.default.createElement("code", null, calibreStatus?.binaries?.ebookConvert || "Native EPUB/TXT fallback")), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("span", null, "calibredb / SQLite:"), " ", /* @__PURE__ */ import_react4.default.createElement("code", null, calibreStatus?.binaries?.calibredb || "node:sqlite DatabaseSync ready")), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("span", null, "Supported Formats:"), " ", /* @__PURE__ */ import_react4.default.createElement("strong", null, "EPUB, PDF, AZW, AZW3, AZW4, MOBI, PRC, KFX, CBZ, FB2, M4B, TXT, MD")))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-panel" }, /* @__PURE__ */ import_react4.default.createElement("h3", null, "OPDS 1.2 & Calibre Content Server Feeds"), /* @__PURE__ */ import_react4.default.createElement("p", { className: "panel-desc" }, "Connect KOReader, Foliate, Moon+ Reader, Panels, or any Calibre client directly to your RobOS Server or desktop eReader:"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-endpoints" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "endpoint-row" }, /* @__PURE__ */ import_react4.default.createElement("span", null, "OPDS 1.2 Catalog:"), /* @__PURE__ */ import_react4.default.createElement("code", null, serverInfo?.opdsUrl || "http://192.168.1.25:19236/opds"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => {
       api.copyText(serverInfo?.opdsUrl || "http://192.168.1.25:19236/opds");
       showStatus("Copied OPDS URL!");
-    } }, "Copy")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "endpoint-row" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Calibre AJAX API:"), /* @__PURE__ */ import_react3.default.createElement("code", null, (serverInfo?.calibreUrl || "http://192.168.1.25:19236/calibre") + "/ajax/books"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => {
+    } }, "Copy")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "endpoint-row" }, /* @__PURE__ */ import_react4.default.createElement("span", null, "Calibre AJAX API:"), /* @__PURE__ */ import_react4.default.createElement("code", null, (serverInfo?.calibreUrl || "http://192.168.1.25:19236/calibre") + "/ajax/books"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => {
       api.copyText((serverInfo?.calibreUrl || "http://192.168.1.25:19236/calibre") + "/ajax/books");
       showStatus("Copied Calibre API URL!");
-    } }, "Copy")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "endpoint-row" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "RobOS Server Web UI:"), /* @__PURE__ */ import_react3.default.createElement("code", null, "http://192.168.1.25:19236"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => api.openExternal("http://192.168.1.25:19236") }, "Open"))))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-panel", style: { marginTop: 18 } }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "Open Library CC0 Metadata & Cover Inspector"), /* @__PURE__ */ import_react3.default.createElement(
+    } }, "Copy")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "endpoint-row" }, /* @__PURE__ */ import_react4.default.createElement("span", null, "RobOS Server Web UI:"), /* @__PURE__ */ import_react4.default.createElement("code", null, "http://192.168.1.25:19236"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => api.openExternal("http://192.168.1.25:19236") }, "Open"))))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-panel", style: { marginTop: 18 } }, /* @__PURE__ */ import_react4.default.createElement("h3", null, "Open Library CC0 Metadata & Cover Inspector"), /* @__PURE__ */ import_react4.default.createElement(
       "form",
       {
         className: "ol-search-form",
@@ -16411,7 +16852,7 @@
           }
         }
       },
-      /* @__PURE__ */ import_react3.default.createElement(
+      /* @__PURE__ */ import_react4.default.createElement(
         "input",
         {
           type: "text",
@@ -16420,14 +16861,22 @@
           onChange: (e) => setOlQueryTitle(e.target.value)
         }
       ),
-      /* @__PURE__ */ import_react3.default.createElement("button", { type: "submit", className: "btn-accent", disabled: olBusy }, olBusy ? "Searching\u2026" : "Lookup Metadata")
-    ), olResults.length > 0 && /* @__PURE__ */ import_react3.default.createElement("div", { className: "ol-results-list" }, olResults.map((r) => /* @__PURE__ */ import_react3.default.createElement("div", { key: r.key, className: "ol-result-card" }, r.coverUrl && /* @__PURE__ */ import_react3.default.createElement("img", { src: r.coverUrl, alt: r.title }), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("strong", null, r.title), /* @__PURE__ */ import_react3.default.createElement("div", null, r.author, " ", r.year ? `(${r.year})` : ""), r.isbn && /* @__PURE__ */ import_react3.default.createElement("code", null, "ISBN: ", r.isbn))))))), activeTab === "history" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "history-tab" }, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading" }, "Reading History & Activity"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "history-list" }, books.filter((b) => stats[b.id]?.lastRead || stats[b.id]?.completed || stats[b.id]?.inProgress).sort((a, b) => Date.parse(stats[b.id]?.lastRead || 0) - Date.parse(stats[a.id]?.lastRead || 0)).map((b) => {
+      /* @__PURE__ */ import_react4.default.createElement("button", { type: "submit", className: "btn-accent", disabled: olBusy }, olBusy ? "Searching\u2026" : "Lookup Metadata")
+    ), olResults.length > 0 && /* @__PURE__ */ import_react4.default.createElement("div", { className: "ol-results-list" }, olResults.map((r) => /* @__PURE__ */ import_react4.default.createElement("div", { key: r.key, className: "ol-result-card" }, r.coverUrl && /* @__PURE__ */ import_react4.default.createElement("img", { src: r.coverUrl, alt: r.title }), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("strong", null, r.title), /* @__PURE__ */ import_react4.default.createElement("div", null, r.author, " ", r.year ? `(${r.year})` : ""), r.isbn && /* @__PURE__ */ import_react4.default.createElement("code", null, "ISBN: ", r.isbn))))))), activeTab === "history" && /* @__PURE__ */ import_react4.default.createElement("div", { className: "history-tab" }, /* @__PURE__ */ import_react4.default.createElement("h2", { className: "section-heading" }, "Reading History & Activity"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "history-list" }, books.filter((b) => stats[b.id]?.lastRead || stats[b.id]?.completed || stats[b.id]?.inProgress).sort((a, b) => Date.parse(stats[b.id]?.lastRead || 0) - Date.parse(stats[a.id]?.lastRead || 0)).map((b) => {
       const st = stats[b.id] || {};
-      return /* @__PURE__ */ import_react3.default.createElement("div", { key: b.id, className: "history-row" }, /* @__PURE__ */ import_react3.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(b.id)}.jpg`, alt: b.title }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "history-row-info" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, b.title), /* @__PURE__ */ import_react3.default.createElement("span", null, (0, import_library_index.normalizeAuthorDisplay)(b.author), " \xB7 ", /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, b.bookFormat)), /* @__PURE__ */ import_react3.default.createElement("span", null, st.completed ? "\u2713 Finished" : `${st.progressPct || 0}% Read`, st.chapterTitle ? ` \xB7 ${st.chapterTitle}` : "", st.bookmarks?.length || st.highlights?.length ? ` \xB7 ${st.bookmarks?.length || 0} bookmarks, ${st.highlights?.length || 0} highlights` : "")), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(b) }, "Resume"));
-    }), books.every((b) => !stats[b.id]?.lastRead && !stats[b.id]?.completed && !stats[b.id]?.inProgress) && /* @__PURE__ */ import_react3.default.createElement("p", { style: { color: "var(--text-muted)" } }, "Books you read will appear here, synced across all your RobOS machines."))), activeTab === "ambient" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-hub" }, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "section-heading" }, "Procedural Reading Soundscapes"), /* @__PURE__ */ import_react3.default.createElement("p", { style: { color: "var(--text-muted)", marginBottom: 18 } }, "Zero-cloud procedural WebAudio soundscapes synthesized locally while you read."), /* @__PURE__ */ import_react3.default.createElement("div", { className: "calibre-cards-grid" }, AMBIENT_PRESETS.map((p) => {
+      return /* @__PURE__ */ import_react4.default.createElement("div", { key: b.id, className: "history-row" }, /* @__PURE__ */ import_react4.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(b.id)}.jpg`, alt: b.title }), /* @__PURE__ */ import_react4.default.createElement("div", { className: "history-row-info" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, b.title), /* @__PURE__ */ import_react4.default.createElement("span", null, (0, import_library_index.normalizeAuthorDisplay)(b.author), " \xB7 ", /* @__PURE__ */ import_react4.default.createElement("span", { className: "fmt-pill" }, b.bookFormat)), /* @__PURE__ */ import_react4.default.createElement("span", null, st.completed ? "\u2713 Finished" : `${st.progressPct || 0}% Read`, st.chapterTitle ? ` \xB7 ${st.chapterTitle}` : "", st.bookmarks?.length || st.highlights?.length ? ` \xB7 ${st.bookmarks?.length || 0} bookmarks, ${st.highlights?.length || 0} highlights` : "")), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(b) }, "Resume"));
+    }), books.every((b) => !stats[b.id]?.lastRead && !stats[b.id]?.completed && !stats[b.id]?.inProgress) && /* @__PURE__ */ import_react4.default.createElement("p", { style: { color: "var(--text-muted)" } }, "Books you read will appear here, synced across all your RobOS machines."))), activeTab === "ambient" && /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-hub" }, smartSpeakers.length > 0 && /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-panel", style: { marginBottom: 22 } }, /* @__PURE__ */ import_react4.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 } }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h3", { style: { margin: 0 } }, "Smart Speakers Room Volume (", smartSpeakers.length, ")"), /* @__PURE__ */ import_react4.default.createElement("p", { className: "panel-desc", style: { margin: "4px 0 0" } }, "Adjust volume or mute on any Google Cast or ESPHome smart speaker while you read.")), /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", disabled: scanningSpeakers, onClick: () => refreshSmartSpeakers(true) }, scanningSpeakers ? "Scanning\u2026" : "Scan LAN")), /* @__PURE__ */ import_react4.default.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 10 } }, smartSpeakers.map((sp) => /* @__PURE__ */ import_react4.default.createElement("div", { key: sp.ip, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "9px 11px", borderRadius: 9, background: "rgba(0,0,0,0.24)", border: "1px solid rgba(255,255,255,0.08)" } }, /* @__PURE__ */ import_react4.default.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ import_react4.default.createElement("strong", { style: { display: "block", fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, sp.name), /* @__PURE__ */ import_react4.default.createElement("span", { style: { fontSize: 11, color: "var(--text-muted)" } }, /* @__PURE__ */ import_react4.default.createElement("code", null, sp.ip))), /* @__PURE__ */ import_react4.default.createElement(
+      InlineSpeakerVolume,
+      {
+        compact: true,
+        device: sp,
+        onSetVolume: handleSetSpeakerVolume,
+        onToggleMute: handleToggleSpeakerMute
+      }
+    ))))), /* @__PURE__ */ import_react4.default.createElement("h2", { className: "section-heading" }, "Procedural Reading Soundscapes"), /* @__PURE__ */ import_react4.default.createElement("p", { style: { color: "var(--text-muted)", marginBottom: 18 } }, "Zero-cloud procedural WebAudio soundscapes synthesized locally while you read."), /* @__PURE__ */ import_react4.default.createElement("div", { className: "calibre-cards-grid" }, AMBIENT_PRESETS.map((p) => {
       const on = activeAmbient === p.id;
-      return /* @__PURE__ */ import_react3.default.createElement("div", { key: p.id, className: `calibre-panel ambient-card ${on ? "active" : ""}` }, /* @__PURE__ */ import_react3.default.createElement("h3", null, p.name), /* @__PURE__ */ import_react3.default.createElement("p", { className: "panel-desc" }, p.desc), /* @__PURE__ */ import_react3.default.createElement("button", { className: on ? "btn-accent" : "btn-secondary", onClick: () => toggleAmbientPreset(p) }, on ? "\u25A0 Stop Soundscape" : "\u25B6 Start Soundscape"));
-    })))), activeBook && activeTab !== "reader" && /* @__PURE__ */ import_react3.default.createElement("footer", { className: "now-reading-dock" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dock-book", onClick: () => openBookInReader(activeBook) }, /* @__PURE__ */ import_react3.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(activeBook.id)}.jpg`, alt: activeBook.title }), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dock-title" }, activeBook.title), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dock-sub" }, (0, import_library_index.normalizeAuthorDisplay)(activeBook.author), " \xB7 ", /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, activeBook.bookFormat)))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dock-progress" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dock-bar-bg" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "dock-bar-fill", style: { width: `${stats[activeBook.id]?.progressPct || 0}%` } })), /* @__PURE__ */ import_react3.default.createElement("span", null, stats[activeBook.id]?.progressPct || 0, "% Read")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "dock-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(activeBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 15 }), " Open Reader"))), showAddSourceModal && /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-backdrop", onClick: () => setShowAddSourceModal(false) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "Add Book Folder, SSH Filesystem, Media Server, or Calibre Library"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setShowAddSourceModal(false) }, "\xD7")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "source-mode-tabs" }, /* @__PURE__ */ import_react3.default.createElement(
+      return /* @__PURE__ */ import_react4.default.createElement("div", { key: p.id, className: `calibre-panel ambient-card ${on ? "active" : ""}` }, /* @__PURE__ */ import_react4.default.createElement("h3", null, p.name), /* @__PURE__ */ import_react4.default.createElement("p", { className: "panel-desc" }, p.desc), /* @__PURE__ */ import_react4.default.createElement("button", { className: on ? "btn-accent" : "btn-secondary", onClick: () => toggleAmbientPreset(p) }, on ? "\u25A0 Stop Soundscape" : "\u25B6 Start Soundscape"));
+    })))), activeBook && activeTab !== "reader" && /* @__PURE__ */ import_react4.default.createElement("footer", { className: "now-reading-dock" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "dock-book", onClick: () => openBookInReader(activeBook) }, /* @__PURE__ */ import_react4.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(activeBook.id)}.jpg`, alt: activeBook.title }), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "dock-title" }, activeBook.title), /* @__PURE__ */ import_react4.default.createElement("div", { className: "dock-sub" }, (0, import_library_index.normalizeAuthorDisplay)(activeBook.author), " \xB7 ", /* @__PURE__ */ import_react4.default.createElement("span", { className: "fmt-pill" }, activeBook.bookFormat)))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "dock-progress" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "dock-bar-bg" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "dock-bar-fill", style: { width: `${stats[activeBook.id]?.progressPct || 0}%` } })), /* @__PURE__ */ import_react4.default.createElement("span", null, stats[activeBook.id]?.progressPct || 0, "% Read")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "dock-actions" }, /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(activeBook) }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "openBook", size: 15 }), " Open Reader"))), showAddSourceModal && /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-backdrop", onClick: () => setShowAddSourceModal(false) }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react4.default.createElement("h3", null, "Add Book Folder, SSH Filesystem, Media Server, or Calibre Library"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => setShowAddSourceModal(false) }, "\xD7")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "source-mode-tabs" }, /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         type: "button",
@@ -16438,7 +16887,7 @@
         }
       },
       "Filesystem / SSH (host:/path)"
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         type: "button",
@@ -16449,7 +16898,7 @@
         }
       },
       "RobOS Media Server (:19234)"
-    ), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         type: "button",
@@ -16460,7 +16909,7 @@
         }
       },
       "Calibre DB / OPDS Server"
-    )), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleAddSourceSubmit, className: "modal-form" }, /* @__PURE__ */ import_react3.default.createElement("label", null, sourceMode === "ssh" ? "Local Directory or Remote SSH Path (e.g. 192.168.1.25:/downloads/books or /downloads/books)" : sourceMode === "media-service" ? "RobOS Media Server URL" : "Calibre metadata.db Folder or Calibre / OPDS Server URL"), /* @__PURE__ */ import_react3.default.createElement(
+    )), /* @__PURE__ */ import_react4.default.createElement("form", { onSubmit: handleAddSourceSubmit, className: "modal-form" }, /* @__PURE__ */ import_react4.default.createElement("label", null, sourceMode === "ssh" ? "Local Directory or Remote SSH Path (e.g. 192.168.1.25:/downloads/books or /downloads/books)" : sourceMode === "media-service" ? "RobOS Media Server URL" : "Calibre metadata.db Folder or Calibre / OPDS Server URL"), /* @__PURE__ */ import_react4.default.createElement(
       "input",
       {
         id: "input-source-spec",
@@ -16469,7 +16918,7 @@
         onChange: (e) => setSourceInput(e.target.value),
         placeholder: "192.168.1.25:/downloads/books"
       }
-    ), /* @__PURE__ */ import_react3.default.createElement("label", null, "Friendly Label (optional)"), /* @__PURE__ */ import_react3.default.createElement(
+    ), /* @__PURE__ */ import_react4.default.createElement("label", null, "Friendly Label (optional)"), /* @__PURE__ */ import_react4.default.createElement(
       "input",
       {
         type: "text",
@@ -16477,10 +16926,10 @@
         onChange: (e) => setSourceLabel(e.target.value),
         placeholder: "RobOS Server Books (/downloads/books)"
       }
-    ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions" }, api.isElectron && /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "btn-secondary", onClick: handlePickNativeFolder }, "Browse Local Folder\u2026"), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => setShowAddSourceModal(false) }, "Cancel"), /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-submit-source", type: "submit", className: "btn-accent", disabled: Boolean(syncingFolderId) }, syncingFolderId ? "Indexing Books\u2026" : "Connect & Index Books"))))), inspectBook && /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-backdrop", onClick: () => setInspectBook(null) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-card modal-book-detail", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "book-detail-grid" }, /* @__PURE__ */ import_react3.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(inspectBook.id)}.jpg`, alt: inspectBook.title, className: "detail-cover" }), /* @__PURE__ */ import_react3.default.createElement("div", { className: "detail-info" }, /* @__PURE__ */ import_react3.default.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 6 } }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill" }, inspectBook.bookFormat), inspectBook.series && /* @__PURE__ */ import_react3.default.createElement("span", { className: "series-pill" }, inspectBook.series, inspectBook.seriesIndex != null ? ` #${inspectBook.seriesIndex}` : "")), /* @__PURE__ */ import_react3.default.createElement("h2", null, inspectBook.title), /* @__PURE__ */ import_react3.default.createElement("p", { className: "detail-author" }, (0, import_library_index.normalizeAuthorDisplay)(inspectBook.author), " ", inspectBook.year ? `\xB7 ${inspectBook.year}` : ""), /* @__PURE__ */ import_react3.default.createElement("p", { className: "detail-overview" }, inspectBook.overview), /* @__PURE__ */ import_react3.default.createElement("div", { className: "detail-tech" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "Path:"), " ", /* @__PURE__ */ import_react3.default.createElement("code", null, inspectBook.remoteSpec ? `${inspectBook.remoteSpec.host}:${inspectBook.remoteSpec.remotePath}` : inspectBook.remoteFilePath || inspectBook.filePath)), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", null, "Size:"), " ", /* @__PURE__ */ import_react3.default.createElement("strong", null, (0, import_library_index.formatBytes)(inspectBook.sizeBytes)), " \xB7 ", /* @__PURE__ */ import_react3.default.createElement("span", null, "Genre:"), " ", /* @__PURE__ */ import_react3.default.createElement("strong", null, inspectBook.genre))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions", style: { justifyContent: "flex-start", marginTop: 16 } }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(inspectBook) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "openBook", size: 15 }), " Read Now"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => toggleLoved(inspectBook) }, stats[inspectBook.id]?.loved ? "\u2665 Saved in Reading List" : "+ Reading List"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => toggleFinished(inspectBook) }, stats[inspectBook.id]?.completed ? "Mark Unread" : "\u2713 Mark Read"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => {
+    ), /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-actions" }, api.isElectron && /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "btn-secondary", onClick: handlePickNativeFolder }, "Browse Local Folder\u2026"), /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => setShowAddSourceModal(false) }, "Cancel"), /* @__PURE__ */ import_react4.default.createElement("button", { id: "btn-submit-source", type: "submit", className: "btn-accent", disabled: Boolean(syncingFolderId) }, syncingFolderId ? "Indexing Books\u2026" : "Connect & Index Books"))))), inspectBook && /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-backdrop", onClick: () => setInspectBook(null) }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-card modal-book-detail", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "book-detail-grid" }, /* @__PURE__ */ import_react4.default.createElement("img", { src: `${artBaseUrl}/api/art/${encodeURIComponent(inspectBook.id)}.jpg`, alt: inspectBook.title, className: "detail-cover" }), /* @__PURE__ */ import_react4.default.createElement("div", { className: "detail-info" }, /* @__PURE__ */ import_react4.default.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 6 } }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "fmt-pill" }, inspectBook.bookFormat), inspectBook.series && /* @__PURE__ */ import_react4.default.createElement("span", { className: "series-pill" }, inspectBook.series, inspectBook.seriesIndex != null ? ` #${inspectBook.seriesIndex}` : "")), /* @__PURE__ */ import_react4.default.createElement("h2", null, inspectBook.title), /* @__PURE__ */ import_react4.default.createElement("p", { className: "detail-author" }, (0, import_library_index.normalizeAuthorDisplay)(inspectBook.author), " ", inspectBook.year ? `\xB7 ${inspectBook.year}` : ""), /* @__PURE__ */ import_react4.default.createElement("p", { className: "detail-overview" }, inspectBook.overview), /* @__PURE__ */ import_react4.default.createElement("div", { className: "detail-tech" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("span", null, "Path:"), " ", /* @__PURE__ */ import_react4.default.createElement("code", null, inspectBook.remoteSpec ? `${inspectBook.remoteSpec.host}:${inspectBook.remoteSpec.remotePath}` : inspectBook.remoteFilePath || inspectBook.filePath)), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("span", null, "Size:"), " ", /* @__PURE__ */ import_react4.default.createElement("strong", null, (0, import_library_index.formatBytes)(inspectBook.sizeBytes)), " \xB7 ", /* @__PURE__ */ import_react4.default.createElement("span", null, "Genre:"), " ", /* @__PURE__ */ import_react4.default.createElement("strong", null, inspectBook.genre))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-actions", style: { justifyContent: "flex-start", marginTop: 16 } }, /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-accent", onClick: () => openBookInReader(inspectBook) }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "openBook", size: 15 }), " Read Now"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => toggleLoved(inspectBook) }, stats[inspectBook.id]?.loved ? "\u2665 Saved in Reading List" : "+ Reading List"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => toggleFinished(inspectBook) }, stats[inspectBook.id]?.completed ? "Mark Unread" : "\u2713 Mark Read"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => {
       setConvertModalBook(inspectBook);
       setInspectBook(null);
-    } }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "convert", size: 14 }), " Convert Format"), api.isElectron && (inspectBook.sourceKind === "local" || inspectBook.sourceKind === "local-file" || inspectBook.sourceKind === "calibre-db") && /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => api.revealInFolder(inspectBook.id) }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "folder", size: 14 }), " Show in File Manager"), canDeleteBookFromFilesystem(inspectBook) && /* @__PURE__ */ import_react3.default.createElement(
+    } }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "convert", size: 14 }), " Convert Format"), api.isElectron && (inspectBook.sourceKind === "local" || inspectBook.sourceKind === "local-file" || inspectBook.sourceKind === "calibre-db") && /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => api.revealInFolder(inspectBook.id) }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "folder", size: 14 }), " Show in File Manager"), canDeleteBookFromFilesystem(inspectBook) && /* @__PURE__ */ import_react4.default.createElement(
       "button",
       {
         id: "btn-book-detail-delete-disk",
@@ -16492,15 +16941,15 @@
           requestDeleteBooks([target]);
         }
       },
-      /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 14 }),
+      /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "trash", size: 14 }),
       " Delete from Filesystem\u2026"
-    ), /* @__PURE__ */ import_react3.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(null) }, "Close")))))), booksPendingDelete && booksPendingDelete.length > 0 && (() => {
+    ), /* @__PURE__ */ import_react4.default.createElement("button", { className: "btn-secondary", onClick: () => setInspectBook(null) }, "Close")))))), booksPendingDelete && booksPendingDelete.length > 0 && (() => {
       const count = booksPendingDelete.length;
       const locs = booksPendingDelete.map(describeBookFilesystemLocation);
       const remoteCount = locs.filter((l) => l.isRemote).length;
       const localCount = count - remoteCount;
       const whereDesc = remoteCount > 0 && localCount > 0 ? "both your local disk and the remote RobOS Server filesystem" : remoteCount > 0 ? "the RobOS Server filesystem" : "your local disk";
-      return /* @__PURE__ */ import_react3.default.createElement(
+      return /* @__PURE__ */ import_react4.default.createElement(
         "div",
         {
           className: "modal-backdrop",
@@ -16511,7 +16960,7 @@
             }
           }
         },
-        /* @__PURE__ */ import_react3.default.createElement(
+        /* @__PURE__ */ import_react4.default.createElement(
           "div",
           {
             id: "modal-confirm-delete-books",
@@ -16519,7 +16968,7 @@
             style: { maxWidth: "580px", width: "92%" },
             onClick: (e) => e.stopPropagation()
           },
-          /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react3.default.createElement("h3", { style: { display: "flex", alignItems: "center", gap: "8px", color: "#f29b97", margin: 0 } }, /* @__PURE__ */ import_react3.default.createElement(Icon, { name: "trash", size: 18 }), "Delete ", count === 1 ? "Book File" : `${count} Book Files`, " from Filesystem?"), /* @__PURE__ */ import_react3.default.createElement(
+          /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react4.default.createElement("h3", { style: { display: "flex", alignItems: "center", gap: "8px", color: "#f29b97", margin: 0 } }, /* @__PURE__ */ import_react4.default.createElement(Icon, { name: "trash", size: 18 }), "Delete ", count === 1 ? "Book File" : `${count} Book Files`, " from Filesystem?"), /* @__PURE__ */ import_react4.default.createElement(
             "button",
             {
               className: "row-btn",
@@ -16531,8 +16980,8 @@
             },
             "\xD7"
           )),
-          /* @__PURE__ */ import_react3.default.createElement("p", { style: { fontSize: "13.5px", color: "var(--text-secondary, #d8cbb8)", lineHeight: 1.48, margin: "8px 0 12px" } }, "This will ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "permanently delete"), " ", count === 1 ? "this book file" : `these ${count} book files`, " from ", whereDesc, " and remove ", count === 1 ? "it" : "them", " from your library, reading shelves, and progress history. ", /* @__PURE__ */ import_react3.default.createElement("strong", null, "This action cannot be undone.")),
-          /* @__PURE__ */ import_react3.default.createElement("div", { style: {
+          /* @__PURE__ */ import_react4.default.createElement("p", { style: { fontSize: "13.5px", color: "var(--text-secondary, #d8cbb8)", lineHeight: 1.48, margin: "8px 0 12px" } }, "This will ", /* @__PURE__ */ import_react4.default.createElement("strong", null, "permanently delete"), " ", count === 1 ? "this book file" : `these ${count} book files`, " from ", whereDesc, " and remove ", count === 1 ? "it" : "them", " from your library, reading shelves, and progress history. ", /* @__PURE__ */ import_react4.default.createElement("strong", null, "This action cannot be undone.")),
+          /* @__PURE__ */ import_react4.default.createElement("div", { style: {
             maxHeight: "220px",
             overflowY: "auto",
             background: "rgba(0, 0, 0, 0.28)",
@@ -16545,10 +16994,10 @@
             gap: "8px"
           } }, booksPendingDelete.slice(0, 25).map((b, idx) => {
             const info = locs[idx];
-            return /* @__PURE__ */ import_react3.default.createElement("div", { key: b.id || idx, style: { fontSize: "12.5px", borderBottom: idx < Math.min(count, 25) - 1 ? "1px solid rgba(255,255,255,0.06)" : "none", paddingBottom: "6px" } }, /* @__PURE__ */ import_react3.default.createElement("div", { style: { fontWeight: 600, color: "#f6efe2" } }, b.title || "Untitled Book", b.author ? ` \u2014 ${(0, import_library_index.normalizeAuthorDisplay)(b.author)}` : "", " ", b.bookFormat ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "fmt-pill", style: { fontSize: "10px", marginLeft: 4 } }, b.bookFormat) : null), /* @__PURE__ */ import_react3.default.createElement("div", { style: { fontSize: "11.5px", color: "#a89f92", wordBreak: "break-all", marginTop: "3px" } }, /* @__PURE__ */ import_react3.default.createElement("span", { style: { color: info.isRemote ? "#e8a33d" : "#9ec5ab", fontWeight: 600 } }, "[", info.badge, "]"), " ", /* @__PURE__ */ import_react3.default.createElement("code", null, info.location)));
-          }), count > 25 && /* @__PURE__ */ import_react3.default.createElement("div", { style: { fontSize: "12px", color: "var(--text-muted)" } }, "\u2026and ", count - 25, " more book file(s)")),
-          deleteBooksError && /* @__PURE__ */ import_react3.default.createElement("div", { className: "folder-error", style: { marginBottom: "12px" } }, deleteBooksError),
-          /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react3.default.createElement(
+            return /* @__PURE__ */ import_react4.default.createElement("div", { key: b.id || idx, style: { fontSize: "12.5px", borderBottom: idx < Math.min(count, 25) - 1 ? "1px solid rgba(255,255,255,0.06)" : "none", paddingBottom: "6px" } }, /* @__PURE__ */ import_react4.default.createElement("div", { style: { fontWeight: 600, color: "#f6efe2" } }, b.title || "Untitled Book", b.author ? ` \u2014 ${(0, import_library_index.normalizeAuthorDisplay)(b.author)}` : "", " ", b.bookFormat ? /* @__PURE__ */ import_react4.default.createElement("span", { className: "fmt-pill", style: { fontSize: "10px", marginLeft: 4 } }, b.bookFormat) : null), /* @__PURE__ */ import_react4.default.createElement("div", { style: { fontSize: "11.5px", color: "#a89f92", wordBreak: "break-all", marginTop: "3px" } }, /* @__PURE__ */ import_react4.default.createElement("span", { style: { color: info.isRemote ? "#e8a33d" : "#9ec5ab", fontWeight: 600 } }, "[", info.badge, "]"), " ", /* @__PURE__ */ import_react4.default.createElement("code", null, info.location)));
+          }), count > 25 && /* @__PURE__ */ import_react4.default.createElement("div", { style: { fontSize: "12px", color: "var(--text-muted)" } }, "\u2026and ", count - 25, " more book file(s)")),
+          deleteBooksError && /* @__PURE__ */ import_react4.default.createElement("div", { className: "folder-error", style: { marginBottom: "12px" } }, deleteBooksError),
+          /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react4.default.createElement(
             "button",
             {
               type: "button",
@@ -16560,7 +17009,7 @@
               }
             },
             "Cancel"
-          ), /* @__PURE__ */ import_react3.default.createElement(
+          ), /* @__PURE__ */ import_react4.default.createElement(
             "button",
             {
               id: "btn-confirm-delete-books",
@@ -16574,7 +17023,7 @@
           ))
         )
       );
-    })(), convertModalBook && /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-backdrop", onClick: () => setConvertModalBook(null) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "Convert Format \u2014 Calibre SDK"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setConvertModalBook(null) }, "\xD7")), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleRunConvert, className: "modal-form" }, /* @__PURE__ */ import_react3.default.createElement("p", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Source: ", /* @__PURE__ */ import_react3.default.createElement("strong", null, convertModalBook.title), " (", /* @__PURE__ */ import_react3.default.createElement("code", null, convertModalBook.bookFormat), ")"), /* @__PURE__ */ import_react3.default.createElement("label", null, "Target eBook Format"), /* @__PURE__ */ import_react3.default.createElement("select", { value: convertTargetFmt, onChange: (e) => setConvertTargetFmt(e.target.value) }, /* @__PURE__ */ import_react3.default.createElement("option", { value: "epub" }, "EPUB (.epub \u2014 Universal Open Standard)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "azw3" }, "Amazon Kindle KF8 (.azw3)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "mobi" }, "Amazon Mobipocket (.mobi)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "pdf" }, "PDF Document (.pdf)"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "txt" }, "Plain Text (.txt)")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => setConvertModalBook(null) }, "Cancel"), /* @__PURE__ */ import_react3.default.createElement("button", { id: "btn-confirm-convert", type: "submit", className: "btn-accent", disabled: converting }, converting ? "Converting with Calibre\u2026" : `Convert to ${convertTargetFmt.toUpperCase()}`))))), showAiModal && /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-backdrop", onClick: () => setShowAiModal(false) }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react3.default.createElement("h3", null, "\u2726 AI Reading List Curator (Optional)"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "row-btn", onClick: () => setShowAiModal(false) }, "\xD7")), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleGenerateAiShelf, className: "modal-form" }, /* @__PURE__ */ import_react3.default.createElement("p", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Describe a mood, topic, or learning goal. Your configured RobOS Agent picks and orders matching books from your library."), /* @__PURE__ */ import_react3.default.createElement(
+    })(), convertModalBook && /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-backdrop", onClick: () => setConvertModalBook(null) }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react4.default.createElement("h3", null, "Convert Format \u2014 Calibre SDK"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => setConvertModalBook(null) }, "\xD7")), /* @__PURE__ */ import_react4.default.createElement("form", { onSubmit: handleRunConvert, className: "modal-form" }, /* @__PURE__ */ import_react4.default.createElement("p", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Source: ", /* @__PURE__ */ import_react4.default.createElement("strong", null, convertModalBook.title), " (", /* @__PURE__ */ import_react4.default.createElement("code", null, convertModalBook.bookFormat), ")"), /* @__PURE__ */ import_react4.default.createElement("label", null, "Target eBook Format"), /* @__PURE__ */ import_react4.default.createElement("select", { value: convertTargetFmt, onChange: (e) => setConvertTargetFmt(e.target.value) }, /* @__PURE__ */ import_react4.default.createElement("option", { value: "epub" }, "EPUB (.epub \u2014 Universal Open Standard)"), /* @__PURE__ */ import_react4.default.createElement("option", { value: "azw3" }, "Amazon Kindle KF8 (.azw3)"), /* @__PURE__ */ import_react4.default.createElement("option", { value: "mobi" }, "Amazon Mobipocket (.mobi)"), /* @__PURE__ */ import_react4.default.createElement("option", { value: "pdf" }, "PDF Document (.pdf)"), /* @__PURE__ */ import_react4.default.createElement("option", { value: "txt" }, "Plain Text (.txt)")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => setConvertModalBook(null) }, "Cancel"), /* @__PURE__ */ import_react4.default.createElement("button", { id: "btn-confirm-convert", type: "submit", className: "btn-accent", disabled: converting }, converting ? "Converting with Calibre\u2026" : `Convert to ${convertTargetFmt.toUpperCase()}`))))), showAiModal && /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-backdrop", onClick: () => setShowAiModal(false) }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-card", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-head" }, /* @__PURE__ */ import_react4.default.createElement("h3", null, "\u2726 AI Reading List Curator (Optional)"), /* @__PURE__ */ import_react4.default.createElement("button", { className: "row-btn", onClick: () => setShowAiModal(false) }, "\xD7")), /* @__PURE__ */ import_react4.default.createElement("form", { onSubmit: handleGenerateAiShelf, className: "modal-form" }, /* @__PURE__ */ import_react4.default.createElement("p", { style: { fontSize: 13, color: "var(--text-muted)" } }, "Describe a mood, topic, or learning goal. Your configured RobOS Agent picks and orders matching books from your library."), /* @__PURE__ */ import_react4.default.createElement(
       "textarea",
       {
         rows: 3,
@@ -16582,12 +17031,12 @@
         value: aiPrompt,
         onChange: (e) => setAiPrompt(e.target.value)
       }
-    ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => setShowAiModal(false) }, "Cancel"), /* @__PURE__ */ import_react3.default.createElement("button", { type: "submit", className: "btn-accent", disabled: !aiPrompt.trim() || aiBusy }, aiBusy ? "Curating Shelf\u2026" : "\u2726 Build Reading Shelf"))))), toast && /* @__PURE__ */ import_react3.default.createElement("div", { className: "ereader-toast", role: "status" }, toast));
+    ), /* @__PURE__ */ import_react4.default.createElement("div", { className: "modal-actions" }, /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "btn-secondary", onClick: () => setShowAiModal(false) }, "Cancel"), /* @__PURE__ */ import_react4.default.createElement("button", { type: "submit", className: "btn-accent", disabled: !aiPrompt.trim() || aiBusy }, aiBusy ? "Curating Shelf\u2026" : "\u2726 Build Reading Shelf"))))), toast && /* @__PURE__ */ import_react4.default.createElement("div", { className: "ereader-toast", role: "status" }, toast));
   }
 
   // src/index.jsx
   var root = (0, import_client.createRoot)(document.getElementById("root"));
-  root.render(/* @__PURE__ */ import_react4.default.createElement(App, null));
+  root.render(/* @__PURE__ */ import_react5.default.createElement(App, null));
 })();
 /*! Bundled license information:
 

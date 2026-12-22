@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('robosEreader', {
   openExternal: (url) => ipcRenderer.invoke('ereader:open-external', url),
   revealInFolder: (bookId) => ipcRenderer.invoke('ereader:reveal-in-folder', bookId),
   deleteBooksFromDisk: (bookIds) => ipcRenderer.invoke('ereader:delete-books-from-disk', bookIds),
+  listSmartSpeakers: (opts) => ipcRenderer.invoke('ereader:list-smart-speakers', opts || {}),
+  setSmartSpeakerVolume: (payload) => ipcRenderer.invoke('ereader:set-smart-speaker-volume', payload || {}),
   onStateUpdated: (cb) => {
     const handler = (_ev, data) => cb(data);
     ipcRenderer.on('ereader:state-updated', handler);

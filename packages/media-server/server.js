@@ -40,6 +40,17 @@ const {
   verifyTunnelOrLanAccess,
 } = require('./lib/google-launch-doc');
 
+let smartSpeakerVolLib = null;
+for (const p of [
+  path.resolve(__dirname, '..', 'robos-lib', 'smart-speaker-volume'),
+  '/usr/local/share/robos/robos-lib/smart-speaker-volume',
+]) {
+  try {
+    smartSpeakerVolLib = require(p);
+    break;
+  } catch {}
+}
+
 const DEFAULT_PORT = 19234;
 
 function detectLanIp() {
@@ -768,6 +779,28 @@ function createMediaServer(options = {}) {
 
       if (req.method === 'GET' && pathname === '/api/albums') {
         return sendJson(res, 200, { ok: true, albums: store.listAlbums(baseUrl) });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/smart-speakers') {
+        if (!smartSpeakerVolLib) return sendJson(res, 200, { ok: true, speakers: [] });
+        const scanLan = url.searchParams.get('scan') === '1';
+        const includeTvs = url.searchParams.get('includeTvs') === '1';
+        const speakers = await smartSpeakerVolLib.listSmartSpeakers({
+          includeTvs,
+          scanLan,
+          probeStatus: true,
+        });
+        return sendJson(res, 200, { ok: true, speakers });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/smart-speakers/volume') {
+        if (!smartSpeakerVolLib) return sendJson(res, 501, { ok: false, error: 'Smart speaker volume module unavailable' });
+        const body = await readJsonBody(req);
+        const result = await smartSpeakerVolLib.setSmartSpeakerVolume({
+          ...body,
+          includeTvs: true,
+        });
+        return sendJson(res, result.ok ? 200 : 400, result);
       }
 
       if (req.method === 'POST' && pathname === '/api/items/delete') {

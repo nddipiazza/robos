@@ -95,6 +95,7 @@ const libraryFolders = new LibraryFolders({ mediaLibrary, cloud, castService });
 const mediaHistoryLib = requireShared('robos-lib/media-history');
 const mediaCloudSyncLib = requireShared('robos-lib/media-cloud-sync');
 const mediaServiceClientLib = requireShared('robos-lib/media-service-client');
+const smartSpeakerVolLib = requireShared('robos-lib/smart-speaker-volume');
 let mediaSync = null;
 if (mediaHistoryLib) {
   try {
@@ -476,28 +477,77 @@ function persistDiscoveredSpeakersToConfig(discovered = []) {
   }
 }
 
-ipcMain.handle('audio:discover-speakers', async () => {
+ipcMain.handle('audio:discover-speakers', async (_evt, opts = {}) => {
   try {
-    const found = await castService.scanSubnet();
-    persistDiscoveredSpeakersToConfig(found);
-    return found;
+    if (opts?.scanLan !== false) {
+      const found = await castService.scanSubnet();
+      persistDiscoveredSpeakersToConfig(found);
+      if (smartSpeakerVolLib) {
+        return await smartSpeakerVolLib.listSmartSpeakers({
+          configDir: mediaLibrary.configDir,
+          scanLan: false,
+          probeStatus: opts?.probeStatus !== false,
+        });
+      }
+      return found;
+    }
+    if (smartSpeakerVolLib) {
+      return await smartSpeakerVolLib.listSmartSpeakers({
+        configDir: mediaLibrary.configDir,
+        scanLan: false,
+        probeStatus: opts?.probeStatus !== false,
+      });
+    }
+    return await castService.scanSubnet();
   } catch (err) {
     console.error('[AudioPlayer] Error scanning speakers:', err);
+    if (smartSpeakerVolLib) {
+      return await smartSpeakerVolLib.listSmartSpeakers({
+        configDir: mediaLibrary.configDir,
+        scanLan: false,
+        probeStatus: false,
+      }).catch(() => []);
+    }
+    return [];
+  }
+});
+
+ipcMain.handle('audio:list-smart-speakers', async (_evt, opts = {}) => {
+  try {
+    if (smartSpeakerVolLib) {
+      return await smartSpeakerVolLib.listSmartSpeakers({
+        configDir: mediaLibrary.configDir,
+        scanLan: Boolean(opts?.scanLan),
+        probeStatus: opts?.probeStatus !== false,
+      });
+    }
+    return await castService.scanSubnet();
+  } catch (err) {
     return [];
   }
 });
 
 ipcMain.handle('audio:get-speaker-status', async (_evt, ip) => {
   try {
+    if (smartSpeakerVolLib) {
+      return await smartSpeakerVolLib.getSmartSpeakerStatus(ip, { configDir: mediaLibrary.configDir });
+    }
     return await castService.getSpeakerStatus(ip);
   } catch (err) {
     return { ok: false, error: err.message };
   }
 });
 
-ipcMain.handle('audio:set-speaker-volume', async (_evt, { ip, level, muted }) => {
+ipcMain.handle('audio:set-speaker-volume', async (_evt, payload = {}) => {
   try {
-    return await castService.setSpeakerVolume(ip, level, muted);
+    if (smartSpeakerVolLib) {
+      return await smartSpeakerVolLib.setSmartSpeakerVolume({
+        ...payload,
+        configDir: mediaLibrary.configDir,
+        includeTvs: false,
+      });
+    }
+    return await castService.setSpeakerVolume(payload.ip, payload.level, payload.muted);
   } catch (err) {
     return { ok: false, error: err.message };
   }

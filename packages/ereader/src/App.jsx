@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useDeferredValue, useRef } from 'r
 import { Icon } from './Icon.jsx';
 import ReaderView from './ReaderView.jsx';
 import { api } from './api.js';
+import { InlineSpeakerVolume, SmartSpeakerMixerPopover } from './SmartSpeakerVolume.jsx';
 import {
   buildBookIndex,
   searchBooksIndex,
@@ -35,6 +36,7 @@ const AMBIENT_PRESETS = [
 ];
 
 const LAST_BOOK_KEY = 'robos-ereader.active-book.v1';
+const PINNED_SPEAKER_KEY = 'robos-ereader.smart-speaker.v1';
 
 function canDeleteBookFromFilesystem(book) {
   return Boolean(book && book.sourceKind !== 'calibre-server');
@@ -240,6 +242,13 @@ export default function App() {
   const [deletingBooks, setDeletingBooks] = useState(false);
   const [deleteBooksError, setDeleteBooksError] = useState('');
 
+  const [smartSpeakers, setSmartSpeakers] = useState([]);
+  const [scanningSpeakers, setScanningSpeakers] = useState(false);
+  const [showSpeakerVolMixer, setShowSpeakerVolMixer] = useState(false);
+  const [selectedSpeakerIp, setSelectedSpeakerIp] = useState(() => {
+    try { return localStorage.getItem(PINNED_SPEAKER_KEY) || ''; } catch { return ''; }
+  });
+
   const [activeAmbient, setActiveAmbient] = useState(null);
   const [toast, setToast] = useState('');
   const audioCtxRef = useRef(null);
@@ -262,8 +271,81 @@ export default function App() {
     if (snap.serverInfo) setServerInfo(snap.serverInfo);
   };
 
+  const refreshSmartSpeakers = async (scanLan = false) => {
+    if (typeof api.listSmartSpeakers !== 'function') return;
+    if (scanLan) setScanningSpeakers(true);
+    try {
+      const res = await api.listSmartSpeakers({ scanLan });
+      const list = Array.isArray(res?.speakers) ? res.speakers : (Array.isArray(res) ? res : []);
+      setSmartSpeakers(list);
+      if (list.length > 0) {
+        setSelectedSpeakerIp(prev => (prev && (prev === 'all' || list.some(s => s.ip === prev)) ? prev : list[0].ip));
+      }
+      if (scanLan) showStatus(`Found ${list.length} Smart Speaker(s) on network.`);
+    } catch (err) {
+      if (scanLan) showStatus(`Speaker scan error: ${err.message}`);
+    } finally {
+      if (scanLan) setScanningSpeakers(false);
+    }
+  };
+
+  const applySpeakerPatch = (targetIp, patchFn) => {
+    setSmartSpeakers(prev => prev.map(s => {
+      if (!s) return s;
+      if (targetIp === 'all' || s.ip === targetIp) {
+        const next = patchFn(s);
+        return {
+          ...next,
+          volumePct: Math.round((typeof next.volume === 'number' ? next.volume : 0.65) * 100),
+        };
+      }
+      return s;
+    }));
+  };
+
+  const handleSetSpeakerVolume = async (targetIp, level, muted) => {
+    if (!targetIp || typeof api.setSmartSpeakerVolume !== 'function') return;
+    const clamped = Math.max(0, Math.min(1, Number(level)));
+    applySpeakerPatch(targetIp, s => ({
+      ...s,
+      volume: clamped,
+      muted: typeof muted === 'boolean' ? muted : (clamped === 0 ? true : false),
+    }));
+    try {
+      await api.setSmartSpeakerVolume({
+        ip: targetIp,
+        level: clamped,
+        ...(typeof muted === 'boolean' ? { muted } : {}),
+      });
+    } catch (err) {
+      showStatus(`Volume error: ${err.message}`);
+    }
+  };
+
+  const handleToggleSpeakerMute = async (targetIp, explicitMuted) => {
+    if (!targetIp || typeof api.setSmartSpeakerVolume !== 'function') return;
+    const spk = smartSpeakers.find(s => s.ip === targetIp);
+    const nextMuted = typeof explicitMuted === 'boolean' ? explicitMuted : !Boolean(spk?.muted);
+    applySpeakerPatch(targetIp, s => ({ ...s, muted: nextMuted }));
+    try {
+      await api.setSmartSpeakerVolume({
+        ip: targetIp,
+        muted: nextMuted,
+        action: nextMuted ? 'mute' : 'unmute',
+      });
+    } catch (err) {
+      showStatus(`Mute error: ${err.message}`);
+    }
+  };
+
+  const handleSelectPinnedSpeaker = (ip) => {
+    setSelectedSpeakerIp(ip);
+    try { localStorage.setItem(PINNED_SPEAKER_KEY, ip); } catch {}
+  };
+
   useEffect(() => {
     api.getState().then(applySnapshot).catch(err => showStatus(`Load error: ${err.message}`));
+    refreshSmartSpeakers(false);
     const unsub = api.onStateUpdated((snap) => applySnapshot(snap));
     return () => { if (typeof unsub === 'function') unsub(); };
   }, []);
@@ -615,8 +697,31 @@ export default function App() {
           >
             <Icon name="refresh" size={14} /> {syncingFolderId ? 'Syncing…' : 'Sync'}
           </button>
+          <button
+            className={`btn-icon ${showSpeakerVolMixer ? 'active' : ''}`}
+            id="btn-smart-speaker-volume"
+            data-speaker-mixer-toggle="1"
+            onClick={() => {
+              if (!showSpeakerVolMixer) refreshSmartSpeakers(false);
+              setShowSpeakerVolMixer(v => !v);
+            }}
+            title="Control volume & mute on Smart Speakers across your home"
+          >
+            <Icon name="volume" size={14} /> Speaker Vol {smartSpeakers.length ? `(${smartSpeakers.length})` : ''}
+          </button>
         </div>
       </header>
+      <SmartSpeakerMixerPopover
+        open={showSpeakerVolMixer}
+        onClose={() => setShowSpeakerVolMixer(false)}
+        speakers={smartSpeakers}
+        activeIp={selectedSpeakerIp}
+        isScanning={scanningSpeakers}
+        onRefresh={() => refreshSmartSpeakers(true)}
+        onSetVolume={handleSetSpeakerVolume}
+        onToggleMute={handleToggleSpeakerMute}
+        onSelectSpeaker={handleSelectPinnedSpeaker}
+      />
 
       {/* Navigation Tabs (Matches Audio & Movie Player) */}
       <nav className="nav-tabs" aria-label="Primary sections">
@@ -1341,6 +1446,11 @@ export default function App() {
             onStatMutated={(bookId, st) => setStats(prev => ({ ...prev, [bookId]: st }))}
             onOpenConvertModal={(b) => setConvertModalBook(b)}
             onBackToLibrary={() => setActiveTab('library')}
+            smartSpeakers={smartSpeakers}
+            selectedSpeakerIp={selectedSpeakerIp}
+            onSetSpeakerVolume={handleSetSpeakerVolume}
+            onToggleSpeakerMute={handleToggleSpeakerMute}
+            onOpenSpeakerMixer={() => setShowSpeakerVolMixer(true)}
           />
         )}
 
@@ -1558,6 +1668,37 @@ export default function App() {
         {/* ── TAB 7: READING SOUNDSCAPES ───────────────────────────────────── */}
         {activeTab === 'ambient' && (
           <div className="calibre-hub">
+            {smartSpeakers.length > 0 && (
+              <div className="calibre-panel" style={{ marginBottom: 22 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+                  <div>
+                    <h3 style={{ margin: 0 }}>Smart Speakers Room Volume ({smartSpeakers.length})</h3>
+                    <p className="panel-desc" style={{ margin: '4px 0 0' }}>
+                      Adjust volume or mute on any Google Cast or ESPHome smart speaker while you read.
+                    </p>
+                  </div>
+                  <button className="row-btn" disabled={scanningSpeakers} onClick={() => refreshSmartSpeakers(true)}>
+                    {scanningSpeakers ? 'Scanning…' : 'Scan LAN'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 10 }}>
+                  {smartSpeakers.map(sp => (
+                    <div key={sp.ip} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 11px', borderRadius: 9, background: 'rgba(0,0,0,0.24)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ display: 'block', fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sp.name}</strong>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}><code>{sp.ip}</code></span>
+                      </div>
+                      <InlineSpeakerVolume
+                        compact={true}
+                        device={sp}
+                        onSetVolume={handleSetSpeakerVolume}
+                        onToggleMute={handleToggleSpeakerMute}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <h2 className="section-heading">Procedural Reading Soundscapes</h2>
             <p style={{ color: 'var(--text-muted)', marginBottom: 18 }}>
               Zero-cloud procedural WebAudio soundscapes synthesized locally while you read.

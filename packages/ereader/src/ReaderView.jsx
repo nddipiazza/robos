@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Icon } from './Icon.jsx';
 import { api } from './api.js';
+import { InlineSpeakerVolume } from './SmartSpeakerVolume.jsx';
 
 const THEMES = [
   { id: 'theater', label: 'Theater', bg: '#181410', fg: '#f1e9dc', accent: '#e8a33d' },
@@ -34,6 +35,11 @@ export default function ReaderView({
   onStatMutated,
   onOpenConvertModal,
   onBackToLibrary,
+  smartSpeakers = [],
+  selectedSpeakerIp = '',
+  onSetSpeakerVolume = null,
+  onToggleSpeakerMute = null,
+  onOpenSpeakerMixer = null,
 }) {
   const [prefs, setPrefs] = useState(() => ({
     theme: 'theater',
@@ -372,6 +378,26 @@ export default function ReaderView({
             <Icon name={speaking ? 'stop' : 'volume'} size={15} />
             {speaking ? 'Stop Voice' : 'Read Aloud'}
           </button>
+
+          {smartSpeakers.length > 0 && onSetSpeakerVolume && (() => {
+            const isAll = selectedSpeakerIp === 'all';
+            const pinned = isAll ? null : (smartSpeakers.find(s => s.ip === selectedSpeakerIp) || smartSpeakers[0]);
+            const avg = smartSpeakers.reduce((acc, s) => acc + (typeof s.volume === 'number' ? s.volume : 0.65), 0) / smartSpeakers.length;
+            const allMuted = smartSpeakers.every(s => s.muted);
+            return (
+              <InlineSpeakerVolume
+                compact={true}
+                isAll={isAll}
+                device={pinned}
+                label={isAll ? 'All Speakers' : (pinned?.name || 'Speaker')}
+                allAverageVolume={avg}
+                allMuted={allMuted}
+                onSetVolume={onSetSpeakerVolume}
+                onToggleMute={onToggleSpeakerMute}
+                onOpenMixer={onOpenSpeakerMixer}
+              />
+            );
+          })()}
 
           <button className="btn-icon" id="btn-add-bookmark" onClick={handleAddBookmark} title="Bookmark this page/chapter">
             <Icon name="bookmark" size={15} /> Bookmark

@@ -59,6 +59,8 @@ const webBridge = {
   },
   revealInFolder: async () => ({ ok: false }),
   deleteBooksFromDisk: (bookIds) => httpJson('/api/books/delete', { method: 'POST', body: JSON.stringify({ bookIds }) }),
+  listSmartSpeakers: (opts = {}) => httpJson(`/api/smart-speakers?scan=${opts.scanLan ? '1' : '0'}`),
+  setSmartSpeakerVolume: (payload = {}) => httpJson('/api/smart-speakers/volume', { method: 'POST', body: JSON.stringify(payload) }),
   onStateUpdated: () => () => {},
 };
 

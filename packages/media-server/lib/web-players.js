@@ -36,6 +36,121 @@ const SHARED_THEATER_VARS = `
   }
 `;
 
+const SHARED_SPEAKER_MIXER_SNIPPET = `
+<div class="del-overlay" id="spk-vol-modal">
+  <div class="del-card" style="max-width:440px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:15px;color:var(--accent);">🔊 Smart Speaker Volume</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-ghost" id="spk-vol-scan" style="padding:5px 10px;font-size:12px;">Scan LAN</button>
+        <button class="btn-ghost" id="spk-vol-close" style="padding:5px 10px;font-size:12px;">✕</button>
+      </div>
+    </div>
+    <div id="spk-vol-body" style="max-height:58vh;overflow-y:auto;display:flex;flex-direction:column;gap:9px;font-size:13px;">
+      <span style="color:var(--muted);">Loading smart speakers…</span>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const modal = document.getElementById('spk-vol-modal');
+  const body = document.getElementById('spk-vol-body');
+  const openBtn = document.getElementById('btn-open-spk-vol');
+  if (!modal || !body || !openBtn) return;
+  const escH = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  let speakers = [];
+  async function loadSpk(scan) {
+    body.innerHTML = '<span style="color:var(--muted);">' + (scan ? 'Scanning local network for smart speakers…' : 'Querying smart speakers…') + '</span>';
+    try {
+      const r = await fetch('/api/smart-speakers?includeTvs=1&scan=' + (scan ? '1' : '0')).then(x => x.json());
+      speakers = r.speakers || [];
+      drawSpk();
+    } catch (e) {
+      body.innerHTML = '<span style="color:#f29b97;">Could not load speakers: ' + escH(e.message) + '</span>';
+    }
+  }
+  function drawSpk() {
+    if (!speakers.length) {
+      body.innerHTML = '<span style="color:var(--muted);">No smart speakers found yet. Click <b>Scan LAN</b> to discover Google Cast &amp; ESPHome speakers.</span>';
+      return;
+    }
+    const cont = speakers.filter(s => s.volumeMode !== 'step');
+    const avg = cont.length ? Math.round(cont.reduce((a, s) => a + (Number(s.volume) || 0.65), 0) / cont.length * 100) : 65;
+    let html = '';
+    if (cont.length > 1) {
+      html += '<div style="padding:9px 10px;border-radius:9px;background:rgba(232,163,61,0.12);border:1px solid rgba(232,163,61,0.35);">' +
+        '<div style="font-weight:700;color:var(--accent);margin-bottom:5px;">All Smart Speakers (' + cont.length + ')</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+        '<input type="range" min="0" max="100" value="' + avg + '" data-spk-slider="all" style="flex:1;accent-color:#e8a33d;"/>' +
+        '<span data-spk-lbl="all" style="min-width:36px;text-align:right;font-size:12px;">' + avg + '%</span></div></div>';
+    }
+    for (const s of speakers) {
+      const pct = s.muted ? 0 : Math.round((Number(s.volume) || 0.65) * 100);
+      html += '<div style="padding:9px 10px;border-radius:9px;background:rgba(0,0,0,0.25);border:1px solid var(--border);">' +
+        '<div style="font-weight:600;">' + escH(s.name) + ' <small style="color:var(--muted);font-weight:400;">(' + escH(s.ip) + ')</small></div>';
+      if (s.volumeMode === 'step') {
+        html += '<div style="display:flex;gap:6px;margin-top:6px;">' +
+          '<button class="btn-ghost" data-spk-step="' + escH(s.ip) + '" data-act="mute" style="padding:5px 10px;font-size:12px;">Mute</button>' +
+          '<button class="btn-ghost" data-spk-step="' + escH(s.ip) + '" data-act="down" style="padding:5px 10px;font-size:12px;">Vol −</button>' +
+          '<button class="btn-ghost" data-spk-step="' + escH(s.ip) + '" data-act="up" style="padding:5px 10px;font-size:12px;">Vol +</button></div>';
+      } else {
+        html += '<div style="display:flex;align-items:center;gap:8px;margin-top:6px;">' +
+          '<button class="btn-ghost" data-spk-mute="' + escH(s.ip) + '" style="padding:4px 8px;font-size:12px;">' + (s.muted ? '🔇' : '🔊') + '</button>' +
+          '<input type="range" min="0" max="100" value="' + pct + '" data-spk-slider="' + escH(s.ip) + '" style="flex:1;accent-color:#e8a33d;"/>' +
+          '<span data-spk-lbl="' + escH(s.ip) + '" style="min-width:36px;text-align:right;font-size:12px;">' + (s.muted ? 'Mute' : pct + '%') + '</span></div>';
+      }
+      html += '</div>';
+    }
+    body.innerHTML = html;
+    body.querySelectorAll('[data-spk-slider]').forEach(inp => {
+      let tmr = null;
+      inp.oninput = () => {
+        const ip = inp.dataset.spkSlider;
+        const v = Number(inp.value);
+        const lbl = body.querySelector('[data-spk-lbl="' + ip + '"]');
+        if (lbl) lbl.textContent = v + '%';
+        clearTimeout(tmr);
+        tmr = setTimeout(() => {
+          fetch('/api/smart-speakers/volume', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ip, level: v / 100, muted: v === 0 }),
+          }).catch(() => {});
+        }, 120);
+      };
+    });
+    body.querySelectorAll('[data-spk-mute]').forEach(btn => {
+      btn.onclick = async () => {
+        const ip = btn.dataset.spkMute;
+        const sp = speakers.find(x => x.ip === ip);
+        const nextMuted = !(sp && sp.muted);
+        if (sp) sp.muted = nextMuted;
+        drawSpk();
+        await fetch('/api/smart-speakers/volume', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ip, muted: nextMuted, action: nextMuted ? 'mute' : 'unmute' }),
+        }).catch(() => {});
+      };
+    });
+    body.querySelectorAll('[data-spk-step]').forEach(btn => {
+      btn.onclick = () => {
+        fetch('/api/smart-speakers/volume', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ip: btn.dataset.spkStep, action: btn.dataset.act }),
+        }).catch(() => {});
+      };
+    });
+  }
+  openBtn.onclick = () => { modal.classList.add('open'); loadSpk(false); };
+  document.getElementById('spk-vol-close').onclick = () => modal.classList.remove('open');
+  document.getElementById('spk-vol-scan').onclick = () => loadSpk(true);
+  modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+})();
+</script>
+`;
+
 function renderMediaLaunchPageHtml({ launchState = {}, ereaderBooksCount = 0 } = {}) {
   const docUrl = launchState.docUrl || '';
   const folderUrl = launchState.folderUrl || '';
@@ -376,6 +491,7 @@ function renderAudioPlayerWebHtml() {
     </div>
   </div>
   <input class="search" id="search-input" placeholder="Search songs, artists, albums…"/>
+  <button class="btn-ghost" id="btn-open-spk-vol" style="padding:7px 12px;font-size:13px;">🔊 Speaker Vol</button>
 </header>
 <nav class="tabs">
   <button class="tab active" data-tab="albums">Albums</button>
@@ -725,6 +841,7 @@ document.getElementById('seek-bar').oninput = (e) => {
 
 boot();
 </script>
+${SHARED_SPEAKER_MIXER_SNIPPET}
 </body>
 </html>`;
 }
@@ -798,6 +915,7 @@ function renderMoviePlayerWebHtml() {
     </div>
   </div>
   <input class="search" id="search-input" placeholder="Search movies, TV shows, episodes…"/>
+  <button class="btn-ghost" id="btn-open-spk-vol" style="padding:7px 12px;font-size:13px;">🔊 Speaker Vol</button>
 </header>
 <nav class="tabs">
   <button class="tab active" data-tab="movies">Movies Theater</button>
@@ -1140,6 +1258,7 @@ document.getElementById('search-input').oninput = e => {
 
 boot();
 </script>
+${SHARED_SPEAKER_MIXER_SNIPPET}
 </body>
 </html>`;
 }

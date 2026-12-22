@@ -103,6 +103,7 @@ const mediaHistoryLib = requireShared('robos-lib/media-history');
 const mediaCloudSyncLib = requireShared('robos-lib/media-cloud-sync');
 const mediaServiceClientLib = requireShared('robos-lib/media-service-client');
 const watchHistoryImportLib = requireShared('robos-lib/watch-history-import');
+const smartSpeakerVolLib = requireShared('robos-lib/smart-speaker-volume');
 const CONFIG_DIR = path.join(process.env.HOME || os.homedir(), '.config', 'robos');
 let mediaSync = null;
 if (mediaHistoryLib) {
@@ -795,16 +796,49 @@ ipcMain.handle('audio:get-active-cast', async () => {
   }
 });
 
+function enrichTvVolumeMeta(list = []) {
+  return (Array.isArray(list) ? list : []).map((tv) => {
+    if (!tv) return tv;
+    const isRoku = tv.platformId === 'roku-os' || /roku/i.test(String(tv.platformName || tv.model || ''));
+    return {
+      ...tv,
+      volumeMode: tv.volumeMode || (isRoku ? 'step' : 'continuous'),
+      volume: typeof tv.volume === 'number' ? tv.volume : 0.65,
+      muted: Boolean(tv.muted),
+    };
+  });
+}
+
 ipcMain.handle('audio:discover-speakers', async (_evt, { scanLan = false } = {}) => {
   try {
+    let list = [];
     if (!scanLan) {
       const paired = castService.getPairedSmartTvs();
-      if (paired && paired.length > 0) return paired;
+      if (paired && paired.length > 0) list = paired;
     }
-    return await castService.scanSubnet();
+    if (!list.length) {
+      list = await castService.scanSubnet();
+    }
+    return enrichTvVolumeMeta(list);
   } catch (err) {
     console.error('[MoviePlayer] Error scanning Smart TVs:', err);
-    return castService.getPairedSmartTvs();
+    return enrichTvVolumeMeta(castService.getPairedSmartTvs());
+  }
+});
+
+ipcMain.handle('audio:list-smart-speakers', async (_evt, opts = {}) => {
+  try {
+    if (smartSpeakerVolLib) {
+      return await smartSpeakerVolLib.listSmartSpeakers({
+        configDir: CONFIG_DIR,
+        includeTvs: false,
+        scanLan: Boolean(opts?.scanLan),
+        probeStatus: opts?.probeStatus !== false,
+      });
+    }
+    return [];
+  } catch {
+    return [];
   }
 });
 
@@ -812,7 +846,7 @@ ipcMain.handle('audio:set-default-tv', async (_evt, target) => {
   try {
     const nabu = require(path.resolve(__dirname, '..', 'home-speaker', 'lib', 'nabu-command-router'));
     const res = nabu.setDefaultSmartTv(target || '', { configDir: CONFIG_DIR });
-    return { ...res, speakers: castService.getPairedSmartTvs() };
+    return { ...res, speakers: enrichTvVolumeMeta(castService.getPairedSmartTvs()) };
   } catch (err) {
     return { ok: false, error: err.message };
   }
@@ -820,15 +854,25 @@ ipcMain.handle('audio:set-default-tv', async (_evt, target) => {
 
 ipcMain.handle('audio:get-speaker-status', async (_evt, ip) => {
   try {
+    if (smartSpeakerVolLib) {
+      return await smartSpeakerVolLib.getSmartSpeakerStatus(ip, { configDir: CONFIG_DIR });
+    }
     return await castService.getSpeakerStatus(ip);
   } catch (err) {
     return { ok: false, error: err.message };
   }
 });
 
-ipcMain.handle('audio:set-speaker-volume', async (_evt, { ip, level, muted }) => {
+ipcMain.handle('audio:set-speaker-volume', async (_evt, payload = {}) => {
   try {
-    return await castService.setSpeakerVolume(ip, level, muted);
+    if (smartSpeakerVolLib) {
+      return await smartSpeakerVolLib.setSmartSpeakerVolume({
+        ...payload,
+        configDir: CONFIG_DIR,
+        includeTvs: true,
+      });
+    }
+    return await castService.setSpeakerVolume(payload.ip, payload.level, payload.muted);
   } catch (err) {
     return { ok: false, error: err.message };
   }

@@ -4,12 +4,16 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('robosAudio', {
   discoverSpeakers: (opts) => ipcRenderer.invoke('audio:discover-speakers', opts || {}),
+  listSmartSpeakers: (opts) => ipcRenderer.invoke('audio:list-smart-speakers', opts || {}),
   setDefaultTv: (target) => ipcRenderer.invoke('audio:set-default-tv', target),
   launchTvLibrary: (ip) => ipcRenderer.invoke('audio:launch-tv-library', ip),
   closeTvLibrary: (ip) => ipcRenderer.invoke('audio:close-tv-library', ip),
   getActiveCast: () => ipcRenderer.invoke('audio:get-active-cast'),
   getSpeakerStatus: (ip) => ipcRenderer.invoke('audio:get-speaker-status', ip),
-  setSpeakerVolume: (ip, level, muted) => ipcRenderer.invoke('audio:set-speaker-volume', { ip, level, muted }),
+  setSpeakerVolume: (ip, level, muted, extra = {}) => ipcRenderer.invoke(
+    'audio:set-speaker-volume',
+    (ip && typeof ip === 'object') ? ip : { ip, level, muted, ...extra }
+  ),
   castFile: (ip, filePath, metadata) => ipcRenderer.invoke('audio:cast-file', { ip, filePath, metadata }),
   castUrl: (ip, url, metadata) => ipcRenderer.invoke('audio:cast-url', { ip, url, metadata }),
   castPause: (ip) => ipcRenderer.invoke('audio:cast-pause', ip),

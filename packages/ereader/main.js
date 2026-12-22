@@ -54,6 +54,7 @@ let activeSpeechProc = null;
 
 const mediaHistoryLib = requireShared('robos-lib/media-history');
 const mediaServiceClient = requireShared('robos-lib/media-service-client');
+const smartSpeakerVolLib = requireShared('robos-lib/smart-speaker-volume');
 const debugSnapshotLib = requireShared('robos-lib/dom-snapshot');
 
 const bookLibrary = new BookLibrary({ configDir: CONFIG_DIR });
@@ -361,6 +362,26 @@ ipcMain.handle('ereader:delete-books-from-disk', async (_ev, bookIds) => {
     ...res,
     ok: Boolean(res.ok || res.partialSuccess),
   };
+});
+
+ipcMain.handle('ereader:list-smart-speakers', async (_ev, opts = {}) => {
+  if (!smartSpeakerVolLib) return { ok: true, speakers: [] };
+  const speakers = await smartSpeakerVolLib.listSmartSpeakers({
+    configDir: CONFIG_DIR,
+    includeTvs: false,
+    scanLan: Boolean(opts?.scanLan),
+    probeStatus: opts?.probeStatus !== false,
+  });
+  return { ok: true, speakers };
+});
+
+ipcMain.handle('ereader:set-smart-speaker-volume', async (_ev, payload = {}) => {
+  if (!smartSpeakerVolLib) return { ok: false, error: 'Smart speaker volume module unavailable' };
+  return smartSpeakerVolLib.setSmartSpeakerVolume({
+    ...payload,
+    configDir: CONFIG_DIR,
+    includeTvs: false,
+  });
 });
 
 // ── Window & Embedded Stream/OPDS Server Lifecycle ───────────────────────────

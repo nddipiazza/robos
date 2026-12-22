@@ -3,9 +3,13 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('robosAudio', {
-  discoverSpeakers: () => ipcRenderer.invoke('audio:discover-speakers'),
+  discoverSpeakers: (opts) => ipcRenderer.invoke('audio:discover-speakers', opts || {}),
+  listSmartSpeakers: (opts) => ipcRenderer.invoke('audio:list-smart-speakers', opts || {}),
   getSpeakerStatus: (ip) => ipcRenderer.invoke('audio:get-speaker-status', ip),
-  setSpeakerVolume: (ip, level, muted) => ipcRenderer.invoke('audio:set-speaker-volume', { ip, level, muted }),
+  setSpeakerVolume: (ip, level, muted, extra = {}) => ipcRenderer.invoke(
+    'audio:set-speaker-volume',
+    (ip && typeof ip === 'object') ? ip : { ip, level, muted, ...extra }
+  ),
   castFile: (ip, filePath, metadata) => ipcRenderer.invoke('audio:cast-file', { ip, filePath, metadata }),
   castUrl: (ip, url, metadata) => ipcRenderer.invoke('audio:cast-url', { ip, url, metadata }),
   castPause: (ip) => ipcRenderer.invoke('audio:cast-pause', ip),

@@ -9,6 +9,7 @@ import TrackInfo from './TrackInfo.jsx';
 import { AiPlaylistModal, DjSettingsModal } from './AiPlaylist.jsx';
 import { AiFixMetadataModal } from './AiFixMetadata.jsx';
 import MediaServiceModal from './MediaServiceModal.jsx';
+import { InlineSpeakerVolume, SpeakerCardVolumeControl, SmartSpeakerMixerPopover } from './SmartSpeakerVolume.jsx';
 import { Splitter, useColumns, useLayoutPref } from './resizable.jsx';
 import { castClock, CastProgress, useCastPlaying } from './castClock.jsx';
 import { useVirtualDj } from './useVirtualDj.js';
@@ -94,6 +95,7 @@ export default function App() {
   const [tracksPendingDelete, setTracksPendingDelete] = useState(null);
   const [deletingTracks, setDeletingTracks] = useState(false);
   const [deleteTracksError, setDeleteTracksError] = useState('');
+  const [showSpeakerVolMixer, setShowSpeakerVolMixer] = useState(false);
   // Agent, model and effort picked in <robos-agent-selector>, remembered between sessions.
   const [aiAgent, setAiAgent] = useState(playerPrefs.aiAgent || null);
   const [quickPlaylistName, setQuickPlaylistName] = useState('');
@@ -138,6 +140,11 @@ export default function App() {
   // ── Initial Load & Speaker Discovery ──────────────────────────────────────
 
   useEffect(() => {
+    if (window.robosAudio?.listSmartSpeakers) {
+      window.robosAudio.listSmartSpeakers({ scanLan: false, probeStatus: true })
+        .then(list => { if (Array.isArray(list) && list.length > 0) setSpeakers(list); })
+        .catch(() => {});
+    }
     refreshSpeakers();
     loadLibrary();
     loadStats();
@@ -325,19 +332,85 @@ export default function App() {
 
   const refreshSpeakers = async () => {
     setIsScanning(true);
-    showStatus('Scanning local network for Google Cast speakers...');
+    showStatus('Scanning local network for Google Cast & ESPHome smart speakers...');
     try {
-      const found = await window.robosAudio.discoverSpeakers();
+      const found = await window.robosAudio.discoverSpeakers({ scanLan: true, probeStatus: true });
       setSpeakers(found || []);
       if (found && found.length > 0) {
-        showStatus(`Discovered ${found.length} local Google Cast speakers!`);
+        showStatus(`Discovered ${found.length} Smart Speaker(s)!`);
       } else {
-        showStatus('No Cast speakers responded on local subnet.');
+        showStatus('No Smart Speakers responded on local subnet.');
       }
     } catch (err) {
       showStatus('Discovery error: ' + err.message);
     } finally {
       setIsScanning(false);
+    }
+  };
+
+  const applySpeakerVolumePatch = (targetIp, patchFn) => {
+    setSpeakers(prev => prev.map(s => {
+      if (!s) return s;
+      if (targetIp === 'all' ? s.volumeMode !== 'step' : s.ip === targetIp) {
+        const next = patchFn(s);
+        return {
+          ...next,
+          volumePct: Math.round((typeof next.volume === 'number' ? next.volume : 0.65) * 100),
+        };
+      }
+      return s;
+    }));
+  };
+
+  const handleSetSpeakerVolume = async (targetIp, level, muted) => {
+    if (!targetIp || !window.robosAudio?.setSpeakerVolume) return;
+    const clamped = Math.max(0, Math.min(1, Number(level)));
+    applySpeakerVolumePatch(targetIp, s => ({
+      ...s,
+      volume: clamped,
+      muted: typeof muted === 'boolean' ? muted : (clamped === 0 ? true : false),
+    }));
+    const res = await window.robosAudio.setSpeakerVolume({
+      ip: targetIp,
+      level: clamped,
+      ...(typeof muted === 'boolean' ? { muted } : {}),
+    }).catch(err => ({ ok: false, error: err.message }));
+    if (res && !res.ok && res.error) {
+      showStatus(`Volume error: ${res.error}`);
+    }
+  };
+
+  const handleStepSpeakerVolume = async (targetIp, delta = 0.05, action = 'up') => {
+    if (!targetIp || !window.robosAudio?.setSpeakerVolume) return;
+    applySpeakerVolumePatch(targetIp, s => {
+      if (s.volumeMode === 'step') return s;
+      const nextVol = Math.max(0, Math.min(1, (typeof s.volume === 'number' ? s.volume : 0.65) + delta));
+      return { ...s, volume: nextVol, muted: delta > 0 ? false : s.muted };
+    });
+    const res = await window.robosAudio.setSpeakerVolume({ ip: targetIp, delta, action })
+      .catch(err => ({ ok: false, error: err.message }));
+    if (res && Array.isArray(res.results)) {
+      const byIp = new Map(res.results.filter(r => r.ok && typeof r.volume === 'number').map(r => [r.ip, r]));
+      if (byIp.size > 0) {
+        setSpeakers(prev => prev.map(s => (byIp.has(s.ip) ? { ...s, volume: byIp.get(s.ip).volume, volumePct: byIp.get(s.ip).volumePct, muted: byIp.get(s.ip).muted } : s)));
+      }
+    } else if (res && !res.ok && res.error) {
+      showStatus(`Volume error: ${res.error}`);
+    }
+  };
+
+  const handleToggleSpeakerMute = async (targetIp, explicitMuted) => {
+    if (!targetIp || !window.robosAudio?.setSpeakerVolume) return;
+    const spk = speakers.find(s => s.ip === targetIp);
+    const nextMuted = typeof explicitMuted === 'boolean' ? explicitMuted : !Boolean(spk?.muted);
+    applySpeakerVolumePatch(targetIp, s => ({ ...s, muted: nextMuted }));
+    const res = await window.robosAudio.setSpeakerVolume({
+      ip: targetIp,
+      muted: nextMuted,
+      action: nextMuted ? 'mute' : 'unmute',
+    }).catch(err => ({ ok: false, error: err.message }));
+    if (res && !res.ok && res.error) {
+      showStatus(`Mute error: ${res.error}`);
     }
   };
 
@@ -1581,6 +1654,15 @@ export default function App() {
           return { ok: true, outputTarget: nextTarget, transferred: Boolean(wasPlaying && curSong) };
         },
         setVolumeFromControl: async ({ level, delta, muted } = {}) => {
+          if (outputTarget !== 'local' && window.robosAudio?.setSpeakerVolume) {
+            const vr = await window.robosAudio.setSpeakerVolume({ ip: outputTarget, level, delta, muted }).catch(() => null);
+            if (vr && vr.ok) {
+              if (typeof vr.volume === 'number') {
+                applySpeakerVolumePatch(outputTarget, s => ({ ...s, volume: vr.volume, muted: Boolean(vr.muted) }));
+              }
+              return { ok: true, volume: vr.volume ?? level ?? 0.65, muted: Boolean(vr.muted) };
+            }
+          }
           if (audio) {
             let nextVol = typeof level === 'number'
               ? Math.max(0, Math.min(1, level))
@@ -1924,14 +2006,39 @@ export default function App() {
               id="btn-scan-speakers"
               className={`btn-icon ${isScanning ? 'loading' : ''}`}
               onClick={refreshSpeakers}
-              title="Scan LAN for Google Cast speakers"
+              title="Scan LAN for Google Cast & ESPHome smart speakers"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
               <span>Scan Speakers</span>
             </button>
+            <button
+              id="btn-smart-speaker-volume"
+              data-speaker-mixer-toggle="1"
+              className={`btn-icon ${showSpeakerVolMixer ? 'active' : ''}`}
+              onClick={() => setShowSpeakerVolMixer(v => !v)}
+              title="Adjust volume & mute on any Smart Speaker"
+            >
+              <Icon name="volume" size={16} />
+              <span>Speaker Vol</span>
+            </button>
           </div>
         </div>
       </header>
+      <SmartSpeakerMixerPopover
+        open={showSpeakerVolMixer}
+        onClose={() => setShowSpeakerVolMixer(false)}
+        speakers={speakers}
+        activeIp={outputTarget}
+        isScanning={isScanning}
+        onRefresh={refreshSpeakers}
+        onSetVolume={handleSetSpeakerVolume}
+        onStepVolume={handleStepSpeakerVolume}
+        onToggleMute={handleToggleSpeakerMute}
+        onSelectOutput={(target) => {
+          setOutputTarget(target);
+          showStatus(`Switched output to: ${getSpeakerName(target)}`);
+        }}
+      />
 
       {/* Navigation Tabs */}
       <nav className="nav-tabs">
@@ -2105,7 +2212,22 @@ export default function App() {
                     if (at != null && a) { pendingLocalSeekRef.current = null; a.currentTime = at; }
                   }}
                   customProgressBarSection={outputTarget !== 'local' ? [<CastProgress key="cast-progress" className="mini-progress rhap-cast-progress" id="cast-progress" onSeek={handleCastSeek} />] : undefined}
-                  customControlsSection={outputTarget !== 'local' ? [RHAP_UI.ADDITIONAL_CONTROLS, <CastControls key="cast-controls" onPrev={handlePlayPrev} onToggle={handleTogglePlayPause} onNext={handlePlayNext} />, <div key="cast-spacer" className="rhap_volume-controls" />] : undefined}
+                  customControlsSection={outputTarget !== 'local' ? [
+                    RHAP_UI.ADDITIONAL_CONTROLS,
+                    <CastControls key="cast-controls" onPrev={handlePlayPrev} onToggle={handleTogglePlayPause} onNext={handlePlayNext} />,
+                    <div key="cast-volume" className="rhap_volume-controls" style={{ justifyContent: 'flex-end' }}>
+                      <InlineSpeakerVolume
+                        isAll={outputTarget === 'all'}
+                        device={outputTarget === 'all' ? null : (speakers.find(s => s.ip === outputTarget) || { ip: outputTarget, name: getSpeakerName(outputTarget), volume: 0.65, muted: false })}
+                        allAverageVolume={speakers.length ? speakers.reduce((acc, s) => acc + (typeof s.volume === 'number' ? s.volume : 0.65), 0) / speakers.length : 0.65}
+                        allMuted={speakers.length > 0 && speakers.every(s => s.muted)}
+                        onSetVolume={handleSetSpeakerVolume}
+                        onStepVolume={handleStepSpeakerVolume}
+                        onToggleMute={handleToggleSpeakerMute}
+                        onOpenMixer={() => setShowSpeakerVolMixer(true)}
+                      />
+                    </div>,
+                  ] : undefined}
                   showSkipControls={true}
                   showJumpControls={false}
                   autoPlayAfterSrcChange={isPlaying}
@@ -2515,8 +2637,19 @@ export default function App() {
         {activeTab === 'speakers' && (
           <div className="speakers-container">
             <div className="speakers-header">
-              <h3>Connected Google Cast Smart Speakers</h3>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <h3>Connected Smart Speakers ({speakers.length})</h3>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                {speakers.length > 1 && (
+                  <InlineSpeakerVolume
+                    isAll={true}
+                    label="All Speakers"
+                    allAverageVolume={speakers.reduce((acc, s) => acc + (typeof s.volume === 'number' ? s.volume : 0.65), 0) / speakers.length}
+                    allMuted={speakers.every(s => s.muted)}
+                    onSetVolume={handleSetSpeakerVolume}
+                    onStepVolume={handleStepSpeakerVolume}
+                    onToggleMute={handleToggleSpeakerMute}
+                  />
+                )}
                 <button className="btn-chip btn-stop-cast" onClick={() => handleStopCast()}>
                   Stop All Speakers
                 </button>
@@ -2532,6 +2665,12 @@ export default function App() {
                   <h4>{s.name}</h4>
                   <p className="speaker-ip">IP Address: <code>{s.ip}</code></p>
                   <p className="speaker-model">Model: {s.model}</p>
+                  <SpeakerCardVolumeControl
+                    device={s}
+                    onSetVolume={handleSetSpeakerVolume}
+                    onStepVolume={handleStepSpeakerVolume}
+                    onToggleMute={handleToggleSpeakerMute}
+                  />
                   <div className="speaker-actions">
                     <button className="btn-accent" onClick={() => { setOutputTarget(s.ip); setActiveTab('player'); }}>
                       Set as Output
@@ -2616,6 +2755,19 @@ export default function App() {
               : <MiniProgress getAudio={() => playerRef.current?.audio?.current} />}
           </div>
           <div className="mini-player-right">
+            {outputTarget !== 'local' && (
+              <InlineSpeakerVolume
+                compact={true}
+                isAll={outputTarget === 'all'}
+                device={outputTarget === 'all' ? null : (speakers.find(s => s.ip === outputTarget) || { ip: outputTarget, name: getSpeakerName(outputTarget), volume: 0.65, muted: false })}
+                allAverageVolume={speakers.length ? speakers.reduce((acc, s) => acc + (typeof s.volume === 'number' ? s.volume : 0.65), 0) / speakers.length : 0.65}
+                allMuted={speakers.length > 0 && speakers.every(s => s.muted)}
+                onSetVolume={handleSetSpeakerVolume}
+                onStepVolume={handleStepSpeakerVolume}
+                onToggleMute={handleToggleSpeakerMute}
+                onOpenMixer={() => setShowSpeakerVolMixer(true)}
+              />
+            )}
             <span className="badge mini-badge">Output: {getSpeakerName(outputTarget)}</span>
             <button id="btn-mini-now-playing" className="btn-chip" onClick={() => setActiveTab('player')}>
               Now Playing

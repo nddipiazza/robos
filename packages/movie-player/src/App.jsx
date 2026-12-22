@@ -11,6 +11,12 @@ import { AiPlaylistModal, DjSettingsModal } from './AiPlaylist.jsx';
 import { AiFixMetadataModal } from './AiFixMetadata.jsx';
 import MediaServiceModal from './MediaServiceModal.jsx';
 import VoiceCommandsModal from './VoiceCommandsModal.jsx';
+import {
+  LocalMediaVolume,
+  InlineSpeakerVolume,
+  SpeakerCardVolumeControl,
+  SmartSpeakerMixerPopover,
+} from './SmartSpeakerVolume.jsx';
 import { Splitter, useColumns, useLayoutPref } from './resizable.jsx';
 import { castClock, CastProgress, useCastPlaying } from './castClock.jsx';
 import { useVirtualDj } from './useVirtualDj.js';
@@ -106,6 +112,8 @@ export default function App() {
   const [tracksPendingDelete, setTracksPendingDelete] = useState(null);
   const [deletingTracks, setDeletingTracks] = useState(false);
   const [deleteTracksError, setDeleteTracksError] = useState('');
+  const [smartSpeakers, setSmartSpeakers] = useState([]);
+  const [showSpeakerVolMixer, setShowSpeakerVolMixer] = useState(false);
   // Agent, model and effort picked in <robos-agent-selector>, remembered between sessions.
   const [aiAgent, setAiAgent] = useState(playerPrefs.aiAgent || null);
   const [quickPlaylistName, setQuickPlaylistName] = useState('');
@@ -156,6 +164,7 @@ export default function App() {
 
   useEffect(() => {
     refreshSpeakers(false);
+    refreshSmartSpeakers(false);
     loadLibrary();
     loadStats();
     refreshFolders();
@@ -426,6 +435,77 @@ export default function App() {
       if (scanLan) showStatus('Discovery error: ' + err.message);
     } finally {
       setIsScanning(false);
+    }
+  };
+
+  const refreshSmartSpeakers = async (scanLan = false) => {
+    if (!window.robosAudio?.listSmartSpeakers) return;
+    try {
+      const list = await window.robosAudio.listSmartSpeakers({ scanLan, probeStatus: true });
+      if (Array.isArray(list)) setSmartSpeakers(list);
+    } catch {}
+  };
+
+  const applyVolumeStatePatch = (targetIp, patchFn) => {
+    const updater = prev => prev.map(d => {
+      if (!d) return d;
+      if (targetIp === 'all' ? d.volumeMode !== 'step' : d.ip === targetIp) {
+        const next = patchFn(d);
+        return {
+          ...next,
+          volumePct: Math.round((typeof next.volume === 'number' ? next.volume : 0.65) * 100),
+        };
+      }
+      return d;
+    });
+    setSmartSpeakers(updater);
+    setSpeakers(updater);
+  };
+
+  const handleSetSpeakerVolume = async (targetIp, level, muted) => {
+    if (!targetIp || !window.robosAudio?.setSpeakerVolume) return;
+    const clamped = Math.max(0, Math.min(1, Number(level)));
+    applyVolumeStatePatch(targetIp, d => ({
+      ...d,
+      volume: clamped,
+      muted: typeof muted === 'boolean' ? muted : (clamped === 0 ? true : false),
+    }));
+    const res = await window.robosAudio.setSpeakerVolume({
+      ip: targetIp,
+      level: clamped,
+      ...(typeof muted === 'boolean' ? { muted } : {}),
+    }).catch(err => ({ ok: false, error: err.message }));
+    if (res && !res.ok && res.error) {
+      showStatus(`Volume error: ${res.error}`);
+    }
+  };
+
+  const handleStepSpeakerVolume = async (targetIp, delta = 0.05, action = 'up') => {
+    if (!targetIp || !window.robosAudio?.setSpeakerVolume) return;
+    applyVolumeStatePatch(targetIp, d => {
+      if (d.volumeMode === 'step') return d;
+      const nextVol = Math.max(0, Math.min(1, (typeof d.volume === 'number' ? d.volume : 0.65) + delta));
+      return { ...d, volume: nextVol, muted: delta > 0 ? false : d.muted };
+    });
+    const res = await window.robosAudio.setSpeakerVolume({ ip: targetIp, delta, action })
+      .catch(err => ({ ok: false, error: err.message }));
+    if (res && !res.ok && res.error) {
+      showStatus(`Volume error: ${res.error}`);
+    }
+  };
+
+  const handleToggleSpeakerMute = async (targetIp, explicitMuted) => {
+    if (!targetIp || !window.robosAudio?.setSpeakerVolume) return;
+    const found = smartSpeakers.find(s => s.ip === targetIp) || speakers.find(s => s.ip === targetIp);
+    const nextMuted = typeof explicitMuted === 'boolean' ? explicitMuted : !Boolean(found?.muted);
+    applyVolumeStatePatch(targetIp, d => ({ ...d, muted: nextMuted }));
+    const res = await window.robosAudio.setSpeakerVolume({
+      ip: targetIp,
+      muted: nextMuted,
+      action: nextMuted ? 'mute' : 'unmute',
+    }).catch(err => ({ ok: false, error: err.message }));
+    if (res && !res.ok && res.error) {
+      showStatus(`Mute error: ${res.error}`);
     }
   };
 
@@ -2514,9 +2594,38 @@ export default function App() {
               <Icon name="mic" size={15} />
               <span>Voice Commands</span>
             </button>
+            <button
+              id="btn-smart-speaker-volume"
+              data-speaker-mixer-toggle="1"
+              className={`btn-icon ${showSpeakerVolMixer ? 'active' : ''}`}
+              onClick={() => {
+                if (!showSpeakerVolMixer) refreshSmartSpeakers(false);
+                setShowSpeakerVolMixer(v => !v);
+              }}
+              title="Adjust volume & mute on Smart Speakers and Smart TVs"
+            >
+              <Icon name="volume" size={16} />
+              <span>Speaker Vol</span>
+            </button>
           </div>
         </div>
       </header>
+      <SmartSpeakerMixerPopover
+        open={showSpeakerVolMixer}
+        onClose={() => setShowSpeakerVolMixer(false)}
+        speakers={smartSpeakers}
+        tvs={speakers}
+        activeIp={outputTarget}
+        isScanning={isScanning}
+        onRefresh={async () => {
+          setIsScanning(true);
+          await Promise.all([refreshSmartSpeakers(true), refreshSpeakers(true)]).catch(() => {});
+          setIsScanning(false);
+        }}
+        onSetVolume={handleSetSpeakerVolume}
+        onStepVolume={handleStepSpeakerVolume}
+        onToggleMute={handleToggleSpeakerMute}
+      />
 
       {/* Navigation Tabs */}
       <nav className="nav-tabs">
@@ -3151,7 +3260,29 @@ export default function App() {
                           </button>
                           <button type="button" className="rhap_button-clear rhap_main-controls-button rhap_skip-button" aria-label="Next" onClick={handlePlayNext}><Icon name="next" size={24} /></button>
                         </div>,
-                        <div key="cast-spacer" className="rhap_volume-controls" />
+                        <div key="cast-volume" className="rhap_volume-controls" style={{ justifyContent: 'flex-end' }}>
+                          {outputTarget !== 'local' ? (
+                            <InlineSpeakerVolume
+                              isAll={outputTarget === 'all'}
+                              device={
+                                outputTarget === 'all'
+                                  ? null
+                                  : (speakers.find(s => s.ip === outputTarget)
+                                      || smartSpeakers.find(s => s.ip === outputTarget)
+                                      || { ip: outputTarget, name: getSpeakerName(outputTarget), volumeMode: 'continuous', volume: 0.65, muted: false })
+                              }
+                              onSetVolume={handleSetSpeakerVolume}
+                              onStepVolume={handleStepSpeakerVolume}
+                              onToggleMute={handleToggleSpeakerMute}
+                              onOpenMixer={() => setShowSpeakerVolMixer(true)}
+                            />
+                          ) : (
+                            <LocalMediaVolume
+                              getMediaEl={() => videoRef.current}
+                              onOpenMixer={() => setShowSpeakerVolMixer(true)}
+                            />
+                          )}
+                        </div>
                       ]
                     : undefined}
                   showSkipControls={true}
@@ -3643,6 +3774,13 @@ export default function App() {
                         RobOS TV Studio: <code>{s.sideloadStatus}</code>
                       </p>
                     )}
+                    <SpeakerCardVolumeControl
+                      device={s}
+                      title={s.volumeMode === 'step' ? 'TV Remote Volume' : 'TV Volume'}
+                      onSetVolume={handleSetSpeakerVolume}
+                      onStepVolume={handleStepSpeakerVolume}
+                      onToggleMute={handleToggleSpeakerMute}
+                    />
                     <div className="speaker-actions">
                       <button
                         className="btn-accent"
@@ -3718,6 +3856,52 @@ export default function App() {
                   </div>
                 );
               })}
+            </div>
+
+            {/* Household Smart Speakers Volume Section */}
+            <div className="speakers-header" style={{ marginTop: '28px' }}>
+              <div>
+                <h3>Smart Speakers Volume ({smartSpeakers.length})</h3>
+                <p className="subtitle" style={{ marginTop: '4px' }}>
+                  Control volume &amp; mute on Google Cast and ESPHome smart speakers across your home
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                {smartSpeakers.filter(s => s.volumeMode !== 'step').length > 1 && (
+                  <InlineSpeakerVolume
+                    isAll={true}
+                    label="All Speakers"
+                    allAverageVolume={
+                      smartSpeakers.filter(s => s.volumeMode !== 'step').reduce((acc, s) => acc + (typeof s.volume === 'number' ? s.volume : 0.65), 0)
+                      / smartSpeakers.filter(s => s.volumeMode !== 'step').length
+                    }
+                    allMuted={smartSpeakers.filter(s => s.volumeMode !== 'step').every(s => s.muted)}
+                    onSetVolume={handleSetSpeakerVolume}
+                    onStepVolume={handleStepSpeakerVolume}
+                    onToggleMute={handleToggleSpeakerMute}
+                  />
+                )}
+                <button className="btn-secondary" onClick={() => refreshSmartSpeakers(true)}>
+                  Scan Smart Speakers
+                </button>
+              </div>
+            </div>
+            <div className="speakers-grid">
+              {smartSpeakers.map(sp => (
+                <div key={`spk-${sp.ip}`} className="speaker-card">
+                  <div className="speaker-badge">ONLINE</div>
+                  <h4>{sp.name}</h4>
+                  <p className="speaker-ip">LAN IP: <code>{sp.ip}</code></p>
+                  <p className="speaker-model">Model: {sp.model}</p>
+                  <SpeakerCardVolumeControl
+                    device={sp}
+                    title="Speaker Volume"
+                    onSetVolume={handleSetSpeakerVolume}
+                    onStepVolume={handleStepSpeakerVolume}
+                    onToggleMute={handleToggleSpeakerMute}
+                  />
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -3802,6 +3986,29 @@ export default function App() {
               )}
           </div>
           <div className="mini-player-right">
+            {outputTarget !== 'local' ? (
+              <InlineSpeakerVolume
+                compact={true}
+                isAll={outputTarget === 'all'}
+                device={
+                  outputTarget === 'all'
+                    ? null
+                    : (speakers.find(s => s.ip === outputTarget)
+                        || smartSpeakers.find(s => s.ip === outputTarget)
+                        || { ip: outputTarget, name: getSpeakerName(outputTarget), volumeMode: 'continuous', volume: 0.65, muted: false })
+                }
+                onSetVolume={handleSetSpeakerVolume}
+                onStepVolume={handleStepSpeakerVolume}
+                onToggleMute={handleToggleSpeakerMute}
+                onOpenMixer={() => setShowSpeakerVolMixer(true)}
+              />
+            ) : (
+              <LocalMediaVolume
+                compact={true}
+                getMediaEl={getMediaEl}
+                onOpenMixer={() => setShowSpeakerVolMixer(true)}
+              />
+            )}
             <span className="badge mini-badge">Output: {getSpeakerName(outputTarget)}</span>
             <button id="btn-mini-now-playing" className="btn-chip" onClick={() => setActiveTab('player')}>
               Now Playing
