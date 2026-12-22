@@ -72,6 +72,11 @@ defaults:
     values:
       sitemap: false
 
+  - scope:
+      path: "books/starfall-command/0.0.1"
+    values:
+      sitemap: false
+
 exclude:
   - README.md
 
