@@ -41,7 +41,7 @@ The second idea is how a click becomes a map point. The mouse gives you a screen
              ^ the map point you clicked
 ```
 
-Since our ground is perfectly flat, "until it hits the ground" is one line of maths, and Godot does it for us.
+Godot’s `intersects_ray()` finds where the camera ray crosses Outpost’s ground plane at world `y = 0`.
 
 ## Build it
 
