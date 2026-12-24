@@ -6,4 +6,4 @@
   pdf: /books/starfall-command/0.1.0/starfall-command-book-0.1.0.pdf
   image: /books/starfall-command/0.1.0/images/relay-01-ready.webp
   image_alt: A Starfall Command squad on a ridge above the guarded relay in the capstone mission.
-  source: https://github.com/nddipiazza/robos/tree/starfall-command-book-v0.1.0-lab-import/games/robos-rts
+  source: https://github.com/nddipiazza/robos/tree/starfall-command-book-v0.1.0-lab-setup/games/robos-rts
