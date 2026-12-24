@@ -53,7 +53,23 @@ The [runtime entity diagrams](03-runtime-entities.md) show how player seats, uni
 
 To change the base Pioneer definition, edit [`config/units.json`](../config/units.json). The checks for that catalog live in [`config/starfall.shacl.ttl`](../config/starfall.shacl.ttl). To change where a Pioneer starts on one map, edit that map’s file in `scenarios/`. [Chapter 9A — KGraph configuration from schema to spawn](09a-kgraph-config.md)
 
-Open [`project.godot`](../project.godot) first. The `run/main_scene` setting points to [`scenes/RTSStart.tscn`](../scenes/RTSStart.tscn), which opens [`scenes/RTSMain.tscn`](../scenes/RTSMain.tscn) for a battle. The `[autoload]` section identifies services Godot loads at startup, including `RTSData`, `SimEngine`, `RTSCoop`, and `GameControlServer`. For the map editor, start at [`scenes/MapEditor.tscn`](../scenes/MapEditor.tscn).
+## Follow Play from the title screen to a battle
+
+Run the Frontier Hunters skirmish from [Chapter 1](01-your-first-match.md#step-3-start-a-skirmish) again. This time watch what happens when **F5** brings up the title screen and when **Start new match** puts the Colony Hub and its twelve Pioneers on the battlefield. The paths in the directory table explain where each moment happens.
+
+1. **Press F5 and the main menu appears.** Godot reads `run/main_scene` in [`project.godot`](../project.godot#L10) to choose the first scene. The value is [`scenes/RTSStart.tscn`](../scenes/RTSStart.tscn). Its attached script, [`RTSStart.gd`](../scripts/RTSStart.gd#L170), builds the title screen, including the **Versus** button. Start here to change what appears on the title screen.
+2. **Choose Versus and start Frontier Hunters.** [`RTSMatchMenu._start_match()`](../scripts/RTSMatchMenu.gd#L647) passes the chosen map, factions and AI settings to [`SimEngine.start_skirmish()`](../scripts/engine/SimEngine.gd#L1068). The simulation reads the [Frontier Hunters scenario](../scenarios/frontier-hunters.jsonld) for the map and starting sites. It uses [`RTSData`](../scripts/engine/RTSData.gd#L25) for unit definitions when it creates the bases and workers. If you want to change where the base starts, open the scenario. To see how the game chooses and creates the starting units, open `_load_skirmish()`.
+3. **The camera shows the Colony Hub and the HUD appears.** The simulation emits `scenario_loaded` once the match state is ready. [`RTSStart._on_scenario_loaded()`](../scripts/RTSStart.gd#L2026) switches to [`scenes/RTSMain.tscn`](../scenes/RTSMain.tscn). [`RTSMain._ready()`](../scripts/RTSMain.gd#L132) creates the 3D world view and HUD. They read the match state the simulation just prepared. At this point, the input → simulation → view loop from the architecture diagram takes over.
+
+Why can the menu start the simulation before the battle scene opens? The [`[autoload]` section of `project.godot`](../project.godot#L14) tells Godot which nodes to add under the project’s root before the first scene. They stay there when the current scene changes. `RTSData` holds the catalog and `SimEngine` owns the match state, so both the title and battle can talk to them. `RTSCoop` handles session setup when you choose co-op. `GameControlServer` gives bots and end-to-end tests a way to interact with the running game. [Godot’s autoload documentation](https://docs.godotengine.org/en/4.8/tutorials/scripting/singletons_autoload.html)
+
+**Watch the handoff in Godot.** With the title screen running, select **Remote** in the Scene dock of the Godot editor. Look for `RTSData`, `SimEngine`, and `RTSStart` under the root. Start the match and look again. `RTSStart` has given way to `RTSMain`, whose children include `RTSWorld3D` and `RTSHud`. The same `SimEngine` is still under the root. [Chapter 1’s Remote scene tree screenshot](01-your-first-match.md#run-the-game-and-read-its-output)
+
+**If setup stops at the menu**, put a breakpoint inside `SimEngine.start_skirmish()` and check which map and options the button supplied. Then follow the return value back to `RTSMatchMenu._start_match()`. **If the battle opens but the starting units are missing**, inspect `SimEngine.units` in the debugger. Empty records point you toward match setup. Existing unit records point you toward the view that draws them. [Chapter 10 — Follow a right-click through Starfall](10-follow-a-right-click.md)
+
+**Map Editor takes a different route to the same battle view.** Choose **Map Editor** from the title screen to open [`MapEditor.tscn`](../scenes/MapEditor.tscn). When you click **Playtest** inside the map editor, [`MapEditor._playtest()`](../scripts/editor/MapEditor.gd#L779) validates the map document, hands its current contents to the simulation, and opens `RTSMain.tscn`. You can see your edits in a battle before you save the map. [Chapter 15 — Build a battlefield in the Map Editor](15-build-a-map.md)
+
+## Pick the file that owns the behavior
 
 | If you want to change… | Start here |
 | --- | --- |
