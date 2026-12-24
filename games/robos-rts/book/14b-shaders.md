@@ -24,8 +24,6 @@ In the editor’s **FileSystem** dock, `res://` is the folder containing the `pr
 
 *The shader lab in the Starfall editor. Follow the expanded folder tree on the left. The Inspector on the right shows the settings you’ll change after opening the scene.*
 
-If `book/` is missing, clear the FileSystem search and check the project path. The normal game checkout can omit the book, and earlier book snapshots hide `book/` with a `.gdignore` file. Open a checkout of the source tag listed in [Getting the code](00-before-you-start.md#getting-the-code). That revision exposes the runnable labs in the dock. Keep the scene and `first-band.gdshader` in the same source checkout so Godot can resolve the scene’s shader. [Godot’s project import guide](https://docs.godotengine.org/en/4.8/tutorials/editor/project_manager.html#opening-and-importing-projects)
-
 ### Run the scene and move the stripe
 
 With `first-band.tscn` open, press **F6** or choose **Run Current Scene**. You should see a bright teal stripe on a dark background. The scene has one `ColorRect`, a Godot node that fills a rectangular area. The rectangle’s **material** holds the shader and the settings it uses, including the stripe’s position and width.
