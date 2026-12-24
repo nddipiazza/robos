@@ -84,15 +84,29 @@ Try changing only `feather`. Notice that the solid section stays the same width 
 
 ## Carry the rectangle example into 3D
 
-The rectangle gave the shader a flat area to color. A Starfall resource model gives it a 3D surface instead. Consider the green light under an aether vent. The game places a flat square on the ground below the vent. Its shader gives the middle a stronger green tint and fades it toward the edges. That’s the same distance-and-color rule as the stripe, applied in two directions around a center point.
+Look at the patch of ground just below the vent’s rocky rim in the left screenshot. It has a soft green tint. The game draws that tint on a flat square placed just above the terrain. The right screenshot traces the four corners of that very square so you can see its shape. It looks like a trapezoid from the tilted match camera.
 
-| Piece | Job in the scene | Where to find it on the vent |
-| --- | --- | --- |
-| Node | Places an object and controls whether it’s visible | A `MeshInstance3D` for the ground halo |
-| Mesh | Supplies the shape using points joined into triangles | The flat square beneath the vent |
-| Material | Holds the settings Godot uses to draw the surface | A `ShaderMaterial` holding the halo shader, its color and the distance over which it fades |
-| Shader | Runs the drawing rule | The program that computes the strength of the green halo at the current point |
-| Texture | Supplies color or other data from an image | The halo computes its own color. The fog pass reads an image that stores where the player has sight. |
+<figure class="annotated-shot">
+<div class="shot-pair">
+<div><p class="shot-label">Stock ground halo</p><div class="shot-frame"><img loading="lazy" src="images/shader-vent-closeup.webp" alt="A running Starfall match shows a close-up of a normal aether vent, with a faint green glow on the ground below its rocky rim."><span class="shot-marker" aria-hidden="true" style="--x:50%;--y:58%;--w:13%;--h:9%"><b>1</b></span></div></div>
+<div><p class="shot-label">Mesh outlined, halo strength set to zero</p><div class="shot-frame"><img loading="lazy" src="images/shader-vent-closeup-footprint.webp" alt="The same camera and vent. A yellow line outlines the flat halo mesh. The ground below the rim is darker, while the vent’s plume and the mottled terrain remain visible."><span class="shot-marker" aria-hidden="true" style="--x:65.7%;--y:18.2%;--w:6%;--h:8%"><b>2</b></span><span class="shot-marker" aria-hidden="true" style="--x:50%;--y:58%;--w:13%;--h:9%"><b>3</b></span><span class="shot-marker" aria-hidden="true" style="--x:74.5%;--y:38%;--w:11%;--h:10%"><b>4</b></span></div></div>
+</div>
+<figcaption><p>The same vent at the same camera position in Starfall’s running Material Yard. The match is paused for the captures. <a href="images/shader-vent-closeup.webp">Full-size stock view</a> · <a href="images/shader-vent-closeup-footprint.webp">Full-size outlined view</a></p><ol><li>Look just below the rocky rim for the halo’s extra green.</li><li>The yellow guide follows the edges of the mesh that carries the halo.</li><li>Check the same patch with the material’s glow strength at zero. The ground darkens while the plume remains.</li><li>The mottled ground texture stays visible in both views.</li></ol></figcaption>
+</figure>
+
+Return to the stripe exercise. There, the distance from the middle of the window decided how strongly teal showed. Here, the distance from the square’s center decides how strongly green is added to the ground. The shader fades the tint before the edges, so the normal game view shows a soft puddle of color.
+
+- **Node.** The mesh node is named `GroundBloom`. It places the square under the vent and rotates it flat. The outline at **2** shows where that node put its mesh. [Vent model builder](../scripts/RTSModels.gd#L3030)
+- **Mesh.** The four corners in **2** belong to a 9.2-by-9.2 world-unit `QuadMesh`. Godot draws the halo where that surface covers the screen. [Quad helper](../scripts/RTSModels.gd#L331)
+- **Material.** The `ShaderMaterial` on the mesh holds the shader, its colors, and the `strength` and `exp_k` settings. The second capture changes `strength` from `0.68` to `0.0`, so compare **1** and **3** to see what that setting controls. [Material factory](../scripts/RTSModels.gd#L78)
+- **Shader.** The shader computes the fade from the center and adds green over the terrain at **1**. The rocky vent, rising plume, and ground light have their own geometry or lighting, so they’re still visible in the right frame. [Halo fragment shader](../scripts/RTSModels.gd#L84)
+- **Texture.** The patch at **4** shows the terrain’s mottled pattern. The ground material reads a generated noise texture for that pattern. The halo shader calculates its green tint from position and time. [Ground texture setup](../scripts/RTSWorld3D.gd#L336)
+
+To reproduce the pair, run this from `games/robos-rts`. The lab saves `vent-closeup.png` and `vent-closeup-footprint.png`. It projects the corners of the actual mesh to place the yellow outline in the second frame. [Capture code](labs/chapter-14b/capture_material_yard.gd)
+
+```sh
+godot --path . --script res://book/labs/chapter-14b/capture_material_yard.gd -- --closeup --capture=vent-closeup.png
+```
 
 Each corner is a **vertex**. A `vertex()` function can move corners before Godot works out which screen locations the triangles cover. A **fragment** is one contribution to the final color at a screen location. You already wrote the `fragment()` function for a rectangle. On the vent it can set `ALBEDO` for the surface’s base color, and `ALPHA` for how much of the ground behind the halo shows through. `EMISSION` can add light to a material’s own appearance. A separate light node illuminates nearby objects.
 

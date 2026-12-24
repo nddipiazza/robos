@@ -99,12 +99,12 @@ Keep your projects in a folder in your home directory. On macOS or Linux, run `m
 
 ```sh
 cd ~/godot-projects
-git clone --branch starfall-command-book-v0.1.0-lab-setup --single-branch https://github.com/nddipiazza/robos.git
+git clone --branch starfall-command-book-v0.1.0-vent-closeup --single-branch https://github.com/nddipiazza/robos.git
 cd robos
 git switch -c main
 ```
 
-The `starfall-command-book-v0.1.0-lab-setup` tag contains the game, Outpost checkpoints, and runnable labs for this edition. The last command creates a local `main` branch at that snapshot. In Chapter 1, you’ll branch from it for your first experiment and switch back afterward.
+The `starfall-command-book-v0.1.0-vent-closeup` tag contains the game, Outpost checkpoints, and runnable labs for this edition. The last command creates a local `main` branch at that snapshot. In Chapter 1, you’ll branch from it for your first experiment and switch back afterward.
 
 If you already have a folder named `robos` in `~/godot-projects`, add `robos-book` to the end of the `git clone` command and use `cd robos-book` on the next line. Then open `games/robos-rts/project.godot` inside that new checkout.
 

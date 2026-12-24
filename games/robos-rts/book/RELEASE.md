@@ -6,7 +6,7 @@ first shader exercise that starts with a solid color, annotated gameplay
 captures, a Material Yard for aether vents, and a guide to the game’s terrain
 and weapon effects. The architecture walkthrough shows where the configuration
 catalogs live and follows the game from the title screen to a battle. The game
-source and labs are pinned to the `starfall-command-book-v0.1.0-lab-setup` tag.
+source and labs are pinned to the `starfall-command-book-v0.1.0-vent-closeup` tag.
 Runnable lab resources appear under `res://book/labs/` in the Starfall editor.
 
 The HTML exporter uses Node.js 22.12 or later with `marked@16.4.2` and
@@ -20,7 +20,7 @@ Run these commands from the repository root. Use a fresh output folder for
 each release.
 
 ```sh
-node games/robos-rts/book/export-reader.cjs ../starfall-book-0.1.0 0.1.0 starfall-command-book-v0.1.0-lab-setup
+node games/robos-rts/book/export-reader.cjs ../starfall-book-0.1.0 0.1.0 starfall-command-book-v0.1.0-vent-closeup
 node games/robos-rts/book/print-reader.cjs ../starfall-book-0.1.0
 ```
 
