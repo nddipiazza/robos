@@ -17,6 +17,8 @@ The [weapon capture lab](../14-make-combat-look-and-sound-right.md#separate-the-
 
 The [Blender model lab](../14a-import-3d-models.md) includes Kenney’s donor garage and palette, an editable `.blend`, a finished GLB and a test yard that verifies the Workshop can still train a Howitzer.
 
+The [shader lab](../14b-shaders.md) checks player visibility headlessly and captures paired gameplay frames in a rendered window. The rendered check also verifies the three opacity values uploaded to the GPU.
+
 The [KGraph configuration chapter](../09a-kgraph-config.md) runs the offline schema checker and traces the first Pioneer in a seeded skirmish.
 
 ## Follow the unit, ability and capstone sequence
