@@ -99,12 +99,14 @@ Keep your projects in a folder in your home directory. On macOS or Linux, run `m
 
 ```sh
 cd ~/godot-projects
-git clone --branch starfall-command-book-v0.1.0-ground-ray --single-branch https://github.com/nddipiazza/robos.git
+git clone --branch starfall-command-book-v0.1.0-lab-import --single-branch https://github.com/nddipiazza/robos.git
 cd robos
 git switch -c main
 ```
 
-The `starfall-command-book-v0.1.0-ground-ray` tag contains the game, Outpost checkpoints, and runnable labs for this edition. The last command creates a local `main` branch at that snapshot. In Chapter 1, you’ll branch from it for your first experiment and switch back afterward.
+The `starfall-command-book-v0.1.0-lab-import` tag contains the game, Outpost checkpoints, and runnable labs for this edition. The last command creates a local `main` branch at that snapshot. In Chapter 1, you’ll branch from it for your first experiment and switch back afterward.
+
+If you already have a folder named `robos` in `~/godot-projects`, add `robos-book` to the end of the `git clone` command and use `cd robos-book` on the next line. Then open `games/robos-rts/project.godot` inside that new checkout.
 
 The repository holds a lot more than this game. The parts you'll use are all under `games/robos-rts`:
 
@@ -112,6 +114,7 @@ The repository holds a lot more than this game. The parts you'll use are all und
 | --- | --- |
 | `games/robos-rts/` | The Starfall Command Godot project. Its `project.godot` is what you open in Godot. |
 | `games/robos-rts/book/` | This book. |
+| `games/robos-rts/book/labs/` | Exercises that use the Starfall project. Open their scene and script resources under `res://book/labs/` in Godot. |
 | `games/robos-rts/book/outpost/` | Finished Outpost projects, one per Part II chapter. |
 | `games/robos-rts/book/images/` | Pictures used in the chapters. |
 

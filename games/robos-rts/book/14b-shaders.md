@@ -14,7 +14,21 @@ Here’s the connection to the Pioneer. GDScript works out which parts of the ma
 
 ## Write a first shader with a stripe you can see
 
-Open [first-band.tscn](labs/chapter-14b/first-band.tscn) from the FileSystem dock in the Starfall project. Run the scene with **F6**. You should see a bright teal stripe on a dark background. The scene has one `ColorRect`, a Godot node that fills a rectangular area. The rectangle’s **material** holds the shader and the settings it uses, including the stripe’s position and width.
+### Open the project that contains the lab
+
+Use the **Starfall Command** project from the [book’s source checkout](00-before-you-start.md#getting-the-code). In the Godot 4.8 **Project Manager**, choose **Import** and select [`games/robos-rts/project.godot`](../project.godot) inside that checkout. If you followed the book’s setup, the full path is `~/godot-projects/robos/games/robos-rts/project.godot`. Choose **Import & Edit** and let Godot finish importing. If you already imported that project, open its entry in the Project Manager.
+
+In the editor’s **FileSystem** dock, `res://` is the folder containing the `project.godot` you opened. Expand **book → labs → chapter-14b**, then double-click [`first-band.tscn`](labs/chapter-14b/first-band.tscn). Its full Godot path is `res://book/labs/chapter-14b/first-band.tscn`. The chapter folder belongs to the Starfall project. Each Outpost checkpoint has a separate `project.godot`, so opening one of those gives you a different `res://` root.
+
+[![Godot 4.8 with book, labs, and chapter-14b expanded in the FileSystem dock on the left. The first-band scene is selected beneath first-band.gdshader. Shader Parameters, including Band Center and Half Width, are open in the Inspector on the right.](images/shader-lab-filesystem.webp)](images/shader-lab-filesystem.webp)
+
+*The shader lab in the Starfall editor. Follow the expanded folder tree on the left. The Inspector on the right shows the settings you’ll change after opening the scene.*
+
+If `book/` is missing, clear the FileSystem search and check the project path. The normal game checkout can omit the book, and earlier book snapshots hide `book/` with a `.gdignore` file. Open a checkout of the source tag listed in [Getting the code](00-before-you-start.md#getting-the-code). That revision exposes the runnable labs in the dock. Keep the scene and `first-band.gdshader` in the same source checkout so Godot can resolve the scene’s shader. [Godot’s project import guide](https://docs.godotengine.org/en/4.8/tutorials/editor/project_manager.html#opening-and-importing-projects)
+
+### Run the scene and move the stripe
+
+With `first-band.tscn` open, press **F6** or choose **Run Current Scene**. You should see a bright teal stripe on a dark background. The scene has one `ColorRect`, a Godot node that fills a rectangular area. The rectangle’s **material** holds the shader and the settings it uses, including the stripe’s position and width.
 
 Before reading any code, try moving the stripe. Think in fractions of the rectangle’s width. The left edge is `0.0`, the center is `0.5`, and the right edge is `1.0`.
 

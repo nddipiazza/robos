@@ -2,6 +2,8 @@
 
 These examples use the same Starfall project as the book. Open the [table of contents](../table-of-contents.md) for the lessons and explanations. Chapters 3–8 have separate [Outpost checkpoints](../outpost/) that need no Starfall edits.
 
+To open a lab scene in Godot, import [`games/robos-rts/project.godot`](../../project.godot) from the book checkout. The runnable resources are under `res://book/labs/` in its **FileSystem** dock. For example, open [`first-band.tscn`](chapter-14b/first-band.tscn) from `chapter-14b` and run the current scene with **F6**. Open standalone Outpost checkpoints as their own projects. Open the Blender exercise’s art files from disk.
+
 ## Run the unmodified-game labs
 
 From `games/robos-rts`, import the game once and run the following. Set up the `godot` command in [Before you start](../00-before-you-start.md#make-godot-available-in-your-terminal).
