@@ -20,7 +20,7 @@ the Linux-distro USB flasher built by `release.yml`.
 homepage, and Games page. Published editions have their own directories under
 `site/books/`. The current Starfall Command edition lives at
 `/books/starfall-command/0.1.0/`. Its source, game, and runnable labs are pinned
-to the `starfall-command-book-v0.1.0-ground-ray` Git tag. The tagged manuscript contains
+to the `starfall-command-book-v0.1.0-lab-import` Git tag. The tagged manuscript contains
 `export-reader.cjs` and `print-reader.cjs` to reproduce the edition.
 
 ## App and component pages (`/<package>/`)
