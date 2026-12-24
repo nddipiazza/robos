@@ -9,7 +9,7 @@ Use this skill when building new indoor dungeon floors (e.g. Garinham B1–B4, M
 
 ## 🏗️ Overview
 
-Newer dungeon scenes extend `DungeonMap.gd` (`extends "res://scripts/DungeonMap.gd"`). A minimal dungeon script requires ~20 lines:
+Dungeon floors such as Charlock B4 extend `DungeonMap.gd`. They inherit step acceptance and interpolation from `GridMovement.gd` through that base. Supply the floor's map, dimensions, music, and transitions, as in this example:
 
 ```gdscript
 extends "res://scripts/DungeonMap.gd"
