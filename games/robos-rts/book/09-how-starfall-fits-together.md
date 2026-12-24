@@ -325,11 +325,7 @@ Because everything enters through one function, a rule in `issue_command` (such 
 
 ## Where to look when you want to change something
 
-Here's the project's layout, with the folders you'll use.
-
-![Diagram of the Starfall Command project folder: project.godot at the top; scenes for the menu, battle and map editor; scripts with engine and editor subfolders; scenarios holding the maps; assets for models and sounds; tests; and the Python bot SDK and test runner.](images/repository-layout.png)
-
-*The gameplay rules live in `scripts/engine/`, input and drawing live directly in `scripts/`, and maps live in `scenarios/`.*
+The gameplay rules live in `scripts/engine/`, input and drawing live directly in `scripts/`, and the unit catalogs and their schema live in `config/`. Maps live in `scenarios/`. [Starfall Command repository layout](03-game-architecture.md#where-the-files-live)
 
 When you want to change something, ask which layer it belongs to, then start in that file:
 

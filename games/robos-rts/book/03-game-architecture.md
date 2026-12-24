@@ -38,7 +38,20 @@ The [runtime entity diagrams](03-runtime-entities.md) show how player seats, uni
 
 ## Where the files live
 
-![Repository tree rooted at games/robos-rts with project settings, scenes, scripts and their engine and editor subdirectories, scenarios, assets, tests, and Python tools.](images/repository-layout.png)
+| `games/robos-rts/` | What lives there |
+| --- | --- |
+| [`project.godot`](../project.godot) | Project settings and autoloads |
+| [`scenes/`](../scenes) | Game and map editor scenes |
+| [`scripts/`](../scripts) | Input, 3D view, HUD, and multiplayer sessions |
+| ↳ [`engine/`](../scripts/engine) | Simulation, catalog loading, and AI |
+| ↳ [`editor/`](../scripts/editor) | Map editor tools and the map document model |
+| **[`config/`](../config)** | **JSON-LD catalogs** for units, abilities, balance, and co-op waves, plus the **SHACL schema** that checks the catalog data |
+| [`scenarios/`](../scenarios) | Map layouts, starting positions, and match setups |
+| [`assets/`](../assets) | Models, textures, sound, and UI art |
+| [`tests/`](../tests) | Headless and end-to-end tests |
+| [`robos_rts_bot_sdk.py`](../robos_rts_bot_sdk.py), [`run_cucumber_tests.py`](../run_cucumber_tests.py) | Python bot client and end-to-end test runner |
+
+To change the base Pioneer definition, edit [`config/units.json`](../config/units.json). The checks for that catalog live in [`config/starfall.shacl.ttl`](../config/starfall.shacl.ttl). To change where a Pioneer starts on one map, edit that map’s file in `scenarios/`. [Chapter 9A — KGraph configuration from schema to spawn](09a-kgraph-config.md)
 
 Open [`project.godot`](../project.godot) first. The `run/main_scene` setting points to [`scenes/RTSStart.tscn`](../scenes/RTSStart.tscn), which opens [`scenes/RTSMain.tscn`](../scenes/RTSMain.tscn) for a battle. The `[autoload]` section identifies services Godot loads at startup, including `RTSData`, `SimEngine`, `RTSCoop`, and `GameControlServer`. For the map editor, start at [`scenes/MapEditor.tscn`](../scenes/MapEditor.tscn).
 
@@ -64,6 +77,9 @@ flowchart LR
     root --- scripts["scripts/"]
     scripts --- engine["engine/"]
     scripts --- editor["editor/"]
+    root --- config["config/"]
+    config --- catalog["JSON-LD catalogs"]
+    config --- schema["starfall.shacl.ttl"]
     root --- scenarios["scenarios/"]
     root --- assets["assets/"]
     root --- tests["tests/"]

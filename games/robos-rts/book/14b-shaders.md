@@ -1,37 +1,52 @@
 # Chapter 14B — Read and edit Starfall’s shaders
 
-A Pioneer returns to the Colony Hub and the ramp it just scouted darkens. An open aether vent swirls, pulses and throws green light on nearby rock. A Rifleman fires a bright yellow line across the same terrain. All three effects reach the GPU. The first two use custom shader code. The Rifleman’s shot is assembled from moving geometry and ordinary Godot materials.
+A Pioneer returns to the Colony Hub. The ramp it just scouted darkens. You can still make out the rock and the path, but the Rifleman that was standing there disappears from view. Two jobs are happening at once. The game keeps track of what the Pioneer can see. The picture on your screen shows that information by dimming part of the landscape.
 
-You’ll draw your first shader on a rectangle, unpack the layers of an aether vent, change the battlefield’s fog, and trace the weapon effects back to the code that draws them. The labs use Starfall’s Godot 4.8 project and its Compatibility renderer.
+A **shader** is a small program Godot uses while drawing. In this case it tells Godot how much dark color to put over different parts of the terrain. In an aether vent, another shader makes the green pool swirl while the rock rim stays in place. You’ll try the same idea on a rectangle before tracing it through a match.
 
 ## What a shader does
 
-Imagine drawing a green stripe across an entire window. GDScript could calculate the color of every pixel and fill an image. A shader lets you give the GPU one small rule instead. Each fragment runs the same rule with a different position. Positions near the center turn green. Positions farther away turn dark. Positions just outside the green area fade smoothly between the two colors. Stretch the window and the rule still works if it uses fractional coordinates.
+Think of an image as a grid of tiny colored squares called **pixels**. If you draw a solid green rectangle, every square in it gets the same color. For a striped rectangle you could give Godot a rule. Color the middle green and the rest dark blue. To soften the stripe, blend the two colors along its edges.
 
-Here’s how the pieces fit when Godot draws something.
+The rectangle is the same size throughout. The rule changes the color of the picture within it. Godot sends that work to the **GPU**, the part of the computer that specializes in drawing. It can run the same rule at many places in the image at once. The position changes from place to place, so the same rule can produce a different color at every spot.
 
-| Piece | What it provides | Aether vent example |
-| --- | --- | --- |
-| Node | The object’s position, rotation, visibility and link to its resources | A `MeshInstance3D` representing the vent’s ground halo |
-| Mesh | Vertices, triangles, texture coordinates and other per-vertex data | A horizontal quad larger than the opening of the vent |
-| Material | The surface’s appearance and the values it passes to the renderer | A `ShaderMaterial` wired to the halo shader with a green palette and a falloff setting |
-| Shader | The little program that processes the geometry or the surface being drawn | A rule that computes how much glow to add based on distance from the center |
-| Texture | An image the shader can look up. An image may contain paint, a mask, or numeric data. | The halo creates its own pattern. Starfall’s fog uses a texture to carry sight data. |
-
-A **vertex** is a point in the mesh. Godot connects these points into triangles. In the `vertex()` stage a shader can move a point or pass extra data onward. During rasterization the GPU works out which screen locations are covered and interpolates values across each triangle. In the `fragment()` stage the shader uses those interpolated values to decide what that piece of the surface contributes. Several overlapping surfaces can contribute to a single output pixel. Depth testing and blending help decide what the viewer sees. A `light()` stage is available on lit shader types when you need to control how individual lights contribute.
-
-The **GDScript side** decides what exists, sets values on materials, and positions objects. The **shader side** does repeated work over the geometry or fragments of those objects. A **uniform** is a named value that stays the same across a draw. A **built-in** such as `UV` or `TIME` is supplied by Godot. A **varying** is a value you pass from a vertex shader to a fragment shader and let the GPU interpolate. The living-ground material uses one to pass a position on the battlefield into the fragment stage. [Introduction to shaders](https://docs.godotengine.org/en/4.8/tutorials/shaders/introduction_to_shaders.html), [Godot shading language](https://docs.godotengine.org/en/4.8/tutorials/shaders/shader_reference/shading_language.html)
+Here’s the connection to the Pioneer. GDScript works out which parts of the map are visible and sends those results to the drawing code. The fog shader uses the result for the ground it’s drawing to pick how dark that spot should be. Later you’ll change the fog’s color and check that the same ground is still visible.
 
 ## Write a first shader with a stripe you can see
 
-Open [first-band.tscn](labs/chapter-14b/first-band.tscn) from the FileSystem dock and run the current scene with **F6**. This scene has a single full-window `ColorRect`. In the Inspector, select **ShaderBand**, expand **Material**, click its **ShaderMaterial**, and open **Shader Parameters**. Set **Band Center** to `0.25` and **Half Width** to `0.05`. Rerun the scene and look for a thinner stripe a quarter of the way across the window. Restore `0.50` and `0.10` before comparing to the figure. You can make the same setup in a new scene by assigning a `ShaderMaterial` to a `ColorRect` and the [shader file](labs/chapter-14b/first-band.gdshader) to that material.
+Open [first-band.tscn](labs/chapter-14b/first-band.tscn) from the FileSystem dock in the Starfall project. Run the scene with **F6**. You should see a bright teal stripe on a dark background. The scene has one `ColorRect`, a Godot node that fills a rectangular area. The rectangle’s **material** holds the shader and the settings it uses, including the stripe’s position and width.
+
+Before reading any code, try moving the stripe. Think in fractions of the rectangle’s width. The left edge is `0.0`, the center is `0.5`, and the right edge is `1.0`.
+
+1. Stop the scene. In the Scene dock, select **ShaderBand**. In the Inspector, expand **Material**, click its **ShaderMaterial**, and open **Shader Parameters**.
+2. Set **Band Center** to `0.25` and **Half Width** to `0.05`. Before you rerun, predict where the stripe will land. Does the outline of the rectangle need to move?
+3. Press **F6**. The stripe should be thinner and sit a quarter of the way across the same rectangle. Return the two settings to `0.50` and `0.10` to match the capture.
 
 <figure class="annotated-shot">
 <div class="shot-frame"><img loading="lazy" src="images/shader-first-band.webp" alt="The Godot demo window shows a teal stripe with a solid center and soft edges against a dark rectangle."><span class="shot-marker" aria-hidden="true" style="--x:50%;--y:51%;--w:12%;--h:26%"><b>1</b></span><span class="shot-marker" aria-hidden="true" style="--x:62%;--y:39%;--w:5%;--h:23%"><b>2</b></span><span class="shot-marker" aria-hidden="true" style="--x:77%;--y:67%;--w:12%;--h:24%"><b>3</b></span></div>
-<figcaption><p>The first shader running in Godot with the default uniforms.</p><ol><li>The stripe’s center sits at <code>UV.x = 0.5</code>.</li><li>The feather blends teal into the background.</li><li>Beyond the feather, the shader outputs the background color.</li></ol></figcaption>
+<figcaption><p>The rectangle running in Godot with the original settings.</p><ol><li>The stripe starts in the middle of the rectangle.</li><li>The teal color fades into the dark background along this edge.</li><li>Farther from the stripe, the same rectangle is dark blue.</li></ol></figcaption>
 </figure>
 
-The math is short enough to follow by hand. The file starts with `shader_type canvas_item;` because the rectangle is 2D. `render_mode unshaded;` keeps 2D lighting out of the exercise. Here are the uniforms that define the stripe and the function that colors it.
+### Start with one color
+
+Open [first-band.gdshader](labs/chapter-14b/first-band.gdshader) from the FileSystem dock. Save a copy of its original contents before experimenting. Replace the shader temporarily with this version and run the scene again.
+
+```glsl
+shader_type canvas_item;
+render_mode unshaded;
+
+void fragment() {
+	COLOR = vec4(0.30, 0.91, 0.76, 1.0);
+}
+```
+
+The first line tells Godot that the shader draws something 2D. The second keeps the scene’s lighting out of the exercise. As Godot draws the rectangle, it runs `fragment()` for each covered spot. The function writes `COLOR`, so the whole rectangle becomes teal. The four numbers are red, green, blue and opacity, all on a zero-to-one scale in this example. Opacity of `1.0` means the color fully covers what is behind it. You can change the numbers and rerun to see the effect.
+
+### Use the position to vary the color
+
+Replace just the `COLOR` line with `COLOR = vec4(UV.x, 0.0, 0.0, 1.0);`. Godot calls the position within the rectangle **UV coordinates**. Here `UV.x` is the same fraction across the rectangle you used to move the stripe. At the left edge the red value is near zero. Halfway across it’s near `0.5`. At the right edge it’s near one. Run the scene and look for a gradual change from black to red.
+
+Now restore the original shader. It uses that position to measure the distance from the stripe’s center. Near the center it paints teal. Farther away it paints dark blue. In the narrow area in between, it mixes the two colors. The settings you changed in the Inspector are called **uniforms**. Every spot gets the same setting for where the stripe belongs, and every spot gets its own position.
 
 ```glsl
 uniform vec4 ground_color : source_color = vec4(0.04, 0.12, 0.18, 1.0);
@@ -54,6 +69,24 @@ void fragment() {
 3. At `UV.x = 0.75`, the weight is zero. `mix()` returns `ground_color`.
 
 Try changing only `feather`. Notice that the solid section stays the same width and the transition becomes wider. Then swap `UV.x` for `UV.y` and watch the stripe turn horizontal. To animate it, temporarily use `float center = band_center + 0.20 * sin(TIME * 2.0);` and subtract `center` in the distance calculation. That is the same idea Starfall uses for a vent pulse: time changes one input to the shading math while the vent stays in place. For a one-shot indicator that follows a game event, pass in explicit progress from GDScript so it can start, end and be reproduced at a known frame. [CanvasItem shader reference](https://docs.godotengine.org/en/4.8/tutorials/shaders/shader_reference/canvas_item_shader.html)
+
+## Carry the rectangle example into 3D
+
+The rectangle gave the shader a flat area to color. A Starfall resource model gives it a 3D surface instead. Consider the green light under an aether vent. The game places a flat square on the ground below the vent. Its shader gives the middle a stronger green tint and fades it toward the edges. That’s the same distance-and-color rule as the stripe, applied in two directions around a center point.
+
+| Piece | Job in the scene | Where to find it on the vent |
+| --- | --- | --- |
+| Node | Places an object and controls whether it’s visible | A `MeshInstance3D` for the ground halo |
+| Mesh | Supplies the shape using points joined into triangles | The flat square beneath the vent |
+| Material | Holds the settings Godot uses to draw the surface | A `ShaderMaterial` holding the halo shader, its color and the distance over which it fades |
+| Shader | Runs the drawing rule | The program that computes the strength of the green halo at the current point |
+| Texture | Supplies color or other data from an image | The halo computes its own color. The fog pass reads an image that stores where the player has sight. |
+
+Each corner is a **vertex**. A `vertex()` function can move corners before Godot works out which screen locations the triangles cover. A **fragment** is one contribution to the final color at a screen location. You already wrote the `fragment()` function for a rectangle. On the vent it can set `ALBEDO` for the surface’s base color, and `ALPHA` for how much of the ground behind the halo shows through. `EMISSION` can add light to a material’s own appearance. A separate light node illuminates nearby objects.
+
+Godot fills in values between the corners, so `UV` increases smoothly between the left and right edges. A shader author can pass their own value from `vertex()` to `fragment()` through a **varying**. Starfall’s living-ground shader does that with the point’s position on the battlefield. `UV` and `TIME` are **built-ins**, which means Godot supplies them. For a lit shader, there’s also a `light()` function you can use to calculate an individual light’s contribution.
+
+You’ll use these terms to read the existing effects below. The lab uses Starfall’s Godot 4.8 project with the Compatibility renderer. [Introduction to shaders](https://docs.godotengine.org/en/4.8/tutorials/shaders/introduction_to_shaders.html), [Godot shading language](https://docs.godotengine.org/en/4.8/tutorials/shaders/shader_reference/shading_language.html)
 
 ## Choose the shader type by what you’re drawing
 
