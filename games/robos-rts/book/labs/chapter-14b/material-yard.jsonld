@@ -1,0 +1,22 @@
+{
+  "@type": "robos:RTSTestScenario",
+  "name": "Shader Material Yard",
+  "seed": 52,
+  "paused": true,
+  "decor": false,
+  "fog_of_war": false,
+  "map": {"width": 92, "height": 68},
+  "players": {
+    "1": {"faction": "humans", "crystal": 50, "aether": 0},
+    "2": {"faction": "monsters", "crystal": 50, "aether": 0}
+  },
+  "resources": [
+    {"id": "regular", "type": "aether_vent", "x": 35, "y": 35, "amount": 2250},
+    {"id": "rich", "type": "aether_vent", "x": 46, "y": 39, "amount": 2250, "rich": true},
+    {"id": "capped", "type": "aether_vent", "x": 57, "y": 35, "amount": 2250}
+  ],
+  "units": [
+    {"id": "tap", "type": "aether_tap", "owner": 1, "x": 57, "y": 35},
+    {"id": "hub", "type": "colony_hub", "owner": 1, "x": 69, "y": 25}
+  ]
+}

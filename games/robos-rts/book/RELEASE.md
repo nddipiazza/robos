@@ -1,9 +1,10 @@
 # Export an edition
 
 The manuscript starts at [the table of contents](table-of-contents.md). Edition
-0.1.0 adds a chapter on Starfall’s shaders and a runnable fog-of-war lab with
-paired gameplay captures. The game source and labs are pinned to the
-`starfall-command-book-v0.1.0` tag.
+0.1.0 adds Chapter 14B on Starfall’s shaders. The expanded shader chapter adds a
+first shader exercise, annotated gameplay captures, a Material Yard for aether
+vents, and a guide to the game’s terrain and weapon effects. The game source
+and labs are pinned to the `starfall-command-book-v0.1.0-shader-guide` tag.
 
 The HTML exporter uses Node.js 22.12 or later with `marked@16.4.2` and
 `mermaid@11.14.0`. PDF printing uses `playwright-core@1.61.1` and Chromium.
@@ -16,7 +17,7 @@ Run these commands from the repository root. Use a fresh output folder for
 each release.
 
 ```sh
-node games/robos-rts/book/export-reader.cjs ../starfall-book-0.1.0 0.1.0
+node games/robos-rts/book/export-reader.cjs ../starfall-book-0.1.0 0.1.0 starfall-command-book-v0.1.0-shader-guide
 node games/robos-rts/book/print-reader.cjs ../starfall-book-0.1.0
 ```
 

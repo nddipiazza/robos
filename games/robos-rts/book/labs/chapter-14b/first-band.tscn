@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://book/labs/chapter-14b/first-band.gdshader" id="1_band"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_band"]
+shader = ExtResource("1_band")
+
+[node name="ShaderBand" type="ColorRect"]
+material = SubResource("ShaderMaterial_band")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

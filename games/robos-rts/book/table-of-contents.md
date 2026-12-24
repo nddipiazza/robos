@@ -45,7 +45,7 @@ Read the chapters in order. Each one uses only what earlier chapters have alread
 13. **[Give a unit an ability](13-give-a-unit-an-ability.md)** — Study the Rifleman's Surge Injector, then build a small ability with a cooldown.
 14. **[Make combat look and sound right](14-make-combat-look-and-sound-right.md)** — Time weapon effects and sounds so they match the hits in the simulation.
    - **[14A. Bring a 3D model from Blender into Starfall](14a-import-3d-models.md)** — Start with a CC0 garage, add a team-colored roof panel, and verify the finished Workshop in a match.
-   - **[14B. Read and edit Starfall’s shaders](14b-shaders.md)** — Trace a Pioneer’s sight into the fog shader and compare two rendered captures of the same match.
+   - **[14B. Read and edit Starfall’s shaders](14b-shaders.md)** — Build a first shader, take apart aether gas, trace fog of war, and identify how the weapon effects are drawn.
 15. **[Build a battlefield in the Map Editor](15-build-a-map.md)** — Learn the scenario format and lay out a map, using The Lantern Vault as the example.
 
 ## Part V — AI and co-op
