@@ -170,6 +170,8 @@ const GROUND := Plane(Vector3.UP, 0.0)
 @onready var camera: Camera3D = $Camera3D
 ```
 
+This block sets the rig’s pan and zoom defaults, defines the ground plane used to locate clicks, and gets the child `Camera3D` the rig controls.
+
 The `@export` lines are the knobs from Chapter 2. They show up in the Inspector when the rig is selected, so you can tune the feel without touching the code. `GROUND` is a `Plane`: an endless flat surface, here the one facing up at height 0. You'll use it for the click in a moment.
 
 Panning goes in `_process`, which Godot calls every frame:
