@@ -139,6 +139,8 @@ static func to_map(world_point: Vector3) -> Vector2:
 	return Vector2(world_point.x, world_point.z)
 ```
 
+Godot uses `RefCounted` when a script leaves out `extends`, so you can omit `extends RefCounted` and start `map.gd` with `class_name Map`.
+
 Two new words are doing the work here.
 
 **`class_name Map`** registers the script under a global name. Any other script can now write `Map.SIZE` or `Map.to_world(...)` without loading the file first. You don't need to add it anywhere, unlike the autoload you met in Chapter 2. Saving the file is enough.
