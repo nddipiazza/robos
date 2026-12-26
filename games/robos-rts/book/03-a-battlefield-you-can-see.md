@@ -91,6 +91,8 @@ Because the camera is a child, it follows the rig wherever the rig goes. You nev
 2. Add a `Camera3D` as a child of `CameraRig`. Leave its name as `Camera3D`.
 3. On the camera, set **Position** to `(0, 26, 18.2)` and **Rotation** to `(-55, 0, 0)` degrees. Tick **Current**.
 
+**Current** tells Godot to draw the battlefield from this camera when you run the scene. If you add more cameras later, only one supplies the game view at a time. [Godot’s Camera3D reference](https://docs.godotengine.org/en/4.8/classes/class_camera3d.html#class-camera3d-property-current)
+
 The camera is 26 units up and 18.2 units back, so the line from the camera down to the rig slopes at about 55 degrees, the same angle the camera is tilted. That's why it looks straight at the rig. The number 18.2 is 26 × 0.7. Keep that ratio in mind, because the zoom code will use it.
 
 Press **F6** to run the scene. You should see the green field from above at an angle, with the four posts in the distance. Nothing moves yet.
