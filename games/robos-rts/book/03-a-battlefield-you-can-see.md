@@ -95,7 +95,11 @@ Because the camera is a child, it follows the rig wherever the rig goes. You nev
 
 The camera is 26 units up and 18.2 units back, so the line from the camera down to the rig slopes at about 55 degrees, the same angle the camera is tilted. That's why it looks straight at the rig. The number 18.2 is 26 × 0.7. Keep that ratio in mind, because the zoom code will use it.
 
-Press **F6** to run the scene. You should see the green field from above at an angle, with the four posts in the distance. Nothing moves yet.
+Press **F6** to run the scene. You should see the green field from above at an angle, with two posts at the far corners. The nearer posts may fall outside the frame, depending on the shape of the game window. Nothing moves yet.
+
+[![Outpost’s F6 preview shows a green field narrowing toward its far edge, with a gray post in each far corner.](images/outpost-step4-camera-preview.webp)](images/outpost-step4-camera-preview.webp)
+
+*The F6 preview at the end of Step 4.*
 
 ### Step 5: Name the arrow keys
 
