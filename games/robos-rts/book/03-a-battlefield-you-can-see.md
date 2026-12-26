@@ -67,7 +67,7 @@ Now add the ground:
 4. Still inside the PlaneMesh, click **Material** and pick **New StandardMaterial3D**. Open it and set **Albedo > Color** to a grassy green.
 5. Back on the `Ground` node, set **Transform > Position** to `(32, 0, 20)`.
 
-That last step needs a word. A PlaneMesh is centred on its node. Moving the node to `(32, 0, 20)`, half the width and half the height, puts one corner of the ground at the world origin and the opposite corner at `(64, 0, 40)`. Now map point `(0, 0)` is a corner of the field and every map point from `(0, 0)` to `(64, 40)` is on the grass.
+The `Ground` node’s position is the **center** of the field. We want one corner at the world origin `(0, 0, 0)`. From that corner, the center is `32` units along `X` (half of 64) and `20` units along `Z` (half of 40). Leave `Y` at `0` to keep the ground at that elevation. The field now spans `0` to `64` along `X` and `0` to `40` along `Z`, matching the 2D map.
 
 A flat green plane is hard to read when it moves, so add a few landmarks. Add a `MeshInstance3D` called `PostNW` with a **New BoxMesh** of size `(1, 2, 1)` and a grey material, and set its position to `(2, 1, 2)`. Duplicate it with **Ctrl+D** three times and move the copies to `(62, 1, 2)`, `(2, 1, 38)` and `(62, 1, 38)`. You now have a post near each corner. The y of 1 lifts each box so it stands on the ground instead of sinking halfway into it.
 
