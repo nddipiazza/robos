@@ -174,6 +174,8 @@ This block sets the rig’s pan and zoom defaults, defines the ground plane used
 
 The `@export` lines are the knobs from Chapter 2. They show up in the Inspector when the rig is selected, so you can tune the feel without touching the code. `GROUND` is a `Plane`: an endless flat surface, here the one facing up at height 0. You'll use it for the click in a moment.
 
+In the last line, `@onready` waits until the rig and its children are in the running scene to assign `camera`, just before the rig’s `_ready()` function runs. `$Camera3D` is short for `get_node("Camera3D")` and looks up the child you named `Camera3D` in Step 4. The `: Camera3D` before the equals sign declares the type of node the variable holds. [Godot’s guide to `@onready`](https://docs.godotengine.org/en/4.8/tutorials/scripting/gdscript/gdscript_basics.html#onready-annotation)
+
 Add `_process()` below the settings in `camera_rig.gd`. It’s a built-in callback inherited from `Node` through `Node3D`. When you define it, Godot calls it once per frame while the scene runs and passes in `delta`, the seconds since the previous call. We use it here to check the arrow keys each frame so the camera keeps sliding while you hold a key. [Godot’s guide to frame updates](https://docs.godotengine.org/en/4.8/tutorials/scripting/idle_and_physics_processing.html)
 
 ```gdscript
