@@ -174,7 +174,7 @@ This block sets the rig’s pan and zoom defaults, defines the ground plane used
 
 The `@export` lines are the knobs from Chapter 2. They show up in the Inspector when the rig is selected, so you can tune the feel without touching the code. `GROUND` is a `Plane`: an endless flat surface, here the one facing up at height 0. You'll use it for the click in a moment.
 
-Panning goes in `_process`, which Godot calls every frame:
+Add `_process()` below the settings in `camera_rig.gd`. It’s a built-in callback inherited from `Node` through `Node3D`. When you define it, Godot calls it once per frame while the scene runs and passes in `delta`, the seconds since the previous call. We use it here to check the arrow keys each frame so the camera keeps sliding while you hold a key. [Godot’s guide to frame updates](https://docs.godotengine.org/en/4.8/tutorials/scripting/idle_and_physics_processing.html)
 
 ```gdscript
 func _process(delta: float) -> void:
@@ -184,7 +184,7 @@ func _process(delta: float) -> void:
 	position.z = clampf(position.z, 0.0, Map.SIZE.y)
 ```
 
-`Input.get_vector` reads four actions at once and returns a `Vector2`. Pressing Right gives `(1, 0)` and Up gives `(0, -1)`. Pressing two arrows gives a diagonal that's still length 1, so diagonal panning isn't faster. The vector is turned into a world direction (map `y` becomes world `z` again) and multiplied by the speed and by `delta`, the seconds since the last frame. Multiplying by `delta` makes panning the same speed at 30 or 144 frames a second. The two `clampf` lines stop the rig at the edge of the map.
+`Input.get_vector()` reads the four input actions from Step 5 and returns a `Vector2`. Holding Right gives `(1, 0)`, and holding Up gives `(0, -1)`. A diagonal still has length 1, so it moves at the same speed. The code puts that direction on the ground by mapping its `y` component to world `z`. Then `pan_speed * delta` converts the speed in units per second into the distance to move this frame. A slower frame covers a little more distance, keeping the speed steady. The two `clampf()` calls keep the rig within the field.
 
 Zooming listens for the mouse wheel:
 
