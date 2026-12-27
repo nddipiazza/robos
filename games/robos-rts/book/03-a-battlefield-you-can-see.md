@@ -314,16 +314,39 @@ Starfall's camera also has no rig. Search the same file for `func set_focus`: it
 
 **The arrow keys do nothing.** The action names in the Input Map must match the strings in `get_vector` exactly, including the underscore. Check each action actually has a key under it.
 
+## Quick lab — Drag the battlefield with the middle mouse button
+
+First, watch what Godot sends when you press and hold the mouse wheel. Pressing or releasing it gives you an `InputEventMouseButton`. Moving the mouse gives you an `InputEventMouseMotion`. A drag is a series of motion events that arrive while the middle button is held. Each one tells you which buttons are held and how far the cursor moved.
+
+### See the mouse delta in Output
+
+In Godot’s **Script** workspace, open `camera_rig.gd` and find `_unhandled_input()`. Put these three lines inside that function, above the existing wheel code. Keep the wheel code below them.
+
+```gdscript
+	if event is InputEventMouseMotion:
+		if (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE) != 0:
+			print("Cursor ", event.position, " moved ", event.relative)
+```
+
+`button_mask` contains a flag for each button held during the motion. The `&` keeps just the middle-button flag. If the result is nonzero, the middle button was held. Run the scene and move the mouse with no buttons held, then press and hold the wheel and move right. Look in Godot’s **Output** panel. Only the drag should print cursor positions and deltas. Pressing the wheel without moving gives you no distance to pan.
+
+The **mouse delta** is the change in cursor position that Godot reports in `event.relative`. For example, if the cursor goes from `(120, 90)` to `(128, 94)`, the delta is `(8, 4)`, eight pixels right and four down. If all you have is the current position and the delta, subtract the delta to get back to the previous position. Try moving left and up and predict the signs before you check **Output**. [Godot’s mouse motion reference](https://docs.godotengine.org/en/4.8/classes/class_inputeventmousemotion.html)
+
+### Connect the motion to the map
+
+The camera rig moves in map units. To turn your mouse movement into a shift on the ground, use `screen_to_map()` from [Step 8](#step-8-from-a-pixel-to-a-map-point) on the cursor positions before and after the movement. Measure both with the camera still in the same place. The two map points show how far the cursor moved across the ground at the current zoom. When you drag right, think about where the camera must move for the grass to follow the mouse.
+
 ## Try it yourself
 
-1. **Edge panning.** Many RTS games pan when the mouse touches the edge of the window. In `_process`, read the mouse with `get_viewport().get_mouse_position()` and the window size with `get_viewport().get_visible_rect().size`. If the mouse is within 10 pixels of the left edge, add `-1` to `dir.x`, and so on for the other edges.
-2. **Ignore clicks off the map.** Make the click print a message and leave the marker where it is when the map point is outside the field. *Hint:* `Rect2(Vector2.ZERO, Map.SIZE).has_point(map_point)` is true only for points on the map.
+### Lab — Make the battlefield follow the cursor
 
-### Quick lab — Drag the battlefield with the middle mouse button
+Start with the Output probe above. Your goal is to grab a point on the ground with the middle button and keep it under the cursor as you drag.
 
-Hold down the mouse wheel and drag. The ground should follow your cursor, as if you grabbed the grass. You already have the tool you need in Step 8. Use `screen_to_map()` to find the patch of ground under the cursor before it moves, then shift the camera so that patch ends up under the cursor again.
+1. **Get both cursor positions.** In the motion branch, work out where the cursor was before the movement. Print it alongside the current position and check that the difference matches the delta you saw in the probe.
+2. **Find both points on the ground.** Pass each cursor position to `screen_to_map()`. Print the two results and try the same motion at two zoom levels. How does the distance on the ground change?
+3. **Move the rig.** Work out which map point to subtract from which, then pass the offset to `_pan()` from [Step 7](#step-7-pan-and-zoom). Remove your temporary prints once the drag feels right.
 
-In Godot’s **Script** workspace, open `camera_rig.gd` and find `_unhandled_input()`. Add a branch for mouse motion above the existing wheel code. Use `_pan()` from [Step 7](#step-7-pan-and-zoom) to move the rig.
+Use this pseudocode to check where each step belongs in your input handler.
 
 ```text
 When the mouse moves while the middle button is held:
@@ -336,9 +359,12 @@ When the mouse moves while the middle button is held:
 When the wheel scrolls, zoom as before.
 ```
 
-If you get stuck, check for an `InputEventMouseMotion` and type `event.` to see the properties Godot offers. Look up `position`, `relative`, and `button_mask`. The mask stores the buttons held during that movement, and `MOUSE_BUTTON_MASK_MIDDLE` is the flag to check with `&`. If the ground slides away from the cursor, think through which direction the camera needs to move when you drag right. [Godot’s mouse motion reference](https://docs.godotengine.org/en/4.8/classes/class_inputeventmousemotion.html), [mouse button flags](https://docs.godotengine.org/en/4.8/classes/class_@globalscope.html#enum-globalscope-mousebuttonmask)
+**Check your work.** Left-click near the middle to place the yellow disc, then hold the middle button and drag the disc diagonally. The disc should stay under the cursor until the rig hits the map edge. If it slides away, check the order of your subtraction. Release the button and move the mouse. The view should stay put. Zoom in and repeat. Confirm the arrow keys still pan and that another left-click moves the disc.
 
-**Check your work.** Run the scene and left-click near the middle to place the yellow disc. Put the cursor over the disc, press and hold the middle button, then drag diagonally. The disc should stay under the cursor until the rig reaches the edge of the map. Release the button and move the mouse to check that the view stays put. Zoom in and repeat, then check that the arrow keys still pan and a left-click still moves the disc.
+### Extend the lab
+
+- **Edge panning.** In `_process()`, read the mouse with `get_viewport().get_mouse_position()` and the window size with `get_viewport().get_visible_rect().size`. Try adding a pan direction when the cursor is within 10 pixels of a window edge. Check what happens to your grab when the pointer reaches that zone, then decide when edge panning should pause.
+- **Ignore clicks off the map.** Make a click outside the field leave the marker where it is and print a message. Use `Rect2(Vector2.ZERO, Map.SIZE).has_point(map_point)` to check the point.
 
 ## Recap and what's next
 
