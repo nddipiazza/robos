@@ -231,6 +231,8 @@ func screen_to_map(screen_pos: Vector2) -> Vector2:
 	return Map.to_map(hit)
 ```
 
+Keep the name `screen_to_map` and the return type `-> Vector2`. Step 9 calls the function by that name and uses its return type to infer the type of `map_point`.
+
 Read it line by line:
 
 1. `project_ray_origin` gives the world point where the ray starts, at the camera.
@@ -242,7 +244,14 @@ Read it line by line:
 
 ### Step 9: Show the click
 
-Add one last child to `Main`: a `MeshInstance3D` called `Marker`. Give it a **New CylinderMesh** with a top and bottom radius of `0.5` and a height of `0.1`, and a bright yellow material. It's a flat yellow disc.
+The click marker is a yellow disc that moves around the field. Its `MeshInstance3D` node gives it a position, the `CylinderMesh` gives it a shape, and the material gives it a color.
+
+1. In the **Scene** dock, select `Main` and add a `MeshInstance3D` child. Name it `Marker` and leave it directly under `Main`, alongside `CameraRig`. The script on `Main` uses `$Marker` to look up that child by name.
+2. Select `Marker`. In the **Inspector**, open the dropdown on the right of the **Mesh** field and choose **New CylinderMesh**. Click the new resource in the **Mesh** field to expand its settings.
+3. In the expanded mesh settings, set **Top Radius** and **Bottom Radius** to `0.5` and **Height** to `0.1`. That makes the cylinder a thin disc.
+4. Still inside the expanded cylinder settings, open the dropdown beside **Material** and choose **New StandardMaterial3D**. Click the new material to expand it, open **Albedo**, and click the swatch beside **Color**. Pick a bright yellow, such as `#FFD933`.
+
+Set **Transform > Position** on the `Marker` node to `(32, 0, 20)` and save the scene. You should see the yellow disc in the middle of the field before you wire up the click.
 
 Attach a script to `Main` and call it `main.gd`:
 
