@@ -176,17 +176,23 @@ The `@export` lines are the knobs from Chapter 2. They show up in the Inspector 
 
 In the last line, `@onready` waits until the rig and its children are in the running scene to assign `camera`, just before the rig’s `_ready()` function runs. `$Camera3D` is short for `get_node("Camera3D")` and looks up the child you named `Camera3D` in Step 4. The `: Camera3D` before the equals sign declares the type of node the variable holds. [Godot’s guide to `@onready`](https://docs.godotengine.org/en/4.8/tutorials/scripting/gdscript/gdscript_basics.html#onready-annotation)
 
-Add `_process()` below the settings in `camera_rig.gd`. It’s a built-in callback inherited from `Node` through `Node3D`. When you define it, Godot calls it once per frame while the scene runs and passes in `delta`, the seconds since the previous call. We use it here to check the arrow keys each frame so the camera keeps sliding while you hold a key. [Godot’s guide to frame updates](https://docs.godotengine.org/en/4.8/tutorials/scripting/idle_and_physics_processing.html)
+Add `_process()` and `_pan()` below the settings in `camera_rig.gd`. Godot calls `_process()` once per frame while the scene runs and passes in `delta`, the seconds since the previous call. The callback checks the arrow keys so the camera keeps sliding while you hold a key. It calls `_pan()` to move the rig and keep it within the field. [Godot’s guide to frame updates](https://docs.godotengine.org/en/4.8/tutorials/scripting/idle_and_physics_processing.html)
 
 ```gdscript
 func _process(delta: float) -> void:
 	var dir := Input.get_vector("camera_left", "camera_right", "camera_up", "camera_down")
-	position += Vector3(dir.x, 0.0, dir.y) * pan_speed * delta
+	_pan(dir * pan_speed * delta)
+
+
+func _pan(offset: Vector2) -> void:
+	position += Vector3(offset.x, 0.0, offset.y)
 	position.x = clampf(position.x, 0.0, Map.SIZE.x)
 	position.z = clampf(position.z, 0.0, Map.SIZE.y)
 ```
 
-`Input.get_vector()` reads the four input actions from Step 5 and returns a `Vector2`. Holding Right gives `(1, 0)`, and holding Up gives `(0, -1)`. A diagonal still has length 1, so it moves at the same speed. The code puts that direction on the ground by mapping its `y` component to world `z`. Then `pan_speed * delta` converts the speed in units per second into the distance to move this frame. A slower frame covers a little more distance, keeping the speed steady. The two `clampf()` calls keep the rig within the field.
+`Input.get_vector()` reads the four input actions from Step 5 and returns a `Vector2`. Holding Right gives `(1, 0)`, and holding Up gives `(0, -1)`. A diagonal still has length 1, so it moves at the same speed. Multiplying the direction by `pan_speed * delta` gives the distance to move this frame. A slower frame covers a little more distance, keeping the speed steady.
+
+`_pan()` takes that map offset and moves the rig along world `x` and `z`. Its two `clampf()` calls stop the rig at the edge of the field.
 
 To zoom, slide the camera closer to or farther from the rig along the tilted line you set up in Step 4. Zooming listens for the mouse wheel.
 
@@ -317,38 +323,20 @@ Starfall's camera also has no rig. Search the same file for `func set_focus`: it
 
 Hold down the mouse wheel and drag. The ground should follow your cursor, as if you grabbed the grass. You already have the tool you need in Step 8. Use `screen_to_map()` to find the patch of ground under the cursor before it moves, then shift the camera so that patch ends up under the cursor again.
 
-**Share the map limits.** Stop the scene and open `camera_rig.gd`. Replace `_process()` with the version below and add `_pan()` just under it. The arrow keys still compute a distance every frame. The new helper applies that distance and keeps the rig inside the field. Mouse drag will use the same helper.
+In Godot’s **Script** workspace, open `camera_rig.gd` and find `_unhandled_input()`. Add a branch for mouse motion above the existing wheel code. Use `_pan()` from [Step 7](#step-7-pan-and-zoom) to move the rig.
 
-```gdscript
-func _process(delta: float) -> void:
-	var dir := Input.get_vector("camera_left", "camera_right", "camera_up", "camera_down")
-	_pan(dir * pan_speed * delta)
+```text
+When the mouse moves while the middle button is held:
+    Find the cursor positions before and after the motion.
+    Convert both positions to points on the map.
+    Work out how far to move the rig so the grabbed point
+    ends up under the new cursor position.
+    Pan the rig by that amount.
 
-
-func _pan(offset: Vector2) -> void:
-	position += Vector3(offset.x, 0.0, offset.y)
-	position.x = clampf(position.x, 0.0, Map.SIZE.x)
-	position.z = clampf(position.z, 0.0, Map.SIZE.y)
+When the wheel scrolls, zoom as before.
 ```
 
-**Handle the drag.** In the same file, replace the existing `_unhandled_input()` with this version. The first branch looks at mouse motion. The second keeps the wheel zoom from Step 7.
-
-```gdscript
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE) != 0:
-		var before := screen_to_map(event.position - event.relative)
-		var after := screen_to_map(event.position)
-		_pan(before - after)
-	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			height -= zoom_step
-			_apply_height()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			height += zoom_step
-			_apply_height()
-```
-
-`button_mask` records which buttons are held. The `&` checks the middle-button flag, so releasing the wheel stops the drag on the next motion event. `event.relative` is how far the mouse just moved. Subtract it from the current position to get the previous position. Both rays use the camera's current view, so `before - after` gives the shift that brings the grabbed patch of ground back under the cursor. Computing it in map units makes the drag work at different zoom levels. [Godot’s mouse motion reference](https://docs.godotengine.org/en/4.8/classes/class_inputeventmousemotion.html)
+If you get stuck, check for an `InputEventMouseMotion` and type `event.` to see the properties Godot offers. Look up `position`, `relative`, and `button_mask`. The mask stores the buttons held during that movement, and `MOUSE_BUTTON_MASK_MIDDLE` is the flag to check with `&`. If the ground slides away from the cursor, think through which direction the camera needs to move when you drag right. [Godot’s mouse motion reference](https://docs.godotengine.org/en/4.8/classes/class_inputeventmousemotion.html), [mouse button flags](https://docs.godotengine.org/en/4.8/classes/class_@globalscope.html#enum-globalscope-mousebuttonmask)
 
 **Check your work.** Run the scene and left-click near the middle to place the yellow disc. Put the cursor over the disc, press and hold the middle button, then drag diagonally. The disc should stay under the cursor until the rig reaches the edge of the map. Release the button and move the mouse to check that the view stays put. Zoom in and repeat, then check that the arrow keys still pan and a left-click still moves the disc.
 

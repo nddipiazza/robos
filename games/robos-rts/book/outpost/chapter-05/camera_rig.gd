@@ -20,7 +20,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var dir := Input.get_vector("camera_left", "camera_right", "camera_up", "camera_down")
-	position += Vector3(dir.x, 0.0, dir.y) * pan_speed * delta
+	_pan(dir * pan_speed * delta)
+
+
+func _pan(offset: Vector2) -> void:
+	position += Vector3(offset.x, 0.0, offset.y)
 	position.x = clampf(position.x, 0.0, Map.SIZE.x)
 	position.z = clampf(position.z, 0.0, Map.SIZE.y)
 
