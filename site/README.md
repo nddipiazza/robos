@@ -21,7 +21,7 @@ homepage, and Games page. Edit the Starfall Command manuscript and labs in
 [`games/robos-rts/book/`](../games/robos-rts/book/RELEASE.md) on `main`.
 Published editions have their own directories under `site/books/`. The current
 edition lives at `/books/starfall-command/0.1.0/` and uses the
-`starfall-command-book-v0.1.0-shadowless-marker` Git tag to give readers the
+`starfall-command-book-v0.1.0-middle-drag-lab` Git tag to give readers the
 matching game and runnable labs.
 
 ## App and component pages (`/<package>/`)

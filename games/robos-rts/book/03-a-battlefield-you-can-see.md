@@ -284,8 +284,6 @@ You clicked map point (32.13, 19.87)
 
 Click near a corner post and you'll get a point close to `(2, 2)` or `(62, 38)`. Pan and zoom, then click again. The disc still lands under the cursor, because the ray always starts from wherever the camera is now.
 
-That's the whole chapter: you can turn any click into a map point.
-
 ## Peek at Starfall
 
 Open `games/robos-rts/scripts/RTSWorld3D.gd` in the Starfall project and search for `func screen_to_world`. It starts the same way yours does:
@@ -314,6 +312,45 @@ Starfall's camera also has no rig. Search the same file for `func set_focus`: it
 
 1. **Edge panning.** Many RTS games pan when the mouse touches the edge of the window. In `_process`, read the mouse with `get_viewport().get_mouse_position()` and the window size with `get_viewport().get_visible_rect().size`. If the mouse is within 10 pixels of the left edge, add `-1` to `dir.x`, and so on for the other edges.
 2. **Ignore clicks off the map.** Make the click print a message and leave the marker where it is when the map point is outside the field. *Hint:* `Rect2(Vector2.ZERO, Map.SIZE).has_point(map_point)` is true only for points on the map.
+
+### Quick lab — Drag the battlefield with the middle mouse button
+
+Hold down the mouse wheel and drag. The ground should follow your cursor, as if you grabbed the grass. You already have the tool you need in Step 8. Use `screen_to_map()` to find the patch of ground under the cursor before it moves, then shift the camera so that patch ends up under the cursor again.
+
+**Share the map limits.** Stop the scene and open `camera_rig.gd`. Replace `_process()` with the version below and add `_pan()` just under it. The arrow keys still compute a distance every frame. The new helper applies that distance and keeps the rig inside the field. Mouse drag will use the same helper.
+
+```gdscript
+func _process(delta: float) -> void:
+	var dir := Input.get_vector("camera_left", "camera_right", "camera_up", "camera_down")
+	_pan(dir * pan_speed * delta)
+
+
+func _pan(offset: Vector2) -> void:
+	position += Vector3(offset.x, 0.0, offset.y)
+	position.x = clampf(position.x, 0.0, Map.SIZE.x)
+	position.z = clampf(position.z, 0.0, Map.SIZE.y)
+```
+
+**Handle the drag.** In the same file, replace the existing `_unhandled_input()` with this version. The first branch looks at mouse motion. The second keeps the wheel zoom from Step 7.
+
+```gdscript
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE) != 0:
+		var before := screen_to_map(event.position - event.relative)
+		var after := screen_to_map(event.position)
+		_pan(before - after)
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			height -= zoom_step
+			_apply_height()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			height += zoom_step
+			_apply_height()
+```
+
+`button_mask` records which buttons are held. The `&` checks the middle-button flag, so releasing the wheel stops the drag on the next motion event. `event.relative` is how far the mouse just moved. Subtract it from the current position to get the previous position. Both rays use the camera's current view, so `before - after` gives the shift that brings the grabbed patch of ground back under the cursor. Computing it in map units makes the drag work at different zoom levels. [Godot’s mouse motion reference](https://docs.godotengine.org/en/4.8/classes/class_inputeventmousemotion.html)
+
+**Check your work.** Run the scene and left-click near the middle to place the yellow disc. Put the cursor over the disc, press and hold the middle button, then drag diagonally. The disc should stay under the cursor until the rig reaches the edge of the map. Release the button and move the mouse to check that the view stays put. Zoom in and repeat, then check that the arrow keys still pan and a left-click still moves the disc.
 
 ## Recap and what's next
 
