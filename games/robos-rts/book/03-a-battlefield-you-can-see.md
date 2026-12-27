@@ -105,7 +105,7 @@ Press **F6** to run the scene. You should see the green field from above at an a
 
 Godot lets you give a key a name, called an **input action**, and then ask "is the `camera_left` action pressed?" instead of "is the Left arrow pressed?". That way your code doesn't care which key the player picked, and you can change the keys later in one place.
 
-Open **Project > Project Settings > Input Map**. In the **Add New Action** box, type `camera_left` and click **Add**. Do the same for `camera_right`, `camera_up` and `camera_down`.
+Open **Project > Project Settings > Input Map**. In the **Add New Action** box, type `camera_left` and click **Add**. Do the same for `camera_right`, `camera_up` and `camera_down`. Type each name exactly as shown, including the underscore, so `Input.get_vector()` can find it in Step 7.
 
 Each action needs a key. Click the **+** next to `camera_left`, press the **Left** arrow and click **OK**. Give the other three the Right, Up and Down arrows.
 
