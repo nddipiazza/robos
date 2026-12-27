@@ -1,0 +1,14 @@
+{
+  "@type": "robos:RTSTestScenario",
+  "rdfs:label": "Silo next to a crystal field",
+  "seed": 7,
+  "paused": true,
+  "map": {"width": 64, "height": 48},
+  "players": {"1": {"faction": "humans", "crystal": 300, "aether": 0}},
+  "resources": [
+    {"id": "crystal", "type": "crystal_field", "x": 32, "y": 24, "amount": 1500}
+  ],
+  "units": [
+    {"id": "builder", "type": "pioneer", "owner": 1, "x": 24, "y": 24}
+  ]
+}

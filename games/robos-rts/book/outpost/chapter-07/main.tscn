@@ -1,0 +1,98 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+[ext_resource type="Script" path="res://camera_rig.gd" id="2_rig"]
+
+[sub_resource type="Environment" id="Environment_sky"]
+background_mode = 1
+background_color = Color(0.11, 0.13, 0.17, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.8, 0.9, 1)
+ambient_light_energy = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Material_ground"]
+albedo_color = Color(0.33, 0.45, 0.27, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+material = SubResource("Material_ground")
+size = Vector2(64, 40)
+
+[sub_resource type="StandardMaterial3D" id="Material_marker"]
+albedo_color = Color(1, 0.85, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_marker"]
+material = SubResource("Material_marker")
+top_radius = 0.5
+bottom_radius = 0.5
+height = 0.1
+
+[sub_resource type="StandardMaterial3D" id="Material_path"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.2, 1)
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_path"]
+
+[sub_resource type="StandardMaterial3D" id="Material_ghost"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.3, 1, 0.4, 0.4)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ghost"]
+material = SubResource("Material_ghost")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 6
+rings = 1
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.872665, -0.523599, 0)
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+position = Vector3(32, 0, 20)
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="CameraRig" type="Node3D" parent="."]
+position = Vector3(32, 0, 20)
+script = ExtResource("2_rig")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+position = Vector3(0, 26, 18.2)
+rotation = Vector3(-0.959931, 0, 0)
+current = true
+
+[node name="Marker" type="MeshInstance3D" parent="."]
+position = Vector3(32, 0, 20)
+mesh = SubResource("CylinderMesh_marker")
+
+[node name="PathLines" type="MeshInstance3D" parent="."]
+material_override = SubResource("Material_path")
+mesh = SubResource("ImmediateMesh_path")
+
+[node name="Ghost" type="MeshInstance3D" parent="."]
+visible = false
+mesh = SubResource("CylinderMesh_ghost")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="SelectionBox" type="ColorRect" parent="UI"]
+visible = false
+mouse_filter = 2
+color = Color(0.3, 1, 0.4, 0.2)
+
+[node name="Hud" type="Label" parent="UI"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 916.0
+offset_bottom = 112.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 20
+text = "Crystal"

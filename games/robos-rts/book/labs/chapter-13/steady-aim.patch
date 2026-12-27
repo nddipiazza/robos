@@ -1,0 +1,79 @@
+diff --git a/games/robos-rts/config/units.json b/games/robos-rts/config/units.json
+--- a/games/robos-rts/config/units.json
++++ b/games/robos-rts/config/units.json
+@@ -840,7 +840,8 @@
+         "move",
+         "stop",
+         "hold_position",
+-        "attack"
++        "attack",
++        "steady_aim"
+       ]
+     },
+     {
+diff --git a/games/robos-rts/config/abilities.json b/games/robos-rts/config/abilities.json
+--- a/games/robos-rts/config/abilities.json
++++ b/games/robos-rts/config/abilities.json
+@@ -306,6 +306,19 @@
+       "speed_mult": 1.5,
+       "attack_speed_mult": 1.5,
+       "sfx": "surge_activate"
++    },
++    {
++      "@id": "urn:robos:starfall:abilities:steady_aim",
++      "@type": "robos:RTSAbilityDefinition",
++      "id": "steady_aim",
++      "name": "Steady Aim",
++      "hotkey": "T",
++      "target": "none",
++      "desc": "+4 range for 6 seconds. 20 second cooldown.",
++      "duration": 6.0,
++      "range_bonus": 4.0,
++      "cooldown_seconds": 20,
++      "sfx": "shade_snipe_lock"
+     },
+     {
+       "@id": "urn:robos:starfall:abilities:phase_step",
+diff --git a/games/robos-rts/scripts/engine/SimEngine.gd b/games/robos-rts/scripts/engine/SimEngine.gd
+index 038794f9b62def044a707e79c284ff2a0b879f2b..4a3ed13a271fef22f467964a50a59ad6761ae338 100644
+--- a/games/robos-rts/scripts/engine/SimEngine.gd
++++ b/games/robos-rts/scripts/engine/SimEngine.gd
+@@ -7211,6 +7211,8 @@ func weapon_range_against(unit: Dictionary, target: Dictionary = {}) -> float:
+
+ func _effective_weapon_range(unit: Dictionary, weapon: Dictionary) -> float:
+ 	var reach := float(weapon.get("range", 0.0))
++	if reach > 0.0 and int(unit.get("steady_aim_until", 0)) > tick:
++		reach += float(RTSData.get_ability_def("steady_aim").range_bonus)
+ 	if reach > 0.0 and is_coop():
+ 		reach += CoopCommanders.vale_optics_range_bonus(self, unit)
+ 	if reach > 0.0 and unit.unit_type == "sky_sentry_defender" and players[unit.owner].upgrades.get("sky_ballistics", 0):
+@@ -9130,6 +9132,15 @@ func _issue_command_inner(unit_tags: Array, cmd_type: String, target_pos: Vector
+ 			u["attack_state"] = "idle"
+ 			u["attack_state_timer"] = 0.0
+
++		if ctype == "steady_aim":
++			if steady_aim_block_reason(u).is_empty():
++				var aim := RTSData.get_ability_def("steady_aim")
++				u["steady_aim_until"] = tick + ceili(float(aim.duration) * TICK_RATE)
++				u["steady_aim_ready"] = tick + ceili(float(aim.cooldown_seconds) * TICK_RATE)
++				ability_triggered.emit(u, "steady_aim", u.pos)
++				accepted += 1
++			continue
++
+ 		if ctype == "surge":
+ 			if surge_block_reason(u).is_empty():
+ 				u["hp"] -= surge_hp_cost(u)
+@@ -11981,6 +11992,13 @@ func surge_hp_cost(unit: Dictionary) -> float:
+ 		return 20.0 if unit.unit_type == "breacher" else base_cost
+ 	return base_cost * 0.5 if players.get(unit.owner, {}).get("surge_efficiency", false) else base_cost
+
++func steady_aim_block_reason(unit: Dictionary) -> String:
++	if unit.unit_type != "marksman":
++		return "Select a Marksman."
++	if int(unit.get("steady_aim_ready", 0)) > tick:
++		return "Steady Aim is recharging."
++	return ""
++
+ func surge_block_reason(unit: Dictionary) -> String:
+ 	if unit.unit_type not in ["rifleman", "breacher"]:
+ 		return "Select a Rifleman or Breacher."

@@ -1,0 +1,26 @@
+{
+  "@type": "robos:RTSTestScenario",
+  "name": "Relay Approach",
+  "seed": 7,
+  "paused": true,
+  "decor": false,
+  "victory": "all_structures",
+  "map": {
+    "width": 64,
+    "height": 56,
+    "high_ground": [{"x": 9, "y": 16, "w": 19, "h": 26}],
+    "ramps": [{"x": 27, "y": 34, "w": 12, "h": 8}]
+  },
+  "players": {
+    "1": {"faction": "humans", "crystal": 0, "aether": 0},
+    "2": {"faction": "humans", "crystal": 0, "aether": 0}
+  },
+  "units": [
+    {"id": "outpost", "type": "colony_hub", "owner": 1, "x": 14, "y": 29},
+    {"id": "marksman", "type": "marksman", "owner": 1, "x": 24, "y": 26, "hold_position": true},
+    {"id": "support", "type": "rifleman", "owner": 1, "x": 22, "y": 38, "hold_position": true},
+    {"id": "wing", "type": "rifleman", "owner": 1, "x": 20, "y": 40, "hold_position": true},
+    {"id": "guard", "type": "rifleman", "owner": 2, "x": 43, "y": 26, "hold_position": true, "hp": 28},
+    {"id": "relay", "type": "silo", "owner": 2, "x": 44, "y": 22, "hp": 26}
+  ]
+}

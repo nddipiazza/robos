@@ -1,0 +1,13 @@
+{
+  "@type": "robos:RTSTestScenario",
+  "rdfs:label": "Muster Hall ready to train",
+  "seed": 7,
+  "paused": true,
+  "map": {"width": 64, "height": 48},
+  "players": {"1": {"faction": "humans", "crystal": 300, "aether": 100},
+              "2": {"faction": "humans", "crystal": 0, "aether": 0}},
+  "units": [
+    {"id": "hub", "type": "colony_hub", "owner": 1, "x": 12, "y": 24},
+    {"id": "hall", "type": "muster_hall", "owner": 1, "x": 30, "y": 24}
+  ]
+}

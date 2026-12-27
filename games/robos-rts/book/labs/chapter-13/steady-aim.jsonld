@@ -1,0 +1,15 @@
+{
+  "@type": "robos:RTSTestScenario",
+  "rdfs:label": "Steady Aim range",
+  "seed": 7,
+  "paused": true,
+  "map": {"width": 64, "height": 48},
+  "players": {"1": {"faction": "humans", "crystal": 300, "aether": 100},
+              "2": {"faction": "humans", "crystal": 0, "aether": 0}},
+  "units": [
+    {"id": "m1", "type": "marksman", "owner": 1, "x": 22, "y": 22, "hold_position": true},
+    {"id": "m2", "type": "marksman", "owner": 1, "x": 22, "y": 26, "hold_position": true},
+    {"id": "r1", "type": "rifleman", "owner": 2, "x": 41, "y": 22, "hold_position": true},
+    {"id": "r2", "type": "rifleman", "owner": 2, "x": 41, "y": 26, "hold_position": true}
+  ]
+}

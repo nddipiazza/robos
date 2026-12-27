@@ -9,6 +9,7 @@ Feature: Pathfinding chapter demonstrations
        "units":[{"id":"pioneer","type":"pioneer","owner":1,"x":12,"y":16},
                 {"id":"silo","type":"silo","owner":1,"x":30,"y":16}]}
       """
+    And the pathfinding fixture keeps the cursor away from the window edge
     When the commander clicks unit "pioneer"
     And the commander frames (31, 18) at zoom height 37
     And the commander right-clicks terrain at (50, 16)
@@ -32,6 +33,7 @@ Feature: Pathfinding chapter demonstrations
        "units":[{"id":"gate","type":"silo_retracted","owner":1,"x":50,"y":24},
                 {"id":"scout","type":"rifleman","owner":1,"x":25,"y":24}]}
       """
+    And the pathfinding fixture keeps the cursor away from the window edge
     When the commander clicks unit "scout"
     And the commander frames (50, 26) at zoom height 65
     And the commander right-clicks terrain at (76, 24)

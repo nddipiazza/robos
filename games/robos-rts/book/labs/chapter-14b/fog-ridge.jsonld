@@ -1,0 +1,29 @@
+{
+  "@type": "robos:RTSTestScenario",
+  "name": "Fog Ridge",
+  "seed": 42,
+  "paused": true,
+  "decor": false,
+  "fog_of_war": true,
+  "map": {
+    "width": 108,
+    "height": 80,
+    "high_ground": [{"x": 48, "y": 24, "w": 25, "h": 13}],
+    "ramps": [{"x": 66, "y": 37, "w": 7, "h": 9}]
+  },
+  "players": {
+    "1": {"faction": "humans", "crystal": 50, "aether": 0},
+    "2": {"faction": "humans", "crystal": 50, "aether": 0}
+  },
+  "resources": [
+    {"type": "crystal_field", "x": 30, "y": 40, "amount": 1500},
+    {"type": "crystal_field", "x": 29, "y": 36, "amount": 1500},
+    {"type": "crystal_field", "x": 59, "y": 52, "amount": 1500},
+    {"type": "crystal_field", "x": 63, "y": 53, "amount": 1500}
+  ],
+  "units": [
+    {"id": "home", "type": "colony_hub", "owner": 1, "x": 34, "y": 47},
+    {"id": "scout", "type": "pioneer", "owner": 1, "x": 58, "y": 45},
+    {"id": "guard", "type": "rifleman", "owner": 2, "x": 72, "y": 49, "hold_position": true}
+  ]
+}
