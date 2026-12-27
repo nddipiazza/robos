@@ -188,7 +188,7 @@ func _process(delta: float) -> void:
 
 `Input.get_vector()` reads the four input actions from Step 5 and returns a `Vector2`. Holding Right gives `(1, 0)`, and holding Up gives `(0, -1)`. A diagonal still has length 1, so it moves at the same speed. The code puts that direction on the ground by mapping its `y` component to world `z`. Then `pan_speed * delta` converts the speed in units per second into the distance to move this frame. A slower frame covers a little more distance, keeping the speed steady. The two `clampf()` calls keep the rig within the field.
 
-Zooming listens for the mouse wheel:
+To zoom, slide the camera closer to or farther from the rig along the tilted line you set up in Step 4. Zooming listens for the mouse wheel.
 
 ```gdscript
 func _unhandled_input(event: InputEvent) -> void:
