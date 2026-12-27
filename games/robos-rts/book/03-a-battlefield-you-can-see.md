@@ -250,6 +250,7 @@ The click marker is a yellow disc that moves around the field. Its `MeshInstance
 2. Select `Marker`. In the **Inspector**, open the dropdown on the right of the **Mesh** field and choose **New CylinderMesh**. Click the new resource in the **Mesh** field to expand its settings.
 3. In the expanded mesh settings, set **Top Radius** and **Bottom Radius** to `0.5` and **Height** to `0.1`. That makes the cylinder a thin disc.
 4. Still inside the expanded cylinder settings, open the dropdown beside **Material** and choose **New StandardMaterial3D**. Click the new material to expand it, open **Albedo**, and click the swatch beside **Color**. Pick a bright yellow, such as `#FFD933`.
+5. In that same material, open **Shading** and set **Shading Mode** to **Unshaded** so the yellow stays even in shadow. Collapse the mesh settings to return to the `Marker` node’s properties. Open **Geometry** and set **Cast Shadow** to **Off**. The disc marks a click, so it can sit over the field without darkening the grass around it.
 
 Set **Transform > Position** on the `Marker` node to `(32, 0, 20)` and save the scene. You should see the yellow disc in the middle of the field before you wire up the click.
 
