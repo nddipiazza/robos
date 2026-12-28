@@ -1179,7 +1179,7 @@ When the wheel scrolls, zoom as before.</code></pre>
 <li>Right-click to move, and Shift + right-click to queue a move after the current one.</li>
 <li>Control groups: Ctrl+1 to save a selection, 1 to get it back.</li>
 </ul>
-<p>Start in the Outpost project you used for Chapter 3. Keep <code>main.tscn</code>, <code>camera_rig.gd</code>, <code>map.gd</code>, and the yellow <code>Marker</code> node. Before making changes, open <code>main.tscn</code> and press <strong>F6</strong>. Pan with the arrow keys and click the grass to place the marker. You&#39;ll reuse both pieces. If you need a starting scene, import the <a href="https://github.com/nddipiazza/robos/blob/starfall-command-book-v0.1.0-unit-controls-checkpoints/games/robos-rts/book/outpost/chapter-03/project.godot">Chapter 3 checkpoint</a> as its own Godot project. The <a href="https://github.com/nddipiazza/robos/blob/starfall-command-book-v0.1.0-unit-controls-checkpoints/games/robos-rts/book/outpost/chapter-04/project.godot">finished Chapter 4 project</a> is there to compare against.</p>
+<p>Continue in the Outpost project you used for Chapter 3. You&#39;ll build on its scene and scripts as you add units and controls. Before making changes, open <code>main.tscn</code> and press <strong>F6</strong>. Pan with the arrow keys and click the grass to place the marker. If you need a starting scene, import the <a href="https://github.com/nddipiazza/robos/blob/starfall-command-book-v0.1.0-unit-controls-checkpoints/games/robos-rts/book/outpost/chapter-03/project.godot">Chapter 3 checkpoint</a> as its own Godot project. The <a href="https://github.com/nddipiazza/robos/blob/starfall-command-book-v0.1.0-unit-controls-checkpoints/games/robos-rts/book/outpost/chapter-04/project.godot">finished Chapter 4 project</a> is there to compare against.</p>
 <p>Save your changes, stop the running game, and open <code>main.tscn</code> before each <strong>F6 check</strong>. You&#39;ll test one new behavior at a time.</p>
 <h2 id="04-select-units-and-give-orders--build-it">Build it</h2>
 <h3 id="04-select-units-and-give-orders--step-1-see-one-unit-on-the-field">Step 1: See one unit on the field</h3>
@@ -1210,10 +1210,8 @@ func set_selected(on: bool) -&gt; void:
 	ring.visible = on</code></pre>
 <p>Each capsule gets its own material, so changing a worker&#39;s color won&#39;t recolor every soldier. The scale uses the radius of the capsule you built in Step 1 as its starting size.</p>
 <p>Save <a href="https://github.com/nddipiazza/robos/blob/starfall-command-book-v0.1.0-unit-controls-checkpoints/games/robos-rts/book/outpost/chapter-04/units.json"><code>units.json</code></a> at your Outpost project root beside <code>project.godot</code>. Open it once and find the <code>worker</code> and <code>soldier</code> entries in <code>@graph</code>. This catalog supplies their color, radius, and speed.</p>
-<p>Now replace Chapter 3&#39;s <code>main.gd</code> with the following spawning code. There are two dictionaries keyed by the same ID. <code>units</code> holds each unit&#39;s kind, owner, map position, and orders. <code>unit_views</code> holds the 3D node that draws it. Later, a click will select an ID and use it to look up both records.</p>
-<pre><code class="language-gdscript">extends Node3D
-
-const UNIT_SCENE := preload(&quot;res://unit.tscn&quot;)
+<p>Open the <code>main.gd</code> you wrote in Chapter 3. Insert these declarations above the existing <code>@onready var camera_rig</code> line. Both dictionaries use the same unit ID. <code>units</code> holds the unit&#39;s game state, and <code>unit_views</code> holds the 3D node that draws it.</p>
+<pre><code class="language-gdscript">const UNIT_SCENE := preload(&quot;res://unit.tscn&quot;)
 const UNIT_CATALOG = preload(&quot;res://units.json&quot;)
 const PLAYER_TEAM := 1
 
@@ -1221,10 +1219,9 @@ static var KINDS := _load_kinds()
 
 var units := {}
 var next_id := 1
-var unit_views := {}
-
-
-static func _load_kinds() -&gt; Dictionary:
+var unit_views := {}</code></pre>
+<p>At the end of <code>main.gd</code>, after the existing <code>_unhandled_input()</code>, add these three functions. Godot calls <code>_ready()</code> when the battlefield is ready, so the two rows appear as soon as you run the scene.</p>
+<pre><code class="language-gdscript">static func _load_kinds() -&gt; Dictionary:
 	var kinds := {}
 	for record in UNIT_CATALOG.data[&quot;@graph&quot;]:
 		var kind: Dictionary = record.duplicate()
@@ -1253,20 +1250,17 @@ func spawn_unit(kind: String, team: int, pos: Vector2) -&gt; int:
 	unit_views[id] = view
 	return id</code></pre>
 <p><code>_load_kinds()</code> indexes the JSON records by their kind IDs and turns each list of three color values into a Godot <code>Color</code>. <code>spawn_unit()</code> gives each actual unit its own numbered ID, starting at 1. It adds the view to the scene before calling <code>setup()</code> so Godot can fill in the view&#39;s <code>@onready</code> references to <code>Body</code> and <code>Ring</code>.</p>
-<p><strong>F6 check.</strong> Count four gold workers in one row and three slightly larger blue soldiers in another. Their rings should be hidden. The old yellow marker is still on the field, ready for move orders. Scroll in to see the formation up close.</p>
+<p><strong>F6 check.</strong> Count four gold workers and three slightly larger blue soldiers. Their rings should be hidden. Click bare grass to check that your Chapter 3 marker still follows the click. Scroll in to see the formation up close.</p>
 <p><img loading="lazy" src="images/outpost-ch04-spawn.webp" alt="Outpost shows four gold workers and three larger blue soldiers in two rows, with the yellow order marker between them."></p>
 <h3 id="04-select-units-and-give-orders--step-3-click-a-unit-and-see-its-ring-light-up">Step 3: Click a unit and see its ring light up</h3>
-<p>A left-click becomes a map point through Chapter 3&#39;s <code>screen_to_map()</code>. We&#39;ll find the player&#39;s nearest unit within reach of that point, then switch on its ring. Add these two variables near the top of <code>main.gd</code>, before the functions.</p>
-<pre><code class="language-gdscript">@onready var camera_rig: CameraRig = $CameraRig
-var selected: Array[int] = []</code></pre>
-<p>Add the input handler and selection functions below the spawning code.</p>
-<pre><code class="language-gdscript">func _unhandled_input(event: InputEvent) -&gt; void:
-	if event is InputEventMouseButton:
+<p>A left-click still becomes a map point through Chapter 3&#39;s <code>screen_to_map()</code>. This time we&#39;ll use it to find the nearest player unit within reach and light up its ring. Add this line below <code>var unit_views := {}</code>.</p>
+<pre><code class="language-gdscript">var selected: Array[int] = []</code></pre>
+<p>Find the existing <code>_unhandled_input()</code> in <code>main.gd</code>. Keep the <code>func</code> line and swap its indented body for the block below so a left-button release selects a unit. You&#39;ll use the existing <code>marker</code> reference again in Step 4.</p>
+<pre><code class="language-gdscript">	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-			_finish_left_click(event.position)
-
-
-func _finish_left_click(screen_pos: Vector2) -&gt; void:
+			_finish_left_click(event.position)</code></pre>
+<p>Add these selection functions at the end of the file. <code>_finish_left_click()</code> calls <code>screen_to_map()</code> through the <code>camera_rig</code> reference from Chapter 3.</p>
+<pre><code class="language-gdscript">func _finish_left_click(screen_pos: Vector2) -&gt; void:
 	var picked: Array[int] = []
 	var id := _unit_at(camera_rig.screen_to_map(screen_pos))
 	if id != 0:
@@ -1296,9 +1290,7 @@ func set_selection(ids: Array[int]) -&gt; void:
 <p><strong>F6 check.</strong> Click one worker&#39;s feet. Its green ring lights up. Click a soldier and watch the ring switch to it. Click bare grass and the ring disappears.</p>
 <h3 id="04-select-units-and-give-orders--step-4-right-click-and-watch-one-unit-walk">Step 4: Right-click and watch one unit walk</h3>
 <p>Give each selected unit a move order with a destination. On every frame, the unit takes a step toward the first order in its list. The view follows the new map position.</p>
-<p>Add the marker reference near the camera reference.</p>
-<pre><code class="language-gdscript">@onready var marker: MeshInstance3D = $Marker</code></pre>
-<p>Add these functions to <code>main.gd</code>. A unit with an empty list stands still. Once it reaches the target, <code>pop_front()</code> removes the finished order.</p>
+<p>Add these functions to <code>main.gd</code>. A unit with an empty list stands still. Once it reaches the target, <code>pop_front()</code> removes the finished order. <code>_right_click()</code> moves the same marker you used in Chapter 3 to show the destination.</p>
 <pre><code class="language-gdscript">func _process(delta: float) -&gt; void:
 	for id in units:
 		var unit: Dictionary = units[id]
@@ -1358,24 +1350,20 @@ func _right_click(screen_pos: Vector2) -&gt; void:
 
 var _press_pos := Vector2.ZERO
 var _left_held := false</code></pre>
-<p>Replace <code>_unhandled_input()</code> with this version. Keep <code>_right_click()</code> and <code>_finish_left_click()</code> as they are.</p>
-<pre><code class="language-gdscript">func _unhandled_input(event: InputEvent) -&gt; void:
-	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT:
+<p>In <code>_unhandled_input()</code>, replace the existing left-button branch with the block below. Leave the right-button <code>elif</code> directly after it. The press now stores the starting corner, and the release hides the preview box before running the same click selection.</p>
+<pre><code class="language-gdscript">		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				_press_pos = event.position
 				_left_held = true
 			else:
 				_left_held = false
 				selection_box.visible = false
-				_finish_left_click(event.position)
-		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			_right_click(event.position, event.shift_pressed)
-	elif event is InputEventMouseMotion and _left_held:
-		_update_box(event.position)
-
-
-func _update_box(mouse_pos: Vector2) -&gt; void:
+				_finish_left_click(event.position)</code></pre>
+<p>After the mouse-button block, add this <code>elif</code> at the same indentation as <code>if event is InputEventMouseButton:</code>.</p>
+<pre><code class="language-gdscript">	elif event is InputEventMouseMotion and _left_held:
+		_update_box(event.position)</code></pre>
+<p>Add <code>_update_box()</code> at the end of the file so motion can resize the rectangle.</p>
+<pre><code class="language-gdscript">func _update_box(mouse_pos: Vector2) -&gt; void:
 	if _press_pos.distance_to(mouse_pos) &lt; DRAG_THRESHOLD:
 		return
 	selection_box.visible = true

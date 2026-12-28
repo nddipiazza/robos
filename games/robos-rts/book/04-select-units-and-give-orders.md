@@ -10,7 +10,7 @@ In Chapter 3 you built a battlefield and a camera, and learned to turn any click
 - Right-click to move, and Shift + right-click to queue a move after the current one.
 - Control groups: Ctrl+1 to save a selection, 1 to get it back.
 
-Start in the Outpost project you used for Chapter 3. Keep `main.tscn`, `camera_rig.gd`, `map.gd`, and the yellow `Marker` node. Before making changes, open `main.tscn` and press **F6**. Pan with the arrow keys and click the grass to place the marker. You'll reuse both pieces. If you need a starting scene, import the [Chapter 3 checkpoint](outpost/chapter-03/project.godot) as its own Godot project. The [finished Chapter 4 project](outpost/chapter-04/project.godot) is there to compare against.
+Continue in the Outpost project you used for Chapter 3. You'll build on its scene and scripts as you add units and controls. Before making changes, open `main.tscn` and press **F6**. Pan with the arrow keys and click the grass to place the marker. If you need a starting scene, import the [Chapter 3 checkpoint](outpost/chapter-03/project.godot) as its own Godot project. The [finished Chapter 4 project](outpost/chapter-04/project.godot) is there to compare against.
 
 Save your changes, stop the running game, and open `main.tscn` before each **F6 check**. You'll test one new behavior at a time.
 
@@ -55,11 +55,9 @@ Each capsule gets its own material, so changing a worker's color won't recolor e
 
 Save [`units.json`](outpost/chapter-04/units.json) at your Outpost project root beside `project.godot`. Open it once and find the `worker` and `soldier` entries in `@graph`. This catalog supplies their color, radius, and speed.
 
-Now replace Chapter 3's `main.gd` with the following spawning code. There are two dictionaries keyed by the same ID. `units` holds each unit's kind, owner, map position, and orders. `unit_views` holds the 3D node that draws it. Later, a click will select an ID and use it to look up both records.
+Open the `main.gd` you wrote in Chapter 3. Insert these declarations above the existing `@onready var camera_rig` line. Both dictionaries use the same unit ID. `units` holds the unit's game state, and `unit_views` holds the 3D node that draws it.
 
 ```gdscript
-extends Node3D
-
 const UNIT_SCENE := preload("res://unit.tscn")
 const UNIT_CATALOG = preload("res://units.json")
 const PLAYER_TEAM := 1
@@ -69,8 +67,11 @@ static var KINDS := _load_kinds()
 var units := {}
 var next_id := 1
 var unit_views := {}
+```
 
+At the end of `main.gd`, after the existing `_unhandled_input()`, add these three functions. Godot calls `_ready()` when the battlefield is ready, so the two rows appear as soon as you run the scene.
 
+```gdscript
 static func _load_kinds() -> Dictionary:
 	var kinds := {}
 	for record in UNIT_CATALOG.data["@graph"]:
@@ -103,28 +104,29 @@ func spawn_unit(kind: String, team: int, pos: Vector2) -> int:
 
 `_load_kinds()` indexes the JSON records by their kind IDs and turns each list of three color values into a Godot `Color`. `spawn_unit()` gives each actual unit its own numbered ID, starting at 1. It adds the view to the scene before calling `setup()` so Godot can fill in the view's `@onready` references to `Body` and `Ring`.
 
-**F6 check.** Count four gold workers in one row and three slightly larger blue soldiers in another. Their rings should be hidden. The old yellow marker is still on the field, ready for move orders. Scroll in to see the formation up close.
+**F6 check.** Count four gold workers and three slightly larger blue soldiers. Their rings should be hidden. Click bare grass to check that your Chapter 3 marker still follows the click. Scroll in to see the formation up close.
 
 ![Outpost shows four gold workers and three larger blue soldiers in two rows, with the yellow order marker between them.](images/outpost-ch04-spawn.webp)
 
 ### Step 3: Click a unit and see its ring light up
 
-A left-click becomes a map point through Chapter 3's `screen_to_map()`. We'll find the player's nearest unit within reach of that point, then switch on its ring. Add these two variables near the top of `main.gd`, before the functions.
+A left-click still becomes a map point through Chapter 3's `screen_to_map()`. This time we'll use it to find the nearest player unit within reach and light up its ring. Add this line below `var unit_views := {}`.
 
 ```gdscript
-@onready var camera_rig: CameraRig = $CameraRig
 var selected: Array[int] = []
 ```
 
-Add the input handler and selection functions below the spawning code.
+Find the existing `_unhandled_input()` in `main.gd`. Keep the `func` line and swap its indented body for the block below so a left-button release selects a unit. You'll use the existing `marker` reference again in Step 4.
 
 ```gdscript
-func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 			_finish_left_click(event.position)
+```
 
+Add these selection functions at the end of the file. `_finish_left_click()` calls `screen_to_map()` through the `camera_rig` reference from Chapter 3.
 
+```gdscript
 func _finish_left_click(screen_pos: Vector2) -> void:
 	var picked: Array[int] = []
 	var id := _unit_at(camera_rig.screen_to_map(screen_pos))
@@ -161,13 +163,7 @@ Click near a unit's base to hit its map position. The extra `0.4` gives the clic
 
 Give each selected unit a move order with a destination. On every frame, the unit takes a step toward the first order in its list. The view follows the new map position.
 
-Add the marker reference near the camera reference.
-
-```gdscript
-@onready var marker: MeshInstance3D = $Marker
-```
-
-Add these functions to `main.gd`. A unit with an empty list stands still. Once it reaches the target, `pop_front()` removes the finished order.
+Add these functions to `main.gd`. A unit with an empty list stands still. Once it reaches the target, `pop_front()` removes the finished order. `_right_click()` moves the same marker you used in Chapter 3 to show the destination.
 
 ```gdscript
 func _process(delta: float) -> void:
@@ -248,11 +244,9 @@ var _press_pos := Vector2.ZERO
 var _left_held := false
 ```
 
-Replace `_unhandled_input()` with this version. Keep `_right_click()` and `_finish_left_click()` as they are.
+In `_unhandled_input()`, replace the existing left-button branch with the block below. Leave the right-button `elif` directly after it. The press now stores the starting corner, and the release hides the preview box before running the same click selection.
 
 ```gdscript
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				_press_pos = event.position
@@ -261,12 +255,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				_left_held = false
 				selection_box.visible = false
 				_finish_left_click(event.position)
-		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			_right_click(event.position, event.shift_pressed)
+```
+
+After the mouse-button block, add this `elif` at the same indentation as `if event is InputEventMouseButton:`.
+
+```gdscript
 	elif event is InputEventMouseMotion and _left_held:
 		_update_box(event.position)
+```
 
+Add `_update_box()` at the end of the file so motion can resize the rectangle.
 
+```gdscript
 func _update_box(mouse_pos: Vector2) -> void:
 	if _press_pos.distance_to(mouse_pos) < DRAG_THRESHOLD:
 		return
