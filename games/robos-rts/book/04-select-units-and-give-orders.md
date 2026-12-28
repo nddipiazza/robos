@@ -25,7 +25,7 @@ Make a new 3D scene with a `Node3D` root named `Unit` and save it as `unit.tscn`
 
 Save `unit.tscn`. Open `main.tscn`, drag `unit.tscn` from **FileSystem** onto `Main` in the **Scene** dock, and set that instance's position to `(28, 0, 18)`.
 
-**F6 check.** Find a light-colored capsule standing on the grass next to the yellow marker. The green ring should sit around its feet. If you ran `unit.tscn` and see no battlefield, open `main.tscn` and run that scene.
+**F6 check.** Find a light-colored capsule standing on the grass. The green ring should sit around its feet. If you ran `unit.tscn` and see no battlefield, open `main.tscn` and run that scene.
 
 Stop the game and remove the preview instance from `main.tscn` in the **Scene** dock. Next, open the original `unit.tscn`, select `Ring`, and turn off **Visible**. Save both scenes. The game will create its own units in the next step and turn their rings on when you select them.
 
