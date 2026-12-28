@@ -1195,15 +1195,15 @@ When the wheel scrolls, zoom as before.</code></pre>
 <p>The scene you just made is the part that draws a unit. Attach <code>unit_view.gd</code> to the root of <code>unit.tscn</code>. Give it two jobs. <code>setup()</code> colors and sizes the unit, and <code>set_selected()</code> shows or hides the ring.</p>
 <pre><code class="language-gdscript">extends Node3D
 
-@onready var body: MeshInstance3D = $Body
-@onready var ring: MeshInstance3D = $Ring
+@onready var body: MeshInstance3D = $Body  # The capsule mesh.
+@onready var ring: MeshInstance3D = $Ring  # Hidden until selected.
 
 
 func setup(color: Color, radius: float) -&gt; void:
-	var material := StandardMaterial3D.new()
+	var material := StandardMaterial3D.new()  # Each unit gets its own.
 	material.albedo_color = color
 	body.material_override = material
-	scale = Vector3.ONE * (radius / 0.5)
+	scale = Vector3.ONE * (radius / 0.5)  # 0.5 is the modeled radius.
 
 
 func set_selected(on: bool) -&gt; void:
@@ -1211,20 +1211,20 @@ func set_selected(on: bool) -&gt; void:
 <p>Each capsule gets its own material, so changing a worker&#39;s color won&#39;t recolor every soldier. The scale uses the radius of the capsule you built in Step 1 as its starting size.</p>
 <p>Save <a href="https://github.com/nddipiazza/robos/blob/starfall-command-book-v0.1.0-unit-controls-checkpoints/games/robos-rts/book/outpost/chapter-04/units.json"><code>units.json</code></a> at your Outpost project root beside <code>project.godot</code>. Open it once and find the <code>worker</code> and <code>soldier</code> entries in <code>@graph</code>. This catalog supplies their color, radius, and speed.</p>
 <p>Open the <code>main.gd</code> you wrote in Chapter 3. Insert these declarations above the existing <code>@onready var camera_rig</code> line. Both dictionaries use the same unit ID. <code>units</code> holds the unit&#39;s game state, and <code>unit_views</code> holds the 3D node that draws it.</p>
-<pre><code class="language-gdscript">const UNIT_SCENE := preload(&quot;res://unit.tscn&quot;)
-const UNIT_CATALOG = preload(&quot;res://units.json&quot;)
-const PLAYER_TEAM := 1
+<pre><code class="language-gdscript">const UNIT_SCENE := preload(&quot;res://unit.tscn&quot;)  # Template for each view.
+const UNIT_CATALOG = preload(&quot;res://units.json&quot;)  # Worker and soldier data.
+const PLAYER_TEAM := 1  # Units the player can select.
 
-static var KINDS := _load_kinds()
+static var KINDS := _load_kinds()  # Look up stats by kind ID.
 
-var units := {}
-var next_id := 1
-var unit_views := {}</code></pre>
+var units := {}  # Unit ID → game state.
+var next_id := 1  # Reserve 0 for &quot;no unit.&quot;
+var unit_views := {}  # Same unit ID → node that draws it.</code></pre>
 <p>At the end of <code>main.gd</code>, after the existing <code>_unhandled_input()</code>, add these three functions. Godot calls <code>_ready()</code> when the battlefield is ready, so the two rows appear as soon as you run the scene.</p>
 <pre><code class="language-gdscript">static func _load_kinds() -&gt; Dictionary:
 	var kinds := {}
 	for record in UNIT_CATALOG.data[&quot;@graph&quot;]:
-		var kind: Dictionary = record.duplicate()
+		var kind: Dictionary = record.duplicate()  # Leave the JSON record intact.
 		var rgb: Array = kind.color
 		kind.color = Color(rgb[0], rgb[1], rgb[2])
 		kinds[kind.id] = kind
@@ -1232,21 +1232,21 @@ var unit_views := {}</code></pre>
 
 
 func _ready() -&gt; void:
-	for i in 4:
+	for i in 4:  # Four workers, spaced two units apart.
 		spawn_unit(&quot;worker&quot;, PLAYER_TEAM, Vector2(26 + i * 2, 18))
-	for i in 3:
+	for i in 3:  # Three soldiers in a second row.
 		spawn_unit(&quot;soldier&quot;, PLAYER_TEAM, Vector2(27 + i * 2, 22))
 
 
 func spawn_unit(kind: String, team: int, pos: Vector2) -&gt; int:
 	var id := next_id
-	next_id += 1
+	next_id += 1  # Give the next unit a different ID.
 	units[id] = {&quot;id&quot;: id, &quot;kind&quot;: kind, &quot;team&quot;: team, &quot;pos&quot;: pos, &quot;orders&quot;: []}
 
 	var view := UNIT_SCENE.instantiate()
-	add_child(view)
+	add_child(view)  # The view&#39;s @onready fields are now available.
 	view.setup(KINDS[kind].color, KINDS[kind].radius)
-	view.position = Map.to_world(pos)
+	view.position = Map.to_world(pos)  # Place the view in 3D.
 	unit_views[id] = view
 	return id</code></pre>
 <p><code>_load_kinds()</code> indexes the JSON records by their kind IDs and turns each list of three color values into a Godot <code>Color</code>. <code>spawn_unit()</code> gives each actual unit its own numbered ID, starting at 1. It adds the view to the scene before calling <code>setup()</code> so Godot can fill in the view&#39;s <code>@onready</code> references to <code>Body</code> and <code>Ring</code>.</p>
@@ -1254,14 +1254,14 @@ func spawn_unit(kind: String, team: int, pos: Vector2) -&gt; int:
 <p><img loading="lazy" src="images/outpost-ch04-spawn.webp" alt="Outpost shows four gold workers and three larger blue soldiers in two rows, with the yellow order marker between them."></p>
 <h3 id="04-select-units-and-give-orders--step-3-click-a-unit-and-see-its-ring-light-up">Step 3: Click a unit and see its ring light up</h3>
 <p>A left-click still becomes a map point through Chapter 3&#39;s <code>screen_to_map()</code>. This time we&#39;ll use it to find the nearest player unit within reach and light up its ring. Add this line below <code>var unit_views := {}</code>.</p>
-<pre><code class="language-gdscript">var selected: Array[int] = []</code></pre>
+<pre><code class="language-gdscript">var selected: Array[int] = []  # IDs of the highlighted units.</code></pre>
 <p>Find the existing <code>_unhandled_input()</code> in <code>main.gd</code>. Keep the <code>func</code> line and swap its indented body for the block below so a left-button release selects a unit. You&#39;ll use the existing <code>marker</code> reference again in Step 4.</p>
 <pre><code class="language-gdscript">	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-			_finish_left_click(event.position)</code></pre>
+			_finish_left_click(event.position)  # Select on release.</code></pre>
 <p>Add these selection functions at the end of the file. <code>_finish_left_click()</code> calls <code>screen_to_map()</code> through the <code>camera_rig</code> reference from Chapter 3.</p>
 <pre><code class="language-gdscript">func _finish_left_click(screen_pos: Vector2) -&gt; void:
-	var picked: Array[int] = []
+	var picked: Array[int] = []  # Empty if the click misses.
 	var id := _unit_at(camera_rig.screen_to_map(screen_pos))
 	if id != 0:
 		picked.append(id)
@@ -1269,8 +1269,8 @@ func spawn_unit(kind: String, team: int, pos: Vector2) -&gt; int:
 
 
 func _unit_at(map_point: Vector2) -&gt; int:
-	var best_id := 0
-	var best_dist := INF
+	var best_id := 0  # 0 means no eligible unit was hit.
+	var best_dist := INF  # Any hit starts closer than this.
 	for id in units:
 		var unit: Dictionary = units[id]
 		var dist: float = unit.pos.distance_to(map_point)
@@ -1282,10 +1282,10 @@ func _unit_at(map_point: Vector2) -&gt; int:
 
 func set_selection(ids: Array[int]) -&gt; void:
 	for id in selected:
-		unit_views[id].set_selected(false)
+		unit_views[id].set_selected(false)  # Clear the old rings.
 	selected = ids
 	for id in selected:
-		unit_views[id].set_selected(true)</code></pre>
+		unit_views[id].set_selected(true)  # Light up the new rings.</code></pre>
 <p>Click near a unit&#39;s base to hit its map position. The extra <code>0.4</code> gives the click a little room. If <code>_unit_at()</code> returns <code>0</code>, there was no hit, so the new selection stays empty. We act on release so a later step can use the time between press and release to draw a box.</p>
 <p><strong>F6 check.</strong> Click one worker&#39;s feet. Its green ring lights up. Click a soldier and watch the ring switch to it. Click bare grass and the ring disappears.</p>
 <h3 id="04-select-units-and-give-orders--step-4-right-click-and-watch-one-unit-walk">Step 4: Right-click and watch one unit walk</h3>
@@ -1295,34 +1295,34 @@ func set_selection(ids: Array[int]) -&gt; void:
 	for id in units:
 		var unit: Dictionary = units[id]
 		_move_unit(unit, delta)
-		unit_views[id].position = Map.to_world(unit.pos)
+		unit_views[id].position = Map.to_world(unit.pos)  # Draw the updated state.
 
 
 func _move_unit(unit: Dictionary, delta: float) -&gt; void:
 	if unit.orders.is_empty():
-		return
-	var order: Dictionary = unit.orders[0]
+		return  # Idle.
+	var order: Dictionary = unit.orders[0]  # Work on the first order.
 	var speed: float = KINDS[unit.kind].speed
 	unit.pos = unit.pos.move_toward(order.target, speed * delta)
 	if unit.pos.distance_to(order.target) &lt; 0.01:
-		unit.orders.pop_front()
+		unit.orders.pop_front()  # Arrived. Take the next order on a later frame.
 
 
 func order_move(ids: Array[int], target: Vector2) -&gt; void:
 	for id in ids:
 		var unit: Dictionary = units[id]
-		unit.orders = [{&quot;type&quot;: &quot;move&quot;, &quot;target&quot;: target}]
+		unit.orders = [{&quot;type&quot;: &quot;move&quot;, &quot;target&quot;: target}]  # Replace old orders.
 
 
 func _right_click(screen_pos: Vector2) -&gt; void:
 	if selected.is_empty():
-		return
+		return  # The player has nobody to order.
 	var target := camera_rig.screen_to_map(screen_pos)
 	order_move(selected, target)
-	marker.position = Map.to_world(target)</code></pre>
+	marker.position = Map.to_world(target)  # Show the destination.</code></pre>
 <p>Inside <code>_unhandled_input()</code>, add this <code>elif</code> aligned with the left-button check, under <code>if event is InputEventMouseButton:</code>.</p>
 <pre><code class="language-gdscript">		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			_right_click(event.position)</code></pre>
+			_right_click(event.position)  # Move on press.</code></pre>
 <p><strong>F6 check.</strong> Right-click bare ground before selecting a unit. Nothing moves. Select one worker, then right-click nearby. The yellow marker jumps to the destination and the worker walks to it. Right-click in a different direction before it arrives and watch the worker turn toward the new target.</p>
 <h3 id="04-select-units-and-give-orders--step-5-queue-a-second-destination-with-shift">Step 5: Queue a second destination with Shift</h3>
 <p>A normal move replaces the unit&#39;s orders. Shift + right-click should leave the current order in place and add one at the end. Replace <code>order_move()</code> with this version.</p>
@@ -1331,9 +1331,9 @@ func _right_click(screen_pos: Vector2) -&gt; void:
 		var unit: Dictionary = units[id]
 		var order := {&quot;type&quot;: &quot;move&quot;, &quot;target&quot;: target}
 		if queue:
-			unit.orders.append(order)
+			unit.orders.append(order)  # Shift adds a stop after the current one.
 		else:
-			unit.orders = [order]</code></pre>
+			unit.orders = [order]  # A plain click clears the queue.</code></pre>
 <p>Connect the input to the new parameter in three places before running again.</p>
 <ul>
 <li>In <code>_unhandled_input()</code>, change the call to <code>_right_click(event.position, event.shift_pressed)</code>.</li>
@@ -1344,31 +1344,31 @@ func _right_click(screen_pos: Vector2) -&gt; void:
 <h3 id="04-select-units-and-give-orders--step-6-draw-the-selection-box">Step 6: Draw the selection box</h3>
 <p>First get the rectangle on screen. Open <code>main.tscn</code> and add a <code>CanvasLayer</code> child of <code>Main</code> named <code>UI</code>. It draws 2D controls over the battlefield. Add a <code>ColorRect</code> child of <code>UI</code> named <code>SelectionBox</code>. Set its <strong>Color</strong> to light green with alpha around <code>0.2</code>, turn off <strong>Visible</strong>, and set <strong>Mouse &gt; Filter</strong> to <strong>Ignore</strong> so mouse events reach the scripts beneath it. Save the scene.</p>
 <p>Add these declarations near the top of <code>main.gd</code>. <code>_press_pos</code> remembers the corner where the drag started. The minimum drag distance keeps a little mouse wobble from drawing a box.</p>
-<pre><code class="language-gdscript">const DRAG_THRESHOLD := 8.0
+<pre><code class="language-gdscript">const DRAG_THRESHOLD := 8.0  # Minimum drag length in pixels.
 
 @onready var selection_box: ColorRect = $UI/SelectionBox
 
-var _press_pos := Vector2.ZERO
-var _left_held := false</code></pre>
+var _press_pos := Vector2.ZERO  # Where the drag starts.
+var _left_held := false  # Watch for motion while the button is down.</code></pre>
 <p>In <code>_unhandled_input()</code>, replace the existing left-button branch with the block below. Leave the right-button <code>elif</code> directly after it. The press now stores the starting corner, and the release hides the preview box before running the same click selection.</p>
 <pre><code class="language-gdscript">		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
-				_press_pos = event.position
+				_press_pos = event.position  # Save the first corner.
 				_left_held = true
 			else:
 				_left_held = false
-				selection_box.visible = false
+				selection_box.visible = false  # The preview ends on release.
 				_finish_left_click(event.position)</code></pre>
 <p>After the mouse-button block, add this <code>elif</code> at the same indentation as <code>if event is InputEventMouseButton:</code>.</p>
 <pre><code class="language-gdscript">	elif event is InputEventMouseMotion and _left_held:
-		_update_box(event.position)</code></pre>
+		_update_box(event.position)  # Use the cursor as the opposite corner.</code></pre>
 <p>Add <code>_update_box()</code> at the end of the file so motion can resize the rectangle.</p>
 <pre><code class="language-gdscript">func _update_box(mouse_pos: Vector2) -&gt; void:
 	if _press_pos.distance_to(mouse_pos) &lt; DRAG_THRESHOLD:
-		return
+		return  # A small wobble still counts as a click.
 	selection_box.visible = true
-	selection_box.position = _press_pos.min(mouse_pos)
-	selection_box.size = (_press_pos - mouse_pos).abs()</code></pre>
+	selection_box.position = _press_pos.min(mouse_pos)  # Top-left corner.
+	selection_box.size = (_press_pos - mouse_pos).abs()  # Positive width and height.</code></pre>
 <p><code>min()</code> finds the top-left corner even when you drag up or left. The absolute difference gives the box a positive width and height.</p>
 <p><strong>F6 check.</strong> Start just below the workers and drag up and across their row with the left button held. You should see a translucent box grow between the two corners. When you release, the box disappears. The release still uses single-click selection in this step.</p>
 <p><img loading="lazy" src="images/outpost-ch04-box.webp" alt="A translucent green selection box stretches around the Outpost workers as the mouse drags across the field."></p>
@@ -1381,7 +1381,7 @@ var _left_held := false</code></pre>
 	for id in units:
 		var unit: Dictionary = units[id]
 		var screen_pos := camera_rig.camera.unproject_position(Map.to_world(unit.pos))
-		if unit.team == PLAYER_TEAM and box.has_point(screen_pos):
+		if unit.team == PLAYER_TEAM and box.has_point(screen_pos):  # Feet inside.
 			result.append(id)
 	return result
 
@@ -1389,50 +1389,50 @@ var _left_held := false</code></pre>
 func _finish_left_click(screen_pos: Vector2, shift: bool) -&gt; void:
 	var picked: Array[int] = []
 	if selection_box.visible:
-		picked = _units_in_box(selection_box.get_rect())
+		picked = _units_in_box(selection_box.get_rect())  # Read before hiding.
 		selection_box.visible = false
-	else:
+	else:  # No drag box, so look for a single unit.
 		var id := _unit_at(camera_rig.screen_to_map(screen_pos))
 		if id != 0:
 			picked.append(id)
-	if shift:
+	if shift:  # Keep old picks as well as the new ones.
 		for id in selected:
-			if not picked.has(id):
+			if not picked.has(id):  # Avoid duplicate IDs.
 				picked.append(id)
 	set_selection(picked)</code></pre>
 <p><strong>F6 check.</strong> Box the workers and release. Only their rings should light up. Hold Shift and click one soldier to add it. Right-click and watch only those selected units move. Click bare grass to clear the selection.</p>
 <h3 id="04-select-units-and-give-orders--step-8-save-and-recall-a-control-group">Step 8: Save and recall a control group</h3>
 <p>A control group stores a snapshot of the selected IDs under a number key. Add <code>var groups := {}</code> near <code>selected</code>. Then add this branch at the end of <code>_unhandled_input()</code>, aligned with the mouse-motion <code>elif</code>. <code>event.echo</code> is true for the repeats sent while you hold a key, so this only acts on the first press.</p>
 <pre><code class="language-gdscript">	elif event is InputEventKey and event.pressed and not event.echo:
-		_handle_key(event)</code></pre>
+		_handle_key(event)  # Handle one press, even if held.</code></pre>
 <p>Add the key handler.</p>
 <pre><code class="language-gdscript">func _handle_key(event: InputEventKey) -&gt; void:
 	if event.keycode &lt; KEY_1 or event.keycode &gt; KEY_9:
 		return
-	var number: int = event.keycode - KEY_0
+	var number: int = event.keycode - KEY_0  # Convert the key code to 1–9.
 	if event.ctrl_pressed:
-		groups[number] = selected.duplicate()
+		groups[number] = selected.duplicate()  # Save an independent copy.
 	elif groups.has(number):
-		set_selection(groups[number].duplicate())</code></pre>
+		set_selection(groups[number].duplicate())  # Recall into a fresh array.</code></pre>
 <p>Subtracting <code>KEY_0</code> turns the key code into a group number. <code>duplicate()</code> keeps the saved IDs in their own array. You can change the current selection without changing the group.</p>
 <p><strong>F6 check.</strong> Box the soldiers and press <strong>Ctrl+1</strong>. Box the workers and press <strong>Ctrl+2</strong>. Click empty ground to clear the rings. Press <strong>1</strong>, then <strong>2</strong>, and watch the rings switch between the groups.</p>
 <h3 id="04-select-units-and-give-orders--what-you-have-and-whats-wrong-with-it">What you have, and what&#39;s wrong with it</h3>
 <p>Send all seven units to one spot. They walk in straight lines and stack at the destination. Send them behind a corner post and they walk through it. Chapter 6 will give the units paths around obstacles and room to pass each other. First, Chapter 5 will move the game rules out of the frame loop so the simulation advances at a fixed rate.</p>
 <h2 id="04-select-units-and-give-orders--peek-at-starfall">Peek at Starfall</h2>
 <p>Starfall stores its units the same way: as dictionaries in one big dictionary, keyed by a whole number. Starfall calls that number a <strong>tag</strong>. Open <code>games/robos-rts/scripts/RTSMain.gd</code> and look near the top for the player&#39;s selection:</p>
-<pre><code class="language-gdscript">var selected_tags: Array[int] = []</code></pre>
+<pre><code class="language-gdscript">var selected_tags: Array[int] = []  # Starfall calls unit IDs tags.</code></pre>
 <p>That&#39;s your <code>selected</code>, under a different name. Now search for <code>func _recall_group</code>:</p>
 <pre><code class="language-gdscript">func _recall_group(g: int) -&gt; void:
-	_prune_control_groups()
+	_prune_control_groups()  # Drop stale entries from saved groups.
 	var available := _living_tags(control_groups.get(g, []), true)
 	if available.is_empty():
 		_last_group_press.clear()
 		return
 	var now := Time.get_ticks_msec()
 	var last: int = int(_last_group_press.get(g, -10000))
-	_select_tags(available)
+	_select_tags(available)  # Select the units that are still available.
 	pending_ability = &quot;&quot;
-	if now - last &lt; 400 and world_3d:
+	if now - last &lt; 400 and world_3d:  # A second press within 400 ms.
 		var first: Dictionary = SimEngine.units[available[0]]
 		_focus_camera(first[&quot;pos&quot;])</code></pre>
 <p>It does what your <code>_handle_key</code> does, plus two things a full game needs. It drops units that have died since the group was saved, because a tag can point at a unit that no longer exists. And if you press the same number twice within 400 milliseconds, the camera jumps to the group. Your Outpost will need the first of those as soon as units can die, in Chapter 8.</p>
