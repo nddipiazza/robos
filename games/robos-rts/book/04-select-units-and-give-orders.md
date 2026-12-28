@@ -10,46 +10,31 @@ In Chapter 3 you built a battlefield and a camera, and learned to turn any click
 - Right-click to move, and Shift + right-click to queue a move after the current one.
 - Control groups: Ctrl+1 to save a selection, 1 to get it back.
 
-Start from your Chapter 3 project. The finished version is in `games/robos-rts/book/outpost/chapter-04/`.
+Start in the Outpost project you used for Chapter 3. Keep `main.tscn`, `camera_rig.gd`, `map.gd`, and the yellow `Marker` node. Before making changes, open `main.tscn` and press **F6**. Pan with the arrow keys and click the grass to place the marker. You'll reuse both pieces. If you need a starting scene, import the [Chapter 3 checkpoint](outpost/chapter-03/project.godot) as its own Godot project. The [finished Chapter 4 project](outpost/chapter-04/project.godot) is there to compare against.
 
-## The idea: the game's units are data
-
-The tempting way to make a unit in Godot is to build a scene with a script that moves itself. That works for a platformer hero. It works less well when you have dozens of units that the player selects in batches, gives orders to, and that later have to fight, gather and die by the same rules.
-
-Outpost keeps each unit as a plain **dictionary** of facts:
-
-```gdscript
-{"id": 3, "kind": "worker", "team": 1, "pos": Vector2(30, 18), "orders": []}
-```
-
-- **`id`** is a whole number that never changes and is never reused. Anything that wants to point at a unit (a selection, a control group, later an attack target) stores this number, not the dictionary itself.
-- **`kind`** says what sort of unit it is. Speed and size are looked up from the kind, so every worker moves the same way.
-- **`team`** says who owns it. The player is team 1. In Chapter 8 an enemy arrives as team 2.
-- **`pos`** is a map point, the `Vector2` from Chapter 3.
-- **`orders`** is a list of things to do, in order. A move order is itself a small dictionary: `{"type": "move", "target": Vector2(40, 30)}`. The unit always works on the first order in the list. When that's done it removes it and starts on the next.
-
-All units live in one dictionary, `units`, keyed by their ID. The 3D nodes you see on screen are separate. They only *draw* the units. You'll see in Chapter 5 why that split is the most important decision in the whole game.
-
-That orders list is what makes Shift-queuing easy. A plain right-click replaces the list with one new order. Shift + right-click adds the new order to the end, so the unit finishes what it's doing first.
-
-**Selection** is just a list of IDs: `selected`. It belongs to the player's screen, not to the game. If you had two players, each would have their own selection while sharing the same units. A **control group** is a saved copy of that list under a number key.
-
-In this chapter each unit simply walks in a straight line towards its target, a little every frame. That's deliberately simple. It has problems that you'll fix in the next two chapters, and it's worth feeling them before fixing them.
+Save your changes, stop the running game, and open `main.tscn` before each **F6 check**. You'll test one new behavior at a time.
 
 ## Build it
 
-### Step 1: A scene that draws one unit
+### Step 1: See one unit on the field
 
-Make a new 3D scene with a `Node3D` root called `Unit`, and save it as `unit.tscn`. Give it two children:
+Make a new 3D scene with a `Node3D` root named `Unit` and save it as `unit.tscn` in your project root. Give it two children.
 
-1. A `MeshInstance3D` called `Body`. Give it a **New CapsuleMesh** with a radius of `0.5` and a height of `1.6`, and set the node's position to `(0, 0.8, 0)` so the capsule stands on the ground instead of being half buried.
-2. A `MeshInstance3D` called `Ring`. Give it a **New TorusMesh** with an inner radius of `0.65` and an outer radius of `0.8`. Give the torus a **New StandardMaterial3D** with a bright green albedo, and set **Shading > Shading Mode** to **Unshaded** so it stays bright in shadow. Set the node's position to `(0, 0.05, 0)` and untick **Visible** in the Inspector.
+1. Add a `MeshInstance3D` called `Body`. In the Inspector's **Mesh** dropdown, choose **New CapsuleMesh**. Open the mesh and set **Radius** to `0.5` and **Height** to `1.6`. On the `Body` node, set **Transform > Position** to `(0, 0.8, 0)` so the capsule stands on the ground.
+2. Add a `MeshInstance3D` called `Ring`. In **Mesh**, choose **New TorusMesh**, a mesh shaped like a ring. Set **Inner Radius** to `0.65` and **Outer Radius** to `0.8`. Inside the mesh, choose **Material > New StandardMaterial3D**. Open the material, pick green in **Albedo > Color**, and set **Shading > Shading Mode** to **Unshaded**. Set the `Ring` node's position to `(0, 0.05, 0)`. Leave it visible for the preview.
 
-Attach a script to `Unit` and save it as `unit_view.gd`:
+Save `unit.tscn`. Open `main.tscn`, drag `unit.tscn` from **FileSystem** onto `Main` in the **Scene** dock, and set that instance's position to `(28, 0, 18)`.
+
+**F6 check.** Find a light-colored capsule standing on the grass next to the yellow marker. The green ring should sit around its feet. If you ran `unit.tscn` and see no battlefield, open `main.tscn` and run that scene.
+
+Stop the game and remove the preview instance from `main.tscn` in the **Scene** dock. Next, open the original `unit.tscn`, select `Ring`, and turn off **Visible**. Save both scenes. The game will create its own units in the next step and turn their rings on when you select them.
+
+### Step 2: Spawn workers and soldiers from data
+
+The scene you just made is the part that draws a unit. Attach `unit_view.gd` to the root of `unit.tscn`. Give it two jobs. `setup()` colors and sizes the unit, and `set_selected()` shows or hides the ring.
 
 ```gdscript
 extends Node3D
-## Draws one unit: a coloured body and a ring that shows when it's selected.
 
 @onready var body: MeshInstance3D = $Body
 @onready var ring: MeshInstance3D = $Ring
@@ -59,7 +44,6 @@ func setup(color: Color, radius: float) -> void:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	body.material_override = material
-	# The scene is built for a unit of radius 0.5, so scale it to fit.
 	scale = Vector3.ONE * (radius / 0.5)
 
 
@@ -67,20 +51,25 @@ func set_selected(on: bool) -> void:
 	ring.visible = on
 ```
 
-`setup` colours the body and scales the whole unit to the right size. It makes a new material for each unit. If you changed the colour of a shared material instead, every unit would change colour at once. `set_selected` shows or hides the ring. That's everything a unit's view needs to do for now.
+Each capsule gets its own material, so changing a worker's color won't recolor every soldier. The scale uses the radius of the capsule you built in Step 1 as its starting size.
 
-### Step 2: Unit kinds and the units dictionary
+Save [`units.json`](outpost/chapter-04/units.json) at your Outpost project root beside `project.godot`. Open it once and find the `worker` and `soldier` entries in `@graph`. This catalog supplies their color, radius, and speed.
 
-Open `main.gd`. Replace the whole file with the version below, built up over the next steps. Start with the top:
+Now replace Chapter 3's `main.gd` with the following spawning code. There are two dictionaries keyed by the same ID. `units` holds each unit's kind, owner, map position, and orders. `unit_views` holds the 3D node that draws it. Later, a click will select an ID and use it to look up both records.
 
 ```gdscript
 extends Node3D
-## Chapter 4: units you can select and send around the map.
 
 const UNIT_SCENE := preload("res://unit.tscn")
-
 const UNIT_CATALOG = preload("res://units.json")
+const PLAYER_TEAM := 1
+
 static var KINDS := _load_kinds()
+
+var units := {}
+var next_id := 1
+var unit_views := {}
+
 
 static func _load_kinds() -> Dictionary:
 	var kinds := {}
@@ -90,32 +79,8 @@ static func _load_kinds() -> Dictionary:
 		kind.color = Color(rgb[0], rgb[1], rgb[2])
 		kinds[kind.id] = kind
 	return kinds
-const PLAYER_TEAM := 1
-const DRAG_THRESHOLD := 8.0  # pixels the mouse must move before a click becomes a box
 
-@onready var camera_rig: CameraRig = $CameraRig
-@onready var marker: MeshInstance3D = $Marker
-@onready var selection_box: ColorRect = $UI/SelectionBox
 
-var units := {}            # unit id -> unit dictionary
-var next_id := 1
-var unit_views := {}       # unit id -> the node that draws it
-var selected: Array[int] = []
-var groups := {}           # number key -> Array[int] of unit ids
-
-var _press_pos := Vector2.ZERO
-var _left_held := false
-```
-
-Copy [the Chapter 4 `units.json`](outpost/chapter-04/units.json) to the project root. Each record in `@graph` gives a kind its speed, radius and color. The reader indexes those records by ID and converts the three color components to a Godot `Color`. Use the same IDs in `spawn_unit()`.
-
-Then the variables. `units` and `unit_views` are both keyed by unit ID. The first holds the facts, the second holds the node that draws them. `next_id` is the next ID to hand out. The two variables starting with an underscore track the left mouse button, which you'll need for box selection. The underscore is only a hint to the reader: "this is internal to this script".
-
-The `$UI/SelectionBox` node doesn't exist yet. You'll add it in Step 6.
-
-### Step 3: Spawning units
-
-```gdscript
 func _ready() -> void:
 	for i in 4:
 		spawn_unit("worker", PLAYER_TEAM, Vector2(26 + i * 2, 18))
@@ -136,13 +101,73 @@ func spawn_unit(kind: String, team: int, pos: Vector2) -> int:
 	return id
 ```
 
-`spawn_unit` does the two halves of making a unit. First the facts: take the next ID, then store the new dictionary under it. Then the picture: instance the unit scene, add it to the tree, colour it, and place it at the map point turned into a world point.
+`_load_kinds()` indexes the JSON records by their kind IDs and turns each list of three color values into a Godot `Color`. `spawn_unit()` gives each actual unit its own numbered ID, starting at 1. It adds the view to the scene before calling `setup()` so Godot can fill in the view's `@onready` references to `Body` and `Ring`.
 
-The order matters in one place. `setup` uses `body`, an `@onready` variable, and `@onready` variables are only filled in when the node enters the tree. That's why `add_child` comes before `setup`.
+**F6 check.** Count four gold workers in one row and three slightly larger blue soldiers in another. Their rings should be hidden. The old yellow marker is still on the field, ready for move orders. Scroll in to see the formation up close.
 
-`for i in 4` counts `i` from 0 to 3, so the workers appear in a row 2 units apart, with the soldiers below them. Delete the `Marker` code from Chapter 3's `_unhandled_input` if you still have it, but keep the `Marker` node: you'll reuse it to show where you sent your units.
+![Outpost shows four gold workers and three larger blue soldiers in two rows, with the yellow order marker between them.](images/outpost-ch04-spawn.webp)
 
-### Step 4: Walk towards the first order
+### Step 3: Click a unit and see its ring light up
+
+A left-click becomes a map point through Chapter 3's `screen_to_map()`. We'll find the player's nearest unit within reach of that point, then switch on its ring. Add these two variables near the top of `main.gd`, before the functions.
+
+```gdscript
+@onready var camera_rig: CameraRig = $CameraRig
+var selected: Array[int] = []
+```
+
+Add the input handler and selection functions below the spawning code.
+
+```gdscript
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			_finish_left_click(event.position)
+
+
+func _finish_left_click(screen_pos: Vector2) -> void:
+	var picked: Array[int] = []
+	var id := _unit_at(camera_rig.screen_to_map(screen_pos))
+	if id != 0:
+		picked.append(id)
+	set_selection(picked)
+
+
+func _unit_at(map_point: Vector2) -> int:
+	var best_id := 0
+	var best_dist := INF
+	for id in units:
+		var unit: Dictionary = units[id]
+		var dist: float = unit.pos.distance_to(map_point)
+		if unit.team == PLAYER_TEAM and dist < KINDS[unit.kind].radius + 0.4 and dist < best_dist:
+			best_id = id
+			best_dist = dist
+	return best_id
+
+
+func set_selection(ids: Array[int]) -> void:
+	for id in selected:
+		unit_views[id].set_selected(false)
+	selected = ids
+	for id in selected:
+		unit_views[id].set_selected(true)
+```
+
+Click near a unit's base to hit its map position. The extra `0.4` gives the click a little room. If `_unit_at()` returns `0`, there was no hit, so the new selection stays empty. We act on release so a later step can use the time between press and release to draw a box.
+
+**F6 check.** Click one worker's feet. Its green ring lights up. Click a soldier and watch the ring switch to it. Click bare grass and the ring disappears.
+
+### Step 4: Right-click and watch one unit walk
+
+Give each selected unit a move order with a destination. On every frame, the unit takes a step toward the first order in its list. The view follows the new map position.
+
+Add the marker reference near the camera reference.
+
+```gdscript
+@onready var marker: MeshInstance3D = $Marker
+```
+
+Add these functions to `main.gd`. A unit with an empty list stands still. Once it reaches the target, `pop_front()` removes the finished order.
 
 ```gdscript
 func _process(delta: float) -> void:
@@ -159,18 +184,35 @@ func _move_unit(unit: Dictionary, delta: float) -> void:
 	var speed: float = KINDS[unit.kind].speed
 	unit.pos = unit.pos.move_toward(order.target, speed * delta)
 	if unit.pos.distance_to(order.target) < 0.01:
-		unit.orders.pop_front()  # Arrived: start the next order, if any.
+		unit.orders.pop_front()
+
+
+func order_move(ids: Array[int], target: Vector2) -> void:
+	for id in ids:
+		var unit: Dictionary = units[id]
+		unit.orders = [{"type": "move", "target": target}]
+
+
+func _right_click(screen_pos: Vector2) -> void:
+	if selected.is_empty():
+		return
+	var target := camera_rig.screen_to_map(screen_pos)
+	order_move(selected, target)
+	marker.position = Map.to_world(target)
 ```
 
-Every frame, each unit with an order takes one small step towards the target of its first order. `move_toward` moves a `Vector2` towards another point by at most the given distance and never overshoots, so a unit 0.05 units from its target lands exactly on it. Speed times `delta` is how far the unit can walk in this frame.
+Inside `_unhandled_input()`, add this `elif` aligned with the left-button check, under `if event is InputEventMouseButton:`.
 
-When the unit has arrived, `pop_front` removes the first order. Next frame the unit starts on whatever is now first in the list, or stands still if the list is empty.
+```gdscript
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			_right_click(event.position)
+```
 
-After moving, the loop copies the unit's position to its view. Notice the direction of that copy: from the dictionary *to* the node, never the other way round.
+**F6 check.** Right-click bare ground before selecting a unit. Nothing moves. Select one worker, then right-click nearby. The yellow marker jumps to the destination and the worker walks to it. Right-click in a different direction before it arrives and watch the worker turn toward the new target.
 
-### Step 5: Right-click to move
+### Step 5: Queue a second destination with Shift
 
-Now the orders themselves:
+A normal move replaces the unit's orders. Shift + right-click should leave the current order in place and add one at the end. Replace `order_move()` with this version.
 
 ```gdscript
 func order_move(ids: Array[int], target: Vector2, queue: bool) -> void:
@@ -183,9 +225,30 @@ func order_move(ids: Array[int], target: Vector2, queue: bool) -> void:
 			unit.orders = [order]
 ```
 
-`order_move` takes a list of IDs, so it works the same for one unit or forty. With `queue` set, the order goes to the back of each unit's list. Otherwise the list is replaced and the unit drops whatever it was doing.
+Connect the input to the new parameter in three places before running again.
 
-The input handler is the switchboard for every mouse and key event. Here is all of it, including the parts you'll fill in over the next steps:
+- In `_unhandled_input()`, change the call to `_right_click(event.position, event.shift_pressed)`.
+- Give `_right_click()` a second parameter, `shift: bool`.
+- In `_right_click()`, change the call to `order_move(selected, target, shift)`.
+
+**F6 check.** Select one soldier and right-click across the field. While it is walking, hold Shift and right-click a second spot off to the side. The marker shows the newest destination right away. The soldier reaches the first spot, turns, and walks to the second. A plain right-click should still take effect immediately.
+
+### Step 6: Draw the selection box
+
+First get the rectangle on screen. Open `main.tscn` and add a `CanvasLayer` child of `Main` named `UI`. It draws 2D controls over the battlefield. Add a `ColorRect` child of `UI` named `SelectionBox`. Set its **Color** to light green with alpha around `0.2`, turn off **Visible**, and set **Mouse > Filter** to **Ignore** so mouse events reach the scripts beneath it. Save the scene.
+
+Add these declarations near the top of `main.gd`. `_press_pos` remembers the corner where the drag started. The minimum drag distance keeps a little mouse wobble from drawing a box.
+
+```gdscript
+const DRAG_THRESHOLD := 8.0
+
+@onready var selection_box: ColorRect = $UI/SelectionBox
+
+var _press_pos := Vector2.ZERO
+var _left_held := false
+```
+
+Replace `_unhandled_input()` with this version. Keep `_right_click()` and `_finish_left_click()` as they are.
 
 ```gdscript
 func _unhandled_input(event: InputEvent) -> void:
@@ -196,72 +259,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_left_held = true
 			else:
 				_left_held = false
-				_finish_left_click(event.position, event.shift_pressed)
+				selection_box.visible = false
+				_finish_left_click(event.position)
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			_right_click(event.position, event.shift_pressed)
 	elif event is InputEventMouseMotion and _left_held:
 		_update_box(event.position)
-	elif event is InputEventKey and event.pressed and not event.echo:
-		_handle_key(event)
 
 
-func _right_click(screen_pos: Vector2, shift: bool) -> void:
-	if selected.is_empty():
-		return
-	var target := camera_rig.screen_to_map(screen_pos)
-	order_move(selected, target, shift)
-	marker.position = Map.to_world(target)
-```
-
-Left-clicks act when the button is **released**, not when it's pressed, because you don't yet know on the press whether the player will click or drag. The press only remembers where it happened. Right-clicks act straight away: find the map point with Chapter 3's `screen_to_map`, order every selected unit there, and move the yellow marker to show the target. `event.shift_pressed` tells you whether Shift was held during the click, so Shift turns into `queue`.
-
-For keys, `not event.echo` skips the repeats Godot sends while a key is held down. You only want one press.
-
-### Step 6: Click to select
-
-Selecting with one click means finding the player's unit nearest to the clicked map point, as long as the click is close enough to touch it:
-
-```gdscript
-func _unit_at(map_point: Vector2) -> int:
-	var best_id := 0
-	var best_dist := INF
-	for id in units:
-		var unit: Dictionary = units[id]
-		var dist: float = unit.pos.distance_to(map_point)
-		if unit.team == PLAYER_TEAM and dist < KINDS[unit.kind].radius + 0.4 and dist < best_dist:
-			best_id = id
-			best_dist = dist
-	return best_id
-```
-
-It returns `0` when nothing is close. Since IDs start at 1, 0 can safely mean "no unit". The extra `0.4` makes units a little easier to hit than their exact size.
-
-The selection itself changes in one place:
-
-```gdscript
-func set_selection(ids: Array[int]) -> void:
-	for id in selected:
-		unit_views[id].set_selected(false)
-	selected = ids
-	for id in selected:
-		unit_views[id].set_selected(true)
-```
-
-Turn off the rings of the old selection, remember the new list, turn on the new rings. Every way of selecting (a click, a box, a control group) goes through this function, so the rings can never disagree with `selected`.
-
-### Step 7: Drag a box
-
-A box needs something to draw. Open `main.tscn` and add a `CanvasLayer` child of `Main` called `UI`. A `CanvasLayer` draws 2D things on top of the 3D view. Give `UI` a `ColorRect` child called `SelectionBox`:
-
-- Set its **Color** to a light green with a low alpha (about `0.2`) so you can see through it.
-- Untick **Visible**.
-- Set **Mouse > Filter** to **Ignore**.
-
-That last setting is easy to forget and important. Controls normally catch mouse clicks, and a click caught by a control never reaches `_unhandled_input`. With **Ignore**, the box lets every click pass through to your script.
-
-While the left button is held and the mouse moves, stretch the box between the press point and the mouse:
-
-```gdscript
 func _update_box(mouse_pos: Vector2) -> void:
 	if _press_pos.distance_to(mouse_pos) < DRAG_THRESHOLD:
 		return
@@ -270,9 +275,19 @@ func _update_box(mouse_pos: Vector2) -> void:
 	selection_box.size = (_press_pos - mouse_pos).abs()
 ```
 
-The `DRAG_THRESHOLD` check means a tiny wobble during a click doesn't turn it into a box. `min` takes the smaller x and the smaller y of the two points, which is the box's top-left corner however the player dragged. `abs` makes the size positive.
+`min()` finds the top-left corner even when you drag up or left. The absolute difference gives the box a positive width and height.
 
-To find the units inside the box, do the opposite of Chapter 3. There you turned a screen point into a map point. Here you turn each unit's map point into a screen point and ask whether it's inside the rectangle:
+**F6 check.** Start just below the workers and drag up and across their row with the left button held. You should see a translucent box grow between the two corners. When you release, the box disappears. The release still uses single-click selection in this step.
+
+![A translucent green selection box stretches around the Outpost workers as the mouse drags across the field.](images/outpost-ch04-box.webp)
+
+### Step 7: Select the units inside the box
+
+The rectangle uses screen coordinates. To compare a unit with it, convert the unit's map point to a 3D point, then use the camera's `unproject_position()` to find where that point appears on screen. Here we test the point at each unit's feet.
+
+In the release branch of `_unhandled_input()`, keep `_left_held = false`. Remove `selection_box.visible = false` there and change the next line to `_finish_left_click(event.position, event.shift_pressed)`. The selection function needs to see the box before hiding it.
+
+Add `_units_in_box()` and replace the earlier `_finish_left_click()` with this version.
 
 ```gdscript
 func _units_in_box(box: Rect2) -> Array[int]:
@@ -283,13 +298,8 @@ func _units_in_box(box: Rect2) -> Array[int]:
 		if unit.team == PLAYER_TEAM and box.has_point(screen_pos):
 			result.append(id)
 	return result
-```
 
-`unproject_position` is the camera's "where on screen would this 3D point appear?" Doing the test in screen space means the box selects exactly what the player sees inside it, even though the camera is tilted and the box covers a lopsided patch of ground.
 
-When the button comes up, decide between a box and a click:
-
-```gdscript
 func _finish_left_click(screen_pos: Vector2, shift: bool) -> void:
 	var picked: Array[int] = []
 	if selection_box.visible:
@@ -306,13 +316,18 @@ func _finish_left_click(screen_pos: Vector2, shift: bool) -> void:
 	set_selection(picked)
 ```
 
-If the box is showing, the player dragged, so take the units in the box and hide it. Otherwise it was a click, so take the unit under the cursor, if there is one. With Shift held, the old selection is added back in, skipping units already picked. Clicking empty ground without Shift picks nothing, which clears the selection. That's what players expect.
+**F6 check.** Box the workers and release. Only their rings should light up. Hold Shift and click one soldier to add it. Right-click and watch only those selected units move. Click bare grass to clear the selection.
 
-Run the game. Click a worker and its ring lights up. Drag a box around all seven units, right-click somewhere, and they all walk there. Select one soldier, right-click a spot, then hold Shift and right-click two more spots. The soldier visits all three in turn.
+### Step 8: Save and recall a control group
 
-### Step 8: Control groups
+A control group stores a snapshot of the selected IDs under a number key. Add `var groups := {}` near `selected`. Then add this branch at the end of `_unhandled_input()`, aligned with the mouse-motion `elif`. `event.echo` is true for the repeats sent while you hold a key, so this only acts on the first press.
 
-Last, the number keys:
+```gdscript
+	elif event is InputEventKey and event.pressed and not event.echo:
+		_handle_key(event)
+```
+
+Add the key handler.
 
 ```gdscript
 func _handle_key(event: InputEventKey) -> void:
@@ -325,17 +340,13 @@ func _handle_key(event: InputEventKey) -> void:
 		set_selection(groups[number].duplicate())
 ```
 
-The key codes for 1 to 9 come one after another, so subtracting `KEY_0` turns a key into its number. Ctrl + number saves a copy of the selection. The number alone selects that saved group.
+Subtracting `KEY_0` turns the key code into a group number. `duplicate()` keeps the saved IDs in their own array. You can change the current selection without changing the group.
 
-Both lines use `duplicate()`. Remember from Chapter 2 that arrays are shared by reference. Without the copy, the group and the selection would be the *same* array, and the next click that changed the selection would silently change the saved group too.
-
-Run it. Select the soldiers and press Ctrl+1. Select the workers and press Ctrl+2. Now 1 and 2 flip between them.
+**F6 check.** Box the soldiers and press **Ctrl+1**. Box the workers and press **Ctrl+2**. Click empty ground to clear the rings. Press **1**, then **2**, and watch the rings switch between the groups.
 
 ### What you have, and what's wrong with it
 
-Send all seven units to one spot and watch. They walk in straight lines, through each other, and end up stacked on a single point like one unit. Put the marker on the far side of a corner post and they walk straight through the post too.
-
-Those are real problems and they're coming: Chapter 6 teaches units to walk around obstacles and to keep their distance from each other. There's a less visible problem as well. Each unit moves by `speed * delta`, so how far it gets depends on how fast the frames came. Chapter 5 is about why that matters, and how real RTS games avoid it.
+Send all seven units to one spot. They walk in straight lines and stack at the destination. Send them behind a corner post and they walk through it. Chapter 6 will give the units paths around obstacles and room to pass each other. First, Chapter 5 will move the game rules out of the frame loop so the simulation advances at a fixed rate.
 
 ## Peek at Starfall
 
