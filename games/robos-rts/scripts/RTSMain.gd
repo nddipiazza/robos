@@ -84,6 +84,7 @@ func _on_scenario_loaded(_name: String) -> void:
 		match_menu.panel.hide()
 	if not SimEngine.match_state.is_empty():
 		local_player = RTSCoop.seat()
+	# Selection and control groups refer to unit tags in the previous scenario.
 	selected_tags.clear()
 	pending_ability = ""
 	control_groups.clear()
@@ -108,6 +109,8 @@ func _on_notice(owner_id: int, text: String, kind: String) -> void:
 func _on_unit_damaged(owner_id: int, pos: Vector2) -> void:
 	if owner_id != local_player:
 		return
+	# Hits in the same fight share one alert. The message cooldown is separate,
+	# so an attack elsewhere can still add a camera destination.
 	for a in alerts:
 		if a["pos"].distance_to(pos) < 22.0 and a["ttl"] > 1.0:
 			return
@@ -130,6 +133,7 @@ func push_message(text: String, kind: String = "info") -> void:
 func focus_on_base() -> void:
 	if not world_3d:
 		return
+	# Prefer the town hall. Custom scenarios can start with only field units.
 	var best: Dictionary = {}
 	for u in SimEngine.units.values():
 		if u["owner"] != local_player:
@@ -154,11 +158,13 @@ func _handle_camera_pan(delta: float) -> void:
 	if Input.is_key_pressed(KEY_UP): v.y -= 1.0
 	if Input.is_key_pressed(KEY_DOWN): v.y += 1.0
 	if v != Vector2.ZERO:
+		# Normalize diagonal input and cover more world ground when zoomed out.
 		world_3d.pan(v.normalized() * 46.0 * (world_3d.cam_height / 50.0) * delta)
 
 func world_to_screen(wpos: Vector2, y_offset: float = 0.0) -> Vector2:
 	if world_3d and world_3d.camera_3d:
 		return world_3d.world_to_screen(wpos, y_offset)
+	# Headless selection tests use this fixed scale and its inverse below.
 	return wpos * 13.5
 
 func screen_to_world(spos: Vector2) -> Vector2:
@@ -167,6 +173,8 @@ func screen_to_world(spos: Vector2) -> Vector2:
 	return spos / 13.5
 
 func minimap_to_world(mpos: Vector2) -> Vector2:
+	# Click and drag hit areas extend beyond the minimap art. Clamp the extra
+	# margin to the map edge so it can still be used to focus the camera.
 	var rel := Vector2((mpos.x - MINIMAP.position.x) / MINIMAP.size.x, (mpos.y - MINIMAP.position.y) / MINIMAP.size.y)
 	return Vector2(clampf(rel.x, 0.0, 1.0) * SimEngine.map_width, clampf(rel.y, 0.0, 1.0) * SimEngine.map_height)
 
@@ -185,6 +193,7 @@ func _process(delta: float) -> void:
 	_handle_camera_pan(delta)
 	_attack_msg_cd = maxf(0.0, _attack_msg_cd - delta)
 	banner_ttl = maxf(0.0, banner_ttl - delta)
+	# Count backwards so removing an expired entry leaves unvisited indices intact.
 	for i in range(messages.size() - 1, -1, -1):
 		messages[i]["ttl"] -= delta
 		if messages[i]["ttl"] <= 0.0:
@@ -209,6 +218,7 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------------------
 # Selection helpers
 # ---------------------------------------------------------------------------
+# Approximate the model's visible height for picking and overlay placement.
 func unit_height(u: Dictionary) -> float:
 	var r: float = u["radius"]
 	if bool(u.get("is_destructible_rock", false)):
@@ -224,6 +234,7 @@ func unit_height(u: Dictionary) -> float:
 	return 1.9 + r * 0.5
 
 func primary_type() -> String:
+	# A mixed selection stays intact when Tab switches its command-card subgroup.
 	var types: Array[String] = []
 	for t in selected_tags:
 		var u: Dictionary = SimEngine.units.get(t, {})
@@ -244,6 +255,7 @@ func primary_unit() -> Dictionary:
 	return {}
 
 func selected_owned() -> Array[Dictionary]:
+	# Single clicks can inspect enemy units. Orders use only the local selection.
 	var out: Array[Dictionary] = []
 	for t in selected_tags:
 		var u: Dictionary = SimEngine.units.get(t, {})
@@ -255,6 +267,8 @@ func _unit_at_screen(spos: Vector2) -> Dictionary:
 	var best: Dictionary = {}
 	var best_d := 1e9
 	for u in SimEngine.units.values():
+		# Project partway up the model to aim at its body. The minimum hit
+		# radius keeps small or distant units clickable.
 		var center := world_to_screen(u["pos"], unit_height(u) * 0.45)
 		var edge := world_to_screen(u["pos"] + Vector2(float(u["radius"]), 0.0), unit_height(u) * 0.45)
 		var rad_px := maxf(16.0, center.distance_to(edge) * 1.05)
@@ -277,6 +291,7 @@ func _select_tags(tags: Array, add: bool = false) -> void:
 func idle_workers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for u in SimEngine.units.values():
+		# A worker carrying cargo is still part of a harvest trip.
 		if u["owner"] == local_player and u["is_worker"] and u["orders"].is_empty() and int(u["cargo_amount"]) == 0:
 			out.append(u)
 	return out
@@ -329,6 +344,8 @@ func _on_mouse_button(mb: InputEventMouseButton) -> void:
 		mid_dragging = mb.pressed
 		return
 
+	# Finish the gesture before HUD hit testing. A drag can end over the HUD
+	# even though it began on the battlefield.
 	if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
 		mm_dragging = false
 		if is_box_selecting:
@@ -345,6 +362,7 @@ func _on_mouse_button(mb: InputEventMouseButton) -> void:
 		if pending_ability != "":
 			_execute_pending_ability_at(screen_to_world(mpos), Input.is_key_pressed(KEY_SHIFT))
 			return
+		# Start both click and box selection here. Release distinguishes them.
 		is_box_selecting = true
 		box_start_screen = mpos
 		box_end_screen = mpos
@@ -375,6 +393,7 @@ func _hud_hit(mb: InputEventMouseButton, mpos: Vector2) -> bool:
 		return true
 
 	if left:
+		# Group tabs share the number-key bindings, including modifier behavior.
 		for g in hud.group_tab_rects().keys():
 			if hud.group_tab_rects()[g].has_point(mpos):
 				_handle_group_input(int(g), mb.ctrl_pressed or mb.meta_pressed, mb.shift_pressed)
@@ -383,6 +402,7 @@ func _hud_hit(mb: InputEventMouseButton, mpos: Vector2) -> bool:
 		var cells: Array = hud.selection_cells()
 		for c in cells:
 			if c["rect"].has_point(mpos):
+				# Ctrl changes the command-card subgroup and keeps the selection.
 				if Input.is_key_pressed(KEY_SHIFT):
 					selected_tags.erase(c["tag"])
 				elif Input.is_key_pressed(KEY_CTRL):
@@ -404,11 +424,15 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, is_doubl
 	active_type = ""
 	var rect := Rect2(Vector2(minf(p1.x, p2.x), minf(p1.y, p2.y)), Vector2(absf(p2.x - p1.x), absf(p2.y - p1.y)))
 
+	# Treat small pointer slips as clicks. The box diagonal measures total
+	# pointer displacement, so the 10-pixel tolerance in virtual viewport
+	# coordinates applies equally to horizontal, vertical, and diagonal drags.
 	if rect.size.length() < 10.0:
 		var clicked := _unit_at_screen(p2)
 		if clicked.is_empty():
 			return
 		if is_double_click and clicked["owner"] == local_player:
+			# Select matching owned units in the visible battlefield, above the HUD.
 			for u in SimEngine.units.values():
 				if u["owner"] == clicked["owner"] and u["unit_type"] == clicked["unit_type"]:
 					var sp := world_to_screen(u["pos"])
@@ -428,6 +452,8 @@ func _complete_box_selection(p1: Vector2, p2: Vector2, add_shift: bool, is_doubl
 		var sp2 := world_to_screen(u["pos"], unit_height(u) * 0.4)
 		if rect.has_point(sp2):
 			box_units.append(u)
+	# A box around an army can overlap buildings. Prefer mobile units when
+	# the box contains both, and allow building-only boxes for group assignment.
 	var has_mobile := box_units.any(func(u): return not u["is_structure"])
 	for u in box_units:
 		if has_mobile and u["is_structure"]:
@@ -439,6 +465,7 @@ func _spawn_marker(pos: Vector2, kind: String) -> void:
 	click_markers.append({"pos": pos, "kind": kind, "ttl": 0.7, "max": 0.7})
 
 func _issue_order(tags: Array, command: String, pos: Vector2 = Vector2.ZERO, target: int = 0, extra: String = "", queue: bool = false) -> void:
+	# Co-op routes orders through the session so the host applies them.
 	if RTSCoop.active():
 		RTSCoop.issue_order(tags, command, pos, target, extra, queue)
 	else:
@@ -452,6 +479,8 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool) -> void:
 	for u in own:
 		tags.append(u["tag"])
 
+	# Resolve context in priority order. A structure-only selection sets a
+	# rally point. Otherwise check for gathering, then a unit target, then move.
 	var all_struct := own.all(func(u): return u["is_structure"])
 	if all_struct:
 		_issue_order(tags, "rally", wpos)
@@ -469,6 +498,7 @@ func _issue_smart_right_click(wpos: Vector2, queue: bool) -> void:
 				_spawn_marker(r["pos"], "gather")
 				return
 
+	# Try the visible model first, then fall back to its ground footprint.
 	var target := _unit_at_screen(world_to_screen(wpos, 1.2))
 	if target.is_empty():
 		for u in SimEngine.units.values():
@@ -500,6 +530,7 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool) -> void:
 	if abil == "attack":
 		pending_ability = ""
 		var tgt := _unit_at_screen(world_to_screen(wpos, 1.2))
+		# Clicking an attackable unit locks onto it. A ground click orders attack-move.
 		if not tgt.is_empty() and SimEngine.is_attackable(local_player, tgt):
 			_issue_order(tags, "attack_target", tgt["pos"], tgt["tag"], "", queue)
 			_spawn_marker(tgt["pos"], "attack")
@@ -529,10 +560,12 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool) -> void:
 	elif abil.begins_with("build_"):
 		var sdef_id := str(RTSData.get_ability_def(abil).get("structure", abil.replace("build_", "")))
 		var placement := placement_for(sdef_id, wpos)
+		# Keep targeting active after a rejected placement so the player can retry.
 		if not placement["ok"]:
 			push_message(str(placement["reason"]), "error")
 			return
 		pending_ability = ""
+		# Send just the nearest eligible builder to avoid duplicate build orders.
 		var best: Dictionary = {}
 		var best_d := 1e9
 		for u in own:
@@ -545,12 +578,14 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool) -> void:
 			_issue_order([best["tag"]], abil, placement["pos"], 0, "", queue)
 			_spawn_marker(placement["pos"], "move")
 
-# Validates a structure placement for the local player and snaps aether taps to vents.
+# Shared by the build preview and click handler so both agree on the site.
 func placement_for(structure_id: String, wpos: Vector2) -> Dictionary:
 	var def: Dictionary = RTSData.get_unit_def(structure_id)
 	var r: float = float(def.get("radius", 2.0))
 	var pos := wpos
 	if structure_id == "aether_tap":
+		# Snap to the closest free vent within cursor reach. Occupying the vent
+		# is intentional, so taps exit before the general resource clearance check.
 		var best_d := 7.0
 		var found := false
 		for res in SimEngine.resources.values():
@@ -568,6 +603,7 @@ func placement_for(structure_id: String, wpos: Vector2) -> Dictionary:
 		if not found:
 			return {"ok": false, "pos": pos, "reason": "An Aether Tap must be built on a free aether vent."}
 		return {"ok": true, "pos": pos, "reason": ""}
+	# Use the footprint radius to keep the whole structure inside the map.
 	if pos.x < r or pos.y < r or pos.x > SimEngine.map_width - r or pos.y > SimEngine.map_height - r:
 		return {"ok": false, "pos": pos, "reason": "Cannot build outside the map."}
 	if SimEngine.is_water_at(pos, r) or SimEngine.is_cliff_at(pos, r * 0.8):
@@ -591,11 +627,13 @@ func _has_structure(owner_id: int, type_id: String) -> bool:
 		if u["owner"] != owner_id or not u["is_structure"] or u["build_progress"] < 1.0:
 			continue
 		var t: String = u["unit_type"]
+		# A retracted structure still satisfies the prerequisite for its base type.
 		if t == type_id or t == type_id + "_retracted":
 			return true
 	return false
 
 func ability_cost(adef: Dictionary) -> Dictionary:
+	# Train and build abilities inherit their costs from the thing they create.
 	var def_id := str(adef.get("unit", adef.get("structure", "")))
 	if def_id == "":
 		return {}
@@ -610,6 +648,8 @@ func ability_cost(adef: Dictionary) -> Dictionary:
 	}
 
 func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
+	# The command card uses the first applicable reason for its disabled state
+	# and tooltip. The simulation still validates the order when it arrives.
 	if pu["is_structure"] and float(pu["build_progress"]) < 1.0:
 		return "Under construction."
 	var p: Dictionary = SimEngine.players.get(local_player, {})
@@ -659,6 +699,8 @@ func _trigger_card_button(btn: Dictionary) -> void:
 	if str(btn["blocked"]) != "":
 		push_message(str(btn["blocked"]), "error")
 		return
+	# Targeted abilities arm the next battlefield click. Immediate abilities
+	# can use the current selection as soon as the button is pressed.
 	var target_mode := str(adef.get("target", "none"))
 	if target_mode in ["point", "point_or_unit", "resource"]:
 		pending_ability = abil_id
@@ -673,6 +715,7 @@ func _trigger_card_button(btn: Dictionary) -> void:
 	_issue_order(tags, abil_id)
 
 func _train_on_best(abil_id: String) -> void:
+	# Add one recruit to the shortest eligible queue in the selection.
 	var best: Dictionary = {}
 	var best_q := 99
 	for u in selected_owned():
@@ -707,6 +750,8 @@ func _living_tags(tags: Array, owned_only: bool = false) -> Array[int]:
 	return out
 
 func _prune_control_groups() -> void:
+	# Selection can include inspected enemies. Saved groups retain only living
+	# units that the current player can command.
 	selected_tags = _living_tags(selected_tags)
 	for g in control_groups.keys():
 		var kept := _living_tags(control_groups[g], true)
@@ -744,6 +789,8 @@ func _recall_group(g: int, add: bool = false) -> void:
 		_last_group_press.clear()
 		return
 	var now := Time.get_ticks_msec()
+	# Capture the previous tap before _select_tags clears it. Only a second
+	# consecutive plain recall can jump the camera to the group.
 	var last: int = int(_last_group_press.get(g, -10000))
 	_select_tags(control_groups[g], add)
 	pending_ability = ""
@@ -896,6 +943,8 @@ func apply_ui_state(d: Dictionary) -> Dictionary:
 		world_3d.set_focus(Vector2(float(f.get("x", 64.0)), float(f.get("y", 48.0))), float(f.get("height", world_3d.cam_height)))
 	var st := ui_state()
 	if d.has("project"):
+		# Scripts request screen coordinates for the active camera after applying
+		# any focus change above.
 		var pts: Array = []
 		for pt in d["project"]:
 			var sp := world_to_screen(Vector2(float(pt[0]), float(pt[1])), float(pt[2]) if pt.size() > 2 else 0.0)
@@ -927,6 +976,8 @@ func ui_state() -> Dictionary:
 
 # Synthetic input for scripted demos and UI tests: goes through the same handlers as real input.
 func inject_input(d: Dictionary) -> void:
+	# Rendered runs use Godot's event routing. Headless tests dispatch directly
+	# because they have no rendered input surface.
 	var kind := str(d.get("type", ""))
 	var pos := Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
 	if kind == "mouse_button":
@@ -1000,6 +1051,8 @@ func _draw_name_labels(font: Font) -> void:
 		draw_string(font, pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#f3f6fa"))
 
 func _ellipse(center: Vector2, radius: float, col: Color, width: float = 2.0) -> void:
+	# Flatten the screen-space circle to suggest a ground ring under the
+	# angled camera. Reset the draw transform for later overlays.
 	draw_set_transform(center, 0.0, Vector2(1.0, 0.58))
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, col, width, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -1031,6 +1084,8 @@ func _draw_rally_and_orders() -> void:
 			continue
 		var prev := sp
 		for ord in u["orders"]:
+			# Queued orders can point to a fixed position or a live entity. Resolve
+			# tags each redraw so the line follows the target if it moves.
 			var tp := Vector2.ZERO
 			if ord.has("target_pos"):
 				tp = world_to_screen(ord["target_pos"], 0.2)
@@ -1057,6 +1112,7 @@ func _draw_unit_bars(u: Dictionary, _font: Font) -> void:
 	var hurt: bool = u["hp"] < u["max_hp"] - 0.5 or (u["max_shields"] > 0.0 and u["shields"] < u["max_shields"] - 0.5)
 	var building: bool = u["is_structure"] and u["build_progress"] < 1.0
 	var producing: bool = u["is_structure"] and u["production_queue"].size() > 0 and is_sel
+	# Hide bars over full-health, unselected units to keep crowded fights readable.
 	if not (is_sel or hurt or building or producing):
 		return
 	var sp_head := world_to_screen(u["pos"], unit_height(u) + 0.6)
@@ -1083,6 +1139,8 @@ func _draw_unit_bars(u: Dictionary, _font: Font) -> void:
 	_bar(Rect2(x0, y, bar_w, bar_h), ratio, hp_col)
 
 	if producing:
+		# Only the front of the queue is in progress. Draw it at the building's
+		# feet to leave room for its health and shield bars above.
 		var q: Dictionary = u["production_queue"][0]
 		var prog := clampf(float(q["progress"]) / maxf(0.1, float(q["total_time"])), 0.0, 1.0)
 		var sp_base := world_to_screen(u["pos"], 0.0) + Vector2(0, 10)
@@ -1107,6 +1165,8 @@ func _draw_build_ghost() -> void:
 	var r: float = float(RTSData.get_unit_def(sid).get("radius", 2.0))
 	var c: Vector2 = placement["pos"]
 	var col := Color(0.35, 0.95, 0.5, 0.9) if placement["ok"] else Color(0.95, 0.35, 0.3, 0.9)
+	# Project each world-space corner so the preview follows the camera angle
+	# and shows the snapped build position.
 	var pts := PackedVector2Array([
 		world_to_screen(c + Vector2(-r, -r), 0.1), world_to_screen(c + Vector2(r, -r), 0.1),
 		world_to_screen(c + Vector2(r, r), 0.1), world_to_screen(c + Vector2(-r, r), 0.1)
