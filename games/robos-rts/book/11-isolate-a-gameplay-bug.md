@@ -32,7 +32,7 @@ godot --headless --path . --script res://book/labs/chapter-11/test_silo_near_cry
 
 Starfall maps are scenario files: the `scenarios/*.jsonld` files you met in Chapter 9. A fixture is just a very small scenario. Keep it next to the test that uses it, rather than with the real maps.
 
-In `games/robos-rts`, create the folder `tests/fixtures`, and in it a file called `silo-near-crystal.jsonld`:
+In [`games/robos-rts`](..), create the folder `tests/fixtures`, and in it a file called [`silo-near-crystal.jsonld`](labs/chapter-11/silo-near-crystal.jsonld):
 
 ```json
 {
@@ -62,7 +62,7 @@ Here is what each part does:
 
 The `id` values are names you choose. Starfall still gives each unit and deposit a numeric tag starting at 1001 (Chapter 9), but it also keeps your `id` on the record, so the test can find "the Pioneer called `builder`" without guessing its tag.
 
-Before writing any test, open the fixture in the game to make sure it looks the way you expect. From `games/robos-rts`, run:
+Before writing any test, open the fixture in the game to make sure it looks the way you expect. From [`games/robos-rts`](..), run:
 
 ```sh
 godot -- --scenario=res://tests/fixtures/silo-near-crystal.jsonld
@@ -115,7 +115,7 @@ A few lines need explaining:
 - `load_scenario_file` returns a dictionary, like `issue_command` does. `ok` is `true` if the map loaded. If not, `error` says why.
 - `_check` collects the name of each check that fails, so a failing run tells you exactly which ones broke. It replaces the single `ok` flag you used in Outpost.
 
-Run it from `games/robos-rts`:
+Run it from [`games/robos-rts`](..):
 
 ```sh
 godot --headless --script res://tests/test_silo_near_crystal.gd
@@ -169,7 +169,7 @@ That already tells you two things. First, the game refuses the close Silo on pur
 
 ## Step 4: Read the rule, then pin it down
 
-Now that you know the simulation refuses, read the rule. In `SimEngine.gd`, the `build_` part of `_issue_command_inner` asks `_can_build` whether this worker may build this structure at all, and then asks `can_place_structure` whether the ground is free. Open `can_place_structure` and read it from the top. It checks, in order:
+Now that you know the simulation refuses, read the rule. In [`SimEngine.gd`](../scripts/engine/SimEngine.gd), the `build_` part of `_issue_command_inner` asks `_can_build` whether this worker may build this structure at all, and then asks `can_place_structure` whether the ground is free. Open `can_place_structure` and read it from the top. It checks, in order:
 
 1. The map edges.
 2. Rocks and cliffs.
@@ -185,7 +185,7 @@ Now that you know the simulation refuses, read the rule. In `SimEngine.gd`, the 
 				return false
 ```
 
-So the centre of a building must be at least its own radius, plus the deposit's radius, plus half a unit away from the deposit. A Silo's `radius` in `config/units.json` is 1.8, and a crystal field's is 1.05. That gives 1.8 + 1.05 + 0.5 = 3.35.
+So the centre of a building must be at least its own radius, plus the deposit's radius, plus half a unit away from the deposit. A Silo's `radius` in [`config/units.json`](../config/units.json) is 1.8, and a crystal field's is 1.05. That gives 1.8 + 1.05 + 0.5 = 3.35.
 
 A good test doesn't check "close" and "far". It checks just inside and just outside the line, so that any change to the rule shows up. Replace the two tries from Step 3 with:
 
@@ -248,7 +248,7 @@ The process also exits with code 1, so a script that runs many tests can tell th
 
 The test proves the simulation behaves sensibly: there is a clear rule, and it is applied the same way every time. So why did the player get a vague message, and why did it seem random?
 
-Remember that the refusal in `SimEngine` is silent. The red placement and its message come from the input layer, which checks the spot *before* sending the order. In `RTSMain.gd`, `placement_for` runs every time the cursor moves while you are placing a building. It has its own checks, including this one for deposits:
+Remember that the refusal in `SimEngine` is silent. The red placement and its message come from the input layer, which checks the spot *before* sending the order. In [`RTSMain.gd`](../scripts/RTSMain.gd), `placement_for` runs every time the cursor moves while you are placing a building. It has its own checks, including this one for deposits:
 
 ```gdscript
 	for res in SimEngine.resources.values():
@@ -267,10 +267,10 @@ You can watch this happen with the debugger. To run the game from the editor wit
 
 1. Open **Project > Project Settings**, switch on **Advanced Settings**, and go to **Editor > Run**.
 2. Set **Main Run Args** to `-- --scenario=res://tests/fixtures/silo-near-crystal.jsonld`.
-3. In `SimEngine.gd`, put a breakpoint on the `return false` inside the deposit loop of `can_place_structure`.
+3. In [`SimEngine.gd`](../scripts/engine/SimEngine.gd), put a breakpoint on the `return false` inside the deposit loop of `can_place_structure`.
 4. Press F5, press F12 in the game, and start placing a Silo near the crystal.
 
-When the cursor is in the thin ring, the game stops at your breakpoint. Look at the stack frames on the Debugger's **Stack Trace** tab, as you did in Chapter 10. You'll see `_check_planned_placement` and `placement_for` above it: the input layer asking the simulation's question after asking its own. Main Run Args is saved in `project.godot`, so clear it when you're done.
+When the cursor is in the thin ring, the game stops at your breakpoint. Look at the stack frames on the Debugger's **Stack Trace** tab, as you did in Chapter 10. You'll see `_check_planned_placement` and `placement_for` above it: the input layer asking the simulation's question after asking its own. Main Run Args is saved in [`project.godot`](../project.godot), so clear it when you're done.
 
 Now you know the bug: not a wrong rule, but two copies of one rule that disagree. Fixing it is the first exercise at the end of this chapter, and the test you just wrote will make sure the simulation's rule doesn't move while you do it.
 
@@ -286,7 +286,7 @@ Every isolated bug follows the same four steps: make the smallest map that shows
 	print("pos ", pioneer.pos, " cargo ", pioneer.cargo_amount, " orders ", pioneer.orders)
 ```
 
-The fourth argument to `issue_command` is the target's tag, which tells the Pioneer which deposit to mine. After ten seconds the Pioneer is standing beside the crystal holding 5 crystal, with its harvest order still in place, and the player's crystal hasn't changed. The fixture has no Colony Hub, so there is nowhere to deliver. `_process_worker_harvest_order` in `SimEngine.gd` looks for a drop-off before anything else, and without one it simply waits. Add `sim.spawn_unit("colony_hub", 1, Vector2(16, 24))` and step again: the Pioneer walks to the Hub and starts delivering. In a real match, this is what you see when a Hub is destroyed or a worker is sent to a distant expansion with no Hub nearby. Printing `orders` and `cargo_amount` tells you which half of the trip it's stuck on.
+The fourth argument to `issue_command` is the target's tag, which tells the Pioneer which deposit to mine. After ten seconds the Pioneer is standing beside the crystal holding 5 crystal, with its harvest order still in place, and the player's crystal hasn't changed. The fixture has no Colony Hub, so there is nowhere to deliver. `_process_worker_harvest_order` in [`SimEngine.gd`](../scripts/engine/SimEngine.gd) looks for a drop-off before anything else, and without one it simply waits. Add `sim.spawn_unit("colony_hub", 1, Vector2(16, 24))` and step again: the Pioneer walks to the Hub and starts delivering. In a real match, this is what you see when a Hub is destroyed or a worker is sent to a distant expansion with no Hub nearby. Printing `orders` and `cargo_amount` tells you which half of the trip it's stuck on.
 
 **"My unit stops short of where I sent it."** Put a rock in the way. Copy the fixture as `walk-into-rock.jsonld` and add an obstacle to the `map` section:
 
@@ -314,17 +314,17 @@ The test prints `asked for (44, 24), path ends at (39.125, 24) (adjusted)`. The 
 
 **A unit isn't where you put it.** If you give a `units` entry a `count`, the units are spread out in a small grid around the point, not stacked on it. For exact positions, write one entry per unit, each with its own `x` and `y`. Also check that you found the right unit: `_unit` returns an empty dictionary if the `id` doesn't match, and the first thing you read from it will cause an error.
 
-**The test passes, but the game still shows the bug.** That's information, not failure. A headless test drives `SimEngine` directly, so it never goes through `RTSMain.gd`, the HUD or the 3D view. If the simulation is right and the game is wrong, the bug lives in one of those layers. That is exactly what happened with the Silo message.
+**The test passes, but the game still shows the bug.** That's information, not failure. A headless test drives `SimEngine` directly, so it never goes through [`RTSMain.gd`](../scripts/RTSMain.gd), the HUD or the 3D view. If the simulation is right and the game is wrong, the bug lives in one of those layers. That is exactly what happened with the Silo message.
 
 ## Try it yourself
 
-1. **Make the message agree with the rule.** Change `placement_for` in `RTSMain.gd` so that its deposit check uses the same distance as `can_place_structure`. Then a Silo anywhere inside 3.35 gets "Too close to a resource." Run your test afterwards to show the simulation's rule hasn't changed, and try it in the fixture with the cursor.
+1. **Make the message agree with the rule.** Change `placement_for` in [`RTSMain.gd`](../scripts/RTSMain.gd) so that its deposit check uses the same distance as `can_place_structure`. Then a Silo anywhere inside 3.35 gets "Too close to a resource." Run your test afterwards to show the simulation's rule hasn't changed, and try it in the fixture with the cursor.
 
    *Hint:* The simplest fix is to add the same `+ 0.5`. A sturdier one is to have `SimEngine` give a reason when it refuses, so the rule is written in only one place. `town_hall_resource_block_reason` already does this for Colony Hubs; look at how `_check_planned_placement` uses it.
 
 2. **Pin down another rule.** The Muster Hall can only be built once you have a Provision Silo. Write a fixture and a test that check that `build_muster_hall` is refused without a Silo and accepted once a finished Silo is on the map.
 
-   *Hint:* Give the player enough crystal for the Muster Hall. You can add the Silo as a second entry in the fixture's `units` list with `"type": "silo"`, or put it there from the test with `sim.spawn_unit("silo", 1, Vector2(24, 34))`. The requirement is listed under the Muster Hall's `requires` field in `config/units.json`, and `_can_build` is where it's checked.
+   *Hint:* Give the player enough crystal for the Muster Hall. You can add the Silo as a second entry in the fixture's `units` list with `"type": "silo"`, or put it there from the test with `sim.spawn_unit("silo", 1, Vector2(24, 34))`. The requirement is listed under the Muster Hall's `requires` field in [`config/units.json`](../config/units.json), and `_can_build` is where it's checked.
 
 ## Recap and what's next
 

@@ -18,7 +18,7 @@ The Rifleman has two moves queued. The commander raises the Silo while the Rifle
 
 Both scenarios use the rendered Godot game and the same mouse and keyboard input handlers as a player. The fixture clock is paused and advanced by the test so every screenshot has a repeatable simulation tick. The fixture parks the virtual cursor inside the view before framing the shot. That keeps desktop edge scrolling from shifting the camera between projecting a map point and injecting its click. In a failing run, the projected click at (50, 16) became a move to about (50, 17.1). The Pioneer was within that order’s arrival radius at the checkpoint and missed the test’s distance check against (50, 16). With the cursor parked, the order targets (50, 16) and the original clearance and arrival checks pass. The detour check accepts either side of the Silo as long as the Pioneer clears it and reaches the destination.
 
-From `games/robos-rts`, use the [rendered test setup](19-end-to-end-tests-with-small-maps.md#run-the-feature) to activate the Python environment and set `RTS_MODE` to `human` in your shell.
+From [`games/robos-rts`](..), use the [rendered test setup](19-end-to-end-tests-with-small-maps.md#run-the-feature) to activate the Python environment and set `RTS_MODE` to `human` in your shell.
 
 ```sh
 godot --headless --editor --import --path .

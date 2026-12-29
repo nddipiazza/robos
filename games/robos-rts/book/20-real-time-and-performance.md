@@ -34,7 +34,7 @@ Fast-forward changes the arithmetic. At 8× speed, the simulation owes eight tim
 
 ## Step 1: Let the clock run
 
-From `games/robos-rts`, start Starfall with a window this time. Leave out `--headless`:
+From [`games/robos-rts`](..), start Starfall with a window this time. Leave out `--headless`:
 
 ```sh
 godot --path . -- --skip-title
@@ -108,7 +108,7 @@ There are a few more, like `draw_calls` and `scene_nodes`, which come from Godot
 
 ## Step 3: Measure three speeds
 
-Checking numbers by hand gets tedious. Leave the Python prompt with `exit()` and save the following as `measure_speed.py` in `games/robos-rts`, next to the SDK, with the game still running:
+Checking numbers by hand gets tedious. Leave the Python prompt with `exit()` and save the following as `measure_speed.py` in [`games/robos-rts`](..), next to the SDK, with the game still running:
 
 ```python
 import time
@@ -157,9 +157,9 @@ That's the start of a match: a few workers, two bases, no armies. The interestin
 
 ## Step 4: Measure a big fight
 
-To measure a late match, something has to play it: build an army, send it out, fight. The repository has a tool that does exactly that, `tests/e2e/performance_probe.py`. It starts its own copy of Starfall, starts a match against the hard AI, and lets a scripted build-order bot play the player's side. It plays at 8× until the game clock reaches the `--warmup` time, then measures for `--duration` real seconds at `--speed`.
+To measure a late match, something has to play it: build an army, send it out, fight. The repository has a tool that does exactly that, [`tests/e2e/performance_probe.py`](../tests/e2e/performance_probe.py). It starts its own copy of Starfall, starts a match against the hard AI, and lets a scripted build-order bot play the player's side. It plays at 8× until the game clock reaches the `--warmup` time, then measures for `--duration` real seconds at `--speed`.
 
-Close the Starfall window from Step 1 first. Then, from `games/robos-rts`:
+Close the Starfall window from Step 1 first. Then, from [`games/robos-rts`](..):
 
 ```sh
 python tests/e2e/performance_probe.py --warmup 240 --duration 20 --speed 8 --label late-8x
@@ -183,7 +183,7 @@ That is Starfall protecting the player, and the next section shows how. First, t
 
 ## Inside Starfall: the frame budget
 
-Open `scripts/engine/SimEngine.gd` and find `func _process`. You've seen its loop in Chapter 5's peek. Here is the top half, which you haven't:
+Open [`scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd) and find `func _process`. You've seen its loop in Chapter 5's peek. Here is the top half, which you haven't:
 
 ```gdscript
 func _process(delta: float) -> void:
@@ -222,7 +222,7 @@ Remember from Chapter 5 why reading the clock here is safe: the budget only deci
 
 ### Where the measurements come from
 
-Now open `scripts/GameControlServer.gd` and find its `_process`. It starts like this:
+Now open [`scripts/GameControlServer.gd`](../scripts/GameControlServer.gd) and find its `_process`. It starts like this:
 
 ```gdscript
 func _process(_delta: float) -> void:
@@ -249,7 +249,7 @@ The phases in `profile_usec` are timed inside `_step_single_tick`, the function 
 
 You saw `all_tags` in Chapter 5's peek: every unit, in sorted tag order. `_step_unit_order` advances one unit's current order, whether that's walking, gathering, building or attacking (it's where Chapter 10's right-click ended up). The `steering` phase right after it pushes overlapping units apart and moves projectiles and spell effects. Neither phase is slow per unit. They're slow because they run for every unit, 64 times a game second, and at 8× that's 512 times a real second.
 
-The view keeps its own timers the same way: `RTSWorld3D.gd` sets `sync_ms` at the end of the function that moves the 3D models, and `RTSHud.gd` sets `draw_ms` when it finishes redrawing. A pair of `Time.get_ticks_usec()` calls around a piece of work is all you need to time anything in Godot.
+The view keeps its own timers the same way: [`RTSWorld3D.gd`](../scripts/RTSWorld3D.gd) sets `sync_ms` at the end of the function that moves the 3D models, and [`RTSHud.gd`](../scripts/RTSHud.gd) sets `draw_ms` when it finishes redrawing. A pair of `Time.get_ticks_usec()` calls around a piece of work is all you need to time anything in Godot.
 
 ### Outpost has the same budget problem
 
@@ -259,7 +259,7 @@ Outpost's `Sim._process` from Chapter 5 has a step limit but no time limit. With
 
 Measuring tells you how fast the game is. Testing on the live clock tells you whether it still works when it runs at its real pace, with nobody stepping it.
 
-Starfall's live-clock features are in `tests/e2e/features/realtime/`. Open `01_editor_matches.feature`:
+Starfall's live-clock features are in [`tests/e2e/features/realtime/`](../tests/e2e/features/realtime/). Open [`01_editor_matches.feature`](../tests/e2e/features/realtime/01_editor_matches.feature):
 
 ```gherkin
 @realtime
@@ -286,21 +286,21 @@ Read the steps in order and you can see the whole test:
 3. The test watches. It polls `/observation` about twenty times a second, notes milestones such as "Workers gather crystal" and "The armies engage", and gives the player's orders, if any.
 4. The match ends on its own, and the test checks the result.
 
-Run it from `games/robos-rts` with your virtual environment active:
+Run it from [`games/robos-rts`](..) with your virtual environment active:
 
 ```sh
 python -X utf8 run_cucumber_tests.py --realtime-headless --speed=8 -n "unattended"
 ```
 
-You met `run_cucumber_tests.py` at the end of Chapter 19. `--realtime-headless` tells it to run the `realtime` folder with the live clock and no window. `--speed=8` plays the match at 8× (1, 2, 4 and 8 are allowed), and anything it doesn't recognise, like `-n "unattended"`, is passed on to Behave. On my machine the AI won at about 4 minutes 50 seconds of game time, after about 40 seconds of real time, and the run passed.
+You met [`run_cucumber_tests.py`](../run_cucumber_tests.py) at the end of Chapter 19. `--realtime-headless` tells it to run the `realtime` folder with the live clock and no window. `--speed=8` plays the match at 8× (1, 2, 4 and 8 are allowed), and anything it doesn't recognise, like `-n "unattended"`, is passed on to Behave. On my machine the AI won at about 4 minutes 50 seconds of game time, after about 40 seconds of real time, and the run passed.
 
 Headless isn't backend. With `--realtime-headless`, Godot skips rendering but the frame loop still runs and still moves time. It's the fastest way to play a whole match, but the frame times it reports don't include drawing, so use a window when you want to measure.
 
 ### Three rules that keep a live test honest
 
-A live test is easy to fake by accident: one stray `/step` and the "live" match is really a stepped one. Three guards in `tests/e2e` prevent that.
+A live test is easy to fake by accident: one stray `/step` and the "live" match is really a stepped one. Three guards in [`tests/e2e`](../tests/e2e) prevent that.
 
-**The client refuses to step.** When `RTS_MODE` is `realtime`, `environment.py` gives the test a `LiveRTSClient` in place of the usual `RTSClient`. It's the same class with one method replaced:
+**The client refuses to step.** When `RTS_MODE` is `realtime`, [`environment.py`](../tests/e2e/environment.py) gives the test a `LiveRTSClient` in place of the usual `RTSClient`. It's the same class with one method replaced:
 
 ```python
 class LiveRTSClient(RTSClient):
@@ -310,7 +310,7 @@ class LiveRTSClient(RTSClient):
 
 **The game counts steps.** Every `/step` request increments `manual_step_requests` in `SimEngine`, and `/health` reports it. The step "the live clock advanced without manual simulation steps" asserts that the count is still zero, so even a request sent around the client would be caught.
 
-**The player's bot can't touch the opponent.** The player's orders go through a small class in `tests/e2e/live_match.py`, `PlayerActions`, which refuses any command for a unit that isn't player 1's:
+**The player's bot can't touch the opponent.** The player's orders go through a small class in [`tests/e2e/live_match.py`](../tests/e2e/live_match.py), `PlayerActions`, which refuses any command for a unit that isn't player 1's:
 
 ```python
     def command(self, command, **args):
@@ -323,7 +323,7 @@ The built-in AI runs inside the game on its own schedule, exactly as it does for
 
 ### A bug only the live clock could find
 
-The second feature, `02_frame_responsiveness.feature`, exists because of a real bug. The control server reads requests inside its own `_process`, on the same thread that runs the simulation and draws the frame. An earlier version waited up to 100 ms for each half-sent request to finish arriving. A stepped test never noticed, because a paused game has no frame to miss. On the live clock, a single slow client froze the whole game in short hitches.
+The second feature, [`02_frame_responsiveness.feature`](../tests/e2e/features/realtime/02_frame_responsiveness.feature), exists because of a real bug. The control server reads requests inside its own `_process`, on the same thread that runs the simulation and draws the frame. An earlier version waited up to 100 ms for each half-sent request to finish arriving. A stepped test never noticed, because a paused game has no frame to miss. On the live clock, a single slow client froze the whole game in short hitches.
 
 The test reproduces that with two connections that deliberately send only part of a request:
 
@@ -382,7 +382,7 @@ On Windows there's also `--record-window`, which films the game window directly 
 
 ## When it goes wrong
 
-**The runner crashes at once with `UnicodeEncodeError`.** `run_cucumber_tests.py` prints a rocket emoji, and when its output goes into a pipe or a file, Python on Windows falls back to an old character set that has no rocket. Run the command again starting with `python -X utf8 run_cucumber_tests.py`.
+**The runner crashes at once with `UnicodeEncodeError`.** [`run_cucumber_tests.py`](../run_cucumber_tests.py) prints a rocket emoji, and when its output goes into a pipe or a file, Python on Windows falls back to an old character set that has no rocket. Run the command again starting with `python -X utf8 run_cucumber_tests.py`.
 
 **`--record` stops with "--record requires rendered --realtime matches".** A recording needs pictures, so it doesn't work with `--realtime-headless` or in backend mode. Use `--realtime --record`.
 

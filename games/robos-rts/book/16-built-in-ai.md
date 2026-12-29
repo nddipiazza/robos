@@ -48,7 +48,7 @@ You saw this line in Chapter 9, inside `SimEngine._step_single_tick`:
 		RTSCommanderAI.step_ai(TICK_DT * 8.0)
 ```
 
-It runs every eighth tick, eight times a second. `RTSCommanderAI` is an autoload, like `SimEngine`, and lives in `scripts/engine/RTSCommanderAI.gd`. It doesn't hold one enemy object the way your `Sim.ais` array does. It holds a dictionary of **directives**, one per seat, that says whether the computer plays that seat and how. When you start a skirmish from the VERSUS menu, `SimEngine` sets one for seat 2:
+It runs every eighth tick, eight times a second. `RTSCommanderAI` is an autoload, like `SimEngine`, and lives in [`scripts/engine/RTSCommanderAI.gd`](../scripts/engine/RTSCommanderAI.gd). It doesn't hold one enemy object the way your `Sim.ais` array does. It holds a dictionary of **directives**, one per seat, that says whether the computer plays that seat and how. When you start a skirmish from the VERSUS menu, `SimEngine` sets one for seat 2:
 
 ```gdscript
 func set_skirmish_directive(pid: int, difficulty: String, strategy: String) -> void:
@@ -79,7 +79,7 @@ func step_ai(_dt: float) -> void:
 				# ... the co-op ally, Chapter 17
 ```
 
-For every seat with an enabled directive, it makes sure the seat has a `view` (that's the camera, Step 2), then hands the seat to a mode. A skirmish seat goes to `skirmish_ai.step_player`, which lives in `scripts/engine/RTSSkirmishAI.gd`. That's the function that corresponds to your `think()`. The `"coop_partner"` mode is the AI ally in co-op, which you'll meet in Chapter 17; it's built from the same pieces.
+For every seat with an enabled directive, it makes sure the seat has a `view` (that's the camera, Step 2), then hands the seat to a mode. A skirmish seat goes to `skirmish_ai.step_player`, which lives in [`scripts/engine/RTSSkirmishAI.gd`](../scripts/engine/RTSSkirmishAI.gd). That's the function that corresponds to your `think()`. The `"coop_partner"` mode is the AI ally in co-op, which you'll meet in Chapter 17; it's built from the same pieces.
 
 `step_player` is called eight times a second, but it doesn't make big decisions that often. Its first lines set a slower pace:
 
@@ -105,7 +105,7 @@ Notice where the AI keeps its state: in `cfg`, the directive dictionary itself. 
 
 ## Step 2: Give the AI a camera
 
-Open `scripts/engine/RTSCommanderView.gd`. It's short enough to read whole:
+Open [`scripts/engine/RTSCommanderView.gd`](../scripts/engine/RTSCommanderView.gd). It's short enough to read whole:
 
 ```gdscript
 extends RefCounted
@@ -332,7 +332,7 @@ It goes to the starting position or expansion site it saw least recently, neares
 
 You could start a skirmish, set the game speed to 8×, and watch. It's more useful to let the simulation run with no window and print what the AI builds. That's the same approach as Chapter 11, with one difference: this time you're not checking a rule, you're watching behavior.
 
-In `games/robos-rts`, save this as `tests/ai_opening_lab.gd`:
+In [`games/robos-rts`](..), save this as `tests/ai_opening_lab.gd`:
 
 ```gdscript
 extends SceneTree
@@ -368,7 +368,7 @@ func _clock(seconds: float) -> String:
 
 It starts the same skirmish the VERSUS menu starts, with a fixed seed so every run is the same. Seat 1 is yours, and nobody is playing it, so your Pioneers just mine. The lab listens for `structure_construction_finished`, a signal `SimEngine` emits whenever a building completes, and prints the AI's. Then it steps one second at a time until the AI decides to attack or five minutes pass.
 
-Run it from `games/robos-rts`:
+Run it from [`games/robos-rts`](..):
 
 ```sh
 godot --headless --script res://tests/ai_opening_lab.gd -- normal balanced

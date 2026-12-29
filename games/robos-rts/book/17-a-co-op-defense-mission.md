@@ -57,7 +57,7 @@ The probe loads the shipping map on Brutal with seed 81. It reads the first sche
 
 The warning condition lives in `before_tick()`. The fixture listens to the existing `notice` signal and counts one warning per seat. It looks up a raider by its wave tag and verifies that the command points to the temple’s position. It stops at spawn. Use the ramp test to add the next interval to your trace, when that unit attacks a gate and advances to the plateau.
 
-On a practice branch, change `WARNING_LEAD_SECONDS` in `config/lantern-vault.json` from 14.0 to 18.0. Rerun the probe with the original expectation and read the reported warning tick. It should fail specifically because the notice came earlier. Then pass the new expectation as a user argument:
+On a practice branch, change `WARNING_LEAD_SECONDS` in [`config/lantern-vault.json`](../config/lantern-vault.json) from 14.0 to 18.0. Rerun the probe with the original expectation and read the reported warning tick. It should fail specifically because the notice came earlier. Then pass the new expectation as a user argument:
 
 ```sh
 godot --headless --path . --script res://book/labs/chapter-17/trace_first_wave.gd -- --warning-lead=18
@@ -88,6 +88,8 @@ Start from your Chapter 15 map copy. To study warning and spawn timing, run the 
 godot --path . --script res://tests/e2e/test_lantern_vault_sw_ramp.gd
 godot --headless --path . --script res://tests/test_coop_mission.gd
 ```
+
+The [southwest ramp test](../tests/e2e/test_lantern_vault_sw_ramp.gd) renders the gate breach. The [co-op mission tests](../tests/test_coop_mission.gd) check wave and objective rules.
 
 ## When it goes wrong
 

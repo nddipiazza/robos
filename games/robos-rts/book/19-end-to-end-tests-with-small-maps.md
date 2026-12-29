@@ -53,9 +53,9 @@ Behave is the test runner you’ll use in Step 4. The prompts and scripts below 
 
 ## Step 1: Talk to a running game
 
-Starfall has an autoload called `GameControlServer` (in `scripts/GameControlServer.gd`). Autoloads are the always-present nodes from Chapter 2, and `SimEngine` is another one. When the game starts, this one opens a small web server on your own machine, at `http://127.0.0.1:18095`. Programs on your computer send it short JSON requests and get JSON back. Chapter 9 called this "the bot API": it is how test scripts and bots play the game.
+Starfall has an autoload called `GameControlServer` (in [`scripts/GameControlServer.gd`](../scripts/GameControlServer.gd)). Autoloads are the always-present nodes from Chapter 2, and `SimEngine` is another one. When the game starts, this one opens a small web server on your own machine, at `http://127.0.0.1:18095`. Programs on your computer send it short JSON requests and get JSON back. Chapter 9 called this "the bot API": it is how test scripts and bots play the game.
 
-From `games/robos-rts`, start Starfall without a window. On a fresh checkout, import the project first with `godot --headless --editor --import --path .`.
+From [`games/robos-rts`](..), start Starfall without a window. On a fresh checkout, import the project first with `godot --headless --editor --import --path .`.
 
 ```sh
 godot --headless --path . -- --skip-title
@@ -89,7 +89,7 @@ You'll get back a handful of fields. The interesting ones are `"tick": 0`, the n
 
 ### Load a tiny map
 
-The `/scenario` endpoint accepts the same fields as the files in `scenarios/`. Pass a dictionary to send it as JSON.
+The `/scenario` endpoint accepts the same fields as the files in [`scenarios/`](../scenarios/). Pass a dictionary to send it as JSON.
 
 ```python
 request("/scenario", {
@@ -140,9 +140,9 @@ You have just written a test by hand: set up, act, advance, observe. You can sto
 
 ## Step 2: Use the Starfall Python SDK
 
-You’ve seen which routes the server exposes. Starfall’s `robos_rts_bot_sdk.py` wraps them in methods such as `load_scenario`, `get_observation`, `command` and `step`. Leave the interactive Python prompt with `exit()` before running a script.
+You’ve seen which routes the server exposes. Starfall’s [`robos_rts_bot_sdk.py`](../robos_rts_bot_sdk.py) wraps them in methods such as `load_scenario`, `get_observation`, `command` and `step`. Leave the interactive Python prompt with `exit()` before running a script.
 
-Start the headless game again as in Step 1. Save this as `surge_by_hand.py` in `games/robos-rts`, next to the SDK:
+Start the headless game again as in Step 1. Save this as `surge_by_hand.py` in [`games/robos-rts`](..), next to the SDK:
 
 ```python
 from robos_rts_bot_sdk import RTSClient
@@ -200,7 +200,7 @@ Nothing in the script mentions Surge. The click selected the Rifleman because St
 
 ### Where the events go
 
-Mouse and key requests arrive at the control server's `/input` endpoint. It hands them to the battle scene's `inject_input` function in `scripts/RTSMain.gd`:
+Mouse and key requests arrive at the control server's `/input` endpoint. It hands them to the battle scene's `inject_input` function in [`scripts/RTSMain.gd`](../scripts/RTSMain.gd):
 
 ```gdscript
 # Synthetic input for scripted demos and UI tests: goes through the same handlers as real input.
@@ -227,7 +227,7 @@ Try one more thing. Give the Rifleman `"hp": 10` in the scenario (a scenario uni
 
 A Python script that prints numbers is a good experiment and a poor test. Nobody re-reads the output, and it says nothing about what it's checking or why. Starfall's end-to-end tests are written in **Gherkin**, a plain-English format from the Cucumber testing tool, and run by **Behave**, the Python tool you just installed.
 
-A Gherkin file is called a **feature**. It holds one or more **scenarios**, and each scenario is a list of steps starting with `Given` (the setup), `When` (the actions) and `Then` (the checks). `And` continues whichever came before. Here is the start of Starfall's Surge feature, in `tests/e2e/features/ui/56_rifleman_surge.feature`:
+A Gherkin file is called a **feature**. It holds one or more **scenarios**, and each scenario is a list of steps starting with `Given` (the setup), `When` (the actions) and `Then` (the checks). `And` continues whichever came before. Here is the start of Starfall's Surge feature, in [`tests/e2e/features/ui/56_rifleman_surge.feature`](../tests/e2e/features/ui/56_rifleman_surge.feature):
 
 ```gherkin
 @rifleman_surge
@@ -257,7 +257,7 @@ Feature: The Rifleman's Surge Injector trades health for a temporary speed boost
 
 Read it aloud and you know what it tests. The map is the same kind you sent to the control server: two Riflemen, one called `control` that will never use Surge and one called `surge` that will. The block between the triple quotes is a **doc string**, a chunk of text handed to the step above it. The `seed` field fixes the random number generator, as you did for Outpost in Chapter 5.
 
-Each line is matched to a Python function, a **step definition**, in `tests/e2e/steps/`. The match is made by a decorator with a pattern. This is the step that loads the doc string, from `rts_steps.py`:
+Each line is matched to a Python function, a **step definition**, in [`tests/e2e/steps/`](../tests/e2e/steps/). The match is made by a decorator with a pattern. This is the step that loads the doc string, from [`rts_steps.py`](../tests/e2e/steps/rts_steps.py):
 
 ```python
 @given("an RTS test scenario")
@@ -268,7 +268,7 @@ def step_load_inline_scenario(context) -> None:
 
 `context.text` is the doc string, and the loader it calls ends in `context.client.load_scenario(...)`, the same SDK call your script made. `context` is Behave's bag of shared values for one scenario; Starfall's setup code puts an `RTSClient` in it as `context.client`.
 
-Words in braces in a pattern become arguments. This is the step behind `When the commander clicks unit "surge"`, from `control_group_steps.py`:
+Words in braces in a pattern become arguments. This is the step behind `When the commander clicks unit "surge"`, from [`control_group_steps.py`](../tests/e2e/steps/control_group_steps.py):
 
 ```python
 @when('the commander clicks unit "{name}"')
@@ -288,7 +288,7 @@ That is your Step 3 script with two additions. It first moves the camera to a kn
 
 ### Who starts the game?
 
-You started Godot by hand in Steps 1 to 3. In a Behave run you don't have to. `tests/e2e/environment.py` holds Behave's setup and cleanup **hooks**, functions it calls before and after the run and each scenario. Before the run it:
+You started Godot by hand in Steps 1 to 3. In a Behave run you don't have to. [`tests/e2e/environment.py`](../tests/e2e/environment.py) holds Behave's setup and cleanup **hooks**, functions it calls before and after the run and each scenario. Before the run it:
 
 1. finds Godot through the `GODOT_BIN` environment variable,
 2. picks a free port, so a test run never collides with a game you have open on 18095,
@@ -372,7 +372,7 @@ This kind of outcome test catches the subtle breakage. If Surge's fire-rate bonu
 
 ## Step 6: Capture what happened
 
-When a test fails on a numbers check, the assertion message tells you what was wrong but not what the game looked like. So the Surge feature takes **checkpoints**: at a few chosen moments it saves a screenshot and a JSON file side by side. The step, from `rifleman_surge_steps.py`, shortened:
+When a test fails on a numbers check, the assertion message tells you what was wrong but not what the game looked like. So the Surge feature takes **checkpoints**: at a few chosen moments it saves a screenshot and a JSON file side by side. The step, from [`rifleman_surge_steps.py`](../tests/e2e/steps/rifleman_surge_steps.py), shortened:
 
 ```python
 @then('the Surge checkpoint "{checkpoint}" is captured')
@@ -396,13 +396,13 @@ Notice where the checkpoints sit in the feature: right after the action they doc
 
 A screenshot needs a screen. In backend mode Godot runs with no renderer, so there is no camera to frame and nothing to capture. Starfall's UI features therefore run in **human mode**: the game opens a real window and draws every frame, but the clock is still paused and only moves on `/step`. The mode comes from the `RTS_MODE` environment variable.
 
-If you have opened the Starfall project in the Godot editor before, its assets are already imported. On a fresh clone, import them once from `games/robos-rts`:
+If you have opened the Starfall project in the Godot editor before, its assets are already imported. On a fresh clone, import them once from [`games/robos-rts`](..):
 
 ```sh
 godot --headless --editor --import --path .
 ```
 
-With the virtual environment active, choose your shell and run the feature from `games/robos-rts`. Use the `GODOT_BIN` setting from [the terminal setup](00-before-you-start.md#make-godot-available-in-your-terminal).
+With the virtual environment active, choose your shell and run the feature from [`games/robos-rts`](..). Use the `GODOT_BIN` setting from [the terminal setup](00-before-you-start.md#make-godot-available-in-your-terminal).
 
 **macOS or Linux**
 
@@ -421,13 +421,13 @@ A Starfall window appears and the three scenarios play out in a few jerky jumps,
 
 To run a single scenario, add `-n` and part of its name, for example `-n "squad"`.
 
-Not every feature needs a window. The ones in `tests/e2e/features/engine/` give orders through `/action` instead of clicks, so they run in backend mode, with no window and no waiting:
+Not every feature needs a window. The ones in [`tests/e2e/features/engine/`](../tests/e2e/features/engine/) give orders through `/action` instead of clicks, so they run in backend mode, with no window and no waiting:
 
 ```sh
 python -X utf8 run_cucumber_tests.py --backend -n "stutter-step kiting"
 ```
 
-That scenario plays a fight of more than 500 ticks and finishes in under a second. The repository also has a runner script, `run_cucumber_tests.py`, which runs the whole `engine` folder in backend mode and is what you'd use before sharing a change. Use backend features for rules and human-mode features for anything the player touches.
+That scenario plays a fight of more than 500 ticks and finishes in under a second. The repository also has a runner script, [`run_cucumber_tests.py`](../run_cucumber_tests.py), which runs the whole `engine` folder in backend mode and is what you'd use before sharing a change. Use backend features for rules and human-mode features for anything the player touches.
 
 ### Case study: cancel a production attachment
 
@@ -443,7 +443,7 @@ Follow the [input, refund and rebuild trace](18-e2e-testing-with-rifleman-surge.
 
 **The run stops before the first step, saying Godot didn't answer.** The hooks couldn't start the game or reach `/health` within 15 seconds. Check that `GODOT_BIN` points at a real file, and that the project has been imported. Then open `tests/e2e/reports/engine.log`: Godot's own startup errors end up there.
 
-**The click selects the unit, but after T the Rifleman still has 45 HP.** Something between the key and the command broke, so look at the screenshot first, then the code. Is the command card showing the button you think, with the key you pressed? This happens for real: a Starfall test once pressed **X** to cancel a building under construction, after the game had moved that command to **Escape**. Every number in the test's JSON said "still not cancelled", and one look at the screenshot showed the button labelled **Esc**. If the key is right, ask the HUD for `messages`: a refusal like "Not enough health." comes from `surge_block_reason` in `SimEngine.gd`, the function that decides whether a unit may use Surge right now.
+**The click selects the unit, but after T the Rifleman still has 45 HP.** Something between the key and the command broke, so look at the screenshot first, then the code. Is the command card showing the button you think, with the key you pressed? This happens for real: a Starfall test once pressed **X** to cancel a building under construction, after the game had moved that command to **Escape**. Every number in the test's JSON said "still not cancelled", and one look at the screenshot showed the button labelled **Esc**. If the key is right, ask the HUD for `messages`: a refusal like "Not enough health." comes from `surge_block_reason` in [`SimEngine.gd`](../scripts/engine/SimEngine.gd), the function that decides whether a unit may use Surge right now.
 
 **The firing check finds fewer shots than it should.** `recent_events` holds only the last 15 events. The firing scenario produces 12 shots in three seconds and fits. If you lengthen it, older shots fall out of the list before you read them. Advance in shorter steps and collect the events after each one.
 
@@ -452,13 +452,13 @@ Follow the [input, refund and rebuild trace](18-e2e-testing-with-rifleman-surge.
 1. **Break the binding.** In the movement scenario, change `When the commander presses "T"` to press `"G"`. Run it and read where it fails and what the message says. Look at the "activated" checkpoint picture. Change it back.
    *Hint:* it fails at the very next check, `"surge" has 35 HP and 11 seconds of Surge`, and Behave prints the unit's actual record. The screenshot shows a Rifleman at full health with no Surge.
 
-2. **Test a refusal.** Add a fourth scenario to the feature: one Rifleman with `"hp": 10`, clicked, then **T**. It should end with `"weak" has 10 HP and 0 seconds of Surge`. Then, on a scratch Git branch, open `_attack_speed_multiplier` in `SimEngine.gd`, change its `1.5` to `1.0`, and run the whole feature. Which scenarios fail, and which still pass? Put the 1.5 back when you're done.
+2. **Test a refusal.** Add a fourth scenario to the feature: one Rifleman with `"hp": 10`, clicked, then **T**. It should end with `"weak" has 10 HP and 0 seconds of Surge`. Then, on a scratch Git branch, open `_attack_speed_multiplier` in [`SimEngine.gd`](../scripts/engine/SimEngine.gd), change its `1.5` to `1.0`, and run the whole feature. Which scenarios fail, and which still pass? Put the 1.5 back when you're done.
    *Hint:* scenario units accept an `hp` field. The step `"{name}" has {hp} HP and {seconds} seconds of Surge` already exists, so you only write Gherkin. For the experiment, the movement scenario should keep passing, because movement speed has its own multiplier. Watch what the squad fight does.
 
 ## Recap
 
-- The control server, `GameControlServer.gd`, lets a program outside Godot load a scenario (`/scenario`), give orders (`/action`), press keys and click (`/input`), advance the clock (`/step`) and read the match (`/observation`).
-- `robos_rts_bot_sdk.py` wraps those endpoints for Python. A bot and a test use the same calls.
+- The control server, [`GameControlServer.gd`](../scripts/GameControlServer.gd), lets a program outside Godot load a scenario (`/scenario`), give orders (`/action`), press keys and click (`/input`), advance the clock (`/step`) and read the match (`/observation`).
+- [`robos_rts_bot_sdk.py`](../robos_rts_bot_sdk.py) wraps those endpoints for Python. A bot and a test use the same calls.
 - `/input` builds real Godot input events and sends them through the same handlers as the mouse and keyboard, so a test can prove the player's path and not only the simulation's rules.
 - A good end-to-end test uses a tiny map written in the test, a paused clock it advances itself, and checks against a control unit rather than exact positions.
 - Gherkin features describe each test in plain English. Behave matches each line to a Python step function and starts the game for you.

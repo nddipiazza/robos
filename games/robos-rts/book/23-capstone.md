@@ -8,7 +8,7 @@ You’ve already built the mechanics for this encounter. Chapter 12 added the Ma
 
 ## Start with a playable reference
 
-From the repository root, finish Chapters 12 and 13 or apply their solutions in order on a practice branch. Follow the [lab setup](labs/README.md) if you’re starting from a fresh copy. From `games/robos-rts`, launch the reference scenario:
+From the repository root, finish Chapters 12 and 13 or apply their solutions in order on a practice branch. Follow the [lab setup](labs/README.md) if you’re starting from a fresh copy. From [`games/robos-rts`](..), launch the reference scenario:
 
 ```sh
 godot --path . -- --scenario=res://book/labs/chapter-23/relay-approach.jsonld
@@ -33,7 +33,7 @@ An opponent that can wander would hide the lesson. A clear line of sight and a h
 
 ## Build the map yourself
 
-Open [the scenario file](labs/chapter-23/relay-approach.jsonld) beside the Map Editor. Launch the editor with the explicit path if you want to inspect the reference:
+Open [the scenario file](labs/chapter-23/relay-approach.jsonld) beside the Map Editor. Launch [`scenes/MapEditor.tscn`](../scenes/MapEditor.tscn) with the explicit path if you want to inspect the reference.
 
 ```sh
 godot --path . res://scenes/MapEditor.tscn -- --map=res://book/labs/chapter-23/relay-approach.jsonld

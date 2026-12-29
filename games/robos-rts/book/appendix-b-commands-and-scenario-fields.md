@@ -1,6 +1,6 @@
 # Appendix B — Commands and scenario fields
 
-These commands run from `games/robos-rts`. Use the `godot` and `python` commands from [the setup chapter](00-before-you-start.md#make-godot-available-in-your-terminal) and [the Python setup](19-end-to-end-tests-with-small-maps.md#set-up-python).
+These commands run from [`games/robos-rts`](..). Use the `godot` and `python` commands from [the setup chapter](00-before-you-start.md#make-godot-available-in-your-terminal) and [the Python setup](19-end-to-end-tests-with-small-maps.md#set-up-python).
 
 ```sh
 # Import checked-in assets the first time.
@@ -19,6 +19,8 @@ godot --headless --path . --script res://tests/test_frontier_navigation.gd
 # A live-clock run, with recording.
 python -X utf8 run_cucumber_tests.py --realtime --record
 ```
+
+The examples open the [Lantern Vault scenario](../scenarios/lantern-vault-ravine.jsonld), launch [the Map Editor](../scenes/MapEditor.tscn), run [the Frontier navigation test](../tests/test_frontier_navigation.gd), and record a match with [the Cucumber runner](../run_cucumber_tests.py).
 
 For rendered Behave examples, follow [Run the feature](19-end-to-end-tests-with-small-maps.md#run-the-feature) to set `RTS_MODE` in your shell.
 

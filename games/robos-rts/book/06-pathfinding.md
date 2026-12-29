@@ -14,7 +14,7 @@ You'll do it inside the simulation you built in Chapter 5, so everything in this
 - A simple push that keeps units from standing inside each other.
 - A test that sends the whole army across the ridge and checks that nobody walked through a rock.
 
-Start from your Chapter 5 project. The finished version is in `games/robos-rts/book/outpost/chapter-06/`.
+Start from your Chapter 5 project. The finished version is in [`games/robos-rts/book/outpost/chapter-06/`](outpost/chapter-06/).
 
 ![Outpost with a ridge of grey rocks down the middle of the map. Four selected units have gold route lines that bend through the gap in the ridge toward a point on the far side.](images/ch06-routes.png)
 
@@ -481,7 +481,7 @@ The group's target, (50, 10), is right beside the big boulder at (52, 12) on pur
 
 ## Peek at Starfall
 
-Starfall builds its grid in `_fill_navigation_grid`, in `games/robos-rts/scripts/engine/SimEngine.gd`. The start will look very familiar:
+Starfall builds its grid in `_fill_navigation_grid`, in [`games/robos-rts/scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd). The start will look very familiar:
 
 ```gdscript
 func _fill_navigation_grid(grid: AStarGrid2D, clearance: float, ignore_cliffs: bool, cell_size: float = PATH_CELL_SIZE, lattice_offset: float = 0.5) -> void:

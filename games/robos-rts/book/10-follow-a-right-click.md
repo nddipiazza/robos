@@ -24,7 +24,7 @@ Starfall does the same five things. This time you won't read about them. You'll 
 
 Before you start, here is the most useful thing this chapter will show you.
 
-When you right-click, Godot calls `_unhandled_input` in `RTSMain.gd`, and a chain of function calls follows. That chain ends by writing a new order into a unit's `orders` list. Then the chain returns, and the click is over. The unit hasn't moved at all yet.
+When you right-click, Godot calls `_unhandled_input` in [`RTSMain.gd`](../scripts/RTSMain.gd), and a chain of function calls follows. That chain ends by writing a new order into a unit's `orders` list. Then the chain returns, and the click is over. The unit hasn't moved at all yet.
 
 A moment later, `SimEngine` runs its next tick. That's a completely separate chain of calls. It starts from `SimEngine._process`, not from the mouse. It finds the order in the unit's list and moves the unit a little. Later still, when Godot draws the next frame, a third chain reads the unit's new position and moves its 3D model.
 
@@ -46,7 +46,7 @@ One warning before you start. When the game stops at a breakpoint, the game wind
 
 ## Stop 1: The click arrives
 
-Open `scripts/RTSMain.gd` and find `_on_mouse_button`. Use the method list on the left of the script editor, or **Ctrl+F**. This function receives every mouse button press and release over the battlefield.
+Open [`scripts/RTSMain.gd`](../scripts/RTSMain.gd) and find `_on_mouse_button`. Use the method list on the left of the script editor, or **Ctrl+F**. This function receives every mouse button press and release over the battlefield.
 
 Scroll to the end of the function. The last two lines handle the right button:
 
@@ -77,7 +77,7 @@ Look at the stack frames:
 
 Godot called `_unhandled_input`, which handed mouse buttons to `_on_mouse_button`. In Locals, open `mb`, the mouse event. You'll see `button_index` and `shift_pressed`. `mpos` is the click position in screen pixels.
 
-Look at what happens on the breakpoint line. `screen_to_world(mpos)` turns the screen pixel into a point on the map. It's the ray-to-ground you wrote in Chapter 3, and Chapter 9 showed you its terrain-walking version in `RTSWorld3D.gd`. The result goes to `_context_click`, together with whether Shift was held.
+Look at what happens on the breakpoint line. `screen_to_world(mpos)` turns the screen pixel into a point on the map. It's the ray-to-ground you wrote in Chapter 3, and Chapter 9 showed you its terrain-walking version in [`RTSWorld3D.gd`](../scripts/RTSWorld3D.gd). The result goes to `_context_click`, together with whether Shift was held.
 
 Scroll up through `_on_mouse_button` and notice how much of it is about *not* reaching this line. The mouse wheel zooms and returns. The middle button starts a camera drag and returns. A click on the HUD at the bottom of the screen (the check against `HUD_TOP`) never reaches the battlefield. In `_unhandled_input`, even earlier, an open menu or a confirmation dialog swallows the click. Outpost has a small version of this: your `_right_click` returns early if you were placing a building or aiming an attack, or if nothing is selected. Starfall just has more of these guards.
 
@@ -91,7 +91,7 @@ A right-click in an RTS means different things depending on what's under the cur
 
 `_context_click` is short. It first checks for a pending ability: if you had clicked an ability button and were choosing a target, a right-click cancels that and stops. Otherwise it passes everything on to `_issue_smart_right_click`, which makes the decision.
 
-Find `_issue_smart_right_click` in `RTSMain.gd` and put a breakpoint on this line near its start:
+Find `_issue_smart_right_click` in [`RTSMain.gd`](../scripts/RTSMain.gd) and put a breakpoint on this line near its start:
 
 ```gdscript
 var target := _order_target_at(wpos, screen)
@@ -135,7 +135,7 @@ Notice the last two lines. The move marker on the ground appears only if the com
 
 ## Stop 3: Leaving the input layer
 
-Every command a player gives goes through one small function in `RTSMain.gd`. Find `_issue_player_command`:
+Every command a player gives goes through one small function in [`RTSMain.gd`](../scripts/RTSMain.gd). Find `_issue_player_command`:
 
 ```gdscript
 # scripts/RTSMain.gd
@@ -176,7 +176,7 @@ Click frame 0 again before you go on.
 
 So use a different trick. You're frozen at Stop 3, in the middle of your own click. Anything you hit next, before this click finishes, must be part of it.
 
-Open `scripts/engine/SimEngine.gd`, go to `_issue_command_inner` (the function that does the work for `issue_command`), and search inside it for `if ctype == "move":`. Put a breakpoint on the line just below it:
+Open [`scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd), go to `_issue_command_inner` (the function that does the work for `issue_command`), and search inside it for `if ctype == "move":`. Put a breakpoint on the line just below it:
 
 ```gdscript
 # scripts/engine/SimEngine.gd, in _issue_command_inner(), per unit
@@ -197,7 +197,7 @@ if ctype == "move":
 	accepted += 1
 ```
 
-Click **Continue**. The game stops here, still inside your click. The stack now has eight frames: the six from `RTSMain.gd`, with `issue_command` and `_issue_command_inner` from `SimEngine.gd` on top. The call has crossed from one script into the other, and the stack shows exactly where.
+Click **Continue**. The game stops here, still inside your click. The stack now has eight frames: the six from [`RTSMain.gd`](../scripts/RTSMain.gd), with `issue_command` and `_issue_command_inner` from [`SimEngine.gd`](../scripts/engine/SimEngine.gd) on top. The call has crossed from one script into the other, and the stack shows exactly where.
 
 Look at Locals. `u` is your Pioneer's record; check that its `tag` is the one you wrote down. Open `u.orders`. It's **empty**. The harvest order is gone. A few lines up, because you didn't hold Shift, `enqueue_for_unit` was `false`, and `_discard_unit_orders` cleared the old orders and `u["path"].clear()` dropped the old route, as your `_give_order` clears `orders` and `path` when `queue` is false. `_release_mining_slot` also gave up the Pioneer's place at the crystal so another Pioneer can take it.
 
@@ -219,7 +219,7 @@ Now remove the four breakpoints you've placed so far. Click each red dot to clea
 
 ## Stop 5: The tick picks up the order
 
-Now for the second call stack. Each tick, `SimEngine` runs the current order of every unit. A move order is run by `_step_move_order`. Find it in `SimEngine.gd`. Here is its main part, trimmed:
+Now for the second call stack. Each tick, `SimEngine` runs the current order of every unit. A move order is run by `_step_move_order`. Find it in [`SimEngine.gd`](../scripts/engine/SimEngine.gd). Here is its main part, trimmed:
 
 ```gdscript
 # scripts/engine/SimEngine.gd, in _step_move_order(unit, order, dt)
@@ -250,7 +250,7 @@ The game stops almost at once. Look at the stack:
 5 - res://scripts/engine/SimEngine.gd - at function: _process
 ```
 
-There's no `RTSMain.gd` in it, and no mouse. This stack began in `SimEngine._process`, the accumulator loop from Chapter 9. It went through `_step_single_tick`, which loops over every unit in tag order, and `_update_unit_orders`, which picks the branch for the unit's current order type. The only thing connecting this stack to your click is the order dictionary that's now sitting in `order`.
+There's no [`RTSMain.gd`](../scripts/RTSMain.gd) in it, and no mouse. This stack began in `SimEngine._process`, the accumulator loop from Chapter 9. It went through `_step_single_tick`, which loops over every unit in tag order, and `_update_unit_orders`, which picks the branch for the unit's current order type. The only thing connecting this stack to your click is the order dictionary that's now sitting in `order`.
 
 ### Make sure it's your unit
 
@@ -285,7 +285,7 @@ Remove the breakpoint (or the `breakpoint` line) before you go on.
 
 The Pioneer's record changes 64 times a second, but so far nothing has drawn it. The view does that.
 
-Open `scripts/RTSWorld3D.gd` and find `sync_3d_entities`. It runs once per frame and walks through every unit in `SimEngine.units`. Search inside it for `u_node.position = origin` and put a breakpoint on that line:
+Open [`scripts/RTSWorld3D.gd`](../scripts/RTSWorld3D.gd) and find `sync_3d_entities`. It runs once per frame and walks through every unit in `SimEngine.units`. Search inside it for `u_node.position = origin` and put a breakpoint on that line:
 
 ```gdscript
 # scripts/RTSWorld3D.gd, in sync_3d_entities(), per unit
@@ -348,7 +348,7 @@ This is why the three-layer split from Chapter 9 holds up in a game this size. W
 
 1. **Queue a move behind a harvest.** Select a Pioneer that's mining, put the Stop 4 breakpoint back, and Shift+right-click the ground. This time `enqueue_for_unit` is `true`, the harvest order stays, and the move is added behind it, so `orders` has two entries. Remove the breakpoint and watch the Pioneer. It doesn't leave right away. Why not, and when does it go?
 
-   *Hint:* A harvest order never "arrives" the way a move does. Open `_process_worker_harvest_order` in `SimEngine.gd` and look for what happens after the Pioneer delivers its crystal when `u.orders.size() > 1`.
+   *Hint:* A harvest order never "arrives" the way a move does. Open `_process_worker_harvest_order` in [`SimEngine.gd`](../scripts/engine/SimEngine.gd) and look for what happens after the Pioneer delivers its crystal when `u.orders.size() > 1`.
 
 2. **Send a Pioneer to mine.** Put the Stop 2 breakpoint back and right-click a crystal field. Step Over through `_issue_smart_right_click` and find which case catches the click. Then, at Stop 4's level, find the new order and look at its `target_tag`.
 
@@ -360,4 +360,4 @@ This is why the three-layer split from Chapter 9 holds up in a game this size. W
 
 ## Recap and what's next
 
-A right-click in Starfall takes the same trip as in Outpost. `RTSMain.gd` turns the mouse into a map point, decides what the click means, and hands a command to `SimEngine.issue_command`, which writes an order into each unit's `orders` list. Ticks then run that order through `_step_move_order` until the unit arrives, and `RTSWorld3D.sync_3d_entities` draws wherever the unit is each frame. Those are three separate call stacks that only share the unit records. Along the way you learned to stop a busy game on the right unit, to read the call stack and to look at each caller's variables. Stepping through by hand works well for seeing a route, but it's slow when you need to check one rule over and over. In the next chapter, [Isolate a gameplay bug](11-isolate-a-gameplay-bug.md), you'll build a tiny scenario and a headless test that pin down one rule, so you can check it in seconds every time you change the code.
+A right-click in Starfall takes the same trip as in Outpost. [`RTSMain.gd`](../scripts/RTSMain.gd) turns the mouse into a map point, decides what the click means, and hands a command to `SimEngine.issue_command`, which writes an order into each unit's `orders` list. Ticks then run that order through `_step_move_order` until the unit arrives, and `RTSWorld3D.sync_3d_entities` draws wherever the unit is each frame. Those are three separate call stacks that only share the unit records. Along the way you learned to stop a busy game on the right unit, to read the call stack and to look at each caller's variables. Stepping through by hand works well for seeing a route, but it's slow when you need to check one rule over and over. In the next chapter, [Isolate a gameplay bug](11-isolate-a-gameplay-bug.md), you'll build a tiny scenario and a headless test that pin down one rule, so you can check it in seconds every time you change the code.

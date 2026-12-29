@@ -62,13 +62,13 @@ if (!candidates_.empty()) {
 
 The resulting array contains stable unit tags, not pointers into Godot dictionaries. Back in GDScript, steering can resolve each candidate against the live state. The engine and the extension still have to agree about the order of those candidates and the updates made mid-tick.
 
-Use `native/godot/parity.gd` to study a small mismatch. At the point where it compares results, log the querying tag, simulation tick, range scale and first index where the arrays differ. If the bodies appear in a different order, look at the order in which the correct implementation visits cells and candidates. If a body is missing, compare its contact flags and starting cell to its updated position. That helps you choose between a binding problem, a grid problem and a steering problem before timing changes.
+Use [`native/godot/parity.gd`](../native/godot/parity.gd) to study a small mismatch. At the point where it compares results, log the querying tag, simulation tick, range scale and first index where the arrays differ. If the bodies appear in a different order, look at the order in which the correct implementation visits cells and candidates. If a body is missing, compare its contact flags and starting cell to its updated position. That helps you choose between a binding problem, a grid problem and a steering problem before timing changes.
 
 For a deliberate error on a practice branch, insert one duplicate candidate into the result after a nonempty query. The bridge parity check should fail immediately with a short neighbor-list difference. Restore the return value before the crossing parity check. Comparing at the smaller boundary lets you locate the cause without diffing a full match.
 
 ## Compare the same match
 
-Use the same Godot executable, display settings and supply for each run. Close other game windows between runs. Start at 20 supply for a small sample. Repeat at 200 to build the pressure that motivated the movement backends.
+Use the same Godot executable, display settings and supply for each run of the [co-op supply benchmark](../tests/e2e/coop_supply_benchmark.gd). Close other game windows between runs. Start at 20 supply for a small sample. Repeat at 200 to build the pressure that motivated the movement backends.
 
 ```sh
 godot --path games/robos-rts --resolution 1280x720 --disable-vsync --script res://tests/e2e/coop_supply_benchmark.gd -- 20 --cross-map

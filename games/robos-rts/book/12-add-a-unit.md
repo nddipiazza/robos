@@ -7,7 +7,7 @@ In Chapter 7 you set up Outpost's units the same way: each kind was an entry in 
 ## What you'll learn
 
 - Which pieces make up a Starfall unit, and which ones it can do without.
-- How to write a unit record in `config/units.json` by copying a close relative.
+- How to write a unit record in [`config/units.json`](../config/units.json) by copying a close relative.
 - How a building learns to train a unit, and how its button gets onto the command card.
 - How to prove the new unit is trained, costs what it should, and outranges what it should, with a fixture and a headless test.
 - How to give it a body so it stops looking like a grey box.
@@ -18,7 +18,7 @@ Think back to Outpost's soldier. It was one entry in `Defs.KINDS` with its speed
 
 A Starfall unit has the same parts, but they live in different places:
 
-1. **The unit entry.** Stats, cost, weapon and command card for the soldier itself, in the `@graph` array in `config/units.json`. You saw the start of the Rifleman's entry in Chapter 9.
+1. **The unit entry.** Stats, cost, weapon and command card for the soldier itself, in the `@graph` array in [`config/units.json`](../config/units.json). You saw the start of the Rifleman's entry in Chapter 9.
 2. **A train ability.** In Outpost the hotkey belonged to the unit's kind. In Starfall every button on the command card is an *ability* with its own entry, and training a unit is just one more ability. So the Marksman needs a `train_marksman` entry that names the hotkey and the unit.
 3. **The building.** The Muster Hall must list the Marksman in `trains` (the rule: "this building may make this unit") and list `train_marksman` in `abilities` (the button: "show this on my card").
 4. **A model.** The 3D body you see in the world. If there isn't one, Starfall draws a plain grey box, so the unit is ugly but still playable.
@@ -155,7 +155,7 @@ Add one for the Marksman right after it:
 
 Why **R**? The hotkey has to be free *on this building*. The Muster Hall already uses A (Rifleman), D (Breacher), E (Triage Specialist), F (Torchguard), Y (rally), C and X (the two add-on modules), T (a research upgrade) and L (lift off). R isn't taken. As in Outpost, the same letter can mean different things on different buildings, so it doesn't matter that R does something else on a Provision Silo.
 
-How does pressing R turn into a Marksman? The button sends the command `"train_marksman"` to `SimEngine`, and `_issue_command_inner` handles every command that starts with `train_` in the same place:
+How does pressing R turn into a Marksman? The button sends the command `"train_marksman"` to `SimEngine`. In [`SimEngine.gd`](../scripts/engine/SimEngine.gd), `_issue_command_inner` handles every command that starts with `train_` in the same place:
 
 ```gdscript
 # scripts/engine/SimEngine.gd
@@ -170,7 +170,7 @@ It strips the `train_` prefix and passes what's left, `"marksman"`, to `_enqueue
 
 ## Step 4: Teach the Muster Hall
 
-In `config/units.json`, find `"id": "muster_hall"`. These two lists control what the building can train and what the command card offers.
+In [`config/units.json`](../config/units.json), find `"id": "muster_hall"`. These two lists control what the building can train and what the command card offers.
 
 ```json
 		"trains": ["rifleman", "breacher", "triage_specialist", "torchguard"],
@@ -263,7 +263,7 @@ func _first(unit_type: String) -> Dictionary:
 	return {}
 ```
 
-Copy `_check` and `_unit` from `test_silo_near_crystal.gd` to the bottom of the file. `SECOND` is the number of simulation ticks in one second of game time, so `step_ticks(29 * SECOND)` runs the clock for 29 seconds.
+Copy `_check` and `_unit` from [`test_silo_near_crystal.gd`](labs/chapter-11/test_silo_near_crystal.gd) to the bottom of the file. `SECOND` is the number of simulation ticks in one second of game time, so `step_ticks(29 * SECOND)` runs the clock for 29 seconds.
 
 Now the first half of `_run`. It orders a Marksman, checks the bill, and then checks the timing from both sides: no Marksman just before 30 seconds, one just after.
 
@@ -296,7 +296,7 @@ The cost is checked straight after the order, not when the unit appears. That's 
 
 The early `return` matters. If no Marksman appeared, every later line would read from an empty dictionary and stop with an error, which hides the real message. It's better to report "a Marksman by 31 seconds" and stop.
 
-Run it from `games/robos-rts`:
+Run it from [`games/robos-rts`](..):
 
 ```sh
 godot --headless --script res://tests/test_marksman.gd
@@ -351,7 +351,7 @@ It's a grey box. The button's picture is a grey box too. Everything works, and t
 
 ## Step 9: Give it a body
 
-Unit bodies come from `scripts/RTSModels.gd`. Its `build` function first checks whether the unit has a ready-made model file, made in a 3D modelling tool and saved as a `.glb`; the Rifleman has one. If not, it builds the body in code from simple shapes, in a long `match` on the unit type:
+Unit bodies come from [`scripts/RTSModels.gd`](../scripts/RTSModels.gd). Its `build` function first checks whether the unit has a ready-made model file, made in a 3D modelling tool and saved as a `.glb`; the Rifleman has one. If not, it builds the body in code from simple shapes, in a long `match` on the unit type:
 
 ```gdscript
 # scripts/RTSModels.gd, inside build()
@@ -394,7 +394,7 @@ The Marksman is built from the Rifleman's *code* body, not from its `.glb` model
 
 The [Blender chapter](14a-import-3d-models.md) shows how to adapt an existing CC0 model, export a GLB, and verify the result in Starfall before you build your own art.
 
-You didn't have to do anything for the button picture or the portrait in the selection panel. When the game starts, `RTSIcons.gd` takes a picture of every unit in `RTSData.units` using these same models, so both update on their own.
+You didn't have to do anything for the button picture or the portrait in the selection panel. When the game starts, [`RTSIcons.gd`](../scripts/RTSIcons.gd) takes a picture of every unit in `RTSData.units` using these same models, so both update on their own.
 
 ## What the Marksman still doesn't have
 
@@ -424,4 +424,4 @@ These are the right things to leave for later. Each one makes the unit nicer to 
 
 ## Recap and what's next
 
-A Starfall unit is a handful of entries that point at each other: the unit itself in `RTSData.units`, a `train_` ability for its button, a building that lists it in `trains` and `abilities`, and a body in `RTSModels.gd`. You built the Marksman by copying the Rifleman, proved with a fixture and a headless test that it trains, costs what it should and outranges a Rifleman, and then gave it a body of its own. Voices, animation and the computer player can all come later without changing how it fights. One thing the Rifleman has that your Marksman doesn't is a special button, Surge; in the next chapter, [Give a unit an ability](13-give-a-unit-an-ability.md), you'll find out how abilities like that work and give the Marksman one of its own.
+A Starfall unit is a handful of entries that point at each other: the unit itself in `RTSData.units`, a `train_` ability for its button, a building that lists it in `trains` and `abilities`, and a body in [`RTSModels.gd`](../scripts/RTSModels.gd). You built the Marksman by copying the Rifleman, proved with a fixture and a headless test that it trains, costs what it should and outranges a Rifleman, and then gave it a body of its own. Voices, animation and the computer player can all come later without changing how it fights. One thing the Rifleman has that your Marksman doesn't is a special button, Surge; in the next chapter, [Give a unit an ability](13-give-a-unit-an-ability.md), you'll find out how abilities like that work and give the Marksman one of its own.

@@ -1,6 +1,6 @@
 # Chapter 2 — GDScript for programmers from another language
 
-In [Chapter 1](01-your-first-match.md) you found the Pioneer in `config/units.json` and changed a number. This chapter teaches you enough GDScript, Godot's own scripting language, to read Starfall's code and to write your own.
+In [Chapter 1](01-your-first-match.md) you found the Pioneer in [`config/units.json`](../config/units.json) and changed a number. This chapter teaches you enough GDScript, Godot's own scripting language, to read Starfall's code and to write your own.
 
 You won't learn it inside Starfall. Starfall's scripts are big, and a small mistake in one of them can stop the whole game from starting. Instead you'll make a tiny practice project, try each idea there, and only glance at Starfall to see the same idea in real code.
 
@@ -209,7 +209,7 @@ If you ask for a key that isn't there, Godot stops with an error. When a key mig
 print(pioneer.get("armor", 0.0))   # prints 0, because there's no "armor" key
 ```
 
-Dictionaries can hold other dictionaries. At startup `RTSData.gd` indexes the catalog in a dictionary. Each key is a unit ID and each value is a dictionary of stats. Here is a tiny example of the resulting lookup. Put it at the top of the script, after `extends`, so it belongs to the whole script rather than to one function:
+Dictionaries can hold other dictionaries. At startup [`RTSData.gd`](../scripts/engine/RTSData.gd) indexes the catalog in a dictionary. Each key is a unit ID and each value is a dictionary of stats. Here is a tiny example of the resulting lookup. Put it at the top of the script, after `extends`, so it belongs to the whole script rather than to one function:
 
 ```gdscript
 var roster := {
@@ -292,7 +292,7 @@ Put that line just below `extends Node2D`, then change the movement line to use 
 
 Save, then click the `Main` node in the Scene dock. The Inspector now shows a **Speed** field. Change it to 600 and run the scene again: the box is much faster, and you didn't touch the code.
 
-`@export` is how a script says "this value is a setting". Designers can tune it in the Inspector, and each scene that uses the script can have its own value. Starfall keeps its unit stats in `config/units.json` rather than exporting them, because hundreds of numbers are easier to manage in one file than spread across scenes. Both approaches are common.
+`@export` is how a script says "this value is a setting". Designers can tune it in the Inspector, and each scene that uses the script can have its own value. Starfall keeps its unit stats in [`config/units.json`](../config/units.json) rather than exporting them, because hundreds of numbers are easier to manage in one file than spread across scenes. Both approaches are common.
 
 ## Step 10: Respond to a click
 
@@ -400,7 +400,7 @@ func _on_blip_expired(where: Vector2) -> void:
 
 Run it. A moment after each click, the Output panel reports the blip expiring.
 
-The blip has no idea who is listening, or whether anyone is. That's the point. Starfall's simulation works the same way: when a unit is created or destroyed, the simulation emits a signal, and the parts of the game that draw units or play sounds listen for it. The simulation never needs to know they exist. Here are a few of the signals declared at the top of Starfall's `SimEngine.gd`:
+The blip has no idea who is listening, or whether anyone is. That's the point. Starfall's simulation works the same way: when a unit is created or destroyed, the simulation emits a signal, and the parts of the game that draw units or play sounds listen for it. The simulation never needs to know they exist. Here are a few of the signals declared at the top of Starfall's [`SimEngine.gd`](../scripts/engine/SimEngine.gd):
 
 ```gdscript
 signal simulation_ticked(tick: int)
@@ -439,7 +439,7 @@ func _on_blip_expired(where: Vector2) -> void:
 
 The autoload stays alive even when you change scenes, so it's a natural home for things that outlast one screen.
 
-This is how Starfall works too. Open Starfall's `project.godot` in a text editor and look for the `[autoload]` section:
+This is how Starfall works too. Open Starfall's [`project.godot`](../project.godot) in a text editor and look for the `[autoload]` section:
 
 ```ini
 [autoload]
@@ -450,7 +450,7 @@ RTSAudio="*res://scripts/RTSAudio.gd"
 ...
 ```
 
-`RTSData` is the autoload you edited in Chapter 1. Because it's an autoload, any script in Starfall can look up a unit's stats with a line like `RTSData.get_unit_def("pioneer")`, without having to find or load anything first. Here's the start of that function:
+The entries above load [`RTSData.gd`](../scripts/engine/RTSData.gd), [`SimEngine.gd`](../scripts/engine/SimEngine.gd), and [`RTSAudio.gd`](../scripts/RTSAudio.gd). You used the data supplied by `RTSData` in Chapter 1. Because it's an autoload, any script in Starfall can look up a unit's stats with a line like `RTSData.get_unit_def("pioneer")`, without having to find or load anything first. Here's the start of that function:
 
 ```gdscript
 func get_unit_def(unit_type: String) -> Dictionary:

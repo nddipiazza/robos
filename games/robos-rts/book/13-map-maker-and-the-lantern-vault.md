@@ -64,14 +64,14 @@ The first southwest gap becomes walkable while the west rock still stands. Follo
 
 ## 5. Open the map and read the editor
 
-From `games/robos-rts`, import the project once and launch the editor directly into the mission:
+From [`games/robos-rts`](..), import the project once and launch the editor directly into the mission:
 
 ```sh
 godot --headless --editor --import --path .
 godot --path . res://scenes/MapEditor.tscn -- --map=lantern-vault-ravine
 ```
 
-With the project’s Bash launcher, run `./map-editor.sh lantern-vault-ravine`. The editor also accepts a scenario file path. **F** fits the full map, the wheel zooms about the cursor, and middle-drag or Space plus left-drag pans. The tool column shows the current shortcuts.
+The direct launch opens [`scenes/MapEditor.tscn`](../scenes/MapEditor.tscn). With the project’s [Bash launcher](../map-editor.sh), run `./map-editor.sh lantern-vault-ravine`. The editor also accepts a scenario file path. **F** fits the full map, the wheel zooms about the cursor, and middle-drag or Space plus left-drag pans. The tool column shows the current shortcuts.
 
 ![Map Editor open on The Lantern Vault, with the west Colony Hub selected. The canvas shows placed objects and deposits, and the inspector shows the Hub's type and owner.](images/lantern-vault-map-editor.webp)
 
@@ -106,7 +106,7 @@ The renderer builds 32-cell chunks in `RTSWorld3D._build_terrain_grid()`. Its pe
 ### How a brush stroke and a save work
 
 1. `MapCanvas._gui_input()` receives the mouse event. The canvas applies its view offset and scale to find the world point, then snaps it to the selected increment. Dragging updates the relevant terrain brush, rectangle, or item.
-2. `RTSMapDocument.paint_terrain()`, `fill_terrain()`, and the item helpers update the in-memory document. Painted terrain uses 4-unit cells and the brush and flood-fill primitives under `third_party/crusade`. A stroke records one snapshot for undo. Hit tests account for unit sizes and grouped spawn positions.
+2. `RTSMapDocument.paint_terrain()`, `fill_terrain()`, and the item helpers update the in-memory document. Painted terrain uses 4-unit cells and the brush and flood-fill primitives under [`third_party/crusade`](../third_party/crusade). A stroke records one snapshot for undo. Hit tests account for unit sizes and grouped spawn positions.
 3. `RTSMapDocument.to_scenario()` starts from copies of the original scenario and map dictionaries, then merges edited values back into them. A field the canvas does not draw, such as `raid_lanes`, `drop_zones`, or a rock’s radius, can survive an editor round trip. `save_file()` writes a sibling temporary file, flushes and closes it, then renames it into place.
 4. **F5** calls `MapEditor._playtest()`, validates the editable document, and sends its current serialization to `SimEngine.load_scenario_dict()`. The engine loads the external terrain, configures map geometry, spawns the authored units and deposits, starts the co-op director, and rebuilds navigation for the added mission objects. **F10** returns to the same in-memory document and undo history.
 
@@ -150,7 +150,7 @@ The local playtest loads the mission director and uses the draft. The shipped co
 | **Geometry and clearances** | Check the temple elevation, usable building plots by both Hubs, no-build plaza, a void at the northeast gap, and walkable branches to all three Monoliths. Use a real unit radius or structure footprint. |
 | **Mission changes the map** | Confirm that the three ground approaches start closed. Let the appropriate wave breach each gate and ask pathfinding for a route again. Confirm the northeast ground gap stays closed, and that clearing a vent rock unlocks just its own Aether Tap site. |
 
-Run these from `games/robos-rts` after importing the project:
+Run these from [`games/robos-rts`](..) after importing the project. The last command uses [`run_cucumber_tests.py`](../run_cucumber_tests.py) to run the map authoring feature.
 
 ```sh
 godot --headless --path . --script res://tests/test_map_editor_document.gd

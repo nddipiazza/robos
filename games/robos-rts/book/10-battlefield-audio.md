@@ -53,7 +53,7 @@ A second handler, `_on_projectile_fired()`, skips a projectile signal from the s
 2. Keep the camera centered on the Rifleman and zoom out. Select a unit and compare the selection click against the next shot. The selection cue keeps its level while the world shot changes.
 3. Set a breakpoint in `RTSAudio._compute_spatial_db()`. Inspect `focus`, `world_pos`, and `cam_h`. Step through to `player.volume_db` in `play_at()` to separate camera falloff from cue gain, headroom, and the bus settings.
 
-From `games/robos-rts`, run the existing sound regression suite after importing the project:
+From [`games/robos-rts`](..), run the existing sound regression suite after importing the project:
 
 ```sh
 godot --headless --path . --script res://tests/test_audio_sfx.gd

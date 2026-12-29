@@ -68,7 +68,7 @@ The east pile took **263 ticks** from its first hit to collapse, and the west pi
 
 The test loads the shipping map on **Brutal**, fixes seed **81**, pauses automatic stepping, and uses `seek_clock()` to start one second before Wave 1. It advances the real simulation one tick at a time. The signal callbacks log the first hits and deaths. The test samples rock HP and the tracked raider’s signed distance along the ramp every eight ticks, with extra checkpoints at the exact events. In the gameplay sequence, the yellow ring is an annotation placed at the tracked unit’s rendered position from the test report.
 
-From `games/robos-rts`, after importing the Godot project:
+From [`games/robos-rts`](..), after importing the Godot project:
 
 ```sh
 godot --path . --script res://tests/e2e/test_lantern_vault_sw_ramp.gd

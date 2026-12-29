@@ -56,7 +56,7 @@ godot --headless --path . --script res://tests/test_coop_network.gd -- --host 18
 godot --headless --path . --script res://tests/test_coop_network.gd -- --guest 18197
 ```
 
-The test exercises the session protocol and authoritative production orders. Use the two-window experiment to see movement smoothing.
+The [co-op network test](../tests/test_coop_network.gd) exercises the session protocol and authoritative production orders. Use the two-window experiment to see movement smoothing.
 
 ## See the gap between receipt and display
 

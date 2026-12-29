@@ -12,7 +12,7 @@ It's the most important chapter in Part II. Everything you add later, from pathf
 - Smooth drawing between steps, so 20 steps a second still looks like 60 frames a second.
 - A test that plays the same match twice, at two different frame rates, and checks that both runs end in exactly the same state.
 
-Start from your Chapter 4 project. The finished version is in `games/robos-rts/book/outpost/chapter-05/`.
+Start from your Chapter 4 project. The finished version is in [`games/robos-rts/book/outpost/chapter-05/`](outpost/chapter-05/).
 
 ## The idea: the game shouldn't care how fast you draw it
 
@@ -487,7 +487,7 @@ Now break it on purpose, so you know the test can fail. In `_order_move`, change
 
 ## Peek at Starfall
 
-Starfall's simulation is the `SimEngine` autoload, in `games/robos-rts/scripts/engine/SimEngine.gd`. Search for `const TICK_RATE`:
+Starfall's simulation is the `SimEngine` autoload, in [`games/robos-rts/scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd). Search for `const TICK_RATE`:
 
 ```gdscript
 const TICK_RATE: int = 64

@@ -39,7 +39,7 @@ In Blender’s **Object Mode**, moving an object moves its mesh as a whole. In *
 
 ## Fit it to the Workshop
 
-Starfall positions a structure by the model’s origin. This garage already has its origin centered at the base, at Blender `Z = 0`. Keep that point at the ground so the building lands where the simulation places it. Use the stock `assets/models/workshop.glb` as your scale reference. Its visible geometry is about 5.7 units wide, and the donor starts one unit wide.
+Starfall positions a structure by the model’s origin. This garage already has its origin centered at the base, at Blender `Z = 0`. Keep that point at the ground so the building lands where the simulation places it. Use the stock [`assets/models/workshop.glb`](../assets/models/workshop.glb) as your scale reference. Its visible geometry is about 5.7 units wide, and the donor starts one unit wide.
 
 1. Select the imported garage and rename the **object** `WorkshopShell` with **F2**.
 2. Press **S**, type `5.4`, and confirm. The shell now spans about 5.4 units in both ground directions. Leave its location at the origin.
@@ -51,7 +51,7 @@ Starfall positions a structure by the model’s origin. This garage already has 
 
 Blender uses `Z` for height. Godot uses `Y`. The glTF exporter converts the axes when **+Y Up** is enabled. The two ground dimensions in this step are Blender’s `X` and `Y`. Compare these measurements against the model in Godot after import. [Blender glTF exporter](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)
 
-Visual bounds and the build footprint are different measurements. The Workshop definition in `config/units.json` gives the simulation a `3 × 3` footprint and 1,250 HP. Importing a mesh changes what you see and can change where the mouse hits its visible bounds. Placement, collision, and the training queue still come from the simulation. Test a replacement next to neighboring buildings so a roof overhang stays readable. [Workshop definition](../config/units.json#L2691), [mouse-picking bounds](../scripts/RTSWorld3D.gd#L2555)
+Visual bounds and the build footprint are different measurements. The Workshop definition in [`config/units.json`](../config/units.json) gives the simulation a `3 × 3` footprint and 1,250 HP. Importing a mesh changes what you see and can change where the mouse hits its visible bounds. Placement, collision, and the training queue still come from the simulation. Test a replacement next to neighboring buildings so a roof overhang stays readable. [Workshop definition](../config/units.json#L2691), [mouse-picking bounds](../scripts/RTSWorld3D.gd#L2555)
 
 ## Add one visible edit
 
@@ -84,7 +84,7 @@ The stock export also has an empty called `RallyPoint`. To preserve that scene d
 
 Blender edits the source file. Godot imports the GLB as a scene resource and can ship that resource with the game. It can also import a `.blend` through a locally installed Blender. Using a GLB lets someone else run and import this game build with Godot alone. [Godot 3D import formats](https://docs.godotengine.org/en/4.8/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html)
 
-The lab includes [workshop.blend](labs/chapter-14a/workshop.blend), [workshop.glb](labs/chapter-14a/workshop.glb), and [a short Blender Python script](labs/chapter-14a/build_workshop.py) that reproduces the sample. With `blender` on your terminal path, run this from `games/robos-rts`. Use the Blender application for the manual workflow on any platform.
+The lab includes [workshop.blend](labs/chapter-14a/workshop.blend), [workshop.glb](labs/chapter-14a/workshop.glb), and [a short Blender Python script](labs/chapter-14a/build_workshop.py) that builds the sample from the [donor garage](labs/chapter-14a/kenney-source/building-garage.glb). With `blender` on your terminal path, run this from [`games/robos-rts`](..). Use the Blender application for the manual workflow on any platform.
 
 ```sh
 blender --background --python-exit-code 1 --python book/labs/chapter-14a/build_workshop.py -- book/labs/chapter-14a/kenney-source/building-garage.glb ../workshop-art
@@ -94,8 +94,8 @@ blender --background --python-exit-code 1 --python book/labs/chapter-14a/build_w
 
 Make a practice branch from the repository root with `git switch -c workshop-art-lab`. The lab changes one art file in your game checkout. You can run the stock comparison before copying anything. The installed game chooses models by ID.
 
-1. Close the running match. Copy your exported `workshop.glb`, or the finished lab GLB, over `games/robos-rts/assets/models/workshop.glb` on your practice branch.
-2. Return to the Godot editor and wait for the asset scan. Double-click the asset in **FileSystem** for the import preview. If working from a terminal, run `godot --headless --import --path .` from `games/robos-rts`.
+1. Close the running match. Copy your exported `workshop.glb`, or the finished lab GLB, over [`games/robos-rts/assets/models/workshop.glb`](../assets/models/workshop.glb) on your practice branch.
+2. Return to the Godot editor and wait for the asset scan. Double-click the asset in **FileSystem** for the import preview. If working from a terminal, run `godot --headless --import --path .` from [`games/robos-rts`](..).
 3. Launch a fresh match. The model cache is populated within one game process, so relaunch after each export when comparing two versions. Inspect the Workshop at normal gameplay zoom as well as close up. Make sure the door and team panel read, the building sits on the ground, and the selection ring surrounds the base.
 
 In the fixed-camera test yard, the two shapes look like this.
@@ -115,7 +115,7 @@ If you choose a moving unit instead, check the local facing direction. Starfall 
 
 ## Prove the skin and the simulation both work
 
-Run the lab from `games/robos-rts`. Use the first command with the stock asset. After copying the edited GLB and reimporting, use the second.
+Run the lab from [`games/robos-rts`](..). Use the first command with the stock asset. After copying the edited GLB and reimporting, use the second.
 
 ```sh
 godot --headless --path . --script res://book/labs/chapter-14a/check_workshop_model.gd

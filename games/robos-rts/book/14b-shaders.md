@@ -16,9 +16,9 @@ Here’s the connection to the Pioneer. GDScript works out which parts of the ma
 
 ### Open the project that contains the lab
 
-Use the **Starfall Command** project from the [book’s source checkout](00-before-you-start.md#getting-the-code). In the Godot 4.8 **Project Manager**, choose **Import** and select [`games/robos-rts/project.godot`](../project.godot) inside that checkout. If you followed the book’s setup, the full path is `~/godot-projects/robos/games/robos-rts/project.godot`. Choose **Import & Edit** and let Godot finish importing. If you already imported that project, open its entry in the Project Manager.
+Use the **Starfall Command** project from the [book’s source checkout](00-before-you-start.md#getting-the-code). In the Godot 4.8 **Project Manager**, choose **Import** and select [`games/robos-rts/project.godot`](../project.godot) inside that checkout. If you followed the book’s setup, the full path is [`~/godot-projects/robos/games/robos-rts/project.godot`](../project.godot). Choose **Import & Edit** and let Godot finish importing. If you already imported that project, open its entry in the Project Manager.
 
-In the editor’s **FileSystem** dock, `res://` is the folder containing the `project.godot` you opened. Expand **book → labs → chapter-14b**, then double-click [`first-band.tscn`](labs/chapter-14b/first-band.tscn). Its full Godot path is `res://book/labs/chapter-14b/first-band.tscn`. The chapter folder belongs to the Starfall project. Each Outpost checkpoint has a separate `project.godot`, so opening one of those gives you a different `res://` root.
+In the editor’s **FileSystem** dock, `res://` is the folder containing the [`project.godot`](../project.godot) you opened. Expand **book → labs → chapter-14b**, then double-click [`first-band.tscn`](labs/chapter-14b/first-band.tscn). Its full Godot path is [`res://book/labs/chapter-14b/first-band.tscn`](labs/chapter-14b/first-band.tscn). The chapter folder belongs to the Starfall project. Each Outpost checkpoint has a separate `project.godot`, so opening one of those gives you a different `res://` root.
 
 [![Godot 4.8 with book, labs, and chapter-14b expanded in the FileSystem dock on the left. The first-band scene is selected beneath first-band.gdshader. Shader Parameters, including Band Center and Half Width, are open in the Inspector on the right.](images/shader-lab-filesystem.webp)](images/shader-lab-filesystem.webp)
 
@@ -26,7 +26,7 @@ In the editor’s **FileSystem** dock, `res://` is the folder containing the `pr
 
 ### Run the scene and move the stripe
 
-With `first-band.tscn` open, press **F6** or choose **Run Current Scene**. You should see a bright teal stripe on a dark background. The scene has one `ColorRect`, a Godot node that fills a rectangular area. The rectangle’s **material** holds the shader and the settings it uses, including the stripe’s position and width.
+With [`first-band.tscn`](labs/chapter-14b/first-band.tscn) open, press **F6** or choose **Run Current Scene**. You should see a bright teal stripe on a dark background. The scene has one `ColorRect`, a Godot node that fills a rectangular area. The rectangle’s **material** holds the shader and the settings it uses, including the stripe’s position and width.
 
 Before reading any code, try moving the stripe. Think in fractions of the rectangle’s width. The left edge is `0.0`, the center is `0.5`, and the right edge is `1.0`.
 
@@ -102,7 +102,7 @@ Return to the stripe exercise. There, the distance from the middle of the window
 - **Shader.** The shader computes the fade from the center and adds green over the terrain at **1**. The rocky vent, rising plume, and ground light have their own geometry or lighting, so they’re still visible in the right frame. [Halo fragment shader](../scripts/RTSModels.gd#L84)
 - **Texture.** The patch at **4** shows the terrain’s mottled pattern. The ground material reads a generated noise texture for that pattern. The halo shader calculates its green tint from position and time. [Ground texture setup](../scripts/RTSWorld3D.gd#L336)
 
-To reproduce the pair, run this from `games/robos-rts`. The lab saves `vent-closeup.png` and `vent-closeup-footprint.png`. It projects the corners of the actual mesh to place the yellow outline in the second frame. [Capture code](labs/chapter-14b/capture_material_yard.gd)
+To reproduce the pair, run this from [`games/robos-rts`](..). The lab saves `vent-closeup.png` and `vent-closeup-footprint.png`. It projects the corners of the actual mesh to place the yellow outline in the second frame. [Capture code](labs/chapter-14b/capture_material_yard.gd)
 
 ```sh
 godot --path . --script res://book/labs/chapter-14b/capture_material_yard.gd -- --closeup --capture=vent-closeup.png
@@ -175,7 +175,7 @@ The Borer’s two orange materials use a related split. One colors the churning 
 
 ### Isolate one layer
 
-Run both captures from `games/robos-rts`.
+Run both captures from [`games/robos-rts`](..).
 
 ```sh
 godot --path . --script res://book/labs/chapter-14b/capture_material_yard.gd -- --capture=material-yard.png
@@ -250,7 +250,7 @@ The depth value tells the shader how far into the scene the opaque surface is fo
 
 ## Run a controlled comparison
 
-Start from `games/robos-rts`. Set up the `godot` terminal command using [Before you start](00-before-you-start.md#make-godot-available-in-your-terminal) and import the project if this is your first run. Close any other Starfall playtest before running this fixture.
+Start from [`games/robos-rts`](..). Set up the `godot` terminal command using [Before you start](00-before-you-start.md#make-godot-available-in-your-terminal) and import the project if this is your first run. Close any other Starfall playtest before running this fixture.
 
 ```sh
 godot --headless --editor --import --path .
@@ -260,7 +260,7 @@ godot --path . --script res://book/labs/chapter-14b/check_fog_ridge.gd -- --capt
 
 The rendered run opens a window briefly and writes `fog-stock.png` to your working directory. The lab loads a tiny paused map, issues a real Move order, steps ten simulated seconds and renders Starfall’s match scene at a fixed camera position. Open the image and find the pair of crystals below the ramp. One is in bright ground, and the other is in the explored band. The far right is unexplored. [Scenario data](labs/chapter-14b/fog-ridge.jsonld), [capture and assertions](labs/chapter-14b/check_fog_ridge.gd)
 
-In `scripts/rts_fog.gdshader`, add this line just after `uniform vec2 grid_extent;`.
+In [`scripts/rts_fog.gdshader`](../scripts/rts_fog.gdshader), add this line just after `uniform vec2 grid_extent;`.
 
 ```glsl
 uniform vec3 fog_tint = vec3(0.12, 0.073, 0.22);

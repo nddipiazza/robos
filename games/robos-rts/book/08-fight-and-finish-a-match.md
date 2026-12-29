@@ -16,7 +16,7 @@ This chapter makes Outpost a match you can win or lose. Units get health and wea
 - A tiny computer opponent that uses exactly the same commands you do.
 - A combat test, and a determinism test that plays a whole computer-against-computer match twice.
 
-Start from your Chapter 7 project. The finished version is in `games/robos-rts/book/outpost/chapter-08/`.
+Start from your Chapter 7 project. The finished version is in [`games/robos-rts/book/outpost/chapter-08/`](outpost/chapter-08/).
 
 ![Outpost mid-fight. Three selected blue soldiers stand at the gap in the ridge, with thin yellow lines running from them to a red enemy base whose health bar is partly drained. Enemy workers mine red-tinted beside a curve of crystals. A minimap in the bottom-left corner shows green and red dots and a white outline of the camera's view, and an "[A] Attack" button sits in the bottom-right.](images/ch08-first-fight.png)
 
@@ -728,11 +728,11 @@ Four minutes of mining, building, training and fighting, and the two runs agree 
 
 ## Peek at Starfall
 
-Starfall's Rifleman is your soldier with a longer gun. In `config/units.json` it has 45 health, like yours, and its R-9 Carbine does 6 damage with a 0.05 second windup. It reaches 12.5 units and fires every 0.61 seconds.
+Starfall's Rifleman is your soldier with a longer gun. In [`config/units.json`](../config/units.json) it has 45 health, like yours, and its R-9 Carbine does 6 damage with a 0.05 second windup. It reaches 12.5 units and fires every 0.61 seconds.
 
 ![A Rifleman attack starts with target selection and a queued order. Fixed ticks advance the windup and resolve damage. The projectile_fired signal then creates a tracer and bursts that fade over rendered frames.](images/rifleman-combat.png)
 
-The windup starts in `_begin_attack_on`, in `scripts/engine/SimEngine.gd`. Here is how it ends:
+The windup starts in `_begin_attack_on`, in [`scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd). Here is how it ends:
 
 ```gdscript
 	if u["weapon_cooldown"] > 0.0:

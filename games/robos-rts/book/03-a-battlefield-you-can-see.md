@@ -11,7 +11,7 @@ Every RTS starts in the same place: a piece of ground, a camera looking down at 
 - A small `Map` script that converts between map points and 3D world points.
 - A yellow marker that jumps to wherever you click on the ground.
 
-The finished project for this chapter is in `games/robos-rts/book/outpost/chapter-03/`. If you get stuck, open it in Godot and compare it with yours.
+The finished project for this chapter is in [`games/robos-rts/book/outpost/chapter-03/`](outpost/chapter-03/). If you get stuck, open it in Godot and compare it with yours.
 
 ## The idea: two kinds of position
 
@@ -292,7 +292,7 @@ Click near a corner post and you'll get a point close to `(2, 2)` or `(62, 38)`.
 
 ## Peek at Starfall
 
-Open `games/robos-rts/scripts/RTSWorld3D.gd` in the Starfall project and search for `func screen_to_world`. It starts the same way yours does:
+Open [`games/robos-rts/scripts/RTSWorld3D.gd`](../scripts/RTSWorld3D.gd) in the Starfall project and search for `func screen_to_world`. It starts the same way yours does:
 
 ```gdscript
 func screen_to_world(spos: Vector2) -> Vector2:

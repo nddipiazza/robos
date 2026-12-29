@@ -57,7 +57,7 @@ The rest are numbers for the rule to use. Keep an eye on `speed_mult` and `attac
 
 ### The rule
 
-Now open `scripts/engine/SimEngine.gd` and search inside `_issue_command_inner` for `if ctype == "surge":`. It's a few lines below the `move` branch you put a breakpoint on in Chapter 10. Leaving out two lines that only apply to the stricter competitive rules, it reads:
+Now open [`scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd) and search inside `_issue_command_inner` for `if ctype == "surge":`. It's a few lines below the `move` branch you put a breakpoint on in Chapter 10. Leaving out two lines that only apply to the stricter competitive rules, it reads:
 
 ```gdscript
 # scripts/engine/SimEngine.gd, in _issue_command_inner(), per unit
@@ -89,7 +89,7 @@ func surge_block_reason(unit: Dictionary) -> String:
 
 Why both? Because the command card isn't the only thing that sends commands. Your tests call `issue_command` directly, and so will the computer player in Chapter 16. If a test sends `"surge"` to a Marksman, the only thing standing in the way is this check.
 
-The same function also feeds the command card. Search `RTSMain.gd` for `"surge":` in `_block_reason`, the function from Chapter 12 that decides whether a button is greyed out. It calls `SimEngine.surge_block_reason` and shows the answer when you press the button. That's the lesson from Chapter 11 put into practice: one function, written once, gives the rule *and* the message, so the player never gets a silent refusal.
+The same function also feeds the command card. Search [`RTSMain.gd`](../scripts/RTSMain.gd) for `"surge":` in `_block_reason`, the function from Chapter 12 that decides whether a button is greyed out. It calls `SimEngine.surge_block_reason` and shows the answer when you press the button. That's the lesson from Chapter 11 put into practice: one function, written once, gives the rule *and* the message, so the player never gets a silent refusal.
 
 ### The state, and who reads it
 
@@ -121,13 +121,13 @@ And rate of fire? Think back to Outpost. A soldier fired, then had to wait out i
 
 ### The sound
 
-The last line of the rule emitted `ability_triggered`. The simulation doesn't play sounds; you set up the same split in Outpost, where the simulation emitted `shot_fired` and the world drew the tracer. Here `RTSAudio.gd` listens for `ability_triggered`, looks up the ability's `sfx` in its data entry, and plays `surge_activate` at the unit's position. Any new ability that emits this signal and has an `sfx` gets its sound for nothing.
+The last line of the rule emitted `ability_triggered`. The simulation doesn't play sounds; you set up the same split in Outpost, where the simulation emitted `shot_fired` and the world drew the tracer. Here [`RTSAudio.gd`](../scripts/RTSAudio.gd) listens for `ability_triggered`, looks up the ability's `sfx` in its data entry, and plays `surge_activate` at the unit's position. Any new ability that emits this signal and has an `sfx` gets its sound for nothing.
 
 ### A field nothing reads
 
 Now go back to the data entry. It says `"speed_mult": 1.5` and `"attack_speed_mult": 1.5`. The code above says `1.5` too, but it writes the number in directly. It never looks at the data.
 
-Try it. Change `"speed_mult"` to `3.0`, run the game and surge a Rifleman. It's exactly as fast as before. Search `SimEngine.gd` for `speed_mult` and you won't find it. The field is a note to whoever reads the data, nothing more. Change it back.
+Try it. Change `"speed_mult"` to `3.0`, run the game and surge a Rifleman. It's exactly as fast as before. Search [`SimEngine.gd`](../scripts/engine/SimEngine.gd) for `speed_mult` and you won't find it. The field is a note to whoever reads the data, nothing more. Change it back.
 
 This happens in every game that has grown for a while. Someone writes the number in the data, someone else writes it in the code, and only one of them is real. The habit to take away: **before you trust a field in the data, search for its name in the code.** If nothing reads it, changing it does nothing.
 
@@ -175,7 +175,7 @@ godot --path . -- --scenario=res://book/labs/chapter-13/steady-aim.jsonld
 
 ## Step 2: Add the button
 
-In the `@graph` array in `config/abilities.json`, add Steady Aim after the Surge record.
+In the `@graph` array in [`config/abilities.json`](../config/abilities.json), add Steady Aim after the Surge record.
 
 ```json
 {
@@ -195,7 +195,7 @@ In the `@graph` array in `config/abilities.json`, add Steady Aim after the Surge
 
 `duration` and `range_bonus` are for your rule to read, and this time you'll make sure something reads them. `cooldown_seconds` is a name the command card already knows; it uses it to work out how far along the dark sweep should be. For the sound, `shade_snipe_lock` borrows the lock-on click of a sniper ability that already exists in the game, the same way the Marksman's rifle borrowed `rifle_fire`.
 
-Then put the button on the Marksman's card. In the Marksman’s record in `config/units.json`, update the `abilities` list.
+Then put the button on the Marksman's card. In the Marksman’s record in [`config/units.json`](../config/units.json), update the `abilities` list.
 
 ```json
 		"abilities": ["move", "stop", "hold_position", "attack", "steady_aim"],
@@ -205,7 +205,7 @@ You don't need to choose where on the card it goes. For units, the command card 
 
 ## Step 3: Write the rule
 
-Steady Aim's block reason comes first, because the rule uses it. In `SimEngine.gd`, find `func surge_block_reason` and add this just above it:
+Steady Aim's block reason comes first, because the rule uses it. In [`SimEngine.gd`](../scripts/engine/SimEngine.gd), find `func surge_block_reason` and add this just above it:
 
 ```gdscript
 func steady_aim_block_reason(unit: Dictionary) -> String:
@@ -282,7 +282,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 ```
 
-Copy `_finish` and `_check` from `test_marksman.gd` to the bottom of the file. Then the first part of `_run`: set the scene up and prove that, without the ability, the target really is out of reach.
+Copy `_finish` and `_check` from [`test_marksman.gd`](labs/chapter-12/test_marksman.gd) to the bottom of the file. Then the first part of `_run`: set the scene up and prove that, without the ability, the target really is out of reach.
 
 ```gdscript
 func _run() -> void:
@@ -331,7 +331,7 @@ Now use the ability and check each stage of its life:
 
 Follow the clock. The order goes in at 3 seconds, so the extra range lasts until 9 and the button is ready again at 23. The checks look at 5 seconds (shots have landed), at 10 seconds (note the HP), at 13 seconds (no new damage, so the range really did shrink back), and at 24 seconds (ready again). The last check sends the order to the enemy Rifleman, which proves that the unit-type check in your block reason works even when no command card is involved.
 
-Run it from `games/robos-rts`:
+Run it from [`games/robos-rts`](..):
 
 ```sh
 godot --headless --script res://tests/test_steady_aim.gd
@@ -393,7 +393,7 @@ Drag a box around both Marksmen. The bottom row of the command card has a new bu
 
 *Steady Aim on the Marksman's card: the basic orders take the top two rows and the new ability starts the bottom one.*
 
-The picture on the button is a plain grey circle. Ability pictures are drawn by hand in `RTSHud.gd`, in a function called `_glyph` with a long `match` on the ability's id, and anything it doesn't know gets this circle. Like the grey box in Chapter 12, it's a sign that something is missing, not that something is broken.
+The picture on the button is a plain grey circle. Ability pictures are drawn by hand in [`RTSHud.gd`](../scripts/RTSHud.gd), in a function called `_glyph` with a long `match` on the ability's id, and anything it doesn't know gets this circle. Like the grey box in Chapter 12, it's a sign that something is missing, not that something is broken.
 
 Press **F12** to unpause and wait a few seconds. Nobody fires. Now press **T**. You hear the lock-on click, and moments later both Marksmen start shooting at targets they couldn't reach before.
 

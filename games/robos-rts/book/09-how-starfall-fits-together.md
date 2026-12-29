@@ -28,20 +28,20 @@ Starfall has the same three layers. The difference is size, not shape.
 
 *Every source of orders, whether the player, the AI or a test bot, enters the same simulation, and the 3D world and HUD only read the result.*
 
-Here are the main scripts for each layer, next to their Outpost counterparts. All paths are relative to `games/robos-rts/`.
+Here are the main scripts for each layer, next to their Outpost counterparts. All paths are relative to [`games/robos-rts/`](../).
 
 | Layer | In Outpost | In Starfall |
 | --- | --- | --- |
-| Input | `main.gd` (selection, orders, hotkeys) and `camera_rig.gd` | `scripts/RTSMain.gd` |
-| Simulation | `sim.gd`, the `Sim` autoload | `scripts/engine/SimEngine.gd`, also an autoload |
-| View, 3D | `main.gd`'s `_process`, `unit_view.gd` and `building_view.gd` | `scripts/RTSWorld3D.gd` |
-| View, 2D | The health bars, command card and minimap in `main.gd` | `scripts/RTSHud.gd` |
-| Data | `units.json`, read by `Defs.KINDS` | `config/units.json`, read by `RTSData.gd` |
-| Map | `_setup_map` in `sim.gd` | A scenario file in `scenarios/`, such as `frontier-hunters.jsonld` |
+| Input | `main.gd` (selection, orders, hotkeys) and `camera_rig.gd` | [`scripts/RTSMain.gd`](../scripts/RTSMain.gd) |
+| Simulation | `sim.gd`, the `Sim` autoload | [`scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd), also an autoload |
+| View, 3D | `main.gd`'s `_process`, `unit_view.gd` and `building_view.gd` | [`scripts/RTSWorld3D.gd`](../scripts/RTSWorld3D.gd) |
+| View, 2D | The health bars, command card and minimap in `main.gd` | [`scripts/RTSHud.gd`](../scripts/RTSHud.gd) |
+| Data | `units.json`, read by `Defs.KINDS` | [`config/units.json`](../config/units.json), read by [`RTSData.gd`](../scripts/engine/RTSData.gd) |
+| Map | `_setup_map` in `sim.gd` | A scenario file in [`scenarios/`](../scenarios/), such as [`frontier-hunters.jsonld`](../scenarios/frontier-hunters.jsonld) |
 
-You edited `config/units.json` in Chapter 1. `RTSData.gd` indexes those definitions by ID, just as `Defs` does in Outpost. A scenario then gives the match its starting state.
+You edited [`config/units.json`](../config/units.json) in Chapter 1. [`RTSData.gd`](../scripts/engine/RTSData.gd) indexes those definitions by ID, just as `Defs` does in Outpost. A scenario then gives the match its starting state.
 
-When you press Play, Godot opens the main scene named in `project.godot`. For Starfall that is `scenes/RTSStart.tscn`, the menu you clicked through in Chapter 1. When you start a battle, the menu switches to `scenes/RTSMain.tscn`. That scene's root runs `RTSMain.gd`, which creates the 3D world and the HUD. `SimEngine` is an autoload, so it exists the whole time, before and after a match, just like `Sim`.
+When you press Play, Godot opens the main scene named in [`project.godot`](../project.godot). For Starfall that is [`scenes/RTSStart.tscn`](../scenes/RTSStart.tscn), the menu you clicked through in Chapter 1. When you start a battle, the menu switches to [`scenes/RTSMain.tscn`](../scenes/RTSMain.tscn). That scene's root runs [`RTSMain.gd`](../scripts/RTSMain.gd), which creates the 3D world and the HUD. `SimEngine` is an autoload, so it exists the whole time, before and after a match, just like `Sim`.
 
 ## Starfall's names for three things you already built
 
@@ -57,13 +57,13 @@ You'll see these three words on almost every page of Starfall's code, so learn t
 
 A harvest order has a `target_tag` (the deposit) instead of a position. The first order in the list is the one the unit is working on. Shift-click appends another order to the end, just as it does in Outpost. A plain click clears the list first, as your `_give_order` does.
 
-**Tick.** A tick is one fixed step of the simulation, one call of your `step()`. Outpost runs 20 ticks per second; Starfall runs 64. Each tick advances the match by exactly 1/64 of a second, no matter how fast the screen redraws. So 64 ticks is one second of game time and 192 ticks is three seconds. You'll see `TICK_RATE` and `TICK_DT` (the length of one tick in seconds) near the top of `SimEngine.gd`.
+**Tick.** A tick is one fixed step of the simulation, one call of your `step()`. Outpost runs 20 ticks per second; Starfall runs 64. Each tick advances the match by exactly 1/64 of a second, no matter how fast the screen redraws. So 64 ticks is one second of game time and 192 ticks is three seconds. You'll see `TICK_RATE` and `TICK_DT` (the length of one tick in seconds) near the top of [`SimEngine.gd`](../scripts/engine/SimEngine.gd).
 
 ## Step 1: Find your way around a huge script
 
-Starfall's three main scripts are big. `SimEngine.gd` alone is far longer than the whole of Outpost. Nobody reads it top to bottom, and you don't need to. You find the function you care about and read that.
+Starfall's three main scripts are big. [`SimEngine.gd`](../scripts/engine/SimEngine.gd) alone is far longer than the whole of Outpost. Nobody reads it top to bottom, and you don't need to. You find the function you care about and read that.
 
-Open Starfall in Godot and open `scripts/engine/SimEngine.gd` from the FileSystem dock. Then try two ways in:
+Open Starfall in Godot and open [`scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd) from the FileSystem dock. Then try two ways in:
 
 1. **Find in Files.** Press **Ctrl+Shift+F** (on macOS, **Cmd+Shift+F**), type `func _step_single_tick`, and press **Find**. Godot lists every match across the project. Double-click the result to jump to it.
 2. **The method list.** On the left of the script editor, under the list of open scripts, there's a list of the functions in the current script, with a filter box above it. Type `step_move` and click `_step_move_order` to jump to it.
@@ -80,7 +80,7 @@ Now take the systems you built in Chapters 3 to 8 in order, and find each one in
 
 In Chapter 3 you wrote `CameraRig.screen_to_map`: cast a ray from the camera through the mouse and find where it hits the ground. That turned a screen position into a `Vector2` map point.
 
-Starfall does the same in `RTSWorld3D.gd`, in a function called `screen_to_world`. It asks the `Camera3D` for a ray, with the same two calls you used:
+Starfall does the same in [`RTSWorld3D.gd`](../scripts/RTSWorld3D.gd), in a function called `screen_to_world`. It asks the `Camera3D` for a ray, with the same two calls you used:
 
 ```gdscript
 # scripts/RTSWorld3D.gd
@@ -92,11 +92,11 @@ func screen_to_world(spos: Vector2) -> Vector2:
 
 Your ground was one flat plane, `GROUND`, so one intersection was enough. Starfall's ground has hills, ramps and water, so instead of one intersection the function walks along the ray in small steps until it dips below the terrain, then narrows down the exact hit. The result is still a `Vector2` on the map. There's also `world_to_screen`, which goes the other way, for things like placing a label over a unit.
 
-Panning and zooming live in `RTSMain.gd`. `_handle_camera_pan` scrolls when the mouse touches the screen edge or arrow keys are held, and the mouse wheel calls `world_3d.zoom_by`. The camera itself, `camera_3d`, belongs to `RTSWorld3D`.
+Panning and zooming live in [`RTSMain.gd`](../scripts/RTSMain.gd). `_handle_camera_pan` scrolls when the mouse touches the screen edge or arrow keys are held, and the mouse wheel calls `world_3d.zoom_by`. The camera itself, `camera_3d`, belongs to `RTSWorld3D`.
 
 ### Selection and control groups (Chapter 4)
 
-Your selection was `selected`, a list of unit IDs in `main.gd`. Starfall's is a list of tags in `RTSMain.gd`:
+Your selection was `selected`, a list of unit IDs in `main.gd`. Starfall's is a list of tags in [`RTSMain.gd`](../scripts/RTSMain.gd):
 
 ```gdscript
 # scripts/RTSMain.gd
@@ -201,7 +201,7 @@ Players have records too. `SimEngine.players` maps a player number to a dictiona
 
 *Data flows one way: definitions make unit records, the navigation grid gives them paths, and the 3D world only reads the result.*
 
-Now you can answer the first question from Chapter 1. When a unit is created, `SimEngine.spawn_unit` looks up its definition in `RTSData.gd` and copies the stats it needs into the new record:
+Now you can answer the first question from Chapter 1. When a unit is created, `SimEngine.spawn_unit` looks up its definition in [`RTSData.gd`](../scripts/engine/RTSData.gd) and copies the stats it needs into the new record:
 
 ```gdscript
 # scripts/engine/SimEngine.gd, in spawn_unit(), trimmed
@@ -266,21 +266,21 @@ A worker building a structure gets a `build` order with the building type and a 
 Your soldiers found a target with `_nearest_enemy`, closed to range in `_fight`, aimed in `_wind_up`, dealt damage, and left the dead for `_remove_dead`. You met three of Starfall's versions in Chapter 8's peek. Here are the main functions, in the order a fight uses them:
 
 1. `_acquire_automatic_target` and `_find_best_attack_target` pick a target for a unit that has none. They are your `_nearest_enemy`, with preferences about what to shoot first.
-2. The unit closes in until the target is within range. Range comes from `weapon_range_against`, which starts from the weapon's `range` in `config/units.json`, and is measured with `_edge_distance`, your `_gap`.
+2. The unit closes in until the target is within range. Range comes from `weapon_range_against`, which starts from the weapon's `range` in [`config/units.json`](../config/units.json), and is measured with `_edge_distance`, your `_gap`.
 3. `_begin_attack_on` stops the unit, turns it to face the target and, once the weapon's cooldown has run out, starts the windup.
 4. `_execute_weapon_hit` fires when the windup finishes, as your `_wind_up` does when it reaches zero, and `_apply_damage_to_target` works out bonus damage and armor and lowers the target's `hp`.
 5. When `hp` reaches zero, the unit is removed and `SimEngine` emits `unit_destroyed`, which the 3D world and the audio listen to, as your view listens to `unit_removed`.
 6. At the end of each tick, `_check_match_result` checks whether a player has lost all their buildings. When one has, it ends the match, like your `_check_victory`.
 
-Signals play the same role here as in Outpost: the simulation announces what happened, and the view decides how to show it. Near the top of `SimEngine.gd` you'll find the full list. Some you'll meet often are `unit_spawned`, `unit_destroyed`, `notice` and `match_finished`.
+Signals play the same role here as in Outpost: the simulation announces what happened, and the view decides how to show it. Near the top of [`SimEngine.gd`](../scripts/engine/SimEngine.gd) you'll find the full list. Some you'll meet often are `unit_spawned`, `unit_destroyed`, `notice` and `match_finished`.
 
 ### The HUD: command card and minimap (Chapter 8)
 
-Your command card was a row of `Button` nodes filled by `_fill_command_card`, and your minimap was a `Control` drawn by `_draw_minimap`. In Starfall these live in `RTSHud.gd`, with `_draw_command_card` and a `_draw_minimap` of its own doing the drawing and `_draw_selection_panel` showing what's selected. Unlike yours, Starfall's buttons aren't `Button` nodes: `_draw_command_card` paints them, and `RTSMain.gd` works out which one was clicked by checking each button's `rect` against the mouse position. Like your HUD, it only reads.
+Your command card was a row of `Button` nodes filled by `_fill_command_card`, and your minimap was a `Control` drawn by `_draw_minimap`. In Starfall these live in [`RTSHud.gd`](../scripts/RTSHud.gd), with `_draw_command_card` and a `_draw_minimap` of its own doing the drawing and `_draw_selection_panel` showing what's selected. Unlike yours, Starfall's buttons aren't `Button` nodes: `_draw_command_card` paints them, and [`RTSMain.gd`](../scripts/RTSMain.gd) works out which one was clicked by checking each button's `rect` against the mouse position. Like your HUD, it only reads.
 
-The buttons themselves are decided in two places. Each unit's record in `config/units.json` has an `"abilities"` list, such as `["move", "stop", "hold_position", "attack"]`, where yours came from a kind's `builds` and `trains`. `RTSMain.get_card_buttons()` turns the current selection and those abilities into a list of buttons, and `_draw_command_card` draws whatever that list says. Clicking a button goes back through `RTSMain.gd` as a command, just as your buttons call `_use_hotkey`.
+The buttons themselves are decided in two places. Each unit's record in [`config/units.json`](../config/units.json) has an `"abilities"` list, such as `["move", "stop", "hold_position", "attack"]`, where yours came from a kind's `builds` and `trains`. `RTSMain.get_card_buttons()` turns the current selection and those abilities into a list of buttons, and `_draw_command_card` draws whatever that list says. Clicking a button goes back through [`RTSMain.gd`](../scripts/RTSMain.gd) as a command, just as your buttons call `_use_hotkey`.
 
-The 3D side, `RTSWorld3D.gd`, does what `main.gd`'s `_process` did for your unit views. Every frame, `RTSMain._process` calls `world_3d.sync_3d_entities(...)`. That function walks over `SimEngine.units`, finds or creates a Godot node for each visible tag, and copies the unit's position and facing onto it. It also draws the colored selection rings, building ghosts and effects. It never changes a unit record.
+The 3D side, [`RTSWorld3D.gd`](../scripts/RTSWorld3D.gd), does what `main.gd`'s `_process` did for your unit views. Every frame, `RTSMain._process` calls `world_3d.sync_3d_entities(...)`. That function walks over `SimEngine.units`, finds or creates a Godot node for each visible tag, and copies the unit's position and facing onto it. It also draws the colored selection rings, building ghosts and effects. It never changes a unit record.
 
 ## Data and scenarios
 
@@ -290,7 +290,7 @@ Everything you can change without touching game logic lives in two places.
 
 The Rifleman record contains its cost and speed alongside its weapon’s `damage`, `range`, `damage_point` and `period`. The period is the interval from one shot to the next. In Outpost that interval was the windup plus the cooldown you built in Chapter 8. Chapter 9A traces [the schema check and the load and spawn functions](09a-kgraph-config.md) for a Pioneer.
 
-**Maps** are scenario files in the `scenarios/` folder. They're JSON, a plain text format for nested data that looks a lot like a GDScript dictionary. Here's the start of `frontier-hunters.jsonld`:
+**Maps** are scenario files in the [`scenarios/`](../scenarios/) folder. They're JSON, a plain text format for nested data that looks a lot like a GDScript dictionary. Here's the start of [`frontier-hunters.jsonld`](../scenarios/frontier-hunters.jsonld):
 
 ```json
 {
@@ -317,40 +317,40 @@ The `.jsonld` extension means JSON-LD, JSON with a couple of extra fields (`@con
 
 In Outpost, orders came from the player's mouse and from the `EnemyAI` you wrote in Chapter 8, both through `Sim.issue_command`. Starfall has several more sources, and they all use the same door. Each one calls `SimEngine.issue_command` with a list of tags, an order type and a target, exactly as a right-click does:
 
-- **The built-in AI** (`scripts/engine/RTSCommanderAI.gd` and `RTSSkirmishAI.gd`) plays the opponent. You saw it run every eighth tick in `_step_single_tick`. Chapter 16 opens it up.
-- **The bot API and the tests** (`scripts/GameControlServer.gd` and the Python file `robos_rts_bot_sdk.py`) let a script outside the game play it, which is how Starfall's end-to-end tests work. Chapter 19 covers this.
-- **Co-op** (`scripts/RTSCoopSession.gd`) carries a guest's orders across the network to the host's simulation. Chapters 17 and 18 cover the co-op mission and the networking.
+- **The built-in AI** ([`scripts/engine/RTSCommanderAI.gd`](../scripts/engine/RTSCommanderAI.gd) and [`RTSSkirmishAI.gd`](../scripts/engine/RTSSkirmishAI.gd)) plays the opponent. You saw it run every eighth tick in `_step_single_tick`. Chapter 16 opens it up.
+- **The bot API and the tests** ([`scripts/GameControlServer.gd`](../scripts/GameControlServer.gd) and the Python file [`robos_rts_bot_sdk.py`](../robos_rts_bot_sdk.py)) let a script outside the game play it, which is how Starfall's end-to-end tests work. Chapter 19 covers this.
+- **Co-op** ([`scripts/RTSCoopSession.gd`](../scripts/RTSCoopSession.gd)) carries a guest's orders across the network to the host's simulation. Chapters 17 and 18 cover the co-op mission and the networking.
 
 Because everything enters through one function, a rule in `issue_command` (such as "you can't order a unit that doesn't exist") applies to the player, the AI, the bots and co-op guests alike. You had the same benefit in Outpost: `EnemyAI` can't cheat, because it only has `issue_command`.
 
 ## Where to look when you want to change something
 
-The gameplay rules live in `scripts/engine/`, input and drawing live directly in `scripts/`, and the unit catalogs and their schema live in `config/`. Maps live in `scenarios/`. [Starfall Command repository layout](03-game-architecture.md#where-the-files-live)
+The gameplay rules live in [`scripts/engine/`](../scripts/engine/), input and drawing live directly in [`scripts/`](../scripts/), and the unit catalogs and their schema live in [`config/`](../config/). Maps live in [`scenarios/`](../scenarios/). [Starfall Command repository layout](03-game-architecture.md#where-the-files-live)
 
 When you want to change something, ask which layer it belongs to, then start in that file:
 
 | You want to change… | Start in |
 | --- | --- |
-| A unit's speed, cost, health or weapon | `config/units.json` |
-| What a click or a hotkey does, or how selection works | `scripts/RTSMain.gd` |
-| How an order behaves: moving, harvesting, building, attacking | `scripts/engine/SimEngine.gd` |
-| How something looks in the 3D world | `scripts/RTSWorld3D.gd` |
-| The command card, minimap or selection panel | `scripts/RTSHud.gd` |
-| Where players start, or a map's layout | The scenario file in `scenarios/` |
-| How the Map Editor saves maps | `scripts/editor/RTSMapDocument.gd` |
-| How the AI opponent plays | `scripts/engine/RTSSkirmishAI.gd` |
-| Co-op | `scripts/RTSCoopSession.gd` |
-| Bots and external tests | `scripts/GameControlServer.gd` and `robos_rts_bot_sdk.py` |
+| A unit's speed, cost, health or weapon | [`config/units.json`](../config/units.json) |
+| What a click or a hotkey does, or how selection works | [`scripts/RTSMain.gd`](../scripts/RTSMain.gd) |
+| How an order behaves: moving, harvesting, building, attacking | [`scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd) |
+| How something looks in the 3D world | [`scripts/RTSWorld3D.gd`](../scripts/RTSWorld3D.gd) |
+| The command card, minimap or selection panel | [`scripts/RTSHud.gd`](../scripts/RTSHud.gd) |
+| Where players start, or a map's layout | The scenario file in [`scenarios/`](../scenarios/) |
+| How the Map Editor saves maps | [`scripts/editor/RTSMapDocument.gd`](../scripts/editor/RTSMapDocument.gd) |
+| How the AI opponent plays | [`scripts/engine/RTSSkirmishAI.gd`](../scripts/engine/RTSSkirmishAI.gd) |
+| Co-op | [`scripts/RTSCoopSession.gd`](../scripts/RTSCoopSession.gd) |
+| Bots and external tests | [`scripts/GameControlServer.gd`](../scripts/GameControlServer.gd) and [`robos_rts_bot_sdk.py`](../robos_rts_bot_sdk.py) |
 
 Appendix A has a longer version of this table, [Where to make a change](appendix-a-where-to-make-a-change.md).
 
 ## When it goes wrong
 
-**You changed a number in `config/units.json` and nothing happened.** Starfall reads the catalog at startup, and the simulation copies stats as units spawn. Stop and rerun the game. Search for `"id": "pioneer"` to find the right record.
+**You changed a number in [`config/units.json`](../config/units.json) and nothing happened.** Starfall reads the catalog at startup, and the simulation copies stats as units spawn. Stop and rerun the game. Search for `"id": "pioneer"` to find the right record.
 
 **Your search finds nothing.** Code uses lowercase IDs, not on-screen names. Search for `rifleman`, not `Rifleman`, and `colony_hub`, not `Colony Hub`. Commands are often built from pieces, too. A Train Rifleman button is the ability `train_rifleman`, so search for `"train_"` if a full name turns up nothing.
 
-**You changed `RTSWorld3D.gd` expecting a unit to behave differently, and it only looks different.** That's the view layer working as designed. It reads unit records and never writes them. Behavior lives in `SimEngine.gd`.
+**You changed [`RTSWorld3D.gd`](../scripts/RTSWorld3D.gd) expecting a unit to behave differently, and it only looks different.** That's the view layer working as designed. It reads unit records and never writes them. Behavior lives in [`SimEngine.gd`](../scripts/engine/SimEngine.gd).
 
 **The editor feels slow on a big script.** Large scripts take a moment to open and highlight. Use Find in Files and the method list to jump to the function you need instead of scrolling.
 
@@ -358,12 +358,12 @@ Appendix A has a longer version of this table, [Where to make a change](appendix
 
 1. **Follow a command card.** Select a Rifleman in a skirmish and look at its command card. Then find three things in the code: the variable that stores which units are selected, the place that lists which commands a Rifleman has, and the function that draws the buttons.
 
-   *Hint:* Each of the three is in a different layer. One is in `RTSMain.gd`, one is in `config/units.json`, and one is in `RTSHud.gd`. All three are named in this chapter.
+   *Hint:* Each of the three is in a different layer. One is in [`RTSMain.gd`](../scripts/RTSMain.gd), one is in [`config/units.json`](../config/units.json), and one is in [`RTSHud.gd`](../scripts/RTSHud.gd). All three are named in this chapter.
 
-2. **Find where weapon range is used.** Find the Rifleman's `range` in `config/units.json`, then find where `SimEngine.gd` reads a weapon's range during a fight.
+2. **Find where weapon range is used.** Find the Rifleman's `range` in [`config/units.json`](../config/units.json), then find where [`SimEngine.gd`](../scripts/engine/SimEngine.gd) reads a weapon's range during a fight.
 
-   *Hint:* Search `SimEngine.gd` for `func weapon_range_against`. Read how it starts from the weapon's `range`, then search for `weapon_range_against(` to see who calls it.
+   *Hint:* Search [`SimEngine.gd`](../scripts/engine/SimEngine.gd) for `func weapon_range_against`. Read how it starts from the weapon's `range`, then search for `weapon_range_against(` to see who calls it.
 
 ## Recap and what's next
 
-Starfall has the same three layers as Outpost: `RTSMain.gd` turns input into commands, `SimEngine.gd` steps the match 64 times a second, and `RTSWorld3D.gd` and `RTSHud.gd` draw the result without changing it. A unit is a dictionary keyed by its **tag**, it works through a list of **orders**, and the simulation advances in fixed **ticks**. Every system you built in Outpost has a home in Starfall, usually with more rules but always the same shape. In the next chapter you'll stop reading and start watching: you'll put breakpoints along the path and follow a single right-click from the mouse, through `issue_command` and the tick, to a Pioneer moving on screen.
+Starfall has the same three layers as Outpost: [`RTSMain.gd`](../scripts/RTSMain.gd) turns input into commands, [`SimEngine.gd`](../scripts/engine/SimEngine.gd) steps the match 64 times a second, and [`RTSWorld3D.gd`](../scripts/RTSWorld3D.gd) and [`RTSHud.gd`](../scripts/RTSHud.gd) draw the result without changing it. A unit is a dictionary keyed by its **tag**, it works through a list of **orders**, and the simulation advances in fixed **ticks**. Every system you built in Outpost has a home in Starfall, usually with more rules but always the same shape. In the next chapter you'll stop reading and start watching: you'll put breakpoints along the path and follow a single right-click from the mouse, through `issue_command` and the tick, to a Pioneer moving on screen.

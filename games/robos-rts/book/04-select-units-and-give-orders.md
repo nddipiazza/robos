@@ -349,7 +349,7 @@ Send all seven units to one spot. They walk in straight lines and stack at the d
 
 ## Peek at Starfall
 
-Starfall stores its units the same way: as dictionaries in one big dictionary, keyed by a whole number. Starfall calls that number a **tag**. Open `games/robos-rts/scripts/RTSMain.gd` and look near the top for the player's selection:
+Starfall stores its units the same way: as dictionaries in one big dictionary, keyed by a whole number. Starfall calls that number a **tag**. Open [`games/robos-rts/scripts/RTSMain.gd`](../scripts/RTSMain.gd) and look near the top for the player's selection:
 
 ```gdscript
 var selected_tags: Array[int] = []  # Starfall calls unit IDs tags.

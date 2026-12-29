@@ -8,7 +8,7 @@ Select a Pioneer, choose **Build Provision Silo**, and click a site. **The simul
 
 ## From the command card to a paid order
 
-1. `RTSMain.get_card_buttons()` exposes the Pioneer’s Silo command from `RTSData.gd`. `_block_reason()` checks the command’s requirements and `_trigger_card_button()` sets the pending placement ability.
+1. `RTSMain.get_card_buttons()` exposes the Pioneer’s Silo command from [`RTSData.gd`](../scripts/engine/RTSData.gd). `_block_reason()` checks the command’s requirements and `_trigger_card_button()` sets the pending placement ability.
 2. `_draw_build_ghost()` calls `placement_for()` to preview the footprint. On click, `_execute_pending_ability_at()` rechecks placement, selects an eligible builder, and calls `_issue_player_command()`.
 3. For a local game, `SimEngine.issue_command()` calls `_issue_command_inner()`. Its build branch calls `_can_build()` and `can_place_structure()` to check faction, tech, terrain, footprints, and resources on the map. Then it checks the price against the player’s available funds. If replacing an existing paid order, it includes the refund in the affordability check and preserves the current order if the replacement fails.
 4. The engine subtracts the costs from the player and appends a `build` order with `structure_type = "silo"`, `target_pos`, `structure_tag = 0`, and a `construction_cost` of `Vector2i(100, 0)`. The HUD reads the new balance on redraw.

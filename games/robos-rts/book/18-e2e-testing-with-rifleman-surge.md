@@ -72,7 +72,7 @@ Temporarily setting the Surge attack-speed multiplier to 1.0 kept the health cos
 
 ## Run the tests and investigate a failure
 
-From `games/robos-rts`, use the [rendered test setup](19-end-to-end-tests-with-small-maps.md#run-the-feature) to activate the Python environment and set `RTS_MODE` to `human` in your shell.
+From [`games/robos-rts`](..), use the [rendered test setup](19-end-to-end-tests-with-small-maps.md#run-the-feature) to activate the Python environment and set `RTS_MODE` to `human` in your shell.
 
 ```sh
 godot --headless --editor --import --path .
@@ -105,7 +105,7 @@ A second test map starts with a single Muster Hall at `(30.5, 30)` and **200 cry
 
 The game had moved construction cancellation to **Escape**. The feature still used the old **X** binding. The fix changes the test input to match the current command card. `RTSMain._handle_hotkey()` issues `cancel_construction` for the selected unfinished structure. `SimEngine._issue_command_inner()` calls `_cancel_construction()`, which uses `_refund_structure()` to refund 75% of each paid cost, rounded down, unlink the attachment, and remove the foundation. The restored balance proves the refund ran. Finishing a replacement on the same pad proves the Hall can use the slot again. [Command card label](../scripts/RTSMain.gd#L2594), [Escape dispatch](../scripts/RTSMain.gd#L2960), [command handler](../scripts/engine/SimEngine.gd#L9033), [refund and removal](../scripts/engine/SimEngine.gd#L5444)
 
-Capture the viewport immediately after the input and before the assertion. This preserves the failing state even when later steps are skipped. To rerun this exact fixture from `games/robos-rts`, keep `RTS_MODE=human` and select the first scenario by its line number:
+Capture the viewport immediately after the input and before the assertion. This preserves the failing state even when later steps are skipped. To rerun this exact fixture from [`games/robos-rts`](..), keep `RTS_MODE=human` and select the first scenario by its line number:
 
 ```sh
 python -m behave tests/e2e/features/ui/28_production_attachments.feature:3

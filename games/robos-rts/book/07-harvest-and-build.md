@@ -15,7 +15,7 @@ This chapter adds that loop. You'll put crystals and a base on the map, teach wo
 - One way for the simulation to say no ("Not enough crystal"), used by every order.
 - A test that plays a tiny economy without a window.
 
-Start from your Chapter 6 project. The finished version is in `games/robos-rts/book/outpost/chapter-07/`.
+Start from your Chapter 6 project. The finished version is in [`games/robos-rts/book/outpost/chapter-07/`](outpost/chapter-07/).
 
 ![Outpost with a grey hexagonal base beside a curve of cyan crystals. A worker is selected and a green see-through barracks follows the mouse. The text at the top reads "Crystal 45, Supply 8 / 10", then "Worker [D] Depot 100 [B] Barracks 150", then "Not enough crystal".](images/ch07-economy.png)
 
@@ -646,7 +646,7 @@ Starfall's version of this chapter is the same loop with more rules. Its worker 
 
 ![A right-click queues a harvest order. In fixed ticks, the Pioneer gathers crystal, finds an owned Colony Hub, deposits the cargo and repeats. The HUD reads the resulting balance from the simulation's players.](images/pioneer-harvest.png)
 
-A Pioneer's harvest lives in `_process_worker_harvest_order` in `scripts/engine/SimEngine.gd`. It's the same walk, mine and carry home as yours, and it ends a mining trip with 5 crystal, like yours. Starfall runs 64 ticks a second rather than 20, and it measures mining in seconds rather than ticks. By default a trip takes a little under two seconds:
+A Pioneer's harvest lives in `_process_worker_harvest_order` in [`scripts/engine/SimEngine.gd`](../scripts/engine/SimEngine.gd). It's the same walk, mine and carry home as yours, and it ends a mining trip with 5 crystal, like yours. Starfall runs 64 ticks a second rather than 20, and it measures mining in seconds rather than ticks. By default a trip takes a little under two seconds:
 
 ```gdscript
 		var gather_seconds := 1.75

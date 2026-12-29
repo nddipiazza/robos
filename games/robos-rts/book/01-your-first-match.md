@@ -19,7 +19,7 @@ Open the Godot editor from the download you extracted in [Before you start](00-b
 A Godot project is simply a folder that contains a file called `project.godot`. That file holds the project's name, which scene to start with, the window size, and other settings. To open Starfall:
 
 1. Click **Import**.
-2. Browse to your clone of the repository and choose `games/robos-rts/project.godot`.
+2. Browse to your clone of the repository and choose [`games/robos-rts/project.godot`](../project.godot).
 3. Click **Import & Edit**.
 
 The first time you open a project, Godot imports every asset in it: textures, sounds, models and fonts are converted into a format the engine can load quickly. Starfall has a lot of assets, so this can take a few minutes. You'll see a progress bar. Let it finish.
@@ -32,7 +32,7 @@ These screenshots show Starfall open in Godot 4.8. Click any screenshot to see i
 
 ### Open a scene and inspect a node
 
-In the **FileSystem** dock at bottom left, expand `scenes` and double-click `RTSStart.tscn`. The `res://` prefix in this dock means the folder that contains `project.godot`. You’ll also find game rules in `scripts/engine`, maps and missions in `scenarios`, and models, sounds and textures in `assets`.
+In the **FileSystem** dock at bottom left, expand [`scenes`](../scenes) and double-click [`RTSStart.tscn`](../scenes/RTSStart.tscn). The `res://` prefix in this dock means the folder that contains `project.godot`. You’ll also find game rules in [`scripts/engine`](../scripts/engine), maps and missions in [`scenarios`](../scenarios), and models, sounds and textures in [`assets`](../assets).
 
 The **Scene** dock at top left shows the saved *scene tree*. A **node** is an object in that tree, such as a camera or label. Click the `RTSStart` root node to see its layout properties in the **Inspector** on the right. The middle is the **2D** workspace. You can use the buttons along the top to switch to **3D** or **Script**.
 
@@ -40,7 +40,7 @@ The **Scene** dock at top left shows the saved *scene tree*. A **node** is an ob
 
 ### Read the script attached to the scene
 
-The canvas looks empty because Starfall builds its title screen when the scene starts. Click the scroll icon beside `RTSStart` in the Scene dock to open `RTSStart.gd` in the **Script** workspace. The methods list sits to the left of the code. Select the second `_ready` in the list to find the scene’s startup function. It calls `_build_background()`, `_build_top_bar()` and `_build_main_page()`.
+The canvas looks empty because Starfall builds its title screen when the scene starts. Click the scroll icon beside `RTSStart` in the Scene dock to open [`RTSStart.gd`](../scripts/RTSStart.gd) in the **Script** workspace. The methods list sits to the left of the code. Select the second `_ready` in the list to find the scene’s startup function. It calls `_build_background()`, `_build_top_bar()` and `_build_main_page()`.
 
 [![The Script workspace with RTSStart.gd open and its _ready method selected in the methods list.](images/ch01-editor-script.jpg)](images/ch01-editor-script.jpg)
 
@@ -195,7 +195,7 @@ Commas separate properties and array entries. The last item before its closing b
 | `@type` | Classifies it as a unit definition, so the validator can apply the rules for that class. |
 | `id` | Gives Starfall a short key. The Meridian Guard faction file says `"worker": "pioneer"`, and the game looks up that key in the unit catalog. |
 
-Open `games/robos-rts/config/units.json` in your text editor and search for `"id": "pioneer"`. In that record, find the numeric `"speed": 7.0` field. It means seven map units per second. The neighboring data also tells you that a Pioneer costs 50 crystal and one supply, takes 17 seconds to train and has 45 health.
+Open [`games/robos-rts/config/units.json`](../config/units.json) in your text editor and search for `"id": "pioneer"`. In that record, find the numeric `"speed": 7.0` field. It means seven map units per second. The neighboring data also tells you that a Pioneer costs 50 crystal and one supply, takes 17 seconds to train and has 45 health.
 
 JSON supplies the syntax. JSON-LD gives the record an identity and the fields a vocabulary. The separate SHACL schema can then check the values, such as requiring speed to be at least zero. Follow all three layers in [Chapter 9A](09a-kgraph-config.md).
 
@@ -234,7 +234,7 @@ git status
 git diff
 ```
 
-`git status` should list `config/units.json` as the changed game file. `git diff` shows the exact line, with the old value and the new one.
+`git status` should list [`config/units.json`](../config/units.json) as the changed game file. `git diff` shows the exact line, with the old value and the new one.
 
 You have two choices.
 
@@ -266,7 +266,7 @@ Stop and rerun the project to load the restored catalog.
 
 **Your Pioneers are no faster.** Check three things:
 
-1. Check that you saved `config/units.json`.
+1. Check that you saved [`config/units.json`](../config/units.json).
 2. Search for `"id": "pioneer"` and verify the speed on that record.
 3. Stop the running game, press **F5**, and start a fresh skirmish. Starfall reads the catalog at startup.
 
@@ -276,7 +276,7 @@ Stop and rerun the project to load the restored catalog.
 
 ## Try it yourself
 
-1. Find the **Rifleman** in `config/units.json`. It's the Meridian Guard's basic soldier. What's its speed? Is it faster or slower than an unchanged Pioneer?
+1. Find the **Rifleman** in [`config/units.json`](../config/units.json). It's the Meridian Guard's basic soldier. What's its speed? Is it faster or slower than an unchanged Pioneer?
 2. Make Pioneers **cheaper** instead of faster. Train a few in a match and check that your crystal goes down by the new amount.
 3. Change the Colony Hub's name to something of your own. Where does the new name show up in the game?
 
@@ -288,7 +288,7 @@ Do each one on a branch, and put the file back afterwards.
 
 In this chapter you:
 
-- Imported Starfall into Godot's Project Manager by choosing its `project.godot`.
+- Imported Starfall into Godot's Project Manager by choosing its [`project.godot`](../project.godot).
 - Took a tour of the editor: the FileSystem and Scene docks, the Inspector, the Output and Debugger tabs, and the play buttons.
 - Played a skirmish on Frontier Hunters as the Meridian Guard, with Pioneers mining crystal and a Colony Hub training more of them.
 - Found the Pioneer's record in the KGraph catalog, doubled its speed on a Git branch, saw the result, and restored the data.

@@ -6,14 +6,14 @@ When a Pioneer refuses to move, where do you look first? The mouse click starts 
 
 ![Architecture diagram showing player orders entering the simulation, match state feeding the 3D world and HUD, and the roles of scenario data, AI, the bot API, and co-op.](images/game-architecture.png)
 
-Start with the middle row. In a local match, `RTSMain.gd` turns a selection and a right-click into an order. `SimEngine.gd` owns the match state and advances it at 64 fixed ticks per game second. `RTSWorld3D.gd` draws terrain, units, and effects, while `RTSHud.gd` shows resources, selection, commands, and the minimap. A frame can show the result of several simulation ticks.
+Start with the middle row. In a local match, [`RTSMain.gd`](../scripts/RTSMain.gd) turns a selection and a right-click into an order. [`SimEngine.gd`](../scripts/engine/SimEngine.gd) owns the match state and advances it at 64 fixed ticks per game second. [`RTSWorld3D.gd`](../scripts/RTSWorld3D.gd) draws terrain, units, and effects, while [`RTSHud.gd`](../scripts/RTSHud.gd) shows resources, selection, commands, and the minimap. A frame can show the result of several simulation ticks.
 
 The surrounding systems provide the starting conditions and the other ways to drive a match.
 
-- **Unit definitions and scenarios.** The KGraph catalog at `config/units.json` defines unit and structure types. `RTSData.gd` loads the definitions. A JSON-LD scenario supplies terrain, starting positions, resources, and other match settings. The map editor saves the scenario format that the simulation loads for playtesting.
+- **Unit definitions and scenarios.** The KGraph catalog at [`config/units.json`](../config/units.json) defines unit and structure types. [`RTSData.gd`](../scripts/engine/RTSData.gd) loads the definitions. A JSON-LD scenario supplies terrain, starting positions, resources, and other match settings. The map editor saves the scenario format that the simulation loads for playtesting.
 - **AI and mission rules.** The skirmish AI spends resources and issues orders through the simulation’s command interface. Co-op mission rules handle objectives and waves such as the defense of the Lantern Temple.
-- **Bots and tests.** `GameControlServer.gd` exposes actions and observations over HTTP. In headless backend tests, the harness can advance the clock in explicit steps. Live end-to-end tests use the normal frame clock.
-- **Co-op.** A guest sends orders through `RTSCoopSession.gd`. The host or dedicated server checks player ownership and runs the match. Guests receive snapshots of the resulting state for display.
+- **Bots and tests.** [`GameControlServer.gd`](../scripts/GameControlServer.gd) exposes actions and observations over HTTP. In headless backend tests, the harness can advance the clock in explicit steps. Live end-to-end tests use the normal frame clock.
+- **Co-op.** A guest sends orders through [`RTSCoopSession.gd`](../scripts/RTSCoopSession.gd). The host or dedicated server checks player ownership and runs the match. Guests receive snapshots of the resulting state for display.
 
 <details>
 <summary>Editable Mermaid diagram</summary>
@@ -38,7 +38,7 @@ The [runtime entity diagrams](03-runtime-entities.md) show how player seats, uni
 
 ## Where the files live
 
-| `games/robos-rts/` | What lives there |
+| [`games/robos-rts/`](../) | What lives there |
 | --- | --- |
 | [`project.godot`](../project.godot) | Project settings and autoloads |
 | [`scenes/`](../scenes) | Game and map editor scenes |
@@ -51,7 +51,7 @@ The [runtime entity diagrams](03-runtime-entities.md) show how player seats, uni
 | [`tests/`](../tests) | Headless and end-to-end tests |
 | [`robos_rts_bot_sdk.py`](../robos_rts_bot_sdk.py), [`run_cucumber_tests.py`](../run_cucumber_tests.py) | Python bot client and end-to-end test runner |
 
-To change the base Pioneer definition, edit [`config/units.json`](../config/units.json). The checks for that catalog live in [`config/starfall.shacl.ttl`](../config/starfall.shacl.ttl). To change where a Pioneer starts on one map, edit that map’s file in `scenarios/`. [Chapter 9A — KGraph configuration from schema to spawn](09a-kgraph-config.md)
+To change the base Pioneer definition, edit [`config/units.json`](../config/units.json). The checks for that catalog live in [`config/starfall.shacl.ttl`](../config/starfall.shacl.ttl). To change where a Pioneer starts on one map, edit that map’s file in [`scenarios/`](../scenarios/). [Chapter 9A — KGraph configuration from schema to spawn](09a-kgraph-config.md)
 
 ## Follow Play from the title screen to a battle
 
@@ -67,7 +67,7 @@ Why can the menu start the simulation before the battle scene opens? The [`[auto
 
 **If setup stops at the menu**, put a breakpoint inside `SimEngine.start_skirmish()` and check which map and options the button supplied. Then follow the return value back to `RTSMatchMenu._start_match()`. **If the battle opens but the starting units are missing**, inspect `SimEngine.units` in the debugger. Empty records point you toward match setup. Existing unit records point you toward the view that draws them. [Chapter 10 — Follow a right-click through Starfall](10-follow-a-right-click.md)
 
-**Map Editor takes a different route to the same battle view.** Choose **Map Editor** from the title screen to open [`MapEditor.tscn`](../scenes/MapEditor.tscn). When you click **Playtest** inside the map editor, [`MapEditor._playtest()`](../scripts/editor/MapEditor.gd#L779) validates the map document, hands its current contents to the simulation, and opens `RTSMain.tscn`. You can see your edits in a battle before you save the map. [Chapter 15 — Build a battlefield in the Map Editor](15-build-a-map.md)
+**Map Editor takes a different route to the same battle view.** Choose **Map Editor** from the title screen to open [`MapEditor.tscn`](../scenes/MapEditor.tscn). When you click **Playtest** inside the map editor, [`MapEditor._playtest()`](../scripts/editor/MapEditor.gd#L779) validates the map document, hands its current contents to the simulation, and opens [`RTSMain.tscn`](../scenes/RTSMain.tscn). You can see your edits in a battle before you save the map. [Chapter 15 — Build a battlefield in the Map Editor](15-build-a-map.md)
 
 ## Pick the file that owns the behavior
 
@@ -107,6 +107,6 @@ flowchart LR
 
 ## Practice choosing a starting point
 
-Open the project and find the three files you would inspect if a Pioneer moves correctly, its selection highlight is visible, but the command card shows the wrong action. Start in `RTSHud.gd` and trace where it gets the selected unit and its abilities. Your check is to identify the file that stores the selection, the file that defines the unit’s commands, and the file that displays them. In the next chapter, you’ll follow an order across those boundaries with the Godot debugger.
+Open the project and find the three files you would inspect if a Pioneer moves correctly, its selection highlight is visible, but the command card shows the wrong action. Start in [`RTSHud.gd`](../scripts/RTSHud.gd) and trace where it gets the selected unit and its abilities. Your check is to identify the file that stores the selection, the file that defines the unit’s commands, and the file that displays them. In the next chapter, you’ll follow an order across those boundaries with the Godot debugger.
 
 For the call-by-call path through a real match, see [Chapter 16 — Inside the engine during a co-op mission](16-inside-the-coop-engine.md).

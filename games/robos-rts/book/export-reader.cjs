@@ -1,6 +1,5 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { pathToFileURL } = require("node:url");
 const { Marked } = require("marked");
 
 const book = __dirname;
@@ -15,8 +14,8 @@ if (edition && !/^\d+\.\d+\.\d+$/.test(edition)) {
     throw new Error("The edition must be a version such as 0.0.1.");
 }
 const releaseRoot = edition && `https://rowbose.com/books/starfall-command/${edition}/`;
-const sourceRoot = edition && `https://github.com/nddipiazza/robos`;
-const sourceRef = edition && (process.argv[4] || `starfall-command-book-v${edition}`);
+const repository = path.resolve(book, "../../..");
+const sourceRoot = "https://github.com/nddipiazza/robos";
 const pdfName = edition && `starfall-command-book-${edition}.pdf`;
 const overview = fs.readFileSync(path.join(book, toc), "utf8");
 const entries = [...new Set(
@@ -45,20 +44,16 @@ function hrefFor(page, href) {
     if (chapters.has(source)) {
         return "#" + chapterId(source) + (fragment ? "--" + fragment : "");
     }
-    if (source.startsWith("images/")) return encodeURI(source);
+    if (source.startsWith("images/") && !source.endsWith("/")) return encodeURI(source);
 
     const absolute = path.resolve(book, source);
-    if (edition) {
-        if (!fs.existsSync(absolute)) throw new Error(`${page} links to missing file ${source}`);
-        const kind = fs.statSync(absolute).isDirectory() ? "tree" : "blob";
-        const repository = path.resolve(book, "../../..");
-        const repositoryPath = path.relative(repository, absolute).split(path.sep).join("/");
-        if (repositoryPath.startsWith("../")) throw new Error(`${page} links outside the repository`);
-        return `${sourceRoot}/${kind}/${sourceRef}/${encodeURI(repositoryPath)}` + (fragment ? "#" + fragment : "");
+    const repositoryPath = path.relative(repository, absolute).split(path.sep).join("/");
+    if (repositoryPath === ".." || repositoryPath.startsWith("../") || path.isAbsolute(repositoryPath)) {
+        throw new Error(`${page} links outside the repository`);
     }
-    const relative = path.relative(destination, absolute).split(path.sep).join("/");
-    const link = path.isAbsolute(relative) ? pathToFileURL(absolute).href : encodeURI(relative);
-    return link + (fragment ? "#" + fragment : "");
+    if (!fs.existsSync(absolute)) throw new Error(`${page} links to missing file ${source}`);
+    const kind = fs.statSync(absolute).isDirectory() ? "tree" : "blob";
+    return `${sourceRoot}/${kind}/main/${encodeURI(repositoryPath)}` + (fragment ? "#" + fragment : "");
 }
 
 function render(page, markdown, scope = chapterId(page)) {

@@ -22,11 +22,13 @@ The deposits leave room for workers to travel and for buildings to go up without
 
 ## Open, inspect and save a variant
 
-Launch the editor from `games/robos-rts` and open the shipped map.
+Launch the editor from [`games/robos-rts`](..) and open the shipped map.
 
 ```sh
 godot --path . res://scenes/MapEditor.tscn -- --map=lantern-vault-ravine
 ```
+
+The command opens [`scenes/MapEditor.tscn`](../scenes/MapEditor.tscn).
 
 ![Map Editor showing the west Colony Hub selected in the canvas and its properties in the inspector.](images/lantern-vault-map-editor.webp)
 
@@ -77,6 +79,8 @@ Import the project, then run the editor model and terrain checks from the game d
 godot --headless --path . --script res://tests/test_map_editor_document.gd
 godot --headless --path . --script res://tests/test_frontier_navigation.gd
 ```
+
+Read the [map document tests](../tests/test_map_editor_document.gd) and [navigation tests](../tests/test_frontier_navigation.gd) to see the expected results.
 
 ## Try it yourself
 

@@ -87,6 +87,8 @@ godot --path . --script res://tests/test_combat_rendering_load.gd -- "--capture=
 godot --headless --path . --script res://tests/test_audio_sfx.gd
 ```
 
+The [sound effects regression](../tests/test_audio_sfx.gd) checks launch and impact timing.
+
 ## When it goes wrong
 
 - A flash floats beside the barrel. Inspect the socket name, cached model offset, facing transform, and terrain elevation in that order.

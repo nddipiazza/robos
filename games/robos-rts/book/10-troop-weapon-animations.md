@@ -32,7 +32,7 @@ The R-9 Carbine’s **ballistic** presentation profile calls for a node named `M
 - **Tracer.** `_spawn_weapon_streak()` centers a thin mesh between the muzzle and target, aims the mesh along the line, and scales it to the distance. The standard ballistic trace lasts **0.062 s**. During that time the full length is drawn and its alpha fades.
 - **Recoil and impact.** `AttackMotion.pose()` uses the recorded `attack_time` to kick back and ease toward rest. For the Rifleman the profile has a **0.025 s** kick point and **0.13 s** recovery. A separate burst shows the target impact.
 
-The first hit resolves on tick **5**, from **400 to 395 HP** through the Silo’s armor. The tracer is already visible on that tick. It disappears when the view advances, while the target remains at 395 HP. To change damage or cadence, follow the weapon in `RTSData.gd`. To move the tracer or change its silhouette, check the model socket and the presentation profile. [Ballistic branch](../scripts/RTSWorld3D.gd#L3034), [streak geometry](../scripts/RTSWorld3D.gd#L2944), [recoil pose](../scripts/RTSAttackMotion.gd#L24), [Rifleman weapon data](../scripts/engine/RTSData.gd)
+The first hit resolves on tick **5**, from **400 to 395 HP** through the Silo’s armor. The tracer is already visible on that tick. It disappears when the view advances, while the target remains at 395 HP. To change damage or cadence, follow the weapon in [`RTSData.gd`](../scripts/engine/RTSData.gd). To move the tracer or change its silhouette, check the model socket and the presentation profile. [Ballistic branch](../scripts/RTSWorld3D.gd#L3034), [streak geometry](../scripts/RTSWorld3D.gd#L2944), [recoil pose](../scripts/RTSAttackMotion.gd#L24), [Rifleman weapon data](../scripts/engine/RTSData.gd)
 
 ## Draw a stream of fire that reads as area damage
 
@@ -62,7 +62,7 @@ The view caps active short-lived effects at **192**. It reuses pooled muzzle bur
 
 The four image sequences use the game’s real scenes, a fixed camera, and small fixtures. The capture advanced the simulation and the view separately so the Rifleman’s tracer and the Sunblade fan could expire without advancing their hit tick. In your own fixture, log the simulation tick, target HP, and `weapon_attack` event. In the view, check the muzzle socket or blade rig and the effects created on that event. An impact burst without a second HP change is expected when the view is finishing a hit that was already resolved.
 
-From `games/robos-rts`, after importing the project, run the existing attack checks or use the showcase to watch the units in motion:
+From [`games/robos-rts`](..), after importing the project, run the existing attack checks or use the showcase to watch the units in motion:
 
 ```sh
 godot --headless --path . --script res://tests/test_blade_melee_sweeps.gd

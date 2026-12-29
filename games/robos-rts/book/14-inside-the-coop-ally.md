@@ -70,7 +70,7 @@ sequenceDiagram
 
 ## Lab — Observe the tactical order and one micro decision
 
-The focused headless fixture loads `lantern-vault-ravine.jsonld` on Medium with seed 82 and pauses the clock. It calls the production `_spawn_vault_borer()` for a tier-1 SW Borer. To isolate the decision, it places two seat-2 Riflemen 9 and 15 units along the line from the Borer toward the temple, rebuilds vision with `_refresh_vision()`, and points the AI camera at the Borer with `RTSCommanderAI._view(2).center = borer.pos`. Set `record_orders = true` to inspect the commands accepted through the AI interface.
+The focused headless fixture loads [`lantern-vault-ravine.jsonld`](../scenarios/lantern-vault-ravine.jsonld) on Medium with seed 82 and pauses the clock. It calls the production `_spawn_vault_borer()` for a tier-1 SW Borer. To isolate the decision, it places two seat-2 Riflemen 9 and 15 units along the line from the Borer toward the temple, rebuilds vision with `_refresh_vision()`, and points the AI camera at the Borer with `RTSCommanderAI._view(2).center = borer.pos`. Set `record_orders = true` to inspect the commands accepted through the AI interface.
 
 | Step measured on Godot 4.8 | Result |
 | --- | --- |

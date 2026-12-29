@@ -22,7 +22,7 @@ If you have shipped a Godot game before, you can skim Chapters 1 and 2. Everythi
 
 You'll spend time with two games.
 
-**Starfall Command** is a finished, StarCraft II–style RTS that lives in this repository under `games/robos-rts`. It has three factions, a campaign, skirmish matches against a computer opponent, co-op missions, a map editor and a lot of tests. It's big. You'll play it, change it, take it apart and extend it.
+**Starfall Command** is a finished, StarCraft II–style RTS that lives in this repository under [`games/robos-rts`](..). It has three factions, a campaign, skirmish matches against a computer opponent, co-op missions, a map editor and a lot of tests. It's big. You'll play it, change it, take it apart and extend it.
 
 **Outpost** is a tiny RTS that *you* build, starting from an empty Godot project. It has one map, two kinds of units (a Worker and a Soldier), three buildings (a Base, a Barracks and a Depot) and one resource (crystal). It's small on purpose: small enough that you write every line and understand every line.
 
@@ -106,17 +106,19 @@ git switch -c main
 
 The `starfall-command-book-v0.1.0-unit-controls-checkpoints` tag contains the game, Outpost checkpoints, and runnable labs for this edition. The last command creates a local `main` branch at that snapshot. In Chapter 1, you’ll branch from it for your first experiment and switch back afterward.
 
-If you already have a folder named `robos` in `~/godot-projects`, add `robos-book` to the end of the `git clone` command and use `cd robos-book` on the next line. Then open `games/robos-rts/project.godot` inside that new checkout.
+The book’s source links open the repository’s current `main` branch on GitHub. The exercise checkout above gives you the version used in the walkthroughs.
 
-The repository holds a lot more than this game. The parts you'll use are all under `games/robos-rts`:
+If you already have a folder named `robos` in `~/godot-projects`, add `robos-book` to the end of the `git clone` command and use `cd robos-book` on the next line. Then open [`games/robos-rts/project.godot`](../project.godot) inside that new checkout.
+
+The repository holds a lot more than this game. The parts you'll use are all under [`games/robos-rts`](..):
 
 | Folder | What's in it |
 | --- | --- |
-| `games/robos-rts/` | The Starfall Command Godot project. Its `project.godot` is what you open in Godot. |
-| `games/robos-rts/book/` | This book. |
-| `games/robos-rts/book/labs/` | Exercises that use the Starfall project. Open their scene and script resources under `res://book/labs/` in Godot. |
-| `games/robos-rts/book/outpost/` | Finished Outpost projects, one per Part II chapter. |
-| `games/robos-rts/book/images/` | Pictures used in the chapters. |
+| [`games/robos-rts/`](../) | The Starfall Command Godot project. Its [`project.godot`](../project.godot) is what you open in Godot. |
+| [`games/robos-rts/book/`](./) | This book. |
+| [`games/robos-rts/book/labs/`](labs/) | Exercises that use the Starfall project. Open their scene and script resources under [`res://book/labs/`](labs/) in Godot. |
+| [`games/robos-rts/book/outpost/`](outpost/) | Finished Outpost projects, one per Part II chapter. |
+| [`games/robos-rts/book/images/`](images/) | Pictures used in the chapters. |
 
 Don't worry about the rest of the Starfall folders yet. Chapter 1 shows you the handful you need, and Part III gives you a full map.
 
@@ -158,7 +160,7 @@ Commands such as `git status` and `godot --version` work in the usual terminals 
 
 ## A word on file paths
 
-The book uses forward slashes for file paths on every platform. A path such as `games/robos-rts/scripts/engine/RTSData.gd` starts from the repository root. Inside Godot, `res://scripts/engine/RTSData.gd` starts from the game folder containing `project.godot`.
+The book uses forward slashes for file paths on every platform. A path such as [`games/robos-rts/scripts/engine/RTSData.gd`](../scripts/engine/RTSData.gd) starts from the repository root. Inside Godot, [`res://scripts/engine/RTSData.gd`](../scripts/engine/RTSData.gd) starts from the game folder containing [`project.godot`](../project.godot).
 
 ## Ready
 
