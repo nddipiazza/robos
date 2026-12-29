@@ -244,9 +244,11 @@ var _press_pos := Vector2.ZERO  # Where the drag starts.
 var _left_held := false  # Watch for motion while the button is down.
 ```
 
-In `_unhandled_input()`, replace the existing left-button branch with the block below. Leave the right-button `elif` directly after it. The press now stores the starting corner, and the release hides the preview box before running the same click selection.
+Update the existing `_unhandled_input()` in `main.gd` to match the complete function below. Keep your other functions. The outer mouse-button check accepts both presses and releases. Test `event.pressed` inside the left-button branch so a press can start the drag and a release can end it.
 
 ```gdscript
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:  # Both press and release arrive here.
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				_press_pos = event.position  # Save the first corner.
@@ -255,11 +257,8 @@ In `_unhandled_input()`, replace the existing left-button branch with the block 
 				_left_held = false
 				selection_box.visible = false  # The preview ends on release.
 				_finish_left_click(event.position)
-```
-
-After the mouse-button block, add this `elif` at the same indentation as `if event is InputEventMouseButton:`.
-
-```gdscript
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			_right_click(event.position, event.shift_pressed)
 	elif event is InputEventMouseMotion and _left_held:
 		_update_box(event.position)  # Use the cursor as the opposite corner.
 ```
@@ -381,6 +380,8 @@ Starfall's box selection, `_complete_box_selection`, also decides between "click
 ## When it goes wrong
 
 **Clicks do nothing after you added the selection box.** The `SelectionBox` (or another control) is catching the mouse. Set its **Mouse > Filter** to **Ignore**.
+
+**The box stays visible after you release the mouse.** Check the outer `if event is InputEventMouseButton:` in `_unhandled_input()`. If it also checks `and event.pressed`, the release never reaches the inner `else` that ends the drag.
 
 **"Invalid call. Nonexistent function 'setup' in base 'Node3D'".** The `Unit` scene's root has no script, or the script isn't `unit_view.gd`. Open `unit.tscn` and check the script icon on the root node.
 

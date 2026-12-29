@@ -1350,17 +1350,20 @@ func _right_click(screen_pos: Vector2) -&gt; void:
 
 var _press_pos := Vector2.ZERO  # Where the drag starts.
 var _left_held := false  # Watch for motion while the button is down.</code></pre>
-<p>In <code>_unhandled_input()</code>, replace the existing left-button branch with the block below. Leave the right-button <code>elif</code> directly after it. The press now stores the starting corner, and the release hides the preview box before running the same click selection.</p>
-<pre><code class="language-gdscript">		if event.button_index == MOUSE_BUTTON_LEFT:
+<p>Update the existing <code>_unhandled_input()</code> in <code>main.gd</code> to match the complete function below. Keep your other functions. The outer mouse-button check accepts both presses and releases. Test <code>event.pressed</code> inside the left-button branch so a press can start the drag and a release can end it.</p>
+<pre><code class="language-gdscript">func _unhandled_input(event: InputEvent) -&gt; void:
+	if event is InputEventMouseButton:  # Both press and release arrive here.
+		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				_press_pos = event.position  # Save the first corner.
 				_left_held = true
 			else:
 				_left_held = false
 				selection_box.visible = false  # The preview ends on release.
-				_finish_left_click(event.position)</code></pre>
-<p>After the mouse-button block, add this <code>elif</code> at the same indentation as <code>if event is InputEventMouseButton:</code>.</p>
-<pre><code class="language-gdscript">	elif event is InputEventMouseMotion and _left_held:
+				_finish_left_click(event.position)
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			_right_click(event.position, event.shift_pressed)
+	elif event is InputEventMouseMotion and _left_held:
 		_update_box(event.position)  # Use the cursor as the opposite corner.</code></pre>
 <p>Add <code>_update_box()</code> at the end of the file so motion can resize the rectangle.</p>
 <pre><code class="language-gdscript">func _update_box(mouse_pos: Vector2) -&gt; void:
@@ -1439,6 +1442,7 @@ func _finish_left_click(screen_pos: Vector2, shift: bool) -&gt; void:
 <p>Starfall&#39;s box selection, <code>_complete_box_selection</code>, also decides between &quot;click&quot; and &quot;box&quot; by the size of the dragged rectangle, just like your <code>DRAG_THRESHOLD</code>.</p>
 <h2 id="04-select-units-and-give-orders--when-it-goes-wrong">When it goes wrong</h2>
 <p><strong>Clicks do nothing after you added the selection box.</strong> The <code>SelectionBox</code> (or another control) is catching the mouse. Set its <strong>Mouse &gt; Filter</strong> to <strong>Ignore</strong>.</p>
+<p><strong>The box stays visible after you release the mouse.</strong> Check the outer <code>if event is InputEventMouseButton:</code> in <code>_unhandled_input()</code>. If it also checks <code>and event.pressed</code>, the release never reaches the inner <code>else</code> that ends the drag.</p>
 <p><strong>&quot;Invalid call. Nonexistent function &#39;setup&#39; in base &#39;Node3D&#39;&quot;.</strong> The <code>Unit</code> scene&#39;s root has no script, or the script isn&#39;t <code>unit_view.gd</code>. Open <code>unit.tscn</code> and check the script icon on the root node.</p>
 <p><strong>Saving a group and then clicking another unit changes the group too.</strong> The <code>duplicate()</code> is missing in <code>_handle_key</code>, so the group and the selection are one shared array.</p>
 <p><strong>The box selects units that aren&#39;t inside it, or misses some.</strong> Check that you&#39;re testing <code>unproject_position</code> of the unit&#39;s <em>world</em> point (<code>Map.to_world(unit.pos)</code>), not the map point itself.</p>
