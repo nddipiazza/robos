@@ -1,0 +1,433 @@
+{
+  "camera": {
+    "pitch_degrees": 56.0,
+    "field_of_view_degrees": 42.0,
+    "near_clip": 1.0,
+    "far_clip": 1200.0,
+    "initial_height": 50.0,
+    "min_height": 28.0,
+    "max_height": 320.0,
+    "focus_inset": [12.0, 8.0],
+    "visibility_margin": 12.0,
+    "visibility_height_multiplier": 1.5
+  },
+  "lighting": {
+    "background": "#2b241f",
+    "ambient_color": "#c9d3e3",
+    "ambient_energy": 0.3,
+    "exposure": 1.0,
+    "sun_rotation_degrees": [-52.0, -38.0, 0.0],
+    "sun_color": "#fff0d8",
+    "sun_energy": 0.6,
+    "sun_shadows": true,
+    "min_shadow_distance": 190.0,
+    "shadow_height_multiplier": 2.3,
+    "shadow_bias": 0.06,
+    "shadow_blur": 1.4
+  },
+  "batching": {"chunk_size": 32.0, "min_unit_capacity": 16},
+  "materials": {
+    "noise": {"texture_size": 512, "octaves": 5, "gain": 0.55, "roughness": 0.95},
+    "textured": {
+      "low_ground": {"dark": "#33452a", "light": "#617243", "frequency": 0.012, "tile_size": 46.0},
+      "high_ground": {"dark": "#625640", "light": "#b0a283", "frequency": 0.014, "tile_size": 40.0},
+      "rock": {
+        "dark": "#3a3029",
+        "light": "#5d4e42",
+        "frequency": 0.03,
+        "tile_size": 14.0,
+        "octaves": 4,
+        "gain": 0.6
+      },
+      "ramp": {"dark": "#7d6b4b", "light": "#a08c64", "frequency": 0.02, "tile_size": 24.0},
+      "river_water": {
+        "dark": "#102c4b",
+        "light": "#39718b",
+        "frequency": 0.04,
+        "tile_size": 16.0,
+        "roughness": 0.35,
+        "double_sided": true
+      },
+      "river_bank": {
+        "dark": "#34352f",
+        "light": "#8c8772",
+        "frequency": 0.08,
+        "tile_size": 10.0,
+        "double_sided": true
+      },
+      "basalt_ground": {
+        "dark": "#32454d",
+        "light": "#66787b",
+        "frequency": 0.019,
+        "tile_size": 44.0
+      },
+      "basalt_shelf": {"dark": "#465761", "light": "#829396", "frequency": 0.014, "tile_size": 40.0},
+      "basalt_cliff": {
+        "dark": "#232c38",
+        "light": "#4c5b68",
+        "frequency": 0.034,
+        "tile_size": 17.0,
+        "octaves": 4,
+        "gain": 0.6
+      },
+      "basalt_crossing": {
+        "dark": "#545b61",
+        "light": "#828583",
+        "frequency": 0.03,
+        "tile_size": 19.0
+      },
+      "basalt_water": {
+        "dark": "#0d3743",
+        "light": "#3295a0",
+        "frequency": 0.04,
+        "tile_size": 19.0,
+        "roughness": 0.35,
+        "double_sided": true
+      },
+      "basalt_bank": {
+        "dark": "#253f44",
+        "light": "#567276",
+        "frequency": 0.07,
+        "tile_size": 10.0,
+        "double_sided": true
+      },
+      "basalt_cliff_ledge": {
+        "dark": "#2a3746",
+        "light": "#566977",
+        "frequency": 0.028,
+        "tile_size": 22.0,
+        "octaves": 4
+      },
+      "basalt_cliff_upper": {
+        "dark": "#19222e",
+        "light": "#374655",
+        "frequency": 0.032,
+        "tile_size": 18.0,
+        "octaves": 4,
+        "gain": 0.6
+      }
+    },
+    "solid": {
+      "crossing_edge": {"color": "#313c46", "metallic": 0.22, "roughness": 0.72},
+      "crossing_joint": {"color": "#464e54", "metallic": 0.2, "roughness": 0.8},
+      "basalt_cliff_curb": {"color": "#1c2530", "metallic": 0.08, "roughness": 0.92},
+      "pine_trunk": {"color": "#4b3626", "metallic": 0.0, "roughness": 0.9},
+      "pine_a": {"color": "#2f5233", "metallic": 0.0, "roughness": 0.85},
+      "pine_b": {"color": "#3b6a3f", "metallic": 0.0, "roughness": 0.85},
+      "decor_rock": {"color": "#6e665c", "metallic": 0.05, "roughness": 0.95},
+      "decor_rock_dark": {"color": "#4d463f", "metallic": 0.05, "roughness": 0.95},
+      "shrub": {"color": "#46602f", "metallic": 0.0, "roughness": 0.9},
+      "basalt_decor": {"color": "#60707b", "metallic": 0.05, "roughness": 0.95},
+      "basalt_decor_dark": {"color": "#404e5b", "metallic": 0.05, "roughness": 0.95},
+      "basalt_moss": {"color": "#415f59", "metallic": 0.0, "roughness": 0.9},
+      "decor_crystal": {
+        "color": "#4fd1ff",
+        "emission": "#38bdf8",
+        "emission_energy": 1.0,
+        "metallic": 0.0,
+        "roughness": 0.2,
+        "alpha": 0.92
+      },
+      "ring_own": {
+        "color": "#3fd97a",
+        "emission": "#22c55e",
+        "emission_energy": 0.45,
+        "metallic": 0.0,
+        "roughness": 0.5
+      },
+      "ring_foe": {
+        "color": "#f0645a",
+        "emission": "#ef4444",
+        "emission_energy": 0.45,
+        "metallic": 0.0,
+        "roughness": 0.5
+      },
+      "shield_bubble": {
+        "color": "#7dd3fc",
+        "emission": "#38bdf8",
+        "emission_energy": 0.9,
+        "metallic": 0.0,
+        "roughness": 0.2,
+        "alpha": 0.2
+      }
+    },
+    "terrain_palettes": {
+      "default": {
+        "ground": "low_ground",
+        "plateau": "high_ground",
+        "rock": "rock",
+        "ramp": "ramp",
+        "water": "river_water",
+        "shore": "river_bank",
+        "ledge": "rock",
+        "upper": "rock"
+      },
+      "basalt": {
+        "ground": "basalt_ground",
+        "plateau": "basalt_shelf",
+        "rock": "basalt_cliff",
+        "ramp": "basalt_crossing",
+        "water": "basalt_water",
+        "shore": "basalt_bank",
+        "ledge": "basalt_cliff_ledge",
+        "upper": "basalt_cliff_upper"
+      }
+    }
+  },
+  "terrain": {
+    "floor_thickness": 1.0,
+    "water_height": 0.055,
+    "shore_height": 0.025,
+    "shore_width": 1.1,
+    "land_overlay_height": 0.16,
+    "rim_width": 18.0,
+    "rim_height": 6.0,
+    "rim_center_y": 2.0,
+    "rim_seed": 991,
+    "rim_boulder_depth": [0.5, 7.0],
+    "rim_boulder": {
+      "spacing": 2.6,
+      "radius": [1.8, 3.8],
+      "height_multiplier": 1.6,
+      "base_y": 4.4,
+      "rise": [0.0, 0.8],
+      "tilt_degrees": 40.0,
+      "segments": 9,
+      "rings": 5
+    },
+    "plateau_min_size": 0.1,
+    "plateau_core_inset_y": 0.3,
+    "plateau_cap_overhang": 0.5,
+    "plateau_cap_thickness": 0.34,
+    "crossing": {
+      "deck_thickness": 0.28,
+      "deck_center_y": 0.12,
+      "edge_size": [0.48, 0.28],
+      "edge_center_y": 0.31,
+      "joint_size": [0.16, 0.04],
+      "joint_center_y": 0.26,
+      "section_spacing": 6.0,
+      "min_sections": 2
+    },
+    "cliff_seed": 7731,
+    "obstacle_height": 5.2,
+    "obstacle_boulder_spread": 0.35,
+    "obstacle_boulder": {
+      "spacing": 2.2,
+      "radius": [1.5, 3.0],
+      "height_multiplier": 1.7,
+      "base_y": 4.8,
+      "rise": [0.0, 0.5],
+      "tilt_degrees": 40.0,
+      "segments": 9,
+      "rings": 5
+    },
+    "cliff_tiers": {
+      "curb": {"bottom": 0.0, "top": 0.42},
+      "base": {"bottom": 0.4, "top": 3.6},
+      "shelf": {"inset": 3.4, "bottom": 3.58, "top": 5.9},
+      "ridge": {"inset": 11.5, "bottom": 5.88, "top": 7.2}
+    },
+    "ridge_boulder": {
+      "spacing": 7.5,
+      "radius": [1.8, 3.1],
+      "height_multiplier": 1.35,
+      "base_y": 7.05,
+      "rise": [-0.2, 0.45],
+      "tilt_degrees": 25.0,
+      "segments": 7,
+      "rings": 4,
+      "jitter": [0.2, 0.8]
+    },
+    "ledge_boulder_inset": 2.5,
+    "ledge_boulder": {
+      "spacing": 5.2,
+      "radius": [1.15, 1.75],
+      "height_multiplier": 1.45,
+      "base_y": 3.55,
+      "rise": [-0.15, 0.35],
+      "tilt_degrees": 28.0,
+      "segments": 7,
+      "rings": 4,
+      "jitter": [0.15, 0.85]
+    },
+    "plaza": {
+      "fallback_map_fraction": [0.5, 0.45],
+      "sides": 8,
+      "rotation_degrees": 22.5,
+      "outer": {"radius": 18.5, "bottom": 0.0, "top": 0.03},
+      "inner": {"radius": 9.4, "bottom": 0.025, "top": 0.06}
+    }
+  },
+  "decor": {
+    "seed": 424242,
+    "seed_width_multiplier": 31,
+    "area_per_attempt": 10.0,
+    "area_per_prop": 75.0,
+    "map_inset": 2.0,
+    "water_clearance": 3.0,
+    "crossing_clearance": 1.0,
+    "unit_clearance": 4.5,
+    "temple_clearance": 20.5,
+    "resource_clearance": 3.5,
+    "cliff_clearance": 2.6,
+    "basalt_cliff_band": 7.2,
+    "basalt_open_ground_skip_chance": 0.85,
+    "obstacle_clearance": 2.4,
+    "ramp_clearance": 3.0,
+    "pine": {
+      "max_elevation": 1.0,
+      "roll_below": 0.4,
+      "scale": [0.5, 0.95],
+      "trunk": {
+        "top_radius": 0.2,
+        "base_radius": 0.28,
+        "height": 1.2,
+        "center_y": 0.6,
+        "segments": 6
+      },
+      "foliage": [
+        {"material": "pine_a", "radius": 1.5, "height": 2.4, "center_y": 2.0, "segments": 7},
+        {"material": "pine_b", "radius": 1.1, "height": 2.0, "center_y": 3.1, "segments": 7}
+      ]
+    },
+    "rock": {
+      "roll_below": 0.78,
+      "radius": [0.6, 1.6],
+      "basalt_radius": [0.45, 0.95],
+      "light_chance": 0.6,
+      "center_y_multiplier": 0.3,
+      "scale": [1.0, 0.55, 0.8],
+      "segments": 8,
+      "companion_chance": 0.5,
+      "companion_radius_multiplier": 0.55,
+      "companion_offset": [0.9, 0.15, 0.3],
+      "companion_scale": [1.0, 0.6, 0.9],
+      "companion_segments": 7
+    },
+    "shrub": {
+      "roll_below": 0.9,
+      "radius": [0.4, 0.8],
+      "center_y_multiplier": 0.45,
+      "scale": [1.2, 0.7, 1.0],
+      "segments": 8
+    },
+    "crystal": {
+      "count": 3,
+      "height": [0.9, 2.0],
+      "radius": 0.26,
+      "jitter": [-0.5, 0.5],
+      "tilt_degrees": [-12.0, 12.0],
+      "segments": 5
+    },
+    "palettes": {
+      "default": {"rock": "decor_rock", "dark_rock": "decor_rock_dark", "shrub": "shrub"},
+      "basalt": {"rock": "basalt_decor", "dark_rock": "basalt_decor_dark", "shrub": "basalt_moss"}
+    }
+  },
+  "resources": {
+    "crystal_full_amount": 1500.0,
+    "crystal_min_fraction": 0.25,
+    "crystal_base_scale_y": 0.45,
+    "vent_plume_count": 3,
+    "vent_plume_spacing": 0.9,
+    "vent_plume": {"center_y": 1.2, "speed": 1.6, "amplitude": 0.25}
+  },
+  "units": {
+    "movement_epsilon": 0.004,
+    "bob_excluded_types": ["howitzer", "spire_walker", "mote", "rift_dominator"],
+    "walk_bob": {"speed": 13.0, "amplitude": 0.09},
+    "construction_start_scale_y": 0.2,
+    "shard_count": 6,
+    "shard_height_levels": 3,
+    "shard_spacing": 0.9,
+    "shard_rotation_speed": 0.6,
+    "shard": {"center_y": 2.6, "speed": 1.3, "amplitude": 0.25},
+    "halo_rotation_speed": 0.8,
+    "hover": {"center_y": 1.1, "speed": 2.4, "amplitude": 0.12},
+    "flight": {"center_y": 3.2, "speed": 3.1, "amplitude": 0.16},
+    "selection_ring": {
+      "inner_padding": 0.18,
+      "outer_padding": 0.5,
+      "rings": 32,
+      "segments": 4,
+      "scale_y": 0.25,
+      "height": 0.08
+    },
+    "shield": {
+      "radius_multiplier": 1.2,
+      "unit_height_multiplier": 2.4,
+      "structure_height_multiplier": 2.0,
+      "unit_center_y_multiplier": 1.1,
+      "structure_center_y_multiplier": 0.6,
+      "flying_center_y": 3.2,
+      "min_visible_amount": 0.5,
+      "visible_seconds": 1.4
+    }
+  },
+  "effects": {
+    "max_active": 192,
+    "max_paused_step_ticks": 6,
+    "paused_burst_remaining_fraction": 0.55,
+    "burst_mesh": {"segments": 10, "rings": 5, "start_scale": 0.5},
+    "scorch": {
+      "color": [0.05, 0.04, 0.03, 0.55],
+      "lifetime": 16.0,
+      "fade_fraction": 0.5,
+      "height": 0.05,
+      "thickness": 0.03,
+      "segments": 14
+    },
+    "projectile": {
+      "default_launch_height": 1.3,
+      "impact_height": 1.0,
+      "min_length": 0.2,
+      "lifetime": 0.16,
+      "beam_width": 0.12,
+      "splash_width": 0.22,
+      "player_colors": {"1": "#bfe0ff", "2": "#a3e635", "default": "#ffe27a"},
+      "splash_colors": {"2": "#b7f23a", "default": "#ffa534"},
+      "coop_colors": {"3": "#b7f23a"},
+      "coop_lighten": 0.35,
+      "weapons": {
+        "Void Nova": {"color": "#c084fc", "launch_height": 2.4},
+        "Twin Rift Scythes": {"color": "#f472b6"},
+        "Pulse Twin-Lance": {"color": "#38bdf8", "launch_height": 3.2},
+        "Seismic Rift Mortar": {"color": "#fb7185", "launch_height": 2.4}
+      },
+      "muzzle": {"alpha": 0.9, "radius": 0.35, "lifetime": 0.1, "end_scale": 1.6},
+      "impact": {"alpha": 0.8, "radius": 0.45, "lifetime": 0.22, "end_scale": 1.8},
+      "splash_impact": {"alpha": 0.8, "radius": 1.4, "lifetime": 0.22, "end_scale": 2.4}
+    },
+    "phase": {
+      "color": [0.4, 0.85, 1.0, 0.9],
+      "height": 1.3,
+      "radius": 0.9,
+      "lifetime": 0.4,
+      "end_scale": 2.6
+    },
+    "destruction": {
+      "faction_colors": {
+        "default": [1.0, 0.7, 0.3, 0.9],
+        "monsters": [0.65, 0.92, 0.2, 0.9],
+        "aliens": [0.5, 0.9, 1.0, 0.9]
+      },
+      "main": {
+        "height_multiplier": 0.8,
+        "unit_radius_multiplier": 0.9,
+        "structure_radius_multiplier": 1.2,
+        "lifetime": 0.55,
+        "end_scale": 2.8
+      },
+      "secondary": {
+        "color": [1.0, 0.85, 0.5, 0.8],
+        "offset_multiplier": [0.3, 1.2, 0.0],
+        "radius_multiplier": 0.8,
+        "lifetime": 0.8,
+        "end_scale": 2.2
+      },
+      "unit_scorch_radius_multiplier": 0.8,
+      "structure_scorch_radius_multiplier": 1.1
+    }
+  }
+}

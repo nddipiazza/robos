@@ -24,6 +24,7 @@ const BUILD_CLEAR_ARRIVAL := 0.25
 const BUILD_SITE_BLOCKED := "build_site_blocked"
 const SPATIAL_CELL_SIZE: float = 8.0
 const PATH_CELL_SIZE: float = 2.0
+const HIGH_GROUND_ELEVATION := 2.2
 const CoopMission = preload("res://scripts/engine/RTSCoopMission.gd")
 
 var tick: int = 0
@@ -797,10 +798,10 @@ func get_elevation_at(pos: Vector2) -> float:
 	for rmp in ramps:
 		if rmp.has_point(pos):
 			var t = clampf((pos.x - rmp.position.x) / max(1.0, rmp.size.x), 0.0, 1.0)
-			return lerp(2.2, 0.0, t)
+			return lerpf(HIGH_GROUND_ELEVATION, 0.0, t)
 	for hg in high_ground_zones:
 		if hg.has_point(pos):
-			return 2.2
+			return HIGH_GROUND_ELEVATION
 	return 0.0
 
 func step_ticks(count: int = 1) -> void:
