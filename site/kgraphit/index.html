@@ -16,21 +16,23 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
 ---
 {% assign shop = site.data.kgraphit_petstore %}
 <div class="kg">
-  <header class="kg-wrap kg-introduction">
-    <h1 class="kg-title">kgraphit</h1>
-    <p class="kg-lead">A KGraph repository holds the contract for your software: its data, rules, screens and tests. The build turns that contract into working components. There is no source code to keep.</p>
-    <div class="kg-actions">
-      <a class="btn" href="{{ '/kgraphit/petstore/' | relative_url }}">Try the petstore</a>
-      <a href="#start">Run it yourself</a>
-      <a href="{{ '/kgraphit/design/' | relative_url }}">Read the design</a>
+  <header class="kg-wrap kg-introduction kg-two kg-hero">
+    <div>
+      <h1 class="kg-title">kgraphit</h1>
+      <p class="kg-lead">A KGraph repository holds the contract for your software: its data, rules, screens and tests. The build turns that contract into working components. There is no source code to keep.</p>
+      <div class="kg-actions">
+        <a class="btn" href="{{ '/kgraphit/petstore/' | relative_url }}">Try the petstore</a>
+        <a href="#start">Run it yourself</a>
+        <a href="{{ '/kgraphit/design/' | relative_url }}">Read the design</a>
+      </div>
     </div>
-    {% include kg-film.html hero=true name="film" width=1600 height=900 label="A one-minute film without sound. A pet shop is shown next to the contract it is built from. Its form comes from the operation it runs, the contract doubles as the build graph, and the tests pass and are signed. Someone reserves a dog. Two people change the same file, the changes merge, and the forge accepts the result because it has proof." %}
+    {% include kg-film.html name="film" width=1600 height=900 label="A one-minute film without sound. A pet shop is shown next to the contract it is built from. Its form comes from the operation it runs, the contract doubles as the build graph, and the tests pass and are signed. Someone reserves a dog. Two people change the same file, the changes merge, and the forge accepts the result because it has proof." %}
   </header>
 
   <section class="kg-wrap kg-section" id="repository" aria-labelledby="kg-repository">
-    <h2 id="kg-repository">The repository is the contract</h2>
     <div class="kg-two">
       <div>
+        <h2 id="kg-repository">The repository is the contract</h2>
         <p>Everything a kgraphit repository tracks is in <code>.kgraph/</code>. Each file says one kind of thing about the software, in a format made for saying it: JSON-LD for data and rules, WIT for interfaces, Gherkin for tests.</p>
         <p>Files that are not contracts are refused. You cannot add <code>server.js</code>, because the server is something the build makes.</p>
         <p>New to a repository? Read <code>specs/</code> first. It says what the software promises.</p>
@@ -49,27 +51,32 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
   </section>
 
   <section class="kg-wrap kg-section" id="build" aria-labelledby="kg-build">
-    <h2 id="kg-build">The contract is the build graph</h2>
-    <p class="kg-section-lead"><code>kgbuild</code> works the way Bazel does, without the BUILD files. The contract already says what depends on what, so the builder reads the components and their inputs straight from it.</p>
-    {% include kg-film.html name="graph" label="The petstore's build graph in the forge: an app, a web front end, two services, two entities, a toolchain and three specs, with arrows to what each one needs." %}
-    <div class="kg-body">
-      <h3>Components with exact inputs</h3>
-      <p>An entity, a service, the web app and each spec are all targets. A target is identified by the content of everything that goes into it, so a change rebuilds and retests only what it can reach. The rest comes from the cache.</p>
-      <h3>Sealed actions</h3>
-      <p>Tests run in a sandbox with no disk writes, no other programs, and nothing readable outside their own bundle. A test cannot quietly depend on something that happens to be on your machine.</p>
-      <h3>From your machine to a pool of workers</h3>
-      <p>Exact inputs and sealed actions are what Remote Build Execution (RBE) needs, and they are why the builder is shaped this way. Today the actions run on your own machine and build to JavaScript. Next, the same actions go to remote workers that share one cache, and compile to WebAssembly and native code.</p>
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-build">The contract is the build graph</h2>
+        <p><code>kgbuild</code> works the way Bazel does, without the BUILD files. The contract already says what depends on what, so the builder reads the components and their inputs straight from it.</p>
+        <p>A component is identified by the content of everything that goes into it. A change rebuilds and retests only what it can reach, and the rest comes from the cache.</p>
+      </div>
+      {% include kg-film.html name="graph" label="The petstore's build graph in the forge: an app, a web front end, two services, two entities, a toolchain and three specs, with arrows to what each one needs." %}
     </div>
-    <figure class="kg-fig">
-      <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" alt="The RBE design. Developer laptops and agents send identical actions derived from the contract graph. Unchanged parts come from a shared action cache. Remote workers build the rest into native and WASI components and test them, then return signed results." width="1344" height="756" loading="lazy"></a>
-      <figcaption>The remote build design, which is the next step. <a href="{{ '/kgraphit/design/#build-engine' | relative_url }}">Read how it works</a></figcaption>
-    </figure>
+    <div class="kg-two">
+      <div>
+        <h3>From your machine to a pool of workers</h3>
+        <p>Tests run in a sandbox with no disk writes, no other programs, and nothing readable outside their own bundle. Exact inputs and sealed actions are what Remote Build Execution (RBE) needs, and they are why the builder is shaped this way.</p>
+        <p>Today the actions run on your own machine and build to JavaScript. Next, the same actions go to remote workers that share one cache, and compile to WebAssembly and native code.</p>
+        <p><a href="{{ '/kgraphit/design/#build-engine' | relative_url }}">Read the remote build design</a></p>
+      </div>
+      <figure class="kg-fig">
+        <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" alt="The RBE design. Developer laptops and agents send identical actions derived from the contract graph. Unchanged parts come from a shared action cache. Remote workers build the rest into native and WASI components and test them, then return signed results." width="1344" height="756" loading="lazy"></a>
+        <figcaption>The remote build design. Select it to see it full size.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section class="kg-wrap kg-section" id="proof" aria-labelledby="kg-proof">
-    <h2 id="kg-proof">Proof travels with the change</h2>
     <div class="kg-two">
       <div>
+        <h2 id="kg-proof">Proof travels with the change</h2>
         <p>When every spec passes, <code>kgbuild test</code> signs a receipt. It names the contract by its content, the toolchain, and the result of each spec.</p>
         <p><code>kgraphit push</code> sends the receipt along, and a protected branch takes nothing without one. There is no CI server to wait for, because the work is already done when you push.</p>
       </div>
@@ -78,9 +85,14 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
   </section>
 
   <section class="kg-wrap kg-section" id="screens" aria-labelledby="kg-screens">
-    <h2 id="kg-screens">Screens are part of the contract</h2>
-    <p class="kg-section-lead">A screen has an address, the data it reads, and a layout made from a fixed set of components. There is no HTML or CSS to write. A form gets its inputs, labels and limits from the operation it runs, so it can never fall out of step.</p>
-    {% include kg-film.html name="form" label="The place operation takes a customer and an email. Lines connect those two parameters to the Your name and Email inputs in the shop's reserve form." %}
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-screens">Screens are part of the contract</h2>
+        <p>A screen has an address, the data it reads, and a layout made from a fixed set of components. There is no HTML or CSS to write.</p>
+        <p>A form gets its inputs, labels and limits from the operation it runs, so it can never fall out of step.</p>
+      </div>
+      {% include kg-film.html name="form" label="The place operation takes a customer and an email. Lines connect those two parameters to the Your name and Email inputs in the shop's reserve form." %}
+    </div>
     <div class="kg-body">
       <h3>The build catches what testing usually finds</h3>
       <p>These are real messages, made by breaking the petstore's contract one line at a time:</p>
@@ -93,12 +105,21 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
   </section>
 
   <section class="kg-wrap kg-section" id="merge" aria-labelledby="kg-merge">
-    <h2 id="kg-merge">Merges compare meaning, not lines</h2>
-    <p class="kg-section-lead"><code>kgraphit</code> has the commands you know from git. The difference is the unit: a named clause, such as <code>petstore:Pet</code>, in place of a line of text.</p>
-    {% include kg-film.html name="merge" label="Grace renames Rabbit to Bunny while Ada changes the accent color, both in ui/app.jsonld. The merge succeeds without help, and the shop shows both changes." %}
-    <div class="kg-body">
-      <p>Reformatting a file, reordering it or moving a clause elsewhere is not a change. Two people can edit the same file and never notice. When both change the same clause, you see both versions and choose:</p>
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-merge">Merges compare meaning, not lines</h2>
+        <p><code>kgraphit</code> has the commands you know from git. The difference is the unit: a named clause, such as <code>petstore:Pet</code>, in place of a line of text.</p>
+        <p>Reformatting a file, reordering it or moving a clause elsewhere is not a change. Two people can edit the same file and never notice.</p>
+      </div>
+      {% include kg-film.html name="merge" label="Grace renames Rabbit to Bunny while Ada changes the accent color, both in ui/app.jsonld. The merge succeeds without help, and the shop shows both changes." %}
     </div>
+    <div class="kg-two">
+      <div>
+        <h3>When both change the same clause</h3>
+        <p>You see both versions and choose. The files never contain conflict markers, so they stay valid.</p>
+        <h3>Version numbers follow</h3>
+        <p><code>kgraphit semver</code> makes the same comparison and says whether the next release is major, minor or patch, and why.</p>
+      </div>
 <pre tabindex="0" aria-label="A conflict in the terminal"><code>$ kgraphit merge longer
 Both sides changed these clauses:
 
@@ -114,15 +135,13 @@ Both sides changed these clauses:
 
 Decide each with: kgraphit resolve &lt;clause&gt; --ours | --theirs | --edited
 Then: kgraphit commit</code></pre>
-    <div class="kg-body">
-      <p>Version numbers follow from the same comparison. <code>kgraphit semver</code> reads the changed clauses and says whether the next release is major, minor or patch, and why.</p>
     </div>
   </section>
 
   <section class="kg-wrap kg-section" id="forge" aria-labelledby="kg-forge">
-    <h2 id="kg-forge">A forge that knows what changed</h2>
     <div class="kg-two">
       <div>
+        <h2 id="kg-forge">A forge that knows what changed</h2>
         <p><code>kgforge</code> hosts repositories, the way Gitea does for git: members, branches, versions, proposals and comments.</p>
         <p>A proposal shows the clauses that changed, the components they reach, any new capabilities, and the version it calls for. The merge button works once the contract holds together, has its receipt, and contains the latest <code>main</code>.</p>
       </div>
@@ -133,21 +152,21 @@ Then: kgraphit commit</code></pre>
   <section class="kg-wrap kg-section" id="start" aria-labelledby="kg-start">
     <h2 id="kg-start">Run it yourself</h2>
     <p class="kg-section-lead">You need Node.js 22.13 or newer. There is nothing else to install.</p>
-    <div class="kg-body">
-      <h3>Build the petstore and open it</h3>
-    </div>
+    <div class="kg-steps">
+      <div>
+        <h3>Build the petstore and open it</h3>
 <pre tabindex="0"><code>git clone https://github.com/nddipiazza/robos
 cd robos/packages/kgraphit/examples/petstore
 node ../../bin/kgbuild.js test
 node ../../bin/kgbuild.js run</code></pre>
-    <div class="kg-body">
-      <h3>Watch two people work on it through a forge</h3>
-    </div>
+      </div>
+      <div>
+        <h3>Watch two people work on it through a forge</h3>
 <pre tabindex="0"><code>cd robos/packages/kgraphit
 npm run demo</code></pre>
-    <div class="kg-body">
-      <p>The <a href="{{ '/kgraphit/reference/' | relative_url }}">reference</a> has the commands and the contract language.</p>
+      </div>
     </div>
+    <p class="kg-after">The <a href="{{ '/kgraphit/reference/' | relative_url }}">reference</a> has the commands and the contract language.</p>
   </section>
 
   <section class="kg-wrap kg-section" id="commons" aria-labelledby="kg-commons">
