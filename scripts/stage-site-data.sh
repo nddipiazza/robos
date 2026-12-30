@@ -5,3 +5,4 @@ cd "$(dirname "$0")/.."
 node scripts/sync-app-docs.js --check
 node scripts/stage-site-guides.cjs
 node scripts/stage-godot-jrpg-course.cjs
+node scripts/stage-kgraphit-petstore.cjs

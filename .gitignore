@@ -21,6 +21,7 @@ __pycache__/
 !docs/assets/videos/*.vtt
 !site/assets/hero/*.mp4
 !site/assets/hero/*.webm
+!site/assets/kgraphit/film/*.mp4
 !site/assets/games/rts/frontier-hunters-live.mp4
 
 # Editor files
@@ -44,6 +45,9 @@ run/
 !site/students/robos-student-project-brief.pdf
 !site/games/quest-warrior-dragon/development-guide/godot-4-jrpg-development-guide.pdf
 site/_data/godot_jrpg_course.json
+# Made from packages/kgraphit/examples/petstore by scripts/stage-kgraphit-petstore.cjs
+site/_data/kgraphit_petstore.json
+site/kgraphit/petstore/live/
 _site/
 
 # GraphWorkspace write-ahead journal, lock and per-apply proposal copies. .robos/import-state.json is tracked.

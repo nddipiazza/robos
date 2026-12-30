@@ -9,7 +9,7 @@ description: "Package reference for kgraphit (packages/kgraphit): the kgraphit, 
 permalink: /kgraphit/reference/
 ---
 
-> The idea behind it is described at [`/kgraphit/`]({{ '/kgraphit/' | relative_url }}). This page covers the code that exists today.
+> See it working at [`/kgraphit/`]({{ '/kgraphit/' | relative_url }}), or [try the petstore in your browser]({{ '/kgraphit/petstore/' | relative_url }}).
 
 `packages/kgraphit` holds three commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install.
 
@@ -30,6 +30,8 @@ node ../../bin/kgbuild.js run
 ```
 
 The second command starts a shop at `http://127.0.0.1:8080`. Its data model, rules, HTTP API, screens and tests all come from the files in `.kgraph/`. To watch two people work on it through a forge, including a merge conflict and a proposal, run `npm run demo` in `packages/kgraphit`.
+
+To put a contract's app on any web server, run `kgbuild export <folder>`. The files need no server of their own: the app runs in the visitor's tab and keeps its data there.
 
 ## The layout of a repository
 

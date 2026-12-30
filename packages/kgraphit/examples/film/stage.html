@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- Step 2 of the film: a stage that shows the captured material. seek(seconds) draws one moment, so every frame is exact. -->
+<html lang="en"><head><meta charset="utf-8"><title>kgraphit film</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+:root { --cyan: #22d3ee; --orange: #ff6b35; --ink: #eaf2f8; --dim: #8ba3b8; --good: #5fd39a; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; color: var(--ink); font-family: Inter, sans-serif;
+  background: #0b1220 linear-gradient(#1a2a3d55 1px, transparent 1px) 0 -1px / 100% 120px; }
+body::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #1a2a3d55 1px, transparent 1px) -1px 0 / 120px 100%; }
+.abs { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+#caption { left: 96px; top: 52px; font-size: 54px; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap; }
+.win { border-radius: 14px; overflow: hidden; background: #131d2c; border: 1px solid #2b3f57; box-shadow: 0 40px 90px -30px #000c; }
+.win .bar { height: 40px; padding: 0 18px; display: flex; align-items: center; font: 400 17px 'Fira Code', monospace; color: var(--dim); border-bottom: 1px solid #2b3f57; }
+.win .view { position: relative; width: 1120px; height: 800px; overflow: hidden; }
+.win img { position: absolute; inset: 0; width: 1120px; height: 800px; }
+.code { padding: 26px 30px; border-radius: 14px; background: #0f1928; border: 1px solid #2b3f57; font: 400 25px/1.62 'Fira Code', monospace; white-space: pre; color: #c9d7e4; box-shadow: 0 40px 90px -30px #000c; }
+.code .file { display: block; margin-bottom: 12px; font-size: 19px; color: var(--dim); }
+.k { color: #8fd8ea; } .s { color: #ffb799; } .g { color: var(--good); } .r { color: #ff9a8f; } .d { color: var(--dim); } .b { color: #fff; } .p { color: var(--cyan); }
+.mark { border-radius: 6px; padding: 2px 5px; margin: 0 -5px; }
+.ring { border: 4px solid var(--orange); border-radius: 12px; box-shadow: 0 0 0 6px #ff6b3533; }
+.tree { font-size: 25px; line-height: 1; } .tree div { position: absolute; left: 0; display: flex; gap: 26px; align-items: baseline; white-space: nowrap; }
+.tree b { font: 500 27px 'Fira Code', monospace; color: var(--cyan); width: 216px; } .tree i { font-style: normal; color: var(--ink); width: 330px; } .tree span { color: var(--dim); font: 400 20px 'Fira Code', monospace; }
+#cursor { width: 40px; height: 40px; filter: drop-shadow(0 3px 5px #0009); } #ripple { width: 80px; height: 80px; margin: -40px; border-radius: 50%; border: 4px solid var(--orange); }
+#wires { z-index: 5; }
+#end { left: 288px; top: 210px; width: 1344px; height: 540px; -webkit-mask: radial-gradient(closest-side, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 14%, #000 81%, transparent 83%); mask-composite: intersect; }
+#url { left: 0; width: 1920px; top: 730px; text-align: center; font: 500 40px 'Fira Code', monospace; color: var(--ink); }
+</style></head><body>
+<svg class="abs" id="wires" width="1920" height="1080" fill="none" stroke="#ff6b35" stroke-width="4"></svg>
+<div class="abs" id="caption"></div>
+<script type="module">
+const data = await (await fetch('data.json')).json();
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const clamp = x => Math.min(1, Math.max(0, x)), ease = x => { x = clamp(x); return x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; };
+const mix = (a, b, x) => a + (b - a) * x, on = (t, a, d = .6) => ease((t - a) / d), span = (t, a, b, d = .45) => on(t, a, d) * (1 - on(t, b - d, d));
+const make = (cls, html = '') => { const e = document.createElement('div'); e.className = `abs ${cls}`; e.innerHTML = html; document.body.append(e); return e; };
+const put = (e, x, y, s = 1, o = 1) => { e.style.transform = `translate(${x}px, ${y}px) scale(${s})`; e.style.opacity = o; e.style.visibility = o < .002 ? 'hidden' : 'visible'; };
+const win = (address, names) => { const e = make('win', `<div class="bar">${address}</div><div class="view">${names.map(n => `<img src="${n}.png" data-n="${n}">`).join('')}</div>`); e.show = n => e.querySelectorAll('img').forEach(i => { i.style.visibility = i.dataset.n === n ? 'visible' : 'hidden'; }); e.bar = e.querySelector('.bar'); return e; };
+const code = (file, lines) => `<span class="file">${file}</span>${lines.map(esc).join('\n').replace(/("[^"]*")(\s*:)/g, '<span class="k">$1</span>$2').replace(/(: |\[)("[^"]*")/g, '$1<span class="s">$2</span>')}`;
+
+// --- one browser window for the shop, one for the forge
+const typed = Array.from({ length: data.typed + 1 }, (_, i) => `type-${i}`);
+const shop = win('127.0.0.1:8080', ['shop-browse', 'shop-dogs', 'shop-pet', ...typed, 'shop-order', 'shop-approved']);
+const dark = win('127.0.0.1:8080', ['shop-dark']), after = win('127.0.0.1:8080', ['shop-merged']), plum = win('127.0.0.1:8080/pets/juniper', ['shop-plum']);
+const forge = win('kgforge', ['forge-ready', 'forge-merged']); forge.querySelector('.view').style.height = '540px';
+const graph = win('kgforge', ['forge-graph']); graph.querySelector('.view').style.height = '500px'; graph.querySelector('img').style.top = '-165px';
+const phone = make('win', '<img src="shop-phone.png" style="position:static;width:390px;height:844px;display:block">'); phone.style.borderRadius = '34px';
+
+// --- the file tree
+const about = { domain: 'what exists', contracts: 'what can be asked', behavior: 'how it answers', policy: 'what is allowed', wiring: 'what runs', ui: 'what people see', specs: 'what is promised' };
+const tree = make('tree'); tree.innerHTML = Object.entries(about).map(([d, w]) => `<div><b>${d}/</b><i>${w}</i></div>`).join('');
+
+// --- the form and where it comes from
+const form = make('code', code('ui/screens/customer.jsonld', data.files.form).replace('<span class="s">"orders.place"</span>', '<span class="s mark" id="m-run">"orders.place"</span>'));
+const place = make('code', `<span class="file">contracts/orders.wit</span><span class="mark" id="m-place">place</span>: func(\n  pet-id: string,\n  <span class="mark" id="m-customer">customer: string</span>,\n  <span class="mark" id="m-email">email: string</span>\n) -> result&lt;order, place-error&gt;`);
+if (!data.files.place[0].includes('place: func(pet-id: string, customer: string, email: string) -> result<order, place-error>')) throw new Error('The contract changed; update the quote');
+const FORM = { x: 1010, y: 236, s: 1.52 }, crop = make('win', '<div style="position:relative;overflow:hidden"><img src="shop-pet.png"></div>');
+{ const [cx, cy, w, h] = data.boxes.form, img = crop.querySelector('img'), holder = crop.firstChild; Object.assign(holder.style, { width: `${w}px`, height: `${h}px` }); Object.assign(img.style, { inset: 'auto', left: `${w / 2 - cx}px`, top: `${h / 2 - cy}px` }); }
+const inForm = name => { const f = data.boxes.form, b = data.boxes[name]; return { x: FORM.x + (b[0] - b[2] / 2 - f[0] + f[2] / 2) * FORM.s, y: FORM.y + (b[1] - b[3] / 2 - f[1] + f[3] / 2) * FORM.s, w: b[2] * FORM.s, h: b[3] * FORM.s }; };
+const rings = ['name', 'email'].map(n => { const r = make('ring'), b = inForm(n); Object.assign(r.style, { width: `${b.w + 12}px`, height: `${b.h + 12}px` }); r.at = b; return r; });
+const wires = document.getElementById('wires');
+
+// --- terminals
+const paint = l => esc(l).replace(/^(PASSED|Built|Receipt|Merged as)/, '<span class="g">$1</span>').replace(/(\d+ ms|\(mode: js\))/g, '<span class="d">$1</span>').replace(/(\/\/specs:\w+)/, '<span class="b">$1</span>').replace(/^(\s+)(- .*)$/, '$1<span class="r">$2</span>').replace(/^(\s+)(\+ .*)$/, '$1<span class="g">$2</span>').replace(/^(~ )(\S+)/, '$1<span class="b">$2</span>');
+function terminal(entries, width) { // entries: [{who, line, out, at}]
+  const e = make('code'); Object.assign(e.style, { width: `${width}px` });
+  e.play = t => { e.innerHTML = entries.map(x => { const n = Math.floor((t - x.at) * 34), done = n > x.line.length; if (n < 0) return ''; const lines = done ? Math.floor((t - x.at - x.line.length / 34 - .25) * 14) : 0;
+    return `<span class="p">${x.who}$</span> <span class="b">${esc(x.line.slice(0, n))}</span>${done ? '' : '<span class="b">▌</span>'}\n${x.out.slice(0, Math.max(0, lines)).map(paint).join('\n')}${lines > 0 ? '\n' : ''}`; }).join(''); };
+  return e;
+}
+const T = data.terminals, pick = (k, line) => T[k].find(x => x.line.startsWith(line));
+const proof = terminal([{ ...pick('test', 'kgbuild test'), at: 14.6 }, { ...pick('test', 'kgraphit push'), at: 17.9 }], 1240); proof.style.minHeight = '560px';
+const grace = terminal([{ ...pick('grace', 'kgraphit diff'), at: 34.7 }], 780), ada = terminal([{ ...pick('ada', 'kgraphit diff'), at: 35.1 }], 780), merge = terminal([{ ...pick('merge', 'kgraphit merge'), at: 38 }], 1000);
+[grace, ada].forEach(e => { e.style.minHeight = '270px'; }); merge.style.minHeight = '190px';
+const bunny = make('ring'); { const b = data.boxes.bunny; bunny.at = b; }
+
+const cursor = make('', '<svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 11-6.6 1.1L9 20.500z" fill="#fff" stroke="#111" stroke-width="1.400"/></svg>'), ripple = make(''); ripple.id = 'ripple';
+const end = make(''); end.id = 'end'; end.style.cssText += 'background:url(header.jpg) center/cover'; const url = make('', 'rowbose.com/kgraphit'); url.id = 'url';
+
+// --- captions: [from, to, words]
+const CAPTIONS = [[0, 3.1, 'This shop has no source code.'], [3.1, 7.4, 'It is described by a contract, and built from it.'], [7.4, 14.2, 'The form comes from the operation it runs.'], [14.2, 21, 'Every promise is tested, and the result is signed.'],
+  [21, 30.9, 'What comes out is a working app.'], [30.9, 34.2, 'Dark mode and phones are included.'], [34.2, 37.8, 'Two people change the same file.'], [37.8, 44.2, 'They changed different clauses, so it just merges.'], [44.2, 50.2, 'The forge only accepts contracts with proof.']];
+const GRAPH = 14.2, HELD = 6, LENGTH = 54 + HELD; // the build graph scene sits between the form and the tests
+const caption = document.getElementById('caption');
+const X = 355, Y = 150, SCALE = 1.08; // where the shop sits when it has the stage
+// Pointer path: [time, target in page pixels, click?]
+const POINTS = [[21.4, [980, 700]], [22.5, data.boxes.dog, 1], [23.7, data.boxes.biscuit, 1], [24.9, data.boxes.name, 1], [26, data.boxes.email, 1], [28, data.boxes.reserve, 1], [29.7, data.boxes.approve, 1]];
+const shopAt = t => (t < 22.5 ? 'shop-browse' : t < 23.7 ? 'shop-dogs' : t < 24.9 ? 'shop-pet' : t < 26 ? `type-${Math.min(3, Math.max(0, Math.floor((t - 25) * 6)))}` : t < 28 ? `type-${Math.min(data.typed, 3 + Math.max(0, Math.floor((t - 26.1) * 11)))}` : t < 29.7 ? 'shop-order' : 'shop-approved');
+function point(t, path, x, y, s, visible) {
+  let i = path.findIndex(p => p[0] > t); if (i < 0) i = path.length;
+  const a = path[Math.max(0, i - 1)], b = path[Math.min(i, path.length - 1)], k = b === a ? 1 : ease((t - (b[0] - Math.min(.75, b[0] - a[0]))) / Math.min(.65, b[0] - a[0]));
+  const px = x + mix(a[1][0], b[1][0], k) * s, py = y + (40 + mix(a[1][1], b[1][1], k)) * s, hit = path.find(p => p[2] && t >= p[0] && t < p[0] + .45);
+  put(cursor, px - 6, py - 3, 1, visible); put(ripple, px, py, hit ? mix(.3, 1.1, (t - hit[0]) / .45) : 1, hit ? visible * (1 - (t - hit[0]) / .45) : 0);
+}
+
+window.seek = now => {
+  const held = now >= GRAPH && now < GRAPH + HELD, t = held ? GRAPH : now < GRAPH ? now : now - HELD;
+  const c = held ? [GRAPH, GRAPH + HELD, 'The contract is the build graph. Each box is a component.'] : CAPTIONS.find(([a, b]) => t >= a && t < b), w = held ? now : t;
+  caption.textContent = c ? c[2] : ''; const co = c ? (c[0] === 0 ? 1 : on(w, c[0], .35)) * (1 - on(w, c[1] - .25, .25)) : 0; put(caption, 0, (1 - co) * 8, 1, co);
+  [cursor, ripple, tree, form, place, crop, ...rings, proof, dark, phone, grace, ada, merge, after, plum, bunny, forge, graph, end, url].forEach(e => put(e, 0, 0, 1, 0)); wires.innerHTML = '';
+  if (held) { const o = span(now, GRAPH, GRAPH + HELD); put(graph, 96, 176 + (1 - o) * 30, 1.52 , o); return; }
+
+  // 1. the shop, then the files behind it
+  const aside = on(t, 2.9, 1), back = on(t, 21, .6);
+  if (t < 7.6) { shop.show('shop-browse'); put(shop, mix(X, 1010, aside), mix(Y + 8, 236, aside), mix(SCALE + .012 * t, .73, aside), 1 - on(t, 7, .5)); }
+  else if (t > 20.9 && t < 34.5) { const side = on(t, 30.9, .8); shop.show(shopAt(t)); put(shop, mix(X, 96, side), mix(Y + (1 - back) * 40, 260, side), mix(SCALE, .78, side), back * (1 - on(t, 33.9, .4)));
+    if (t < 31) point(t, POINTS, X, Y, SCALE, on(t, 21.5, .3) * (1 - on(t, 30.4, .3)));
+    put(dark, mix(1100, 700, side), 200, .78, side * (1 - on(t, 33.9, .4))); put(phone, 1440, mix(420, 214, on(t, 31.3, .8)), .9, on(t, 31.3, .5) * (1 - on(t, 33.9, .4)));
+  } else put(shop, 0, 0, 1, 0);
+  if (t > 3 && t < 7.6) { put(tree, 96, 268, 1, 1 - on(t, 7, .4)); [...tree.children].forEach((r, i) => { const o = on(t, 3.5 + i * .16, .45); r.style.transform = `translate(${(1 - o) * -18}px, ${i * 86}px)`; r.style.opacity = o; }); }
+
+  // 2. form
+  if (t > 7.3 && t < 14.3) {
+    const o = span(t, 7.4, 14.2), a = on(t, 9, .4), b = on(t, 10.2, .5), d = on(t, 11.3, .5);
+    put(place, 96, 214 + (1 - on(t, 8.2, .5)) * 20, .98, o * on(t, 8.2, .5)); put(form, 96, 586 + (1 - o) * 20, .84, o); put(crop, FORM.x, FORM.y, FORM.s, o);
+    const glow = (id, k) => { const e = document.getElementById(id); e.style.background = `rgba(255,107,53,${.42 * k})`; e.style.color = k > .5 ? '#fff' : ''; return e.getBoundingClientRect(); };
+    glow('m-run', a); glow('m-place', a);
+    [['m-customer', b, 0], ['m-email', d, 1]].forEach(([id, k, i]) => { const from = glow(id, k), r = rings[i]; put(r, r.at.x - 6, r.at.y - 6, 1, o * k); if (k > 0) { const x1 = from.right + 8, y1 = (from.top + from.bottom) / 2, x2 = r.at.x - 8, y2 = r.at.y + r.at.h / 2, L = 900; wires.innerHTML += `<path d="M${x1} ${y1} C ${x1 + 190} ${y1}, ${x2 - 190} ${y2}, ${x2} ${y2}" pathLength="${L}" stroke-dasharray="${L * k} ${L}" opacity="${o}"/>`; } });
+  }
+
+  // 3. proof
+  if (t > 14.1 && t < 21.1) { proof.play(t); const o = span(t, 14.2, 21); put(proof, 230, 232 + (1 - o) * 20, 1.18, o); }
+
+  // 5. two people
+  if (t > 34.1 && t < 40.6) { const o = span(t, 34.2, 40.4), m = on(t, 37.8, .7); grace.play(t); ada.play(t); merge.play(t); put(grace, 96, mix(330, 236, m), 1.08, o); put(ada, 982, mix(330, 236, m), 1.08, o * on(t, 34.6, .5)); put(merge, 380, 640, 1.16, o * m); }
+  if (t > 40.2 && t < 44.4) { const o = span(t, 40.4, 44.2, .5), p = on(t, 41, .6); after.show('shop-merged'); put(after, 96, 214 + (1 - o) * 24, .92, o); put(plum, 800, mix(330, 296, p), .92, o * p);
+    const b = bunny.at, s = .92, k = on(t, 41.7, .4) * (1 - on(t, 43.7, .4)); Object.assign(bunny.style, { width: `${b[2] * s + 14}px`, height: `${b[3] * s + 14}px` }); put(bunny, 97 + (b[0] - b[2] / 2) * s - 7, 215 + (41 + b[1] - b[3] / 2) * s - 7, 1, t < 41.2 ? 0 : k * (b[0] * s + 96 < 800 ? 1 : 0)); }
+
+  // 6. the forge
+  if (t > 44.1 && t < 50.4) { const o = span(t, 44.2, 50.2); forge.show(t < 47.4 ? 'forge-ready' : 'forge-merged'); put(forge, 96, Y + 14 + (1 - o) * 30, 1.52, o); point(t, [[45, [620, 480]], [47.4, data.boxes.merge, 1]], 96, Y + 14, 1.52, o * on(t, 45, .3) * (1 - on(t, 48.6, .3))); }
+
+  // 7. sign off
+  if (t > 50) { const o = on(t, 50.2, .7); put(end, 0, 0, 1, o); put(url, 0, 0, 1, on(t, 50.8, .6)); }
+};
+await Promise.all([document.fonts.load('600 54px Inter'), document.fonts.load('400 25px "Fira Code"'), document.fonts.load('500 25px "Fira Code"'), ...[...document.images].map(i => i.decode())]);
+window.seek(0); window.LENGTH = LENGTH; window.ready = true;
+</script></body></html>

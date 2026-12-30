@@ -8,7 +8,7 @@ export class ContractError extends Error {
 const h = (tag, attrs = {}, kids = [], on = {}) => ({ tag, attrs, on, kids: kids.flat(Infinity).filter(k => k !== null && k !== undefined && k !== false && k !== '') });
 
 /** @param transport ({method, url, body}) -> Promise<{status, json}> */
-export function createApp({ config, transport, onChange = () => {}, onNavigate = () => {} }) {
+export function createApp({ config, transport, href = p => p, asset = p => p, onChange = () => {}, onNavigate = () => {} }) {
   const screens = [...config.screens].sort(bySpecificity);
   let screen = null, s = null, path = '', visit = 0;
   let toast = '', problem = '', question = null, forms = {}, busy = 0;
@@ -87,7 +87,7 @@ export function createApp({ config, transport, onChange = () => {}, onNavigate =
   const fmt = { money: v => money.format(v / 100), datetime: v => date.format(new Date(v)), label };
   // Not the disabled attribute: that would drop keyboard focus while an action runs. perform() ignores the extra press.
   const idle = () => ({ 'aria-disabled': busy ? 'true' : null });
-  const link = (to, attrs, kids) => h('a', { href: to, ...attrs }, kids, { click: () => navigate(to) });
+  const link = (to, attrs, kids) => h('a', { href: href(to), ...attrs }, kids, { click: () => navigate(to) });
   const id = (...parts) => parts.join('-').replace(/[^\w-]/g, '-');
 
   const ui = {
@@ -97,7 +97,7 @@ export function createApp({ config, transport, onChange = () => {}, onNavigate =
     heading: (level, text) => h(`h${level}`, {}, [text]),
     text: (tone, text) => h('p', { class: `text ${tone}` }, [text]),
     badge: (name, v) => h('span', { class: `badge ${config.tones[name]?.[v] || 'plain'}` }, [label(name, v)]),
-    art: (v, alt) => h('div', { class: `art art-${v}` }, [h('img', { src: `/assets/${v}.svg`, alt, loading: 'lazy' })]),
+    art: (v, alt) => h('div', { class: `art art-${v}` }, [h('img', { src: asset(`/assets/${v}.svg`), alt, loading: 'lazy' })]),
     facts: items => h('dl', { class: 'facts' }, items.filter(Boolean).map(([k, v]) => h('div', {}, [h('dt', {}, [k]), h('dd', {}, [v])]))),
     stat: (name, v) => h('div', { class: 'stat' }, [h('span', { class: 'stat-value' }, [v]), h('span', { class: 'stat-label' }, [name])]),
     button: (tone, text, action) => h('button', { type: 'button', class: `button ${tone}`, ...idle() }, [text], { click: () => perform(action) }),

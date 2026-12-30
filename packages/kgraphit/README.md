@@ -13,8 +13,8 @@ commits it and nobody reviews it.
 | `kgforge` | Gitea | Hosts repositories with a web UI: browse, compare, propose, merge. |
 
 It is an early version: plain Node.js, no dependencies to install, and one compile mode (JavaScript).
-[What it does not do yet](#limits) is listed below. The thinking behind it is at
-[rowbose.com/kgraphit](https://rowbose.com/kgraphit/).
+[What it does not do yet](#limits) is listed below. [rowbose.com/kgraphit](https://rowbose.com/kgraphit/)
+shows it working, and has the design it is growing into.
 
 ## Try it
 
@@ -180,11 +180,16 @@ kgbuild build                     # everything, into kgraphit-out/js
 kgbuild test //specs:ordering
 kgbuild query "rdeps(//domain:Pet)"
 kgbuild run -- --port 9000 --data shop.json
+kgbuild export ./site-folder      # the app as static files
 kgbuild lock                      # accept a new toolchain or skill
 ```
 
 There are no BUILD files. Targets come from the contract: `//domain:Pet`, `//services:pets`, `//commons:text-search`,
-`//web:app`, `//app:petstore`, `//specs:ordering`.
+`//web:app`, `//app:petstore`, `//static:petstore`, `//specs:ordering`.
+
+`kgbuild export` writes the whole app, service included, as files for any web server. It runs in the visitor's tab and
+keeps its data there. The live shop at [rowbose.com/kgraphit/petstore](https://rowbose.com/kgraphit/petstore/) is made
+this way each time the site is built.
 
 A result is cached under the exact bytes that go into it, so a change that generates the same program runs nothing.
 Specs run under Node's permission model: no disk writes, no child processes, no environment, and no reads outside

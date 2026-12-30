@@ -88,3 +88,19 @@ test('pages, pictures and the OpenAPI document are served, and nothing else is',
   assert.deepEqual(api.components.schemas.PetStatus.enum, ['available', 'reserved', 'sold']);
   assert.ok(!JSON.stringify(api.paths).includes('pets.reserve'), 'internal operations stay internal');
 });
+
+test('export writes a complete static app and never overwrites something else', () => {
+  const { spawnSync } = require('node:child_process');
+  const run = to => spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'kgbuild.js'), 'export', to], { cwd: path.dirname(PETSTORE), encoding: 'utf8' });
+  const to = dir('site');
+  for (const again of [false, true]) { const r = run(to); assert.equal(r.status, 0, `${again} ${r.stderr}`); }
+  const files = fs.readdirSync(to, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.mjs'));
+  assert.ok(files.includes('main.mjs') && files.includes('app/compose.mjs'));
+  for (const file of files) for (const [, spec] of fs.readFileSync(path.join(to, file), 'utf8').matchAll(/^(?:import|export)\b(?:[^'"=]*\bfrom)? *['"]([^'"]+)['"]/gm)) {
+    assert.ok(spec.startsWith('.'), `${file} needs ${spec}, which a browser does not have`);
+    assert.ok(fs.existsSync(path.join(to, path.dirname(file), spec)), `${file} needs ${spec}`);
+  }
+  const mine = dir('mine'); fs.writeFileSync(path.join(mine, 'notes.txt'), 'keep');
+  assert.notEqual(run(mine).status, 0);
+  assert.deepEqual(fs.readdirSync(mine), ['notes.txt']);
+});

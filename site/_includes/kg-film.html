@@ -1,0 +1,6 @@
+<figure class="kg-film{% if include.hero %} kg-film-hero{% endif %}" data-film>
+  <video muted loop playsinline preload="none" poster="{{ '/assets/kgraphit/film/' | append: include.name | append: '.jpg' | relative_url }}" width="{{ include.width | default: 1280 }}" height="{{ include.height | default: 720 }}" aria-label="{{ include.label | escape }}">
+    <source src="{{ '/assets/kgraphit/film/' | append: include.name | append: '.mp4' | relative_url }}" type="video/mp4">
+  </video>
+  <button type="button" class="kg-film-toggle" aria-label="Play video">Play</button>
+</figure>

@@ -1,0 +1,84 @@
+---
+layout: default
+title: The kgraphit petstore
+body_class: kgraphit-page
+seo_title: "Try the kgraphit petstore: a working shop built from a contract"
+description: "A pet shop with no source code, running in your browser. Pick a clause from its contract and see the part of the shop it makes."
+permalink: /kgraphit/petstore/
+extra_css: /assets/kgraphit.css
+og_type: article
+og_image: /assets/kgraphit/film/app.jpg
+og_image_width: 1280
+og_image_height: 720
+og_image_alt: "The kgraphit petstore on a desktop and a phone, in light and dark mode"
+schema_type: TechArticle
+keywords: "kgraphit petstore, contract-first example, KGraph repository example, generated web app, WIT, JSON-LD, Gherkin"
+---
+{% assign shop = site.data.kgraphit_petstore %}
+<div class="kg">
+  <header class="kg-wrap kg-introduction">
+    <h1 class="kg-title">The petstore</h1>
+    <p class="kg-lead">This shop is running in your browser right now, built from its contract. Pick a clause to read it and see the part of the shop it makes.</p>
+
+    <div class="kg-tour" data-tour>
+      <div class="kg-tabs" role="tablist" aria-label="Clauses of the petstore">
+        {%- for s in shop.stops %}
+        <button type="button" role="tab" id="tab-{{ forloop.index }}" aria-controls="clause-{{ forloop.index }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" tabindex="{% if forloop.first %}0{% else %}-1{% endif %}" data-at="{{ s.at }}">{{ s.tab }}</button>
+        {%- endfor %}
+      </div>
+      <div class="kg-tour-body">
+        <div class="kg-tour-clauses">
+          {%- for s in shop.stops %}
+          <div role="tabpanel" id="clause-{{ forloop.index }}" aria-labelledby="tab-{{ forloop.index }}">
+            <p>{{ s.what }}</p>
+            <code class="kg-path">{{ s.file }}</code>
+            <pre tabindex="0"><code>{{ s.code | escape }}</code></pre>
+            <p class="kg-look">{{ s.look }}</p>
+          </div>
+          {%- endfor %}
+        </div>
+        <div class="kg-tour-app">
+          <div class="kg-tour-bar"><button type="button" class="kg-text-button" data-reset>Start over</button><a href="{{ '/kgraphit/petstore/live/' | relative_url }}" target="_blank" rel="noopener">Open in its own tab</a></div>
+          <iframe src="{{ '/kgraphit/petstore/live/' | relative_url }}#{{ shop.stops[0].at }}" title="The petstore, running"></iframe>
+        </div>
+      </div>
+    </div>
+    <p class="kg-section-lead">What you enter stays in this tab and is gone when you close it. Nothing is sent anywhere, and no pets are for sale.</p>
+  </header>
+
+  <section class="kg-wrap kg-section" id="what-you-get" aria-labelledby="kg-get">
+    <h2 id="kg-get">What the build makes</h2>
+    <p class="kg-section-lead">The contract says nothing about focus, loading states, screen readers, dark mode or small screens. Those are the toolchain's job, so every app gets them.</p>
+    <div class="kg-shots">
+      <img src="{{ '/assets/kgraphit/petstore-manage.jpg' | relative_url }}" alt="The shop's own page: counts of available, reserved and sold pets above a list of every pet with its price and status" width="1120" height="800" loading="lazy">
+      <img src="{{ '/assets/kgraphit/petstore-dark.jpg' | relative_url }}" alt="The list of pets in dark mode" width="1120" height="800" loading="lazy">
+      <img src="{{ '/assets/kgraphit/petstore-phone.jpg' | relative_url }}" alt="A cat's page on a phone in dark mode, with the reserve form below" width="390" height="844" loading="lazy">
+    </div>
+    <div class="kg-body">
+      <h3>A web service with a documented API</h3>
+      <p>On your machine the same contract also builds into a Node service, with an OpenAPI description at <code>/openapi.json</code>. Order a pet that is already reserved, and the refusal names the clause behind it:</p>
+    </div>
+<pre tabindex="0"><code>$ curl -X POST http://127.0.0.1:8080/api/orders -H "Content-Type: application/json" \
+    -d '{"petId":"biscuit","customer":"Grace","email":"grace@example.com"}'
+
+{"error":"pet-not-available","message":"pet not available","clause":"petstore:orders/place#hold-pet"}</code></pre>
+  </section>
+
+  <section class="kg-wrap kg-section" id="change-it" aria-labelledby="kg-change">
+    <h2 id="kg-change">Change it</h2>
+    <p class="kg-section-lead">Run the shop on your machine, edit one line, and build again.</p>
+<pre tabindex="0"><code>git clone https://github.com/nddipiazza/robos
+cd robos/packages/kgraphit/examples/petstore
+node ../../bin/kgbuild.js run          <span class="kg-c"># http://127.0.0.1:8080</span></code></pre>
+    <div class="kg-body">
+      <h3>Rename something</h3>
+      <p>In <code>.kgraph/ui/app.jsonld</code>, change <code>"rabbit": "Rabbit"</code> to <code>"rabbit": "Bunny"</code>. Run it again, and every label, filter and form says Bunny.</p>
+      <h3>Break a promise</h3>
+      <p>In <code>.kgraph/behavior/pets.jsonld</code>, change <code>"pet.status == 'available'"</code> to <code>"true"</code>. Now <code>kgbuild test</code> fails, and names the scenario: a reserved pet stays listed.</p>
+      <h3>Put it on a web server</h3>
+      <p>This page's copy of the shop was made with <code>node ../../bin/kgbuild.js export &lt;folder&gt;</code>. The result is a folder of static files that needs no server of its own.</p>
+      <p><a href="https://github.com/nddipiazza/robos/tree/main/packages/kgraphit/examples/petstore/.kgraph">Browse the whole contract on GitHub</a>, or go back to <a href="{{ '/kgraphit/' | relative_url }}">how kgraphit works</a>.</p>
+    </div>
+  </section>
+</div>
+<script src="{{ '/assets/kgraphit.js' | relative_url }}" defer></script>

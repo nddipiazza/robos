@@ -73,6 +73,11 @@ defaults:
       sitemap: false
 
   - scope:
+      path: "kgraphit/petstore/live"
+    values:
+      sitemap: false
+
+  - scope:
       path: "books/starfall-command"
     values:
       sitemap: false

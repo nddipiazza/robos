@@ -119,7 +119,7 @@ function assemble(model, ui, files) {
   const routes = Object.values(model.bindings).sort((a, b) => (a.key < b.key ? -1 : 1));
   const composeAll = compose(modules, routes);
 
-  let web = null;
+  let web = null, page = null;
   if (ui) {
     const used = Object.values(model.modules).flatMap(m => m.skills).filter(s => ui.skills.has(s.contract.alias));
     const skills = [...new Map(used.map(s => [s.name, s])).values()];
@@ -129,11 +129,11 @@ function assemble(model, ui, files) {
       + `  routes: {\n${[...ui.operations].sort().map(o => { const b = model.bindings[o]; return `    ${js(o)}: ${js({ method: b.method, path: b.path, params: b.params })},`; }).join('\n')}\n  },\n`
       + `  screens: [\n${ui.screens.map(s => s.code).join('\n')}\n  ],\n};\n`;
     const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    page = (css, script) => `<!doctype html>\n<html lang="${model.web.language || 'en'}">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(model.web.title)}</title>\n`
+        + `<meta name="description" content="${esc(model.web.tagline || model.web.title)}">\n<link rel="icon" href="data:,">\n<link rel="stylesheet" href="${css}">\n<script type="module" src="${script}"></script>\n</head>\n<body><div id="app"></div><noscript>This page needs JavaScript.</noscript></body>\n</html>\n`;
     const out = {
-      'web/index.html': `<!doctype html>\n<html lang="${model.web.language || 'en'}">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(model.web.title)}</title>\n`
-        + `<meta name="description" content="${esc(model.web.tagline || model.web.title)}">\n<link rel="icon" href="data:,">\n<link rel="stylesheet" href="/app.css">\n<script type="module" src="/main.mjs"></script>\n</head>\n<body><div id="app"></div><noscript>This page needs JavaScript.</noscript></body>\n</html>\n`,
       'web/app.css': ui.css + read('web', 'ui.css'), 'web/app.mjs': config,
-      ...Object.fromEntries(['runtime', 'dom', 'main'].map(f => [`web/${f}.mjs`, read('web', `${f}.mjs`)])),
+      ...Object.fromEntries(['runtime', 'dom', 'start'].map(f => [`web/${f}.mjs`, read('web', `${f}.mjs`)])),
       ...Object.fromEntries(skills.map(s => [`web/commons/${s.name}.mjs`, s.code])),
     };
     for (const [file, doc] of files) if (doc.kind === 'asset' && file.startsWith('ui/assets/')) {
@@ -143,7 +143,10 @@ function assemble(model, ui, files) {
     web = add('//web:app', 'web', [runtime], out, [model.web['@id'], model.theme['@id'], model.copy['@id'], ...model.screens.map(s => s['@id'])]);
   }
   add(`//app:${name}`, 'app', [runtime, ...modules.map(m => `//services:${m.name}`), ...(web ? [web] : [])],
-    { 'server.mjs': MADE + read('runtime', 'server.mjs'), 'app/compose.mjs': composeAll, 'app/openapi.json': JSON.stringify(openapi(model, routes, title, version), null, 2) + '\n' }, [model.app['@id'], ...routes.map(r => r.id)]);
+    { 'server.mjs': MADE + read('runtime', 'server.mjs'), 'app/compose.mjs': composeAll, 'app/openapi.json': JSON.stringify(openapi(model, routes, title, version), null, 2) + '\n',
+      ...(web ? { 'web/index.html': page('/app.css', '/main.mjs'), 'web/main.mjs': read('web', 'main.mjs') } : {}) }, [model.app['@id'], ...routes.map(r => r.id)]);
+  // The same app without a server, for a demo or a preview: service, store and screens in one browser tab.
+  if (web) add(`//static:${name}`, 'static', [runtime, ...modules.map(m => `//services:${m.name}`), web], { 'index.html': page('web/app.css', 'main.mjs'), 'main.mjs': MADE + read('web', 'local.mjs'), 'app/compose.mjs': composeAll }, [model.app['@id'], ...routes.map(r => r.id)]);
 
   for (const f of model.features) {
     const steps = [...f.background, ...f.scenarios.flatMap(s => s.steps)];
