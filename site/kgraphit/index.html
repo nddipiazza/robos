@@ -31,7 +31,7 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
     </div>
     <nav class="kg-page-links" aria-label="On this page">
       <a href="#commons-flywheel">Skill Commons &amp; small models</a>
-      <a href="#repo-anatomy">Source-free repository</a>
+      <a href="#repo-anatomy">What the repository stores</a>
       <a href="#sdlc">Zero-CI SDLC</a>
       <a href="#build-engine">Bazel-like hermetic RBE</a>
       <a href="#commit-gate">Commons commit gate</a>
@@ -46,7 +46,7 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
 
     <figure class="kg-fig">
       <a href="{{ '/assets/kgraphit/commons-flywheel.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/commons-flywheel.jpg' | relative_url }}" alt="Link Proven Tools with Small Models. Panel 1, Global KGraph Skill Commons holds a growing catalog of robustly tested tools alongside Company Private Tools. Panel 2, Small Model with Low Requirements runs on modest CPU and RAM, linking existing tested tools together in wiring/assembly.jsonld rather than rebuilding logic from scratch, while machines verify types, budgets, and Testcontainers. Panel 3, The Compounding Flywheel shows new logic AI must synthesize stepping down over time while existing tested Commons tools linked steps up as global contributions grow." width="1344" height="756" loading="lazy"></a>
-      <figcaption>The Skill Commons compounding effect: every verified contribution shrinks future code synthesis, letting small models with low compute requirements assemble applications by wiring proven tools together. <a href="{{ '/assets/kgraphit/commons-flywheel.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+      <figcaption>The Skill Commons compounding effect: every verified contribution shrinks future code synthesis, letting small models with low compute requirements assemble applications by wiring proven tools together. <a href="{{ '/assets/kgraphit/commons-flywheel.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a></figcaption>
     </figure>
 
     <div class="kg-grid3">
@@ -66,17 +66,17 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
 
     <figure class="kg-fig">
       <a href="{{ '/assets/kgraphit/commons-linking-flow.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/commons-linking-flow.jpg' | relative_url }}" alt="Small-Model Linking First, Synthesis Only on a Miss. 1. Feature Contract feeds into 2. Small Local Model on low CPU/RAM hardware, which searches 3. Skill Commons and Private Shelf by contract and behavior. On HIT, 4. Link Existing sha256 in DAG wires proven binaries in wiring/assembly.jsonld with zero new logic synthesized. On MISS for a genuinely new leaf, Synthesize and Prove Once via RBE lowers the leaf contract to machine code, passes Testcontainers, signs and publishes sha256 back into the Commons so the next lookup is a HIT." width="1344" height="756" loading="lazy"></a>
-      <figcaption>Small-model linking first, heavy synthesis only on a cache miss — every newly synthesized leaf skill feeds back into the Commons so the next lookup is a direct hash hit. <a href="{{ '/assets/kgraphit/commons-linking-flow.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+      <figcaption>Small-model linking first, heavy synthesis only on a cache miss — every newly synthesized leaf skill feeds back into the Commons so the next lookup is a direct hash hit. <a href="{{ '/assets/kgraphit/commons-linking-flow.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a></figcaption>
     </figure>
   </section>
 
   <section class="kg-wrap kg-section" id="repo-anatomy" aria-labelledby="kg-repo-title">
-    <h2 id="kg-repo-title">Inside a source-free <code>.kgraph/</code> repository</h2>
-    <p class="kg-section-lead">Once compilers matured, engineers stopped committing hand-written assembly output to version control. kgraphit makes the next move: the repository tracks only the six formal layers that completely specify system behavior, while machine-code libraries and runtime targets materialize outside VCS.</p>
+    <h2 id="kg-repo-title">What a kGraphIT repository stores</h2>
+    <p class="kg-section-lead">The repository keeps the files that describe what the application should do, which tools it uses, and how to test it. Those files live in a folder called <code>.kgraph/</code>. The build reads them to produce runnable software.</p>
 
     <figure class="kg-fig">
       <a href="{{ '/assets/kgraphit/repo-anatomy.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/repo-anatomy.jpg' | relative_url }}" alt="The Source-Free KGraph Repository. Left frame, Tracked in KGraphIt (.kgraph/) with zero imperative source files: 1. Domain and State (domain/*.jsonld), 2. Interfaces and UI (contracts/*.wit), 3. Capabilities and Policy (policy/effects.jsonld), 4. Skill Wiring DAG (wiring/assembly.jsonld), 5. Behavioral Specs (specs/*.feature), and 6. Lock and Provenance (kgraph.lock). Right column, Outside the Repo and Derived on Demand: Public Skill Commons, Company Private Shelf, and ephemeral Materialized Runtime Targets." width="1344" height="756" loading="lazy"></a>
-      <figcaption>What lives in version control versus what is derived on demand. <a href="{{ '/assets/kgraphit/repo-anatomy.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+      <figcaption>What lives in version control versus what is derived on demand. <a href="{{ '/assets/kgraphit/repo-anatomy.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a></figcaption>
     </figure>
 
     <div class="kg-grid3">
@@ -119,7 +119,7 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
 
     <figure class="kg-fig">
       <a href="{{ '/assets/kgraphit/source-free-sdlc.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/source-free-sdlc.jpg' | relative_url }}" alt="The Source-Free, Zero-CI SDLC. Five stages: 1. Edit Contract (update formal KGraph shapes, WIT contracts, policies, and BDD specs with zero source files in VCS), 2. Formal DAG Diff (compute exact changed subgraph so only directly affected modules and tests run), 3. RBE Machine Code (RBE pulls cached hashes while KGraph agents lower changed contracts straight to machine code with no intermediate programming language), 4. Testcontainers (run direct tests locally at build time against real ephemeral DB, broker, and service containers), and 5. Commit Proven Graph (every commit lands pre-verified with signed machine-code hashes, making separate CI obsolete)." width="1344" height="756" loading="lazy"></a>
-      <figcaption>Everyday engineering in kgraphit: edit the contract, run surgical RBE + Testcontainers verification during build time, and commit a pre-proven graph revision. <a href="{{ '/assets/kgraphit/source-free-sdlc.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+      <figcaption>Everyday engineering in kgraphit: edit the contract, run surgical RBE + Testcontainers verification during build time, and commit a pre-proven graph revision. <a href="{{ '/assets/kgraphit/source-free-sdlc.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a></figcaption>
     </figure>
 
     <div class="kg-table-wrap">
@@ -163,7 +163,7 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
 
     <figure class="kg-fig">
       <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" alt="Hermetic RBE, Elastic Workers, and Zero CI Servers. Column 1, Any Caller (Developer Laptop, Local Desktop Agent, Cloud Agent Fleet) emits identical hermetic action digests. Column 2, Bazel-Like Graph auto-derives hermetic build and test actions from the Formal KGraph plus DAG without hand-written BUILD files, hitting the REAPI v2 Action Cache for unchanged subgraphs. Column 3, Elastic RBE Workers scale horizontally on demand for faster builds and tests, lowering contracts straight to x86_64, ARM64, and WASI machine code with no text language layer and running parallel hermetic Testcontainers. Column 4, Formal Submission writes signed SLSA/Sigstore action results straight into kgraphit with no central CI servers." width="1344" height="756" loading="lazy"></a>
-      <figcaption>One Bazel-like hermetic engine across local machines and cloud agents: scale RBE workers horizontally for faster builds and parallel Testcontainers runs, then submit signed action receipts straight to kgraphit. <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+      <figcaption>One Bazel-like hermetic engine across local machines and cloud agents: scale RBE workers horizontally for faster builds and parallel Testcontainers runs, then submit signed action receipts straight to kgraphit. <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a></figcaption>
     </figure>
 
     <div class="kg-grid2">
@@ -187,7 +187,7 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
 
     <figure class="kg-fig">
       <a href="{{ '/assets/kgraphit/hermetic-execution-flow.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/hermetic-execution-flow.jpg' | relative_url }}" alt="Hermetic Execution: Any Caller to Bazel-Like DAG to Elastic RBE to Formal Proof. Developer Laptop, Local Workstation Agent, and Cloud Agent Fleet feed into the Bazel-Like Hermetic KGraph DAG. Unchanged ActionDigests hit the Shared REAPI v2 Action Cache in milliseconds; changed contracts fan out across the Elastic RBE Pool for Direct Machine Code (x86_64, ARM64, WASI) and Parallel Hermetic Testcontainers. Both paths converge into a Formal Signed ActionResult SLSA/Sigstore receipt written directly to kgraph.lock with zero CI servers." width="1344" height="756" loading="lazy"></a>
-      <figcaption>Hermetic execution path: unchanged contract digests resolve immediately from the REAPI v2 cache, while modified contracts burst across elastic RBE workers and parallel Testcontainers before sealing a signed receipt into <code>kgraph.lock</code>. <a href="{{ '/assets/kgraphit/hermetic-execution-flow.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+      <figcaption>Hermetic execution path: unchanged contract digests resolve immediately from the REAPI v2 cache, while modified contracts burst across elastic RBE workers and parallel Testcontainers before sealing a signed receipt into <code>kgraph.lock</code>. <a href="{{ '/assets/kgraphit/hermetic-execution-flow.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a></figcaption>
     </figure>
   </section>
 
@@ -225,7 +225,7 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
       <h2 id="kg-design-title">Technical design</h2>
       <figure class="kg-fig" style="margin:14px 0 22px">
         <a href="{{ '/assets/kgraphit/urn-versioning-merge.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/urn-versioning-merge.jpg' | relative_url }}" alt="Structural URN Versioning and 3-Way Graph Merge. Column 1, Base Snapshot rev:a41c (Canonical Graph v1.0.0 with urn:clause:input-schema, urn:clause:retry-policy, and urn:clause:effects) keeps Pinned Consumers locked to rev:a41c without breakage. Column 2, Concurrent Branches by URN shows Branch A editing urn:clause:input-schema and Branch B editing urn:clause:retry-policy with no text line-number conflicts. Column 3, 3-Way Clause Merge and Seal combines disjoint clause URNs automatically into rev:9d3e, runs Auto SemVer and Hermetic Verification via RBE and Testcontainers, and publishes Sealed Release v1.1.0 while v1.0.0 stays immutable." width="1344" height="756" loading="lazy"></a>
-        <figcaption>Branches mutate stable clause URNs rather than text line numbers: disjoint edits merge structurally, auto-classify SemVer, verify via RBE + Testcontainers, and leave pinned releases immutable. <a href="{{ '/assets/kgraphit/urn-versioning-merge.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+        <figcaption>Branches mutate stable clause URNs rather than text line numbers: disjoint edits merge structurally, auto-classify SemVer, verify via RBE + Testcontainers, and leave pinned releases immutable. <a href="{{ '/assets/kgraphit/urn-versioning-merge.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a></figcaption>
       </figure>
       <p>The <a href="{{ '/future/whitepaper/' | relative_url }}">Skill Commons whitepaper</a> proposes a shared catalog of tested, reusable skill artifacts while retaining traditional source trees as rebuild inputs. kgraphit replaces text source repositories altogether: the canonical rebuild input becomes a formal KGraph snapshot, exact Merkle dependency bindings, and a pinned RBE lowering toolchain that emits machine code and WASI binaries directly.</p>
 
