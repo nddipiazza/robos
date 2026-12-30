@@ -2,17 +2,17 @@
 layout: default
 title: kgraphit
 body_class: kgraphit-page
-seo_title: "kgraphit — Source-Free, Zero-CI Version Control for the Skill Commons"
-description: "A RobOS design proposal for versioning formal KGraph contracts instead of text source files: Remote Build Execution (RBE) lowers contracts straight to machine code, and formal DAGs run direct Testcontainers suites locally at build time with no external CI pipeline."
+seo_title: "kgraphit — Bazel-Like Hermetic, Source-Free Version Control for the Skill Commons"
+description: "A RobOS design proposal powered by a Bazel-like hermetic build and test graph: no source in VCS, KGraph agents lowering contracts straight to machine code, elastic RBE workers running surgical Testcontainers suites, and local machines or cloud agents submitting formal test proofs directly without CI servers."
 permalink: /kgraphit/
 extra_css: /assets/kgraphit.css
 og_type: article
 og_image: /assets/kgraphit/repo-anatomy.jpg
 og_image_width: 1344
 og_image_height: 756
-og_image_alt: "kgraphit — The Source-Free KGraph Repository, Zero-CI RBE + Testcontainers Build Engine, and Direct-to-Machine-Code Synthesis"
+og_image_alt: "kgraphit — Source-Free KGraph Repository, Bazel-Like Hermetic RBE + Testcontainers Engine, and Direct-to-Machine-Code Synthesis"
 schema_type: TechArticle
-keywords: "kgraphit, KGraphIt, RobOS Skill Commons, source-free VCS, zero CI pipeline, Remote Build Execution, RBE, REAPI v2, Testcontainers, direct to machine code, formal KGraph DAG, context engineering"
+keywords: "kgraphit, KGraphIt, RobOS Skill Commons, Bazel-like hermetic build system, source-free VCS, zero CI servers, Remote Build Execution, RBE, REAPI v2, elastic build workers, Testcontainers, direct to machine code, formal KGraph DAG"
 ---
 <div class="kg">
   <header class="kg-wrap kg-introduction">
@@ -20,7 +20,7 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, source-free VCS, zero CI pip
     <p class="kg-subtitle">Version control for the RobOS Skill Commons — no source in VCS, no external CI pipeline, straight to machine code</p>
     <div class="kg-reading">
       <p><strong>kgraphit</strong> is a design proposal for a version control and build system where imperative source code no longer belongs in the repository. Instead of tracking thousands of lines of TypeScript, Java, or Python text, a repository versions only the complete, formal KGraph contract of how the system works: domain invariants, typed interfaces, capability policies, strict module dependency DAGs, and executable behavioral specs.</p>
-      <p>Removing text source from version control collapses three layers of accidental complexity at once: <strong>KGraph agents need no human programming-language middleman</strong> (lowering changed contracts straight into native machine code and WASI binaries), <strong>Remote Build Execution (RBE)</strong> synthesizes and caches binary libraries directly from contract deltas, and <strong>external YAML CI pipelines disappear</strong> — replaced at local build time by formal DAG affected-subgraph selection and realistic <strong>Testcontainers</strong> verification.</p>
+      <p>Removing text source from version control is powered underneath by a <strong>Bazel-like hermetic build and test engine</strong>. Because the formal KGraph + DAG makes every build and <strong>Testcontainers</strong> integration suite completely hermetic, work scales elastically across <strong>Remote Build Execution (RBE)</strong> worker pools whenever faster builds or test runs are needed. <strong>KGraph agents lower changed contracts straight into machine code</strong> without a human programming-language middleman, and developer laptops, local workstation agents, and cloud-hosted agent fleets all execute and submit formal, cryptographically attested test results directly to the repository — <strong>eliminating dedicated CI servers altogether</strong>.</p>
     </div>
     <nav class="kg-page-links" aria-label="On this page">
       <a href="#repo-anatomy">Source-free repository</a>
@@ -134,8 +134,8 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, source-free VCS, zero CI pip
           </tr>
           <tr>
             <td><strong>CI &amp; test execution</strong></td>
-            <td>Push unverified text → wait for external YAML CI pipeline to rebuild &amp; run defensive test suites</td>
-            <td>No external CI pipeline: formal DAG runs surgical direct tests locally at build time with real <strong>Testcontainers</strong></td>
+            <td>Push unverified text → wait on central YAML CI servers because developer laptops are non-hermetic</td>
+            <td><strong>Bazel-like hermetic RBE</strong>: scale workers on demand; local machines &amp; cloud agents run surgical <strong>Testcontainers</strong> suites and submit formal proofs with zero CI servers</td>
           </tr>
           <tr>
             <td><strong>Human review</strong></td>
@@ -148,43 +148,51 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, source-free VCS, zero CI pip
   </section>
 
   <section class="kg-wrap kg-section" id="build-engine" aria-labelledby="kg-engine-title">
-    <p class="kg-eyebrow">3 · Build &amp; verification engine</p>
-    <h2 id="kg-engine-title">Direct to machine code with RBE, formal DAGs, and Testcontainers</h2>
-    <p class="kg-section-lead">Human programming languages were designed for people typing text into editors. External CI pipelines were invented because text repositories cannot bound the blast radius of an arbitrary file edit. Replacing text files with a formal KGraph DAG changes both equations.</p>
+    <p class="kg-eyebrow">3 · Bazel-like hermetic build &amp; test engine</p>
+    <h2 id="kg-engine-title">Hermetic builds, elastic RBE workers, and formal proof submission without CI servers</h2>
+    <p class="kg-section-lead">Central CI servers only existed because traditional source builds were non-hermetic — "works on my laptop" could not be trusted. Powered by a Bazel-style hermetic action graph over REAPI v2, kgraphit gives every build and Testcontainers run an exact cryptographic action identity so any caller can scale workers on demand and submit formal results directly.</p>
 
     <figure class="kg-fig">
-      <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" alt="Direct to Machine Code, RBE and Testcontainers. Column 1, Formal KGraph plus DAG isolates unchanged cached nodes from the single changed contract and its direct dependent. Column 2, RBE and Machine-Code Synthesis with no human programming language middleman: REAPI v2 Action Cache returns unchanged binaries in milliseconds, while the KGraph Machine-Code Agent and RBE Worker Cluster lower changed contracts straight to x86_64, ARM64, and WASI machine code. Column 3, Local Build-Time Proof with no separate YAML CI pipeline: runs surgical direct tests against real ephemeral Postgres, Kafka, Redis, and service Testcontainers before signing the pre-verified commit." width="1344" height="756" loading="lazy"></a>
-      <figcaption>Why local build time replaces CI: unchanged DAG nodes hit the REAPI v2 action cache, changed contracts lower straight to machine code on RBE workers, and Testcontainers run direct realistic proofs. <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+      <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" alt="Hermetic RBE, Elastic Workers, and Zero CI Servers. Column 1, Any Caller (Developer Laptop, Local Desktop Agent, Cloud Agent Fleet) emits identical hermetic action digests. Column 2, Bazel-Like Graph auto-derives hermetic build and test actions from the Formal KGraph plus DAG without hand-written BUILD files, hitting the REAPI v2 Action Cache for unchanged subgraphs. Column 3, Elastic RBE Workers scale horizontally on demand for faster builds and tests, lowering contracts straight to x86_64, ARM64, and WASI machine code with no text language layer and running parallel hermetic Testcontainers. Column 4, Formal Submission writes signed SLSA/Sigstore action results straight into kgraphit with no central CI servers." width="1344" height="756" loading="lazy"></a>
+      <figcaption>One Bazel-like hermetic engine across local machines and cloud agents: scale RBE workers horizontally for faster builds and parallel Testcontainers runs, then submit signed action receipts straight to kgraphit. <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
     </figure>
 
     <div class="kg-grid2">
       <div class="kg-card">
-        <h3>RBE generates binary libraries from contract deltas</h3>
-        <p>Backed by REAPI v2 remote execution (<a href="{{ '/remote-execution-studio/' | relative_url }}">Buildbarn / NativeLink</a>), unchanged contract digests fetch pre-built binaries in milliseconds, while RBE workers generate and link machine-code libraries only for modified contracts.</p>
+        <h3>Bazel-like hermeticity without hand-written BUILD files</h3>
+        <p>In Bazel or Buck2, engineers maintain <code>BUILD</code> files beside source code. In kgraphit, the formal KGraph + DAG <em>is</em> the hermetic action graph: pinned toolchains, explicit inputs, zero ambient host state, and content-addressed action caching out of the box.</p>
       </div>
       <div class="kg-card">
-        <h3>Formal KGraph + DAG selects surgical direct tests</h3>
-        <p>Because every module boundary, effect, and dependency edge is explicit in the formal KGraph, kgraphit computes the exact affected subgraph — running only the tests directly tied to changed contracts and their consumers.</p>
+        <h3>Scale RBE workers elastically for faster builds &amp; tests</h3>
+        <p>Because both machine-code synthesis and <strong>Testcontainers</strong> suites are packaged as hermetic REAPI v2 actions (<a href="{{ '/remote-execution-studio/' | relative_url }}">Buildbarn / NativeLink</a>), teams spin up additional remote workers whenever they want faster builds or massive parallel integration runs.</p>
       </div>
       <div class="kg-card">
-        <h3>Testcontainers guarantee realistic build-time proofs</h3>
-        <p>Mocks test assumptions rather than reality. Because the formal DAG eliminates redundant test runs, every direct test can boot real Postgres, Kafka, Redis, and sibling machine-code services inside ephemeral <strong>Testcontainers</strong> locally during build time.</p>
+        <h3>Local machines &amp; cloud agents submit formal proofs directly</h3>
+        <p>A developer laptop, a workstation co-pilot, and an autonomous cloud agent fleet all compute identical action digests, share the same global action cache, and submit cryptographically attested test receipts straight to kgraphit — no CI server middleman required.</p>
       </div>
       <div class="kg-card">
-        <h3>No programming-language middleman</h3>
-        <p>When humans interact exclusively with formal KGraph contracts and visual proofs, generating TypeScript or Python text just to parse it back into compiler IR is pure waste. KGraph agents target IR, WASI, and native <code>x86_64</code> / <code>ARM64</code> machine code directly.</p>
+        <h3>Straight to machine code + real Testcontainers</h3>
+        <p>KGraph agents bypass TypeScript, Java, and Python text layers to emit native <code>x86_64</code> / <code>ARM64</code> and <code>WASI</code> binaries directly, proving every changed contract edge against real ephemeral Postgres, Kafka, Redis, and sibling services via Testcontainers.</p>
       </div>
     </div>
 
     <div class="kg-mmd">
-      <p class="kg-mmd-cap">Build-Time Execution · Formal DAG → RBE Machine Code → Testcontainers</p>
+      <p class="kg-mmd-cap">Hermetic Execution · Any Caller → Bazel-Like Action Graph → Elastic RBE Workers → Formal Proof</p>
       <pre class="mermaid">flowchart LR
-  DAG["Formal KGraph + DAG Delta"] -- "unchanged sha256" --> CACHE["REAPI v2 Action Cache and Commons"]
-  DAG -- "changed contract node" --> AGENT["KGraph Machine-Code Agent (no TS/Java/Py layer)"]
-  AGENT --> RBE["RBE Cluster (x86_64 / ARM64 / WASI binary library)"]
-  CACHE --> TC["Local Build-Time Testcontainers (real DBs, brokers, services)"]
-  RBE --> TC
-  TC -- "surgical DAG tests pass" --> LOCK["Signed sha256 written to kgraph.lock"]</pre>
+  subgraph CALLERS["Any Caller (Zero CI Servers)"]
+    LAP["Developer Laptop"]
+    LOC["Local Workstation Agent"]
+    CLD["Cloud Agent Fleet"]
+  end
+  LAP --> DAG["Bazel-Like Hermetic KGraph DAG"]
+  LOC --> DAG
+  CLD --> DAG
+  DAG -- "unchanged ActionDigest" --> CACHE["Shared REAPI v2 Action Cache"]
+  DAG -- "changed contract" --> POOL["Elastic RBE Worker Pool (scale workers on demand)"]
+  POOL --> MC["Direct Machine Code (x86_64 / ARM64 / WASI)"]
+  MC --> TC["Parallel Hermetic Testcontainers (real DBs, brokers, services)"]
+  CACHE --> PROOF["Formal Signed ActionResult Receipt -> kgraph.lock"]
+  TC --> PROOF</pre>
     </div>
   </section>
 
@@ -214,7 +222,7 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, source-free VCS, zero CI pip
       <a href="#objects">Repository objects</a>
       <a href="#contract">Formal contracts &amp; lowering</a>
       <a href="#testing">DAG &amp; Testcontainers</a>
-      <a href="#verification">Build-time RBE &amp; commit</a>
+      <a href="#verification">Bazel-like RBE &amp; commit</a>
       <a href="#versions">Versions and merges</a>
       <a href="#forge">The graph forge</a>
       <a href="#status">Honest status &amp; pilot</a>
@@ -245,12 +253,13 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, source-free VCS, zero CI pip
         <li><strong>Realistic Testcontainers topologies.</strong> Each integration spec declares its required backing containers in the graph. During local build time, the runner provisions real ephemeral databases, message brokers, and sibling binary services via <strong>Testcontainers</strong>, eliminating drift between mocked unit tests and production behavior. <a href="https://testcontainers.com/">Testcontainers</a></li>
       </ol>
 
-      <h3 id="verification">Build-time RBE replaces external CI pipelines</h3>
+      <h3 id="verification">A Bazel-like hermetic build engine replaces CI servers</h3>
+      <p>The engine underneath kgraphit follows the hermetic action-graph architecture pioneered by Bazel and Buck2 — without requiring developers to hand-author <code>BUILD</code> files beside source code because the formal KGraph DAG already defines every input, toolchain, capability, and dependency edge:</p>
       <ol>
-        <li><strong>Validate &amp; lock.</strong> Check W3C SHACL conformance, verify capability budgets, and compute semantic diffs against the base snapshot before scheduling any synthesis.</li>
-        <li><strong>Burst compilation to RBE.</strong> Dispatch machine-code lowering and library linking as hermetic REAPI v2 actions (<a href="{{ '/remote-execution-studio/' | relative_url }}">Buildbarn / NativeLink</a>). Unchanged contract nodes hit the shared action cache immediately; modified contracts compile in parallel across remote workers.</li>
-        <li><strong>Prove locally before commit.</strong> Execute the DAG-selected conformance and Testcontainers suites against the freshly materialized binaries. A failing scenario or capability violation rejects the build immediately with a reproducible counterexample bundle.</li>
-        <li><strong>Seal the revision atomically.</strong> Bind binary digests, Testcontainers execution receipts, and SLSA/Sigstore attestations to the candidate digest and advance the branch via an atomic reference transaction — eliminating separate post-push YAML CI pipelines. <a href="https://github.com/bazelbuild/remote-apis">REAPI v2</a> · <a href="https://github.com/buildbarn/bb-remote-execution">Buildbarn</a></li>
+        <li><strong>Hermetic action digests everywhere.</strong> Every machine-code compile step and every Testcontainers verification run is described by a deterministic REAPI v2 <code>Action</code> digest covering the canonical contract subgraph, pinned lowering compiler, container image digests, test fixtures, and target platform. Host environment variables, unpinned system packages, and undeclared network access do not exist inside the sandbox.</li>
+        <li><strong>Elastic worker scaling on demand.</strong> Because actions are hermetic and stateless, teams can scale RBE worker pools (<a href="{{ '/remote-execution-studio/' | relative_url }}">Buildbarn / NativeLink</a>) horizontally whenever they want faster builds or parallel Testcontainers runs. Unchanged DAG subgraphs hit the shared content-addressed action cache in milliseconds; changed subgraphs fan out across as many workers as needed.</li>
+        <li><strong>Formal result submission from any caller — no CI servers.</strong> Dedicated CI servers historically acted as gatekeepers only because developer laptops were non-hermetic. In kgraphit, a local developer machine, a desktop co-pilot agent, and an autonomous cloud agent fleet all dispatch the exact same hermetic actions and receive worker-signed SLSA / in-toto <code>ActionResult</code> attestations. Any caller can submit those formal proof receipts directly when proposing or sealing a revision, retiring standalone YAML CI servers altogether.</li>
+        <li><strong>Atomic reference sealing.</strong> Once all required DAG-selected build and Testcontainers receipts are attested for the candidate digest, kgraphit updates the branch reference in an atomic transaction. If another revision landed concurrently, unaffected action receipts remain valid by digest and only intersecting clauses re-verify. <a href="https://bazel.build/basics/hermeticity">Bazel hermeticity</a> · <a href="https://github.com/bazelbuild/remote-apis">REAPI v2</a> · <a href="https://github.com/buildbarn/bb-remote-execution">Buildbarn</a></li>
       </ol>
 
       <h3 id="versions">Versions and concurrent graph merges</h3>
@@ -277,7 +286,8 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, source-free VCS, zero CI pip
           <ul>
             <li>Source-free <code>.kgraph/</code> repositories with zero tracked human programming-language files</li>
             <li>Direct-to-machine-code &amp; WASI lowering agents driven by REAPI v2 contract deltas</li>
-            <li>Automated DAG-pruned Testcontainers build-time runner replacing external CI pipelines</li>
+            <li>Bazel-style hermetic action runner with elastic RBE worker scaling &amp; DAG-pruned Testcontainers suites</li>
+            <li>Formal worker-attested result submission from local machines and cloud agents without CI servers</li>
             <li>The shared Skill Commons catalog and behavioral twin deduplication gate</li>
           </ul>
         </div>
