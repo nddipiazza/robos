@@ -19,7 +19,12 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
     <h1 class="kg-brand-header">
       <img src="{{ '/assets/kgraphit/kgraphit-header.jpg' | relative_url }}" alt="kGraphIT — KGraph (Formal System Contracts) + Git (Content-Addressed Version Control): Version control for the RobOS Skill Commons" width="1344" height="540">
     </h1>
-    <p class="kg-subtitle">No source code in VCS, no dedicated CI servers, small models linking tested tools, and changed contracts lowered straight to machine code</p>
+    <ul class="kg-subtitle" role="list" aria-label="kGraphIT in brief">
+      <li>No <strong>source code</strong> in VCS</li>
+      <li>No dedicated <strong>CI servers</strong></li>
+      <li><strong>Small models</strong> linking tested tools</li>
+      <li>Changed contracts lowered straight to <strong>machine code</strong></li>
+    </ul>
     <div class="kg-reading">
       <p><strong>kgraphit</strong> is powered by the <a href="{{ '/future/' | relative_url }}">KGraph Skill Commons</a> — a growing global catalog where robustly tested tools and capabilities already exist as content-addressed binaries with formal contracts. Instead of tracking thousands of lines of TypeScript, Java, or Python text, a repository versions only the complete, formal KGraph contract of how the system works: domain invariants, typed interfaces, capability policies, strict module dependency DAGs, and executable behavioral specs.</p>
       <p>As more people and organizations contribute to the global Skill Commons, <strong>AI agents have to synthesize less and less new code</strong>: lightweight, <strong>small models running on much lower hardware requirements</strong> can simply link existing, battle-tested tools together rather than building heavy logic from scratch. Underneath, a <strong>Bazel-like hermetic build and test engine</strong> lowers any genuinely new contracts straight to machine code across elastic <strong>Remote Build Execution (RBE)</strong> workers, runs surgical <strong>Testcontainers</strong> suites, and lets developer laptops and cloud agents submit formal test proofs directly — <strong>eliminating dedicated CI servers</strong>.</p>
