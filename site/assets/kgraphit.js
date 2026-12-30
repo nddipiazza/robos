@@ -4,14 +4,22 @@ const units = { ms: 1, s: 1000, m: 60000 };
 const initialLimit = 60000;
 const compiler = 'duration-wasm/1';
 const consumers = {
-  scheduler: { input: '45s', value: 45000, label: 'Scheduler' },
-  reminder: { input: '30s', value: 30000, label: 'Reminder' },
+  scheduler: {
+    label: 'Scheduler',
+    gherkin: 'Scenario: a scheduler can wait 45 seconds\n  Given the candidate duration skill\n  When the scheduler parses "45s"\n  Then the result is 45000 milliseconds',
+  },
+  reminder: {
+    label: 'Reminder',
+    gherkin: 'Scenario: a reminder can wait 30 seconds\n  Given the candidate duration skill\n  When the scheduler parses "30s"\n  Then the result is 30000 milliseconds',
+  },
 };
+const mergeDefaults = { ours: 30000, theirs: 120000 };
 const actions = [
   { id: 'compile', label: 'Compile duration rules', needs: [], reason: 'Reads the changed limit clause.' },
   { id: 'contract', label: 'Parser conformance', needs: ['compile'], reason: 'Checks exact limit, over-limit, units, and invalid input.' },
-  { id: 'scheduler', label: 'Scheduler consumer', needs: ['compile'], reason: 'Calls parse-duration for its 45-second interval.' },
-  { id: 'reminder', label: 'Reminder consumer', needs: ['scheduler'], reason: 'Uses the scheduler for its 30-second reminder.' },
+  { id: 'link-scheduler', label: 'Bind the scheduler to the parser', needs: ['compile'], reason: 'The scheduler depends on parse-duration.' },
+  { id: 'scheduler', label: 'Scheduler scenario', needs: ['link-scheduler'], reason: 'The scheduler parses its configured 45-second interval.' },
+  { id: 'reminder', label: 'Reminder scenario', needs: ['link-scheduler'], reason: 'The reminder uses the scheduler with a 30-second interval.' },
   { id: 'format-date', label: 'Date formatter', needs: [], reason: 'Has no dependency on the duration parser.' },
 ];
 const cache = new Map();
@@ -88,13 +96,20 @@ function display(result) {
 
 function graph(limit) {
   return {
-    '@context': { '@vocab': 'https://rowbose.com/kgraphit/vocab#' },
+    '@context': {
+      '@vocab': 'https://rowbose.com/kgraphit/vocab#',
+      unitFactors: { '@type': '@json' },
+    },
     '@id': 'urn:commons:skill:parse-duration',
     '@type': 'SkillContract',
     input: 'duration: string',
     output: 'milliseconds: integer',
     unitFactors: units,
-    maximumMilliseconds: limit,
+    rule: {
+      '@id': 'urn:commons:skill:parse-duration#maximum',
+      maximumMilliseconds: limit,
+      onViolation: 'OUT_OF_RANGE',
+    },
     errors: ['INVALID_FORMAT', 'UNKNOWN_UNIT', 'OUT_OF_RANGE'],
   };
 }
@@ -103,6 +118,9 @@ function renderGraph() {
   const valid = $('limit').checkValidity();
   $('graph').textContent = valid ? JSON.stringify(graph($('limit').valueAsNumber), null, 2) : 'Enter a whole number from 1,000 to 600,000.';
   $('compile').disabled = !valid;
+  for (const button of document.querySelectorAll('[data-limit]')) {
+    button.setAttribute('aria-pressed', String(valid && Number(button.dataset.limit) === $('limit').valueAsNumber));
+  }
   $('download').hidden = true;
 }
 
@@ -123,7 +141,8 @@ async function runSample() {
     const artifact = await compile(limit);
     if (run !== sequence) return;
     const result = parse(artifact, input);
-    setStatus($('result'), `${display(result)}  ·  ${artifact.bytes.length} B Wasm  ·  ${artifact.id.slice(0, 12)}`, result.error ? 'fail' : 'pass');
+    setStatus($('result'), display(result), result.error ? 'fail' : 'pass');
+    $('download').title = `${artifact.bytes.length} bytes, SHA-256 ${artifact.id}`;
     if (artifactUrl) URL.revokeObjectURL(artifactUrl);
     artifactUrl = URL.createObjectURL(new Blob([artifact.bytes], { type: 'application/wasm' }));
     $('download').href = artifactUrl;
@@ -143,10 +162,9 @@ function proposal(limit, base, force = false) {
 }
 
 function renderPlan(plan, results = new Map()) {
-  $('impact-count').textContent = `${plan.selected.size} / ${actions.length} SELECTED`;
   $('change-summary').textContent = plan.selected.size
-    ? `Maximum ${plan.base.limit.toLocaleString()} → ${plan.limit.toLocaleString()} ms · base ${plan.base.id.slice(0, 12)} · changing a public boundary requires review.`
-    : `The draft matches main at ${plan.base.id.slice(0, 12)}. Change the limit in Contract Lab to stage a proposal.`;
+    ? `Maximum ${plan.base.limit.toLocaleString()} → ${plan.limit.toLocaleString()} ms · base ${plan.base.id.slice(0, 12)}. The guaranteed result changes, so this demo proposes a new major version.`
+    : `The draft matches main at ${plan.base.id.slice(0, 12)}. Change the maximum duration to prepare a revision.`;
   $('dag').replaceChildren(...actions.map(action => {
     const item = document.createElement('li');
     const label = document.createElement('strong');
@@ -156,57 +174,117 @@ function renderPlan(plan, results = new Map()) {
     const status = result?.cached ? 'cached' : result?.status || (plan.selected.has(action.id) ? 'queued' : 'skipped');
     item.dataset.state = status;
     label.textContent = action.label;
-    reason.textContent = result?.message || action.reason;
-    badge.textContent = status;
+    reason.textContent = result?.message ? [action.reason, result.message].join(' ') : action.reason;
+    badge.textContent = { queued: 'Will run', skipped: 'Unaffected', passed: 'Passed', failed: 'Failed', blocked: 'Blocked', cached: 'Reused' }[status];
     item.append(label, badge, reason);
     return item;
   }));
 }
 
-function tests(id, artifact, limit) {
-  const fixtures = id === 'contract'
-    ? [
-      ['1s', { value: 1000 }],
-      [`${limit}ms`, { value: limit }],
-      [`${limit + 1}ms`, { error: 'OUT_OF_RANGE' }],
-      ['2h', { error: 'UNKNOWN_UNIT' }],
-      ['1.5s', { error: 'INVALID_FORMAT' }],
-    ] : [[consumers[id].input, { value: consumers[id].value }]];
-  for (const [input, expected] of fixtures) {
-    const actual = parse(artifact, input);
-    if (actual.value !== expected.value || actual.error !== expected.error) {
-      return { status: 'failed', message: `${input} expected ${display(expected)}; received ${display(actual)}.` };
-    }
+function scenarioFixture(gherkin) {
+  const [heading, given, when, then, ...rest] = gherkin.split('\n').map(line => line.trim());
+  const input = /^When the scheduler parses "([^"]+)"$/.exec(when);
+  const value = /^Then the result is ([0-9]+) milliseconds$/.exec(then);
+  if (!heading.startsWith('Scenario: ') || given !== 'Given the candidate duration skill' || !input || !value || rest.length) {
+    throw new Error('Consumer scenario contains an unbound step.');
   }
-  return { status: 'passed', message: `${fixtures.length} ${fixtures.length === 1 ? 'scenario' : 'scenarios'} passed.` };
+  return [input[1], { value: Number(value[1]) }];
 }
 
-async function verify(plan, onResult) {
+function conformanceFixtures(limit) {
+  return [
+    ['1s', { value: 1000 }],
+    [limit + 'ms', { value: limit }],
+    [(limit + 1) + 'ms', { error: 'OUT_OF_RANGE' }],
+    ['999999999m', { error: 'OUT_OF_RANGE' }],
+    ['2h', { error: 'UNKNOWN_UNIT' }],
+    ['1.5s', { error: 'INVALID_FORMAT' }],
+  ];
+}
+
+function runFixtures(fixtures, evaluate) {
+  const cases = fixtures.map(([input, expected]) => {
+    const actual = evaluate(input);
+    const passes = actual.value === expected.value && actual.error === expected.error;
+    return { input, expected: display(expected), actual: display(actual), passes };
+  });
+  const failed = cases.find(result => !result.passes);
+  if (failed) {
+    return { status: 'failed', message: failed.input + ' expected ' + failed.expected + '; received ' + failed.actual + '.', cases };
+  }
+  const description = cases.length === 1 ? 'scenario passed.' : 'scenarios passed.';
+  return { status: 'passed', message: cases.length + ' ' + description, cases };
+}
+
+function describeAction({ id }, plan, results) {
+  if (id === 'compile') {
+    return {
+      inputs: [compiler, graph(plan.limit)],
+      run: async () => {
+        const artifact = await compile(plan.limit);
+        return { status: 'passed', message: 'Built ' + artifact.bytes.length + ' bytes. SHA-256 begins ' + artifact.id.slice(0, 12) + '.', artifact };
+      },
+    };
+  }
+  const artifact = results.get('compile').artifact;
+  if (id === 'link-scheduler') {
+    return {
+      inputs: [artifact.id, 'scheduler-adapter/1'],
+      run: () => ({ status: 'passed', message: 'The scheduler now evaluates durations with this artifact.', schedule: input => parse(artifact, input) }),
+    };
+  }
+  const isConformance = id === 'contract';
+  const fixtures = isConformance ? conformanceFixtures(plan.limit) : [scenarioFixture(consumers[id].gherkin)];
+  const evaluator = isConformance ? input => parse(artifact, input) : results.get('link-scheduler').schedule;
+  return {
+    inputs: [artifact.id, isConformance ? 'parser-runner/1' : 'scheduler-adapter/1', fixtures],
+    run: () => runFixtures(fixtures, evaluator),
+  };
+}
+
+async function verify(plan, onResult = () => {}) {
   const results = new Map();
-  let artifact;
   for (const action of actions.filter(item => plan.selected.has(item.id))) {
     if (action.needs.some(id => results.get(id)?.status !== 'passed')) {
-      results.set(action.id, { status: 'blocked', message: 'An upstream action failed.' });
+      results.set(action.id, { status: 'blocked', message: 'An upstream build action failed.' });
       onResult(results);
       continue;
     }
-    const input = action.id === 'compile' ? [compiler, graph(plan.limit)] : [artifact.id, 'fixtures/1', consumers[action.id] || plan.limit];
-    const key = JSON.stringify([action.id, input]);
-    let result = cache.get(key);
-    if (result) {
-      result = { ...result, cached: true };
-    } else if (action.id === 'compile') {
-      artifact = await compile(plan.limit);
-      result = { status: 'passed', message: `Built ${artifact.bytes.length} bytes · ${artifact.id.slice(0, 12)}`, artifact };
-    } else {
-      result = tests(action.id, artifact, plan.limit);
-    }
-    if (result.status === 'passed' && !result.cached) cache.set(key, result);
-    artifact = result.artifact || artifact;
+    const { inputs, run } = describeAction(action, plan, results);
+    const key = JSON.stringify([action.id, ...inputs]);
+    const previous = cache.get(key);
+    const result = previous ? { ...previous, cached: true } : await run();
+    if (result.status === 'passed' && !previous) cache.set(key, result);
     results.set(action.id, result);
     onResult(results);
   }
-  return { results, artifact, passed: [...results.values()].every(result => result.status === 'passed') };
+  return { results, artifact: results.get('compile').artifact, passed: [...results.values()].every(result => result.status === 'passed') };
+}
+
+function evidence(run) {
+  return [...run.results].map(([action, result]) => ({ action, status: result.status, cases: result.cases }));
+}
+
+function renderTestRows(run) {
+  const rows = [];
+  for (const action of actions) {
+    for (const item of run.results.get(action.id)?.cases || []) {
+      const row = document.createElement('tr');
+      const heading = document.createElement('th');
+      heading.scope = 'row';
+      heading.textContent = action.label;
+      row.append(heading);
+      for (const value of [item.input, item.expected, item.actual]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      row.lastElementChild.dataset.state = item.passes ? 'pass' : 'fail';
+      rows.push(row);
+    }
+  }
+  $('test-rows').replaceChildren(...rows);
+  $('results').hidden = !rows.length;
 }
 
 async function record(plan, run, parents, branchVersion) {
@@ -217,7 +295,8 @@ async function record(plan, run, parents, branchVersion) {
     graph: graph(plan.limit),
     artifact: run.artifact.id,
     compiler,
-    tests: [...run.results].map(([action, result]) => ({ action, status: result.status })),
+    changes: [{ entity: 'urn:commons:skill:parse-duration#maximum', before: plan.base.limit, after: plan.limit }],
+    checks: evidence(run),
     version,
   };
   const id = await digest(encoder.encode(JSON.stringify(receipt)));
@@ -245,6 +324,7 @@ async function tryCommit(replay) {
   try {
     const run = await verify(plan, results => renderPlan(plan, results));
     lastProposal = plan;
+    renderTestRows(run);
     $('rerun').hidden = false;
     const cached = [...run.results.values()].filter(result => result.cached).length;
     if (!run.passed) {
@@ -273,33 +353,90 @@ function selectedResolution() {
   return document.querySelector('input[name="kg-merge-choice"]:checked');
 }
 
+function compareBranches() {
+  if (!$('ours').checkValidity() || !$('theirs').checkValidity()) return undefined;
+  const ours = $('ours').valueAsNumber;
+  const theirs = $('theirs').valueAsNumber;
+  const competing = ours !== theirs && ours !== initialLimit && theirs !== initialLimit;
+  return {
+    competing,
+    automatic: competing ? undefined : (ours === initialLimit ? theirs : ours),
+    base: { ref: 'base', maximumMilliseconds: initialLimit },
+    ours: { ref: 'short-timeouts', maximumMilliseconds: ours },
+    theirs: { ref: 'batch-jobs', maximumMilliseconds: theirs },
+  };
+}
+
+function refreshMerge() {
+  const current = compareBranches();
+  if (selectedResolution()) selectedResolution().checked = false;
+  $('branches').hidden = !current?.competing;
+  $('merge-evidence').hidden = true;
+  $('merge-evidence').open = false;
+  $('resolve').disabled = !current || current.competing;
+  if (!current) {
+    setStatus($('merge-result'), 'Enter both limits as whole milliseconds from 1,000 to 600,000.', 'fail');
+  } else if (current.competing) {
+    for (const side of ['ours', 'theirs']) {
+      $('choose-' + side).value = current[side].maximumMilliseconds;
+      $(side + '-choice').textContent = 'Use ' + current[side].maximumMilliseconds.toLocaleString('en-US') + ' ms';
+    }
+    setStatus($('merge-result'), 'Both branches edited the same clause. Choose a resolution before testing it.', 'fail');
+  } else {
+    setStatus($('merge-result'), 'The three-way comparison resolves this clause to ' + current.automatic.toLocaleString('en-US') + ' ms. The candidate is ready to test.');
+  }
+}
+
+function setMergeControls(disabled, accepted = false) {
+  $('ours').disabled = disabled || accepted;
+  $('theirs').disabled = disabled || accepted;
+  $('branches').disabled = disabled || accepted;
+  $('reset-merge').disabled = disabled;
+}
+
+function resetMerge() {
+  mergeMain = { limit: initialLimit, id: 'base', version: '1.0.0' };
+  $('ours').value = mergeDefaults.ours;
+  $('theirs').value = mergeDefaults.theirs;
+  $('merge-json').textContent = '';
+  setMergeControls(false);
+  refreshMerge();
+}
+
 async function resolveMerge() {
+  const comparison = compareBranches();
   const choice = selectedResolution();
-  if (!choice || busy) return;
+  if (!comparison || (comparison.competing && !choice) || busy) return;
+  const candidate = comparison.competing ? Number(choice.value) : comparison.automatic;
   busy = true;
   $('resolve').disabled = true;
-  $('branches').disabled = true;
   $('reset').disabled = true;
-  const plan = proposal(Number(choice.value), mergeMain, true);
+  setMergeControls(true);
+  const plan = proposal(candidate, mergeMain, true);
   let accepted = false;
   try {
-    const run = await verify(plan, () => {});
+    const run = await verify(plan);
+    let acceptedRevision;
     if (run.passed) {
-      mergeMain = await record(plan, run, ['short-timeouts@30000', 'batch-jobs@120000'], mergeMain.version);
+      const parents = [comparison.ours, comparison.theirs].map(branch => branch.ref + '@' + branch.maximumMilliseconds);
+      mergeMain = await record(plan, run, parents, mergeMain.version);
       accepted = true;
-      setStatus($('merge-result'), `Resolution accepted · ${mergeMain.limit.toLocaleString()} ms · ${mergeMain.id.slice(0, 12)} on merge-room/main.`, 'pass');
+      acceptedRevision = mergeMain.id;
+      setStatus($('merge-result'), 'Resolution accepted. Maximum ' + mergeMain.limit.toLocaleString() + ' ms. Revision ' + mergeMain.id.slice(0, 12) + '.', 'pass');
     } else {
       const failure = [...run.results.entries()].find(([, result]) => result.status === 'failed');
       const consumer = consumers[failure[0]]?.label || 'Conformance';
-      setStatus($('merge-result'), `Merge blocked. ${consumer}: ${failure[1].message} merge-room/main stays at ${mergeMain.id.slice(0, 12)}.`, 'fail');
+      setStatus($('merge-result'), 'Merge blocked. ' + consumer + ': ' + failure[1].message + ' The merge branch stays at ' + mergeMain.id.slice(0, 12) + '.', 'fail');
     }
+    $('merge-json').textContent = JSON.stringify({ ...comparison, resolutionMilliseconds: plan.limit, revision: acceptedRevision, checks: evidence(run) }, null, 2);
+    $('merge-evidence').hidden = false;
   } catch (error) {
-    setStatus($('merge-result'), `Merge verification failed. ${error.message}`, 'fail');
+    setStatus($('merge-result'), 'Merge verification failed. ' + error.message, 'fail');
   } finally {
     busy = false;
     $('resolve').disabled = accepted;
-    $('branches').disabled = accepted;
     $('reset').disabled = false;
+    setMergeControls(false, accepted);
   }
 }
 
@@ -308,23 +445,21 @@ function editLimit() {
   refreshProposal();
   setStatus($('commit-result'), `Draft updated. main is at ${main.id.slice(0, 12)} · v${main.version}.`);
   $('rerun').hidden = true;
+  $('results').hidden = true;
+  $('results').open = false;
   runSample();
 }
 
 function resetWorkspace() {
   main = { limit: initialLimit, id: 'base', version: '1.0.0' };
-  mergeMain = { ...main };
   cache.clear();
   lastProposal = undefined;
   $('limit').value = initialLimit;
-  $('input').value = consumers.scheduler.input;
-  if (selectedResolution()) selectedResolution().checked = false;
-  $('resolve').disabled = true;
-  $('branches').disabled = false;
+  $('input').value = scenarioFixture(consumers.scheduler.gherkin)[0];
+  resetMerge();
   $('receipt').hidden = true;
   $('receipt').open = false;
   $('receipt-json').textContent = '';
-  setStatus($('merge-result'), 'The merge is blocked until you choose a resolution.');
   editLimit();
 }
 
@@ -336,6 +471,9 @@ $('run-commit').addEventListener('click', () => tryCommit(false));
 $('rerun').addEventListener('click', () => tryCommit(true));
 $('branches').addEventListener('change', () => { $('resolve').disabled = !selectedResolution(); });
 $('resolve').addEventListener('click', resolveMerge);
+$('ours').addEventListener('input', refreshMerge);
+$('theirs').addEventListener('input', refreshMerge);
+$('reset-merge').addEventListener('click', resetMerge);
 for (const button of document.querySelectorAll('[data-limit]')) {
   button.addEventListener('click', () => {
     $('limit').value = button.dataset.limit;
@@ -363,11 +501,9 @@ for (const [index, tab] of tabs.entries()) {
   });
 }
 
-$('scenario').textContent = `Scenario: a scheduler can wait 45 seconds
-  Given the candidate duration skill
-  When the scheduler parses "${consumers.scheduler.input}"
-  Then the result is ${consumers.scheduler.value} milliseconds`;
+$('scenario').textContent = consumers.scheduler.gherkin;
 renderGraph();
 refreshProposal();
+resetMerge();
 $('console').hidden = false;
 runSample();
