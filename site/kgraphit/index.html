@@ -41,9 +41,8 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
   </header>
 
   <section class="kg-wrap kg-section" id="commons-flywheel" aria-labelledby="kg-flywheel-title">
-    <p class="kg-eyebrow">1 · Powered by the KGraph Skill Commons</p>
-    <h2 id="kg-flywheel-title">As the global Commons grows, small models link proven tools instead of writing new code</h2>
-    <p class="kg-section-lead">Most of an application's building blocks — parsing, validation, protocols, auth, storage adapters, queues, retries — already exist as solved problems with robust tests. As more engineers and agents contribute verified capabilities to the global Skill Commons, building software shifts from heavy code generation to lightweight graph linking.</p>
+    <h2 id="kg-flywheel-title">Reusing tools from the Skill Commons</h2>
+    <p class="kg-section-lead">The Skill Commons gives small models a catalog of tested tools for jobs like parsing, validation, and storage. A model can connect the tools an application needs. When a tool is missing, a contributor can define its behavior, test it, and add it to the catalog.</p>
 
     <figure class="kg-fig">
       <a href="{{ '/assets/kgraphit/commons-flywheel.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/commons-flywheel.jpg' | relative_url }}" alt="Link Proven Tools with Small Models. Panel 1, Global KGraph Skill Commons holds a growing catalog of robustly tested tools alongside Company Private Tools. Panel 2, Small Model with Low Requirements runs on modest CPU and RAM, linking existing tested tools together in wiring/assembly.jsonld rather than rebuilding logic from scratch, while machines verify types, budgets, and Testcontainers. Panel 3, The Compounding Flywheel shows new logic AI must synthesize stepping down over time while existing tested Commons tools linked steps up as global contributions grow." width="1344" height="756" loading="lazy"></a>
@@ -72,7 +71,6 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
   </section>
 
   <section class="kg-wrap kg-section" id="repo-anatomy" aria-labelledby="kg-repo-title">
-    <p class="kg-eyebrow">2 · High-level repository structure</p>
     <h2 id="kg-repo-title">Inside a source-free <code>.kgraph/</code> repository</h2>
     <p class="kg-section-lead">Once compilers matured, engineers stopped committing hand-written assembly output to version control. kgraphit makes the next move: the repository tracks only the six formal layers that completely specify system behavior, while machine-code libraries and runtime targets materialize outside VCS.</p>
 
@@ -116,7 +114,6 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
   </section>
 
   <section class="kg-wrap kg-section" id="sdlc" aria-labelledby="kg-sdlc-title">
-    <p class="kg-eyebrow">3 · Software development lifecycle</p>
     <h2 id="kg-sdlc-title">The source-free, zero-CI SDLC</h2>
     <p class="kg-section-lead">Architects and agents edit only the formal KGraph contract. Build time computes the exact affected DAG subgraph, synthesizes machine code via RBE, proves behavior locally against real Testcontainers infrastructure, and seals an already-verified commit.</p>
 
@@ -161,7 +158,6 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
   </section>
 
   <section class="kg-wrap kg-section" id="build-engine" aria-labelledby="kg-engine-title">
-    <p class="kg-eyebrow">4 · Bazel-like hermetic build &amp; test engine</p>
     <h2 id="kg-engine-title">Hermetic builds, elastic RBE workers, and formal proof submission without CI servers</h2>
     <p class="kg-section-lead">Central CI servers only existed because traditional source builds were non-hermetic — "works on my laptop" could not be trusted. Powered by a Bazel-style hermetic action graph over REAPI v2, kgraphit gives every build and Testcontainers run an exact cryptographic action identity so any caller can scale workers on demand and submit formal results directly.</p>
 
@@ -196,7 +192,6 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
   </section>
 
   <section class="kg-wrap kg-section" id="commit-gate" aria-labelledby="kg-gate-title">
-    <p class="kg-eyebrow">5 · Skill Commons admission</p>
     <h2 id="kg-gate-title">One deterministic commit gate into the Commons</h2>
     <div class="kg-split">
       <div>
