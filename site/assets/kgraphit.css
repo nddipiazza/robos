@@ -51,10 +51,6 @@
 .kg-tag-ok { color: var(--kg-pass); border-color: var(--kg-pass); }
 .kg-tag-next { color: var(--kg-focus); border-color: var(--kg-focus); }
 
-.kg-mmd { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
-.kg-mmd-cap { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
-.kg-mmd pre.mermaid { background: transparent; border: 0; padding: 0; text-align: center; }
-
 .kg-table-wrap { margin-top: 26px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
 .kg table { width: 100%; border-collapse: collapse; text-align: left; font-size: .88rem; line-height: 1.5; }
 .kg th, .kg td { text-align: left; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--line); }

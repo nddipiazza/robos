@@ -60,15 +60,10 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
       </div>
     </div>
 
-    <div class="kg-mmd">
-      <p class="kg-mmd-cap">The Commons Flywheel · Small-Model Linking First, Heavy Synthesis Only on a Miss</p>
-      <pre class="mermaid">flowchart LR
-  REQ["Feature or App Contract"] --> SLM["Small Model (low CPU / RAM / local hardware)"]
-  SLM -- "search contracts and tests" --> COMMONS["KGraph Skill Commons + Private Shelf (robustly tested tools)"]
-  COMMONS -- "hit: link existing sha256" --> DAG["Wired KGraph Assembly DAG (no new logic built)"]
-  COMMONS -- "miss: genuinely new leaf" --> SYNTH["Synthesize and prove once via RBE, contribute back to Commons"]
-  SYNTH --> COMMONS</pre>
-    </div>
+    <figure class="kg-fig">
+      <a href="{{ '/assets/kgraphit/commons-linking-flow.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/commons-linking-flow.jpg' | relative_url }}" alt="Small-Model Linking First, Synthesis Only on a Miss. 1. Feature Contract feeds into 2. Small Local Model on low CPU/RAM hardware, which searches 3. Skill Commons and Private Shelf by contract and behavior. On HIT, 4. Link Existing sha256 in DAG wires proven binaries in wiring/assembly.jsonld with zero new logic synthesized. On MISS for a genuinely new leaf, Synthesize and Prove Once via RBE lowers the leaf contract to machine code, passes Testcontainers, signs and publishes sha256 back into the Commons so the next lookup is a HIT." width="1344" height="756" loading="lazy"></a>
+      <figcaption>Small-model linking first, heavy synthesis only on a cache miss — every newly synthesized leaf skill feeds back into the Commons so the next lookup is a direct hash hit. <a href="{{ '/assets/kgraphit/commons-linking-flow.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+    </figure>
   </section>
 
   <section class="kg-wrap kg-section" id="repo-anatomy" aria-labelledby="kg-repo-title">
@@ -112,27 +107,6 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
         <code class="kg-path">kgraph.lock</code>
         <p>Content-addressed <code>sha256</code> machine-code digests, RBE action-cache pins, SLSA attestations, and Sigstore signatures.</p>
       </div>
-    </div>
-
-    <div class="kg-mmd">
-      <p class="kg-mmd-cap">Executable Topology · Formal KGraph VCS vs. Derived Machine Artifacts</p>
-      <pre class="mermaid">flowchart LR
-  subgraph REPO["Tracked in kgraphit (.kgraph/) · Zero Source Files in VCS"]
-    D1["1. Domain and State (domain/*.jsonld)"]
-    D2["2. Interfaces and UI (contracts/*.wit)"]
-    D3["3. Capabilities and Policy (policy/effects.jsonld)"]
-    D4["4. Formal Module DAG (wiring/assembly.jsonld)"]
-    D5["5. Behavioral Specs (specs/*.feature)"]
-    D6["6. Lock and Provenance (kgraph.lock)"]
-  end
-  subgraph OUT["Outside VCS · RBE and Skill Commons Machine Artifacts"]
-    COM["Public Skill Commons (signed machine and WASI bricks)"]
-    PRV["Company Private Shelf (internal binary libraries)"]
-    RBE["RBE Cluster (generates binaries from contract deltas)"]
-  end
-  REPO -- "unchanged DAG hashes" --> COM
-  REPO -- "unchanged DAG hashes" --> PRV
-  REPO -- "changed contracts -> direct machine code" --> RBE</pre>
     </div>
   </section>
 
@@ -210,24 +184,10 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
       </div>
     </div>
 
-    <div class="kg-mmd">
-      <p class="kg-mmd-cap">Hermetic Execution · Any Caller → Bazel-Like Action Graph → Elastic RBE Workers → Formal Proof</p>
-      <pre class="mermaid">flowchart LR
-  subgraph CALLERS["Any Caller (Zero CI Servers)"]
-    LAP["Developer Laptop"]
-    LOC["Local Workstation Agent"]
-    CLD["Cloud Agent Fleet"]
-  end
-  LAP --> DAG["Bazel-Like Hermetic KGraph DAG"]
-  LOC --> DAG
-  CLD --> DAG
-  DAG -- "unchanged ActionDigest" --> CACHE["Shared REAPI v2 Action Cache"]
-  DAG -- "changed contract" --> POOL["Elastic RBE Worker Pool (scale workers on demand)"]
-  POOL --> MC["Direct Machine Code (x86_64 / ARM64 / WASI)"]
-  MC --> TC["Parallel Hermetic Testcontainers (real DBs, brokers, services)"]
-  CACHE --> PROOF["Formal Signed ActionResult Receipt -> kgraph.lock"]
-  TC --> PROOF</pre>
-    </div>
+    <figure class="kg-fig">
+      <a href="{{ '/assets/kgraphit/hermetic-execution-flow.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/hermetic-execution-flow.jpg' | relative_url }}" alt="Hermetic Execution: Any Caller to Bazel-Like DAG to Elastic RBE to Formal Proof. Developer Laptop, Local Workstation Agent, and Cloud Agent Fleet feed into the Bazel-Like Hermetic KGraph DAG. Unchanged ActionDigests hit the Shared REAPI v2 Action Cache in milliseconds; changed contracts fan out across the Elastic RBE Pool for Direct Machine Code (x86_64, ARM64, WASI) and Parallel Hermetic Testcontainers. Both paths converge into a Formal Signed ActionResult SLSA/Sigstore receipt written directly to kgraph.lock with zero CI servers." width="1344" height="756" loading="lazy"></a>
+      <figcaption>Hermetic execution path: unchanged contract digests resolve immediately from the REAPI v2 cache, while modified contracts burst across elastic RBE workers and parallel Testcontainers before sealing a signed receipt into <code>kgraph.lock</code>. <a href="{{ '/assets/kgraphit/hermetic-execution-flow.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+    </figure>
   </section>
 
   <section class="kg-wrap kg-section" id="commit-gate" aria-labelledby="kg-gate-title">
@@ -338,7 +298,3 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
     </div>
   </article>
 </div>
-<script type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.0/dist/mermaid.esm.min.mjs';
-  mermaid.initialize({ startOnLoad: true, theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'neutral' });
-</script>
