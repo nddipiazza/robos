@@ -1,73 +1,49 @@
 const $ = id => document.getElementById(`kg-${id}`);
 const encoder = new TextEncoder();
-const units = { ms: 1, s: 1000, m: 60000 };
-const initialLimit = 60000;
-const compiler = 'duration-wasm/1';
-const consumers = {
-  scheduler: {
-    label: 'Scheduler',
-    gherkin: 'Scenario: a scheduler can wait 45 seconds\n  Given the candidate duration skill\n  When the scheduler parses "45s"\n  Then the result is 45000 milliseconds',
-  },
-  reminder: {
-    label: 'Reminder',
-    gherkin: 'Scenario: a reminder can wait 30 seconds\n  Given the candidate duration skill\n  When the scheduler parses "30s"\n  Then the result is 30000 milliseconds',
-  },
-};
-const mergeDefaults = { ours: 30000, theirs: 120000 };
-const actions = [
-  { id: 'compile', label: 'Compile duration rules', needs: [], reason: 'Reads the changed limit clause.' },
-  { id: 'contract', label: 'Parser conformance', needs: ['compile'], reason: 'Checks exact limit, over-limit, units, and invalid input.' },
-  { id: 'link-scheduler', label: 'Bind the scheduler to the parser', needs: ['compile'], reason: 'The scheduler depends on parse-duration.' },
-  { id: 'scheduler', label: 'Scheduler scenario', needs: ['link-scheduler'], reason: 'The scheduler parses its configured 45-second interval.' },
-  { id: 'reminder', label: 'Reminder scenario', needs: ['link-scheduler'], reason: 'The reminder uses the scheduler with a 30-second interval.' },
-  { id: 'format-date', label: 'Date formatter', needs: [], reason: 'Has no dependency on the duration parser.' },
-];
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const cart = 6000;
+const fee = 500;
+const originalMinimum = 5000;
+const proposedMinimum = 7500;
+const compiler = 'shipping-wasm/1';
+const initial = { policy: originalMinimum, advertised: originalMinimum };
 const cache = new Map();
-let main = { limit: initialLimit, id: 'base', version: '1.0.0' };
-let mergeMain = { ...main };
-let lastProposal;
+let accepted = initial;
+let lastRun;
 let artifactUrl;
-let sequence = 0;
 let busy = false;
 
-function leb(value) {
-  let remaining = BigInt(value);
+const money = amount => currency.format(amount / 100);
+const shipping = amount => amount === 0 ? 'Free' : money(amount);
+const minimumLabel = amount => amount % 100 === 0 ? `$${amount / 100}` : money(amount);
+
+function signedBytes(value) {
   const bytes = [];
-  let hasMore;
+  let more;
   do {
-    const chunk = Number(remaining & 0x7fn);
-    remaining >>= 7n;
-    hasMore = !((remaining === 0n && !(chunk & 0x40)) || (remaining === -1n && (chunk & 0x40)));
-    bytes.push(chunk | (hasMore ? 0x80 : 0));
-  } while (hasMore);
+    const chunk = value & 0x7f;
+    value >>= 7;
+    more = !((value === 0 && !(chunk & 0x40)) || (value === -1 && (chunk & 0x40)));
+    bytes.push(chunk | (more ? 0x80 : 0));
+  } while (more);
   return bytes;
 }
 
-function lengthBytes(length) {
-  const bytes = [];
-  do {
-    const chunk = length & 0x7f;
-    length >>>= 7;
-    bytes.push(chunk | (length ? 0x80 : 0));
-  } while (length);
-  return bytes;
-}
-
-function compileBytes(limit) {
-  const section = (id, payload) => [id, ...lengthBytes(payload.length), ...payload];
-  const name = [...encoder.encode('parse_duration')];
-  // ABI: (amount i32, milliseconds per unit i32) => milliseconds i64, or -1 on overflow of the contract limit.
-  // Multiply as i64, save the product, and compare it with the limit emitted from the contract.
-  const body = [1, 1, 0x7e,
-    0x20, 0, 0xad, 0x20, 1, 0xad, 0x7e, 0x22, 2,
-    0x42, ...leb(limit), 0x55,
-    0x04, 0x7e, 0x42, ...leb(-1), 0x05, 0x20, 2, 0x0b, 0x0b];
+function compileBytes(minimum) {
+  // All sections in this fixed module fit in a one-byte unsigned length.
+  const section = (id, body) => [id, body.length, ...body];
+  const name = [...encoder.encode('shipping_cost')];
+  const body = [0,
+    // A negative subtotal returns the error sentinel. Otherwise compare with the compiled threshold.
+    0x20, 0, 0x41, 0, 0x48, 0x04, 0x7f, 0x41, 0x7f, 0x05,
+    0x20, 0, 0x41, ...signedBytes(minimum), 0x4e, 0x04, 0x7f,
+    0x41, 0, 0x05, 0x41, ...signedBytes(fee), 0x0b, 0x0b, 0x0b];
   return Uint8Array.from([
     0x00, 0x61, 0x73, 0x6d, 1, 0, 0, 0,
-    ...section(1, [1, 0x60, 2, 0x7f, 0x7f, 1, 0x7e]),
+    ...section(1, [1, 0x60, 1, 0x7f, 1, 0x7f]),
     ...section(3, [1, 0]),
-    ...section(7, [1, ...lengthBytes(name.length), ...name, 0, 0]),
-    ...section(10, [1, ...lengthBytes(body.length), ...body]),
+    ...section(7, [1, name.length, ...name, 0, 0]),
+    ...section(10, [1, body.length, ...body]),
   ]);
 }
 
@@ -76,434 +52,218 @@ async function digest(bytes) {
   return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function compile(limit) {
-  const bytes = compileBytes(limit);
+async function compile(minimum) {
+  const bytes = compileBytes(minimum);
   const { instance } = await WebAssembly.instantiate(bytes);
-  return { bytes, id: await digest(bytes), evaluate: instance.exports.parse_duration };
+  return { bytes, id: await digest(bytes), quote: instance.exports.shipping_cost };
 }
 
-function parse(artifact, input) {
-  const match = /^([0-9]{1,9})([a-z]+)$/.exec(input);
-  if (!match) return { error: 'INVALID_FORMAT' };
-  if (!Object.hasOwn(units, match[2])) return { error: 'UNKNOWN_UNIT' };
-  const value = artifact.evaluate(Number(match[1]), units[match[2]]);
-  return value === -1n ? { error: 'OUT_OF_RANGE' } : { value: Number(value) };
-}
-
-function display(result) {
-  return result.error || `${result.value.toLocaleString('en-US')} ms`;
-}
-
-function graph(limit) {
+function graph(candidate) {
   return {
-    '@context': {
-      '@vocab': 'https://rowbose.com/kgraphit/vocab#',
-      unitFactors: { '@type': '@json' },
-    },
-    '@id': 'urn:commons:skill:parse-duration',
-    '@type': 'SkillContract',
-    input: 'duration: string',
-    output: 'milliseconds: integer',
-    unitFactors: units,
-    rule: {
-      '@id': 'urn:commons:skill:parse-duration#maximum',
-      maximumMilliseconds: limit,
-      onViolation: 'OUT_OF_RANGE',
-    },
-    errors: ['INVALID_FORMAT', 'UNKNOWN_UNIT', 'OUT_OF_RANGE'],
+    '@context': { '@vocab': 'https://rowbose.com/kgraphit/vocab#' },
+    '@graph': [
+      {
+        '@id': 'urn:commons:skill:shipping-quote',
+        '@type': 'ShippingQuote',
+        input: 'subtotalCents: nonnegative i32',
+        returns: 'shippingCents: nonnegative i32, or INVALID_SUBTOTAL',
+        currency: 'USD',
+        freeShippingAtCents: candidate.policy,
+        standardFeeCents: fee,
+      },
+      {
+        '@id': 'urn:store:checkout:shipping-promise',
+        '@type': 'StorefrontPromise',
+        freeShippingAtCents: candidate.advertised,
+        uses: { '@id': 'urn:commons:skill:shipping-quote' },
+      },
+    ],
   };
 }
 
-function renderGraph() {
-  const valid = $('limit').checkValidity();
-  $('graph').textContent = valid ? JSON.stringify(graph($('limit').valueAsNumber), null, 2) : 'Enter a whole number from 1,000 to 600,000.';
-  $('compile').disabled = !valid;
-  for (const button of document.querySelectorAll('[data-limit]')) {
-    button.setAttribute('aria-pressed', String(valid && Number(button.dataset.limit) === $('limit').valueAsNumber));
-  }
-  $('download').hidden = true;
+function checkoutCase(advertised) {
+  // This expectation belongs to the storefront, independently of the compiled shipping policy.
+  const expected = cart >= advertised ? 0 : fee;
+  return {
+    input: cart,
+    expected,
+    gherkin: `Scenario: The checkout honors the storefront promise\n  Given the storefront advertises free shipping at ${minimumLabel(advertised)}\n  When a customer checks out with a ${minimumLabel(cart)} cart\n  Then shipping costs ${money(expected)}`,
+  };
 }
 
-function setStatus(element, message, state = '') {
-  element.textContent = message;
-  element.dataset.state = state;
+async function action(name, inputs, work) {
+  const key = JSON.stringify([name, inputs]);
+  if (cache.has(key)) return { ...cache.get(key), cached: true };
+  const result = await work();
+  if (result.passed) cache.set(key, result);
+  return result;
 }
 
-async function runSample() {
-  const run = ++sequence;
-  if (!$('limit').checkValidity()) {
-    setStatus($('result'), 'Enter a valid duration limit.', 'fail');
-    return;
-  }
-  const limit = $('limit').valueAsNumber;
-  const input = $('input').value;
-  try {
-    const artifact = await compile(limit);
-    if (run !== sequence) return;
-    const result = parse(artifact, input);
-    setStatus($('result'), display(result), result.error ? 'fail' : 'pass');
-    $('download').title = `${artifact.bytes.length} bytes, SHA-256 ${artifact.id}`;
-    if (artifactUrl) URL.revokeObjectURL(artifactUrl);
-    artifactUrl = URL.createObjectURL(new Blob([artifact.bytes], { type: 'application/wasm' }));
-    $('download').href = artifactUrl;
-    $('download').hidden = false;
-  } catch (error) {
-    if (run === sequence) setStatus($('result'), `Compilation failed. ${error.message}`, 'fail');
-  }
+function check(artifact, input, expected) {
+  const actual = artifact.quote(input);
+  return { input, expected, actual, passed: actual === expected };
 }
 
-function proposal(limit, base, force = false) {
-  const selected = new Set(limit !== base.limit || force ? ['compile'] : []);
-  // The list is in topological order. Select the reverse dependency closure.
-  for (const action of actions) {
-    if (action.needs.some(id => selected.has(id))) selected.add(action.id);
-  }
-  return { limit, base, selected };
+async function verify(candidate) {
+  const compileResult = await action('compile', [compiler, candidate.policy, fee], async () => ({
+    passed: true,
+    artifact: await compile(candidate.policy),
+  }));
+  const { artifact } = compileResult;
+  const fixtures = [[-1, -1], [0, fee], [candidate.policy - 1, fee], [candidate.policy, 0], [candidate.policy + 1, 0]];
+  const policy = await action('shipping policy tests', [artifact.id, fixtures], () => {
+    const cases = fixtures.map(([input, expected]) => check(artifact, input, expected));
+    return { passed: cases.every(result => result.passed), cases };
+  });
+  const { input, expected, gherkin } = checkoutCase(candidate.advertised);
+  const checkout = await action('checkout test', [artifact.id, input, expected, gherkin], () => check(artifact, input, expected));
+  return { artifact, compileResult, policy, checkout, passed: policy.passed && checkout.passed };
 }
 
-function renderPlan(plan, results = new Map()) {
-  $('change-summary').textContent = plan.selected.size
-    ? `Maximum ${plan.base.limit.toLocaleString()} → ${plan.limit.toLocaleString()} ms · base ${plan.base.id.slice(0, 12)}. The guaranteed result changes, so this demo proposes a new major version.`
-    : `The draft matches main at ${plan.base.id.slice(0, 12)}. Change the maximum duration to prepare a revision.`;
-  $('dag').replaceChildren(...actions.map(action => {
+function renderContract(candidate) {
+  $('graph').textContent = JSON.stringify(graph(candidate), null, 2);
+  $('scenario').textContent = checkoutCase(candidate.advertised).gherkin;
+}
+
+function renderAccepted() {
+  $('promise').textContent = `Free shipping on orders of ${minimumLabel(accepted.advertised)} or more`;
+  $('current-shipping').textContent = shipping(cart >= accepted.policy ? 0 : fee);
+}
+
+function buildTableRow(test, expected, actual, passed) {
+  const row = document.createElement('tr');
+  const title = document.createElement('th');
+  title.scope = 'row';
+  title.textContent = test;
+  row.append(title);
+  for (const value of [expected, actual]) {
+    const cell = document.createElement('td');
+    cell.textContent = value;
+    row.append(cell);
+  }
+  row.lastElementChild.dataset.state = passed ? 'pass' : 'fail';
+  return row;
+}
+
+function renderRun(candidate, run, replay) {
+  $('outcome-rows').replaceChildren(
+    buildTableRow('Shipping calculator', `Free at ${minimumLabel(candidate.policy)} and up`, run.policy.passed ? `Passed all ${run.policy.cases.length} checks` : 'Failed a policy check', run.policy.passed),
+    buildTableRow('Checkout with a $60 cart', shipping(run.checkout.expected), shipping(run.checkout.actual), run.checkout.passed),
+  );
+  $('outcome').dataset.state = run.passed ? 'pass' : 'fail';
+  if (run.passed) {
+    $('outcome-title').textContent = replay ? 'The tests still pass' : 'Change accepted';
+    $('outcome-text').textContent = 'The storefront and checkout agree. Free shipping starts at $75, so this $60 cart now costs $5 to ship.';
+  } else {
+    $('outcome-title').textContent = 'Change blocked';
+    $('outcome-text').textContent = 'The calculator follows the new $75 rule. Checkout still promised free shipping on this $60 cart, but the new calculator charges $5. The live rule stays at $50.';
+  }
+  $('outcome').hidden = false;
+}
+
+async function renderEvidence(candidate, run, replay) {
+  renderContract(candidate);
+  const rows = [
+    ['Compile the shipping rule', run.compileResult.cached ? 'Reused' : 'Built'],
+    ['Shipping calculator tests', run.policy.cached ? 'Reused' : run.policy.passed ? 'Passed' : 'Failed'],
+    ['Checkout test', run.checkout.cached ? 'Reused' : run.checkout.passed ? 'Passed' : 'Failed'],
+    ['Sales tax calculation', 'Not affected'],
+  ];
+  $('actions-ran').replaceChildren(...rows.map(([name, status]) => {
     const item = document.createElement('li');
-    const label = document.createElement('strong');
-    const reason = document.createElement('small');
-    const badge = document.createElement('span');
-    const result = results.get(action.id);
-    const status = result?.cached ? 'cached' : result?.status || (plan.selected.has(action.id) ? 'queued' : 'skipped');
-    item.dataset.state = status;
-    label.textContent = action.label;
-    reason.textContent = result?.message ? [action.reason, result.message].join(' ') : action.reason;
-    badge.textContent = { queued: 'Will run', skipped: 'Unaffected', passed: 'Passed', failed: 'Failed', blocked: 'Blocked', cached: 'Reused' }[status];
-    item.append(label, badge, reason);
+    item.textContent = `${name}: ${status}`;
     return item;
   }));
-}
-
-function scenarioFixture(gherkin) {
-  const [heading, given, when, then, ...rest] = gherkin.split('\n').map(line => line.trim());
-  const input = /^When the scheduler parses "([^"]+)"$/.exec(when);
-  const value = /^Then the result is ([0-9]+) milliseconds$/.exec(then);
-  if (!heading.startsWith('Scenario: ') || given !== 'Given the candidate duration skill' || !input || !value || rest.length) {
-    throw new Error('Consumer scenario contains an unbound step.');
-  }
-  return [input[1], { value: Number(value[1]) }];
-}
-
-function conformanceFixtures(limit) {
-  return [
-    ['1s', { value: 1000 }],
-    [limit + 'ms', { value: limit }],
-    [(limit + 1) + 'ms', { error: 'OUT_OF_RANGE' }],
-    ['999999999m', { error: 'OUT_OF_RANGE' }],
-    ['2h', { error: 'UNKNOWN_UNIT' }],
-    ['1.5s', { error: 'INVALID_FORMAT' }],
-  ];
-}
-
-function runFixtures(fixtures, evaluate) {
-  const cases = fixtures.map(([input, expected]) => {
-    const actual = evaluate(input);
-    const passes = actual.value === expected.value && actual.error === expected.error;
-    return { input, expected: display(expected), actual: display(actual), passes };
-  });
-  const failed = cases.find(result => !result.passes);
-  if (failed) {
-    return { status: 'failed', message: failed.input + ' expected ' + failed.expected + '; received ' + failed.actual + '.', cases };
-  }
-  const description = cases.length === 1 ? 'scenario passed.' : 'scenarios passed.';
-  return { status: 'passed', message: cases.length + ' ' + description, cases };
-}
-
-function describeAction({ id }, plan, results) {
-  if (id === 'compile') {
-    return {
-      inputs: [compiler, graph(plan.limit)],
-      run: async () => {
-        const artifact = await compile(plan.limit);
-        return { status: 'passed', message: 'Built ' + artifact.bytes.length + ' bytes. SHA-256 begins ' + artifact.id.slice(0, 12) + '.', artifact };
-      },
-    };
-  }
-  const artifact = results.get('compile').artifact;
-  if (id === 'link-scheduler') {
-    return {
-      inputs: [artifact.id, 'scheduler-adapter/1'],
-      run: () => ({ status: 'passed', message: 'The scheduler now evaluates durations with this artifact.', schedule: input => parse(artifact, input) }),
-    };
-  }
-  const isConformance = id === 'contract';
-  const fixtures = isConformance ? conformanceFixtures(plan.limit) : [scenarioFixture(consumers[id].gherkin)];
-  const evaluator = isConformance ? input => parse(artifact, input) : results.get('link-scheduler').schedule;
-  return {
-    inputs: [artifact.id, isConformance ? 'parser-runner/1' : 'scheduler-adapter/1', fixtures],
-    run: () => runFixtures(fixtures, evaluator),
-  };
-}
-
-async function verify(plan, onResult = () => {}) {
-  const results = new Map();
-  for (const action of actions.filter(item => plan.selected.has(item.id))) {
-    if (action.needs.some(id => results.get(id)?.status !== 'passed')) {
-      results.set(action.id, { status: 'blocked', message: 'An upstream build action failed.' });
-      onResult(results);
-      continue;
-    }
-    const { inputs, run } = describeAction(action, plan, results);
-    const key = JSON.stringify([action.id, ...inputs]);
-    const previous = cache.get(key);
-    const result = previous ? { ...previous, cached: true } : await run();
-    if (result.status === 'passed' && !previous) cache.set(key, result);
-    results.set(action.id, result);
-    onResult(results);
-  }
-  return { results, artifact: results.get('compile').artifact, passed: [...results.values()].every(result => result.status === 'passed') };
-}
-
-function evidence(run) {
-  return [...run.results].map(([action, result]) => ({ action, status: result.status, cases: result.cases }));
-}
-
-function renderTestRows(run) {
-  const rows = [];
-  for (const action of actions) {
-    for (const item of run.results.get(action.id)?.cases || []) {
-      const row = document.createElement('tr');
-      const heading = document.createElement('th');
-      heading.scope = 'row';
-      heading.textContent = action.label;
-      row.append(heading);
-      for (const value of [item.input, item.expected, item.actual]) {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.append(cell);
-      }
-      row.lastElementChild.dataset.state = item.passes ? 'pass' : 'fail';
-      rows.push(row);
-    }
-  }
-  $('test-rows').replaceChildren(...rows);
-  $('results').hidden = !rows.length;
-}
-
-async function record(plan, run, parents, branchVersion) {
-  const major = Number(branchVersion.split('.')[0]);
-  const version = plan.limit === plan.base.limit ? branchVersion : `${major + 1}.0.0`;
-  const receipt = {
-    parents,
-    graph: graph(plan.limit),
-    artifact: run.artifact.id,
+  if (artifactUrl) URL.revokeObjectURL(artifactUrl);
+  artifactUrl = URL.createObjectURL(new Blob([run.artifact.bytes], { type: 'application/wasm' }));
+  $('download').href = artifactUrl;
+  $('download').hidden = false;
+  $('evidence').hidden = false;
+  $('receipt').hidden = !run.passed;
+  if (!run.passed || replay) return;
+  const record = {
+    parent: 'initial-shipping-policy',
+    version: '2.0.0',
     compiler,
-    changes: [{ entity: 'urn:commons:skill:parse-duration#maximum', before: plan.base.limit, after: plan.limit }],
-    checks: evidence(run),
-    version,
+    contract: graph(candidate),
+    artifactSha256: run.artifact.id,
+    checkout: run.checkout,
+    policyTests: run.policy.cases,
   };
-  const id = await digest(encoder.encode(JSON.stringify(receipt)));
-  return { id, limit: plan.limit, version, receipt };
+  const revision = await digest(encoder.encode(JSON.stringify(record)));
+  $('receipt-json').textContent = JSON.stringify({ revision, ...record }, null, 2);
 }
 
-function refreshProposal() {
-  const valid = $('limit').checkValidity();
-  const current = proposal(valid ? $('limit').valueAsNumber : main.limit, main);
-  renderPlan(current);
-  $('run-commit').disabled = !valid || !current.selected.size;
-}
-
-async function tryCommit(replay) {
-  const plan = replay ? lastProposal : proposal($('limit').valueAsNumber, main);
-  if (!plan?.selected.size || busy || (!replay && !$('limit').checkValidity())) return;
+async function runProposal(candidate, replay = false) {
+  if (busy) return;
   busy = true;
-  $('run-commit').disabled = true;
-  $('rerun').disabled = true;
-  $('limit').disabled = true;
-  document.querySelectorAll('[data-limit]').forEach(button => { button.disabled = true; });
+  $('run').disabled = true;
+  $('fix').disabled = true;
   $('reset').disabled = true;
-  setStatus($('commit-result'), 'Running the selected actions…');
-  renderPlan(plan);
+  $('rerun').disabled = true;
   try {
-    const run = await verify(plan, results => renderPlan(plan, results));
-    lastProposal = plan;
-    renderTestRows(run);
-    $('rerun').hidden = false;
-    const cached = [...run.results.values()].filter(result => result.cached).length;
-    if (!run.passed) {
-      setStatus($('commit-result'), `Commit blocked. main stays at ${main.id.slice(0, 12)} · ${cached} cache hits.`, 'fail');
-    } else if (replay) {
-      setStatus($('commit-result'), `Replay passed · ${cached} of ${run.results.size} actions from cache · main at ${main.id.slice(0, 12)}.`, 'pass');
-    } else if (main.id === plan.base.id) {
-      main = await record(plan, run, [plan.base.id], main.version);
-      $('receipt-json').textContent = JSON.stringify({ revision: main.id, ...main.receipt }, null, 2);
-      $('receipt').hidden = false;
-      setStatus($('commit-result'), `Accepted ${main.id.slice(0, 12)} on main · v${main.version} · ${cached} cache hits.`, 'pass');
+    const run = await verify(candidate);
+    lastRun = candidate;
+    if (run.passed && !replay) {
+      accepted = candidate;
+      renderAccepted();
     }
+    renderRun(candidate, run, replay);
+    $('run').hidden = true;
+    $('fix').hidden = run.passed;
+    $('reset').hidden = false;
+    await renderEvidence(candidate, run, replay);
   } catch (error) {
-    setStatus($('commit-result'), `Verification failed. ${error.message}`, 'fail');
+    $('outcome-title').textContent = 'The example could not run';
+    $('outcome-text').textContent = error.message;
+    $('outcome').hidden = false;
   } finally {
     busy = false;
-    $('limit').disabled = false;
-    document.querySelectorAll('[data-limit]').forEach(button => { button.disabled = false; });
+    $('run').disabled = false;
+    $('fix').disabled = false;
     $('reset').disabled = false;
     $('rerun').disabled = false;
-    $('run-commit').disabled = !$('limit').checkValidity() || $('limit').valueAsNumber === main.limit;
   }
 }
 
-function selectedResolution() {
-  return document.querySelector('input[name="kg-merge-choice"]:checked');
+function reset() {
+  accepted = initial;
+  lastRun = undefined;
+  cache.clear();
+  $('run').hidden = false;
+  $('fix').hidden = true;
+  $('reset').hidden = true;
+  $('outcome').hidden = true;
+  $('evidence').hidden = true;
+  $('technical').open = false;
+  renderAccepted();
+  renderContract({ policy: proposedMinimum, advertised: originalMinimum });
 }
 
-function compareBranches() {
-  if (!$('ours').checkValidity() || !$('theirs').checkValidity()) return undefined;
-  const ours = $('ours').valueAsNumber;
-  const theirs = $('theirs').valueAsNumber;
-  const competing = ours !== theirs && ours !== initialLimit && theirs !== initialLimit;
-  return {
-    competing,
-    automatic: competing ? undefined : (ours === initialLimit ? theirs : ours),
-    base: { ref: 'base', maximumMilliseconds: initialLimit },
-    ours: { ref: 'short-timeouts', maximumMilliseconds: ours },
-    theirs: { ref: 'batch-jobs', maximumMilliseconds: theirs },
-  };
-}
-
-function refreshMerge() {
-  const current = compareBranches();
-  if (selectedResolution()) selectedResolution().checked = false;
-  $('branches').hidden = !current?.competing;
-  $('merge-evidence').hidden = true;
-  $('merge-evidence').open = false;
-  $('resolve').disabled = !current || current.competing;
-  if (!current) {
-    setStatus($('merge-result'), 'Enter both limits as whole milliseconds from 1,000 to 600,000.', 'fail');
-  } else if (current.competing) {
-    for (const side of ['ours', 'theirs']) {
-      $('choose-' + side).value = current[side].maximumMilliseconds;
-      $(side + '-choice').textContent = 'Use ' + current[side].maximumMilliseconds.toLocaleString('en-US') + ' ms';
-    }
-    setStatus($('merge-result'), 'Both branches edited the same clause. Choose a resolution before testing it.', 'fail');
-  } else {
-    setStatus($('merge-result'), 'The three-way comparison resolves this clause to ' + current.automatic.toLocaleString('en-US') + ' ms. The candidate is ready to test.');
-  }
-}
-
-function setMergeControls(disabled, accepted = false) {
-  $('ours').disabled = disabled || accepted;
-  $('theirs').disabled = disabled || accepted;
-  $('branches').disabled = disabled || accepted;
-  $('reset-merge').disabled = disabled;
-}
-
-function resetMerge() {
-  mergeMain = { limit: initialLimit, id: 'base', version: '1.0.0' };
-  $('ours').value = mergeDefaults.ours;
-  $('theirs').value = mergeDefaults.theirs;
-  $('merge-json').textContent = '';
-  setMergeControls(false);
-  refreshMerge();
-}
-
-async function resolveMerge() {
-  const comparison = compareBranches();
-  const choice = selectedResolution();
-  if (!comparison || (comparison.competing && !choice) || busy) return;
-  const candidate = comparison.competing ? Number(choice.value) : comparison.automatic;
+async function resolve() {
+  const choice = document.querySelector('input[name="kg-merge-choice"]:checked');
+  if (!choice || busy) return;
   busy = true;
   $('resolve').disabled = true;
-  $('reset').disabled = true;
-  setMergeControls(true);
-  const plan = proposal(candidate, mergeMain, true);
-  let accepted = false;
   try {
-    const run = await verify(plan);
-    let acceptedRevision;
-    if (run.passed) {
-      const parents = [comparison.ours, comparison.theirs].map(branch => branch.ref + '@' + branch.maximumMilliseconds);
-      mergeMain = await record(plan, run, parents, mergeMain.version);
-      accepted = true;
-      acceptedRevision = mergeMain.id;
-      setStatus($('merge-result'), 'Resolution accepted. Maximum ' + mergeMain.limit.toLocaleString() + ' ms. Revision ' + mergeMain.id.slice(0, 12) + '.', 'pass');
-    } else {
-      const failure = [...run.results.entries()].find(([, result]) => result.status === 'failed');
-      const consumer = consumers[failure[0]]?.label || 'Conformance';
-      setStatus($('merge-result'), 'Merge blocked. ' + consumer + ': ' + failure[1].message + ' The merge branch stays at ' + mergeMain.id.slice(0, 12) + '.', 'fail');
-    }
-    $('merge-json').textContent = JSON.stringify({ ...comparison, resolutionMilliseconds: plan.limit, revision: acceptedRevision, checks: evidence(run) }, null, 2);
-    $('merge-evidence').hidden = false;
+    const run = await verify({ policy: Number(choice.value), advertised: originalMinimum });
+    $('merge-result').textContent = run.passed
+      ? `Merge can proceed. Shipping is still free on the $60 cart, as the storefront promises.`
+      : `Merge blocked. The storefront promised free shipping on the $60 cart, but this rule charges ${money(run.checkout.actual)}.`;
+    $('merge-result').dataset.state = run.passed ? 'pass' : 'fail';
   } catch (error) {
-    setStatus($('merge-result'), 'Merge verification failed. ' + error.message, 'fail');
+    $('merge-result').textContent = 'Merge test could not run. ' + error.message;
   } finally {
     busy = false;
-    $('resolve').disabled = accepted;
-    $('reset').disabled = false;
-    setMergeControls(false, accepted);
+    $('resolve').disabled = false;
   }
 }
 
-function editLimit() {
-  renderGraph();
-  refreshProposal();
-  setStatus($('commit-result'), `Draft updated. main is at ${main.id.slice(0, 12)} · v${main.version}.`);
-  $('rerun').hidden = true;
-  $('results').hidden = true;
-  $('results').open = false;
-  runSample();
-}
-
-function resetWorkspace() {
-  main = { limit: initialLimit, id: 'base', version: '1.0.0' };
-  cache.clear();
-  lastProposal = undefined;
-  $('limit').value = initialLimit;
-  $('input').value = scenarioFixture(consumers.scheduler.gherkin)[0];
-  resetMerge();
-  $('receipt').hidden = true;
-  $('receipt').open = false;
-  $('receipt-json').textContent = '';
-  editLimit();
-}
-
-$('input').addEventListener('input', runSample);
-$('limit').addEventListener('input', editLimit);
-$('compile').addEventListener('click', runSample);
-$('reset').addEventListener('click', resetWorkspace);
-$('run-commit').addEventListener('click', () => tryCommit(false));
-$('rerun').addEventListener('click', () => tryCommit(true));
-$('branches').addEventListener('change', () => { $('resolve').disabled = !selectedResolution(); });
-$('resolve').addEventListener('click', resolveMerge);
-$('ours').addEventListener('input', refreshMerge);
-$('theirs').addEventListener('input', refreshMerge);
-$('reset-merge').addEventListener('click', resetMerge);
-for (const button of document.querySelectorAll('[data-limit]')) {
-  button.addEventListener('click', () => {
-    $('limit').value = button.dataset.limit;
-    editLimit();
-  });
-}
-
-const tabs = [...$('console').querySelectorAll('[role="tab"]')];
-function openTab(activeTab, focus = false) {
-  for (const tab of tabs) {
-    const active = tab === activeTab;
-    tab.setAttribute('aria-selected', String(active));
-    tab.tabIndex = active ? 0 : -1;
-    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
-  }
-  if (focus) activeTab.focus();
-}
-for (const [index, tab] of tabs.entries()) {
-  tab.addEventListener('click', () => openTab(tab));
-  tab.addEventListener('keydown', event => {
-    const navigation = { ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
-    if (!(event.key in navigation)) return;
-    event.preventDefault();
-    openTab(tabs[navigation[event.key]], true);
-  });
-}
-
-$('scenario').textContent = consumers.scheduler.gherkin;
-renderGraph();
-refreshProposal();
-resetMerge();
+$('run').addEventListener('click', () => runProposal({ policy: proposedMinimum, advertised: originalMinimum }));
+$('fix').addEventListener('click', () => runProposal({ policy: proposedMinimum, advertised: proposedMinimum }));
+$('rerun').addEventListener('click', () => { if (lastRun) runProposal(lastRun, true); });
+$('reset').addEventListener('click', reset);
+$('resolve').addEventListener('click', resolve);
+$('merge-demo').addEventListener('change', () => { $('resolve').disabled = false; });
+reset();
 $('console').hidden = false;
-runSample();

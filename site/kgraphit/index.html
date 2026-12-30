@@ -10,7 +10,7 @@ og_type: article
 og_image: /assets/kgraphit-share.jpg
 og_image_width: 1200
 og_image_height: 630
-og_image_alt: 'kgraphit design proposal, using a change to a duration parser as an example.'
+og_image_alt: 'kgraphit design proposal, with the worked example of a $60 cart and a changed free-shipping policy.'
 schema_type: TechArticle
 ---
 <div class="kg">
@@ -19,80 +19,58 @@ schema_type: TechArticle
     <p class="kg-subtitle">Version control for the RobOS Skill Commons</p>
     <div class="kg-reading">
       <p>kgraphit is a proposal for a Git-like system that tracks the behavior of tools, libraries, and services. A repository holds a knowledge graph with each skill’s inputs, outputs, errors, executable rules, dependencies, and Gherkin tests. A pinned compiler builds the skill from that graph. Generated source is a build artifact, alongside binaries and debug information.</p>
-      <p>Take <code>parse-duration</code>, a skill that turns <code>45s</code> into <code>45000</code> milliseconds. Its contract accepts up to 60 seconds. A proposal to reduce that limit to 30 seconds can pass the parser’s own tests while breaking a scheduler that waits 45 seconds. kgraphit follows the dependency graph, runs the scheduler’s scenario, and blocks the commit before the shared branch moves.</p>
+      <p>A store advertises free shipping on orders of $50 or more. Someone changes the shipping calculator to require $75. The calculator now charges $5 on a $60 order, even though the storefront still promises free shipping. kgraphit finds the checkout test and blocks the change.</p>
     </div>
-    <table class="kg-example" aria-label="Example change to the duration parser">
-      <thead><tr><th scope="col">Contract clause</th><th scope="col">Current</th><th scope="col">Proposed</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Maximum duration</th><td>60,000 ms</td><td>30,000 ms</td></tr>
-        <tr><th scope="row">Result for <code>45s</code></th><td><code>45000</code></td><td><code>OUT_OF_RANGE</code></td></tr>
-      </tbody>
-    </table>
-    <nav class="kg-page-links" aria-label="On this page"><a href="#workbench">Run the parser example</a><a href="#design">Read the technical design</a></nav>
+    <nav class="kg-page-links" aria-label="On this page"><a href="#workbench">Try the shipping change</a><a href="#design">Read the technical design</a></nav>
   </header>
 
   <section class="kg-wrap kg-workbench" id="workbench" aria-labelledby="kg-workbench-title">
-    <h2 id="kg-workbench-title">Try changing the parser’s limit</h2>
-    <p class="kg-reading">Set the limit to 30 seconds and verify the change. Watch the parser pass its own tests and the scheduler fail its 45-second test. Then try 120 seconds, inspect the accepted revision, and repeat the run to see which results are reused.</p>
-    <noscript><p>The example requires JavaScript. The technical design below is available without it.</p></noscript>
-    <div class="kg-console" id="kg-console" hidden>
-      <div class="kg-console-tabs" role="tablist" aria-label="Duration parser example">
-        <button type="button" role="tab" id="kg-tab-contract" aria-controls="kg-panel-contract" aria-selected="true">Edit the contract</button>
-        <button type="button" role="tab" id="kg-tab-commit" aria-controls="kg-panel-commit" aria-selected="false" tabindex="-1">Verify the commit</button>
-        <button type="button" role="tab" id="kg-tab-merge" aria-controls="kg-panel-merge" aria-selected="false" tabindex="-1">Resolve a merge</button>
-      </div>
-      <div class="kg-panel" role="tabpanel" id="kg-panel-contract" aria-labelledby="kg-tab-contract">
-        <div class="kg-split">
-          <div>
-            <div class="kg-box-head"><h3>Parser settings</h3><button class="kg-text-button" type="button" id="kg-reset">Reset example</button></div>
-            <label for="kg-limit">Maximum duration in milliseconds</label>
-            <input id="kg-limit" type="number" min="1000" max="600000" step="1" value="60000" required>
-            <div class="kg-presets" aria-label="Example limits"><button type="button" data-limit="30000">30 s</button><button type="button" data-limit="60000">60 s</button><button type="button" data-limit="120000">120 s</button></div>
-            <div class="kg-try"><label for="kg-input">Sample input</label><input type="text" id="kg-input" value="45s" maxlength="30" spellcheck="false"><output id="kg-result" for="kg-input kg-limit">Compiling the sample.</output></div>
-            <div class="kg-actions"><button class="kg-button kg-primary" type="button" id="kg-compile">Compile and run</button><a id="kg-download" download="parse-duration.wasm" hidden>Download WebAssembly</a></div>
-          </div>
-          <div class="kg-code-box">
-            <h3>Contract in JSON-LD</h3>
-            <pre><code id="kg-graph"></code></pre>
-          </div>
-        </div>
-      </div>
-      <div class="kg-panel" role="tabpanel" id="kg-panel-commit" aria-labelledby="kg-tab-commit" hidden>
-        <div class="kg-split">
-          <div>
-            <h3>Actions selected by the change</h3>
-            <p id="kg-change-summary"></p>
-            <ol class="kg-actions-list" id="kg-dag" aria-label="Build and test actions"></ol>
-          </div>
-          <div class="kg-code-box">
-            <h3>Scenario for the 45-second scheduler</h3>
-            <pre><code id="kg-scenario"></code></pre>
-            <p>The parser’s boundary scenarios verify the proposed limit. The scheduler’s scenario keeps its existing expectation. Both must pass.</p>
-            <div class="kg-actions"><button type="button" id="kg-run-commit" class="kg-button kg-primary">Verify and commit</button><button type="button" id="kg-rerun" class="kg-text-button" hidden>Replay verification</button></div>
-          </div>
-        </div>
-        <div id="kg-commit-result" class="kg-feedback" role="status">The main branch is at the initial revision.</div>
-        <details id="kg-results" class="kg-details" hidden><summary>Inspect test inputs and results</summary><div class="kg-table-scroll" tabindex="0" role="region" aria-label="Test inputs and results"><table><thead><tr><th scope="col">Suite</th><th scope="col">Input</th><th scope="col">Expected</th><th scope="col">Received</th></tr></thead><tbody id="kg-test-rows"></tbody></table></div></details>
-        <details id="kg-receipt" class="kg-details" hidden><summary>Inspect the revision and verification record</summary><pre><code id="kg-receipt-json"></code></pre></details>
-      </div>
-      <div class="kg-panel" role="tabpanel" id="kg-panel-merge" aria-labelledby="kg-tab-merge" hidden>
-        <div class="kg-box-head"><h3>Compare two edits against their common ancestor</h3><button class="kg-text-button" id="kg-reset-merge" type="button">Reset merge</button></div>
-        <p class="kg-reading">Both branches started with a 60,000 ms limit. Change either branch below. If they disagree, pick a resolution. If you set one branch back to 60,000 ms, the other edit can merge automatically. Consumer tests still run in both cases.</p>
-        <div class="kg-merge-inputs">
-          <label for="kg-ours"><code>short-timeouts</code> maximum (ms)<input id="kg-ours" type="number" min="1000" max="600000" step="1" value="30000" required></label>
-          <label for="kg-theirs"><code>batch-jobs</code> maximum (ms)<input id="kg-theirs" type="number" min="1000" max="600000" step="1" value="120000" required></label>
-        </div>
-        <fieldset class="kg-branches" id="kg-branches"><legend>Maximum duration in the merged contract</legend>
-          <label><input type="radio" name="kg-merge-choice" value="60000"><span>Keep 60 seconds <small>Common ancestor</small></span></label>
-          <label><input type="radio" id="kg-choose-ours" name="kg-merge-choice" value="30000"><span><span id="kg-ours-choice">Use 30,000 ms</span> <small><code>short-timeouts</code></small></span></label>
-          <label><input type="radio" id="kg-choose-theirs" name="kg-merge-choice" value="120000"><span><span id="kg-theirs-choice">Use 120,000 ms</span> <small><code>batch-jobs</code></small></span></label>
-        </fieldset>
-        <button class="kg-button kg-primary" id="kg-resolve" type="button" disabled>Test this resolution</button>
-        <div id="kg-merge-result" class="kg-feedback" role="status"></div>
-        <details id="kg-merge-evidence" class="kg-details" hidden><summary>Inspect the merge inputs and result</summary><pre><code id="kg-merge-json"></code></pre></details>
-      </div>
+    <h2 id="kg-workbench-title">Test the shipping change</h2>
+    <div class="kg-order">
+      <dl aria-label="Shopping cart"><div><dt>Cart subtotal</dt><dd>$60.00</dd></div><div><dt>Storefront promise</dt><dd id="kg-promise">Free shipping on orders of $50 or more</dd></div></dl>
+      <p class="kg-current">Shipping on the accepted version: <strong id="kg-current-shipping">Free</strong></p>
     </div>
-    <p class="kg-note">The browser compiles and runs the numeric parser rule in WebAssembly. JavaScript handles text parsing and the test runner. Branches, commits, and the cache exist in this tab for the demonstration.</p>
+    <noscript><p>The example requires JavaScript. In the proposed version the calculator charges $5, so the checkout test fails.</p></noscript>
+    <div id="kg-console" hidden>
+      <div class="kg-actions kg-example-controls">
+        <button type="button" class="kg-button kg-primary" id="kg-run">Test raising the minimum to $75</button>
+        <button type="button" class="kg-button kg-primary" id="kg-fix" hidden>Update the storefront promise to $75 and retest</button>
+        <button type="button" class="kg-text-button" id="kg-reset" hidden>Start over</button>
+      </div>
+      <div id="kg-outcome" aria-live="polite" hidden>
+        <h3 id="kg-outcome-title"></h3>
+        <p id="kg-outcome-text"></p>
+        <div class="kg-table-scroll" tabindex="0" role="region" aria-label="Shipping test results">
+          <table class="kg-outcome-table"><thead><tr><th scope="col">Test</th><th scope="col">Expected</th><th scope="col">Actual</th></tr></thead><tbody id="kg-outcome-rows"></tbody></table>
+        </div>
+      </div>
+      <details class="kg-details kg-extra" id="kg-technical">
+        <summary>See what the repository stores and what ran</summary>
+        <p>Two graph entries control this change. The shipping rule sets the fee. The storefront promise sets what checkout is expected to honor.</p>
+        <div class="kg-split">
+          <div class="kg-code-box"><h3>Contract being tested</h3><pre><code id="kg-graph"></code></pre></div>
+          <div class="kg-code-box"><h3>Checkout scenario (Gherkin)</h3><pre><code id="kg-scenario"></code></pre></div>
+        </div>
+        <div id="kg-evidence" hidden>
+          <h3>Build and test actions</h3>
+          <ul id="kg-actions-ran" class="kg-actions-list"></ul>
+          <div class="kg-actions"><a id="kg-download" download="shipping-quote.wasm" hidden>Download the compiled WebAssembly</a><button type="button" class="kg-text-button" id="kg-rerun">Repeat the same verification</button></div>
+          <pre id="kg-receipt" hidden><code id="kg-receipt-json"></code></pre>
+        </div>
+      </details>
+      <details class="kg-details kg-extra" id="kg-merge-demo">
+        <summary>Try merging two changes to the shipping minimum</summary>
+        <p class="kg-reading">Both branches started at $50. One raises the free-shipping minimum to $75. The other lowers it to $40. Choose which rule to keep. The checkout test still expects free shipping for this $60 cart because neither branch changed the storefront promise.</p>
+        <fieldset class="kg-branches"><legend>Free-shipping minimum to keep</legend>
+          <label><input type="radio" name="kg-merge-choice" value="7500"> $75</label>
+          <label><input type="radio" name="kg-merge-choice" value="4000"> $40</label>
+          <label><input type="radio" name="kg-merge-choice" value="5000"> Keep the original $50</label>
+        </fieldset>
+        <button type="button" class="kg-button" id="kg-resolve" disabled>Test the merged rule</button>
+        <p id="kg-merge-result" class="kg-feedback" role="status">The branches disagree about the minimum.</p>
+      </details>
+    </div>
+    <p class="kg-note">This example runs the shipping rule in WebAssembly in your browser. The accepted version and test cache reset when you reload.</p>
   </section>
 
   <article class="kg-wrap kg-design" id="design" aria-labelledby="kg-design-title">
@@ -122,13 +100,13 @@ schema_type: TechArticle
 
       <h3 id="contract">What the compiler must know</h3>
       <p>OpenAPI and WIT describe callable interfaces and can generate bindings. kgraphit needs an additional executable model that says what an operation does between accepting inputs and returning outputs. Start with a typed subset of rules and compositions that a deterministic compiler can lower to WebAssembly. Unsupported behavior is a compiler error.</p>
-      <p>For the duration parser, a buildable contract needs the complete text grammar, accepted units and conversion factors, integer representation, overflow behavior, inclusive range checks, and error precedence. It must say, for example, whether <code>2h</code> reports an unsupported unit before the maximum is evaluated. A Gherkin scenario demonstrates that precedence. A typed rule defines it for every input in the supported grammar.</p>
+      <p>For the shipping calculator, <code>subtotalCents</code> is a nonnegative integer. The rule returns zero when the subtotal is at or above the threshold and 500 cents below it. A negative subtotal returns a typed error. The contract names the currency, includes the exact threshold in the free range, and describes the accepted integer range. A Gherkin scenario can show one result. The rule defines behavior for every admitted subtotal.</p>
       <p>Use SHACL to check structure and references. Compile typed behavior separately. For a later stateful skill, the contract also needs state transitions, invariants, and explicit calls to permitted capabilities such as storage, clock, or network. AI can propose graph edits. Accepted revisions use pinned tools to build and verify them. <a href="https://www.w3.org/TR/shacl/">W3C SHACL</a> · <a href="https://component-model.bytecodealliance.org/design/wit.html">WIT reference</a></p>
 
       <h3 id="testing">How Gherkin becomes evidence</h3>
       <p>Link each public guarantee and typed error to scenarios. Use independently maintained expected outputs and a small set of typed step bindings. A runner should report the clause, fixture, actual result, expected result, and artifact identity. Unbound steps and rules without required coverage block acceptance.</p>
-      <p>For the parser, cover a regular conversion, the exact upper boundary, one millisecond over it, unsupported units, malformed input, and integer overflow. For bounded domains, enumerate the domain where feasible. For larger domains, add property checks to the scenario suite. For example, converting an admitted quantity to milliseconds and then parsing it with the <code>ms</code> suffix must preserve the value.</p>
-      <p>The parser’s boundary tests follow the proposed contract. Consumer scenarios keep their own expectations. A proposal that edits both a guarantee and the tests for it needs a reviewer to see both diffs. Passing tests establish conformance to the cases and properties exercised.</p>
+      <p>For the calculator, test one cent below the threshold, the threshold itself, a cart above it, zero, and a negative subtotal. For bounded domains, enumerate the domain where feasible. For larger domains, add properties such as “increasing the subtotal never increases the shipping fee.”</p>
+      <p>The calculator’s boundary tests follow the proposed shipping policy. The checkout scenario checks a separate promise owned by the storefront. A proposal can update both the calculator and the storefront, and reviewers see both graph edits. Passing tests establish conformance to the cases and properties exercised.</p>
 
       <h3 id="verification">What the commit operation does</h3>
       <ol>
@@ -140,18 +118,18 @@ schema_type: TechArticle
       <p>This moves per-repository CI build and test rules into the version control protocol. REAPI and Buildbarn are ways to run those same actions on remote workers. Protected branches decide which execution evidence they accept. An author can iterate offline and submit the same candidate for approved execution when connected. <a href="https://github.com/bazelbuild/remote-apis">Remote Execution API</a> · <a href="https://github.com/buildbarn/bb-remote-execution">Buildbarn</a> · <a href="https://git-scm.com/docs/git-update-ref">Git reference transactions</a></p>
 
       <h3 id="versions">How versions and merges interact</h3>
-      <p>Apply SemVer to the public interface and its stated behavior, including guaranteed outputs, typed errors, effects, and state transitions. A fix that restores a published guarantee can be a patch. A backward-compatible operation can be a minor release. Removing an error or changing a guaranteed response is a major release. For the prototype, the 60-second upper boundary is a published promise in both directions. Increasing it changes the promised response for inputs that used to return <code>OUT_OF_RANGE</code>.</p>
+      <p>Apply SemVer to the public interface and its stated behavior, including guaranteed outputs, typed errors, effects, and state transitions. A fix that restores a published guarantee can be a patch. A backward-compatible operation can be a minor release. Removing an error or changing a guaranteed response is a major release. In the shipping example the threshold is part of the published behavior. Raising it from $50 to $75 changes the returned fee for subtotals in that interval, so the accepted change is marked as a major version. A different contract might deliberately make the threshold an input or an external pricing policy.</p>
       <p>A version range expresses acceptable upgrades. A lock records the version, graph revision, and artifact actually selected. Publishing version 2 leaves version 1 available for pinned consumers. A consumer migration can update its lock and run its own scenarios in a separate proposal.</p>
       <p>For concurrent work, compare each branch to the common ancestor using stable graph IDs. Disjoint clause edits can merge automatically, followed by validation of the combined graph. Competing edits to the same clause, or removal of a clause the other branch references, need an explicit resolution. The resulting candidate is checked against the target branch and its consumers. A revert creates a new verified graph revision. Released versions remain immutable. <a href="https://semver.org/">Semantic Versioning 2.0.0</a></p>
 
       <h3 id="forge">From Git storage to a graph forge</h3>
       <p>Start with canonical graph snapshots in Git so the pilot inherits clone, transport, and ancestry. Use Gitea for hosting and reviewer identity. Treat a pull request as a wrapper for a kgraphit proposal whose base, graph diff, and verification record are resolved by RobOS. Only kgraphit advances the protected acceptance reference.</p>
-      <p>The intended forge stores commits, branches, proposals, merges, and releases as native graph objects. A review shows a diff such as <code>maximum-duration: 60,000 → 30,000</code>, links to the scheduler’s failing scenario, and records approval of a candidate. Reuse the Gitea pieces that fit, such as accounts and discussions, while replacing the source-file review and merge paths. Validate export, clone, and history verification before changing the storage authority. <a href="https://docs.gitea.com/usage/issues-prs/pull-request/">Gitea pull requests</a></p>
+      <p>The intended forge stores commits, branches, proposals, merges, and releases as native graph objects. A review shows a diff such as <code>freeShippingAt: $50 → $75</code>, links to the checkout test for the $60 cart, and records approval of a candidate. Reuse the Gitea pieces that fit, such as accounts and discussions, while replacing the source-file review and merge paths. Validate export, clone, and history verification before changing the storage authority. <a href="https://docs.gitea.com/usage/issues-prs/pull-request/">Gitea pull requests</a></p>
 
       <h3 id="pilot">What the pilot needs to prove</h3>
       <ol>
-        <li><strong>Rebuild and run.</strong> Compile the complete duration parser to a WASI component twice from independent clean checkouts. Verify matching artifact digests and run the same fixtures against both builds.</li>
-        <li><strong>Catch the downstream regression.</strong> Show that 30 seconds passes parser conformance and fails the 45-second consumer. Confirm the independent 30-second consumer can still report its result and the unrelated formatter is skipped.</li>
+        <li><strong>Rebuild and run.</strong> Compile the shipping calculator to a WASI component twice from independent clean checkouts. Verify matching artifact digests and run the same fixtures against both builds.</li>
+        <li><strong>Catch the downstream regression.</strong> Show that the $75 calculator passes its own policy tests while the $60 checkout test fails. Confirm that updating the storefront promise in the same proposal makes the combined change pass and leaves an unrelated tax calculation out of the run.</li>
         <li><strong>Repeat and share work.</strong> Run the same candidate on a local worker and a remote worker. Explain cache hits, and show that changing one fixture invalidates the matching test action without invalidating compilation.</li>
         <li><strong>Exercise concurrent publication.</strong> Merge two competing limit edits, advance the target from a second workspace, and reject the stale proposal until its new candidate is verified. Publish two major versions and demonstrate an explicit consumer migration.</li>
       </ol>

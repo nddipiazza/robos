@@ -31,44 +31,19 @@
 .kg th, .kg td { text-align: left; vertical-align: top; padding: 8px 13px; border-bottom: 1px solid var(--line); }
 .kg th { font-weight: 600; }
 .kg thead th { background: var(--bg2); color: var(--muted); border-block: 1px solid var(--line); }
-.kg .kg-example { width: min(670px, 100%); margin-top: 18px; }
-.kg-example td:last-child { color: var(--kg-fail); }
 
 .kg-workbench { border-top: 1px solid var(--line); padding-block: 36px 42px; }
 .kg-workbench > p { margin: 13px 0 18px; }
 .kg-workbench .kg-note { color: var(--muted); max-width: 78ch; font-size: .83rem; margin-bottom: 0; }
-.kg-console { background: var(--kg-pane); border: 1px solid var(--line); }
-.kg-console-tabs { display: flex; flex-wrap: wrap; background: var(--bg2); border-bottom: 1px solid var(--line); }
-.kg-console-tabs button { min-height: 42px; cursor: pointer; border: 0; border-right: 1px solid var(--line); border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font: 500 .86rem/1.3 Inter, system-ui, sans-serif; padding: 8px 15px; }
-.kg-console-tabs button[aria-selected=true] { color: var(--fg); font-weight: 700; border-bottom-color: var(--kg-link); background: var(--kg-pane); }
-.kg-console-tabs button:hover { color: var(--fg); }
-.kg-panel { padding: clamp(14px, 2.5vw, 24px); }
-.kg-panel h3 { font-size: 1rem; letter-spacing: -.018em; margin-bottom: 11px; }
-.kg-panel p { font-size: .9rem; margin: 10px 0 14px; }
 .kg-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
-.kg-box-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
-.kg-panel :is(label, legend) { font-size: .85rem; font-weight: 550; }
-.kg-panel :is(input[type=number], input[type=text]) { display: block; width: 100%; max-width: 245px; min-height: 36px; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--muted); border-radius: 2px; padding: 6px 8px; font: .9rem var(--kg-mono); margin: 5px 0 8px; }
-.kg-actions, .kg-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 13px; }
+.kg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 13px; }
 .kg-actions { margin-top: 12px; font-size: .85rem; }
-.kg-presets button, .kg-button { min-height: 32px; border: 1px solid var(--line); border-radius: 3px; background: var(--bg); color: var(--fg); font: 550 .82rem/1.35 Inter, system-ui, sans-serif; padding: 5px 10px; cursor: pointer; }
-.kg-presets button { font-family: var(--kg-mono); }
-.kg-presets button[aria-pressed=true] { border-color: var(--muted); }
 .kg-button.kg-primary { background: var(--fg); color: var(--bg); border-color: var(--fg); padding: 7px 12px; }
 .kg button:hover:not(:disabled) { cursor: pointer; }
-.kg :is(.kg-button, .kg-presets button):hover:not(:disabled) { opacity: .8; }
+.kg .kg-button:hover:not(:disabled) { opacity: .8; }
 .kg button:disabled { opacity: .48; cursor: default; }
 .kg-text-button { border: 0; background: transparent; cursor: pointer; padding: 0; font: 500 .82rem/1.4 Inter, system-ui, sans-serif; }
-.kg-try { margin-top: 18px; }
-.kg-try output { display: block; overflow-wrap: anywhere; font: .79rem/1.4 var(--kg-mono); }
 .kg-code-box pre { max-height: 310px; }
-.kg-actions-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.kg-actions-list li { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; border-bottom: 1px solid var(--line); padding: 7px 0; }
-.kg-actions-list strong { font-size: .84rem; font-weight: 650; }
-.kg-actions-list span { color: var(--muted); text-align: right; font: .7rem/1.6 var(--kg-mono); }
-.kg-actions-list small { grid-column: 1/-1; color: var(--muted); font-size: .77rem; line-height: 1.4; }
-.kg [data-state=pass], .kg-actions-list :is([data-state=passed], [data-state=cached]) span { color: var(--kg-pass); }
-.kg [data-state=fail], .kg-actions-list [data-state=failed] span { color: var(--kg-fail); }
 .kg-feedback { margin: 14px 0 0; padding: 8px 10px; border-left: 2px solid currentColor; background: var(--bg2); color: var(--muted); overflow-wrap: anywhere; font-size: .85rem; }
 .kg-details { margin-top: 10px; font-size: .88rem; }
 .kg-details summary { cursor: pointer; color: var(--kg-link); }
@@ -96,7 +71,6 @@
   .kg-wrap { width: calc(100% - 32px); }
   .kg-split, .kg-design { grid-template-columns: minmax(0, 1fr); }
   .kg-toc { position: static; display: flex; flex-wrap: wrap; gap: 5px 14px; }
-  .kg-console-tabs button { padding-inline: 8px; font-size: .76rem; }
   .kg th, .kg td { padding-inline: 7px; }
   .kg-workbench, .kg-design { padding-block: 30px; }
 }
@@ -107,6 +81,22 @@
   .kg-definition { grid-template-columns: minmax(76px, 96px) 1fr; }
 }
 @media (max-width: 360px) { .kgraphit-page .nav-r .icon-btn { width: 27px; } }
-.kg-merge-inputs { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px; }
-.kg-merge-inputs label { display: block; }
-.kg-merge-inputs input[type=number] { max-width: 145px; }
+
+.kg-order { width: min(640px, 100%); background: var(--kg-pane); border: 1px solid var(--line); margin: 16px 0; padding: 12px 15px; }
+.kg-order dl { display: grid; gap: 5px; margin: 0 0 10px; }
+.kg-order dl div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 11px; }
+.kg-order dt { color: var(--muted); min-width: 132px; }
+.kg-order dd { margin: 0; font-weight: 650; }
+.kg-current { margin: 0; border-top: 1px solid var(--line); padding-top: 8px; }
+.kg #kg-outcome { max-width: 730px; margin-top: 21px; }
+.kg #kg-outcome h3 { margin: 0 0 6px; font-size: 1.18rem; }
+.kg #kg-outcome p { margin: 0 0 11px; max-width: 70ch; }
+.kg :is(#kg-outcome[data-state=pass] h3, td[data-state=pass], p[data-state=pass]) { color: var(--kg-pass); }
+.kg :is(#kg-outcome[data-state=fail] h3, td[data-state=fail], p[data-state=fail]) { color: var(--kg-fail); }
+.kg .kg-extra { border-top: 1px solid var(--line); padding-block: 10px; max-width: 900px; }
+.kg .kg-extra:first-of-type { margin-top: 23px; }
+.kg-extra h3 { font-size: 1rem; margin-bottom: 8px; }
+.kg-extra #kg-evidence h3 { margin-top: 15px; }
+.kg-extra p { margin: 9px 0; }
+.kg-extra .kg-actions-list { margin: 0; padding-left: 1.2rem; }
+.kg-branches legend { font-weight: 650; }
