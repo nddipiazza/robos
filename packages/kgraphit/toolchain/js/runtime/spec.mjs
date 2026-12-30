@@ -113,3 +113,4 @@ async function runScenario(steps) {
 const scenarios = [];
 for (const s of feature.scenarios) scenarios.push({ id: s.id, title: s.title, ...await runScenario([...feature.background, ...s.steps]) });
 console.log(JSON.stringify({ scenarios }));
+if (!scenarios.every(s => s.ok)) process.exitCode = 1; // a worker remembers only what succeeded

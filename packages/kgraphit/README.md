@@ -10,6 +10,7 @@ commits it and nobody reviews it.
 |---|---|---|
 | `kgraphit` | git | Commits, branches, merges, clones, pushes. The unit is a clause, not a line. |
 | `kgbuild` | Bazel | Works out the build graph from the contract, builds, tests in a sandbox, caches. |
+| `kgworker` | a Bazel cluster | Builds and tests for others, and shares the results. |
 | `kgforge` | Gitea | Hosts repositories with a web UI: browse, compare, propose, merge. |
 
 It is an early version: plain Node.js, no dependencies to install, and one compile mode (JavaScript).
@@ -26,10 +27,10 @@ node ../../bin/kgbuild.js test      # 25 scenarios, each in a sandbox
 node ../../bin/kgbuild.js run       # a working shop at http://127.0.0.1:8080
 ```
 
-To see all three tools working together (two people, a merge conflict, a proposal), run `npm run demo`.
+To see the tools working together (two people, a merge conflict, a proposal), run `npm run demo`.
 It uses a temporary folder and cleans up after itself.
 
-`npm link` puts `kgraphit`, `kgbuild` and `kgforge` on your PATH. The rest of this page assumes that.
+`npm link` puts `kgraphit`, `kgbuild`, `kgworker` and `kgforge` on your PATH. The rest of this page assumes that.
 
 ## What a repository looks like
 
@@ -103,9 +104,9 @@ The compiler refuses a contract when, for example:
 - something changes a status without going through the lifecycle
 - a `GET` address changes data
 
-Anything the steps cannot express belongs in a **skill**: a small, pure, tested function from the Skill Commons
-(`commons/`), pinned by digest in `kgraph.lock`. Skills are the only hand-written logic, and they live outside your
-repository.
+Anything the steps cannot express belongs in a **skill**: a small, pure, tested function from the
+[Skill Commons](#commons), pinned by digest in `kgraph.lock`. Skills are the only hand-written logic, and they live
+outside your repository.
 
 ## The web UI
 
@@ -202,6 +203,59 @@ their own bundle.
 | `js` | Works. A Node service and a browser app in plain modules, with no packages. |
 | `native` | Planned. The command says so and stops. The interfaces are WIT so that WebAssembly and native code can follow. |
 
+## Remote workers
+
+```bash
+kgworker serve                                        # on any machine
+kgbuild test --remote grpc://127.0.0.1:8980           # on yours
+```
+
+With `--remote` (or `KGBUILD_REMOTE`), nothing is made or tested on your machine. Each component is an action: the
+compiler, the clauses that component needs, and a command. The specs then run on what the workers made. An action that
+anyone has run before is not run again.
+
+`kgbuild` speaks the Remote Execution API (REAPI v2), as Bazel does, so it can use a cluster that speaks it too:
+
+```bash
+kgbuild test --remote grpcs://build.example.com --remote-instance main \
+  --remote-properties pool=small --credential-helper my-helper
+```
+
+Credentials come from a Bazel credential helper or `KGBUILD_REMOTE_HEADER`, and are sent over `grpcs://` only. The
+cluster's workers need Node.js 22.13 or newer as `node`.
+
+`kgworker` runs Node programs from an action's own inputs and nothing else. Each gets an empty folder and Node's
+permission model: no other files, no other programs, and none of the worker's environment. The network is not blocked. To
+let other machines in, set `KGWORKER_TOKEN`, use `--host`, and put it behind a TLS proxy. Its cache is never pruned; delete the `--data` folder to
+empty it.
+
+In JavaScript mode your machine already knows what each component should be, so it compares the workers' output byte
+for byte and refuses a difference. It takes a spec's result on the worker's word.
+
+## <a id="commons"></a>The Skill Commons
+
+```bash
+kgbuild commons search ten percent off
+kgbuild commons show percent                              # its promises, as examples
+kgbuild commons add percent --to petstore:module/orders   # link it and pin its digest
+```
+
+After that, any expression in the module can say `percent.off(pet.price, 10)`. The catalog is at
+[rowbose.com/kgraphit/commons](https://rowbose.com/kgraphit/commons/). It is a folder of files, and the digest in
+`kgraph.lock` decides whether a download is the right one.
+
+To add a skill, run `kgbuild commons new <name>` here, write its examples, then its code, and run `kgbuild commons check
+<folder>`. The gate runs every example twice in a sandbox, refuses code that uses anything but its arguments, and refuses
+a skill that gives the same answers as one that exists. Then open a pull request.
+
+`kgbuild commons publish <folder>` writes a catalog of your own. `KGRAPHIT_COMMONS` lists catalogs, first match first.
+
+## AI agents
+
+`kgraphit skills` copies instructions for an agent into `.agents/skills`: one for each kind of clause, and
+`kgraphit-change`, which says where to start. They are plain `SKILL.md` files, kept in `plugins/robos/skills` of the RobOS
+repository. A test checks that they list the same components, steps and field types as the compiler.
+
 ## Hosting
 
 ```bash
@@ -223,7 +277,9 @@ put it behind a TLS proxy and start it with `--https`.
 
 ## <a id="limits"></a>What it does not do yet
 
-- **Native mode**, WebAssembly, remote execution and a shared remote cache. The cache is on your machine.
+- **Native mode** and WebAssembly.
+- **Large remote clusters are untested.** Remote builds have been run with `kgworker` only. Files over about 4 MB cannot be
+  sent, because the ByteStream part of the protocol is missing.
 - **Real infrastructure in specs.** There is no Testcontainers support. The store is in memory, with an optional JSON
   file, which suits a demo and not production.
 - **People in the generated app.** There are no logins or roles, so anyone who can open the petstore can use its
@@ -232,7 +288,7 @@ put it behind a TLS proxy and start it with `--https`.
   the signature and coverage, and does not run anything again.
 - **Full RDF semantics.** Contracts are JSON-LD in a fixed shape, hashed as sorted JSON. They are not canonicalized as
   RDF (RDFC-1.0), so equal graphs written in different JSON-LD forms count as different.
-- **A public Skill Commons.** There is one skill, in this folder.
+- **Skills in other languages.** A skill is JavaScript, and a contribution goes through a pull request, not a command.
 - **Every kind of screen.** No file uploads, charts, maps or custom components.
 - **Other platforms are untested.** So far it has been run on Windows with Node.js 26 only. Nothing in it is meant to be
   specific to either.
@@ -240,10 +296,12 @@ put it behind a TLS proxy and start it with `--https`.
 ## Inside this package
 
 ```
-bin/          the three commands
+bin/          the commands
 lib/core/     clauses, objects, commits, diff, merge, keys, remotes
 lib/graph/    reading contracts: expressions, WIT, Gherkin, the model, skills
 lib/build/    checking and compiling: behavior, screens, targets, the engine
+lib/remote/   remote execution: the protocol, the client, the worker
+lib/commons/  the Skill Commons: search, the gate, catalogs
 lib/forge/    the web service
 toolchain/js/ the runtime that JavaScript bundles include
 commons/      skills

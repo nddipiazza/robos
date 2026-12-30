@@ -1,0 +1,41 @@
+---
+name: kgraphit-change
+description: Add or change a feature in a kgraphit repository (a folder with .kgraph/), where the program is derived from contracts. Start here; it says which clauses to touch, in what order, and how to prove the result.
+---
+
+# Change a kgraphit repository
+
+The contract in `.kgraph/` is the only thing you edit. The program is made from it by `kgbuild`. Never edit `kgraphit-out/`, and never add source code: it is refused.
+
+## Input
+
+`$ARGUMENTS`: what should be different for the people who use the app.
+
+## Procedure
+
+1. Read `.kgraph/specs/` (what is promised), then `.kgraph/behavior/` (how), then only the files the request touches.
+2. Write the promise first: one scenario in `specs/` that fails today. Use `kgraphit-spec`.
+3. Change the clauses that make it true, in this order. Skip what the request does not need.
+
+   | Need | Files | Skill |
+   |---|---|---|
+   | New data, a status, a limit | `domain/` | `kgraphit-entity` |
+   | New question or action | `contracts/*.wit`, `behavior/`, `policy/`, `contracts/http.jsonld` | `kgraphit-operation` |
+   | A calculation the steps cannot express | `wiring/`, `kgraph.lock` | `kgraphit-commons` |
+   | Something to see or press | `ui/` | `kgraphit-screen` |
+
+4. Run `kgbuild test`. Every problem names a clause and the place in it, like `petstore:orders/place#create`, and says what would be accepted. Fix the first one, then run it again. A clause can cause several messages.
+5. Run `kgraphit fmt` and `kgraphit diff`. Every clause in the diff must be needed for the request.
+
+## Rules
+
+- Copy the shape of a neighboring clause of the same `@type`, then change it.
+- Do not weaken or delete a scenario to make the build pass. If the request contradicts a promise, stop and say which one.
+- `"@id"` never changes once it is in use. It is the clause's name in history, reviews and errors.
+- Unknown keys are errors, so a guess is found at once. Read the message; it lists what is allowed.
+
+## Done when
+
+- `kgbuild test` ends with `specs passed` and prints a receipt, or says `proven`.
+- The new scenario is in the output, and it failed before your change.
+- If the repository has a version tag, `kgraphit semver` agrees with what you meant: a major change breaks somebody.

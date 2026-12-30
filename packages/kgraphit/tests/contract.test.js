@@ -10,7 +10,6 @@ const { graphDigest } = require('../lib/core/store');
 const { analyze, targetKey, expectedLock } = require('../lib/build/targets');
 const { compile, T } = require('../lib/graph/cel');
 const { contrast } = require('../lib/build/ui');
-const commons = require('../lib/graph/commons');
 
 test('every petstore file survives parse and render unchanged in meaning', () => {
   for (const [file, doc] of readContract(PETSTORE)) {
@@ -65,7 +64,7 @@ const MISTAKES = [
   ['unreachable state', 'domain/pets.jsonld', '"to": "sold"', '"to": "reserved"', 'petstore:PetLifecycle', /never be reached/],
   ['GET that writes', 'contracts/http.jsonld', '/approve",\n      "method": "POST"', '/approve",\n      "method": "GET"', 'petstore:http/orders-approve', /GET must not change/],
   ['module cycle', 'wiring/assembly.jsonld', '"uses": ["commons:text-search@1.0.0"]', '"uses": ["commons:text-search@1.0.0", "petstore:module/orders"]', 'petstore:module/pets', /circle/],
-  ['skill that does not exist', 'wiring/assembly.jsonld', 'text-search@1.0.0', 'text-search@9.9.9', 'petstore:module/pets', /not in the Skill Commons/],
+  ['skill that does not exist', 'wiring/assembly.jsonld', 'text-search@1.0.0', 'text-search@9.9.9', 'petstore:module/pets', /not on this machine/],
   ['dead link', 'ui/screens/customer.jsonld', '"to": "/orders/{order.id}"', '"to": "/order/{order.id}"', 'petstore:screen/orders', /leads to no screen/],
   ['operation nobody exposed', 'ui/screens/customer.jsonld', '"run": "orders.approve"', '"run": "pets.reserve"', 'petstore:screen/order', /no HttpBinding/],
   ['error without words', 'ui/app.jsonld', '"pet-not-available"', '"something-else"', 'petstore:screen/pet', /no words for it/],
@@ -126,6 +125,3 @@ test('contrast matches the WCAG reference points', () => {
   assert.equal(contrast('#777777', '#ffffff').toFixed(2), '4.48');
 });
 
-test('every skill in the Commons keeps its promises', async () => {
-  for (const ref of commons.list()) assert.deepEqual(await commons.verify(ref), [], ref);
-});

@@ -5,18 +5,19 @@ category: code-review
 component_type: component
 landing: /kgraphit/
 summary: "Version control, builds and hosting for repositories that hold contracts instead of source code: a git-like client, a Bazel-like builder and a Gitea-like forge."
-description: "Package reference for kgraphit (packages/kgraphit): the kgraphit, kgbuild and kgforge commands, the layout of a .kgraph repository, the petstore example, and what is not built yet."
+description: "Package reference for kgraphit (packages/kgraphit): the kgraphit, kgbuild, kgworker and kgforge commands, the layout of a .kgraph repository, the petstore example, and what is not built yet."
 permalink: /kgraphit/reference/
 ---
 
 > See it working at [`/kgraphit/`]({{ '/kgraphit/' | relative_url }}), or [try the petstore in your browser]({{ '/kgraphit/petstore/' | relative_url }}).
 
-`packages/kgraphit` holds three commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install.
+`packages/kgraphit` holds the commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install.
 
 | Command | Think of it as | What it does |
 |---|---|---|
 | `kgraphit` | git | Commits, branches, merges, clones and pushes clauses instead of lines |
 | `kgbuild` | Bazel | Derives the build graph from the contract, compiles it, runs specs in a sandbox and caches the results |
+| `kgworker` | a Bazel cluster | Builds and tests for others over the Remote Execution API, and shares the results |
 | `kgforge` | Gitea | Hosts repositories with a web UI for browsing, comparing, proposing and merging |
 
 ## Try the petstore
@@ -51,9 +52,21 @@ Next to it, `.kgraphit/` holds the clone's history and `kgraphit-out/` holds eve
 
 Screens are contracts made from a fixed set of components. Forms are derived from the operation they run. The compiler refuses a screen with a dead link, an error nobody wrote words for, a list with no empty state, a missing value shown as if it were there, or text below 4.5:1 contrast.
 
+## Remote builds
+
+Run `kgworker serve` on any machine, then `kgbuild test --remote grpc://<address>:8980`. Workers make every component and run every spec, and anyone who asks for the same result again gets it from the shared cache. `kgbuild` speaks the Remote Execution API (REAPI v2) and takes an instance name, platform properties and a credential helper for clusters that need them.
+
+## Skill Commons
+
+`kgbuild commons search`, `show` and `add` find a tested tool and link it to a module. The public catalog is at [`/kgraphit/commons/`]({{ '/kgraphit/commons/' | relative_url }}), where you can try each tool. `kgbuild commons new`, `check` and `publish` are for making your own.
+
+## AI agents
+
+`kgraphit skills` copies the agent skills into a contract repository. Start with `kgraphit-change`.
+
 ## Limits
 
-JavaScript is the only compile mode. Native and WebAssembly output, remote execution, Testcontainers, a public Skill Commons, and logins in generated apps are not built. A signed receipt shows that a known member claims the specs passed; the forge does not run them again. The [package README](https://github.com/nddipiazza/robos/tree/main/packages/kgraphit/README.md) has the full list, the commands and the contract language.
+JavaScript is the only compile mode. Native and WebAssembly output, Testcontainers, and logins in generated apps are not built. Remote builds have been tested with `kgworker`, and not yet with a large cluster. A signed receipt shows that a known member claims the specs passed; the forge does not run them again. The [package README](https://github.com/nddipiazza/robos/tree/main/packages/kgraphit/README.md) has the full list, the commands and the contract language.
 
 ## Validation
 

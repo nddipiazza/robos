@@ -4,6 +4,8 @@
 // compiler says when the contract is wrong. All of it is made here, so none of it can go stale.
 //   site/kgraphit/petstore/live/       the app, running in the visitor's browser
 //   site/_data/kgraphit_petstore.json  quotes and compiler messages for the pages
+//   site/kgraphit/commons/             the public Skill Commons, as files that kgbuild downloads
+//   site/_data/kgraphit_commons.json   the same catalog, for its page
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -13,6 +15,7 @@ const root = path.resolve(__dirname, '..'), kgraphit = path.join(root, 'packages
 const { readContract } = require(path.join(kgraphit, 'lib/core/repo'));
 const { pretty } = require(path.join(kgraphit, 'lib/core/canon'));
 const { analyze } = require(path.join(kgraphit, 'lib/build/targets'));
+const registry = require(path.join(kgraphit, 'lib/commons/registry'));
 
 execFileSync(process.execPath, [path.join(kgraphit, 'bin/kgbuild.js'), 'export', path.join(root, 'site/kgraphit/petstore/live')], { cwd: petstore, stdio: 'inherit' });
 
@@ -61,3 +64,10 @@ try {
 } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 fs.writeFileSync(path.join(root, 'site/_data/kgraphit_petstore.json'), JSON.stringify({ stops, mistakes }, null, 2) + '\n');
 console.log(`Quoted ${stops.length} clauses and ${mistakes.length} compiler messages for /kgraphit/`);
+
+const shelf = path.join(root, 'site/kgraphit/commons');
+for (const e of fs.readdirSync(shelf, { withFileTypes: true })) if (e.isDirectory()) fs.rmSync(path.join(shelf, e.name), { recursive: true });
+registry.writeCatalog(shelf).then(skills => {
+  fs.writeFileSync(path.join(root, 'site/_data/kgraphit_commons.json'), JSON.stringify({ skills }, null, 2) + '\n');
+  console.log(`Published ${skills.length} skills for /kgraphit/commons/`);
+}).catch(e => { console.error(e.message); process.exitCode = 1; });

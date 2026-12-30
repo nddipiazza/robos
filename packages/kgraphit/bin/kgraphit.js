@@ -25,6 +25,7 @@ share      login <url>                   remote create <url>      remote add <na
            fetch                         pull
            push [branch] [--tags] [--force]
            propose -t <title> [-b text] [--into main]
+agents     skills [folder]               give an AI agent the skills to write clauses
 other      config user.name <value>      object <digest>
 
 Build and test with kgbuild. Host repositories with kgforge.`;
@@ -88,6 +89,13 @@ const COMMANDS = {
   add(argv) { const { _: p } = parse(argv); Repo.find().add(p.length ? p : fail('Use: kgraphit add <path...>')); },
   restore(argv) { const { _: p } = parse(argv); Repo.find().restore(p.length ? p : fail('Use: kgraphit restore <path...>')); },
   fmt(argv) { parse(argv); const f = Repo.find().format(); console.log(f.length ? f.map(x => `formatted ${x}`).join('\n') : 'Everything is in canonical form'); },
+  skills(argv) {
+    const to = path.resolve(parse(argv)._[0] || path.join(Repo.find().root, '.agents', 'skills')), from = path.join(__dirname, '..', '..', '..', 'plugins', 'robos', 'skills');
+    const names = fs.existsSync(from) ? fs.readdirSync(from).filter(n => n.startsWith('kgraphit-')) : [];
+    if (!names.length) fail('The agent skills come with the RobOS repository, in plugins/robos/skills');
+    for (const n of names) fs.cpSync(path.join(from, n), path.join(to, n), { recursive: true });
+    console.log(`${names.map(n => `added ${n}`).join('\n')}\nin ${to}. Tell your agent to start with kgraphit-change`);
+  },
   check(argv) {
     parse(argv);
     const { issues, targets, ok } = analyze(Repo.find().work());

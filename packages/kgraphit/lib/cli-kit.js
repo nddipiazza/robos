@@ -1,5 +1,5 @@
 'use strict';
-// Small helpers shared by the three command-line tools.
+// Small helpers shared by the command-line tools.
 const color = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = n => s => (color ? `\x1b[${n}m${s}\x1b[0m` : String(s));
 const c = { red: paint(31), green: paint(32), yellow: paint(33), cyan: paint(36), dim: paint(2), bold: paint(1) };

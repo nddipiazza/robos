@@ -7,7 +7,8 @@ const { Repo, readContract, writeFile, UserError } = require('../lib/core/repo')
 const { digest, pretty } = require('../lib/core/canon');
 const { analyze, expectedLock, targetKey, bundle } = require('../lib/build/targets');
 const engine = require('../lib/build/engine');
-const commons = require('../lib/graph/commons');
+const registry = require('../lib/commons/registry');
+const { Remote } = require('../lib/remote/client');
 const { c, parse, fail, main, printIssues } = require('../lib/cli-kit');
 
 const HELP = `kgbuild: build and test a contract. The build graph comes from .kgraph/; there are no BUILD files.
@@ -19,11 +20,17 @@ const HELP = `kgbuild: build and test a contract. The build graph comes from .kg
   kgbuild query <expr>            //...   deps(//app:x)   rdeps(//domain:X)
   kgbuild affected <revision>     which targets differ from a revision, without building
   kgbuild lock                    pin the toolchain and skills this contract uses
-  kgbuild commons verify          re-check every skill in the Skill Commons
+  kgbuild commons <command>       find, link, check and share tested tools (kgbuild commons help)
   kgbuild clean [--expunge]       remove kgraphit-out (and the shared test cache)
 
 Targets: //...  //specs:all  //services:pets
-Options: --mode=js|native  --jobs=N  --nocache`;
+Options: --mode=js|native  --jobs=N  --nocache
+
+Remote: workers make the components and run the specs, and everyone shares the results.
+  --remote=grpc://host:8980         any Remote Execution API v2 service, or your own: kgworker serve
+  --remote-instance=NAME            --remote-properties=pool=small,OSFamily=linux
+  --credential-helper=PROGRAM       a Bazel credential helper, or KGBUILD_REMOTE_HEADER="name: value"
+KGBUILD_REMOTE sets a default remote.`;
 
 /** .kgraph/ here or above, with or without version control around it. */
 function findRoot() {
@@ -36,24 +43,14 @@ function findRoot() {
 main(async () => {
   const [command, ...argv] = process.argv.slice(2);
   if (!command || ['help', '--help', '-h'].includes(command)) return console.log(HELP);
-  const args = parse(argv, { values: ['mode', 'jobs'], flags: ['nocache', 'expunge'] });
+  const args = parse(argv, { values: ['mode', 'jobs', 'remote', 'remote-instance', 'remote-properties', 'credential-helper', 'to'], flags: ['nocache', 'expunge'] });
   const mode = args.mode || 'js';
   if (mode === 'native') fail('Native mode is not built yet. JavaScript mode is the only one that works: --mode=js');
   if (mode !== 'js') fail(`Unknown mode "${mode}". Use js`);
   const jobs = args.jobs === undefined ? undefined : Number(args.jobs);
   if (jobs !== undefined && !(Number.isInteger(jobs) && jobs > 0)) fail('--jobs must be a positive number');
 
-  if (command === 'commons') {
-    if (args._[0] !== 'verify') fail('Use: kgbuild commons verify');
-    let bad = 0;
-    for (const ref of commons.list()) {
-      const failures = await commons.verify(ref);
-      console.log(`${failures.length ? c.red('FAILED') : c.green('PASSED')}  ${ref}  ${c.dim(`sha256:${commons.find(ref).digest.slice(0, 16)}`)}`);
-      failures.forEach(f => console.log(`    ${f}`));
-      bad += failures.length;
-    }
-    return bad ? 1 : 0;
-  }
+  if (command === 'commons') return require('../lib/commons/cli').run(args, findRoot);
 
   const root = findRoot(), out = path.join(root, 'kgraphit-out');
   if (command === 'clean') {
@@ -63,7 +60,9 @@ main(async () => {
   }
   if (!['build', 'test', 'run', 'export', 'query', 'affected', 'lock'].includes(command)) fail(`Unknown command "${command}". Try: kgbuild help`);
 
-  const start = Date.now(), files = readContract(path.join(root, '.kgraph'));
+  const files = readContract(path.join(root, '.kgraph'));
+  for (const ref of await registry.ensure(files)) console.log(`${c.green('Fetched')}  ${ref} from the Commons`);
+  const start = Date.now();
   const { model, issues, ok, targets } = analyze(files);
   printIssues(issues);
   if (!ok) { console.error(`\n${c.red('Build refused:')} ${issues.filter(i => i.level === 'error').length} problem(s) in the contract`); return 1; }
@@ -126,14 +125,23 @@ main(async () => {
 
   const labels = engine.select(targets, args._);
   console.log(c.dim(`Analyzed ${targets.size} targets from ${[...files.values()].reduce((n, d) => n + d.clauses.length, 0)} clauses in ${Date.now() - start} ms (mode: ${mode})`));
+  const address = args.remote || process.env.KGBUILD_REMOTE;
+  let remote = null;
+  if (address) {
+    const properties = Object.fromEntries((args['remote-properties'] || '').split(',').filter(Boolean).map(p => { const i = p.indexOf('='); if (i < 1) fail('--remote-properties looks like pool=small,OSFamily=linux'); return [p.slice(0, i), p.slice(i + 1)]; }));
+    remote = await new Remote({ url: address, instance: args['remote-instance'], properties, helper: args['credential-helper'], header: process.env.KGBUILD_REMOTE_HEADER }).connect();
+  }
+  const where = r => c.dim(r.shared ?? r.cached ? '(remote cache)' : `${r.ms} ms on ${r.worker}`);
+  try {
+  const made = remote ? await engine.buildRemotely(targets, labels, { contract: files, model, remote, fresh: Boolean(args.nocache), onResult: r => console.log(`${c.green('MADE')}    ${r.label.padEnd(24)} ${`${r.files} file${r.files === 1 ? '' : 's'}`.padEnd(12)} ${where(r)}`) }) : [];
   const built = engine.build(targets, labels, out);
   if (built.files) console.log(`${c.green('Built')}  ${built.files} files, ${built.written} changed  ${c.dim(path.relative(process.cwd(), path.join(out, 'js')) || '.')}`);
   if (command === 'build') return 0;
 
   const results = await engine.test(targets, labels, {
-    out, jobs, cache: !args.nocache,
+    out, jobs, remote, cache: !args.nocache,
     onResult: r => {
-      console.log(`${r.ok ? c.green('PASSED') : c.red('FAILED')}  ${r.label.padEnd(24)} ${r.scenarios ? `${r.scenarios.length} scenarios` : 'crashed'}  ${c.dim(r.cached ? '(cached)' : `${r.ms} ms`)}`);
+      console.log(`${r.ok ? c.green('PASSED') : c.red('FAILED')}  ${r.label.padEnd(24)} ${r.scenarios ? `${r.scenarios.length} scenarios` : 'crashed'}  ${r.worker ? where(r) : c.dim(r.cached ? '(cached)' : `${r.ms} ms`)}`);
       if (r.crash) console.log(r.crash.replace(/^/gm, '    '));
       for (const s of r.scenarios || []) if (!s.ok) console.log(`    ${c.bold(s.title)}\n      ${s.step}\n      ${c.red(s.message)}\n      ${c.dim(s.id)}`);
     },
@@ -141,6 +149,8 @@ main(async () => {
   if (!results.length) fail('None of those targets is a spec');
   const bad = results.filter(r => !r.ok).length, cached = results.filter(r => r.cached).length;
   console.log(`${bad ? c.red(`${bad} of ${results.length} specs failed`) : c.green(`${results.length} specs passed`)}${cached ? c.dim(`, ${cached} from cache`) : ''}`);
+  const actions = [...made.map(r => r.cached), ...results.filter(r => r.worker).map(r => r.shared)], hits = actions.filter(Boolean).length;
+  if (remote) console.log(c.dim(`${actions.length} remote actions: ${actions.length - hits} ran, ${hits} from the shared cache`));
   const all = [...targets.values()].filter(t => t.kind === 'test').length === results.length;
   if (!bad && all && fs.existsSync(path.join(root, '.kgraphit'))) {
     const repo = new Repo(root), receipt = engine.makeReceipt(files, results, repo.author);
@@ -148,4 +158,5 @@ main(async () => {
     console.log(`${c.green('Receipt')}  graph ${receipt.body.graph.slice(0, 12)} is proven and signed`);
   }
   return bad ? 1 : 0;
+  } finally { remote?.close(); }
 });

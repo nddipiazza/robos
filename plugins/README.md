@@ -150,6 +150,13 @@ plugins/
 | `view-task-plan` | `/view-task-plan` | Read/list plans by task or plan identity |
 | `update-project-plan` | `/update-project-plan` | Export, edit, refresh or restore through reviewed proposals |
 | `remove-project-plan` | `/remove-project-plan` | Remove saved plan only; preserve project and issues |
+| `kgraphit-change` | `/kgraphit-change` | Add or change a feature in a kgraphit repository: which clauses to touch, in what order, and how to prove it |
+| `kgraphit-entity` | `/kgraphit-entity` | Describe data: entities, enums, lifecycles and starting rows |
+| `kgraphit-operation` | `/kgraphit-operation` | Describe behavior: an interface function, its steps, its grants and its HTTP address |
+| `kgraphit-screen` | `/kgraphit-screen` | Describe what people see: a screen, its data, buttons, forms and words |
+| `kgraphit-spec` | `/kgraphit-spec` | Write a promise as a scenario with the fixed step vocabulary |
+| `kgraphit-commons` | `/kgraphit-commons` | Find a tested tool in the Skill Commons, link it and call it |
+| `kgraphit-tool` | `/kgraphit-tool` | Make a new tool for the Skill Commons and get it through the admission gate |
 | **`add-ai-text-area-to-app`** | `/add-ai-text-area-to-app` | Embed `<robos-ai-textarea>` with streaming and `@mention` typeahead |
 | **`add-install-step`** | `/add-install-step` | Add a step to cloud-init provisioning and ASCII splash screen |
 | **`app-snapshot`** | `/app-snapshot` | Capture DOM text/JSON/screenshot snapshots from running apps |

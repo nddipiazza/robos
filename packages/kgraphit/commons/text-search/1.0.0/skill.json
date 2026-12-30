@@ -5,17 +5,19 @@
   "description": "Forgiving text search: ignores case and accents, and every word of the query must appear.",
   "functions": {
     "matches": {
-      "params": ["string", "string"],
-      "result": "bool",
+      "doc": "Does the text contain every word of the query?",
       "examples": [
         [["Biscuit the beagle", "beagle"], true],
         [["Biscuit the beagle", "BISC beag"], true],
+        [["Biscuit the beagle", "beagel"], false],
         [["Biscuit the beagle", "cat"], false],
         [["Noël", "noel"], true],
         [["anything", ""], true],
         [["anything", "   "], true],
         [["", "x"], false]
-      ]
+      ],
+      "params": ["string", "string"],
+      "result": "bool"
     }
   }
 }

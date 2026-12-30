@@ -35,7 +35,8 @@ const local = id => id.slice(id.indexOf(':') + 1);
 
 const dict = () => Object.create(null); // no inherited names, so a contract cannot refer to "constructor"
 
-function load(files) {
+/** `partial`: the contract is a slice made by build/slice.js, so the parts that hold an app together may be absent. */
+function load(files, { partial = false } = {}) {
   const model = {
     issues: [], nodes: new Map(), entities: dict(), enums: dict(), interfaces: dict(), modules: dict(), operations: dict(), policies: dict(),
     bindings: dict(), httpErrors: dict(), features: [], assets: new Set(), app: null, web: null, theme: null, screens: [], copy: null, package: null, lock: null,
@@ -161,7 +162,7 @@ function load(files) {
       m.owns.push(local(e));
     }
     for (const u of n.uses || []) {
-      if (u.startsWith('commons:')) { m.skills.push(commons.find(u) || refuse(`${u} is not in the Skill Commons. It has: ${commons.list().join(', ')}`)); } else m.modules.push(get(u, 'Module'));
+      if (u.startsWith('commons:')) { m.skills.push(commons.find(u) || refuse(`${u} is not on this machine. kgbuild fetches skills from the Commons, so run: kgbuild build. Already here: ${commons.list().join(', ')}`)); } else m.modules.push(get(u, 'Module'));
     }
     model.modules[i.name] = m;
   });
@@ -258,7 +259,7 @@ function load(files) {
   model.copy = single('Copy', false);
   model.theme = single('Theme', false);
   model.web = single('WebApp', false);
-  model.app = single('App');
+  model.app = single('App', !partial);
   if (model.app) guard(model.app['@id'], () => {
     shape(model.app, ['modules'], ['web', 'currency', 'label']);
     model.app.modules.forEach(m => get(m, 'Module'));

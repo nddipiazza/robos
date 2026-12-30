@@ -39,7 +39,7 @@ if (stills) {
   const web = ['-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an'];
   // The whole film, and the scenes that stand on their own elsewhere on the page. The app only needs its picture: the page has the real thing.
   await run([...input, '-vf', 'scale=1600:-2', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', ...web, path.join(to, 'film.mp4')]);
-  await Promise.all(Object.entries({ form: [7.4, 14.1], graph: [14.2, 20.1], proof: [20.2, 26.9], app: [27.1, 40.1], merge: [40.2, 50.1], forge: [50.3, 56.1] }).map(async ([name, [a, b]]) => {
+  await Promise.all(Object.entries({ form: [7.4, 14.1], graph: [14.2, 20.1], remote: [20.3, 28.5], proof: [28.6, 35.3], app: [35.5, 48.5], merge: [48.6, 58.5], forge: [58.7, 64.5] }).map(async ([name, [a, b]]) => {
     const cut = `trim=${a}:${b},setpts=PTS-STARTPTS,scale=1280:-2`;
     if (name !== 'app') await run([...input, '-vf', cut, '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', ...web, path.join(to, `${name}.mp4`)]);
     await run(['-i', path.join(frames, `${String(Math.round((b - 1) * FPS)).padStart(5, '0')}.jpg`), '-vf', 'scale=1280:-2', '-q:v', '4', path.join(to, `${name}.jpg`)]);

@@ -48,6 +48,9 @@ site/_data/godot_jrpg_course.json
 # Made from packages/kgraphit/examples/petstore by scripts/stage-kgraphit-petstore.cjs
 site/_data/kgraphit_petstore.json
 site/kgraphit/petstore/live/
+site/_data/kgraphit_commons.json
+site/kgraphit/commons/index.json
+site/kgraphit/commons/*/
 _site/
 
 # GraphWorkspace write-ahead journal, lock and per-apply proposal copies. .robos/import-state.json is tracked.

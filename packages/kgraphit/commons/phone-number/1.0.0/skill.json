@@ -1,0 +1,34 @@
+{
+  "@id": "commons:phone-number",
+  "@type": "Skill",
+  "alias": "phone",
+  "description": "Checks and tidies phone numbers as people type them, for any country.",
+  "functions": {
+    "isValid": {
+      "doc": "Does it have 7 to 15 digits, with only spaces, dots, dashes, brackets and a leading + around them?",
+      "examples": [
+        [["+1 (555) 010-9999"], true],
+        [["555-0199"], true],
+        [["020 7946 0958"], true],
+        [["12345"], false],
+        [["call me"], false],
+        [["+1 555 010 9999 ext 5"], false],
+        [[""], false],
+        [["1234567890123456"], false]
+      ],
+      "params": ["string"],
+      "result": "bool"
+    },
+    "tidy": {
+      "doc": "The digits, with the leading + if there was one.",
+      "examples": [
+        [["+1 (555) 010-9999"], "+15550109999"],
+        [["555-0199"], "5550199"],
+        [["020 7946 0958"], "02079460958"],
+        [[""], ""]
+      ],
+      "params": ["string"],
+      "result": "string"
+    }
+  }
+}

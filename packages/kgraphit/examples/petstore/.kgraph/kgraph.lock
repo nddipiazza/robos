@@ -1,8 +1,8 @@
 {
   "@type": "Lock",
   "commons": {
-    "commons:text-search@1.0.0": "1bb4de754f7e7d9fe96e46afb480f30af9d159a4260cece13911e92c6bac2eee"
+    "commons:text-search@1.0.0": "c1f95f05f02094e8a88dd375a5f345f84556a9e43e9b12f2931046a826ae575b"
   },
   "format": 1,
-  "toolchain": { "js": "ee85073e81ebb53c0d7c6af97420fdf1b63bf969a7a59d25db7fda15d92d4a9b" }
+  "toolchain": { "js": "aecc369253f2c7a881e425d13e99a7cb197a7317629f7c69ed164238462fe060" }
 }

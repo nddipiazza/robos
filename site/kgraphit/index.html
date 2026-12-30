@@ -19,15 +19,37 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
   <header class="kg-wrap kg-introduction kg-two kg-hero">
     <div>
       <h1 class="kg-title">kgraphit</h1>
-      <p class="kg-lead">A KGraph repository holds the contract for your software: its data, rules, screens and tests. The build turns that contract into working components. There is no source code to keep.</p>
+      <ul class="kg-subtitle" role="list" aria-label="kgraphit in brief">
+        <li>No more <strong>source code</strong></li>
+        <li>No more <strong>CI pipelines</strong></li>
+        <li>Much less reliance on <strong>flaky services</strong> like GitHub</li>
+      </ul>
+      <p class="kg-lead">You keep a contract that says what your software is. Remote workers turn it into working components, and the proof that they work travels with it.</p>
       <div class="kg-actions">
         <a class="btn" href="{{ '/kgraphit/petstore/' | relative_url }}">Try the petstore</a>
         <a href="#start">Run it yourself</a>
         <a href="{{ '/kgraphit/design/' | relative_url }}">Read the design</a>
       </div>
     </div>
-    {% include kg-film.html name="film" width=1600 height=900 label="A one-minute film without sound. A pet shop is shown next to the contract it is built from. Its form comes from the operation it runs, the contract doubles as the build graph, and the tests pass and are signed. Someone reserves a dog. Two people change the same file, the changes merge, and the forge accepts the result because it has proof." %}
+    {% include kg-film.html name="film" width=1600 height=900 label="A short film without sound. A pet shop is shown next to the contract it is built from. Its form comes from the operation it runs, the contract doubles as the build graph, remote workers make each component once for everyone, and the tests pass and are signed. Someone reserves a dog. Two people change the same file, the changes merge, and the forge accepts the result because it has proof." %}
   </header>
+
+  <section class="kg-wrap kg-section" id="what" aria-label="What kgraphit is">
+    <div class="kg-whatis">
+      <div>
+        <h3>The contract replaces the code</h3>
+        <p>A repository holds data, rules, screens and tests, each in a format made for it. The program is made from them, the way object files are made from C, and nobody has to review it.</p>
+      </div>
+      <div>
+        <h3>The build replaces the pipeline</h3>
+        <p>Every component and every test is a sealed action with exact inputs. Any worker can run it, everyone shares the result, and a signed receipt says it passed. There is no YAML to maintain, and no separate server that has to agree.</p>
+      </div>
+      <div>
+        <h3>Any machine replaces the service</h3>
+        <p>Every clone has the full history, and can build, test, merge and prove a change by itself. A forge is for sharing. It is one small program you can host, and when it is down your work goes on.</p>
+      </div>
+    </div>
+  </section>
 
   <section class="kg-wrap kg-section" id="repository" aria-labelledby="kg-repository">
     <div class="kg-two">
@@ -59,17 +81,25 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
       </div>
       {% include kg-film.html name="graph" label="The petstore's build graph in the forge: an app, a web front end, two services, two entities, a toolchain and three specs, with arrows to what each one needs." %}
     </div>
+    <div class="kg-two" id="remote">
+      <div>
+        <h2 id="kg-remote">Remote workers make the components</h2>
+        <p>With <code>--remote</code>, <code>kgbuild</code> sends each component to a pool of workers through the Remote Execution API that Bazel uses. A worker gets the compiler and the clauses that component is made from, and nothing else.</p>
+        <p>Then the workers run the specs against what they made. Whoever asks next, a colleague or an agent, gets the finished result from the shared cache.</p>
+        <p>Remote Build Execution (RBE) replaces the CI server: the same sealed work, from any machine, on as many workers as you give it.</p>
+      </div>
+      {% include kg-film.html name="remote" label="Two terminals. Ada runs kgbuild test with a remote pool. Workers make ten components and run three specs, each with its time and the worker's name. Grace runs the same command on another machine and every line says remote cache." %}
+    </div>
     <div class="kg-two">
       <div>
-        <h3>From your machine to a pool of workers</h3>
-        <p>Tests run in a sandbox with no disk writes, no other programs, and nothing readable outside their own bundle. Exact inputs and sealed actions are what Remote Build Execution (RBE) needs, and they are why the builder is shaped this way.</p>
-        <p>Today the actions run on your own machine and build to JavaScript. Next, the same actions go to remote workers that share one cache, and compile to WebAssembly and native code.</p>
-        <p><a href="{{ '/kgraphit/design/#build-engine' | relative_url }}">Read the remote build design</a></p>
+        <h3>Start with one machine</h3>
+        <p><code>kgworker</code> is a small worker pool in the same package. Run it on a spare machine, or on your own.</p>
+        <p>For a pool that grows with the work, give <code>kgbuild</code> the address of a Remote Execution cluster. The protocol is the same, and so is the command. So far it has been tested with <code>kgworker</code>.</p>
       </div>
-      <figure class="kg-fig">
-        <a href="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/rbe-machine-code.jpg' | relative_url }}" alt="The RBE design. Developer laptops and agents send identical actions derived from the contract graph. Unchanged parts come from a shared action cache. Remote workers build the rest into native and WASI components and test them, then return signed results." width="1344" height="756" loading="lazy"></a>
-        <figcaption>The remote build design. Select it to see it full size.</figcaption>
-      </figure>
+<pre tabindex="0" aria-label="Starting a worker and using it"><code>$ kgworker serve
+kgworker is ready at grpc://127.0.0.1:8980
+
+$ kgbuild test --remote grpc://127.0.0.1:8980</code></pre>
     </div>
   </section>
 
@@ -78,7 +108,7 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
       <div>
         <h2 id="kg-proof">Proof travels with the change</h2>
         <p>When every spec passes, <code>kgbuild test</code> signs a receipt. It names the contract by its content, the toolchain, and the result of each spec.</p>
-        <p><code>kgraphit push</code> sends the receipt along, and a protected branch takes nothing without one. There is no CI server to wait for, because the work is already done when you push.</p>
+        <p><code>kgraphit push</code> sends the receipt along, and a protected branch takes nothing without one. There is no pipeline to wait for, because the work is already done when you push.</p>
       </div>
       {% include kg-film.html name="proof" label="A terminal. kgbuild test runs three specs, all pass, and a receipt is signed. kgraphit push sends the contract with its receipt." %}
     </div>
@@ -149,6 +179,54 @@ Then: kgraphit commit</code></pre>
     </div>
   </section>
 
+  <section class="kg-wrap kg-section" id="agents" aria-labelledby="kg-agents">
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-agents">Agents write clauses, not programs</h2>
+        <p>An AI agent working here changes the contract, as a person would. Its skills tell it how to write each kind of clause, and <code>kgbuild</code> tells it, clause by clause, what does not hold together yet.</p>
+        <p>What you review is short: the promise that was added, and the clauses that keep it. A change that breaks an earlier promise cannot get a receipt.</p>
+        <p>The skills are plain <code>SKILL.md</code> files, so any agent that reads those can use them. <code>kgraphit skills</code> copies them into a repository.</p>
+      </div>
+      <dl class="kg-folders kg-wide">
+        <div><dt>kgraphit-change</dt><dd>Where to start: which clauses a request needs, and in what order</dd></div>
+        <div><dt>kgraphit-spec</dt><dd>Write the promise first, as a scenario</dd></div>
+        <div><dt>kgraphit-entity</dt><dd>Data, limits, lifecycles and starting rows</dd></div>
+        <div><dt>kgraphit-operation</dt><dd>A question or action, its steps, its permissions and its address</dd></div>
+        <div><dt>kgraphit-screen</dt><dd>What people see, and the words they read</dd></div>
+        <div><dt>kgraphit-commons</dt><dd>Find a tested tool and use it</dd></div>
+        <div><dt>kgraphit-tool</dt><dd>Make a tool the Commons will accept</dd></div>
+      </dl>
+    </div>
+    <div class="kg-two">
+      <div>
+        <h3>A small model adds a feature</h3>
+        <p>We gave Claude Haiku, a small model, a copy of the petstore, these skills and one request:</p>
+        <blockquote>I want to put a pet on sale. When we add or edit a pet, we can enter a discount in percent, from 0 to 90, or leave it empty. A pet with a discount shows its sale price on its own page. Whoever orders it pays the sale price, rounded to the cent. Pets without a discount work as they do now.</blockquote>
+        <p>It finished in under a minute and a half, without help. It wrote seven new promises, and the change also passed four scenarios it had never seen. The form needed no work, because forms come from the contract.</p>
+      </div>
+<pre tabindex="0" aria-label="Part of the change the model made"><code>$ kgraphit diff HEAD~1 HEAD
+
+~ petstore:Pet
+    fields[discount]
+    + { "name": "discount", "label": "Discount",
+        "type": "int", "min": 0, "max": 90, "optional": true, … }
+
+~ petstore:pets/add
+    steps[create].set
+    + { "salePrice": "input.draft.discount == null
+          ? null
+          : percent.off(input.draft.price, input.draft.discount)" }
+
+~ petstore:orders/place
+    steps[create].set.total
+    - "pet.price"
+    + "pet.salePrice == null ? pet.price : pet.salePrice"
+
++ spec:ordering/a-pet-on-sale-is-paid-at-its-sale-price
++ spec:catalog/the-sale-price-is-rounded-to-the-cent</code></pre>
+    </div>
+  </section>
+
   <section class="kg-wrap kg-section" id="start" aria-labelledby="kg-start">
     <h2 id="kg-start">Run it yourself</h2>
     <p class="kg-section-lead">You need Node.js 22.13 or newer. There is nothing else to install.</p>
@@ -170,10 +248,44 @@ npm run demo</code></pre>
   </section>
 
   <section class="kg-wrap kg-section" id="commons" aria-labelledby="kg-commons">
-    <h2 id="kg-commons">And once you have that, the Commons</h2>
-    <div class="kg-body">
-      <p>When every component has a contract, exact inputs and proof, it can be shared by its digest. That opens the door to the <a href="{{ '/future/' | relative_url }}">Skill Commons</a>: a catalog of tested pieces that anyone can link instead of building again.</p>
-      <p>The petstore already does this in miniature. Its search box uses a small <code>text-search</code> skill, pinned in <code>kgraph.lock</code> and checked against its own examples. <a href="{{ '/kgraphit/design/#commons-flywheel' | relative_url }}">See how the catalog is meant to grow</a>.</p>
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-commons">And once you have that, the Commons</h2>
+        <p>A component with a contract, exact inputs and proof can be shared. The Skill Commons is a public catalog of small tested tools that any contract can link and anyone can add to.</p>
+        <p>One command links a tool and pins its digest. From then on every expression in that module can call it. If the code or the promise ever differs, the build refuses it.</p>
+        <p><a class="btn" href="{{ '/kgraphit/commons/' | relative_url }}">Try the tools</a></p>
+      </div>
+      <dl class="kg-folders kg-wide">
+        {%- for s in site.data.kgraphit_commons.skills %}
+        <div><dt>{{ s.ref | remove: 'commons:' | split: '@' | first }}</dt><dd>{{ s.description | escape }}</dd></div>
+        {%- endfor %}
+      </dl>
+    </div>
+    <div class="kg-two">
+      <div>
+        <h3>Why this suits small models</h3>
+        <p>Typo-tolerant search and rounding money are easy to get subtly wrong. Choosing a tool from a short list, reading its examples and writing its name is a much smaller job.</p>
+        <p>We asked Haiku to let customers find Biscuit the beagle when they type "beagel". It searched the Commons, swapped one function and added two promises. It took 35 seconds and wrote no search code.</p>
+        <p>Each tool that is added leaves less for the next model to work out. <a href="{{ '/kgraphit/commons/#contribute' | relative_url }}">Add one</a>.</p>
+      </div>
+<pre tabindex="0" aria-label="What the small model changed"><code>$ kgbuild commons search typo search
+commons:fuzzy-match@1.0.0  Search that forgives typos …
+    fuzzy.matches(string, string) -> bool
+
+$ kgraphit diff HEAD~1 HEAD
+
+~ petstore:pets/find
+    steps[match].where
+    - "… text.matches(it.name + …, input.text)"
+    + "… fuzzy.matches(it.name + …, input.text)"
+
+~ petstore:module/pets
+    uses
+    - ["commons:text-search@1.0.0"]
+    + ["commons:fuzzy-match@1.0.0"]
+
++ spec:catalog/a-mistyped-name-still-finds-the-pet
++ spec:catalog/a-pet-we-do-not-have-finds-nothing</code></pre>
     </div>
   </section>
 </div>

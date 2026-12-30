@@ -45,6 +45,20 @@ These are agent skills. The shell commands in the Skills Manager app are a separ
 | `install-desktop-app` | Installs and registers a `.desktop` entry and icon on GNOME Linux, with optional desktop shortcut and dock favorite | `/install-desktop-app --app-id <id> --name <name> --exec <command>` |
 | `crpg-game-builder` | Builds, validates and maintains party-based isometric cRPGs in Godot 4 from the knowledge graph | No command file |
 
+## kgraphit
+
+These work in a [kgraphit]({{ site.baseurl }}/kgraphit/) repository, where the program is made from contracts. Start with `kgraphit-change`. To copy them into a contract repository, run `kgraphit skills` there.
+
+| Skill | What it does | Command |
+| --- | --- | --- |
+| `kgraphit-change` | Add or change a feature in a kgraphit repository: which clauses to touch, in what order, and how to prove it | `/kgraphit-change` |
+| `kgraphit-entity` | Describe data: entities, enums, lifecycles and starting rows | `/kgraphit-entity` |
+| `kgraphit-operation` | Describe behavior: an interface function, its steps, its grants and its HTTP address | `/kgraphit-operation` |
+| `kgraphit-screen` | Describe what people see: a screen, its data, buttons, forms and words | `/kgraphit-screen` |
+| `kgraphit-spec` | Write a promise as a scenario with the fixed step vocabulary | `/kgraphit-spec` |
+| `kgraphit-commons` | Find a tested tool in the Skill Commons, link it and call it | `/kgraphit-commons` |
+| `kgraphit-tool` | Make a new tool for the Skill Commons and get it through the admission gate | `/kgraphit-tool` |
+
 ## Knowledge graph
 
 The ten `kgraph-*` skills wrap the `kgraph` command-line tool. In this table, `kgraph` means `node packages/robos-graph/bin/kgraph-cli.js`. Pass `--graph-root <workspace>` (or set `ROBOS_GRAPH_ROOT`) to work on an explicit graph workspace. None of these skills has a command file.

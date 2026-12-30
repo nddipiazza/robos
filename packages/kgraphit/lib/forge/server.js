@@ -6,6 +6,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { Forge, refuse } = require('./db');
 const pages = require('./pages');
+const registry = require('../commons/registry');
 const { reachable } = require('../core/remote');
 const documents = require('../core/documents');
 const { HASH } = require('../core/store');
@@ -73,6 +74,8 @@ function createForge({ data, registration = false, secureCookies = false, log = 
         const [kind, ...rest] = String(input.ref).split('/');
         repo.updateRef(kind, rest.join('/'), input.old ?? null, input.new ?? null, { force: input.force === true });
         log(`${user.login} moved ${input.ref} of ${repo.owner}/${repo.name}`);
+        // Have the skills it links at hand, so that pages can show its build graph. A page that lacks one says which.
+        if (input.new) registry.ensure(repo.files(input.new)).catch(e => log(e.message));
         return { ok: true };
       }
       case 'GET proposals': return repo.proposals;

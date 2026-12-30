@@ -279,6 +279,13 @@ RobOS includes a cross-agent plugin marketplace and standard skills under `plugi
 - `jrpg-generate-art` — Generate maps, dungeons, battle backdrops, character sprites and menu screens for a parsed JRPG with a Gemini image model
 - `kgraph-insert` — Insert or register a new architectural node with W3C SHACL shape validation gate
 - `kgraph-query` — Query Knowledge Graph nodes by RDF type or trace multi-hop connection paths between entities
+- `kgraphit-change` — Add or change a feature in a kgraphit repository: which clauses to touch, in what order, and how to prove it
+- `kgraphit-entity` — Describe data: entities, enums, lifecycles and starting rows
+- `kgraphit-operation` — Describe behavior: an interface function, its steps, its grants and its HTTP address
+- `kgraphit-screen` — Describe what people see: a screen, its data, buttons, forms and words
+- `kgraphit-spec` — Write a promise as a scenario with the fixed step vocabulary
+- `kgraphit-commons` — Find a tested tool in the Skill Commons, link it and call it
+- `kgraphit-tool` — Make a new tool for the Skill Commons and get it through the admission gate
 - `kgraph-search` — Semantic search across all Modular KGraph Packages by text, type, or tags
 - `kgraph-update` — Update properties on existing Knowledge Graph nodes with automatic SHACL re-validation
 - `kgraph-validate` — Run full W3C SHACL shape validation across all Modular KGraph Packages

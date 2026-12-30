@@ -6,7 +6,8 @@
   "bin": {
     "kgraphit": "./bin/kgraphit.js",
     "kgbuild": "./bin/kgbuild.js",
-    "kgforge": "./bin/kgforge.js"
+    "kgforge": "./bin/kgforge.js",
+    "kgworker": "./bin/kgworker.js"
   },
   "engines": { "node": ">=22.13" },
   "scripts": {

@@ -1,0 +1,25 @@
+{
+  "@id": "commons:privacy",
+  "@type": "Skill",
+  "alias": "privacy",
+  "description": "Hides most of a personal detail but leaves enough to recognize it.",
+  "functions": {
+    "lastFour": {
+      "doc": "The last four characters. Four or fewer are hidden completely.",
+      "examples": [[["+15550109999"], "•••9999"], [["12345"], "•••2345"], [["1234"], "•••"], [[""], "•••"]],
+      "params": ["string"],
+      "result": "string"
+    },
+    "maskEmail": {
+      "doc": "The first letter and the domain. Anything that is not an email is hidden completely.",
+      "examples": [
+        [["ada@example.com"], "a•••@example.com"],
+        [["g@example.com"], "g•••@example.com"],
+        [["not an email"], "•••"],
+        [[""], "•••"]
+      ],
+      "params": ["string"],
+      "result": "string"
+    }
+  }
+}

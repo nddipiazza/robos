@@ -1,0 +1,26 @@
+{
+  "@id": "commons:fuzzy-match",
+  "@type": "Skill",
+  "alias": "fuzzy",
+  "description": "Search that forgives typos: a word may have one wrong, missing, extra or swapped letter, and two when it is long.",
+  "functions": {
+    "matches": {
+      "doc": "Is every word of the query in the text, give or take a typo?",
+      "examples": [
+        [["Biscuit the beagle", "beagel"], true],
+        [["Biscuit the beagle", "biscit"], true],
+        [["Biscuit the beagle", "beagle"], true],
+        [["Biscuit the beagle", "BISC"], true],
+        [["Clementine the tabby", "clemantime"], true],
+        [["Biscuit the beagle", "parrot"], false],
+        [["Biscuit the beagle", "biscuit parrot"], false],
+        [["A cat", "car"], false],
+        [["Noël", "noel"], true],
+        [["anything", ""], true],
+        [["", "x"], false]
+      ],
+      "params": ["string", "string"],
+      "result": "bool"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "@id": "commons:percent",
+  "@type": "Skill",
+  "alias": "percent",
+  "description": "Percentages of money in whole cents, rounded the way a till does it.",
+  "functions": {
+    "of": {
+      "doc": "This many percent of an amount. Half a cent rounds up.",
+      "examples": [
+        [[45000, 10], 4500],
+        [[999, 50], 500],
+        [[1, 10], 0],
+        [[5, 10], 1],
+        [[0, 25], 0],
+        [[1999, 8], 160]
+      ],
+      "params": ["money", "int"],
+      "result": "money"
+    },
+    "off": {
+      "doc": "An amount after taking this many percent off.",
+      "examples": [[[45000, 10], 40500], [[999, 50], 499], [[1999, 100], 0], [[1999, 0], 1999], [[5, 10], 4]],
+      "params": ["money", "int"],
+      "result": "money"
+    }
+  }
+}

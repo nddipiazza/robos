@@ -1,0 +1,20 @@
+{
+  "@id": "commons:geo-distance",
+  "@type": "Skill",
+  "alias": "geo",
+  "description": "Distance over the ground between two places given as latitude and longitude.",
+  "functions": {
+    "km": {
+      "doc": "Kilometers between two places, to one decimal: latitude and longitude of the first, then of the second.",
+      "examples": [
+        [[51.5074, -0.1278, 48.8566, 2.3522], 343.6],
+        [[40.7128, -74.006, 34.0522, -118.2437], 3935.8],
+        [[0, 0, 0, 0], 0],
+        [[0, 179.5, 0, -179.5], 111.2],
+        [[90, 0, -90, 0], 20015.1]
+      ],
+      "params": ["float", "float", "float", "float"],
+      "result": "float"
+    }
+  }
+}

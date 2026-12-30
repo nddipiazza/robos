@@ -1,0 +1,101 @@
+---
+layout: default
+title: Skill Commons
+body_class: kgraphit-page
+seo_title: "Skill Commons for kgraphit: tested tools any contract can link"
+description: "A public catalog of small, tested functions for kgraphit contracts. Search it, try each tool in your browser, link one with a single command, or contribute your own."
+permalink: /kgraphit/commons/
+extra_css: /assets/kgraphit.css
+og_type: article
+og_image: /assets/kgraphit/film/film.jpg
+og_image_width: 1600
+og_image_height: 900
+og_image_alt: "The kgraphit petstore, a working shop built from a contract with no source code"
+schema_type: TechArticle
+keywords: "Skill Commons, kgraphit, reusable tools, small language models, content addressed, contract"
+---
+<div class="kg">
+  <header class="kg-wrap kg-introduction">
+    <h1 class="kg-title">The Skill Commons</h1>
+    <p class="kg-lead">Small tools that anyone can add and any <a href="{{ '/kgraphit/' | relative_url }}">kgraphit</a> contract can use. Each one says what it takes, what it gives and how it answers its examples. Nothing gets in without proving that.</p>
+    <div class="kg-actions">
+      <a class="btn" href="#contribute">Add a tool</a>
+      <a href="#use">Use one in a contract</a>
+      <a href="index.json">The catalog as data</a>
+    </div>
+  </header>
+
+  <section class="kg-wrap kg-section" id="tools" aria-labelledby="kg-tools">
+    <h2 id="kg-tools">Find a tool and try it</h2>
+    <p class="kg-section-lead">These run in your browser, from the same files a build downloads. Change an input and watch the answer.</p>
+    <label class="kg-find" hidden>What do you need to do? <input type="search" id="kg-find" placeholder="percent off, typos, distance" autocomplete="off"></label>
+    <p id="kg-none" role="status" hidden>No tool does that yet. <a href="#contribute">You could add it</a>.</p>
+    <div class="kg-tools">
+      {%- for s in site.data.kgraphit_commons.skills %}
+      {%- assign name = s.ref | remove: 'commons:' | split: '@' %}
+      <article class="kg-tool" data-skill="{{ name[0] }}/{{ name[1] }}/js.mjs" aria-labelledby="t-{{ name[0] }}">
+        <h3 id="t-{{ name[0] }}">{{ name[0] }}</h3>
+        <p>{{ s.description | escape }}</p>
+        {%- for f in s.functions %}
+        <form class="kg-call" data-fn="{{ f[0] }}">
+          <p>{{ f[1].doc | escape }}</p>
+          <div class="kg-args">
+            <code>{{ s.alias }}.{{ f[0] }}</code>
+            {%- for a in f[1].example[0] %}
+            <input type="text" data-type="{{ f[1].params[forloop.index0] }}" value="{{ a | escape }}" aria-label="{{ s.alias }}.{{ f[0] }}, input {{ forloop.index }}, {{ f[1].params[forloop.index0] }}">
+            {%- endfor %}
+            <output>{{ f[1].example[1] | jsonify | escape }}</output>
+          </div>
+        </form>
+        {%- endfor %}
+        <code class="kg-pin">{{ s.ref }} sha256:{{ s.digest | slice: 0, 12 }}</code>
+      </article>
+      {%- endfor %}
+    </div>
+  </section>
+
+  <section class="kg-wrap kg-section" id="use" aria-labelledby="kg-use">
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-use">Use one in a contract</h2>
+        <p>Search in plain words, then add the tool to the module that needs it. Any expression in that module can call it from then on.</p>
+        <p>The contract's lock file pins the tool by the digest of its promise and its code. If either differs, the build refuses it, no matter which server it came from.</p>
+        <p>A clone that lacks the tool downloads it during the next build and runs its examples before using it.</p>
+      </div>
+<pre tabindex="0" aria-label="Adding a tool in the terminal"><code>$ kgbuild commons search ten percent off
+commons:percent@1.0.0  Percentages of money in whole cents, rounded the way a till does it.
+    percent.of(money, int) -> money  This many percent of an amount. Half a cent rounds up.
+    percent.off(money, int) -> money  An amount after taking this many percent off.
+
+$ kgbuild commons add percent --to petstore:module/orders
+Linked  commons:percent@1.0.0 to petstore:module/orders, pinned at sha256:9835723eee557efc
+    percent.of(money, int) -> money
+    percent.off(money, int) -> money</code></pre>
+    </div>
+  </section>
+
+  <section class="kg-wrap kg-section" id="contribute" aria-labelledby="kg-contribute">
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-contribute">Add a tool</h2>
+        <p>A tool is two files: the promise in <code>skill.json</code> and the code that keeps it in <code>js.mjs</code>. Write the examples first.</p>
+        <p>The gate checks it on your machine and again before it is published:</p>
+        <ul>
+          <li>Every example gives the promised answer, twice.</li>
+          <li>The code imports nothing, and cannot read the clock, chance, files or the network.</li>
+          <li>No tool in the Commons already gives the same answers.</li>
+        </ul>
+        <p>Then open a pull request that adds the folder to <a href="https://github.com/nddipiazza/robos/tree/main/packages/kgraphit/commons">packages/kgraphit/commons</a>.</p>
+      </div>
+<pre tabindex="0" aria-label="Making a tool in the terminal"><code>$ kgbuild commons new loan-payment
+$ kgbuild commons check commons/loan-payment/1.0.0
+FAILED  commons:loan-payment@1.0.0
+    monthly has 2 examples and needs at least 4</code></pre>
+    </div>
+    <div class="kg-body">
+      <h3>Keep some to yourself</h3>
+      <p>A catalog is a folder of files. Run <code>kgbuild commons publish &lt;folder&gt;</code>, put the folder on any web server, and list its address in <code>KGRAPHIT_COMMONS</code>, ahead of the public one.</p>
+    </div>
+  </section>
+</div>
+<script src="{{ '/assets/kgraphit.js' | relative_url }}" defer></script>

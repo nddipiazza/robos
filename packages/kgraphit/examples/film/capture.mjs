@@ -32,7 +32,7 @@ function edit(file, from, to) {
 const serve = (tool, args, dir) => new Promise((resolve, reject) => {
   const child = spawn(process.execPath, [bin(tool), ...args], { cwd: dir, env: env() });
   children.push(child);
-  child.stdout.on('data', d => { const m = String(d).match(/http:\/\/[\w.:]+/); if (m) resolve(m[0]); });
+  child.stdout.on('data', d => { const m = String(d).match(/(http|grpc):\/\/[\w.:]+/); if (m) resolve(m[0]); });
   child.stderr.on('data', d => process.stderr.write(d));
   child.on('exit', c => reject(new Error(`${tool} stopped (${c})`)));
 });
@@ -58,6 +58,16 @@ try {
   const member = await open();
   await member.goto(`${forge}/login`); await member.fill('[name=user]', 'ada'); await member.fill('[name=password]', pass.ada); await member.click('main button');
   await member.goto(`${forge}/ada/petstore/settings`); await member.fill('[name=collaborators]', 'grace'); await member.click('text=Save');
+
+  // --- one worker pool, two people on two machines
+  const pool = (await serve('kgworker', ['serve', '--port', '0', '--jobs', '4', '--name', 'worker', '--data', path.join(root, 'pool')], root)).replace('grpc://', '');
+  as('grace', '.'); run(null, `kgraphit clone ${forge}/ada/petstore first`);
+  for (const [person, dir] of [['ada', 'petstore'], ['grace', 'first']]) {
+    as(person, dir); fs.rmSync(path.join(root, `cache-${person}`), { recursive: true, force: true }); // a machine that has never built this
+    run('remote', `kgbuild test --remote grpc://${pool}`);
+    const last = data.terminals.remote.at(-1); last.line = last.line.replace(pool, 'build-pool:8980'); last.out = last.out.filter(l => !/^(Analyzed|Built|Receipt)/.test(l));
+  }
+  as('ada', 'petstore');
 
   // --- the shop
   const shop = await serve('kgbuild', ['run', '--', '--port', '0'], cwd);

@@ -15,6 +15,37 @@
     new IntersectionObserver(([e]) => { if (!e.isIntersecting) video.pause(); else if (wanted) play(); }, { threshold: .35 }).observe(film);
   }
 
+  // The Commons page: run a tool on whatever is typed, and filter the list.
+  const tools = [...document.querySelectorAll('.kg-tool')];
+  for (const tool of tools) {
+    let code;
+    for (const form of tool.querySelectorAll('form')) {
+      const inputs = [...form.querySelectorAll('input')], out = form.querySelector('output');
+      const read = i => {
+        const v = i.value, type = i.dataset.type;
+        if (['int', 'money', 'float'].includes(type)) { const n = Number(v); if (!v.trim() || !Number.isFinite(n) || (type !== 'float' && !Number.isInteger(n))) throw new Error(type === 'float' ? 'Type a number' : 'Type a whole number'); return n; }
+        if (type === 'datetime' && Number.isNaN(Date.parse(v))) throw new Error('Type a date like 2026-12-30T12:00:00.000Z');
+        return v;
+      };
+      const run = async () => {
+        let text, bad = false;
+        try { const args = inputs.map(read); code ||= import(new URL(tool.dataset.skill, document.baseURI)); text = JSON.stringify((await code)[form.dataset.fn](...args)); } catch (e) { text = e.message; bad = true; }
+        out.textContent = text; out.classList.toggle('bad', bad);
+      };
+      form.addEventListener('input', run); form.addEventListener('submit', e => { e.preventDefault(); run(); });
+    }
+  }
+  const find = document.getElementById('kg-find');
+  if (find) {
+    const words = s => s.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2).map(w => w.replace(/(ing|ed|es|s)$/, ''));
+    find.closest('label').hidden = false;
+    find.addEventListener('input', () => {
+      const want = words(find.value);
+      for (const t of tools) t.hidden = want.length > 0 && !want.some(w => t.textContent.toLowerCase().includes(w));
+      document.getElementById('kg-none').hidden = tools.some(t => !t.hidden);
+    });
+  }
+
   // The petstore page: choosing a clause also opens the screen it shapes.
   const tour = document.querySelector('[data-tour]');
   if (!tour) return;

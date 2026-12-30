@@ -1,0 +1,20 @@
+{
+  "@id": "commons:slug",
+  "@type": "Skill",
+  "alias": "slug",
+  "description": "Turns a title into the readable part of a web address.",
+  "functions": {
+    "of": {
+      "doc": "Lowercase words joined by hyphens, without accents or punctuation.",
+      "examples": [
+        [["Biscuit the Beagle"], "biscuit-the-beagle"],
+        [["  Crème brûlée!  "], "creme-brulee"],
+        [["Olive's 2nd home"], "olives-2nd-home"],
+        [["---"], ""],
+        [[""], ""]
+      ],
+      "params": ["string"],
+      "result": "string"
+    }
+  }
+}

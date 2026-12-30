@@ -32,8 +32,8 @@ function expectedLock(model) {
 }
 
 /** @returns {{model, targets: Map<label, {label, kind, deps, files:Map, clauses}>, issues, ok}} */
-function analyze(files) {
-  const model = load(files);
+function analyze(files, options) {
+  const model = load(files, options);
   if (!model.cyclic) compileAll(model);
   // A screen is checked against its operations, so wait until those hold; otherwise every mistake echoes.
   const broken = () => model.issues.some(i => i.level === 'error');
@@ -117,7 +117,7 @@ function assemble(model, ui, files) {
   }
   const modules = closure(Object.keys(model.modules).sort());
   const routes = Object.values(model.bindings).sort((a, b) => (a.key < b.key ? -1 : 1));
-  const composeAll = compose(modules, routes);
+  const composeAll = model.app && compose(modules, routes);
 
   let web = null, page = null;
   if (ui) {
@@ -142,7 +142,7 @@ function assemble(model, ui, files) {
     }
     web = add('//web:app', 'web', [runtime], out, [model.web['@id'], model.theme['@id'], model.copy['@id'], ...model.screens.map(s => s['@id'])]);
   }
-  add(`//app:${name}`, 'app', [runtime, ...modules.map(m => `//services:${m.name}`), ...(web ? [web] : [])],
+  if (model.app) add(`//app:${name}`, 'app', [runtime, ...modules.map(m => `//services:${m.name}`), ...(web ? [web] : [])],
     { 'server.mjs': MADE + read('runtime', 'server.mjs'), 'app/compose.mjs': composeAll, 'app/openapi.json': JSON.stringify(openapi(model, routes, title, version), null, 2) + '\n',
       ...(web ? { 'web/index.html': page('/app.css', '/main.mjs'), 'web/main.mjs': read('web', 'main.mjs') } : {}) }, [model.app['@id'], ...routes.map(r => r.id)]);
   // The same app without a server, for a demo or a preview: service, store and screens in one browser tab.
@@ -151,6 +151,7 @@ function assemble(model, ui, files) {
   for (const f of model.features) {
     const steps = [...f.background, ...f.scenarios.flatMap(s => s.steps)];
     const screens = steps.some(s => s.ui);
+    if (screens && !web) continue;
     // A spec links only the modules it calls, so an edit elsewhere cannot invalidate its result.
     const need = screens ? modules : closure([...new Set(steps.filter(s => s.do === 'call').map(s => s.operation.split('.')[0]))].sort());
     add(`//specs:${f.name}`, 'test', [runtime, ...need.map(m => `//services:${m.name}`), ...(screens ? [web] : [])],

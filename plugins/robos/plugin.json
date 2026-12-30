@@ -60,7 +60,14 @@
     "robos-users",
     "robos-groups",
     "ipad-developer-mode",
-    "ipad-sideload-app"
+    "ipad-sideload-app",
+    "kgraphit-change",
+    "kgraphit-entity",
+    "kgraphit-operation",
+    "kgraphit-screen",
+    "kgraphit-spec",
+    "kgraphit-commons",
+    "kgraphit-tool"
   ],
   "commands": [
     "view-task-plan",
@@ -114,7 +121,14 @@
     "robos-users",
     "robos-groups",
     "ipad-developer-mode",
-    "ipad-sideload-app"
+    "ipad-sideload-app",
+    "kgraphit-change",
+    "kgraphit-entity",
+    "kgraphit-operation",
+    "kgraphit-screen",
+    "kgraphit-spec",
+    "kgraphit-commons",
+    "kgraphit-tool"
   ],
   "compatibility": {
     "claude": ">=1.0.0",

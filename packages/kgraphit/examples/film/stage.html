@@ -61,7 +61,7 @@ const rings = ['name', 'email'].map(n => { const r = make('ring'), b = inForm(n)
 const wires = document.getElementById('wires');
 
 // --- terminals
-const paint = l => esc(l).replace(/^(PASSED|Built|Receipt|Merged as)/, '<span class="g">$1</span>').replace(/(\d+ ms|\(mode: js\))/g, '<span class="d">$1</span>').replace(/(\/\/specs:\w+)/, '<span class="b">$1</span>').replace(/^(\s+)(- .*)$/, '$1<span class="r">$2</span>').replace(/^(\s+)(\+ .*)$/, '$1<span class="g">$2</span>').replace(/^(~ )(\S+)/, '$1<span class="b">$2</span>');
+const paint = l => esc(l).replace(/^(PASSED|MADE|Built|Receipt|Merged as)/, '<span class="g">$1</span>').replace(/(\d+ ms( on \S+)?|\(mode: js\))/g, '<span class="d">$1</span>').replace(/(\(remote cache\))/, '<span class="d">$1</span>').replace(/(\/\/specs:\w+)/, '<span class="b">$1</span>').replace(/^(\s+)(- .*)$/, '$1<span class="r">$2</span>').replace(/^(\s+)(\+ .*)$/, '$1<span class="g">$2</span>').replace(/^(~ )(\S+)/, '$1<span class="b">$2</span>');
 function terminal(entries, width) { // entries: [{who, line, out, at}]
   const e = make('code'); Object.assign(e.style, { width: `${width}px` });
   e.play = t => { e.innerHTML = entries.map(x => { const n = Math.floor((t - x.at) * 34), done = n > x.line.length; if (n < 0) return ''; const lines = done ? Math.floor((t - x.at - x.line.length / 34 - .25) * 14) : 0;
@@ -70,6 +70,7 @@ function terminal(entries, width) { // entries: [{who, line, out, at}]
 }
 const T = data.terminals, pick = (k, line) => T[k].find(x => x.line.startsWith(line));
 const proof = terminal([{ ...pick('test', 'kgbuild test'), at: 14.6 }, { ...pick('test', 'kgraphit push'), at: 17.9 }], 1240); proof.style.minHeight = '560px';
+const pool = data.terminals.remote.map((x, i) => { const e = terminal([{ ...x, at: [20.5, 24.1][i] }], 1030); e.style.minHeight = '640px'; return e; });
 const grace = terminal([{ ...pick('grace', 'kgraphit diff'), at: 34.7 }], 780), ada = terminal([{ ...pick('ada', 'kgraphit diff'), at: 35.1 }], 780), merge = terminal([{ ...pick('merge', 'kgraphit merge'), at: 38 }], 1000);
 [grace, ada].forEach(e => { e.style.minHeight = '270px'; }); merge.style.minHeight = '190px';
 const bunny = make('ring'); { const b = data.boxes.bunny; bunny.at = b; }
@@ -80,7 +81,7 @@ const end = make(''); end.id = 'end'; end.style.cssText += 'background:url(heade
 // --- captions: [from, to, words]
 const CAPTIONS = [[0, 3.1, 'This shop has no source code.'], [3.1, 7.4, 'It is described by a contract, and built from it.'], [7.4, 14.2, 'The form comes from the operation it runs.'], [14.2, 21, 'Every promise is tested, and the result is signed.'],
   [21, 30.9, 'What comes out is a working app.'], [30.9, 34.2, 'Dark mode and phones are included.'], [34.2, 37.8, 'Two people change the same file.'], [37.8, 44.2, 'They changed different clauses, so it just merges.'], [44.2, 50.2, 'The forge only accepts contracts with proof.']];
-const GRAPH = 14.2, HELD = 6, LENGTH = 54 + HELD; // the build graph scene sits between the form and the tests
+const GRAPH = 14.2, POOL = 20.2, HELD = 14.4, LENGTH = 54 + HELD; // the build graph and the worker pool sit between the form and the tests
 const caption = document.getElementById('caption');
 const X = 355, Y = 150, SCALE = 1.08; // where the shop sits when it has the stage
 // Pointer path: [time, target in page pixels, click?]
@@ -95,10 +96,12 @@ function point(t, path, x, y, s, visible) {
 
 window.seek = now => {
   const held = now >= GRAPH && now < GRAPH + HELD, t = held ? GRAPH : now < GRAPH ? now : now - HELD;
-  const c = held ? [GRAPH, GRAPH + HELD, 'The contract is the build graph. Each box is a component.'] : CAPTIONS.find(([a, b]) => t >= a && t < b), w = held ? now : t;
+  const c = held ? (now < POOL ? [GRAPH, POOL, 'The contract is the build graph. Each box is a component.'] : now < 24 ? [POOL, 24, 'Remote workers make the components and test them.'] : [24, GRAPH + HELD, 'The next person gets the results in an instant.']) : CAPTIONS.find(([a, b]) => t >= a && t < b), w = held ? now : t;
   caption.textContent = c ? c[2] : ''; const co = c ? (c[0] === 0 ? 1 : on(w, c[0], .35)) * (1 - on(w, c[1] - .25, .25)) : 0; put(caption, 0, (1 - co) * 8, 1, co);
-  [cursor, ripple, tree, form, place, crop, ...rings, proof, dark, phone, grace, ada, merge, after, plum, bunny, forge, graph, end, url].forEach(e => put(e, 0, 0, 1, 0)); wires.innerHTML = '';
-  if (held) { const o = span(now, GRAPH, GRAPH + HELD); put(graph, 96, 176 + (1 - o) * 30, 1.52 , o); return; }
+  [cursor, ripple, tree, form, place, crop, ...rings, proof, dark, phone, grace, ada, merge, after, plum, bunny, forge, graph, ...pool, end, url].forEach(e => put(e, 0, 0, 1, 0)); wires.innerHTML = '';
+  if (held) put(shop, 0, 0, 1, 0);
+  if (held && now < POOL) { const o = span(now, GRAPH, POOL); put(graph, 96, 176 + (1 - o) * 30, 1.52 , o); return; }
+  if (held) { const o = span(now, POOL, GRAPH + HELD); pool.forEach((e, i) => { e.play(now); put(e, 96 + i * 880, 236 + (1 - o) * 20, .82, i ? o * on(now, 23.8, .5) : o); }); return; }
 
   // 1. the shop, then the files behind it
   const aside = on(t, 2.9, 1), back = on(t, 21, .6);
