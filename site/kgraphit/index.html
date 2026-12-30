@@ -23,6 +23,7 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
         <li>No more <strong>source code</strong></li>
         <li>No more <strong>CI pipelines</strong></li>
         <li>Much less reliance on <strong>flaky services</strong> like GitHub</li>
+        <li>Small models burn <strong>half the tokens</strong> when the Commons has the tool</li>
       </ul>
       <p class="kg-lead">You keep a contract that says what your software is. Remote workers turn it into working components, and the proof that they work travels with it.</p>
       <div class="kg-actions">
@@ -302,6 +303,7 @@ npm run demo</code></pre>
         <h3>Why this suits small models</h3>
         <p>Typo-tolerant search and rounding money are easy to get subtly wrong. Choosing a tool from a short list, reading its examples and writing its name is a much smaller job.</p>
         <p>We asked Haiku to let customers find Biscuit the beagle when they type "beagel". It searched the Commons, swapped one function and added two promises. It took 35 seconds and wrote no search code.</p>
+        <p>Then we counted. With the tool in the Commons, Haiku wrote 5,730 tokens to do this. With the tool taken out, so that it had to make one, it wrote 11,558. Both are averages of two runs.</p>
         <p>Each tool that is added leaves less for the next model to work out. <a href="{{ '/kgraphit/commons/#contribute' | relative_url }}">Add one</a>.</p>
       </div>
 <pre tabindex="0" aria-label="What the small model changed"><code>$ kgbuild commons search typo search
