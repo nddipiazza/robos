@@ -2633,7 +2633,7 @@ const BUILTIN_SHACL_SHAPES = [
       }
     ],
     "refersFrom": "http://open-services.net/ns/cm#ChangeRequest",
-    "schemaOrgType": "http://open-services.net/ns/cm#ChangeRequest",
+    "schemaOrgType": "https://schema.org/CreativeWork",
     "domainStandard": "http://open-services.net/ns/cm#ChangeRequest"
   },
   {

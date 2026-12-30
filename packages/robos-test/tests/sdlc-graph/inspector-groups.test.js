@@ -16,7 +16,7 @@ test('catalog is available in CommonJS and an isolated browser without runtime d
   const browser = {};
   vm.runInNewContext(fs.readFileSync(catalogPath, 'utf8'), browser);
   assert.deepEqual(JSON.parse(JSON.stringify(browser.RobosInspectorGroups)), { GROUPS });
-  assert.ok(GROUPS.length >= 15 && GROUPS.length <= 25);
+  assert.ok(GROUPS.length >= 15 && GROUPS.length <= 40); // A catalog of domains, not one group per type.
   assert.equal(new Set(GROUPS.map(g => g.id)).size, GROUPS.length);
   for (const group of GROUPS) {
     assert.match(group.id, /^[a-z][a-z0-9-]*$/);

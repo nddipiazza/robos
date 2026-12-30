@@ -43,6 +43,7 @@ const AUTO_TYPES = [
 const AUTO_SHAPES = AUTO_TYPES.map(([name, upstream, required]) => ({
  shapeId: `urn:robos:shape:${name}Shape`, targetClass: `robos:${name}`,
  refersFrom: `https://schema.org/${upstream}`, schemaOrgType: `https://schema.org/${upstream}`,
+ domainStandard: `https://schema.org/${upstream}`,
  properties: ['dcterms:title', ...required].map(path => ({path,minCount:1})),
 }));
 module.exports = { AUTO_TYPES, AUTO_SHAPES };

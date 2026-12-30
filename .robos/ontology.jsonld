@@ -25,7 +25,7 @@
   "dcterms:title": "RobOS SDLC Knowledge Graph Ontology & Universal Schema.org Bridge",
   "dcterms:description": "RobOS SDLC class and predicate ontology, with complete built-in shape coverage and RobOS-owned classification codes expressed using Schema.org CategoryCode and CategoryCodeSet.",
   "dcterms:license": "https://creativecommons.org/licenses/by/4.0/",
-  "robos:totalClasses": 192,
+  "robos:totalClasses": 263,
   "@graph": [
     {
       "@id": "robos:Microservice",
@@ -6150,6 +6150,9 @@
           "@id": "https://robos.dev/ns/sdlc#classification/testing"
         },
         {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        },
+        {
           "@id": "https://robos.dev/ns/sdlc#classification/schema"
         }
       ]
@@ -8376,6 +8379,1729 @@
           "@id": "https://robos.dev/ns/sdlc#classification/testing"
         }
       ]
+    },
+    {
+      "@id": "robos:CRPGAbility",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CRPGAbility",
+      "robos:shaclShape": "urn:robos:shape:CRPGAbilityShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Action"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:CRPGStoryFlow",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CRPGStoryFlow",
+      "robos:shaclShape": "urn:robos:shape:CRPGStoryFlowShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/CreativeWork"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:CRPGStoryNode",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CRPGStoryNode",
+      "robos:shaclShape": "urn:robos:shape:CRPGStoryNodeShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/CreativeWork"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:CRPGGameEvent",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CRPGGameEvent",
+      "robos:shaclShape": "urn:robos:shape:CRPGGameEventShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Event"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:CRPGCampaign",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CRPGCampaign",
+      "robos:shaclShape": "urn:robos:shape:CRPGCampaignShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/CreativeWork"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:CRPGMapTransition",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CRPGMapTransition",
+      "robos:shaclShape": "urn:robos:shape:CRPGMapTransitionShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Place"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Game",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Game",
+      "robos:shaclShape": "urn:robos:shape:GameShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Game"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:GameClass",
+      "@type": "rdfs:Class",
+      "rdfs:label": "GameClass",
+      "robos:shaclShape": "urn:robos:shape:GameClassShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Role"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:GameMonster",
+      "@type": "rdfs:Class",
+      "rdfs:label": "GameMonster",
+      "robos:shaclShape": "urn:robos:shape:GameMonsterShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Person"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:GameItem",
+      "@type": "rdfs:Class",
+      "rdfs:label": "GameItem",
+      "robos:shaclShape": "urn:robos:shape:GameItemShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Product"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:GameSpell",
+      "@type": "rdfs:Class",
+      "rdfs:label": "GameSpell",
+      "robos:shaclShape": "urn:robos:shape:GameSpellShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Action"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:TabletopGame",
+      "@type": "rdfs:Class",
+      "rdfs:label": "TabletopGame",
+      "robos:shaclShape": "urn:robos:shape:TabletopGameShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Game"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:TabletopHero",
+      "@type": "rdfs:Class",
+      "rdfs:label": "TabletopHero",
+      "robos:shaclShape": "urn:robos:shape:TabletopHeroShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Person"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:TabletopMonster",
+      "@type": "rdfs:Class",
+      "rdfs:label": "TabletopMonster",
+      "robos:shaclShape": "urn:robos:shape:TabletopMonsterShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Person"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:TabletopQuestMap",
+      "@type": "rdfs:Class",
+      "rdfs:label": "TabletopQuestMap",
+      "robos:shaclShape": "urn:robos:shape:TabletopQuestMapShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Place"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:TabletopMapConfiguration",
+      "@type": "rdfs:Class",
+      "rdfs:label": "TabletopMapConfiguration",
+      "robos:shaclShape": "urn:robos:shape:TabletopMapConfigurationShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Place"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:TabletopTurnDAG",
+      "@type": "rdfs:Class",
+      "rdfs:label": "TabletopTurnDAG",
+      "robos:shaclShape": "urn:robos:shape:TabletopTurnDAGShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Action"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:TabletopTurnStep",
+      "@type": "rdfs:Class",
+      "rdfs:label": "TabletopTurnStep",
+      "robos:shaclShape": "urn:robos:shape:TabletopTurnStepShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Action"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:VoiceCommand",
+      "@type": "rdfs:Class",
+      "rdfs:label": "VoiceCommand",
+      "robos:shaclShape": "urn:robos:shape:VoiceCommandShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/ControlAction"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:VehicleMake",
+      "@type": "rdfs:Class",
+      "rdfs:label": "VehicleMake",
+      "robos:shaclShape": "urn:robos:shape:VehicleMakeShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Brand"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:VehicleModel",
+      "@type": "rdfs:Class",
+      "rdfs:label": "VehicleModel",
+      "robos:shaclShape": "urn:robos:shape:VehicleModelShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/ProductModel"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:VehicleConfiguration",
+      "@type": "rdfs:Class",
+      "rdfs:label": "VehicleConfiguration",
+      "robos:shaclShape": "urn:robos:shape:VehicleConfigurationShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Vehicle"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:OwnedVehicle",
+      "@type": "rdfs:Class",
+      "rdfs:label": "OwnedVehicle",
+      "robos:shaclShape": "urn:robos:shape:OwnedVehicleShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Vehicle"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:AutoShop",
+      "@type": "rdfs:Class",
+      "rdfs:label": "AutoShop",
+      "robos:shaclShape": "urn:robos:shape:AutoShopShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/AutoRepair"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:ServiceRecord",
+      "@type": "rdfs:Class",
+      "rdfs:label": "ServiceRecord",
+      "robos:shaclShape": "urn:robos:shape:ServiceRecordShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Service"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:MaintenanceSchedule",
+      "@type": "rdfs:Class",
+      "rdfs:label": "MaintenanceSchedule",
+      "robos:shaclShape": "urn:robos:shape:MaintenanceScheduleShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Schedule"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:VehicleStay",
+      "@type": "rdfs:Class",
+      "rdfs:label": "VehicleStay",
+      "robos:shaclShape": "urn:robos:shape:VehicleStayShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Event"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:ShopFinanceEntry",
+      "@type": "rdfs:Class",
+      "rdfs:label": "ShopFinanceEntry",
+      "robos:shaclShape": "urn:robos:shape:ShopFinanceEntryShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/MonetaryAmount"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:ShopPayment",
+      "@type": "rdfs:Class",
+      "rdfs:label": "ShopPayment",
+      "robos:shaclShape": "urn:robos:shape:ShopPaymentShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/PayAction"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:RepairOrder",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RepairOrder",
+      "robos:shaclShape": "urn:robos:shape:RepairOrderShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Order"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Estimate",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Estimate",
+      "robos:shaclShape": "urn:robos:shape:EstimateShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Offer"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Invoice",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Invoice",
+      "robos:shaclShape": "urn:robos:shape:InvoiceShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Invoice"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Part",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Part",
+      "robos:shaclShape": "urn:robos:shape:PartShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Product"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Teammate",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Teammate",
+      "robos:shaclShape": "urn:robos:shape:TeammateShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Person"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Customer",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Customer",
+      "robos:shaclShape": "urn:robos:shape:CustomerShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Person"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:LaborEntry",
+      "@type": "rdfs:Class",
+      "rdfs:label": "LaborEntry",
+      "robos:shaclShape": "urn:robos:shape:LaborEntryShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Action"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:PartUsage",
+      "@type": "rdfs:Class",
+      "rdfs:label": "PartUsage",
+      "robos:shaclShape": "urn:robos:shape:PartUsageShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Product"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:IntakeCategory",
+      "@type": "rdfs:Class",
+      "rdfs:label": "IntakeCategory",
+      "robos:shaclShape": "urn:robos:shape:IntakeCategoryShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/CreativeWork"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:IntakeQuestion",
+      "@type": "rdfs:Class",
+      "rdfs:label": "IntakeQuestion",
+      "robos:shaclShape": "urn:robos:shape:IntakeQuestionShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Question"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:PartRequest",
+      "@type": "rdfs:Class",
+      "rdfs:label": "PartRequest",
+      "robos:shaclShape": "urn:robos:shape:PartRequestShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Order"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:RepairTicket",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RepairTicket",
+      "robos:shaclShape": "urn:robos:shape:RepairTicketShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Action"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:PartFitment",
+      "@type": "rdfs:Class",
+      "rdfs:label": "PartFitment",
+      "robos:shaclShape": "urn:robos:shape:PartFitmentShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/ProductModel"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:OdometerReading",
+      "@type": "rdfs:Class",
+      "rdfs:label": "OdometerReading",
+      "robos:shaclShape": "urn:robos:shape:OdometerReadingShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/QuantitativeValue"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Registration",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Registration",
+      "robos:shaclShape": "urn:robos:shape:RegistrationShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/PropertyValue"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:OwnershipRecord",
+      "@type": "rdfs:Class",
+      "rdfs:label": "OwnershipRecord",
+      "robos:shaclShape": "urn:robos:shape:OwnershipRecordShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/OwnershipInfo"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:AccidentRecord",
+      "@type": "rdfs:Class",
+      "rdfs:label": "AccidentRecord",
+      "robos:shaclShape": "urn:robos:shape:AccidentRecordShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Event"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Inspection",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Inspection",
+      "robos:shaclShape": "urn:robos:shape:InspectionShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/CheckAction"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:DiagnosticCode",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DiagnosticCode",
+      "robos:shaclShape": "urn:robos:shape:DiagnosticCodeShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/DefinedTerm"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:RecallCampaign",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RecallCampaign",
+      "robos:shaclShape": "urn:robos:shape:RecallCampaignShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/CreativeWork"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:BulkRecallCampaign",
+      "@type": "rdfs:Class",
+      "rdfs:label": "BulkRecallCampaign",
+      "robos:shaclShape": "urn:robos:shape:BulkRecallCampaignShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/CreativeWork"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:RecallRemedy",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RecallRemedy",
+      "robos:shaclShape": "urn:robos:shape:RecallRemedyShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/CreativeWork"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:RecallAffectedPart",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RecallAffectedPart",
+      "robos:shaclShape": "urn:robos:shape:RecallAffectedPartShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Product"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:RecallApplicability",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RecallApplicability",
+      "robos:shaclShape": "urn:robos:shape:RecallApplicabilityShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Vehicle"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:SafetyComplaint",
+      "@type": "rdfs:Class",
+      "rdfs:label": "SafetyComplaint",
+      "robos:shaclShape": "urn:robos:shape:SafetyComplaintShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Report"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:AutoDataset",
+      "@type": "rdfs:Class",
+      "rdfs:label": "AutoDataset",
+      "robos:shaclShape": "urn:robos:shape:AutoDatasetShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/Dataset"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:AutoVocabularyTerm",
+      "@type": "rdfs:Class",
+      "rdfs:label": "AutoVocabularyTerm",
+      "robos:shaclShape": "urn:robos:shape:AutoVocabularyTermShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/DefinedTerm"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:AutoSoftware",
+      "@type": "rdfs:Class",
+      "rdfs:label": "AutoSoftware",
+      "robos:shaclShape": "urn:robos:shape:AutoSoftwareShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/SoftwareApplication"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Dashboard",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Dashboard",
+      "robos:shaclShape": "urn:robos:shape:DashboardShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/WebPage"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:DashboardLayout",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DashboardLayout",
+      "robos:shaclShape": "urn:robos:shape:DashboardLayoutShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/WebPageElement"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:DashboardCard",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DashboardCard",
+      "robos:shaclShape": "urn:robos:shape:DashboardCardShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/WebPageElement"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:DashboardWidget",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DashboardWidget",
+      "robos:shaclShape": "urn:robos:shape:DashboardWidgetShape",
+      "rdfs:subClassOf": {
+        "@id": "https://schema.org/SoftwareApplication"
+      },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:SystemDocumentation",
+      "@type": "rdfs:Class",
+      "rdfs:label": "SystemDocumentation",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/documentation"
+        }
+      ]
+    },
+    {
+      "@id": "robos:gridPos",
+      "@type": "rdf:Property",
+      "rdfs:label": "gridPos",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:actionPriority",
+      "@type": "rdf:Property",
+      "rdfs:label": "actionPriority",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:movementTactic",
+      "@type": "rdf:Property",
+      "rdfs:label": "movementTactic",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:decisionPipeline",
+      "@type": "rdf:Property",
+      "rdfs:label": "decisionPipeline",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:proposalConfirmationRequired",
+      "@type": "rdf:Property",
+      "rdfs:label": "proposalConfirmationRequired",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:scriptedCommands",
+      "@type": "rdf:Property",
+      "rdfs:label": "scriptedCommands",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:engineId",
+      "@type": "rdf:Property",
+      "rdfs:label": "engineId",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:controllerModes",
+      "@type": "rdf:Property",
+      "rdfs:label": "controllerModes",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:humanGovernance",
+      "@type": "rdf:Property",
+      "rdfs:label": "humanGovernance",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:restApiPort",
+      "@type": "rdf:Property",
+      "rdfs:label": "restApiPort",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:dashboardId",
+      "@type": "rdf:Property",
+      "rdfs:label": "dashboardId",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:layout",
+      "@type": "rdf:Property",
+      "rdfs:label": "layout",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:layoutId",
+      "@type": "rdf:Property",
+      "rdfs:label": "layoutId",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:gridTemplate",
+      "@type": "rdf:Property",
+      "rdfs:label": "gridTemplate",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:slotCount",
+      "@type": "rdf:Property",
+      "rdfs:label": "slotCount",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:slots",
+      "@type": "rdf:Property",
+      "rdfs:label": "slots",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:cardId",
+      "@type": "rdf:Property",
+      "rdfs:label": "cardId",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:dashboard",
+      "@type": "rdf:Property",
+      "rdfs:label": "dashboard",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:widget",
+      "@type": "rdf:Property",
+      "rdfs:label": "widget",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:slotId",
+      "@type": "rdf:Property",
+      "rdfs:label": "slotId",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:widgetType",
+      "@type": "rdf:Property",
+      "rdfs:label": "widgetType",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:componentTag",
+      "@type": "rdf:Property",
+      "rdfs:label": "componentTag",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:widgetConfig",
+      "@type": "rdf:Property",
+      "rdfs:label": "widgetConfig",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:cards",
+      "@type": "rdf:Property",
+      "rdfs:label": "cards",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:tvCompatible",
+      "@type": "rdf:Property",
+      "rdfs:label": "tvCompatible",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:targetEntity",
+      "@type": "rdf:Property",
+      "rdfs:label": "targetEntity",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/documentation"
+        }
+      ]
+    },
+    {
+      "@id": "robos:commandMatcher",
+      "@type": "rdf:Property",
+      "rdfs:label": "commandMatcher",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:targetType",
+      "@type": "rdf:Property",
+      "rdfs:label": "targetType",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:targetId",
+      "@type": "rdf:Property",
+      "rdfs:label": "targetId",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/applications"
+        }
+      ]
+    },
+    {
+      "@id": "robos:actionType",
+      "@type": "rdf:Property",
+      "rdfs:label": "actionType",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:recharge",
+      "@type": "rdf:Property",
+      "rdfs:label": "recharge",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:rootNodeId",
+      "@type": "rdf:Property",
+      "rdfs:label": "rootNodeId",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:storyNodes",
+      "@type": "rdf:Property",
+      "rdfs:label": "storyNodes",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:nodeType",
+      "@type": "rdf:Property",
+      "rdfs:label": "nodeType",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:act",
+      "@type": "rdf:Property",
+      "rdfs:label": "act",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:eventType",
+      "@type": "rdf:Property",
+      "rdfs:label": "eventType",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:infinityInteraction",
+      "@type": "rdf:Property",
+      "rdfs:label": "infinityInteraction",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:startingMap",
+      "@type": "rdf:Property",
+      "rdfs:label": "startingMap",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:maps",
+      "@type": "rdf:Property",
+      "rdfs:label": "maps",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:targetMap",
+      "@type": "rdf:Property",
+      "rdfs:label": "targetMap",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:targetSpawn",
+      "@type": "rdf:Property",
+      "rdfs:label": "targetSpawn",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:ruleset",
+      "@type": "rdf:Property",
+      "rdfs:label": "ruleset",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:gridDimensions",
+      "@type": "rdf:Property",
+      "rdfs:label": "gridDimensions",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:bodyPoints",
+      "@type": "rdf:Property",
+      "rdfs:label": "bodyPoints",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:mindPoints",
+      "@type": "rdf:Property",
+      "rdfs:label": "mindPoints",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:attackDice",
+      "@type": "rdf:Property",
+      "rdfs:label": "attackDice",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:defendDice",
+      "@type": "rdf:Property",
+      "rdfs:label": "defendDice",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:audioLines",
+      "@type": "rdf:Property",
+      "rdfs:label": "audioLines",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:movementSquares",
+      "@type": "rdf:Property",
+      "rdfs:label": "movementSquares",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:startingSpawn",
+      "@type": "rdf:Property",
+      "rdfs:label": "startingSpawn",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:rootStepId",
+      "@type": "rdf:Property",
+      "rdfs:label": "rootStepId",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:turnSteps",
+      "@type": "rdf:Property",
+      "rdfs:label": "turnSteps",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:stepType",
+      "@type": "rdf:Property",
+      "rdfs:label": "stepType",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:action",
+      "@type": "rdf:Property",
+      "rdfs:label": "action",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/testing"
+        }
+      ]
+    },
+    {
+      "@id": "robos:make",
+      "@type": "rdf:Property",
+      "rdfs:label": "make",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:vehicle",
+      "@type": "rdf:Property",
+      "rdfs:label": "vehicle",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:entryKind",
+      "@type": "rdf:Property",
+      "rdfs:label": "entryKind",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:entryDirection",
+      "@type": "rdf:Property",
+      "rdfs:label": "entryDirection",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:amountMinor",
+      "@type": "rdf:Property",
+      "rdfs:label": "amountMinor",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:currency",
+      "@type": "rdf:Property",
+      "rdfs:label": "currency",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:effectiveOn",
+      "@type": "rdf:Property",
+      "rdfs:label": "effectiveOn",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:costCategory",
+      "@type": "rdf:Property",
+      "rdfs:label": "costCategory",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:paidOn",
+      "@type": "rdf:Property",
+      "rdfs:label": "paidOn",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:paymentDirection",
+      "@type": "rdf:Property",
+      "rdfs:label": "paymentDirection",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:teammate",
+      "@type": "rdf:Property",
+      "rdfs:label": "teammate",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:hoursMinutes",
+      "@type": "rdf:Property",
+      "rdfs:label": "hoursMinutes",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:quantity",
+      "@type": "rdf:Property",
+      "rdfs:label": "quantity",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:order",
+      "@type": "rdf:Property",
+      "rdfs:label": "order",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:questionKey",
+      "@type": "rdf:Property",
+      "rdfs:label": "questionKey",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:questionType",
+      "@type": "rdf:Property",
+      "rdfs:label": "questionType",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:requestStatus",
+      "@type": "rdf:Property",
+      "rdfs:label": "requestStatus",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:workItemKey",
+      "@type": "rdf:Property",
+      "rdfs:label": "workItemKey",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:workItemStatus",
+      "@type": "rdf:Property",
+      "rdfs:label": "workItemStatus",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:part",
+      "@type": "rdf:Property",
+      "rdfs:label": "part",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:configuration",
+      "@type": "rdf:Property",
+      "rdfs:label": "configuration",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:campaign",
+      "@type": "rdf:Property",
+      "rdfs:label": "campaign",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:affectedPart",
+      "@type": "rdf:Property",
+      "rdfs:label": "affectedPart",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "robos:sourceRecordId",
+      "@type": "rdf:Property",
+      "rdfs:label": "sourceRecordId",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/domain"
+        }
+      ]
+    },
+    {
+      "@id": "schema:modelDate",
+      "@type": "rdf:Property",
+      "rdfs:label": "modelDate",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/schema"
+        }
+      ]
+    },
+    {
+      "@id": "schema:startDate",
+      "@type": "rdf:Property",
+      "rdfs:label": "startDate",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/schema"
+        }
+      ]
+    },
+    {
+      "@id": "schema:description",
+      "@type": "rdf:Property",
+      "rdfs:label": "description",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/schema"
+        }
+      ]
+    },
+    {
+      "@id": "schema:value",
+      "@type": "rdf:Property",
+      "rdfs:label": "value",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/schema"
+        }
+      ]
+    },
+    {
+      "@id": "schema:unitCode",
+      "@type": "rdf:Property",
+      "rdfs:label": "unitCode",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/schema"
+        }
+      ]
+    },
+    {
+      "@id": "schema:identifier",
+      "@type": "rdf:Property",
+      "rdfs:label": "identifier",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/schema"
+        }
+      ]
+    },
+    {
+      "@id": "schema:url",
+      "@type": "rdf:Property",
+      "rdfs:label": "url",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/schema"
+        }
+      ]
+    },
+    {
+      "@id": "https://robos.dev/ns/sdlc#classification/domain",
+      "@type": "schema:CategoryCode",
+      "schema:codeValue": "domain",
+      "schema:name": "Domain & business records",
+      "schema:inCodeSet": {
+        "@id": "https://robos.dev/ns/sdlc#SDLCClassification"
+      }
     }
   ]
 }

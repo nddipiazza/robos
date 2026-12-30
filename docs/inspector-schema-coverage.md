@@ -36,8 +36,8 @@ The inspector shows what the graph records. It does not connect to MCP servers, 
 | Services | `robos:Microservice`, `robos:Application`, `robos:DesktopApp`, `robos:ConsoleApp`, `robos:MobileApp`, `robos:FrontEndApp`, `robos:PCGame`, `robos:MobileGame`, `robos:DataPipeline`, `robos:Library` |
 | API & Contracts | `robos:Contract`, `robos:ProtobufContract`, `robos:GraphQLContract`, `robos:APIEndpoint`, `robos:GRPCContract`, `robos:GraphQLSchema`, `robos:APIOperation` |
 | Application | `robos:Microservice`, `robos:Application`, `robos:DesktopApp`, `robos:ConsoleApp`, `robos:MobileApp`, `robos:FrontEndApp`, `robos:PCGame`, `robos:MobileGame`, `robos:DataPipeline`, `robos:Library` |
-| Routes & Commands | `robos:Application`, `robos:FrontEndApp`, `robos:DesktopApp`, `robos:ConsoleApp`, `robos:MobileApp`, `robos:WebRoute`, `robos:CLICommand`, `robos:CLIFlag` |
-| Database | `robos:Database`, `robos:NoSQLDatabase`, `robos:DataStore`, `robos:DatabaseSchema`, `robos:DatabaseTable`, `robos:DatabaseColumn`, `robos:DatabaseIndex`, `robos:NoSQLCollection`, `robos:RelationalDatabase`, `robos:CacheStore`, `robos:DocumentStore`, `robos:KeyValueStore` |
+| Routes & Commands | `robos:Application`, `robos:FrontEndApp`, `robos:DesktopApp`, `robos:ConsoleApp`, `robos:MobileApp`, `robos:WebRoute`, `robos:CLICommand`, `robos:CLIFlag`, `robos:VoiceCommand` |
+| Database | `robos:Database`, `robos:NoSQLDatabase`, `robos:DataStore`, `robos:DatabaseSchema`, `robos:DatabaseTable`, `robos:DatabaseColumn`, `robos:DatabaseIndex`, `robos:NoSQLCollection`, `robos:RelationalDatabase`, `robos:CacheStore`, `robos:DocumentStore`, `robos:KeyValueStore`, `robos:SearchIndex`, `robos:SearchCluster` |
 | Data Model | `robos:DataModel`, `robos:SchemaModel`, `robos:DomainEntity` |
 | Messaging | `robos:MessageBroker`, `robos:BrokerDefinition`, `robos:MessageTopic`, `robos:ConsumerGroup`, `robos:DataPipeline`, `robos:EventBus`, `robos:MessageQueue`, `robos:EventTopic` |
 | Deployment & Kubernetes | `robos:KubernetesCluster`, `robos:Environment`, `robos:EnvironmentProfile`, `robos:GitOpsDeployment`, `robos:KubernetesNamespace`, `robos:KubernetesDeployment`, `robos:KubernetesService`, `robos:KubernetesIngress`, `robos:K8sCluster`, `robos:DeploymentEnvironment`, `robos:ArgoCDApplication` |
@@ -48,18 +48,23 @@ The inspector shows what the graph records. It does not connect to MCP servers, 
 | Testing | `robos:TestingLibrary`, `robos:TestPlan`, `robos:TestSuite`, `robos:TestExecutionRecord`, `oslc_qm:TestCase`, `robos:TestFramework`, `oslc_qm:TestPlan`, `oslc_qm:TestSuite`, `oslc_qm:TestExecutionRecord` |
 | BDD | `oslc_rm:Requirement`, `robos:Feature`, `robos:GherkinFeature`, `robos:GherkinBackground`, `robos:GherkinRule`, `robos:Scenario`, `robos:ScenarioStep`, `robos:ScenarioOutline`, `robos:ExamplesTable`, `robos:StepDefinition`, `robos:DataTable`, `robos:DocString`, `robos:ProductFeature`, `robos:BDDFeature`, `robos:Background`, `robos:Rule` |
 | Learning | `robos:ELearning`, `robos:CertificateOfCompletion`, `robos:LearningModule`, `robos:LearningLesson`, `robos:HandsOnLab`, `robos:QuizAssessment`, `robos:CurriculumDefinition` |
-| Content & Structure | `robos:FlowDiagram`, `robos:DocumentationPage`, `robos:InteractiveWalkthrough`, `robos:CodeSnippet`, `robos:DocSection`, `robos:DocArticle`, `robos:CodeSample` |
+| Content & Structure | `robos:FlowDiagram`, `robos:DocumentationPage`, `robos:InteractiveWalkthrough`, `robos:CodeSnippet`, `robos:DocSection`, `robos:DocArticle`, `robos:CodeSample`, `robos:Documentation`, `robos:SystemDocumentation` |
 | Agent & Skills | `robos:AgentPersona`, `robos:AgentSkill`, `robos:PromptStrategy`, `robos:AIAgent`, `robos:PromptOptimizer`, `robos:PromptCompiler`, `robos:AIPromptTechnique` |
 | Build & Remote Execution | `robos:BuildSystem`, `robos:RemoteExecutionCluster`, `robos:RemoteBuildCluster`, `robos:MonorepoBuild` |
 | Configuration | `robos:ContextSource`, `robos:EnvironmentProfile`, `robos:SourceArtifact` |
 | Source Declaration | `robos:SourceArtifact` |
 | Decisions | `robos:ArchitectureDecisionRecord`, `robos:ADR`, `robos:ADROption` |
+| Discussion | `robos:Comment`, `robos:WorkItemComment`, `robos:DiscussionComment`, `robos:DiscussionThread`, `robos:Conversation`, `robos:ReviewComment`, `robos:CodeReviewComment`, `robos:CommentAttachment`, `robos:Attachment` |
+| Dashboard | `robos:Dashboard`, `robos:DashboardLayout`, `robos:DashboardCard`, `robos:DashboardWidget` |
+| Game Content | `robos:CRPGTestScenario`, `robos:CRPGBattleMap`, `robos:CRPGMapObject`, `robos:CRPGCombatant`, `robos:InfinityAIDirective`, `robos:CRPGPlayerInput`, `robos:CRPGAbility`, `robos:CRPGStoryFlow`, `robos:CRPGStoryNode`, `robos:CRPGGameEvent`, `robos:CRPGCampaign`, `robos:CRPGMapTransition`, `robos:Game`, `robos:GameClass`, `robos:GameMonster`, `robos:GameItem`, `robos:GameSpell`, `robos:TabletopGame`, `robos:TabletopHero`, `robos:TabletopMonster`, `robos:TabletopSummon`, `robos:TabletopQuestMap`, `robos:TabletopMapConfiguration`, `robos:TabletopTurnDAG`, `robos:TabletopTurnStep`, `robos:TabletopAIEngine`, `robos:TabletopAIDirective`, `robos:TabletopTestScenario`, `robos:TabletopCombatant`, `robos:TabletopAICommand`, `robos:TabletopQuestSaveState` |
+| Vehicle Records | `robos:VehicleMake`, `robos:VehicleModel`, `robos:VehicleConfiguration`, `robos:OwnedVehicle`, `robos:ServiceRecord`, `robos:MaintenanceSchedule`, `robos:VehicleStay`, `robos:PartFitment`, `robos:OdometerReading`, `robos:Registration`, `robos:OwnershipRecord`, `robos:AccidentRecord`, `robos:Inspection`, `robos:DiagnosticCode`, `robos:RecallCampaign`, `robos:BulkRecallCampaign`, `robos:RecallRemedy`, `robos:RecallAffectedPart`, `robos:RecallApplicability`, `robos:SafetyComplaint`, `robos:AutoDataset`, `robos:AutoVocabularyTerm`, `robos:AutoSoftware` |
+| Shop Records | `robos:AutoShop`, `robos:ShopFinanceEntry`, `robos:ShopPayment`, `robos:RepairOrder`, `robos:Estimate`, `robos:Invoice`, `robos:Part`, `robos:Teammate`, `robos:Customer`, `robos:LaborEntry`, `robos:PartUsage`, `robos:IntakeCategory`, `robos:IntakeQuestion`, `robos:PartRequest`, `robos:RepairTicket` |
 
 The catalog also lists each group's displayed properties. Read the source file for those.
 
 ## Find types without a tab
 
-Some types have no group, so selecting one of their nodes shows only the standard tabs. List the types that appear in a shape but in no group:
+Every type that a shape targets has a group. After you add a shape, list any type that still has none:
 
 ```bash
 node -e "
@@ -71,9 +76,11 @@ for (const s of BUILTIN_SHACL_SHAPES)
 "
 ```
 
-At the time of writing the list includes `robos:SearchIndex`, `robos:SearchCluster`, `robos:Documentation`, the comment and discussion classes (`robos:Comment`, `robos:DiscussionThread`, `robos:ReviewComment`, `robos:CommentAttachment`), `robos:VoiceCommand`, and the cRPG, game and tabletop classes (`robos:CRPG*`, `robos:Game*`, `robos:Tabletop*`).
+The command prints nothing when every type is covered. A node of an uncovered type shows only the standard tabs.
 
 ## Add or change a group
+
+A new type also needs a category in `packages/robos-graph/lib/classification.js`. Add the class and its properties there, then run `node scripts/sync-classification-ontology.js` to update the published ontology. The script stops and names anything that has no category.
 
 Edit the `GROUPS` array in `inspector-groups.js`. Use exact compact type names such as `robos:MCPServer`, and only properties and predicates that exist in a shape or in `packages/robos-graph/lib/relationships.js`. Then run the catalog tests from the repository root:
 
@@ -81,7 +88,7 @@ Edit the `GROUPS` array in `inspector-groups.js`. Use exact compact type names s
 npm --prefix packages/robos-test run test:inspector
 ```
 
-`tests/sdlc-graph/inspector-groups.test.js` checks that every target class and alias of every shape appears in some group, and that every domain property of a shape is covered. That check currently fails for the types listed above. `npm --prefix packages/robos-test run test:inspector:e2e` runs the Electron tests for the inspector. They need Electron and a display.
+`tests/sdlc-graph/inspector-groups.test.js` checks that every target class and alias of every shape appears in some group, and that every domain property of a shape is covered. `npm --prefix packages/robos-test run test:inspector:e2e` runs the Electron tests for the inspector. They need Electron and a display.
 
 ## MCP schema fields
 

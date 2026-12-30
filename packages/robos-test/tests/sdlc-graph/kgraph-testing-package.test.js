@@ -222,8 +222,9 @@ describe('SDLC Knowledge Graph: Testing Package, Gherkin BDD, Build Systems & re
     assert.strictEqual(mavenBuilds.length, 1);
   });
 
-  it('6. refersFrom Canonical Provenance: all 98 SHACL constraint shapes define upstream schema links', () => {
-    assert.strictEqual(BUILTIN_SHACL_SHAPES.length, 98, 'Should have exactly 98 SHACL constraint shapes');
+  it('6. refersFrom Canonical Provenance: every SHACL constraint shape defines upstream schema links', () => {
+    assert.ok(BUILTIN_SHACL_SHAPES.length, 'Shapes must be registered');
+    assert.strictEqual(new Set(BUILTIN_SHACL_SHAPES.map(s => s.shapeId)).size, BUILTIN_SHACL_SHAPES.length, 'Shape ids must be unique');
 
     for (const shape of BUILTIN_SHACL_SHAPES) {
       assert.ok(shape.refersFrom, `Shape ${shape.shapeId} (${shape.targetClass}) must have refersFrom defined`);
@@ -255,9 +256,7 @@ describe('SDLC Knowledge Graph: Testing Package, Gherkin BDD, Build Systems & re
     assert.strictEqual(md.includes('| Schema.org type | [`schema:DigitalDocument`](https://schema.org/DigitalDocument) |'), true);
   });
 
-  it('8. Universal Schema.org Coverage: 100% of all 98 shapes define canonical schemaOrgType and domainStandard', () => {
-    assert.strictEqual(BUILTIN_SHACL_SHAPES.length, 98, 'Should evaluate all 98 shapes');
-
+  it('8. Universal Schema.org Coverage: every shape defines a canonical schemaOrgType and domainStandard', () => {
     for (const shape of BUILTIN_SHACL_SHAPES) {
       assert.ok(shape.schemaOrgType, `Shape ${shape.shapeId} (${shape.targetClass}) must define schemaOrgType`);
       assert.strictEqual(
@@ -269,20 +268,19 @@ describe('SDLC Knowledge Graph: Testing Package, Gherkin BDD, Build Systems & re
     }
   });
 
-  it('9. Formal Ontology Bridge: .robos/ontology.jsonld maps all 98 classes via rdfs:subClassOf', () => {
+  it('9. Formal Ontology Bridge: .robos/ontology.jsonld maps the class of every shape via rdfs:subClassOf', () => {
     const ontologyPath = path.join(__dirname, '../../../../.robos/ontology.jsonld');
     assert.strictEqual(fs.existsSync(ontologyPath), true, '.robos/ontology.jsonld must exist');
 
     const ontology = JSON.parse(fs.readFileSync(ontologyPath, 'utf8'));
     assert.strictEqual(ontology['@type'], 'owl:Ontology');
     assert.ok(ontology['@graph']);
-    const classes = ontology['@graph'].filter(item => item['@type'] === 'rdfs:Class');
-    assert.strictEqual(classes.length, 98, 'Ontology graph must contain all 98 classes');
-
-    for (const item of classes) {
-      assert.strictEqual(item['@type'], 'rdfs:Class');
-      assert.ok(item['rdfs:subClassOf']['@id'].startsWith('https://schema.org/'));
-      assert.ok(item['robos:shaclShape']);
+    const classes = new Map(ontology['@graph'].filter(item => item['@type'] === 'rdfs:Class').map(item => [item['@id'], item]));
+    for (const shape of BUILTIN_SHACL_SHAPES) {
+      const item = classes.get(shape.targetClass);
+      assert.ok(item, `${shape.targetClass} must be in the ontology; run scripts/sync-classification-ontology.js`);
+      assert.ok(item['rdfs:subClassOf']?.['@id'].startsWith('https://schema.org/'), `${shape.targetClass} must extend a schema.org type`);
+      assert.strictEqual(item['robos:shaclShape'], shape.shapeId);
     }
   });
 
