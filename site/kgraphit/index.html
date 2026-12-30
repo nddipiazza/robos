@@ -1,0 +1,152 @@
+---
+layout: default
+title: kgraphit
+body_class: kgraphit-page
+seo_title: "kgraphit — Version control for the Skill Commons"
+description: "A proposal for version control where the contract is the source and the commit carries its proof. Try three working browser prototypes."
+permalink: /kgraphit/
+extra_css: /assets/kgraphit.css
+og_type: article
+og_image: /assets/kgraphit-share.jpg
+og_image_width: 1200
+og_image_height: 631
+og_image_alt: 'kgraphit. Version the contract. Commit the proof.'
+schema_type: TechArticle
+---
+<div class="kg">
+  <header class="kg-hero">
+    <div class="kg-wrap kg-hero-grid">
+      <div>
+        <p class="kg-kicker"><span></span> A Skill Commons proposal</p>
+        <h1>kgraphit<span>.</span></h1>
+        <p class="kg-tagline">Version the contract.<br>Commit the proof.</p>
+        <p class="kg-lead">What if a repository stored what a tool promises, how to build it, and the tests that prove it works? kgraphit is a plan for a knowledge-graph version control system with verification built into every accepted commit.</p>
+        <div class="kg-actions"><a class="kg-button kg-primary" href="#workbench">Try the prototypes <span aria-hidden="true">↘</span></a><a class="kg-button kg-secondary" href="#design">Read the design</a></div>
+      </div>
+      <aside class="kg-preview" aria-label="Example accepted revision">
+        <div class="kg-preview-top"><span>SKILL COMMONS / REVISION</span><span class="kg-preview-verified">● EXAMPLE</span></div>
+        <div class="kg-preview-body">
+          <span class="kg-preview-branch">main <span aria-hidden="true">↗</span></span>
+          <strong>parse-duration</strong>
+          <div class="kg-preview-path">
+            <div><span class="kg-preview-icon">{ }</span><div>Contract<small>Inputs, rules, and errors</small></div><span>01</span></div>
+            <div><span class="kg-preview-icon">⌁</span><div>Verification<small>Scenarios and consumer checks</small></div><span>02</span></div>
+            <div><span class="kg-preview-icon">◇</span><div>Artifact<small>WebAssembly, linked by digest</small></div><span>03</span></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <section class="kg-workbench kg-wrap" id="workbench" aria-labelledby="kg-workbench-title">
+    <div class="kg-section-head"><div><p class="kg-kicker"><span></span> Interactive prototype</p><h2 id="kg-workbench-title">From contract to commit.</h2></div><p>One duration parser. Two consumers. Try a change and follow it through compilation, verification, and review.</p></div>
+    <noscript><p>The browser prototypes require JavaScript. The design proposal is available below.</p></noscript>
+    <div class="kg-console" id="kg-console" hidden>
+      <div class="kg-console-head"><span class="kg-console-project"><span aria-hidden="true">◇</span> commons / parse-duration</span><span class="kg-runtime"><i></i> IN-BROWSER WORKSPACE</span></div>
+      <div class="kg-console-tabs" role="tablist" aria-label="Prototype views">
+        <button type="button" role="tab" id="kg-tab-contract" aria-controls="kg-panel-contract" aria-selected="true"><b>01</b> Contract Lab</button>
+        <button type="button" role="tab" id="kg-tab-commit" aria-controls="kg-panel-commit" aria-selected="false" tabindex="-1"><b>02</b> Commit Rehearsal</button>
+        <button type="button" role="tab" id="kg-tab-merge" aria-controls="kg-panel-merge" aria-selected="false" tabindex="-1"><b>03</b> Merge Room</button>
+      </div>
+      <div class="kg-panel" role="tabpanel" id="kg-panel-contract" aria-labelledby="kg-tab-contract">
+        <div class="kg-split">
+          <div class="kg-box">
+            <div class="kg-box-head"><h3>Contract rules</h3><button class="kg-text-button" type="button" id="kg-reset">Reset workspace</button></div>
+            <p>Change the accepted range. Then try the same input against the newly compiled rule.</p>
+            <label for="kg-limit">Maximum duration in milliseconds</label>
+            <input id="kg-limit" type="number" min="1000" max="600000" step="1" value="60000" required>
+            <div class="kg-presets" aria-label="Example limits"><button type="button" data-limit="30000">30 s</button><button type="button" data-limit="60000">60 s</button><button type="button" data-limit="120000">120 s</button></div>
+            <div class="kg-box-foot"><button class="kg-button kg-run" type="button" id="kg-compile">Compile &amp; run</button><a class="kg-text-button" id="kg-download" download="parse-duration.wasm" hidden>Download .wasm</a></div>
+          </div>
+          <div class="kg-box kg-code-box">
+            <div class="kg-box-head"><h3>Contract excerpt</h3><span class="kg-chip">JSON-LD</span></div>
+            <pre><code id="kg-graph"></code></pre>
+          </div>
+        </div>
+        <div class="kg-try"><label for="kg-input">Try an input</label><input type="text" id="kg-input" value="45s" maxlength="30" spellcheck="false"><output id="kg-result" for="kg-input kg-limit">Compile a rule to run the sample.</output></div>
+      </div>
+      <div class="kg-panel" role="tabpanel" id="kg-panel-commit" aria-labelledby="kg-tab-commit" hidden>
+        <div class="kg-split">
+          <div class="kg-box">
+            <div class="kg-box-head"><h3>Impact plan</h3><span id="kg-impact-count" class="kg-chip"></span></div>
+            <p id="kg-change-summary"></p>
+            <ol class="kg-actions-list" id="kg-dag" aria-label="Build and test actions"></ol>
+          </div>
+          <div class="kg-box kg-code-box">
+            <div class="kg-box-head"><h3>Consumer scenario</h3><span class="kg-chip">GHERKIN</span></div>
+            <pre><code id="kg-scenario"></code></pre>
+            <div class="kg-box-foot"><button type="button" id="kg-run-commit" class="kg-button kg-run">Verify &amp; commit</button><button type="button" id="kg-rerun" class="kg-text-button" hidden>Re-run proposal</button></div>
+          </div>
+        </div>
+        <div id="kg-commit-result" class="kg-feedback" role="status">The main branch is at the initial revision.</div>
+        <details id="kg-receipt" class="kg-receipt" hidden><summary>Inspect verification record</summary><pre><code id="kg-receipt-json"></code></pre></details>
+      </div>
+      <div class="kg-panel" role="tabpanel" id="kg-panel-merge" aria-labelledby="kg-tab-merge" hidden>
+        <div class="kg-box kg-merge-box">
+          <div class="kg-box-head"><h3>Two branches changed the same rule</h3><span class="kg-chip kg-conflict">CONFLICT</span></div>
+          <p>Two proposals branched at a 60-second maximum. Verify a resolution against the two consumers on a separate rehearsal branch.</p>
+          <fieldset class="kg-branches" id="kg-branches"><legend>Resolve the maximum-duration clause</legend>
+            <label><input type="radio" name="kg-merge-choice" value="60000"><span>Common ancestor<strong>60 seconds</strong></span></label>
+            <label><input type="radio" name="kg-merge-choice" value="30000"><span>short-timeouts<strong>30 seconds</strong></span></label>
+            <label><input type="radio" name="kg-merge-choice" value="120000"><span>batch-jobs<strong>120 seconds</strong></span></label>
+          </fieldset>
+          <button class="kg-button kg-run" id="kg-resolve" type="button" disabled>Verify a resolution</button>
+        </div>
+        <div id="kg-merge-result" class="kg-feedback" role="status">The merge is blocked until you choose a resolution.</div>
+      </div>
+    </div>
+    <p class="kg-prototype-note">The prototypes compile and run a real WebAssembly rule, execute browser tests, and update a temporary branch. Production hosting, signatures, and remote workers are part of the design.</p>
+  </section>
+
+  <article class="kg-plan" id="design" aria-labelledby="kg-design-title">
+    <div class="kg-wrap kg-plan-grid">
+      <aside class="kg-plan-nav"><p class="kg-kicker"><span></span> Design proposal</p><nav aria-label="Design sections"><a href="#design">Overview</a><a href="#contract">Contract language</a><a href="#verification">Commit verification</a><a href="#history">Graph history</a><a href="#versions">Semantic versions</a><a href="#pilot">Pilot milestones</a></nav></aside>
+      <div class="kg-prose">
+        <h2 id="kg-design-title">A version control system for the Skill Commons</h2>
+        <p class="kg-intro">A skill is a reusable tool, library, or service. kgraphit would put its contract, executable behavior, and conformance scenarios in the RobOS knowledge graph. A pinned generator would compile that graph revision into a runnable artifact.</p>
+        <p>Reviewers would see which promises changed and which consumers were affected. Generated source would be available as an artifact for debugging and inspection. The rebuild inputs would be the graph revision, the locked dependencies, and the pinned generator and toolchain. This revises the source-retention premise in the <a href="{{ '/future/whitepaper/' | relative_url }}">Skill Commons whitepaper</a>.</p>
+
+        <h3 id="contract">The contract is the blueprint</h3>
+        <dl class="kg-definition">
+          <dt>Interface</dt><dd>Typed inputs and outputs, units, defaults, and errors.</dd>
+          <dt>Behavior</dt><dd>Executable declarative rules, invariants, compositions, and declared effects. An initial compiler would target a small language for pure skills.</dd>
+          <dt>Conformance</dt><dd>Gherkin scenarios linked to specific rules, with fixtures and independent assertions for common, boundary, and error cases. Coverage is measured against the declared behavior.</dd>
+          <dt>Dependencies</dt><dd>Version ranges, a lock recording the exact dependencies, and any capabilities the runtime must grant.</dd>
+        </dl>
+        <p>Interface definitions can generate bindings. The graph also needs enough executable detail to generate the tool itself. A deterministic compiler would reject unsupported rules, and a separate conformance runner would check the resulting binary.</p>
+
+        <h3 id="verification">Verification happens at commit time</h3>
+        <ol>
+          <li><strong>Freeze a candidate.</strong> Validate the graph, resolve dependencies, and compute a semantic diff against the base revision.</li>
+          <li><strong>Find the affected consumers.</strong> Follow reverse dependency edges through both the old and candidate graphs. Expand verification when dependency information is incomplete.</li>
+          <li><strong>Execute the action DAG.</strong> Schedule only the needed compile and test actions. Run locally or on a remote worker via REAPI and Buildbarn. Reuse results for identical declared inputs, fixtures, and toolchain.</li>
+          <li><strong>Record and accept.</strong> Attach the candidate identity, artifact digests, test results, and required approvals. Advance the protected reference atomically. If the base moves, verify the new merge candidate.</li>
+        </ol>
+        <p>The commit operation owns build and test scheduling. A skill can enter the Commons without its own CI pipeline. <a href="https://github.com/bazelbuild/remote-apis">Remote Execution API</a> · <a href="https://github.com/buildbarn/bb-remote-execution">Buildbarn</a></p>
+
+        <h3 id="history">Git semantics, graph-native review</h3>
+        <dl class="kg-definition">
+          <dt>Commit</dt><dd>An immutable graph revision with parent revisions and verification evidence.</dd>
+          <dt>Branch</dt><dd>A named reference to a graph revision.</dd>
+          <dt>Pull request</dt><dd>A change proposal with a semantic diff, affected consumers, and review decisions.</dd>
+          <dt>Merge</dt><dd>A three-way merge by graph identity and contract clause, followed by verification of the resulting graph.</dd>
+          <dt>Release</dt><dd>An immutable skill version bound to a verified release and its artifacts.</dd>
+        </dl>
+        <p>The pilot would use Git for storage and transport and Gitea for hosting. RobOS would own the acceptance rules. Once that workflow is proven, we can evaluate reworking Gitea’s branch, pull request, and merge screens around the graph objects. <a href="https://docs.gitea.com/usage/issues-prs/pull-request/">Gitea pull requests</a></p>
+
+        <h3 id="versions">Semantic versions govern upgrades</h3>
+        <p>Patch releases fix behavior within published guarantees. Minor releases add compatible functionality. Major releases can change a guaranteed result or error. Consumers select a compatible range and lock an exact release. Multiple major versions can coexist while consumers migrate.</p>
+        <p>Versions let consumers choose when to adopt a breaking change. A three-way merge still surfaces competing edits to the same promise, and independent consumer checks can block a proposed resolution. <a href="https://semver.org/">Semantic Versioning 2.0.0</a></p>
+
+        <h3 id="pilot">What the first pilot must prove</h3>
+        <ol>
+          <li>Rebuild a pure WASI skill from a graph checkout and a pinned toolchain. The prototype on this page compiles a narrower rules-only WebAssembly module.</li>
+          <li>Show why each parser and consumer test was selected, and demonstrate cache reuse across identical local and remote actions.</li>
+          <li>Surface competing contract edits, verify the resolution, and keep both major versions available to their respective consumers.</li>
+          <li>Keep the branch at its previous revision after a failing run. Reopen an accepted revision and trace its binary back to the exact rules, scenarios, and execution record.</li>
+        </ol>
+      </div>
+    </div>
+  </article>
+</div>
+<script type="module" src="{{ '/assets/kgraphit.js' | relative_url }}"></script>
