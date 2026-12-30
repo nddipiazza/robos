@@ -1,0 +1,49 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:Species",
+      "@type": "Enum",
+      "values": ["dog", "cat", "rabbit", "bird", "fish", "reptile"]
+    },
+    { "@id": "petstore:PetStatus", "@type": "Enum", "values": ["available", "reserved", "sold"] },
+    {
+      "@id": "petstore:Pet",
+      "@type": "Entity",
+      "label": "Pet",
+      "fields": [
+        { "name": "id", "type": "id" },
+        { "name": "name", "label": "Name", "type": "string", "maxLength": 40 },
+        { "name": "species", "label": "Species", "type": "petstore:Species" },
+        { "name": "breed", "label": "Breed", "type": "string", "maxLength": 60, "optional": true },
+        {
+          "name": "about",
+          "label": "About",
+          "type": "text",
+          "hint": "What should a new family know?",
+          "maxLength": 400
+        },
+        {
+          "name": "tags",
+          "label": "Traits",
+          "type": "list<string>",
+          "hint": "Separate with commas, like: calm, good with kids"
+        },
+        { "name": "price", "label": "Price", "type": "money", "max": 1000000, "min": 100 },
+        { "name": "status", "label": "Status", "type": "petstore:PetStatus" }
+      ]
+    },
+    {
+      "@id": "petstore:PetLifecycle",
+      "@type": "StateMachine",
+      "entity": "petstore:Pet",
+      "field": "status",
+      "initial": "available",
+      "transitions": [
+        { "name": "reserve", "to": "reserved", "from": ["available"] },
+        { "name": "release", "to": "available", "from": ["reserved"] },
+        { "name": "sell", "to": "sold", "from": ["reserved"] }
+      ]
+    }
+  ]
+}

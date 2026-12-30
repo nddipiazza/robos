@@ -1,0 +1,115 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:screen/shop",
+      "@type": "Screen",
+      "title": "Shop",
+      "path": "/shop",
+      "data": [{ "name": "stock", "query": "pets.inventory" }, { "name": "pets", "query": "pets.find" }],
+      "view": [
+        {
+          "is": "Row",
+          "view": [
+            { "is": "Stat", "label": "Available", "text": "{stock.available}" },
+            { "is": "Stat", "label": "Reserved", "text": "{stock.reserved}" },
+            { "is": "Stat", "label": "Sold", "text": "{stock.sold}" },
+            { "is": "Link", "label": "Add a pet", "to": "/shop/new" }
+          ]
+        },
+        {
+          "is": "Each",
+          "as": "pet",
+          "each": "pets",
+          "view": [
+            {
+              "is": "Card",
+              "label": "Edit {pet.name}",
+              "to": "/shop/{pet.id}",
+              "view": [
+                {
+                  "is": "Row",
+                  "view": [
+                    { "is": "Heading", "level": 2, "text": "{pet.name}" },
+                    { "is": "Text", "text": "{pet.price}", "tone": "strong" },
+                    { "is": "Badge", "value": "pet.status" }
+                  ]
+                }
+              ]
+            }
+          ],
+          "empty": [
+            { "is": "Text", "text": "The shop is empty." },
+            { "is": "Link", "label": "Add the first pet", "to": "/shop/new" }
+          ],
+          "layout": "rows"
+        }
+      ]
+    },
+    {
+      "@id": "petstore:screen/new-pet",
+      "@type": "Screen",
+      "title": "Add a pet",
+      "path": "/shop/new",
+      "view": [
+        {
+          "is": "Form",
+          "run": "pets.add",
+          "as": "pet",
+          "do": [{ "say": "{pet.name} is listed" }, { "go": "/pets/{pet.id}" }],
+          "submit": "Add pet"
+        }
+      ]
+    },
+    {
+      "@id": "petstore:screen/edit-pet",
+      "@type": "Screen",
+      "title": "Edit {pet.name}",
+      "path": "/shop/{id}",
+      "data": [{ "name": "pet", "query": "pets.get", "with": { "id": "params.id" } }],
+      "view": [
+        {
+          "is": "Split",
+          "view": [
+            {
+              "is": "Form",
+              "run": "pets.update",
+              "with": { "id": "pet.id" },
+              "do": [{ "say": "Saved" }],
+              "submit": "Save",
+              "values": "pet"
+            },
+            {
+              "is": "Panel",
+              "view": [
+                { "is": "Heading", "level": 2, "text": "Listing" },
+                { "is": "Badge", "value": "pet.status" },
+                { "is": "Link", "label": "See it as a customer", "to": "/pets/{pet.id}" },
+                {
+                  "is": "When",
+                  "when": "pet.status == 'available'",
+                  "view": [
+                    {
+                      "is": "Button",
+                      "label": "Remove {pet.name}",
+                      "tone": "danger",
+                      "do": [
+                        {
+                          "run": "pets.remove",
+                          "with": { "id": "pet.id" },
+                          "confirm": "Remove {pet.name} from the shop? This cannot be undone."
+                        },
+                        { "say": "Removed" },
+                        { "go": "/shop" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

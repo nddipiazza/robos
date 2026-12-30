@@ -1,0 +1,105 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:orders/place",
+      "@type": "Operation",
+      "implements": "orders.place",
+      "steps": [
+        {
+          "id": "hold-pet",
+          "call": "pets.reserve",
+          "with": { "id": "input.petId" },
+          "as": "pet",
+          "else": { "not-available": "pet-not-available", "not-found": "pet-not-found" }
+        },
+        {
+          "id": "create",
+          "create": "petstore:Order",
+          "set": {
+            "customer": "input.customer",
+            "email": "input.email",
+            "petId": "pet.id",
+            "petName": "pet.name",
+            "placedAt": "clock.now()",
+            "total": "pet.price"
+          },
+          "as": "order"
+        },
+        { "id": "done", "return": "order" }
+      ]
+    },
+    {
+      "@id": "petstore:orders/find",
+      "@type": "Operation",
+      "implements": "orders.find",
+      "steps": [
+        {
+          "id": "match",
+          "find": "petstore:Order",
+          "where": "input.status == null || it.status == input.status",
+          "orderBy": ["-placedAt"],
+          "as": "orders"
+        },
+        { "id": "done", "return": "orders" }
+      ]
+    },
+    {
+      "@id": "petstore:orders/get",
+      "@type": "Operation",
+      "implements": "orders.get",
+      "steps": [
+        { "id": "load", "load": "petstore:Order", "by": "input.id", "as": "order", "else": "not-found" },
+        { "id": "done", "return": "order" }
+      ]
+    },
+    {
+      "@id": "petstore:orders/approve",
+      "@type": "Operation",
+      "implements": "orders.approve",
+      "steps": [
+        { "id": "load", "load": "petstore:Order", "by": "input.id", "as": "order", "else": "not-found" },
+        { "id": "approve", "transition": "order", "via": "approve", "else": "wrong-state" },
+        { "id": "done", "return": "order" }
+      ]
+    },
+    {
+      "@id": "petstore:orders/deliver",
+      "@type": "Operation",
+      "implements": "orders.deliver",
+      "steps": [
+        { "id": "load", "load": "petstore:Order", "by": "input.id", "as": "order", "else": "not-found" },
+        {
+          "id": "deliver",
+          "transition": "order",
+          "via": "deliver",
+          "set": { "deliveredAt": "clock.now()" },
+          "else": "wrong-state"
+        },
+        {
+          "id": "sell-pet",
+          "call": "pets.sell",
+          "with": { "id": "order.petId" },
+          "else": { "not-found": "wrong-state", "wrong-state": "wrong-state" }
+        },
+        { "id": "done", "return": "order" }
+      ]
+    },
+    {
+      "@id": "petstore:orders/cancel",
+      "@type": "Operation",
+      "implements": "orders.cancel",
+      "steps": [
+        { "id": "load", "load": "petstore:Order", "by": "input.id", "as": "order", "else": "not-found" },
+        { "id": "cancel", "transition": "order", "via": "cancel", "else": "wrong-state" },
+        {
+          "id": "free-pet",
+          "call": "pets.release",
+          "with": { "id": "order.petId" },
+          "else": { "not-found": "wrong-state", "wrong-state": "wrong-state" }
+        },
+        { "id": "done", "return": "order" }
+      ]
+    }
+  ]
+}

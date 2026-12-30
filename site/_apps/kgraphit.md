@@ -1,0 +1,58 @@
+---
+title: "kgraphit"
+package: kgraphit
+category: code-review
+component_type: component
+landing: /kgraphit/
+summary: "Version control, builds and hosting for repositories that hold contracts instead of source code: a git-like client, a Bazel-like builder and a Gitea-like forge."
+description: "Package reference for kgraphit (packages/kgraphit): the kgraphit, kgbuild and kgforge commands, the layout of a .kgraph repository, the petstore example, and what is not built yet."
+permalink: /kgraphit/reference/
+---
+
+> The idea behind it is described at [`/kgraphit/`]({{ '/kgraphit/' | relative_url }}). This page covers the code that exists today.
+
+`packages/kgraphit` holds three commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install.
+
+| Command | Think of it as | What it does |
+|---|---|---|
+| `kgraphit` | git | Commits, branches, merges, clones and pushes clauses instead of lines |
+| `kgbuild` | Bazel | Derives the build graph from the contract, compiles it, runs specs in a sandbox and caches the results |
+| `kgforge` | Gitea | Hosts repositories with a web UI for browsing, comparing, proposing and merging |
+
+## Try the petstore
+
+You need Node.js 22.13 or newer.
+
+```bash
+cd packages/kgraphit/examples/petstore
+node ../../bin/kgbuild.js test
+node ../../bin/kgbuild.js run
+```
+
+The second command starts a shop at `http://127.0.0.1:8080`. Its data model, rules, HTTP API, screens and tests all come from the files in `.kgraph/`. To watch two people work on it through a forge, including a merge conflict and a proposal, run `npm run demo` in `packages/kgraphit`.
+
+## The layout of a repository
+
+| Folder in `.kgraph/` | Holds |
+|---|---|
+| `domain/` | Entities, enums, lifecycles and starting data |
+| `contracts/` | Interfaces in WIT, and their HTTP addresses |
+| `behavior/` | The steps of each operation |
+| `policy/` | The capabilities each module is granted |
+| `wiring/` | Modules, and the app made of them |
+| `ui/` | Theme, words, screens and pictures |
+| `specs/` | Gherkin scenarios |
+
+Next to it, `.kgraphit/` holds the clone's history and `kgraphit-out/` holds everything derived. Neither is versioned.
+
+## Web UI
+
+Screens are contracts made from a fixed set of components. Forms are derived from the operation they run. The compiler refuses a screen with a dead link, an error nobody wrote words for, a list with no empty state, a missing value shown as if it were there, or text below 4.5:1 contrast.
+
+## Limits
+
+JavaScript is the only compile mode. Native and WebAssembly output, remote execution, Testcontainers, a public Skill Commons, and logins in generated apps are not built. A signed receipt shows that a known member claims the specs passed; the forge does not run them again. The [package README](https://github.com/nddipiazza/robos/tree/main/packages/kgraphit/README.md) has the full list, the commands and the contract language.
+
+## Validation
+
+Run `npm test` from `packages/kgraphit`.

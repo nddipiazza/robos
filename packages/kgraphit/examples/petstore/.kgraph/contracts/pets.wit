@@ -1,0 +1,50 @@
+package petstore:pets@1.0.0;
+
+/// The pets in the shop and what may happen to them.
+interface pets {
+  use domain.{pet, species, pet-status};
+
+  /// What a person fills in to list or edit a pet
+  record pet-draft {
+    name: string,
+    species: species,
+    breed: option<string>,
+    about: string,
+    tags: list<string>,
+    price: u32,
+  }
+
+  record stock {
+    available: u32,
+    reserved: u32,
+    sold: u32,
+  }
+
+  enum hold-error { not-found, not-available }
+
+  enum state-error { not-found, wrong-state }
+
+  enum lookup-error { not-found }
+
+  /// Pets matching every filter that is given, by name
+  find: func(status: option<pet-status>, species: option<species>, text: option<string>) -> list<pet>;
+
+  get: func(id: string) -> result<pet, lookup-error>;
+
+  add: func(draft: pet-draft) -> pet;
+
+  update: func(id: string, draft: pet-draft) -> result<pet, lookup-error>;
+
+  /// Take a pet off the list. Only an available pet can go: a reserved one has a customer waiting.
+  remove: func(id: string) -> result<_, hold-error>;
+
+  /// How many pets are in each state
+  inventory: func() -> stock;
+
+  /// Hold a pet for a customer. Used by orders; not exposed over HTTP.
+  reserve: func(id: string) -> result<pet, hold-error>;
+
+  release: func(id: string) -> result<pet, state-error>;
+
+  sell: func(id: string) -> result<pet, state-error>;
+}

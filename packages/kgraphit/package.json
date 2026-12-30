@@ -1,0 +1,16 @@
+{
+  "name": "robos-kgraphit",
+  "version": "0.1.0",
+  "description": "kgraphit: version control, hermetic builds and a forge for repositories that hold formal contracts instead of source code.",
+  "license": "MIT",
+  "bin": {
+    "kgraphit": "./bin/kgraphit.js",
+    "kgbuild": "./bin/kgbuild.js",
+    "kgforge": "./bin/kgforge.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "demo": "node examples/demo.js"
+  }
+}

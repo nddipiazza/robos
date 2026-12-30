@@ -1,0 +1,239 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:screen/browse",
+      "@type": "Screen",
+      "title": "Who are you taking home?",
+      "path": "/",
+      "state": [
+        { "name": "species", "type": "petstore:Species" },
+        { "name": "text", "type": "string", "initial": "''" }
+      ],
+      "data": [
+        {
+          "name": "pets",
+          "query": "pets.find",
+          "with": { "text": "state.text", "species": "state.species", "status": "'available'" }
+        }
+      ],
+      "view": [
+        {
+          "is": "Row",
+          "view": [
+            { "is": "Search", "label": "Search", "bind": "text" },
+            { "is": "Choice", "label": "Species", "bind": "species" }
+          ]
+        },
+        {
+          "is": "Each",
+          "as": "pet",
+          "each": "pets",
+          "view": [
+            {
+              "is": "Card",
+              "label": "Meet {pet.name}",
+              "to": "/pets/{pet.id}",
+              "view": [
+                { "is": "Art", "alt": "", "value": "pet.species" },
+                { "is": "Heading", "level": 2, "text": "{pet.name}" },
+                {
+                  "is": "When",
+                  "when": "pet.breed != null",
+                  "view": [{ "is": "Text", "text": "{pet.breed}", "tone": "muted" }]
+                },
+                { "is": "Text", "text": "{pet.price}", "tone": "strong" }
+              ]
+            }
+          ],
+          "empty": [
+            { "is": "Text", "text": "No pets match. Try fewer words or another species." },
+            {
+              "is": "Button",
+              "label": "Show all pets",
+              "tone": "quiet",
+              "do": [{ "set": { "text": "''", "species": "null" } }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "petstore:screen/pet",
+      "@type": "Screen",
+      "title": "{pet.name}",
+      "path": "/pets/{id}",
+      "data": [{ "name": "pet", "query": "pets.get", "with": { "id": "params.id" } }],
+      "view": [
+        {
+          "is": "Split",
+          "view": [
+            { "is": "Art", "alt": "Drawing of {pet.name}", "value": "pet.species" },
+            {
+              "is": "Stack",
+              "view": [
+                { "is": "Badge", "value": "pet.status" },
+                { "is": "Text", "text": "{pet.about}", "tone": "lead" },
+                {
+                  "is": "Facts",
+                  "items": [
+                    { "label": "Breed", "when": "pet.breed != null", "text": "{pet.breed}" },
+                    { "label": "Price", "text": "{pet.price}" }
+                  ]
+                },
+                {
+                  "is": "Each",
+                  "as": "tag",
+                  "each": "pet.tags",
+                  "view": [{ "is": "Text", "text": "{tag}", "tone": "muted" }],
+                  "empty": [{ "is": "Text", "text": "No traits listed yet", "tone": "muted" }],
+                  "layout": "inline"
+                },
+                {
+                  "is": "When",
+                  "else": [
+                    { "is": "Text", "text": "{pet.name} already has a new family lined up." },
+                    { "is": "Link", "label": "See who is available", "to": "/" }
+                  ],
+                  "when": "pet.status == 'available'",
+                  "view": [
+                    {
+                      "is": "Panel",
+                      "view": [
+                        { "is": "Heading", "level": 2, "text": "Reserve {pet.name}" },
+                        {
+                          "is": "Form",
+                          "run": "orders.place",
+                          "with": { "petId": "pet.id" },
+                          "as": "order",
+                          "do": [
+                            { "say": "Reserved. The shop will confirm soon." },
+                            { "go": "/orders/{order.id}" }
+                          ],
+                          "submit": "Reserve"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "petstore:screen/orders",
+      "@type": "Screen",
+      "title": "Orders",
+      "path": "/orders",
+      "state": [{ "name": "status", "type": "petstore:OrderStatus" }],
+      "data": [{ "name": "orders", "query": "orders.find", "with": { "status": "state.status" } }],
+      "view": [
+        { "is": "Choice", "label": "Status", "bind": "status" },
+        {
+          "is": "Each",
+          "as": "order",
+          "each": "orders",
+          "view": [
+            {
+              "is": "Card",
+              "label": "Order for {order.petName}",
+              "to": "/orders/{order.id}",
+              "view": [
+                {
+                  "is": "Row",
+                  "view": [
+                    { "is": "Heading", "level": 2, "text": "{order.petName}" },
+                    { "is": "Badge", "value": "order.status" }
+                  ]
+                },
+                { "is": "Text", "text": "{order.customer}, {order.placedAt}", "tone": "muted" }
+              ]
+            }
+          ],
+          "empty": [
+            { "is": "Text", "text": "No orders here yet." },
+            { "is": "Link", "label": "Browse the pets", "to": "/" }
+          ],
+          "layout": "rows"
+        }
+      ]
+    },
+    {
+      "@id": "petstore:screen/order",
+      "@type": "Screen",
+      "title": "Order for {order.petName}",
+      "path": "/orders/{id}",
+      "data": [{ "name": "order", "query": "orders.get", "with": { "id": "params.id" } }],
+      "view": [
+        {
+          "is": "Panel",
+          "view": [
+            { "is": "Badge", "value": "order.status" },
+            {
+              "is": "Facts",
+              "items": [
+                { "label": "Name", "text": "{order.customer}" },
+                { "label": "Email", "text": "{order.email}" },
+                { "label": "Total", "text": "{order.total}" },
+                { "label": "Reserved", "text": "{order.placedAt}" },
+                { "label": "Picked up", "when": "order.deliveredAt != null", "text": "{order.deliveredAt}" }
+              ]
+            },
+            {
+              "is": "Row",
+              "view": [
+                {
+                  "is": "When",
+                  "when": "order.status == 'placed'",
+                  "view": [
+                    {
+                      "is": "Button",
+                      "label": "Approve",
+                      "do": [{ "run": "orders.approve", "with": { "id": "order.id" } }, { "say": "Approved" }]
+                    }
+                  ]
+                },
+                {
+                  "is": "When",
+                  "when": "order.status == 'approved'",
+                  "view": [
+                    {
+                      "is": "Button",
+                      "label": "Hand over {order.petName}",
+                      "do": [
+                        { "run": "orders.deliver", "with": { "id": "order.id" } },
+                        { "say": "{order.petName} is home" }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "is": "When",
+                  "when": "order.status in ['placed', 'approved']",
+                  "view": [
+                    {
+                      "is": "Button",
+                      "label": "Cancel order",
+                      "tone": "danger",
+                      "do": [
+                        {
+                          "run": "orders.cancel",
+                          "with": { "id": "order.id" },
+                          "confirm": "Cancel this order? {order.petName} goes back on the list."
+                        },
+                        { "say": "Order cancelled" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        { "is": "Link", "label": "See {order.petName}", "to": "/pets/{order.petId}" }
+      ]
+    }
+  ]
+}

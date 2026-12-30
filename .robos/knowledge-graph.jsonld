@@ -1351,6 +1351,23 @@
       "robos:schemaOrgType": "https://schema.org/ComputerPlatform"
     },
     {
+      "@id": "urn:robos:console-app:kgraphit",
+      "@type": [
+        "oslc_am:Resource",
+        "robos:ConsoleApp",
+        "schema:SoftwareApplication"
+      ],
+      "dcterms:description": "Version control, builds and hosting for repositories that hold formal contracts instead of source code: the kgraphit client, the kgbuild builder and the kgforge web service.",
+      "dcterms:title": "kgraphit",
+      "robos:cliCommand": "kgraphit",
+      "robos:localPath": "packages/kgraphit",
+      "robos:namespace": "robos.applications",
+      "robos:package": "applications",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Node.js 22 / CLI"
+    },
+    {
       "@id": "urn:robos:console-app:pulse-metrics-cli",
       "@type": [
         "oslc_am:Resource",
@@ -23600,6 +23617,23 @@
       "robos:package": "devops",
       "robos:provider": "eks",
       "robos:schemaOrgType": "https://schema.org/ComputerPlatform"
+    },
+    {
+      "@id": "urn:robos:console-app:kgraphit",
+      "@type": [
+        "oslc_am:Resource",
+        "robos:ConsoleApp",
+        "schema:SoftwareApplication"
+      ],
+      "dcterms:description": "Version control, builds and hosting for repositories that hold formal contracts instead of source code: the kgraphit client, the kgbuild builder and the kgforge web service.",
+      "dcterms:title": "kgraphit",
+      "robos:cliCommand": "kgraphit",
+      "robos:localPath": "packages/kgraphit",
+      "robos:namespace": "robos.applications",
+      "robos:package": "applications",
+      "robos:repository": "github.com/nddipiazza/robos",
+      "robos:schemaOrgType": "https://schema.org/SoftwareApplication",
+      "robos:technology": "Node.js 22 / CLI"
     },
     {
       "@id": "urn:robos:console-app:pulse-metrics-cli",

@@ -1,0 +1,43 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:OrderStatus",
+      "@type": "Enum",
+      "values": ["placed", "approved", "delivered", "cancelled"]
+    },
+    {
+      "@id": "petstore:Order",
+      "@type": "Entity",
+      "label": "Order",
+      "fields": [
+        { "name": "id", "type": "id" },
+        { "name": "petId", "type": "id", "ref": "petstore:Pet" },
+        { "name": "petName", "type": "string" },
+        { "name": "customer", "label": "Your name", "type": "string", "maxLength": 80 },
+        {
+          "name": "email",
+          "label": "Email",
+          "type": "email",
+          "hint": "We only use it to arrange the pickup."
+        },
+        { "name": "total", "type": "money", "min": 0 },
+        { "name": "placedAt", "type": "datetime" },
+        { "name": "deliveredAt", "type": "datetime", "optional": true },
+        { "name": "status", "type": "petstore:OrderStatus" }
+      ]
+    },
+    {
+      "@id": "petstore:OrderLifecycle",
+      "@type": "StateMachine",
+      "entity": "petstore:Order",
+      "field": "status",
+      "initial": "placed",
+      "transitions": [
+        { "name": "approve", "to": "approved", "from": ["placed"] },
+        { "name": "deliver", "to": "delivered", "from": ["approved"] },
+        { "name": "cancel", "to": "cancelled", "from": ["placed", "approved"] }
+      ]
+    }
+  ]
+}

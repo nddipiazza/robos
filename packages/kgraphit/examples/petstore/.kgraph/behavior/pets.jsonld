@@ -1,0 +1,104 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:pets/find",
+      "@type": "Operation",
+      "implements": "pets.find",
+      "steps": [
+        {
+          "id": "match",
+          "find": "petstore:Pet",
+          "where": "(input.status == null || it.status == input.status) && (input.species == null || it.species == input.species) && (input.text == null || text.matches(it.name + ' ' + string(it.species) + ' ' + (it.breed == null ? '' : it.breed) + ' ' + it.about, input.text))",
+          "orderBy": ["name"],
+          "as": "pets"
+        },
+        { "id": "done", "return": "pets" }
+      ]
+    },
+    {
+      "@id": "petstore:pets/get",
+      "@type": "Operation",
+      "implements": "pets.get",
+      "steps": [
+        { "id": "load", "load": "petstore:Pet", "by": "input.id", "as": "pet", "else": "not-found" },
+        { "id": "done", "return": "pet" }
+      ]
+    },
+    {
+      "@id": "petstore:pets/add",
+      "@type": "Operation",
+      "implements": "pets.add",
+      "steps": [
+        { "id": "create", "create": "petstore:Pet", "from": "input.draft", "as": "pet" },
+        { "id": "done", "return": "pet" }
+      ]
+    },
+    {
+      "@id": "petstore:pets/update",
+      "@type": "Operation",
+      "implements": "pets.update",
+      "steps": [
+        { "id": "load", "load": "petstore:Pet", "by": "input.id", "as": "pet", "else": "not-found" },
+        { "id": "save", "update": "pet", "from": "input.draft" },
+        { "id": "done", "return": "pet" }
+      ]
+    },
+    {
+      "@id": "petstore:pets/remove",
+      "@type": "Operation",
+      "implements": "pets.remove",
+      "steps": [
+        { "id": "load", "load": "petstore:Pet", "by": "input.id", "as": "pet", "else": "not-found" },
+        { "id": "only-available", "require": "pet.status == 'available'", "else": "not-available" },
+        { "id": "delete", "delete": "pet" }
+      ]
+    },
+    {
+      "@id": "petstore:pets/inventory",
+      "@type": "Operation",
+      "implements": "pets.inventory",
+      "steps": [
+        { "id": "all", "find": "petstore:Pet", "as": "pets" },
+        {
+          "id": "count",
+          "return": {
+            "available": "pets.filter(p, p.status == 'available').size()",
+            "reserved": "pets.filter(p, p.status == 'reserved').size()",
+            "sold": "pets.filter(p, p.status == 'sold').size()"
+          }
+        }
+      ]
+    },
+    {
+      "@id": "petstore:pets/reserve",
+      "@type": "Operation",
+      "implements": "pets.reserve",
+      "steps": [
+        { "id": "load", "load": "petstore:Pet", "by": "input.id", "as": "pet", "else": "not-found" },
+        { "id": "hold", "transition": "pet", "via": "reserve", "else": "not-available" },
+        { "id": "done", "return": "pet" }
+      ]
+    },
+    {
+      "@id": "petstore:pets/release",
+      "@type": "Operation",
+      "implements": "pets.release",
+      "steps": [
+        { "id": "load", "load": "petstore:Pet", "by": "input.id", "as": "pet", "else": "not-found" },
+        { "id": "free", "transition": "pet", "via": "release", "else": "wrong-state" },
+        { "id": "done", "return": "pet" }
+      ]
+    },
+    {
+      "@id": "petstore:pets/sell",
+      "@type": "Operation",
+      "implements": "pets.sell",
+      "steps": [
+        { "id": "load", "load": "petstore:Pet", "by": "input.id", "as": "pet", "else": "not-found" },
+        { "id": "sell", "transition": "pet", "via": "sell", "else": "wrong-state" },
+        { "id": "done", "return": "pet" }
+      ]
+    }
+  ]
+}

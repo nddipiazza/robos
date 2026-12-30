@@ -1,0 +1,3 @@
+# What kgraphit derives or keeps locally is never tracked.
+.kgraphit/
+kgraphit-out/

@@ -1,0 +1,26 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:module/pets",
+      "@type": "Module",
+      "implements": "pets",
+      "owns": ["petstore:Pet"],
+      "uses": ["commons:text-search@1.0.0"]
+    },
+    {
+      "@id": "petstore:module/orders",
+      "@type": "Module",
+      "implements": "orders",
+      "owns": ["petstore:Order"],
+      "uses": ["petstore:module/pets"]
+    },
+    {
+      "@id": "petstore:app",
+      "@type": "App",
+      "currency": "USD",
+      "modules": ["petstore:module/pets", "petstore:module/orders"],
+      "web": "petstore:web"
+    }
+  ]
+}

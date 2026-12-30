@@ -268,11 +268,13 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
       <p>An initial implementation can store canonical <code>.kgraph/</code> snapshots in Git transport with Gitea identity while replacing source-file diffs and YAML CI runners with kgraphit proposals, RBE action receipts, and pre-verified reference gates. A full native graph forge stores revisions, proposals, clause diffs, RBE artifact pointers, and Testcontainers proof bundles directly as content-addressed graph objects.</p>
 
       <h3 id="status">Honest status and pilot milestones</h3>
-      <p>kgraphit is a Move 2 architectural proposal, not a finished tool. Separating what ships in RobOS today from what must still be built and falsified keeps the roadmap honest:</p>
+      <p>A first version of kgraphit now runs: a git-like client, a Bazel-like builder and a forge, with a petstore as its example (<a href="{{ '/kgraphit/reference/' | relative_url }}">reference</a>). It compiles contracts to JavaScript only. The rest of this page is still a Move 2 architectural proposal. Separating what ships in RobOS today from what must still be built and falsified keeps the roadmap honest:</p>
       <div class="kg-grid2" style="margin-bottom:20px">
         <div class="kg-card">
           <span class="kg-tag kg-tag-ok">Exists in RobOS today</span>
           <ul>
+            <li>Source-free <code>.kgraph/</code> repositories, clause-level commits, diffs and merges, and a forge that hosts them (<a href="{{ '/kgraphit/reference/' | relative_url }}"><code>kgraphit</code></a>)</li>
+            <li>Contract-to-JavaScript builds with web screens, a local result cache, and spec receipts signed by the person who ran them</li>
             <li>Modular OSLC JSON-LD graph &amp; 98 W3C SHACL shapes (<a href="{{ '/robos-graph/' | relative_url }}"><code>robos-graph</code></a>)</li>
             <li>ACID two-phase <code>propose</code> → <code>apply</code> graph workspaces &amp; Dual-State blast-radius diffs</li>
             <li>REAPI v2 cluster manager for Bazel, Buck2, Buildbarn &amp; NativeLink (<a href="{{ '/remote-execution-studio/' | relative_url }}"><code>remote-execution-studio</code></a>)</li>
@@ -282,11 +284,10 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
         <div class="kg-card">
           <span class="kg-tag kg-tag-next">To be built &amp; proven</span>
           <ul>
-            <li>Source-free <code>.kgraph/</code> repositories with zero tracked human programming-language files</li>
             <li>Direct-to-machine-code &amp; WASI lowering agents driven by REAPI v2 contract deltas</li>
             <li>Bazel-style hermetic action runner with elastic RBE worker scaling &amp; DAG-pruned Testcontainers suites</li>
             <li>Formal worker-attested result submission from local machines and cloud agents without CI servers</li>
-            <li>The shared Skill Commons catalog and behavioral twin deduplication gate</li>
+            <li>The shared, public Skill Commons catalog (one local skill exists) and behavioral twin deduplication gate</li>
           </ul>
         </div>
       </div>

@@ -1,0 +1,17 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:policy/pets",
+      "@type": "Policy",
+      "module": "petstore:module/pets",
+      "allow": ["store.read petstore:Pet", "store.write petstore:Pet", "random.id"]
+    },
+    {
+      "@id": "petstore:policy/orders",
+      "@type": "Policy",
+      "module": "petstore:module/orders",
+      "allow": ["store.read petstore:Order", "store.write petstore:Order", "random.id", "clock.now"]
+    }
+  ]
+}

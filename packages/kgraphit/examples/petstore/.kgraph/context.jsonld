@@ -1,0 +1,17 @@
+{
+  "@context": {
+    "name": "sh:name",
+    "label": "http://www.w3.org/2000/01/rdf-schema#label",
+    "@vocab": "https://robos.dev/ns/kgraphit#",
+    "commons": "urn:kgraph:commons:",
+    "fields": "sh:property",
+    "max": "sh:maxInclusive",
+    "maxLength": "sh:maxLength",
+    "min": "sh:minInclusive",
+    "minLength": "sh:minLength",
+    "petstore": "urn:kgraph:petstore:",
+    "sh": "http://www.w3.org/ns/shacl#",
+    "values": "sh:in"
+  },
+  "@id": "petstore:context"
+}

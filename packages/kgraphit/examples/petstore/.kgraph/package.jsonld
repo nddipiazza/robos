@@ -1,0 +1,9 @@
+{
+  "@context": "context.jsonld",
+  "@id": "petstore:package",
+  "@type": "Package",
+  "name": "petstore",
+  "title": "Petstore",
+  "description": "A small pet shop: browse the pets, reserve one, and let the shop approve and hand it over.",
+  "version": "1.0.0"
+}

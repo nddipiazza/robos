@@ -1,0 +1,89 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:web",
+      "@type": "WebApp",
+      "title": "Petstore",
+      "home": "/",
+      "language": "en",
+      "nav": [
+        { "label": "Pets", "to": "/" },
+        { "label": "Orders", "to": "/orders" },
+        { "label": "Shop", "to": "/shop" }
+      ],
+      "tagline": "Find a pet and reserve it before someone else does."
+    },
+    {
+      "@id": "petstore:theme",
+      "@type": "Theme",
+      "dark": {
+        "accent": "#6fd3b4",
+        "bad": "#ff9a8f",
+        "good": "#7bd69a",
+        "ink": "#e8f1ea",
+        "line": "#2f4a43",
+        "muted": "#a3b8af",
+        "onAccent": "#0b231d",
+        "page": "#0f1f1c",
+        "surface": "#172b27",
+        "warn": "#f0b45e"
+      },
+      "fonts": {
+        "body": "Seravek, 'Gill Sans Nova', Ubuntu, Calibri, 'DejaVu Sans', sans-serif",
+        "display": "Rockwell, 'Roboto Slab', 'DejaVu Serif', 'Sitka Text', serif"
+      },
+      "light": {
+        "accent": "#0b6a55",
+        "bad": "#b0302a",
+        "good": "#17703c",
+        "ink": "#16302b",
+        "line": "#cbd8cd",
+        "muted": "#4c635c",
+        "onAccent": "#ffffff",
+        "page": "#eef3ea",
+        "surface": "#fbfdf9",
+        "warn": "#8a5200"
+      },
+      "radius": 10,
+      "tones": {
+        "OrderStatus": { "approved": "good", "cancelled": "bad", "delivered": "plain", "placed": "warn" },
+        "PetStatus": { "available": "good", "reserved": "warn", "sold": "plain" }
+      }
+    },
+    {
+      "@id": "petstore:copy",
+      "@type": "Copy",
+      "enums": {
+        "OrderStatus": {
+          "approved": "Ready for pickup",
+          "cancelled": "Cancelled",
+          "delivered": "Picked up",
+          "placed": "Waiting for approval"
+        },
+        "PetStatus": { "available": "Available", "reserved": "Reserved", "sold": "Sold" },
+        "Species": {
+          "bird": "Bird",
+          "cat": "Cat",
+          "dog": "Dog",
+          "fish": "Fish",
+          "rabbit": "Rabbit",
+          "reptile": "Reptile"
+        }
+      },
+      "errors": {
+        "orders": {
+          "not-found": "There is no order at this address.",
+          "pet-not-available": "Someone reserved this pet just before you. Have a look at the others.",
+          "pet-not-found": "That pet is no longer listed.",
+          "wrong-state": "This order has already moved on. The page now shows where it is."
+        },
+        "pets": {
+          "not-available": "This pet has a customer waiting, so it has to stay listed.",
+          "not-found": "That pet is no longer listed.",
+          "wrong-state": "This pet has already moved on. Reload to see where it is."
+        }
+      }
+    }
+  ]
+}

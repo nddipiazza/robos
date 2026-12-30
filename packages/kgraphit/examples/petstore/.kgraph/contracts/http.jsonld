@@ -1,0 +1,105 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:http/pets-find",
+      "@type": "HttpBinding",
+      "operation": "pets.find",
+      "path": "/api/pets",
+      "method": "GET"
+    },
+    {
+      "@id": "petstore:http/pets-get",
+      "@type": "HttpBinding",
+      "operation": "pets.get",
+      "path": "/api/pets/{id}",
+      "method": "GET"
+    },
+    {
+      "@id": "petstore:http/pets-add",
+      "@type": "HttpBinding",
+      "operation": "pets.add",
+      "path": "/api/pets",
+      "method": "POST",
+      "body": "draft"
+    },
+    {
+      "@id": "petstore:http/pets-update",
+      "@type": "HttpBinding",
+      "operation": "pets.update",
+      "path": "/api/pets/{id}",
+      "method": "PUT",
+      "body": "draft"
+    },
+    {
+      "@id": "petstore:http/pets-remove",
+      "@type": "HttpBinding",
+      "operation": "pets.remove",
+      "path": "/api/pets/{id}",
+      "method": "DELETE"
+    },
+    {
+      "@id": "petstore:http/inventory",
+      "@type": "HttpBinding",
+      "operation": "pets.inventory",
+      "path": "/api/inventory",
+      "method": "GET"
+    },
+    {
+      "@id": "petstore:http/orders-place",
+      "@type": "HttpBinding",
+      "operation": "orders.place",
+      "path": "/api/orders",
+      "method": "POST"
+    },
+    {
+      "@id": "petstore:http/orders-find",
+      "@type": "HttpBinding",
+      "operation": "orders.find",
+      "path": "/api/orders",
+      "method": "GET"
+    },
+    {
+      "@id": "petstore:http/orders-get",
+      "@type": "HttpBinding",
+      "operation": "orders.get",
+      "path": "/api/orders/{id}",
+      "method": "GET"
+    },
+    {
+      "@id": "petstore:http/orders-approve",
+      "@type": "HttpBinding",
+      "operation": "orders.approve",
+      "path": "/api/orders/{id}/approve",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "@id": "petstore:http/orders-deliver",
+      "@type": "HttpBinding",
+      "operation": "orders.deliver",
+      "path": "/api/orders/{id}/deliver",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "@id": "petstore:http/orders-cancel",
+      "@type": "HttpBinding",
+      "operation": "orders.cancel",
+      "path": "/api/orders/{id}/cancel",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "@id": "petstore:http/errors",
+      "@type": "HttpErrors",
+      "status": {
+        "not-available": 409,
+        "not-found": 404,
+        "pet-not-available": 409,
+        "pet-not-found": 404,
+        "wrong-state": 409
+      }
+    }
+  ]
+}

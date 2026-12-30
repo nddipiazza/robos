@@ -1,0 +1,28 @@
+package petstore:orders@1.0.0;
+
+/// Orders, from the moment a customer picks a pet until it goes home.
+interface orders {
+  use domain.{order, order-status};
+
+  enum place-error { pet-not-found, pet-not-available }
+
+  enum order-error { not-found, wrong-state }
+
+  enum lookup-error { not-found }
+
+  /// Reserve a pet for a customer. The pet is held in the same step, so two people can never order it.
+  place: func(pet-id: string, customer: string, email: string) -> result<order, place-error>;
+
+  /// Orders, newest first
+  find: func(status: option<order-status>) -> list<order>;
+
+  get: func(id: string) -> result<order, lookup-error>;
+
+  approve: func(id: string) -> result<order, order-error>;
+
+  /// Hand the pet over. The pet becomes sold.
+  deliver: func(id: string) -> result<order, order-error>;
+
+  /// Call the order off. The pet becomes available again.
+  cancel: func(id: string) -> result<order, order-error>;
+}

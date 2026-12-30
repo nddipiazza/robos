@@ -1,0 +1,21 @@
+{
+  "@id": "commons:text-search",
+  "@type": "Skill",
+  "alias": "text",
+  "description": "Forgiving text search: ignores case and accents, and every word of the query must appear.",
+  "functions": {
+    "matches": {
+      "params": ["string", "string"],
+      "result": "bool",
+      "examples": [
+        [["Biscuit the beagle", "beagle"], true],
+        [["Biscuit the beagle", "BISC beag"], true],
+        [["Biscuit the beagle", "cat"], false],
+        [["Noël", "noel"], true],
+        [["anything", ""], true],
+        [["anything", "   "], true],
+        [["", "x"], false]
+      ]
+    }
+  }
+}

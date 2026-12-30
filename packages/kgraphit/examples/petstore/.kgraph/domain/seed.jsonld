@@ -1,0 +1,81 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "petstore:seed/pets",
+      "@type": "Seed",
+      "entity": "petstore:Pet",
+      "rows": [
+        {
+          "id": "biscuit",
+          "name": "Biscuit",
+          "about": "Follows his nose everywhere and is always delighted by what he finds. Needs a fenced yard.",
+          "breed": "Beagle",
+          "price": 45000,
+          "species": "dog",
+          "status": "available",
+          "tags": ["friendly", "good with kids"]
+        },
+        {
+          "id": "clementine",
+          "name": "Clementine",
+          "about": "Naps in the sun until noon, then wants a long conversation.",
+          "breed": "Orange tabby",
+          "price": 18000,
+          "species": "cat",
+          "status": "available",
+          "tags": ["calm", "indoor"]
+        },
+        {
+          "id": "juniper",
+          "name": "Juniper",
+          "about": "Curious and gentle. Will trade anything for parsley.",
+          "breed": "Holland Lop",
+          "price": 7500,
+          "species": "rabbit",
+          "status": "available",
+          "tags": ["gentle", "good with kids"]
+        },
+        {
+          "id": "pascal",
+          "name": "Pascal",
+          "about": "Awake at dusk and an excellent climber. Easy to care for.",
+          "breed": "Crested gecko",
+          "price": 9000,
+          "species": "reptile",
+          "status": "available",
+          "tags": ["quiet", "night owl"]
+        },
+        {
+          "id": "olive",
+          "name": "Olive",
+          "about": "Whistles back when you whistle first. Likes company all day.",
+          "breed": "Green-cheeked conure",
+          "price": 32000,
+          "species": "bird",
+          "status": "available",
+          "tags": ["social", "vocal"]
+        },
+        {
+          "id": "marlow",
+          "name": "Marlow",
+          "about": "Blue, dramatic, and happiest as the only fish in the tank.",
+          "breed": "Betta",
+          "price": 1500,
+          "species": "fish",
+          "status": "available",
+          "tags": ["quiet"]
+        },
+        {
+          "id": "noel",
+          "name": "Noël",
+          "about": "A shy cat who warms up in about a week.",
+          "price": 12000,
+          "species": "cat",
+          "status": "available",
+          "tags": ["shy", "indoor"]
+        }
+      ]
+    }
+  ]
+}
