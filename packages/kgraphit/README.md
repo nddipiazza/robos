@@ -1,5 +1,10 @@
 # kgraphit
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../site/assets/kgraphit/logo-dark.png">
+  <img src="../../site/assets/kgraphit/logo-light.png" alt="The kgraphit logo: a graph of three nodes with a branch" width="420">
+</picture>
+
 Version control, builds and hosting for repositories that hold **contracts instead of source code**.
 
 A kgraphit repository says what a system is: its data, its interfaces, its rules, its screens and the

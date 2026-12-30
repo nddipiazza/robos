@@ -202,3 +202,10 @@
 .kg-args output.bad { color: var(--kg-fail); } .kg-args output.bad::before { content: ''; }
 .kg-pin { display: block; margin-top: 16px; color: var(--muted); font-size: .78rem !important; overflow-wrap: anywhere; }
 @media (max-width: 860px) { .kg-whatis { grid-template-columns: minmax(0, 1fr); } .kg-tools { columns: 1; } .kg-folders.kg-wide div { grid-template-columns: minmax(0, 1fr); } }
+
+/* The logo file has a transparent margin of 5% left and 15% above and below, which the negative margins take back. */
+.kg-logo { --w: clamp(250px, 32vw, 400px); display: block; width: var(--w); line-height: 0; }
+.kg-logo img { display: block; width: 100%; height: auto; margin: calc(var(--w) * -.045) 0 calc(var(--w) * -.04) calc(var(--w) * -.049); }
+.kg-hero .kg-logo { margin-bottom: 26px; }
+.kg-home { --w: 170px; margin-bottom: 22px; }
+[data-theme=dark] .kg-logo img { filter: brightness(1.22); }

@@ -3,6 +3,7 @@ title: "kgraphit"
 package: kgraphit
 category: code-review
 component_type: component
+icon: kgraphit.png
 landing: /kgraphit/
 summary: "Version control, builds and hosting for repositories that hold contracts instead of source code: a git-like client, a Bazel-like builder and a Gitea-like forge."
 description: "Package reference for kgraphit (packages/kgraphit): the kgraphit, kgbuild, kgworker and kgforge commands, the layout of a .kgraph repository, the petstore example, and what is not built yet."
