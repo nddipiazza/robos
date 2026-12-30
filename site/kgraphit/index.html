@@ -7,17 +7,19 @@ description: "Powered by the KGraph Skill Commons, kgraphit versions formal cont
 permalink: /kgraphit/
 extra_css: /assets/kgraphit.css
 og_type: article
-og_image: /assets/kgraphit/repo-anatomy.jpg
+og_image: /assets/kgraphit/kgraphit-og.jpg
 og_image_width: 1344
 og_image_height: 756
-og_image_alt: "kgraphit — Powered by the KGraph Skill Commons: Source-Free Repositories, Small-Model Tool Linking, and Bazel-Like Hermetic RBE"
+og_image_alt: "kGraphIT — KGraph (Formal System Contracts) + Git (Content-Addressed Version Control) for the RobOS Skill Commons"
 schema_type: TechArticle
 keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link existing tools, Bazel-like hermetic build system, source-free VCS, zero CI servers, Remote Build Execution, RBE, Testcontainers, direct to machine code"
 ---
 <div class="kg">
   <header class="kg-wrap kg-introduction">
-    <h1>kgraphit</h1>
-    <p class="kg-subtitle">Version control for the RobOS Skill Commons — no source in VCS, no external CI pipeline, straight to machine code</p>
+    <h1 class="kg-brand-header">
+      <img src="{{ '/assets/kgraphit/kgraphit-header.jpg' | relative_url }}" alt="kGraphIT — KGraph (Formal System Contracts) + Git (Content-Addressed Version Control): Version control for the RobOS Skill Commons" width="1344" height="540">
+    </h1>
+    <p class="kg-subtitle">No source code in VCS, no dedicated CI servers, small models linking tested tools, and changed contracts lowered straight to machine code</p>
     <div class="kg-reading">
       <p><strong>kgraphit</strong> is powered by the <a href="{{ '/future/' | relative_url }}">KGraph Skill Commons</a> — a growing global catalog where robustly tested tools and capabilities already exist as content-addressed binaries with formal contracts. Instead of tracking thousands of lines of TypeScript, Java, or Python text, a repository versions only the complete, formal KGraph contract of how the system works: domain invariants, typed interfaces, capability policies, strict module dependency DAGs, and executable behavioral specs.</p>
       <p>As more people and organizations contribute to the global Skill Commons, <strong>AI agents have to synthesize less and less new code</strong>: lightweight, <strong>small models running on much lower hardware requirements</strong> can simply link existing, battle-tested tools together rather than building heavy logic from scratch. Underneath, a <strong>Bazel-like hermetic build and test engine</strong> lowers any genuinely new contracts straight to machine code across elastic <strong>Remote Build Execution (RBE)</strong> workers, runs surgical <strong>Testcontainers</strong> suites, and lets developer laptops and cloud agents submit formal test proofs directly — <strong>eliminating dedicated CI servers</strong>.</p>
@@ -31,11 +33,6 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
       <a href="#design">Technical design</a>
       <a href="#status">Honest status</a>
     </nav>
-
-    <figure class="kg-fig">
-      <img src="{{ '/assets/kgraphit/editorial-hero.jpg' | relative_url }}" alt="Architectural CAD blueprint showing a branching public Merkle DAG of verified cyan modules, a parallel violet company private shelf, and a dashed amber proposed module passing through a geometric verification gate into a local assembly frame." width="1344" height="756">
-      <figcaption>kgraphit models software as an immutable Merkle DAG of formal behavioral contracts: public <a href="{{ '/future/' | relative_url }}">Skill Commons</a> bricks (cyan), private company shelves (violet), and reviewed contract proposals (amber).</figcaption>
-    </figure>
   </header>
 
   <section class="kg-wrap kg-section" id="commons-flywheel" aria-labelledby="kg-flywheel-title">
@@ -266,6 +263,10 @@ keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link
     </nav>
     <div class="kg-prose">
       <h2 id="kg-design-title">Technical design</h2>
+      <figure class="kg-fig" style="margin:14px 0 22px">
+        <img src="{{ '/assets/kgraphit/editorial-hero.jpg' | relative_url }}" alt="Architectural CAD blueprint showing a branching public Merkle DAG of verified cyan modules, a parallel violet company private shelf, and a dashed amber proposed module passing through a geometric verification gate into a local assembly frame." width="1344" height="756" loading="lazy">
+        <figcaption>Immutable Merkle DAG of behavioral contracts: public <a href="{{ '/future/' | relative_url }}">Skill Commons</a> bricks (cyan), private company shelves (violet), and reviewed contract proposals (amber).</figcaption>
+      </figure>
       <p>The <a href="{{ '/future/whitepaper/' | relative_url }}">Skill Commons whitepaper</a> proposes a shared catalog of tested, reusable skill artifacts while retaining traditional source trees as rebuild inputs. kgraphit replaces text source repositories altogether: the canonical rebuild input becomes a formal KGraph snapshot, exact Merkle dependency bindings, and a pinned RBE lowering toolchain that emits machine code and WASI binaries directly.</p>
 
       <h3 id="objects">What the repository stores</h3>

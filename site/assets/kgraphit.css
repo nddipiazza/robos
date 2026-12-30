@@ -21,9 +21,10 @@
 .kg pre { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow: auto; margin: 0; font: .78rem/1.6 var(--kg-mono); tab-size: 2; }
 .kg pre code { font: inherit; }
 
-.kg-introduction { padding: clamp(42px, 6vw, 76px) 0 36px; }
-.kg-introduction h1 { font: 400 clamp(3.8rem, 7.6vw, 6.5rem)/.94 var(--kg-serif); letter-spacing: -.075em; margin: 0 0 14px; }
-.kg-subtitle { font-size: clamp(1.15rem, 2.4vw, 1.55rem); color: var(--muted); margin: 0 0 22px; }
+.kg-introduction { padding: clamp(32px, 5vw, 56px) 0 36px; }
+.kg-brand-header { margin: 0 0 22px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #0b1220; box-shadow: 0 28px 70px -38px rgba(0,0,0,.45); line-height: 0; }
+.kg-brand-header img { display: block; width: 100%; height: auto; }
+.kg-subtitle { font-size: clamp(1.15rem, 2.4vw, 1.5rem); color: var(--muted); margin: 0 0 20px; }
 .kg-introduction .kg-reading { font-size: clamp(1rem, 1.4vw, 1.12rem); line-height: 1.66; }
 .kg-introduction .kg-reading p { margin: 0 0 14px; }
 .kg-page-links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 20px; font-size: .92rem; }
