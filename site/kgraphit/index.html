@@ -2,30 +2,31 @@
 layout: default
 title: kgraphit
 body_class: kgraphit-page
-seo_title: "kgraphit — Bazel-Like Hermetic, Source-Free Version Control for the Skill Commons"
-description: "A RobOS design proposal powered by a Bazel-like hermetic build and test graph: no source in VCS, KGraph agents lowering contracts straight to machine code, elastic RBE workers running surgical Testcontainers suites, and local machines or cloud agents submitting formal test proofs directly without CI servers."
+seo_title: "kgraphit — Skill Commons Version Control: Link Tested Tools with Small Models"
+description: "Powered by the KGraph Skill Commons, kgraphit versions formal contracts instead of source files: as global contributions of robustly tested tools grow, small models on low-spec hardware simply link existing tools together while a Bazel-like hermetic RBE + Testcontainers engine verifies builds without CI servers."
 permalink: /kgraphit/
 extra_css: /assets/kgraphit.css
 og_type: article
 og_image: /assets/kgraphit/repo-anatomy.jpg
 og_image_width: 1344
 og_image_height: 756
-og_image_alt: "kgraphit — Source-Free KGraph Repository, Bazel-Like Hermetic RBE + Testcontainers Engine, and Direct-to-Machine-Code Synthesis"
+og_image_alt: "kgraphit — Powered by the KGraph Skill Commons: Source-Free Repositories, Small-Model Tool Linking, and Bazel-Like Hermetic RBE"
 schema_type: TechArticle
-keywords: "kgraphit, KGraphIt, RobOS Skill Commons, Bazel-like hermetic build system, source-free VCS, zero CI servers, Remote Build Execution, RBE, REAPI v2, elastic build workers, Testcontainers, direct to machine code, formal KGraph DAG"
+keywords: "kgraphit, KGraphIt, KGraph Skill Commons, small language models, link existing tools, Bazel-like hermetic build system, source-free VCS, zero CI servers, Remote Build Execution, RBE, Testcontainers, direct to machine code"
 ---
 <div class="kg">
   <header class="kg-wrap kg-introduction">
     <h1>kgraphit</h1>
     <p class="kg-subtitle">Version control for the RobOS Skill Commons — no source in VCS, no external CI pipeline, straight to machine code</p>
     <div class="kg-reading">
-      <p><strong>kgraphit</strong> is a design proposal for a version control and build system where imperative source code no longer belongs in the repository. Instead of tracking thousands of lines of TypeScript, Java, or Python text, a repository versions only the complete, formal KGraph contract of how the system works: domain invariants, typed interfaces, capability policies, strict module dependency DAGs, and executable behavioral specs.</p>
-      <p>Removing text source from version control is powered underneath by a <strong>Bazel-like hermetic build and test engine</strong>. Because the formal KGraph + DAG makes every build and <strong>Testcontainers</strong> integration suite completely hermetic, work scales elastically across <strong>Remote Build Execution (RBE)</strong> worker pools whenever faster builds or test runs are needed. <strong>KGraph agents lower changed contracts straight into machine code</strong> without a human programming-language middleman, and developer laptops, local workstation agents, and cloud-hosted agent fleets all execute and submit formal, cryptographically attested test results directly to the repository — <strong>eliminating dedicated CI servers altogether</strong>.</p>
+      <p><strong>kgraphit</strong> is powered by the <a href="{{ '/future/' | relative_url }}">KGraph Skill Commons</a> — a growing global catalog where robustly tested tools and capabilities already exist as content-addressed binaries with formal contracts. Instead of tracking thousands of lines of TypeScript, Java, or Python text, a repository versions only the complete, formal KGraph contract of how the system works: domain invariants, typed interfaces, capability policies, strict module dependency DAGs, and executable behavioral specs.</p>
+      <p>As more people and organizations contribute to the global Skill Commons, <strong>AI agents have to synthesize less and less new code</strong>: lightweight, <strong>small models running on much lower hardware requirements</strong> can simply link existing, battle-tested tools together rather than building heavy logic from scratch. Underneath, a <strong>Bazel-like hermetic build and test engine</strong> lowers any genuinely new contracts straight to machine code across elastic <strong>Remote Build Execution (RBE)</strong> workers, runs surgical <strong>Testcontainers</strong> suites, and lets developer laptops and cloud agents submit formal test proofs directly — <strong>eliminating dedicated CI servers</strong>.</p>
     </div>
     <nav class="kg-page-links" aria-label="On this page">
+      <a href="#commons-flywheel">Skill Commons &amp; small models</a>
       <a href="#repo-anatomy">Source-free repository</a>
       <a href="#sdlc">Zero-CI SDLC</a>
-      <a href="#build-engine">RBE, Testcontainers &amp; machine code</a>
+      <a href="#build-engine">Bazel-like hermetic RBE</a>
       <a href="#commit-gate">Commons commit gate</a>
       <a href="#design">Technical design</a>
       <a href="#status">Honest status</a>
@@ -37,8 +38,44 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, Bazel-like hermetic build sy
     </figure>
   </header>
 
+  <section class="kg-wrap kg-section" id="commons-flywheel" aria-labelledby="kg-flywheel-title">
+    <p class="kg-eyebrow">1 · Powered by the KGraph Skill Commons</p>
+    <h2 id="kg-flywheel-title">As the global Commons grows, small models link proven tools instead of writing new code</h2>
+    <p class="kg-section-lead">Most of an application's building blocks — parsing, validation, protocols, auth, storage adapters, queues, retries — already exist as solved problems with robust tests. As more engineers and agents contribute verified capabilities to the global Skill Commons, building software shifts from heavy code generation to lightweight graph linking.</p>
+
+    <figure class="kg-fig">
+      <a href="{{ '/assets/kgraphit/commons-flywheel.jpg' | relative_url }}" target="_blank" rel="noopener"><img src="{{ '/assets/kgraphit/commons-flywheel.jpg' | relative_url }}" alt="Link Proven Tools with Small Models. Panel 1, Global KGraph Skill Commons holds a growing catalog of robustly tested tools alongside Company Private Tools. Panel 2, Small Model with Low Requirements runs on modest CPU and RAM, linking existing tested tools together in wiring/assembly.jsonld rather than rebuilding logic from scratch, while machines verify types, budgets, and Testcontainers. Panel 3, The Compounding Flywheel shows new logic AI must synthesize stepping down over time while existing tested Commons tools linked steps up as global contributions grow." width="1344" height="756" loading="lazy"></a>
+      <figcaption>The Skill Commons compounding effect: every verified contribution shrinks future code synthesis, letting small models with low compute requirements assemble applications by wiring proven tools together. <a href="{{ '/assets/kgraphit/commons-flywheel.jpg' | relative_url }}" target="_blank" rel="noopener">Open full-resolution schematic</a>.</figcaption>
+    </figure>
+
+    <div class="kg-grid3">
+      <div class="kg-card">
+        <h3>Robustly tested tools already exist</h3>
+        <p>Capabilities enter the KGraph Skill Commons with formal input/output contracts, exhaustive conformance and property tests, and pre-compiled machine/WASI binaries ready to snap in by <code>sha256</code>.</p>
+      </div>
+      <div class="kg-card">
+        <h3>Global contributions shrink new codegen</h3>
+        <p>Each time a person or agent builds and verifies a missing capability once, it joins the global Commons. Over time, fewer and fewer tasks require synthesizing new machine logic from scratch.</p>
+      </div>
+      <div class="kg-card">
+        <h3>Small models on modest hardware</h3>
+        <p>Connecting typed, already-tested tools in a KGraph wiring DAG takes a fraction of the reasoning and context of inventing raw algorithms — so small models running on low-spec local hardware can drive everyday development.</p>
+      </div>
+    </div>
+
+    <div class="kg-mmd">
+      <p class="kg-mmd-cap">The Commons Flywheel · Small-Model Linking First, Heavy Synthesis Only on a Miss</p>
+      <pre class="mermaid">flowchart LR
+  REQ["Feature or App Contract"] --> SLM["Small Model (low CPU / RAM / local hardware)"]
+  SLM -- "search contracts and tests" --> COMMONS["KGraph Skill Commons + Private Shelf (robustly tested tools)"]
+  COMMONS -- "hit: link existing sha256" --> DAG["Wired KGraph Assembly DAG (no new logic built)"]
+  COMMONS -- "miss: genuinely new leaf" --> SYNTH["Synthesize and prove once via RBE, contribute back to Commons"]
+  SYNTH --> COMMONS</pre>
+    </div>
+  </section>
+
   <section class="kg-wrap kg-section" id="repo-anatomy" aria-labelledby="kg-repo-title">
-    <p class="kg-eyebrow">1 · High-level repository structure</p>
+    <p class="kg-eyebrow">2 · High-level repository structure</p>
     <h2 id="kg-repo-title">Inside a source-free <code>.kgraph/</code> repository</h2>
     <p class="kg-section-lead">Once compilers matured, engineers stopped committing hand-written assembly output to version control. kgraphit makes the next move: the repository tracks only the six formal layers that completely specify system behavior, while machine-code libraries and runtime targets materialize outside VCS.</p>
 
@@ -103,7 +140,7 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, Bazel-like hermetic build sy
   </section>
 
   <section class="kg-wrap kg-section" id="sdlc" aria-labelledby="kg-sdlc-title">
-    <p class="kg-eyebrow">2 · Software development lifecycle</p>
+    <p class="kg-eyebrow">3 · Software development lifecycle</p>
     <h2 id="kg-sdlc-title">The source-free, zero-CI SDLC</h2>
     <p class="kg-section-lead">Architects and agents edit only the formal KGraph contract. Build time computes the exact affected DAG subgraph, synthesizes machine code via RBE, proves behavior locally against real Testcontainers infrastructure, and seals an already-verified commit.</p>
 
@@ -148,7 +185,7 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, Bazel-like hermetic build sy
   </section>
 
   <section class="kg-wrap kg-section" id="build-engine" aria-labelledby="kg-engine-title">
-    <p class="kg-eyebrow">3 · Bazel-like hermetic build &amp; test engine</p>
+    <p class="kg-eyebrow">4 · Bazel-like hermetic build &amp; test engine</p>
     <h2 id="kg-engine-title">Hermetic builds, elastic RBE workers, and formal proof submission without CI servers</h2>
     <p class="kg-section-lead">Central CI servers only existed because traditional source builds were non-hermetic — "works on my laptop" could not be trusted. Powered by a Bazel-style hermetic action graph over REAPI v2, kgraphit gives every build and Testcontainers run an exact cryptographic action identity so any caller can scale workers on demand and submit formal results directly.</p>
 
@@ -197,7 +234,7 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, Bazel-like hermetic build sy
   </section>
 
   <section class="kg-wrap kg-section" id="commit-gate" aria-labelledby="kg-gate-title">
-    <p class="kg-eyebrow">4 · Skill Commons admission</p>
+    <p class="kg-eyebrow">5 · Skill Commons admission</p>
     <h2 id="kg-gate-title">One deterministic commit gate into the Commons</h2>
     <div class="kg-split">
       <div>
@@ -241,9 +278,9 @@ keywords: "kgraphit, KGraphIt, RobOS Skill Commons, Bazel-like hermetic build sy
       </dl>
       <p>Snapshots are hashed after deterministic RDF canonicalization so equivalent graphs produce identical digests across machines. Graph identity, lowering-compiler digest, and target binary digests remain distinct so new CPU targets can be materialized without mutating the behavioral revision. <a href="https://www.w3.org/TR/rdf-canon/">W3C RDF Dataset Canonicalization</a></p>
 
-      <h3 id="contract">Formal contracts and direct-to-machine-code lowering</h3>
-      <p>Interface schemas such as WIT, OpenAPI, and Protobuf define boundary types, while W3C SHACL validates structural invariants. To eliminate human programming-language source files, kgraphit pairs boundary schemas with a typed behavioral and state-transition sub-graph — deterministic expressions, dataflow compositions, invariant guards, and explicit capability calls (storage, network, clock, secrets).</p>
-      <p>Because neither humans nor version control ever maintain intermediate TypeScript, Java, or Python files, KGraph compilation agents and deterministic lowering passes emit compiler IR (LLVM / Cranelift / WebAssembly Component Model) straight from the formal contract graph. Each instruction block retains provenance linking back to its originating KGraph clause URN for auditing, profiling, and counterexample replay. <a href="https://www.w3.org/TR/shacl/">W3C SHACL</a> · <a href="https://component-model.bytecodealliance.org/design/wit.html">WIT reference</a></p>
+      <h3 id="contract">Small-model linking first; direct-to-machine-code lowering on misses</h3>
+      <p>Because kgraphit is backed by the KGraph Skill Commons, most nodes in a proposal do not trigger code synthesis at all. A small language model running on modest local hardware queries the Commons and the organization's private shelf by contract signature and conformance behavior, then emits a typed wiring sub-graph (<code>wiring/assembly.jsonld</code>) that links existing, robustly tested tool digests together. Deterministic checkers verify type compatibility, capability budgets, and SHACL invariants before running any code — so as global contributions grow, small models handle a growing share of application assembly without writing new logic.</p>
+      <p>Only when a contract node has no behavioral match in the Commons does synthesis fire. Interface schemas such as WIT, OpenAPI, and Protobuf define boundary types, paired with a typed behavioral and state-transition sub-graph of deterministic expressions, invariant guards, and explicit capability calls (storage, network, clock, secrets). Because neither humans nor version control ever maintain intermediate TypeScript, Java, or Python files, KGraph compilation agents and deterministic lowering passes emit compiler IR (LLVM / Cranelift / WebAssembly Component Model) straight from the formal contract graph, and the verified binary joins the Commons so the next small model can link it directly. <a href="https://www.w3.org/TR/shacl/">W3C SHACL</a> · <a href="https://component-model.bytecodealliance.org/design/wit.html">WIT reference</a></p>
 
       <h3 id="testing">Surgical DAG traversal and Testcontainers</h3>
       <p>In text-based repositories, ambient authority and implicit imports force external CI pipelines to re-run broad, heavily mocked test suites on every push. In kgraphit, modules have zero ambient authority and every dependency edge is declared in the formal KGraph DAG:</p>
