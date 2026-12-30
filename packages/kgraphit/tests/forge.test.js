@@ -187,3 +187,36 @@ test('password guessing is slowed down', async () => {
   for (let i = 0; i < 10; i++) await assert.rejects(forge.signIn('target', 'nope'), /Wrong/);
   await assert.rejects(forge.signIn('target', PASSWORD), /Too many/);
 });
+
+test('a proposal shows its review, people add to it on the web, and main can wait until it is finished', async () => {
+  const { repo, name, hub } = await hosted({ members: ['grace'] }), base = `${origin}/ada/${name}`;
+  const rules = hub(); rules.meta.protected.main.review = true; rules.saveMeta();
+  repo.switchTo('greener', { create: true });
+  edit(repo.contract, 'ui/app.jsonld', '#0b6a55', '#0b6b55'); save(repo, 'Greener');
+  await as('ada', async () => { await prove(repo); await new Remote(repo).push('heads', 'greener'); await new Remote(repo).api('POST', '/proposals', { title: 'Greener', source: 'greener' }); });
+  const land = () => as('ada', () => new Remote(repo).api('POST', '/proposals/1/merge'));
+  await assert.rejects(land(), /review is not finished. Not finished: 1 clause not looked at/);
+  const send = (url, fields, cookie) => fetch(url, { method: 'POST', redirect: 'manual', headers: cookie ? { cookie } : {}, body: new URLSearchParams(fields) });
+  const session = async user => { const cookie = (await send(`${origin}/login`, { user, password: PASSWORD })).headers.get('set-cookie').split(';')[0]; return { cookie, csrf: (await (await fetch(user === 'mallory' ? `${origin}/user/settings` : `${base}/proposals/1`, { headers: { cookie } })).text()).match(/name="csrf" value="([^"]+)"/)[1] }; };
+  const [grace, mallory] = [await session('grace'), await session('mallory')], act = (who, what, fields) => send(`${base}/proposals/1/${what}`, { csrf: who.csrf, ...fields }, who.cookie);
+  const issue = { on: 'petstore:theme', title: 'The green is <b>too dark</b>', when: 'The page is read in sunlight' };
+  assert.equal((await act(mallory, 'issue', issue)).status, 403);
+  assert.equal((await act(grace, 'issue', { ...issue, on: 'petstore:nothing' })).status, 422);
+  assert.equal((await act(grace, 'issue', issue)).status, 303);
+  assert.ok(hub().proof(hub().refs.branches.greener).ok, 'the receipt still counts after a review');
+  const page = await (await fetch(`${base}/proposals/1`)).text();
+  assert.ok(page.includes('The page is read in sunlight') && page.includes('to decide') && !page.includes('<b>too dark'));
+  assert.equal((await act(grace, 'issue', { ...issue, title: 'Too dark' })).status, 422, 'the clause has been discussed');
+  assert.equal((await act(grace, 'decide', { issue: 'the-green-is-b-too-dark-b', state: 'declined', because: 'It passes the contrast check' })).status, 303);
+  assert.equal((await act(grace, 'verify', { on: 'petstore:theme', verify: 'Text on the green can be read', how: '' })).status, 303);
+  await assert.rejects(land(), /1 point to verify/);
+  // The web's revisions reach a clone like any others, and what a clone adds counts here.
+  const copy = await clone('grace', name);
+  await as('grace', async () => { await new Remote(copy).fetch(); copy.switchTo('greener'); });
+  assert.ok(copy.work().has('reviews/greener.jsonld'));
+  assert.equal((await act(grace, 'verify', { on: 'petstore:theme', verify: 'Text on the green can be read', how: 'kgbuild test checks the contrast' })).status, 303);
+  await land();
+  assert.ok(hub().files(hub().refs.branches.main).has('reviews/greener.jsonld'), 'the review lands with the change');
+  assert.match(await (await fetch(`${base}/proposals/1`)).text(), /It passes the contrast check/);
+  await as('ada', async () => { repo.switchTo('main'); await new Remote(repo).fetch(); repo.mergeFrom('origin/main'); edit(repo.contract, 'ui/app.jsonld', '#0b6b55', '#0b6c55'); save(repo, 'Greener still'); await prove(repo); await assert.rejects(new Remote(repo).push('heads', 'main'), /only changes through proposals/); });
+});

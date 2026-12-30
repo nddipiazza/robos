@@ -3,6 +3,7 @@
 // elsewhere in the contract leaves its slice, its action and its cached result alone.
 const { local } = require('../graph/model');
 const { kebab } = require('../graph/wit');
+const { isReviewFile } = require('../core/review-shape');
 
 /** @returns {Map<string, {kind, clauses}>} a smaller contract */
 function slice(files, model, target) {
@@ -38,7 +39,7 @@ function slice(files, model, target) {
 
   const out = new Map(), graph = [];
   for (const [file, doc] of files) {
-    if (file === 'kgraph.lock' || doc.kind === 'text') continue;
+    if (file === 'kgraph.lock' || doc.kind === 'text' || isReviewFile(file)) continue;
     if (doc.kind === 'jsonld') { for (const c of doc.clauses) if (!c.body.head && c.body['@type'] && (all || keep.has(c.id))) graph.push(c); } // file names carry no meaning
     else if (whole.has(file) || (all && doc.kind !== 'feature')) out.set(file, doc);
   }

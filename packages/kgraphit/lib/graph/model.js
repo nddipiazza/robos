@@ -4,6 +4,7 @@ const { T, compile, fits, show, plain } = require('./cel');
 const { readInterface, camel, kebab } = require('./wit');
 const { readFeature } = require('./gherkin');
 const commons = require('./commons');
+const { isReviewFile } = require('../core/review-shape');
 
 const FIELD_TYPES = {
   id: { t: 'string', format: 'id' }, string: { t: 'string' }, text: { t: 'string', format: 'text' }, email: { t: 'string', format: 'email' },
@@ -57,7 +58,7 @@ function load(files, { partial = false } = {}) {
   for (const [file, doc] of files) {
     if (doc.kind === 'asset') model.assets.add(file);
     if (file === 'kgraph.lock') { model.lock = doc.clauses[0].body; continue; }
-    if (doc.kind !== 'jsonld') continue;
+    if (doc.kind !== 'jsonld' || isReviewFile(file)) continue;
     for (const c of doc.clauses) {
       if (c.body.head || !c.body['@type']) continue;
       model.nodes.set(c.id, c.body);

@@ -179,6 +179,41 @@ Then: kgraphit commit</code></pre>
     </div>
   </section>
 
+  <section class="kg-wrap kg-section" id="reviews" aria-labelledby="kg-reviews">
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-reviews">Reviews add up</h2>
+        <p>An agent writes a change and another agent reviews it. Then a colleague runs a third, and it comes back with a new list. Nobody can tell which of it was settled yesterday.</p>
+        <p>Here the review is part of the change. It keeps what each reviewer was asked, special instructions included, what they checked, what they found, and what was decided and why. People and agents add to the same review.</p>
+        <p>Every answer is tied to the clauses it is about. When one of them changes, that answer asks for another look, and the rest stand. When every changed clause was looked at and every issue is decided, the review is finished.</p>
+      </div>
+      <figure class="kg-fig"><img src="{{ '/assets/kgraphit/review.jpg' | relative_url }}" alt="Two settled issues on a proposal. One was fixed. The other was declined, with the reason that marketing decided the discount starts above 100 dollars." width="1520" height="1051" loading="lazy"></figure>
+    </div>
+    <div class="kg-two">
+      <div>
+        <h3>The second agent does not start over</h3>
+        <p>We hid two bugs in a change that passed its tests and asked Claude Haiku to review it. It found both. We fixed one and declined the other, with a reason.</p>
+        <p>Then two more agents got the same request. The one without the review raised the declined issue again, as its first finding. The one with the review checked the fix, found no new bugs, and said the review was finished.</p>
+        <p>An issue in a clause that was discussed before is sent back until the reviewer has compared the two.</p>
+      </div>
+<pre tabindex="0" aria-label="Raising an issue that was settled before"><code>$ kgraphit review issue "The discount misses pets
+    of exactly 100 dollars" --on petstore:orders/place
+    --when "a pet costs 100 dollars; …"
+
+error: These clauses have been discussed.
+Compare yours first:
+
+  a-pet-priced-at-exactly-100-dollars-…  (declined)
+    A pet priced at exactly 100 dollars gets no 10% off
+    declined: Marketing decided that the discount
+    starts above 100 dollars …
+
+The same thing?     kgraphit review confirm &lt;issue&gt;
+Decided wrongly?    kgraphit review reopen &lt;issue&gt; …
+Something else?     add --unlike a-pet-priced-at-…</code></pre>
+    </div>
+  </section>
+
   <section class="kg-wrap kg-section" id="agents" aria-labelledby="kg-agents">
     <div class="kg-two">
       <div>
@@ -193,6 +228,7 @@ Then: kgraphit commit</code></pre>
         <div><dt>kgraphit-entity</dt><dd>Data, limits, lifecycles and starting rows</dd></div>
         <div><dt>kgraphit-operation</dt><dd>A question or action, its steps, its permissions and its address</dd></div>
         <div><dt>kgraphit-screen</dt><dd>What people see, and the words they read</dd></div>
+        <div><dt>kgraphit-review</dt><dd>Continue the review of a change, or answer it</dd></div>
         <div><dt>kgraphit-commons</dt><dd>Find a tested tool and use it</dd></div>
         <div><dt>kgraphit-tool</dt><dd>Make a tool the Commons will accept</dd></div>
       </dl>

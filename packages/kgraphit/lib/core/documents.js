@@ -9,6 +9,7 @@
 // parse() and render() round-trip: render(parse(x)) is the canonical text of x.
 const path = require('node:path');
 const { digest, sha256, canonical, pretty, inline, lf } = require('./canon');
+const { isReviewFile, reviewProblem } = require('./review-shape');
 
 const ASSET = /\.(svg|png|jpe?g|webp)$/i;
 const kindOf = file => file === 'kgraph.lock' || file.endsWith('.jsonld') ? 'jsonld'
@@ -36,6 +37,7 @@ function assertContract(file) {
 function parse(file, buffer) {
   assertContract(file);
   const kind = kindOf(file);
+  if (isReviewFile(file) && kind !== 'jsonld') throw new DocumentError(file, reviewProblem(file, []));
   if (kind === 'asset') {
     const isSvg = /\.svg$/i.test(file);
     if (isSvg && /<script|<foreignObject|\son\w+\s*=|javascript:/i.test(buffer.toString('utf8'))) {
@@ -54,7 +56,10 @@ function parse(file, buffer) {
   for (const { id } of clauses) {
     if (seen.has(id)) throw new DocumentError(file, `clause ${id} is defined twice`);
     seen.add(id);
+    if (id.startsWith('review:') && !isReviewFile(file)) throw new DocumentError(file, `${id} belongs in reviews/`);
   }
+  const problem = isReviewFile(file) && reviewProblem(file, clauses);
+  if (problem) throw new DocumentError(file, problem);
   return { kind, clauses };
 }
 

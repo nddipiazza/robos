@@ -67,7 +67,8 @@
     "kgraphit-screen",
     "kgraphit-spec",
     "kgraphit-commons",
-    "kgraphit-tool"
+    "kgraphit-tool",
+    "kgraphit-review"
   ],
   "commands": [
     "view-task-plan",
@@ -128,7 +129,8 @@
     "kgraphit-screen",
     "kgraphit-spec",
     "kgraphit-commons",
-    "kgraphit-tool"
+    "kgraphit-tool",
+    "kgraphit-review"
   ],
   "compatibility": {
     "claude": ">=1.0.0",

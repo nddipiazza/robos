@@ -58,6 +58,7 @@ These work in a [kgraphit]({{ site.baseurl }}/kgraphit/) repository, where the p
 | `kgraphit-spec` | Write a promise as a scenario with the fixed step vocabulary | `/kgraphit-spec` |
 | `kgraphit-commons` | Find a tested tool in the Skill Commons, link it and call it | `/kgraphit-commons` |
 | `kgraphit-tool` | Make a new tool for the Skill Commons and get it through the admission gate | `/kgraphit-tool` |
+| `kgraphit-review` | Review a change, or answer a review, building on what earlier reviewers were asked, checked and found | `/kgraphit-review` |
 
 ## Knowledge graph
 

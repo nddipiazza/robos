@@ -3,6 +3,7 @@
 const { digest, inline } = require('./canon');
 const { clauseText } = require('./documents');
 const { widens } = require('../graph/wit');
+const { isReviewFile } = require('./review-shape');
 
 const isHead = c => Boolean(c.body.head);
 
@@ -124,7 +125,7 @@ function classify(change) {
   return worst;
 }
 function semver(changes) {
-  const reasons = changes.map(c => { const [level, why] = classify(c); return { id: c.id, level, why }; });
+  const reasons = changes.filter(c => !isReviewFile(c.file)).map(c => { const [level, why] = classify(c); return { id: c.id, level, why }; });
   return { level: LEVELS[Math.max(0, ...reasons.map(r => LEVELS.indexOf(r.level)))], reasons };
 }
 function bump(version, level) {

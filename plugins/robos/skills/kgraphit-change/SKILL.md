@@ -26,6 +26,7 @@ The contract in `.kgraph/` is the only thing you edit. The program is made from 
 
 4. Run `kgbuild test`. Every problem names a clause and the place in it, like `petstore:orders/place#create`, and says what would be accepted. Fix the first one, then run it again. A clause can cause several messages.
 5. Run `kgraphit fmt` and `kgraphit diff`. Every clause in the diff must be needed for the request.
+6. If the branch has a review (`kgraphit review`), answer what it left open. See "Answering a review" in `kgraphit-review`.
 
 ## Rules
 

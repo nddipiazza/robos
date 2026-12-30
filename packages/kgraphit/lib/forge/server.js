@@ -90,7 +90,8 @@ function createForge({ data, registration = false, secureCookies = false, log = 
     const s = session(req), user = s && forge.user(s.login), parts = url.pathname.split('/').filter(Boolean).map(p => { try { return decodeURIComponent(p); } catch { return refuse(400, 'Bad address'); } });
     const csrf = s ? html`<input type="hidden" name="csrf" value="${s.csrf}">` : '';
     const post = req.method === 'POST';
-    const form = post ? new URLSearchParams(await body(req, 1 << 20)) : null, field = n => form.get(n) ?? '';
+    const form = post ? new URLSearchParams(await body(req, 1 << 20)) : null, field = n => (form.get(n) ?? '').replace(/\r\n/g, '\n');
+    const words = v => v.split(/[\s,]+/).filter(Boolean);
     const origin = `${secureCookies ? 'https' : 'http'}://${req.headers.host}`;
     // SameSite cookies stop most cross-site posts; the origin and the per-session token stop the rest.
     if (post) {
@@ -155,6 +156,10 @@ function createForge({ data, registration = false, secureCookies = false, log = 
         try {
           if (e === 'merge') repo.land(user, p.number);
           else if (e === 'close') repo.editProposal(p.number, x => { if (x.state !== 'open') refuse(409, `This proposal is ${x.state}`); const r = repo.readiness(x); Object.assign(x, { state: 'closed', head: r.head, base: r.base, closedBy: user.login, closedAt: new Date().toISOString() }); });
+          else if (e === 'issue') repo.editReview(user, p.number, (review, ctx) => review.raise(ctx, { title: field('title'), when: field('when'), on: [field('on')], minor: form.has('minor'), unlike: words(field('unlike')) }));
+          else if (e === 'verify') repo.editReview(user, p.number, (review, ctx) => review.verify(ctx, { verify: field('verify'), on: [field('on')], how: field('how').trim() ? field('how') : undefined }));
+          else if (e === 'decide') repo.editReview(user, p.number, (review, ctx) => review.decide(ctx, field('issue'), { state: field('state'), because: field('because'), spec: field('spec').trim() || undefined }));
+          else if (e === 'reopen') repo.editReview(user, p.number, (review, ctx) => review.reopen(ctx, field('issue'), { because: field('because') }));
           else if (e === 'comment' && field('body').trim()) repo.editProposal(p.number, x => { x.comments.push({ by: user.login, at: new Date().toISOString(), body: field('body').slice(0, 20000) }); });
         } catch (x) { if (!x.status) throw x; return { status: x.status, ...render(x.message) }; }
         return go(`${base}/proposals/${p.number}`);
@@ -164,7 +169,7 @@ function createForge({ data, registration = false, secureCookies = false, log = 
         if (!post) return view('settings', pages.settings({ repo, csrf }));
         const people = field('collaborators').split(',').map(x => x.trim()).filter(Boolean), unknown = people.filter(x => !forge.user(x));
         if (unknown.length) return { status: 422, ...view('settings', pages.settings({ repo, csrf }), { notice: `Nobody here is called ${unknown.join(', ')}` }) };
-        Object.assign(repo.meta, { description: field('description').slice(0, 300), private: form.has('private'), collaborators: people, protected: { ...repo.meta.protected, main: { receipt: form.has('receipt'), proposal: form.has('proposal') } } });
+        Object.assign(repo.meta, { description: field('description').slice(0, 300), private: form.has('private'), collaborators: people, protected: { ...repo.meta.protected, main: { receipt: form.has('receipt'), proposal: form.has('proposal'), review: form.has('review') } } });
         repo.saveMeta();
         return go(`${base}/settings`);
       }

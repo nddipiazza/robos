@@ -10,6 +10,7 @@ const { readJson, writeJson, REF_NAME } = require('../core/repo');
 const { validateObject } = require('../core/remote');
 const { digest, sha256 } = require('../core/canon');
 const documents = require('../core/documents');
+const review = require('../core/review');
 const { verify, fingerprint } = require('../core/keys');
 
 const scrypt = promisify(crypto.scrypt);
@@ -178,7 +179,7 @@ class ForgeRepo {
       if (current && !this.store.isAncestor(current, next) && (rule || !force)) {
         refuse(409, rule ? `${name} is protected, so its history cannot be rewritten` : `${name} has revisions you do not have. Run: kgraphit pull`);
       }
-      if (rule?.proposal && current && !viaProposal) refuse(403, `${name} only changes through proposals. Run: kgraphit propose`);
+      if ((rule?.proposal || rule?.review) && current && !viaProposal) refuse(403, `${name} only changes through proposals. Run: kgraphit propose`);
       if (rule?.receipt) { const p = this.proof(next); if (!p.ok) refuse(403, `${name} only accepts proven contracts. ${p.reason}`); }
       group[name] = next;
     }
@@ -203,16 +204,30 @@ class ForgeRepo {
   /** Everything that decides whether a proposal may land. */
   readiness(p) {
     const { branches } = this.refs, head = p.state === 'open' ? branches[p.source] : p.head, base = p.state === 'open' ? branches[p.target] : p.base;
-    if (!head || !base) return { head, base, gone: true, current: false, proof: { ok: false, reason: 'A branch was deleted' }, ready: false };
+    if (!head || !base) return { head, base, gone: true, current: false, proof: { ok: false, reason: 'A branch was deleted' }, ready: false, review: null };
     // The proof covers one exact contract. Requiring the source to contain the target means that contract is what lands.
-    const current = this.store.isAncestor(base, head), proof = this.proof(head);
-    return { head, base, current, proof, ready: p.state === 'open' && current && (proof.ok || !this.meta.protected[p.target]?.receipt) };
+    const current = this.store.isAncestor(base, head), proof = this.proof(head), rule = this.meta.protected[p.target], reviewed = review.read(this.reviewContext(p, base, head));
+    return { head, base, current, proof, review: reviewed, ready: p.state === 'open' && current && (proof.ok || !rule?.receipt) && (reviewed.done || !rule?.review) };
+  }
+  reviewContext(p, base, head) { return { files: new Map(this.files(head)), base: this.files(this.store.mergeBase(base, head)), change: review.changeOf(p.source), branch: p.source }; }
+  /** Add to the review from the web. It becomes a revision on the proposal's branch, so a clone and the next agent have it too. */
+  editReview(user, n, edit) {
+    const p = this.proposal(n), r = this.readiness(p);
+    if (p.state !== 'open') refuse(409, `This proposal is ${p.state}`);
+    if (r.gone) refuse(409, 'A branch was deleted');
+    const at = new Date().toISOString(), ctx = { ...this.reviewContext(p, r.base, r.head), by: { name: user.name }, at };
+    const id = edit(review, ctx), file = review.fileOf(ctx.change);
+    documents.parse(file, documents.render(ctx.files.get(file)));
+    const revision = this.store.put('revision', { snapshot: this.store.putSnapshot(ctx.files), parents: [r.head], message: `Review ${p.source}: ${review.short(id)}`,
+      author: { name: user.name, email: `${user.login}@kgforge` }, at, generation: this.store.revision(r.head).generation + 1 });
+    this.updateRef('heads', p.source, r.head, revision);
   }
   land(user, n) {
     const list = this.proposals, p = list.find(x => x.number === Number(n)) || refuse(404, 'There is no such proposal');
     if (p.state !== 'open') refuse(409, `This proposal is ${p.state}`);
     const r = this.readiness(p);
     if (r.gone) refuse(409, 'A branch was deleted');
+    if (this.meta.protected[p.target]?.review && !r.review.done) refuse(409, `The review is not finished. ${review.headline(r.review)}`);
     if (!r.current) refuse(409, `${p.source} is behind ${p.target}. Pull ${p.target}, run kgbuild test, and push`);
     this.updateRef('heads', p.target, r.base, r.head, { viaProposal: true });
     Object.assign(p, { state: 'merged', head: r.head, base: r.base, closedBy: user.login, closedAt: new Date().toISOString() });

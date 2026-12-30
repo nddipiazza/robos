@@ -25,7 +25,7 @@
   "dcterms:title": "RobOS SDLC Knowledge Graph Ontology & Universal Schema.org Bridge",
   "dcterms:description": "RobOS SDLC class and predicate ontology, with complete built-in shape coverage and RobOS-owned classification codes expressed using Schema.org CategoryCode and CategoryCodeSet.",
   "dcterms:license": "https://creativecommons.org/licenses/by/4.0/",
-  "robos:totalClasses": 188,
+  "robos:totalClasses": 192,
   "@graph": [
     {
       "@id": "robos:Microservice",
@@ -7107,6 +7107,62 @@
       "rdfs:subClassOf": {
         "@id": "https://schema.org/Comment"
       },
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/work"
+        }
+      ]
+    },
+    {
+      "@id": "robos:Review",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Review",
+      "rdfs:subClassOf": {
+        "@id": "schema:Review"
+      },
+      "rdfs:comment": "The review of one change, by people and agents together. kgraphit keeps it with the change.",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/work"
+        }
+      ]
+    },
+    {
+      "@id": "robos:ReviewPass",
+      "@type": "rdfs:Class",
+      "rdfs:label": "ReviewPass",
+      "rdfs:subClassOf": {
+        "@id": "schema:ReviewAction"
+      },
+      "rdfs:comment": "One sitting of a review by one person or agent, with the prompts they were given.",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/work"
+        }
+      ]
+    },
+    {
+      "@id": "robos:ReviewPoint",
+      "@type": "rdfs:Class",
+      "rdfs:label": "ReviewPoint",
+      "rdfs:subClassOf": {
+        "@id": "schema:Claim"
+      },
+      "rdfs:comment": "Something a review verifies, how it was shown to hold, and the clauses the answer depends on.",
+      "robos:classification": [
+        {
+          "@id": "https://robos.dev/ns/sdlc#classification/work"
+        }
+      ]
+    },
+    {
+      "@id": "robos:ReviewIssue",
+      "@type": "rdfs:Class",
+      "rdfs:label": "ReviewIssue",
+      "rdfs:subClassOf": {
+        "@id": "robos:ReviewComment"
+      },
+      "rdfs:comment": "Something a review found: when it goes wrong, and whether it was fixed or declined and why.",
       "robos:classification": [
         {
           "@id": "https://robos.dev/ns/sdlc#classification/work"

@@ -45,8 +45,13 @@ To put a contract's app on any web server, run `kgbuild export <folder>`. The fi
 | `wiring/` | Modules, and the app made of them |
 | `ui/` | Theme, words, screens and pictures |
 | `specs/` | Gherkin scenarios |
+| `reviews/` | The review of each change |
 
 Next to it, `.kgraphit/` holds the clone's history and `kgraphit-out/` holds everything derived. Neither is versioned.
+
+## Reviews
+
+`kgraphit review` shows what earlier reviewers of a change were asked, what they checked, what they found and what is left. `start`, `verify`, `issue`, `confirm`, `decide`, `reopen` and `finish` add to it, and `kgraphit review help` explains each. The review is versioned with the change in `.kgraph/reviews/` and shown on the proposal. It does not affect the receipt or the build. Agents use the `kgraphit-review` skill.
 
 ## Web UI
 

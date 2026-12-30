@@ -20,6 +20,8 @@ work       status                        add <path...>            restore <path.
 look       log [clause] [-n N]           show [revision]          diff [a] [b] [--staged]
 branch     branch [name] [-d name]       switch [-c] <branch>     merge <branch> | --abort
            resolve <clause> --ours | --theirs | --edited
+review     review                        what was checked, what was found, what is left
+           review help                   start a pass, verify, raise and decide issues
 version    semver [from] [to]            tag [name]
 share      login <url>                   remote create <url>      remote add <name> <url>
            fetch                         pull
@@ -186,6 +188,7 @@ const COMMANDS = {
     const left = Repo.find().resolveConflict(args._[0], sides[0]);
     console.log(left ? `${left} clause(s) left` : 'All decided. Finish with: kgraphit commit');
   },
+  review(argv) { return require('../lib/review-cli').run(argv, () => Repo.find()); },
   semver(argv) {
     const repo = Repo.find(), [from, to] = parse(argv)._;
     const base = from || Object.keys(repo.refs('tags')).filter(t => /^v\d+\.\d+\.\d+$/.test(t)).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0] || fail('No version tag yet. Name a revision to compare with');

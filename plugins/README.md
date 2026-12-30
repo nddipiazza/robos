@@ -157,6 +157,7 @@ plugins/
 | `kgraphit-spec` | `/kgraphit-spec` | Write a promise as a scenario with the fixed step vocabulary |
 | `kgraphit-commons` | `/kgraphit-commons` | Find a tested tool in the Skill Commons, link it and call it |
 | `kgraphit-tool` | `/kgraphit-tool` | Make a new tool for the Skill Commons and get it through the admission gate |
+| `kgraphit-review` | `/kgraphit-review` | Review a change, or answer a review, building on what earlier reviewers were asked, checked and found |
 | **`add-ai-text-area-to-app`** | `/add-ai-text-area-to-app` | Embed `<robos-ai-textarea>` with streaming and `@mention` typeahead |
 | **`add-install-step`** | `/add-install-step` | Add a step to cloud-init provisioning and ASCII splash screen |
 | **`app-snapshot`** | `/app-snapshot` | Capture DOM text/JSON/screenshot snapshots from running apps |

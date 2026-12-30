@@ -46,6 +46,7 @@ petstore/
 │   ├── wiring/              what runs         modules, and the app made of them
 │   ├── ui/                  what people see   theme, words, screens, pictures
 │   ├── specs/               what is promised  Gherkin scenarios
+│   ├── reviews/             what was checked  the review of each change
 │   └── kgraph.lock          the exact toolchain and skills
 ├── .kgraphit/               this clone's history (like .git)
 └── kgraphit-out/            everything derived (like bazel-out); delete it any time
@@ -174,6 +175,43 @@ only with a valid receipt from a member, covering every spec, made with the lock
 Two proposals that each pass alone can still break together. So a proposal must contain the target branch before it
 can merge, and the combination needs its own receipt.
 
+## <a id="reviews"></a>Reviews that add up
+
+An agent writes a change, another agent reviews it, a colleague runs a third, and each one starts from nothing and
+comes back with new complaints. In kgraphit the review is part of the change, so the next reviewer continues it.
+
+```bash
+kgraphit review                     # what was asked, checked, found and decided, and what is left
+kgraphit review start --agent "<model>" --prompt "Review this change" --extra "Mind the rounding"
+kgraphit review verify "An order adds up to the price of its pet" --on petstore:orders/place --how "spec:ordering/..."
+kgraphit review issue "A sold pet can be ordered" --on petstore:orders/place --when "the pet is sold; the order is accepted"
+kgraphit review decide <issue> --fixed --spec spec:ordering/... --because "..."      # or --declined
+kgraphit review finish              # commits the review; push it like anything else
+```
+
+It is kept in `.kgraph/reviews/<branch>.jsonld` as four kinds of clause:
+
+| Clause | Holds |
+|---|---|
+| `Review` | The change it belongs to |
+| `ReviewPass` | One sitting by a person or an agent: who, which model, the prompt, special instructions, a summary |
+| `ReviewPoint` | Something to verify, how it was shown to hold, and the clauses the answer depends on |
+| `ReviewIssue` | Something found: when it goes wrong, who found it again, and whether it was fixed or declined and why |
+
+- **It knows what is out of date.** Each answer and decision records the digests of its clauses. Change one of those clauses
+  and that answer asks for another look. The others stand.
+- **It ends.** A review is finished when somebody looked at every changed clause, every point holds and every issue is
+  decided. Minor issues, and issues in clauses the change does not touch, are kept but do not hold it up.
+- **Nothing is raised twice.** An issue in a clause that was discussed before is refused until the reviewer has compared
+  it: `confirm` the old one, `reopen` it with what the decision missed, or say it is something else. Issues declined in
+  earlier changes to the same clauses are listed too.
+- **It does not disturb the proof.** Reviews are not part of the graph digest, so the receipt still counts and nothing is
+  built again. They have no effect on the version either.
+- **Two people can review at once.** Every entry is a clause of its own, so their reviews merge.
+
+A proposal on the forge shows all of it, and members can raise, answer and decide there as well. The owner can tell `main`
+to take only proposals whose review is finished.
+
 ## Building
 
 ```bash
@@ -252,8 +290,8 @@ a skill that gives the same answers as one that exists. Then open a pull request
 
 ## AI agents
 
-`kgraphit skills` copies instructions for an agent into `.agents/skills`: one for each kind of clause, and
-`kgraphit-change`, which says where to start. They are plain `SKILL.md` files, kept in `plugins/robos/skills` of the RobOS
+`kgraphit skills` copies instructions for an agent into `.agents/skills`: one for each kind of clause,
+`kgraphit-review` for reviewers, and `kgraphit-change`, which says where to start. They are plain `SKILL.md` files, kept in `plugins/robos/skills` of the RobOS
 repository. A test checks that they list the same components, steps and field types as the compiler.
 
 ## Hosting
@@ -286,6 +324,8 @@ put it behind a TLS proxy and start it with `--https`.
   shop screens.
 - **Proof against a dishonest member.** A receipt shows that a known member *claims* the specs passed. The forge checks
   the signature and coverage, and does not run anything again.
+- **Proof that a review was thorough.** A review records what somebody says they checked, and the name on it is the one
+  in their configuration. The forge checks that every changed clause is covered, not that anybody looked hard.
 - **Full RDF semantics.** Contracts are JSON-LD in a fixed shape, hashed as sorted JSON. They are not canonicalized as
   RDF (RDFC-1.0), so equal graphs written in different JSON-LD forms count as different.
 - **Skills in other languages.** A skill is JavaScript, and a contribution goes through a pull request, not a command.
@@ -297,7 +337,7 @@ put it behind a TLS proxy and start it with `--https`.
 
 ```
 bin/          the commands
-lib/core/     clauses, objects, commits, diff, merge, keys, remotes
+lib/core/     clauses, objects, commits, diff, merge, reviews, keys, remotes
 lib/graph/    reading contracts: expressions, WIT, Gherkin, the model, skills
 lib/build/    checking and compiling: behavior, screens, targets, the engine
 lib/remote/   remote execution: the protocol, the client, the worker

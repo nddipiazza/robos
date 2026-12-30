@@ -105,10 +105,32 @@ async function story() {
   say('Ada adds her on the web, and lands the proposal there');
   await submit('/ada/petstore/settings', { collaborators: 'grace', receipt: 'on' });
   run('kgraphit propose -t "Allow longer names"');
-  await submit('/ada/petstore/proposals/1/merge', {}, '/ada/petstore/proposals/1');
+
+  say('Grace had an agent review it. What it was asked, checked and found is part of the change');
+  as('grace', 'grace');
+  run('kgraphit review start --agent "Some model" --prompt "Review this change. Look for names that no longer fit"');
+  run('kgraphit review issue "Long names are cut on the cards" --on petstore:Pet --when "A name has 50 letters and the shop shows its card"');
+  run('kgraphit review finish --summary "One issue"');
+  run('kgraphit push');
+
+  say('Ada runs another agent. It reads that review first, so it adds to it instead of starting over');
   as('ada', 'petstore');
+  run('kgraphit fetch');
+  run('kgraphit switch longer-names');
+  run('kgraphit review');
+  run('kgraphit review start --agent "Another model" --prompt "Review this change"');
+  run('kgraphit review issue "Card names overflow" --on petstore:Pet --when "A name is very long"', { fails: /have been discussed/ });
+  run('kgraphit review confirm long-names-are-cut-on-the-cards');
+  run('kgraphit review decide long-names-are-cut-on-the-cards --declined --because "Names wrap onto a second line, so nothing is hidden"');
+  run('kgraphit review verify "A name of 50 letters can be saved" --on petstore:Pet --how "The limit of the field is 50 and forms take theirs from it"');
+  run('kgraphit review finish');
+  run('kgraphit push');
+
+  say('Nothing is left to look at, so Ada lands it');
+  await submit('/ada/petstore/proposals/1/merge', {}, '/ada/petstore/proposals/1');
+  run('kgraphit switch main');
   run('kgraphit pull');
-  if (!/names 50, breeds 80/.test(run('kgraphit log -n 1'))) throw new Error('The proposal did not land');
+  if (!/names 50, breeds 80/.test(run('kgraphit log'))) throw new Error('The proposal did not land');
 }
 story().then(() => console.log('\n\nEverything went as described.'), e => { console.error(`\n${e.message}`); process.exitCode = 1; }).finally(async () => {
   await stop();
