@@ -20,6 +20,7 @@ keywords: "The Skill Commons, AI data center energy, local AI models, reusable c
     <div class="cta">
       <a class="btn btn-accent" href="{{ '/future/whitepaper/' | relative_url }}">Read the whitepaper</a>
       <a class="btn btn-ghost" href="{{ '/future/skill-commons-whitepaper.pdf' | relative_url }}">Download the PDF</a>
+      <a class="btn btn-ghost" href="{{ '/kgraphit/' | relative_url }}">Explore KGraphIt</a>
     </div>
     <p class="sub">A proposal, not a product. <a href="#is-this-real">What exists today, and what doesn't</a></p>
   </div>
@@ -132,6 +133,7 @@ keywords: "The Skill Commons, AI data center energy, local AI models, reusable c
     <div class="cta" style="margin-top:26px">
       <a class="btn btn-accent" href="{{ '/future/whitepaper/' | relative_url }}">Read it online</a>
       <a class="btn btn-ghost" href="{{ '/future/skill-commons-whitepaper.pdf' | relative_url }}">Download the PDF</a>
+      <a class="btn btn-ghost" href="{{ '/kgraphit/' | relative_url }}">KGraphIt: source-free version control →</a>
     </div>
   </div>
 </section>

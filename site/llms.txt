@@ -24,6 +24,7 @@
 - [Contribute](https://rowbose.com/contribute/): How to contribute to RobOS and learn context engineering
 - [The Future of RobOS](https://rowbose.com/future/): Plain-English summary of The Skill Commons proposal for energy-efficient local AI assembly
 - [The Skill Commons Whitepaper](https://rowbose.com/future/whitepaper/): Full technical whitepaper and PDF edition
+- [KGraphIt — Source-Free, Zero-CI Version Control for the Skill Commons](https://rowbose.com/kgraphit/): Proposal for source-free `.kgraph/` repositories with no source in VCS and no external CI pipeline — formal KGraph + DAG surgical test selection with Testcontainers, REAPI v2 Remote Build Execution (RBE), and KGraph agents lowering contracts straight to machine code
 
 ## App Suite Guides & Walkthroughs
 - [Point of Sale Guide](https://rowbose.com/point-of-sale/): Open-source touchscreen cash register for retail stores, cafés, and bars

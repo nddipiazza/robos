@@ -54,6 +54,7 @@ const seoCheckedPages = [
   'blog/index.html',
   'future/index.html',
   'future/whitepaper/index.html',
+  'kgraphit/index.html',
   'family-finances/index.html',
   'daw/index.html',
   'movie-player/index.html',
