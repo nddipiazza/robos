@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Human Origin, AI-Assisted Content
-description: "Try a RobOS writing prototype that fills a specific gap with on-device AI and exports a record of your draft, suggestions, and decisions."
+description: "See how proposed HOAAC skills turn rough notes into documentation with a built-in view of human and AI contributions."
 permalink: /human-origin-ai-assisted-content/
 body_class: human-origin
 extra_css: /assets/human-origin.css
@@ -9,144 +9,89 @@ extra_css: /assets/human-origin.css
 
 <section class="origin-hero" aria-labelledby="origin-title">
   <div class="wrap origin-hero-grid">
-    <div class="origin-intro">
+    <div>
       <p class="origin-label">Human Origin, AI-Assisted Content</p>
-      <h1 id="origin-title">Keep your voice.<br>Show your work.</h1>
-      <p class="origin-lead">Start with your own ideas, examples, and experience. Use AI to fill in a specific gap, then give readers a record of what you made and where AI helped.</p>
-      <a class="btn" href="#prototype">Try the prototype <span aria-hidden="true">↓</span></a>
-      <p class="origin-status">Browser prototype for text drafts</p>
+      <h1 id="origin-title">Keep the author’s voice and show where AI helped.</h1>
+      <p class="origin-lead">HOAAC is a proposal for skills that turn your notes into finished material. You supply the facts, firsthand examples, and lines you want to keep. An agent helps with the parts you delegate, and readers can see who contributed what.</p>
+      <a class="btn" href="#example">See the finished document <span aria-hidden="true">↓</span></a>
     </div>
-
-    <article class="origin-example" aria-labelledby="example-title">
+    <article class="origin-notes" id="prototype" aria-labelledby="notes-title">
       <header>
-        <p class="origin-label">Sample revision history</p>
-        <h2 id="example-title">Dial in a new bag of coffee</h2>
+        <p class="origin-label">Example human input</p>
+        <h2 id="notes-title">Notes from the workshop lead</h2>
       </header>
-      <details name="origin-example" open>
-        <summary>Original draft <span>Author</span></summary>
-        <div class="origin-entry">
-          <blockquote>I brew the first cup exactly like the last bag. That gives me one thing to compare before I start fiddling with the grinder. Weigh 18 grams and start the timer. <mark>[Say when to start it.]</mark></blockquote>
-        </div>
-      </details>
-      <details name="origin-example">
-        <summary>Requested suggestion <span>AI</span></summary>
-        <div class="origin-entry">
-          <p><strong>Request</strong> Clarify the timer step using my note that I start timing when I press the brew button. Keep the rest of the draft as written.</p>
-          <blockquote>Weigh 18 grams of coffee, then start your timer as soon as you press the brew button.</blockquote>
-        </div>
-      </details>
-      <details name="origin-example">
-        <summary>Published edit <span>Author</span></summary>
-        <div class="origin-entry">
-          <blockquote>I brew the first cup exactly like the last bag. That gives me one thing to compare before I start fiddling with the grinder. <mark>Weigh 18 grams. Hit brew and start the timer together.</mark></blockquote>
-          <p>The author kept the original opening and rewrote the suggested timer instruction after checking it on their machine.</p>
-        </div>
-      </details>
+      <ul>
+        <li id="note-roster">Use the <strong>Saturday</strong> tab. That’s the one the printed check-in sheet comes from.</li>
+        <li id="note-signup">When a waitlisted person takes a spot, change their existing row to <strong>Confirmed</strong>. Keep their original signup time.</li>
+        <li id="note-bench">We leave one bench open for walk-ins.</li>
+        <li id="note-print">I forgot to reprint last week and the old sheet had the wrong names. Print a new one for the clipboard by the front door.</li>
+      </ul>
+      <p id="note-request"><strong>What I want help with</strong> Make this a short guide for the opening volunteer. Keep my line about the bench word for word. Add one example showing which signup time to keep.</p>
     </article>
   </div>
 </section>
 
-<section class="origin-workbench" id="prototype" aria-labelledby="prototype-title">
-  <div class="wrap">
-    <h2 id="prototype-title">Try it with your own draft</h2>
-    <p class="origin-workbench-lead">Work with text for a post, document, lesson, script, slide, or spreadsheet. The AI runs on your device. The model download is about 550 MB.</p>
-    <noscript><p>Turn on JavaScript to use the prototype.</p></noscript>
-    <div class="origin-workbench-app" hidden>
-      <div class="origin-editor-grid">
-        <div class="origin-editor-pane">
-          <label for="origin-draft-title">Draft title <span class="muted">(optional)</span></label>
-          <input id="origin-draft-title" type="text" maxlength="120" placeholder="Untitled draft">
-          <label for="origin-draft">Your draft</label>
-          <textarea id="origin-draft" rows="12" maxlength="40000" aria-describedby="origin-draft-help"></textarea>
-          <p class="origin-field-help" id="origin-draft-help">Select text to replace, or place the cursor where you want to add text.</p>
-          <button class="btn btn-ghost btn-sm" id="origin-pin" type="button">Use selection or cursor</button>
-        </div>
-        <div class="origin-assist-pane">
-          <h3>Fill a gap</h3>
-          <div class="origin-target">
-            <span class="origin-label">Target in your draft</span>
-            <p id="origin-target">Choose a selection or cursor position in your draft.</p>
-          </div>
-          <form id="origin-request-form">
-            <label for="origin-instruction">What should AI help with?</label>
-            <textarea id="origin-instruction" rows="3" maxlength="1000" required placeholder="Add one sentence explaining what I learned from the result."></textarea>
-            <div class="origin-actions">
-              <button class="btn btn-sm" id="origin-request" type="submit">Ask AI for a suggestion</button>
-              <button class="btn btn-ghost btn-sm" id="origin-cancel" type="button" hidden>Cancel request</button>
-            </div>
-          </form>
-          <p class="origin-field-help" id="origin-status" role="status"></p>
-          <div id="origin-review" class="origin-review" hidden>
-            <h3>Review the suggestion</h3>
-            <p class="origin-field-help">Edit the suggestion below before applying it, or keep your original draft.</p>
-            <label for="origin-suggestion">Proposed replacement</label>
-            <textarea id="origin-suggestion" rows="4"></textarea>
-            <div class="origin-actions">
-              <button class="btn btn-sm" id="origin-apply" type="button">Apply to draft</button>
-              <button class="btn btn-ghost btn-sm" id="origin-reject" type="button">Keep original</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="origin-record-pane">
-        <div>
-          <h3>Creation record</h3>
-          <p class="origin-field-help" id="origin-record-summary">No AI suggestions reviewed yet.</p>
-          <ol id="origin-history" class="origin-history" aria-label="Reviewed AI suggestions"></ol>
-        </div>
-        <div class="origin-export-pane">
-          <button class="btn btn-sm" id="origin-export" type="button" aria-describedby="origin-export-help">Download record (.html)</button>
-          <p class="origin-field-help" id="origin-export-help">The file includes both drafts, your requests, and suggestions you kept, edited, or rejected. Open it in any browser to review before sharing.</p>
-          <p class="origin-field-help" id="origin-storage">This tab autosaves your draft and record for reloads.</p>
-          <button class="origin-text-button" id="origin-reset" type="button">Start a new draft</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<script type="module" src="{{ '/assets/human-origin-editor.js' | relative_url }}"></script>
 <section class="origin-workflow" id="workflow" aria-labelledby="workflow-title">
   <div class="wrap">
-    <h2 id="workflow-title">From first draft to published work</h2>
+    <h2 id="workflow-title">How the HOAAC skills would build it</h2>
     <ol class="origin-steps">
       <li>
-        <h3>Capture your starting point</h3>
-        <p>Save your draft, notes, footage, storyboard, or source data before requesting AI help. Bring the details, examples, and judgment that make the work yours.</p>
+        <h3>Capture the author’s notes</h3>
+        <p>Save the original notes and request. Mark the bench sentence as wording to keep and record that the author asked the agent to supply one example.</p>
       </li>
       <li>
-        <h3>Ask for help on one part</h3>
-        <p>Select the sentence, slide, clip, or cell range and describe the gap. Review each suggestion and decide whether to keep, revise, or discard it.</p>
+        <h3>Draft against the source</h3>
+        <p>Turn the three roster instructions into steps and link each one to its source note. Carry over the bench sentence verbatim. Label the new signup-time example as AI-written.</p>
       </li>
       <li>
-        <h3>Publish with a record</h3>
-        <p>Approve the finished version and attach a shareable record of the starting material, where AI was used, and what made it into the release.</p>
+        <h3>Review and publish</h3>
+        <p>Have the author check the steps and approve the example. Publish the approved guide with a contribution map so readers can see the source of each passage in place.</p>
       </li>
     </ol>
-    <p class="origin-return"><a href="#prototype">Try the workflow with your own draft</a></p>
   </div>
 </section>
 
-<section class="origin-formats" aria-labelledby="formats-title">
+<section class="origin-output" id="example" aria-labelledby="output-title">
   <div class="wrap">
-    <h2 id="formats-title">Where AI can help</h2>
-    <dl class="origin-format-grid">
-      <div><dt>Social posts</dt><dd>Tell the story from your own experience. Ask for help fitting it to a character limit.</dd></div>
-      <div><dt>Documentation</dt><dd>Write the steps you tested. Ask for a clearer explanation of a setting.</dd></div>
-      <div><dt>Tutorials</dt><dd>Pick the learning goal and work through an example. Ask for a practice question that targets a common mistake.</dd></div>
-      <div><dt>Videos</dt><dd>Record the footage and shape the story. Ask for draft captions, then review them against the recording.</dd></div>
-      <div><dt>Presentations</dt><dd>Develop the argument and choose the evidence. Ask for a layout for a crowded slide.</dd></div>
-      <div><dt>Spreadsheets</dt><dd>Supply the data and define the calculation. Ask for a formula, then check it against known results.</dd></div>
-    </dl>
-  </div>
-</section>
-
-<section class="origin-evidence" aria-labelledby="evidence-title">
-  <div class="wrap origin-evidence-grid">
-    <h2 id="evidence-title">What the record can show</h2>
-    <div>
-      <p>Share the exported record alongside the version you publish. Readers could compare the original draft with the AI requests, the suggestions you kept or edited, and the final version you approved.</p>
-      <p>The record begins with the text you bring into the editor and describes the changes recorded here.</p>
-    </div>
+    <h2 id="output-title">The finished documentation</h2>
+    <article class="origin-document" aria-labelledby="document-title">
+      <header class="origin-document-header">
+        <p class="origin-label">Workshop handbook</p>
+        <h3 id="document-title">Update the Saturday roster</h3>
+        <details class="origin-reveal">
+          <summary class="btn btn-ghost btn-sm">
+            <span class="origin-show">Show human and AI contributions</span>
+            <span class="origin-hide">Hide human and AI contributions</span>
+          </summary>
+          <p>The labels identify exact author wording, instructions the agent rephrased from the notes, and the example the agent supplied. Each label links back to its source.</p>
+        </details>
+      </header>
+      <div class="origin-document-body">
+        <ol class="origin-instructions">
+          <li class="origin-passage" data-origin="rewritten">
+            Open the <strong>Saturday</strong> tab. The printed check-in sheet uses the roster on this tab.
+            <a class="origin-source" href="#note-roster">Human facts · AI wording<span class="origin-sr-only">, view the roster note</span></a>
+          </li>
+          <li class="origin-passage" data-origin="rewritten">
+            When a spot opens and a waitlisted person takes it, change their existing row to <strong>Confirmed</strong>. Leave their original signup time in place.
+            <a class="origin-source" href="#note-signup">Human facts · AI wording<span class="origin-sr-only">, view the signup note</span></a>
+          </li>
+          <li class="origin-passage" data-origin="rewritten">
+            Print an updated check-in sheet and replace the old copy on the clipboard by the front door.
+            <a class="origin-source" href="#note-print">Human facts · AI wording<span class="origin-sr-only">, view the printing note</span></a>
+          </li>
+        </ol>
+        <div class="origin-document-note origin-passage" data-origin="human">
+          <p>We leave one bench open for walk-ins.</p>
+          <a class="origin-source" href="#note-bench">Author’s exact words<span class="origin-sr-only">, view the bench note</span></a>
+        </div>
+        <div class="origin-document-example origin-passage" data-origin="agent">
+          <h4>Example</h4>
+          <p>Sam joined the waitlist at 9:15 a.m. and took an open spot at 11:40 a.m. Change Sam’s status to <strong>Confirmed</strong> and leave the signup time at <strong>9:15 a.m.</strong></p>
+          <a class="origin-source" href="#note-request">AI-written example · Author requested<span class="origin-sr-only">, view the author’s request</span></a>
+        </div>
+      </div>
+    </article>
+    <p class="origin-caption">This worked example shows how the proposed skills would carry source notes into the published page. The same approach can apply to tutorials, social posts, video scripts, presentations, and spreadsheets.</p>
   </div>
 </section>
