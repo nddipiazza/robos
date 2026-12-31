@@ -176,12 +176,12 @@ The model does not write the application. It writes a **wiring manifest**: a sho
 
 The manifest above is an illustration. Its field names are not a standard.
 
+When a piece is missing, the assembler does not guess. It reports the gap. A person or an AI then builds that one skill and submits it through the gate in Section 7. If the clinic does not want it shared, it stays on the company's private shelf. Otherwise it joins the commons, and the next assembler that needs "respect quiet hours" finds it.
+
 <figure class="fig wide">
 <img src="/assets/future/worked-example.svg" alt="The request 'text my patients the day before their appointment' becomes a reminder app built from four smaller jobs and seven base tasks. Five base tasks are found in the commons and reused as they are, one comes from the clinic's private knowledge graph, and one, respect quiet hours, is missing and is built once and then added for everyone." />
 <figcaption><strong>Figure 3.</strong> A worked example. The skill names and ids are illustrative. Five pieces are reused as they are, one comes from the clinic's private shelf, and one is missing and is built once.</figcaption>
 </figure>
-
-When a piece is missing, the assembler does not guess. It reports the gap. A person or an AI then builds that one skill and submits it through the gate in Section 7. If the clinic does not want it shared, it stays on the company's private shelf. Otherwise it joins the commons, and the next assembler that needs "respect quiet hours" finds it.
 
 ### 6.1 Why a small model is plausible
 

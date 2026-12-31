@@ -5,7 +5,7 @@
 :root { --text:#14181f; --muted:#4b5563; --line:#cfd6e2; --accent:#0a7c8c; --panel:#f4f7fb; }
 * { box-sizing: border-box; }
 html { font-size: 10.5pt; }
-body { margin: 0; color: var(--text); background: #fff; font-family: 'Bitstream Charter', Charter, 'Liberation Serif', Georgia, serif; line-height: 1.5; hyphens: auto; }
+body { margin: 0; color: var(--text); background: #fff; font-family: Tinos, 'Liberation Serif', Georgia, serif; line-height: 1.5; hyphens: auto; }
 h1, h2, h3, .cover-top, .status, .toc-h, th, figcaption, nav#TOC { font-family: Inter, 'Liberation Sans', Arial, sans-serif; }
 
 /* cover */
@@ -31,8 +31,8 @@ main h3 { font-size: 12pt; margin: 1.25em 0 .3em; font-weight: 700; break-after:
 main p { margin: 0 0 .75em; orphans: 3; widows: 3; }
 main ul, main ol { margin: 0 0 .85em; padding-left: 1.3em; }
 main li { margin: .2em 0; }
-main a { color: var(--accent); text-decoration: none; }
-code { font-family: 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: .85em; background: #eef2f7; border-radius: 3px; padding: 0 .25em; hyphens: none; }
+main a, .about a { color: var(--accent); text-decoration: none; }
+code { font-family: Cousine, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: .85em; background: #eef2f7; border-radius: 3px; padding: 0 .25em; hyphens: none; }
 pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; font-size: 8pt; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
 pre code { background: none; padding: 0; font-size: inherit; }
 
@@ -43,10 +43,10 @@ th { font-size: 7.5pt; letter-spacing: .08em; text-transform: uppercase; color: 
 td:first-child { min-width: 1.1in; }
 
 figure.fig { margin: 1em 0 1.2em; break-inside: avoid; }
-figure.fig img { display: block; width: 100%; height: auto; border: .6pt solid var(--line); border-radius: 6px; }
+figure.fig :is(img, svg) { display: block; width: 100%; height: auto; border: .6pt solid var(--line); border-radius: 6px; }
 figure.fig figcaption { font-size: 8.5pt; line-height: 1.4; color: var(--muted); margin-top: 6px; }
 figure.fig.wide { page: wide; break-before: page; break-after: page; margin: 0; }
-figure.fig.wide img { max-height: 6.2in; width: auto; max-width: 100%; margin: 0 auto; }
+figure.fig.wide :is(img, svg) { max-height: 6.2in; width: auto; max-width: 100%; margin: 0 auto; }
 
 /* references: hanging indent, small */
 main h2#references ~ p { font-size: 8.5pt; line-height: 1.4; margin: 0 0 .5em; padding-left: 2em; text-indent: -2em; overflow-wrap: anywhere; hyphens: none; }

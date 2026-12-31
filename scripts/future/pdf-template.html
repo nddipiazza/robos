@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>$title$</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cousine:wght@400;700&family=Fira+Code:wght@400..700&family=Inter:wght@400..800&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=block">
 <link rel="stylesheet" href="print.css">
 </head>
 <body>
@@ -12,8 +13,11 @@
   <p class="subtitle">$subtitle$</p>
   <p class="status">$status$</p>
   <div class="about">
-    <p><strong>A proposal, not a product.</strong> The catalog described here does not exist yet, and no consortium runs it. This paper sets out the idea, the evidence for it, its limits, and a plan for finding out whether it works.</p>
-    <p>Web edition: <strong>rowbose.com/future</strong> &nbsp;·&nbsp; Source: <strong>github.com/nddipiazza/robos</strong> (site/future)</p>
+    <p><strong>A proposal, not a product.</strong> This paper sets out the idea, the evidence for it, its limits, and a plan for finding out whether it works.</p>
+$if(since)$
+    <p>$since$</p>
+$endif$
+    <p>Web edition: <strong>rowbose.com/future/whitepaper</strong> &nbsp;·&nbsp; Source: <strong>github.com/nddipiazza/robos</strong> (site/future)</p>
   </div>
   <nav class="toc"><p class="toc-h">Contents</p>
 $table-of-contents$
