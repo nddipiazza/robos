@@ -24,7 +24,7 @@
 - [Contribute](https://rowbose.com/contribute/): How to contribute to RobOS and learn context engineering
 - [The Commons](https://rowbose.com/commons/): A public catalog of small tested tools for kgraphit contracts. Try each one in the browser, link it with one command, or add your own
 - [The Skill Commons Whitepaper](https://rowbose.com/future/whitepaper/): The long-term plan behind the Commons, as a page and a PDF
-- [kgraphit](https://rowbose.com/kgraphit/): Version control, builds and hosting for repositories that hold contracts instead of source code. `kgbuild` compiles a `.kgraph/` contract into services, screens and tests (JavaScript today), on your machine or on remote workers, and works in an ordinary Git repository. `kgraphit` adds diffs and merges by clause, reviews and signed test receipts, and `kgforge` hosts it. It does not replace Git for source code
+- [kgraphit](https://rowbose.com/kgraphit/): Version control, builds and hosting for repositories that hold contracts instead of source code. `kgbuild` compiles a `.kgraph/` contract into services, screens and tests (JavaScript today), on your machine or on remote workers. A repository can be an ordinary Git repository, or a native kGraphIT repository that takes its place and adds diffs and merges by clause (`kgraphit`), reviews, signed test receipts and its own forge (`kgforge`)
 
 ## App Suite Guides & Walkthroughs
 - [Point of Sale Guide](https://rowbose.com/point-of-sale/): Open-source touchscreen cash register for retail stores, cafés, and bars

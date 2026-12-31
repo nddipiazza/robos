@@ -12,7 +12,7 @@ permalink: /kgraphit/reference/
 
 > See it working at [`/kgraphit/`]({{ '/kgraphit/' | relative_url }}), or [try the petstore in your browser]({{ '/kgraphit/petstore/' | relative_url }}).
 
-`packages/kgraphit` holds the commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install. They do not replace Git for source code, and [you can use the builder without leaving Git](#coming-from-git).
+`packages/kgraphit` holds the commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install. A repository can be [an ordinary Git repository, or a native one that takes its place](#git-or-native).
 
 | Command | Think of it as | What it does |
 |---|---|---|
@@ -50,19 +50,23 @@ To put a contract's app on any web server, run `kgbuild export <folder>`. The fi
 
 Next to it, `.kgraphit/` holds the clone's history and `kgraphit-out/` holds everything derived. Neither is versioned.
 
-## Coming from Git
+## Git or native
 
-You do not have to switch to try this. A contract is a folder of text files, and Git can hold it.
+A kGraphIT repository has two possible homes. The contract is the same folder of text files in both.
 
-| | What you do | What you get |
+| | In a Git repository | In a native kGraphIT repository |
 |---|---|---|
-| 1. Add the builder | Keep `.kgraph/` in your Git repository, have Git ignore `kgraphit-out/`, and run `kgbuild test` | Everything the contract builds, and its tests. Your pull requests and pipeline stay |
-| 2. Use both | Run `kgraphit init` in the same folder and have Git ignore `.kgraphit/` | Also merges and diffs by clause, `kgbuild affected`, version numbers, reviews and signed receipts. You commit to both |
-| 3. Switch | Push to a `kgforge` | Also proposals, and branches that take only proven contracts. The receipt takes the place of the CI run |
+| Hosted on | GitHub, Gitea or any other Git host | `kgforge` |
+| Build, test, run, export | `kgbuild` | `kgbuild` |
+| Diffs and merges | By line | By clause |
+| Version numbers | Yours to work out | `kgraphit semver` |
+| Reviews | Your Git host's | `kgraphit review`, kept with the change |
+| What lets a change in | Your pipeline, running `kgbuild test` | A signed receipt |
+| Tell Git to ignore | `kgraphit-out/` | Also `.kgraphit/`, if both share a folder |
 
-You can go back at any step, because the contract stays plain files.
+To try the native one, run `kgraphit init` next to `.git`. While you use both you commit to each, and they do not follow each other's branches. To go back, commit the same files to Git.
 
-There is no rebase, stash or cherry-pick. Git history is not imported, and tools made for Git do not know `kgraphit`.
+A native repository has no rebase, stash or cherry-pick. Git history is not imported, tools made for Git do not know `kgraphit`, and source code is refused, so that stays in Git.
 
 ## Sources
 

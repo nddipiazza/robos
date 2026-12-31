@@ -11,7 +11,7 @@ A kgraphit repository says what a system is: its data, its interfaces, its rules
 promises it must keep. The program is derived from that, the way object files are derived from C. Nobody
 commits it and nobody reviews it.
 
-It does not replace Git for source code, and you can [use it without leaving Git](#from-git).
+The repository can be [an ordinary Git repository, or a native one that takes its place](#from-git).
 
 | Tool | Think of it as | What it does |
 |---|---|---|
@@ -190,23 +190,20 @@ kgraphit semver                   # major, minor or patch, and why
 kgraphit propose -t "Allow longer names"
 ```
 
-### <a id="from-git"></a>Coming from Git
+### <a id="from-git"></a>Git or native
 
-You do not have to switch to try this. A contract is a folder of text files, and Git can hold it. The petstore here
-lives in a Git repository.
+A kGraphIT repository has two possible homes. The contract is the same folder of text files in both.
 
-1. **Stay on Git and add the builder.** Keep `.kgraph/` in your repository and have Git ignore `kgraphit-out/`.
-   `kgbuild` builds, tests, runs and exports it there. Without a kgraphit history it signs no receipt, and
-   `kgbuild affected` has nothing to compare with.
-2. **Use both in one folder.** Run `kgraphit init` next to `.git` and have Git ignore `.kgraphit/`. You get the
-   comparisons below, reviews and signed receipts. You also commit twice, and the two do not follow each other's branches,
-   so this is for trying it out.
-3. **Switch.** Push to a [forge](#hosting), and the receipt takes the place of the CI run.
+- **In a Git repository**, on any Git host. Have Git ignore `kgraphit-out/`. `kgbuild` builds, tests, runs and exports the
+  contract, and everything else is Git as you know it. The petstore here lives this way. Without a native history,
+  `kgbuild test` signs no receipt and `kgbuild affected` has nothing to compare with.
+- **In a native kGraphIT repository**, which takes the Git repository's place. It compares clauses, keeps reviews and signs
+  receipts, and a [forge](#hosting) hosts it. Source code is refused, so that stays in Git.
 
-You can go back at any step, because the contract stays plain files.
+To try the native one, run `kgraphit init` next to `.git` and have Git ignore `.kgraphit/`. While you use both you commit to
+each, and they do not follow each other's branches. To go back, commit the same files to Git.
 
-What is different once you use `kgraphit`:
-
+What is different in a native repository:
 
 - **Merging** compares clauses. Two people can edit the same file and never notice. If both change the same clause,
   you see both changes and decide with `kgraphit resolve <clause> --ours | --theirs | --edited`. Files never contain
