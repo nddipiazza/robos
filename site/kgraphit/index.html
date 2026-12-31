@@ -25,7 +25,7 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
         <li>Much less reliance on <strong>flaky services</strong> like GitHub</li>
         <li><strong>Half the tokens</strong> with <a href="#commons">the Commons</a></li>
       </ul>
-      <p class="kg-lead">You keep a contract that says what your software is. Remote workers turn it into working components, and the proof that they work travels with it.</p>
+      <p class="kg-lead">You keep a contract that says what your software is. Remote workers turn it into working components, and the proof that they work travels with it. Already on Git? <a href="#git">You can start there</a>.</p>
       <div class="kg-actions">
         <a class="btn" href="{{ '/kgraphit/petstore/' | relative_url }}">Try the petstore</a>
         <a href="#start">Run it yourself</a>
@@ -150,7 +150,7 @@ from  Swagger Petstore, POST /store/order
     <div class="kg-two">
       <div>
         <h2 id="kg-merge">Merges compare meaning, not lines</h2>
-        <p><code>kgraphit</code> has the commands you know from git. The difference is the unit: a named clause, such as <code>petstore:Pet</code>, in place of a line of text.</p>
+        <p><code>kgraphit</code> has the everyday commands you know from Git. The difference is the unit: a named clause, such as <code>petstore:Pet</code>, in place of a line of text.</p>
         <p>Reformatting a file, reordering it or moving a clause elsewhere is not a change. Two people can edit the same file and never notice.</p>
       </div>
       {% include kg-film.html name="merge" label="Grace renames Rabbit to Bunny while Ada changes the accent color, both in ui/app.jsonld. The merge succeeds without help, and the shop shows both changes." %}
@@ -184,7 +184,7 @@ Then: kgraphit commit</code></pre>
     <div class="kg-two">
       <div>
         <h2 id="kg-forge">A forge that knows what changed</h2>
-        <p><code>kgforge</code> hosts repositories, the way Gitea does for git: members, branches, versions, proposals and comments.</p>
+        <p><code>kgforge</code> hosts repositories, the way Gitea does for Git: members, branches, versions, proposals and comments.</p>
         <p>A proposal shows the clauses that changed, the components they reach, any new capabilities, and the version it calls for. The merge button works once the contract holds together, has its receipt, and contains the latest <code>main</code>.</p>
       </div>
       {% include kg-film.html name="forge" label="A proposal page in the forge. It is proven, changes one clause and calls for a patch release. Ada presses Merge into main and it is merged." %}
@@ -272,6 +272,53 @@ Something else?     add --unlike a-pet-priced-at-…</code></pre>
 
 + spec:ordering/a-pet-on-sale-is-paid-at-its-sale-price
 + spec:catalog/the-sale-price-is-rounded-to-the-cent</code></pre>
+    </div>
+  </section>
+
+  <section class="kg-wrap kg-section" id="git" aria-labelledby="kg-git">
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-git">You can keep Git</h2>
+        <p>Git is the right tool for source code, and <code>kgraphit</code> does not try to replace it there. It holds contracts, and refuses source code.</p>
+        <p>A contract is a folder of text files, so Git can hold it too. The petstore on this page lives in a Git repository.</p>
+        <p>What <code>kgraphit</code> adds is that it knows what the files say. Here both tools get the same edits. Git sees lines that collide, and lines that moved. <code>kgraphit</code> sees two new promises, and then no change at all.</p>
+      </div>
+<pre tabindex="0" aria-label="The same edits in Git and in kgraphit"><code># Ada and Grace each add a scenario
+# at the end of ordering.feature
+
+$ git merge ada
+CONFLICT (content): Merge conflict in
+.kgraph/specs/ordering.feature
+
+$ kgraphit merge ada
+Merged as 017ad3fef2
+Prove the combination with: kgbuild test
+
+# Someone reorders and reindents pets.jsonld
+
+$ git diff --shortstat
+1 file changed, 105 insertions(+), 48 deletions(-)
+
+$ kgraphit diff
+# prints nothing: no clause changed</code></pre>
+    </div>
+    <div class="kg-whatis">
+      <div>
+        <h3>1. Stay on Git, add the builder</h3>
+        <p><code>kgbuild</code> builds, tests and runs a contract in any Git repository. Your branches, pull requests and pipeline stay as they are.</p>
+      </div>
+      <div>
+        <h3>2. Try both in one folder</h3>
+        <p>Run <code>kgraphit init</code> next to <code>.git</code> and have Git ignore <code>.kgraphit/</code>. You get merges by clause, version numbers and signed receipts. You also commit twice, so this is for trying it out.</p>
+      </div>
+      <div>
+        <h3>3. Switch when it pays</h3>
+        <p>With a forge, the receipt takes the place of the CI run, and the review stays with the change. If you leave, the contract is still plain files that you can commit to Git.</p>
+      </div>
+    </div>
+    <div class="kg-body">
+      <h3>What it costs</h3>
+      <p>Commit, switch, merge and push work as you expect. New to learn are <code>resolve</code> for conflicts, <code>propose</code> and <code>review</code>. There is no rebase, stash or cherry-pick, your Git history is not imported, and the tools you have built around Git do not know <code>kgraphit</code>. If merge conflicts, repeated reviews and waiting for CI cost you little, stay at step 1.</p>
     </div>
   </section>
 

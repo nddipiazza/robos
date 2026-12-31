@@ -12,7 +12,7 @@ permalink: /kgraphit/reference/
 
 > See it working at [`/kgraphit/`]({{ '/kgraphit/' | relative_url }}), or [try the petstore in your browser]({{ '/kgraphit/petstore/' | relative_url }}).
 
-`packages/kgraphit` holds the commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install.
+`packages/kgraphit` holds the commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install. They do not replace Git for source code, and [you can use the builder without leaving Git](#coming-from-git).
 
 | Command | Think of it as | What it does |
 |---|---|---|
@@ -49,6 +49,20 @@ To put a contract's app on any web server, run `kgbuild export <folder>`. The fi
 | `reviews/` | The review of each change |
 
 Next to it, `.kgraphit/` holds the clone's history and `kgraphit-out/` holds everything derived. Neither is versioned.
+
+## Coming from Git
+
+You do not have to switch to try this. A contract is a folder of text files, and Git can hold it.
+
+| | What you do | What you get |
+|---|---|---|
+| 1. Add the builder | Keep `.kgraph/` in your Git repository, have Git ignore `kgraphit-out/`, and run `kgbuild test` | Everything the contract builds, and its tests. Your pull requests and pipeline stay |
+| 2. Use both | Run `kgraphit init` in the same folder and have Git ignore `.kgraphit/` | Also merges and diffs by clause, `kgbuild affected`, version numbers, reviews and signed receipts. You commit to both |
+| 3. Switch | Push to a `kgforge` | Also proposals, and branches that take only proven contracts. The receipt takes the place of the CI run |
+
+You can go back at any step, because the contract stays plain files.
+
+There is no rebase, stash or cherry-pick. Git history is not imported, and tools made for Git do not know `kgraphit`.
 
 ## Sources
 

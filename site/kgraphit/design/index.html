@@ -206,8 +206,9 @@ keywords: "kgraphit, KGraph repository, Remote Build Execution, RBE, REAPI v2, h
       <p>Semantic Versioning applies directly to observable contract guarantees: widening accepted inputs or adding pure operations is minor, restoring a violated spec guarantee is a patch, and altering guaranteed outputs, error types, or required WASI capabilities is a major revision. Existing consumers stay pinned to immutable hashes in <code>kgraph.lock</code> until they migrate in their own verified proposal.</p>
       <p>Concurrent branches merge structurally by stable clause URN against their common ancestor rather than by line numbers. Disjoint graph edits merge automatically and immediately run DAG-scoped RBE + Testcontainers verification on the combined snapshot; competing edits to the same clause require explicit architectural resolution. <a href="https://semver.org/">Semantic Versioning 2.0.0</a></p>
 
-      <h3 id="forge">From Git transport to a native graph forge</h3>
-      <p>An initial implementation can store canonical <code>.kgraph/</code> snapshots in Git transport with Gitea identity while replacing source-file diffs and YAML CI runners with kgraphit proposals, RBE action receipts, and pre-verified reference gates. A full native graph forge stores revisions, proposals, clause diffs, RBE artifact pointers, and Testcontainers proof bundles directly as content-addressed graph objects.</p>
+      <h3 id="forge">From a Git repository to a native graph forge</h3>
+      <p>kgraphit does not replace Git for source code, and a team does not have to leave Git to start. A contract is a folder of text files that a Git repository can hold, and <code>kgbuild</code> builds and tests it there. Moving to <code>kgraphit</code> and a forge adds clause diffs and merges, proposals, and branches that accept only proven contracts. <a href="{{ '/kgraphit/#git' | relative_url }}">What switching adds and costs</a></p>
+      <p>In the full design, the forge stores revisions, proposals, clause diffs, RBE artifact pointers, and Testcontainers proof bundles directly as content-addressed graph objects.</p>
 
     </div>
   </article>

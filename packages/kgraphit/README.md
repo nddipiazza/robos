@@ -11,6 +11,8 @@ A kgraphit repository says what a system is: its data, its interfaces, its rules
 promises it must keep. The program is derived from that, the way object files are derived from C. Nobody
 commits it and nobody reviews it.
 
+It does not replace Git for source code, and you can [use it without leaving Git](#from-git).
+
 | Tool | Think of it as | What it does |
 |---|---|---|
 | `kgraphit` | git | Commits, branches, merges, clones, pushes. The unit is a clause, not a line. |
@@ -188,13 +190,31 @@ kgraphit semver                   # major, minor or patch, and why
 kgraphit propose -t "Allow longer names"
 ```
 
-### Where it differs from git
+### <a id="from-git"></a>Coming from Git
+
+You do not have to switch to try this. A contract is a folder of text files, and Git can hold it. The petstore here
+lives in a Git repository.
+
+1. **Stay on Git and add the builder.** Keep `.kgraph/` in your repository and have Git ignore `kgraphit-out/`.
+   `kgbuild` builds, tests, runs and exports it there. Without a kgraphit history it signs no receipt, and
+   `kgbuild affected` has nothing to compare with.
+2. **Use both in one folder.** Run `kgraphit init` next to `.git` and have Git ignore `.kgraphit/`. You get the
+   comparisons below, reviews and signed receipts. You also commit twice, and the two do not follow each other's branches,
+   so this is for trying it out.
+3. **Switch.** Push to a [forge](#hosting), and the receipt takes the place of the CI run.
+
+You can go back at any step, because the contract stays plain files.
+
+What is different once you use `kgraphit`:
+
 
 - **Merging** compares clauses. Two people can edit the same file and never notice. If both change the same clause,
   you see both changes and decide with `kgraphit resolve <clause> --ours | --theirs | --edited`. Files never contain
   conflict markers, so they stay valid.
 - **Versions** follow from the diff. `kgraphit semver` works out the next number.
-- **There is no rebase**, and a protected branch on a forge cannot have its history rewritten.
+- **Layout is not a change.** Reorder or reindent a file and `kgraphit diff` prints nothing.
+- **There is no rebase, stash or cherry-pick**, and a protected branch on a forge cannot have its history rewritten.
+- **Git history is not imported**, and tools made for Git do not know `kgraphit`.
 
 ### Receipts instead of CI
 
@@ -324,7 +344,7 @@ a skill that gives the same answers as one that exists. Then open a pull request
 `kgraphit-review` for reviewers, and `kgraphit-change`, which says where to start. They are plain `SKILL.md` files, kept in `plugins/robos/skills` of the RobOS
 repository. A test checks that they list the same components, steps and field types as the compiler.
 
-## Hosting
+## <a id="hosting"></a>Hosting
 
 ```bash
 kgforge user add ada --data ./forge
