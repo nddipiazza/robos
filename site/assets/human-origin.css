@@ -1,0 +1,236 @@
+.human-origin {
+  --origin-paper: #faf3e7;
+  --origin-ink: #27231d;
+  --origin-muted: #66594c;
+  --origin-rule: #ddd0bd;
+  --origin-accent: #a54421;
+  --origin-highlight: #f7dfb0;
+}
+
+[data-theme="dark"] .human-origin {
+  --origin-paper: #27231b;
+  --origin-ink: #f5eadb;
+  --origin-muted: #c8b9a6;
+  --origin-rule: #4e4335;
+  --origin-accent: #ffac83;
+  --origin-highlight: #594324;
+}
+
+.human-origin main h2 {
+  font-size: clamp(1.7rem, 3.4vw, 2.65rem);
+}
+
+.origin-hero {
+  background: var(--origin-paper);
+  color: var(--origin-ink);
+  padding: clamp(48px, 8vw, 108px) 0;
+}
+
+.origin-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(30px, 6vw, 80px);
+}
+
+.origin-intro {
+  align-self: center;
+}
+
+.origin-label {
+  margin: 0 0 12px;
+  color: var(--origin-accent);
+  font-size: .76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+.origin-hero h1 {
+  font: 400 clamp(2.5rem, 5.25vw, 4.5rem)/1.02 Georgia, serif;
+  letter-spacing: -.065em;
+}
+
+.origin-lead {
+  max-width: 37ch;
+  margin: 24px 0;
+  font-size: 1.12rem;
+}
+
+.origin-status {
+  margin: 12px 0 0;
+  color: var(--origin-muted);
+  font-size: .86rem;
+}
+
+.origin-example {
+  border: 1px solid var(--origin-rule);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 16px 36px -24px rgb(45 31 14 / 32%);
+}
+
+.origin-example header {
+  padding: 22px 24px 20px;
+}
+
+.human-origin .origin-example h2 {
+  font: 400 clamp(1.6rem, 3vw, 2.18rem)/1.1 Georgia, serif;
+  letter-spacing: -.04em;
+}
+
+.origin-example details {
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--origin-rule);
+}
+
+.origin-example summary {
+  padding: 13px 24px;
+  font-size: .9rem;
+}
+
+.origin-example summary:hover,
+.origin-example details[open] summary {
+  color: var(--origin-accent);
+}
+
+.origin-example summary span {
+  float: right;
+  margin-left: 12px;
+  color: var(--origin-muted);
+  font-size: .8rem;
+}
+
+.origin-entry {
+  padding: 2px 24px 18px;
+}
+
+.origin-entry blockquote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--origin-rule);
+  font: 1.12rem/1.48 Georgia, serif;
+}
+
+.origin-entry mark {
+  padding: 0 .1em;
+  color: inherit;
+  background: var(--origin-highlight);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.origin-entry p {
+  margin: 12px 0 0;
+  color: var(--origin-muted);
+  font-size: .88rem;
+}
+
+.origin-entry p:first-child {
+  margin: 0 0 12px;
+}
+
+.origin-workflow {
+  scroll-margin-top: 65px;
+}
+
+.origin-steps,
+.origin-format-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin: 28px 0 0;
+}
+
+.origin-steps {
+  padding: 0;
+  list-style-position: inside;
+}
+
+.origin-steps li,
+.origin-format-grid div {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.origin-steps li::marker {
+  color: var(--origin-accent);
+  font-weight: 700;
+}
+
+.origin-steps h3 {
+  display: inline;
+  font-size: 1.1rem;
+  letter-spacing: -.015em;
+}
+
+.origin-steps p,
+.origin-format-grid dd {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.origin-formats {
+  background: var(--bg2);
+}
+
+.origin-format-grid dt {
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+
+.origin-evidence {
+  border-top: 1px solid var(--line);
+}
+
+.origin-evidence-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 28px 56px;
+}
+
+.origin-evidence p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.origin-evidence p + p {
+  margin-top: 14px;
+}
+
+@media (max-width: 790px) {
+  .origin-hero-grid,
+  .origin-evidence-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .origin-steps,
+  .origin-format-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .origin-steps,
+  .origin-format-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .origin-example header,
+  .origin-example summary,
+  .origin-entry {
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 385px) {
+  .human-origin .nav .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
