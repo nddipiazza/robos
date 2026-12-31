@@ -8,6 +8,7 @@ const { plain } = require('../graph/cel');
 const { compileAll } = require('./behavior');
 const { compileUi } = require('./ui');
 const { sha256, canonical, digest, lf } = require('../core/canon');
+const { withoutSources, origins } = require('../core/origin');
 
 const js = JSON.stringify;
 const TOOLCHAIN = path.join(__dirname, '..', '..', 'toolchain', 'js');
@@ -32,8 +33,9 @@ function expectedLock(model) {
 }
 
 /** @returns {{model, targets: Map<label, {label, kind, deps, files:Map, clauses}>, issues, ok}} */
-function analyze(files, options) {
-  const model = load(files, options);
+function analyze(contract, options) {
+  const files = withoutSources(contract), model = load(files, options);
+  for (const { id, source } of origins(contract).dangling) model.issue('warning', id, `its source is ${source}, and there is no such clause`);
   if (!model.cyclic) compileAll(model);
   // A screen is checked against its operations, so wait until those hold; otherwise every mistake echoes.
   const broken = () => model.issues.some(i => i.level === 'error');

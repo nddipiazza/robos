@@ -50,6 +50,10 @@ To put a contract's app on any web server, run `kgbuild export <folder>`. The fi
 
 Next to it, `.kgraphit/` holds the clone's history and `kgraphit-out/` holds everything derived. Neither is versioned.
 
+## Sources
+
+A clause can name the ticket, law, standard or conversation it is based on: `"source": "..."` in `.jsonld`, `// source: ...` in `.wit`, `# source: ...` in `.feature`. A clause without one takes it from the clause it serves. `kgraphit log <clause>` shows the source, and also takes a step named in an error, like `petstore:orders/place#hold-pet`. `kgraphit check --sources` lists the clauses that lead to none. Sources are left out of the program and the receipt.
+
 ## Reviews
 
 `kgraphit review` shows what earlier reviewers of a change were asked, what they checked, what they found and what is left. `start`, `verify`, `issue`, `confirm`, `decide`, `reopen` and `finish` add to it, and `kgraphit review help` explains each. The review is versioned with the change in `.kgraph/reviews/` and shown on the proposal. It does not affect the receipt or the build. Agents use the `kgraphit-review` skill.

@@ -220,3 +220,20 @@ test('a proposal shows its review, people add to it on the web, and main can wai
   assert.match(await (await fetch(`${base}/proposals/1`)).text(), /It passes the contrast check/);
   await as('ada', async () => { repo.switchTo('main'); await new Remote(repo).fetch(); repo.mergeFrom('origin/main'); edit(repo.contract, 'ui/app.jsonld', '#0b6b55', '#0b6c55'); save(repo, 'Greener still'); await prove(repo); await assert.rejects(new Remote(repo).push('heads', 'main'), /only changes through proposals/); });
 });
+
+test('a clause page links to where the clause comes from, and a proposal says which new clauses do not', async () => {
+  const { repo, name } = await hosted(), base = `${origin}/ada/${name}`, page = async p => (await fetch(base + p)).text();
+  assert.match(await page('/clause/petstore:orders/place'), /<a href="https:&#47;&#47;petstore3\.swagger\.io&#47;|<a href="https:\/\/petstore3\.swagger\.io\/" rel="noreferrer nofollow">/);
+  assert.match(await page('/clause/petstore:orders/place'), /through <a href="[^"]*\/clause\/wit%3Aorders\/place\?at=main">/);
+  repo.switchTo('x', { create: true });
+  edit(repo.contract, 'domain/pets.jsonld', '"@id": "petstore:Pet",', '"@id": "petstore:Pet",\n      "source": "<img src=x> javascript:alert(1)",');
+  edit(repo.contract, 'specs/catalog.feature', '  Scenario: Count the stock', '  Scenario: Shown again\n    When I call "pets.inventory"\n    Then it succeeds\n\n  # source: Ticket 7\n  Scenario: And again\n    When I call "pets.inventory"\n    Then it succeeds\n\n  Scenario: Count the stock');
+  save(repo, 'More promises');
+  await as('ada', async () => { const r = new Remote(repo); await r.push('heads', 'x'); await r.api('POST', '/proposals', { title: 'More', source: 'x', target: 'main' }); });
+  const pet = await page('/clause/petstore:Pet?at=x');
+  assert.match(pet, /javascript:alert\(1\)/);
+  assert.doesNotMatch(pet, /href="javascript|<img src=x/);
+  const proposal = await page('/proposals/1');
+  assert.match(proposal, /1 new clause does not say where it comes from/);
+  assert.match(proposal, /<pre>spec:catalog\/shown-again<\/pre>/);
+});

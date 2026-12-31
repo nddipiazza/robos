@@ -14,7 +14,7 @@ The contract in `.kgraph/` is the only thing you edit. The program is made from 
 ## Procedure
 
 1. Read `.kgraph/specs/` (what is promised), then `.kgraph/behavior/` (how), then only the files the request touches.
-2. Write the promise first: one scenario in `specs/` that fails today. Use `kgraphit-spec`.
+2. Write the promise first: one scenario in `specs/` that fails today. Use `kgraphit-spec`. If you were given a ticket, a document or a link, name it as the source of what you add (see below).
 3. Change the clauses that make it true, in this order. Skip what the request does not need.
 
    | Need | Files | Skill |
@@ -27,6 +27,18 @@ The contract in `.kgraph/` is the only thing you edit. The program is made from 
 4. Run `kgbuild test`. Every problem names a clause and the place in it, like `petstore:orders/place#create`, and says what would be accepted. Fix the first one, then run it again. A clause can cause several messages.
 5. Run `kgraphit fmt` and `kgraphit diff`. Every clause in the diff must be needed for the request.
 6. If the branch has a review (`kgraphit review`), answer what it left open. See "Answering a review" in `kgraphit-review`.
+
+## Where a clause comes from
+
+| In | Write |
+|---|---|
+| `.feature` | `# source: Ticket 41 https://tracker.example/41` directly above the scenario |
+| `.wit` | `// source: ...` on a line above the function or type |
+| `.jsonld` | `"source": "..."` on the node |
+
+- Put it on the scenario and on the function in `contracts/`. The operation, its address, its policy and starting data take it from there.
+- `kgraphit log <clause>` shows the source of a clause. Read it before you change what the clause promises.
+- Name only what you were given or have read. Never guess a source or make up a link: no source is better than a wrong one. Leave out personal data.
 
 ## Rules
 

@@ -53,6 +53,7 @@ These are the only steps. Anything else does not build.
 | `I do not see "Approve"` | |
 | `I land on "/orders/new-1"` | Made ids are `new-1`, `new-2` and so on |
 
+- `# source: ...` directly above a scenario names the ticket or document that asked for it. Use only one you were given.
 - Every scenario starts from the data in `domain/seed.jsonld`. Use its ids.
 - A nested input is a dotted name in the table: `| draft.name | Waffles |`. A list has commas.
 

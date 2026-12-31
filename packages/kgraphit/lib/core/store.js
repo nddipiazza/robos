@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { canonical, digest } = require('./canon');
+const { bareBody } = require('./origin');
 const { isReviewFile } = require('./review-shape');
 
 const HASH = /^[0-9a-f]{64}$/;
@@ -92,12 +93,12 @@ class ObjectStore {
   }
 }
 
-/** Identity of the contract itself: independent of file layout, clause order, formatting and history. */
+/** Identity of the contract itself: independent of file layout, clause order, formatting, history and where clauses come from. */
 function graphDigest(files) {
   const clauses = {};
   for (const [file, doc] of files) {
     if (doc.kind === 'text' || isReviewFile(file)) continue; // prose and reviews do not change what is built
-    for (const c of doc.clauses) if (!c.body.head) clauses[c.id] = digest(c.body);
+    for (const c of doc.clauses) if (!c.body.head) clauses[c.id] = digest(bareBody(c.body, doc.kind));
   }
   return digest(clauses);
 }

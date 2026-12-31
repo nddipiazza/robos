@@ -19,7 +19,7 @@ function canonical(value) {
 const digest = value => sha256(canonical(value));
 
 // The order a person wants to read keys in. Unlisted keys follow alphabetically.
-const READING_ORDER = ('@context @id @type id is name title label operation implements module entity field key type of to '
+const READING_ORDER = ('@context @id @type source id is name title label operation implements module entity field key type of to '
   + 'find load create update delete transition require call query run go say path method level by from via with where orderBy '
   + 'set as else each when text tone art alt value bind state data view empty').split(' ');
 const rank = key => { const i = READING_ORDER.indexOf(key); return i < 0 ? READING_ORDER.length : i; };

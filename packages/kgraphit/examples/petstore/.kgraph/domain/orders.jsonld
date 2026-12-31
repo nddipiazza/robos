@@ -4,6 +4,7 @@
     {
       "@id": "petstore:OrderStatus",
       "@type": "Enum",
+      "source": "Swagger Petstore, the status of an Order https://petstore3.swagger.io/",
       "values": ["placed", "approved", "delivered", "cancelled"]
     },
     {

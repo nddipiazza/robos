@@ -113,6 +113,22 @@ $ kgbuild test --remote grpc://127.0.0.1:8980</code></pre>
       </div>
       {% include kg-film.html name="proof" label="A terminal. kgbuild test runs three specs, all pass, and a receipt is signed. kgraphit push sends the contract with its receipt." %}
     </div>
+    <div class="kg-two">
+      <div>
+        <h3>A rule can lead back to its reason</h3>
+        <p>A clause can name what it is based on: a ticket, a law, a standard. When the app refuses a request, the error names the clause that said no, and one command takes you from there to the source.</p>
+        <p>An operation takes its source from the function it implements, and a scenario from its feature, so you write it once. <code>kgraphit check --sources</code> lists what still has none, and a proposal does the same for what is new.</p>
+      </div>
+<pre tabindex="0" aria-label="From an error to the source of the rule"><code>$ curl -X POST localhost:8080/api/orders …
+{ "error": "pet-not-available",
+  "message": "pet not available",
+  "clause": "petstore:orders/place#hold-pet" }
+
+$ kgraphit log petstore:orders/place#hold-pet
+from  Swagger Petstore, POST /store/order
+      https://petstore3.swagger.io/
+      (through wit:orders/place)</code></pre>
+    </div>
   </section>
 
   <section class="kg-wrap kg-section" id="screens" aria-labelledby="kg-screens">

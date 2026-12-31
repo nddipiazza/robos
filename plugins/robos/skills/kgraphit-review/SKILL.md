@@ -29,7 +29,7 @@ The review of a change is stored with it, in `.kgraph/reviews/<branch>.jsonld`. 
       kgraphit review verify "An order adds up to the price of its pets" --on petstore:orders/place,petstore:Order --how "spec:ordering/... places one for 2 pets and reads the total"
       ```
 
-      Take the claim from what was asked for: the request, the commit message, a scenario's title, the comments in `contracts/`. Never take it from what the clause does, or a bug becomes a point that holds.
+      Take the claim from what was asked for: the request, the clause's source (`kgraphit log <clause>` shows it), the commit message, a scenario's title, the comments in `contracts/`. Never take it from what the clause does, or a bug becomes a point that holds.
 
       `--on` names every clause the answer depends on. When one of them changes, your answer goes out of date by itself.
    3. **Something nobody thought of.** Add it as a point as well.

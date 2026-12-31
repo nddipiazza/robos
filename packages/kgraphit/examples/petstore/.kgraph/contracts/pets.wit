@@ -26,18 +26,24 @@ interface pets {
 
   enum lookup-error { not-found }
 
+  // source: Swagger Petstore, GET /pet/findByStatus https://petstore3.swagger.io/
   /// Pets matching every filter that is given, by name
   find: func(status: option<pet-status>, species: option<species>, text: option<string>) -> list<pet>;
 
+  // source: Swagger Petstore, GET /pet/{petId} https://petstore3.swagger.io/
   get: func(id: string) -> result<pet, lookup-error>;
 
+  // source: Swagger Petstore, POST /pet https://petstore3.swagger.io/
   add: func(draft: pet-draft) -> pet;
 
+  // source: Swagger Petstore, PUT /pet https://petstore3.swagger.io/
   update: func(id: string, draft: pet-draft) -> result<pet, lookup-error>;
 
+  // source: Swagger Petstore, DELETE /pet/{petId} https://petstore3.swagger.io/
   /// Take a pet off the list. Only an available pet can go: a reserved one has a customer waiting.
   remove: func(id: string) -> result<_, hold-error>;
 
+  // source: Swagger Petstore, GET /store/inventory https://petstore3.swagger.io/
   /// How many pets are in each state
   inventory: func() -> stock;
 

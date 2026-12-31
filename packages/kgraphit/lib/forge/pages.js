@@ -6,6 +6,7 @@ const { clauseText, kindOf } = require('../core/documents');
 const { fingerprint } = require('../core/keys');
 const { analyze, targetKey } = require('../build/targets');
 const { headline } = require('../core/review');
+const { origins } = require('../core/origin');
 const { isReviewFile } = require('../core/review-shape');
 const { panel } = require('./review-page');
 
@@ -130,6 +131,7 @@ function revision({ repo, hash }) {
 }
 const proof = p => (p.ok ? html`${proofBadge(p)} ${p.scenarios} scenarios in ${p.specs.length} specs, signed by ${p.by} ${time(p.at)}` : html`${proofBadge(p)} ${p.reason}`);
 
+const comesFrom = (list, base, at) => list.map(s => html`<li>${s.text} ${s.url ? html`<a href="${s.url}" rel="noreferrer nofollow">${s.url}</a>` : ''}${s.via.length ? html` <span class="dim">through ${s.via.map((v, i) => html`${i ? ', ' : ''}<a href="${base}/clause/${enc(v)}?at=${at}">${v}</a>`)}</span>` : ''}</li>`);
 function clause({ repo, id, hash, at }) {
   const base = `/${repo.owner}/${repo.name}`, rows = []; let last, current = null;
   const find = h => { for (const [f, d] of repo.files(h)) for (const c of d.clauses) if (c.id === id) return { f, body: c.body, key: JSON.stringify(c.body) }; return null; };
@@ -137,7 +139,8 @@ function clause({ repo, id, hash, at }) {
   const all = take(repo.store.history(hash), 300).map(r => [r, find(r.hash)]);
   all.forEach(([r, c], i) => { const older = all[i + 1]?.[1]; if (c?.key !== older?.key) rows.push(r); last = r; });
   if (!current && !last) return null;
-  return html`<h2>${id}</h2>${current ? html`<p class="dim">in <a href="${base}/file/${enc(current.f)}?at=${at}">${current.f}</a></p><pre>${clauseText(current.body)}</pre>` : html`<p>Not part of ${at}.</p>`}<h3>History of this clause</h3>${revisionList(repo, rows)}`;
+  const from = current ? origins(repo.files(hash)).of(id) : [];
+  return html`<h2>${id}</h2>${current ? html`<p class="dim">in <a href="${base}/file/${enc(current.f)}?at=${at}">${current.f}</a></p><pre>${clauseText(current.body)}</pre><h3>Where it comes from</h3>${from.length ? html`<ul>${comesFrom(from, base, at)}</ul>` : html`<p>It does not say.</p>`}` : html`<p>Not part of ${at}.</p>`}<h3>History of this clause</h3>${revisionList(repo, rows)}`;
 }
 
 function branches({ repo, user }) {
@@ -170,6 +173,7 @@ function proposal({ repo, user, p, csrf }) {
   const from = r.gone ? null : repo.store.mergeBase(r.base, r.head), before = repo.files(from), after = r.gone ? before : repo.files(r.head);
   const list = diffFiles(before, after).filter(c => !isReviewFile(c.file)), v = semver(list), rule = repo.meta.protected[p.target], version = before.get('package.jsonld')?.clauses[0].body.version, i = impact(before, after);
   const grants = list.filter(c => (c.after || c.before)['@type'] === 'Policy').flatMap(c => { const x = c.before?.allow || [], y = c.after?.allow || []; return [...y.filter(g => !x.includes(g)).map(g => ['gains', c.id, g]), ...x.filter(g => !y.includes(g)).map(g => ['loses', c.id, g])]; });
+  const added = new Set(list.filter(c => c.change === 'added').map(c => c.id)), unsourced = added.size ? origins(after).without.filter(c => added.has(c.id)).map(c => c.id) : [];
   const line = (ok, text) => html`<li class="${ok ? 'yes' : 'no'}"><span class="mark" aria-hidden="true">${ok ? '✓' : '✕'}</span> ${text}</li>`;
   return html`<h2>${p.title} <span class="dim">${p.number}</span></h2><p><span class="tag">${p.state}</span> ${p.by} wants to bring <strong>${p.source}</strong> into <strong>${p.target}</strong>, ${time(p.at)}</p>${p.body ? html`<article class="readme">${markdown(p.body)}</article>` : ''}
 <div class="columns"><section class="gate"><h3>${p.state === 'merged' ? html`Merged by ${p.closedBy} ${time(p.closedAt)}` : p.state === 'closed' ? html`Closed by ${p.closedBy}` : r.ready && !i.problems ? 'Ready to merge' : 'Not ready to merge'}</h3><ul>
@@ -178,6 +182,7 @@ ${line(r.proof.ok, proof(r.proof))}${r.review ? line(r.review.done, html`<a href
 ${p.state === 'open' && may ? html`<div class="row"><form method="post" action="${base}/proposals/${p.number}/merge">${csrf}<button class="button primary"${r.ready && !i.problems ? '' : html` disabled`}>Merge into ${p.target}</button></form><form method="post" action="${base}/proposals/${p.number}/close">${csrf}<button class="button">Close</button></form></div>` : ''}</section>
 <section class="gate"><h3>Impact</h3><dl class="facts"><div><dt>Version</dt><dd><strong>${v.level}</strong>${version && v.level !== 'none' ? html`, ${version} → ${bump(version, v.level)}` : ''}</dd></div><div><dt>Clauses</dt><dd>${summary(list)}</dd></div>
 ${i.problems ? '' : html`<div><dt>Targets</dt><dd>${i.affected.length} of ${i.total} change${i.removed.length ? `, ${i.removed.length} removed` : ''}</dd></div>`}<div><dt>Capabilities</dt><dd>${grants.length ? grants.map(([w, id, g]) => html`<div class="${w}">${id} ${w} <code>${g}</code></div>`) : 'unchanged'}</dd></div></dl>
+${unsourced.length ? html`<details><summary>${unsourced.length} new clause${unsourced.length > 1 ? 's do' : ' does'} not say where ${unsourced.length > 1 ? 'they come' : 'it comes'} from</summary><pre>${unsourced.join('\n')}</pre></details>` : ''}
 ${i.affected?.length ? html`<details><summary>Affected targets</summary><pre>${i.affected.join('\n')}</pre></details>` : ''}${v.reasons.length ? html`<details><summary>Why ${v.level}</summary><pre>${v.reasons.map(x => `${x.level.padEnd(6)} ${x.id}  ${x.why}`).join('\n')}</pre></details>` : ''}</section></div>
 ${r.review ? panel({ html, time, r: r.review, p, base, may, csrf }) : ''}
 <h3>Conversation</h3>${p.comments.map(c => html`<article class="comment"><p class="dim">${c.by}, ${time(c.at)}</p>${markdown(c.body)}</article>`)}${may ? html`<form class="stack" method="post" action="${base}/proposals/${p.number}/comment">${csrf}<label>Comment <textarea name="body" rows="3" required></textarea></label><button class="button">Comment</button></form>` : p.comments.length ? '' : html`<p>No comments.</p>`}

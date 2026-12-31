@@ -10,6 +10,7 @@
 const path = require('node:path');
 const { digest, sha256, canonical, pretty, inline, lf } = require('./canon');
 const { isReviewFile, reviewProblem } = require('./review-shape');
+const { sourceProblem } = require('./origin');
 
 const ASSET = /\.(svg|png|jpe?g|webp)$/i;
 const kindOf = file => file === 'kgraph.lock' || file.endsWith('.jsonld') ? 'jsonld'
@@ -53,10 +54,12 @@ function parse(file, buffer) {
   else if (kind === 'feature') clauses = parseFeature(file, text);
   else clauses = [{ id: `file:${file}`, body: { text: text.trimEnd() + '\n' } }];
   const seen = new Set();
-  for (const { id } of clauses) {
+  for (const { id, body } of clauses) {
     if (seen.has(id)) throw new DocumentError(file, `clause ${id} is defined twice`);
     seen.add(id);
     if (id.startsWith('review:') && !isReviewFile(file)) throw new DocumentError(file, `${id} belongs in reviews/`);
+    const problem = !isReviewFile(file) && sourceProblem(body, kind);
+    if (problem) throw new DocumentError(file, `${id}: ${problem}`);
   }
   const problem = isReviewFile(file) && reviewProblem(file, clauses);
   if (problem) throw new DocumentError(file, problem);

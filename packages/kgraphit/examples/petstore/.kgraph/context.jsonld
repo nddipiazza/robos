@@ -1,5 +1,6 @@
 {
   "@context": {
+    "source": "http://purl.org/dc/terms/source",
     "name": "sh:name",
     "label": "http://www.w3.org/2000/01/rdf-schema#label",
     "@vocab": "https://robos.dev/ns/kgraphit#",

@@ -7,6 +7,7 @@ const readline = require('node:readline');
 const { Repo, home, readJson, writeJson } = require('../lib/core/repo');
 const { diffFiles, clauseIndex, changeLines, semver, bump } = require('../lib/core/diff');
 const { clauseText } = require('../lib/core/documents');
+const { origins } = require('../lib/core/origin');
 const { Remote, parseUrl, request, saveToken } = require('../lib/core/remote');
 const { identity } = require('../lib/core/keys');
 const { analyze } = require('../lib/build/targets');
@@ -16,8 +17,9 @@ const HELP = `kgraphit: version control for contracts. It works like git, but th
 
 start      init [dir]                    clone <url> [dir]
 work       status                        add <path...>            restore <path...>
-           commit -m <message> [-a]      fmt                      check
+           commit -m <message> [-a]      fmt                      check [--sources]
 look       log [clause] [-n N]           show [revision]          diff [a] [b] [--staged]
+           log <clause> also says where the clause comes from
 branch     branch [name] [-d name]       switch [-c] <branch>     merge <branch> | --abort
            resolve <clause> --ours | --theirs | --edited
 review     review                        what was checked, what was found, what is left
@@ -99,11 +101,16 @@ const COMMANDS = {
     console.log(`${names.map(n => `added ${n}`).join('\n')}\nin ${to}. Tell your agent to start with kgraphit-change`);
   },
   check(argv) {
-    parse(argv);
-    const { issues, targets, ok } = analyze(Repo.find().work());
+    const args = parse(argv, { flags: ['sources'] }), files = Repo.find().work(), { issues, targets, ok } = analyze(files);
     printIssues(issues);
     if (!ok) return 1;
     console.log(`${c.green('The contract holds together')}: ${targets.size} targets`);
+    const { without, total } = origins(files);
+    if (!args.sources) return console.log(c.dim(`${total - without.length} of ${total} clauses say where they come from${without.length ? '. List the others: kgraphit check --sources' : ''}`));
+    if (!without.length) return console.log('Every clause says where it comes from');
+    console.log(`\n${without.length} of ${total} clauses do not say where they come from:`);
+    for (const x of without) console.log(`  ${x.id}  ${c.dim(x.file)}`);
+    return 1;
   },
   commit(argv) {
     const args = parse(argv, { values: ['m'], flags: ['a'], alias: { message: 'm', all: 'a' } }), repo = Repo.find();
@@ -115,11 +122,18 @@ const COMMANDS = {
     if (!proven) console.log(c.dim('  Not proven yet. Run: kgbuild test'));
   },
   log(argv) {
-    const args = parse(argv, { values: ['n'] }), repo = Repo.find(), clause = args._[0]?.includes(':') ? args._[0] : null;
+    // An error names a step, like petstore:orders/place#create. Its history is that of the clause.
+    const args = parse(argv, { values: ['n'] }), repo = Repo.find(), clause = args._[0]?.includes(':') ? args._[0].split('#')[0] : null;
     const tip = clause || !args._[0] ? repo.head : repo.resolve(args._[0]);
     if (!tip) return console.log('No revisions yet');
     const names = {};
     for (const [kind, prefix] of [['heads', ''], ['tags', 'tag '], ['remotes', '']]) for (const [n, h] of Object.entries(repo.refs(kind))) (names[h] ||= []).push(prefix + n);
+    const work = clause && repo.work();
+    if (clause && clauseIndex(work).has(clause)) {
+      const from = origins(work).of(clause);
+      for (const s of from) console.log(`${c.bold('from')}  ${[s.text, s.url && c.cyan(s.url)].filter(Boolean).join('  ')}${s.via.length ? c.dim(`  (through ${s.via.join(', ')})`) : ''}`);
+      console.log(from.length ? '' : c.dim('It does not say where it comes from\n'));
+    }
     let left = Number(args.n || Infinity), found = false;
     for (const r of repo.store.history(tip)) {
       if (clause) {
@@ -134,7 +148,7 @@ const COMMANDS = {
   },
   show(argv) {
     const repo = Repo.find(), name = parse(argv)._[0] || 'HEAD';
-    if (name.includes(':')) return console.log(clauseText((clauseIndex(repo.work()).get(name) || fail(`There is no clause ${name}`)).body));
+    if (name.includes(':')) return console.log(clauseText((clauseIndex(repo.work()).get(name.split('#')[0]) || fail(`There is no clause ${name}`)).body));
     const hash = repo.resolve(name), r = repo.store.revision(hash);
     console.log(`${c.yellow(`revision ${hash}`)}\nauthor   ${r.author.name} <${r.author.email}>\ndate     ${r.at}\ngraph    ${repo.graphOf(hash)}\n\n    ${r.message.replace(/\n/g, '\n    ')}\n`);
     printDiff(diffFiles(repo.files(r.parents[0]), repo.files(hash)));

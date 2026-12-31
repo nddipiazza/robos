@@ -4,9 +4,11 @@
 const { local } = require('../graph/model');
 const { kebab } = require('../graph/wit');
 const { isReviewFile } = require('../core/review-shape');
+const { withoutSources } = require('../core/origin');
 
 /** @returns {Map<string, {kind, clauses}>} a smaller contract */
-function slice(files, model, target) {
+function slice(contract, model, target) {
+  const files = withoutSources(contract); // a worker has no use for them
   const keep = new Set([model.package['@id']]), whole = new Set();
   let all = false;
   const entity = id => {

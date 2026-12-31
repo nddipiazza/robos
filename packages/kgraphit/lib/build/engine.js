@@ -65,7 +65,7 @@ function compilerFiles(skills) {
   const files = new Map(), add = (from, to) => { for (const e of fs.readdirSync(from, { withFileTypes: true })) { const p = path.join(from, e.name); if (e.isDirectory()) add(p, `${to}/${e.name}`); else files.set(`${to}/${e.name}`, lf(fs.readFileSync(p, 'utf8'))); } };
   for (const d of ['graph', 'build']) add(path.join(LIB, d), `kgbuild/lib/${d}`);
   files.delete('kgbuild/lib/build/engine.js');
-  for (const f of ['canon', 'documents', 'review-shape']) files.set(`kgbuild/lib/core/${f}.js`, lf(fs.readFileSync(path.join(LIB, 'core', `${f}.js`), 'utf8')));
+  for (const f of ['canon', 'documents', 'origin', 'review-shape']) files.set(`kgbuild/lib/core/${f}.js`, lf(fs.readFileSync(path.join(LIB, 'core', `${f}.js`), 'utf8')));
   add(path.join(HOME, 'toolchain'), 'kgbuild/toolchain');
   for (const s of skills) add(s.dir, `kgbuild/commons/${s.name}/${s.ref.split('@')[1]}`);
   return files;

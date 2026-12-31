@@ -4,6 +4,7 @@ const { digest, inline } = require('./canon');
 const { clauseText } = require('./documents');
 const { widens } = require('../graph/wit');
 const { isReviewFile } = require('./review-shape');
+const { bareBody } = require('./origin');
 
 const isHead = c => Boolean(c.body.head);
 
@@ -93,6 +94,7 @@ const PUBLIC_TYPES = new Set(['Entity', 'Enum', 'StateMachine', 'HttpBinding', '
 function classify(change) {
   const { change: kind, id } = change;
   if (kind === 'moved' || id.startsWith('file:')) return ['patch', 'no change in meaning'];
+  if (kind === 'changed' && digest(bareBody(change.before, change.kind)) === digest(bareBody(change.after, change.kind))) return ['patch', 'only where it comes from'];
   const node = change.after || change.before;
   if (id.startsWith('spec:')) {
     if (kind === 'added') return ['minor', 'new guaranteed behavior'];

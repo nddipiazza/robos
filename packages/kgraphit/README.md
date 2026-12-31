@@ -76,6 +76,31 @@ Every file is a set of **clauses**, and each clause has a name that does not cha
 History, diffs, merges, build errors and review comments all use these names. Renaming a file, reformatting
 it or reordering its clauses is not a change.
 
+### <a id="sources"></a>Where a clause comes from
+
+A clause can name what it is based on: a ticket, a law, a standard, a conversation. Write a link, words, or both:
+
+| In | Write |
+|---|---|
+| `.jsonld` | `"source": "Refund policy, section 2 https://example.com/refunds"`, or a list |
+| `.wit` | `// source: ...` on a line above the function or type |
+| `.feature` | `# source: ...` directly above the scenario, or above `Feature:` for all of them |
+
+When the app refuses a request, the error names a clause. One command leads from there to the source:
+
+```bash
+$ kgraphit log petstore:orders/place#hold-pet
+from  Swagger Petstore, POST /store/order  https://petstore3.swagger.io/  (through wit:orders/place)
+```
+
+- **You write it once.** An operation, its address and a scenario take it from the function or feature they
+  serve, a policy from its module, and a lifecycle or starting data from its entity. A source can also be another clause's name.
+- **`kgraphit check` counts them.** `kgraphit check --sources` lists the clauses that lead to no source, and fails if there are any.
+- **The forge shows them.** A clause's page links to its source, and a proposal lists new clauses that have none.
+- **They do not disturb the proof.** Sources are left out of the program, the receipt and what remote workers get, so
+  noting one down builds nothing again. It is still a change: it has a history and gets reviewed.
+- **Everyone who can read the repository can read them.** Leave personal data out.
+
 ### Behavior
 
 An operation is a list of steps from a fixed set: `find`, `load`, `require`, `call`, `create`, `update`,
@@ -329,6 +354,8 @@ put it behind a TLS proxy and start it with `--https`.
   shop screens.
 - **Proof against a dishonest member.** A receipt shows that a known member *claims* the specs passed. The forge checks
   the signature and coverage, and does not run anything again.
+- **Proof that a source says what the clause says.** `kgraphit` does not open the links. Whether a clause matches its source is for
+  a reviewer to judge, and a page behind a link can change.
 - **Proof that a review was thorough.** A review records what somebody says they checked, and the name on it is the one
   in their configuration. The forge checks that every changed clause is covered, not that anybody looked hard.
 - **Full RDF semantics.** Contracts are JSON-LD in a fixed shape, hashed as sorted JSON. They are not canonicalized as
@@ -342,7 +369,7 @@ put it behind a TLS proxy and start it with `--https`.
 
 ```
 bin/          the commands
-lib/core/     clauses, objects, commits, diff, merge, reviews, keys, remotes
+lib/core/     clauses, their sources, objects, commits, diff, merge, reviews, keys, remotes
 lib/graph/    reading contracts: expressions, WIT, Gherkin, the model, skills
 lib/build/    checking and compiling: behavior, screens, targets, the engine
 lib/remote/   remote execution: the protocol, the client, the worker

@@ -6,7 +6,12 @@
       "@type": "Enum",
       "values": ["dog", "cat", "rabbit", "bird", "fish", "reptile"]
     },
-    { "@id": "petstore:PetStatus", "@type": "Enum", "values": ["available", "reserved", "sold"] },
+    {
+      "@id": "petstore:PetStatus",
+      "@type": "Enum",
+      "source": "Swagger Petstore, the status of a Pet https://petstore3.swagger.io/",
+      "values": ["available", "reserved", "sold"]
+    },
     {
       "@id": "petstore:Pet",
       "@type": "Entity",
