@@ -1,4 +1,5 @@
 // Step 3 of the film: draw every frame, then encode.
+//   node render.mjs <folder from capture.mjs>      (tools.mjs has to have run too: its build graph is in the film)
 //   node render.mjs <folder from capture.mjs> [--still 3,12.5]   (stills only, to check a moment)
 // Needs ffmpeg, and playwright-core with Chrome.
 import { createRequire } from 'node:module';
@@ -11,7 +12,7 @@ const { chromium } = createRequire(import.meta.url)('playwright-core');
 const dir = path.resolve(process.argv[2]), stills = process.argv[3] === '--still' ? process.argv[4].split(',').map(Number) : null, FPS = 30, WORKERS = 6;
 const header = path.join(import.meta.dirname, '../../../../site/assets/kgraphit/kgraphit-header.jpg');
 const server = http.createServer((req, res) => {
-  const f = path.basename(req.url), file = f === 'stage.html' ? path.join(import.meta.dirname, f) : f === 'header.jpg' ? header : path.join(dir, f);
+  const f = path.basename(req.url), file = f === 'stage.html' ? path.join(import.meta.dirname, f) : f === 'header.jpg' ? header : f === 'tools.json' ? path.join(import.meta.dirname, '../../../../site/_data/kgraphit_tools.json') : path.join(dir, f);
   if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' }[path.extname(file)] }); fs.createReadStream(file).pipe(res);
 });
@@ -39,7 +40,7 @@ if (stills) {
   const web = ['-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an'];
   // The whole film, and the scenes that stand on their own elsewhere on the page. The app only needs its picture: the page has the real thing.
   await run([...input, '-vf', 'scale=1600:-2', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', ...web, path.join(to, 'film.mp4')]);
-  await Promise.all(Object.entries({ form: [7.4, 14.1], graph: [14.2, 20.1], remote: [20.3, 28.5], proof: [28.6, 35.3], app: [35.5, 48.5], merge: [48.6, 58.5], forge: [58.7, 64.5] }).map(async ([name, [a, b]]) => {
+  await Promise.all(Object.entries({ form: [7.4, 14.1], remote: [20.3, 28.5], proof: [28.6, 35.3], app: [35.5, 48.5], merge: [48.6, 58.5], forge: [58.7, 64.5] }).map(async ([name, [a, b]]) => {
     const cut = `trim=${a}:${b},setpts=PTS-STARTPTS,scale=1280:-2`;
     if (name !== 'app') await run([...input, '-vf', cut, '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', ...web, path.join(to, `${name}.mp4`)]);
     await run(['-i', path.join(frames, `${String(Math.round((b - 1) * FPS)).padStart(5, '0')}.jpg`), '-vf', 'scale=1280:-2', '-q:v', '4', path.join(to, `${name}.jpg`)]);

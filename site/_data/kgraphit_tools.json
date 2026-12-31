@@ -1,0 +1,240 @@
+{
+ "change": {
+  "diff": [
+   "~ petstore:orders/find  behavior/orders.jsonld",
+   "    steps[match].where",
+   "    - \"input.status == null || it.status == input.status\"",
+   "    + \"input.status == null ? it.status != 'cancelled' : it.status == input.status\"",
+   "",
+   "+ spec:ordering/a-cancelled-order-leaves-the-list  specs/ordering.feature",
+   "    + Scenario: A cancelled order leaves the list",
+   "    +   When I call \"orders.cancel\"",
+   "    +     | id | {order} |",
+   "    +   And I call \"orders.find\"",
+   "    +   Then the result has no item whose \"id\" is \"{order}\""
+  ],
+  "commit": [
+   "[tidy-list 2e76560841] Leave cancelled orders out",
+   "  2 clause(s) changed"
+  ]
+ },
+ "affected": [
+  "changed  //services:orders",
+  "changed  //app:petstore",
+  "changed  //static:petstore",
+  "changed  //specs:ordering",
+  "changed  //specs:storefront",
+  "5 of 12 targets affected"
+ ],
+ "test": [
+  "MADE    //domain:Order           1 file       (remote cache)",
+  "MADE    //domain:Pet             1 file       (remote cache)",
+  "MADE    //services:pets          1 file       (remote cache)",
+  "MADE    //specs:catalog          3 files      (remote cache)",
+  "MADE    //services:orders        1 file       121 ms on worker/1",
+  "MADE    //web:app                11 files     180 ms on worker/2",
+  "MADE    //app:petstore           5 files      92 ms on worker/3",
+  "MADE    //static:petstore        3 files      109 ms on worker/4",
+  "MADE    //specs:ordering         3 files      73 ms on worker/1",
+  "MADE    //specs:storefront       3 files      85 ms on worker/3",
+  "PASSED  //specs:catalog          10 scenarios  (cached)",
+  "PASSED  //specs:ordering         8 scenarios  48 ms on worker/1",
+  "PASSED  //specs:storefront       8 scenarios  68 ms on worker/2",
+  "3 specs passed, 1 from cache",
+  "12 remote actions: 8 ran, 4 from the shared cache",
+  "Receipt  graph 261ad05e6c93 is proven and signed"
+ ],
+ "propose": [
+  "Proposal 1: https://forge.example.com/ada/petstore/proposals/1"
+ ],
+ "graph": {
+  "width": 626,
+  "height": 334,
+  "w": 146,
+  "h": 46,
+  "nodes": [
+   {
+    "x": 0,
+    "y": 288,
+    "kind": "toolchain",
+    "name": "js",
+    "layer": 0,
+    "changed": false,
+    "origin": false
+   },
+   {
+    "x": 160,
+    "y": 288,
+    "kind": "commons",
+    "name": "text-search",
+    "layer": 0,
+    "changed": false,
+    "origin": false
+   },
+   {
+    "x": 320,
+    "y": 288,
+    "kind": "domain",
+    "name": "Order",
+    "layer": 0,
+    "changed": false,
+    "origin": false
+   },
+   {
+    "x": 480,
+    "y": 288,
+    "kind": "domain",
+    "name": "Pet",
+    "layer": 0,
+    "changed": false,
+    "origin": false
+   },
+   {
+    "x": 160,
+    "y": 192,
+    "kind": "services",
+    "name": "pets",
+    "layer": 1,
+    "changed": false,
+    "origin": false
+   },
+   {
+    "x": 160,
+    "y": 96,
+    "kind": "services",
+    "name": "orders",
+    "layer": 2,
+    "changed": true,
+    "origin": true
+   },
+   {
+    "x": 320,
+    "y": 192,
+    "kind": "web",
+    "name": "app",
+    "layer": 1,
+    "changed": false,
+    "origin": false
+   },
+   {
+    "x": 0,
+    "y": 0,
+    "kind": "app",
+    "name": "petstore",
+    "layer": 3,
+    "changed": true,
+    "origin": false
+   },
+   {
+    "x": 160,
+    "y": 0,
+    "kind": "static",
+    "name": "petstore",
+    "layer": 3,
+    "changed": true,
+    "origin": false
+   },
+   {
+    "x": 320,
+    "y": 96,
+    "kind": "specs",
+    "name": "catalog",
+    "layer": 2,
+    "changed": false,
+    "origin": false
+   },
+   {
+    "x": 320,
+    "y": 0,
+    "kind": "specs",
+    "name": "ordering",
+    "layer": 3,
+    "changed": true,
+    "origin": false
+   },
+   {
+    "x": 480,
+    "y": 0,
+    "kind": "specs",
+    "name": "storefront",
+    "layer": 3,
+    "changed": true,
+    "origin": false
+   }
+  ],
+  "edges": [
+   {
+    "d": "M73 288C73 263 233 263 233 238",
+    "layer": 1,
+    "changed": false
+   },
+   {
+    "d": "M553 288C553 263 233 263 233 238",
+    "layer": 1,
+    "changed": false
+   },
+   {
+    "d": "M233 288C233 263 233 263 233 238",
+    "layer": 1,
+    "changed": false
+   },
+   {
+    "d": "M393 288C393 215 233 215 233 142",
+    "layer": 2,
+    "changed": false
+   },
+   {
+    "d": "M233 192C233 167 233 167 233 142",
+    "layer": 2,
+    "changed": false
+   },
+   {
+    "d": "M73 288C73 263 393 263 393 238",
+    "layer": 1,
+    "changed": false
+   },
+   {
+    "d": "M233 96C233 71 73 71 73 46",
+    "layer": 3,
+    "changed": true
+   },
+   {
+    "d": "M393 192C393 119 73 119 73 46",
+    "layer": 3,
+    "changed": false
+   },
+   {
+    "d": "M233 96C233 71 233 71 233 46",
+    "layer": 3,
+    "changed": true
+   },
+   {
+    "d": "M393 192C393 119 233 119 233 46",
+    "layer": 3,
+    "changed": false
+   },
+   {
+    "d": "M233 192C233 167 393 167 393 142",
+    "layer": 2,
+    "changed": false
+   },
+   {
+    "d": "M233 96C233 71 393 71 393 46",
+    "layer": 3,
+    "changed": true
+   },
+   {
+    "d": "M233 96C233 71 553 71 553 46",
+    "layer": 3,
+    "changed": true
+   },
+   {
+    "d": "M393 192C393 119 553 119 553 46",
+    "layer": 3,
+    "changed": false
+   }
+  ],
+  "total": 12,
+  "changed": 5
+ }
+}

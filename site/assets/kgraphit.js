@@ -46,28 +46,53 @@
     });
   }
 
+  /** Tabs for a mouse and a keyboard. `show(panel, on)` hides or shows one; `picked(tab)` runs when a person chooses. */
+  const tabbed = (root, show, picked) => {
+    const tabs = [...root.querySelectorAll('[role=tab]')];
+    const choose = tab => tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; show(document.getElementById(t.getAttribute('aria-controls')), on); });
+    const pick = tab => { choose(tab); picked(tab); };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => pick(tab));
+      tab.addEventListener('keydown', e => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to !== undefined) { e.preventDefault(); const next = tabs[(to + tabs.length) % tabs.length]; pick(next); next.focus(); }
+      });
+    });
+    root.classList.add('ready');
+    choose(tabs[0]);
+    return { tabs, choose };
+  };
+
+  // The four tools: plays through once while it is on screen, and stops as soon as somebody takes over.
+  for (const root of document.querySelectorAll('[data-show]')) {
+    const EACH = 11000, bar = root.querySelector('.kg-show-bar'), auto = bar.querySelector('[data-auto]');
+    let at = 0, wanted = !calm, seen = false, held = false, left = EACH, since = 0, timer;
+    const { tabs, choose } = tabbed(root, (panel, on) => panel.classList.toggle('on', on), tab => { at = tabs.indexOf(tab); stop(); });
+    const go = i => { at = i; left = EACH; choose(tabs[i]); };
+    const tick = () => {
+      clearTimeout(timer);
+      if (since) { left -= Date.now() - since; since = 0; }
+      const on = wanted && seen && !held;
+      root.classList.toggle('playing', wanted); root.classList.toggle('held', !on);
+      auto.textContent = wanted ? 'Pause' : at === tabs.length - 1 ? 'Play again' : 'Play';
+      if (on) { since = Date.now(); timer = setTimeout(() => { since = 0; if (at + 1 < tabs.length) { go(at + 1); tick(); } else stop(); }, Math.max(0, left)); }
+    };
+    const stop = () => { wanted = false; left = EACH; since = 0; tick(); };
+    root.style.setProperty('--each', `${EACH}ms`);
+    bar.hidden = false;
+    auto.addEventListener('click', () => { if (wanted) return stop(); wanted = true; go(at === tabs.length - 1 ? 0 : at); tick(); });
+    bar.querySelector('[data-next]').addEventListener('click', () => { go((at + 1) % tabs.length); stop(); });
+    const slides = root.querySelector('.kg-slides'), hold = on => () => { held = on; tick(); };
+    slides.addEventListener('pointerenter', hold(true)); slides.addEventListener('pointerleave', hold(false));
+    slides.addEventListener('focusin', hold(true)); slides.addEventListener('focusout', hold(false));
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; tick(); }, { threshold: .4 }).observe(root);
+  }
+
   // The petstore page: choosing a clause also opens the screen it shapes.
   const tour = document.querySelector('[data-tour]');
   if (!tour) return;
-  const tabs = [...tour.querySelectorAll('[role=tab]')], app = tour.querySelector('iframe');
-  tour.classList.add('ready');
-  const choose = (tab, focus) => {
-    for (const t of tabs) {
-      const on = t === tab;
-      t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
-    }
-    if (focus) tab.focus();
-    app.contentWindow.location.hash = tab.dataset.at;
-  };
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => choose(tab));
-    tab.addEventListener('keydown', e => {
-      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-      if (to !== undefined) { e.preventDefault(); choose(tabs[(to + tabs.length) % tabs.length], true); }
-    });
-  });
-  tabs.slice(1).forEach(t => { document.getElementById(t.getAttribute('aria-controls')).hidden = true; });
+  const app = tour.querySelector('iframe');
+  tabbed(tour, (panel, on) => { panel.hidden = !on; }, tab => { app.contentWindow.location.hash = tab.dataset.at; });
   tour.querySelector('[data-reset]').addEventListener('click', () => {
     Object.keys(sessionStorage).filter(k => k.startsWith('kgraphit:')).forEach(k => sessionStorage.removeItem(k));
     app.contentWindow.location.reload();

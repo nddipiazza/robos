@@ -24,12 +24,16 @@ body::before { content: ''; position: absolute; inset: 0; background: linear-gra
 #cursor { width: 40px; height: 40px; filter: drop-shadow(0 3px 5px #0009); } #ripple { width: 80px; height: 80px; margin: -40px; border-radius: 50%; border: 4px solid var(--orange); }
 #wires { z-index: 5; }
 #end { left: 288px; top: 210px; width: 1344px; height: 540px; -webkit-mask: radial-gradient(closest-side, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 14%, #000 81%, transparent 83%); mask-composite: intersect; }
+#tool { left: 0; top: 56px; padding: 8px 22px 10px; border: 2px solid var(--cyan); border-radius: 12px; font: 500 34px 'Fira Code', monospace; color: var(--cyan); }
+#graph { width: 1728px; } #graph svg { display: block; width: 100%; overflow: visible; }
+#graph path { fill: none; stroke: #5b7389; stroke-width: 1.2; } #graph rect { fill: #131d2c; stroke: #3b546f; stroke-width: 1.2; } #graph .top { fill: #ff6b3530; stroke: var(--orange); stroke-width: 2; } #graph path.top { fill: none; stroke-width: 1.8; }
+#graph text { fill: var(--dim); font: 400 10.5px Inter, sans-serif; } #graph .n { fill: var(--ink); font: 500 13px 'Fira Code', monospace; }
 #url { left: 0; width: 1920px; top: 730px; text-align: center; font: 500 40px 'Fira Code', monospace; color: var(--ink); }
 </style></head><body>
 <svg class="abs" id="wires" width="1920" height="1080" fill="none" stroke="#ff6b35" stroke-width="4"></svg>
-<div class="abs" id="caption"></div>
+<div class="abs" id="caption"></div><div class="abs" id="tool"></div>
 <script type="module">
-const data = await (await fetch('data.json')).json();
+const data = await (await fetch('data.json')).json(), build = (await (await fetch('tools.json')).json()).graph;
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const clamp = x => Math.min(1, Math.max(0, x)), ease = x => { x = clamp(x); return x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; };
 const mix = (a, b, x) => a + (b - a) * x, on = (t, a, d = .6) => ease((t - a) / d), span = (t, a, b, d = .45) => on(t, a, d) * (1 - on(t, b - d, d));
@@ -43,7 +47,15 @@ const typed = Array.from({ length: data.typed + 1 }, (_, i) => `type-${i}`);
 const shop = win('127.0.0.1:8080', ['shop-browse', 'shop-dogs', 'shop-pet', ...typed, 'shop-order', 'shop-approved']);
 const dark = win('127.0.0.1:8080', ['shop-dark']), after = win('127.0.0.1:8080', ['shop-merged']), plum = win('127.0.0.1:8080/pets/juniper', ['shop-plum']);
 const forge = win('kgforge', ['forge-ready', 'forge-merged']); forge.querySelector('.view').style.height = '540px';
-const graph = win('kgforge', ['forge-graph']); graph.querySelector('.view').style.height = '500px'; graph.querySelector('img').style.top = '-165px';
+
+// --- the build graph: it is read layer by layer, then a change runs through it
+const graph = make('', `<svg viewBox="-2 -2 ${build.width + 4} ${build.height + 4}">${build.edges.map((e, i) => `<path data-e="${i}" d="${e.d}" pathLength="1"/>${e.changed ? `<path class="top" data-te="${i}" d="${e.d}" pathLength="1"/>` : ''}`).join('')}${build.nodes.map((n, i) => `<g data-n="${i}" transform="translate(${n.x} ${n.y})"><rect width="${build.w}" height="${build.h}" rx="7"/>${n.changed ? `<rect class="top" data-tn="${i}" width="${build.w}" height="${build.h}" rx="7"/>` : ''}<text x="12" y="18">${n.kind}</text><text class="n" x="12" y="35">${n.name}</text></g>`).join('')}</svg>`); graph.id = 'graph';
+const first = Math.min(...build.nodes.filter(n => n.changed).map(n => n.layer));
+graph.at = t => { // seconds since the scene began
+  const all = (q, f) => graph.querySelectorAll(q).forEach(f), draw = (e, k) => { e.style.strokeDasharray = `${k} 1`; e.style.opacity = k ? 1 : 0; };
+  all('[data-n]', e => { e.style.opacity = on(t, .3 + build.nodes[e.dataset.n].layer * .45, .4); }); all('[data-e]', e => draw(e, on(t, .15 + build.edges[e.dataset.e].layer * .45, .5)));
+  all('[data-tn]', e => { e.style.opacity = on(t, 3.2 + (build.nodes[e.dataset.tn].layer - first) * .8, .4); }); all('[data-te]', e => draw(e, on(t, 3 + (build.edges[e.dataset.te].layer - first) * .7, .6)));
+};
 const phone = make('win', '<img src="shop-phone.png" style="position:static;width:390px;height:844px;display:block">'); phone.style.borderRadius = '34px';
 
 // --- the file tree
@@ -81,6 +93,8 @@ const end = make(''); end.id = 'end'; end.style.cssText += 'background:url(heade
 // --- captions: [from, to, words]
 const CAPTIONS = [[0, 3.1, 'This shop has no source code.'], [3.1, 7.4, 'It is described by a contract, and built from it.'], [7.4, 14.2, 'The form comes from the operation it runs.'], [14.2, 21, 'Every promise is tested, and the result is signed.'],
   [21, 30.9, 'What comes out is a working app.'], [30.9, 34.2, 'Dark mode and phones are included.'], [34.2, 37.8, 'Two people change the same file.'], [37.8, 44.2, 'They changed different clauses, so it just merges.'], [44.2, 50.2, 'The forge only accepts contracts with proof.']];
+// --- which tool is at work: [from, to, name], in seconds of the finished film
+const TOOLS = [[14.2, 20.2, 'kgbuild'], [20.2, 28.6, 'kgworker'], [28.6, 35.4, 'kgbuild'], [48.6, 58.6, 'kgraphit'], [58.6, 64.6, 'kgforge']], tool = document.getElementById('tool');
 const GRAPH = 14.2, POOL = 20.2, HELD = 14.4, LENGTH = 54 + HELD; // the build graph and the worker pool sit between the form and the tests
 const caption = document.getElementById('caption');
 const X = 355, Y = 150, SCALE = 1.08; // where the shop sits when it has the stage
@@ -96,11 +110,12 @@ function point(t, path, x, y, s, visible) {
 
 window.seek = now => {
   const held = now >= GRAPH && now < GRAPH + HELD, t = held ? GRAPH : now < GRAPH ? now : now - HELD;
-  const c = held ? (now < POOL ? [GRAPH, POOL, 'The contract is the build graph. Each box is a component.'] : now < 24 ? [POOL, 24, 'Remote workers make the components and test them.'] : [24, GRAPH + HELD, 'The next person gets the results in an instant.']) : CAPTIONS.find(([a, b]) => t >= a && t < b), w = held ? now : t;
+  const c = held ? (now < 17 ? [GRAPH, 17, 'The contract is the build graph.'] : now < POOL ? [17, POOL, 'A change only rebuilds what it can reach.'] : now < 24 ? [POOL, 24, 'Remote workers make the components and test them.'] : [24, GRAPH + HELD, 'The next person gets the results in an instant.']) : CAPTIONS.find(([a, b]) => t >= a && t < b), w = held ? now : t;
   caption.textContent = c ? c[2] : ''; const co = c ? (c[0] === 0 ? 1 : on(w, c[0], .35)) * (1 - on(w, c[1] - .25, .25)) : 0; put(caption, 0, (1 - co) * 8, 1, co);
+  const h = TOOLS.find(([a, b]) => now >= a && now < b); if (h) { if (tool.textContent !== h[2]) tool.textContent = h[2]; put(tool, 1824 - tool.offsetWidth, 0, 1, span(now, h[0], h[1], .35)); } else put(tool, 0, 0, 1, 0);
   [cursor, ripple, tree, form, place, crop, ...rings, proof, dark, phone, grace, ada, merge, after, plum, bunny, forge, graph, ...pool, end, url].forEach(e => put(e, 0, 0, 1, 0)); wires.innerHTML = '';
   if (held) put(shop, 0, 0, 1, 0);
-  if (held && now < POOL) { const o = span(now, GRAPH, POOL); put(graph, 96, 176 + (1 - o) * 30, 1.52 , o); return; }
+  if (held && now < POOL) { const o = span(now, GRAPH, POOL); graph.at(now - GRAPH); put(graph, 165, 172, .92, o); return; }
   if (held) { const o = span(now, POOL, GRAPH + HELD); pool.forEach((e, i) => { e.play(now); put(e, 96 + i * 880, 236 + (1 - o) * 20, .82, i ? o * on(now, 23.8, .5) : o); }); return; }
 
   // 1. the shop, then the files behind it

@@ -74,14 +74,9 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
   </section>
 
   <section class="kg-wrap kg-section" id="build" aria-labelledby="kg-build">
-    <div class="kg-two">
-      <div>
-        <h2 id="kg-build">The contract is the build graph</h2>
-        <p><code>kgbuild</code> works the way Bazel does, without the BUILD files. The contract already says what depends on what, so the builder reads the components and their inputs straight from it.</p>
-        <p>A component is identified by the content of everything that goes into it. A change rebuilds and retests only what it can reach, and the rest comes from the cache.</p>
-      </div>
-      {% include kg-film.html name="graph" label="The petstore's build graph in the forge: an app, a web front end, two services, two entities, a toolchain and three specs, with arrows to what each one needs." %}
-    </div>
+    <h2 id="kg-build">Four tools, one change</h2>
+    <p class="kg-section-lead">Ada wants cancelled orders to leave the list. This is that change on its way from her edit to a proposal that is ready to merge, with what each tool really said.</p>
+    {% include kg-tools.html %}
     <div class="kg-two" id="remote">
       <div>
         <h2 id="kg-remote">Remote workers make the components</h2>

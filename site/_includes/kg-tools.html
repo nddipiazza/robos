@@ -1,0 +1,67 @@
+{%- comment -%} One change, taken through the four tools. The words are here; the output comes from packages/kgraphit/examples/film/tools.mjs. {%- endcomment -%}
+{%- assign run = site.data.kgraphit_tools -%}{%- assign g = run.graph -%}
+<div class="kg-show" data-show>
+  <div class="kg-show-tabs" role="tablist" aria-label="The four tools">
+    <button type="button" role="tab" id="tool-kgraphit" aria-controls="slide-kgraphit" aria-selected="true"><b>kgraphit</b><span>like git</span></button>
+    <button type="button" role="tab" id="tool-kgbuild" aria-controls="slide-kgbuild" aria-selected="false" tabindex="-1"><b>kgbuild</b><span>like Bazel</span></button>
+    <button type="button" role="tab" id="tool-kgworker" aria-controls="slide-kgworker" aria-selected="false" tabindex="-1"><b>kgworker</b><span>like a build cluster</span></button>
+    <button type="button" role="tab" id="tool-kgforge" aria-controls="slide-kgforge" aria-selected="false" tabindex="-1"><b>kgforge</b><span>like Gitea</span></button>
+  </div>
+  <div class="kg-slides">
+    <div class="kg-slide on" role="tabpanel" id="slide-kgraphit" aria-labelledby="tool-kgraphit">
+      <div>
+        <h3><code>kgraphit</code> keeps the change</h3>
+        <p>It has the commands you know from git: commit, branch, merge, push. The unit is a clause, a named part of the contract, in place of a line of text.</p>
+        <p>This change is one rule, and one new promise that the rule has to keep.</p>
+        <p><a href="#merge">How merging works</a></p>
+      </div>
+      <pre tabindex="0" aria-label="The change, as kgraphit shows it"><code><span class="kg-cmd">$ kgraphit diff</span>
+{% for l in run.change.diff %}{% assign m = l | strip | slice: 0 %}<span{% if m == '+' %} class="kg-add"{% elsif m == '-' %} class="kg-del"{% elsif m == '~' %} class="kg-name"{% endif %}>{{ l | escape }}</span>
+{% endfor %}
+<span class="kg-cmd">$ kgraphit commit -a -m "Leave cancelled orders out"</span>
+{% for l in run.change.commit %}<span>{{ l | escape }}</span>
+{% endfor %}</code></pre>
+    </div>
+    <div class="kg-slide" role="tabpanel" id="slide-kgbuild" aria-labelledby="tool-kgbuild">
+      <div>
+        <h3><code>kgbuild</code> works out what it reaches</h3>
+        <p>The contract is the build graph. <code>kgbuild</code> reads the components, and what each one needs, straight from it. There are no BUILD files to keep in step.</p>
+        <p>This change can alter {{ g.changed }} of the {{ g.total }}. The others are proven already, and keep their results.</p>
+        <p>It also runs the app, and exports it as plain files for any web server.</p>
+      </div>
+      <figure class="kg-graph">
+        <pre><code><span class="kg-cmd">$ kgbuild affected main</span>
+{{ run.affected | last | escape }}</code></pre>
+        <svg viewBox="-2 -2 {{ g.width | plus: 4 }} {{ g.height | plus: 4 }}" role="img" aria-label="The petstore's {{ g.total }} components and what each one needs. The change starts in the orders service and reaches {{ g.changed | minus: 1 }} others: the app, its static version, and the ordering and storefront specs.">
+          {%- for e in g.edges %}<path class="{% if e.changed %}hit{% endif %}" style="--layer:{{ e.layer }}" d="{{ e.d }}"/>{% endfor %}
+          {%- for n in g.nodes %}
+          <g class="{% if n.origin %}hit origin{% elsif n.changed %}hit{% endif %}" style="--layer:{{ n.layer }}" transform="translate({{ n.x }} {{ n.y }})"><rect width="{{ g.w }}" height="{{ g.h }}" rx="7"/><text x="12" y="18">{{ n.kind }}</text><text class="n" x="12" y="35">{{ n.name }}</text></g>
+          {%- endfor %}
+        </svg>
+        <ul class="kg-chips" role="list">{% for n in g.nodes %}{% if n.changed %}<li class="hit{% if n.origin %} origin{% endif %}"><span>{{ n.kind }}</span> {{ n.name }}</li>{% endif %}{% endfor %}{% for n in g.nodes %}{% unless n.changed %}<li><span>{{ n.kind }}</span> {{ n.name }}</li>{% endunless %}{% endfor %}</ul>
+        <figcaption><span class="hit origin">the change is here</span><span class="hit">can come out different</span><span>stays as it is</span></figcaption>
+      </figure>
+    </div>
+    <div class="kg-slide" role="tabpanel" id="slide-kgworker" aria-labelledby="tool-kgworker">
+      <div>
+        <h3><code>kgworker</code> makes it and tests it</h3>
+        <p>Workers make the components and run the specs, each from its exact inputs. What anyone on the team has made before comes from the shared cache.</p>
+        <p>When every spec passes, <code>kgbuild</code> signs a receipt on your machine. That is the proof that travels with the change.</p>
+        <p><a href="#remote">How remote workers fit in</a></p>
+      </div>
+      <pre tabindex="0" aria-label="Workers making and testing the change"><code><span class="kg-cmd">$ kgbuild test --remote grpc://build-pool:8980</span>
+{% for l in run.test %}{% assign m = l | slice: 0, 6 %}<span class="{% if l contains 'cache)' or l contains '(cached)' %}kg-c{% elsif m == 'PASSED' or m == 'Receip' %}kg-add{% endif %}">{{ l | escape }}</span>
+{% endfor %}</code></pre>
+    </div>
+    <div class="kg-slide" role="tabpanel" id="slide-kgforge" aria-labelledby="tool-kgforge">
+      <div>
+        <h3><code>kgforge</code> lets it in</h3>
+        <p>The forge is where people meet: repositories, proposals, reviews. It checks the receipt, shows what the change reaches, and works out the next version.</p>
+        <p>It does not run the build again, so there is no pipeline to wait for. It is one small program that you can host yourself.</p>
+        <p><a href="#forge">See a proposal being merged</a></p>
+      </div>
+      <figure class="kg-fig"><img src="{{ '/assets/kgraphit/proposal.jpg' | relative_url }}" alt="The proposal on the forge. It is ready to merge: the contract holds together, 26 scenarios are proven and signed, and the review is finished. It calls for a minor version and changes 5 of 12 targets." width="1772" height="858" loading="lazy"></figure>
+    </div>
+  </div>
+  <div class="kg-show-bar" hidden><button type="button" data-auto>Play</button><button type="button" data-next>Next tool</button></div>
+</div>

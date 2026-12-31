@@ -112,7 +112,6 @@ try {
 
   // --- the forge
   await member.goto(`${forge}/ada/petstore`); await shot(member, 'forge-contract');
-  await member.goto(`${forge}/ada/petstore/graph`); await shot(member, 'forge-graph');
   await member.goto(`${forge}/ada/petstore/proposals/1`); await shot(member, 'forge-proposal');
   const merge = member.getByRole('button', { name: /Merge into/ }); await merge.scrollIntoViewIfNeeded(); await shot(member, 'forge-ready'); await box('merge', merge);
   await merge.click(); await member.waitForLoadState(); await shot(member, 'forge-merged');
