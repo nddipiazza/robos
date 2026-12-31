@@ -6,6 +6,7 @@ status: "Proposal · Draft 2 · 12 October 2026 · RobOS project"
 description: "Done right, AI puts less strain on data centers. A whitepaper proposing a shared, searchable catalog of verified, compiled skills that small local AI models can assemble into applications, with the evidence for the idea, its limits, and a plan for testing it."
 permalink: /future/whitepaper/
 pdf: /future/skill-commons-whitepaper.pdf
+since: "**Since this draft:** a first, small [Commons](/commons/) is open. You can try its tools, use them in a contract and add your own. Where the paper says that no catalog exists, it describes October 2026."
 extra_css: /assets/future.css
 body_class: future-page
 og_image: /assets/future/og.png

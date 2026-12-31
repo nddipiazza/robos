@@ -68,7 +68,7 @@ Run `kgworker serve` on any machine, then `kgbuild test --remote grpc://<address
 
 ## Skill Commons
 
-`kgbuild commons search`, `show` and `add` find a tested tool and link it to a module. The public catalog is at [`/kgraphit/commons/`]({{ '/kgraphit/commons/' | relative_url }}), where you can try each tool. `kgbuild commons new`, `check` and `publish` are for making your own.
+`kgbuild commons search`, `show` and `add` find a tested tool and link it to a module. The public catalog is at [`/commons/`]({{ '/commons/' | relative_url }}), where you can try each tool. `kgbuild commons new`, `check` and `publish` are for making your own.
 
 ## AI agents
 

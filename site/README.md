@@ -61,11 +61,11 @@ check blog indexing separately. The home page's verification tag comes from
 
 The home page leads with the two-move plan: **Move 1**, one open-source suite that replaces the apps people
 pay for, one at a time (ships today); **Move 2**, keep and reuse what AI produces so each new app needs less
-AI and less electricity (the Skill Commons proposal on `/future/`, not built yet). Keep that split honest in
+AI and less electricity (the Skill Commons on `/commons/`: a first few tools exist, the assembler does not). Keep that split honest in
 copy: Move 2 claims must say what exists today. App counts come from `site.apps | size`, so they track
 `site/_apps` automatically.
 
-`assets/landing/vision-roadmap.jpg` is an AI-generated illustration in the same style as the `/future/`
+`assets/landing/vision-roadmap.jpg` is an AI-generated illustration in the same style as the whitepaper
 figures. Its exact content, for regenerating or redrawing it:
 
 ```mermaid
@@ -167,9 +167,13 @@ To refresh the downloadable PDF, build and serve the site, then run
 `node scripts/print-godot-jrpg-guide.cjs http://127.0.0.1:4000`.
 The script uses Playwright Chromium. Set `CHROME_BIN` to use an existing Chromium browser.
 
-## The future page and whitepaper (`/future/`)
+## The Commons (`/commons/`) and its whitepaper
 
-`future/index.md` is the plain-English page, `future/whitepaper.md` is the whitepaper, and
+`commons/index.html` is the page. Its tools come from `packages/kgraphit/commons`: `scripts/stage-kgraphit-petstore.cjs`
+writes them to `kgraphit/commons/`, which is the address `kgbuild` downloads from, so those files must stay there. `/future/` and
+`/kgraphit/commons/` redirect to the page.
+
+`future/whitepaper.md` is the whitepaper, and
 `future/skill-commons-whitepaper.pdf` is its PDF edition. The page and the PDF are built from the same
 `whitepaper.md`, so edit that file and regenerate rather than touching the PDF.
 

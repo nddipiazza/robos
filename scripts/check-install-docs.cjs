@@ -52,7 +52,7 @@ const seoCheckedPages = [
   'contribute/index.html',
   'contribute/poster/index.html',
   'blog/index.html',
-  'future/index.html',
+  'commons/index.html',
   'future/whitepaper/index.html',
   'kgraphit/index.html',
   'family-finances/index.html',

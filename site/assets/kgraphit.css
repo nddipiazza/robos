@@ -134,6 +134,9 @@
 .kg-two .kg-fig { margin: 0; border-radius: 12px; }
 .kg-two h2 { margin: 0 0 16px; }
 .kg-body { max-width: 72ch; }
+.kg caption { text-align: left; margin-bottom: 8px; font-weight: 600; font-size: 1rem; } .kg-two > div > table:first-child { font-size: 1rem; } .kg-two > div > table:first-child td { font: 600 1.35rem var(--kg-mono); text-align: right; }
+.kg-two > div > table:first-child tr:last-child > * { border-bottom: 0; }
+.kg-note { color: var(--muted); font-size: .92rem; margin-top: 12px !important; }
 .kg-section > :not(.kg-two) + .kg-body, .kg-section > .kg-section-lead + *, .kg-section > * + pre { margin-top: 20px; }
 .kg-section > :is(pre, .kg-shots) + .kg-body { margin-top: 32px; }
 .kg-tour + .kg-section-lead { margin-top: 18px; }

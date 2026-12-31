@@ -129,7 +129,7 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
         <a class="go" href="{{ '/apps/' | relative_url }}">Browse all {{ site.apps | size }} apps →</a>
       </div>
       <div class="card l-move">
-        <span class="l-move-tag is-next">Move 2 · The future</span>
+        <span class="l-move-tag is-next">Move 2 · Just started</span>
         <h3>Need less AI over time</h3>
         <p>Every time AI solves a problem, the answer costs electricity, and today the same problems get solved again and again. RobOS keeps what AI produces, the code, the knowledge graph and the tests, so the next person reuses it instead of asking again. Built once, an app runs with no AI at all.</p>
         <ol class="l-loop" aria-label="The reuse loop">
@@ -138,13 +138,13 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
           <li><b>Reuse it.</b> The next app snaps it in, with no AI call.</li>
           <li><b>AI only for what is new,</b> on a small model on your own computer.</li>
         </ol>
-        <a class="go" href="{{ '/future/' | relative_url }}">See the future: The Skill Commons →</a>
+        <a class="go" href="{{ '/commons/' | relative_url }}">Open the Commons →</a>
       </div>
     </div>
     <figure class="l-vision-fig">
       <img src="{{ '/assets/landing/vision-roadmap.jpg' | relative_url }}" alt="The RobOS plan in two moves. Move 1, replace everything, slowly: paid apps are swapped one by one for RobOS apps such as Point of Sale, Auto Center, Household finances, Audio and Movie Player and developer tools, plus the next app you describe. Every app is built once and kept. Move 2, need less AI over time: AI solves a task once, the output is stored as code, graph and tests, the next time it is reused with no AI call, and AI is used only for what is truly new. AI calls, and electricity, per task fall over time, with a small AI on your own computer." width="1376" height="768" loading="lazy">
     </figure>
-    <p class="l-note">Move 1 ships today. Move 2 is a proposal: RobOS already keeps AI's work as code, KGraph nodes, skills and tests, and runs local models through Ollama, but the shared catalog and the small-model assembler are not built yet. <a href="{{ '/future/#is-this-real' | relative_url }}">What exists today, and what doesn't →</a></p>
+    <p class="l-note">Move 1 ships today. Move 2 has just started: <a href="{{ '/commons/' | relative_url }}">the Commons</a> is open, with a first few tools that a small AI model can put to use. RobOS's own apps are not built from it yet. <a href="{{ '/future/whitepaper/' | relative_url }}">Read the whole plan →</a></p>
   </div>
 </section>
 

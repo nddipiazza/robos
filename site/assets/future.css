@@ -1,34 +1,13 @@
-/* /future and the whitepaper. Loaded only by those pages (page.extra_css). Uses the site tokens. */
+/* The whitepaper. Loaded only by that page (page.extra_css). Uses the site tokens. */
 .wrap-narrow{max-width:760px;margin:0 auto;padding:0 20px}
-
-/* ── /future landing ─────────────────────────────────────────────── */
-.future-hero{padding-bottom:36px}
-.future-hero h1{max-width:20ch}
-.future-hero .cta{margin-top:6px}
-.fig-wide{max-width:1120px;margin:0 auto;padding:0 20px}
-.fig-card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 40px 90px -40px rgba(0,0,0,.55),0 0 0 1px var(--glow)}
-.fig-card img{display:block;width:100%;height:auto}
-.fig-card figcaption{padding:14px 20px;font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);background:var(--bg2)}
-.fig-card figcaption a{text-decoration:underline}
-.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:44px}
-.steps4 .card .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--btn-fg);font-weight:800;font-size:.9rem;margin-bottom:14px}
-.honest{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:36px}
-.honest .card h3{display:flex;align-items:center;gap:10px}
-.honest ul{margin:12px 0 0;padding-left:1.1em;color:var(--muted);font-size:.95rem}
-.honest li{margin:6px 0}
-.tag-ok,.tag-no{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 10px;border:1px solid}
-.tag-ok{color:var(--accent);border-color:var(--accent)}
-.tag-no{color:#d97706;border-color:#d97706}
-[data-theme=dark] .tag-no{color:#fbbf24;border-color:#fbbf24}
-.faq{max-width:760px;margin:30px 0 0}
-.faq details:first-child{border-top:1px solid var(--line)}
-@media(max-width:860px){.steps4,.honest{grid-template-columns:1fr}}
 
 /* ── whitepaper ──────────────────────────────────────────────────── */
 .paper-h{padding:64px 20px 8px}
 .paper-h h1{font-size:clamp(2.4rem,6vw,3.8rem);font-weight:800}
 .paper-sub{font-size:1.28rem;line-height:1.4;color:var(--fg);opacity:.88;margin:16px 0 8px;letter-spacing:-.01em}
 .paper-status{font-size:.88rem;color:var(--muted);margin:0 0 22px}
+.paper-since{margin:26px 0 0;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.paper-since a{text-decoration:underline}
 .cta-left{justify-content:flex-start}
 .prose{font-size:1.04rem;line-height:1.72;padding-bottom:80px}
 .prose h2{font-size:1.7rem;font-weight:800;margin:2.6em 0 .6em;letter-spacing:-.025em;scroll-margin-top:80px}
@@ -65,7 +44,7 @@
 
 /* Phones: keep diagrams legible by letting them scroll sideways inside their card instead of shrinking. */
 @media(max-width:700px){
-  .fig-card,.prose figure.fig{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .fig-card img,.prose figure.fig img{min-width:860px}
-  .fig-card figcaption,.prose figure.fig figcaption{position:sticky;left:0;min-width:0;width:calc(100vw - 42px)}
+  .prose figure.fig{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .prose figure.fig img{min-width:860px}
+  .prose figure.fig figcaption{position:sticky;left:0;min-width:0;width:calc(100vw - 42px)}
 }

@@ -141,7 +141,7 @@ The bold version of the idea is to stop running one large model through a whole 
 2. **Give each piece to a small model with a small context.** A worker gets one file, one interface and one test, not the whole repository. Small context is what keeps fan-out from multiplying tokens.
 3. **Check with machines first.** Tests, compilers, linters and SHACL shape validation are the judge. They cost no tokens and they do not tire.
 4. **Escalate only what fails.** A piece that fails its checks twice goes to a medium model. The frontier model appears only as an advisor at real decision points, such as choosing an architecture or breaking a repeated failure.
-5. **Keep what passed.** A verified piece is stored so the next job reuses it instead of generating it again. That is the [Skill Commons]({{ '/future/' | relative_url }}) idea, and it is where most of the long-run savings would come from.
+5. **Keep what passed.** A verified piece is stored so the next job reuses it instead of generating it again. That is the [Skill Commons]({{ '/commons/' | relative_url }}) idea, and it is where most of the long-run savings would come from.
 
 When this works: the job splits into independent pieces that each have a cheap check, which describes a lot of application code. When it does not: tightly coupled changes across many files, unclear requirements, and work with no test to judge it. There the coordinator spends more tokens explaining the context to workers than one strong model would spend doing the work.
 
@@ -326,7 +326,7 @@ For a talk or an internal decision, measure on your own tasks instead of quoting
 
 - [Agent tiers]({{ site.baseurl }}{% link agent-tiers.md %}): the tier settings and how tasks reach an agent CLI.
 - [AI agents and API mode]({{ site.baseurl }}{% link ai-providers.md %}): the CLIs RobOS runs and the optional API mode with local models.
-- [The Skill Commons]({{ '/future/' | relative_url }}): the longer-term idea of reusing verified pieces so small local models can do the assembling.
+- [The Skill Commons]({{ '/commons/' | relative_url }}): a small, growing catalog of verified pieces to reuse, so small local models can do the assembling.
 
 ## Sources
 

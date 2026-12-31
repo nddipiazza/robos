@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates the /future figures as SVG, in a dark palette (rowbose.com) and a light one (PDF).
+// Generates the Skill Commons whitepaper figures as SVG, in a dark palette (rowbose.com) and a light one (PDF).
 //   node scripts/future/figures.mjs            -> site/assets/future/*.svg + *-light.svg
 //
 // The figures are drawn, not AI-generated: every box and arrow here corresponds to a claim in
@@ -437,7 +437,7 @@ function ogCard(T) {
   const xs = [70, 250, 430, 610, 790];
   const kinds = [[T.accent, T.accentSoft], [T.accent, T.accentSoft], [T.accent, T.accentSoft], [T.private, T.privateSoft], [T.neu, T.neuSoft, true]];
   xs.forEach((x, i) => { s += k.brick(x, 484, 160, 84, { label: '', color: kinds[i][0], soft: kinds[i][1], dash: kinds[i][2] ? '8 6' : undefined, seal: i < 3 }); });
-  s += k.text(1130, 120, 'rowbose.com/future', { size: 26, weight: 600, fill: T.muted, anchor: 'end' });
+  s += k.text(1130, 120, 'rowbose.com/commons', { size: 26, weight: 600, fill: T.muted, anchor: 'end' });
   return k.svg(W, H, s, 'The Skill Commons: solve each task once, reuse it everywhere', 'A row of snapped-together building blocks under the headline "Solve each task once. Reuse it everywhere."');
 }
 

@@ -134,7 +134,7 @@ The `manage-robos-skill` skill does these steps for you. Run `/manage-robos-skil
 
 ## Not built yet
 
-The Skill Commons whitepaper proposes a shared catalog of verified, compiled skills that a small local model could assemble. That catalog, the compiler and the assembler do not exist. The proposal is at [rowbose.com/future](https://rowbose.com/future/).
+The Skill Commons whitepaper proposes a shared catalog of verified, compiled skills that a small local model could assemble. A first, small catalog for kgraphit contracts is open at [rowbose.com/commons](https://rowbose.com/commons/). The compiler and the assembler do not exist. The proposal is at [rowbose.com/future/whitepaper](https://rowbose.com/future/whitepaper/).
 
 ## Related pages
 

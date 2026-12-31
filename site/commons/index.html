@@ -1,28 +1,31 @@
 ---
 layout: default
-title: Skill Commons
+title: The Commons
 body_class: kgraphit-page
-seo_title: "Skill Commons for kgraphit: tested tools any contract can link"
+seo_title: "The Commons: small tested tools, made once and shared"
 description: "A public catalog of small, tested functions for kgraphit contracts. Search it, try each tool in your browser, link one with a single command, or contribute your own."
-permalink: /kgraphit/commons/
+permalink: /commons/
+redirect_from:
+  - /future/
+  - /future.html
+  - /kgraphit/commons/
 extra_css: /assets/kgraphit.css
 og_type: article
-og_image: /assets/kgraphit/film/film.jpg
-og_image_width: 1600
-og_image_height: 900
-og_image_alt: "The kgraphit petstore, a working shop built from a contract with no source code"
+og_image: /assets/future/og.png
+og_image_width: 1200
+og_image_height: 630
+og_image_alt: "The Skill Commons: solve each task once, reuse it everywhere, and let a small AI on your own computer snap it together"
 schema_type: TechArticle
 keywords: "Skill Commons, kgraphit, reusable tools, small language models, content addressed, contract"
 ---
 <div class="kg">
   <header class="kg-wrap kg-introduction">
-    <a class="kg-logo kg-home" href="{{ '/kgraphit/' | relative_url }}"><img src="{{ '/assets/kgraphit/logo.png' | relative_url }}" alt="kgraphit" width="930" height="305"></a>
-    <h1 class="kg-title">The Skill Commons</h1>
-    <p class="kg-lead">Small tools that anyone can add and any <a href="{{ '/kgraphit/' | relative_url }}">kgraphit</a> contract can use. Each one says what it takes, what it gives and how it answers its examples. Nothing gets in without proving that.</p>
+    <h1 class="kg-title">The Commons</h1>
+    <p class="kg-lead">Small tools that are made once, tested, and shared with everyone. Any <a href="{{ '/kgraphit/' | relative_url }}">kgraphit</a> contract can use them, and people and AI can both add to them.</p>
     <div class="kg-actions">
-      <a class="btn" href="#contribute">Add a tool</a>
-      <a href="#use">Use one in a contract</a>
-      <a href="index.json">The catalog as data</a>
+      <a class="btn" href="#tools">Try the tools</a>
+      <a href="#contribute">Add one</a>
+      <a href="{{ '/future/whitepaper/' | relative_url }}">Read the whitepaper</a>
     </div>
   </header>
 
@@ -34,7 +37,7 @@ keywords: "Skill Commons, kgraphit, reusable tools, small language models, conte
     <div class="kg-tools">
       {%- for s in site.data.kgraphit_commons.skills %}
       {%- assign name = s.ref | remove: 'commons:' | split: '@' %}
-      <article class="kg-tool" data-skill="{{ name[0] }}/{{ name[1] }}/js.mjs" aria-labelledby="t-{{ name[0] }}">
+      <article class="kg-tool" data-skill="{{ '/kgraphit/commons/' | relative_url }}{{ name[0] }}/{{ name[1] }}/js.mjs" aria-labelledby="t-{{ name[0] }}">
         <h3 id="t-{{ name[0] }}">{{ name[0] }}</h3>
         <p>{{ s.description | escape }}</p>
         {%- for f in s.functions %}
@@ -52,6 +55,27 @@ keywords: "Skill Commons, kgraphit, reusable tools, small language models, conte
         <code class="kg-pin">{{ s.ref }} sha256:{{ s.digest | slice: 0, 12 }}</code>
       </article>
       {%- endfor %}
+    </div>
+  </section>
+
+  <section class="kg-wrap kg-section" id="why" aria-labelledby="kg-why">
+    <div class="kg-two">
+      <div>
+        <h2 id="kg-why">Solve it once</h2>
+        <p>Rounding money, forgiving a typo, reading a phone number: every app needs them, and they keep being written again. AI writes them faster, but each time it is another job for a data center.</p>
+        <p>In the Commons each one is made once, with examples that prove it. After that nobody has to write it, and no AI model has to either.</p>
+        <p>What is left is choosing a tool and writing its name, and a small model can do that.</p>
+      </div>
+      <div>
+        <table>
+          <caption>Tokens Haiku wrote to make a shop's search forgive typos</caption>
+          <tbody>
+            <tr><th scope="row">With the tool in the Commons</th><td>5,730</td></tr>
+            <tr><th scope="row">Without it</th><td>11,558</td></tr>
+          </tbody>
+        </table>
+        <p class="kg-note">Averages of two runs each. <a href="{{ '/kgraphit/#commons' | relative_url }}">What Haiku was asked, and what it changed</a></p>
+      </div>
     </div>
   </section>
 
@@ -95,7 +119,17 @@ FAILED  commons:loan-payment@1.0.0
     </div>
     <div class="kg-body">
       <h3>Keep some to yourself</h3>
-      <p>A catalog is a folder of files. Run <code>kgbuild commons publish &lt;folder&gt;</code>, put the folder on any web server, and list its address in <code>KGRAPHIT_COMMONS</code>, ahead of the public one.</p>
+      <p>A catalog is a folder of files. Run <code>kgbuild commons publish &lt;folder&gt;</code>, put the folder on any web server, and list its address in <code>KGRAPHIT_COMMONS</code>, ahead of the public one. The public catalog is <a href="{{ '/kgraphit/commons/index.json' | relative_url }}">such a folder</a> too.</p>
+    </div>
+  </section>
+
+  <section class="kg-wrap kg-section" id="questions" aria-labelledby="kg-questions">
+    <h2 id="kg-questions">Questions</h2>
+    <div class="kg-body">
+      <details><summary>Is this a package manager?</summary><p>That is its closest relative. A package gives you a whole library for one language. The Commons holds single tasks, finds them by what they do, and turns away a tool that gives the same answers as one it already has.</p></details>
+      <details><summary>Who runs it?</summary><p>The RobOS project publishes it, and new tools arrive as pull requests. Anyone can host a copy, or a catalog of their own.</p></details>
+      <details><summary>What stops someone adding something harmful?</summary><p>A tool only gets the values it is given. The gate refuses code that asks for files, the network, the time or chance, and each contract pins the exact code it uses. That limits what a bad tool could do, but nothing makes a shared catalog completely safe.</p></details>
+      <details><summary>Where is this going?</summary><p>To far more tools, so that a small AI on your own computer can put most of an app together and data centers have less to do. The <a href="{{ '/future/whitepaper/' | relative_url }}">whitepaper</a> sets out that plan, its limits, and how to find out whether it works.</p></details>
     </div>
   </section>
 </div>

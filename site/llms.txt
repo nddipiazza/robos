@@ -1,6 +1,6 @@
 # RobOS (rowbose.com / www.rowbose.com)
 
-> RobOS is one open-source app suite built to replace the apps people pay for, one at a time, on one knowledge graph (KGraph): Point of Sale, Auto Center, Household, Games, Audio & Movie Player, smart home, and Developer Tools. Users use the apps, customize any of them by describing the change, and build new apps from context engineering principles with automated tests and narrated video walkthroughs. The long-term plan (see /future/) is to keep and reuse what AI produces, code, KGraph nodes, skills and tests, so each new app needs less AI and less electricity. AI features inside the apps are optional.
+> RobOS is one open-source app suite built to replace the apps people pay for, one at a time, on one knowledge graph (KGraph): Point of Sale, Auto Center, Household, Games, Audio & Movie Player, smart home, and Developer Tools. Users use the apps, customize any of them by describing the change, and build new apps from context engineering principles with automated tests and narrated video walkthroughs. The long-term plan (see /commons/) is to keep and reuse what AI produces, code, KGraph nodes, skills and tests, so each new app needs less AI and less electricity. AI features inside the apps are optional.
 
 ## Main Site Sections
 - [Home](https://rowbose.com/): The vision (replace everything, then need less AI), product overview, app suites, context-engineering customization, and SDLC workflow
@@ -22,8 +22,8 @@
 - [Download](https://rowbose.com/download/): Install RobOS on Windows, Linux, and macOS, or boot the Ubuntu appliance VM/USB
 - [Engineering Blog](https://rowbose.com/blog/): What changed in RobOS and why, with links to docs, recordings, and commits
 - [Contribute](https://rowbose.com/contribute/): How to contribute to RobOS and learn context engineering
-- [The Future of RobOS](https://rowbose.com/future/): Plain-English summary of The Skill Commons proposal for energy-efficient local AI assembly
-- [The Skill Commons Whitepaper](https://rowbose.com/future/whitepaper/): Full technical whitepaper and PDF edition
+- [The Commons](https://rowbose.com/commons/): A public catalog of small tested tools for kgraphit contracts. Try each one in the browser, link it with one command, or add your own
+- [The Skill Commons Whitepaper](https://rowbose.com/future/whitepaper/): The long-term plan behind the Commons, as a page and a PDF
 - [KGraphIt — Skill Commons Version Control: Link Tested Tools with Small Models](https://rowbose.com/kgraphit/): Powered by the KGraph Skill Commons, `.kgraph/` repositories version formal contracts instead of source files — as global contributions of robustly tested tools grow, small models on low-spec hardware simply link existing tools together, while a Bazel-like hermetic RBE + Testcontainers engine lowers new contracts straight to machine code and accepts formal signed test proofs without CI servers
 
 ## App Suite Guides & Walkthroughs

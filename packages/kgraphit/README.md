@@ -309,7 +309,7 @@ kgbuild commons add percent --to petstore:module/orders   # link it and pin its 
 ```
 
 After that, any expression in the module can say `percent.off(pet.price, 10)`. The catalog is at
-[rowbose.com/kgraphit/commons](https://rowbose.com/kgraphit/commons/). It is a folder of files, and the digest in
+[rowbose.com/commons](https://rowbose.com/commons/). It is a folder of files, and the digest in
 `kgraph.lock` decides whether a download is the right one.
 
 To add a skill, run `kgbuild commons new <name>` here, write its examples, then its code, and run `kgbuild commons check

@@ -3,7 +3,7 @@ layout: default
 ---
 <article class="paper">
   <header class="paper-h wrap-narrow">
-    <p class="eyebrow">Whitepaper · The future of RobOS</p>
+    <p class="eyebrow">Whitepaper · The Commons</p>
     <h1>{{ page.title }}</h1>
     <p class="paper-sub">{{ page.subtitle }}</p>
     <p class="paper-status">{{ page.status }}</p>
@@ -11,8 +11,11 @@ layout: default
       {%- if page.pdf %}
       <a class="btn btn-accent" href="{{ page.pdf | relative_url }}"><span class="btn-ic" style="--ic:url(/assets/icons/download.svg)" aria-hidden="true"></span> Download the PDF</a>
       {%- endif %}
-      <a class="btn btn-ghost" href="{{ '/future/' | relative_url }}">← Plain-English summary</a>
+      <a class="btn btn-ghost" href="{{ '/commons/' | relative_url }}">Open the Commons</a>
     </div>
+    {%- if page.since %}
+    <p class="paper-since">{{ page.since | markdownify | remove: '<p>' | remove: '</p>' | strip }}</p>
+    {%- endif %}
   </header>
   <div class="prose wrap-narrow">
 {{ content }}
