@@ -246,8 +246,10 @@ can merge, and the combination needs its own receipt.
 
 ## <a id="reviews"></a>Reviews that add up
 
-An agent writes a change, another agent reviews it, a colleague runs a third, and each one starts from nothing and
-comes back with new complaints. In kgraphit the review is part of the change, so the next reviewer continues it.
+Today, one agent writes a change and a second agent reviews it. Then a colleague asks a third agent, which knows nothing
+about the first review and comes back with a new list. Somebody has to work out which points were settled already.
+
+In kgraphit the review is saved with the change, so the next reviewer reads it first and continues it.
 
 ```bash
 kgraphit review                     # what was asked, checked, found and decided, and what is left

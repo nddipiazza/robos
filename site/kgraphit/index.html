@@ -195,15 +195,17 @@ Then: kgraphit commit</code></pre>
     <div class="kg-two">
       <div>
         <h2 id="kg-reviews">Reviews add up</h2>
-        <p>An agent writes a change and another agent reviews it. Then a colleague runs a third, and it comes back with a new list. Nobody can tell which of it was settled yesterday.</p>
-        <p>Here the review is part of the change. It keeps what each reviewer was asked, special instructions included, what they checked, what they found, and what was decided and why. People and agents add to the same review.</p>
-        <p>Every answer is tied to the clauses it is about. When one of them changes, that answer asks for another look, and the rest stand. When every changed clause was looked at and every issue is decided, the review is finished.</p>
+        <h3>Today, every review starts from zero</h3>
+        <p>One agent writes a change and a second agent reviews it. Then a colleague asks a third agent, which knows nothing about the first review. It comes back with a new list, and somebody has to work out which points were settled yesterday.</p>
+        <h3>With kGraphIT, it picks up where the last one stopped</h3>
+        <p>The review is saved with the change. It holds what each reviewer was asked, what they checked, what they found, and what was decided and why. The next person or agent reads that first, then adds to it.</p>
+        <p>When a clause changes, only the answers about that clause need another look. The review is finished when every changed clause was looked at and every issue is decided.</p>
       </div>
       <figure class="kg-fig"><img src="{{ '/assets/kgraphit/review.jpg' | relative_url }}" alt="Two settled issues on a proposal. One was fixed. The other was declined, with the reason that marketing decided the discount starts above 100 dollars." width="1520" height="1051" loading="lazy"></figure>
     </div>
     <div class="kg-two">
       <div>
-        <h3>The second agent does not start over</h3>
+        <h3>We tried it</h3>
         <p>We hid two bugs in a change that passed its tests and asked Claude Haiku to review it. It found both. We fixed one and declined the other, with a reason.</p>
         <p>Then two more agents got the same request. The one without the review raised the declined issue again, as its first finding. The one with the review checked the fix, found no new bugs, and said the review was finished.</p>
         <p>An issue in a clause that was discussed before is sent back until the reviewer has compared the two.</p>
