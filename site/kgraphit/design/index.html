@@ -207,7 +207,7 @@ keywords: "kgraphit, KGraph repository, Remote Build Execution, RBE, REAPI v2, h
       <p>Concurrent branches merge structurally by stable clause URN against their common ancestor rather than by line numbers. Disjoint graph edits merge automatically and immediately run DAG-scoped RBE + Testcontainers verification on the combined snapshot; competing edits to the same clause require explicit architectural resolution. <a href="https://semver.org/">Semantic Versioning 2.0.0</a></p>
 
       <h3 id="forge">From a Git repository to a native graph forge</h3>
-      <p>A kGraphIT repository can be an ordinary Git repository: a contract is a folder of text files, and <code>kgbuild</code> builds and tests it there. It can also be a native repository, which takes the Git repository's place. That adds clause diffs and merges, proposals, and branches that accept only proven contracts. <a href="{{ '/kgraphit/#git' | relative_url }}">Compare the two</a></p>
+      <p>A kGraphIT repository can be an ordinary Git repository: a contract is a folder of text files, <code>kgbuild</code> builds and tests it there, and <code>kgraphit git setup</code> has Git merge it by clause. It can also be a native repository, which takes the Git repository's place. That adds proposals, reviews that stay with the change, and branches that accept only proven contracts. <a href="{{ '/kgraphit/#git' | relative_url }}">Compare the two</a></p>
       <p>In the full design, the forge stores revisions, proposals, clause diffs, RBE artifact pointers, and Testcontainers proof bundles directly as content-addressed graph objects.</p>
 
     </div>

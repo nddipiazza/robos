@@ -29,6 +29,7 @@ share      login <url>                   remote create <url>      remote add <na
            fetch                         pull
            push [branch] [--tags] [--force]
            propose -t <title> [-b text] [--into main]
+in git     git setup [--undo]            have Git merge and compare contracts by clause, in a Git repository
 agents     skills [folder]               give an AI agent the skills to write clauses
 other      config user.name <value>      object <digest>
 
@@ -202,6 +203,7 @@ const COMMANDS = {
     const left = Repo.find().resolveConflict(args._[0], sides[0]);
     console.log(left ? `${left} clause(s) left` : 'All decided. Finish with: kgraphit commit');
   },
+  git(argv) { return require('../lib/git').run(argv); },
   review(argv) { return require('../lib/review-cli').run(argv, () => Repo.find()); },
   semver(argv) {
     const repo = Repo.find(), [from, to] = parse(argv)._;

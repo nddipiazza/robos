@@ -28,6 +28,14 @@ The contract in `.kgraph/` is the only thing you edit. The program is made from 
 5. Run `kgraphit fmt` and `kgraphit diff`. Every clause in the diff must be needed for the request.
 6. If the branch has a review (`kgraphit review`), answer what it left open. See "Answering a review" in `kgraphit-review`.
 
+## In a Git repository
+
+A folder with `.kgraph/` and no `.kgraphit/` is kept in Git. The steps above are the same, with these differences:
+
+- Use `git diff` in place of `kgraphit diff`, and Git for branches and commits. `fmt`, `semver`, `review` and `log` need a native repository. `kgbuild test` prints no receipt.
+- Run `kgraphit git setup` once in the clone if `git config merge.kgraphit.driver` prints nothing. Git then merges by clause.
+- After a conflict, edit the clause between the markers so that it keeps what both sides meant, remove the markers, and run `kgbuild test` before you commit.
+
 ## Where a clause comes from
 
 | In | Write |

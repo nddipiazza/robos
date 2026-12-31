@@ -58,13 +58,33 @@ A kGraphIT repository has two possible homes. The contract is the same folder of
 |---|---|---|
 | Hosted on | GitHub, Gitea or any other Git host | `kgforge` |
 | Build, test, run, export | `kgbuild` | `kgbuild` |
-| Diffs and merges | By line | By clause |
+| Diffs and merges | By clause, after `kgraphit git setup` | By clause |
+| The host's merge button | Merges by line | Takes a branch that already contains the target |
 | Version numbers | Yours to work out | `kgraphit semver` |
 | Reviews | Your Git host's | `kgraphit review`, kept with the change |
 | What lets a change in | Your pipeline, running `kgbuild test` | A signed receipt |
 | Tell Git to ignore | `kgraphit-out/` | Also `.kgraphit/`, if both share a folder |
 
-To try the native one, run `kgraphit init` next to `.git`. While you use both you commit to each, and they do not follow each other's branches. To go back, commit the same files to Git.
+### Merge by clause in Git
+
+```bash
+kgraphit git setup
+```
+
+Run it in the Git repository and commit the `.gitattributes` file it writes. Everyone runs it once in their own clone, because Git does not take programs from a commit. A clone without it merges by line, as before.
+
+- `git merge`, `rebase`, `cherry-pick`, `revert` and `stash` then merge `.jsonld`, `.wit` and `.feature` files by clause.
+- When both sides changed the same clause, Git stops, says which properties each side changed, and puts its usual conflict markers around that clause only. `kgbuild` refuses a file that still has them.
+- `git diff`, `git show` and `git log -p` compare clauses, so order and indentation are no difference. To make a patch file, use `git diff --no-textconv`.
+- A merged file is written in the layout of `kgraphit fmt`.
+- If a file cannot be read as a contract, Git merges it by line.
+- Git hosts do not run it. When a pull request shows a conflict, merge its target into the branch on your machine and push.
+
+`kgraphit git setup --undo` takes it out again.
+
+### Try the native one
+
+Run `kgraphit init` next to `.git`. While you use both you commit to each, and they do not follow each other's branches. To go back, commit the same files to Git.
 
 A native repository has no rebase, stash or cherry-pick. Git history is not imported, tools made for Git do not know `kgraphit`, and source code is refused, so that stays in Git.
 

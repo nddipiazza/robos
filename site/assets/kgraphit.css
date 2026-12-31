@@ -186,7 +186,7 @@
 .kg-whatis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 4px; }
 .kg-two + .kg-whatis, .kg-section > .kg-whatis + .kg-body { margin-top: clamp(36px, 4.5vw, 56px); }
 .kg-whatis h3 { font-family: Inter, system-ui, sans-serif; font-size: 1.1rem; font-weight: 650; letter-spacing: -.015em; line-height: 1.35; margin: 0 0 8px; }
-.kg-whatis p { margin: 0; line-height: 1.62; }
+.kg-whatis p { margin: 0; line-height: 1.62; } .kg-whatis p + p { margin-top: 10px; }
 .kg .kg-two > div > ul:not(.kg-subtitle) { margin: 0 0 14px; padding-left: 1.2rem; line-height: 1.6; } .kg .kg-two ul:not(.kg-subtitle) li + li { margin-top: 6px; }
 .kg-folders.kg-wide div { grid-template-columns: 12.5em minmax(0, 1fr); }
 .kg blockquote { margin: 0 0 14px; padding-left: 16px; border-left: 3px solid var(--kg-link); line-height: 1.6; }

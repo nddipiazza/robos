@@ -195,15 +195,37 @@ kgraphit propose -t "Allow longer names"
 A kGraphIT repository has two possible homes. The contract is the same folder of text files in both.
 
 - **In a Git repository**, on any Git host. Have Git ignore `kgraphit-out/`. `kgbuild` builds, tests, runs and exports the
-  contract, and everything else is Git as you know it. The petstore here lives this way. Without a native history,
-  `kgbuild test` signs no receipt and `kgbuild affected` has nothing to compare with.
+  contract, and everything else is Git as you know it. The petstore here lives this way.
+  [One command](#git-setup) makes Git merge by clause. Without a native history, `kgbuild test` signs no receipt and
+  `kgbuild affected` has nothing to compare with.
 - **In a native kGraphIT repository**, which takes the Git repository's place. It compares clauses, keeps reviews and signs
   receipts, and a [forge](#hosting) hosts it. Source code is refused, so that stays in Git.
 
 To try the native one, run `kgraphit init` next to `.git` and have Git ignore `.kgraphit/`. While you use both you commit to
 each, and they do not follow each other's branches. To go back, commit the same files to Git.
 
-What is different in a native repository:
+#### <a id="git-setup"></a>Merge by clause in Git
+
+```bash
+kgraphit git setup          # in the Git repository; --undo takes it out again
+```
+
+It writes `.gitattributes`, which you commit, and sets this clone's Git config. Everyone runs it once in their own clone,
+because Git does not take programs from a commit. A clone without it merges by line, as before.
+
+- **Merges**: `git merge`, `rebase`, `cherry-pick`, `revert` and `stash` merge `.jsonld`, `.wit` and `.feature` files by clause.
+  `.md` files and `kgraph.lock` stay with Git's own merge. A merged file is written in the layout of `kgraphit fmt`.
+- **Conflicts**: when both sides changed the same clause, even in different lines of it, Git stops. It says which
+  properties each side changed and puts its usual markers around that clause only. `kgbuild` refuses a file that still has
+  them.
+- **Diffs**: `git diff`, `git show` and `git log -p` compare clauses, so order and indentation are no difference. Such a
+  diff is for reading. To make a patch, use `git diff --no-textconv`.
+- **When it cannot**: a file that is not a readable contract is merged by line, and Git says so. The same happens if
+  `kgraphit` or Node.js was moved; run setup again.
+- **On a Git host**: GitHub and others do not run it. When a pull request shows a conflict, merge its target into the branch
+  on your machine and push. After that the button works.
+
+#### What is different in a native repository
 
 - **Merging** compares clauses. Two people can edit the same file and never notice. If both change the same clause,
   you see both changes and decide with `kgraphit resolve <clause> --ours | --theirs | --edited`. Files never contain
@@ -392,6 +414,7 @@ lib/build/    checking and compiling: behavior, screens, targets, the engine
 lib/remote/   remote execution: the protocol, the client, the worker
 lib/commons/  the Skill Commons: search, the gate, catalogs
 lib/forge/    the web service
+lib/git.js    merges and diffs by clause for Git repositories
 toolchain/js/ the runtime that JavaScript bundles include
 commons/      skills
 examples/     the petstore, and the demo

@@ -48,6 +48,8 @@ function parse(file, buffer) {
     return { kind, clauses: [{ id: `file:${file}`, body }] };
   }
   const text = lf(buffer.toString('utf8'));
+  // Left by a merge in a Git repository. A feature would otherwise take them for a line of its description.
+  if (kind !== 'text' && /^(<{7,}|>{7,}) /m.test(text)) throw new DocumentError(file, 'a merge left a conflict here. Decide it, and remove the lines with <<<<<<<, ======= and >>>>>>>');
   let clauses;
   if (kind === 'jsonld') clauses = parseJsonLd(file, text);
   else if (kind === 'wit') clauses = parseWit(file, text);
