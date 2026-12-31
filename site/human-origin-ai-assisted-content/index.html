@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Human Origin, AI-Assisted Content
-description: "A proposed RobOS tool for creating posts, docs, tutorials, videos, presentations, and spreadsheets with a visible record of where AI helped."
+description: "Try a RobOS writing prototype that fills a specific gap with on-device AI and exports a record of your draft, suggestions, and decisions."
 permalink: /human-origin-ai-assisted-content/
 body_class: human-origin
 extra_css: /assets/human-origin.css
@@ -13,8 +13,8 @@ extra_css: /assets/human-origin.css
       <p class="origin-label">Human Origin, AI-Assisted Content</p>
       <h1 id="origin-title">Keep your voice.<br>Show your work.</h1>
       <p class="origin-lead">Start with your own ideas, examples, and experience. Use AI to fill in a specific gap, then give readers a record of what you made and where AI helped.</p>
-      <a class="btn" href="#workflow">See how it would work <span aria-hidden="true">↓</span></a>
-      <p class="origin-status">Project proposal · Interactive example</p>
+      <a class="btn" href="#prototype">Try the prototype <span aria-hidden="true">↓</span></a>
+      <p class="origin-status">Browser prototype for text drafts</p>
     </div>
 
     <article class="origin-example" aria-labelledby="example-title">
@@ -46,6 +46,66 @@ extra_css: /assets/human-origin.css
   </div>
 </section>
 
+<section class="origin-workbench" id="prototype" aria-labelledby="prototype-title">
+  <div class="wrap">
+    <h2 id="prototype-title">Try it with your own draft</h2>
+    <p class="origin-workbench-lead">Work with text for a post, document, lesson, script, slide, or spreadsheet. The AI runs on your device. The model download is about 550 MB.</p>
+    <noscript><p>Turn on JavaScript to use the prototype.</p></noscript>
+    <div class="origin-workbench-app" hidden>
+      <div class="origin-editor-grid">
+        <div class="origin-editor-pane">
+          <label for="origin-draft-title">Draft title <span class="muted">(optional)</span></label>
+          <input id="origin-draft-title" type="text" maxlength="120" placeholder="Untitled draft">
+          <label for="origin-draft">Your draft</label>
+          <textarea id="origin-draft" rows="12" maxlength="40000" aria-describedby="origin-draft-help"></textarea>
+          <p class="origin-field-help" id="origin-draft-help">Select text to replace, or place the cursor where you want to add text.</p>
+          <button class="btn btn-ghost btn-sm" id="origin-pin" type="button">Use selection or cursor</button>
+        </div>
+        <div class="origin-assist-pane">
+          <h3>Fill a gap</h3>
+          <div class="origin-target">
+            <span class="origin-label">Target in your draft</span>
+            <p id="origin-target">Choose a selection or cursor position in your draft.</p>
+          </div>
+          <form id="origin-request-form">
+            <label for="origin-instruction">What should AI help with?</label>
+            <textarea id="origin-instruction" rows="3" maxlength="1000" required placeholder="Add one sentence explaining what I learned from the result."></textarea>
+            <div class="origin-actions">
+              <button class="btn btn-sm" id="origin-request" type="submit">Ask AI for a suggestion</button>
+              <button class="btn btn-ghost btn-sm" id="origin-cancel" type="button" hidden>Cancel request</button>
+            </div>
+          </form>
+          <p class="origin-field-help" id="origin-status" role="status"></p>
+          <div id="origin-review" class="origin-review" hidden>
+            <h3>Review the suggestion</h3>
+            <p class="origin-field-help">Edit the suggestion below before applying it, or keep your original draft.</p>
+            <label for="origin-suggestion">Proposed replacement</label>
+            <textarea id="origin-suggestion" rows="4"></textarea>
+            <div class="origin-actions">
+              <button class="btn btn-sm" id="origin-apply" type="button">Apply to draft</button>
+              <button class="btn btn-ghost btn-sm" id="origin-reject" type="button">Keep original</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="origin-record-pane">
+        <div>
+          <h3>Creation record</h3>
+          <p class="origin-field-help" id="origin-record-summary">No AI suggestions reviewed yet.</p>
+          <ol id="origin-history" class="origin-history" aria-label="Reviewed AI suggestions"></ol>
+        </div>
+        <div class="origin-export-pane">
+          <button class="btn btn-sm" id="origin-export" type="button" aria-describedby="origin-export-help">Download record (.html)</button>
+          <p class="origin-field-help" id="origin-export-help">The file includes both drafts, your requests, and suggestions you kept, edited, or rejected. Open it in any browser to review before sharing.</p>
+          <p class="origin-field-help" id="origin-storage">This tab autosaves your draft and record for reloads.</p>
+          <button class="origin-text-button" id="origin-reset" type="button">Start a new draft</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="{{ '/assets/human-origin-editor.js' | relative_url }}"></script>
 <section class="origin-workflow" id="workflow" aria-labelledby="workflow-title">
   <div class="wrap">
     <h2 id="workflow-title">From first draft to published work</h2>
@@ -63,6 +123,7 @@ extra_css: /assets/human-origin.css
         <p>Approve the finished version and attach a shareable record of the starting material, where AI was used, and what made it into the release.</p>
       </li>
     </ol>
+    <p class="origin-return"><a href="#prototype">Try the workflow with your own draft</a></p>
   </div>
 </section>
 
@@ -84,8 +145,8 @@ extra_css: /assets/human-origin.css
   <div class="wrap origin-evidence-grid">
     <h2 id="evidence-title">What the record can show</h2>
     <div>
-      <p>The proposed record would go with the version you published. Readers could compare the original draft with the AI requests, the suggestions you kept or edited, and the final version you approved.</p>
-      <p>For material created outside the tool, the record would begin at import. Readers could inspect the recorded changes and use their own judgment about the finished work.</p>
+      <p>Share the exported record alongside the version you publish. Readers could compare the original draft with the AI requests, the suggestions you kept or edited, and the final version you approved.</p>
+      <p>The record begins with the text you bring into the editor and describes the changes recorded here.</p>
     </div>
   </div>
 </section>
