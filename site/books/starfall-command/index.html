@@ -1,0 +1,21 @@
+---
+layout: null
+permalink: /books/starfall-command/
+sitemap: false
+---
+{% assign book = site.data.books | where: 'id', 'starfall-command' | first -%}
+{% assign reader_url = book.reader | relative_url -%}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ book.title | escape }}</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="{{ book.reader | absolute_url | escape }}">
+  <script>location.replace({{ reader_url | jsonify }} + location.search + location.hash);</script>
+  <meta http-equiv="refresh" content="0; url={{ reader_url | escape }}">
+</head>
+<body>
+  <a href="{{ reader_url | escape }}">Read the latest edition of {{ book.title | escape }}</a>
+</body>
+</html>
