@@ -2129,7 +2129,8 @@
       "name": "Summon Prism Forge",
       "hotkey": "F",
       "target": "point",
-      "structure": "prism_forge"
+      "structure": "prism_forge",
+      "desc": "Place the center of the Forge inside an active power field."
     },
     {
       "@id": "urn:robos:starfall:abilities:build_robotics_foundry",

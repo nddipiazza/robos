@@ -37,7 +37,7 @@ func _run() -> void:
 	sim._refresh_vision()
 	_check(not sim.issue_command([mote.tag], "build_aegis_relay", relay_site).ok, "Relay requires a completed Forge")
 	_check(sim.issue_command([mote.tag], "build_prism_forge", forge_site).ok, "Mote can start powered Forge construction")
-	sim.step_ticks(40 * sim.TICK_RATE)
+	sim.step_ticks(ceili((sim.construction_time("prism_forge", 1) + 8.0) * sim.TICK_RATE))
 	var forge := _find("prism_forge")
 	if forge.is_empty() or forge.build_progress < 1.0:
 		_check(false, "Forge completes at the build site")
@@ -81,7 +81,70 @@ func _run() -> void:
 	sim.step_ticks(ceili(167.857 * sim.TICK_RATE))
 	_check(sim.unit_upgrade_level(relay, "shields") == 3 and not sim.issue_command([forge.tag], "research_concord_shields").ok,
 		"Shield armor stops at three completed levels")
+	await _test_coop_placement()
 	_finish()
+
+func _test_coop_placement() -> void:
+	var coop := root.get_node("RTSCoop")
+	var battle = load("res://scenes/RTSMain.tscn").instantiate()
+	root.add_child(battle)
+	var commanders := {"1": {"commander_id": "hierarch_neral"}, "2": {"commander_id": "marshal_vale"}}
+	if not coop.start_match("medium", 0, 501, false, commanders):
+		_check(false, "Start Lantern Vault as Neral")
+		battle.queue_free()
+		await process_frame
+		return
+	sim.paused = true
+	sim.players[1].crystal = 300
+	var hall := _find("heartstone")
+	var unpowered_site := Vector2.INF
+	for i in range(16):
+		var point: Vector2 = hall.pos + Vector2.from_angle(TAU * i / 16.0) * 12.0
+		if sim.can_place_structure("prism_forge", point):
+			unpowered_site = point
+			break
+	if unpowered_site.is_finite():
+		_test_coop_build_clicks(battle, unpowered_site)
+	else:
+		_check(false, "Lantern Vault has a clear Forge site near Neral's base")
+	coop.leave()
+	battle.queue_free()
+	await process_frame
+
+func _test_coop_build_clicks(battle: Node, unpowered_site: Vector2) -> void:
+	var mote := _find("mote")
+	var hall := _find("heartstone")
+	var source_pos: Vector2 = unpowered_site + (unpowered_site - hall.pos).normalized() * 24.0
+	sim.spawn_unit("resonator", 1, source_pos)
+	var powered_site: Vector2 = source_pos - (unpowered_site - hall.pos).normalized() * 10.0
+	sim._refresh_vision()
+	battle.selected_tags.assign([mote.tag])
+	battle._trigger_card_button(_button(battle, "worker_basic"))
+	var forge_button := _button(battle, "build_prism_forge")
+	_check(not forge_button.is_empty() and forge_button.blocked.is_empty(), "Neral's build card offers the Prism Forge")
+	if forge_button.is_empty() or not forge_button.blocked.is_empty():
+		return
+	battle._trigger_card_button(forge_button)
+	_check(not battle.placement_for("prism_forge", unpowered_site).ok and battle.placement_for("prism_forge", powered_site).ok,
+		"The two clear sites lie outside and inside the power field")
+	battle._execute_pending_ability_at(unpowered_site, false)
+	_check(battle.pending_ability == "build_prism_forge" and battle._power_overlay().get("visible", false)
+		and sim.players[1].crystal == 300, "An unpowered click keeps the Forge preview and does not charge crystal")
+	if battle.pending_ability.is_empty():
+		battle._trigger_card_button(forge_button)
+	battle._execute_pending_ability_at(powered_site, false)
+	_check(battle.pending_ability.is_empty() and mote.orders.any(func(order): return order.get("structure_type") == "prism_forge")
+		and sim.players[1].crystal == 150, "Neral's Mote accepts and pays for a Forge inside the displayed field")
+	sim.step_ticks(ceili((sim.construction_time("prism_forge", 1) + 10.0) * sim.TICK_RATE))
+	var forge := _find("prism_forge")
+	_check(not forge.is_empty() and forge.build_progress == 1.0 and forge.pos == powered_site,
+		"Neral completes the Forge at the selected powered site")
+
+func _button(battle: Node, ability: String) -> Dictionary:
+	for button in battle.get_card_buttons():
+		if button.ability_id == ability:
+			return button
+	return {}
 
 func _find(kind: String) -> Dictionary:
 	for unit in sim.units.values():

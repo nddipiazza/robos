@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ConfigGraph = preload("res://scripts/engine/RTSConfigGraph.gd")
+const LadderRules = preload("res://scripts/engine/RTSLadderRules.gd")
 static var _catalog := ConfigGraph.load_tables(preload("res://config/coop-commanders.json"))
 static var COMMANDER_ORDER: Array = _catalog["COMMANDER_ORDER"]
 static var VAELIS_FURY_TARGETS: Array = _catalog["VAELIS_FURY_TARGETS"]
@@ -608,8 +609,7 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 		var bunker := base_def.duplicate()
 		bunker["campaign_only"] = false
 		return bunker
-	# Ordinary troops use their base definitions. Only structures, the Pioneer, and Vaelis can have overrides.
-	if (not base_def.get("is_structure", false) and unit_type != "pioneer" and unit_type != "matriarch_vaelis") or not is_active(sim):
+	if (not base_def.get("is_structure", false) and unit_type not in ["pioneer", "mote", "matriarch_vaelis"]) or not is_active(sim):
 		return base_def
 	var cid := seat_commander_id(sim, owner_id)
 	if cid == "marshal_vale":
@@ -706,6 +706,10 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 			dv["weapon"] = wv
 			return dv
 	elif cid == "hierarch_neral":
+		if unit_type == "mote" and not sim.ladder_rules:
+			var mote := base_def.duplicate()
+			mote["abilities"] = base_def.abilities + LadderRules.UNITS.mote.additional_abilities
+			return mote
 		if unit_type in ["waystone", "transit_waystone"]:
 			var d4 := base_def.duplicate(true)
 			d4["trains"] = ["sunblade", "skirmisher", "aegis_warden", "storm_scribe"]

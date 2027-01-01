@@ -1842,7 +1842,8 @@ func _execute_pending_ability_at(wpos: Vector2, queue: bool, minimap: bool = fal
 		var sdef_id := str(RTSData.get_ability_def(abil).get("structure", abil.replace("build_", "")))
 		var placement := placement_for(sdef_id, wpos)
 		if not placement["ok"]:
-			_close_worker_build_page()
+			if not SimEngine.requires_power(sdef_id):
+				_close_worker_build_page()
 			push_message(str(placement["reason"]), "error")
 			if RTSAudio:
 				RTSAudio.play_ui("ui_error")
@@ -1900,7 +1901,7 @@ func placement_for(structure_id: String, wpos: Vector2) -> Dictionary:
 			return {"ok": false, "pos": pos, "reason": "%s must be placed on a free aether vent." % def.name}
 		return _check_planned_placement(structure_id, pos, r)
 	if SimEngine.requires_power(structure_id) and not SimEngine.is_powered(local_player, pos):
-		return {"ok": false, "pos": pos, "reason": "Place the %s inside a friendly power field." % def.name}
+		return {"ok": false, "pos": pos, "reason": "Place the center of the %s inside an active power ring." % def.name}
 	if def.get("requires_living_ground", false) and not SimEngine.has_active_living_ground(pos, local_player):
 		return {"ok": false, "pos": pos, "reason": "Place the %s on active friendly living ground." % def.name}
 	if pos.x < r or pos.y < r or pos.x > SimEngine.map_width - r or pos.y > SimEngine.map_height - r:
@@ -2306,7 +2307,7 @@ func _block_reason(adef: Dictionary, pu: Dictionary) -> String:
 				var bc_rem: int = maxi(1, int(pu.get("burrow_charge_ready_tick", 0)) - SimEngine.tick)
 				return "Burrow Charge ready in %ds." % ceili(float(bc_rem) / float(SimEngine.TICK_RATE))
 		"sunblade_whirlwind":
-			if not selected_owned().any(func(unit): return unit.unit_type in ["sunblade", "unbound_fanatic"] and int(unit.get("whirlwind_ready_tick", 0)) <= SimEngine.tick):
+			if not selected_owned().any(func(unit): return unit.unit_type == "sunblade" and int(unit.get("whirlwind_ready_tick", 0)) <= SimEngine.tick):
 				var ww_rem: int = maxi(1, int(pu.get("whirlwind_ready_tick", 0)) - SimEngine.tick)
 				return "Whirlwind ready in %ds." % ceili(float(ww_rem) / float(SimEngine.TICK_RATE))
 		"crownspire_disintegration":
