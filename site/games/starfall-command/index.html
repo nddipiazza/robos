@@ -18,10 +18,20 @@ keywords: "Starfall Command, RobOS RTS, Ashfall Signal campaign, RTS decision tr
 ---
 {% assign council = site.data.starfall_balance %}
 {% assign captures = '/assets/games/starfall-command/' %}
+{% assign project_purpose = "Starfall Command is an independent project made for entertainment. It also gives engineers hands-on practice so they’re ready to work on StarCraft II as volunteer developers if Blizzard opens that opportunity. We started with AI-generated work and are gradually replacing it with proven, human-authored contributions." %}
 <div class="starfall">
   <nav class="starfall-nav" aria-label="Starfall Command">
     <div class="wrap">
-      <a class="starfall-nav-name" href="#about">Starfall Command</a>
+      <div>
+        <a class="starfall-nav-name" href="#about">Starfall Command</a>
+        <div class="starfall-fixsc2">
+          <a href="https://fixsc2.com/" title="{{ project_purpose | escape }}" aria-describedby="starfall-purpose">FixSC2.com</a>
+          <details class="starfall-purpose">
+            <summary>Project purpose</summary>
+            <p id="starfall-purpose">{{ project_purpose | escape }}</p>
+          </details>
+        </div>
+      </div>
       <div>
         <a href="#decision-tree">Decision Tree &amp; Cutscenes</a>
         <a href="#campaign">29-Mission Campaign</a>

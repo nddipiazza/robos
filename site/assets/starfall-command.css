@@ -27,7 +27,7 @@
   border-bottom: 1px solid var(--starfall-edge);
 }
 .starfall-nav .wrap, .starfall-nav .wrap > div { display: flex; align-items: center; gap: 10px 24px; flex-wrap: wrap; }
-.starfall-nav .wrap { justify-content: space-between; min-height: 54px; padding-block: 10px; }
+.starfall-nav .wrap { position: relative; justify-content: space-between; min-height: 54px; padding-block: 10px; }
 .starfall-nav a { color: var(--starfall-muted); font-size: .88rem; text-decoration: none; transition: color .18s; }
 .starfall-nav a:hover, .starfall-nav a:focus-visible { color: var(--accent); }
 .starfall-nav .starfall-nav-name {
@@ -36,6 +36,33 @@
   letter-spacing: .04em;
   text-transform: uppercase;
   font-size: .92rem;
+}
+
+.starfall-fixsc2 { display: inline-flex; align-items: center; gap: 12px; }
+.starfall-nav .starfall-fixsc2 a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.starfall .starfall-purpose { border: 0; padding: 0; }
+.starfall-purpose summary { color: var(--starfall-muted); font-size: .88rem; }
+.starfall-purpose summary:hover, .starfall-purpose summary:focus-visible { color: var(--accent); }
+.starfall-purpose summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.starfall .starfall-purpose p {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: clamp(18px, 4vw, 48px);
+  width: min(26rem, calc(100% - 2 * clamp(18px, 4vw, 48px)));
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--starfall-edge);
+  border-radius: 8px;
+  background: var(--starfall-panel);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .55);
+  color: var(--starfall-text);
+  font-size: .9rem;
+  line-height: 1.5;
 }
 
 .starfall-hero {
