@@ -32,6 +32,7 @@ func _run() -> void:
 	_test_unit_ability_rows()
 	_test_field_armory_hotkeys()
 	_test_coop_silo_toggle()
+	_test_neral_waystone_roster()
 	battle.queue_free()
 	await process_frame
 	print("Bunker click and command card checks: ", "passed" if failures.is_empty() else str(failures))
@@ -621,6 +622,44 @@ func _test_coop_fighter_switching() -> void:
 			sim.step_ticks(16)
 			_check(fighter.unit_type == ("kestrel_assault" if landing else "kestrel_interceptor")
 				and fighter.abilities.has("vale_afterburners"), "Mode switch preserves the Kestrel tag and Vale's Afterburners")
+
+func _test_neral_waystone_roster() -> void:
+	var coop := root.get_node("RTSCoop")
+	var commanders := {"1": {"commander_id": "hierarch_neral"}, "2": {"commander_id": "marshal_vale"}}
+	if not coop.start_match("medium", 0, 501, false, commanders):
+		_check(false, "The Waystone fixture can start a Neral co-op match")
+		return
+	sim.paused = true
+	var bank: Dictionary = sim.players[1]
+	bank.crystal = 1000
+	bank.aether = 1000
+	sim.spawn_unit("resonator", 1, Vector2(203, 400))
+	sim.spawn_unit("canticle_archive", 1, Vector2(203, 407))
+	sim.spawn_unit("aegis_relay", 1, Vector2(212, 407))
+	var waystone: Dictionary = sim.spawn_unit("waystone", 1, Vector2(208, 400))
+	battle.selected_tags.assign([waystone.tag])
+	var expected := ["sunblade", "skirmisher", "aegis_warden", "storm_scribe"]
+	var unsupported := ["spire_walker", "lumen_carrier", "farsight_wisp", "veilseeker", "crownspire"]
+	var stock := Vector2i(bank.crystal, bank.aether)
+	for unit in unsupported:
+		_check(not sim.issue_command([waystone.tag], "train_" + unit).ok, "Neral's Waystone rejects " + unit)
+	_check(waystone.production_queue.is_empty() and Vector2i(bank.crystal, bank.aether) == stock,
+		"Rejected Waystone orders leave the queue and resources alone")
+	var roster := expected.duplicate()
+	roster.sort()
+	for stale in [false, true]:
+		if stale:
+			waystone.abilities = ["train_spire_walker", "train_crownspire", "rally"]
+		var training: Array = battle.get_card_buttons().filter(func(button): return button.ability_id.begins_with("train_"))
+		var visible := training.map(func(button): return button.def.unit)
+		visible.sort()
+		_check(visible == roster, "Neral's Waystone shows only its Co-op roster (stale abilities: %s)" % stale)
+		_check(not _card_button("rally").is_empty(), "Neral's Waystone retains its rally command")
+	for unit in expected:
+		_click_card(_card_button("train_" + unit))
+	var queued: Array = waystone.production_queue.map(func(job): return job.unit_type)
+	_check(queued == expected, "All four Neral Waystone units can be queued from the command card")
+	coop.leave()
 
 func _check_shortage(workshop: Dictionary, message: String) -> void:
 	var button := _card_button("train_howitzer")

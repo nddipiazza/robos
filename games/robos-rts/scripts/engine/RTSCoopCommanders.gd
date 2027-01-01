@@ -555,11 +555,7 @@ static func modify_unit_spawn(sim, u: Dictionary) -> void:
 			u["coop_warp_charges"] = 3
 			u["coop_warp_max_charges"] = 3
 			u["coop_warp_recharge_accum"] = 0.0
-			if utype in ["waystone", "transit_waystone"]:
-				for tr_n in ["train_sunblade", "train_skirmisher", "train_storm_scribe"]:
-					if tr_n not in abils:
-						abils.append(tr_n)
-			elif utype == "star_assembly":
+			if utype == "star_assembly":
 				for tr_s in ["train_dawn_interceptor", "train_crownspire"]:
 					if tr_s not in abils:
 						abils.append(tr_s)
@@ -711,9 +707,12 @@ static func unit_definition_override(sim, unit_type: String, owner_id: int, base
 			mote["abilities"] = base_def.abilities + LadderRules.UNITS.mote.additional_abilities
 			return mote
 		if unit_type in ["waystone", "transit_waystone"]:
-			var d4 := base_def.duplicate(true)
-			d4["trains"] = ["sunblade", "skirmisher", "aegis_warden", "storm_scribe"]
-			return d4
+			var waystone := base_def.duplicate()
+			var roster := ["sunblade", "skirmisher", "aegis_warden", "storm_scribe"]
+			var commands: Array = base_def.abilities.filter(func(id): return not id.begins_with("train_"))
+			waystone["trains"] = roster
+			waystone["abilities"] = roster.map(func(unit): return "train_" + unit) + commands
+			return waystone
 		if unit_type == "robotics_foundry":
 			var d5 := base_def.duplicate(true)
 			d5["trains"] = ["farsight_wisp", "lumen_carrier", "bastion_walker", "spire_walker", "rift_engine"]

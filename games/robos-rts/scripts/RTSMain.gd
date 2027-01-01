@@ -2485,8 +2485,10 @@ func get_card_buttons() -> Array[Dictionary]:
 		var back := {"id": "hallucination_back", "name": "Back", "desc": "Return to Warden orders."}
 		buttons.append(_card_button(back, 14, "Esc", CARD_BTN, ""))
 		return buttons
-	# Older co-op snapshots may still hold a Silo abilities from its previous form.
-	var use_runtime_abilities: bool = CoopCommanders.is_active(SimEngine) and pu.has("abilities") and pu.unit_type not in ["silo", "silo_retracted"]
+	# Older Co-op snapshots can retain commands from a previous Silo form or Waystone roster.
+	var definition_abilities: bool = pu.unit_type in ["silo", "silo_retracted"] \
+		or (pu.unit_type in ["waystone", "transit_waystone"] and CoopCommanders.has_commander(SimEngine, pu.owner, "hierarch_neral"))
+	var use_runtime_abilities: bool = CoopCommanders.is_active(SimEngine) and pu.has("abilities") and not definition_abilities
 	var abils: Array = pu.abilities.duplicate() if use_runtime_abilities else SimEngine.unit_definition_for(pu.unit_type, pu.owner).get("abilities", [])
 	if pu.get("campaign_agent", false):
 		abils = abils.filter(func(id): return id != "agent_cloak") + ["hold_fire"]
