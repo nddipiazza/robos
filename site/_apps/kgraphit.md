@@ -12,7 +12,7 @@ permalink: /kgraphit/reference/
 
 > See it working at [`/kgraphit/`]({{ '/kgraphit/' | relative_url }}), or [try the petstore in your browser]({{ '/kgraphit/petstore/' | relative_url }}).
 
-`packages/kgraphit` holds the commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install. A repository can be [an ordinary Git repository, or a native one that takes its place](#git-or-native).
+`packages/kgraphit` holds the commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install. Keep a contract in Git to start with. [A native repository](#git-or-native) solves two problems that Git leaves open.
 
 | Command | Think of it as | What it does |
 |---|---|---|
@@ -52,7 +52,15 @@ Next to it, `.kgraphit/` holds the clone's history and `kgraphit-out/` holds eve
 
 ## Git or native
 
-A kGraphIT repository has two possible homes. The contract is the same folder of text files in both.
+Start with Git. It holds a contract as well as any other text files, and `kgbuild` works there. Three problems are left once people and agents change a contract together:
+
+1. **Git compares lines, and a contract is made of clauses.** Two people who add something in the same place get a conflict. [One command](#merge-by-clause-in-git) solves this in Git.
+2. **A commit does not show that it was tested.** So the host runs everything again in CI. A native repository sends a signed receipt with the push, and a protected branch takes nothing without one.
+3. **The review is on the host, not in the repository.** So the next agent raises what was settled before. A native repository keeps the review with the change.
+
+Pick a native repository for problems 2 and 3, when it holds only a contract and agents write and review many of the changes. Otherwise stay on Git. Nothing in Git rules out receipts and reviews, but today only the native repository has them.
+
+Leaving GitHub is a separate choice. Building and testing need no hosted service in either.
 
 | | In a Git repository | In a native kGraphIT repository |
 |---|---|---|

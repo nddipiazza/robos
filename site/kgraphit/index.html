@@ -25,7 +25,7 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
         <li>Much less reliance on <strong>flaky services</strong> like GitHub</li>
         <li><strong>Half the tokens</strong> with <a href="#commons">the Commons</a></li>
       </ul>
-      <p class="kg-lead">You keep a contract that says what your software is. Remote workers turn it into working components, and the proof that they work travels with it. It lives in a Git repository, or in <a href="#git">a native one that replaces it</a>.</p>
+      <p class="kg-lead">You keep a contract that says what your software is. Remote workers turn it into working components, and the proof that they work travels with it. Keep it in Git, or see <a href="#git">what Git does not solve</a>.</p>
       <div class="kg-actions">
         <a class="btn" href="{{ '/kgraphit/petstore/' | relative_url }}">Try the petstore</a>
         <a href="#start">Run it yourself</a>
@@ -47,7 +47,7 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
       </div>
       <div>
         <h3>Any machine replaces the service</h3>
-        <p>Every clone has the full history, and can build, test, merge and prove a change by itself. A forge is for sharing. It is one small program you can host, and when it is down your work goes on.</p>
+        <p>Building and testing need no account and no hosted runner, only your machine or your own workers. When GitHub is down, your work goes on. That holds if you keep the contract in Git, too: leaving a host and leaving Git are <a href="#git">separate choices</a>.</p>
       </div>
     </div>
   </section>
@@ -280,10 +280,21 @@ Something else?     add --unlike a-pet-priced-at-…</code></pre>
   <section class="kg-wrap kg-section" id="git" aria-labelledby="kg-git">
     <div class="kg-two">
       <div>
-        <h2 id="kg-git">On Git, or in place of Git</h2>
-        <p>A kGraphIT repository has two possible homes. It can be an ordinary Git repository, hosted wherever you host Git today. Or it can be a native kGraphIT repository, which takes the Git repository's place.</p>
-        <p>The contract is the same folder of text files in both. The petstore on this page lives in a Git repository.</p>
-        <p>Git compares lines, but a contract is made of clauses. One command teaches Git the difference. From then on it merges, rebases and compares contracts by clause, as a native repository does.</p>
+        <h2 id="kg-git">Why not just Git?</h2>
+        <p>For source code, use Git. For a contract, start with Git too. The petstore on this page is kept in Git, and <code>kgbuild</code> builds it there.</p>
+        <p>But Git leaves three problems open once people and agents change a contract together. One command solves the first. The other two are why there is a native kGraphIT repository.</p>
+      </div>
+      <dl class="kg-folders kg-wide">
+        <div><dt>Lines, not clauses</dt><dd>Two people add a scenario in the same place, and Git reports a conflict although neither touched the other's work.<br><strong>Solved in Git</strong> by <code>kgraphit git setup</code>.</dd></div>
+        <div><dt>No proof</dt><dd>A commit says what changed, not that it was tested. So the host runs everything again in CI, and you wait for what your machine has already shown.<br><strong>Solved in a native repository:</strong> a signed receipt travels with the push, and <code>main</code> takes nothing without one.</dd></div>
+        <div><dt>No review</dt><dd>Comments live on the host, not in the repository. An agent that has the repository does not know what was settled, and raises it again.<br><strong>Solved in a native repository:</strong> <a href="#reviews">the review is part of the change</a>.</dd></div>
+      </dl>
+    </div>
+    <div class="kg-two">
+      <div>
+        <h3>The first problem needs no new tool</h3>
+        <p>After <code>kgraphit git setup</code>, Git merges, rebases and compares contracts by clause. Your branches, pull requests and pipeline stay as they are.</p>
+        <p>The merge button on a site like GitHub still goes by line. If it reports a conflict, merge <code>main</code> into your branch on your own machine and push.</p>
       </div>
 <pre tabindex="0" aria-label="A merge conflict in Git, and the same merge after setup"><code># Ada and Grace each add a scenario
 # at the end of ordering.feature
@@ -307,23 +318,20 @@ $ git diff
     </div>
     <div class="kg-whatis">
       <div>
-        <h3>In a Git repository</h3>
-        <p><code>kgbuild</code> builds, tests and runs the contract, and Git merges it by clause. Your branches, pull requests, host and pipeline stay as they are.</p>
-        <p>The merge button on a site like GitHub still goes by line. If it reports a conflict, merge <code>main</code> into your branch on your own machine and push.</p>
+        <h3>Stay on Git</h3>
+        <p>When source code sits next to the contract, when you rely on tools made for Git, or when your CI is fast and reviews do not repeat themselves. If you are not sure, this is the one.</p>
       </div>
       <div>
-        <h3>In a native repository</h3>
-        <p>Everything goes by clause, history and proposals included. Version numbers follow from the change, reviews stay with it, and a signed receipt takes the place of the CI run. <code>kgforge</code> hosts it.</p>
+        <h3>Pick a native repository</h3>
+        <p>When it holds only a contract, and agents write and review many of the changes. Then waiting for CI and settling the same points again are what slow you down. <code>kgforge</code> hosts it.</p>
       </div>
       <div>
-        <h3>From one to the other</h3>
-        <p>Run <code>kgraphit init</code> next to <code>.git</code>, have Git ignore <code>.kgraphit/</code>, and try both in one folder. To go back, commit the same files to Git.</p>
+        <h3>What native costs you</h3>
+        <p>No rebase, stash or cherry-pick. Git history is not imported, and tools made for Git do not know it. The contract stays plain files, so you can go back by committing them to Git.</p>
       </div>
     </div>
     <div class="kg-body">
-      <h3>What it takes to go native</h3>
-      <p>Commit, switch, merge and push work as you expect. New to learn are <code>resolve</code> for conflicts, <code>propose</code> and <code>review</code>. There is no rebase, stash or cherry-pick, your Git history is not imported, and the tools you have built around Git do not know <code>kgraphit</code>. Source code stays in Git, because a native repository refuses it.</p>
-      <p>If repeated reviews and waiting for CI cost you little, Git is a fine home.</p>
+      <p>Nothing in Git rules out receipts and reviews. Today, only the native repository has them.</p>
     </div>
   </section>
 

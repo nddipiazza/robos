@@ -11,7 +11,7 @@ A kgraphit repository says what a system is: its data, its interfaces, its rules
 promises it must keep. The program is derived from that, the way object files are derived from C. Nobody
 commits it and nobody reviews it.
 
-The repository can be [an ordinary Git repository, or a native one that takes its place](#from-git).
+Keep a contract in Git to start with. [A native repository](#from-git) solves two problems that Git leaves open.
 
 | Tool | Think of it as | What it does |
 |---|---|---|
@@ -192,7 +192,20 @@ kgraphit propose -t "Allow longer names"
 
 ### <a id="from-git"></a>Git or native
 
-A kGraphIT repository has two possible homes. The contract is the same folder of text files in both.
+Start with Git. Three problems are left once people and agents change a contract together:
+
+1. **Git compares lines, and a contract is made of clauses.** Two people who add something in the same place get a
+   conflict. [One command](#git-setup) solves this in Git.
+2. **A commit does not show that it was tested.** So the host runs everything again in CI. A native repository sends a
+   [signed receipt](#receipts-instead-of-ci) with the push, and a protected branch takes nothing without one.
+3. **The review is on the host, not in the repository.** So the next agent raises what was settled before. A native
+   repository keeps [the review](#reviews) with the change.
+
+Pick a native repository for problems 2 and 3, when it holds only a contract and agents write and review many of the
+changes. Otherwise stay on Git. Nothing in Git rules out receipts and reviews, but today only the native repository has
+them. Leaving GitHub is a separate choice: building and testing need no hosted service in either.
+
+The contract is the same folder of text files in both:
 
 - **In a Git repository**, on any Git host. Have Git ignore `kgraphit-out/`. `kgbuild` builds, tests, runs and exports the
   contract, and everything else is Git as you know it. The petstore here lives this way.
