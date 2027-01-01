@@ -1,0 +1,11 @@
+#!/bin/sh
+# For a Git server of your own: save this as hooks/pre-receive in the bare repository and make it executable.
+# It refuses a push to main unless a trusted person signed a receipt for the contract. It runs nothing from the push.
+# Set KGRAPHIT to where kgraphit is. To wait for a finished review as well, add --review.
+: "${KGRAPHIT:=kgraphit}"
+while read -r old new ref; do
+  [ "$ref" = refs/heads/main ] || continue
+  case "$old" in *[!0]*) ;; *) continue ;; esac # the first push, when there is nobody to trust yet
+  case "$new" in *[!0]*) ;; *) echo "main cannot be deleted"; exit 1 ;; esac
+  "$KGRAPHIT" git verify "$new" --against "$old" || exit 1
+done

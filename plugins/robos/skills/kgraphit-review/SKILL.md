@@ -62,7 +62,7 @@ You made the change, or were asked to fix it. For each open issue:
 - **It is right.** Write the scenario that fails, change the clause, run `kgbuild test`, then `kgraphit review decide <issue> --fixed --spec <scenario> --because "<what changed>"`. With a scenario it stays fixed.
 - **It is wrong, or it is meant to be so.** `kgraphit review decide <issue> --declined --because "<why>"`. The next reviewer reads the reason, so write it for them. Decline somebody else's issue only if the person you work for agrees or the contract clearly says so.
 
-Commit the review with the change: `kgraphit commit -a -m "<what changed>"`.
+Commit the review with the change: `kgraphit commit -a -m "<what changed>"`, or with `git` when Git keeps the contract.
 
 ## Rules
 

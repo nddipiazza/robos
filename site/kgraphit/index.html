@@ -25,7 +25,7 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
         <li>Much less reliance on <strong>flaky services</strong> like GitHub</li>
         <li><strong>Half the tokens</strong> with <a href="#commons">the Commons</a></li>
       </ul>
-      <p class="kg-lead">You keep a contract that says what your software is. Remote workers turn it into working components, and the proof that they work travels with it. Keep it in Git, or see <a href="#git">what Git does not solve</a>.</p>
+      <p class="kg-lead">You keep a contract that says what your software is. Remote workers turn it into working components, and the proof that they work travels with it. <a href="#git">You keep Git</a>.</p>
       <div class="kg-actions">
         <a class="btn" href="{{ '/kgraphit/petstore/' | relative_url }}">Try the petstore</a>
         <a href="#start">Run it yourself</a>
@@ -43,11 +43,11 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
       </div>
       <div>
         <h3>The build replaces the pipeline</h3>
-        <p>Every component and every test is a sealed action with exact inputs. Any worker can run it, everyone shares the result, and a signed receipt says it passed. There is no YAML to maintain, and no separate server that has to agree.</p>
+        <p>Every component and every test is a sealed action with exact inputs. Any worker can run it, everyone shares the result, and a signed receipt says it passed. There is no pipeline to maintain. If you stay on GitHub, one small check reads the receipt.</p>
       </div>
       <div>
         <h3>Any machine replaces the service</h3>
-        <p>Building and testing need no account and no hosted runner, only your machine or your own workers. When GitHub is down, your work goes on. That holds if you keep the contract in Git, too: leaving a host and leaving Git are <a href="#git">separate choices</a>.</p>
+        <p>Building and testing need no account and no hosted runner, only your machine or your own workers. When GitHub is down, your work goes on. Your contract stays in Git, on any host you like.</p>
       </div>
     </div>
   </section>
@@ -104,7 +104,7 @@ $ kgbuild test --remote grpc://127.0.0.1:8980</code></pre>
       <div>
         <h2 id="kg-proof">Proof travels with the change</h2>
         <p>When every spec passes, <code>kgbuild test</code> signs a receipt. It names the contract by its content, the toolchain, and the result of each spec.</p>
-        <p><code>kgraphit push</code> sends the receipt along, and a protected branch takes nothing without one. There is no pipeline to wait for, because the work is already done when you push.</p>
+        <p>In Git, you commit the receipt with the change, and a check on your Git host reads it. The check builds nothing and tests nothing, because that is already done when you push. Without a receipt from somebody <code>main</code> trusts, the change stays out.</p>
       </div>
       {% include kg-film.html name="proof" label="A terminal. kgbuild test runs three specs, all pass, and a receipt is signed. kgraphit push sends the contract with its receipt." %}
     </div>
@@ -280,20 +280,42 @@ Something else?     add --unlike a-pet-priced-at-…</code></pre>
   <section class="kg-wrap kg-section" id="git" aria-labelledby="kg-git">
     <div class="kg-two">
       <div>
-        <h2 id="kg-git">Why not just Git?</h2>
-        <p>For source code, use Git. For a contract, start with Git too. The petstore on this page is kept in Git, and <code>kgbuild</code> builds it there.</p>
-        <p>But Git leaves three problems open once people and agents change a contract together. One command solves the first. The other two are why there is a native kGraphIT repository.</p>
+        <h2 id="kg-git">Keep Git</h2>
+        <p>A kGraphIT repository is a Git repository with a contract in it. Your branches, pull requests, history and host stay.</p>
+        <p>Git on its own leaves three problems open once people and agents change a contract together. Each takes one command to solve, and you can add them one at a time.</p>
       </div>
       <dl class="kg-folders kg-wide">
-        <div><dt>Lines, not clauses</dt><dd>Two people add a scenario in the same place, and Git reports a conflict although neither touched the other's work.<br><strong>Solved in Git</strong> by <code>kgraphit git setup</code>.</dd></div>
-        <div><dt>No proof</dt><dd>A commit says what changed, not that it was tested. So the host runs everything again in CI, and you wait for what your machine has already shown.<br><strong>Solved in a native repository:</strong> a signed receipt travels with the push, and <code>main</code> takes nothing without one.</dd></div>
-        <div><dt>No review</dt><dd>Comments live on the host, not in the repository. An agent that has the repository does not know what was settled, and raises it again.<br><strong>Solved in a native repository:</strong> <a href="#reviews">the review is part of the change</a>.</dd></div>
+        <div><dt>Lines, not clauses</dt><dd>Two people add a scenario in the same place, and Git reports a conflict although neither touched the other's work.<br><strong><code>kgraphit git setup</code></strong> has Git merge and compare by clause.</dd></div>
+        <div><dt>No proof</dt><dd>A commit says what changed, not that it was tested. So the host runs everything again, and you wait for what your machine has already shown.<br><strong><code>kgraphit git trust</code></strong> has <code>kgbuild test</code> leave a signed receipt that counts.</dd></div>
+        <div><dt>No review</dt><dd>Comments live on the host, not in the repository. An agent that has the repository does not know what was settled, and raises it again.<br><strong><code>kgraphit review</code></strong> keeps <a href="#reviews">the review in the change</a>.</dd></div>
       </dl>
     </div>
     <div class="kg-two">
       <div>
-        <h3>The first problem needs no new tool</h3>
-        <p>After <code>kgraphit git setup</code>, Git merges, rebases and compares contracts by clause. Your branches, pull requests and pipeline stay as they are.</p>
+        <h3>A receipt instead of a pipeline</h3>
+        <p>The list of people whose receipts count is a file in the repository. Only somebody on the list can change it, so a pull request cannot vouch for itself.</p>
+        <p>For GitHub, copy <a href="https://github.com/nddipiazza/robos/blob/main/packages/kgraphit/examples/git-hosts/github-check.yml">this workflow</a> and require its check. For a Git server of your own, use <a href="https://github.com/nddipiazza/robos/blob/main/packages/kgraphit/examples/git-hosts/pre-receive">this hook</a>. Add <code>--review</code> and they wait for a finished review, too.</p>
+        <p>A receipt is a person's signed word that the specs passed. The check does not run them again.</p>
+      </div>
+<pre tabindex="0" aria-label="A push to main is refused without a receipt and taken with one"><code>$ git push origin HEAD:main
+remote: ✗ .kgraph  No receipt for this contract.
+ ! [remote rejected] HEAD -&gt; main
+
+$ kgbuild test
+3 specs passed
+Receipt  graph a43b8877a812 is proven and signed.
+Commit .kgraph/.proof/a43b8877a812b1002fb5.json
+with the change
+
+$ git add -A &amp;&amp; git commit -qm "Longer names"
+$ git push origin HEAD:main
+remote: ✓ .kgraph  Proven by Ada:
+        25 scenarios in 3 specs</code></pre>
+    </div>
+    <div class="kg-two">
+      <div>
+        <h3>Merges by clause</h3>
+        <p>After <code>kgraphit git setup</code>, Git merges, rebases and compares contracts by clause.</p>
         <p>The merge button on a site like GitHub still goes by line. If it reports a conflict, merge <code>main</code> into your branch on your own machine and push.</p>
       </div>
 <pre tabindex="0" aria-label="A merge conflict in Git, and the same merge after setup"><code># Ada and Grace each add a scenario
@@ -316,22 +338,9 @@ Merge made by the 'ort' strategy.
 $ git diff
 # prints nothing: no clause changed</code></pre>
     </div>
-    <div class="kg-whatis">
-      <div>
-        <h3>Stay on Git</h3>
-        <p>When source code sits next to the contract, when you rely on tools made for Git, or when your CI is fast and reviews do not repeat themselves. If you are not sure, this is the one.</p>
-      </div>
-      <div>
-        <h3>Pick a native repository</h3>
-        <p>When it holds only a contract, and agents write and review many of the changes. Then waiting for CI and settling the same points again are what slow you down. <code>kgforge</code> hosts it.</p>
-      </div>
-      <div>
-        <h3>What native costs you</h3>
-        <p>No rebase, stash or cherry-pick. Git history is not imported, and tools made for Git do not know it. The contract stays plain files, so you can go back by committing them to Git.</p>
-      </div>
-    </div>
     <div class="kg-body">
-      <p>Nothing in Git rules out receipts and reviews. Today, only the native repository has them.</p>
+      <h3>Is there a version without Git?</h3>
+      <p>Yes, and you can skip it. <code>kgraphit init</code> makes a native repository whose history is made of clauses, and <code>kgforge</code> hosts it with proposals that understand them. It is for when you want to host everything yourself. It has no rebase, stash or cherry-pick, it does not import Git history, and tools made for Git do not know it. The contract is the same files in both, so you can change your mind.</p>
     </div>
   </section>
 

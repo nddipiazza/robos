@@ -12,7 +12,7 @@ permalink: /kgraphit/reference/
 
 > See it working at [`/kgraphit/`]({{ '/kgraphit/' | relative_url }}), or [try the petstore in your browser]({{ '/kgraphit/petstore/' | relative_url }}).
 
-`packages/kgraphit` holds the commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install. Keep a contract in Git to start with. [A native repository](#git-or-native) solves two problems that Git leaves open.
+`packages/kgraphit` holds the commands for repositories that contain contracts and no program source. They are plain Node.js with nothing to install. Keep the contract in Git, on any host. [Three commands](#in-git) add what Git lacks: merges by clause, proof that a change was tested, and reviews that stay with it.
 
 | Command | Think of it as | What it does |
 |---|---|---|
@@ -50,30 +50,31 @@ To put a contract's app on any web server, run `kgbuild export <folder>`. The fi
 
 Next to it, `.kgraphit/` holds the clone's history and `kgraphit-out/` holds everything derived. Neither is versioned.
 
-## Git or native
+## In Git
 
-Start with Git. It holds a contract as well as any other text files, and `kgbuild` works there. Three problems are left once people and agents change a contract together:
+A kGraphIT repository is a Git repository with a contract in it. Git on its own leaves three problems open once people and agents change a contract together:
 
-1. **Git compares lines, and a contract is made of clauses.** Two people who add something in the same place get a conflict. [One command](#merge-by-clause-in-git) solves this in Git.
-2. **A commit does not show that it was tested.** So the host runs everything again in CI. A native repository sends a signed receipt with the push, and a protected branch takes nothing without one.
-3. **The review is on the host, not in the repository.** So the next agent raises what was settled before. A native repository keeps the review with the change.
+1. **Git compares lines, and a contract is made of clauses.** Two people who add something in the same place get a conflict. `kgraphit git setup` has Git [merge by clause](#merge-by-clause).
+2. **A commit does not show that it was tested.** So the host runs everything again in CI. `kgraphit git trust` has `kgbuild test` leave [a signed receipt](#receipts-instead-of-ci) that your host can check.
+3. **The review is on the host, not in the repository.** So the next agent raises what was settled before. `kgraphit review` keeps [the review](#reviews) in the change.
 
-Pick a native repository for problems 2 and 3, when it holds only a contract and agents write and review many of the changes. Otherwise stay on Git. Nothing in Git rules out receipts and reviews, but today only the native repository has them.
+You can add them one at a time. `kgraphit check`, `fmt`, `diff`, `show`, `log <clause>`, `semver` and `kgbuild affected <commit>` read the contract from Git as well. For everything else, use Git. Have it ignore `kgraphit-out/`.
 
-Leaving GitHub is a separate choice. Building and testing need no hosted service in either.
+### Receipts instead of CI
 
-| | In a Git repository | In a native kGraphIT repository |
-|---|---|---|
-| Hosted on | GitHub, Gitea or any other Git host | `kgforge` |
-| Build, test, run, export | `kgbuild` | `kgbuild` |
-| Diffs and merges | By clause, after `kgraphit git setup` | By clause |
-| The host's merge button | Merges by line | Takes a branch that already contains the target |
-| Version numbers | Yours to work out | `kgraphit semver` |
-| Reviews | Your Git host's | `kgraphit review`, kept with the change |
-| What lets a change in | Your pipeline, running `kgbuild test` | A signed receipt |
-| Tell Git to ignore | `kgraphit-out/` | Also `.kgraphit/`, if both share a folder |
+```
+kgraphit git trust      # once: whose receipts count. Commit the file, and get it onto main
+kgbuild test            # from now on, leaves a signed receipt to commit with the change
+kgraphit git verify --against origin/main
+```
 
-### Merge by clause in Git
+- The receipt is a small file in `.kgraph/.proof/`. It names the contract by its content, so it still counts after a squash or a rebase that leaves the contract the same.
+- `git verify` is for your Git host. It reads commits, and builds, tests and runs nothing. It wants a receipt that covers every spec, from somebody the target branch trusts, and it wants the change to contain the latest target.
+- To add somebody, they run `kgraphit git trust` and send you the line it prints. Only a person on the list can change the list.
+- **On GitHub**, copy [this workflow](https://github.com/nddipiazza/robos/blob/main/packages/kgraphit/examples/git-hosts/github-check.yml), require its check, and require branches to be up to date. **On your own Git server**, use [this hook](https://github.com/nddipiazza/robos/blob/main/packages/kgraphit/examples/git-hosts/pre-receive). With `--review`, they also wait for a finished review.
+- It judges the contract only. Source code next to it still needs its own tests.
+
+### Merge by clause
 
 ```bash
 kgraphit git setup
@@ -90,11 +91,11 @@ Run it in the Git repository and commit the `.gitattributes` file it writes. Eve
 
 `kgraphit git setup --undo` takes it out again.
 
-### Try the native one
+### Without Git
 
-Run `kgraphit init` next to `.git`. While you use both you commit to each, and they do not follow each other's branches. To go back, commit the same files to Git.
+`kgraphit init` makes a native repository, and `kgforge` hosts it. Its history is made of clauses, receipts go along with `kgraphit push`, and proposals show clauses, components and version numbers. Use it if you want to host everything yourself. You do not need it for anything above.
 
-A native repository has no rebase, stash or cherry-pick. Git history is not imported, tools made for Git do not know `kgraphit`, and source code is refused, so that stays in Git.
+It has no rebase, stash or cherry-pick. Git history is not imported, tools made for Git do not know `kgraphit`, and source code is refused. The contract is the same files in both. To go back, commit them to Git.
 
 ## Sources
 
@@ -102,7 +103,7 @@ A clause can name the ticket, law, standard or conversation it is based on: `"so
 
 ## Reviews
 
-`kgraphit review` shows what earlier reviewers of a change were asked, what they checked, what they found and what is left. `start`, `verify`, `issue`, `confirm`, `decide`, `reopen` and `finish` add to it, and `kgraphit review help` explains each. The review is versioned with the change in `.kgraph/reviews/` and shown on the proposal. It does not affect the receipt or the build. Agents use the `kgraphit-review` skill.
+`kgraphit review` shows what earlier reviewers of a change were asked, what they checked, what they found and what is left. `start`, `verify`, `issue`, `confirm`, `decide`, `reopen` and `finish` add to it, and `kgraphit review help` explains each. The review is versioned with the change in `.kgraph/reviews/`, in Git and in a native repository. `kgforge` shows it on the proposal. It does not affect the receipt or the build. Agents use the `kgraphit-review` skill.
 
 ## Web UI
 
@@ -122,7 +123,7 @@ Run `kgworker serve` on any machine, then `kgbuild test --remote grpc://<address
 
 ## Limits
 
-JavaScript is the only compile mode. Native and WebAssembly output, Testcontainers, and logins in generated apps are not built. Remote builds have been tested with `kgworker`, and not yet with a large cluster. A signed receipt shows that a known member claims the specs passed; the forge does not run them again. The [package README](https://github.com/nddipiazza/robos/tree/main/packages/kgraphit/README.md) has the full list, the commands and the contract language.
+JavaScript is the only compile mode. Native and WebAssembly output, Testcontainers, and logins in generated apps are not built. Remote builds have been tested with `kgworker`, and not yet with a large cluster. A signed receipt shows that a known person claims the specs passed; nobody runs them again. The GitHub workflow's commands are tested, but not yet on GitHub itself. The [package README](https://github.com/nddipiazza/robos/tree/main/packages/kgraphit/README.md) has the full list, the commands and the contract language.
 
 ## Validation
 

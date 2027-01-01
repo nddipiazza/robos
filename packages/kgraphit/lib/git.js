@@ -6,7 +6,10 @@
 // takes programs from a commit, so every clone runs setup once). Without it, Git does what it always did.
 //
 // Merge, rebase, cherry-pick, revert and stash all use the merge program. The merge button of a Git host does not.
+//
+// `kgraphit git trust` and `kgraphit git verify` are for proof: see core/git-repo.js for the files.
 const { execFileSync } = require('node:child_process');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parse, render, clauseDigest, DocumentError } = require('./core/documents');
@@ -14,6 +17,12 @@ const { mergeFiles } = require('./core/merge');
 const { changeLines } = require('./core/diff');
 const { pretty } = require('./core/canon');
 const cli = require('./cli-kit');
+const { GitHistory, GitRepo, PROOF } = require('./core/git-repo');
+const { identity } = require('./core/keys');
+const { isReviewFile } = require('./core/review-shape');
+const { graphDigest } = require('./core/store');
+const review = require('./core/review');
+const { c, fail } = cli;
 
 // Prose and kgraph.lock are left to Git: each is a single clause here, and lines do better than all or nothing.
 const RULES = ['jsonld', 'wit', 'feature'].map(ext => `**/.kgraph/**/*.${ext} merge=kgraphit diff=kgraphit`);
@@ -143,6 +152,69 @@ function mergeFile([O, A, B, size, file, ours, theirs]) {
   return CONFLICT;
 }
 
+// --- proof ----------------------------------------------------------------------------------------------------------------
+/** Say whose receipts count. The first key turns receipts on, and after that only somebody on the list can change it. */
+function trust({ name, key, remove }) {
+  let repo = null;
+  for (let dir = process.cwd(); !repo; dir = path.dirname(dir)) { repo = GitRepo.at(dir); if (dir === path.dirname(dir)) break; }
+  if (!repo) fail('No .kgraph/ in a Git repository here or above');
+  const list = repo.trusted || [], mine = identity().publicKey, file = `.kgraph/${PROOF}/signers.json`;
+  if (list.length && !list.some(s => s.key === mine)) {
+    fail(`Only somebody on the list can change it. Ask ${list.map(s => s.name).join(' or ')} to run this, and to commit ${file}:\n\n  kgraphit git trust --name "${(name || repo.author.name).replaceAll('"', '')}" --key ${mine}`);
+  }
+  if (remove) {
+    const left = list.filter(s => s.name !== remove);
+    if (left.length === list.length) fail(`${remove} is not on the list. It has: ${list.map(s => s.name).join(', ') || 'nobody'}`);
+    if (!left.length) fail('Somebody has to stay on the list');
+    repo.setSigners(left);
+    return console.log(`Took ${remove} off ${file}. Commit it. It counts once it is on the branch you protect`);
+  }
+  if (key) {
+    let type;
+    try { type = crypto.createPublicKey({ key: Buffer.from(key, 'base64'), type: 'spki', format: 'der' }).asymmetricKeyType; } catch { /* said below */ }
+    if (type !== 'ed25519') fail('That is not a key. Its owner gets it from: kgraphit git trust');
+    if (!name) fail('Say whose key it is: --name "Grace"');
+  }
+  const entry = { name: name || repo.author.name, key: key || mine };
+  if (list.some(s => s.key === entry.key)) return console.log(`${file} has this key already`);
+  if (list.some(s => s.name === entry.name)) fail(`There is a ${entry.name} on the list already. Use another name, or take the old key off first: --remove "${entry.name}"`);
+  repo.setSigners([...list, entry]);
+  console.log(`Added ${entry.name} to ${file}. Commit it. It counts once it is on the branch you protect`);
+  if (!list.length) console.log('From now on, kgbuild test leaves a signed receipt to commit with each change');
+  return undefined;
+}
+
+/** What a Git host asks before it takes a change. It reads commits and runs nothing from them. */
+function verify({ _: [name = 'HEAD'], against, review: reviewed }) {
+  if (!against) fail('Say which branch is to take it: --against origin/main');
+  const repo = new GitHistory(process.cwd()), [commit, base] = [repo.resolve(name), repo.resolve(against)], bad = [];
+  const no = (at, why) => { bad.push(at); console.log(`${c.red('✗')} ${at}  ${why}`); }, yes = (at, why) => console.log(`${c.green('✓')} ${at}  ${why}`);
+  if (!repo.isAncestor(base, commit)) fail(`${against} has commits that this does not. Merge it first, then run kgbuild test, so the receipt is for what will be there`);
+  const was = repo.contracts(base), is = repo.contracts(commit), guarded = was.map(at => [at, repo.signers(base, at)]).filter(([, s]) => s);
+  if (!guarded.length) fail(`${against} trusts nobody yet. Run kgraphit git trust, and commit .kgraph/${PROOF}/signers.json there first`);
+  for (const [at, signers] of guarded) {
+    const label = at.replace(/\/$/, '');
+    if (!is.includes(at)) { no(label, 'The contract is gone. Somebody who may overrule this check has to take that change'); continue; }
+    try {
+      const { files, ...proof } = repo.proof(commit, at, signers), old = repo.contractAt(base, at);
+      const listed = repo.signersChange(base, commit, at);
+      if (listed) (listed.ok ? yes : no)(label, `This change ${listed.what}${listed.ok ? `, signed by ${listed.by}` : '. Somebody who is trusted already has to do that with kgraphit git trust'}`);
+      if (graphDigest(old) === proof.graph) yes(label, 'The contract is the same');
+      else if (proof.ok) yes(label, `Proven by ${proof.by}: ${proof.scenarios} scenarios in ${proof.specs.length} specs`);
+      else no(label, proof.reason);
+      if (!reviewed || graphDigest(old) === proof.graph) continue;
+      // Every review that is new here. One of them has to cover the change, and none may have something left to decide.
+      const reviews = [...files.keys()].filter(f => isReviewFile(f) && JSON.stringify(files.get(f)) !== JSON.stringify(old.get(f))).map(f => review.read({ files, base: old, change: f.slice('reviews/'.length, -'.jsonld'.length) }));
+      const open = reviews.find(r => r.left.issues.length) || (reviews.some(r => r.done) ? null : reviews[0]);
+      if (!reviews.length) no(label, 'Nobody has reviewed it. Run: kgraphit review start');
+      else if (open) no(label, `The review is not finished. ${review.headline(open)}`);
+      else yes(label, review.headline(reviews.find(r => r.done)));
+    } catch (e) { if (!['DocumentError', 'UserError'].includes(e.name)) throw e; no(label, e.message); }
+  }
+  for (const at of is) if (!guarded.some(([g]) => g === at)) console.log(c.yellow(`! ${at.replace(/\/$/, '')}  Not checked: ${against} names no signers for it`));
+  return bad.length ? 1 : 0;
+}
+
 function run([verb, ...rest]) {
   if (verb === 'merge-file') { try { return mergeFile(rest); } catch (e) { if (e.name !== 'DocumentError') throw e; console.error(e.message); return 2; } }
   if (verb === 'text') {
@@ -150,8 +222,10 @@ function run([verb, ...rest]) {
     const text = fs.readFileSync(rest[0]);
     return void process.stdout.write(tryGit('ls-files', '--unmerged') ? text : diffText(rest[0], text));
   }
+  if (verb === 'trust') return trust(cli.parse(rest, { values: ['name', 'key', 'remove'] }));
+  if (verb === 'verify') return verify(cli.parse(rest, { values: ['against'], flags: ['review'] }));
   const { undo } = cli.parse(rest, { flags: ['undo'] });
-  if (verb !== 'setup') cli.fail('Use: kgraphit git setup [--undo]');
+  if (verb !== 'setup') fail('Use: kgraphit git setup [--undo] | trust | verify --against <branch>');
   return setup(undo);
 }
 

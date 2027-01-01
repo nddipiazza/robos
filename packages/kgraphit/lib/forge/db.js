@@ -11,6 +11,7 @@ const { validateObject } = require('../core/remote');
 const { digest, sha256 } = require('../core/canon');
 const documents = require('../core/documents');
 const review = require('../core/review');
+const { checkReceipt } = require('../core/proof');
 const { verify, fingerprint } = require('../core/keys');
 
 const scrypt = promisify(crypto.scrypt);
@@ -152,19 +153,8 @@ class ForgeRepo {
   }
   /** Does a trusted receipt show that this exact contract passed every spec it contains? */
   proof(hash) {
-    const files = this.files(hash), graph = graphDigest(files), receipt = readJson(this.receiptFile(graph), null);
-    const no = reason => ({ ok: false, graph, reason });
-    if (!receipt) return no('No receipt for this contract. Run kgbuild test, then push again');
-    const by = this.signer(receipt);
-    if (!by) return no('The receipt is not signed by a current member');
-    const { body } = receipt, lock = files.get('kgraph.lock')?.clauses[0].body;
-    if (body.graph !== graph) return no('The receipt is for another contract');
-    if (body.mode !== 'js' || !lock || body.toolchain !== lock.toolchain?.js) return no('The receipt was made with a different toolchain than kgraph.lock pins');
-    const want = [...files].filter(([, d]) => d.kind === 'feature').map(([f]) => `//specs:${path.posix.basename(f, '.feature')}`).sort();
-    const got = (Array.isArray(body.specs) ? body.specs : []).filter(s => s.passed === true && s.scenarios > 0).map(s => s.label).sort();
-    if (!want.length) return no('The contract has no specs, so nothing is proven');
-    if (want.join() !== got.join()) return no(`The receipt does not cover every spec (${got.length} of ${want.length})`);
-    return { ok: true, graph, by, at: body.at, specs: body.specs, scenarios: body.specs.reduce((n, s) => n + s.scenarios, 0) };
+    const files = this.files(hash), receipt = readJson(this.receiptFile(graphDigest(files)), null);
+    return checkReceipt(files, receipt, () => this.signer(receipt));
   }
 
   // --- references ------------------------------------------------------------

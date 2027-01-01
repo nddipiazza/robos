@@ -11,7 +11,8 @@ A kgraphit repository says what a system is: its data, its interfaces, its rules
 promises it must keep. The program is derived from that, the way object files are derived from C. Nobody
 commits it and nobody reviews it.
 
-Keep a contract in Git to start with. [A native repository](#from-git) solves two problems that Git leaves open.
+Keep the contract in Git, on any host. [Three commands](#from-git) add what Git lacks: merges by clause, proof that a
+change was tested, and reviews that stay with it.
 
 | Tool | Think of it as | What it does |
 |---|---|---|
@@ -190,34 +191,22 @@ kgraphit semver                   # major, minor or patch, and why
 kgraphit propose -t "Allow longer names"
 ```
 
-### <a id="from-git"></a>Git or native
+### <a id="from-git"></a>In Git
 
-Start with Git. Three problems are left once people and agents change a contract together:
+A kGraphIT repository is a Git repository with a contract in it. The petstore here lives this way. Git on its own leaves
+three problems open once people and agents change a contract together:
 
 1. **Git compares lines, and a contract is made of clauses.** Two people who add something in the same place get a
-   conflict. [One command](#git-setup) solves this in Git.
-2. **A commit does not show that it was tested.** So the host runs everything again in CI. A native repository sends a
-   [signed receipt](#receipts-instead-of-ci) with the push, and a protected branch takes nothing without one.
-3. **The review is on the host, not in the repository.** So the next agent raises what was settled before. A native
-   repository keeps [the review](#reviews) with the change.
+   conflict. `kgraphit git setup` has Git [merge by clause](#git-setup).
+2. **A commit does not show that it was tested.** So the host runs everything again in CI. `kgraphit git trust` has
+   `kgbuild test` leave [a signed receipt](#receipts-instead-of-ci) that your host can check.
+3. **The review is on the host, not in the repository.** So the next agent raises what was settled before.
+   `kgraphit review` keeps [the review](#reviews) in the change.
 
-Pick a native repository for problems 2 and 3, when it holds only a contract and agents write and review many of the
-changes. Otherwise stay on Git. Nothing in Git rules out receipts and reviews, but today only the native repository has
-them. Leaving GitHub is a separate choice: building and testing need no hosted service in either.
+You can add them one at a time. `kgraphit check`, `fmt`, `diff`, `show`, `log <clause>`, `semver` and `kgbuild affected
+<commit>` read the contract from Git as well. For everything else, use Git. Have it ignore `kgraphit-out/`.
 
-The contract is the same folder of text files in both:
-
-- **In a Git repository**, on any Git host. Have Git ignore `kgraphit-out/`. `kgbuild` builds, tests, runs and exports the
-  contract, and everything else is Git as you know it. The petstore here lives this way.
-  [One command](#git-setup) makes Git merge by clause. Without a native history, `kgbuild test` signs no receipt and
-  `kgbuild affected` has nothing to compare with.
-- **In a native kGraphIT repository**, which takes the Git repository's place. It compares clauses, keeps reviews and signs
-  receipts, and a [forge](#hosting) hosts it. Source code is refused, so that stays in Git.
-
-To try the native one, run `kgraphit init` next to `.git` and have Git ignore `.kgraphit/`. While you use both you commit to
-each, and they do not follow each other's branches. To go back, commit the same files to Git.
-
-#### <a id="git-setup"></a>Merge by clause in Git
+#### <a id="git-setup"></a>Merge by clause
 
 ```bash
 kgraphit git setup          # in the Git repository; --undo takes it out again
@@ -238,31 +227,55 @@ because Git does not take programs from a commit. A clone without it merges by l
 - **On a Git host**: GitHub and others do not run it. When a pull request shows a conflict, merge its target into the branch
   on your machine and push. After that the button works.
 
-#### What is different in a native repository
+### Receipts instead of CI
 
+When every spec passes, `kgbuild test` signs a receipt with your key. It names the contract by its content, the toolchain,
+and each spec's result. So it still counts after a squash or a rebase that leaves the contract the same.
+
+```bash
+kgraphit git trust          # once: whose receipts count. Commit the file, and get it onto main
+kgbuild test                # from now on, leaves .kgraph/.proof/<graph>.json to commit with the change
+kgraphit git verify --against origin/main       # what your Git host asks
+```
+
+`git verify` reads commits. It builds, tests and runs nothing. It accepts a change when:
+
+- it has a receipt for exactly this contract, covering every spec, made with the locked toolchain;
+- somebody the **target branch** trusts signed it, so a change cannot vouch for itself;
+- it contains the latest target. Two changes that each pass alone can still break together, so the combination needs its
+  own receipt;
+- with `--review`, its [review](#reviews) is finished.
+
+A change that leaves the contract alone needs no receipt. Source code next to the contract still needs its own tests.
+
+**Who is trusted** is in `.kgraph/.proof/signers.json`. Somebody new runs `kgraphit git trust` and sends you the line it
+prints, which holds their public key. `--remove <name>` takes a person off. Each version of the list is signed by somebody
+on the version before it, so nobody can add themselves or bring back an old list.
+
+**Where it runs**: [github-check.yml](examples/git-hosts/github-check.yml) is a workflow for GitHub. Require its check, and
+require branches to be up to date. [pre-receive](examples/git-hosts/pre-receive) is a hook for a Git server of your own.
+
+### <a id="native"></a>Without Git
+
+`kgraphit init` makes a native repository, and a [forge](#hosting) hosts it. Use it if you want to host everything yourself.
+You do not need it for anything above. The contract is the same files in both, so to go back, commit them to Git.
+
+- **Receipts** go along with `kgraphit push`, and a protected branch on the forge asks for one in the same way.
 - **Merging** compares clauses. Two people can edit the same file and never notice. If both change the same clause,
   you see both changes and decide with `kgraphit resolve <clause> --ours | --theirs | --edited`. Files never contain
   conflict markers, so they stay valid.
 - **Versions** follow from the diff. `kgraphit semver` works out the next number.
 - **Layout is not a change.** Reorder or reindent a file and `kgraphit diff` prints nothing.
 - **There is no rebase, stash or cherry-pick**, and a protected branch on a forge cannot have its history rewritten.
-- **Git history is not imported**, and tools made for Git do not know `kgraphit`.
-
-### Receipts instead of CI
-
-When every spec passes, `kgbuild test` signs a receipt with your key. It names the contract by its content, the
-toolchain, and each spec's result. `kgraphit push` sends it along. A protected branch on the forge takes a contract
-only with a valid receipt from a member, covering every spec, made with the locked toolchain.
-
-Two proposals that each pass alone can still break together. So a proposal must contain the target branch before it
-can merge, and the combination needs its own receipt.
+- **Git history is not imported**, tools made for Git do not know `kgraphit`, and source code is refused.
 
 ## <a id="reviews"></a>Reviews that add up
 
 Today, one agent writes a change and a second agent reviews it. Then a colleague asks a third agent, which knows nothing
 about the first review and comes back with a new list. Somebody has to work out which points were settled already.
 
-In kgraphit the review is saved with the change, so the next reviewer reads it first and continues it.
+Here the review is saved with the change, in Git and in a native repository, so the next reviewer reads it first and
+continues it.
 
 ```bash
 kgraphit review                     # what was asked, checked, found and decided, and what is left
@@ -406,12 +419,14 @@ put it behind a TLS proxy and start it with `--https`.
   file, which suits a demo and not production.
 - **People in the generated app.** There are no logins or roles, so anyone who can open the petstore can use its
   shop screens.
-- **Proof against a dishonest member.** A receipt shows that a known member *claims* the specs passed. The forge checks
-  the signature and coverage, and does not run anything again.
+- **Proof against a dishonest member.** A receipt shows that a known member *claims* the specs passed. The forge and
+  `git verify` check the signature and coverage, and do not run anything again.
+- **The GitHub workflow has not run on GitHub yet.** The tests run its commands against a Git server on this machine.
 - **Proof that a source says what the clause says.** `kgraphit` does not open the links. Whether a clause matches its source is for
   a reviewer to judge, and a page behind a link can change.
 - **Proof that a review was thorough.** A review records what somebody says they checked, and the name on it is the one
-  in their configuration. The forge checks that every changed clause is covered, not that anybody looked hard.
+  in their configuration. The check is that every changed clause is covered, not that anybody looked hard, or that
+  the reviewer is not the author.
 - **Full RDF semantics.** Contracts are JSON-LD in a fixed shape, hashed as sorted JSON. They are not canonicalized as
   RDF (RDFC-1.0), so equal graphs written in different JSON-LD forms count as different.
 - **Skills in other languages.** A skill is JavaScript, and a contribution goes through a pull request, not a command.
@@ -429,10 +444,10 @@ lib/build/    checking and compiling: behavior, screens, targets, the engine
 lib/remote/   remote execution: the protocol, the client, the worker
 lib/commons/  the Skill Commons: search, the gate, catalogs
 lib/forge/    the web service
-lib/git.js    merges and diffs by clause for Git repositories
+lib/git.js    for Git repositories: merges and diffs by clause, signers, and the check for a Git host
 toolchain/js/ the runtime that JavaScript bundles include
 commons/      skills
-examples/     the petstore, and the demo
+examples/     the petstore, the demo, and the checks for Git hosts
 tests/        npm test
 ```
 

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { Repo, readContract, writeFile, UserError } = require('../lib/core/repo');
+const { GitRepo, openRepo } = require('../lib/core/git-repo');
 const { digest, pretty } = require('../lib/core/canon');
 const { analyze, expectedLock, targetKey, bundle } = require('../lib/build/targets');
 const engine = require('../lib/build/engine');
@@ -80,7 +81,7 @@ main(async () => {
     return console.log([...seen].sort().join('\n'));
   }
   if (command === 'affected') {
-    const repo = Repo.find(root), before = analyze(repo.files(repo.resolve(args._[0] || 'HEAD'))).targets;
+    const repo = openRepo(root), before = analyze(repo.files(repo.resolve(args._[0] || 'HEAD'))).targets;
     const changed = [...targets.keys()].filter(l => !before.has(l) || targetKey(before, l) !== targetKey(targets, l));
     const gone = [...before.keys()].filter(l => !targets.has(l));
     changed.forEach(l => console.log(`${before.has(l) ? 'changed' : 'new    '}  ${l}`));
@@ -156,6 +157,12 @@ main(async () => {
     const repo = new Repo(root), receipt = engine.makeReceipt(files, results, repo.author);
     repo.saveReceipt(receipt);
     console.log(`${c.green('Receipt')}  graph ${receipt.body.graph.slice(0, 12)} is proven and signed`);
+  }
+  const kept = !bad && all && GitRepo.at(root);
+  if (kept?.trusted) {
+    const receipt = engine.makeReceipt(files, results, kept.author), { file, trusted } = kept.saveReceipt(receipt, files);
+    console.log(`${c.green('Receipt')}  graph ${receipt.body.graph.slice(0, 12)} is proven and signed. Commit ${file} with the change`);
+    if (!trusted) console.log(c.yellow('Your key is not in .kgraph/.proof/signers.json, so this receipt does not count yet. What to do: kgraphit git trust'));
   }
   return bad ? 1 : 0;
   } finally { remote?.close(); }

@@ -7,6 +7,7 @@ const readline = require('node:readline');
 const { Repo, home, readJson, writeJson } = require('../lib/core/repo');
 const { diffFiles, clauseIndex, changeLines, semver, bump } = require('../lib/core/diff');
 const { clauseText } = require('../lib/core/documents');
+const { GitRepo, openRepo } = require('../lib/core/git-repo');
 const { origins } = require('../lib/core/origin');
 const { Remote, parseUrl, request, saveToken } = require('../lib/core/remote');
 const { identity } = require('../lib/core/keys');
@@ -29,7 +30,10 @@ share      login <url>                   remote create <url>      remote add <na
            fetch                         pull
            push [branch] [--tags] [--force]
            propose -t <title> [-b text] [--into main]
-in git     git setup [--undo]            have Git merge and compare contracts by clause, in a Git repository
+in git     git setup [--undo]            have Git merge and compare contracts by clause
+           git trust [--name <n>]        count your receipts: kgbuild test then leaves one to commit
+           git verify [<commit>] --against <branch> [--review]
+                                         is it proven, by somebody the branch trusts?
 agents     skills [folder]               give an AI agent the skills to write clauses
 other      config user.name <value>      object <digest>
 
@@ -59,6 +63,12 @@ function afterMerge(repo) {
   console.log(c.yellow('The clauses merged, but together they no longer form a valid contract. Fix this before you push.'));
 }
 
+/** For what Git does itself when it keeps the contract. */
+function native() {
+  const repo = openRepo();
+  return repo instanceof GitRepo ? fail('Git keeps this contract, so use git for this. kgraphit has check, fmt, diff, show, log <clause>, semver and review here') : repo;
+}
+
 const COMMANDS = {
   init(argv) {
     const { _: [dir = '.'] } = parse(argv);
@@ -79,7 +89,7 @@ const COMMANDS = {
   },
   status(argv) {
     parse(argv);
-    const repo = Repo.find(), { staged, unstaged, merge, branch, head } = repo.status();
+    const repo = native(), { staged, unstaged, merge, branch, head } = repo.status();
     console.log(`On ${branch ? `branch ${c.bold(branch)}` : `revision ${short(head)}`}${head ? '' : ' (no revisions yet)'}`);
     const upstream = branch && repo.ref(`remotes/origin/${branch}`);
     if (upstream && upstream !== head) {
@@ -91,18 +101,18 @@ const COMMANDS = {
     if (unstaged.length) { console.log('\nNot staged'); listChanges(unstaged); }
     if (!staged.length && !unstaged.length && !merge) console.log('Nothing to commit');
   },
-  add(argv) { const { _: p } = parse(argv); Repo.find().add(p.length ? p : fail('Use: kgraphit add <path...>')); },
-  restore(argv) { const { _: p } = parse(argv); Repo.find().restore(p.length ? p : fail('Use: kgraphit restore <path...>')); },
-  fmt(argv) { parse(argv); const f = Repo.find().format(); console.log(f.length ? f.map(x => `formatted ${x}`).join('\n') : 'Everything is in canonical form'); },
+  add(argv) { const { _: p } = parse(argv); native().add(p.length ? p : fail('Use: kgraphit add <path...>')); },
+  restore(argv) { const { _: p } = parse(argv); native().restore(p.length ? p : fail('Use: kgraphit restore <path...>')); },
+  fmt(argv) { parse(argv); const f = openRepo().format(); console.log(f.length ? f.map(x => `formatted ${x}`).join('\n') : 'Everything is in canonical form'); },
   skills(argv) {
-    const to = path.resolve(parse(argv)._[0] || path.join(Repo.find().root, '.agents', 'skills')), from = path.join(__dirname, '..', '..', '..', 'plugins', 'robos', 'skills');
+    const to = path.resolve(parse(argv)._[0] || path.join(openRepo().root, '.agents', 'skills')), from = path.join(__dirname, '..', '..', '..', 'plugins', 'robos', 'skills');
     const names = fs.existsSync(from) ? fs.readdirSync(from).filter(n => n.startsWith('kgraphit-')) : [];
     if (!names.length) fail('The agent skills come with the RobOS repository, in plugins/robos/skills');
     for (const n of names) fs.cpSync(path.join(from, n), path.join(to, n), { recursive: true });
     console.log(`${names.map(n => `added ${n}`).join('\n')}\nin ${to}. Tell your agent to start with kgraphit-change`);
   },
   check(argv) {
-    const args = parse(argv, { flags: ['sources'] }), files = Repo.find().work(), { issues, targets, ok } = analyze(files);
+    const args = parse(argv, { flags: ['sources'] }), files = openRepo().work(), { issues, targets, ok } = analyze(files);
     printIssues(issues);
     if (!ok) return 1;
     console.log(`${c.green('The contract holds together')}: ${targets.size} targets`);
@@ -114,7 +124,7 @@ const COMMANDS = {
     return 1;
   },
   commit(argv) {
-    const args = parse(argv, { values: ['m'], flags: ['a'], alias: { message: 'm', all: 'a' } }), repo = Repo.find();
+    const args = parse(argv, { values: ['m'], flags: ['a'], alias: { message: 'm', all: 'a' } }), repo = native();
     if (args.a) repo.add([repo.contract]);
     const message = args.m || repo.merge?.message, revision = repo.commit(message);
     const { parents } = repo.store.revision(revision), changes = diffFiles(repo.files(parents[0]), repo.files(revision));
@@ -124,7 +134,8 @@ const COMMANDS = {
   },
   log(argv) {
     // An error names a step, like petstore:orders/place#create. Its history is that of the clause.
-    const args = parse(argv, { values: ['n'] }), repo = Repo.find(), clause = args._[0]?.includes(':') ? args._[0].split('#')[0] : null;
+    const args = parse(argv, { values: ['n'] }), repo = openRepo(), clause = args._[0]?.includes(':') ? args._[0].split('#')[0] : null;
+    if (!clause && repo instanceof GitRepo) fail('Name a clause, like petstore:Pet. For everything else there is git log');
     const tip = clause || !args._[0] ? repo.head : repo.resolve(args._[0]);
     if (!tip) return console.log('No revisions yet');
     const names = {};
@@ -148,19 +159,19 @@ const COMMANDS = {
     if (clause && !found) fail(`No revision touches ${clause}`);
   },
   show(argv) {
-    const repo = Repo.find(), name = parse(argv)._[0] || 'HEAD';
+    const repo = openRepo(), name = parse(argv)._[0] || 'HEAD';
     if (name.includes(':')) return console.log(clauseText((clauseIndex(repo.work()).get(name.split('#')[0]) || fail(`There is no clause ${name}`)).body));
     const hash = repo.resolve(name), r = repo.store.revision(hash);
     console.log(`${c.yellow(`revision ${hash}`)}\nauthor   ${r.author.name} <${r.author.email}>\ndate     ${r.at}\ngraph    ${repo.graphOf(hash)}\n\n    ${r.message.replace(/\n/g, '\n    ')}\n`);
     printDiff(diffFiles(repo.files(r.parents[0]), repo.files(hash)));
   },
   diff(argv) {
-    const args = parse(argv, { flags: ['staged'] }), repo = Repo.find(), [a, b] = args._;
+    const args = parse(argv, { flags: ['staged'] }), repo = openRepo(), [a, b] = args._;
     printDiff(args.staged ? diffFiles(repo.files(repo.head), repo.index())
       : diffFiles(a ? repo.files(repo.resolve(a)) : repo.index(), b ? repo.files(repo.resolve(b)) : repo.work()));
   },
   branch(argv) {
-    const args = parse(argv, { values: ['d'] }), repo = Repo.find();
+    const args = parse(argv, { values: ['d'] }), repo = native();
     if (args.d) {
       if (args.d === repo.branch) fail('You are on that branch');
       const tip = repo.ref(`heads/${args.d}`) || fail(`There is no branch ${args.d}`);
@@ -176,11 +187,11 @@ const COMMANDS = {
   },
   switch(argv) {
     const args = parse(argv, { flags: ['c'] }), name = args._[0] || fail('Use: kgraphit switch [-c] <branch>');
-    Repo.find().switchTo(name, { create: args.c });
+    native().switchTo(name, { create: args.c });
     console.log(`Now on ${name}`);
   },
   merge(argv) {
-    const args = parse(argv, { flags: ['abort'] }), repo = Repo.find();
+    const args = parse(argv, { flags: ['abort'] }), repo = native();
     if (args.abort) { repo.abortMerge(); return console.log('Merge abandoned'); }
     return COMMANDS._merged(repo, repo.mergeFrom(args._[0] || fail('Use: kgraphit merge <branch>')));
   },
@@ -200,20 +211,20 @@ const COMMANDS = {
   resolve(argv) {
     const args = parse(argv, { flags: ['ours', 'theirs', 'edited'] }), sides = ['ours', 'theirs', 'edited'].filter(s => args[s]);
     if (!args._[0] || sides.length !== 1) fail('Use: kgraphit resolve <clause> --ours | --theirs | --edited');
-    const left = Repo.find().resolveConflict(args._[0], sides[0]);
+    const left = native().resolveConflict(args._[0], sides[0]);
     console.log(left ? `${left} clause(s) left` : 'All decided. Finish with: kgraphit commit');
   },
   git(argv) { return require('../lib/git').run(argv); },
-  review(argv) { return require('../lib/review-cli').run(argv, () => Repo.find()); },
+  review(argv) { return require('../lib/review-cli').run(argv, openRepo); },
   semver(argv) {
-    const repo = Repo.find(), [from, to] = parse(argv)._;
+    const repo = openRepo(), [from, to] = parse(argv)._;
     const base = from || Object.keys(repo.refs('tags')).filter(t => /^v\d+\.\d+\.\d+$/.test(t)).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0] || fail('No version tag yet. Name a revision to compare with');
     const { level, reasons } = semver(diffFiles(repo.files(repo.resolve(base)), to ? repo.files(repo.resolve(to)) : repo.work()));
     for (const l of ['major', 'minor', 'patch']) for (const r of reasons.filter(x => x.level === l)) console.log(`${l.padEnd(6)} ${r.id}  ${c.dim(r.why)}`);
     console.log(`\nChange since ${base}: ${c.bold(level)}${/^v\d/.test(base) ? `  next version ${c.bold(bump(base, level))}` : ''}`);
   },
   tag(argv) {
-    const repo = Repo.find(), name = parse(argv)._[0];
+    const repo = native(), name = parse(argv)._[0];
     if (!name) return console.log(Object.keys(repo.refs('tags')).join('\n') || 'No tags');
     if (repo.ref(`tags/${name}`)) fail(`Tag ${name} already exists. Released versions do not move`);
     repo.setRef(`tags/${name}`, repo.head || fail('Commit something first'));
@@ -227,7 +238,7 @@ const COMMANDS = {
     writeJson(file, { ...all, user: { ...all.user, [field]: value } });
   },
   async remote(argv) {
-    const args = parse(argv, { values: ['description'], flags: ['private'] }), [verb, name, url] = args._, repo = Repo.find(), config = repo.config;
+    const args = parse(argv, { values: ['description'], flags: ['private'] }), [verb, name, url] = args._, repo = native(), config = repo.config;
     if (!verb) return Object.entries(config.remotes).forEach(([n, u]) => console.log(`${n}  ${u}`));
     if (verb === 'create') {
       const r = parseUrl(name || fail('Use: kgraphit remote create <url> [--private] [--description text]'));
@@ -251,19 +262,19 @@ const COMMANDS = {
   },
   async fetch(argv) {
     parse(argv);
-    const { objects, updates } = await new Remote(Repo.find()).fetch();
+    const { objects, updates } = await new Remote(native()).fetch();
     console.log(updates.length ? updates.map(([b, a, z]) => `origin/${b}  ${short(a)} -> ${z ? short(z) : 'deleted'}`).join('\n') : 'Up to date', objects ? c.dim(`(${objects} objects)`) : '');
   },
   async pull(argv) {
     parse(argv);
-    const repo = Repo.find(), branch = repo.branch || fail('Switch to a branch first');
+    const repo = native(), branch = repo.branch || fail('Switch to a branch first');
     repo.assertClean('pull');
     await new Remote(repo).fetch();
     if (!repo.ref(`remotes/origin/${branch}`)) fail(`origin has no branch ${branch}`);
     return COMMANDS._merged(repo, repo.mergeFrom(`origin/${branch}`));
   },
   async push(argv) {
-    const args = parse(argv, { flags: ['tags', 'force'] }), repo = Repo.find(), remote = new Remote(repo);
+    const args = parse(argv, { flags: ['tags', 'force'] }), repo = native(), remote = new Remote(repo);
     const branch = args._[0] || repo.branch || fail('Name a branch to push');
     const { sent, old, hash, proven } = await remote.push('heads', branch, { force: args.force });
     console.log(old === hash ? `${branch} is up to date` : `${branch}  ${short(old)} -> ${short(hash)}  ${c.dim(`(${sent} objects)`)}`);
@@ -271,14 +282,14 @@ const COMMANDS = {
     if (args.tags) for (const t of Object.keys(repo.refs('tags'))) { const r = await remote.push('tags', t); if (r.old !== r.hash) console.log(`tag ${t}`); }
   },
   async propose(argv) {
-    const args = parse(argv, { values: ['t', 'b', 'into'], alias: { title: 't', body: 'b' } }), repo = Repo.find(), remote = new Remote(repo);
+    const args = parse(argv, { values: ['t', 'b', 'into'], alias: { title: 't', body: 'b' } }), repo = native(), remote = new Remote(repo);
     const source = repo.branch || fail('Switch to a branch first'), into = args.into || 'main';
     if (source === into) fail(`You are on ${into}. Propose from another branch: kgraphit switch -c my-change`);
     await remote.push('heads', source);
     const p = await remote.api('POST', '/proposals', { title: args.t || repo.store.revision(repo.head).message.split('\n')[0], body: args.b || '', source, target: into });
     console.log(`Proposal ${p.number}: ${remote.origin}/${remote.owner}/${remote.name}/proposals/${p.number}`);
   },
-  object(argv) { const repo = Repo.find(), [d] = parse(argv)._; console.log(JSON.stringify(repo.store.get(repo.store.expand(d || '') || fail('No such object')), null, 2)); },
+  object(argv) { const repo = native(), [d] = parse(argv)._; console.log(JSON.stringify(repo.store.get(repo.store.expand(d || '') || fail('No such object')), null, 2)); },
 };
 
 main(() => {

@@ -24,29 +24,35 @@ function writeFile(file, data, mode) {
 }
 const writeJson = (file, value, mode) => writeFile(file, JSON.stringify(value, null, 2) + '\n', mode);
 
-/** Read a contract directory into a file map. */
-function readContract(dir) {
-  const files = new Map();
-  const walk = (at, prefix) => {
-    for (const entry of fs.readdirSync(at, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
-      const rel = prefix + entry.name;
-      if (/^\.|~$|\.(swp|tmp)$/.test(entry.name)) continue; // editor and OS droppings
-      if (entry.isDirectory()) walk(path.join(at, entry.name), `${rel}/`);
-      else if (entry.isFile()) files.set(rel, documents.parse(rel, fs.readFileSync(path.join(at, entry.name))));
-      else throw new documents.DocumentError(rel, 'links are not allowed in a contract');
-    }
-  };
-  if (fs.existsSync(dir)) walk(dir, '');
-  const owner = new Map();
+const ignored = name => /^\.|~$|\.(swp|tmp)$/.test(name); // editor and OS droppings
+/** Put parsed files together. A clause has one home. */
+function collect(entries) {
+  const files = new Map(entries), owner = new Map();
   for (const [file, doc] of files) for (const { id } of doc.clauses) {
     if (owner.has(id)) throw new documents.DocumentError(file, `clause ${id} is already defined in ${owner.get(id)}`);
     owner.set(id, file);
   }
   return files;
 }
+/** Read a contract directory into a file map. */
+function readContract(dir) {
+  const files = [];
+  const walk = (at, prefix) => {
+    for (const entry of fs.readdirSync(at, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const rel = prefix + entry.name;
+      if (ignored(entry.name)) continue;
+      if (entry.isDirectory()) walk(path.join(at, entry.name), `${rel}/`);
+      else if (entry.isFile()) files.push([rel, documents.parse(rel, fs.readFileSync(path.join(at, entry.name)))]);
+      else throw new documents.DocumentError(rel, 'links are not allowed in a contract');
+    }
+  };
+  if (fs.existsSync(dir)) walk(dir, '');
+  return collect(files);
+}
 
 class Repo {
   constructor(root) {
+    this.tool = 'kgraphit';
     this.root = root;
     this.contract = path.join(root, '.kgraph');
     this.db = path.join(root, '.kgraphit');
@@ -279,6 +285,15 @@ class Repo {
   receipt(graph) { return readJson(this.receiptFile(graph), null); }
   saveReceipt(receipt) { writeJson(this.receiptFile(receipt.body.graph), receipt); }
   graphOf(revision) { return graphDigest(this.files(revision)); }
+
+  /** Commit the review and nothing else. */
+  commitReview(file, message) {
+    if (this.merge || this.status().staged.some(x => x.file !== file)) return { left: `Other clauses are staged, so commit it yourself: kgraphit add .kgraph/${file}` };
+    this.add([path.join(this.contract, ...file.split('/'))]);
+    return this.status().staged.length ? { revision: this.commit(message) } : {};
+  }
 }
 
-module.exports = { Repo, UserError, readContract, home, readJson, writeJson, writeFile, REF_NAME };
+Repo.ignored = ignored;
+
+module.exports = { Repo, UserError, readContract, collect, home, readJson, writeJson, writeFile, REF_NAME };

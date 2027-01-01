@@ -32,7 +32,8 @@ The contract in `.kgraph/` is the only thing you edit. The program is made from 
 
 A folder with `.kgraph/` and no `.kgraphit/` is kept in Git. The steps above are the same, with these differences:
 
-- Use `git diff` in place of `kgraphit diff`, and Git for branches and commits. `fmt`, `semver`, `review` and `log` need a native repository. `kgbuild test` prints no receipt.
+- Use Git for branches, commits and pushes. `kgraphit check`, `fmt`, `diff`, `show`, `log <clause>`, `semver` and `review` work here too.
+- If `.kgraph/.proof/signers.json` exists, `kgbuild test` leaves a receipt in `.kgraph/.proof/`. Commit it with the change, and test again after every later change to the contract. If it says the receipt does not count, tell the person you work for. Never edit anything in `.proof/`.
 - Run `kgraphit git setup` once in the clone if `git config merge.kgraphit.driver` prints nothing. Git then merges by clause.
 - After a conflict, edit the clause between the markers so that it keeps what both sides meant, remove the markers, and run `kgbuild test` before you commit.
 
@@ -57,6 +58,6 @@ A folder with `.kgraph/` and no `.kgraphit/` is kept in Git. The steps above are
 
 ## Done when
 
-- `kgbuild test` ends with `specs passed` and prints a receipt, or says `proven`.
+- `kgbuild test` ends with `specs passed` and prints a receipt, unless the contract is in Git and has no `signers.json`.
 - The new scenario is in the output, and it failed before your change.
 - If the repository has a version tag, `kgraphit semver` agrees with what you meant: a major change breaks somebody.

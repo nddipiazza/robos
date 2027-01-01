@@ -37,7 +37,7 @@ function baseOf(repo, into) {
 }
 function open(repo, into = 'main') {
   const branch = repo.branch || fail('Switch to a branch first');
-  if (branch === into) fail(`You are on ${into}. A review belongs to a change, so switch to its branch: kgraphit switch <branch>`);
+  if (branch === into) fail(`You are on ${into}. A review belongs to a change, so switch to its branch: ${repo.tool} switch <branch>`);
   return { files: repo.work(), base: repo.files(baseOf(repo, into)), change: review.changeOf(branch), branch, into };
 }
 
@@ -138,10 +138,9 @@ function run(argv, repository) {
   if (verb === 'start') return console.log(`\nRead what is known so far, then add to it: kgraphit review`);
   if (verb !== 'finish') return console.log(c.dim(review.headline(r)));
   console.log(review.headline(r));
-  const { staged } = repo.status();
-  if (repo.merge || staged.some(x => x.file !== name)) return console.log(`Other clauses are staged, so commit it yourself: kgraphit add .kgraph/${name}`);
-  repo.add([at]);
-  if (repo.status().staged.length) console.log(`Committed as ${repo.commit(`Review ${ctx.branch}: ${count(r.points.length, 'point')}, ${count(r.issues.length, 'issue')}`).slice(0, 10)}. Share it with: kgraphit push`);
+  const { left, revision } = repo.commitReview(name, `Review ${ctx.branch}: ${count(r.points.length, 'point')}, ${count(r.issues.length, 'issue')}`);
+  if (left) console.log(left);
+  if (revision) console.log(`Committed as ${revision.slice(0, 10)}. Share it with: ${repo.tool} push`);
   return undefined;
 }
 function documentText(file) { try { return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim(); } catch (e) { return fail(`Cannot read ${file} (${e.code})`); } }

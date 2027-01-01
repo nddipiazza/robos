@@ -1,0 +1,35 @@
+# Save this as .github/workflows/kgraphit.yml on the default branch. Then protect that branch: require the check "proven",
+# and turn on "Require branches to be up to date before merging", so the receipt is for what will be there.
+#
+# It builds nothing and tests nothing. It reads the commits of a pull request and checks the receipt in them.
+# It runs on pull_request_target, so a pull request cannot change the check that judges it. Never run code from the
+# pull request in this workflow.
+name: kgraphit
+on:
+  pull_request_target:
+permissions:
+  contents: read
+jobs:
+  proven:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: nddipiazza/robos
+          ref: main # better: the commit you have looked at
+          path: .robos
+          sparse-checkout: packages/kgraphit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check the receipt
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git fetch -q origin "$HEAD"
+          node .robos/packages/kgraphit/bin/kgraphit.js git verify "$HEAD" --against "origin/$BASE"
+# To wait for a finished review as well, add --review to the last line.
