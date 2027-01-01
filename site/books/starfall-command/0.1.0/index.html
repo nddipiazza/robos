@@ -18,6 +18,7 @@ h1,h2,h3,h4,h5,h6{line-height:1.2;font-family:system-ui,sans-serif;scroll-margin
 h1{font-family:Georgia,Cambria,serif;font-size:clamp(2.25rem,5vw,3.6rem);font-weight:700;letter-spacing:-.035em;margin:1rem 0 1.2rem}
 #contents h1{font-size:clamp(2.6rem,6vw,4.25rem)}h2{font-size:1.52rem;letter-spacing:-.022em;margin-top:2em}h3{font-size:1.2rem;margin-top:1.8em}
 p{margin:.75rem 0 1.15rem}li{padding-left:.16em;margin:.35rem 0}blockquote{margin-left:0;padding-left:1rem;border-left:3px solid var(--accent);color:var(--subtle)}
+.review-status{display:table;margin:0;padding:.2em .6em;border:1px solid currentColor;border-radius:.25rem;font:600 .8em/1.5 system-ui,sans-serif;break-after:avoid}.review-status.pending{background:#fff2d8;color:#75431a}.review-status.reviewed{background:#e7f3e8;color:#205d3d}
 img{max-width:100%;height:auto;display:block;margin:1.35rem auto;border:1px solid var(--line);border-radius:.28rem}img+img{margin-top:1.65rem}
 .annotated-shot{margin:1.4rem 0;break-inside:avoid}.shot-frame{position:relative}.shot-frame img{width:100%;margin:0}.shot-marker{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);border:2px solid #fff3a8;border-radius:50%;box-shadow:0 0 0 1px #10282c,inset 0 0 0 1px #10282c;pointer-events:none}.shot-marker b{position:absolute;top:0;left:0;transform:translate(-45%,-45%);display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;border:1px solid #132d33;background:#fff3a8;color:#132d33;font:700 .83rem/1 system-ui,sans-serif}.annotated-shot figcaption{margin-top:.55rem;font-size:.91em;color:var(--subtle)}.annotated-shot figcaption p{margin:.4em 0}.annotated-shot figcaption ol{margin:.25em 0;padding-left:1.5em}.annotated-shot figcaption li{margin:.2em 0}.annotated-shot figcaption a{white-space:nowrap}
 @media print{[id='14b-shaders'] pre{break-inside:avoid}}
@@ -122,7 +123,8 @@ main details{padding:.55rem 1rem;background:#f2f4ed;border:1px solid var(--line)
 <p><a href="https://rowbose.com/books/starfall-command/0.1.0/">Read this edition online</a></p>
 </section><article id="contents"><h1 id="contents--building-a-starcraft-iistyle-rts-in-godot-4">Building a StarCraft II–Style RTS in Godot 4</h1>
 <p><em>A hands-on guide, built around Starfall Command</em></p>
-<p><strong>Human Origin, AI-Assisted Content.</strong> Nicholas DiPiazza directed the book and tested its exercises in Godot. Codex helped draft the text. <a href="https://rowbose.com/human-origin-ai-assisted-content/starfall-command-chapter-3/#proof">Read the original prompts and see the changes they led to</a>.</p>
+<p><strong>Human Origin, AI-Assisted Content.</strong> Nicholas DiPiazza directed the book and tested exercises in Godot during development. Codex helped draft the text. <a href="https://rowbose.com/human-origin-ai-assisted-content/starfall-command-chapter-3/#proof">Read the original prompts and see the changes they led to</a>.</p>
+<p>Each chapter carries its own review status. <strong>Human review pending</strong> means a full human review hasn’t been recorded for that chapter.</p>
 <p>Build on Linux, macOS, or Windows. Many people play games on Windows, and we’re proud to give developers the freedom to build on the system they choose. The <a href="#00-before-you-start--what-you-need-to-install">setup chapter</a> gets all three platforms started.</p>
 <p><img loading="lazy" src="images/relay-01-ready.webp" alt="Relay Approach, a Starfall battlefield with a friendly squad on a ridge above a guarded relay."></p>
 <p><em>Relay Approach is the playable scenario you’ll build and test in the capstone.</em></p>
@@ -205,7 +207,8 @@ main details{padding:.55rem 1rem;background:#f2f4ed;border:1px solid var(--line)
 <li><strong>Test fixtures.</strong> <a href="#18-e2e-testing-with-rifleman-surge">Rifleman Surge and attachment cancellation</a>.</li>
 </ul>
 </article>
-<article id="00-before-you-start"><h1 id="00-before-you-start--chapter-0--before-you-start">Chapter 0 — Before you start</h1>
+<article id="00-before-you-start"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="00-before-you-start--chapter-0--before-you-start">Chapter 0 — Before you start</h1>
 <p>You can build Outpost and work on Starfall Command from Linux, macOS, or Windows. Start with a folder in your home directory, <code>~/godot-projects</code>, and use the Godot download for your platform.</p>
 <p>This book is about building a real-time strategy game in Godot 4. You know the kind: you drag a box around a handful of workers, send them to mine crystal, build a barracks, train soldiers, and march them across the map before the other side does the same to you.</p>
 <p>Games like that look simple from the outside and turn out to be surprisingly deep on the inside. A single right-click has to become a destination, a path around rocks and buildings, a group of units that spread out instead of piling into one spot, and an order that the game can replay exactly. This book walks you through all of that, one step at a time.</p>
@@ -330,7 +333,8 @@ games/robos-rts/book/outpost/chapter-08/</code></pre>
 <h2 id="00-before-you-start--ready">Ready</h2>
 <p>That&#39;s everything. In <a href="#01-your-first-match">Chapter 1</a> you&#39;ll open Godot for the first time, play a match of Starfall Command, and make your first change to the game.</p>
 </article>
-<article id="01-your-first-match"><h1 id="01-your-first-match--chapter-1--your-first-match-and-your-first-edit">Chapter 1 — Your first match and your first edit</h1>
+<article id="01-your-first-match"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="01-your-first-match--chapter-1--your-first-match-and-your-first-edit">Chapter 1 — Your first match and your first edit</h1>
 <p>In <a href="#00-before-you-start">Chapter 0</a> you installed Godot 4.8 and cloned the repository. Now you&#39;ll open Godot for the first time, look around the editor, play a match of Starfall Command, and then change the game: you&#39;ll make the workers twice as fast and watch the difference.</p>
 <h2 id="01-your-first-match--what-youll-learn">What you&#39;ll learn</h2>
 <ul>
@@ -578,7 +582,8 @@ git switch main</code></pre>
 </ul>
 <p>In <a href="#02-gdscript-for-programmers">Chapter 2</a> you&#39;ll learn the GDScript that reads these definitions and runs the game, including types, functions, signals and the callbacks Godot calls for you.</p>
 </article>
-<article id="02-gdscript-for-programmers"><h1 id="02-gdscript-for-programmers--chapter-2--gdscript-for-programmers-from-another-language">Chapter 2 — GDScript for programmers from another language</h1>
+<article id="02-gdscript-for-programmers"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="02-gdscript-for-programmers--chapter-2--gdscript-for-programmers-from-another-language">Chapter 2 — GDScript for programmers from another language</h1>
 <p>In <a href="#01-your-first-match">Chapter 1</a> you found the Pioneer in <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/config/units.json"><code>config/units.json</code></a> and changed a number. This chapter teaches you enough GDScript, Godot&#39;s own scripting language, to read Starfall&#39;s code and to write your own.</p>
 <p>You won&#39;t learn it inside Starfall. Starfall&#39;s scripts are big, and a small mistake in one of them can stop the whole game from starting. Instead you&#39;ll make a tiny practice project, try each idea there, and only glance at Starfall to see the same idea in real code.</p>
 <h2 id="02-gdscript-for-programmers--what-youll-learn">What you&#39;ll learn</h2>
@@ -923,7 +928,8 @@ RTSAudio=&quot;*res://scripts/RTSAudio.gd&quot;
 </ul>
 <p>That&#39;s the end of Part I. You&#39;ve played Starfall, changed it, and learned the language it&#39;s written in. In Part II you&#39;ll put that to work: starting from an empty project, you&#39;ll build <strong>Outpost</strong>, a small RTS of your own. <a href="#03-a-battlefield-you-can-see">Chapter 3</a> begins with the ground, a camera that looks down at it, and the question every RTS has to answer first: when the player clicks the screen, where on the map did they click?</p>
 </article>
-<article id="03-a-battlefield-you-can-see"><h1 id="03-a-battlefield-you-can-see--chapter-3--a-battlefield-you-can-see">Chapter 3 — A battlefield you can see</h1>
+<article id="03-a-battlefield-you-can-see"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="03-a-battlefield-you-can-see--chapter-3--a-battlefield-you-can-see">Chapter 3 — A battlefield you can see</h1>
 <p>At the end of Chapter 2 you could make nodes, attach scripts, react to a mouse click and print a <code>Vector2</code>. That is enough to start a real game. From here until Chapter 8 you&#39;ll build <strong>Outpost</strong>, a small real-time strategy game, one piece per chapter. By the end it will have workers mining crystal, a base and a barracks, soldiers that fight, and an enemy that fights back.</p>
 <p>Every RTS starts in the same place: a piece of ground, a camera looking down at it at an angle, and a question that sounds simple. When the player clicks somewhere on the screen, <em>where on the map</em> did they click? Units, orders, buildings and fights all depend on the answer, so it&#39;s the first thing to build.</p>
 <h2 id="03-a-battlefield-you-can-see--what-youll-build">What you&#39;ll build</h2>
@@ -1173,7 +1179,8 @@ When the wheel scrolls, zoom as before.</code></pre>
 <h2 id="03-a-battlefield-you-can-see--recap-and-whats-next">Recap and what&#39;s next</h2>
 <p>You have a battlefield, a camera you can steer, and a way to turn any click into a map point. You also have the rule that will hold for the rest of the book: positions in the game are flat <code>Vector2</code> map points, and they only become 3D when it&#39;s time to draw them. In Chapter 4 you&#39;ll put units on this field, select them with a click or a dragged box, and send them where you right-click.</p>
 </article>
-<article id="04-select-units-and-give-orders"><h1 id="04-select-units-and-give-orders--chapter-4--select-units-and-give-orders">Chapter 4 — Select units and give orders</h1>
+<article id="04-select-units-and-give-orders"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="04-select-units-and-give-orders--chapter-4--select-units-and-give-orders">Chapter 4 — Select units and give orders</h1>
 <p>In Chapter 3 you built a battlefield and a camera, and learned to turn any click into a map point. A battlefield with nothing on it isn&#39;t much of a game, though. In this chapter you&#39;ll put units on the field and give the player the controls every RTS player expects: click a unit to select it, drag a box to select several, right-click to send them somewhere, hold Shift to line up several moves, and press Ctrl and a number to remember a group.</p>
 <h2 id="04-select-units-and-give-orders--what-youll-build">What you&#39;ll build</h2>
 <ul>
@@ -1458,7 +1465,8 @@ func _finish_left_click(screen_pos: Vector2, shift: bool) -&gt; void:
 <h2 id="04-select-units-and-give-orders--recap-and-whats-next">Recap and what&#39;s next</h2>
 <p>Outpost now has units, and the units are data: dictionaries with fixed IDs and a list of orders, drawn by separate nodes that only copy their position. The player can select by click, box or control group, and send units with or without Shift-queuing. In Chapter 5 you&#39;ll move the units out of <code>main.gd</code> into a simulation that ticks at a fixed rate, and you&#39;ll see why every serious RTS does this.</p>
 </article>
-<article id="05-a-fixed-rate-simulation"><h1 id="05-a-fixed-rate-simulation--chapter-5--a-fixed-rate-simulation">Chapter 5 — A fixed-rate simulation</h1>
+<article id="05-a-fixed-rate-simulation"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="05-a-fixed-rate-simulation--chapter-5--a-fixed-rate-simulation">Chapter 5 — A fixed-rate simulation</h1>
 <p>At the end of Chapter 4 your units walked by <code>speed * delta</code> every frame, and I said there was a hidden problem with that. This chapter shows you the problem first, with a little experiment you can run, and then fixes it the way real RTS games do: by moving the whole game into a <strong>simulation</strong> that moves forward in fixed steps, no matter how fast the screen redraws.</p>
 <p>It&#39;s the most important chapter in Part II. Everything you add later, from pathfinding to combat, lives inside the simulation you build here.</p>
 <h2 id="05-a-fixed-rate-simulation--what-youll-build">What you&#39;ll build</h2>
@@ -1835,7 +1843,8 @@ func _play(frame_time: float) -&gt; Node:
 <h2 id="05-a-fixed-rate-simulation--recap-and-whats-next">Recap and what&#39;s next</h2>
 <p>Outpost now has a real simulation. <code>Sim</code> holds every unit, moves forward 20 ticks a second whatever the frame rate, takes changes only as commands, and uses its own seeded random numbers. <code>main.gd</code> handles input and selection and draws what the simulation says, smoothly, without ever changing it. A headless test proves that the same commands give the same game. In Chapter 6 you&#39;ll use this simulation to fix the other thing you noticed in Chapter 4: units walk straight through obstacles and through each other.</p>
 </article>
-<article id="06-pathfinding"><h1 id="06-pathfinding--chapter-6--find-a-path-and-move-through-a-crowd">Chapter 6 — Find a path and move through a crowd</h1>
+<article id="06-pathfinding"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="06-pathfinding--chapter-6--find-a-path-and-move-through-a-crowd">Chapter 6 — Find a path and move through a crowd</h1>
 <p>In Chapter 4 you sent your units to the far side of a corner post and watched them walk straight through it, and through each other, and end up stacked on one spot. Chapter 5 gave each unit in a group its own spot, but they still walk in straight lines through anything in the way. This chapter fixes both problems. Units will plan a route around obstacles, follow it, and keep a little distance from each other along the way.</p>
 <p>You&#39;ll do it inside the simulation you built in Chapter 5, so everything in this chapter happens on ticks, in a fixed order, and the determinism test still has to pass at the end.</p>
 <h2 id="06-pathfinding--what-youll-build">What you&#39;ll build</h2>
@@ -2184,7 +2193,8 @@ PASS: every unit went around the rocks</code></pre>
 <p>Rocks now belong to the simulation, and a <code>Nav</code> grid knows which cells a unit can stand on. When a unit starts an order, A* finds the shortest chain of open cells, smoothing turns it into a few straight walks, and the unit follows them one waypoint at a time. A dirty flag rebuilds the grid when the rocks change. Separation pushes overlapping units apart each tick, idle ones out of the way of busy ones. And it all still runs on ticks, so the determinism test still passes.</p>
 <p>Your units can now get anywhere on the map. In Chapter 7 you give them a reason to go there: crystals to mine, a base to bring them back to, and buildings to make more units with.</p>
 </article>
-<article id="07-harvest-and-build"><h1 id="07-harvest-and-build--chapter-7--harvest-resources-and-build-a-base">Chapter 7 — Harvest resources and build a base</h1>
+<article id="07-harvest-and-build"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="07-harvest-and-build--chapter-7--harvest-resources-and-build-a-base">Chapter 7 — Harvest resources and build a base</h1>
 <p>At the end of Chapter 6 your units could get anywhere on the map, around rocks and through a crowd. But they have no reason to go anywhere. What turns a crowd of units into a real-time <em>strategy</em> game is an economy: workers gather something, the something buys buildings and more units, and the player is always deciding what to spend it on next.</p>
 <p>This chapter adds that loop. You&#39;ll put crystals and a base on the map, teach workers to mine and carry the crystal home, and spend it on two new buildings and on new units. By the end, Outpost has the cycle every RTS shares: mine, spend, train more workers, mine faster.</p>
 <h2 id="07-harvest-and-build--what-youll-build">What you&#39;ll build</h2>
@@ -2681,7 +2691,8 @@ PASS: the economy works</code></pre>
 <p><code>Defs</code> holds the rules of the game in one table. A building is a unit that never moves: it lives in <code>units</code>, blocks the grid, builds itself and then trains from a queue. Workers run a three-phase harvest order, and the crystal they bring home is a number in <code>players</code>. Orders pay through <code>_pay</code> when they&#39;re accepted, refusals go through <code>_reject</code> with a reason the player can read, and a cancelled or blocked building gives its money back. Supply is counted from scratch every tick. All of it runs inside the tick, so the determinism test still passes.</p>
 <p>You have an economy, but nothing to spend it against. In Chapter 8, soldiers get weapons and health, buildings can be destroyed, a computer opponent builds its own base across the ridge, and the match ends when one side has no buildings left.</p>
 </article>
-<article id="08-fight-and-finish-a-match"><h1 id="08-fight-and-finish-a-match--chapter-8--fight-and-finish-a-match">Chapter 8 — Fight and finish a match</h1>
+<article id="08-fight-and-finish-a-match"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="08-fight-and-finish-a-match--chapter-8--fight-and-finish-a-match">Chapter 8 — Fight and finish a match</h1>
 <p>At the end of Chapter 7 Outpost had an economy: workers mine, crystal buys buildings, buildings train units. But nothing can go wrong. Your soldiers have no weapons, nobody is across the ridge, and the game never ends.</p>
 <p>This chapter makes Outpost a match you can win or lose. Units get health and weapons. They attack when you tell them to, and they defend themselves when you don&#39;t. Dead units disappear. A small computer player builds a base across the ridge, trains soldiers and comes for you. The match ends when one side has no buildings left. Along the way the screen picks up three things every RTS player expects: health bars, a row of buttons for the selected unit, and a minimap.</p>
 <h2 id="08-fight-and-finish-a-match--what-youll-build">What you&#39;ll build</h2>
@@ -3215,7 +3226,8 @@ PASS: both matches ended the same way</code></pre>
 <p>A shot is a small timer in the simulation: walk until the gap between edges is within range, aim for the windup, apply the damage, rest for the cooldown. The view hears <code>shot_fired</code> and draws a flash that has no effect on the game. Dead units stay until the end of the tick, then <code>_remove_dead</code> takes them away and <code>unit_removed</code> tells the view to forget them everywhere. The match ends when one team has no buildings. Health bars, the command card and the minimap are drawn by the view from the same state; the buttons share one path with the keys, and the minimap&#39;s right-click shares one with the map&#39;s. And the computer player is just another source of commands, so a whole match between two of them still comes out the same every time.</p>
 <p>That&#39;s Outpost: a small but complete RTS that you built yourself, from an empty project. Starfall Command is the same game grown much larger, and you now know what every part of it is for. In Chapter 9 you&#39;ll open Starfall&#39;s project and find each piece you built (the camera, selection, the tick and the command queue, pathfinding, the economy and combat) in its files, under the names Starfall gives them.</p>
 </article>
-<article id="09-how-starfall-fits-together"><h1 id="09-how-starfall-fits-together--chapter-9--from-outpost-to-starfall-command">Chapter 9 — From Outpost to Starfall Command</h1>
+<article id="09-how-starfall-fits-together"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="09-how-starfall-fits-together--chapter-9--from-outpost-to-starfall-command">Chapter 9 — From Outpost to Starfall Command</h1>
 <p>At the end of Chapter 8 you had a whole game. Workers gather crystal, a barracks trains soldiers, soldiers fight, and a match ends with a winner. You built every piece of it yourself, one system per chapter.</p>
 <p>Now open Starfall Command again, the game you played in Chapter 1. It is much bigger than Outpost, with three factions, dozens of units, a 3D terrain with ramps and water, an AI opponent and online co-op. But underneath it is the same game you just built. It has a camera that turns a click into a ground point, a selection, units stored as dictionaries, a simulation that steps at a fixed rate, pathfinding, an economy, combat, and a view that draws what the simulation decided.</p>
 <p>Back in Chapter 1 you made Pioneers faster by changing one number, and you were left with three questions. Where is that number read? Who decides which way the Pioneer walks? Why does it go around the Colony Hub instead of through it? This chapter answers all three, by showing you where each part of Outpost lives in Starfall.</p>
@@ -3565,7 +3577,8 @@ u.facing = heading</code></pre>
 <h2 id="09-how-starfall-fits-together--recap-and-whats-next">Recap and what&#39;s next</h2>
 <p>Starfall has the same three layers as Outpost: <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSMain.gd"><code>RTSMain.gd</code></a> turns input into commands, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/engine/SimEngine.gd"><code>SimEngine.gd</code></a> steps the match 64 times a second, and <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSWorld3D.gd"><code>RTSWorld3D.gd</code></a> and <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSHud.gd"><code>RTSHud.gd</code></a> draw the result without changing it. A unit is a dictionary keyed by its <strong>tag</strong>, it works through a list of <strong>orders</strong>, and the simulation advances in fixed <strong>ticks</strong>. Every system you built in Outpost has a home in Starfall, usually with more rules but always the same shape. In the next chapter you&#39;ll stop reading and start watching: you&#39;ll put breakpoints along the path and follow a single right-click from the mouse, through <code>issue_command</code> and the tick, to a Pioneer moving on screen.</p>
 </article>
-<article id="09a-kgraph-config"><h1 id="09a-kgraph-config--chapter-9a--kgraph-configuration-from-schema-to-spawn">Chapter 9A — KGraph configuration from schema to spawn</h1>
+<article id="09a-kgraph-config"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="09a-kgraph-config--chapter-9a--kgraph-configuration-from-schema-to-spawn">Chapter 9A — KGraph configuration from schema to spawn</h1>
 <p>The selected Pioneer is the first worker spawned for player one in a seeded Frontier Hunters skirmish. At tick 0 it has <strong>45 HP</strong>, <strong>7.0 speed</strong>, and a harvest order. We’ll follow the definition that supplied those stats all the way to the match record that the HUD reads.</p>
 <p><a href="images/kgraph-pioneer-tick-0.png"><img loading="lazy" src="images/kgraph-pioneer-tick-0.png" alt="Frontier Hunters paused at tick 0. The selected Pioneer beside the Colony Hub shows 45 of 45 health and speed 7.0 in the HUD."></a></p>
 <p><em>Actual Godot capture from the chapter lab. The green selection ring marks <code>pioneer_1182</code> in the seed-81 run.</em></p>
@@ -3723,7 +3736,8 @@ PASS</code></pre>
 <pre><code class="language-sh">godot --path . --resolution 1600x900 --script res://book/labs/chapter-09a/trace_pioneer_config.gd -- &quot;--capture=$HOME/godot-projects/pioneer.png&quot;</code></pre>
 <p>Now try the Chapter 1 edit again. Set <code>speed</code> to <code>14.0</code> in the data catalog, rerun the schema check, and launch a fresh process. Both the catalog line and the live line should say <strong>14.0</strong>. The schema still accepts the record because the permitted range is unchanged. For the next step, use the worker’s tag to follow its <a href="#09-inside-a-pioneer-harvest">first harvest trip</a>.</p>
 </article>
-<article id="10-follow-a-right-click"><h1 id="10-follow-a-right-click--chapter-10--follow-a-right-click-through-starfall">Chapter 10 — Follow a right-click through Starfall</h1>
+<article id="10-follow-a-right-click"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="10-follow-a-right-click--chapter-10--follow-a-right-click-through-starfall">Chapter 10 — Follow a right-click through Starfall</h1>
 <p>In Chapter 9 you put Outpost and Starfall side by side and found where each of your systems lives in Starfall&#39;s code. That was a map. In this chapter you&#39;ll walk one route on it, with the game running.</p>
 <p>The route is the one you know best: select a unit, right-click the ground, and watch it walk there. You built that path yourself in Outpost, one chapter at a time:</p>
 <ol>
@@ -3989,7 +4003,8 @@ u_node.rotation.y = -float(u[&quot;facing&quot;])</code></pre>
 <h2 id="10-follow-a-right-click--recap-and-whats-next">Recap and what&#39;s next</h2>
 <p>A right-click in Starfall takes the same trip as in Outpost. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSMain.gd"><code>RTSMain.gd</code></a> turns the mouse into a map point, decides what the click means, and hands a command to <code>SimEngine.issue_command</code>, which writes an order into each unit&#39;s <code>orders</code> list. Ticks then run that order through <code>_step_move_order</code> until the unit arrives, and <code>RTSWorld3D.sync_3d_entities</code> draws wherever the unit is each frame. Those are three separate call stacks that only share the unit records. Along the way you learned to stop a busy game on the right unit, to read the call stack and to look at each caller&#39;s variables. Stepping through by hand works well for seeing a route, but it&#39;s slow when you need to check one rule over and over. In the next chapter, <a href="#11-isolate-a-gameplay-bug">Isolate a gameplay bug</a>, you&#39;ll build a tiny scenario and a headless test that pin down one rule, so you can check it in seconds every time you change the code.</p>
 </article>
-<article id="11-isolate-a-gameplay-bug"><h1 id="11-isolate-a-gameplay-bug--chapter-11--isolate-a-gameplay-bug">Chapter 11 — Isolate a gameplay bug</h1>
+<article id="11-isolate-a-gameplay-bug"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="11-isolate-a-gameplay-bug--chapter-11--isolate-a-gameplay-bug">Chapter 11 — Isolate a gameplay bug</h1>
 <p>Some bugs are easy to see and hard to catch. A player tells you, &quot;I tried to put a Provision Silo next to my crystal line and the game said <em>Cannot build there</em>. Nothing was in the way.&quot; You start a match, build a Pioneer, move the cursor around the crystals, and sometimes you get the message and sometimes you don&#39;t. Each try takes a minute, and you&#39;re never sure you clicked the same spot twice.</p>
 <p>In Chapter 10 you followed a right-click through Starfall with the debugger. That works well when you want to see a route once. This chapter gives you a faster tool for the bug that keeps coming back: a tiny map that holds only the things the bug needs, and a headless test that checks the rule in a few seconds, as often as you like.</p>
 <h2 id="11-isolate-a-gameplay-bug--what-youll-learn">What you&#39;ll learn</h2>
@@ -4210,7 +4225,8 @@ func _deposit(id: String) -&gt; Dictionary:
 <h2 id="11-isolate-a-gameplay-bug--recap-and-whats-next">Recap and what&#39;s next</h2>
 <p>You took a bug that came and went in a full match and pinned it down on a map with one Pioneer and one crystal field. A fixture scenario sets up exactly what a rule needs, and a headless test drives <code>SimEngine</code> directly, runs the clock with <code>step_ticks</code>, and says in plain words what should happen. Breaking the test on purpose proved it could fail, and opening the fixture in the editor let you use breakpoints on the same tiny map. From here on, whenever this book changes how Starfall plays, you can check it with a test like this one. You&#39;ll start in the next chapter, <a href="#12-add-a-unit">Add a unit</a>, where you add a new soldier to Starfall, train it in the game and prove it works with a small test.</p>
 </article>
-<article id="12-add-a-unit"><h1 id="12-add-a-unit--chapter-12--add-a-unit">Chapter 12 — Add a unit</h1>
+<article id="12-add-a-unit"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="12-add-a-unit--chapter-12--add-a-unit">Chapter 12 — Add a unit</h1>
 <p>In <a href="#11-isolate-a-gameplay-bug">Chapter 11</a> you built a tiny map and a headless test to pin down one rule. That habit pays off most when you start changing the game. In this chapter you add a new soldier to the Meridian Guard: the <strong>Marksman</strong>, a rifleman with a long gun who shoots slowly but from further away than anything else in the Muster Hall. You&#39;ll train one in the game and prove it works with a test.</p>
 <p>In Chapter 7 you set up Outpost&#39;s units the same way: each kind was an entry in <code>Defs.KINDS</code>, and a building&#39;s <code>trains</code> list said what it could make. Starfall works the same way, but the pieces are spread over a few more places, and some of them fail without saying anything when you forget them. This chapter walks through each one in the order you&#39;ll need it.</p>
 <h2 id="12-add-a-unit--what-youll-learn">What you&#39;ll learn</h2>
@@ -4541,7 +4557,8 @@ func _first(unit_type: String) -&gt; Dictionary:
 <h2 id="12-add-a-unit--recap-and-whats-next">Recap and what&#39;s next</h2>
 <p>A Starfall unit is a handful of entries that point at each other: the unit itself in <code>RTSData.units</code>, a <code>train_</code> ability for its button, a building that lists it in <code>trains</code> and <code>abilities</code>, and a body in <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSModels.gd"><code>RTSModels.gd</code></a>. You built the Marksman by copying the Rifleman, proved with a fixture and a headless test that it trains, costs what it should and outranges a Rifleman, and then gave it a body of its own. Voices, animation and the computer player can all come later without changing how it fights. One thing the Rifleman has that your Marksman doesn&#39;t is a special button, Surge; in the next chapter, <a href="#13-give-a-unit-an-ability">Give a unit an ability</a>, you&#39;ll find out how abilities like that work and give the Marksman one of its own.</p>
 </article>
-<article id="13-give-a-unit-an-ability"><h1 id="13-give-a-unit-an-ability--chapter-13--give-a-unit-an-ability">Chapter 13 — Give a unit an ability</h1>
+<article id="13-give-a-unit-an-ability"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="13-give-a-unit-an-ability--chapter-13--give-a-unit-an-ability">Chapter 13 — Give a unit an ability</h1>
 <p>At the end of <a href="#12-add-a-unit">Chapter 12</a> your Marksman could be trained, could walk and could outshoot a Rifleman. Its command card had the same buttons as every other soldier: move, stop, hold position, attack. The Rifleman has one more, <strong>Surge</strong>, and you deliberately left it out. In this chapter you find out what sits behind a button like that, and then you give the Marksman a button of its own: <strong>Steady Aim</strong>, which lets it reach a little further for a few seconds.</p>
 <p>An ability sounds like a new kind of thing, but you&#39;ve already met every part of it. In Chapter 10 you followed a right-click down into <code>_issue_command_inner</code> and watched a <code>move</code> command turn into an order. In Chapter 11 you saw how a silent refusal confuses a player. And in Chapter 12 you learned that every button on the command card is an entry in the <code>abilities</code> dictionary. An ability is those three ideas put together.</p>
 <h2 id="13-give-a-unit-an-ability--what-youll-learn">What you&#39;ll learn</h2>
@@ -4816,7 +4833,8 @@ func _initialize() -&gt; void:
 <p>An ability is a command that leaves a mark. It has a button in <code>RTSData.abilities</code>, a rule in <code>_issue_command_inner</code> that checks a block reason and sets some state on the unit, and a reader elsewhere in the simulation that changes behaviour because of that state. You read Surge to see each part, found a data field that does nothing, and then built Steady Aim with ticks stored under <code>_until</code> and <code>_ready</code> so the command card showed its cooldown for free. Your test checked every stage of its life, and breaking it on purpose showed which mistakes it catches.</p>
 <p>The Marksman now plays properly, but it still doesn&#39;t <em>look</em> like it&#39;s firing a heavy rifle: no recoil, no long flash, and a borrowed gunshot. In the next chapter, <a href="#14-make-combat-look-and-sound-right">Make combat look and sound right</a>, you follow a shot from the simulation to the screen and the speakers, and give the Marksman a shot that feels as long as its range.</p>
 </article>
-<article id="14-make-combat-look-and-sound-right"><h1 id="14-make-combat-look-and-sound-right--chapter-14--make-combat-look-and-sound-right">Chapter 14 — Make combat look and sound right</h1>
+<article id="14-make-combat-look-and-sound-right"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="14-make-combat-look-and-sound-right--chapter-14--make-combat-look-and-sound-right">Chapter 14 — Make combat look and sound right</h1>
 <p>Watch a Rifleman shoot a Provision Silo. The brief yellow line tells you where the shot went. The target’s health drops as the line appears. Pan away and the next shot sounds quieter, even though the units stay where they are. In Chapter 13 you changed what a unit can do. Here you’ll change how the player sees and hears what it did.</p>
 <p><img loading="lazy" src="images/weapon-animation-rifleman.webp" alt="Three frames of a Rifleman firing at a Silo. The yellow tracer appears in the middle frame and is gone in the last."></p>
 <p>The Silo drops from 400 to 395 HP on the shot. It stays at 395 when the tracer fades.</p>
@@ -4906,7 +4924,8 @@ godot --headless --path . --script res://tests/test_audio_sfx.gd</code></pre>
 <h2 id="14-make-combat-look-and-sound-right--recap">Recap</h2>
 <p>You followed the same combat event into a muzzle flash, a blade sweep and the audio mixer. A visible attack can tell the story of damage in a single instant or throughout a flight. In Chapter 15 you’ll build the terrain that determines where those fights happen.</p>
 </article>
-<article id="14a-import-3d-models"><h1 id="14a-import-3d-models--chapter-14a--bring-a-3d-model-from-blender-into-starfall">Chapter 14A — Bring a 3D model from Blender into Starfall</h1>
+<article id="14a-import-3d-models"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="14a-import-3d-models--chapter-14a--bring-a-3d-model-from-blender-into-starfall">Chapter 14A — Bring a 3D model from Blender into Starfall</h1>
 <p>Start with a garage someone else has already modeled. Open it in Blender, fit it to the Workshop, and add one roof panel. Export that version and put it on the battlefield. The same Workshop should still accept a training order and produce a Howitzer.</p>
 <p><a href="images/workshop-blender-comparison.webp"><img loading="lazy" src="images/workshop-blender-comparison.webp" alt="Matched Blender renders of Kenney’s garage before the edit and the same garage with a raised orange roof panel."></a></p>
 <p><em>The donor garage, scaled for comparison, and the finished Blender model. The orange panel is the one new mesh.</em></p>
@@ -5041,7 +5060,8 @@ godot --headless --path . --script res://book/labs/chapter-14a/check_workshop_mo
 <p>Replace the flat roof panel with a vent. Keep the original garage and use the panel’s dimensions as your bounding box. In Blender, duplicate the panel, enter <strong>Edit Mode</strong>, select all its edges, and bevel them with <strong>Ctrl+B</strong>. Use a small bevel with one segment. This adds a face that can catch the light when seen from above. Add two slender dark boxes above it as vent slats. Compare it with the plain panel at the same size in Godot.</p>
 <p>From there you can block out an entire building by combining simple shapes for the base, main room and entrance. Work at the target footprint, use the same ground-level origin, and run one silhouette through the export and camera check before spending time on rivets or textures. Add UVs when a part needs a painted image. For solid-colored details like this panel a Principled material is enough, and reusing a palette across parts keeps the art and its render cost easier to manage.</p>
 </article>
-<article id="14b-shaders"><h1 id="14b-shaders--chapter-14b--read-and-edit-starfalls-shaders">Chapter 14B — Read and edit Starfall’s shaders</h1>
+<article id="14b-shaders"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="14b-shaders--chapter-14b--read-and-edit-starfalls-shaders">Chapter 14B — Read and edit Starfall’s shaders</h1>
 <p>A Pioneer returns to the Colony Hub. The ramp it just scouted darkens. You can still make out the rock and the path, but the Rifleman that was standing there disappears from view. Two jobs are happening at once. The game keeps track of what the Pioneer can see. The picture on your screen shows that information by dimming part of the landscape.</p>
 <p>A <strong>shader</strong> is a small program Godot uses while drawing. In this case it tells Godot how much dark color to put over different parts of the terrain. In an aether vent, another shader makes the green pool swirl while the rock rim stays in place. You’ll try the same idea on a rectangle before tracing it through a match.</p>
 <h2 id="14b-shaders--what-a-shader-does">What a shader does</h2>
@@ -5390,7 +5410,8 @@ godot --path . --script res://book/labs/chapter-14b/check_fog_ridge.gd -- --capt
 <p>Use the same camera and map at two window sizes, and record frame time rather than comparing the FPS number alone. Then compare the original and one disabled layer at the same window size. Keep VSync, renderer and other graphics options fixed during the comparison. If the scene becomes expensive only when many objects overlap on screen, investigate translucent drawing and overdraw. If uploading a new mask is the expensive part, inspect <code>fog_sync_ms</code> and the image and texture update path. A larger window test alone can suggest where to look. It cannot isolate the exact cost of a single pass.</p>
 <p>For a gameplay regression check, use the headless fixture to test the rule and a rendered fixture to check the look. For an art change, keep the same tick and the same viewing seat in the before and after captures. For a pulsing surface, freeze or explicitly pass the phase when you need a strict pixel comparison. The <a href="#14-make-combat-look-and-sound-right">weapon animation lab</a> also shows how to hold a transient effect long enough to inspect it. Continue to <a href="#15-build-a-map">Chapter 15</a> to author the terrain these effects sit on.</p>
 </article>
-<article id="15-build-a-map"><h1 id="15-build-a-map--chapter-15--build-a-battlefield-in-the-map-editor">Chapter 15 — Build a battlefield in the Map Editor</h1>
+<article id="15-build-a-map"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="15-build-a-map--chapter-15--build-a-battlefield-in-the-map-editor">Chapter 15 — Build a battlefield in the Map Editor</h1>
 <p>The Lantern Vault has two bases on a shared plateau, a temple between them and a broad ramp up from the southwest. The ramp is sealed by two destructible rock piles. Watching the first raiders break through shows why a map is more than background art. The shape of the ground and the obstacles on it decide where both armies can fight.</p>
 <p><img loading="lazy" src="images/lantern-vault-tactical-overview.webp" alt="Tactical map of the Lantern Vault with the temple and the approaches marked."></p>
 <p>Trace one route from the southwest entrance to the temple. Then compare that continuous ramp with the northeast broken bridge.</p>
@@ -5445,7 +5466,8 @@ godot --headless --path . --script res://tests/test_frontier_navigation.gd</code
 <h2 id="15-build-a-map--recap">Recap</h2>
 <p>You edited an object placement, round-tripped a scenario and watched destructible units change access to static terrain. The map provides approaches and spawn points. In the co-op chapter, the mission director will decide when and how to use those approaches.</p>
 </article>
-<article id="16-built-in-ai"><h1 id="16-built-in-ai--chapter-16--how-the-built-in-ai-plays">Chapter 16 — How the built-in AI plays</h1>
+<article id="16-built-in-ai"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="16-built-in-ai--chapter-16--how-the-built-in-ai-plays">Chapter 16 — How the built-in AI plays</h1>
 <p>In Chapter 15 you built a map. A map isn&#39;t much fun alone, and most of the time the opponent on the other side of it is the computer. You&#39;ve met a computer player before: at the end of Chapter 8 you wrote Outpost&#39;s <code>EnemyAI</code>, a small script that mines, builds a barracks, trains soldiers and attacks once it has six. In Chapter 9 you saw that Starfall also has an AI, and that it runs every eighth tick. This chapter opens it up.</p>
 <p>You&#39;ll find that Starfall&#39;s opponent is the same idea as yours, with three rules added so that it plays like a person instead of like a program: it pays for everything, it sees only what fog of war lets it see, and it can only give orders where its &quot;camera&quot; is looking.</p>
 <h2 id="16-built-in-ai--what-youll-learn">What you&#39;ll learn</h2>
@@ -5772,7 +5794,8 @@ func _clock(seconds: float) -&gt; String:
 </ul>
 <p>The skirmish AI plays <em>against</em> you. In Chapter 17 you&#39;ll play a co-op mission with an AI <em>beside</em> you, defending the Lantern Temple from scripted waves, and you&#39;ll see that the ally and the waves are built from the same directives and orders you just read.</p>
 </article>
-<article id="17-a-co-op-defense-mission"><h1 id="17-a-co-op-defense-mission--chapter-17--build-a-co-op-defense-objective">Chapter 17 — Build a co-op defense objective</h1>
+<article id="17-a-co-op-defense-mission"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="17-a-co-op-defense-mission--chapter-17--build-a-co-op-defense-objective">Chapter 17 — Build a co-op defense objective</h1>
 <p>An <strong>Incoming assault</strong> warning appears while your Pioneers are still mining. You can meet the attackers below the southwest ramp or let the two rock piles buy you time. Either way, you and your partner are defending the same Lantern Temple. In Chapter 16 the skirmish AI built an army for itself. Here a director schedules the enemy assault while an allied AI spends its own resources and fights beside you.</p>
 <p><img loading="lazy" src="images/lantern-vault-sw-ramp-gameplay.webp" alt="Fixed-camera gameplay sequence showing the first raiders taking down the southwest gates and climbing the plateau."></p>
 <p>Follow the ringed Sunblade. Its final destination stays near the temple even while it stops at the rocks.</p>
@@ -5860,7 +5883,8 @@ godot --headless --path . --script res://tests/test_coop_mission.gd</code></pre>
 <h2 id="17-a-co-op-defense-mission--recap">Recap</h2>
 <p>The mission director schedules events and monitors the shared objective. The simulated units still take normal orders, and the ally makes its own tactical and economic decisions. In Chapter 18 you’ll follow a human partner’s order into that same simulation.</p>
 </article>
-<article id="18-inside-co-op-networking"><h1 id="18-inside-co-op-networking--chapter-18--send-a-co-op-order-and-draw-the-reply">Chapter 18 — Send a co-op order and draw the reply</h1>
+<article id="18-inside-co-op-networking"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="18-inside-co-op-networking--chapter-18--send-a-co-op-order-and-draw-the-reply">Chapter 18 — Send a co-op order and draw the reply</h1>
 <p>Start The Lantern Vault with a second game window. Select a Rifleman in the guest window and right-click the ground. The move marker appears immediately. A moment later the unit walks smoothly. Those events have separate paths. The marker acknowledges your input. The movement follows a reply from the machine running the match.</p>
 <p><img loading="lazy" src="images/coop-engine-runtime.png" alt="Co-op startup and gameplay diagram showing the lobby, authoritative simulation and guest presentation."></p>
 <h2 id="18-inside-co-op-networking--what-youll-learn">What you’ll learn</h2>
@@ -5959,7 +5983,8 @@ unit.pos = unit.pos.lerp(_frame_targets[tag], fraction)</code></pre>
 <h2 id="18-inside-co-op-networking--recap">Recap</h2>
 <p>A guest sends intent reliably. The host owns the result, and the guest turns samples of that result into continuous presentation. In Chapter 19 you’ll drive the same game input surfaces with small end-to-end scenarios so you can repeat a check on demand.</p>
 </article>
-<article id="19-end-to-end-tests-with-small-maps"><h1 id="19-end-to-end-tests-with-small-maps--chapter-19--end-to-end-tests-with-small-maps">Chapter 19 — End-to-end tests with small maps</h1>
+<article id="19-end-to-end-tests-with-small-maps"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="19-end-to-end-tests-with-small-maps--chapter-19--end-to-end-tests-with-small-maps">Chapter 19 — End-to-end tests with small maps</h1>
 <p>In Chapter 11 you learned to pin down a rule with a tiny fixture scenario and a headless GDScript test. That kind of test talks to the simulation directly: it loads units, calls <code>SimEngine.issue_command</code>, advances ticks and checks numbers. It is fast and precise, and it can&#39;t see the part of the game the player touches.</p>
 <p>Think about Rifleman Surge from Chapter 13. A headless test can prove that a <code>surge</code> command costs 10 HP and makes the Rifleman faster. It can&#39;t prove that a player who clicks a Rifleman and presses <strong>T</strong> gets that result. Between the key and the command sit the selection code, the command card, the hotkey table and the HUD. Any of them can break while the simulation stays perfect. A renamed hotkey, a button that no longer forwards its click, or a selection that silently picks the wrong unit would all pass a headless test.</p>
 <p>This chapter closes that gap. You&#39;ll drive Starfall from outside the game, the way a player does: click a unit on the screen, press a key, watch what happens. You&#39;ll still keep the two things that made Chapter 11&#39;s tests reliable, a tiny map and a clock you control.</p>
@@ -6256,7 +6281,8 @@ python -m behave tests/e2e/features/ui/56_rifleman_surge.feature</code></pre>
 </ul>
 <p>Every test in this chapter stopped time to look around. Real players don&#39;t get that luxury: the game runs on the frame clock, the renderer draws sixty frames a second, and the simulation has to keep up. In the next chapter you&#39;ll let the clock run, test a match the way it is actually played, and measure where each frame&#39;s time goes.</p>
 </article>
-<article id="20-real-time-and-performance"><h1 id="20-real-time-and-performance--chapter-20--test-on-the-live-clock-and-measure-performance">Chapter 20 — Test on the live clock and measure performance</h1>
+<article id="20-real-time-and-performance"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="20-real-time-and-performance--chapter-20--test-on-the-live-clock-and-measure-performance">Chapter 20 — Test on the live clock and measure performance</h1>
 <p>Every test in Chapter 19 stopped time. The map started paused, the test clicked and pressed keys while nothing moved, and then it said &quot;advance 192 ticks&quot;. That made the tests exact, and it also hid a whole class of problems. While a player is at the keyboard, nobody stops the clock. Godot draws a frame, the simulation catches up on the ticks it owes, the HUD redraws, and all of that has to fit before the next frame is due. If it doesn&#39;t, the game stutters, the mouse lags, and at fast-forward the match quietly runs slower than the player asked.</p>
 <p>This chapter lets the clock run. First you&#39;ll measure: how long a frame takes, how much of it the simulation uses, and what changes when the match speeds up or the armies grow. Then you&#39;ll run end-to-end tests that never call <code>/step</code> at all, where a full match against the built-in AI plays out on the live clock, and you&#39;ll record one of them as a captioned video.</p>
 <h2 id="20-real-time-and-performance--what-youll-build">What you&#39;ll build</h2>
@@ -6542,7 +6568,8 @@ Feature: Live player versus AI matches on editor-authored maps
 </ul>
 <p>Starfall is written in GDScript from top to bottom, and for most of the game that&#39;s the right choice. Godot also runs C#, and some programmers would rather build tools in it. In the next chapter you&#39;ll add a small C# script to Starfall that reads the match and shows it in a panel, and you&#39;ll see what it takes for C# and GDScript to talk to each other.</p>
 </article>
-<article id="21-csharp-lab"><h1 id="21-csharp-lab--chapter-21--build-a-read-only-match-panel-in-c">Chapter 21 — Build a read-only match panel in C#</h1>
+<article id="21-csharp-lab"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="21-csharp-lab--chapter-21--build-a-read-only-match-panel-in-c">Chapter 21 — Build a read-only match panel in C#</h1>
 <p>Open a skirmish and watch the tick, crystal and supply in a small panel above the battlefield. It refreshes a few times a second while you play. In Chapter 20 you watched those values from outside the game. This panel reads them from C# inside the same Godot process.</p>
 <p><img loading="lazy" src="images/ch21-match-panel.png" alt="The C# match panel open over a running Starfall match, with a row of resource and army information for each seat."></p>
 <p>Use the panel in a local development match. It reads both seats for debugging and follows the simulation’s own tick and clock.</p>
@@ -6592,7 +6619,8 @@ _engine.Connect(&quot;scenario_loaded&quot;, Callable.From&lt;string&gt;(OnScena
 <h2 id="21-csharp-lab--recap">Recap</h2>
 <p>You attached a managed view to a GDScript game and used it to read data and receive a signal. You also checked a shared dictionary against a marshalled array before trusting either one with live state. In Chapter 22 you’ll move work across a native boundary while checking that every simulated result stays the same.</p>
 </article>
-<article id="22-cpp-lab"><h1 id="22-cpp-lab--chapter-22--move-a-measured-hot-spot-into-c">Chapter 22 — Move a measured hot spot into C++</h1>
+<article id="22-cpp-lab"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="22-cpp-lab--chapter-22--move-a-measured-hot-spot-into-c">Chapter 22 — Move a measured hot spot into C++</h1>
 <p>Send two large armies across the same narrow route. Every moving unit needs to find nearby units before it steers or resolves a collision. In Chapter 6 you separated the route around a rock from the local work of walking past another unit. This lab takes one part of that local work, the nearby-body query, and checks a C++ implementation against the GDScript rules.</p>
 <h2 id="22-cpp-lab--what-youll-learn">What you’ll learn</h2>
 <ul>
@@ -6675,7 +6703,8 @@ godot --path games/robos-rts --resolution 1280x720 --disable-vsync --script res:
 <h2 id="22-cpp-lab--recap">Recap</h2>
 <p>You measured a small native kernel, learned what the adapter must preserve and set up a like-for-like match comparison. Keep the GDScript path as a reference you can run. In the capstone, use the same habit of making a focused change and proving it in a scenario someone else can play.</p>
 </article>
-<article id="23-capstone"><h1 id="23-capstone--chapter-23--ship-an-original-scenario">Chapter 23 — Ship an original scenario</h1>
+<article id="23-capstone"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="23-capstone--chapter-23--ship-an-original-scenario">Chapter 23 — Ship an original scenario</h1>
 <p>In <strong>Relay Approach</strong>, a Marksman holds a ridge above an enemy Provision Silo. A Rifleman guards the Silo below. The two sides are close enough to see each other, but neither can hit from its starting position. Press <strong>T</strong> and the Marksman can clear both targets without taking a step. The nearby ramp gives a second squad another way to reach the fight.</p>
 <p><img loading="lazy" src="images/relay-01-ready.webp" alt="Relay Approach at the start of the test. The blue Marksman stands above the red guard and relay. Two blue Riflemen wait beside the ramp."></p>
 <p>You’ve already built the mechanics for this encounter. Chapter 12 added the Marksman. Chapter 13 gave it a temporary range bonus. Chapter 15 taught you how to author ground and placements. Here you’ll arrange those pieces into a finished contribution that somebody else can play, verify and change.</p>
@@ -6790,7 +6819,8 @@ godot --path . --script res://book/labs/chapter-23/test_relay_approach.gd -- &qu
 <h2 id="23-capstone--recap">Recap</h2>
 <p>You turned one rules change into a decision somebody else can play. The map gives the decision a place to happen, and the control, shot and victory captures show the result. For your next Starfall contribution, start from what the player should be able to do, follow the smallest real code path, and leave behind a scenario that proves it.</p>
 </article>
-<article id="labs-readme"><h1 id="labs-readme--runnable-starfall-labs">Runnable Starfall labs</h1>
+<article id="labs-readme"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="labs-readme--runnable-starfall-labs">Runnable Starfall labs</h1>
 <p>These examples use the same Starfall project as the book. Open the <a href="#contents">table of contents</a> for the lessons and explanations. Chapters 3–8 have separate <a href="https://github.com/nddipiazza/robos/tree/main/games/robos-rts/book/outpost">Outpost checkpoints</a> that need no Starfall edits.</p>
 <p>To open a lab scene in Godot, import <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/project.godot"><code>games/robos-rts/project.godot</code></a> from the book checkout. The runnable resources are under <a href="https://github.com/nddipiazza/robos/tree/main/games/robos-rts/book/labs"><code>res://book/labs/</code></a> in its <strong>FileSystem</strong> dock. For example, open <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/book/labs/chapter-14b/first-band.tscn"><code>first-band.tscn</code></a> from <code>chapter-14b</code> and run the current scene with <strong>F6</strong>. Open standalone Outpost checkpoints as their own projects. Open the Blender exercise’s art files from disk.</p>
 <h2 id="labs-readme--run-the-unmodified-game-labs">Run the unmodified-game labs</h2>
@@ -6818,7 +6848,8 @@ godot --headless --path . --script res://book/labs/chapter-23/test_relay_approac
 godot --path . -- --scenario=res://book/labs/chapter-23/relay-approach.jsonld</code></pre>
 <p>The <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/book/labs/chapter-12/test_marksman.gd">training test</a> checks eligibility, payment, timing, and range. The <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/book/labs/chapter-13/test_steady_aim.gd">ability test</a> checks the control, hit, expiry, and reuse. The <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/book/labs/chapter-23/test_relay_approach.gd">capstone test</a> checks the outcome of <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/book/labs/chapter-23/relay-approach.jsonld">Relay Approach</a>. For the figures and expected player inputs, see the <a href="#23-capstone--prove-the-rule-and-the-player-action">capstone walkthrough</a>.</p>
 </article>
-<article id="appendix-a-where-to-make-a-change"><h1 id="appendix-a-where-to-make-a-change--appendix-a--where-to-make-a-change">Appendix A — Where to make a change</h1>
+<article id="appendix-a-where-to-make-a-change"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="appendix-a-where-to-make-a-change--appendix-a--where-to-make-a-change">Appendix A — Where to make a change</h1>
 <p>Start with what you see in the game. Pick the layer that owns the outcome, then inspect the named function with one unit selected. <a href="#09-how-starfall-fits-together">Chapter 9</a> shows how the layers connect.</p>
 <table>
 <thead>
@@ -6911,7 +6942,8 @@ godot --path . -- --scenario=res://book/labs/chapter-23/relay-approach.jsonld</c
 </tbody></table>
 <p>The simulation and definitions are under <a href="https://github.com/nddipiazza/robos/tree/main/games/robos-rts/scripts/engine">scripts/engine</a>. The scene and audio scripts are under <a href="https://github.com/nddipiazza/robos/tree/main/games/robos-rts/scripts">scripts</a>. Map authoring is under <a href="https://github.com/nddipiazza/robos/tree/main/games/robos-rts/scripts/editor">scripts/editor</a>. For a reproduce-and-fix workflow, go to <a href="#appendix-c-debugging-checklist">Appendix C</a>.</p>
 </article>
-<article id="appendix-b-commands-and-scenario-fields"><h1 id="appendix-b-commands-and-scenario-fields--appendix-b--commands-and-scenario-fields">Appendix B — Commands and scenario fields</h1>
+<article id="appendix-b-commands-and-scenario-fields"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="appendix-b-commands-and-scenario-fields--appendix-b--commands-and-scenario-fields">Appendix B — Commands and scenario fields</h1>
 <p>These commands run from <a href="https://github.com/nddipiazza/robos/tree/main/games/robos-rts"><code>games/robos-rts</code></a>. Use the <code>godot</code> and <code>python</code> commands from <a href="#00-before-you-start--make-godot-available-in-your-terminal">the setup chapter</a> and <a href="#19-end-to-end-tests-with-small-maps--set-up-python">the Python setup</a>.</p>
 <pre><code class="language-sh"># Import checked-in assets the first time.
 godot --headless --editor --import --path .
@@ -7033,7 +7065,8 @@ python -X utf8 run_cucumber_tests.py --realtime --record</code></pre>
 </tbody></table>
 <p>For a real-time run, advance the frame clock naturally. For co-op, send gameplay orders through the session and inspect what the host accepted. The control API restricts mutating calls during network play.</p>
 </article>
-<article id="appendix-c-debugging-checklist"><h1 id="appendix-c-debugging-checklist--appendix-c--debugging-checklist">Appendix C — Debugging checklist</h1>
+<article id="appendix-c-debugging-checklist"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="appendix-c-debugging-checklist--appendix-c--debugging-checklist">Appendix C — Debugging checklist</h1>
 <p>Start with one command, a named unit and a condition you can observe. Record the scenario, the seed, the unit’s tag, the clock driving the run and the first event that looks wrong. Compare that event with the expected state at the same point in a passing run.</p>
 <table>
 <thead>
@@ -7106,7 +7139,8 @@ python -X utf8 run_cucumber_tests.py --realtime --record</code></pre>
 </tbody></table>
 <p>For a repair, save evidence from the failing run first. Make one change and repeat the same inputs. For a scene that changes over time, align captures by tick or state transition and keep the camera fixed. Leave the smallest useful fixture behind so someone can verify the fix after their next change.</p>
 </article>
-<article id="03-game-architecture"><h1 id="03-game-architecture--chapter-3--how-starfall-command-fits-together">Chapter 3 — How Starfall Command fits together</h1>
+<article id="03-game-architecture"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="03-game-architecture--chapter-3--how-starfall-command-fits-together">Chapter 3 — How Starfall Command fits together</h1>
 <p>When a Pioneer refuses to move, where do you look first? The mouse click starts in the player controls, the movement rules live in the simulation, and the 3D world draws the unit at the resulting position. A bug at any of those points can look like the same stuck worker on screen. This chapter gives you a map of the systems so you can pick a starting point before you open the debugger.</p>
 <h2 id="03-game-architecture--how-a-match-runs">How a match runs</h2>
 <p><img loading="lazy" src="images/game-architecture.png" alt="Architecture diagram showing player orders entering the simulation, match state feeding the 3D world and HUD, and the roles of scenario data, AI, the bot API, and co-op."></p>
@@ -7263,7 +7297,8 @@ python -X utf8 run_cucumber_tests.py --realtime --record</code></pre>
 <p>Open the project and find the three files you would inspect if a Pioneer moves correctly, its selection highlight is visible, but the command card shows the wrong action. Start in <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSHud.gd"><code>RTSHud.gd</code></a> and trace where it gets the selected unit and its abilities. Your check is to identify the file that stores the selection, the file that defines the unit’s commands, and the file that displays them. In the next chapter, you’ll follow an order across those boundaries with the Godot debugger.</p>
 <p>For the call-by-call path through a real match, see <a href="#16-inside-the-coop-engine">Chapter 16 — Inside the engine during a co-op mission</a>.</p>
 </article>
-<article id="03-runtime-entities"><h1 id="03-runtime-entities--starfall-command-runtime-entities">Starfall Command runtime entities</h1>
+<article id="03-runtime-entities"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="03-runtime-entities--starfall-command-runtime-entities">Starfall Command runtime entities</h1>
 <p><em>A reference for Chapter 3 and the pathfinding walkthrough</em></p>
 <p>A selected Pioneer is a record in <code>SimEngine.units</code>. Its <code>orders</code> list contains the player’s intent and its <code>path</code> list contains the waypoints the engine is currently following. <code>AStarGrid2D</code> is the shared Godot pathfinding object used for obstructed ground routes. <code>RTSWorld3D</code> reads the Pioneer’s tag and position to display it in the 3D world. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/engine/SimEngine.gd">Simulation</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSWorld3D.gd">3D world</a>, <a href="https://docs.godotengine.org/en/4.8/classes/class_astargrid2d.html">Godot’s AStarGrid2D reference</a></p>
 <p><img loading="lazy" src="images/runtime-entities.png" alt="Overview of Starfall Command’s runtime entities, showing unit definitions and orders, the AStarGrid2D navigation chain, and simulation state feeding the Godot visual nodes."></p>
@@ -7473,7 +7508,8 @@ python -X utf8 run_cucumber_tests.py --realtime --record</code></pre>
 <p><code>RTSWorld3D.sync_3d_entities()</code> matches simulation tags to visual instances and projects map <code>Vector2</code> coordinates into 3D ground positions using elevation and flight height. It can render repeated meshes in batches. Guests update a replica before the same view reads it. A snapshot contains match state, player records, unit records, deposit amounts, and recent events. The authority omits each unit’s cached <code>path</code> from that payload. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSWorld3D.gd">3D sync and batching</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSCoopSession.gd">co-op snapshots</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSReplay.gd">replay</a>, <a href="https://docs.godotengine.org/en/4.8/classes/class_multimeshinstance3d.html">Godot MultiMeshInstance3D</a></p>
 <p>For a route you can step through, see <a href="#07-inside-a-simulation-tick">Inside a simulation tick</a>. For the runtime boundary when a guest clicks the map, see <a href="#16-inside-a-guest-move">Inside a co-op guest move</a>.</p>
 </article>
-<article id="07-inside-a-simulation-tick"><h1 id="07-inside-a-simulation-tick--inside-one-64-hz-simulation-tick">Inside one 64 Hz simulation tick</h1>
+<article id="07-inside-a-simulation-tick"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="07-inside-a-simulation-tick--inside-one-64-hz-simulation-tick">Inside one 64 Hz simulation tick</h1>
 <p><em>A source walkthrough for Chapters 7 and 8</em></p>
 <p>For the current grid rebuild, move handler, and a measured detour around a building, see <a href="#08-inside-astargrid2d">Inside AStarGrid2D</a>. The general tick lab below was measured on the <a href="https://github.com/nddipiazza/robos/tree/3ef5d6015fdf3e4e70da2b2583cd4248498fcb85/games/robos-rts">original walkthrough revision</a>.</p>
 <p>Select one Pioneer and right-click empty ground on the far side of an obstacle. Follow that unit’s <code>tag</code> as the input handler stores its order, the simulation computes where it can move, and the renderer places the Pioneer’s mesh. This example follows the machine running the authoritative simulation, either a local game or the co-op host.</p>
@@ -7627,7 +7663,8 @@ python -X utf8 run_cucumber_tests.py --realtime --record</code></pre>
 <p>Add an idle allied Pioneer at <code>(20, 11)</code> and replay. The initial route is the same, but by tick 67 the mover’s velocity differs from the solo run. By tick 128 the ally has been nudged to approximately <code>(20.235, 11.250)</code>. Move that ally to <code>(20, 9)</code> for a debugging exercise. In this fixture, the mover reached <code>x ≈ 21.355</code> and stayed against the corner through tick 700 with a live order, a waypoint across the corner, and positive X velocity. Compare the proposed position with the return value of <code>_clamp_to_walkable()</code> to see why a unit can have a route and velocity while its position barely changes.</p>
 <p>For more branches of <code>_update_unit_orders()</code>, follow <a href="#09-inside-a-pioneer-harvest">Inside a Pioneer harvest</a> from a crystal field to the resource counter, or <a href="#10-inside-a-rifleman-attack">Inside a Rifleman attack</a> from a targeted order to damage and the on-screen tracer.</p>
 </article>
-<article id="08-pathfinding"><h1 id="08-pathfinding--how-starfall-pathfinding-works">How Starfall pathfinding works</h1>
+<article id="08-pathfinding"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="08-pathfinding--how-starfall-pathfinding-works">How Starfall pathfinding works</h1>
 <p>Right-click the far side of a building and a unit goes around it. Close the only crossing while a squad is on its way and the lead unit waits. Open the crossing again and the squad can pick up where it left off. Pathfinding connects the player’s destination to places the unit can actually stand. Steering handles each step of the trip, including clearance from walls and nearby units.</p>
 <h2 id="08-pathfinding--watch-a-pioneer-go-around-a-building">Watch a Pioneer go around a building</h2>
 <p><img loading="lazy" src="images/pathfinding-silo-detour.png" alt="Three gameplay frames following one Pioneer. The first shows a selected Pioneer and a Move destination beyond the Silo. The second shows the Pioneer passing alongside the Silo. The third shows it on the far side after finishing the order."></p>
@@ -7947,7 +7984,8 @@ python -m behave tests/e2e/features/ui/55_pathfinding_chapter.feature</code></pr
 <p>For performance, inspect navigation, orders, and steering separately. <code>compute_smooth_path()</code> adds path query time to <code>profile_usec.navigation</code>, and the game control service exposes the counters through <code>/performance</code>. Path calls made inside the order pass also count toward order time. Use the same map, unit mix, and command sequence when comparing changes. A coarser lattice can reduce search work while missing a narrow route. Faster queries can still leave local steering as the frame bottleneck. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/engine/SimEngine.gd">Simulation profiling</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/GameControlServer.gd">performance endpoint</a></p>
 <p><strong>Exercise.</strong> Author a crossing with two wall segments and test it with a Pioneer and a larger ground unit, each on its own Move order. Record the requested target, actual endpoint, grid variant, and whether it crossed. Adjust the opening by half a map unit and rerun. The <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_route_clearance.gd">route-clearance tests</a> show how to assert that a physically narrow opening is available to a small unit and unavailable to a wider one. Use the <a href="#08-inside-astargrid2d">AStarGrid2D lab</a> to print grid points and the <a href="#08-inside-local-steering">steering lab</a> to tell a clearance failure from congestion.</p>
 </article>
-<article id="08-inside-astargrid2d"><h1 id="08-inside-astargrid2d--inside-astargrid2d--one-pioneer-around-a-provision-silo">Inside AStarGrid2D — One Pioneer around a Provision Silo</h1>
+<article id="08-inside-astargrid2d"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="08-inside-astargrid2d--inside-astargrid2d--one-pioneer-around-a-provision-silo">Inside AStarGrid2D — One Pioneer around a Provision Silo</h1>
 <p><em>A source walkthrough for <a href="#08-pathfinding">Chapter 8 — How pathfinding is implemented</a></em></p>
 <p>A Pioneer at <code>(12, 16)</code> receives a move order to <code>(50, 16)</code>. A Provision Silo at <code>(30, 16)</code> blocks the direct line. On the next simulation tick, Starfall Command marks four grid cells solid. Godot returns 20 grid points, and the game reduces them to a turn at <code>(31, 19)</code> followed by the exact destination at <code>(50, 16)</code>.</p>
 <p><img loading="lazy" src="images/astar-pioneer-detour.png" alt="Grid rebuild and the measured Pioneer route. The Silo blocks the straight line at map coordinate (30, 16), so the Pioneer goes through waypoint (31, 19) toward (50, 16). The schematic exaggerates the detour."></p>
@@ -8139,7 +8177,8 @@ func _run() -&gt; void:
 <p>Repeat with <code>--remove-silo</code> as a Godot user argument after <code>--</code>. At tick 64, removal sets <code>nav_dirty</code> while cell <code>(15, 8)</code> is still solid in the cached grid. At tick 65, the cell is open and the navigation revision increments. The Pioneer’s move order still targets <code>(50, 16)</code>, but its new path is just <code>[(50, 16)]</code>. Its next position is approximately <code>(18.916, 17.071)</code>, from <code>(18.806, 17.075)</code> one tick earlier. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_route_changes.gd">Route changes regression</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_route_clearance.gd">route clearance regression</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_blocked_navigation.gd">blocked navigation regression</a></p>
 <p>See <a href="#08-inside-local-steering">Inside local steering</a> for a measured time series of two Pioneers yielding, nudging, and replanning around each other.</p>
 </article>
-<article id="08-inside-local-steering"><h1 id="08-inside-local-steering--inside-local-steering--two-pioneers-at-a-choke">Inside local steering — Two Pioneers at a choke</h1>
+<article id="08-inside-local-steering"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="08-inside-local-steering--inside-local-steering--two-pioneers-at-a-choke">Inside local steering — Two Pioneers at a choke</h1>
 <p><em>A source walkthrough for <a href="#08-pathfinding">the Starfall pathfinding chapter</a></em></p>
 <p>At tick 81, the westbound Pioneer reverses its local heading and moves toward a turnout on the east side of the choke. Its move order still points west. At tick 146 the yield ends and clears its cached path, then at tick 147 the Pioneer plans a fresh route to the same destination. A second run parks one Pioneer at the entrance so the nudge and wall-stall branches are visible.</p>
 <p><img loading="lazy" src="images/pioneer-steering-time-series.svg" alt="Measured time series. The head-on panel plots both Pioneers’ map X positions and shades the yield from ticks 81 to 146. The idle-ally panels plot the mover’s distance per tick and the idle ally’s displacement, including the nudge on tick 41 and replan on tick 58."></p>
@@ -8275,7 +8314,8 @@ func _run() -&gt; void:
 			west.has(&quot;choke_yield&quot;), west.pushed_timer])
 	quit(int(not east.orders.is_empty() or not west.orders.is_empty()))</code></pre>
 </article>
-<article id="09-inside-a-pioneer-harvest"><h1 id="09-inside-a-pioneer-harvest--inside-a-pioneer-harvest">Inside a Pioneer harvest</h1>
+<article id="09-inside-a-pioneer-harvest"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="09-inside-a-pioneer-harvest--inside-a-pioneer-harvest">Inside a Pioneer harvest</h1>
 <p><em>A source walkthrough for Chapter 9</em></p>
 <p>Select one Pioneer and right-click a crystal field. Follow the worker’s tag, the field’s tag, and the owner’s player ID through the first trip. At pickup the crystal leaves the field and becomes worker cargo. At delivery it leaves the worker and becomes spendable crystal. The top-right resource counter reads the player’s balance.</p>
 <p><img loading="lazy" src="images/pioneer-harvest.png" alt="A right-click queues a harvest order. In fixed ticks, the Pioneer gathers crystal, finds an owned Colony Hub, deposits the cargo and repeats. The HUD reads the resulting balance from SimEngine.players."></p>
@@ -8385,7 +8425,8 @@ func _run() -&gt; void:
 <p>A headless HUD probe exercised the real <code>_draw_resource_bar()</code> and observed <code>50</code> on the redraw after the first pickup, then <code>55</code> after delivery. For a second run, change <code>unlimited_resources</code> to <code>true</code>. The first two trips deliver <code>5</code> each while the field stays at <code>12</code>.</p>
 <p>Follow the same balance in the other direction in <a href="#09-inside-provision-silo-construction">Inside Provision Silo construction</a>, which tracks the build cost and the later supply increase.</p>
 </article>
-<article id="09-inside-provision-silo-construction"><h1 id="09-inside-provision-silo-construction--inside-provision-silo-construction">Inside Provision Silo construction</h1>
+<article id="09-inside-provision-silo-construction"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="09-inside-provision-silo-construction--inside-provision-silo-construction">Inside Provision Silo construction</h1>
 <p><em>A source walkthrough for Chapter 9</em></p>
 <p>Select a Pioneer, choose <strong>Build Provision Silo</strong>, and click a site. <strong>The simulation spends 100 crystal as soon as it accepts the order.</strong> A queued order can wait or travel before the foundation appears. The Silo adds <strong>8 supply</strong> when construction completes.</p>
 <p><img loading="lazy" src="images/provision-silo-construction-v2.png" alt="Accepting a Silo order spends 100 crystal. The Pioneer clears the footprint, then creates the foundation. A finished Silo adds 8 supply, and canceling before the foundation refunds 100 crystal."></p>
@@ -8474,7 +8515,8 @@ func _run() -&gt; void:
 </tbody></table>
 <p>Repeat with <code>issue_command([pioneer.tag], &quot;cancel_construction&quot;)</code> before tick 73. The balance should return to 150 and the capacity should stay at 15. See <a href="#09-inside-rifleman-production">Inside Rifleman production</a> for how the Muster Hall reserves some of the available supply when it accepts a training order.</p>
 </article>
-<article id="09-inside-rifleman-production"><h1 id="09-inside-rifleman-production--inside-rifleman-production">Inside Rifleman production</h1>
+<article id="09-inside-rifleman-production"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="09-inside-rifleman-production--inside-rifleman-production">Inside Rifleman production</h1>
 <p><em>A source walkthrough for Chapter 9</em></p>
 <p>Select a completed Muster Hall, right-click a rally point on open ground, and click <strong>Train Rifleman</strong>. The Hall spends 50 crystal and reserves 1 supply as soon as it accepts the order. After training, the Rifleman appears beside the Hall and walks to the rally point. Follow the Hall’s queue entry until it becomes a unit with its own tag and move order.</p>
 <p><img loading="lazy" src="images/rifleman-production.png" alt="The Train command chooses a completed Muster Hall, charges crystal and reserves supply, advances the training queue, and spawns a Rifleman beside the Hall with a move order to its rally point."></p>
@@ -8586,7 +8628,8 @@ func _run() -&gt; void:
 </tbody></table>
 <p>For a queue check, click <strong>Train Rifleman</strong> twice with the fixture’s starting 100 crystal. At tick 576 the first entry has <code>9 s</code> progress and the second still has <code>0 s</code>. A third training request has no funds, so it leaves both entries and their supply reservations intact.</p>
 </article>
-<article id="10-inside-a-rifleman-attack"><h1 id="10-inside-a-rifleman-attack--inside-a-rifleman-attack">Inside a Rifleman attack</h1>
+<article id="10-inside-a-rifleman-attack"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="10-inside-a-rifleman-attack--inside-a-rifleman-attack">Inside a Rifleman attack</h1>
 <p><em>A source walkthrough for Chapter 10</em></p>
 <p>This fixture describes the renderer at the <a href="https://github.com/nddipiazza/robos/tree/3ef5d6015fdf3e4e70da2b2583cd4248498fcb85/games/robos-rts">original walkthrough revision</a>. For the current renderer’s muzzle socket, recoil, and tracer timing, see <a href="#10-troop-weapon-animations">Animate troop weapons</a>.</p>
 <p>Order one Rifleman to attack an enemy Provision Silo. Follow the same attacker and target tags through the command, the fixed simulation ticks, and the effect on screen. <strong>The simulation applies damage when the windup expires.</strong> The tracer you see is a short-lived mesh created after that hit has already been resolved.</p>
@@ -8693,7 +8736,8 @@ func _run() -&gt; void:
 </tbody></table>
 <p>To see the two clocks separately, pause between simulation steps in the debugger and inspect the shot event’s <code>tick</code>. In the view, track the tracer in <code>active_fx</code>. Its lifetime runs from the frame delta during ordinary play, while the weapon’s state advances from <code>TICK_DT</code>. The headless view probe for this trace confirmed that <code>0.08 s</code> of view updates faded the beam to half alpha and a further <code>0.081 s</code> removed it.</p>
 </article>
-<article id="10-troop-weapon-animations"><h1 id="10-troop-weapon-animations--animate-troop-weapons">Animate troop weapons</h1>
+<article id="10-troop-weapon-animations"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="10-troop-weapon-animations--animate-troop-weapons">Animate troop weapons</h1>
 <p>A Sunblade draws back its arm and sweeps a fan of light through the target. A Rifleman makes a flash at the barrel and draws a thin tracer. A Torchguard sends two orange streams past the front unit into a second one. All three effects start from combat state, but the renderer builds a different pose and shape for each weapon. You can follow the paths below in the current GDScript and see the exact hit ticks in captured gameplay.</p>
 <h2 id="10-troop-weapon-animations--read-the-two-clocks">Read the two clocks</h2>
 <p>The simulation advances at <strong>64 Hz</strong>. <code>SimEngine._begin_attack_on()</code> stops the attacker, faces the target, locks its tag, and starts a windup from the weapon’s <code>damage_point</code>. <code>_update_unit_orders()</code> advances the windup and calls <code>_finish_unit_windup()</code> when it expires. That function calls <code>_execute_weapon_hit()</code>, which applies ordinary hits immediately or queues a delayed projectile for a weapon such as the Sentry’s Longbow. It then enters backswing and starts the weapon cooldown. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/engine/SimEngine.gd#L7572">Windup</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/engine/SimEngine.gd#L4454">windup completion</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/engine/SimEngine.gd#L7616">hit resolution</a></p>
@@ -8758,7 +8802,8 @@ python record_combat_showcase.py --unit sunblade --unit rifleman --unit torchgua
 <h3 id="10-troop-weapon-animations--lab--change-the-riflemans-flash">Lab — Change the Rifleman’s flash</h3>
 <p>In a practice branch, change the Rifleman profile’s <code>flash</code> from <code>0.28</code> to <code>0.40</code>. Run the same Rifleman-versus-Silo fixture before and after. The larger flash should originate at the same <code>Muzzle</code> anchor, and the tracer should get slightly wider because the ballistic branch scales its width from the same value. On the first hit, the Silo should still drop by 5 HP at tick 5. Restore the size, then turn the Rifleman toward a target on the opposite side. Check that the muzzle and tracer follow the new heading. <a href="#10-inside-a-rifleman-attack--lab--verify-exactly-when-the-rifleman-fires">Rifleman lab setup</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/config/attack-effects.json">profile values</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/scripts/RTSWorld3D.gd#L3034">flash and tracer scaling</a></p>
 </article>
-<article id="10-battlefield-audio"><h1 id="10-battlefield-audio--how-the-battlefield-sounds">How the battlefield sounds</h1>
+<article id="10-battlefield-audio"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="10-battlefield-audio--how-the-battlefield-sounds">How the battlefield sounds</h1>
 <p>Pan toward a firefight and the reports get louder. Pan past it and they recede. The firing unit can stand still the whole time. Starfall measures distance from the point the camera is looking at on the battlefield, so moving your attention changes what you hear.</p>
 <h2 id="10-battlefield-audio--listen-to-one-rifleman">Listen to one Rifleman</h2>
 <p><img loading="lazy" src="images/audio-rifle-capture.png" alt="A blue Rifleman fires at a red Provision Silo in the rendered capture."></p>
@@ -8861,7 +8906,8 @@ python record_combat_showcase.py --unit sunblade --unit rifleman --unit torchgua
 <pre><code class="language-sh">godot --headless --path . --script res://tests/test_audio_sfx.gd</code></pre>
 <p>The automated suite checks WAV assets, combat cues, impact timing, and the burst budget. Use the rendered exercise to check what the mix actually sounds like. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_audio_sfx.gd">Sound regression suite</a>, <a href="#10-inside-a-rifleman-attack">Rifleman combat walkthrough</a></p>
 </article>
-<article id="13-map-maker-and-the-lantern-vault"><h1 id="13-map-maker-and-the-lantern-vault--how-the-lantern-vault-was-built">How The Lantern Vault was built</h1>
+<article id="13-map-maker-and-the-lantern-vault"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="13-map-maker-and-the-lantern-vault--how-the-lantern-vault-was-built">How The Lantern Vault was built</h1>
 <p>The Lantern Vault gives two commanders one objective and several places to look. Their bases occupy the western and southern edges of the central plateau around the temple. The southwest ramp is the first ground approach. The northwest and southeast causeways open as the mission progresses. The broken northeast bridge reads as another approach from above, but the gap turns it into an air lane. Outside the plateau, side branches hold the guarded Rift Monoliths.</p>
 <p><img loading="lazy" src="images/lantern-vault-tactical-overview.webp" alt="The game&#39;s tactical preview of The Lantern Vault with the temple, the two commander starts, expansions, Monoliths, and the southwest, northwest, southeast, and northeast approaches."></p>
 <p>The chapter starts with the layout and the revisions we can recover from Git. Then it opens the same map in the editor and follows its data into Godot’s renderer, pathfinding, and mission director. Coordinates use map <code>(x, y)</code>. North is the top of the tactical view. In the 3D scene, map Y becomes Godot’s Z, and terrain elevation becomes Godot’s Y.</p>
@@ -9096,7 +9142,8 @@ godot --headless --path . --script res://tests/test_coop_mission.gd
 python -X utf8 run_cucumber_tests.py --backend -i &quot;04_map_authoring[.]feature$&quot;</code></pre>
 <p>The mission test jumps the clock to just before selected waves, advances simulation ticks, and observes real rock hits and destruction. That isolates the map’s gates without replaying an entire match each time. The rendered lab for this chapter also saved and reloaded the co-op copy, checked its preserved lane and terrain data, entered it with F5, and restored the 1,200 HP rock with F10 and Undo. For a visual test, keep the same camera before and after an edit and record the route or placement result alongside the screenshots. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_map_editor_document.gd">Map document tests</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_frontier_navigation.gd">terrain route tests</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_coop_mission.gd">co-op tests</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/e2e/features/engine/04_map_authoring.feature">authoring feature</a>, <a href="#18-e2e-testing-with-rifleman-surge">end-to-end testing chapter</a></p>
 </article>
-<article id="13-inside-the-southwest-ramp"><h1 id="13-inside-the-southwest-ramp--inside-the-southwest-main-ramp-breach">Inside the Southwest Main Ramp breach</h1>
+<article id="13-inside-the-southwest-ramp"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="13-inside-the-southwest-ramp--inside-the-southwest-main-ramp-breach">Inside the Southwest Main Ramp breach</h1>
 <p>In The Lantern Vault, Wave 1 hits the east rock first. The rock falls at <strong>3:30.813</strong>. One tick later A* finds a ground route to the temple while the west rock still has <strong>2,000 HP</strong>. At <strong>3:36.297</strong> the west rock falls and the mission announces that the approach is open. This trace follows the same Sunblade from its first hit to the plateau.</p>
 <p><img loading="lazy" src="images/lantern-vault-sw-ramp-gameplay.webp" alt="Five frames from the same rendered test and fixed camera, from two intact rock piles to the Sunblade reaching the plateau. A yellow ring marks the same Sunblade in each combat frame."></p>
 <h2 id="13-inside-the-southwest-ramp--build-the-slope-and-gate-as-two-separate-pieces">Build the slope and gate as two separate pieces</h2>
@@ -9266,7 +9313,8 @@ python -X utf8 run_cucumber_tests.py --backend -i &quot;04_map_authoring[.]featu
 <pre><code class="language-sh">godot --path . --script res://tests/e2e/test_lantern_vault_sw_ramp.gd</code></pre>
 <p>Find <code>trace.json</code> and the five PNGs under <code>tests/e2e/reports/lantern-vault-sw-ramp/</code>. The test fixes the camera and disables edge scrolling for the capture. Add <code>--headless</code> to run the simulation checks and write the trace without rendering screenshots. The broader co-op suite exercises the same breach behavior across the mission, including the side causeways. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/e2e/test_lantern_vault_sw_ramp.gd">Focused rendered test</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_coop_mission.gd#L402">mission breach checks</a></p>
 </article>
-<article id="14-built-in-ai"><h1 id="14-built-in-ai--chapter-14--how-the-built-in-ai-commands-opponents-and-allies">Chapter 14 — How the built-in AI commands opponents and allies</h1>
+<article id="14-built-in-ai"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="14-built-in-ai--chapter-14--how-the-built-in-ai-commands-opponents-and-allies">Chapter 14 — How the built-in AI commands opponents and allies</h1>
 <p>Starfall Command’s built-in AI is GDScript that reads match state and follows rules on the simulation clock. A Frontier Hunters opponent has a base and pays to build an army. The Lantern Vault’s raiders arrive on a mission schedule. A co-op AI ally commands a player seat, runs that seat’s economy, and helps defend the temple. All three depend on <code>SimEngine</code> to execute unit movement and resolve combat.</p>
 <p><img loading="lazy" src="images/built-in-ai.png" alt="Three paths into the shared simulation. The skirmish opponent builds and attacks through step_player, co-op raiders spawn from before_tick, and the co-op ally uses step_coop_partner plus ranged micro."></p>
 <h2 id="14-built-in-ai--where-decisions-run">Where decisions run</h2>
@@ -9400,7 +9448,8 @@ python -X utf8 run_cucumber_tests.py --backend -i &quot;04_map_authoring[.]featu
 </tr>
 </tbody></table>
 </article>
-<article id="14-inside-the-skirmish-ai-opening"><h1 id="14-inside-the-skirmish-ai-opening--inside-the-skirmish-ai-opening">Inside the skirmish AI opening</h1>
+<article id="14-inside-the-skirmish-ai-opening"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="14-inside-the-skirmish-ai-opening--inside-the-skirmish-ai-opening">Inside the skirmish AI opening</h1>
 <p><em>A source walkthrough for <a href="#16-built-in-ai">Chapter 16</a></em></p>
 <p>For the full comparison with the co-op raiders and the AI ally, see <a href="#14-built-in-ai">How the built-in AI commands opponents and allies</a>.</p>
 <p>Run <strong>Frontier Hunters</strong> on <strong>Hard</strong> with the <strong>Rush</strong> strategy and seed <code>6</code>. Leave player 1 alone and follow the built-in commander in seat 2. Its opening uses the same harvest, build, train, and attack orders available to the player. The AI picks the orders. <code>SimEngine</code> decides when they are legal, charges their costs, and advances them on fixed ticks.</p>
@@ -9503,7 +9552,8 @@ python -X utf8 run_cucumber_tests.py --backend -i &quot;04_map_authoring[.]featu
 </tbody></table>
 <p>For a debugger pass, break in <code>step_player()</code> on a due decision and watch <code>cfg.next_tick</code>, <code>p.crystal</code>, <code>p.supply_used</code>, and the structure counts. Step into <code>_build()</code> to see what site it tries, then stop in <code>_attack()</code> to inspect the live army count and the individual soldier orders.</p>
 </article>
-<article id="14-inside-the-coop-ally"><h1 id="14-inside-the-coop-ally--inside-the-lantern-vault-allys-borer-response">Inside the Lantern Vault ally’s Borer response</h1>
+<article id="14-inside-the-coop-ally"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="14-inside-the-coop-ally--inside-the-lantern-vault-allys-borer-response">Inside the Lantern Vault ally’s Borer response</h1>
 <p><em>A source walkthrough for <a href="#17-a-co-op-defense-mission">Chapter 17</a></em></p>
 <p>A Vault Borer forces the ally to choose between covering the Lantern Temple and hunting a stationary siege unit. The tactical pass chooses the squad’s objective. A faster ranged micro pass can give one Rifleman a different immediate order based on its nearest visible threat and weapon cooldown.</p>
 <p><img loading="lazy" src="images/coop-ally-response-and-expansion-v2.png" alt="Two Lantern Vault ally decisions. The combat pass responds to a stationary Borer using visible contacts and temple-defense priorities. The economy pass clears an expansion rock and pays on accepting the build order."></p>
@@ -9619,7 +9669,8 @@ python -X utf8 run_cucumber_tests.py --backend -i &quot;04_map_authoring[.]featu
 </tbody></table>
 <p>For a full match trace, watch the same functions from <code>RTSCoop.start_match()</code> and compare their actual call ticks with the focused fixture. The fixture invokes the tactical and micro routines separately to inspect their decisions. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_coop_mission.gd">Mission test setup</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_replay_system.gd">camera and fog regression</a></p>
 </article>
-<article id="15-inside-a-lantern-vault-wave"><h1 id="15-inside-a-lantern-vault-wave--inside-a-lantern-vault-wave">Inside a Lantern Vault wave</h1>
+<article id="15-inside-a-lantern-vault-wave"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="15-inside-a-lantern-vault-wave--inside-a-lantern-vault-wave">Inside a Lantern Vault wave</h1>
 <p><em>A source walkthrough for Chapter 15</em></p>
 <p>This trace uses the earlier defensive-basin layout. Chapter 13 follows the map’s revisions and documents the current 480 × 480 Broken Wheel, including its new approach coordinates and opening wave times. <a href="#13-map-maker-and-the-lantern-vault">How The Lantern Vault was built</a></p>
 <p>Follow <strong>Wave 1 on Hard</strong>, with seed <code>81</code> and no mutators. The first warning names <strong>Southwest Split</strong>. Eight seconds later, ten raiders spawn near that lane’s entry. Follow one of the Bile Crawlers by tag to see how its initial order turns into a hit on the Lantern Temple, even after the next waves have started.</p>
@@ -9707,7 +9758,8 @@ python -X utf8 run_cucumber_tests.py --backend -i &quot;04_map_authoring[.]featu
 </tr>
 </tbody></table>
 </article>
-<article id="16-inside-the-coop-engine"><h1 id="16-inside-the-coop-engine--inside-the-co-op-engine">Inside the co-op engine</h1>
+<article id="16-inside-the-coop-engine"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="16-inside-the-coop-engine--inside-the-co-op-engine">Inside the co-op engine</h1>
 <p>Follow <strong>The Lantern Vault</strong> from <strong>Start mission</strong> to the moment a guest sees their Pioneer move. The example uses one player-hosted game and one guest. They each run Godot, and the host’s copy of <code>SimEngine</code> decides what happens in the shared match. The guest loads the same map, sends orders, and draws the state it receives from the host.</p>
 <p><img loading="lazy" src="images/coop-engine-runtime.png" alt="Co-op execution diagram with separate launch and play flows. The menu starts the session, the simulation initializes the map, and the host waits for the guest. During play, the host validates orders, advances the simulation, and sends snapshots to the guest. Godot supplies scene, networking, pathfinding, rendering, and audio services."></p>
 <h2 id="16-inside-the-coop-engine--what-is-already-running-when-you-click-start-mission">What is already running when you click Start mission?</h2>
@@ -9797,7 +9849,8 @@ python -X utf8 run_cucumber_tests.py --backend -i &quot;04_map_authoring[.]featu
 </ol>
 <p>The existing headless co-op network test exercises the same session path with a production order and checks that the host and guest spend their own resources. <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_coop_network.gd">Co-op network test</a>, <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_coop_mission.gd">mission test</a></p>
 </article>
-<article id="16-inside-a-guest-move"><h1 id="16-inside-a-guest-move--inside-a-co-op-guest-move">Inside a co-op guest move</h1>
+<article id="16-inside-a-guest-move"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="16-inside-a-guest-move--inside-a-co-op-guest-move">Inside a co-op guest move</h1>
 <p><em>A source walkthrough for <a href="#18-inside-co-op-networking">Chapter 18</a></em></p>
 <p>In a running Lantern Vault match, select one guest-owned Rifleman and right-click open ground. Follow its unit tag from the guest’s input handler to the host’s order queue, then follow the host’s snapshot number back to the guest. The host advances movement on fixed ticks. The guest blends its displayed position between the states the host sends.</p>
 <p><img loading="lazy" src="images/coop-guest-move.png" alt="A guest sends a reliable move RPC. The host validates and queues it, simulates movement, and packs a snapshot. The guest applies the new state, interpolates toward the host position, and draws the result."></p>
@@ -9883,7 +9936,8 @@ python -X utf8 run_cucumber_tests.py --backend -i &quot;04_map_authoring[.]featu
 </tbody></table>
 <p>The existing <a href="https://github.com/nddipiazza/robos/blob/main/games/robos-rts/tests/test_coop_network.gd">co-op network regression test</a> uses the same session, RPC, and replication path for production orders and completed matches.</p>
 </article>
-<article id="18-e2e-testing-with-rifleman-surge"><h1 id="18-e2e-testing-with-rifleman-surge--rifleman-surge-fixtures-and-attachment-cancellation">Rifleman Surge fixtures and attachment cancellation</h1>
+<article id="18-e2e-testing-with-rifleman-surge"><p class="review-status pending">AI draft · Human review pending</p>
+<h1 id="18-e2e-testing-with-rifleman-surge--rifleman-surge-fixtures-and-attachment-cancellation">Rifleman Surge fixtures and attachment cancellation</h1>
 <p>Put two Riflemen on an empty field, ask them to run the same distance, and press <strong>T</strong> on one of them. Three seconds later, one is 10.8 map units ahead. The selected unit panel shows <strong>Surge 8s</strong>, and the health bar shows the 10 HP it spent. Starfall calls this ability <strong>Surge Injector</strong>. This chapter builds the tiny maps that make each of those changes easy to see and verify.</p>
 <p><img loading="lazy" src="images/e2e-rifleman-surge-movement.png" alt="Rendered gameplay checkpoints showing the Rifleman before activation, after pressing T, after outrunning the other Rifleman, and after Surge expires."></p>
 <h2 id="18-e2e-testing-with-rifleman-surge--choose-what-the-map-needs-to-prove">Choose what the map needs to prove</h2>

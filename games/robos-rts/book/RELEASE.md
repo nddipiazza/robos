@@ -13,6 +13,10 @@ catalogs live and follows the game from the title screen to a battle. The
 exercise checkout uses the `starfall-command-book-v0.1.0-unit-controls-checkpoints` tag.
 Runnable lab resources appear under [`res://book/labs/`](labs/) in the Starfall editor.
 
+Record completed human reviews in [`human-reviewed-chapters.json`](human-reviewed-chapters.json)
+using the filenames from the table of contents. Remove a chapter from the list when revisions need another review.
+The HTML and PDF show **Human review pending** for chapters without a confirmed review.
+
 The HTML exporter uses Node.js 22.12 or later with `marked@16.4.2` and
 `mermaid@11.14.0`. PDF printing uses `playwright-core@1.61.1` and Chromium.
 Install the packages in a directory outside the Godot project and set

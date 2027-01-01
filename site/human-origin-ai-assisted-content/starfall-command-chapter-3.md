@@ -14,7 +14,7 @@ extra_css: /assets/human-origin.css
 ---
 <header class="wrap origin-head origin-chapter-head">
   <h1>A battlefield you can see</h1>
-  <p class="origin-lead">Chapter 3 of <a class="origin-link" href="{{ '/books/starfall-command/0.1.0/' | relative_url }}">Building a StarCraft II–Style RTS in Godot 4</a>. Directed and tested by Nicholas DiPiazza, drafted with Codex.</p>
+  <p class="origin-lead">Chapter 3 of <a class="origin-link" href="{{ '/books/starfall-command/#03-a-battlefield-you-can-see' | relative_url }}">Building a StarCraft II–Style RTS in Godot 4</a>. Nicholas DiPiazza directed the chapter and gave feedback during development. Codex helped draft it. The book shows the chapter’s current human review status.</p>
   <p class="origin-actions"><button class="btn" type="button" data-proof-open>Prove human origins</button></p>
 </header>
 

@@ -22,6 +22,10 @@ const entries = [...new Set(
     [...overview.matchAll(/\]\(([^()#:\s]+\.md)\)/g)].map(match => match[1]),
 )];
 const chapters = new Set([toc, ...entries]);
+const reviewedChapters = new Set(JSON.parse(fs.readFileSync(path.join(book, "human-reviewed-chapters.json"), "utf8")));
+for (const file of reviewedChapters) {
+    if (!entries.includes(file)) throw new Error(`Review status refers to an unpublished chapter: ${file}`);
+}
 const title = "Building a StarCraft II–Style RTS in Godot 4";
 const promptRecord = "https://rowbose.com/human-origin-ai-assisted-content/starfall-command-chapter-3/#proof";
 
@@ -108,6 +112,7 @@ const styles = [
     "h1{font-family:Georgia,Cambria,serif;font-size:clamp(2.25rem,5vw,3.6rem);font-weight:700;letter-spacing:-.035em;margin:1rem 0 1.2rem}",
     "#contents h1{font-size:clamp(2.6rem,6vw,4.25rem)}h2{font-size:1.52rem;letter-spacing:-.022em;margin-top:2em}h3{font-size:1.2rem;margin-top:1.8em}",
     "p{margin:.75rem 0 1.15rem}li{padding-left:.16em;margin:.35rem 0}blockquote{margin-left:0;padding-left:1rem;border-left:3px solid var(--accent);color:var(--subtle)}",
+    ".review-status{display:table;margin:0;padding:.2em .6em;border:1px solid currentColor;border-radius:.25rem;font:600 .8em/1.5 system-ui,sans-serif;break-after:avoid}.review-status.pending{background:#fff2d8;color:#75431a}.review-status.reviewed{background:#e7f3e8;color:#205d3d}",
     "img{max-width:100%;height:auto;display:block;margin:1.35rem auto;border:1px solid var(--line);border-radius:.28rem}img+img{margin-top:1.65rem}",
     ".annotated-shot{margin:1.4rem 0;break-inside:avoid}.shot-frame{position:relative}.shot-frame img{width:100%;margin:0}.shot-marker{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);border:2px solid #fff3a8;border-radius:50%;box-shadow:0 0 0 1px #10282c,inset 0 0 0 1px #10282c;pointer-events:none}.shot-marker b{position:absolute;top:0;left:0;transform:translate(-45%,-45%);display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;border:1px solid #132d33;background:#fff3a8;color:#132d33;font:700 .83rem/1 system-ui,sans-serif}.annotated-shot figcaption{margin-top:.55rem;font-size:.91em;color:var(--subtle)}.annotated-shot figcaption p{margin:.4em 0}.annotated-shot figcaption ol{margin:.25em 0;padding-left:1.5em}.annotated-shot figcaption li{margin:.2em 0}.annotated-shot figcaption a{white-space:nowrap}",
     "@media print{[id='14b-shaders'] pre{break-inside:avoid}}",
@@ -129,7 +134,10 @@ const navigation = "[Before you start](00-before-you-start.md)\n\n" + partList
     .replace(/(\*\*\[[^\]]+\]\([^)]+\)\*\*) — [^\r\n]+/g, "$1");
 const reading = [toc, ...entries].map(file => {
     const markdown = file === toc ? overview : fs.readFileSync(path.join(book, file), "utf8");
-    return '<article id="' + chapterId(file) + '">' + render(file, markdown) + '</article>';
+    const review = file === toc ? "" : reviewedChapters.has(file)
+        ? '<p class="review-status reviewed">Human reviewed</p>\n'
+        : '<p class="review-status pending">AI draft · Human review pending</p>\n';
+    return '<article id="' + chapterId(file) + '">' + review + render(file, markdown) + '</article>';
 }).join("\n");
 const cover = edition ? [
     '<section class="cover" aria-label="Cover">',

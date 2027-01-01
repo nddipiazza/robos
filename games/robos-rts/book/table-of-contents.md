@@ -2,7 +2,9 @@
 
 *A hands-on guide, built around Starfall Command*
 
-**Human Origin, AI-Assisted Content.** Nicholas DiPiazza directed the book and tested its exercises in Godot. Codex helped draft the text. [Read the original prompts and see the changes they led to](https://rowbose.com/human-origin-ai-assisted-content/starfall-command-chapter-3/#proof).
+**Human Origin, AI-Assisted Content.** Nicholas DiPiazza directed the book and tested exercises in Godot during development. Codex helped draft the text. [Read the original prompts and see the changes they led to](https://rowbose.com/human-origin-ai-assisted-content/starfall-command-chapter-3/#proof).
+
+Each chapter carries its own review status. **Human review pending** means a full human review hasn’t been recorded for that chapter.
 
 Build on Linux, macOS, or Windows. Many people play games on Windows, and we’re proud to give developers the freedom to build on the system they choose. The [setup chapter](00-before-you-start.md#what-you-need-to-install) gets all three platforms started.
 

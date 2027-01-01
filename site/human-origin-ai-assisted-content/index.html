@@ -17,12 +17,12 @@ extra_css: /assets/human-origin.css
 <header class="wrap origin-head">
   <h1>If AI helped, show the prompts.</h1>
   <p class="origin-lead">Slop is what you get when nobody steered the AI, read what it wrote, or tried it out. If you did those things, your side of the conversation shows it. Publish it with the finished work and let readers judge.</p>
-  <p class="origin-actions"><a class="btn" href="{{ chapter }}">Read a finished chapter</a> <a class="origin-link" href="{{ chapter }}#proof">See the prompts that made it</a></p>
+  <p class="origin-actions"><a class="btn" href="{{ chapter }}">Read Chapter 3</a> <a class="origin-link" href="{{ chapter }}#proof">See the prompts that made it</a></p>
 </header>
 
 <section class="wrap origin-section" aria-labelledby="notes-title">
   <h2 id="notes-title">Three notes that changed a book</h2>
-  <p>Nicholas DiPiazza made <a class="origin-link" href="{{ '/books/starfall-command/0.1.0/' | relative_url }}">a free book about building a real-time strategy game</a> with Codex. Codex drafted the text. Nicholas followed the exercises in Godot and wrote back wherever the book got confusing.</p>
+  <p>Nicholas DiPiazza made <a class="origin-link" href="{{ '/books/starfall-command/' | relative_url }}">a free book about building a real-time strategy game</a> with Codex. Codex drafted the text. Nicholas tried exercises in Godot and sent feedback when he got stuck.</p>
 
   <div class="origin-edit">
     <div class="origin-edit-text">
@@ -79,7 +79,8 @@ Convert both positions to points on the map.</pre>
     <li><strong>Keep the conversation.</strong> Codex and Claude Code both save your sessions on your computer.</li>
     <li><strong>Publish your messages as you typed them.</strong> Leave the typos in. Take out passwords and anything private, and say what you removed.</li>
     <li><strong>Link each message to what it changed.</strong> If the work is in Git, that’s the commit.</li>
-    <li><strong>Put the button on the finished piece,</strong> where a reader who has doubts will see it.</li>
+    <li><strong>Put the button on the published piece,</strong> where readers can find the record.</li>
+    <li><strong>Show human review status where people read.</strong> Starfall Command uses <strong>AI draft · Human review pending</strong> on each chapter without a completed human review. Mark a chapter <strong>Human reviewed</strong> once someone has reviewed it in full.</li>
   </ol>
   <p>RobOS doesn’t have a tool for this yet. The record on the example chapter was pulled from a Codex session log and matched to Git commits.</p>
 </section>
