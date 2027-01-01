@@ -1,297 +1,304 @@
 .human-origin {
-  --origin-paper: #faf3e7;
-  --origin-ink: #27231d;
-  --origin-muted: #66594c;
-  --origin-rule: #ddd0bd;
-  --origin-accent: #a54421;
-  --origin-human: #29563c;
-  --origin-human-bg: #e7f1e8;
-  --origin-mixed: #83521f;
-  --origin-mixed-bg: #faecd6;
-  --origin-agent: #51407f;
-  --origin-agent-bg: #eee8f8;
+  --origin-old: #9b3a2f;
+  --origin-note: #fff3c4;
+  --origin-note-ink: #3a3218;
 }
 
 [data-theme="dark"] .human-origin {
-  --origin-paper: #27231b;
-  --origin-ink: #f5eadb;
-  --origin-muted: #c8b9a6;
-  --origin-rule: #4e4335;
-  --origin-accent: #ffac83;
-  --origin-human: #b4dfbf;
-  --origin-human-bg: #20392d;
-  --origin-mixed: #f7ce95;
-  --origin-mixed-bg: #40301d;
-  --origin-agent: #d7c6ff;
-  --origin-agent-bg: #352948;
+  --origin-old: #ec9a8d;
+  --origin-note: #3b3318;
+  --origin-note-ink: #f6e9b8;
+}
+
+.human-origin main {
+  padding-bottom: 72px;
+}
+
+.human-origin main h1 {
+  max-width: 18ch;
+  font-size: clamp(2.3rem, 5.4vw, 3.9rem);
 }
 
 .human-origin main h2 {
-  font-size: clamp(1.7rem, 3.4vw, 2.65rem);
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
 }
 
-.origin-hero {
-  background: var(--origin-paper);
-  color: var(--origin-ink);
-  padding: clamp(48px, 8vw, 100px) 0;
-}
-
-.origin-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(32px, 6vw, 72px);
-}
-
-.origin-label {
-  margin: 0 0 10px;
-  color: var(--origin-accent);
-  font-size: .76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .1em;
-}
-
-.origin-hero h1 {
-  max-width: 17ch;
-  font: 400 clamp(2.5rem, 4.6vw, 4.25rem)/1.04 Georgia, serif;
-  letter-spacing: -.055em;
+.origin-head {
+  padding-top: clamp(44px, 7vw, 84px);
 }
 
 .origin-lead {
-  max-width: 45ch;
-  margin: 22px 0;
-  font-size: 1.05rem;
+  max-width: 60ch;
+  margin: 20px 0 0;
+  font-size: 1.15rem;
 }
 
-.origin-notes {
-  padding: clamp(18px, 3vw, 28px);
-  border: 1px solid var(--origin-rule);
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: 0 14px 30px -26px rgb(45 31 14 / 45%);
-}
-
-.human-origin .origin-notes h2 {
-  font: 400 clamp(1.65rem, 3vw, 2.15rem)/1.15 Georgia, serif;
-  letter-spacing: -.035em;
-}
-
-.origin-notes ul {
-  margin: 18px 0;
-  padding-left: 19px;
-}
-
-.origin-notes li {
-  margin-bottom: 9px;
-}
-
-.origin-notes > p {
-  margin: 0;
-  border-top: 1px solid var(--origin-rule);
-  padding-top: 14px;
-  color: var(--origin-muted);
-}
-
-.origin-notes > p strong {
-  display: block;
-  color: var(--origin-ink);
-}
-
-.origin-notes,
-.origin-notes [id],
-.origin-workflow,
-.origin-output {
-  scroll-margin-top: 78px;
-}
-
-.origin-notes [id]:target {
-  outline: 2px solid var(--origin-accent);
-  outline-offset: 4px;
-}
-
-.origin-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 26px;
+.origin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
   margin: 26px 0 0;
-  padding: 0;
-  list-style-position: inside;
 }
 
-.origin-steps li {
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
+.human-origin main button.btn {
+  font-family: inherit;
+  font-size: 1rem;
+  cursor: pointer;
 }
 
-.origin-steps li::marker {
-  color: var(--origin-accent);
-  font-weight: 700;
+.origin-link,
+.origin-chapter a {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: .2em;
 }
 
-.origin-steps h3 {
-  display: inline;
-  font-size: 1.13rem;
-  letter-spacing: -.02em;
+.origin-section {
+  padding-top: clamp(48px, 7vw, 80px);
 }
 
-.origin-steps p {
+.origin-section > p,
+.origin-section > ol {
+  max-width: 66ch;
+  margin: 14px 0 0;
+}
+
+.origin-section > ol {
+  padding-left: 1.3em;
+}
+
+.origin-section > ol li + li {
+  margin-top: 8px;
+}
+
+.human-origin main pre {
   margin: 8px 0 0;
+  overflow-x: auto;
+  font-size: .87rem;
+  line-height: 1.55;
+  tab-size: 4;
+}
+
+.human-origin main :not(pre) > code {
+  font-size: .9em;
+  overflow-wrap: anywhere;
+}
+
+/* A passage from the book with the note that changed it in the margin. */
+.origin-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px 44px;
+  align-items: start;
+  margin-top: 34px;
+  border-top: 1px solid var(--line);
+  padding-top: 26px;
+}
+
+.origin-edit p {
+  margin: 0;
+}
+
+.origin-edit .origin-when {
   color: var(--muted);
-}
-
-.origin-output {
-  background: var(--bg2);
-}
-
-.origin-document {
-  max-width: 900px;
-  margin-top: 26px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--card);
-}
-
-.origin-document-header,
-.origin-document-body {
-  padding: clamp(18px, 3.6vw, 34px);
-}
-
-.origin-document-header {
-  border-bottom: 1px solid var(--line);
-}
-
-.origin-document-header h3 {
-  font-size: clamp(1.55rem, 3vw, 2.2rem);
-}
-
-.origin-reveal {
-  margin-top: 16px;
-  border: 0;
-  padding: 0;
-}
-
-.origin-reveal summary {
-  display: inline-flex;
-  background: var(--origin-paper);
-  color: var(--origin-ink);
-  text-align: left;
-}
-
-.origin-reveal summary::-webkit-details-marker {
-  display: none;
-}
-
-.origin-reveal summary:focus-visible,
-.origin-source:focus-visible {
-  outline: 2px solid var(--origin-accent);
-  outline-offset: 3px;
-}
-
-.origin-reveal p {
-  max-width: 64ch;
-  margin-top: 12px;
   font-size: .9rem;
 }
 
-.origin-hide,
-.origin-reveal[open] .origin-show,
-.origin-source {
-  display: none;
+.origin-edit-text > :not(.origin-when) + .origin-when {
+  margin-top: 18px;
 }
 
-.origin-reveal[open] .origin-hide {
-  display: inline;
+.origin-edit del {
+  color: var(--origin-old);
+  text-decoration-thickness: 1px;
 }
 
-.origin-document-body {
+.origin-edit blockquote {
+  margin: 0;
+  padding: 16px 18px;
+  background: var(--origin-note);
+  color: var(--origin-note-ink);
+}
+
+.origin-edit blockquote footer {
+  margin-top: 10px;
+  font-size: .88rem;
+}
+
+/* Finished chapter */
+.origin-chapter,
+.origin-chapter-foot {
+  margin-top: 36px;
+}
+
+.origin-chapter > * {
   max-width: 72ch;
 }
 
-.origin-instructions {
-  margin: 0;
-  padding-left: 25px;
+.origin-chapter h2 {
+  margin: 52px 0 0;
 }
 
-.origin-instructions li + li {
-  margin-top: 11px;
+.origin-chapter h3 {
+  margin: 36px 0 0;
+  font-size: 1.25rem;
 }
 
-.origin-document-note,
-.origin-document-example {
-  margin-top: 18px;
-  padding: 12px 14px;
+.origin-chapter li + li {
+  margin-top: 6px;
+}
+
+.origin-chapter pre {
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--bg);
+  background: var(--card);
+  padding: 14px 16px;
 }
 
-.origin-document-body p,
-.origin-document-body h4 {
+.origin-chapter img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.origin-chapter [id] {
+  scroll-margin-top: 84px;
+}
+
+.origin-chapter .passage:target {
+  background: var(--origin-note);
+  color: var(--origin-note-ink);
+  box-shadow: 0 0 0 10px var(--origin-note);
+}
+
+/* Prompt record */
+.proof {
+  width: min(880px, calc(100vw - 24px));
+  height: min(920px, calc(100dvh - 24px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.proof[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.proof::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.proof-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px clamp(16px, 4vw, 32px);
+  border-bottom: 1px solid var(--line);
+}
+
+.proof-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px clamp(16px, 4vw, 32px) 40px;
+}
+
+.proof-body p {
   margin: 0;
 }
 
-.origin-document-example p {
-  margin-top: 4px;
+.proof-body > p {
+  max-width: 68ch;
 }
 
-.origin-passage[data-origin="human"] {
-  --origin-source-ink: var(--origin-human);
-  --origin-source-bg: var(--origin-human-bg);
-}
-
-.origin-passage[data-origin="rewritten"] {
-  --origin-source-ink: var(--origin-mixed);
-  --origin-source-bg: var(--origin-mixed-bg);
-}
-
-.origin-passage[data-origin="agent"] {
-  --origin-source-ink: var(--origin-agent);
-  --origin-source-bg: var(--origin-agent-bg);
-}
-
-.origin-document:has(.origin-reveal[open]) .origin-passage {
-  border-radius: 6px;
-  background: var(--origin-source-bg);
-}
-
-.origin-document:has(.origin-reveal[open]) .origin-instructions li {
-  padding: 8px 12px;
-}
-
-.origin-document:has(.origin-reveal[open]) .origin-source {
-  display: block;
-  width: fit-content;
-  margin-top: 4px;
-  color: var(--origin-source-ink);
-  font-size: .82rem;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: .15em;
-}
-
-.origin-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.origin-caption {
-  max-width: 74ch;
-  margin: 18px 0 0;
+.proof-body > .proof-fine {
+  margin-top: 10px;
   color: var(--muted);
+  font-size: .9rem;
 }
 
-@media (max-width: 790px) {
-  .origin-hero-grid,
-  .origin-steps {
-    grid-template-columns: 1fr;
+.proof-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  cursor: pointer;
+}
+
+.proof [hidden] {
+  display: none;
+}
+
+.proof-day {
+  padding: 0;
+}
+
+.proof-day h3 {
+  margin-top: 34px;
+  font-size: 1.1rem;
+}
+
+.proof-day ol {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof-day li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+}
+
+.proof-time {
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.85;
+}
+
+.proof-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.proof-on,
+.proof-links {
+  color: var(--muted);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+
+.proof-on q {
+  quotes: none;
+}
+
+.proof-text + .proof-on {
+  margin-top: 12px;
+}
+
+.proof-body .proof-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-top: 6px;
+}
+
+@media (max-width: 760px) {
+  .origin-edit {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .origin-steps {
-    gap: 18px;
+  .proof-day li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
 }
 

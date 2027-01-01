@@ -1,0 +1,723 @@
+{
+  "days": [
+    {
+      "date": "December 21, 2026",
+      "prompts": [
+        {
+          "text": "I would like to create a \"Creating a StarCraft 2 clone in Godot\" book\n\nlet's start by creating a table of contents for said book. \n\nthis book should have prerequisite for some sort of scripting language, and for the c++ part they are expected to know basic c++ programming. gdscript c# and c++ existing tutorials can be referneced as they are needed for sections\n\nthe following PDF is an example of a free godot gdscript course. \n\nwe need to create a course that would help a developer who picks up this game make them able to code in it",
+          "time": "6:44 AM"
+        },
+        {
+          "text": "i feel like we need a high level game architecture chapter here. \n\ni want a pretty ai gen diagram engineer professional looking non-ai bling diagram that shows the big pieces of the architecture of the game and then how the game files are laid out should also be another diagram",
+          "time": "7:06 AM"
+        },
+        {
+          "text": "very high level. now make a lower level version showing the game engine. for example if i launch a co-op mission... what are all the pieces in the gdscript c# and c++ code that get fired up. what at the big game engines",
+          "time": "7:15 AM"
+        },
+        {
+          "text": "now go one level deeper on the 64hz simulation tick. show the actual gdscript functions in order and trace one unit from a move command through pathfinding, steering, and rendering. make a diagram for that too",
+          "time": "8:16 AM"
+        },
+        {
+          "text": "now do the same for combat. trace one rifleman from an attack order through targeting, windup, damage, and the projectile you see on screen. show the actual gdscript functions in order and make a diagram too",
+          "time": "8:22 AM"
+        },
+        {
+          "text": "now do the same for the economy. trace one pioneer from a harvest order to picking up crystal, returning to the colony hub, and updating the resource counter. show the actual gdscript functions in order and make a diagram too",
+          "time": "8:26 AM"
+        },
+        {
+          "text": "now do the same for construction. trace one pioneer from placing a provision silo through checking the site, spending crystal, building it, and updating supply. show the actual gdscript functions in order and make a diagram too",
+          "time": "8:30 AM"
+        },
+        {
+          "text": "now do the same for unit production. trace one rifleman from clicking Train at the Muster Hall through spending crystal, reserving supply, the training queue, and spawning at the rally point. show the actual gdscript functions and a diagram",
+          "time": "9:04 AM"
+        },
+        {
+          "text": "now do the same for the skirmish AI. trace one build order from deciding what to build through training riflemen and sending them to attack. show the actual gdscript functions in order and make a diagram too",
+          "time": "9:27 AM"
+        },
+        {
+          "text": "now do the same for co-op mission waves. trace one Lantern Vault wave from the warning timer through choosing a lane, spawning raiders, and attacking the temple. show the actual gdscript functions in order and make a diagram too",
+          "time": "9:45 AM"
+        },
+        {
+          "text": "now do the same for co-op networking. trace one guest move order from the click through host validation, the next state snapshot, and interpolation on the guest. show the actual gdscript functions in order and make a diagram too",
+          "time": "9:49 AM"
+        },
+        {
+          "text": "how about a big section on how the built-in AI engine works for the enemies, and how it works for an AI ally",
+          "time": "9:56 AM"
+        },
+        {
+          "text": "now go one level deeper on the AI ally. trace what happens when a Vault Borer spawns, from picking it as a priority target to redirecting troops and running ranged micro. show the actual gdscript functions in order and make a diagram too\n\nhow does it know to expand?",
+          "time": "10:04 AM"
+        },
+        {
+          "text": "\"The expansion fixture also confirmed that a Hub order can be queued and then lose its funding to training before construction starts.\"\n\nwe fixed that recently",
+          "time": "10:07 AM"
+        },
+        {
+          "text": "if not fix it correctly. building a building should spend the money immediately... refund if cancelled",
+          "commit": "7fd02a9a",
+          "change": "charge worker construction when orders are accepted",
+          "minutes": 10,
+          "time": "10:07 AM"
+        },
+        {
+          "text": "merge all the fix branches into main and this book branch sync up with that main",
+          "time": "10:07 AM"
+        },
+        {
+          "asked": "Which branches should I include in the merge to `main`? The named RTS merge-fix branches are already in `main`, while several older RTS feature branches still appear separate.",
+          "text": "Only outstanding Starfall Command fixes relevant to this work",
+          "time": "10:11 AM"
+        },
+        {
+          "text": "create an entity diagram for all relevant entities such as AStarGrid2D",
+          "time": "10:23 AM"
+        },
+        {
+          "text": "now go one level deeper on AStarGrid2D. trace how the engine builds and updates the grid, then how one pioneer paths around a building. show the actual gdscript functions in order and make a diagram too",
+          "time": "10:37 AM"
+        },
+        {
+          "text": "now go one level deeper on local steering. trace two pioneers trying to get through the same choke, from following their AStarGrid2D paths through avoidance, pushing, and replanning. show the actual gdscript functions and a diagram too",
+          "time": "10:44 AM"
+        },
+        {
+          "text": "that \"two pioneers at a choke\" does nothing for anyone. you need a time series look to the diagram",
+          "time": "10:49 AM"
+        },
+        {
+          "text": "usage images from game e2e tests / gameplay when applicable",
+          "time": "10:50 AM"
+        },
+        {
+          "text": "a whole chapter on pathfinding is implemented is definitely warranted",
+          "time": "10:54 AM"
+        },
+        {
+          "text": "investigate why the AI east-bank route recovery test is failing and fix it. then add the before and after trace to the pathfinding chapter with a time series and gameplay captures",
+          "commit": "71353a38",
+          "change": "preserve blocked pursuit until the AI reroutes",
+          "minutes": 7,
+          "time": "11:08 AM"
+        },
+        {
+          "text": "definitely worth a whole chapter on pathfinding with e2e tests set up to demonstrate it. use screenshots from game to demonstrate. start general, show pretty pictures, theng et into the weeds with all the code references etc",
+          "commit": "20ed64ba",
+          "change": "demonstrate pathfinding in rendered chapter scenarios",
+          "minutes": 9,
+          "time": "11:17 AM"
+        },
+        {
+          "text": "do we have a chapter on sound / audio yet? how when we are close to the action that makes sense it gets louder and louder.",
+          "time": "11:26 AM"
+        },
+        {
+          "text": "create a chapter on e2e testing and how we create little test scenario maps that show things working.\n\nlet's focus on showing them how we do that for rifleman stim",
+          "commit": "54afbc3a",
+          "change": "prove Rifleman Surge with focused gameplay fixtures",
+          "minutes": 8,
+          "time": "11:32 AM"
+        },
+        {
+          "text": "sick. add another one that stims one pack of riflemen against another then verify the stimmed ones win",
+          "time": "11:34 AM"
+        },
+        {
+          "text": "investigate why that attachment cancellation test is failing and fix it. add the before and after trace to the e2e chapter with screenshots from the test",
+          "commit": "3a593f0f",
+          "change": "use the current attachment cancellation shortcut in e2e",
+          "minutes": 4,
+          "time": "12:04 PM"
+        },
+        {
+          "text": "create a chapter on the map, map maker, give as much detail as you can how we made the co op map",
+          "time": "12:09 PM"
+        },
+        {
+          "text": "now go one level deeper on the southwest ramp. show how we built the ramp and rock gates, trace the actual gdscript when the raiders break through, and add a before and after time series with gameplay screenshots from the test",
+          "commit": "b89a7f70",
+          "change": "capture the Lantern Vault southwest ramp breach",
+          "minutes": 8,
+          "time": "12:48 PM"
+        },
+        {
+          "text": "add a chapter on troop weapon animations. cover swinging blades, muzzle flashes, bullet paths, stream of fire, etc.",
+          "time": "1:02 PM"
+        },
+        {
+          "text": "investigate why that rendering stress test is failing and fix it. add the before and after trace to the weapon animations chapter with screenshots from the test",
+          "time": "2:19 PM"
+        },
+        {
+          "text": "go ahead and try to whip up a copy of the book and send me the path on file system to it. i am going to have claude review it and make updates so get it in a state then make a handoff .md file",
+          "time": "2:28 PM"
+        },
+        {
+          "text": "ok it got most of the way then ran out of credits. see where it left off and continue",
+          "time": "5:35 PM"
+        },
+        {
+          "text": "you need to finish the book. claude reorganized it nicely and was getting there. continue",
+          "time": "5:57 PM"
+        }
+      ]
+    },
+    {
+      "date": "December 22, 2026",
+      "prompts": [
+        {
+          "text": "the book seems to assume you have windows. add instructions for non windows and update so that \".exe\" is not instruction anywhere. \n\nbad; \"On Windows you unzip it and run the `.exe`. Put it somewhere you'll find again, such as `C:\\Tools\\Godot\\`.  \"\n\nyou don't have to go crazy but do make sure you don't just lock everyone into windows here.",
+          "time": "7:21 AM"
+        },
+        {
+          "text": "and use ~/godot-projects or something so we can use the home directory instead of c:\\",
+          "time": "7:21 AM"
+        },
+        {
+          "text": "make clear from the top that we can build games in Linux and Mac and we are proud that we don't lock game developers into windows... even though many gamers are windows users.",
+          "time": "7:26 AM"
+        },
+        {
+          "text": "let's see if we can upgrade the project to godot 4.x latest. and update all the 4.3 references to 4.{latest}",
+          "commit": "33d50383",
+          "change": "upgrade Starfall Command to Godot 4.8",
+          "minutes": 12,
+          "time": "7:28 AM"
+        },
+        {
+          "text": "quick tour of the editor - needs some screenshots",
+          "time": "7:42 AM"
+        },
+        {
+          "text": "move all big blocks of configuration like \n```gdscript\n\"pioneer\": {\n\t\"id\": \"pioneer\",\n\t\"name\": \"Pioneer\",\n\t\"blurb\": \"Builds structures and gathers crystal and aether. Fragile; keep it out of fights.\",\n\t...\n\t\"crystal_cost\": 50,\n\t\"aether_cost\": 0,\n\t\"supply_cost\": 1,\n\t\"build_time\": 17.0,\n\n```\n\nfrom hard coded in the gd files and instead use kgraph schema to describe them and supply the data in a set of kgraph .json files \n\nthere is never a time you should code json like embedded in the fucking gdscript",
+          "commit": "e9f78074",
+          "change": "load authored configuration from KGraph catalogs",
+          "minutes": 25,
+          "time": "8:30 AM"
+        },
+        {
+          "text": "now add a chapter on the kgraph config. trace one pioneer from its json record through schema validation and loading to spawning in a match. show the actual gdscript functions in order and make a diagram too",
+          "time": "9:31 AM"
+        },
+        {
+          "text": "there is schema versus data. make that distinction clear",
+          "time": "9:34 AM"
+        },
+        {
+          "text": "i'm not familiar with shacl.ttl\nis there a vscode plugin to ge highlighting on that",
+          "time": "9:36 AM"
+        },
+        {
+          "text": "robos:RTSConfigTable\nis basically a generic structure. so we get no schema validation. is this a problem we should solve?",
+          "time": "9:41 AM"
+        },
+        {
+          "text": "seems like most things are robos:RTSConfigTable so that seems to point out we should be creating the different types of config tables in the schema and extending",
+          "commit": "e1f9007b",
+          "change": "validate Lantern Vault wave schedule fields",
+          "minutes": 4,
+          "time": "9:41 AM"
+        },
+        {
+          "text": "but if there is no value dont do it",
+          "time": "9:41 AM"
+        },
+        {
+          "text": "look through the other RTSConfigTable entries for the same problem. only add typed schemas where they catch a real mistake the game would otherwise miss.",
+          "commit": "49f2c69e",
+          "change": "validate gameplay-sensitive catalog fields",
+          "minutes": 12,
+          "time": "9:56 AM"
+        },
+        {
+          "text": "i still see huge amounts of hard coded variables in SimEngine.gd. \nshouldn't those be in the kgraph data not hard coded??",
+          "commit": "ceaad745",
+          "change": "load shared gameplay tuning from KGraph",
+          "minutes": 9,
+          "time": "10:08 AM"
+        },
+        {
+          "text": "create the 0.0.1 copy of the book \n\ncreate a pdf copy\n\nadd links to the html and pdf copy to rowbose.com - make sure it says Completely Free \n\nadd links to the html and pdf copy to rowbose.com/games\n\nthen let's make a rowbose.com/books area with this being the first book",
+          "commit": "c18d0da0",
+          "change": "publish the free Starfall Command book 0.0.1",
+          "minutes": 9,
+          "time": "1:22 PM"
+        },
+        {
+          "text": "JSON and JSON-LD - you need to introduce those a big. did you?",
+          "time": "3:05 PM"
+        },
+        {
+          "text": "does the book have sections on how to generate the 3d models and integrate them into the game. add a huge section on that please. use blender or whatever is common now-a-days. use existing open source repo of 3dm models if you can integrate the two so we can show how to take one of those, open it up, make a small change, add it to game \n\notherwise creating from scratch a little difficult",
+          "time": "3:08 PM"
+        },
+        {
+          "text": "ok make this 0.0.2 with the new JSON and JSON-LD intro and the Blender chapter. publish the HTML and PDF and update the links on the homepage, games, and books pages. keep Completely Free",
+          "commit": "abb1218b",
+          "change": "publish Starfall Command book edition 0.0.2",
+          "minutes": 3,
+          "time": "3:56 PM"
+        },
+        {
+          "text": "that blender section needs blender screenshots. install it and do it",
+          "commit": "17496fd7",
+          "change": "add focused editor screenshots to book edition 0.0.2",
+          "minutes": 16,
+          "time": "4:38 PM"
+        },
+        {
+          "text": "update 0.0.2 with those screenshots\n\nfind other chapters that are sorely missing screenshots and add some where needed",
+          "commit": "17496fd7",
+          "change": "add focused editor screenshots to book edition 0.0.2",
+          "minutes": 8,
+          "time": "4:46 PM"
+        },
+        {
+          "text": "but don't add too many. don't add useless screenshots. use it to provide a pciture to what would otherwise be instructions on a gui you cannot see",
+          "time": "4:46 PM"
+        }
+      ]
+    },
+    {
+      "date": "December 24, 2026",
+      "prompts": [
+        {
+          "text": "probably should have a section on shaders and talk about our use of shaders in the project. use the same format as the other chapters with screenshots",
+          "time": "7:40 AM"
+        },
+        {
+          "text": "bump version 0.1.0 when done and push",
+          "commit": "522a919c",
+          "change": "publish Starfall Command book edition 0.1.0",
+          "minutes": 8,
+          "time": "7:40 AM"
+        },
+        {
+          "text": "we need this new section to do a much better job introducing shaders\n\nthen mark up the image that has the shaders to show highlight on the screenshot what shaders are doing where\n\ncover all the shader types including aether gas...\n\ndo any attack animations have a shader? etc go",
+          "commit": "12782f80",
+          "change": "publish the expanded Starfall shader chapter",
+          "minutes": 10,
+          "time": "8:07 AM"
+        },
+        {
+          "text": "that shaders section was wayyy too short. make it much much more plentiful in info",
+          "commit": "12782f80",
+          "change": "publish the expanded Starfall shader chapter",
+          "minutes": 9,
+          "time": "8:08 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "this is missing the config folder",
+              "where": "03-runtime-entities"
+            }
+          ],
+          "commit": "e5f3e41e",
+          "change": "publish the Starfall layout and shader introduction fixes",
+          "minutes": 5,
+          "time": "8:21 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "this is technical with no background. need to introduce it before you get into this level of detail",
+              "on": "mesh supplies the shape. A material tells Godot how to draw its surface. A texture supplies values the material can sample, such as paint colors or the opacity of fog. A shader is a GPU program that computes part of the drawing. A ShaderMaterial holds the shader and the values GDScript assigns to its uniforms, the named inputs shared across a draw. For example, sight_mask holds a texture and grid_extent holds the size of the area it covers.\n\nIn a spatial shader, vertex() runs for the mesh’s vertices and can move them. fragment() runs for the pieces of the surface being drawn to the screen and can set outputs such as ALBEDO for base color, EMISSION for light added to the surface’s color, or ALPHA for opacity. A StandardMaterial3D, like the materials used for many of Starfall’s models, gives you built-in controls for color, roughness and emission. Reach for a custom shader when the material needs a calculation such as sampling a match-specific grid or animating a texture across a surface. Godot’s shading language, ShaderMaterial",
+              "where": "14b-shaders"
+            }
+          ],
+          "commit": "e5f3e41e",
+          "change": "publish the Starfall layout and shader introduction fixes",
+          "minutes": 4,
+          "time": "8:22 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "this is not tied to anything. explain this better or rework this section.",
+              "on": "Open project.godot first. The run/main_scene setting points to scenes/RTSStart.tscn, which opens scenes/RTSMain.tscn for a battle. The [autoload] section identifies services Godot loads at startup, including RTSData, SimEngine, RTSCoop, and GameControlServer. For the map editor, start at scenes/MapEditor.tscn.",
+              "where": "03-runtime-entities"
+            }
+          ],
+          "commit": "8d9a6341",
+          "change": "publish the Starfall startup walkthrough",
+          "minutes": 4,
+          "time": "8:29 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "reword this",
+              "on": "Since our ground is perfectly flat, \"until it hits the ground\" is one line of maths, and Godot does it for us.",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "commit": "68c05b2f",
+          "change": "clarify the Outpost camera ray explanation",
+          "minutes": 1,
+          "passage": "passage-ground-ray",
+          "time": "8:37 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "you didn't tell me what project to open. i don't know how to get the book chapter folders to appear in godot.",
+              "on": "Open first-band.tscn from the FileSystem dock in the Starfall project.",
+              "where": "14b-shaders"
+            }
+          ],
+          "commit": "c6c80cb5",
+          "change": "publish the Godot shader lab import guide",
+          "minutes": 7,
+          "time": "8:54 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "remove this. just set it up right and we wont have that problem",
+              "on": "If book/ is missing, clear the FileSystem search and check the project path. The normal game checkout can omit the book, and earlier book snapshots hide book/ with a .gdignore file.",
+              "where": "14b-shaders"
+            }
+          ],
+          "text": "which chapter talks about",
+          "commit": "4c533786",
+          "change": "simplify the published shader lab setup",
+          "minutes": 1,
+          "time": "9:09 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "could really use a picture to show what youa re talking bout",
+              "on": "The rectangle gave the shader a flat area to color. A Starfall resource model gi…",
+              "where": "14b-shaders"
+            },
+            {
+              "text": "can you use a screenshot of an aether vent in a running scene and show what you are talkinga bout with each piece?",
+              "where": "14b-shaders"
+            }
+          ],
+          "commit": "801d1640",
+          "change": "publish the aether vent close-up comparison",
+          "minutes": 6,
+          "time": "9:23 AM"
+        },
+        {
+          "text": "you might have already done that below. but the text above leaves you scraching your head",
+          "time": "9:24 AM"
+        }
+      ]
+    },
+    {
+      "date": "December 26, 2026",
+      "prompts": [
+        {
+          "notes": [
+            {
+              "text": "confusing. fix it",
+              "on": "That last step needs a word. A PlaneMesh is centred on its node. Moving the node to (32, 0, 20), half the width and half the height, puts one corner of the ground at the world origin and the opposite corner at (64, 0, 40). Now map point (0, 0) is a corner of the field and every map point from (0, 0) to (64, 40) is on the grass.",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "commit": "7a799cc5",
+          "change": "clarify the ground placement step in Chapter 3",
+          "minutes": 2,
+          "passage": "passage-ground",
+          "time": "6:52 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "you should have a sentence or two explaining why you checked \"current\"",
+              "on": "The camera is 26 units up and 18.2 units back, so the line from the camera down…",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "commit": "562c8e6d",
+          "change": "explain why the Outpost camera is marked Current",
+          "minutes": 2,
+          "passage": "passage-current",
+          "time": "7:18 AM"
+        },
+        {
+          "text": "the F6 scene is showing as you intended in my godot4 window. i think.\n\nif so take a screenshot and add it to the end of step 4 so",
+          "commit": "4c1b159f",
+          "change": "add the running Outpost camera screenshot",
+          "minutes": 3,
+          "passage": "passage-preview",
+          "time": "7:20 AM"
+        },
+        {
+          "text": "do we need \"extends RefCounted\" to start the map.gd script?",
+          "chapter": true,
+          "time": "7:37 AM"
+        },
+        {
+          "text": "add a sentence to step 6 explaining that extends RefCounted is optional so people know why map.gd starts with class_name Map",
+          "commit": "355916c9",
+          "change": "clarify the Map script default base class",
+          "minutes": 1,
+          "passage": "passage-refcounted",
+          "time": "7:38 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "you need to have a sentence explaining what this code snippet does",
+              "on": "The @export lines are the knobs from Chapter 2. They show up in the Inspector wh…",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "commit": "3baa49eb",
+          "change": "explain the camera rig setup in Step 7",
+          "minutes": 1,
+          "passage": "passage-rig-setup",
+          "time": "7:45 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "this _process function is not explained, and this panning goes in _process - where did this come from ?",
+              "on": "Panning goes in _process, which Godot calls every frame:",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "commit": "046e28ab",
+          "change": "explain camera panning and the frame callback",
+          "minutes": 2,
+          "passage": "passage-process",
+          "time": "7:47 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "@onready and $Camera3D needs explaining",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "commit": "4844906e",
+          "change": "explain onready and the Camera3D child lookup",
+          "minutes": 2,
+          "passage": "passage-onready",
+          "time": "7:49 AM"
+        },
+        {
+          "text": "Error at (19, 42): Identifier \"Map\" not declared in the current scope.",
+          "chapter": true,
+          "time": "7:52 AM"
+        }
+      ]
+    },
+    {
+      "date": "December 27, 2026",
+      "prompts": [
+        {
+          "notes": [
+            {
+              "text": "introduce this sentence with another sentence",
+              "on": "Zooming listens for the mouse wheel",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "commit": "91a0c215",
+          "change": "introduce the camera zoom code",
+          "minutes": 2,
+          "passage": "passage-zoom",
+          "time": "11:24 AM"
+        },
+        {
+          "text": "the arrow keys don't work in the example. but the mouse wheel does",
+          "commit": "44769557",
+          "change": "clarify the required arrow action names",
+          "minutes": 2,
+          "passage": "passage-input-map",
+          "time": "11:29 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5080\n\nAttach Script\n  ERROR: res://main.gd:10 - Parse Error: Cannot infer the type of \"map_point\" variable because the value doesn't have a set type.",
+              "on": "extends Node3D\n## Chapter 3: show where on the map the player clicked.\n\n@onready var camera_rig: CameraRig = $CameraRig\n@onready var marker: MeshInstance3D = $Marker\n\n\nfunc _unhandled_input(event: InputEvent) -> void:\n\tif event is InputEventMouseButton and event.pressed:\n\t\tif event.button_index == MOUSE_BUTTON_LEFT:\n\t\t\tvar map_point := camera_rig.screen_to_map(event.position)\n\t\t\tmarker.position = Map.to_world(map_point)\n\t\t\tprint(\"You clicked map point \", map_point)",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "time": "11:36 AM"
+        },
+        {
+          "text": "i had function misnamed. \n\nwhen i click it, does this. dont' fix it. tell me what i did wrong fix the book if necessary \n\nInvalid assignment of property or key 'position' with value of type 'Vector3' on a base object of type 'null instance'.",
+          "chapter": true,
+          "time": "11:39 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "so i added a Marker MeshInstance3D   \n\nbut then it's confusing what this new cylinderMesh instruction is. make this more explicit",
+              "on": "Add one last child to Main: a MeshInstance3D called Marker. Give it a New CylinderMesh with a top and bottom radius of 0.5 and a height of 0.1, and a bright yellow material. It's a flat yellow disc.",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "commit": "b96676d9",
+          "change": "publish the click marker setup steps",
+          "minutes": 2,
+          "passage": "passage-marker",
+          "time": "11:43 AM"
+        },
+        {
+          "text": "i don't see a way to make it's color yellow. you leave that out",
+          "commit": "b96676d9",
+          "change": "publish the click marker setup steps",
+          "minutes": 1,
+          "passage": "passage-marker",
+          "time": "11:43 AM"
+        },
+        {
+          "text": "working now.",
+          "chapter": true,
+          "time": "11:46 AM"
+        },
+        {
+          "text": "improve documentation to avoid others getting confused there",
+          "passage": "passage-marker",
+          "time": "11:46 AM"
+        },
+        {
+          "text": "work from main and push everything there. do not use branches",
+          "commit": "5b0c31fd",
+          "change": "maintain the Starfall Command book on main",
+          "minutes": 3,
+          "time": "11:48 AM"
+        },
+        {
+          "text": "there is a gross shadow on the 0.1 height cylinder. we should probably use something doesn't do that",
+          "commit": "4e16da04",
+          "change": "keep the Outpost click marker shadowless",
+          "minutes": 2,
+          "passage": "passage-marker",
+          "time": "11:51 AM"
+        },
+        {
+          "notes": [
+            {
+              "text": "what would be cool would be have them do a quick lab here where they add the middle mouse button camera movement",
+              "where": "03-a-battlefield-you-can-see"
+            }
+          ],
+          "commit": "eed62a87",
+          "change": "add the Outpost middle-mouse camera lab",
+          "minutes": 3,
+          "passage": "passage-lab",
+          "time": "11:55 AM"
+        },
+        {
+          "text": "let's do all work from [local repo folder] now and go directly to main with all commits pushes",
+          "time": "11:56 AM"
+        },
+        {
+          "text": "that \"share the map limits\" you can eliminate that part to make this easier to digest by putting that in the earlier instructions.",
+          "commit": "04fe882d",
+          "change": "turn middle-mouse panning into a reader exercise",
+          "minutes": 2,
+          "chapter": true,
+          "time": "11:58 AM"
+        },
+        {
+          "text": "and i don't want you to give them the answer. i want you to give them psuedocode there they can fill it in themselves with the godot ide so they can get their hands dirty. whole point is you to give them a chance to learn instead of copy pasting shit",
+          "commit": "04fe882d",
+          "change": "turn middle-mouse panning into a reader exercise",
+          "minutes": 1,
+          "passage": "passage-pseudocode",
+          "time": "11:59 AM"
+        },
+        {
+          "text": "### Quick lab — Drag the battlefield with the middle mouse button\n\nit's too hard. we didn't give them enough background knowing how to get a delta from the middle button press mouse movement. go ahead and just move the quick lab to a section before the \"Try it yourself\" \n\nthen make the \"try it yourself\" expand that to make it a lab",
+          "commit": "6770e15b",
+          "change": "teach mouse delta before the drag-to-pan lab",
+          "minutes": 2,
+          "passage": "passage-delta",
+          "time": "12:18 PM"
+        }
+      ]
+    },
+    {
+      "date": "December 28, 2026",
+      "prompts": [
+        {
+          "text": "# Chapter 4\n\nyou need to do a better job giving me demoable pieces that you update in godot, run it view it, then do next bit, run it view it, etc\n\nright now this chapter is just like \"copy paste all this shit and then run it after 10 minutes of pasting\" and you lose sight of what youa re doing",
+          "commit": "982411ad",
+          "change": "make Chapter 4 runnable in eight small steps",
+          "minutes": 6,
+          "time": "5:08 PM"
+        },
+        {
+          "text": "\"grass next to the yellow marker\"\nwhat yellow marker?",
+          "time": "5:34 PM"
+        },
+        {
+          "text": "just remove the comment about the yellow marker",
+          "commit": "50d1f9a8",
+          "change": "simplify the first unit preview check",
+          "minutes": 1,
+          "time": "5:34 PM"
+        },
+        {
+          "text": "\"Now replace Chapter 3's `main.gd` with the following spawning code  \"\n\ni don't love how that removes the previous working main.gd code",
+          "commit": "e7ad6585",
+          "change": "build Chapter 4 on the existing Outpost scripts",
+          "minutes": 2,
+          "time": "5:42 PM"
+        },
+        {
+          "text": "we are supposed to be building upon the existing game not replacing it each time",
+          "commit": "e7ad6585",
+          "change": "build Chapter 4 on the existing Outpost scripts",
+          "minutes": 2,
+          "time": "5:42 PM"
+        },
+        {
+          "text": "add a bunch of code comments in all of these snippets inline where possible so they don't blow up the size of the snippets",
+          "commit": "9f3fd840",
+          "change": "annotate the Chapter 4 GDScript snippets inline",
+          "minutes": 2,
+          "time": "5:56 PM"
+        },
+        {
+          "text": "i still dont see it",
+          "time": "6:06 PM"
+        }
+      ]
+    },
+    {
+      "date": "December 29, 2026",
+      "prompts": [
+        {
+          "text": "i seemed to have to do this to make the box disappar\n\nfunc _unhandled_input(event: InputEvent) -> void:\n\tif event is InputEventMouseButton and event.pressed:\n\t\tif event.button_index == MOUSE_BUTTON_LEFT:\n\t\t\tif event.pressed:\n\t\t\t\t_press_pos = event.position  # Save the first corner.\n\t\t\t\t_left_held = true\n\t\t\telse:\n\t\t\t\t_left_held = false\n\t\t\t\tselection_box.visible = false  # The preview ends on release.\n\t\t\t\t_finish_left_click(event.position)\n\tif event is InputEventMouseButton and not event.pressed:\n\t\tif event.button_index == MOUSE_BUTTON_LEFT:\n\t\t\t_left_held = false\n\t\t\tselection_box.visible = false  # The preview ends on release.\n\t\t\t_finish_left_click(event.position)\n\tif event is InputEventMouseButton:\n\t\tif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:\n\t\t\t_finish_left_click(event.position)\n\t\telif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:\n\t\t\t_right_click(event.position, event.shift_pressed)\n\telif event is InputEventMouseMotion and _left_held:\n\t\t\t_update_box(event.position)  # Use the cursor as the opposite corner.",
+          "time": "8:09 AM"
+        },
+        {
+          "text": "you can simplify it if you want, but i think we need to update your instructions as the current ones you had did not end the box selection when letting go of mouse",
+          "commit": "bb6ec846",
+          "change": "show the complete handler for selection box release",
+          "minutes": 1,
+          "time": "8:10 AM"
+        },
+        {
+          "text": "can you open the book as an localhost book in the embedded browser",
+          "time": "8:17 AM"
+        },
+        {
+          "text": "find all references to files in starfall command like games/robos-rts/scripts/RTSMain.gd\n\nand make them a hyperlink referencing the main branch",
+          "commit": "7594bd3d",
+          "change": "link Starfall source references to main",
+          "minutes": 6,
+          "time": "8:25 AM"
+        }
+      ]
+    }
+  ]
+}

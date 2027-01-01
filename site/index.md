@@ -275,7 +275,7 @@ keywords: "RobOS, Rowbose, rowbose.com, open-source app suite, replace paid apps
         </dl>
       </article>
     </div>
-    <p class="sec-p"><a href="{{ '/human-origin-ai-assisted-content/' | relative_url }}"><strong>Human Origin, AI-Assisted Content</strong></a> shows how documentation can carry its source notes and reveal where an agent helped.</p>
+    <p class="sec-p"><a href="{{ '/human-origin-ai-assisted-content/' | relative_url }}"><strong>Human Origin, AI-Assisted Content</strong></a> shows a finished book chapter next to every prompt its author sent to make it.</p>
   </div>
 </section>
 
