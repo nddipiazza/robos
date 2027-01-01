@@ -1,7 +1,13 @@
 ---
 layout: default
 title: "A Battlefield You Can See: Chapter 3 with Its Prompts"
-description: "Chapter 3 of Building a StarCraft II–Style RTS in Godot 4, with a button that shows every prompt the author sent to make the book."
+seo_title: "A battlefield you can see: a book chapter and every prompt behind it"
+description: "Learn to build an RTS battlefield in Godot 4, then press “Prove human origins” to read all 104 messages Nicholas DiPiazza sent Codex to make the book."
+og_type: article
+og_image: /assets/human-origin/starfall-chapter-3-og.jpg
+og_image_alt: "Three Starfall Command howitzers fire on a swarm of purple bugs. A yellow note from the author to the AI reads: confusing. fix it."
+og_image_width: 1200
+og_image_height: 630
 permalink: /human-origin-ai-assisted-content/starfall-command-chapter-3/
 body_class: human-origin
 extra_css: /assets/human-origin.css

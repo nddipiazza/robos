@@ -92,6 +92,12 @@ flowchart LR
 `assets/og.png` (1200×630) is rendered from `scripts/site-og-card.html`: copy it into the built site, open it
 in a 1200×630 viewport (it loads `/assets/logo-mark.png`) and screenshot it.
 
+## Human origin share card
+
+`assets/human-origin/starfall-chapter-3-og.jpg` (1200×630) is rendered from `scripts/human-origin-og-card.html`.
+Open that file straight from the repository in a 1200×630 viewport and screenshot it. The note on the card is
+quoted from `_data/starfall_book_prompts.json`.
+
 ## Quick start wizard (`/using-robos-wizard/`)
 
 The home page hero links here ("New here? Click here for a quick start"), and so does the footer. A short
