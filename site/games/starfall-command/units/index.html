@@ -17,6 +17,24 @@ keywords: "Starfall Command units, Starfall Command unit list, Meridian Guard un
 ---
 {% assign catalog = site.data.starfall_units %}
 <div class="starfall">
+  <!-- Floating top-of-screen closable embedded YouTube skill showcase player -->
+  <aside id="sf-video-dock" class="sf-video-dock" hidden aria-label="Unit Skill Showcase Video Player">
+    <div class="sf-video-dock-bar">
+      <div class="sf-video-dock-meta">
+        <span class="sf-video-kicker">UNIT SKILL SHOWCASE</span>
+        <strong id="sf-video-title">Unit Showcase</strong>
+      </div>
+      <div class="sf-video-dock-actions">
+        <a id="sf-video-yt-link" class="sf-video-yt" href="https://www.youtube.com" target="_blank" rel="noopener">YouTube &nearr;</a>
+        <button id="sf-video-close" class="sf-video-close" type="button" aria-label="Close video player">&times; Close</button>
+      </div>
+    </div>
+    <div class="sf-video-frame-wrap">
+      <iframe id="sf-video-iframe" title="Starfall Command Unit Skill Showcase" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+    <p id="sf-video-caption" class="sf-video-caption"></p>
+  </aside>
+
   <nav class="starfall-nav" aria-label="Starfall Command Units">
     <div class="wrap">
       <a class="starfall-nav-name" href="{{ '/games/starfall-command/' | relative_url }}">&larr; Starfall Command</a>
@@ -59,6 +77,7 @@ keywords: "Starfall Command units, Starfall Command unit list, Meridian Guard un
             <button type="button" class="sf-filter-pill" data-filter-cat="unit">Combat Units</button>
             <button type="button" class="sf-filter-pill" data-filter-cat="hero">Heroes &amp; Calldowns</button>
             <button type="button" class="sf-filter-pill" data-filter-cat="structure">Structures</button>
+            <button type="button" class="sf-filter-pill sf-filter-video" data-filter-cat="video">&#9654; Skill Videos</button>
           </div>
         </div>
       </div>
@@ -81,14 +100,24 @@ keywords: "Starfall Command units, Starfall Command unit list, Meridian Guard un
         <h3 class="sf-unit-subhead">{{ sec.title }} <span>({{ sec.items | size }})</span></h3>
         <div class="sf-unit-grid">
           {% for unit in sec.items %}
-          <article class="sf-unit-card" id="unit-{{ unit.id }}" data-faction="{{ unit.faction }}" data-cat="{{ unit.category }}" data-search="{{ unit.name | downcase }} {{ unit.id }} {{ unit.mode | downcase }} {{ unit.plane | downcase }} {{ unit.attributes | join: ' ' | downcase }} {{ unit.blurb | downcase }} {% if unit.weapon %}{{ unit.weapon.name | downcase }} {{ unit.weapon.targets | downcase }}{% endif %} {% for ab in unit.abilities %}{{ ab.name | downcase }} {% endfor %}">
+          <article class="sf-unit-card{% if unit.youtube_id %} has-video{% endif %}" id="unit-{{ unit.id }}" data-faction="{{ unit.faction }}" data-cat="{{ unit.category }}" data-has-video="{% if unit.youtube_id %}true{% else %}false{% endif %}" data-search="{{ unit.name | downcase }} {{ unit.id }} {{ unit.mode | downcase }} {{ unit.plane | downcase }} {{ unit.attributes | join: ' ' | downcase }} {{ unit.blurb | downcase }} {% if unit.weapon %}{{ unit.weapon.name | downcase }} {{ unit.weapon.targets | downcase }}{% endif %} {% for ab in unit.abilities %}{{ ab.name | downcase }} {% endfor %}">
+            {% if unit.youtube_id %}
+            <button type="button" class="sf-unit-pic sf-unit-pic-btn" data-play-yt="{{ unit.youtube_id }}" data-play-title="{{ unit.name }} — {{ faction.name }}" data-play-caption="{{ unit.video_summary | default: unit.blurb | escape }}" aria-label="Watch {{ unit.name }} skill showcase video">
+              <img src="{{ unit.portrait | relative_url }}" width="256" height="256" loading="lazy" alt="{{ unit.name }} 3D model portrait">
+              <span class="sf-pic-play" aria-hidden="true">&#9654;</span>
+            </button>
+            {% else %}
             <div class="sf-unit-pic">
               <img src="{{ unit.portrait | relative_url }}" width="256" height="256" loading="lazy" alt="{{ unit.name }} 3D model portrait">
             </div>
+            {% endif %}
             <div class="sf-unit-body">
               <div class="sf-unit-head">
                 <h4>{{ unit.name }}</h4>
                 <div class="sf-unit-badges">
+                  {% if unit.youtube_id %}
+                  <button type="button" class="sf-watch-btn" data-play-yt="{{ unit.youtube_id }}" data-play-title="{{ unit.name }} — {{ faction.name }}" data-play-caption="{{ unit.video_summary | default: unit.blurb | escape }}">&#9654; Watch Skill Demo</button>
+                  {% endif %}
                   <span class="sf-badge sf-badge-mode">{{ unit.mode }}</span>
                   {% if unit.plane == "Air" %}<span class="sf-badge sf-badge-air">Air</span>{% endif %}
                   {% for attr in unit.attributes %}
@@ -161,7 +190,7 @@ keywords: "Starfall Command units, Starfall Command unit list, Meridian Guard un
     var shown = 0;
     cards.forEach(function (card) {
       var matchF = activeFaction === 'all' || card.getAttribute('data-faction') === activeFaction;
-      var matchC = activeCat === 'all' || card.getAttribute('data-cat') === activeCat;
+      var matchC = activeCat === 'all' || (activeCat === 'video' ? card.getAttribute('data-has-video') === 'true' : card.getAttribute('data-cat') === activeCat);
       var matchQ = !q || (card.getAttribute('data-search') || '').indexOf(q) !== -1;
       var vis = matchF && matchC && matchQ;
       card.hidden = !vis;
@@ -197,5 +226,51 @@ keywords: "Starfall Command units, Starfall Command unit list, Meridian Guard un
   if (searchInput) {
     searchInput.addEventListener('input', applyFilters);
   }
+
+  // Top-of-screen closable embedded YouTube showcase player
+  var dock = document.getElementById('sf-video-dock');
+  var iframe = document.getElementById('sf-video-iframe');
+  var titleEl = document.getElementById('sf-video-title');
+  var captionEl = document.getElementById('sf-video-caption');
+  var ytLink = document.getElementById('sf-video-yt-link');
+  var closeBtn = document.getElementById('sf-video-close');
+  var playTriggers = Array.prototype.slice.call(document.querySelectorAll('[data-play-yt]'));
+
+  function openVideo(ytId, title, caption) {
+    if (!dock || !iframe || !ytId) return;
+    if (titleEl) titleEl.textContent = title || 'Unit Skill Showcase';
+    if (captionEl) captionEl.textContent = caption || '';
+    if (ytLink) ytLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(ytId);
+    var nextSrc = 'https://www.youtube.com/embed/' + encodeURIComponent(ytId) + '?autoplay=1&rel=0';
+    if (iframe.getAttribute('src') !== nextSrc) {
+      iframe.setAttribute('src', nextSrc);
+    }
+    dock.hidden = false;
+  }
+
+  function closeVideo() {
+    if (!dock || !iframe) return;
+    dock.hidden = true;
+    iframe.removeAttribute('src');
+  }
+
+  playTriggers.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      openVideo(
+        btn.getAttribute('data-play-yt'),
+        btn.getAttribute('data-play-title'),
+        btn.getAttribute('data-play-caption')
+      );
+    });
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', closeVideo);
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && dock && !dock.hidden) {
+      closeVideo();
+    }
+  });
 })();
 </script>

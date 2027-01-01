@@ -1,6 +1,6 @@
 {
-  "total_entries": 162,
-  "total_units": 103,
+  "total_entries": 161,
+  "total_units": 102,
   "total_structures": 59,
   "factions": [
     {
@@ -9,8 +9,8 @@
       "tagline": "Modular frontier infantry, transforming factory walkers, emplaced siege artillery, and orbital battlecruisers.",
       "accent": "#60a5fa",
       "counts": {
-        "total": 61,
-        "units": 32,
+        "total": 60,
+        "units": 31,
         "heroes": 10,
         "structures": 19
       },
@@ -142,37 +142,6 @@
               "trains": []
             },
             {
-              "id": "tactical_charge",
-              "name": "Tactical Charge",
-              "faction": "humans",
-              "category": "unit",
-              "mode": "1v1 Ladder",
-              "plane": "Ground",
-              "portrait": "/assets/games/starfall-command/units/tactical_charge.webp",
-              "blurb": "Single-use ammunition for a Shade Agent's Tactical Strike.",
-              "attributes": [],
-              "cost": {
-                "crystal": 100,
-                "aether": 100,
-                "supply": 0,
-                "has_cost": true,
-                "build_time": "60s"
-              },
-              "vitals": {
-                "hp": "0",
-                "shields": null,
-                "armor": "0"
-              },
-              "mobility": {
-                "speed": null,
-                "sight": null
-              },
-              "weapon": null,
-              "air_weapon": null,
-              "abilities": [],
-              "trains": []
-            },
-            {
               "id": "sentinel_mine_armed",
               "name": "Burrowed Sentinel Mine",
               "faction": "humans",
@@ -260,7 +229,9 @@
                   "desc": ""
                 }
               ],
-              "trains": []
+              "trains": [],
+              "youtube_id": "kS0PF2Lu4Hw",
+              "video_summary": "Folds upright from Cinder Runner tracked buggy mode into an armored flame-shroud walker that roasts close-range swarms."
             },
             {
               "id": "cinder_runner",
@@ -306,7 +277,9 @@
                   "desc": ""
                 }
               ],
-              "trains": []
+              "trains": [],
+              "youtube_id": "kS0PF2Lu4Hw",
+              "video_summary": "Intercepts a charging Skitterling swarm with sweeping Napalm Projector flame streams, then transforms into upright Cinder Guard walker mode."
             },
             {
               "id": "ridge_scout",
@@ -773,7 +746,9 @@
                   "desc": ""
                 }
               ],
-              "trains": []
+              "trains": [],
+              "youtube_id": "9kEhm3dAuu0",
+              "video_summary": "Transforms from standard Atlas Walker mode to deploy twin long heavy anti-armor rail cannons against Carapace Bulwarks and Bile Crawlers."
             },
             {
               "id": "atlas_walker",
@@ -827,7 +802,9 @@
                   "desc": ""
                 }
               ],
-              "trains": []
+              "trains": [],
+              "youtube_id": "9kEhm3dAuu0",
+              "video_summary": "Engages air and ground targets simultaneously with shoulder missile pods and paired ground cannons, then transforms into Precision Mode to snipe heavy armor."
             },
             {
               "id": "rampart_transport",
@@ -3514,7 +3491,9 @@
                   "desc": "Hide below ground until surfaced. A burrowed unit cannot move or attack and has reduced sight. Enemy detection reveals it."
                 }
               ],
-              "trains": []
+              "trains": [],
+              "youtube_id": "7RNBDF2k-Uw",
+              "video_summary": "Scuttles onto a chokepoint, casts Adaptive Talons Burrow to hide underground, and shreds an advancing infantry column with subterranean Impaling Spines."
             },
             {
               "id": "drift_hauler",
@@ -6057,7 +6036,9 @@
               },
               "air_weapon": null,
               "abilities": [],
-              "trains": []
+              "trains": [],
+              "youtube_id": "r7hSgARVAiY",
+              "video_summary": "Hierarch Neral P3 Orbital Strike warps in 5 Archon-class Unbound Fanatics whose passive 360° radiating blue plasma attacks and Unbound Shockwaves delete ground and air waves."
             },
             {
               "id": "revenant",
@@ -7031,5 +7012,6 @@
         }
       ]
     }
-  ]
+  ],
+  "total_videos": 6
 }
