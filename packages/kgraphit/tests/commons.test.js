@@ -113,3 +113,23 @@ test('the agent skills list exactly what the compiler accepts', () => {
   for (const c of components) assert.ok(text('screen').includes(`\`${c}\``), c);
   for (const t of Object.keys(require('../lib/graph/model').FIELD_TYPES)) assert.ok(text('entity').includes(`\`${t}\``), t);
 });
+
+test('the files for a new app, in an empty Git folder, make an app that builds', () => {
+  const root = dir('start'), env = { ...process.env, KGRAPHIT_HOME: dir('home'), KGRAPHIT_CACHE: dir('cache'), NO_COLOR: '1' };
+  const run = (tool, ...a) => execFileSync(process.execPath, [path.join(__dirname, '..', 'bin', `${tool}.js`), ...a], { cwd: root, env, encoding: 'utf8' });
+  assert.match(run('kgraphit', 'skills'), /kgraphit-start for a new app/);
+  const skill = fs.readFileSync(path.join(root, '.agents', 'skills', 'kgraphit-start', 'SKILL.md'), 'utf8').replace(/\r/g, '');
+  const put = (name, text) => { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), text); };
+  const files = [...skill.matchAll(/^`(\.kgraph\/[^`]+)`.*\n\n```\w+\n([\s\S]*?)```$/gm)];
+  assert.ok(files.length >= 8, 'the skill shows the files');
+  for (const [, name, text] of files) put(name, text);
+  const graph = (up, ...nodes) => JSON.stringify({ '@context': `${up}context.jsonld`, '@graph': nodes });
+  put('.kgraph/behavior/tools.jsonld', graph('../',
+    { '@id': 'shed:tools/find', '@type': 'Operation', implements: 'tools.find', steps: [{ id: 'all', find: 'shed:Tool', orderBy: ['name'], as: 'tools' }, { id: 'done', return: 'tools' }] },
+    { '@id': 'shed:tools/lend', '@type': 'Operation', implements: 'tools.lend', steps: [{ id: 'load', load: 'shed:Tool', by: 'input.id', as: 'tool', else: 'not-found' }, { id: 'lend', transition: 'tool', via: 'lend', else: 'wrong-state' }, { id: 'done', return: 'tool' }] }));
+  put('.kgraph/ui/screens/tools.jsonld', graph('../../', { '@id': 'shed:screen/tools', '@type': 'Screen', title: 'Tools', path: '/', data: [{ name: 'tools', query: 'tools.find' }],
+    view: [{ is: 'Each', each: 'tools', as: 'tool', view: [{ is: 'Badge', value: 'tool.status' }, { is: 'Button', label: 'Borrow {tool.name}', do: [{ run: 'tools.lend', with: { id: 'tool.id' } }] }], empty: [{ is: 'Text', text: 'The shed is empty.' }] }] }));
+  put('.kgraph/specs/borrowing.feature', 'Feature: Borrowing\n\n  Scenario: Borrow a tool\n    Given I open "/"\n    When I press "Borrow Ladder"\n    Then I see "Lent out"\n');
+  run('kgbuild', 'lock');
+  assert.match(run('kgbuild', 'test'), /1 specs passed/);
+});

@@ -49,7 +49,7 @@ One operation is four clauses that must agree. Write them in this order.
    | `update` | `from`, `set` | Changes an entity loaded earlier, by its `as` name |
    | `transition` | `via`, `set`, `else` | The only way to change a lifecycle field |
    | `delete` | | Removes an entity loaded earlier |
-   | `return` | | The last step. An expression, or an object of expressions |
+   | `return` | | The last step. An expression, or an object of expressions. Leave it out when the function returns nothing (`result<_, ...>`) |
 
 3. **The grants**, in `.kgraph/policy/`: `store.read <entity>`, `store.write <entity>`, `clock.now`, `random.id` (needed by `create`). Grant only what a step uses.
 
@@ -64,8 +64,8 @@ One operation is four clauses that must agree. Write them in this order.
 ## Expressions
 
 - `input.<parameter>`, the `as` names of earlier steps, `clock.now()`.
-- `== != < <= > >= && || ! + - * / % ? : in`, `list.size()`, `text.contains('x')`, `text.startsWith('x')`, `text.endsWith('x')`.
-- `list.filter(x, ...)`, `list.exists(x, ...)`, `list.all(x, ...)`, `list.map(x, ...)`, `list.sum(x, ...)`.
+- `== != < <= > >= && || ! + - * / % ? : in`, `pets.size()`, `it.name.contains('x')`, `startsWith`, `endsWith`.
+- On any list: `pet.tags.exists(t, t == 'calm')`, and in the same way `filter`, `all`, `map` and `sum`.
 - Text and enum values are in single quotes: `it.status == 'available'`.
 - A value worked out from others goes in the `set` of every `create` and `update` that changes them.
 - An optional value must be tested before use: `input.text == null || it.name.contains(input.text)`.

@@ -388,7 +388,7 @@ a skill that gives the same answers as one that exists. Then open a pull request
 ## AI agents
 
 `kgraphit skills` copies instructions for an agent into `.agents/skills`: one for each kind of clause,
-`kgraphit-review` for reviewers, and `kgraphit-change`, which says where to start. They are plain `SKILL.md` files, kept in `plugins/robos/skills` of the RobOS
+`kgraphit-review` for reviewers, `kgraphit-start` for a new app, and `kgraphit-change` for a change to one. They are plain `SKILL.md` files, kept in `plugins/robos/skills` of the RobOS
 repository. A test checks that they list the same components, steps and field types as the compiler.
 
 ## <a id="hosting"></a>Hosting

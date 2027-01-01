@@ -70,7 +70,7 @@ class Repo {
   static find(from = process.cwd()) {
     for (let dir = path.resolve(from); ; dir = path.dirname(dir)) {
       if (fs.existsSync(path.join(dir, '.kgraphit', 'HEAD'))) return new Repo(dir);
-      if (dir === path.dirname(dir)) throw new UserError('Not a kgraphit repository (no .kgraphit here or above). Run: kgraphit init');
+      if (dir === path.dirname(dir)) throw new UserError('There is no contract here or above. In a Git repository, put one in .kgraph/: kgraphit skills gives your agent instructions for it. Without Git, run: kgraphit init');
     }
   }
 

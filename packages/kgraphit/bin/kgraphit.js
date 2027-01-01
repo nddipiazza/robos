@@ -105,11 +105,12 @@ const COMMANDS = {
   restore(argv) { const { _: p } = parse(argv); native().restore(p.length ? p : fail('Use: kgraphit restore <path...>')); },
   fmt(argv) { parse(argv); const f = openRepo().format(); console.log(f.length ? f.map(x => `formatted ${x}`).join('\n') : 'Everything is in canonical form'); },
   skills(argv) {
-    const to = path.resolve(parse(argv)._[0] || path.join(openRepo().root, '.agents', 'skills')), from = path.join(__dirname, '..', '..', '..', 'plugins', 'robos', 'skills');
+    const root = () => { try { return openRepo().root; } catch { return process.cwd(); } }; // a new app has no contract yet
+    const to = path.resolve(parse(argv)._[0] || path.join(root(), '.agents', 'skills')), from = path.join(__dirname, '..', '..', '..', 'plugins', 'robos', 'skills');
     const names = fs.existsSync(from) ? fs.readdirSync(from).filter(n => n.startsWith('kgraphit-')) : [];
     if (!names.length) fail('The agent skills come with the RobOS repository, in plugins/robos/skills');
     for (const n of names) fs.cpSync(path.join(from, n), path.join(to, n), { recursive: true });
-    console.log(`${names.map(n => `added ${n}`).join('\n')}\nin ${to}. Tell your agent to start with kgraphit-change`);
+    console.log(`${names.map(n => `added ${n}`).join('\n')}\nin ${to}. Tell your agent to start with kgraphit-start for a new app, or kgraphit-change for a change`);
   },
   check(argv) {
     const args = parse(argv, { flags: ['sources'] }), files = openRepo().work(), { issues, targets, ok } = analyze(files);

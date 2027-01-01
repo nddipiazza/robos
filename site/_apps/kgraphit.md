@@ -119,7 +119,7 @@ Run `kgworker serve` on any machine, then `kgbuild test --remote grpc://<address
 
 ## AI agents
 
-`kgraphit skills` copies the agent skills into a contract repository. Start with `kgraphit-change`.
+`kgraphit skills` copies the agent skills into a contract repository. Start with `kgraphit-start` for a new app, or `kgraphit-change` to change one.
 
 ## Limits
 

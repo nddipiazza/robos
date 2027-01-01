@@ -150,6 +150,7 @@ plugins/
 | `view-task-plan` | `/view-task-plan` | Read/list plans by task or plan identity |
 | `update-project-plan` | `/update-project-plan` | Export, edit, refresh or restore through reviewed proposals |
 | `remove-project-plan` | `/remove-project-plan` | Remove saved plan only; preserve project and issues |
+| `kgraphit-start` | `/kgraphit-start` | Start a new app from an empty folder, with a small example that builds |
 | `kgraphit-change` | `/kgraphit-change` | Add or change a feature in a kgraphit repository: which clauses to touch, in what order, and how to prove it |
 | `kgraphit-entity` | `/kgraphit-entity` | Describe data: entities, enums, lifecycles and starting rows |
 | `kgraphit-operation` | `/kgraphit-operation` | Describe behavior: an interface function, its steps, its grants and its HTTP address |

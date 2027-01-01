@@ -38,7 +38,7 @@ These are the only steps. Anything else does not build.
 | `I call "orders.place"` | The action. It may fail |
 | `it succeeds` | |
 | `it fails with "not-found"` | An error the interface declares, or `invalid` for bad input |
-| `the result "status" is "placed"` | One field. Money is in cents: `45000` |
+| `the result "status" is "placed"` | One field, always in quotes. Money is in cents: `the result "price" is "45000"` |
 | `the result "breed" is empty` | |
 | `the result has 3 items` | For lists |
 | `the result includes an item whose "name" is "Biscuit"` | |
@@ -50,7 +50,7 @@ These are the only steps. Anything else does not build.
 | `I fill in "Email" with "ada@example.com"` | |
 | `I choose "Cat" from "Species"` | |
 | `I see "Waiting for approval"` | Text a person can read |
-| `I do not see "Approve"` | |
+| `I do not see "Approve"` | Part of a word counts: a page that says Reserved also shows "Reserve" |
 | `I land on "/orders/new-1"` | Made ids are `new-1`, `new-2` and so on |
 
 - `# source: ...` directly above a scenario names the ticket or document that asked for it. Use only one you were given.

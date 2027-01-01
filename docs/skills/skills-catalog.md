@@ -47,10 +47,11 @@ These are agent skills. The shell commands in the Skills Manager app are a separ
 
 ## kgraphit
 
-These work in a [kgraphit]({{ site.baseurl }}/kgraphit/) repository, where the program is made from contracts. Start with `kgraphit-change`. To copy them into a contract repository, run `kgraphit skills` there.
+These work in a [kgraphit]({{ site.baseurl }}/kgraphit/) repository, where the program is made from contracts. Start with `kgraphit-start` for a new app, or `kgraphit-change` to change one. To copy them into a contract repository, run `kgraphit skills` there.
 
 | Skill | What it does | Command |
 | --- | --- | --- |
+| `kgraphit-start` | Start a new app from an empty folder, with a small example that builds | `/kgraphit-start` |
 | `kgraphit-change` | Add or change a feature in a kgraphit repository: which clauses to touch, in what order, and how to prove it | `/kgraphit-change` |
 | `kgraphit-entity` | Describe data: entities, enums, lifecycles and starting rows | `/kgraphit-entity` |
 | `kgraphit-operation` | Describe behavior: an interface function, its steps, its grants and its HTTP address | `/kgraphit-operation` |

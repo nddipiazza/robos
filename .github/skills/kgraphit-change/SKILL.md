@@ -5,7 +5,7 @@ description: Add or change a feature in a kgraphit repository (a folder with .kg
 
 # Change a kgraphit repository
 
-The contract in `.kgraph/` is the only thing you edit. The program is made from it by `kgbuild`. Never edit `kgraphit-out/`, and never add source code: it is refused.
+The contract in `.kgraph/` is the only thing you edit. The program is made from it by `kgbuild`. Never edit `kgraphit-out/`, and never add source code: it is refused. If there is no `.kgraph/` yet, use `kgraphit-start`.
 
 ## Input
 
