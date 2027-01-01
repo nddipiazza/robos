@@ -694,6 +694,243 @@
 .sf-doc-index tr:hover td { background: rgba(56, 189, 248, 0.05); }
 .sf-doc-index a { color: var(--accent); font-weight: 600; }
 
+/* ============================================================================
+   UNIT & STRUCTURE DIRECTORY (/starfall-command/units/)
+   ============================================================================ */
+.sf-unit-toolbar {
+  margin-top: 26px;
+  padding: 16px 18px;
+  background: rgba(11, 20, 29, 0.92);
+  border: 1px solid var(--starfall-edge);
+  border-radius: 12px;
+  display: grid;
+  gap: 14px;
+}
+.sf-unit-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sf-unit-search {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid #264a60;
+  background: #060e16;
+  color: var(--starfall-text);
+  font: 500 .92rem/1.3 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+.sf-unit-search:focus {
+  outline: 2px solid var(--accent);
+  border-color: var(--accent);
+}
+.sf-unit-count {
+  font: 600 .78rem/1 'Fira Code', Consolas, monospace;
+  color: var(--accent);
+  white-space: nowrap;
+  padding: 7px 11px;
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  border-radius: 999px;
+}
+.sf-unit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+.sf-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sf-filter-pill {
+  appearance: none;
+  cursor: pointer;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #234357;
+  background: #0a1722;
+  color: var(--starfall-muted);
+  font: 600 .8rem/1.2 'Plus Jakarta Sans', system-ui, sans-serif;
+  transition: border-color .16s, background .16s, color .16s;
+}
+.sf-filter-pill:hover {
+  border-color: var(--pill-accent, var(--accent));
+  color: var(--starfall-text);
+}
+.sf-filter-pill.is-active {
+  background: var(--pill-accent, var(--accent));
+  border-color: var(--pill-accent, var(--accent));
+  color: #061018;
+}
+
+.sf-unit-subsection + .sf-unit-subsection {
+  margin-top: 38px;
+}
+.sf-unit-subhead {
+  font-size: 1.25rem;
+  margin-bottom: 16px !important;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(31, 59, 77, 0.75);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sf-unit-subhead span {
+  font: 500 .82rem/1 'Fira Code', Consolas, monospace;
+  color: var(--starfall-muted);
+}
+
+.sf-unit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.sf-unit-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 15px;
+  background: linear-gradient(180deg, rgba(13, 25, 36, 0.94), rgba(9, 18, 27, 0.96));
+  border: 1px solid rgba(36, 71, 92, 0.85);
+  border-radius: 12px;
+  transition: border-color .18s, transform .18s, box-shadow .18s;
+}
+.sf-unit-card[hidden], .sf-unit-subsection[hidden], .sf-faction-block[hidden] {
+  display: none !important;
+}
+.sf-unit-card:hover {
+  border-color: var(--f-accent, var(--accent));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+.sf-unit-pic {
+  width: 112px;
+  height: 112px;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 50% 54%, rgba(56, 189, 248, 0.18), rgba(6, 13, 20, 0.96) 76%);
+  border: 1px solid rgba(125, 211, 252, 0.25);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65);
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  overflow: hidden;
+}
+.sf-unit-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+}
+
+.sf-unit-body {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.sf-unit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.sf-unit-head h4 {
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: #f4fbff;
+}
+.sf-unit-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.sf-badge {
+  font: 600 .68rem/1.2 'Fira Code', Consolas, monospace;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(30, 58, 76, 0.55);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  color: #bfd9e8;
+}
+.sf-badge-mode {
+  color: var(--f-accent, var(--accent));
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(6, 15, 23, 0.8);
+}
+.sf-badge-air {
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(14, 116, 144, 0.22);
+}
+
+.sf-unit-blurb {
+  margin: 0 !important;
+  font-size: .86rem;
+  line-height: 1.5;
+  color: #b8cfde !important;
+}
+.sf-unit-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+.sf-stat {
+  font: 500 .74rem/1.3 'Fira Code', Consolas, monospace;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(5, 11, 17, 0.78);
+  border: 1px solid rgba(43, 79, 102, 0.65);
+  color: #d6e9f5;
+}
+.sf-stat b { color: #8fb2c7; font-weight: 600; margin-right: 3px; }
+.sf-stat-hp b { color: #4ade80; }
+.sf-stat-sh b { color: #38bdf8; }
+.sf-stat-cry b { color: #60a5fa; }
+.sf-stat-aet b { color: #34d399; }
+
+.sf-unit-weapon {
+  font-size: .8rem;
+  line-height: 1.42;
+  color: #d7e8f3;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(20, 38, 52, 0.52);
+  border-left: 2px solid var(--f-accent, var(--accent));
+}
+.sf-unit-weapon strong { color: #f8fafc; margin-right: 4px; }
+.sf-unit-weapon em { color: #7dd3fc; font-style: normal; font-weight: 600; }
+
+.sf-unit-abils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sf-abil-chip {
+  font: 600 .72rem/1.2 'Plus Jakarta Sans', system-ui, sans-serif;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #bae6fd;
+}
+.sf-trains-label {
+  font-size: .77rem;
+  color: var(--starfall-muted);
+}
+
+@media (max-width: 980px) {
+  .sf-unit-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .sf-unit-card { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .sf-unit-pic { width: 84px; height: 84px; }
+}
+
 @media (max-width: 1080px) {
   .sf-theater, .sf-parallel-grid { grid-template-columns: minmax(0, 1fr); }
   .sf-linear-row, .starfall-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

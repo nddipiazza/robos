@@ -1,0 +1,201 @@
+---
+layout: game
+title: "Starfall Command Units & Structures — Full 3D Roster"
+permalink: /starfall-command/units/
+redirect_from:
+  - /games/starfall-command/units/
+  - /games/robos-rts/units/
+description: "Complete Starfall Command unit and structure list with 3D model portraits next to every Meridian Guard, Gnarl Brood, and Aurelian Concord combat unit, hero, calldown, and building."
+body_class: starfall-game
+extra_css: /assets/starfall-command.css
+accent: "#6ee7b7"
+og_image: /assets/games/starfall-command/battle-simulator.webp
+og_image_alt: "Starfall Command Units and Faction Roster"
+og_type: article
+schema_type: TechArticle
+keywords: "Starfall Command units, Starfall Command unit list, Meridian Guard units, Gnarl Brood units, Aurelian Concord units, RobOS RTS units"
+---
+{% assign catalog = site.data.starfall_units %}
+<div class="starfall">
+  <nav class="starfall-nav" aria-label="Starfall Command Units">
+    <div class="wrap">
+      <a class="starfall-nav-name" href="{{ '/games/starfall-command/' | relative_url }}">&larr; Starfall Command</a>
+      <div>
+        {% for faction in catalog.factions %}
+        <a href="#faction-{{ faction.id }}">{{ faction.name }} ({{ faction.counts.total }})</a>
+        {% endfor %}
+        <a href="{{ '/games/starfall-command/docs/' | relative_url }}">Documentation</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="starfall-section" style="border-top:0;padding-bottom:28px">
+    <div class="wrap">
+      <p class="starfall-label">Starfall Command &middot; Complete 3D Unit &amp; Structure Directory</p>
+      <h1 style="font-size:clamp(2.3rem,4.8vw,3.9rem)">Units, Heroes &amp; Structures</h1>
+      <p class="starfall-lead" style="max-width:68ch">Browse every playable unit, hero, orbital calldown, and battlefield structure across <strong>Meridian Guard</strong>, <strong>Gnarl Brood</strong>, and <strong>Aurelian Concord</strong>—rendered directly from the live Godot 4 3D models alongside combat vitals, costs, weapons, and abilities.</p>
+
+      <div class="starfall-kpis" style="max-width:780px">
+        <div><b>{{ catalog.total_units }}</b><span>Units, heroes &amp; calldowns</span></div>
+        <div><b>{{ catalog.total_structures }}</b><span>Structures &amp; defenses</span></div>
+        <div><b>3</b><span>Asymmetric factions</span></div>
+        <div><b>{{ catalog.total_entries }}</b><span>3D model portraits</span></div>
+      </div>
+
+      <div class="sf-unit-toolbar" role="region" aria-label="Filter Starfall Command units">
+        <div class="sf-unit-search-wrap">
+          <input id="sf-unit-search" class="sf-unit-search" type="search" placeholder="Search units, weapons, abilities, or attributes (e.g. Archon, Atlas Walker, Siege, Psionic)..." aria-label="Search units">
+          <span id="sf-unit-count" class="sf-unit-count">{{ catalog.total_entries }} shown</span>
+        </div>
+        <div class="sf-unit-filters">
+          <div class="sf-filter-group" role="group" aria-label="Filter by faction">
+            <button type="button" class="sf-filter-pill is-active" data-filter-faction="all">All Factions</button>
+            {% for faction in catalog.factions %}
+            <button type="button" class="sf-filter-pill" data-filter-faction="{{ faction.id }}" style="--pill-accent: {{ faction.accent }}">{{ faction.name }}</button>
+            {% endfor %}
+          </div>
+          <div class="sf-filter-group" role="group" aria-label="Filter by unit type">
+            <button type="button" class="sf-filter-pill is-active" data-filter-cat="all">All Types</button>
+            <button type="button" class="sf-filter-pill" data-filter-cat="unit">Combat Units</button>
+            <button type="button" class="sf-filter-pill" data-filter-cat="hero">Heroes &amp; Calldowns</button>
+            <button type="button" class="sf-filter-pill" data-filter-cat="structure">Structures</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% for faction in catalog.factions %}
+  <section class="starfall-section sf-faction-block" id="faction-{{ faction.id }}" data-faction-block="{{ faction.id }}" style="--f-accent: {{ faction.accent }}" aria-labelledby="heading-{{ faction.id }}">
+    <div class="wrap">
+      <header class="starfall-section-head">
+        <div>
+          <p class="starfall-label" style="color: {{ faction.accent }}">{{ faction.counts.units }} Combat Units &middot; {{ faction.counts.heroes }} Heroes &amp; Calldowns &middot; {{ faction.counts.structures }} Structures</p>
+          <h2 id="heading-{{ faction.id }}">{{ faction.name }}</h2>
+        </div>
+        <p>{{ faction.tagline }}</p>
+      </header>
+
+      {% for sec in faction.sections %}
+      <div class="sf-unit-subsection" data-cat-section="{{ sec.id }}">
+        <h3 class="sf-unit-subhead">{{ sec.title }} <span>({{ sec.items | size }})</span></h3>
+        <div class="sf-unit-grid">
+          {% for unit in sec.items %}
+          <article class="sf-unit-card" id="unit-{{ unit.id }}" data-faction="{{ unit.faction }}" data-cat="{{ unit.category }}" data-search="{{ unit.name | downcase }} {{ unit.id }} {{ unit.mode | downcase }} {{ unit.plane | downcase }} {{ unit.attributes | join: ' ' | downcase }} {{ unit.blurb | downcase }} {% if unit.weapon %}{{ unit.weapon.name | downcase }} {{ unit.weapon.targets | downcase }}{% endif %} {% for ab in unit.abilities %}{{ ab.name | downcase }} {% endfor %}">
+            <div class="sf-unit-pic">
+              <img src="{{ unit.portrait | relative_url }}" width="256" height="256" loading="lazy" alt="{{ unit.name }} 3D model portrait">
+            </div>
+            <div class="sf-unit-body">
+              <div class="sf-unit-head">
+                <h4>{{ unit.name }}</h4>
+                <div class="sf-unit-badges">
+                  <span class="sf-badge sf-badge-mode">{{ unit.mode }}</span>
+                  {% if unit.plane == "Air" %}<span class="sf-badge sf-badge-air">Air</span>{% endif %}
+                  {% for attr in unit.attributes %}
+                  <span class="sf-badge">{{ attr }}</span>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <p class="sf-unit-blurb">{{ unit.blurb }}</p>
+
+              <div class="sf-unit-stats">
+                <span class="sf-stat sf-stat-hp"><b>HP</b> {{ unit.vitals.hp }}</span>
+                {% if unit.vitals.shields %}<span class="sf-stat sf-stat-sh"><b>Shields</b> {{ unit.vitals.shields }}</span>{% endif %}
+                <span class="sf-stat"><b>Armor</b> {{ unit.vitals.armor }}</span>
+                {% if unit.mobility.speed %}<span class="sf-stat"><b>Speed</b> {{ unit.mobility.speed }}</span>{% endif %}
+                {% if unit.cost.crystal > 0 %}<span class="sf-stat sf-stat-cry"><b>Crystal</b> {{ unit.cost.crystal }}</span>{% endif %}
+                {% if unit.cost.aether > 0 %}<span class="sf-stat sf-stat-aet"><b>Aether</b> {{ unit.cost.aether }}</span>{% endif %}
+                {% if unit.cost.supply > 0 %}<span class="sf-stat"><b>Supply</b> {{ unit.cost.supply }}</span>{% endif %}
+              </div>
+
+              {% if unit.weapon %}
+              <div class="sf-unit-weapon">
+                <strong>{{ unit.weapon.name }}:</strong>
+                <span>{{ unit.weapon.damage }} &middot; {{ unit.weapon.range }}{% if unit.weapon.splash %} &middot; {{ unit.weapon.splash }}{% endif %} &middot; <em>{{ unit.weapon.targets }}</em></span>
+              </div>
+              {% endif %}
+              {% if unit.air_weapon %}
+              <div class="sf-unit-weapon">
+                <strong>{{ unit.air_weapon.name }}:</strong>
+                <span>{{ unit.air_weapon.damage }} &middot; {{ unit.air_weapon.range }}{% if unit.air_weapon.splash %} &middot; {{ unit.air_weapon.splash }}{% endif %} &middot; <em>{{ unit.air_weapon.targets }}</em></span>
+              </div>
+              {% endif %}
+
+              {% if unit.abilities.size > 0 %}
+              <div class="sf-unit-abils">
+                {% for ab in unit.abilities %}
+                <span class="sf-abil-chip"{% if ab.desc != "" %} title="{{ ab.desc | escape }}"{% endif %}>&#9670; {{ ab.name }}</span>
+                {% endfor %}
+              </div>
+              {% elsif unit.trains.size > 0 %}
+              <div class="sf-unit-abils">
+                <span class="sf-trains-label">Produces: {{ unit.trains | join: ", " }}</span>
+              </div>
+              {% endif %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<script>
+(function () {
+  var searchInput = document.getElementById('sf-unit-search');
+  var countEl = document.getElementById('sf-unit-count');
+  var factionBtns = Array.prototype.slice.call(document.querySelectorAll('[data-filter-faction]'));
+  var catBtns = Array.prototype.slice.call(document.querySelectorAll('[data-filter-cat]'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.sf-unit-card'));
+  var subsections = Array.prototype.slice.call(document.querySelectorAll('.sf-unit-subsection'));
+  var factionBlocks = Array.prototype.slice.call(document.querySelectorAll('.sf-faction-block'));
+  var activeFaction = 'all';
+  var activeCat = 'all';
+
+  function applyFilters() {
+    var q = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function (card) {
+      var matchF = activeFaction === 'all' || card.getAttribute('data-faction') === activeFaction;
+      var matchC = activeCat === 'all' || card.getAttribute('data-cat') === activeCat;
+      var matchQ = !q || (card.getAttribute('data-search') || '').indexOf(q) !== -1;
+      var vis = matchF && matchC && matchQ;
+      card.hidden = !vis;
+      if (vis) shown++;
+    });
+    subsections.forEach(function (sub) {
+      var anyVis = sub.querySelector('.sf-unit-card:not([hidden])') !== null;
+      sub.hidden = !anyVis;
+    });
+    factionBlocks.forEach(function (blk) {
+      var anyVis = blk.querySelector('.sf-unit-card:not([hidden])') !== null;
+      blk.hidden = !anyVis;
+    });
+    if (countEl) countEl.textContent = shown + ' shown';
+  }
+
+  factionBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeFaction = btn.getAttribute('data-filter-faction') || 'all';
+      factionBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+      applyFilters();
+    });
+  });
+
+  catBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeCat = btn.getAttribute('data-filter-cat') || 'all';
+      catBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+      applyFilters();
+    });
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener('input', applyFilters);
+  }
+})();
+</script>
