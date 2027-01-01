@@ -23,6 +23,7 @@ const entries = [...new Set(
 )];
 const chapters = new Set([toc, ...entries]);
 const title = "Building a StarCraft II–Style RTS in Godot 4";
+const promptRecord = "https://rowbose.com/human-origin-ai-assisted-content/starfall-command-chapter-3/#proof";
 
 const slug = text => text.toLowerCase()
     .replace(/<[^>]+>/g, "")
@@ -148,7 +149,9 @@ const layout = [
     '<style>' + styles + '</style></head><body>',
     '<a class="skip" href="#reader">Skip to the book</a>',
     '<header><a href="#contents">' + escape(title) + '</a>',
-    edition ? '<div class="edition-links"><strong>Completely Free</strong><span>Edition ' + edition + '</span><a href="' + pdfName + '">Download PDF</a><a href="https://rowbose.com/books/">RobOS Books</a></div>' : '',
+    '<div class="edition-links">',
+    edition ? '<strong>Completely Free</strong><span>Edition ' + edition + '</span><a href="' + pdfName + '">Download PDF</a><a href="https://rowbose.com/books/">RobOS Books</a>' : '',
+    '<a href="' + promptRecord + '">Prove human origins</a></div>',
     '</header>',
     '<div class="layout"><nav aria-label="Chapters"><details open><summary>Chapters</summary>',
     render(toc, navigation, "navigation"),

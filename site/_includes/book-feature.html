@@ -5,7 +5,7 @@
     <h2 id="{{ include.book.id }}-book-title">{{ include.book.title }}</h2>
     <p>{{ include.book.description }}</p>
     <div class="book-actions">
-      <a class="btn" href="{{ include.book.reader | relative_url }}">Read online (HTML)</a>
+      <a class="btn" href="{{ include.book.reader_alias | default: include.book.reader | relative_url }}">Read online (HTML)</a>
       <a class="btn btn-ghost" href="{{ include.book.pdf | relative_url }}" download>Download PDF</a>
       {% if include.catalog %}<a href="{{ '/books/' | relative_url }}">Browse Books</a>{% endif %}
       {% if include.source %}<a href="{{ include.book.source }}">Source and labs</a>{% endif %}

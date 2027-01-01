@@ -20,6 +20,7 @@ the Linux-distro USB flasher built by `release.yml`.
 homepage, and Games page. Edit the Starfall Command manuscript and labs in
 [`games/robos-rts/book/`](../games/robos-rts/book/RELEASE.md) on `main`.
 Published editions have their own directories under `site/books/`.
+Book cards link to `reader_alias` when it is set. For Starfall Command,
 `/books/starfall-command/` redirects to the edition selected by `reader` in
 `site/_data/books.yml`. Source links open `main`.
 The setup chapter uses the `starfall-command-book-v0.1.0-unit-controls-checkpoints`

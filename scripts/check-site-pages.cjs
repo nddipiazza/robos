@@ -85,12 +85,18 @@ for (const file of htmlFiles) {
   count++;
 }
 
-// Indexable pages must link directly to canonical targets, never to redirect stubs.
+const latestStarfallBook = resolveHtmlPath('/books/starfall-command/');
+assert.ok(redirectFiles.has(latestStarfallBook), 'Missing Starfall Command latest-edition redirect');
+for (const page of ['/books/', '/games/']) {
+  assert.ok(outgoingLinks.get(resolveHtmlPath(page))?.has(latestStarfallBook), `${page}: link to the Starfall Command latest-edition URL`);
+}
+
+// Indexable pages link directly to canonical targets, except for the stable book URL.
 for (const [file, targets] of outgoingLinks) {
   if (redirectFiles.has(file) || noindexFiles.has(file)) continue;
   const rel = path.relative(output, file).replaceAll(path.sep, '/');
   for (const target of targets) {
-    assert.ok(!redirectFiles.has(target), `${rel}: links to redirect stub ${fileToCanonicalPath(target)}`);
+    assert.ok(!redirectFiles.has(target) || target === latestStarfallBook, `${rel}: links to redirect stub ${fileToCanonicalPath(target)}`);
   }
 }
 
