@@ -282,7 +282,7 @@ Something else?     add --unlike a-pet-priced-at-…</code></pre>
   {%- assign long = '/assets/kgraphit/film/local-model.mp4' | relative_url %}
   <section class="kg-wrap kg-section" id="local-model" aria-labelledby="kg-local-model">
     <h2 id="kg-local-model">A local model writes the whole shop</h2>
-    <p class="kg-section-lead">One Windows PC, one graphics card, an empty folder and no cloud model. We install the tools, ask for the petstore once, and leave the keyboard alone until the model is done. From the first install to a pet sold takes 25 minutes. The film shows it in five: waiting is sped up, nothing is cut, and the clock on screen shows real time.</p>
+    <p class="kg-section-lead">One Windows PC, one graphics card with 16 GB of VRAM, an empty folder and no cloud model. We install the tools, ask for the petstore once, and leave the keyboard alone until the model is done. From the first install to a pet sold takes 25 minutes. The film shows it in five: waiting is sped up, nothing is cut, and the clock on screen shows real time.</p>
     <figure class="kg-film kg-long" data-long-film>
       <video controls playsinline preload="none" poster="{{ '/assets/kgraphit/film/local-model.jpg' | relative_url }}" width="1920" height="1080" aria-label="A film of five minutes without sound, with captions in the picture. A terminal installs opencode, llama.cpp, a 13 GB model and kGraphIT. The model reads a brief and writes the contract file by file. Its own 108 scenarios pass, then 25 it never saw. In the finished shop, someone finds Biscuit the beagle, reserves him, and the shop hands him over.">
         <source src="{{ long }}" type="video/mp4">
@@ -302,7 +302,9 @@ Something else?     add --unlike a-pet-priced-at-…</code></pre>
         <p>A detailed brief with the rules, the exact field names and the seven pets. Six pictures. The kGraphIT skills and the Commons. Not our petstore.</p>
       </div>
       <div>
-        <p>In the film it writes 2,187 lines of contract, with 108 scenarios of its own, in 48,714 tokens. The model is Muse Glimmer 1.5 30B, in the normal release of opencode, on an RTX 5080 with 16 GB of memory.</p>
+        <p>In the film it writes 2,187 lines of contract, with 108 scenarios of its own, in 48,714 tokens. The model is Muse Glimmer 1.5 30B, in the normal release of opencode, on an RTX 5080.</p>
+        <h3>16 GB of VRAM, not RAM</h3>
+        <p>The 16 GB is the memory on the graphics card. The PC has another 32 GB of system RAM. The model is compressed to under 4 bits per weight (the <code>UD-IQ3_M</code> file), and all its layers run on the card. With room for 131,072 tokens of context, it takes 13 of the 16 GB. About 0.7 GB more, the model's word table, stays in system RAM. We have not tried it on a PC with less RAM.</p>
         <table>
           <thead><tr><th scope="col">Attempt</th><th scope="col">The model worked for</th><th scope="col">Our scenarios</th></tr></thead>
           <tbody>
