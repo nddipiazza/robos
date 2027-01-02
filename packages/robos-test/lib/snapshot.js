@@ -158,6 +158,20 @@ async function evalWaitFor(port, predicateFn, timeoutMs = 10000, pollMs = 500) {
   throw new Error(`evalWaitFor timed out after ${timeoutMs}ms`);
 }
 
+/** Wait until a JavaScript expression is truthy in the page, and return its value. */
+async function waitForJS(port, expression, message = expression, timeoutMs = 10000) {
+  const start = Date.now();
+  let last;
+  while (Date.now() - start < timeoutMs) {
+    try {
+      last = await evalJS(port, expression);
+      if (last) return last;
+    } catch (error) { last = error.message; }
+    await new Promise(r => setTimeout(r, 100));
+  }
+  throw new Error(`Timed out after ${timeoutMs}ms: ${message} (last: ${JSON.stringify(last)})`);
+}
+
 /** Convenience: wait for text to appear in the DOM */
 async function waitForText(port, text, timeoutMs = 10000) {
   return evalWaitFor(port, (snap) => flatText(snap).includes(text), timeoutMs);
@@ -201,6 +215,7 @@ function assertNodeVisible(tree, id) {
 }
 
 module.exports = {
+  waitForJS,
   getSnapshot,
   getTextSnapshot,
   findNode,

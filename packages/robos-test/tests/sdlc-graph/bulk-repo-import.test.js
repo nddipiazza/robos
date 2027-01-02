@@ -12,7 +12,7 @@ const {
   BulkRepoImporter,
 } = require('../../../robos-graph/index');
 const { launchApp, killApp } = require('../../lib/harness');
-const { evalJS, evalClick } = require('../../lib/snapshot');
+const { evalJS, waitForJS } = require('../../lib/snapshot');
 const scenarios = require('../../lib/scenarios');
 const { createRepoFixture, enterCwd } = require('../../lib/repo-fixture');
 
@@ -165,6 +165,23 @@ describe('RobOS Bulk Repository Importer & Multi-App Archetype E2E Test Suite', 
     try {
       assert.ok(app.port, 'robos-graph debug server port must be active');
 
+      const filterByType = async type => {
+        const selected = await evalJS(app.port, `
+          (() => {
+            const select = document.getElementById('node-type-filter');
+            select.value = '${type}';
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            return select.value;
+          })()
+        `);
+        assert.strictEqual(selected, type, `The type filter must offer ${type}`);
+      };
+      const openNode = async id => {
+        await waitForJS(app.port, `!!document.querySelector('.node-item[data-node-id="${id}"]')`, `${id} is listed`);
+        await evalJS(app.port, `document.querySelector('.node-item[data-node-id="${id}"]').click()`);
+        await waitForJS(app.port, `document.querySelector('#inspector-content .inspector-card code')?.textContent === '${id}'`, `${id} is open in the inspector`);
+      };
+
       // 1. Initial State Check
       const statNodes = await evalJS(app.port, `document.getElementById('graph-status-nodes').textContent`);
       assert.match(statNodes, /^Nodes: \p{N}[\p{N}\p{Zs},.\u066B\u066C]*$/u, 'Graph status must display the loaded node count');
@@ -218,9 +235,9 @@ describe('RobOS Bulk Repository Importer & Multi-App Archetype E2E Test Suite', 
       assert.strictEqual(kgraphNotif.tier, 'info');
       assert.ok(kgraphNotif.message.includes('10 Git project(s)'));
 
-      // 6. Test Category Filter Pill for Desktop Apps
+      // 6. Test Type Filter for Desktop Apps
       await new Promise(r => setTimeout(r, 500));
-      await evalClick(app.port, '.filter-pill[data-filter="desktop-app"]');
+      await filterByType('robos:DesktopApp');
       await new Promise(r => setTimeout(r, 400));
 
       const desktopListCount = await evalJS(app.port, `
@@ -229,27 +246,23 @@ describe('RobOS Bulk Repository Importer & Multi-App Archetype E2E Test Suite', 
       assert.ok(desktopListCount >= 1, 'Should filter and display desktop app node(s)');
 
       // 5. Select Desktop App Node & Verify Inspector
-      await evalClick(app.port, '.node-item:first-child');
-      await new Promise(r => setTimeout(r, 500));
+      await openNode('urn:robos:desktop-app:dev-terminal-desktop');
 
       const inspectorTitle = await evalJS(app.port, `
         (() => {
-          const t = document.querySelector('.inspector-card .card-title span');
+          const t = document.querySelector('#inspector-content .inspector-card h2');
           return t ? t.textContent : '';
         })()
       `);
-      assert.ok(inspectorTitle.includes('Desktop') || inspectorTitle.includes('App Wizard'), 'Inspector title must reflect desktop application');
+      assert.ok(inspectorTitle.includes('Dev Terminal Desktop'), 'Inspector title must reflect desktop application');
 
       const desktopFramework = await evalJS(app.port, `
-        (() => {
-          const vals = Array.from(document.querySelectorAll('.field-value')).map(el => el.textContent);
-          return vals.join(' ');
-        })()
+        document.getElementById('inspector-content').textContent
       `);
       assert.ok(desktopFramework.includes('Electron'), 'Inspector must render Electron desktop framework');
 
-      // 6. Test Category Filter Pill for Console Apps
-      await evalClick(app.port, '.filter-pill[data-filter="console-app"]');
+      // 6. Test Type Filter for Console Apps
+      await filterByType('robos:ConsoleApp');
       await new Promise(r => setTimeout(r, 400));
 
       const consoleListCount = await evalJS(app.port, `
@@ -258,42 +271,39 @@ describe('RobOS Bulk Repository Importer & Multi-App Archetype E2E Test Suite', 
       assert.ok(consoleListCount >= 1, 'Should filter and display console app node(s)');
 
       // Select Console App Node & Verify Subcommands in Inspector
-      await evalClick(app.port, '.node-item:first-child');
-      await new Promise(r => setTimeout(r, 500));
+      await openNode('urn:robos:console-app:cloud-deploy-cli');
 
-      const subcmdTableRows = await evalJS(app.port, `
-        document.querySelectorAll('.matrix-table tbody tr').length
-      `);
-      assert.ok(subcmdTableRows >= 3, 'Must render CLI subcommands in table');
+      const consoleText = await evalJS(app.port, `document.getElementById('inspector-content').textContent`);
+      for (const subcommand of ['init', 'deploy', 'rollback']) {
+        assert.ok(consoleText.includes(subcommand), `Must render the ${subcommand} CLI subcommand`);
+      }
 
-      // 7. Test Category Filter Pill for Contracts
-      await evalClick(app.port, '.filter-pill[data-filter="contract"]');
-      await new Promise(r => setTimeout(r, 400));
+      // 7. Test Type Filter for Contracts
+      await filterByType('all');
       await evalJS(app.port, `window.selectNode('urn:robos:contract:order-processing-java-service-v1')`);
       await new Promise(r => setTimeout(r, 500));
 
       const yamlContent = await evalJS(app.port, `
         (() => {
-          const pre = document.querySelector('.json-pre');
-          return pre ? pre.textContent : '';
+          return [...document.querySelectorAll('#inspector-content .json-pre')].map(pre => pre.textContent).join(' ');
         })()
       `);
       assert.ok(yamlContent.includes('openapi: 3.1.0'), 'Inspector must render OpenAPI 3.1 YAML contract');
 
-      // 7b. Test Category Filter Pill for Front End App
-      await evalClick(app.port, '.filter-pill[data-filter="frontend-app"]');
+      // 7b. Test Type Filter for Front End App
+      await filterByType('robos:FrontEndApp');
       await new Promise(r => setTimeout(r, 400));
       const frontendListCount = await evalJS(app.port, `document.querySelectorAll('.node-item').length`);
       assert.ok(frontendListCount >= 1, 'Should filter and display front end app node(s)');
 
-      // 7c. Test Category Filter Pill for PC Game
-      await evalClick(app.port, '.filter-pill[data-filter="pc-game"]');
+      // 7c. Test Type Filter for PC Game
+      await filterByType('robos:PCGame');
       await new Promise(r => setTimeout(r, 400));
       const pcGameListCount = await evalJS(app.port, `document.querySelectorAll('.node-item').length`);
       assert.ok(pcGameListCount >= 1, 'Should filter and display PC game node(s)');
 
-      // 7d. Test Category Filter Pill for Mobile Game
-      await evalClick(app.port, '.filter-pill[data-filter="mobile-game"]');
+      // 7d. Test Type Filter for Mobile Game
+      await filterByType('robos:MobileGame');
       await new Promise(r => setTimeout(r, 400));
       const mobileGameListCount = await evalJS(app.port, `document.querySelectorAll('.node-item').length`);
       assert.ok(mobileGameListCount >= 1, 'Should filter and display mobile game node(s)');
