@@ -651,7 +651,6 @@ var supply := 12     # an int</code></pre>
 
 const MAX_SUPPLY := 15
 
-
 func _ready() -&gt; void:
 	var supply := 12
 	print(&quot;Supply: %d / %d&quot; % [supply, MAX_SUPPLY])</code></pre>
@@ -761,10 +760,8 @@ print(pioneer.speed)</code></pre>
 
 @onready var box: ColorRect = $Box
 
-
 func _ready() -&gt; void:
 	print(&quot;Main is ready. The box is at &quot;, box.position)
-
 
 func _process(delta: float) -&gt; void:
 	box.position.x += 200.0 * delta
@@ -803,7 +800,6 @@ func _process(delta: float) -&gt; void:
 
 @export var lifetime: float = 1.5
 
-
 func _process(delta: float) -&gt; void:
 	lifetime -= delta
 	if lifetime &lt;= 0.0:
@@ -815,7 +811,6 @@ func _process(delta: float) -&gt; void:
 <pre><code class="language-gdscript">func _unhandled_input(event: InputEvent) -&gt; void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		spawn_blip(event.position)
-
 
 func spawn_blip(where: Vector2) -&gt; void:
 	var blip := BLIP_SCENE.instantiate()
@@ -834,7 +829,6 @@ signal expired(where: Vector2)
 
 @export var lifetime: float = 1.5
 
-
 func _process(delta: float) -&gt; void:
 	lifetime -= delta
 	if lifetime &lt;= 0.0:
@@ -846,7 +840,6 @@ func _process(delta: float) -&gt; void:
 	blip.position = where
 	blip.expired.connect(_on_blip_expired)
 	add_child(blip)
-
 
 func _on_blip_expired(where: Vector2) -&gt; void:
 	print(&quot;A blip expired at &quot;, where)</code></pre>

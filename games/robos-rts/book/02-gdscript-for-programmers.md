@@ -104,7 +104,6 @@ extends Node
 
 const MAX_SUPPLY := 15
 
-
 func _ready() -> void:
 	var supply := 12
 	print("Supply: %d / %d" % [supply, MAX_SUPPLY])
@@ -260,10 +259,8 @@ extends Node2D
 
 @onready var box: ColorRect = $Box
 
-
 func _ready() -> void:
 	print("Main is ready. The box is at ", box.position)
-
 
 func _process(delta: float) -> void:
 	box.position.x += 200.0 * delta
@@ -331,7 +328,6 @@ extends Node2D
 
 @export var lifetime: float = 1.5
 
-
 func _process(delta: float) -> void:
 	lifetime -= delta
 	if lifetime <= 0.0:
@@ -352,7 +348,6 @@ Then change the click handler to make a blip wherever you click:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		spawn_blip(event.position)
-
 
 func spawn_blip(where: Vector2) -> void:
 	var blip := BLIP_SCENE.instantiate()
@@ -381,7 +376,6 @@ signal expired(where: Vector2)
 
 @export var lifetime: float = 1.5
 
-
 func _process(delta: float) -> void:
 	lifetime -= delta
 	if lifetime <= 0.0:
@@ -397,7 +391,6 @@ func spawn_blip(where: Vector2) -> void:
 	blip.position = where
 	blip.expired.connect(_on_blip_expired)
 	add_child(blip)
-
 
 func _on_blip_expired(where: Vector2) -> void:
 	print("A blip expired at ", where)
