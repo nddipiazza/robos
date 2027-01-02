@@ -21,7 +21,7 @@ const TITLE = 'RobOS Desktop Dashboard';
 // ── Set X11 window type to DESKTOP via xprop ─────────────────────────────────
 function setDesktopWindowType() {
   if (!win) return;
-  const env = { ...process.env, DISPLAY: ':0' };
+  const env = { ...process.env, DISPLAY: process.env.DISPLAY || ':0' };
   let attempts = 0;
 
   const trySet = () => {

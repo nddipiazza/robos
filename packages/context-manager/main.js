@@ -339,7 +339,7 @@ ipcMain.handle('check-cloned', (_, src) => {
 ipcMain.handle('open-vscode', (_, src) => {
   const localPath = localPathForSource(src);
   if (localPath && fs.existsSync(localPath)) {
-    cp.spawn('code', [localPath], { env: { ...process.env, DISPLAY: ':0' }, detached: true }).unref();
+    cp.spawn('code', [localPath], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }).unref();
   }
 });
 

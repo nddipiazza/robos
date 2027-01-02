@@ -273,19 +273,19 @@ ipcMain.handle('codex-launch-terminal', (_, sessionId, extraArgs) => {
   const dqEscape = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$').replace(/`/g, '\\`');
   const shellCmd = parts.map(a => `"${dqEscape(a)}"`).join(' ');
   cp.spawn('x-terminal-emulator', ['-e', `bash -lc '${shellCmd}; read -p "Press Enter to close..." x'`], {
-    env: { ...process.env, DISPLAY: ':0' }, detached: true,
+    env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true,
   });
 });
 
 ipcMain.handle('codex-login', () => {
   cp.spawn('x-terminal-emulator', ['-e', `bash -lc 'codex login; read -p "Press Enter to close..." x'`], {
-    env: { ...process.env, DISPLAY: ':0' }, detached: true,
+    env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true,
   });
 });
 
 ipcMain.handle('codex-logout', () => {
   cp.spawn('x-terminal-emulator', ['-e', `bash -lc 'codex logout; read -p "Press Enter to close..." x'`], {
-    env: { ...process.env, DISPLAY: ':0' }, detached: true,
+    env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true,
   });
 });
 
@@ -397,25 +397,25 @@ ipcMain.handle('claude-launch-terminal', (_, sessionId, extraArgs, cwd) => {
     ? `cd "${dqEscape(cwd.trim())}" && `
     : '';
   cp.spawn('x-terminal-emulator', ['-e', `bash -lc '${cwdPrefix}${shellCmd}; read -p "Press Enter to close..." x'`], {
-    env: { ...process.env, DISPLAY: ':0' }, detached: true,
+    env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true,
   });
 });
 
 ipcMain.handle('claude-install', () => {
   cp.spawn('x-terminal-emulator', ['-e', `bash -c 'echo "Installing Claude Code CLI..." && npm install -g @anthropic-ai/claude-code && echo "Done!" && read -p "Press Enter to close..." x'`], {
-    env: { ...process.env, DISPLAY: ':0' }, detached: true,
+    env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true,
   });
 });
 
 ipcMain.handle('claude-login', () => {
   cp.spawn('x-terminal-emulator', ['-e', `bash -lc 'claude auth login; read -p "Press Enter to close..." x'`], {
-    env: { ...process.env, DISPLAY: ':0' }, detached: true,
+    env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true,
   });
 });
 
 ipcMain.handle('claude-logout', () => {
   cp.spawn('x-terminal-emulator', ['-e', `bash -lc 'claude auth logout; read -p "Press Enter to close..." x'`], {
-    env: { ...process.env, DISPLAY: ':0' }, detached: true,
+    env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true,
   });
 });
 
@@ -663,7 +663,7 @@ ipcMain.handle('antigravity-launch-terminal', (_, id, extraArgs, cwd) => {
   const targetCwd = (cwd && typeof cwd === 'string' && cwd.trim()) ? cwd.trim() : os.homedir();
   const cwdPrefix = `cd "${dqEscape(targetCwd)}" && `;
   cp.spawn('x-terminal-emulator', ['-e', `bash -lc '${cwdPrefix}echo "[Antigravity] Starting AGY paired with RobOS Unified MCP Router..." && ${shellCmd}; read -p "Press Enter to close..." x'`], {
-    env: { ...process.env, DISPLAY: ':0', ROBOS_MCP_AUTO: 'true' },
+    env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0', ROBOS_MCP_AUTO: 'true' },
     detached: true,
   });
 });
