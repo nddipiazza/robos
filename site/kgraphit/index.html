@@ -28,6 +28,7 @@ keywords: "kgraphit, KGraph repository, contract-first development, hermetic bui
       <p class="kg-lead">You keep a contract that says what your software is. Remote workers turn it into working components, and the proof that they work travels with it. <a href="#git">You keep Git</a>.</p>
       <div class="kg-actions">
         <a class="btn" href="{{ '/kgraphit/petstore/' | relative_url }}">Try the petstore</a>
+        <a href="#local-model">Watch a local model build it</a>
         <a href="#start">Run it yourself</a>
         <a href="{{ '/kgraphit/design/' | relative_url }}">Read the design</a>
       </div>
@@ -275,6 +276,42 @@ Something else?     add --unlike a-pet-priced-at-…</code></pre>
 
 + spec:ordering/a-pet-on-sale-is-paid-at-its-sale-price
 + spec:catalog/the-sale-price-is-rounded-to-the-cent</code></pre>
+    </div>
+  </section>
+
+  {%- assign long = '/assets/kgraphit/film/local-model.mp4' | relative_url %}
+  <section class="kg-wrap kg-section" id="local-model" aria-labelledby="kg-local-model">
+    <h2 id="kg-local-model">A local model writes the whole shop</h2>
+    <p class="kg-section-lead">One Windows PC, one graphics card, an empty folder and no cloud model. We install the tools, ask for the petstore once, and leave the keyboard alone until the model is done. From the first install to a pet sold takes 25 minutes. The film shows it in five: waiting is sped up, nothing is cut, and the clock on screen shows real time.</p>
+    <figure class="kg-film kg-long" data-long-film>
+      <video controls playsinline preload="none" poster="{{ '/assets/kgraphit/film/local-model.jpg' | relative_url }}" width="1920" height="1080" aria-label="A film of five minutes without sound, with captions in the picture. A terminal installs opencode, llama.cpp, a 13 GB model and kGraphIT. The model reads a brief and writes the contract file by file. Its own 108 scenarios pass, then 25 it never saw. In the finished shop, someone finds Biscuit the beagle, reserves him, and the shop hands him over.">
+        <source src="{{ long }}" type="video/mp4">
+      </video>
+      <figcaption class="kg-film-bar">
+        <a href="{{ long }}#t=5.5" data-at="5.5">Install the tools</a>
+        <a href="{{ long }}#t=94" data-at="94">The model writes it</a>
+        <a href="{{ long }}#t=215" data-at="215">Test it</a>
+        <a href="{{ long }}#t=249" data-at="249">Use the shop</a>
+      </figcaption>
+    </figure>
+    <div class="kg-two">
+      <div>
+        <h3>This is the third attempt</h3>
+        <p>Each attempt started from an empty folder. Each passed all 25 of our own petstore scenarios, which the model never saw. We did not film the first two, and we improved the skills after the first.</p>
+        <h3>What it was given</h3>
+        <p>A detailed brief with the rules, the exact field names and the seven pets. Six pictures. The kGraphIT skills and the Commons. Not our petstore.</p>
+      </div>
+      <div>
+        <p>In the film it writes 2,187 lines of contract, with 108 scenarios of its own, in 48,714 tokens. The model is Muse Glimmer 1.5 30B, in the normal release of opencode, on an RTX 5080 with 16 GB of memory.</p>
+        <table>
+          <thead><tr><th scope="col">Attempt</th><th scope="col">The model worked for</th><th scope="col">Our scenarios</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">First</th><td>16 min 5 s</td><td>25 of 25</td></tr>
+            <tr><th scope="row">Second</th><td>13 min 57 s</td><td>25 of 25</td></tr>
+            <tr><th scope="row">Third, filmed</th><td>16 min 48 s</td><td>25 of 25</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 

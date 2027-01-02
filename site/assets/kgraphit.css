@@ -124,6 +124,12 @@
 .kg-film-bar button { min-height: 38px; padding: 6px 10px; border: 0; background: none; color: #c9d7e4; font: 500 .84rem Inter, system-ui, sans-serif; cursor: pointer; }
 .kg-film-bar button:hover { color: #fff; }
 .kg-film-bar button:focus-visible { outline-color: #fff !important; outline-offset: -4px !important; }
+.kg-long { margin-top: 28px; } .kg-long + .kg-two { margin-top: clamp(28px, 3.5vw, 44px); }
+.kg-long + .kg-two tbody tr:last-child > * { border-bottom: 0; }
+.kg-long .kg-film-bar { justify-content: flex-start; flex-wrap: wrap; }
+.kg .kg-long .kg-film-bar a { padding: 9px 12px; color: #c9d7e4; text-decoration-color: #4b6079; font: 500 .84rem/1.4 Inter, system-ui, sans-serif; }
+.kg .kg-long .kg-film-bar a:hover { color: #fff; }
+.kg-long .kg-film-bar a:focus-visible { outline-color: #fff !important; outline-offset: -4px !important; }
 /* Words on the left, what they are about on the right */
 .kg-two { display: grid; grid-template-columns: minmax(0, .62fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 52px); align-items: start; }
 .kg-two + .kg-two, .kg-section > .kg-two + .kg-body { margin-top: clamp(36px, 4.5vw, 56px); }

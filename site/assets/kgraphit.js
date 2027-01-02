@@ -15,6 +15,19 @@
     new IntersectionObserver(([e]) => { if (!e.isIntersecting) video.pause(); else if (wanted) play(); }, { threshold: .35 }).observe(film);
   }
 
+  // The long film waits to be started. Its links jump to a part of it.
+  for (const film of document.querySelectorAll('[data-long-film]')) {
+    const video = film.querySelector('video');
+    film.addEventListener('click', e => {
+      const link = e.target.closest('[data-at]');
+      if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      const go = () => { video.currentTime = Number(link.dataset.at); };
+      if (video.readyState) go(); else video.addEventListener('loadedmetadata', go, { once: true });
+      video.play().catch(() => {});
+    });
+  }
+
   // The Commons page: run a tool on whatever is typed, and filter the list.
   const tools = [...document.querySelectorAll('.kg-tool')];
   for (const tool of tools) {
