@@ -43,11 +43,9 @@ The editor switches to the Script workspace and shows this:
 ```gdscript
 extends Node
 
-
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	pass # Replace with function body.
-
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -61,12 +59,15 @@ Replace the whole thing with this:
 ```gdscript
 extends Node
 
-
 func _ready() -> void:
 	print("Hello from GDScript")
 ```
 
-Press **F6** (Run Current Scene). An empty grey window opens, and the **Output** panel at the bottom of the editor shows `Hello from GDScript`. Close the window.
+Press **F6** (**Run Current Scene**). The game view is blank because the scene has no visible nodes. The **Output** panel at the bottom of the editor shows `Hello from GDScript`. Press **F8** to stop the scene.
+
+[![Godot’s Script workspace after stopping the scene. The Scene dock shows Basics, the editor shows basics.gd, and the Output panel shows Hello from GDScript.](images/ch02-first-script.jpg)](images/ch02-first-script.jpg)
+
+*After the first run, check that `Basics` is in the Scene dock, `basics.gd` is open, and `Hello from GDScript` appears in Output.*
 
 From here on, every snippet goes inside `_ready` unless it says otherwise, and you press F6 to run it.
 

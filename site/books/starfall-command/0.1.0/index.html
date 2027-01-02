@@ -614,11 +614,9 @@ git switch main</code></pre>
 <p>The editor switches to the Script workspace and shows this:</p>
 <pre><code class="language-gdscript">extends Node
 
-
 # Called when the node enters the scene tree for the first time.
 func _ready() -&gt; void:
 	pass # Replace with function body.
-
 
 # Called every frame. &#39;delta&#39; is the elapsed time since the previous frame.
 func _process(delta: float) -&gt; void:
@@ -627,10 +625,11 @@ func _process(delta: float) -&gt; void:
 <p>Replace the whole thing with this:</p>
 <pre><code class="language-gdscript">extends Node
 
-
 func _ready() -&gt; void:
 	print(&quot;Hello from GDScript&quot;)</code></pre>
-<p>Press <strong>F6</strong> (Run Current Scene). An empty grey window opens, and the <strong>Output</strong> panel at the bottom of the editor shows <code>Hello from GDScript</code>. Close the window.</p>
+<p>Press <strong>F6</strong> (<strong>Run Current Scene</strong>). The game view is blank because the scene has no visible nodes. The <strong>Output</strong> panel at the bottom of the editor shows <code>Hello from GDScript</code>. Press <strong>F8</strong> to stop the scene.</p>
+<p><a href="images/ch02-first-script.jpg"><img loading="lazy" src="images/ch02-first-script.jpg" alt="Godot’s Script workspace after stopping the scene. The Scene dock shows Basics, the editor shows basics.gd, and the Output panel shows Hello from GDScript."></a></p>
+<p><em>After the first run, check that <code>Basics</code> is in the Scene dock, <code>basics.gd</code> is open, and <code>Hello from GDScript</code> appears in Output.</em></p>
 <p>From here on, every snippet goes inside <code>_ready</code> unless it says otherwise, and you press F6 to run it.</p>
 <blockquote>
 <p><strong>Indentation matters.</strong> Like Python, GDScript uses indentation to know which lines belong to a function or an <code>if</code>. Godot&#39;s editor uses tabs. If you paste code that uses spaces and mix the two, you&#39;ll get an error about inconsistent indentation. The fix is to pick one; tabs are the Godot default.</p>
