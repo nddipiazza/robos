@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const path = require('path');
 const { execSync } = require('child_process');
 const { launchApp, killApp } = require('../../lib/harness');
-const { evalJS, evalClick } = require('../../lib/snapshot');
+const { evalJS, evalClick, waitForJS } = require('../../lib/snapshot');
 const scenarios = require('../../lib/scenarios');
 const { GitOpsSDLCParser } = require('../../../robos-lib/index');
 const { createAdapters } = require(path.resolve(__dirname, '../../../robos-adapters'));
@@ -69,15 +69,17 @@ describe('End-to-End Agent-First SDLC Walkthrough & Test Suite (Acme Petshop & H
       assert.strictEqual(pactRes.interactionsTotal, 14);
 
       // 5. Dev Central GUI Review & 1-Click Merge
+      // The review hub is part of the legacy dashboard; v2 opens the PR Review app instead.
       const app = await launchApp('dev-central', {
         ...scenarios['all-good'],
-        env: { ROBOS_TEST: '1', ROBOS_DEMO_SHOW: '1' },
+        env: { ROBOS_TEST: '1', ROBOS_DEMO_SHOW: '1', ROBOS_DEVCENTRAL_UI: 'v1' },
       });
 
       try {
         assert.ok(app.port, 'dev-central debug port should be allocated');
 
         // Open Proof-of-Work Review Hub
+        await waitForJS(app.port, `!!document.getElementById('btn-open-review-hub')`, 'a review request offers the review hub');
         await evalClick(app.port, '#btn-open-review-hub');
         await new Promise(r => setTimeout(r, 400));
 

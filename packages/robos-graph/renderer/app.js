@@ -363,6 +363,7 @@ async function renderInspector() {
     });
     return;
   }
+  container.append(renderNodeActionBar(node, capability));
   const heading = inspectorElement('section', undefined, 'inspector-card');
   heading.append(inspectorElement('h2', node['dcterms:title'] || node['@id']), inspectorElement('code', node['@id']));
   const result = classification.resolveClassification(node);
@@ -479,19 +480,23 @@ window.applyCoPilot = async function() {
 
 // ── Flagship GUI Support: Action Bar, Topology, Impact & Query Consoles ──────
 
-function renderNodeActionBarHtml(node) {
-  if (!node) return '';
-  return `
-    <div class="node-action-bar">
-      <button class="btn-action-sm" onclick="window.openEditEntityModal('${node['@id']}')">✏️ Edit Node</button>
-      <button class="btn-action-sm" onclick="window.showTopologyForNode('${node['@id']}')">🗺️ View in Topology</button>
-      <button class="btn-action-sm" onclick="window.showImpactForNode('${node['@id']}')">💥 Blast Radius</button>
-      <button class="btn-action-sm" onclick="window.duplicateEntity('${node['@id']}')">📋 Duplicate</button>
-      <button class="btn-action-sm" onclick="window.openExportEntityModal('${node['@id']}')">📤 Export</button>
-      <button class="btn-action-sm" onclick="window.copyNodeUrn('${node['@id']}')">🔗 Copy URN</button>
-      <button class="btn-action-sm btn-danger" onclick="window.openDeleteEntityModal('${node['@id']}')" style="margin-left: auto;">🗑️ Delete</button>
-    </div>
-  `;
+function renderNodeActionBar(node, capability) {
+  const id = node['@id'];
+  const bar = inspectorElement('div', undefined, 'node-action-bar');
+  const action = (label, run, cls = '') => {
+    const button = inspectorElement('button', label, `btn-action-sm ${cls}`.trim());
+    button.addEventListener('click', () => run(id));
+    bar.append(button);
+    return button;
+  };
+  action('✏️ Edit Node', window.openEditEntityModal);
+  if (capability.tabs.includes('topology')) action('🗺️ View in Topology', window.showTopologyForNode);
+  if (capability.tabs.includes('impact')) action('💥 Impact', window.showImpactForNode);
+  action('📋 Duplicate', window.duplicateEntity);
+  action('📤 Export', window.openExportEntityModal);
+  action('🔗 Copy URN', window.copyNodeUrn);
+  action('🗑️ Delete', window.openDeleteEntityModal, 'btn-danger').style.marginLeft = 'auto';
+  return bar;
 }
 
 // ── 1. Interactive Topology & Dependency Graph ─────────────────────────────────
@@ -1197,6 +1202,17 @@ window.submitAddEntity = async function() {
 };
 
 // Edit Entity Modal
+const EDIT_FORM_FIELDS = {
+  'edit-node-title': 'dcterms:title',
+  'edit-node-package': 'robos:package',
+  'edit-node-team': 'robos:ownerTeam',
+  'edit-node-repo': 'robos:repository',
+  'edit-node-tech': 'robos:technology',
+  'edit-node-desc': 'dcterms:description',
+  'edit-node-tags': 'robos:tags',
+};
+let editFormShown = {};
+
 window.openEditEntityModal = function(nodeId) {
   const node = nodes.find(n => n['@id'] === nodeId) || nodes[0];
   if (!node) return;
@@ -1210,6 +1226,8 @@ window.openEditEntityModal = function(nodeId) {
   document.getElementById('edit-node-tech').value = node['robos:technology'] || '';
   document.getElementById('edit-node-desc').value = node['dcterms:description'] || '';
   document.getElementById('edit-node-tags').value = Array.isArray(node['robos:tags']) ? node['robos:tags'].join(', ') : '';
+
+  editFormShown = Object.fromEntries(Object.keys(EDIT_FORM_FIELDS).map(id => [id, document.getElementById(id).value]));
 
   document.getElementById('edit-node-json-textarea').value = JSON.stringify(node, null, 2);
 
@@ -1251,15 +1269,12 @@ window.submitEditEntity = async function() {
       return;
     }
   } else {
-    patch['dcterms:title'] = document.getElementById('edit-node-title').value.trim();
-    patch['robos:package'] = document.getElementById('edit-node-package').value;
-    patch['robos:ownerTeam'] = document.getElementById('edit-node-team').value.trim();
-    patch['robos:repository'] = document.getElementById('edit-node-repo').value.trim();
-    patch['robos:technology'] = document.getElementById('edit-node-tech').value.trim();
-    patch['dcterms:description'] = document.getElementById('edit-node-desc').value.trim();
-    const tagsVal = document.getElementById('edit-node-tags').value.trim();
-    if (tagsVal) {
-      patch['robos:tags'] = tagsVal.split(',').map(s => s.trim()).filter(Boolean);
+    // Send only the fields the person changed. The form shows a linked team or repository
+    // as its id, so sending every field would replace those links with plain text.
+    for (const [inputId, key] of Object.entries(EDIT_FORM_FIELDS)) {
+      const value = document.getElementById(inputId).value;
+      if (value === editFormShown[inputId]) continue;
+      patch[key] = key === 'robos:tags' ? value.split(',').map(s => s.trim()).filter(Boolean) : value.trim();
     }
   }
 

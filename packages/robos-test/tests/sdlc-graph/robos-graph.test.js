@@ -11,7 +11,7 @@ const {
   SHACLValidator,
 } = require('../../../robos-graph/index');
 const { launchApp, killApp } = require('../../lib/harness');
-const { evalJS, evalClick } = require('../../lib/snapshot');
+const { evalJS, evalClick, waitForJS } = require('../../lib/snapshot');
 const scenarios = require('../../lib/scenarios');
 const { createRepoFixture, enterCwd } = require('../../lib/repo-fixture');
 
@@ -152,11 +152,16 @@ describe('SDLC Knowledge Graph Engine (robos-graph) Tests with In-Depth Assertio
       `);
       assert.ok(shaclTitle.includes('SHACL'), 'SHACL validation title must be present');
 
-      // 3. Test eLearning filter pill
-      await evalClick(app.port, '.filter-pill[data-filter="elearning"]');
-      await new Promise(r => setTimeout(r, 300));
-      const filteredCount = await evalJS(app.port, `document.getElementById('nodes-count-badge').textContent`);
-      assert.ok(filteredCount.includes('Nodes'), 'Must filter to eLearning courses');
+      // 3. Test eLearning type filter
+      const shownTypes = await evalJS(app.port, `
+        (() => {
+          const select = document.getElementById('node-type-filter');
+          select.value = 'robos:ELearning';
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          return [...document.querySelectorAll('.node-item .type-badge')].map(badge => badge.textContent);
+        })()
+      `);
+      assert.ok(shownTypes.length >= 1 && shownTypes.every(type => type.includes('ELearning')), `Must list only eLearning courses (${shownTypes})`);
 
       // 4. Test opening eLearning Generator modal
       await evalClick(app.port, '#btn-open-elearning-modal');
@@ -222,10 +227,18 @@ describe('SDLC Knowledge Graph Engine (robos-graph) Tests with In-Depth Assertio
       await evalJS(app.port, `window.selectNode('urn:robos:db:payments-ledger')`);
       await new Promise(r => setTimeout(r, 200));
 
+      const clickAction = async label => assert.strictEqual(await evalJS(app.port, `
+        (() => {
+          const button = [...document.querySelectorAll('.node-action-bar button')].find(b => b.textContent.includes('${label}'));
+          if (!button) return false;
+          button.click();
+          return true;
+        })()
+      `), true, `${label} must be offered in the Node Action Bar`);
       const actionBarExists = await evalJS(app.port, `!!document.querySelector('.node-action-bar')`);
       assert.strictEqual(actionBarExists, true, 'Node Action Bar must be rendered on active node');
 
-      await evalJS(app.port, `window.openEditEntityModal('urn:robos:db:payments-ledger')`);
+      await clickAction('Edit Node');
       await new Promise(r => setTimeout(r, 200));
 
       const editModalDisplay = await evalJS(app.port, `document.getElementById('edit-entity-modal').style.display`);
@@ -246,6 +259,40 @@ describe('SDLC Knowledge Graph Engine (robos-graph) Tests with In-Depth Assertio
         })()
       `);
       assert.strictEqual(updatedNode['dcterms:title'], 'High-Throughput Payments Ledger DB', 'Entity title must be updated');
+      for (const key of Object.keys(createdNode).filter(key => key !== 'dcterms:title' && key !== 'dcterms:modified')) {
+        assert.deepStrictEqual(updatedNode[key], createdNode[key], `Editing the title must not change ${key}`);
+      }
+
+      // Topology and Impact are offered only for connected nodes, so record a dependent service
+      await evalJS(app.port, `
+        (async () => {
+          await window.sdlcGraph.addNode({
+            '@id': 'urn:robos:service:payments-api',
+            '@type': ['robos:Microservice'],
+            'dcterms:title': 'Payments API',
+            'robos:package': 'services',
+            'robos:repository': { '@id': 'urn:robos:repo:payments-api' },
+            'robos:ownerTeam': { '@id': 'urn:robos:team:payments' },
+            'robos:usesDatabase': { '@id': 'urn:robos:db:payments-ledger' },
+          });
+          await load();
+          await window.selectNode('urn:robos:service:payments-api');
+        })()
+      `);
+      await clickAction('Edit Node');
+      await evalJS(app.port, `
+        (async () => {
+          document.getElementById('edit-node-desc').value = 'Takes card payments';
+          return await window.submitEditEntity();
+        })()
+      `);
+      const editedService = await evalJS(app.port, `
+        (async () => (await window.sdlcGraph.getAllNodes()).find(n => n['@id'] === 'urn:robos:service:payments-api'))()
+      `);
+      assert.strictEqual(editedService['dcterms:description'], 'Takes card payments');
+      assert.deepStrictEqual(editedService['robos:ownerTeam'], { '@id': 'urn:robos:team:payments' }, 'Editing must keep the link to the owner team');
+      assert.deepStrictEqual(editedService['robos:repository'], { '@id': 'urn:robos:repo:payments-api' }, 'Editing must keep the link to the repository');
+      await evalJS(app.port, `window.selectNode('urn:robos:db:payments-ledger')`);
 
       // 3. Test Interactive Topology Graph View
       await evalClick(app.port, '#tab-btn-topology');
@@ -265,7 +312,7 @@ describe('SDLC Knowledge Graph Engine (robos-graph) Tests with In-Depth Assertio
       assert.strictEqual(impactCardExists, true, 'Impact summary card must be rendered');
 
       const riskBadgeText = await evalJS(app.port, `document.querySelector('.impact-risk-badge').textContent`);
-      assert.ok(riskBadgeText.includes('IMPACT') || riskBadgeText.includes('BLAST'), 'Must calculate impact risk badge');
+      assert.ok(riskBadgeText.includes('1 modeled dependents'), `Must count the dependent service (${riskBadgeText.trim()})`);
 
       // 5. Test Multi-Hop Path Finder Tab
       await evalClick(app.port, '#tab-btn-query');
@@ -275,7 +322,8 @@ describe('SDLC Knowledge Graph Engine (robos-graph) Tests with In-Depth Assertio
       assert.strictEqual(pathBoxExists, true, 'Path Finder box must be rendered');
 
       // 6. Test Safe Node Deletion
-      await evalJS(app.port, `window.openDeleteEntityModal('urn:robos:db:payments-ledger')`);
+      await evalJS(app.port, `window.switchTab('visual')`);
+      await clickAction('Delete');
       await new Promise(r => setTimeout(r, 200));
 
       const deleteModalDisplay = await evalJS(app.port, `document.getElementById('delete-confirm-modal').style.display`);

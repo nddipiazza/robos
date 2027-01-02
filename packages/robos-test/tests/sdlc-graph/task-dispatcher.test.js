@@ -2,13 +2,13 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const { launchApp, killApp } = require('../../lib/harness');
-const { evalJS, evalClick } = require('../../lib/snapshot');
+const { evalJS, evalClick, waitForJS } = require('../../lib/snapshot');
 const scenarios = require('../../lib/scenarios');
 
 describe('RobOS Task Planner & Epic Decomposition Engine Tests with In-Depth Assertions', () => {
   it('launches Task Planner GUI, creates project, decomposes requirements with AI, and syncs to Gitea task server', async () => {
     const app = await launchApp('task-planner', {
-      ...scenarios['all-good'],
+      ...scenarios['task-planner-github'],
       env: { ROBOS_TEST: '1', ROBOS_DEMO_SHOW: '1' },
     });
 
@@ -17,7 +17,7 @@ describe('RobOS Task Planner & Epic Decomposition Engine Tests with In-Depth Ass
 
       // 1. Initial State & Projects Sidebar
       const text = await evalJS(app.port, 'document.body.textContent');
-      assert.ok(text.includes('Task Planner'), 'Should render title');
+      assert.ok(text.includes('Task Explorer'), 'Should render title');
       assert.ok(text.includes('Projects'), 'Should render projects sidebar');
 
       // 2. Create Project in Sidebar
@@ -46,7 +46,7 @@ describe('RobOS Task Planner & Epic Decomposition Engine Tests with In-Depth Ass
       await evalJS(app.port, `
         const prompt = document.getElementById('prompt-input');
         if (prompt) {
-          prompt.value = 'Create Acme Petshop polyglot platform with Java 21 Spring Boot REST API, React 18 frontend, and reusable TypeSpec library.';
+          prompt.value = 'Create Acme Petshop polyglot platform with Java 21 Spring Boot REST API, React 18 frontend, and reusable TypeSpec library. Ask me questions first.';
           const ta = prompt.querySelector('textarea, input');
           if (ta) ta.value = prompt.value;
           prompt.dispatchEvent(new Event('input', { bubbles: true }));
