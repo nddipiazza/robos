@@ -125,6 +125,17 @@ test('a review ends when the section changes', t => {
   assert.match(p.run('review', 'check').stdout, /Changed since its review: rise[\s\S]*rise {2}AI origin, review pending/);
 });
 
+test('a reviewed section says so, and the title only counts them', () => {
+  const at = '2026-01-01T00:00:00Z';
+  const record = { author: 'Sam', sources: [{ agent: 'Codex' }], messages: [{ id: 'x', at, text: 'hi', sections: ['a', 't'] }], sections: [
+    { id: 't', title: 'T', origin: 'ai', review: 'pending', whole: true },
+    { id: 'a', title: 'A', origin: 'ai', review: 'reviewed' }, { id: 'b', title: 'B', origin: 'ai', review: 'pending' }] };
+  const { html } = inject('<body><h1 id="t">T</h1><h2 id="a">A</h2><h2 id="b">B</h2></body>', record);
+  assert.match(html, /<h1 id="t">T<\/h1>.{0,80}hoaac-reviewed">1 of 2 sections human reviewed</);
+  assert.match(html, /<h2 id="a">A<\/h2>.{0,80}hoaac-reviewed">Human reviewed<\/span><span>AI origin<\/span><button[^>]*>See the prompt behind this</);
+  assert.match(html, /<h2 id="b">B<\/h2>.{0,80}hoaac-pending">AI origin · Human review pending</);
+});
+
 test('says when the page no longer holds a passage', () => {
   const record = { author: 'Sam', sources: [{ agent: 'Codex' }], sections: [{ id: 'a', title: 'A', origin: 'ai', review: 'pending' }], messages: [{ id: 'x', at: '2026-01-01T00:00:00Z', text: 'hi', sections: ['a'], passage: 'gone' }] };
   const result = inject('<body><h2 id="a">A</h2><p>new</p></body>', record);

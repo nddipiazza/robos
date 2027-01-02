@@ -35,7 +35,14 @@ Needs Node.js 18 or later.
    node scripts/review.cjs reviewed moving-the-camera --how "Followed every step in Godot 4.8" --record hoaac.json
    ```
 
-4. Before each new edition, run `node scripts/review.cjs check`. A section whose file changed since its review is pending again.
+4. When a label sits on the title of the whole piece, give that one the count of reviewed sections, so it does not
+   claim more than was checked:
+
+   ```
+   node scripts/review.cjs whole contents --record hoaac.json
+   ```
+
+5. Before each new edition, run `node scripts/review.cjs check`. A section whose file changed since its review is pending again.
 
 ## Rules
 

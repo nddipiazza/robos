@@ -24,7 +24,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : /s$/.test(word) ? 'es'
 const CSS = `.hoaac-label,.hoaac-open,.hoaac-note,.hoaac-dialog{font-family:system-ui,sans-serif}
 .hoaac-label{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin:0 0 .6rem;font-size:.85rem;line-height:1.5;break-after:avoid}
 .hoaac-state{padding:.15em .6em;border:1px solid currentColor;border-radius:.25rem;font-weight:600}
-.hoaac-human,.hoaac-reviewed{background:#e7f3e8;color:#205d3d}.hoaac-pending{background:#fff2d8;color:#75431a}
+.hoaac-human{background:#e7f3e8;color:#205d3d}.hoaac-reviewed{border-color:#1f7a45;background:#1f7a45;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hoaac-pending{background:#fff2d8;color:#75431a}
 button.hoaac-open{padding:0;border:0;background:none;color:inherit;font-size:inherit;font-weight:inherit;text-decoration:underline;text-underline-offset:.18em;cursor:pointer}
 .hoaac-note{display:none;margin:.8rem 0 1.2rem;padding:.8rem 1rem;background:#fff3c4;color:#3a3218;font-size:.9rem;line-height:1.5}
 .hoaac-show .hoaac-note{display:block}.hoaac-note:target,.hoaac-note.hoaac-here{outline:3px solid #b8860b;outline-offset:2px}
@@ -105,9 +105,11 @@ function inject(html, record, options = {}) {
       body = body.slice(0, stop) + wrap(notes) + body.slice(stop);
     }
     const count = record.messages.filter(m => (m.sections || []).includes(s.id)).length;
-    const state = s.origin === 'human' ? ['human', 'Human origin'] : s.review === 'reviewed' ? ['reviewed', 'AI origin · Human reviewed'] : ['pending', 'AI origin · Human review pending'];
-    const button = count ? `<button type="button" class="hoaac-open" data-hoaac-open="${esc(s.id)}">${s.review === 'reviewed' ? 'See the review' : `See the ${count === 1 ? 'prompt' : count + ' prompts'} behind this`}</button>` : '';
-    const label = wrap(`<div class="hoaac-label"><span class="hoaac-state hoaac-${state[0]}">${state[1]}</span>${button}</div>`);
+    const parts = record.sections.filter(x => !x.whole);
+    const checked = parts.filter(x => x.review === 'reviewed').length;
+    const state = s.whole ? [checked ? 'reviewed' : 'pending', `${checked} of ${plural(parts.length, 'section')} human reviewed`] : s.origin === 'human' ? ['human', 'Human origin'] : s.review === 'reviewed' ? ['reviewed', 'Human reviewed', 'AI origin'] : ['pending', 'AI origin · Human review pending'];
+    const button = count ? `<button type="button" class="hoaac-open" data-hoaac-open="${esc(s.id)}">See the ${count === 1 ? 'prompt' : count + ' prompts'} behind this</button>` : '';
+    const label = wrap(`<div class="hoaac-label"><span class="hoaac-state hoaac-${state[0]}">${state[1]}</span>${state[2] ? `<span>${state[2]}</span>` : ''}${button}</div>`);
     const heading = /^h[1-6]$/.test(tag);
     const point = heading ? body.indexOf(`</${tag}>`) + tag.length + 3 : open;
     done = body.slice(0, point) + label + body.slice(point) + done;
@@ -152,7 +154,7 @@ function main(argv) {
   const result = inject(fs.readFileSync(args._[0], 'utf8'), record, { commits: args.commits });
   fs.writeFileSync(path.resolve(args.out || args._[0]), result.html);
   result.warnings.forEach(w => console.error(w));
-  const pending = record.sections.filter(s => s.origin === 'ai' && s.review !== 'reviewed').length;
+  const pending = record.sections.filter(s => !s.whole && s.origin === 'ai' && s.review !== 'reviewed').length;
   console.log(`${record.messages.length} prompts, ${result.placed} notes in place, ${record.sections.length} sections (${pending} waiting for human review).`);
 }
 

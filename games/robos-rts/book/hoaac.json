@@ -27,21 +27,34 @@
       "review": "pending",
       "id": "contents",
       "title": "Building a StarCraft II–Style RTS in Godot 4",
-      "file": "table-of-contents.md"
+      "file": "table-of-contents.md",
+      "whole": true
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "00-before-you-start",
       "title": "Chapter 0 — Before you start",
-      "file": "00-before-you-start.md"
+      "file": "00-before-you-start.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.144Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "fd7b6d493d67f083"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "01-your-first-match",
       "title": "Chapter 1 — Your first match and your first edit",
-      "file": "01-your-first-match.md"
+      "file": "01-your-first-match.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.197Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "4079ffca2465e407"
+      }
     },
     {
       "origin": "ai",
@@ -52,17 +65,29 @@
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "03-a-battlefield-you-can-see",
       "title": "Chapter 3 — A battlefield you can see",
-      "file": "03-a-battlefield-you-can-see.md"
+      "file": "03-a-battlefield-you-can-see.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.248Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "5c4b75095c093d19"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "04-select-units-and-give-orders",
       "title": "Chapter 4 — Select units and give orders",
-      "file": "04-select-units-and-give-orders.md"
+      "file": "04-select-units-and-give-orders.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.296Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "e10483a9dcea4216"
+      }
     },
     {
       "origin": "ai",
@@ -101,10 +126,16 @@
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "09a-kgraph-config",
       "title": "Chapter 9A — KGraph configuration from schema to spawn",
-      "file": "09a-kgraph-config.md"
+      "file": "09a-kgraph-config.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.354Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "2b8e51bfc3fbb829"
+      }
     },
     {
       "origin": "ai",
@@ -143,17 +174,29 @@
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "14a-import-3d-models",
       "title": "Chapter 14A — Bring a 3D model from Blender into Starfall",
-      "file": "14a-import-3d-models.md"
+      "file": "14a-import-3d-models.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.400Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "2c73b073e9054221"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "14b-shaders",
       "title": "Chapter 14B — Read and edit Starfall’s shaders",
-      "file": "14b-shaders.md"
+      "file": "14b-shaders.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.447Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "ec5609443aa2f38b"
+      }
     },
     {
       "origin": "ai",
@@ -248,150 +291,276 @@
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "03-game-architecture",
       "title": "Chapter 3 — How Starfall Command fits together",
-      "file": "03-game-architecture.md"
+      "file": "03-game-architecture.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.494Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "fdad9efb3c8c0696"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "03-runtime-entities",
       "title": "Starfall Command runtime entities",
-      "file": "03-runtime-entities.md"
+      "file": "03-runtime-entities.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.542Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "69d4ec0f7d72e1db"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "07-inside-a-simulation-tick",
       "title": "Inside one 64 Hz simulation tick",
-      "file": "07-inside-a-simulation-tick.md"
+      "file": "07-inside-a-simulation-tick.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.591Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "af9bee212a7b584e"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "08-pathfinding",
       "title": "How Starfall pathfinding works",
-      "file": "08-pathfinding.md"
+      "file": "08-pathfinding.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.637Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "01f1bdb3b97d06e1"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "08-inside-astargrid2d",
       "title": "Inside AStarGrid2D — One Pioneer around a Provision Silo",
-      "file": "08-inside-astargrid2d.md"
+      "file": "08-inside-astargrid2d.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.682Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "148699833b1d2578"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "08-inside-local-steering",
       "title": "Inside local steering — Two Pioneers at a choke",
-      "file": "08-inside-local-steering.md"
+      "file": "08-inside-local-steering.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.728Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "b1cb5d1e034a4b5f"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "09-inside-a-pioneer-harvest",
       "title": "Inside a Pioneer harvest",
-      "file": "09-inside-a-pioneer-harvest.md"
+      "file": "09-inside-a-pioneer-harvest.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.776Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "07f843299b892665"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "09-inside-provision-silo-construction",
       "title": "Inside Provision Silo construction",
-      "file": "09-inside-provision-silo-construction.md"
+      "file": "09-inside-provision-silo-construction.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.823Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "cb9a26a81cb5161f"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "09-inside-rifleman-production",
       "title": "Inside Rifleman production",
-      "file": "09-inside-rifleman-production.md"
+      "file": "09-inside-rifleman-production.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.871Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "9de436e9d3b98c77"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "10-inside-a-rifleman-attack",
       "title": "Inside a Rifleman attack",
-      "file": "10-inside-a-rifleman-attack.md"
+      "file": "10-inside-a-rifleman-attack.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.915Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "8d84ab61ee5401d2"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "10-troop-weapon-animations",
       "title": "Animate troop weapons",
-      "file": "10-troop-weapon-animations.md"
+      "file": "10-troop-weapon-animations.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:44.960Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "14d69735867755fa"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "10-battlefield-audio",
       "title": "How the battlefield sounds",
-      "file": "10-battlefield-audio.md"
+      "file": "10-battlefield-audio.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.007Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "97efeeb4d5dc9433"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "13-map-maker-and-the-lantern-vault",
       "title": "How The Lantern Vault was built",
-      "file": "13-map-maker-and-the-lantern-vault.md"
+      "file": "13-map-maker-and-the-lantern-vault.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.051Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "232f8adea6b5b9ef"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "13-inside-the-southwest-ramp",
       "title": "Inside the Southwest Main Ramp breach",
-      "file": "13-inside-the-southwest-ramp.md"
+      "file": "13-inside-the-southwest-ramp.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.097Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "708dd957d82a3c67"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "14-built-in-ai",
       "title": "Chapter 14 — How the built-in AI commands opponents and allies",
-      "file": "14-built-in-ai.md"
+      "file": "14-built-in-ai.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.151Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "4c4b7240e7b38516"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "14-inside-the-skirmish-ai-opening",
       "title": "Inside the skirmish AI opening",
-      "file": "14-inside-the-skirmish-ai-opening.md"
+      "file": "14-inside-the-skirmish-ai-opening.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.201Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "76df84a0faa51415"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "14-inside-the-coop-ally",
       "title": "Inside the Lantern Vault ally’s Borer response",
-      "file": "14-inside-the-coop-ally.md"
+      "file": "14-inside-the-coop-ally.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.251Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "e94e1272213b53ec"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "15-inside-a-lantern-vault-wave",
       "title": "Inside a Lantern Vault wave",
-      "file": "15-inside-a-lantern-vault-wave.md"
+      "file": "15-inside-a-lantern-vault-wave.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.299Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "daad42bc938dda72"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "16-inside-the-coop-engine",
       "title": "Inside the co-op engine",
-      "file": "16-inside-the-coop-engine.md"
+      "file": "16-inside-the-coop-engine.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.348Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "ef9e529224cb71ec"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "16-inside-a-guest-move",
       "title": "Inside a co-op guest move",
-      "file": "16-inside-a-guest-move.md"
+      "file": "16-inside-a-guest-move.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.396Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "64449f4f9ab31b5c"
+      }
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "18-e2e-testing-with-rifleman-surge",
       "title": "Rifleman Surge fixtures and attachment cancellation",
-      "file": "18-e2e-testing-with-rifleman-surge.md"
+      "file": "18-e2e-testing-with-rifleman-surge.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:00:45.446Z",
+        "how": "The author confirmed on January 2, 2027 that every chapter with prompts has been human reviewed",
+        "hash": "60a6ad766e5253c0"
+      }
     }
   ],
   "messages": [

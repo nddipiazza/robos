@@ -12,12 +12,13 @@ review.cjs origin <id> human|ai               say where a section started
 review.cjs file <id> <file>                   name the source file a section is written in
 review.cjs reviewed <id> --how "<what the person did>" [--by <name>]
 review.cjs pending <id>                       take a review back
+review.cjs whole <id>                         the title of the whole piece: shows how many sections are reviewed
 review.cjs check                              set sections that changed since their review to pending
 
   --record <file>   default hoaac.json. Section files are relative to its folder.`;
 
 const textOf = html => html.replace(/<[^>]+>/g, '').replace(/&(lt|gt|quot|#39|nbsp|amp);/g, (_, e) => ({ lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ', amp: '&' })[e]).replace(/\s+/g, ' ').trim();
-const status = s => s.origin === 'human' ? 'human origin' : s.review === 'reviewed' ? 'AI origin, human reviewed' : 'AI origin, review pending';
+const status = s => s.whole ? 'whole piece' : s.origin === 'human' ? 'human origin' : s.review === 'reviewed' ? 'AI origin, human reviewed' : 'AI origin, review pending';
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);
 
 // Sections whose words changed after a person read them.
@@ -36,7 +37,7 @@ function main(argv) {
   const args = { _: [] };
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[++i]; else args._.push(argv[i]);
   const [command, id, value] = args._;
-  if (!['sections', 'list', 'origin', 'file', 'reviewed', 'pending', 'check'].includes(command)) { console.log(HELP); return; }
+  if (!['sections', 'list', 'origin', 'file', 'reviewed', 'pending', 'whole', 'check'].includes(command)) { console.log(HELP); return; }
   const file = path.resolve(args.record || 'hoaac.json');
   const folder = path.dirname(file);
   const record = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -69,6 +70,9 @@ function main(argv) {
   } else if (command === 'pending') {
     const s = section();
     s.review = 'pending'; delete s.reviewed; save();
+  } else if (command === 'whole') {
+    const s = section();
+    s.whole = true; s.review = 'pending'; delete s.reviewed; save();
   } else if (command === 'check') {
     for (const s of outdated(record, folder)) { console.log(`Changed since its review: ${s.id}`); s.review = 'pending'; delete s.reviewed; }
     save();

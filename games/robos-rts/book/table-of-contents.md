@@ -4,7 +4,7 @@
 
 **Human Origin, AI-Assisted Content.** Nicholas DiPiazza directed the book and tested exercises in Godot during development. Codex helped draft the text. Every prompt behind it is in the book, with the changes it led to. <!-- hoaac:button -->
 
-Each chapter carries its own review status. **Human review pending** means a full human review hasn’t been recorded for that chapter.
+Each chapter carries its own review status. A green **Human reviewed** box means Nicholas has reviewed that chapter. **Human review pending** means that review hasn’t been recorded yet.
 
 Build on Linux, macOS, or Windows. Many people play games on Windows, and we’re proud to give developers the freedom to build on the system they choose. The [setup chapter](00-before-you-start.md#what-you-need-to-install) gets all three platforms started.
 
