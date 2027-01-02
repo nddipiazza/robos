@@ -1,6 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { Marked } = require("marked");
+const { inject } = require("../../../plugins/robos/skills/hoaac-publish/scripts/publish.cjs");
+const { outdated } = require("../../../plugins/robos/skills/hoaac-review/scripts/review.cjs");
 
 const book = __dirname;
 const destination = process.argv[2] && path.resolve(process.argv[2]);
@@ -22,12 +24,12 @@ const entries = [...new Set(
     [...overview.matchAll(/\]\(([^()#:\s]+\.md)\)/g)].map(match => match[1]),
 )];
 const chapters = new Set([toc, ...entries]);
-const reviewedChapters = new Set(JSON.parse(fs.readFileSync(path.join(book, "human-reviewed-chapters.json"), "utf8")));
-for (const file of reviewedChapters) {
-    if (!entries.includes(file)) throw new Error(`Review status refers to an unpublished chapter: ${file}`);
+const record = JSON.parse(fs.readFileSync(path.join(book, "hoaac.json"), "utf8"));
+const changed = outdated(record, book);
+if (changed.length) {
+    throw new Error(`Changed since a person reviewed them: ${changed.map(section => section.id).join(", ")}. Run the hoaac-review check.`);
 }
 const title = "Building a StarCraft II–Style RTS in Godot 4";
-const promptRecord = "https://rowbose.com/human-origin-ai-assisted-content/starfall-command-chapter-3/#proof";
 
 const slug = text => text.toLowerCase()
     .replace(/<[^>]+>/g, "")
@@ -112,7 +114,6 @@ const styles = [
     "h1{font-family:Georgia,Cambria,serif;font-size:clamp(2.25rem,5vw,3.6rem);font-weight:700;letter-spacing:-.035em;margin:1rem 0 1.2rem}",
     "#contents h1{font-size:clamp(2.6rem,6vw,4.25rem)}h2{font-size:1.52rem;letter-spacing:-.022em;margin-top:2em}h3{font-size:1.2rem;margin-top:1.8em}",
     "p{margin:.75rem 0 1.15rem}li{padding-left:.16em;margin:.35rem 0}blockquote{margin-left:0;padding-left:1rem;border-left:3px solid var(--accent);color:var(--subtle)}",
-    ".review-status{display:table;margin:0;padding:.2em .6em;border:1px solid currentColor;border-radius:.25rem;font:600 .8em/1.5 system-ui,sans-serif;break-after:avoid}.review-status.pending{background:#fff2d8;color:#75431a}.review-status.reviewed{background:#e7f3e8;color:#205d3d}",
     "img{max-width:100%;height:auto;display:block;margin:1.35rem auto;border:1px solid var(--line);border-radius:.28rem}img+img{margin-top:1.65rem}",
     ".annotated-shot{margin:1.4rem 0;break-inside:avoid}.shot-frame{position:relative}.shot-frame img{width:100%;margin:0}.shot-marker{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);border:2px solid #fff3a8;border-radius:50%;box-shadow:0 0 0 1px #10282c,inset 0 0 0 1px #10282c;pointer-events:none}.shot-marker b{position:absolute;top:0;left:0;transform:translate(-45%,-45%);display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;border:1px solid #132d33;background:#fff3a8;color:#132d33;font:700 .83rem/1 system-ui,sans-serif}.annotated-shot figcaption{margin-top:.55rem;font-size:.91em;color:var(--subtle)}.annotated-shot figcaption p{margin:.4em 0}.annotated-shot figcaption ol{margin:.25em 0;padding-left:1.5em}.annotated-shot figcaption li{margin:.2em 0}.annotated-shot figcaption a{white-space:nowrap}",
     "@media print{[id='14b-shaders'] pre{break-inside:avoid}}",
@@ -134,10 +135,7 @@ const navigation = "[Before you start](00-before-you-start.md)\n\n" + partList
     .replace(/(\*\*\[[^\]]+\]\([^)]+\)\*\*) — [^\r\n]+/g, "$1");
 const reading = [toc, ...entries].map(file => {
     const markdown = file === toc ? overview : fs.readFileSync(path.join(book, file), "utf8");
-    const review = file === toc ? "" : reviewedChapters.has(file)
-        ? '<p class="review-status reviewed">Human reviewed</p>\n'
-        : '<p class="review-status pending">AI draft · Human review pending</p>\n';
-    return '<article id="' + chapterId(file) + '">' + review + render(file, markdown) + '</article>';
+    return '<article id="' + chapterId(file) + '">' + render(file, markdown) + '</article>';
 }).join("\n");
 const cover = edition ? [
     '<section class="cover" aria-label="Cover">',
@@ -149,17 +147,24 @@ const cover = edition ? [
     '<p><a href="' + releaseRoot + '">Read this edition online</a></p>',
     '</section>',
 ].join("\n") : "";
+const shareImage = "https://rowbose.com/assets/human-origin/starfall-book-og.jpg";
+const shareTags = [
+    ["og:type", "book"], ["og:site_name", "RobOS"], ["og:title", title], ["og:url", releaseRoot],
+    ["og:description", "A free Godot 4 book made with AI, with every prompt its author sent."],
+    ["og:image", shareImage], ["og:image:width", "1200"], ["og:image:height", "630"],
+    ["og:image:alt", "The book’s title beside a Starfall Command battle, with the author’s note to the AI: confusing. fix it."],
+].map(([name, content]) => '<meta property="' + name + '" content="' + escape(content) + '">').join("") + '<meta name="twitter:card" content="summary_large_image">';
 const layout = [
     '<!doctype html><html lang="en"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<title>' + escape(title) + (edition ? ' · ' + edition : '') + '</title>',
-    edition ? '<meta name="description" content="A completely free, hands-on Godot 4 guide to building a real-time strategy game and extending Starfall Command."><link rel="canonical" href="' + releaseRoot + '">' : '',
+    edition ? '<meta name="description" content="A completely free, hands-on Godot 4 guide to building a real-time strategy game and extending Starfall Command."><link rel="canonical" href="' + releaseRoot + '">' + shareTags : '',
     '<style>' + styles + '</style></head><body>',
     '<a class="skip" href="#reader">Skip to the book</a>',
     '<header><a href="#contents">' + escape(title) + '</a>',
     '<div class="edition-links">',
     edition ? '<strong>Completely Free</strong><span>Edition ' + edition + '</span><a href="' + pdfName + '">Download PDF</a><a href="https://rowbose.com/books/">RobOS Books</a>' : '',
-    '<a href="' + promptRecord + '">Prove human origins</a></div>',
+    '<!-- hoaac:button --></div>',
     '</header>',
     '<div class="layout"><nav aria-label="Chapters"><details open><summary>Chapters</summary>',
     render(toc, navigation, "navigation"),
@@ -171,10 +176,15 @@ const layout = [
     '</body></html>',
 ].join("\n");
 
+const unlisted = [...chapters].filter(file => !record.sections.some(section => section.id === chapterId(file)));
+if (unlisted.length) throw new Error(`hoaac.json has no section for ${unlisted.join(", ")}.`);
+const proven = inject(layout, record);
+if (proven.warnings.length) throw new Error(proven.warnings.join("\n"));
+
 const mermaid = path.dirname(require.resolve("mermaid/package.json"));
 fs.mkdirSync(destination, { recursive: true });
 fs.cpSync(path.join(book, "images"), path.join(destination, "images"), { recursive: true });
 fs.copyFileSync(path.join(mermaid, "dist", "mermaid.min.js"), path.join(destination, "mermaid.min.js"));
 fs.copyFileSync(path.join(mermaid, "LICENSE"), path.join(destination, "mermaid-LICENSE.txt"));
-fs.writeFileSync(path.join(destination, "index.html"), layout);
+fs.writeFileSync(path.join(destination, "index.html"), proven.html);
 console.log(path.join(destination, "index.html"));

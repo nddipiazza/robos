@@ -2,7 +2,7 @@
 
 *A hands-on guide, built around Starfall Command*
 
-**Human Origin, AI-Assisted Content.** Nicholas DiPiazza directed the book and tested exercises in Godot during development. Codex helped draft the text. [Read the original prompts and see the changes they led to](https://rowbose.com/human-origin-ai-assisted-content/starfall-command-chapter-3/#proof).
+**Human Origin, AI-Assisted Content.** Nicholas DiPiazza directed the book and tested exercises in Godot during development. Codex helped draft the text. Every prompt behind it is in the book, with the changes it led to. <!-- hoaac:button -->
 
 Each chapter carries its own review status. **Human review pending** means a full human review hasn’t been recorded for that chapter.
 

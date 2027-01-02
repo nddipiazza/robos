@@ -69,7 +69,13 @@
     "kgraphit-spec",
     "kgraphit-commons",
     "kgraphit-tool",
-    "kgraphit-review"
+    "kgraphit-review",
+    "hoaac",
+    "hoaac-draft",
+    "hoaac-collect",
+    "hoaac-trace",
+    "hoaac-review",
+    "hoaac-publish"
   ],
   "commands": [
     "view-task-plan",
@@ -132,7 +138,13 @@
     "kgraphit-spec",
     "kgraphit-commons",
     "kgraphit-tool",
-    "kgraphit-review"
+    "kgraphit-review",
+    "hoaac",
+    "hoaac-draft",
+    "hoaac-collect",
+    "hoaac-trace",
+    "hoaac-review",
+    "hoaac-publish"
   ],
   "compatibility": {
     "claude": ">=1.0.0",

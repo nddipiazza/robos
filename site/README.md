@@ -95,11 +95,12 @@ in a 1200×630 viewport (it loads `/assets/logo-mark.png`) and screenshot it.
 
 ## Human origin share cards
 
-Both 1200×630 cards in `assets/human-origin/` are rendered from HTML in `scripts/`:
-`human-origin-main-og-card.html` makes `show-the-prompts-og.jpg` for the main page, and
-`human-origin-og-card.html` makes `starfall-chapter-3-og.jpg` for the chapter. Open a card straight from the
-repository in a 1200×630 viewport and screenshot it. The notes on them are quoted from
-`_data/starfall_book_prompts.json`.
+The 1200×630 cards in `assets/human-origin/` are rendered from HTML in `scripts/`:
+`human-origin-main-og-card.html` makes `show-the-prompts-og.jpg` for the main page,
+`human-origin-book-og-card.html` makes `starfall-book-og.jpg` for the book, and
+`human-origin-og-card.html` makes `starfall-chapter-3-og.jpg` for the old chapter address, which now redirects
+into the book. Open a card straight from the repository in a 1200×630 viewport and screenshot it. The notes on
+them are quoted from the book's record, [`hoaac.json`](../games/robos-rts/book/hoaac.json).
 
 ## Quick start wizard (`/using-robos-wizard/`)
 

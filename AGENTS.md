@@ -288,6 +288,12 @@ RobOS includes a cross-agent plugin marketplace and standard skills under `plugi
 - `kgraphit-commons` — Find a tested tool in the Skill Commons, link it and call it
 - `kgraphit-tool` — Make a new tool for the Skill Commons and get it through the admission gate
 - `kgraphit-review` — Review a change, or answer a review, building on what earlier reviewers were asked, checked and found
+- `hoaac` — Prove the human origins of an AI-assisted piece: runs the five skills below and puts every prompt inside the finished document
+- `hoaac-draft` — Draft a document from a person’s own notes, answers and corrections
+- `hoaac-collect` — Copy what a person typed in Codex and Claude Code sessions into a record, without private data
+- `hoaac-trace` — Tie each prompt to its section, the commit it led to and the text before and after
+- `hoaac-review` — Record where each section started and which ones a person has checked
+- `hoaac-publish` — Put labels, notes, prompts and a “Prove human origins” button inside the finished HTML document
 - `kgraph-search` — Semantic search across all Modular KGraph Packages by text, type, or tags
 - `kgraph-update` — Update properties on existing Knowledge Graph nodes with automatic SHACL re-validation
 - `kgraph-validate` — Run full W3C SHACL shape validation across all Modular KGraph Packages

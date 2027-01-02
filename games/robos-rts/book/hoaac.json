@@ -1,0 +1,1796 @@
+{
+  "hoaac": 1,
+  "title": "Building a StarCraft II–Style RTS in Godot 4",
+  "kind": "book",
+  "author": "Nicholas DiPiazza",
+  "timezone": "America/Chicago",
+  "commits": "https://github.com/nddipiazza/robos/commit/",
+  "sources": [
+    {
+      "agent": "Codex",
+      "session": "01a298a1-9cba-7732-b69f-ecb5fcff4a94"
+    },
+    {
+      "agent": "Codex",
+      "session": "01a2d1db-25eb-7002-b260-51e048dabaf4"
+    }
+  ],
+  "removed": {
+    "local path": 1
+  },
+  "missing": [
+    "Claude reorganized a draft on December 21. That conversation is missing from this list."
+  ],
+  "sections": [
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "contents",
+      "title": "Building a StarCraft II–Style RTS in Godot 4",
+      "file": "table-of-contents.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "00-before-you-start",
+      "title": "Chapter 0 — Before you start",
+      "file": "00-before-you-start.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "01-your-first-match",
+      "title": "Chapter 1 — Your first match and your first edit",
+      "file": "01-your-first-match.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "02-gdscript-for-programmers",
+      "title": "Chapter 2 — GDScript for programmers from another language",
+      "file": "02-gdscript-for-programmers.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "03-a-battlefield-you-can-see",
+      "title": "Chapter 3 — A battlefield you can see",
+      "file": "03-a-battlefield-you-can-see.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "04-select-units-and-give-orders",
+      "title": "Chapter 4 — Select units and give orders",
+      "file": "04-select-units-and-give-orders.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "05-a-fixed-rate-simulation",
+      "title": "Chapter 5 — A fixed-rate simulation",
+      "file": "05-a-fixed-rate-simulation.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "06-pathfinding",
+      "title": "Chapter 6 — Find a path and move through a crowd",
+      "file": "06-pathfinding.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "07-harvest-and-build",
+      "title": "Chapter 7 — Harvest resources and build a base",
+      "file": "07-harvest-and-build.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "08-fight-and-finish-a-match",
+      "title": "Chapter 8 — Fight and finish a match",
+      "file": "08-fight-and-finish-a-match.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "09-how-starfall-fits-together",
+      "title": "Chapter 9 — From Outpost to Starfall Command",
+      "file": "09-how-starfall-fits-together.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "09a-kgraph-config",
+      "title": "Chapter 9A — KGraph configuration from schema to spawn",
+      "file": "09a-kgraph-config.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "10-follow-a-right-click",
+      "title": "Chapter 10 — Follow a right-click through Starfall",
+      "file": "10-follow-a-right-click.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "11-isolate-a-gameplay-bug",
+      "title": "Chapter 11 — Isolate a gameplay bug",
+      "file": "11-isolate-a-gameplay-bug.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "12-add-a-unit",
+      "title": "Chapter 12 — Add a unit",
+      "file": "12-add-a-unit.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "13-give-a-unit-an-ability",
+      "title": "Chapter 13 — Give a unit an ability",
+      "file": "13-give-a-unit-an-ability.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "14-make-combat-look-and-sound-right",
+      "title": "Chapter 14 — Make combat look and sound right",
+      "file": "14-make-combat-look-and-sound-right.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "14a-import-3d-models",
+      "title": "Chapter 14A — Bring a 3D model from Blender into Starfall",
+      "file": "14a-import-3d-models.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "14b-shaders",
+      "title": "Chapter 14B — Read and edit Starfall’s shaders",
+      "file": "14b-shaders.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "15-build-a-map",
+      "title": "Chapter 15 — Build a battlefield in the Map Editor",
+      "file": "15-build-a-map.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "16-built-in-ai",
+      "title": "Chapter 16 — How the built-in AI plays",
+      "file": "16-built-in-ai.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "17-a-co-op-defense-mission",
+      "title": "Chapter 17 — Build a co-op defense objective",
+      "file": "17-a-co-op-defense-mission.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "18-inside-co-op-networking",
+      "title": "Chapter 18 — Send a co-op order and draw the reply",
+      "file": "18-inside-co-op-networking.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "19-end-to-end-tests-with-small-maps",
+      "title": "Chapter 19 — End-to-end tests with small maps",
+      "file": "19-end-to-end-tests-with-small-maps.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "20-real-time-and-performance",
+      "title": "Chapter 20 — Test on the live clock and measure performance",
+      "file": "20-real-time-and-performance.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "21-csharp-lab",
+      "title": "Chapter 21 — Build a read-only match panel in C#",
+      "file": "21-csharp-lab.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "22-cpp-lab",
+      "title": "Chapter 22 — Move a measured hot spot into C++",
+      "file": "22-cpp-lab.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "23-capstone",
+      "title": "Chapter 23 — Ship an original scenario",
+      "file": "23-capstone.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "labs-readme",
+      "title": "Runnable Starfall labs",
+      "file": "labs/README.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "appendix-a-where-to-make-a-change",
+      "title": "Appendix A — Where to make a change",
+      "file": "appendix-a-where-to-make-a-change.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "appendix-b-commands-and-scenario-fields",
+      "title": "Appendix B — Commands and scenario fields",
+      "file": "appendix-b-commands-and-scenario-fields.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "appendix-c-debugging-checklist",
+      "title": "Appendix C — Debugging checklist",
+      "file": "appendix-c-debugging-checklist.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "03-game-architecture",
+      "title": "Chapter 3 — How Starfall Command fits together",
+      "file": "03-game-architecture.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "03-runtime-entities",
+      "title": "Starfall Command runtime entities",
+      "file": "03-runtime-entities.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "07-inside-a-simulation-tick",
+      "title": "Inside one 64 Hz simulation tick",
+      "file": "07-inside-a-simulation-tick.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "08-pathfinding",
+      "title": "How Starfall pathfinding works",
+      "file": "08-pathfinding.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "08-inside-astargrid2d",
+      "title": "Inside AStarGrid2D — One Pioneer around a Provision Silo",
+      "file": "08-inside-astargrid2d.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "08-inside-local-steering",
+      "title": "Inside local steering — Two Pioneers at a choke",
+      "file": "08-inside-local-steering.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "09-inside-a-pioneer-harvest",
+      "title": "Inside a Pioneer harvest",
+      "file": "09-inside-a-pioneer-harvest.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "09-inside-provision-silo-construction",
+      "title": "Inside Provision Silo construction",
+      "file": "09-inside-provision-silo-construction.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "09-inside-rifleman-production",
+      "title": "Inside Rifleman production",
+      "file": "09-inside-rifleman-production.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "10-inside-a-rifleman-attack",
+      "title": "Inside a Rifleman attack",
+      "file": "10-inside-a-rifleman-attack.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "10-troop-weapon-animations",
+      "title": "Animate troop weapons",
+      "file": "10-troop-weapon-animations.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "10-battlefield-audio",
+      "title": "How the battlefield sounds",
+      "file": "10-battlefield-audio.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "13-map-maker-and-the-lantern-vault",
+      "title": "How The Lantern Vault was built",
+      "file": "13-map-maker-and-the-lantern-vault.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "13-inside-the-southwest-ramp",
+      "title": "Inside the Southwest Main Ramp breach",
+      "file": "13-inside-the-southwest-ramp.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "14-built-in-ai",
+      "title": "Chapter 14 — How the built-in AI commands opponents and allies",
+      "file": "14-built-in-ai.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "14-inside-the-skirmish-ai-opening",
+      "title": "Inside the skirmish AI opening",
+      "file": "14-inside-the-skirmish-ai-opening.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "14-inside-the-coop-ally",
+      "title": "Inside the Lantern Vault ally’s Borer response",
+      "file": "14-inside-the-coop-ally.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "15-inside-a-lantern-vault-wave",
+      "title": "Inside a Lantern Vault wave",
+      "file": "15-inside-a-lantern-vault-wave.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "16-inside-the-coop-engine",
+      "title": "Inside the co-op engine",
+      "file": "16-inside-the-coop-engine.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "16-inside-a-guest-move",
+      "title": "Inside a co-op guest move",
+      "file": "16-inside-a-guest-move.md"
+    },
+    {
+      "origin": "ai",
+      "review": "pending",
+      "id": "18-e2e-testing-with-rifleman-surge",
+      "title": "Rifleman Surge fixtures and attachment cancellation",
+      "file": "18-e2e-testing-with-rifleman-surge.md"
+    }
+  ],
+  "messages": [
+    {
+      "id": "2b654022",
+      "at": "2026-12-21T12:44:18.332Z",
+      "text": "I would like to create a \"Creating a StarCraft 2 clone in Godot\" book\n\nlet's start by creating a table of contents for said book. \n\nthis book should have prerequisite for some sort of scripting language, and for the c++ part they are expected to know basic c++ programming. gdscript c# and c++ existing tutorials can be referneced as they are needed for sections\n\nthe following PDF is an example of a free godot gdscript course. \n\nwe need to create a course that would help a developer who picks up this game make them able to code in it",
+      "sections": [
+        "contents"
+      ]
+    },
+    {
+      "id": "267d34c4",
+      "at": "2026-12-21T13:06:07.685Z",
+      "text": "i feel like we need a high level game architecture chapter here. \n\ni want a pretty ai gen diagram engineer professional looking non-ai bling diagram that shows the big pieces of the architecture of the game and then how the game files are laid out should also be another diagram",
+      "sections": [
+        "03-game-architecture"
+      ]
+    },
+    {
+      "id": "e3b35c68",
+      "at": "2026-12-21T13:15:25.843Z",
+      "text": "very high level. now make a lower level version showing the game engine. for example if i launch a co-op mission... what are all the pieces in the gdscript c# and c++ code that get fired up. what at the big game engines",
+      "sections": [
+        "16-inside-the-coop-engine"
+      ]
+    },
+    {
+      "id": "20f18152",
+      "at": "2026-12-21T14:16:15.284Z",
+      "text": "now go one level deeper on the 64hz simulation tick. show the actual gdscript functions in order and trace one unit from a move command through pathfinding, steering, and rendering. make a diagram for that too",
+      "sections": [
+        "07-inside-a-simulation-tick"
+      ]
+    },
+    {
+      "id": "de7147e4",
+      "at": "2026-12-21T14:22:11.198Z",
+      "text": "now do the same for combat. trace one rifleman from an attack order through targeting, windup, damage, and the projectile you see on screen. show the actual gdscript functions in order and make a diagram too",
+      "sections": [
+        "10-inside-a-rifleman-attack"
+      ]
+    },
+    {
+      "id": "6d7ecca1",
+      "at": "2026-12-21T14:26:41.675Z",
+      "text": "now do the same for the economy. trace one pioneer from a harvest order to picking up crystal, returning to the colony hub, and updating the resource counter. show the actual gdscript functions in order and make a diagram too",
+      "sections": [
+        "09-inside-a-pioneer-harvest"
+      ]
+    },
+    {
+      "id": "e9ac4f78",
+      "at": "2026-12-21T14:30:57.871Z",
+      "text": "now do the same for construction. trace one pioneer from placing a provision silo through checking the site, spending crystal, building it, and updating supply. show the actual gdscript functions in order and make a diagram too",
+      "sections": [
+        "09-inside-provision-silo-construction"
+      ]
+    },
+    {
+      "id": "dce4b74c",
+      "at": "2026-12-21T15:04:05.767Z",
+      "text": "now do the same for unit production. trace one rifleman from clicking Train at the Muster Hall through spending crystal, reserving supply, the training queue, and spawning at the rally point. show the actual gdscript functions and a diagram",
+      "sections": [
+        "09-inside-rifleman-production"
+      ]
+    },
+    {
+      "id": "513d5c57",
+      "at": "2026-12-21T15:27:57.941Z",
+      "text": "now do the same for the skirmish AI. trace one build order from deciding what to build through training riflemen and sending them to attack. show the actual gdscript functions in order and make a diagram too",
+      "sections": [
+        "14-inside-the-skirmish-ai-opening"
+      ]
+    },
+    {
+      "id": "e2786c88",
+      "at": "2026-12-21T15:45:42.743Z",
+      "text": "now do the same for co-op mission waves. trace one Lantern Vault wave from the warning timer through choosing a lane, spawning raiders, and attacking the temple. show the actual gdscript functions in order and make a diagram too",
+      "sections": [
+        "15-inside-a-lantern-vault-wave"
+      ]
+    },
+    {
+      "id": "0f9dca7e",
+      "at": "2026-12-21T15:49:55.874Z",
+      "text": "now do the same for co-op networking. trace one guest move order from the click through host validation, the next state snapshot, and interpolation on the guest. show the actual gdscript functions in order and make a diagram too",
+      "sections": [
+        "16-inside-a-guest-move"
+      ]
+    },
+    {
+      "id": "5011202e",
+      "at": "2026-12-21T15:56:43.985Z",
+      "text": "how about a big section on how the built-in AI engine works for the enemies, and how it works for an AI ally",
+      "sections": [
+        "14-built-in-ai"
+      ]
+    },
+    {
+      "id": "2ea1710b",
+      "at": "2026-12-21T16:04:07.237Z",
+      "text": "now go one level deeper on the AI ally. trace what happens when a Vault Borer spawns, from picking it as a priority target to redirecting troops and running ranged micro. show the actual gdscript functions in order and make a diagram too\n\nhow does it know to expand?",
+      "sections": [
+        "14-inside-the-coop-ally"
+      ]
+    },
+    {
+      "id": "4bff2fb6",
+      "at": "2026-12-21T16:07:16.541Z",
+      "text": "\"The expansion fixture also confirmed that a Hub order can be queued and then lose its funding to training before construction starts.\"\n\nwe fixed that recently"
+    },
+    {
+      "id": "f044982a",
+      "at": "2026-12-21T16:07:35.203Z",
+      "text": "if not fix it correctly. building a building should spend the money immediately... refund if cancelled",
+      "commit": "7fd02a9a",
+      "change": "charge worker construction when orders are accepted",
+      "minutes": 10
+    },
+    {
+      "id": "bbaa6acc",
+      "at": "2026-12-21T16:07:56.159Z",
+      "text": "merge all the fix branches into main and this book branch sync up with that main"
+    },
+    {
+      "id": "bbe76c3f",
+      "at": "2026-12-21T16:11:40.234Z",
+      "text": "Only outstanding Starfall Command fixes relevant to this work",
+      "asked": "Which branches should I include in the merge to `main`? The named RTS merge-fix branches are already in `main`, while several older RTS feature branches still appear separate."
+    },
+    {
+      "id": "06a1d3b0",
+      "at": "2026-12-21T16:23:52.198Z",
+      "text": "create an entity diagram for all relevant entities such as AStarGrid2D",
+      "sections": [
+        "03-runtime-entities"
+      ]
+    },
+    {
+      "id": "76b490ba",
+      "at": "2026-12-21T16:37:56.038Z",
+      "text": "now go one level deeper on AStarGrid2D. trace how the engine builds and updates the grid, then how one pioneer paths around a building. show the actual gdscript functions in order and make a diagram too",
+      "sections": [
+        "08-inside-astargrid2d"
+      ]
+    },
+    {
+      "id": "0c7f3fe0",
+      "at": "2026-12-21T16:44:46.826Z",
+      "text": "now go one level deeper on local steering. trace two pioneers trying to get through the same choke, from following their AStarGrid2D paths through avoidance, pushing, and replanning. show the actual gdscript functions and a diagram too",
+      "sections": [
+        "08-inside-local-steering"
+      ]
+    },
+    {
+      "id": "2f1cadd8",
+      "at": "2026-12-21T16:49:31.735Z",
+      "text": "that \"two pioneers at a choke\" does nothing for anyone. you need a time series look to the diagram",
+      "sections": [
+        "08-inside-local-steering"
+      ]
+    },
+    {
+      "id": "5d33ac14",
+      "at": "2026-12-21T16:50:04.588Z",
+      "text": "usage images from game e2e tests / gameplay when applicable"
+    },
+    {
+      "id": "796bd393",
+      "at": "2026-12-21T16:54:43.732Z",
+      "text": "a whole chapter on pathfinding is implemented is definitely warranted",
+      "sections": [
+        "08-pathfinding"
+      ]
+    },
+    {
+      "id": "e730aa75",
+      "at": "2026-12-21T17:08:44.643Z",
+      "text": "investigate why the AI east-bank route recovery test is failing and fix it. then add the before and after trace to the pathfinding chapter with a time series and gameplay captures",
+      "sections": [
+        "08-pathfinding"
+      ],
+      "commit": "71353a38",
+      "change": "preserve blocked pursuit until the AI reroutes",
+      "minutes": 7
+    },
+    {
+      "id": "665aef71",
+      "at": "2026-12-21T17:17:09.395Z",
+      "text": "definitely worth a whole chapter on pathfinding with e2e tests set up to demonstrate it. use screenshots from game to demonstrate. start general, show pretty pictures, theng et into the weeds with all the code references etc",
+      "sections": [
+        "08-pathfinding"
+      ],
+      "commit": "20ed64ba",
+      "change": "demonstrate pathfinding in rendered chapter scenarios",
+      "minutes": 9
+    },
+    {
+      "id": "6f3de967",
+      "at": "2026-12-21T17:26:40.796Z",
+      "text": "do we have a chapter on sound / audio yet? how when we are close to the action that makes sense it gets louder and louder.",
+      "sections": [
+        "10-battlefield-audio"
+      ]
+    },
+    {
+      "id": "a65cab00",
+      "at": "2026-12-21T17:32:31.692Z",
+      "text": "create a chapter on e2e testing and how we create little test scenario maps that show things working.\n\nlet's focus on showing them how we do that for rifleman stim",
+      "sections": [
+        "18-e2e-testing-with-rifleman-surge"
+      ],
+      "commit": "54afbc3a",
+      "change": "prove Rifleman Surge with focused gameplay fixtures",
+      "minutes": 8
+    },
+    {
+      "id": "658ab3bf",
+      "at": "2026-12-21T17:34:54.228Z",
+      "text": "sick. add another one that stims one pack of riflemen against another then verify the stimmed ones win",
+      "sections": [
+        "18-e2e-testing-with-rifleman-surge"
+      ]
+    },
+    {
+      "id": "0f082196",
+      "at": "2026-12-21T18:04:18.583Z",
+      "text": "investigate why that attachment cancellation test is failing and fix it. add the before and after trace to the e2e chapter with screenshots from the test",
+      "sections": [
+        "18-e2e-testing-with-rifleman-surge"
+      ],
+      "commit": "3a593f0f",
+      "change": "use the current attachment cancellation shortcut in e2e",
+      "minutes": 4
+    },
+    {
+      "id": "bc368798",
+      "at": "2026-12-21T18:09:50.396Z",
+      "text": "create a chapter on the map, map maker, give as much detail as you can how we made the co op map",
+      "sections": [
+        "13-map-maker-and-the-lantern-vault"
+      ]
+    },
+    {
+      "id": "82679b1e",
+      "at": "2026-12-21T18:48:45.059Z",
+      "text": "now go one level deeper on the southwest ramp. show how we built the ramp and rock gates, trace the actual gdscript when the raiders break through, and add a before and after time series with gameplay screenshots from the test",
+      "sections": [
+        "13-inside-the-southwest-ramp"
+      ],
+      "commit": "b89a7f70",
+      "change": "capture the Lantern Vault southwest ramp breach",
+      "minutes": 8
+    },
+    {
+      "id": "fef281aa",
+      "at": "2026-12-21T19:02:31.372Z",
+      "text": "add a chapter on troop weapon animations. cover swinging blades, muzzle flashes, bullet paths, stream of fire, etc.",
+      "sections": [
+        "10-troop-weapon-animations"
+      ]
+    },
+    {
+      "id": "ecd9b800",
+      "at": "2026-12-21T20:19:24.434Z",
+      "text": "investigate why that rendering stress test is failing and fix it. add the before and after trace to the weapon animations chapter with screenshots from the test",
+      "sections": [
+        "10-troop-weapon-animations"
+      ]
+    },
+    {
+      "id": "9f310b98",
+      "at": "2026-12-21T20:28:34.370Z",
+      "text": "go ahead and try to whip up a copy of the book and send me the path on file system to it. i am going to have claude review it and make updates so get it in a state then make a handoff .md file"
+    },
+    {
+      "id": "0f02c550",
+      "at": "2026-12-21T23:35:39.946Z",
+      "text": "ok it got most of the way then ran out of credits. see where it left off and continue"
+    },
+    {
+      "id": "aa542a7d",
+      "at": "2026-12-21T23:57:45.300Z",
+      "text": "you need to finish the book. claude reorganized it nicely and was getting there. continue"
+    },
+    {
+      "id": "c50844b7",
+      "at": "2026-12-22T13:21:27.631Z",
+      "text": "the book seems to assume you have windows. add instructions for non windows and update so that \".exe\" is not instruction anywhere. \n\nbad; \"On Windows you unzip it and run the `.exe`. Put it somewhere you'll find again, such as `C:\\Tools\\Godot\\`.  \"\n\nyou don't have to go crazy but do make sure you don't just lock everyone into windows here.",
+      "sections": [
+        "00-before-you-start"
+      ]
+    },
+    {
+      "id": "22c4e568",
+      "at": "2026-12-22T13:21:43.109Z",
+      "text": "and use ~/godot-projects or something so we can use the home directory instead of c:\\",
+      "sections": [
+        "00-before-you-start"
+      ]
+    },
+    {
+      "id": "866c48ce",
+      "at": "2026-12-22T13:26:17.627Z",
+      "text": "make clear from the top that we can build games in Linux and Mac and we are proud that we don't lock game developers into windows... even though many gamers are windows users.",
+      "sections": [
+        "contents",
+        "00-before-you-start"
+      ]
+    },
+    {
+      "id": "2e7112c9",
+      "at": "2026-12-22T13:28:32.785Z",
+      "text": "let's see if we can upgrade the project to godot 4.x latest. and update all the 4.3 references to 4.{latest}",
+      "sections": [
+        "00-before-you-start"
+      ],
+      "commit": "33d50383",
+      "change": "upgrade Starfall Command to Godot 4.8",
+      "minutes": 12
+    },
+    {
+      "id": "52edec25",
+      "at": "2026-12-22T13:42:07.279Z",
+      "text": "quick tour of the editor - needs some screenshots",
+      "sections": [
+        "01-your-first-match"
+      ]
+    },
+    {
+      "id": "d467166b",
+      "at": "2026-12-22T14:30:36.524Z",
+      "text": "move all big blocks of configuration like \n```gdscript\n\"pioneer\": {\n\t\"id\": \"pioneer\",\n\t\"name\": \"Pioneer\",\n\t\"blurb\": \"Builds structures and gathers crystal and aether. Fragile; keep it out of fights.\",\n\t...\n\t\"crystal_cost\": 50,\n\t\"aether_cost\": 0,\n\t\"supply_cost\": 1,\n\t\"build_time\": 17.0,\n\n```\n\nfrom hard coded in the gd files and instead use kgraph schema to describe them and supply the data in a set of kgraph .json files \n\nthere is never a time you should code json like embedded in the fucking gdscript",
+      "commit": "e9f78074",
+      "change": "load authored configuration from KGraph catalogs",
+      "minutes": 25
+    },
+    {
+      "id": "26897673",
+      "at": "2026-12-22T15:31:05.579Z",
+      "text": "now add a chapter on the kgraph config. trace one pioneer from its json record through schema validation and loading to spawning in a match. show the actual gdscript functions in order and make a diagram too",
+      "sections": [
+        "09a-kgraph-config"
+      ]
+    },
+    {
+      "id": "540ffdf3",
+      "at": "2026-12-22T15:34:07.737Z",
+      "text": "there is schema versus data. make that distinction clear",
+      "sections": [
+        "09a-kgraph-config"
+      ]
+    },
+    {
+      "id": "f047ccf5",
+      "at": "2026-12-22T15:36:16.626Z",
+      "text": "i'm not familiar with shacl.ttl\nis there a vscode plugin to ge highlighting on that"
+    },
+    {
+      "id": "c1a76e78",
+      "at": "2026-12-22T15:41:04.932Z",
+      "text": "robos:RTSConfigTable\nis basically a generic structure. so we get no schema validation. is this a problem we should solve?"
+    },
+    {
+      "id": "add26335",
+      "at": "2026-12-22T15:41:25.404Z",
+      "text": "seems like most things are robos:RTSConfigTable so that seems to point out we should be creating the different types of config tables in the schema and extending",
+      "commit": "e1f9007b",
+      "change": "validate Lantern Vault wave schedule fields",
+      "minutes": 4
+    },
+    {
+      "id": "5427ff35",
+      "at": "2026-12-22T15:41:39.197Z",
+      "text": "but if there is no value dont do it"
+    },
+    {
+      "id": "9d847afd",
+      "at": "2026-12-22T15:56:10.288Z",
+      "text": "look through the other RTSConfigTable entries for the same problem. only add typed schemas where they catch a real mistake the game would otherwise miss.",
+      "commit": "49f2c69e",
+      "change": "validate gameplay-sensitive catalog fields",
+      "minutes": 12
+    },
+    {
+      "id": "50178485",
+      "at": "2026-12-22T16:08:55.977Z",
+      "text": "i still see huge amounts of hard coded variables in SimEngine.gd. \nshouldn't those be in the kgraph data not hard coded??",
+      "commit": "ceaad745",
+      "change": "load shared gameplay tuning from KGraph",
+      "minutes": 9
+    },
+    {
+      "id": "fdfcb6c2",
+      "at": "2026-12-22T19:22:00.658Z",
+      "text": "create the 0.0.1 copy of the book \n\ncreate a pdf copy\n\nadd links to the html and pdf copy to rowbose.com - make sure it says Completely Free \n\nadd links to the html and pdf copy to rowbose.com/games\n\nthen let's make a rowbose.com/books area with this being the first book",
+      "commit": "c18d0da0",
+      "change": "publish the free Starfall Command book 0.0.1",
+      "minutes": 9
+    },
+    {
+      "id": "ce4b5e26",
+      "at": "2026-12-22T21:05:29.178Z",
+      "text": "JSON and JSON-LD - you need to introduce those a big. did you?",
+      "sections": [
+        "01-your-first-match",
+        "09a-kgraph-config"
+      ]
+    },
+    {
+      "id": "f6168a71",
+      "at": "2026-12-22T21:08:14.105Z",
+      "text": "does the book have sections on how to generate the 3d models and integrate them into the game. add a huge section on that please. use blender or whatever is common now-a-days. use existing open source repo of 3dm models if you can integrate the two so we can show how to take one of those, open it up, make a small change, add it to game \n\notherwise creating from scratch a little difficult",
+      "sections": [
+        "14a-import-3d-models"
+      ]
+    },
+    {
+      "id": "085436ce",
+      "at": "2026-12-22T21:56:22.141Z",
+      "text": "ok make this 0.0.2 with the new JSON and JSON-LD intro and the Blender chapter. publish the HTML and PDF and update the links on the homepage, games, and books pages. keep Completely Free",
+      "commit": "abb1218b",
+      "change": "publish Starfall Command book edition 0.0.2",
+      "minutes": 3
+    },
+    {
+      "id": "89c5f7c7",
+      "at": "2026-12-22T22:38:13.831Z",
+      "text": "that blender section needs blender screenshots. install it and do it",
+      "sections": [
+        "14a-import-3d-models"
+      ],
+      "commit": "17496fd7",
+      "change": "add focused editor screenshots to book edition 0.0.2",
+      "minutes": 16
+    },
+    {
+      "id": "9046de9f",
+      "at": "2026-12-22T22:46:22.573Z",
+      "text": "update 0.0.2 with those screenshots\n\nfind other chapters that are sorely missing screenshots and add some where needed",
+      "commit": "17496fd7",
+      "change": "add focused editor screenshots to book edition 0.0.2",
+      "minutes": 8
+    },
+    {
+      "id": "e6afd056",
+      "at": "2026-12-22T22:46:46.661Z",
+      "text": "but don't add too many. don't add useless screenshots. use it to provide a pciture to what would otherwise be instructions on a gui you cannot see"
+    },
+    {
+      "id": "70bb4c18",
+      "at": "2026-12-24T13:40:33.100Z",
+      "text": "probably should have a section on shaders and talk about our use of shaders in the project. use the same format as the other chapters with screenshots",
+      "sections": [
+        "14b-shaders"
+      ]
+    },
+    {
+      "id": "58ba8103",
+      "at": "2026-12-24T13:40:50.295Z",
+      "text": "bump version 0.1.0 when done and push",
+      "commit": "522a919c",
+      "change": "publish Starfall Command book edition 0.1.0",
+      "minutes": 8
+    },
+    {
+      "id": "dd221802",
+      "at": "2026-12-24T14:07:23.197Z",
+      "text": "we need this new section to do a much better job introducing shaders\n\nthen mark up the image that has the shaders to show highlight on the screenshot what shaders are doing where\n\ncover all the shader types including aether gas...\n\ndo any attack animations have a shader? etc go",
+      "sections": [
+        "14b-shaders"
+      ],
+      "commit": "12782f80",
+      "change": "publish the expanded Starfall shader chapter",
+      "minutes": 10,
+      "before": [
+        "Send a Pioneer back to the Colony Hub. The road around the Pioneer stays bright, the crystal patch it scouted fades into shadow, and the far side of the map stays dark. Each of those regions comes from a different value in the same sight grid. In this lab you’ll follow that grid into the renderer and change the color of the fog while preserving the match’s visibility rules.",
+        "![Paused Fog Ridge match. The blue Colony Hub and Pioneer stand on bright ground on the left. Toward the right, the ramp and eastern crystal patch fade into shadow, and the far right is nearly black.](images/fog-ridge-stock.webp)",
+        "*Fog Ridge after the Pioneer returns. Compare the bright ground around the Hub, the dim right-hand crystal patch, and the solid dark area beyond it.*",
+        "Know what you’re editing"
+      ],
+      "after": [
+        "A Pioneer returns to the Colony Hub and the ramp it just scouted darkens. An open aether vent swirls, pulses and throws green light on nearby rock. A Rifleman fires a bright yellow line across the same terrain. All three effects reach the GPU. The first two use custom shader code. The Rifleman’s shot is assembled from moving geometry and ordinary Godot materials.",
+        "You’ll draw your first shader on a rectangle, unpack the layers of an aether vent, change the battlefield’s fog, and trace the weapon effects back to the code that draws them. The labs use Starfall’s Godot 4.8 project and its Compatibility renderer.",
+        "What a shader does"
+      ],
+      "shortened": true
+    },
+    {
+      "id": "00668cc7",
+      "at": "2026-12-24T14:08:12.245Z",
+      "text": "that shaders section was wayyy too short. make it much much more plentiful in info",
+      "sections": [
+        "14b-shaders"
+      ],
+      "commit": "12782f80",
+      "change": "publish the expanded Starfall shader chapter",
+      "minutes": 9,
+      "before": [
+        "Send a Pioneer back to the Colony Hub. The road around the Pioneer stays bright, the crystal patch it scouted fades into shadow, and the far side of the map stays dark. Each of those regions comes from a different value in the same sight grid. In this lab you’ll follow that grid into the renderer and change the color of the fog while preserving the match’s visibility rules.",
+        "![Paused Fog Ridge match. The blue Colony Hub and Pioneer stand on bright ground on the left. Toward the right, the ramp and eastern crystal patch fade into shadow, and the far right is nearly black.](images/fog-ridge-stock.webp)",
+        "*Fog Ridge after the Pioneer returns. Compare the bright ground around the Hub, the dim right-hand crystal patch, and the solid dark area beyond it.*",
+        "Know what you’re editing"
+      ],
+      "after": [
+        "A Pioneer returns to the Colony Hub and the ramp it just scouted darkens. An open aether vent swirls, pulses and throws green light on nearby rock. A Rifleman fires a bright yellow line across the same terrain. All three effects reach the GPU. The first two use custom shader code. The Rifleman’s shot is assembled from moving geometry and ordinary Godot materials.",
+        "You’ll draw your first shader on a rectangle, unpack the layers of an aether vent, change the battlefield’s fog, and trace the weapon effects back to the code that draws them. The labs use Starfall’s Godot 4.8 project and its Compatibility renderer.",
+        "What a shader does"
+      ],
+      "shortened": true
+    },
+    {
+      "id": "2f2df620",
+      "at": "2026-12-24T14:21:18.501Z",
+      "notes": [
+        {
+          "text": "this is missing the config folder",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-runtime-entities"
+        }
+      ],
+      "sections": [
+        "03-game-architecture"
+      ],
+      "commit": "e5f3e41e",
+      "change": "publish the Starfall layout and shader introduction fixes",
+      "minutes": 5,
+      "before": [
+        "Repository tree rooted at games/robos-rts with project settings, scenes, scripts and their engine and editor subdirectories, scenarios, assets, tests, and Python tools."
+      ],
+      "after": [
+        "| games/robos-rts/ | What lives there |",
+        "| --- | --- |",
+        "| project.godot | Project settings and autoloads |",
+        "| scenes/ | Game and map editor scenes |",
+        "| scripts/ | Input, 3D view, HUD, and multiplayer sessions |",
+        "| ↳ engine/ | Simulation, catalog loading, and AI |",
+        "| ↳ editor/ | Map editor tools and the map document model |",
+        "| config/ | JSON-LD catalogs for units, abilities, balance, and co-op waves, plus the SHACL schema that checks the catalog data |",
+        "| scenarios/ | Map layouts, starting positions, and match setups |",
+        "| assets/ | Models, textures, sound, and UI art |",
+        "| tests/ | Headless and end-to-end tests |",
+        "| robos_rts_bot_sdk.py, run_cucumber_tests.py | Python bot client and end-to-end test runner |"
+      ],
+      "shortened": true
+    },
+    {
+      "id": "b90d9ff4",
+      "at": "2026-12-24T14:22:40.345Z",
+      "notes": [
+        {
+          "text": "this is technical with no background. need to introduce it before you get into this level of detail",
+          "on": "mesh supplies the shape. A material tells Godot how to draw its surface. A texture supplies values the material can sample, such as paint colors or the opacity of fog. A shader is a GPU program that computes part of the drawing. A ShaderMaterial holds the shader and the values GDScript assigns to its uniforms, the named inputs shared across a draw. For example, sight_mask holds a texture and grid_extent holds the size of the area it covers.\n\nIn a spatial shader, vertex() runs for the mesh’s vertices and can move them. fragment() runs for the pieces of the surface being drawn to the screen and can set outputs such as ALBEDO for base color, EMISSION for light added to the surface’s color, or ALPHA for opacity. A StandardMaterial3D, like the materials used for many of Starfall’s models, gives you built-in controls for color, roughness and emission. Reach for a custom shader when the material needs a calculation such as sampling a match-specific grid or animating a texture across a surface. Godot’s shading language, ShaderMaterial",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#14b-shaders"
+        }
+      ],
+      "sections": [
+        "14b-shaders"
+      ],
+      "commit": "e5f3e41e",
+      "change": "publish the Starfall layout and shader introduction fixes",
+      "minutes": 4,
+      "before": [
+        "A Pioneer returns to the Colony Hub and the ramp it just scouted darkens. An open aether vent swirls, pulses and throws green light on nearby rock. A Rifleman fires a bright yellow line across the same terrain. All three effects reach the GPU. The first two use custom shader code. The Rifleman’s shot is assembled from moving geometry and ordinary Godot materials.",
+        "You’ll draw your first shader on a rectangle, unpack the layers of an aether vent, change the battlefield’s fog, and trace the weapon effects back to the code that draws them. The labs use Starfall’s Godot 4.8 project and its Compatibility renderer."
+      ],
+      "after": [
+        "A Pioneer returns to the Colony Hub. The ramp it just scouted darkens. You can still make out the rock and the path, but the Rifleman that was standing there disappears from view. Two jobs are happening at once. The game keeps track of what the Pioneer can see. The picture on your screen shows that information by dimming part of the landscape.",
+        "A shader is a small program Godot uses while drawing. In this case it tells Godot how much dark color to put over different parts of the terrain. In an aether vent, another shader makes the green pool swirl while the rock rim stays in place. You’ll try the same idea on a rectangle before tracing it through a match."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "0e769838",
+      "at": "2026-12-24T14:29:35.074Z",
+      "notes": [
+        {
+          "text": "this is not tied to anything. explain this better or rework this section.",
+          "on": "Open project.godot first. The run/main_scene setting points to scenes/RTSStart.tscn, which opens scenes/RTSMain.tscn for a battle. The [autoload] section identifies services Godot loads at startup, including RTSData, SimEngine, RTSCoop, and GameControlServer. For the map editor, start at scenes/MapEditor.tscn.",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-runtime-entities"
+        }
+      ],
+      "sections": [
+        "03-game-architecture"
+      ],
+      "commit": "8d9a6341",
+      "change": "publish the Starfall startup walkthrough",
+      "minutes": 4,
+      "before": [
+        "Open project.godot first. The run/main_scene setting points to scenes/RTSStart.tscn, which opens scenes/RTSMain.tscn for a battle. The [autoload] section identifies services Godot loads at startup, including RTSData, SimEngine, RTSCoop, and GameControlServer. For the map editor, start at scenes/MapEditor.tscn."
+      ],
+      "after": [
+        "Follow Play from the title screen to a battle",
+        "Run the Frontier Hunters skirmish from Chapter 1 again. This time watch what happens when F5 brings up the title screen and when Start new match puts the Colony Hub and its twelve Pioneers on the battlefield. The paths in the directory table explain where each moment happens.",
+        "Press F5 and the main menu appears. Godot reads run/main_scene in project.godot to choose the first scene. The value is scenes/RTSStart.tscn. Its attached script, RTSStart.gd, builds the title screen, including the Versus button. Start here to change what appears on the title screen."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "6b739440",
+      "at": "2026-12-24T14:37:16.365Z",
+      "notes": [
+        {
+          "text": "reword this",
+          "on": "Since our ground is perfectly flat, \"until it hits the ground\" is one line of maths, and Godot does it for us.",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "Godot’s intersects_ray() finds where the camera ray crosses Outpost’s ground plane at world y = 0.",
+      "commit": "68c05b2f",
+      "change": "clarify the Outpost camera ray explanation",
+      "minutes": 1,
+      "before": [
+        "Since our ground is perfectly flat, \"until it hits the ground\" is one line of maths, and Godot does it for us."
+      ],
+      "after": [
+        "Godot’s intersects_ray() finds where the camera ray crosses Outpost’s ground plane at world y = 0."
+      ]
+    },
+    {
+      "id": "ee2c1fa1",
+      "at": "2026-12-24T14:54:33.785Z",
+      "notes": [
+        {
+          "text": "you didn't tell me what project to open. i don't know how to get the book chapter folders to appear in godot.",
+          "on": "Open first-band.tscn from the FileSystem dock in the Starfall project.",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#14b-shaders"
+        }
+      ],
+      "sections": [
+        "14b-shaders"
+      ],
+      "commit": "c6c80cb5",
+      "change": "publish the Godot shader lab import guide",
+      "minutes": 7,
+      "before": [
+        "Open first-band.tscn from the FileSystem dock in the Starfall project. Run the scene with F6. You should see a bright teal stripe on a dark background. The scene has one ColorRect, a Godot node that fills a rectangular area. The rectangle’s material holds the shader and the settings it uses, including the stripe’s position and width."
+      ],
+      "after": [
+        "Open the project that contains the lab",
+        "Use the Starfall Command project from the book’s source checkout. In the Godot 4.8 Project Manager, choose Import and select games/robos-rts/project.godot inside that checkout. If you followed the book’s setup, the full path is ~/godot-projects/robos/games/robos-rts/project.godot. Choose Import & Edit and let Godot finish importing. If you already imported that project, open its entry in the Project Manager.",
+        "In the editor’s FileSystem dock, res:// is the folder containing the project.godot you opened. Expand book → labs → chapter-14b, then double-click first-band.tscn. Its full Godot path is res://book/labs/chapter-14b/first-band.tscn. The chapter folder belongs to the Starfall project. Each Outpost checkpoint has a separate project.godot, so opening one of those gives you a different res:// root."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "d50fd065",
+      "at": "2026-12-24T15:09:58.394Z",
+      "notes": [
+        {
+          "text": "remove this. just set it up right and we wont have that problem",
+          "on": "If book/ is missing, clear the FileSystem search and check the project path. The normal game checkout can omit the book, and earlier book snapshots hide book/ with a .gdignore file.",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#14b-shaders"
+        }
+      ],
+      "text": "which chapter talks about",
+      "sections": [
+        "14b-shaders"
+      ],
+      "commit": "4c533786",
+      "change": "simplify the published shader lab setup",
+      "minutes": 1,
+      "before": [
+        "If book/ is missing, clear the FileSystem search and check the project path. The normal game checkout can omit the book, and earlier book snapshots hide book/ with a .gdignore file. Open a checkout of the source tag listed in Getting the code. That revision exposes the runnable labs in the dock. Keep the scene and first-band.gdshader in the same source checkout so Godot can resolve the scene’s shader. Godot’s project import guide"
+      ],
+      "after": []
+    },
+    {
+      "id": "5f365716",
+      "at": "2026-12-24T15:23:27.072Z",
+      "notes": [
+        {
+          "text": "could really use a picture to show what youa re talking bout",
+          "on": "The rectangle gave the shader a flat area to color. A Starfall resource model gi…",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#14b-shaders"
+        },
+        {
+          "text": "can you use a screenshot of an aether vent in a running scene and show what you are talkinga bout with each piece?",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#14b-shaders"
+        }
+      ],
+      "sections": [
+        "14b-shaders"
+      ],
+      "commit": "801d1640",
+      "change": "publish the aether vent close-up comparison",
+      "minutes": 6,
+      "before": [
+        "The rectangle gave the shader a flat area to color. A Starfall resource model gives it a 3D surface instead. Consider the green light under an aether vent. The game places a flat square on the ground below the vent. Its shader gives the middle a stronger green tint and fades it toward the edges. That’s the same distance-and-color rule as the stripe, applied in two directions around a center point.",
+        "| Piece | Job in the scene | Where to find it on the vent |",
+        "| --- | --- | --- |",
+        "| Node | Places an object and controls whether it’s visible | A MeshInstance3D for the ground halo |",
+        "| Mesh | Supplies the shape using points joined into triangles | The flat square beneath the vent |",
+        "| Material | Holds the settings Godot uses to draw the surface | A ShaderMaterial holding the halo shader, its color and the distance over which it fades |"
+      ],
+      "after": [
+        "Look at the patch of ground just below the vent’s rocky rim in the left screenshot. It has a soft green tint. The game draws that tint on a flat square placed just above the terrain. The right screenshot traces the four corners of that very square so you can see its shape. It looks like a trapezoid from the tilted match camera.",
+        "<figure class=\"annotated-shot\">",
+        "<div class=\"shot-pair\">",
+        "<div><p class=\"shot-label\">Stock ground halo</p><div class=\"shot-frame\"><img loading=\"lazy\" src=\"images/shader-vent-closeup.webp\" alt=\"A running Starfall match shows a close-up of a normal aether vent, with a faint green glow on the ground below its rocky rim.\"><span class=\"shot-marker\" aria-hidden=\"true\" style=\"--x:50%;--y:58%;--w:13%;--h:9%\"><b>1</b></span></div></div>"
+      ],
+      "shortened": true
+    },
+    {
+      "id": "59775d1c",
+      "at": "2026-12-24T15:24:42.828Z",
+      "text": "you might have already done that below. but the text above leaves you scraching your head",
+      "sections": [
+        "14b-shaders"
+      ]
+    },
+    {
+      "id": "c4e5321d",
+      "at": "2026-12-26T12:52:35.319Z",
+      "notes": [
+        {
+          "text": "confusing. fix it",
+          "on": "That last step needs a word. A PlaneMesh is centred on its node. Moving the node to (32, 0, 20), half the width and half the height, puts one corner of the ground at the world origin and the opposite corner at (64, 0, 40). Now map point (0, 0) is a corner of the field and every map point from (0, 0) to (64, 40) is on the grass.",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "The Ground node’s position is the center of the field.",
+      "commit": "7a799cc5",
+      "change": "clarify the ground placement step in Chapter 3",
+      "minutes": 2,
+      "before": [
+        "That last step needs a word. A PlaneMesh is centred on its node. Moving the node to (32, 0, 20), half the width and half the height, puts one corner of the ground at the world origin and the opposite corner at (64, 0, 40). Now map point (0, 0) is a corner of the field and every map point from (0, 0) to (64, 40) is on the grass."
+      ],
+      "after": [
+        "The Ground node’s position is the center of the field. We want one corner at the world origin (0, 0, 0). From that corner, the center is 32 units along X (half of 64) and 20 units along Z (half of 40). Leave Y at 0 to keep the ground at that elevation. The field now spans 0 to 64 along X and 0 to 40 along Z, matching the 2D map."
+      ]
+    },
+    {
+      "id": "02f40537",
+      "at": "2026-12-26T13:18:40.738Z",
+      "notes": [
+        {
+          "text": "you should have a sentence or two explaining why you checked \"current\"",
+          "on": "The camera is 26 units up and 18.2 units back, so the line from the camera down…",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "Current tells Godot to draw the battlefield from this camera when you run the scene.",
+      "commit": "562c8e6d",
+      "change": "explain why the Outpost camera is marked Current",
+      "minutes": 2,
+      "before": [],
+      "after": [
+        "Current tells Godot to draw the battlefield from this camera when you run the scene. If you add more cameras later, only one supplies the game view at a time. Godot’s Camera3D reference"
+      ]
+    },
+    {
+      "id": "1756bd82",
+      "at": "2026-12-26T13:20:12.305Z",
+      "text": "the F6 scene is showing as you intended in my godot4 window. i think.\n\nif so take a screenshot and add it to the end of step 4 so",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "The F6 preview at the end of Step 4.",
+      "commit": "4c1b159f",
+      "change": "add the running Outpost camera screenshot",
+      "minutes": 3,
+      "before": [
+        "Press F6 to run the scene. You should see the green field from above at an angle, with the four posts in the distance. Nothing moves yet."
+      ],
+      "after": [
+        "Press F6 to run the scene. You should see the green field from above at an angle, with two posts at the far corners. The nearer posts may fall outside the frame, depending on the shape of the game window. Nothing moves yet.",
+        "![Outpost’s F6 preview shows a green field narrowing toward its far edge, with a gray post in each far corner.](images/outpost-step4-camera-preview.webp)",
+        "*The F6 preview at the end of Step 4.*"
+      ]
+    },
+    {
+      "id": "fc44cc0d",
+      "at": "2026-12-26T13:37:44.351Z",
+      "text": "do we need \"extends RefCounted\" to start the map.gd script?",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ]
+    },
+    {
+      "id": "0689eba9",
+      "at": "2026-12-26T13:38:46.270Z",
+      "text": "add a sentence to step 6 explaining that extends RefCounted is optional so people know why map.gd starts with class_name Map",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "Godot uses RefCounted when a script leaves out extends, so you can omit extends RefCounted and start map.gd wi",
+      "commit": "355916c9",
+      "change": "clarify the Map script default base class",
+      "minutes": 1,
+      "before": [],
+      "after": [
+        "Godot uses RefCounted when a script leaves out extends, so you can omit extends RefCounted and start map.gd with class_name Map."
+      ]
+    },
+    {
+      "id": "c28da6ef",
+      "at": "2026-12-26T13:45:10.147Z",
+      "notes": [
+        {
+          "text": "you need to have a sentence explaining what this code snippet does",
+          "on": "The @export lines are the knobs from Chapter 2. They show up in the Inspector wh…",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "This block sets the rig’s pan and zoom defaults, defines the ground plane used to locate clicks, and gets the ",
+      "commit": "3baa49eb",
+      "change": "explain the camera rig setup in Step 7",
+      "minutes": 1,
+      "before": [],
+      "after": [
+        "This block sets the rig’s pan and zoom defaults, defines the ground plane used to locate clicks, and gets the child Camera3D the rig controls."
+      ]
+    },
+    {
+      "id": "3ff97984",
+      "at": "2026-12-26T13:47:06.282Z",
+      "notes": [
+        {
+          "text": "this _process function is not explained, and this panning goes in _process - where did this come from ?",
+          "on": "Panning goes in _process, which Godot calls every frame:",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "Godot calls _process() once per frame",
+      "commit": "046e28ab",
+      "change": "explain camera panning and the frame callback",
+      "minutes": 2,
+      "before": [
+        "Panning goes in _process, which Godot calls every frame:",
+        "Input.get_vector reads four actions at once and returns a Vector2. Pressing Right gives (1, 0) and Up gives (0, -1). Pressing two arrows gives a diagonal that's still length 1, so diagonal panning isn't faster. The vector is turned into a world direction (map y becomes world z again) and multiplied by the speed and by delta, the seconds since the last frame. Multiplying by delta makes panning the same speed at 30 or 144 frames a second. The two clampf lines stop the rig at the edge of the map."
+      ],
+      "after": [
+        "Add _process() below the settings in camera_rig.gd. It’s a built-in callback inherited from Node through Node3D. When you define it, Godot calls it once per frame while the scene runs and passes in delta, the seconds since the previous call. We use it here to check the arrow keys each frame so the camera keeps sliding while you hold a key. Godot’s guide to frame updates",
+        "Input.get_vector() reads the four input actions from Step 5 and returns a Vector2. Holding Right gives (1, 0), and holding Up gives (0, -1). A diagonal still has length 1, so it moves at the same speed. The code puts that direction on the ground by mapping its y component to world z. Then pan_speed * delta converts the speed in units per second into the distance to move this frame. A slower frame covers a little more distance, keeping the speed steady. The two clampf() calls keep the rig within the field."
+      ]
+    },
+    {
+      "id": "abf5b4ec",
+      "at": "2026-12-26T13:49:07.041Z",
+      "notes": [
+        {
+          "text": "@onready and $Camera3D needs explaining",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "@onready waits until the rig",
+      "commit": "4844906e",
+      "change": "explain onready and the Camera3D child lookup",
+      "minutes": 2,
+      "before": [],
+      "after": [
+        "In the last line, @onready waits until the rig and its children are in the running scene to assign camera, just before the rig’s _ready() function runs. $Camera3D is short for get_node(\"Camera3D\") and looks up the child you named Camera3D in Step 4. The : Camera3D before the equals sign declares the type of node the variable holds. Godot’s guide to @onready"
+      ]
+    },
+    {
+      "id": "c08fc146",
+      "at": "2026-12-26T13:52:52.977Z",
+      "text": "Error at (19, 42): Identifier \"Map\" not declared in the current scope.",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ]
+    },
+    {
+      "id": "7d770d50",
+      "at": "2026-12-27T17:24:54.872Z",
+      "notes": [
+        {
+          "text": "introduce this sentence with another sentence",
+          "on": "Zooming listens for the mouse wheel",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "To zoom, slide the camera closer to or farther from the rig along the tilted line you set up in Step 4.",
+      "commit": "91a0c215",
+      "change": "introduce the camera zoom code",
+      "minutes": 2,
+      "before": [
+        "Zooming listens for the mouse wheel:"
+      ],
+      "after": [
+        "To zoom, slide the camera closer to or farther from the rig along the tilted line you set up in Step 4. Zooming listens for the mouse wheel."
+      ]
+    },
+    {
+      "id": "03abff0f",
+      "at": "2026-12-27T17:29:05.970Z",
+      "text": "the arrow keys don't work in the example. but the mouse wheel does",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "Open Project > Project Settings > Input Map.",
+      "commit": "44769557",
+      "change": "clarify the required arrow action names",
+      "minutes": 2,
+      "before": [
+        "Open Project > Project Settings > Input Map. In the Add New Action box, type camera_left and click Add. Do the same for camera_right, camera_up and camera_down."
+      ],
+      "after": [
+        "Open Project > Project Settings > Input Map. In the Add New Action box, type camera_left and click Add. Do the same for camera_right, camera_up and camera_down. Type each name exactly as shown, including the underscore, so Input.get_vector() can find it in Step 7."
+      ]
+    },
+    {
+      "id": "2a58c301",
+      "at": "2026-12-27T17:36:00.468Z",
+      "notes": [
+        {
+          "text": "OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5080\n\nAttach Script\n  ERROR: res://main.gd:10 - Parse Error: Cannot infer the type of \"map_point\" variable because the value doesn't have a set type.",
+          "on": "extends Node3D\n## Chapter 3: show where on the map the player clicked.\n\n@onready var camera_rig: CameraRig = $CameraRig\n@onready var marker: MeshInstance3D = $Marker\n\n\nfunc _unhandled_input(event: InputEvent) -> void:\n\tif event is InputEventMouseButton and event.pressed:\n\t\tif event.button_index == MOUSE_BUTTON_LEFT:\n\t\t\tvar map_point := camera_rig.screen_to_map(event.position)\n\t\t\tmarker.position = Map.to_world(map_point)\n\t\t\tprint(\"You clicked map point \", map_point)",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ]
+    },
+    {
+      "id": "c1dded76",
+      "at": "2026-12-27T17:39:04.451Z",
+      "text": "i had function misnamed. \n\nwhen i click it, does this. dont' fix it. tell me what i did wrong fix the book if necessary \n\nInvalid assignment of property or key 'position' with value of type 'Vector3' on a base object of type 'null instance'.",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ]
+    },
+    {
+      "id": "c18b23b1",
+      "at": "2026-12-27T17:43:15.607Z",
+      "notes": [
+        {
+          "text": "so i added a Marker MeshInstance3D   \n\nbut then it's confusing what this new cylinderMesh instruction is. make this more explicit",
+          "on": "Add one last child to Main: a MeshInstance3D called Marker. Give it a New CylinderMesh with a top and bottom radius of 0.5 and a height of 0.1, and a bright yellow material. It's a flat yellow disc.",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "The click marker is a yellow disc that moves around the field.",
+      "commit": "b96676d9",
+      "change": "publish the click marker setup steps",
+      "minutes": 2,
+      "before": [
+        "Add one last child to Main: a MeshInstance3D called Marker. Give it a New CylinderMesh with a top and bottom radius of 0.5 and a height of 0.1, and a bright yellow material. It's a flat yellow disc."
+      ],
+      "after": [
+        "Keep the name screen_to_map and the return type -> Vector2. Step 9 calls the function by that name and uses its return type to infer the type of map_point.",
+        "The click marker is a yellow disc that moves around the field. Its MeshInstance3D node gives it a position, the CylinderMesh gives it a shape, and the material gives it a color.",
+        "In the Scene dock, select Main and add a MeshInstance3D child. Name it Marker and leave it directly under Main, alongside CameraRig. The script on Main uses $Marker to look up that child by name.",
+        "Select Marker. In the Inspector, open the dropdown on the right of the Mesh field and choose New CylinderMesh. Click the new resource in the Mesh field to expand its settings.",
+        "In the expanded mesh settings, set Top Radius and Bottom Radius to 0.5 and Height to 0.1. That makes the cylinder a thin disc."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "9e27146e",
+      "at": "2026-12-27T17:43:37.838Z",
+      "text": "i don't see a way to make it's color yellow. you leave that out",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "The click marker is a yellow disc that moves around the field.",
+      "commit": "b96676d9",
+      "change": "publish the click marker setup steps",
+      "minutes": 1,
+      "before": [
+        "Add one last child to Main: a MeshInstance3D called Marker. Give it a New CylinderMesh with a top and bottom radius of 0.5 and a height of 0.1, and a bright yellow material. It's a flat yellow disc."
+      ],
+      "after": [
+        "Keep the name screen_to_map and the return type -> Vector2. Step 9 calls the function by that name and uses its return type to infer the type of map_point.",
+        "The click marker is a yellow disc that moves around the field. Its MeshInstance3D node gives it a position, the CylinderMesh gives it a shape, and the material gives it a color.",
+        "In the Scene dock, select Main and add a MeshInstance3D child. Name it Marker and leave it directly under Main, alongside CameraRig. The script on Main uses $Marker to look up that child by name.",
+        "Select Marker. In the Inspector, open the dropdown on the right of the Mesh field and choose New CylinderMesh. Click the new resource in the Mesh field to expand its settings.",
+        "In the expanded mesh settings, set Top Radius and Bottom Radius to 0.5 and Height to 0.1. That makes the cylinder a thin disc."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "e3b3fb37",
+      "at": "2026-12-27T17:46:02.206Z",
+      "text": "working now.",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ]
+    },
+    {
+      "id": "dbcd8c14",
+      "at": "2026-12-27T17:46:16.487Z",
+      "text": "improve documentation to avoid others getting confused there",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "The click marker is a yellow disc that moves around the field."
+    },
+    {
+      "id": "203e63b1",
+      "at": "2026-12-27T17:48:31.224Z",
+      "text": "work from main and push everything there. do not use branches",
+      "commit": "5b0c31fd",
+      "change": "maintain the Starfall Command book on main",
+      "minutes": 3
+    },
+    {
+      "id": "7394a861",
+      "at": "2026-12-27T17:51:43.191Z",
+      "text": "there is a gross shadow on the 0.1 height cylinder. we should probably use something doesn't do that",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "The click marker is a yellow disc that moves around the field.",
+      "commit": "4e16da04",
+      "change": "keep the Outpost click marker shadowless",
+      "minutes": 2,
+      "before": [],
+      "after": [
+        "In that same material, open Shading and set Shading Mode to Unshaded so the yellow stays even in shadow. Collapse the mesh settings to return to the Marker node’s properties. Open Geometry and set Cast Shadow to Off. The disc marks a click, so it can sit over the field without darkening the grass around it."
+      ]
+    },
+    {
+      "id": "84c20e54",
+      "at": "2026-12-27T17:55:33.393Z",
+      "notes": [
+        {
+          "text": "what would be cool would be have them do a quick lab here where they add the middle mouse button camera movement",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#03-a-battlefield-you-can-see"
+        }
+      ],
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "Start with the Output probe above.",
+      "commit": "eed62a87",
+      "change": "add the Outpost middle-mouse camera lab",
+      "minutes": 3,
+      "before": [
+        "That's the whole chapter: you can turn any click into a map point."
+      ],
+      "after": [
+        "Quick lab — Drag the battlefield with the middle mouse button",
+        "Hold down the mouse wheel and drag. The ground should follow your cursor, as if you grabbed the grass. You already have the tool you need in Step 8. Use screen_to_map() to find the patch of ground under the cursor before it moves, then shift the camera so that patch ends up under the cursor again.",
+        "Share the map limits. Stop the scene and open camera_rig.gd. Replace _process() with the version below and add _pan() just under it. The arrow keys still compute a distance every frame. The new helper applies that distance and keeps the rig inside the field. Mouse drag will use the same helper.",
+        "gdscript",
+        "func _process(delta: float) -> void:",
+        "var dir := Input.get_vector(\"camera_left\", \"camera_right\", \"camera_up\", \"camera_down\")",
+        "_pan(dir * pan_speed * delta)",
+        "func _pan(offset: Vector2) -> void:",
+        "position += Vector3(offset.x, 0.0, offset.y)"
+      ],
+      "shortened": true
+    },
+    {
+      "id": "80bb9612",
+      "at": "2026-12-27T17:56:28.422Z",
+      "text": "let's do all work from [local path] now and go directly to main with all commits pushes"
+    },
+    {
+      "id": "95acb96a",
+      "at": "2026-12-27T17:58:58.757Z",
+      "text": "that \"share the map limits\" you can eliminate that part to make this easier to digest by putting that in the earlier instructions.",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "commit": "04fe882d",
+      "change": "turn middle-mouse panning into a reader exercise",
+      "minutes": 2,
+      "before": [
+        "Add _process() below the settings in camera_rig.gd. It’s a built-in callback inherited from Node through Node3D. When you define it, Godot calls it once per frame while the scene runs and passes in delta, the seconds since the previous call. We use it here to check the arrow keys each frame so the camera keeps sliding while you hold a key. Godot’s guide to frame updates",
+        "position += Vector3(dir.x, 0.0, dir.y) * pan_speed * delta"
+      ],
+      "after": [
+        "Add _process() and _pan() below the settings in camera_rig.gd. Godot calls _process() once per frame while the scene runs and passes in delta, the seconds since the previous call. The callback checks the arrow keys so the camera keeps sliding while you hold a key. It calls _pan() to move the rig and keep it within the field. Godot’s guide to frame updates",
+        "Input.get_vector() reads the four input actions from Step 5 and returns a Vector2. Holding Right gives (1, 0), and holding Up gives (0, -1). A diagonal still has length 1, so it moves at the same speed. Multiplying the direction by pan_speed * delta gives the distance to move this frame. A slower frame covers a little more distance, keeping the speed steady.",
+        "_pan() takes that map offset and moves the rig along world x and z. Its two clampf() calls stop the rig at the edge of the field."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "775a61d2",
+      "at": "2026-12-27T17:59:50.896Z",
+      "text": "and i don't want you to give them the answer. i want you to give them psuedocode there they can fill it in themselves with the godot ide so they can get their hands dirty. whole point is you to give them a chance to learn instead of copy pasting shit",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "When the mouse moves while the middle button is held",
+      "commit": "04fe882d",
+      "change": "turn middle-mouse panning into a reader exercise",
+      "minutes": 1,
+      "before": [
+        "Add _process() below the settings in camera_rig.gd. It’s a built-in callback inherited from Node through Node3D. When you define it, Godot calls it once per frame while the scene runs and passes in delta, the seconds since the previous call. We use it here to check the arrow keys each frame so the camera keeps sliding while you hold a key. Godot’s guide to frame updates",
+        "position += Vector3(dir.x, 0.0, dir.y) * pan_speed * delta"
+      ],
+      "after": [
+        "Add _process() and _pan() below the settings in camera_rig.gd. Godot calls _process() once per frame while the scene runs and passes in delta, the seconds since the previous call. The callback checks the arrow keys so the camera keeps sliding while you hold a key. It calls _pan() to move the rig and keep it within the field. Godot’s guide to frame updates",
+        "Input.get_vector() reads the four input actions from Step 5 and returns a Vector2. Holding Right gives (1, 0), and holding Up gives (0, -1). A diagonal still has length 1, so it moves at the same speed. Multiplying the direction by pan_speed * delta gives the distance to move this frame. A slower frame covers a little more distance, keeping the speed steady.",
+        "_pan() takes that map offset and moves the rig along world x and z. Its two clampf() calls stop the rig at the edge of the field."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "72a4aff6",
+      "at": "2026-12-27T18:18:51.739Z",
+      "text": "### Quick lab — Drag the battlefield with the middle mouse button\n\nit's too hard. we didn't give them enough background knowing how to get a delta from the middle button press mouse movement. go ahead and just move the quick lab to a section before the \"Try it yourself\" \n\nthen make the \"try it yourself\" expand that to make it a lab",
+      "sections": [
+        "03-a-battlefield-you-can-see"
+      ],
+      "passage": "First, watch what Godot sends when you press and hold the mouse wheel.",
+      "commit": "6770e15b",
+      "change": "teach mouse delta before the drag-to-pan lab",
+      "minutes": 2,
+      "before": [
+        "Edge panning. Many RTS games pan when the mouse touches the edge of the window. In _process, read the mouse with get_viewport().get_mouse_position() and the window size with get_viewport().get_visible_rect().size. If the mouse is within 10 pixels of the left edge, add -1 to dir.x, and so on for the other edges.",
+        "Ignore clicks off the map. Make the click print a message and leave the marker where it is when the map point is outside the field. *Hint:* Rect2(Vector2.ZERO, Map.SIZE).has_point(map_point) is true only for points on the map.",
+        "Hold down the mouse wheel and drag. The ground should follow your cursor, as if you grabbed the grass. You already have the tool you need in Step 8. Use screen_to_map() to find the patch of ground under the cursor before it moves, then shift the camera so that patch ends up under the cursor again."
+      ],
+      "after": [
+        "First, watch what Godot sends when you press and hold the mouse wheel. Pressing or releasing it gives you an InputEventMouseButton. Moving the mouse gives you an InputEventMouseMotion. A drag is a series of motion events that arrive while the middle button is held. Each one tells you which buttons are held and how far the cursor moved.",
+        "See the mouse delta in Output",
+        "In Godot’s Script workspace, open camera_rig.gd and find _unhandled_input(). Put these three lines inside that function, above the existing wheel code. Keep the wheel code below them.",
+        "gdscript",
+        "if event is InputEventMouseMotion:",
+        "if (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE) != 0:",
+        "print(\"Cursor \", event.position, \" moved \", event.relative)"
+      ],
+      "shortened": true
+    },
+    {
+      "id": "47206898",
+      "at": "2026-12-28T23:08:52.130Z",
+      "text": "# Chapter 4\n\nyou need to do a better job giving me demoable pieces that you update in godot, run it view it, then do next bit, run it view it, etc\n\nright now this chapter is just like \"copy paste all this shit and then run it after 10 minutes of pasting\" and you lose sight of what youa re doing",
+      "sections": [
+        "04-select-units-and-give-orders"
+      ],
+      "commit": "982411ad",
+      "change": "make Chapter 4 runnable in eight small steps",
+      "minutes": 6,
+      "before": [
+        "Start from your Chapter 3 project. The finished version is in games/robos-rts/book/outpost/chapter-04/.",
+        "The idea: the game's units are data",
+        "The tempting way to make a unit in Godot is to build a scene with a script that moves itself. That works for a platformer hero. It works less well when you have dozens of units that the player selects in batches, gives orders to, and that later have to fight, gather and die by the same rules.",
+        "Outpost keeps each unit as a plain dictionary of facts:",
+        "{\"id\": 3, \"kind\": \"worker\", \"team\": 1, \"pos\": Vector2(30, 18), \"orders\": []}",
+        "id is a whole number that never changes and is never reused. Anything that wants to point at a unit (a selection, a control group, later an attack target) stores this number, not the dictionary itself.",
+        "kind says what sort of unit it is. Speed and size are looked up from the kind, so every worker moves the same way."
+      ],
+      "after": [
+        "Start in the Outpost project you used for Chapter 3. Keep main.tscn, camera_rig.gd, map.gd, and the yellow Marker node. Before making changes, open main.tscn and press F6. Pan with the arrow keys and click the grass to place the marker. You'll reuse both pieces. If you need a starting scene, import the Chapter 3 checkpoint as its own Godot project. The finished Chapter 4 project is there to compare against.",
+        "Save your changes, stop the running game, and open main.tscn before each F6 check. You'll test one new behavior at a time.",
+        "Step 1: See one unit on the field",
+        "Make a new 3D scene with a Node3D root named Unit and save it as unit.tscn in your project root. Give it two children."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "eea44a75",
+      "at": "2026-12-28T23:34:19.328Z",
+      "text": "\"grass next to the yellow marker\"\nwhat yellow marker?",
+      "sections": [
+        "04-select-units-and-give-orders"
+      ]
+    },
+    {
+      "id": "b5f019ac",
+      "at": "2026-12-28T23:34:33.544Z",
+      "text": "just remove the comment about the yellow marker",
+      "sections": [
+        "04-select-units-and-give-orders"
+      ],
+      "commit": "50d1f9a8",
+      "change": "simplify the first unit preview check",
+      "minutes": 1,
+      "before": [
+        "F6 check. Find a light-colored capsule standing on the grass next to the yellow marker. The green ring should sit around its feet. If you ran unit.tscn and see no battlefield, open main.tscn and run that scene."
+      ],
+      "after": [
+        "F6 check. Find a light-colored capsule standing on the grass. The green ring should sit around its feet. If you ran unit.tscn and see no battlefield, open main.tscn and run that scene."
+      ]
+    },
+    {
+      "id": "426b22d7",
+      "at": "2026-12-28T23:42:07.571Z",
+      "text": "\"Now replace Chapter 3's `main.gd` with the following spawning code  \"\n\ni don't love how that removes the previous working main.gd code",
+      "sections": [
+        "04-select-units-and-give-orders"
+      ],
+      "commit": "e7ad6585",
+      "change": "build Chapter 4 on the existing Outpost scripts",
+      "minutes": 2,
+      "before": [
+        "Start in the Outpost project you used for Chapter 3. Keep main.tscn, camera_rig.gd, map.gd, and the yellow Marker node. Before making changes, open main.tscn and press F6. Pan with the arrow keys and click the grass to place the marker. You'll reuse both pieces. If you need a starting scene, import the Chapter 3 checkpoint as its own Godot project. The finished Chapter 4 project is there to compare against.",
+        "Now replace Chapter 3's main.gd with the following spawning code. There are two dictionaries keyed by the same ID. units holds each unit's kind, owner, map position, and orders. unit_views holds the 3D node that draws it. Later, a click will select an ID and use it to look up both records.",
+        "extends Node3D"
+      ],
+      "after": [
+        "Continue in the Outpost project you used for Chapter 3. You'll build on its scene and scripts as you add units and controls. Before making changes, open main.tscn and press F6. Pan with the arrow keys and click the grass to place the marker. If you need a starting scene, import the Chapter 3 checkpoint as its own Godot project. The finished Chapter 4 project is there to compare against.",
+        "Open the main.gd you wrote in Chapter 3. Insert these declarations above the existing @onready var camera_rig line. Both dictionaries use the same unit ID. units holds the unit's game state, and unit_views holds the 3D node that draws it.",
+        "At the end of main.gd, after the existing _unhandled_input(), add these three functions. Godot calls _ready() when the battlefield is ready, so the two rows appear as soon as you run the scene."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "2e2cdd98",
+      "at": "2026-12-28T23:42:18.391Z",
+      "text": "we are supposed to be building upon the existing game not replacing it each time",
+      "sections": [
+        "04-select-units-and-give-orders"
+      ],
+      "commit": "e7ad6585",
+      "change": "build Chapter 4 on the existing Outpost scripts",
+      "minutes": 2,
+      "before": [
+        "Start in the Outpost project you used for Chapter 3. Keep main.tscn, camera_rig.gd, map.gd, and the yellow Marker node. Before making changes, open main.tscn and press F6. Pan with the arrow keys and click the grass to place the marker. You'll reuse both pieces. If you need a starting scene, import the Chapter 3 checkpoint as its own Godot project. The finished Chapter 4 project is there to compare against.",
+        "Now replace Chapter 3's main.gd with the following spawning code. There are two dictionaries keyed by the same ID. units holds each unit's kind, owner, map position, and orders. unit_views holds the 3D node that draws it. Later, a click will select an ID and use it to look up both records.",
+        "extends Node3D"
+      ],
+      "after": [
+        "Continue in the Outpost project you used for Chapter 3. You'll build on its scene and scripts as you add units and controls. Before making changes, open main.tscn and press F6. Pan with the arrow keys and click the grass to place the marker. If you need a starting scene, import the Chapter 3 checkpoint as its own Godot project. The finished Chapter 4 project is there to compare against.",
+        "Open the main.gd you wrote in Chapter 3. Insert these declarations above the existing @onready var camera_rig line. Both dictionaries use the same unit ID. units holds the unit's game state, and unit_views holds the 3D node that draws it.",
+        "At the end of main.gd, after the existing _unhandled_input(), add these three functions. Godot calls _ready() when the battlefield is ready, so the two rows appear as soon as you run the scene."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "ce76c9fd",
+      "at": "2026-12-28T23:56:24.228Z",
+      "text": "add a bunch of code comments in all of these snippets inline where possible so they don't blow up the size of the snippets",
+      "sections": [
+        "04-select-units-and-give-orders"
+      ],
+      "commit": "9f3fd840",
+      "change": "annotate the Chapter 4 GDScript snippets inline",
+      "minutes": 2,
+      "before": [
+        "@onready var body: MeshInstance3D = $Body",
+        "@onready var ring: MeshInstance3D = $Ring",
+        "var material := StandardMaterial3D.new()",
+        "scale = Vector3.ONE * (radius / 0.5)",
+        "const UNIT_SCENE := preload(\"res://unit.tscn\")",
+        "const UNIT_CATALOG = preload(\"res://units.json\")",
+        "const PLAYER_TEAM := 1",
+        "static var KINDS := _load_kinds()",
+        "var units := {}",
+        "var next_id := 1",
+        "var unit_views := {}",
+        "var kind: Dictionary = record.duplicate()",
+        "for i in 4:",
+        "for i in 3:",
+        "next_id += 1",
+        "add_child(view)",
+        "view.position = Map.to_world(pos)",
+        "var selected: Array[int] = []",
+        "_finish_left_click(event.position)",
+        "var picked: Array[int] = []",
+        "var best_id := 0",
+        "var best_dist := INF",
+        "unit_views[id].set_selected(false)",
+        "unit_views[id].set_selected(true)",
+        "unit_views[id].position = Map.to_world(unit.pos)",
+        "return",
+        "var order: Dictionary = unit.orders[0]",
+        "unit.orders.pop_front()",
+        "unit.orders = [{\"type\": \"move\", \"target\": target}]",
+        "return",
+        "marker.position = Map.to_world(target)"
+      ],
+      "after": [
+        "@onready var body: MeshInstance3D = $Body  # The capsule mesh.",
+        "@onready var ring: MeshInstance3D = $Ring  # Hidden until selected.",
+        "var material := StandardMaterial3D.new()  # Each unit gets its own.",
+        "scale = Vector3.ONE * (radius / 0.5)  # 0.5 is the modeled radius.",
+        "const UNIT_SCENE := preload(\"res://unit.tscn\")  # Template for each view.",
+        "const UNIT_CATALOG = preload(\"res://units.json\")  # Worker and soldier data.",
+        "const PLAYER_TEAM := 1  # Units the player can select.",
+        "static var KINDS := _load_kinds()  # Look up stats by kind ID.",
+        "var units := {}  # Unit ID → game state.",
+        "var next_id := 1  # Reserve 0 for \"no unit.\"",
+        "var unit_views := {}  # Same unit ID → node that draws it.",
+        "var kind: Dictionary = record.duplicate()  # Leave the JSON record intact.",
+        "for i in 4:  # Four workers, spaced two units apart.",
+        "for i in 3:  # Three soldiers in a second row.",
+        "next_id += 1  # Give the next unit a different ID."
+      ],
+      "shortened": true
+    },
+    {
+      "id": "684b1114",
+      "at": "2026-12-29T00:06:52.003Z",
+      "text": "i still dont see it",
+      "sections": [
+        "04-select-units-and-give-orders"
+      ]
+    },
+    {
+      "id": "ab1b2851",
+      "at": "2026-12-29T14:09:57.093Z",
+      "text": "i seemed to have to do this to make the box disappar\n\nfunc _unhandled_input(event: InputEvent) -> void:\n\tif event is InputEventMouseButton and event.pressed:\n\t\tif event.button_index == MOUSE_BUTTON_LEFT:\n\t\t\tif event.pressed:\n\t\t\t\t_press_pos = event.position  # Save the first corner.\n\t\t\t\t_left_held = true\n\t\t\telse:\n\t\t\t\t_left_held = false\n\t\t\t\tselection_box.visible = false  # The preview ends on release.\n\t\t\t\t_finish_left_click(event.position)\n\tif event is InputEventMouseButton and not event.pressed:\n\t\tif event.button_index == MOUSE_BUTTON_LEFT:\n\t\t\t_left_held = false\n\t\t\tselection_box.visible = false  # The preview ends on release.\n\t\t\t_finish_left_click(event.position)\n\tif event is InputEventMouseButton:\n\t\tif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:\n\t\t\t_finish_left_click(event.position)\n\t\telif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:\n\t\t\t_right_click(event.position, event.shift_pressed)\n\telif event is InputEventMouseMotion and _left_held:\n\t\t\t_update_box(event.position)  # Use the cursor as the opposite corner.",
+      "sections": [
+        "04-select-units-and-give-orders"
+      ]
+    },
+    {
+      "id": "29816677",
+      "at": "2026-12-29T14:10:22.748Z",
+      "text": "you can simplify it if you want, but i think we need to update your instructions as the current ones you had did not end the box selection when letting go of mouse",
+      "sections": [
+        "04-select-units-and-give-orders"
+      ],
+      "commit": "bb6ec846",
+      "change": "show the complete handler for selection box release",
+      "minutes": 1,
+      "before": [
+        "In _unhandled_input(), replace the existing left-button branch with the block below. Leave the right-button elif directly after it. The press now stores the starting corner, and the release hides the preview box before running the same click selection.",
+        "After the mouse-button block, add this elif at the same indentation as if event is InputEventMouseButton:.",
+        "gdscript"
+      ],
+      "after": [
+        "Update the existing _unhandled_input() in main.gd to match the complete function below. Keep your other functions. The outer mouse-button check accepts both presses and releases. Test event.pressed inside the left-button branch so a press can start the drag and a release can end it.",
+        "func _unhandled_input(event: InputEvent) -> void:",
+        "if event is InputEventMouseButton:  # Both press and release arrive here.",
+        "elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:",
+        "_right_click(event.position, event.shift_pressed)",
+        "The box stays visible after you release the mouse. Check the outer if event is InputEventMouseButton: in _unhandled_input(). If it also checks and event.pressed, the release never reaches the inner else that ends the drag."
+      ]
+    },
+    {
+      "id": "2597d8de",
+      "at": "2026-12-29T14:17:13.082Z",
+      "text": "can you open the book as an localhost book in the embedded browser"
+    },
+    {
+      "id": "6adfb0cb",
+      "at": "2026-12-29T14:25:55.915Z",
+      "text": "find all references to files in starfall command like games/robos-rts/scripts/RTSMain.gd\n\nand make them a hyperlink referencing the main branch",
+      "commit": "7594bd3d",
+      "change": "link Starfall source references to main",
+      "minutes": 6
+    },
+    {
+      "id": "3af07ec3",
+      "at": "2027-01-01T15:25:30.345Z",
+      "text": "can you create it so https://rowbose.com/books/starfall-command shows latest book",
+      "sections": [
+        "contents"
+      ],
+      "commit": "421d1824",
+      "change": "route Starfall Command book URL to the latest edition",
+      "minutes": 2
+    },
+    {
+      "id": "20528179",
+      "at": "2027-01-01T15:51:28.013Z",
+      "text": "can you update the links on the Books and Games pages to use https://rowbose.com/books/starfall-command too?\n\nand apply the hoaac concept to the starfall command book",
+      "sections": [
+        "contents"
+      ],
+      "commit": "a3891c3f",
+      "change": "publish Starfall Command book authorship and stable links",
+      "minutes": 3,
+      "before": [],
+      "after": [
+        "Human Origin, AI-Assisted Content. Nicholas DiPiazza directed the book and tested its exercises in Godot. Codex helped draft the text. Read the original prompts and see the changes they led to."
+      ]
+    },
+    {
+      "id": "719019d2",
+      "at": "2027-01-01T15:56:35.047Z",
+      "text": "there are chapters i have not yet reviewed human yet. haven't gotten to review agent content... flag it as such with a \"slop tag\" of sorts saying that humans haven't reviewed this yet. \n\nthis can be a key feature of the hoaac concept",
+      "sections": [
+        "contents"
+      ],
+      "commit": "da305481",
+      "change": "publish chapter-level human review status",
+      "minutes": 3,
+      "before": [
+        "Human Origin, AI-Assisted Content. Nicholas DiPiazza directed the book and tested its exercises in Godot. Codex helped draft the text. Read the original prompts and see the changes they led to."
+      ],
+      "after": [
+        "Human Origin, AI-Assisted Content. Nicholas DiPiazza directed the book and tested exercises in Godot during development. Codex helped draft the text. Read the original prompts and see the changes they led to.",
+        "Each chapter carries its own review status. Human review pending means a full human review hasn’t been recorded for that chapter."
+      ]
+    }
+  ]
+}

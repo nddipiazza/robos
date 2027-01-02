@@ -90,6 +90,19 @@ Other skills that read or write the graph:
 | `generate-app-docs` | Writes a Markdown architecture page and a Mermaid flow diagram for an app from its graph node, and links them to the documentation package | No command file |
 | `generate-app-elearning` | Builds an eLearning course for an app from its graph node, scaffolds a standalone Electron player and records completion certificates | No command file |
 
+## Human Origin, AI-Assisted Content
+
+These put a person's prompts inside the piece they made with AI. Start with `hoaac`. [Human Origin, AI-Assisted Content]({{ site.baseurl }}/human-origin-ai-assisted-content/) shows the result in a finished book.
+
+| Skill | What it does | Invoke |
+| --- | --- | --- |
+| `hoaac` | Prove the human origins of an AI-assisted piece: runs the five skills below and puts every prompt inside the finished document | `/hoaac <document>` |
+| `hoaac-draft` | Draft a document from a person’s own notes, answers and corrections | `/hoaac-draft <document>` |
+| `hoaac-collect` | Copy what a person typed in Codex and Claude Code sessions into a record, without private data | `/hoaac-collect <document>` |
+| `hoaac-trace` | Tie each prompt to its section, the commit it led to and the text before and after | `/hoaac-trace <document>` |
+| `hoaac-review` | Record where each section started and which ones a person has checked | `/hoaac-review <document>` |
+| `hoaac-publish` | Put labels, notes, prompts and a “Prove human origins” button inside the finished HTML document | `/hoaac-publish <document>` |
+
 ## Project plans
 
 These skills read and write saved project plans in a graph workspace. Set `ROBOS_GRAPH_ROOT` to a directory that contains `.robos`. The view, update and remove skills also expect `ROBOS_SOURCE_ROOT`, the absolute path of the RobOS checkout whose CLI you run. The plan format and the headless commands are in `packages/task-planner/PROJECT-PLANS.md`. The matching UI is the Task Planner app; see its [app page]({{ '/task-planner/' | relative_url }}).

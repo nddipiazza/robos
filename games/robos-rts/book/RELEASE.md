@@ -13,9 +13,14 @@ catalogs live and follows the game from the title screen to a battle. The
 exercise checkout uses the `starfall-command-book-v0.1.0-unit-controls-checkpoints` tag.
 Runnable lab resources appear under [`res://book/labs/`](labs/) in the Starfall editor.
 
-Record completed human reviews in [`human-reviewed-chapters.json`](human-reviewed-chapters.json)
-using the filenames from the table of contents. Remove a chapter from the list when revisions need another review.
-The HTML and PDF show **Human review pending** for chapters without a confirmed review.
+[`hoaac.json`](hoaac.json) holds every prompt behind the book, what each one changed, and where each chapter
+stands: human or AI origin, and reviewed or pending. The exporter puts it inside the HTML and PDF and stops when a
+chapter changed after its review. Update it with the [hoaac skills](../../../plugins/robos/skills/hoaac/SKILL.md)
+before each edition. For example, after someone has reviewed Chapter 3, run this in this folder:
+
+```sh
+node ../../../plugins/robos/skills/hoaac-review/scripts/review.cjs reviewed 03-a-battlefield-you-can-see --how "Followed every step in Godot 4.8"
+```
 
 The HTML exporter uses Node.js 22.12 or later with `marked@16.4.2` and
 `mermaid@11.14.0`. PDF printing uses `playwright-core@1.61.1` and Chromium.

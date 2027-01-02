@@ -2,27 +2,49 @@
 layout: default
 title: Human Origin, AI-Assisted Content
 seo_title: "If AI helped, show the prompts"
-description: "AI slop is what you get when nobody steered it, read it or tried it. See three blunt notes that changed a real book, and every prompt behind it."
+description: "Free skills for Claude Code and Codex that put every prompt you sent inside the thing you made with AI. See them at work in a finished book."
 og_image: /assets/human-origin/show-the-prompts-og.jpg
 og_image_alt: "If AI helped, show the prompts. Yellow notes over a strategy game battlefield read: you didn’t tell me what project to open, what yellow marker?, and that shaders section was wayyy too short."
 og_image_width: 1200
 og_image_height: 630
 permalink: /human-origin-ai-assisted-content/
 body_class: human-origin
-extra_css: /assets/human-origin.css
+extra_css: /assets/human-origin.css?v=2
 ---
-{% assign chapter = '/human-origin-ai-assisted-content/starfall-command-chapter-3/' | relative_url %}
+{% assign book = '/books/starfall-command/' | relative_url %}
+{% assign skills = 'https://github.com/nddipiazza/robos/tree/main/plugins/robos/skills/' %}
 {% assign commit = 'https://github.com/nddipiazza/robos/commit/' %}
 
 <header class="wrap origin-head">
   <h1>If AI helped, show the prompts.</h1>
-  <p class="origin-lead">Slop is what you get when nobody steered the AI, read what it wrote, or tried it out. If you did those things, your side of the conversation shows it. Publish it with the finished work and let readers judge.</p>
-  <p class="origin-actions"><a class="btn" href="{{ chapter }}">Read Chapter 3</a> <a class="origin-link" href="{{ chapter }}#proof">See the prompts that made it</a></p>
+  <p class="origin-lead">You used AI to help make a guide, a book or a course. You feel good about it and post it. Then somebody calls it AI slop. Put your prompts inside the piece, and readers can see what you asked for, what you caught and what changed.</p>
 </header>
 
+<section class="wrap origin-how" aria-labelledby="how-title">
+  <h2 id="how-title">How to do it</h2>
+  <p>Paste this into Claude Code or Codex, with your own file at the end:</p>
+  <pre class="code origin-ask"><button data-copy>Copy</button><code>Install the skills in plugins/robos/skills/hoaac* from https://github.com/nddipiazza/robos, then use the hoaac skill on my-guide.html</code></pre>
+  <p>It finds the conversations on your computer, shows you what it will publish, and adds a <strong>Prove human origins</strong> button to your page. It’s free and open source. You need Git and Node.js.</p>
+  <dl class="origin-skills">
+    <div><dt><a class="origin-link" href="{{ skills }}hoaac-draft">hoaac-draft</a></dt><dd>Starting from nothing? Drafts from your notes and answers, and asks when it doesn’t know.</dd></div>
+    <div><dt><a class="origin-link" href="{{ skills }}hoaac-collect">hoaac-collect</a></dt><dd>Copies every message you typed in Claude Code and Codex. Takes out local paths, email addresses and keys.</dd></div>
+    <div><dt><a class="origin-link" href="{{ skills }}hoaac-trace">hoaac-trace</a></dt><dd>Ties each message to the commit it led to, with the text before and after.</dd></div>
+    <div><dt><a class="origin-link" href="{{ skills }}hoaac-review">hoaac-review</a></dt><dd>Labels each section <strong>Human origin</strong> or <strong>AI origin</strong>, and <strong>Human reviewed</strong> once you say you’ve checked it. If the section changes, it needs a new review.</dd></div>
+    <div><dt><a class="origin-link" href="{{ skills }}hoaac-publish">hoaac-publish</a></dt><dd>Puts the labels, your notes and every prompt inside the page itself.</dd></div>
+  </dl>
+  <details class="origin-manual">
+    <summary>Install them by hand</summary>
+    <pre class="code"><button data-copy>Copy</button><code>git clone --depth 1 --filter=blob:none --sparse https://github.com/nddipiazza/robos
+git -C robos sparse-checkout set plugins/robos/skills</code></pre>
+    <p>Copy the folders that start with <code>hoaac</code> from <code>robos/plugins/robos/skills</code> to <code>.claude/skills</code> in your home folder for Claude Code, or to <code>.agents/skills</code> for Codex. Then type <code>/hoaac my-guide.html</code> in Claude Code, or ask Codex to use the hoaac skill.</p>
+  </details>
+</section>
+
 <section class="wrap origin-section" aria-labelledby="notes-title">
-  <h2 id="notes-title">Three notes that changed a book</h2>
-  <p>Nicholas DiPiazza made <a class="origin-link" href="{{ '/books/starfall-command/' | relative_url }}">a free book about building a real-time strategy game</a> with Codex. Codex drafted the text. Nicholas tried exercises in Godot and sent feedback when he got stuck.</p>
+  <h2 id="notes-title">A book that went through it</h2>
+  <p>Nicholas DiPiazza made <a class="origin-link" href="{{ book }}">a free book about building a real-time strategy game</a> with Codex. Codex drafted the text. Nicholas tried exercises in Godot and sent feedback after getting stuck. The book now carries all 107 of those messages, and a label on every chapter.</p>
+  <p class="origin-actions"><a class="btn" href="{{ book }}#proof">Open the prompts in the book</a> <a class="origin-link" href="{{ book }}#03-a-battlefield-you-can-see">Read Chapter 3</a></p>
+  <p>Three of them, and what they changed:</p>
 
   <div class="origin-edit">
     <div class="origin-edit-text">
@@ -71,16 +93,4 @@ Convert both positions to points on the map.</pre>
   <h2 id="proof-title">What the prompts prove</h2>
   <p>They show what a person asked for, what they caught, and when. In this case, they show someone building the game from the book and fixing the parts that didn’t work.</p>
   <p>They don’t show that a person typed every sentence, and here one didn’t. A log can also be edited. That’s why the notes link to public commits wherever there is one, so you can read the change for yourself.</p>
-</section>
-
-<section class="wrap origin-section" aria-labelledby="own-title">
-  <h2 id="own-title">Do it with your own work</h2>
-  <ol>
-    <li><strong>Keep the conversation.</strong> Codex and Claude Code both save your sessions on your computer.</li>
-    <li><strong>Publish your messages as you typed them.</strong> Leave the typos in. Take out passwords and anything private, and say what you removed.</li>
-    <li><strong>Link each message to what it changed.</strong> If the work is in Git, that’s the commit.</li>
-    <li><strong>Put the button on the published piece,</strong> where readers can find the record.</li>
-    <li><strong>Show human review status where people read.</strong> Starfall Command uses <strong>AI draft · Human review pending</strong> on each chapter without a completed human review. Mark a chapter <strong>Human reviewed</strong> once someone has reviewed it in full.</li>
-  </ol>
-  <p>RobOS doesn’t have a tool for this yet. The record on the example chapter was pulled from a Codex session log and matched to Git commits.</p>
 </section>

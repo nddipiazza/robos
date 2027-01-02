@@ -41,14 +41,7 @@
   margin: 26px 0 0;
 }
 
-.human-origin main button.btn {
-  font-family: inherit;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.origin-link,
-.origin-chapter a {
+.origin-link {
   text-decoration: underline;
   text-decoration-color: var(--accent);
   text-underline-offset: .2em;
@@ -58,18 +51,9 @@
   padding-top: clamp(48px, 7vw, 80px);
 }
 
-.origin-section > p,
-.origin-section > ol {
+.origin-section > p {
   max-width: 66ch;
   margin: 14px 0 0;
-}
-
-.origin-section > ol {
-  padding-left: 1.3em;
-}
-
-.origin-section > ol li + li {
-  margin-top: 8px;
 }
 
 .human-origin main pre {
@@ -126,169 +110,54 @@
   font-size: .88rem;
 }
 
-/* Finished chapter */
-.origin-chapter,
-.origin-chapter-foot {
-  margin-top: 36px;
+/* How to do it */
+.origin-how {
+  padding-top: clamp(34px, 5vw, 52px);
 }
 
-.origin-chapter > * {
-  max-width: 72ch;
+.origin-how > p,
+.origin-manual > p {
+  max-width: 66ch;
+  margin: 12px 0 0;
 }
 
-.origin-chapter h2 {
-  margin: 52px 0 0;
-}
-
-.origin-chapter h3 {
-  margin: 36px 0 0;
-  font-size: 1.25rem;
-}
-
-.origin-chapter li + li {
-  margin-top: 6px;
-}
-
-.origin-chapter pre {
+.human-origin main .origin-ask {
+  max-width: 820px;
+  margin-top: 14px;
   border: 1px solid var(--line);
-  background: var(--card);
-  padding: 14px 16px;
-}
-
-.origin-chapter img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-
-.origin-chapter [id] {
-  scroll-margin-top: 84px;
-}
-
-.origin-chapter .passage:target {
   background: var(--origin-note);
   color: var(--origin-note-ink);
-  box-shadow: 0 0 0 10px var(--origin-note);
-}
-
-/* Prompt record */
-.proof {
-  width: min(880px, calc(100vw - 24px));
-  height: min(920px, calc(100dvh - 24px));
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--fg);
-}
-
-.proof[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.proof::backdrop {
-  background: rgb(0 0 0 / 55%);
-}
-
-.proof-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px clamp(16px, 4vw, 32px);
-  border-bottom: 1px solid var(--line);
-}
-
-.proof-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 20px clamp(16px, 4vw, 32px) 40px;
-}
-
-.proof-body p {
-  margin: 0;
-}
-
-.proof-body > p {
-  max-width: 68ch;
-}
-
-.proof-body > .proof-fine {
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: .9rem;
-}
-
-.proof-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-  cursor: pointer;
-}
-
-.proof [hidden] {
-  display: none;
-}
-
-.proof-day {
-  padding: 0;
-}
-
-.proof-day h3 {
-  margin-top: 34px;
-  font-size: 1.1rem;
-}
-
-.proof-day ol {
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.proof-day li {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 14px;
-  border-top: 1px solid var(--line);
-  padding: 13px 0;
-}
-
-.proof-time {
-  color: var(--muted);
-  font-size: .86rem;
-  line-height: 1.85;
-}
-
-.proof-text {
+  padding: 16px 18px;
+  font-size: 1rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.proof-on,
-.proof-links {
-  color: var(--muted);
-  font-size: .9rem;
-  overflow-wrap: anywhere;
+.origin-skills {
+  max-width: 820px;
+  margin: 26px 0 0;
 }
 
-.proof-on q {
-  quotes: none;
+.origin-skills > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 4px 20px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
 }
 
-.proof-text + .proof-on {
-  margin-top: 12px;
+.origin-skills dd {
+  margin: 0;
 }
 
-.proof-body .proof-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
-  margin-top: 6px;
+.origin-manual {
+  max-width: 820px;
+  margin-top: 10px;
+}
+
+.origin-manual summary {
+  width: fit-content;
+  cursor: pointer;
 }
 
 @media (max-width: 760px) {
@@ -296,9 +165,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .proof-day li {
+  .origin-skills > div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
   }
 }
 
