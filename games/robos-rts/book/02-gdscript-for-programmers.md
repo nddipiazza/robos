@@ -231,7 +231,36 @@ That's most of the language. The rest of this chapter is about how scripts fit i
 
 ## Step 8: Nodes, scenes and the functions Godot calls
 
-Everything in a Godot game is a node, and nodes are arranged in a tree. A **scene** is a saved tree of nodes. When you run a scene, Godot loads that tree, and from then on it calls certain functions on your scripts at the right moments. You never call these yourself; you just write them and Godot finds them by name.
+A running Godot game organizes its nodes in a tree. A **scene** saves a group of nodes with a single root. When Godot loads a scene into the running game, it creates those nodes and calls functions in their scripts at the right moments.
+
+**Godot game structure**
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 24
+    rankSpacing: 34
+    padding: 10
+---
+flowchart TB
+    Project["Project folder · res://"]
+    Settings["project.godot<br/>Project settings"]
+    Files["Scenes (.tscn)<br/>Scripts (.gd)<br/>Assets (images, sounds)"]
+    Main["Main · Node2D<br/>Script: main.gd"]
+    Box["Box · ColorRect"]
+    Project --> Settings & Files
+    Files -->|"main.tscn root node"| Main
+    Main -->|"child node"| Box
+    classDef root fill:#e3efeb,stroke:#34756c,color:#183c38
+    classDef sceneNode fill:#eaf0f7,stroke:#587796,color:#1b334b
+    class Project root
+    class Main,Box sceneNode
+```
+
+The diagram uses the `Main` scene you’ll build below. In a larger game, you can save a level, character, or HUD as its own reusable scene. `project.godot` stores settings such as the startup scene and input actions. See [Godot’s project organization](https://docs.godotengine.org/en/4.8/tutorials/best_practices/project_organization.html) and [key concepts](https://docs.godotengine.org/en/4.8/getting_started/introduction/key_concepts_overview.html).
+
+Godot calls these functions by name when the corresponding event happens.
 
 | Function | When Godot calls it |
 | --- | --- |
