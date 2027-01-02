@@ -182,7 +182,7 @@ A few array methods you'll use all the time: `append(x)` adds to the end, `size(
 
 ## Step 7: Dictionaries
 
-A dictionary maps keys to values. Starfall loads the Pioneer’s JSON-LD record as a dictionary. Make a small dictionary to practice looking up its fields.
+A dictionary maps keys to values. Starfall loads the Pioneer’s [JSON-LD record](01-your-first-match.md#read-the-json-ld-catalog) as a dictionary. [Chapter 9A](09a-kgraph-config.md) follows that record from the KGraph catalog through validation and into a match. Make a small dictionary to practice looking up its fields.
 
 ```gdscript
 var pioneer := {
