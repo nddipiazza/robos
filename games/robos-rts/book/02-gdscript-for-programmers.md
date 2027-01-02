@@ -2,11 +2,10 @@
 
 In [Chapter 1](01-your-first-match.md) you found the Pioneer in [`config/units.json`](../config/units.json) and changed a number. This chapter teaches you enough GDScript, Godot's own scripting language, to read Starfall's code and to write your own.
 
-You won't learn it inside Starfall. Starfall's scripts are big, and a small mistake in one of them can stop the whole game from starting. Instead you'll make a tiny practice project, try each idea there, and only glance at Starfall to see the same idea in real code.
+You can learn Godot by working through Starfall Command. The game is easier to follow once you know how Godot runs scripts, organizes scenes, and passes signals between nodes. You'll practice the basics Starfall uses in a small project, then see how they work in the game's code.
 
 ## What you'll learn
 
-- How to make a new, empty Godot project.
 - GDScript's variables, types, functions, `if`, `match`, loops, arrays and dictionaries.
 - How a script attaches to a node, and the functions Godot calls for you: `_ready`, `_process` and `_unhandled_input`.
 - How `@export` puts a variable in the Inspector.
