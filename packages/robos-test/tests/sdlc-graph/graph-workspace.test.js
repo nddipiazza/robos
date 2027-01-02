@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync, spawn } = require('node:child_process');
 const { once } = require('node:events');
+const { createHash } = require('node:crypto');
 const { GraphWorkspace, hash, serialize, validateDocument } = require('../../../robos-graph/lib/graph-workspace');
 const { SDLCKnowledgeGraphStore } = require('../../../robos-graph/lib/graph-store');
 
@@ -188,7 +189,9 @@ for (const point of ['journal-before-publish', 'journal', 'package', 'aggregate'
     ws.apply(ws.propose({ document: doc(ws, [node()]) }));
     const child = crashWriter(ws, point);
     assert.equal(child.error, undefined, child.error?.message);
-    assert.equal(child.signal, 'SIGKILL', child.stderr);
+    // Windows ends the process the same way but has no signal to report.
+    if (process.platform === 'win32') assert.equal(child.status, 1, child.stderr);
+    else assert.equal(child.signal, 'SIGKILL', child.stderr);
     assert.ok(fs.existsSync(path.join(ws.root, 'write.lock')));
     if (point === 'journal-before-publish') {
       assert.equal(fs.existsSync(ws.journal), false, 'partial journal never becomes visible');
@@ -406,7 +409,12 @@ test('edited evidence scope allows course updates beside unchanged legacy record
   const legacy = node('urn:example:project:legacy');
   const course = node('urn:example:course:one', 'Course');
   ws.apply(ws.propose({ document: doc(ws, [legacy, course]) }));
-  const evidence = [{ repository: 'https://github.com/example/course', path: 'course.json', revision: 'abc123', sha256: 'a'.repeat(64), line: 1 }];
+  const source = path.join(ws.root, 'course-source');
+  fs.mkdirSync(source);
+  spawnSync('git', ['-C', source, 'init', '-q']);
+  fs.writeFileSync(path.join(source, 'course.json'), '{}');
+  ws.rememberCheckouts({ 'https://github.com/example/course': source });
+  const evidence = [{ repository: 'https://github.com/example/course', path: 'course.json', sha256: createHash('sha256').update('{}').digest('hex'), line: 1 }];
   const edits = [{ op: 'update', id: course['@id'], set: { 'dcterms:title': 'Revised course', 'robos:evidence': evidence } }];
   const strict = ws.propose({ mode: 'refine', edits, requireEvidence: true });
   assert.equal(strict.validation.conforms, false);

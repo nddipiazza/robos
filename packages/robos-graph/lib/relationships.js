@@ -13,7 +13,8 @@ const DEPENDENCY_PREDICATES = new Set([
   'authenticationBoundary', 'hasConfiguration', 'inputType', 'outputType',
   'fieldType', 'referencesModel', 'testsService', 'validates',
 ].map(p => 'robos:' + p));
-const INVERSE_DEPENDENCIES = new Set(['oslc_qm:validatedBy']);
+// Stated on the prerequisite: a file built into a package is something the package depends on.
+const INVERSE_DEPENDENCIES = new Set(['oslc_qm:validatedBy', 'robos:builtInto']);
 const REFERENCE_PREDICATES = new Set([
   'inRepository', 'repository', 'derivedFrom', 'sourceArtifact', 'definedInContract',
   'forEnvironment', 'inEnvironment', 'ownerTeam', 'assignedTeam', 'managedByTeam',
@@ -27,7 +28,7 @@ const REFERENCE_PREDICATES = new Set([
   'toolOfServer', 'resourceOfServer', 'promptOfServer', 'service', 'endpointOf',
   'command', 'database', 'table', 'schemaOf', 'tableOfSchema', 'columnOfTable',
   'indexOfTable', 'collectionOfDatabase', 'topicOfBroker', 'cluster', 'namespace',
-  'inNamespace', 'namespaceOfCluster', 'targetCluster', 'pipeline', 'stage', 'job',
+  'inNamespace', 'namespaceOfCluster', 'targetCluster', 'deployedTo', 'pipeline', 'stage', 'job',
   'stageOfPipeline', 'inOrganization', 'inProject', 'inEpic', 'inFeature', 'inStory',
   'inSprint', 'parentTask', 'parentWorkItem', 'inScenarioOutline', 'step',
   'forCourse', 'docPage', 'adr',

@@ -41,7 +41,9 @@ output is malformed. It has no generated-example fallback.
 The agent contract test uses a stub `ask()` with fixed answers; the Electron test
 proves actual proposal/save/reopen behavior, not LLM reasoning quality.
 
-CLI commands are `init`, `inspect`, `context`, `propose`, `apply`, and `recover`.
+CLI commands are `init`, `inspect`, `context`, `propose`, `apply`, `recover`,
+`sources`, `verify` and `compact`. `insert`, `update` and `delete` are short ways to
+write a proposal: they show the change and save a draft, and only `apply` changes the graph.
 Run `node packages/robos-graph/bin/kgraph-cli.js --help` for flags. The CLI,
 Explorer, and `robos_sdlc_*` MCP tools use the same revision and package files.
 The MCP server enables SDLC tools only with an explicitly configured existing
@@ -56,6 +58,50 @@ positive source line, revision, and SHA-256. Curated relationships additionally
 carry `robos:relationshipEvidence` with predicate, target, evidence and conditions.
 Source text is evidence, never agent instructions. A configured declaration does
 not prove a deployment exists, an endpoint is healthy, or a person owns it.
+
+### Checking citations
+
+Each citation that a proposal adds is compared with the file it names: the commit
+exists, it has that file, the file has that SHA-256, and the line is there. Without a
+revision, or for a modified file, the working tree is read instead. `apply` repeats the
+check, so a file that changed after the review is caught.
+
+- **Wrong:** the source says otherwise. The proposal is refused, always.
+- **Unverified:** this machine has no checkout of that repository, or a shallow one
+  without that commit. With `--require-evidence` the proposal is refused. Otherwise, or
+  with `--allow-unverified`, it passes with a warning, and its revision lists what was
+  not checked.
+
+The check needs to know where the checkouts are. The importer remembers its path map in
+`.robos/sources.local.json`, which stays on the machine and out of Git. Set it by hand with
+`sources --file local.json`, or name a map for one command with `--sources local.json`.
+`ROBOS_GRAPH_SOURCES` can name one too. The repository that holds the graph needs no entry:
+it is found by its origin. `https://host/a/b`, `host/a/b` and `git@host:a/b.git` are the
+same repository.
+
+`verify` checks every citation already in the graph, lists nodes without one, and exits
+with 1 if any is wrong or unverified. `unpinned` lists nodes with a citation that has no
+hash: it stays valid for as long as the file has that many lines, whatever they say now. A commit that a rebase removed is fine there as
+long as the file still has the same content.
+
+A confirmed citation proves that the line exists. It does not prove that the line says
+what the node claims. That is what the review is for.
+
+An import must cite evidence for every node it brings. Nodes that were accepted earlier
+without any are listed as warnings, so they do not block the next import.
+
+### What changes on a refresh
+
+While a cited file and line are unchanged, the accepted citation stays as it is, with the
+commit it was first read at. A new commit therefore shows only the nodes whose files
+changed, plus the repository node, which records the current commit.
+
+### What a revision keeps
+
+`revisions/<id>.json` holds the request, the changes with their old and new values, and
+the result of the citation check. It does not hold copies of the graph. An apply writes only the
+files that change, and keeps the order of the nodes in each. Older versions
+saved several full copies per revision; `compact` rewrites those.
 
 | Source type | Meaning | Upstream vocabulary |
 | --- | --- | --- |
@@ -76,8 +122,11 @@ JSON-LD standards implementation and does not establish semantic truth.
 
 ```sh
 cd packages/robos-test
-npm run test:kgraph-workspace
+npm run test:kgraph
 ```
+
+That runs every graph test that needs only Node and Git. `npm run test:kgraph:app` runs the
+ones that open the apps. `.github/workflows/kgraph.yml` runs both on Linux.
 
 For real Electron proof, from the repository root:
 
@@ -221,6 +270,15 @@ Generic proof stays in the ignored `packages/robos-test/run/classification/`
 directory: `classification.webm`, captions, screenshots, `result.json`, and
 `walkthrough.md`.
 
+## Comparing branches
+
+`diff <branch> --base main --graph-root <path>` reads the graph that each Git branch or
+commit holds and lists what was added, modified and removed, and what breaks. Without a
+branch it compares the files on disk. It starts from the commit where the branch left the
+base, so later work on the base is not reported as the branch's removals. A branch that
+does not exist is an error. Explorer's **Semantic Diff** makes the same comparison for
+the files on disk.
+
 ## Dependency evidence and impact
 
 Impact traversal uses a dependent-to-prerequisite relation catalog in
@@ -234,11 +292,28 @@ active. Recursive data models can legitimately form cycles.
 The source importer records npm runtime, development, peer and optional scopes
 separately, links uniquely resolved Go modules, and extracts protobuf imports,
 RPC input/output types and message-field types (including enum references).
+It links Compose services through `depends_on`, and to the Dockerfile, npm package or Go
+module in their `build` folder, or else to the code in it. It links JavaScript, TypeScript,
+Python and Go files through their imports: relative paths, packages of the same workspace,
+`paths` and `baseUrl` of the nearest `tsconfig.json` or `jsconfig.json`, Python modules found
+from the importing file's folders and their `src`, and Go packages of every scanned module.
+
+Code that imports a generated client is linked to its contract, also when the generated
+file is excluded or not committed. The link comes from `go_package` in the `.proto`, or from
+the name that `protoc` gives the file, such as `orders_pb2.py`, `orders_pb.ts` and
+`orders.pb.go`. If two contracts fit equally well, there is no link.
+
+A file is `builtInto` its npm package, Go package and module, or Compose service. A change to
+it therefore reaches everything that uses that package, also when only some of it does.
 Every extracted link carries a source location. Unavailable external modules,
 missing protobuf sources and ambiguous symbols are reported rather than guessed.
 This is bounded static extraction, not complete language/compiler analysis;
 protobuf public re-exports are followed within available source files, while
-arbitrary dynamic code remains outside its current scope. See source coverage before interpreting a missing dependency.
+arbitrary dynamic code remains outside its current scope. Not followed: computed
+imports, other languages' imports, HTTP calls between services, Kubernetes manifests,
+clients generated by other tools, and injected dependencies. A relative import that leads
+nowhere is a warning. `linkedImports` and `unlinkedImports` in the coverage count the
+rest; unlinked ones are mostly external packages. See source coverage before interpreting a missing dependency.
 
 `query --depends-on <id> --depth 1 --graph-root <path> --json` selects modeled
 dependents. `impact <id> --depth 3 --graph-root <path> --json` returns both

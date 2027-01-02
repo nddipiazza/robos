@@ -76,12 +76,12 @@ The Open in IDE step has a VS Code path and an IntelliJ path. For VS Code, the a
 
 ```bash
 node packages/robos-graph/bin/kgraph-cli.js impact "urn:robos:service:auth-service" --depth 2
-node packages/robos-graph/bin/kgraph-cli.js diff feature/TASK-101-auth --base main --json
+node packages/robos-graph/bin/kgraph-cli.js diff my-branch --base main
 ```
 
 `diff` reports added, removed and modified nodes, a risk level (high when a contract or microservice is removed), and the services, contracts, requirements and teams within three dependency hops of the changes.
 
-The "dual state" is only partly built. The branches that the graph app and `kgraph diff` compare are in-memory copies of the loaded graph plus a few built-in sample branches. They are not read from your Git branches, so a diff does not yet reflect a real feature branch. The plain-text output of `kgraph diff` also prints zero counts, so use `--json`. Schema drift detection is not implemented.
+`kgraph diff` reads the graph from both Git branches. It sees what is in the graph, so code that changed without a graph refresh does not appear. The branch selector in the graph app still lists built-in sample branches for the default graph. Schema drift detection is not implemented.
 
 Two parts are solid. Imports into an external graph workspace (`ROBOS_GRAPH_ROOT`) go through `kgraph propose` and `kgraph apply`, with hash-checked proposals, three-way conflict detection, a write lock and `kgraph recover` for interrupted writes. External knowledge graph repositories can be pinned by Git tag and are cloned shallowly into `~/.robos/cache/kgraphs/<repo>@<tag>/`, but if the clone fails the code creates a stub package with a placeholder node instead of reporting an error. See [Knowledge graph]({{ site.baseurl }}{% link knowledge-graph.md %}) and the [robos-graph app page]({{ '/robos-graph/' | relative_url }}).
 

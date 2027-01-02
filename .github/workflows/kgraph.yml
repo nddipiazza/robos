@@ -1,0 +1,59 @@
+name: KGraph tests
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "packages/robos-graph/**"
+      - "packages/ekgraph-mcp/**"
+      - "packages/task-planner/**"
+      - "packages/robos-test/**"
+      - "packages/robos-lib/**"
+      - "plugins/robos/skills/import-company-kgraph/**"
+      - ".robos/**"
+      - ".github/workflows/kgraph.yml"
+  pull_request:
+    paths:
+      - "packages/robos-graph/**"
+      - "packages/ekgraph-mcp/**"
+      - "packages/task-planner/**"
+      - "packages/robos-test/**"
+      - "packages/robos-lib/**"
+      - "plugins/robos/skills/import-company-kgraph/**"
+      - ".robos/**"
+      - ".github/workflows/kgraph.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "kgraph-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # These tests use Node and Git only, so there is nothing to install.
+      - run: npm run test:kgraph
+        working-directory: packages/robos-test
+
+  # The tests that open the apps. Kept apart so that a display problem never hides a graph failure.
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: packages/robos-test
+      - run: xvfb-run --server-num=99 --server-args="-screen 0 1920x1080x24" npm run test:kgraph:app
+        working-directory: packages/robos-test

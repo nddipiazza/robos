@@ -20,6 +20,18 @@ const {
 } = require('../../../../plugins/robos/skills/import-company-kgraph/scripts/import-company-kgraph');
 
 describe('import-company-kgraph RobOS AI Skill Test Suite', () => {
+  for (const home of ['plugins/robos', '.agents', '.github']) test(`imports from declared sources when run from ${home}`, () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'import-copy-')), app = path.join(dir, 'app'), repo = path.join(__dirname, '../../../..');
+    try {
+      fs.mkdirSync(app); fs.writeFileSync(path.join(app, 'package.json'), '{"name":"app"}');
+      const run = (cmd, ...args) => require('child_process').execFileSync(cmd, args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      run('git', '-C', app, 'init', '-q'); run('git', '-C', app, 'add', '--all'); run('git', '-C', app, '-c', 'user.name=t', '-c', 'user.email=t@localhost', 'commit', '-qm', 'First');
+      fs.writeFileSync(path.join(dir, 'm.json'), '{"namespace":"demo","title":"Demo","sources":[{"id":"app"}]}'); fs.writeFileSync(path.join(dir, 'p.json'), JSON.stringify({ app }));
+      const out = run(process.execPath, path.join(repo, home, 'skills/import-company-kgraph/scripts/import-company-kgraph.js'), '--manifest', 'm.json', '--paths', 'p.json', '--graph-root', path.join(dir, 'graph'), '--output', 'proposal.json');
+      assert.strictEqual(JSON.parse(out).conforms, true);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+
   let tmpDir;
   let httpServer;
   let httpPort;

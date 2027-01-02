@@ -56,7 +56,9 @@ Review both outputs:
 - `proposal.json`: candidate document, base revision, validation, conflicts, stale-source notices, and node delta. This is a review envelope, not a standalone JSON-LD graph.
 - `proposal.json.sources.json`: portable source metadata, coverage, warnings, and per-file inventory with dispositions and hashes when read.
 
-Check the changes and cited source files. Preserve IDs and accepted corrections. Resolve validation failures and conflicts before applying; report retained stale nodes and unsupported areas rather than silently removing or inventing facts. Do not edit the saved proposal: its ID hashes its contents. Generate a fresh proposal after corrections.
+Every new citation is compared with the file it names, here and again on apply; a wrong one fails validation. The importer remembers the checkout map in `.robos/sources.local.json` of the workspace, outside Git, so that later proposals can be checked too. `kgraph verify --graph-root /work/graph` checks the whole graph.
+
+Read the changes and the cited lines. A citation that checks out proves that the line exists, not that it says what the node claims. Preserve IDs and accepted corrections. Resolve validation failures and conflicts before applying; report retained stale nodes and unsupported areas rather than silently removing or inventing facts. Do not edit the saved proposal: its ID hashes its contents. Generate a fresh proposal after corrections.
 
 Apply the reviewed proposal within the user's authorized scope:
 
@@ -107,9 +109,9 @@ Repeat with fresh context until supported refinements are complete; report remai
 
 Nodes carry repository/module/path provenance and evidence including repository ID, relative path, line, revision, file SHA-256, and working-tree status. Revision identifies the commit; the hash identifies inspected working bytes. Dirty files, deletions, missing branches, and unknown origins must remain visible. Empty or fully excluded repositories have metadata and warnings but no evidence-less repository node.
 
-`robos:evidenceStatus` distinguishes `implemented`, `declared`, and `documented`; a declaration is not proof of deployment. When required semantic facts are absent, a `SourceArtifact` records the file without claiming a complete architecture model. Unsupported files stay in inventory by default; `includeUnsupported: true` adds artifact nodes, not semantic understanding.
+`robos:evidenceStatus` distinguishes `implemented`, `declared`, and `documented`; a declaration is not proof of deployment. When required semantic facts are absent, a `SourceArtifact` records the file without claiming a complete architecture model. JavaScript, TypeScript, Python and Go files carry their imports and nothing else about the code. Unsupported files stay in inventory by default; `includeUnsupported: true` adds artifact nodes, not semantic understanding.
 
-Coverage counts tracked, excluded, missing, unreadable, and inspected files. `artifactFiles` counts represented files; `extractedFiles` is its compatibility alias. `semanticFiles` counts files with partial child declarations. `noSemanticExtractionFiles` includes all other inspected files. `unsupportedFiles` is a subset of inspected files and overlaps artifact counts only with opt-in enabled. Counts are not a completeness score.
+Coverage counts tracked, excluded, missing, unreadable, and inspected files. `artifactFiles` counts represented files; `extractedFiles` is its compatibility alias. `semanticFiles` counts files with partial child declarations. `noSemanticExtractionFiles` includes all other inspected files. `linkedImports` resolved to a graph node; `unlinkedImports` did not, mostly because they are external packages. `unsupportedFiles` is a subset of inspected files and overlaps artifact counts only with opt-in enabled. Counts are not a completeness score.
 
 ## Legacy demo mode
 

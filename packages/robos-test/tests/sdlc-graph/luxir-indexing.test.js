@@ -4,6 +4,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 const { SHACLValidator } = require('../../../robos-graph/lib/shacl-validator');
 const { LuxirIndexer } = require('../../../robos-graph/lib/luxir-indexer');
@@ -151,8 +152,13 @@ describe('Luxir, Search Indices & Hybrid KGraph Indexing Test Suite', () => {
   });
 
   describe('4. SDLCKnowledgeGraphStore Luxir Integration & Fallback', () => {
-    it('falls back to in-memory search when Luxir is offline', async () => {
-      const store = new SDLCKnowledgeGraphStore();
+    it('falls back to in-memory search when Luxir is offline', async t => {
+      // A copy of this repository's graph, not whatever the developer keeps in their home folder.
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'luxir-fallback-'));
+      t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+      const from = path.resolve(__dirname, '../../../../.robos');
+      for (const name of ['knowledge-graph.jsonld', 'kgraph.yaml', 'kgraphs']) fs.cpSync(path.join(from, name), path.join(root, '.robos', name), { recursive: true });
+      const store = new SDLCKnowledgeGraphStore({ graphRoot: root });
       const results = await store.searchWithLuxir('luxir', {});
       assert.ok(Array.isArray(results));
       assert.ok(results.length >= 1, 'Should find at least 1 node matching luxir via fallback');

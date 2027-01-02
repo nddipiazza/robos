@@ -165,7 +165,8 @@ describe('RobOS Knowledge Graph: Automated Tiered Schema Doc Generator', () => {
       const parsedTitle = title.startsWith('"') ? JSON.parse(title) : title;
       assert.ok(!titles.has(parsedTitle), `duplicate title "${parsedTitle}" in ${file} and ${titles.get(parsedTitle)}`);
       titles.set(parsedTitle, file);
-      assert.ok(!emoji.test(content), `${file} contains an emoji or decorative symbol`);
+      // Example nodes are quoted from the graph, where a game item may have an icon.
+      assert.ok(!emoji.test(content.replace(/^```json\n[\s\S]*?^```$/gm, '')), `${file} contains an emoji or decorative symbol`);
       assert.ok(!hype.test(content), `${file} contains hype wording`);
     }
   });

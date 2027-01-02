@@ -161,8 +161,9 @@ ipcMain.handle('graph-get-active-branch', async () => store.getActiveBranch());
 ipcMain.handle('graph-switch-branch', async (_, branchName) => store.switchBranch(branchName));
 ipcMain.handle('graph-diff-branches', async (_, payload) => {
   const base = payload && payload.base ? payload.base : 'main';
-  const target = payload && payload.target ? payload.target : 'feature/TASK-101-auth';
-  return store.diffBranches(base, target);
+  // A workspace has real branches: compare the files on disk with the base. The sample graph has built-in ones.
+  if (store.workspace) return require('./lib/git-graph').diffGitGraph({ graphRoot: store.workspace.root, base, branch: payload && payload.target });
+  return store.diffBranches(base, (payload && payload.target) || 'feature/TASK-101-auth');
 });
 ipcMain.handle('graph-copilot-generate', async (_, prompt) => store.generateCoPilotMutationWithAgent(prompt));
 ipcMain.handle('graph-copilot-apply', async (_, mutation) => store.applyCoPilotMutation(mutation));

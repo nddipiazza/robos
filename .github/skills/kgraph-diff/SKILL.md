@@ -1,25 +1,27 @@
 ---
 name: kgraph-diff
-description: Compute semantic blast radius diff comparing World 1 (Production main) against World 2 (feature branch or uncommitted changes).
+description: Compare the knowledge graph on a Git branch, or the files on disk, with main, and list added, modified, removed and breaking changes.
 ---
 
 # Knowledge Graph Semantic Diff (`kgraph-diff`)
 
-Compare World 1 (Production `main` branch) against World 2 (feature branch or working tree) to detect added, modified, or removed architectural components and breaking changes.
+Compare the graph that two Git branches hold. The result lists added, modified and removed nodes, breaking changes (a contract or service that is gone), and the services that depend on what changed. The comparison starts at the commit where the branch left the base.
 
 ## When to Use
 - Pull request reviews on the RobOS Agent Code Review Platform.
-- Detecting breaking API contract changes or dropped database columns before merge.
+- Finding contracts and services that a branch removes from the graph before merge.
 - Comparing architecture branches during technical design spikes.
 
 ## Execution
 ```bash
-# Compare current feature branch against main
+# Compare the graph files on disk, committed or not, against main
 node packages/robos-graph/bin/kgraph-cli.js diff
 
 # Compare specific branch
 node packages/robos-graph/bin/kgraph-cli.js diff feature/orders-v2 --base main
 ```
+
+A branch that does not exist is an error with exit code 1. Never report an error as "no changes". The diff covers what is in the graph: code that changed without a graph refresh does not appear, so refresh the graph first.
 
 ## Explicit source workspace
 

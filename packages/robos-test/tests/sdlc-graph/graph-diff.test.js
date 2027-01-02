@@ -74,6 +74,11 @@ describe('Semantic Graph Diff & Blast Radius (GraphDiffEngine) Tests with In-Dep
         })()
       `);
       assert.ok(riskBadge && (riskBadge.includes('RISK') || riskBadge.includes('PASS') || riskBadge.length > 0), 'Must reflect LOW RISK');
+
+      // 4. The screen shows the comparison, not a fixed example
+      const shown = await evalJS(app.port, `document.getElementById('inspector-content').textContent`);
+      assert.match(shown, /3 added, 0 modified, 0 removed/);
+      assert.match(shown, /Authentication Gateway Service/);
     } finally {
       await killApp(app);
     }

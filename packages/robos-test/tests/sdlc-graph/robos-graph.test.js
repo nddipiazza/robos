@@ -57,7 +57,8 @@ describe('SDLC Knowledge Graph Engine (robos-graph) Tests with In-Depth Assertio
 
   it('manages eLearning KGraph objects, enforces ELearningShape, syncs GitOps, and prompts documentation updates', async (t) => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'robos-elearning-test-'));
-    t.after(enterCwd(tmpDir));
+    const leave = enterCwd(tmpDir);
+    t.after(leave);
     const filePath = path.join(tmpDir, 'knowledge-graph.jsonld');
     const store = new SDLCKnowledgeGraphStore({ filePath });
 
@@ -123,6 +124,7 @@ describe('SDLC Knowledge Graph Engine (robos-graph) Tests with In-Depth Assertio
     const gitopsContent = fs.readFileSync(gitopsFile, 'utf8');
     assert.ok(gitopsContent.includes('kind: ELearningCatalog'), 'GitOps file must be kind: ELearningCatalog');
 
+    leave(); // Windows does not delete the current folder
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 

@@ -3,6 +3,7 @@
 const http = require('http');
 const { spawn, execSync } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 /**
@@ -14,7 +15,7 @@ class GiteaForgeService {
   constructor(options = {}) {
     this.port = options.port || 3000;
     this.host = options.host || '127.0.0.1';
-    this.baseDir = options.baseDir || path.join('/tmp', `robos-gitea-${Date.now()}`);
+    this.baseDir = options.baseDir || path.join(os.tmpdir(), `robos-gitea-${Date.now()}`);
     this.server = null;
     this.repos = new Map(); // key: owner/repo
     this.pullRequests = [];

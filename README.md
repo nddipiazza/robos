@@ -499,7 +499,7 @@ node ~/robos/packages/robos-graph/bin/kgraph-cli.js init
 node ~/robos/packages/robos-graph/bin/kgraph-cli.js inspect
 ```
 
-`init` creates `.robos/` in the project. `context` prints a brief for your agent; the agent returns JSON edits; `propose --file <edits.json>` validates them and shows the diff; `apply --file <proposal>` commits them. Nothing is written to the graph without that review step. The source extractor reads tracked files without running any repository code and attaches evidence (file, line, revision, SHA-256) to each node it creates.
+`init` creates `.robos/` in the project. `context` prints a brief for your agent; the agent returns JSON edits; `propose --file <edits.json>` validates them and shows the diff; `apply --file <proposal>` commits them. `insert`, `update` and `delete` write a proposal too, so on the command line nothing reaches the graph without `apply`. Editing in the KGraph Explorer saves directly. The source extractor reads tracked files without running any repository code and attaches evidence (file, line, revision, SHA-256) to each node it creates. Each new citation is compared with the real file, and a wrong one is refused.
 
 Once the graph exists:
 
@@ -514,6 +514,8 @@ node ~/robos/packages/robos-graph/bin/kgraph-cli.js impact <node-id> --depth 2
 ```bash
 node ~/robos/packages/robos-graph/bin/kgraph-cli.js diff my-branch
 ```
+
+`impact` shows the dependencies the graph knows about: protobuf, Compose services, npm and Go modules, code that uses a generated protobuf client, and JavaScript, TypeScript, Python and Go imports. It does not see HTTP calls, Kubernetes manifests or dynamic imports, so an empty result is not proof that a change is safe. `diff` compares the graph on two Git branches.
 
 ```bash
 node ~/robos/packages/robos-graph/bin/kgraph-cli.js visualize --direction LR

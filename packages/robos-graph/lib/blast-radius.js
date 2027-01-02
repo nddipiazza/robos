@@ -2,8 +2,11 @@
 const { OSLCGraphParser } = require('./oslc-parser');
 
 class BlastRadiusAnalyzer {
-  analyzeImpact(diffResult, targetGraphDoc) {
+  /** @param {object} [baseGraphDoc] needed to see what relied on nodes that are gone from the target */
+  analyzeImpact(diffResult, targetGraphDoc, baseGraphDoc) {
     const parser = new OSLCGraphParser(targetGraphDoc);
+    const baseParser = baseGraphDoc ? new OSLCGraphParser(baseGraphDoc) : parser;
+    const removedIds = new Set(diffResult.removedNodes.map(n => n['@id']));
     const affectedNodeIds = new Set([
       ...diffResult.addedNodes.map(n => n['@id']),
       ...diffResult.modifiedNodes.map(m => m.node['@id']),
@@ -16,13 +19,14 @@ class BlastRadiusAnalyzer {
     const impactedRequirements = new Set();
 
     for (const nodeId of affectedNodeIds) {
-      const node = parser.getNode(nodeId);
+      const source = removedIds.has(nodeId) ? baseParser : parser;
+      const node = source.getNode(nodeId);
       if (node) {
         this.categorizeNode(node, impactedServices, impactedTeams, impactedContracts, impactedRequirements);
       }
 
       // Find downstream dependents
-      const depResult = parser.findDependents(nodeId, 3);
+      const depResult = source.findDependents(nodeId, 3);
       for (const dep of depResult.dependents) {
         this.categorizeNode(dep.node, impactedServices, impactedTeams, impactedContracts, impactedRequirements);
       }

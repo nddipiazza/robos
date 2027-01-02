@@ -42,6 +42,12 @@ Commands:
                                  Options: --mode import|refine|replace, --output <proposal>
   apply --file <proposal>        Validate and apply against the expected revision
   recover                       Complete an interrupted write
+  sources [--file <json>]        Show or set where this machine keeps each cited repository
+  verify                        Check every citation in the graph against those sources
+  compact                       Shorten revisions that older versions saved as full copies
+
+  Citations are compared with the cited files. --sources <json> names the checkouts for
+  one command; --allow-unverified accepts ones this machine has no checkout for.
 
 Global: --graph-root <workspace> (or ROBOS_GRAPH_ROOT), --require-evidence
   search <query>                 Full-text and semantic search across all packages
@@ -54,14 +60,15 @@ Global: --graph-root <workspace> (or ROBOS_GRAPH_ROOT), --require-evidence
   get <node-id>                  Inspect node details, incoming/outgoing reference counts
                                  Options: --json
 
-  insert [json-string]           Insert or register a new node with SHACL validation gate
-                                 Options: --file <path>, --package <pkg>, --no-validate
-
-  update <node-id> [json-patch]  Update properties on an existing node with SHACL re-validation
+  insert [json-string]           Propose a new node
+                                 Options: --file <path>, or --id, --type, --title and --package
+  update <node-id> [json-patch]  Propose new property values on a node
                                  Options: --file <path>, --set <key=value>
+  delete <node-id>               Propose removing a node
+                                 Options: --cascade (also removes references to it)
 
-  delete <node-id>               Delete a node from its package store and graph index
-                                 Options: --cascade (prunes references from other nodes)
+  These three write a proposal and show the change. The graph changes when you apply it.
+  Options for all: --output <proposal>, --allow-uncited, --json
 
   query                          Query nodes by graph filters or path traversal
                                  Options: --type <type>, --package <pkg>, --depends-on <id>,
@@ -73,7 +80,7 @@ Global: --graph-root <workspace> (or ROBOS_GRAPH_ROOT), --require-evidence
   validate [package-id]          Run W3C SHACL shape validation across packages
                                  Options: --strict, --json
 
-  diff [branch-name]             Semantic blast radius diff comparing World 1 (main) vs World 2
+  diff [branch]                  Compare the graph on a Git branch, or the files on disk, with main
                                  Options: --base <branch> (default main), --json
 
   export                         Export graph or package to standard semantic formats
@@ -102,9 +109,13 @@ async function main() {
   const { _, flags } = parseArgs(rawArgs);
   const command = _[0];
 
-  const { workspaceCommand, COMMANDS } = require('../lib/workspace-commands');
-  if (COMMANDS.has(command) || (command === 'diff' && flags.file)) {
-    try { workspaceCommand(command, flags); }
+  const { workspaceCommand, editCommand, branchDiffCommand, COMMANDS, EDITS } = require('../lib/workspace-commands');
+  if (COMMANDS.has(command) || EDITS.has(command) || command === 'diff') {
+    try {
+      if (EDITS.has(command)) editCommand(command, _.slice(1), flags);
+      else if (command === 'diff' && !flags.file) branchDiffCommand(_[1], flags);
+      else workspaceCommand(command, flags);
+    }
     catch (error) { console.error(JSON.stringify({ error: error.message })); process.exitCode = 1; }
     return;
   }
@@ -220,115 +231,6 @@ async function main() {
         break;
       }
 
-      case 'insert':
-      case 'add':
-      case 'create': {
-        let nodeData = null;
-        if (flags.file) {
-          const content = fs.readFileSync(path.resolve(flags.file), 'utf8');
-          nodeData = JSON.parse(content);
-        } else if (_[1]) {
-          try {
-            nodeData = JSON.parse(_[1]);
-          } catch (e) {
-            console.error('Error: Invalid JSON string for node data.');
-            process.exit(1);
-          }
-        } else if (flags.id && flags.type && flags.title) {
-          nodeData = {
-            '@id': flags.id,
-            '@type': flags.type.includes(':') ? flags.type : `robos:${flags.type}`,
-            'dcterms:title': flags.title,
-            'dcterms:description': flags.description || flags.desc || '',
-          };
-          if (flags.package) nodeData['robos:package'] = flags.package;
-        } else {
-          console.error('Error: Node JSON or flags required. Usage: kgraph insert [json-string] or --file <path> or --id <id> --type <type> --title <title>');
-          process.exit(1);
-        }
-
-        if (flags['no-validate'] !== true) {
-          const validator = new SHACLValidator();
-          const mockGraph = { nodes: [nodeData] };
-          const valRes = validator.validateGraph(mockGraph);
-          if (!valRes.conforms) {
-            console.error('\x1b[31m❌ SHACL Validation Error: Node does not satisfy schema constraints:\x1b[0m');
-            for (const r of valRes.results || []) {
-              console.error(`  - [${r.severity || 'Violation'}] ${r.message} (${r.focusNode})`);
-            }
-            process.exit(1);
-          }
-        }
-
-        const inserted = store.addNode(nodeData);
-        if (isJson) {
-          console.log(JSON.stringify({ success: true, node: inserted }, null, 2));
-        } else {
-          console.log(`\x1b[32m✔ Successfully inserted node into Knowledge Graph:\x1b[0m ${inserted['@id']}`);
-          if (store.latestDocSyncPrompt) {
-            console.log(`ℹ Doc Sync Assessment: ${store.latestDocSyncPrompt}`);
-          }
-        }
-        break;
-      }
-
-      case 'update':
-      case 'patch':
-      case 'edit': {
-        const id = _[1] || flags.id;
-        if (!id) {
-          console.error('Error: Node ID required. Usage: kgraph update <node-id> [json-patch]');
-          process.exit(1);
-        }
-
-        let patch = {};
-        if (flags.file) {
-          patch = JSON.parse(fs.readFileSync(path.resolve(flags.file), 'utf8'));
-        } else if (_[2]) {
-          patch = JSON.parse(_[2]);
-        } else if (flags.set) {
-          const [k, v] = flags.set.split('=');
-          patch[k.trim()] = v.trim();
-        }
-
-        const updated = store.updateNode(id, patch);
-        if (!updated) {
-          console.error(`Error: Node not found to update: ${id}`);
-          process.exit(1);
-        }
-
-        if (isJson) {
-          console.log(JSON.stringify({ success: true, node: updated }, null, 2));
-        } else {
-          console.log(`\x1b[32m✔ Successfully updated node in Knowledge Graph:\x1b[0m ${id}`);
-        }
-        break;
-      }
-
-      case 'delete':
-      case 'remove':
-      case 'rm':
-      case 'del': {
-        const id = _[1] || flags.id;
-        if (!id) {
-          console.error('Error: Node ID required. Usage: kgraph delete <node-id>');
-          process.exit(1);
-        }
-        const cascade = flags.cascade === true;
-        const removed = store.removeNode(id, { cascade });
-        if (!removed) {
-          console.error(`Error: Node not found to delete: ${id}`);
-          process.exit(1);
-        }
-
-        if (isJson) {
-          console.log(JSON.stringify({ success: true, deletedId: id, cascade }, null, 2));
-        } else {
-          console.log(`\x1b[32m✔ Successfully deleted node from Knowledge Graph:\x1b[0m ${id} (cascade: ${cascade})`);
-        }
-        break;
-      }
-
       case 'query': {
         if (flags['path-from'] && flags['path-to']) {
           const pathRes = store.findPath(flags['path-from'], flags['path-to'], Number(flags['max-depth'] || 6));
@@ -410,29 +312,6 @@ async function main() {
           process.exit(1);
         }
         if (!res.conforms) process.exitCode = 1;
-        break;
-      }
-
-      case 'diff': {
-        const targetBranch = _[1] || flags.target || 'feature';
-        const baseBranch = flags.base || 'main';
-        const diffRes = store.diffBranches(baseBranch, targetBranch);
-
-        if (isJson) {
-          console.log(JSON.stringify(diffRes, null, 2));
-        } else {
-          console.log(`\n🌐 Semantic Blast Radius Diff (${baseBranch} ➔ ${targetBranch}):`);
-          console.log(`  Added Nodes:    ${(diffRes.addedNodes || []).length}`);
-          console.log(`  Modified Nodes: ${(diffRes.modifiedNodes || []).length}`);
-          console.log(`  Removed Nodes:  ${(diffRes.removedNodes || []).length}`);
-          if (diffRes.breakingChanges && diffRes.breakingChanges.length > 0) {
-            console.log(`\n  ⚠️ Breaking Changes Detected (${diffRes.breakingChanges.length}):`);
-            for (const b of diffRes.breakingChanges) {
-              console.log(`    - ${b.nodeId}: ${b.reason}`);
-            }
-          }
-          console.log('');
-        }
         break;
       }
 

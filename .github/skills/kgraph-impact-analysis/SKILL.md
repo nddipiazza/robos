@@ -5,7 +5,9 @@ description: Trace upstream and downstream blast radiuses and transitive depende
 
 # Knowledge Graph Impact Analysis & Blast Radius (`kgraph-impact-analysis`)
 
-Trace all incoming and outgoing dependency edges recursively to determine the blast radius of changing an architectural node before writing code.
+Trace the dependency edges that the graph records, in both directions, to find what a change may affect.
+
+The graph knows protobuf imports and types, Compose `depends_on` and `build`, npm and Go modules, code that uses a client generated from a `.proto`, and JavaScript, TypeScript, Python and Go imports. A change to one file of a package counts for everyone who uses that package. It does not see HTTP calls between services, Kubernetes manifests, computed imports or injected dependencies. **An empty result is not proof that a change is safe.** Say what was not covered, and search the code for the rest.
 
 ## When to Use
 - Evaluating the ripple effect before altering a database schema or OpenAPI contract.
@@ -14,7 +16,7 @@ Trace all incoming and outgoing dependency edges recursively to determine the bl
 
 ## Execution
 ```bash
-# Check blast radius of changing auth-service up to 3 hops
+# What depends on forms-api, up to 3 hops
 node packages/robos-graph/bin/kgraph-cli.js impact "urn:robos:service:forms-api" --depth 3
 
 # Export impact graph as JSON

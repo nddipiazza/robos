@@ -425,12 +425,8 @@ class DevOpsIntegrationManager {
   // ── Pass Store Helpers ──────────────────────────────────────────────────────
   savePassSecret(passPath, value) {
     try {
-      // If pass CLI is available, use it
-      const escaped = (value || '').replace(/'/g, "'\\''");
-      cp.execSync(
-        `printf '%s\n%s\n' '${escaped}' '${escaped}' | pass insert --force "${passPath}" 2>/dev/null`,
-        { timeout: 8000 }
-      );
+      // Without a shell, a missing `pass` is an error. In a pipeline it can look like success and the secret is lost.
+      cp.execFileSync('pass', ['insert', '--force', passPath], { input: `${value || ''}\n${value || ''}\n`, stdio: ['pipe', 'ignore', 'ignore'], timeout: 8000 });
       return { ok: true };
     } catch {
       // In dev, test, or headless environments without full gpg-agent daemon,
@@ -448,7 +444,7 @@ class DevOpsIntegrationManager {
 
   deletePassSecret(passPath) {
     try {
-      cp.execSync(`pass rm --force "${passPath}" 2>/dev/null`, { timeout: 8000 });
+      cp.execFileSync('pass', ['rm', '--force', passPath], { stdio: 'ignore', timeout: 8000 });
       return { ok: true };
     } catch {
       try {

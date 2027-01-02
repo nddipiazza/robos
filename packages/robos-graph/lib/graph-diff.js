@@ -1,5 +1,13 @@
 'use strict';
 
+// Key order is not a change, and neither is the commit a citation was last read at.
+function comparable(value) {
+  if (Array.isArray(value)) return value.map(comparable);
+  if (!value || typeof value !== 'object') return value;
+  const citation = typeof value.sha256 === 'string' && typeof value.path === 'string' && typeof value.repository === 'string';
+  return Object.fromEntries(Object.keys(value).filter(k => !citation || k !== 'revision').sort().map(k => [k, comparable(value[k])]));
+}
+
 class GraphDiffEngine {
   diffGraphs(baseDoc, targetDoc) {
     const startTime = Date.now();
@@ -42,13 +50,14 @@ class GraphDiffEngine {
     }
 
     // 3. Compute Risk Assessment
-    let breakingChangesCount = 0;
+    const breakingChanges = [];
     for (const removed of removedNodes) {
       const types = Array.isArray(removed['@type']) ? removed['@type'] : [removed['@type']];
       if (types.some(t => t.includes('Contract') || t.includes('Microservice'))) {
-        breakingChangesCount++;
+        breakingChanges.push({ nodeId: removed['@id'], reason: `${types.some(t => t.includes('Contract')) ? 'contract' : 'service'} removed` });
       }
     }
+    const breakingChangesCount = breakingChanges.length;
 
     const riskLevel = breakingChangesCount > 0 ? 'HIGH' :
                       modifiedNodes.length > 3 ? 'MEDIUM' : 'LOW';
@@ -71,6 +80,7 @@ class GraphDiffEngine {
       removedNodes,
       modifiedNodes,
       unchangedNodes,
+      breakingChanges,
     };
   }
 
@@ -80,8 +90,8 @@ class GraphDiffEngine {
 
     for (const key of allKeys) {
       if (key === '@id') continue;
-      const valA = JSON.stringify(nodeA[key]);
-      const valB = JSON.stringify(nodeB[key]);
+      const valA = JSON.stringify(comparable(nodeA[key]));
+      const valB = JSON.stringify(comparable(nodeB[key]));
       if (valA !== valB) {
         diffs.push({
           property: key,

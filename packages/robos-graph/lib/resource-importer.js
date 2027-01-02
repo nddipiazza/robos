@@ -228,7 +228,7 @@ class KGraphResourceImporter {
     }
 
     // 3. Extract Local Filesystem paths (absolute or ~/)
-    const pathRegex = /(?:^|\s)(~?\/[a-zA-Z0-9._\-\/]+|(?:\.\.?\/)[a-zA-Z0-9._\-\/]+)(?:\s|[.,;]|$)/gm;
+    const pathRegex = /(?:^|\s)(~?\/[a-zA-Z0-9._\-\/]+|[A-Za-z]:[\\/][^\s"'<>|?*,;:]+|(?:\.\.?\/)[a-zA-Z0-9._\-\/]+)(?:\s|[.,;]|$)/gm;
     while ((match = pathRegex.exec(text)) !== null) {
       let p = match[1].trim().replace(/[.,:;)]+$/, '');
       if (p.startsWith('http://') || p.startsWith('https://')) continue;

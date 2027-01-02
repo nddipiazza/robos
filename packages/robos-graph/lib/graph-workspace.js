@@ -7,6 +7,7 @@ const os = require('node:os');
 const { OSLC_CONTEXT } = require('./oslc-parser');
 const { DEFAULT_PACKAGES } = require('./package-manager');
 const { SHACLValidator } = require('./shacl-validator');
+const { checkCitations, citationsOf, newCitations, loadCheckouts, ownCheckout, SOURCES_FILE } = require('./citation-check');
 
 const clone = value => JSON.parse(JSON.stringify(value));
 function canonical(value) {
@@ -140,14 +141,48 @@ function normalize(doc) {
 // edited nodes require evidence in this opt-in mode; every node still receives
 // structural, reference, shape and supplied-evidence validation. Derive the scope
 // from the hashed request again during apply and recovery.
-function validateProposal({ candidate, requireEvidence, request }) {
-  const evidenceNodeIds = request?.evidenceScope === 'edited'
-    ? new Set((request.edits || []).filter(edit => edit.op !== 'remove').map(edit => edit.op === 'add' ? edit.node?.['@id'] : edit.id))
-    : undefined;
-  return validateDocument(candidate, { requireEvidence, evidenceNodeIds });
+// An import answers for what it brings in. Nodes that were already accepted without
+// evidence are named as warnings, so that one of them cannot block every later import.
+function validateProposal({ candidate, requireEvidence, request, baseline }) {
+  let evidenceNodeIds;
+  if (request?.evidenceScope === 'edited') evidenceNodeIds = new Set((request.edits || []).filter(edit => edit.op !== 'remove').map(edit => edit.op === 'add' ? edit.node?.['@id'] : edit.id));
+  else if (request?.mode === 'import') evidenceNodeIds = new Set((request.document?.['robos:nodes'] || []).map(n => n?.['@id']));
+  let report = validateDocument(candidate, { requireEvidence, evidenceNodeIds });
+  // An edit answers for the problems it causes. Ones the graph already had are named, not blamed on it.
+  if (!report.conforms && request?.mode === 'refine') report = validateDocument(candidate, { requireEvidence, evidenceNodeIds, known: new Set(validateDocument(baseline.current, { shapesAlways: true }).errors) });
+  if (requireEvidence && evidenceNodeIds) for (const n of candidate['robos:nodes']) if (!evidenceNodeIds.has(n['@id']) && !citationsOf(n).length) report.warnings.push(`${n['@id']}: accepted earlier without evidence`);
+  return report;
 }
 
-function validateDocument(doc, { requireEvidence = false, evidenceNodeIds } = {}) {
+// A new commit does not change what an untouched file says. While the cited file and
+// line are the same, the accepted citation still holds, so it stays as it is and only
+// real changes reach the reviewer.
+function keepSteadyCitations(fresh, old) {
+  const samePlace = (a, b) => a && b && (a.workingTreeStatus ?? 'clean') === 'clean' && a.revision && a.sha256 && a.sha256 === b.sha256 && a.repository === b.repository && a.path === b.path && a.line === b.line;
+  const keep = (now, before) => Array.isArray(now) && Array.isArray(before) ? now.map(e => clone(before.find(b => samePlace(b, e)) || e)) : now;
+  if (!old) return fresh;
+  const node = { ...fresh };
+  if (node['robos:evidence']) node['robos:evidence'] = keep(node['robos:evidence'], old['robos:evidence']);
+  if (Array.isArray(node['robos:relationshipEvidence'])) {
+    const before = [].concat(old['robos:relationshipEvidence'] || []), target = r => r?.target?.['@id'] || r?.target;
+    node['robos:relationshipEvidence'] = node['robos:relationshipEvidence'].map(r => ({ ...r, evidence: keep(r.evidence, before.find(b => b?.predicate === r?.predicate && target(b) === target(r))?.evidence) }));
+  }
+  return node;
+}
+
+// The source check depends on this machine's checkouts, so it is recorded beside the
+// derived fields instead of being recomputed during recovery.
+function withCitations(body, citations) {
+  const text = c => `${c.id}: ${c.repository}/${c.path}:${c.line}: ${c.reason}`;
+  const errors = citations.wrong.map(c => `wrong citation: ${text(c)}`), warnings = [];
+  (body.requireEvidence && !body.request.allowUnverified ? errors : warnings).push(...citations.unverified.map(c => `unverified citation: ${text(c)}`));
+  const validation = { ...body.validation, conforms: body.validation.conforms && !errors.length, errors: [...body.validation.errors, ...errors], warnings: [...body.validation.warnings, ...warnings] };
+  const proposal = { ...body, citations, validation };
+  proposal.id = hash(proposal);
+  return proposal;
+}
+
+function validateDocument(doc, { requireEvidence = false, evidenceNodeIds, known = new Set(), shapesAlways = false } = {}) {
   const errors = [];
   const warnings = [];
   if (!doc || !Array.isArray(doc['robos:nodes'])) return { conforms: false, errors: ['Missing robos:nodes array'], warnings };
@@ -199,7 +234,9 @@ function validateDocument(doc, { requireEvidence = false, evidenceNodeIds } = {}
       }
     }
   }
-  if (!errors.length) {
+  const setKnownAside = () => { for (let i = errors.length - 1; i >= 0; i--) if (known.has(errors[i])) warnings.push(`already in the graph: ${errors.splice(i, 1)[0]}`); };
+  setKnownAside();
+  if (!errors.length || shapesAlways) {
     try {
       const report = new SHACLValidator().validateGraph({ nodes });
       for (const r of report.results) errors.push(`${r.focusNode}: ${r.resultMessage} (${r.resultPath})`);
@@ -209,6 +246,7 @@ function validateDocument(doc, { requireEvidence = false, evidenceNodeIds } = {}
         if (!shapes.some(s => types.includes(s.targetClass) || (s.targetClasses || []).some(t => types.includes(t)))) warnings.push(`${n['@id']}: no built-in shape; structural checks only`);
       }
     } catch (error) { errors.push(`Shape validation failed: ${error.message}`); }
+    setKnownAside();
   }
   return { conforms: errors.length === 0, nodesEvaluated: nodes.length, errors, warnings, constraints: ['structure', 'unique IDs', 'internal references', 'package names', 'source locations', 'built-in shape cardinality'] };
 }
@@ -224,9 +262,40 @@ function diffNodes(before, after) {
   return { added, changed, removed };
 }
 
+// What was asked, what changed and what the check found. The change holds both values of
+// each property, so revisions can be followed in either direction without whole copies.
+function revisionRecord(p) {
+  const { document, ...request } = p.request || {};
+  return {
+    version: 2, id: p.id, base: p.base, revision: hash(normalize(p.candidate)), mode: p.mode, prompt: p.prompt, requireEvidence: p.requireEvidence,
+    request, ...(document ? { document: { sha256: hash(document), nodes: document['robos:nodes']?.length } } : {}), delta: p.delta, stale: p.stale,
+    ...(p.citations ? { citations: p.citations } : {}),
+  };
+}
+
+// A review shows the files, so an apply touches only what it changes: other files keep
+// their bytes, and a changed one keeps the order of the nodes it already had.
+const readFile = file => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+function inFileOrder(file, nodes) {
+  const text = readFile(file);
+  if (text === null) return nodes;
+  const place = new Map((JSON.parse(text)['robos:nodes'] || []).map((n, i) => [n['@id'], i]));
+  return [...nodes].sort((a, b) => (place.get(a['@id']) ?? Infinity) - (place.get(b['@id']) ?? Infinity) || 0);
+}
+// The @graph mirror follows the nodes, so on its own it is not a change.
+function isCurrent(file, value) {
+  const text = readFile(file);
+  if (text === null || typeof value === 'string') return text === value;
+  const plain = ({ '@graph': mirror, ...rest }) => rest;
+  return same(plain(JSON.parse(text)), plain(value));
+}
+const writeChanged = (file, value) => { if (!isCurrent(file, value)) writeAtomic(file, value); };
+
 class GraphWorkspace {
-  constructor(root) {
+  /** @param {{checkouts?: Record<string, string>}} [options] repository ID -> absolute checkout path, to check citations against */
+  constructor(root, { checkouts } = {}) {
     this.root = resolveGraphRoot(root);
+    this.explicitCheckouts = checkouts;
     this.file = path.join(this.root, 'knowledge-graph.jsonld');
     this.stateFile = path.join(this.root, 'import-state.json');
     this.journal = path.join(this.root, 'pending-import.json');
@@ -261,6 +330,24 @@ class GraphWorkspace {
     return doc;
   }
 
+  checkouts() { return { ...(this.own ??= ownCheckout(this.root)), ...loadCheckouts(this.root, this.explicitCheckouts) }; }
+
+  /** Remembers where this machine keeps the sources. Local to the machine, never part of the graph. */
+  rememberCheckouts(map) {
+    writeAtomic(path.join(this.root, SOURCES_FILE), { ...loadCheckouts(this.root), ...map });
+    const ignore = path.join(this.root, '.gitignore');
+    const text = fs.existsSync(ignore) ? fs.readFileSync(ignore, 'utf8') : '';
+    if (!text.split(/\r?\n/).includes(SOURCES_FILE)) fs.writeFileSync(ignore, text + (text && !text.endsWith('\n') ? '\n' : '') + SOURCES_FILE + '\n');
+  }
+
+  /** Checks every citation in the accepted graph against the sources on this machine. */
+  verify() {
+    const nodes = this.read()['robos:nodes'];
+    // Without a hash, a citation stays valid for as long as the file has that many lines, whatever they say now.
+    const unpinned = nodes.filter(n => citationsOf(n).some(e => !e.sha256)).map(n => n['@id']);
+    return { nodes: nodes.length, uncited: nodes.filter(n => !citationsOf(n).length).map(n => n['@id']), unpinned, ...checkCitations(nodes.flatMap(n => citationsOf(n).map(evidence => ({ id: n['@id'], evidence }))), this.checkouts(), { accepted: true }) };
+  }
+
   state() { return fs.existsSync(this.stateFile) ? JSON.parse(fs.readFileSync(this.stateFile, 'utf8')) : { extracted: [], revision: null }; }
 
   metadata() {
@@ -279,7 +366,13 @@ class GraphWorkspace {
     return { manifest: fs.existsSync(manifest) ? fs.readFileSync(manifest, 'utf8') : null, packages };
   }
 
-  propose({ document, edits, prompt = '', mode = 'import', requireEvidence = false, evidenceScope = 'all' } = {}, snapshot) {
+  propose(request = {}) {
+    const body = this.derive(request);
+    return withCitations(body, checkCitations(newCitations(body.baseline.current['robos:nodes'], body.candidate['robos:nodes']), this.checkouts()));
+  }
+
+  // Everything in a proposal that follows from the request and the accepted graph alone.
+  derive({ document, edits, prompt = '', mode = 'import', requireEvidence = false, evidenceScope = 'all', allowUnverified = false } = {}, snapshot) {
     if (!['all', 'edited'].includes(evidenceScope) || (evidenceScope === 'edited' && mode !== 'refine')) throw new Error('Evidence scope must be all, or edited for a refinement');
     if (!['import', 'refine', 'replace'].includes(mode)) throw new Error('Mode must be import, refine, or replace');
     const current = snapshot ? snapshot.current : this.read();
@@ -292,8 +385,9 @@ class GraphWorkspace {
       const incoming = normalize(document);
       if (new Set(incoming['robos:nodes'].map(n => n['@id'])).size !== incoming['robos:nodes'].length) throw new Error('Duplicate node ID in import source');
       const previous = byId(extracted), present = byId(current['robos:nodes']), next = byId(incoming['robos:nodes']);
-      for (const [id, fresh] of next) {
-        const old = previous.get(id), accepted = present.get(id);
+      for (const [id, extractedNode] of next) {
+        const old = previous.get(id), accepted = present.get(id), fresh = keepSteadyCitations(extractedNode, old);
+        next.set(id, fresh);
         if (!accepted && !old && !retired.has(id)) { present.set(id, fresh); continue; }
         if (!accepted) { conflicts.push({ id, property: '@id', reason: 'Previously removed entity reappeared', incoming: fresh }); continue; }
         const merged = clone(accepted);
@@ -338,10 +432,8 @@ class GraphWorkspace {
       candidate['robos:nodes'] = [...nodes.values()];
     }
     candidate = normalize(candidate);
-    const request = clone({ mode, prompt, requireEvidence, ...(evidenceScope === 'edited' ? { evidenceScope } : {}), ...(mode === 'refine' ? { edits } : { document }) });
-    const proposal = { version: 1, base: hash(current), stateBase: hash(state), baseline: { current, state }, metadataBase: hash(metadata), metadata, request, mode, prompt, candidate, extracted, retired: [...retired].sort(), conflicts, stale, delta: diffNodes(current['robos:nodes'], candidate['robos:nodes']), validation: validateProposal({ candidate, requireEvidence, request }), requireEvidence };
-    proposal.id = hash(proposal);
-    return proposal;
+    const request = clone({ mode, prompt, requireEvidence, ...(evidenceScope === 'edited' ? { evidenceScope } : {}), ...(allowUnverified ? { allowUnverified } : {}), ...(mode === 'refine' ? { edits } : { document }) });
+    return { version: 1, base: hash(current), stateBase: hash(state), baseline: { current, state }, metadataBase: hash(metadata), metadata, request, mode, prompt, candidate, extracted, retired: [...retired].sort(), conflicts, stale, delta: diffNodes(current['robos:nodes'], candidate['robos:nodes']), validation: validateProposal({ candidate, requireEvidence, request, baseline: { current } }), requireEvidence };
   }
 
   apply(proposal, { expectedProposalId } = {}) {
@@ -350,7 +442,8 @@ class GraphWorkspace {
     if (expectedProposalId !== undefined && id !== expectedProposalId) throw new Error('Proposal does not match the reviewed ID');
     if (proposal.conflicts.length) throw new Error('Resolve import conflicts before applying this proposal');
     const report = validateProposal(proposal);
-    if (!report.conforms) throw new Error(`Invalid graph: ${report.errors.join('; ')}`);
+    const problems = [...new Set([...report.errors, ...(proposal.validation?.conforms === false ? proposal.validation.errors : [])])];
+    if (problems.length) throw new Error(`Invalid graph: ${problems.join('; ')}`);
     fs.mkdirSync(this.root, { recursive: true });
     const release = acquireLock(path.join(this.root, 'write.lock'));
     try {
@@ -358,14 +451,18 @@ class GraphWorkspace {
       // A content hash detects damage, not authority. Regenerate all derived
       // fields so a rehashed delta, conflict list or source baseline cannot lie
       // about the request. Callers may additionally pin the reviewed ID above.
-      if (!proposal.request || !same(this.propose(proposal.request), proposal)) throw new Error('Proposal is inconsistent with its request; propose again');
+      // This reads the cited files again, so a source that changed since is caught too.
+      const fresh = proposal.request && this.propose(proposal.request);
+      if (fresh && !fresh.validation.conforms) throw new Error(`Invalid graph: ${fresh.validation.errors.join('; ')}`);
+      if (!fresh || !same(fresh, proposal)) throw new Error('Proposal is inconsistent with its request; propose again');
       const packageWrites = this.packageWrites(proposal);
-      const packagesCurrent = packageWrites.every(([file, value]) => fs.existsSync(file) && (typeof value === 'string' ? fs.readFileSync(file, 'utf8') === value : same(JSON.parse(fs.readFileSync(file, 'utf8')), value)));
+      const packagesCurrent = packageWrites.every(([file, value]) => isCurrent(file, value));
       if (packagesCurrent && fs.existsSync(this.file) && hash(this.read()) === hash(proposal.candidate) && same(this.state().extracted, proposal.extracted) && same(this.state().retired || [], proposal.retired)) return { changed: false, revision: hash(proposal.candidate) };
       this.packageWrites(proposal); // Preflight metadata before publishing a journal.
       writeAtomic(this.journal, proposal);
       this.finish(proposal);
       fs.unlinkSync(this.journal);
+      fs.rmSync(path.join(this.root, 'proposals', `${proposal.id}.json`), { force: true });
       return { changed: true, revision: hash(proposal.candidate), proposal: id };
     } finally { release(); }
   }
@@ -385,7 +482,7 @@ class GraphWorkspace {
     for (const p of [...packages.values()].sort((a, b) => a.id.localeCompare(b.id))) {
       const relative = `kgraphs/${p.id}/package.jsonld`;
       const envelope = metadata.packages[p.id] || {};
-      const nodes = doc['robos:nodes'].filter(n => n['robos:package'] === p.id);
+      const nodes = inFileOrder(path.join(this.root, relative), doc['robos:nodes'].filter(n => n['robos:package'] === p.id));
       writes.push([path.join(this.root, relative), { '@context': doc['@context'], '@id': `urn:robos:package:${p.id}`, '@type': ['robos:KGraphPackage'], 'dcterms:title': p.title, 'robos:package': p.id, 'robos:namespace': p.namespace, ...envelope, '@context': { ...envelope['@context'], ...doc['@context'] }, 'robos:nodes': nodes, ...(Array.isArray(envelope['@graph']) ? { '@graph': nodes } : {}) }]);
       catalog.push({ id: p.id, namespace: p.namespace, title: p.title, path: relative });
     }
@@ -395,12 +492,46 @@ class GraphWorkspace {
 
   finish(proposal) {
     const doc = normalize(proposal.candidate);
-    for (const [file, value] of this.packageWrites(proposal)) writeAtomic(file, value);
+    for (const [file, value] of this.packageWrites(proposal)) writeChanged(file, value);
     // Files that carry an @graph mirror keep it in step; some tools read that key.
     const mirrored = fs.existsSync(this.file) && Array.isArray(JSON.parse(fs.readFileSync(this.file, 'utf8'))['@graph']);
-    writeAtomic(this.file, mirrored ? { ...doc, '@graph': doc['robos:nodes'] } : doc);
+    const nodes = inFileOrder(this.file, doc['robos:nodes']);
+    writeChanged(this.file, { ...doc, 'robos:nodes': nodes, ...(mirrored ? { '@graph': nodes } : {}) });
     writeAtomic(this.stateFile, { revision: hash(doc), extracted: proposal.extracted, retired: proposal.retired });
-    writeAtomic(path.join(this.root, 'revisions', `${proposal.id}.json`), proposal);
+    writeAtomic(path.join(this.root, 'revisions', `${proposal.id}.json`), revisionRecord(proposal));
+  }
+
+  /** Saves a proposal beside the graph for review. The graph itself does not change. */
+  saveDraft(proposal) {
+    const file = path.join(this.root, 'proposals', `${proposal.id}.json`);
+    writeAtomic(file, proposal);
+    return file;
+  }
+
+  /** Rewrites revisions saved as full proposals into the short form. */
+  compact() {
+    if (!fs.existsSync(this.root)) return { compacted: 0, bytesFreed: 0 };
+    const release = acquireLock(path.join(this.root, 'write.lock'));
+    try {
+      const dir = path.join(this.root, 'revisions');
+      let compacted = 0, bytesFreed = 0;
+      for (const name of fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => /^[a-f0-9]{64}\.json$/.test(n)) : []) {
+        const file = path.join(dir, name), old = fs.statSync(file).size;
+        const value = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (value.version !== 1 || !value.candidate || !value.baseline) continue;
+        writeAtomic(file, revisionRecord(value));
+        compacted++; bytesFreed += old - fs.statSync(file).size;
+      }
+      return { compacted, bytesFreed };
+    } finally { release(); }
+  }
+
+  // A journal written before citations were recorded has none; its other fields must still follow from its request.
+  rebuilds(proposal) {
+    const body = this.derive(proposal.request, { ...proposal.baseline, metadata: proposal.metadata });
+    if (proposal.citations) return same(withCitations(body, proposal.citations), proposal);
+    const { id, ...rest } = proposal;
+    return same(body, rest);
   }
 
   recover() {
@@ -413,7 +544,7 @@ class GraphWorkspace {
       const proposal = JSON.parse(fs.readFileSync(this.journal, 'utf8'));
       const { id, ...body } = proposal;
       if (hash(body) !== id || proposal.conflicts?.length !== 0 || !validateProposal(proposal).conforms) throw new Error('Invalid recovery journal');
-      if (!proposal.baseline || !proposal.request || !same(this.propose(proposal.request, { ...proposal.baseline, metadata: proposal.metadata }), proposal)) throw new Error('Inconsistent recovery journal');
+      if (!proposal.baseline || !proposal.request || !this.rebuilds(proposal)) throw new Error('Inconsistent recovery journal');
       const nextState = { revision: hash(normalize(proposal.candidate)), extracted: proposal.extracted, retired: proposal.retired };
       if (hash(this.state()) !== proposal.stateBase && !same(this.state(), nextState)) throw new Error('Recovery journal is stale: import state changed');
       this.finish(proposal);

@@ -68,13 +68,13 @@ The ten `kgraph-*` skills wrap the `kgraph` command-line tool. In this table, `k
 | Skill | What it does | CLI |
 | --- | --- | --- |
 | `kgraph-search` | Searches nodes across all packages by text, RDF type, owner team or tags | `kgraph search "<query>" [--type <type>] [--package <pkg>] [--team <team>] [--json]` |
-| `kgraph-insert` | Adds a node to a package store, gated by shape validation | `kgraph insert --file <path>`, or `--id`, `--type`, `--title`, `--package` |
-| `kgraph-update` | Changes properties, contracts, dependencies or tags on a node and revalidates it | `kgraph update <node-id> --set <key=value>` or `--file <path>` |
-| `kgraph-delete` | Removes a node, optionally pruning references to it | `kgraph delete <node-id> [--cascade]` |
+| `kgraph-insert` | Proposes a new node, with its evidence checked against the source | `kgraph insert --file <path>`, then `kgraph apply` |
+| `kgraph-update` | Proposes changes to properties, contracts, dependencies or tags on a node | `kgraph update <node-id> --set <key=value>` or `--file <path>`, then `kgraph apply` |
+| `kgraph-delete` | Proposes removing a node, optionally with the references to it | `kgraph delete <node-id> [--cascade]`, then `kgraph apply` |
 | `kgraph-query` | Queries nodes by type, package or dependency, or traces a path between two nodes | `kgraph query --type <type>`, or `--path-from <id> --path-to <id>` |
 | `kgraph-impact-analysis` | Traces upstream and downstream dependencies before you change a service, database or contract | `kgraph impact <node-id> [--depth <n>]` |
 | `kgraph-validate` | Validates nodes against the supported built-in shape constraints | `kgraph validate [package] [--strict] [--json]` |
-| `kgraph-diff` | Compares the production `main` graph with a feature branch or working tree | `kgraph diff [branch] [--base <branch>]` |
+| `kgraph-diff` | Compares the graph on a Git branch, or the files on disk, with `main` | `kgraph diff [branch] [--base <branch>]` |
 | `kgraph-export` | Exports the graph or one package as JSON-LD, Turtle or N-Triples | `kgraph export --format <jsonld\|ttl\|nt> [--package <pkg>] [--output <file>]` |
 | `kgraph-visualize` | Generates Mermaid or C4 diagrams for a node, package or squad | `kgraph visualize [id-or-package] [--direction <TD\|LR>] [--output <file>]` |
 

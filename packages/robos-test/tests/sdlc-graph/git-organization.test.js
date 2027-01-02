@@ -16,7 +16,7 @@ describe('RobOS GitProjectOrganization Schema, SHACL Validation & Agent Rules In
 
   it('validates canonical Apache organization node against GitProjectOrganizationShape', () => {
     const validator = new SHACLValidator();
-    const pkgPath = path.resolve('.robos/kgraphs/organization/package.jsonld');
+    const pkgPath = path.resolve(__dirname, '../../../../.robos/kgraphs/organization/package.jsonld');
     assert.ok(fs.existsSync(pkgPath), 'organization package.jsonld must exist');
 
     const pkgData = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));

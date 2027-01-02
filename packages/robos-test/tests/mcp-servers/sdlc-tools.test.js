@@ -1,25 +1,36 @@
 'use strict';
 
-const { test } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const { createSDLCTools } = require('../../../ekgraph-mcp/sdlc-tools');
 const { GraphWorkspace, hash } = require('../../../robos-graph/lib/graph-workspace');
 const { workspaceCommand } = require('../../../robos-graph/lib/workspace-commands');
 const { MCPServer } = require('../../../robos-mcp-lib/index');
 
+// Citations are checked, so every document that a node cites exists.
+const DOCUMENTS = 1005, text = index => `# Document ${index}\n`;
+const sources = fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-mcp-sources-'));
+after(() => fs.rmSync(sources, { recursive: true, force: true }));
+execFileSync('git', ['-C', sources, 'init', '-q']);
+fs.mkdirSync(path.join(sources, 'docs'));
+for (let index = 0; index < DOCUMENTS; index++) fs.writeFileSync(path.join(sources, 'docs', `${index}.md`), text(index));
+
 const node = (index, properties = {}) => ({
   '@id': `urn:sample:item:${index}`, '@type': ['robos:DocumentationPage'], 'dcterms:title': `Document ${index}`,
   'robos:package': 'documentation', 'robos:slug': `doc-${index}`, 'robos:docPath': `docs/${index}.md`,
   'robos:sourcePath': `docs/${index}.md`, 'robos:evidenceStatus': 'documented',
-  'robos:evidence': [{ repository: 'sample', path: `docs/${index}.md`, line: 1, revision: 'a'.repeat(40), sha256: 'b'.repeat(64) }], ...properties,
+  'robos:evidence': [{ repository: 'sample', path: `docs/${index}.md`, line: 1, sha256: createHash('sha256').update(text(index)).digest('hex') }], ...properties,
 });
 function fixture(t, nodes = [node(0), node(1, { 'robos:dependsOn': { '@id': 'urn:sample:item:0' } })]) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-mcp-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const workspace = new GraphWorkspace(root);
+  workspace.rememberCheckouts({ sample: sources });
   const document = { ...workspace.empty('Sample system'), '@id': 'urn:sample:graph:system', 'robos:nodes': nodes };
   workspace.apply(workspace.propose({ document, mode: 'replace', requireEvidence: true }));
   const definitions = createSDLCTools({ graphRoot: root });
@@ -113,7 +124,7 @@ test('propose persists a hash-addressed draft only; apply updates the same canon
   const cli = workspaceCommand('inspect', { 'graph-root': root, output: path.join(root, 'after.json') });
   assert.equal(cli.revision, applied.revision);
   assert.equal((await call('query', { id: 'urn:sample:item:0' })).nodes[0]['dcterms:title'], 'Revised document');
-  await assert.rejects(call('apply', { proposalId: proposal.proposalId }), /Stale proposal/);
+  await assert.rejects(call('apply', { proposalId: proposal.proposalId }), /not found/, 'an applied draft is cleared');
 });
 
 test('rejects stale base revisions, stale saved drafts and tampered proposal content', async t => {
@@ -146,12 +157,13 @@ test('invalid edits and evidence-less candidates cannot modify canonical graph',
 test('proposal storage rejects directory and file symlinks', async t => {
   const { root, workspace, call } = fixture(t);
   const elsewhere = path.join(root, 'elsewhere'); fs.mkdirSync(elsewhere);
-  const directory = path.join(workspace.root, 'proposals'); fs.symlinkSync(elsewhere, directory);
+  const directory = path.join(workspace.root, 'proposals'); fs.symlinkSync(elsewhere, directory, 'junction');
   const baseRevision = hash(workspace.read()), edits = [{ op: 'update', id: 'urn:sample:item:0', set: { 'dcterms:title': 'Update' } }];
   await assert.rejects(call('propose', { baseRevision, edits }), /symbolic link/);
   assert.deepEqual(fs.readdirSync(elsewhere), []);
   fs.unlinkSync(directory); fs.mkdirSync(directory);
-  fs.symlinkSync(workspace.file, path.join(directory, `${'a'.repeat(64)}.json`));
+  // Windows allows links to files only with a special right. Links to folders, above, always work.
+  try { fs.symlinkSync(workspace.file, path.join(directory, `${'a'.repeat(64)}.json`)); } catch (error) { if (error.code !== 'EPERM' || process.platform !== 'win32') throw error; t.diagnostic('file symlink not checked: this Windows account may not create one'); return; }
   await assert.rejects(call('apply', { proposalId: 'a'.repeat(64) }), /unreadable/);
 });
 
@@ -167,7 +179,7 @@ test('context byte budget paginates whole nodes without losing evidence and refu
 });
 
 test('traversal caps discovered nodes and reports partial totals while pages stay bounded', async t => {
-  const nodes = Array.from({ length: 1005 }, (_, index) => node(index));
+  const nodes = Array.from({ length: DOCUMENTS }, (_, index) => node(index));
   nodes[0]['robos:dependsOn'] = nodes.slice(1).map(n => ({ '@id': n['@id'] }));
   const { call } = fixture(t, nodes);
   const result = await call('query', { id: nodes[0]['@id'], direction: 'outgoing', limit: 100 });

@@ -105,16 +105,22 @@ test('executeRest replaces path parameters, appends query params, and formats cU
   assert.ok(res.data, 'Must return response data');
 });
 
-test('enriched kgraph nodes eliminate single-property groups, leaving only intentional hidden stubs', () => {
+// Node types whose records are known to be this thin. Anything else must fill its group.
+const SPARSE = new Set([
+  ...['CombatUnit', 'Structure', 'Upgrade', 'PrestigeTalent', 'MasteryPowerSet', 'GlobalPassive', 'CalldownAbility', 'Commander', 'Faction', 'TopBarSystem', 'HeroUnit'].map(t => `robos:RTS${t} data-model`),
+  'robos:SourceArtifact source', 'robos:Library application', 'robos:Microservice application', 'robos:AgentSkill agent', 'robos:Project work-items', 'robos:Scenario testing',
+  'oslc_am:Resource game', 'oslc_am:Resource work-items', 'oslc_am:Resource routes-cli', 'oslc_am:Resource application', 'oslc_qm:TestSuite testing',
+]);
+test('no further node type gets a single-property group', () => {
   const singlePropGroups = [];
   for (const node of kgraphNodes) {
     const grps = groupsHelper.groups(node, kgraphNodes);
     for (const g of grps) {
       if (g.fields.length + g.related.length <= 1) {
-        singlePropGroups.push({ id: node['@id'], group: g.id });
+        const kind = `${[].concat(node['@type'])[0]} ${g.id}`;
+        if (!SPARSE.has(kind)) singlePropGroups.push(`${node['@id']} (${kind})`);
       }
     }
   }
-  // All teams, console apps, test suites, sources, and walkthroughs were enriched with substantive data
-  assert.ok(singlePropGroups.length <= 1, `Expected at most 1 single-property group stub, got ${singlePropGroups.length}`);
+  assert.deepEqual(singlePropGroups, []);
 });

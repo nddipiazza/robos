@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { OSLC_CONTEXT } = require('./oslc-parser');
+const { isCode, CONFIG, composeServices, goPackages, linkSourceCode } = require('./source-code');
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const BULK = /(^|\/)(?:\.git|node_modules|vendor|dist|build|coverage|\.cache|\.next|\.turbo|__pycache__|generated|gen)(\/|$)|(?:\.pb\.go|_pb\.[jt]s|\.min\.js|\.map)$/i;
@@ -62,6 +63,7 @@ function classify(file) {
   if (base === 'SKILL.md') return ['agent-skill', 'learning'];
   if (/\.(?:md|mdx)$/i.test(base)) return [/(^|\/)(?:training|tutorials?|labs?|lessons?|courses?)(\/|$)/i.test(file) ? 'training' : 'markdown', /(^|\/)(?:training|tutorials?|labs?|lessons?|courses?)(\/|$)/i.test(file) ? 'learning' : 'documentation'];
   if (/(?:\.test\.[cm]?[jt]sx?|\.spec\.[cm]?[jt]sx?|_test\.go|test_[^/]+\.py|\.feature)$/.test(base)) return ['test-suite', 'testing'];
+  if (isCode(base)) return ['source-code', 'core-platform'];
   return ['unsupported', 'core-platform'];
 }
 
@@ -105,6 +107,9 @@ function goRequirements(clean) {
  * semanticFiles counts files with extracted child declarations; it is not a claim
  * that the entire file is modeled. noSemanticExtractionFiles includes all other
  * inspected files, including unsupported files omitted from the graph.
+ * source-code files are represented with their literal imports only. linkedImports
+ * counts imports that resolved to a graph node; unlinkedImports counts the rest,
+ * which are mostly external packages but may be aliases this does not resolve.
  * unsupportedFiles is a subset of inspectedFiles and overlaps artifactFiles only
  * with includeUnsupported=true. byKind counts inspected files, independent of mode.
  * Inventory sha256 is null for files not read; exclusions do not trigger reads.
@@ -122,7 +127,7 @@ function extractSources(manifest, localPaths) {
     if (typeof localPaths[source.id] !== 'string' || !path.isAbsolute(localPaths[source.id])) throw new Error(`Missing absolute checkout for source ${source.id}`);
   }
   const nodes = [], sources = [], warnings = [], coverage = [], inventory = [];
-  const packages = new Map(), dependencies = [], protoSources = [];
+  const packages = new Map(), dependencies = [], protoSources = [], codeSources = [];
   const urn = `urn:${manifest.namespace}`;
 
   for (const source of manifest.sources) {
@@ -161,6 +166,8 @@ function extractSources(manifest, localPaths) {
     nodes.push(repo);
     const excludes = [...globalExclude, ...prefixes(source.exclude)];
     const evidenceCandidates = [];
+    const linked = { repository: source.id, files, code: [], compose: [], protos: [], configs: new Map(), artifacts: new Map(), modules: new Map() };
+    codeSources.push({ linked, count });
 
     for (const file of files) {
       const [kind, pkg] = classify(file);
@@ -192,6 +199,7 @@ function extractSources(manifest, localPaths) {
       if (/\bCode generated\b[^\n]*\bDO NOT EDIT\b|@generated\b/.test(text.slice(0, 1024))) { entry.reason = 'generated-content'; count.excludedFiles++; continue; }
       count.inspectedFiles++; count.byKind[kind] = (count.byKind[kind] || 0) + 1;
       if (kind === 'unsupported') count.unsupportedFiles++;
+      if (CONFIG.test(file)) linked.configs.set(file, text);
       const hash = entry.sha256;
       const artifactId = `${urn}:artifact:${source.id}:${encodeURIComponent(file)}`;
       const evidence = line => [{ repository: source.id, path: file, line, revision, sha256: hash, workingTreeStatus: statuses.get(file) || 'clean' }];
@@ -202,12 +210,14 @@ function extractSources(manifest, localPaths) {
         entry.disposition = 'unsupported'; entry.reason = 'no-extractor';
         count.noSemanticExtractionFiles++; continue;
       }
-      const status = ['markdown', 'training', 'agent-skill'].includes(kind) ? 'documented' : ['ent-schema', 'test-suite'].includes(kind) ? 'implemented' : 'declared';
+      const status = ['markdown', 'training', 'agent-skill'].includes(kind) ? 'documented' : ['ent-schema', 'test-suite', 'source-code'].includes(kind) ? 'implemented' : 'declared';
       const artifact = { '@id': artifactId, '@type': ['robos:SourceArtifact', 'schema:CreativeWork'], 'dcterms:title': file, 'robos:sourcePath': file, 'robos:sourceKind': kind, 'robos:inRepository': ref(repoId), 'robos:package': pkg, 'robos:status': status, 'robos:evidence': evidence(1), 'robos:provenance': provenance };
       nodes.push(artifact);
       artifact['robos:evidenceStatus'] = status;
       entry.disposition = 'represented'; entry.represented = true;
-      entry.reason = kind === 'unsupported' ? 'unsupported-opt-in' : 'artifact-only';
+      entry.reason = { unsupported: 'unsupported-opt-in', 'source-code': 'imports-only' }[kind] || 'artifact-only';
+      linked.artifacts.set(file, artifact);
+      if (isCode(file)) linked.code.push({ file, text, node: artifact, evidence });
       entry.nodeIds.push(artifactId);
       count.artifactFiles++; count.extractedFiles++;
       let semantic = false;
@@ -217,6 +227,7 @@ function extractSources(manifest, localPaths) {
       };
       const register = (name, node, deps) => {
         if (!packages.has(name)) packages.set(name, []);
+        linked.modules.set(file, node);
         packages.get(name).push(node['@id']); dependencies.push({ node, names: deps, evidence });
       };
       try {
@@ -238,6 +249,7 @@ function extractSources(manifest, localPaths) {
         } else if (kind === 'protobuf') {
           const clean = codeOnly(text), contract = child('contract', 'robos:Contract', file, { 'robos:specFile': file, 'robos:protocol': 'protobuf' });
           protoSources.push({ repository: source.id, file, text: uncomment(text), contract, evidence });
+          linked.protos.push(protoSources.at(-1));
           // Scope names with brace nesting so nested messages and per-service RPCs stay distinct.
           const stack = []; let pending = null;
           const tokens = /\b(service|message|enum|rpc)\s+([A-Za-z_]\w*)|[{}]/g;
@@ -273,13 +285,9 @@ function extractSources(manifest, localPaths) {
           }
         } else if (kind === 'compose') {
           // Service names are declarations, not evidence of running deployments.
-          const lines = text.split(/\r?\n/); let inServices = false;
-          for (let i = 0; i < lines.length; i++) {
-            if (/^services:\s*(?:#.*)?$/.test(lines[i])) { inServices = true; continue; }
-            if (/^\S/.test(lines[i]) && !lines[i].startsWith('#')) inServices = false;
-            const match = inServices && lines[i].match(/^  ([A-Za-z_][\w.-]*):\s*(?:#.*)?$/);
-            if (match) child(`service:${match[1]}`, 'robos:SourceArtifact', match[1], { '@type': ['robos:SourceArtifact', 'schema:CreativeWork'], 'robos:sourceKind': 'compose-service' }, i + 1);
-          }
+          const services = composeServices(text);
+          const nodes = new Map(services.map(s => [s.name, child(`service:${s.name}`, 'robos:SourceArtifact', s.name, { '@type': ['robos:SourceArtifact', 'schema:CreativeWork'], 'robos:sourceKind': 'compose-service' }, s.line)]));
+          linked.compose.push({ file, services, nodes, evidence });
         } else if (kind === 'ci-workflow') {
           if (/^\s*(?:jobs|steps|pipeline|stages):/m.test(text)) child('pipeline', 'robos:CICDPipeline', file, { 'robos:platform': file.startsWith('.github/') ? 'GitHub Actions' : file.includes('.buildkite/') ? 'Buildkite' : 'GitLab CI', 'robos:workflowFile': file });
         } else if (kind === 'build-settings') {
@@ -323,6 +331,13 @@ function extractSources(manifest, localPaths) {
     }
   }
   linkProtobufDependencies(nodes, protoSources, warnings);
+  const go = goPackages(codeSources.map(s => s.linked), ({ repository }, { file, node, evidence }, folder, name, line) => {
+    const added = { ...node, '@id': `${urn}:artifact:${repository}:${encodeURIComponent(folder)}#go-package`, 'dcterms:title': name, 'robos:sourcePath': folder, 'robos:sourceKind': 'go-package', 'robos:evidence': evidence(line) };
+    nodes.push(added);
+    inventory.find(e => e.repository === repository && e.path === file).nodeIds.push(added['@id']);
+    return added;
+  });
+  for (const { linked, count } of codeSources) Object.assign(count, linkSourceCode({ ...linked, packages, go, warnings }));
   // Provenance is explicit evidence of location/derivation, not runtime coupling.
   for (const node of nodes) for (const key of ['robos:inRepository', 'robos:repository', 'robos:derivedFrom', 'robos:definedInContract']) {
     for (const value of [].concat(node[key] || [])) {

@@ -44,7 +44,7 @@ For other sources, use what exists:
 |:---|:---|
 | Local Git checkouts | The [Company KGraph Import skill]({{ '/skills/import-company-kgraph.html' | relative_url }}), which builds a reviewable proposal from declarations in tracked files. |
 | Databases, S3 buckets, Kafka topics | The [Data Sources Explorer]({{ '/data-sources/' | relative_url }}) app. |
-| Anything you can describe as nodes | `kgraph insert` from `packages/robos-graph/bin/kgraph-cli.js`, which runs the SHACL gate. See [Schemas]({{ site.baseurl }}{% link schemas.md %}). |
+| Anything you can describe as nodes | `kgraph insert` from `packages/robos-graph/bin/kgraph-cli.js`, which checks the node and writes a proposal. `kgraph apply` accepts it. See [Schemas]({{ site.baseurl }}{% link schemas.md %}). |
 
 ## Run a crawl
 

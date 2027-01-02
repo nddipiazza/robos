@@ -808,13 +808,16 @@ async function main() {
       if (!key.startsWith('--')) throw new Error(`Unexpected argument: ${key}`);
       flags[key.slice(2)] = process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[++i] : true;
     }
-    const { extractSources } = require('../../../../../packages/robos-graph/lib/source-extractor');
-    const { GraphWorkspace, serialize } = require('../../../../../packages/robos-graph/lib/graph-workspace');
+    // The copies of this skill sit at different depths, and an installed one is outside the repository.
+    const lib = ['../../../../../packages', '../../../../packages'].map(p => path.join(__dirname, p, 'robos-graph/lib')).concat('/usr/local/share/robos/robos-graph/lib').find(p => fs.existsSync(path.join(p, 'source-extractor.js')));
+    if (!lib) throw new Error('The robos-graph package was not found next to this skill');
+    const { extractSources } = require(path.join(lib, 'source-extractor'));
+    const { GraphWorkspace, serialize } = require(path.join(lib, 'graph-workspace'));
     if (typeof flags.paths !== 'string' || typeof flags['graph-root'] !== 'string') throw new Error('--manifest requires --paths <local.json> and --graph-root <workspace>');
     const manifest = JSON.parse(fs.readFileSync(flags.manifest, 'utf8'));
     const localPaths = JSON.parse(fs.readFileSync(flags.paths, 'utf8'));
     const extracted = extractSources(manifest, localPaths);
-    const workspace = new GraphWorkspace(flags['graph-root']);
+    const workspace = new GraphWorkspace(flags['graph-root'], { checkouts: localPaths });
     const proposal = workspace.propose({ document: extracted.document, prompt: flags.prompt || 'Import declared source manifest', requireEvidence: true });
     if (flags['dry-run']) {
       console.log(serialize({ coverage: extracted.coverage, warnings: extracted.warnings, delta: { added: proposal.delta.added.length, changed: proposal.delta.changed.length, removed: proposal.delta.removed.length }, validation: proposal.validation, conflicts: proposal.conflicts }));
@@ -822,6 +825,7 @@ async function main() {
       if (typeof flags.output !== 'string') throw new Error('Provide --output <proposal.json>; applying is a separate review step');
       fs.mkdirSync(path.dirname(path.resolve(flags.output)), { recursive: true });
       fs.writeFileSync(flags.output, serialize(proposal));
+      workspace.rememberCheckouts(localPaths); // apply and later proposals check citations against these
       fs.writeFileSync(flags.output + '.sources.json', serialize({ sources: extracted.sources, coverage: extracted.coverage, warnings: extracted.warnings, inventory: extracted.inventory || [] }));
       console.log(serialize({ output: flags.output, nodes: proposal.candidate['robos:nodes'].length, conforms: proposal.validation.conforms, conflicts: proposal.conflicts.length }));
     }

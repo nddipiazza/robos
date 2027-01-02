@@ -164,6 +164,6 @@ The workspace commands are `init`, `inspect`, `context`, `propose`, `apply` and 
 
 ## Limits
 
-- `kgraph diff` compares knowledge-graph branches that the store builds in memory. In the current code those are sample branches named `main`, `feature/TASK-101-auth`, `poc/v2-graphql` and `pilot/beta-billing`. It does not read your Git branches. Its text output prints zero added, modified and removed nodes because it reads the wrong fields, so run it with `--json` and read `diff.summary` and `blastRadius`. For a real before and after comparison, use `propose` and read `delta`.
-- `kgraph insert` runs a validator before writing, but its error output currently prints `undefined` instead of the message. Prefer `propose` and `apply`, which report each error.
+- `kgraph diff <branch>` compares the graph that two Git branches hold. Code that changed without a graph refresh does not appear in it.
+- `kgraph insert`, `update` and `delete` only write a proposal. Run the `apply` command they print to change the graph.
 - The graph is only as accurate as what was put into it. A dependency that no node declares does not appear in `impact`.

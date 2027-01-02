@@ -70,7 +70,9 @@ function proposePlan(root, input, fetchIssue = readIssue) {
     const { '@id': id, ...set } = node;
     return { op: 'update', id, set, ...(node['robos:inProject']?{unset:['robos:inFeature','robos:dependsOn','robos:relationshipEvidence'].filter(key=>!(key in set))}:{}) };
   });
-  return ws.propose({ mode: 'refine', edits, prompt: `Create/update reviewed project plan: ${plan.name}`, requireEvidence: true });
+  // The plan may live in a repository that this machine has not checked out. Its citation is then
+  // recorded as unverified; one that a checkout contradicts is still refused.
+  return ws.propose({ mode: 'refine', edits, prompt: `Create/update reviewed project plan: ${plan.name}`, requireEvidence: true, allowUnverified: true });
 }
 function viewPlan(root, selector, repository, fetchIssue = readIssue) {
   const all = plans(root);

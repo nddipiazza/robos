@@ -69,7 +69,7 @@ Next to the packages, `.robos/` holds these files:
 | `kgraph.yaml` | Catalog with the `packages` list. RobOS updates the list when it writes a workspace. It does not read the `repositories` or `dependencies` entries. |
 | `knowledge-graph.jsonld` | All packages combined in one file, rewritten when packages are saved. It exists for tools that read a single file. After editing a package file by hand, run `node packages/crpg-builder/scripts/sync-aggregate.js`. A strict workspace read fails if the two disagree, and CI checks this. |
 | `import-state.json` | Written by `kgraph apply`: the revision hash, the last extracted nodes, and retired IDs so an import cannot bring a removed node back. Tracked in the RobOS repository. |
-| `revisions/` | Written by `kgraph apply`: a full copy of each applied proposal, about 2 MB each for the RobOS graph. Nothing reads it, and the RobOS repository ignores it. |
+| `revisions/` | Written by `kgraph apply`: the request, the old and new values of each change, and the result of the citation check for each applied proposal. The RobOS repository ignores it. `kgraph compact` shortens revisions saved by older versions, which held full copies of the graph. |
 | `ontology.jsonld` | Classes and properties with their Schema.org parents and shape ids. |
 | `teams.yaml`, `packages.yaml`, `documentation.yaml`, `elearning.yaml` | YAML catalogs kept beside the graph. |
 
@@ -207,7 +207,7 @@ To compare a candidate document with the current graph, run `diff --file candida
 
 ## Import from source repositories
 
-The `import-company-kgraph` skill builds a proposal from local Git checkouts. You give it a `sources.json` that names the repositories and a `local.json` that maps each name to a checkout path. The importer reads tracked files only. It does not run repository code or Git hooks, and it does not clone anything. Every extracted node carries evidence: repository, path, line, revision and a SHA-256 of the file. The importer writes a proposal that you review and apply as above. Its `SKILL.md` has the commands and the manifest format.
+The `import-company-kgraph` skill builds a proposal from local Git checkouts. You give it a `sources.json` that names the repositories and a `local.json` that maps each name to a checkout path. The importer reads tracked files only. It does not run repository code or Git hooks, and it does not clone anything. Every extracted node carries evidence: repository, path, line, revision and a SHA-256 of the file. New citations are compared with the real files, and wrong ones are refused. The importer writes a proposal that you review and apply as above. Its `SKILL.md` has the commands and the manifest format.
 
 Older flags for importing from an S3 bucket, an HTTP catalog or a directory scan exist only in a demo mode that needs `--demo`. They are not the source-backed workflow and their output is not evidence of anything.
 
@@ -215,13 +215,13 @@ The [KGraph parse portal]({{ '/kgraph-parse-portal.html' | relative_url }}) is a
 
 ## Compare two versions
 
-Two things exist in the code. Neither reads Git branches.
+`kgraph diff <branch> --base main` compares the graph that two Git branches or commits hold. Without a branch it compares the files on disk with the base. It starts at the commit where the branch left the base. An unknown branch is an error.
 
-`GraphDiffEngine` in `packages/robos-graph/lib/graph-diff.js` compares two graph documents by node `@id` and lists added, removed, modified and unchanged nodes. It rates the result HIGH if a removed node is a contract or microservice, MEDIUM if more than three nodes changed, and LOW otherwise. `BlastRadiusAnalyzer` then walks dependents up to three hops from each changed node and collects the affected services, contracts, requirements and owner teams. Run `kgraph diff --file` in a workspace to diff a candidate against the current graph.
+`GraphDiffEngine` in `packages/robos-graph/lib/graph-diff.js` compares two graph documents by node `@id` and lists added, removed, modified and unchanged nodes. It rates the result HIGH if a removed node is a contract or microservice, MEDIUM if more than three nodes changed, and LOW otherwise. `BlastRadiusAnalyzer` then walks dependents up to three hops from each changed node and collects the affected services, contracts, requirements and owner teams. Run `kgraph diff --file` to diff a candidate against the current graph.
 
-`BranchManager` holds named graph versions in memory. In the default graph there are four: `main` and three sample branches written into `branch-manager.js` (`feature/TASK-101-auth`, `poc/v2-graphql` and `pilot/beta-billing`). In a workspace there is only `main`, which is the current revision. The Explorer's branch selector lists these. Its **Semantic Diff** button always compares `main` with `feature/TASK-101-auth`. `kgraph diff <branch>` without `--file` works on the same in-memory branches, and its plain-text output currently prints zero counts, so pass `--json` to see the result.
+`BranchManager` holds named graph versions in memory. In the default graph there are four: `main` and three sample branches written into `branch-manager.js` (`feature/TASK-101-auth`, `poc/v2-graphql` and `pilot/beta-billing`). In a workspace there is only `main`, which is the current revision. The Explorer's branch selector lists these. In a workspace its **Semantic Diff** button compares the files on disk with `main` in Git. In the default graph it compares `main` with the sample branch `feature/TASK-101-auth`.
 
-Nothing in the code builds a graph version from a Git branch or pull request. The PR review app's knowledge graph panel shows fixed sample data and does not call the diff engine.
+The PR review app's knowledge graph panel shows fixed sample data and does not call the diff engine.
 
 ## DevOps integrations and secrets
 

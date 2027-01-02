@@ -659,8 +659,13 @@ class SDLCKnowledgeGraphStore {
   }
 
   diffBranches(baseBranchName = 'main', targetBranchName = 'feature/TASK-101-auth') {
-    const baseDoc = this.branchManager.getGraphForBranch(baseBranchName) || DEFAULT_GRAPH_DATA;
-    const targetDoc = this.branchManager.getGraphForBranch(targetBranchName) || DEFAULT_GRAPH_DATA;
+    // An unknown branch must fail: comparing something else in its place reports changes that are not there.
+    const graphOf = name => {
+      const doc = this.branchManager.getGraphForBranch(name);
+      if (!doc) throw new Error(`There is no graph branch named ${name}`);
+      return doc;
+    };
+    const baseDoc = graphOf(baseBranchName), targetDoc = graphOf(targetBranchName);
 
     const diff = this.diffEngine.diffGraphs(baseDoc, targetDoc);
     const blast = this.blastAnalyzer.analyzeImpact(diff, targetDoc);

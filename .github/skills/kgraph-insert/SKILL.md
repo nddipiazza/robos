@@ -1,11 +1,11 @@
 ---
 name: kgraph-insert
-description: Insert or register a new architectural node (Microservice, Database, MessageBroker, App, etc.) into the Knowledge Graph with W3C SHACL shape validation gate.
+description: Propose a new architectural node (Microservice, Database, MessageBroker, App, etc.) for the Knowledge Graph, with checked evidence, for review before it is applied.
 ---
 
 # Knowledge Graph Insert (`kgraph-insert`)
 
-Insert a new architectural entity into the appropriate modular package store (`.robos/kgraphs/<pkg>/package.jsonld`) with an enforced W3C SHACL shape validation gate.
+Propose a new architectural entity. Its shape, references and evidence are checked first, and `kgraph apply` then writes it to `.robos/kgraphs/<pkg>/package.jsonld`.
 
 ## When to Use
 - Registering a newly scaffolded microservice, frontend application, database, or message broker.
@@ -14,13 +14,15 @@ Insert a new architectural entity into the appropriate modular package store (`.
 
 ## Execution
 ```bash
-# Insert node from JSON file with SHACL validation
+# Propose a node from a JSON file that includes its evidence
 node packages/robos-graph/bin/kgraph-cli.js insert --file ./new-service.json
 
-# Insert node via CLI flags
-node packages/robos-graph/bin/kgraph-cli.js insert \
-  --id "urn:robos:service:billing-api" \
-  --type robos:Microservice \
-  --title "Billing Microservice" \
-  --package services
+# Accept it, with the path that insert printed
+node packages/robos-graph/bin/kgraph-cli.js apply --file <proposal>
 ```
+
+Pass `--graph-root /path/to/workspace` (or set `ROBOS_GRAPH_ROOT`) on every command.
+
+The command shows the change, saves a proposal and prints the `apply` command. **The graph has not changed yet.** Show the change to the user, and run `apply` only within the scope they authorized.
+
+New facts need `robos:evidence`: repository, path, line, revision and SHA-256. Each citation is compared with the real file, and a wrong one is refused. Do not invent a citation to get past this. If nothing can be cited, tell the user; `--allow-uncited` is their decision, and so is `--allow-unverified` when the repository is not on this machine.

@@ -16184,9 +16184,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2064,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4733,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisAbyssalTunnelNetwork",
@@ -16219,9 +16221,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1239,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2718,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeAirframeHangar",
@@ -16259,9 +16263,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1981,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4514,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisAmbusherDen",
@@ -16288,9 +16294,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2046,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4687,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisBileWarren",
@@ -16322,9 +16330,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2023,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4625,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisBlightSpire",
@@ -16356,9 +16366,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1916,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4375,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisBroodNest",
@@ -16398,9 +16410,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2788,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6491,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralCanticleArchive",
@@ -16432,9 +16446,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1991,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4538,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisCarapaceCavern",
@@ -16469,9 +16485,11 @@
       },
       "robos:evidence": [
         {
-          "line": 732,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1490,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeColonyHub",
@@ -16494,9 +16512,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2037,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4663,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisHatchlingPool",
@@ -16528,9 +16548,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2532,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5847,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralHeartstone",
@@ -16553,9 +16575,11 @@
       },
       "robos:evidence": [
         {
-          "line": 954,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1982,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeMusterHall",
@@ -16597,9 +16621,11 @@
       },
       "robos:evidence": [
         {
-          "line": 802,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1651,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeOrbitalSilo",
@@ -16622,9 +16648,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2657,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6108,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralRoboticsFoundry",
@@ -16663,9 +16691,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2604,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5951,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralStarAssembly",
@@ -16709,9 +16739,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2621,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5998,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralTransitWaystone",
@@ -16753,9 +16785,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1133,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2434,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeVehicleArmory",
@@ -16790,9 +16824,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1214,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2691,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeWorkshop",
@@ -16905,9 +16941,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4754,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -16932,9 +16970,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6162,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -16959,9 +16999,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 3217,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -16989,9 +17031,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1173,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17016,9 +17060,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4243,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17043,9 +17089,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4046,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17070,9 +17118,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 3256,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17097,9 +17147,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5692,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17124,9 +17176,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5099,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17151,9 +17205,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2538,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17178,9 +17234,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5366,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17205,9 +17263,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6777,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17232,9 +17292,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1290,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17259,9 +17321,11 @@
       "robos:combatDomain": "air_and_ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2061,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17286,9 +17350,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4134,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17316,9 +17382,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2581,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17343,9 +17411,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1001,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17370,9 +17440,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 688,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17397,9 +17469,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6278,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17424,9 +17498,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5653,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -17451,9 +17527,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 3053,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17478,9 +17556,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 3497,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17505,9 +17585,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6514,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17535,9 +17617,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5617,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17562,9 +17646,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 912,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17589,9 +17675,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1720,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -17616,9 +17704,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 502,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -38452,9 +38542,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2064,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4733,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisAbyssalTunnelNetwork",
@@ -38487,9 +38579,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1239,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2718,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeAirframeHangar",
@@ -38527,9 +38621,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1981,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4514,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisAmbusherDen",
@@ -38556,9 +38652,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2046,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4687,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisBileWarren",
@@ -38590,9 +38688,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2023,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4625,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisBlightSpire",
@@ -38624,9 +38724,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1916,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4375,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisBroodNest",
@@ -38666,9 +38768,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2788,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6491,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralCanticleArchive",
@@ -38700,9 +38804,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1991,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4538,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisCarapaceCavern",
@@ -38737,9 +38843,11 @@
       },
       "robos:evidence": [
         {
-          "line": 732,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1490,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeColonyHub",
@@ -38762,9 +38870,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2037,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4663,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "VaelisHatchlingPool",
@@ -38796,9 +38906,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2532,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5847,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralHeartstone",
@@ -38821,9 +38933,11 @@
       },
       "robos:evidence": [
         {
-          "line": 954,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1982,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeMusterHall",
@@ -38865,9 +38979,11 @@
       },
       "robos:evidence": [
         {
-          "line": 802,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1651,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeOrbitalSilo",
@@ -38890,9 +39006,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2657,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6108,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralRoboticsFoundry",
@@ -38931,9 +39049,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2604,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5951,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralStarAssembly",
@@ -38977,9 +39097,11 @@
       },
       "robos:evidence": [
         {
-          "line": 2621,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5998,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "NeralTransitWaystone",
@@ -39021,9 +39143,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1133,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2434,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeVehicleArmory",
@@ -39058,9 +39182,11 @@
       },
       "robos:evidence": [
         {
-          "line": 1214,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2691,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:modelName": "ValeWorkshop",
@@ -39173,9 +39299,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4754,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39200,9 +39328,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6162,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39227,9 +39357,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 3217,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39257,9 +39389,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1173,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39284,9 +39418,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4243,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39311,9 +39447,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4046,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39338,9 +39476,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 3256,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39365,9 +39505,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5692,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39392,9 +39534,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5099,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39419,9 +39563,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2538,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39446,9 +39592,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5366,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39473,9 +39621,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6777,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39500,9 +39650,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1290,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39527,9 +39679,11 @@
       "robos:combatDomain": "air_and_ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2061,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39554,9 +39708,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 4134,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39584,9 +39740,11 @@
       "robos:combatDomain": "air",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 2581,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39611,9 +39769,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1001,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39638,9 +39798,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 688,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39665,9 +39827,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6278,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39692,9 +39856,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5653,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": true,
@@ -39719,9 +39885,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 3053,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39746,9 +39914,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 1395,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 3497,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39773,9 +39943,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 6514,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39803,9 +39975,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 5617,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39830,9 +40004,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 912,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39857,9 +40033,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 372,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 1720,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,
@@ -39884,9 +40062,11 @@
       "robos:combatDomain": "ground",
       "robos:evidence": [
         {
-          "line": 2218,
-          "path": "games/robos-rts/scripts/engine/RTSData.gd",
-          "repository": "https://github.com/nddipiazza/robos"
+          "line": 502,
+          "path": "games/robos-rts/config/units.json",
+          "repository": "https://github.com/nddipiazza/robos",
+          "revision": "e9f78074a95a1f14736ab066062d6b3019cf23d0",
+          "sha256": "7ba0f401035294713f282bdbb9dd88558e7edded038cfca10e0c53de1418d76b"
         }
       ],
       "robos:mechanical": false,

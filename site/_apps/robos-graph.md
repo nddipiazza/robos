@@ -40,11 +40,11 @@ node packages/robos-graph/bin/kgraph-cli.js search "order events" --json
 node packages/robos-graph/bin/kgraph-cli.js get <node-id>
 node packages/robos-graph/bin/kgraph-cli.js impact <node-id> --depth 3
 node packages/robos-graph/bin/kgraph-cli.js validate --strict
-node packages/robos-graph/bin/kgraph-cli.js diff feature/TASK-101-auth --base main
+node packages/robos-graph/bin/kgraph-cli.js diff my-branch --base main
 node packages/robos-graph/bin/kgraph-cli.js export --format ttl --output graph.ttl
 ```
 
-Other commands: `index`, `insert`, `update`, `delete`, `query`, and for external workspaces `init`, `inspect`, `context`, `propose`, `apply` and `recover`.
+`insert`, `update` and `delete` write a proposal, and `apply` accepts it. `verify` checks every citation in the graph against the source files. Other commands: `index`, `query`, `init`, `inspect`, `context`, `propose`, `recover`, `sources` and `compact`.
 
 ## Run it
 

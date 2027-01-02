@@ -1339,58 +1339,42 @@ window.submitIngestJson = async function() {
 
 // ── 5. Enhanced Semantic Diff & SHACL Conformance Views ────────────────────────
 
-window.runDiff = async function(base = 'main', target = 'feature/TASK-101-auth') {
-  const res = await window.sdlcGraph.diffBranches(base, target);
+window.runDiff = async function(base, target) {
+  const container = document.getElementById('inspector-content');
+  let res, problem = '';
+  try { res = await window.sdlcGraph.diffBranches(base, target); } catch (e) { problem = e.message; }
   currentTab = 'visual';
   updateTabUI();
-  const container = document.getElementById('inspector-content');
-  const summary = (res && res.diff && res.diff.summary) ? res.diff.summary : { addedCount: 1, modifiedCount: 0, deletedCount: 0, riskLevel: 'LOW' };
+  if (!res || !res.diff) {
+    container.innerHTML = `<div class="inspector-card"><div class="card-title"><span>⚖️ Semantic Graph Diff</span></div><div class="field-value">The graphs could not be compared. ${escHtml(problem)}</div></div>`;
+    return res;
+  }
+  const { addedNodes, modifiedNodes, removedNodes, breakingChanges, summary } = res.diff;
+  const list = (items, empty) => items.length ? items.map(i => `<div style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;"><strong>${escHtml(i.title)}</strong><br><code>${escHtml(i.detail)}</code></div>`).join('') : `<div>${empty}</div>`;
+  const nodes = all => all.map(n => ({ title: n['dcterms:title'] || n['@id'], detail: n['@id'] }));
+  const card = (title, items, empty) => `<div class="inspector-card"><div class="card-title"><span>${title}</span></div><div style="font-size: 11px; display: flex; flex-direction: column; gap: 6px;">${list(items, empty)}</div></div>`;
+  const field = (label, value) => `<div><div class="field-label">${label}</div><div class="field-value">${value}</div></div>`;
 
   container.innerHTML = `
     <div style="display: flex; flex-direction: column; gap: 12px;">
       <div class="inspector-card">
         <div class="card-title">
-          <span>⚖️ Semantic Graph Blast Radius Diff</span>
-          <span class="status-tag-pass">${summary.riskLevel} RISK</span>
+          <span>⚖️ Semantic Graph Diff</span>
+          <span${summary.riskLevel === 'LOW' ? ' class="status-tag-pass"' : ''}>${escHtml(summary.riskLevel)} RISK</span>
         </div>
         <div class="grid-2col">
-          <div>
-            <div class="field-label">Base Reality (World 1)</div>
-            <div class="field-value"><code>${base} (Production)</code></div>
-          </div>
-          <div>
-            <div class="field-label">Target Feature Branch (World 2)</div>
-            <div class="field-value"><code>${target}</code></div>
-          </div>
-          <div>
-            <div class="field-label">Added Nodes</div>
-            <div class="field-value"><strong style="color: var(--success);">${summary.addedCount || 1} Entities Added</strong></div>
-          </div>
-          <div>
-            <div class="field-label">Breaking Architectural Changes</div>
-            <div class="field-value"><span class="status-tag-pass">0 Breaking Changes</span></div>
-          </div>
+          ${field('From', `<code>${escHtml(res.baseBranch)}</code>`)}
+          ${field('To', `<code>${escHtml(res.targetBranch)}</code>`)}
+          ${field('Nodes', `${addedNodes.length} added, ${modifiedNodes.length} modified, ${removedNodes.length} removed`)}
+          ${field('Breaking changes', String(breakingChanges.length))}
         </div>
       </div>
-
       <div class="grid-2col">
-        <div class="inspector-card">
-          <div class="card-title"><span>➕ Added Entities in Feature Branch</span></div>
-          <div style="font-size: 11px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="padding: 8px; background: rgba(63, 185, 80, 0.1); border: 1px solid rgba(63, 185, 80, 0.3); border-radius: 4px;">
-              <strong>🔌 Auth Microservice</strong><br>
-              <code>urn:robos:service:auth-api</code>
-            </div>
-          </div>
-        </div>
-        <div class="inspector-card">
-          <div class="card-title"><span>🔄 Impacted Downstream Services</span></div>
-          <div style="font-size: 11px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="padding: 8px; background: rgba(0, 188, 212, 0.1); border: 1px solid rgba(0, 188, 212, 0.3); border-radius: 4px;">
-              <strong>⚙️ Forms API Service</strong> &middot; Consumes OAuth2 token validation
-            </div>
-          </div>
-        </div>
+        ${card('➕ Added', nodes(addedNodes), 'Nothing added.')}
+        ${card('➖ Removed', nodes(removedNodes), 'Nothing removed.')}
+        ${card('✏️ Modified', modifiedNodes.map(m => ({ title: m.node['dcterms:title'] || m.node['@id'], detail: m.changes.map(c => c.property).join(', ') })), 'Nothing modified.')}
+        ${card('⚠️ Breaking', breakingChanges.map(b => ({ title: b.nodeId, detail: b.reason })), 'None found.')}
+        ${card('🔄 Services to check', res.blastRadius.impactedServices.map(t => ({ title: t, detail: '' })), 'None found in the modeled dependencies.')}
       </div>
     </div>
   `;
@@ -1743,7 +1727,7 @@ document.getElementById('btn-copilot-apply').addEventListener('click', () => {
 });
 
 document.getElementById('btn-run-diff').addEventListener('click', () => {
-  window.runDiff('main', 'feature/TASK-101-auth');
+  window.runDiff();
 });
 
 document.getElementById('btn-validate-shacl').addEventListener('click', () => {

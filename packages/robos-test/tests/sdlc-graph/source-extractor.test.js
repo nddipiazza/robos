@@ -249,11 +249,12 @@ test('rejects missing repos, relative roots, duplicate IDs, traversal exclusions
 
 test('skips tracked symlinks and malformed manifests without exporting file content', t => {
   const root = fixture(t, { 'README.md': 'sample', 'package.json': '{ malformed SECRET_VALUE' });
-  fs.symlinkSync('README.md', path.join(root, 'linked.md'));
-  git(root, 'add', 'linked.md');
+  // Windows allows links to files only with a special right; the malformed manifest is checked either way.
+  let linked = 1;
+  try { fs.symlinkSync('README.md', path.join(root, 'linked.md')); git(root, 'add', 'linked.md'); } catch (error) { if (error.code !== 'EPERM' || process.platform !== 'win32') throw error; linked = 0; t.diagnostic('file symlink not checked: this Windows account may not create one'); }
   const result = extractSources(manifest(['sample']), { sample: root });
   validates(result);
-  assert.equal(result.coverage[0].excludedFiles, 1);
+  assert.equal(result.coverage[0].excludedFiles, linked);
   assert.ok(result.warnings.some(w => w.code === 'semantic-extraction-failed'));
   assert.ok(!JSON.stringify(result).includes('SECRET_VALUE'));
 });
@@ -311,7 +312,7 @@ test('reports ambiguous internal dependencies instead of guessing a repository',
 });
 
 test('unsupported files remain inventoried and hashed with explicit opt-in for graph artifacts', t => {
-  const root = fixture(t, { 'README.md': '# Sample', 'src/main.js': 'export const value = 1;', 'notes.txt': 'notes', 'Chart.yaml': 'name: sample\nversion: 1.0.0\n' });
+  const root = fixture(t, { 'README.md': '# Sample', 'src/main.rb': 'VALUE = 1', 'notes.txt': 'notes', 'Chart.yaml': 'name: sample\nversion: 1.0.0\n' });
   const m = manifest(['sample']);
   const result = extractSources(m, { sample: root });
   const explicitFalse = extractSources({ ...m, includeUnsupported: false }, { sample: root });
@@ -326,7 +327,7 @@ test('unsupported files remain inventoried and hashed with explicit opt-in for g
   assert.equal(count.noSemanticExtractionFiles, 3);
   assert.equal(result.inventory.length, 4);
   assert.equal(result.document.inventory, undefined);
-  for (const file of ['src/main.js', 'notes.txt']) {
+  for (const file of ['src/main.rb', 'notes.txt']) {
     const entry = result.inventory.find(e => e.path === file);
     assert.equal(entry.disposition, 'unsupported');
     assert.equal(entry.type, 'unsupported');
@@ -340,7 +341,7 @@ test('unsupported files remain inventoried and hashed with explicit opt-in for g
   validates(optIn);
   assert.equal(optIn.coverage[0].artifactFiles, 4);
   for (const key of ['inspectedFiles', 'unsupportedFiles', 'semanticFiles', 'noSemanticExtractionFiles', 'byKind']) assert.deepEqual(optIn.coverage[0][key], count[key]);
-  const sourceEntry = optIn.inventory.find(e => e.path === 'src/main.js');
+  const sourceEntry = optIn.inventory.find(e => e.path === 'src/main.rb');
   assert.equal(sourceEntry.disposition, 'represented');
   assert.equal(sourceEntry.reason, 'unsupported-opt-in');
   assert.equal(sourceEntry.semanticExtraction, false);

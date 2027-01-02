@@ -22,7 +22,8 @@ describe('RobOS eLearning Generator & Living Documentation Sync E2E Test Suite',
 
   it('executes full E2E lifecycle: existing course lookup, new course synthesis, GitOps sync, and AI doc sync prompt', async (t) => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'robos-e2e-elearning-'));
-    t.after(enterCwd(tmpDir));
+    const leave = enterCwd(tmpDir);
+    t.after(leave);
     const filePath = path.join(tmpDir, 'knowledge-graph.jsonld');
     const store = new SDLCKnowledgeGraphStore({ filePath });
 
@@ -82,6 +83,7 @@ describe('RobOS eLearning Generator & Living Documentation Sync E2E Test Suite',
     assert.ok(gitopsText.includes('kind: ELearningCatalog'));
     assert.ok(gitopsText.includes('microservices-contracts'));
 
+    leave(); // Windows does not delete the current folder
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
