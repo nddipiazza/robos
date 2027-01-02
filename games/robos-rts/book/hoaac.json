@@ -13,6 +13,10 @@
     {
       "agent": "Codex",
       "session": "01a2d1db-25eb-7002-b260-51e048dabaf4"
+    },
+    {
+      "agent": "Codex",
+      "session": "01a2d6be-edf6-70d3-98fb-e99d4fa54259"
     }
   ],
   "removed": {
@@ -58,10 +62,16 @@
     },
     {
       "origin": "ai",
-      "review": "pending",
+      "review": "reviewed",
       "id": "02-gdscript-for-programmers",
       "title": "Chapter 2 — GDScript for programmers from another language",
-      "file": "02-gdscript-for-programmers.md"
+      "file": "02-gdscript-for-programmers.md",
+      "reviewed": {
+        "by": "Nicholas DiPiazza",
+        "at": "2027-01-02T14:55:07.302Z",
+        "how": "The author reviewed Chapter 2 in the browser, provided editorial feedback and requested that the chapter be marked as reviewed.",
+        "hash": "d45ac8bde43fa3f3"
+      }
     },
     {
       "origin": "ai",
@@ -1959,6 +1969,200 @@
       "after": [
         "Human Origin, AI-Assisted Content. Nicholas DiPiazza directed the book and tested exercises in Godot during development. Codex helped draft the text. Read the original prompts and see the changes they led to.",
         "Each chapter carries its own review status. Human review pending means a full human review hasn’t been recorded for that chapter."
+      ]
+    },
+    {
+      "id": "26fcbbda",
+      "at": "2027-01-02T14:12:47.184Z",
+      "notes": [
+        {
+          "text": "the of course could learn godot from this game. but it's easier if you know the basics. and we will focus on the basics you need particularly for the game so we focus in on what is needed",
+          "on": "You won't learn it inside Starfall. Starfall's scripts are big, and a small mistake in one of them can stop the whole game from starting.",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#02-gdscript-for-programmers"
+        }
+      ],
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "You can learn Godot by working through Starfall Command.",
+      "commit": "b46f10f8",
+      "change": "focus the GDScript chapter on Starfall basics",
+      "minutes": 2,
+      "before": [
+        "You won't learn it inside Starfall. Starfall's scripts are big, and a small mistake in one of them can stop the whole game from starting. Instead you'll make a tiny practice project, try each idea there, and only glance at Starfall to see the same idea in real code.",
+        "How to make a new, empty Godot project."
+      ],
+      "after": [
+        "You can learn Godot by working through Starfall Command. The game is easier to follow once you know how Godot runs scripts, organizes scenes, and passes signals between nodes. You'll practice the basics Starfall uses in a small project, then see how they work in the game's code."
+      ]
+    },
+    {
+      "id": "07a07e7c",
+      "at": "2027-01-02T14:13:02.202Z",
+      "notes": [
+        {
+          "text": "not a useful comment",
+          "on": "How to make a new, empty Godot project.",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#02-gdscript-for-programmers"
+        }
+      ],
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "What you'll learn",
+      "commit": "b46f10f8",
+      "change": "focus the GDScript chapter on Starfall basics",
+      "minutes": 2,
+      "before": [
+        "You won't learn it inside Starfall. Starfall's scripts are big, and a small mistake in one of them can stop the whole game from starting. Instead you'll make a tiny practice project, try each idea there, and only glance at Starfall to see the same idea in real code.",
+        "How to make a new, empty Godot project."
+      ],
+      "after": [
+        "You can learn Godot by working through Starfall Command. The game is easier to follow once you know how Godot runs scripts, organizes scenes, and passes signals between nodes. You'll practice the basics Starfall uses in a small project, then see how they work in the game's code."
+      ]
+    },
+    {
+      "id": "57306191",
+      "at": "2027-01-02T14:17:46.870Z",
+      "notes": [
+        {
+          "text": "this section needs a screenshot to show what should be present when they are following along",
+          "on": "Step 2: Your first script",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#02-gdscript-for-programmers"
+        }
+      ],
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "After the first run, check that Basics is in the Scene dock",
+      "commit": "1fbeca97",
+      "change": "show the first GDScript run in Godot",
+      "minutes": 4,
+      "before": [
+        "Press F6 (Run Current Scene). An empty grey window opens, and the Output panel at the bottom of the editor shows Hello from GDScript. Close the window."
+      ],
+      "after": [
+        "Press F6 (Run Current Scene). The game view is blank because the scene has no visible nodes. The Output panel at the bottom of the editor shows Hello from GDScript. Press F8 to stop the scene.",
+        "![Godot’s Script workspace after stopping the scene. The Scene dock shows Basics, the editor shows basics.gd, and the Output panel shows Hello from GDScript.](images/ch02-first-script.jpg)",
+        "*After the first run, check that Basics is in the Scene dock, basics.gd is open, and Hello from GDScript appears in Output.*"
+      ]
+    },
+    {
+      "id": "14b775a4",
+      "at": "2027-01-02T14:18:36.514Z",
+      "notes": [
+        {
+          "text": "excessive new lines in the example",
+          "on": "extends Node # Called when the node enters the scene tree for the first time. fu…",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#02-gdscript-for-programmers"
+        }
+      ],
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "Called when the node enters the scene tree for the first time.",
+      "commit": "1fbeca97",
+      "change": "show the first GDScript run in Godot",
+      "minutes": 3,
+      "before": [
+        "Press F6 (Run Current Scene). An empty grey window opens, and the Output panel at the bottom of the editor shows Hello from GDScript. Close the window."
+      ],
+      "after": [
+        "Press F6 (Run Current Scene). The game view is blank because the scene has no visible nodes. The Output panel at the bottom of the editor shows Hello from GDScript. Press F8 to stop the scene.",
+        "![Godot’s Script workspace after stopping the scene. The Scene dock shows Basics, the editor shows basics.gd, and the Output panel shows Hello from GDScript.](images/ch02-first-script.jpg)",
+        "*After the first run, check that Basics is in the Scene dock, basics.gd is open, and Hello from GDScript appears in Output.*"
+      ]
+    },
+    {
+      "id": "2ed1526c",
+      "at": "2027-01-02T14:24:20.245Z",
+      "text": "Step 8 could use a screenshot too. Show what the Scene dock and Inspector should look like after adding the Box and setting its size to 40 by 40.",
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "Select Box under Main and check that both Size fields show 40.0 px.",
+      "commit": "0ffcacbd",
+      "change": "show the Box size in the Godot Inspector",
+      "minutes": 2,
+      "before": [],
+      "after": [
+        "![Godot’s 2D workspace with Box selected beneath Main in the Scene dock. The Inspector shows Layout → Transform → Size with x and y both set to 40.0 px.](images/ch02-box-size.jpg)",
+        "*Select Box under Main and check that both Size fields show 40.0 px.*"
+      ]
+    },
+    {
+      "id": "b9fbaaa3",
+      "at": "2027-01-02T14:42:06.959Z",
+      "notes": [
+        {
+          "text": "can you fix the rest of the excessive spacing in the examples in this chapter",
+          "on": "Constants use const, and by convention they're written in capitals. They go at t…",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#02-gdscript-for-programmers"
+        }
+      ],
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "const MAX_SUPPLY := 15",
+      "commit": "4d24f3a0",
+      "change": "tighten spacing in Chapter 2 examples",
+      "minutes": 1,
+      "before": [],
+      "after": []
+    },
+    {
+      "id": "9c41cbd1",
+      "at": "2027-01-02T14:45:07.157Z",
+      "notes": [
+        {
+          "text": "we need a JSON-LD and kgraph introduction chapter. if we don't already have it. link to it here when you have it added",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#02-gdscript-for-programmers"
+        }
+      ],
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "Chapter 9A follows that record from the KGraph catalog through validation and into a match.",
+      "commit": "b9090dd4",
+      "change": "link the JSON-LD and KGraph introductions",
+      "minutes": 1,
+      "before": [
+        "A dictionary maps keys to values. Starfall loads the Pioneer’s JSON-LD record as a dictionary. Make a small dictionary to practice looking up its fields."
+      ],
+      "after": [
+        "A dictionary maps keys to values. Starfall loads the Pioneer’s JSON-LD record as a dictionary. Chapter 9A follows that record from the KGraph catalog through validation and into a match. Make a small dictionary to practice looking up its fields."
+      ]
+    },
+    {
+      "id": "fa648728",
+      "at": "2027-01-02T14:50:14.228Z",
+      "notes": [
+        {
+          "text": "they will know this from other programming languages. you can link to a common format resource on internet if you insist we don't need to cover that here",
+          "on": "That last line shows string formatting. %d is a placeholder for a whole number, %s for anything turned into text, and %.1f for a number with one decimal place. The % operator fills the placeholders from the list on its right. This prints Supply: 12 / 15.",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#02-gdscript-for-programmers"
+        }
+      ],
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "Running the scene prints Supply: 12 / 15.",
+      "commit": "a252cad6",
+      "change": "trim the string formatting explanation",
+      "minutes": 1,
+      "before": [
+        "That last line shows string formatting. %d is a placeholder for a whole number, %s for anything turned into text, and %.1f for a number with one decimal place. The % operator fills the placeholders from the list on its right. This prints Supply: 12 / 15."
+      ],
+      "after": [
+        "Running the scene prints Supply: 12 / 15."
+      ]
+    },
+    {
+      "id": "c0cf851b",
+      "at": "2027-01-02T14:53:39.574Z",
+      "text": "use the hoaac skills to provide prompts properly mark this chapter as reviewed",
+      "sections": [
+        "02-gdscript-for-programmers"
       ]
     }
   ]
