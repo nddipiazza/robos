@@ -221,8 +221,8 @@ A `for` loop over a dictionary gives you its keys:
 
 ```gdscript
 for id in roster:
-	var def: Dictionary = roster[id]
-	print(def.name, " moves at ", def.speed)
+	var unit_stats: Dictionary = roster[id]
+	print(unit_stats.name, " moves at ", unit_stats.speed)
 ```
 
 One important detail: dictionaries and arrays are passed around **by reference**. If you write `var p: Dictionary = roster["pioneer"]` and then `p.speed = 14.0`, you've changed the Pioneer inside `roster` too, because `p` and `roster["pioneer"]` are the same dictionary. That's usually what you want. When it isn't, make a copy with `duplicate()`.

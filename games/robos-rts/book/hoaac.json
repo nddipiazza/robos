@@ -62,16 +62,10 @@
     },
     {
       "origin": "ai",
-      "review": "reviewed",
+      "review": "pending",
       "id": "02-gdscript-for-programmers",
       "title": "Chapter 2 — GDScript for programmers from another language",
-      "file": "02-gdscript-for-programmers.md",
-      "reviewed": {
-        "by": "Nicholas DiPiazza",
-        "at": "2027-01-02T14:55:07.302Z",
-        "how": "The author reviewed Chapter 2 in the browser, provided editorial feedback and requested that the chapter be marked as reviewed.",
-        "hash": "d45ac8bde43fa3f3"
-      }
+      "file": "02-gdscript-for-programmers.md"
     },
     {
       "origin": "ai",
