@@ -654,7 +654,7 @@ const MAX_SUPPLY := 15
 func _ready() -&gt; void:
 	var supply := 12
 	print(&quot;Supply: %d / %d&quot; % [supply, MAX_SUPPLY])</code></pre>
-<p>That last line shows string formatting. <code>%d</code> is a placeholder for a whole number, <code>%s</code> for anything turned into text, and <code>%.1f</code> for a number with one decimal place. The <code>%</code> operator fills the placeholders from the list on its right. This prints <code>Supply: 12 / 15</code>.</p>
+<p>Running the scene prints <code>Supply: 12 / 15</code>.</p>
 <p>One small surprise: <code>print(7.0)</code> prints <code>7</code>, not <code>7.0</code>. The value is still a float; <code>print</code> just leaves off a trailing <code>.0</code>.</p>
 <h2 id="02-gdscript-for-programmers--step-4-functions">Step 4: Functions</h2>
 <p>Functions are declared with <code>func</code>. Give each parameter a type, and put the return type after <code>-&gt;</code>:</p>

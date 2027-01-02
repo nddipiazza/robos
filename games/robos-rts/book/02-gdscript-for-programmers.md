@@ -109,7 +109,7 @@ func _ready() -> void:
 	print("Supply: %d / %d" % [supply, MAX_SUPPLY])
 ```
 
-That last line shows string formatting. `%d` is a placeholder for a whole number, `%s` for anything turned into text, and `%.1f` for a number with one decimal place. The `%` operator fills the placeholders from the list on its right. This prints `Supply: 12 / 15`.
+Running the scene prints `Supply: 12 / 15`.
 
 One small surprise: `print(7.0)` prints `7`, not `7.0`. The value is still a float; `print` just leaves off a trailing `.0`.
 
