@@ -710,7 +710,7 @@ ipcMain.handle('copilot-launch-terminal', (_, id, extraArgs, cwd) => {
   if (Array.isArray(extraArgs)) parts.push(...extraArgs);
   if (id) parts.push('--resume', id);
   const cwdPrefix = (cwd && typeof cwd === 'string') ? `cd "${cwd.replace(/"/g, '\\"')}" && ` : '';
-  spawn('x-terminal-emulator', ['-e', `bash -lc '${cwdPrefix}${parts.join(' ')}; read -p "Press Enter to close..." x'`], { env: { ...process.env, DISPLAY: ':0' }, detached: true });
+  spawn('x-terminal-emulator', ['-e', `bash -lc '${cwdPrefix}${parts.join(' ')}; read -p "Press Enter to close..." x'`], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true });
 });
 ipcMain.handle('copilot-fetch-models', async () => {
   return new Promise(res => {
@@ -727,8 +727,8 @@ ipcMain.handle('copilot-fetch-models', async () => {
     });
   });
 });
-ipcMain.handle('copilot-login', () => { spawn('x-terminal-emulator', ['-e', 'gh auth login'], { env: { ...process.env, DISPLAY: ':0' }, detached: true }); });
-ipcMain.handle('copilot-logout', () => { spawn('x-terminal-emulator', ['-e', 'bash -lc "gh auth logout; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: ':0' }, detached: true }); });
+ipcMain.handle('copilot-login', () => { spawn('x-terminal-emulator', ['-e', 'gh auth login'], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }); });
+ipcMain.handle('copilot-logout', () => { spawn('x-terminal-emulator', ['-e', 'bash -lc "gh auth logout; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }); });
 ipcMain.handle('copilot-update', () => new Promise(r => exec('gh extension upgrade gh-copilot 2>&1', { timeout: 60000 }, (_e, out) => r(out || 'Done'))));
 ipcMain.handle('copilot-install-extension', () => new Promise(r => exec('gh extension install github/gh-copilot', { timeout: 60000 }, (_e, out) => r(out || 'Done'))));
 
@@ -752,18 +752,18 @@ ipcMain.handle('claude-config', () => {
 ipcMain.handle('claude-launch-terminal', (_, id, extraArgs, cwd) => {
   const parts = id ? ['claude', '--resume', id] : ['claude', ...(Array.isArray(extraArgs) ? extraArgs : [])];
   const cwdPrefix = (cwd && typeof cwd === 'string') ? `cd "${cwd.replace(/"/g, '\\"')}" && ` : '';
-  spawn('x-terminal-emulator', ['-e', `bash -lc '${cwdPrefix}${parts.join(' ')}; read -p "Press Enter to close..." x'`], { env: { ...process.env, DISPLAY: ':0' }, detached: true });
+  spawn('x-terminal-emulator', ['-e', `bash -lc '${cwdPrefix}${parts.join(' ')}; read -p "Press Enter to close..." x'`], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true });
 });
-ipcMain.handle('claude-install', () => spawn('x-terminal-emulator', ['-e', 'bash -c "npm install -g @anthropic-ai/claude-code && read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: ':0' }, detached: true }));
-ipcMain.handle('claude-login', () => spawn('x-terminal-emulator', ['-e', 'bash -lc "claude auth login; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: ':0' }, detached: true }));
-ipcMain.handle('claude-logout', () => spawn('x-terminal-emulator', ['-e', 'bash -lc "claude auth logout; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: ':0' }, detached: true }));
+ipcMain.handle('claude-install', () => spawn('x-terminal-emulator', ['-e', 'bash -c "npm install -g @anthropic-ai/claude-code && read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }));
+ipcMain.handle('claude-login', () => spawn('x-terminal-emulator', ['-e', 'bash -lc "claude auth login; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }));
+ipcMain.handle('claude-logout', () => spawn('x-terminal-emulator', ['-e', 'bash -lc "claude auth logout; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }));
 ipcMain.handle('claude-write-settings', (_, s) => { fs.mkdirSync(path.dirname(CLAUDE_SETTINGS), { recursive: true }); fs.writeFileSync(CLAUDE_SETTINGS, JSON.stringify(s, null, 2)); });
 ipcMain.handle('claude-fetch-models', async () => ({ models: [{ id: 'claude-3-5-sonnet-20241022', label: 'Claude 3.5 Sonnet' }, { id: 'claude-3-7-sonnet-20250219', label: 'Claude 3.7 Sonnet' }], source: 'builtin' }));
 
 ipcMain.handle('codex-sessions', () => []);
-ipcMain.handle('codex-launch-terminal', (_, id) => spawn('x-terminal-emulator', ['-e', `bash -lc 'codex ${id ? 'resume ' + id : ''}; read -p "Press Enter..." x'`], { env: { ...process.env, DISPLAY: ':0' }, detached: true }));
-ipcMain.handle('codex-login', () => spawn('x-terminal-emulator', ['-e', 'bash -lc "codex login; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: ':0' }, detached: true }));
-ipcMain.handle('codex-logout', () => spawn('x-terminal-emulator', ['-e', 'bash -lc "codex logout; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: ':0' }, detached: true }));
+ipcMain.handle('codex-launch-terminal', (_, id) => spawn('x-terminal-emulator', ['-e', `bash -lc 'codex ${id ? 'resume ' + id : ''}; read -p "Press Enter..." x'`], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }));
+ipcMain.handle('codex-login', () => spawn('x-terminal-emulator', ['-e', 'bash -lc "codex login; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }));
+ipcMain.handle('codex-logout', () => spawn('x-terminal-emulator', ['-e', 'bash -lc "codex logout; read -p \\"Press Enter...\\" x"'], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }));
 ipcMain.handle('codex-fetch-models', async () => ({ models: [] }));
 
 ipcMain.handle('read-settings', () => { try { return JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')); } catch { return {}; } });
@@ -819,9 +819,9 @@ ipcMain.handle('get-installed-ides', () => [
   { id: 'vscode', name: 'VS Code', cmd: 'code' },
   { id: 'idea', name: 'IntelliJ IDEA', cmd: 'idea' }
 ].filter(i => { try { execSync(`which ${i.cmd}`, { stdio: 'ignore' }); return true; } catch { return false; } }));
-ipcMain.handle('open-in-ide', (_, { cmd, localPath }) => { spawn(cmd, [localPath], { env: { ...process.env, DISPLAY: ':0' }, detached: true }).unref(); return { ok: true }; });
-ipcMain.handle('open-vscode', (_, lp) => { spawn('code', [lp], { env: { ...process.env, DISPLAY: ':0' }, detached: true }).unref(); return { ok: true }; });
-ipcMain.handle('open-terminal', (_, lp) => { spawn('gnome-terminal', ['--working-directory', lp], { env: { ...process.env, DISPLAY: ':0' }, detached: true }).unref(); return { ok: true }; });
+ipcMain.handle('open-in-ide', (_, { cmd, localPath }) => { spawn(cmd, [localPath], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }).unref(); return { ok: true }; });
+ipcMain.handle('open-vscode', (_, lp) => { spawn('code', [lp], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }).unref(); return { ok: true }; });
+ipcMain.handle('open-terminal', (_, lp) => { spawn('gnome-terminal', ['--working-directory', lp], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true }).unref(); return { ok: true }; });
 ipcMain.handle('open-browser', (_, url) => { shell.openExternal(url); return { ok: true }; });
 ipcMain.handle('get-branches', (_, lp) => {
   if (!fs.existsSync(path.join(lp, '.git'))) return { ok: false, branches: [] };

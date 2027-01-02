@@ -64,7 +64,7 @@ function ensureDir(dir) {
 
 function shell_exec(cmd, timeoutMs = 15000) {
   try {
-    const r = cp.execSync(cmd, { encoding: 'utf8', timeout: timeoutMs, env: { ...process.env, DISPLAY: ':0' } });
+    const r = cp.execSync(cmd, { encoding: 'utf8', timeout: timeoutMs, env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' } });
     return { ok: true, output: r.trim() };
   } catch (e) {
     return { ok: false, error: (e.stderr || e.message || '').trim(), output: (e.stdout || '').trim() };

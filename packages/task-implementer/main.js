@@ -437,7 +437,7 @@ ipcMain.handle('open-task-servers', () => {
   const electronBin = path.resolve(__dirname, 'node_modules', '.bin', 'electron');
   cp.spawn(fs.existsSync(electronBin) ? electronBin : '/usr/bin/electron', [
     '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', appPath,
-  ], { detached: true, stdio: 'ignore', env: { ...process.env, DISPLAY: ':0' } }).unref();
+  ], { detached: true, stdio: 'ignore', env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' } }).unref();
   return { ok: true };
 });
 
@@ -618,7 +618,7 @@ ipcMain.handle('generate-plan', async (event, { tasks, context, serverId, provid
       effort: agent.effort,
       mode: 'plan',
       prompt,
-      env: { ...process.env, DISPLAY: ':0' },
+      env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' },
       onEvent: evt => {
         if (!mainWindow || mainWindow.isDestroyed()) return;
         const formatted = formatRunnerEvent(evt);

@@ -858,7 +858,7 @@ ipcMain.handle('open-task-servers', () => {
   cp.spawn('/usr/bin/electron', [
     '/usr/local/share/robos/task-servers/main.js',
     '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-  ], { detached: true, stdio: 'ignore', env: { ...process.env, DISPLAY: ':0' } }).unref();
+  ], { detached: true, stdio: 'ignore', env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' } }).unref();
   return { ok: true };
 });
 

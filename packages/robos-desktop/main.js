@@ -785,7 +785,7 @@ function applyWindowStrutsAndBounds() {
   if (process.env.ROBOS_SCENARIO || process.env.ROBOS_TEST_MODE || process.env.ROBOS_HEADLESS) return;
   const { bounds } = screen.getPrimaryDisplay();
   mainWin.setBounds({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });
-  const env = { ...process.env, DISPLAY: ':0' };
+  const env = { ...process.env, DISPLAY: process.env.DISPLAY || ':0' };
   const screenW = bounds.width;
   const screenH = bounds.height;
   exec(

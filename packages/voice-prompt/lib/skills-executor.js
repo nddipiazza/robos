@@ -1126,7 +1126,8 @@ class SkillsExecutor {
   }
 
   _launchAppProcess(appId, robosUser = null) {
-    if (process.env.ROBOS_TEST === '1' || process.env.ROBOS_TEST_MODE === '1') {
+    // node --test sets NODE_TEST_CONTEXT. The launched app is detached, so it would outlive the test.
+    if (process.env.ROBOS_TEST === '1' || process.env.ROBOS_TEST_MODE === '1' || process.env.NODE_TEST_CONTEXT) {
       return;
     }
     try {

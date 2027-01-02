@@ -1,4 +1,5 @@
 'use strict';
+require('../../lib/headless').ensureHeadless();
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {spawn}=require('node:child_process');
 const {_electron:electron}=require('playwright-core');

@@ -129,7 +129,7 @@ function activeTS(settings) {
 function spawnStream(event, cmd, args, opts) {
   const proc = cp.spawn(cmd, args, {
     ...opts,
-    env: { ...process.env, DISPLAY: ':0', ...(opts && opts.env || {}) },
+    env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0', ...(opts && opts.env || {}) },
   });
   proc.stdout.on('data', d => event.sender.send('stream', d.toString()));
   proc.stderr.on('data', d => event.sender.send('stream', d.toString()));
@@ -159,7 +159,7 @@ ipcMain.handle('open-app', (_, appName) => {
   };
   const s = scripts[appName];
   if (!s) return { ok: false };
-  cp.spawn('bash', [s], { detached: true, stdio: 'ignore', env: { ...process.env, DISPLAY: ':0' } }).unref();
+  cp.spawn('bash', [s], { detached: true, stdio: 'ignore', env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' } }).unref();
   return { ok: true };
 });
 
@@ -203,7 +203,7 @@ ipcMain.handle('transition-issue', async (event, { repo, num, removeLabel, addLa
 });
 
 ipcMain.handle('run-script', async (event, { script, env }) => {
-  return spawnStream(event, 'bash', ['-c', script], { env: { ...process.env, ...env, DISPLAY: ':0' } });
+  return spawnStream(event, 'bash', ['-c', script], { env: { ...process.env, ...env, DISPLAY: process.env.DISPLAY || ':0' } });
 });
 
 ipcMain.handle('run-ai-prompt', async (event, { prompt, env }) => {
@@ -216,7 +216,7 @@ ipcMain.handle('run-ai-prompt', async (event, { prompt, env }) => {
   }
   writeJournalEvent({ source: 'issue-manager', type: 'ai-prompt', title: '🔍 Issue AI Prompt', detail: p.slice(0, 200), status: 'started' });
   return spawnStream(event, 'gh', ['copilot', '--', '-p', p, '--allow-all-tools', '--plain-diff'], {
-    env: { ...process.env, ...(env || {}), DISPLAY: ':0' },
+    env: { ...process.env, ...(env || {}), DISPLAY: process.env.DISPLAY || ':0' },
   });
 });
 
@@ -257,7 +257,7 @@ ipcMain.handle('setup-workspace', async (event, { repo, num, org, workspace_setu
   const branch   = `issue-${num}`;
   if (workspace_setup_script && workspace_setup_script.trim()) {
     return spawnStream(event, 'bash', ['-c', workspace_setup_script], {
-      env: { ...process.env, ISSUE_NUM: String(num), ORG: org || '', REPO: repoName, REPO_DIR: repoDir, DISPLAY: ':0' },
+      env: { ...process.env, ISSUE_NUM: String(num), ORG: org || '', REPO: repoName, REPO_DIR: repoDir, DISPLAY: process.env.DISPLAY || ':0' },
     });
   }
   const script = `
@@ -281,7 +281,7 @@ ipcMain.handle('open-vscode', (_, { repo, org }) => {
   const repoName = repo.split('/').pop();
   const repoDir  = path.join(os.homedir(), 'source', org || repoName, repoName);
   const target   = fs.existsSync(repoDir) ? repoDir : os.homedir();
-  cp.spawn('code', [target], { env: { ...process.env, DISPLAY: ':0' }, detached: true });
+  cp.spawn('code', [target], { env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0' }, detached: true });
 });
 
 ipcMain.handle('open-url', (_, url) => shell.openExternal(url));

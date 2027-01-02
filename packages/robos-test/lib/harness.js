@@ -1,8 +1,8 @@
 /**
  * RobOS Test Harness — launches Electron apps in a sandboxed environment.
  *
- * Headless by default: uses --headless=new with the current DISPLAY.
- * If no DISPLAY, falls back to DISPLAY=:99 (assumes Xvfb is running).
+ * Headless by default: apps open on a virtual display, never on the desktop (see ./headless.js).
+ * Run with ROBOS_DEMO_SHOW=1 to watch them on the desktop.
  *
  * Usage:
  *   const { launchApp, killApp } = require('./harness');
@@ -19,6 +19,7 @@ const net  = require('net');
 const { spawn, execSync } = require('child_process');
 const http = require('http');
 const crypto = require('crypto');
+const { ensureHeadless } = require('./headless');
 
 const REPO_ROOT    = path.resolve(__dirname, '../../..');
 // On the VM, apps are installed as siblings of robos-test under /usr/local/share/robos/.
@@ -368,7 +369,7 @@ async function launchApp(appId, scenarioConfig) {
   const sandboxHome = scenarioConfig.home || path.join(RUN_DIR, `test-${appId}-${Date.now()}`);
   if (!scenarioConfig.home) setupHome(sandboxHome, scenarioConfig);
 
-  const display = process.env.ROBOS_DISPLAY || process.env.XVFB_DISPLAY || (process.env.ROBOS_TEST === '1' || process.env.ROBOS_HEADLESS === '1' ? ':99' : (process.env.DISPLAY || ':99'));
+  const display = ensureHeadless();
   const electronArgs = [appDir, '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', `--robos-test-owner=${process.pid}`, ...(scenarioConfig.electronArgs || [])];
 
   const useRealBinaries = scenarioConfig.useRealBinaries || process.env.ROBOS_REAL_BINARIES === '1';
