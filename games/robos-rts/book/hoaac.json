@@ -2157,6 +2157,35 @@
       "text": "use the hoaac skills to provide prompts properly mark this chapter as reviewed",
       "sections": [
         "02-gdscript-for-programmers"
+      ],
+      "commit": "be00e407",
+      "change": "publish Chapter 2 prompts and human review",
+      "minutes": 3
+    },
+    {
+      "id": "84e4858b",
+      "at": "2027-01-02T14:59:31.941Z",
+      "notes": [
+        {
+          "text": "why the variable name \"def\" thats confusing it looks like a keyword",
+          "on": "ar def",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#02-gdscript-for-programmers"
+        }
+      ],
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "var unit_stats: Dictionary = roster[id]",
+      "commit": "cc688386",
+      "change": "name the roster dictionary unit_stats",
+      "minutes": 1,
+      "before": [
+        "var def: Dictionary = roster[id]",
+        "print(def.name, \" moves at \", def.speed)"
+      ],
+      "after": [
+        "var unit_stats: Dictionary = roster[id]",
+        "print(unit_stats.name, \" moves at \", unit_stats.speed)"
       ]
     }
   ]
