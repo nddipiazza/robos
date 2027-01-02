@@ -2187,6 +2187,24 @@
         "var unit_stats: Dictionary = roster[id]",
         "print(unit_stats.name, \" moves at \", unit_stats.speed)"
       ]
+    },
+    {
+      "id": "7cbc0879",
+      "at": "2027-01-02T15:04:49.757Z",
+      "notes": [
+        {
+          "text": "add a \"godot game structure\" diagram to demonstrate what a godot project is made up of typically",
+          "on": "Everything in a Godot game is a node, and nodes are arranged in a tree. A scene…",
+          "page": "https://rowbose.com/books/starfall-command/0.1.0/#02-gdscript-for-programmers"
+        }
+      ],
+      "sections": [
+        "02-gdscript-for-programmers"
+      ],
+      "passage": "Godot game structure",
+      "commit": "3b5b6677",
+      "change": "diagram the structure of a Godot game",
+      "minutes": 3
     }
   ]
 }
