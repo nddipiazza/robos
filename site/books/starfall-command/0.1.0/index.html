@@ -743,11 +743,18 @@ print(pioneer.speed)</code></pre>
 </tbody></table>
 <p>Let&#39;s use all three. Make a second scene:</p>
 <ol>
-<li><strong>Scene → New Scene</strong>. For the root, pick <strong>2D Scene</strong>. That creates a <code>Node2D</code>, which is a node with a position on screen.</li>
-<li>Rename it to <code>Main</code>.</li>
-<li>Right-click <code>Main</code> → <strong>Add Child Node</strong>, search for <code>ColorRect</code>, and add it. Rename the <code>ColorRect</code> to <code>Box</code>. In the Inspector, find <strong>Layout → Transform → Size</strong> and set it to 40 by 40.</li>
-<li>Save as <code>main.tscn</code>.</li>
-<li>Select <code>Main</code> and attach a new script, <code>main.gd</code>.</li>
+<li><p><strong>Scene → New Scene</strong>. For the root, pick <strong>2D Scene</strong>. That creates a <code>Node2D</code>, which is a node with a position on screen.</p>
+</li>
+<li><p>Rename it to <code>Main</code>.</p>
+</li>
+<li><p>Right-click <code>Main</code> → <strong>Add Child Node</strong>, search for <code>ColorRect</code>, and add it. Rename the <code>ColorRect</code> to <code>Box</code>. In the Inspector, find <strong>Layout → Transform → Size</strong> and set it to 40 by 40.</p>
+</li>
+<li><p>Save as <code>main.tscn</code>.</p>
+<p><a href="images/ch02-box-size.jpg"><img loading="lazy" src="images/ch02-box-size.jpg" alt="Godot’s 2D workspace with Box selected beneath Main in the Scene dock. The Inspector shows Layout → Transform → Size with x and y both set to 40.0 px."></a></p>
+<p><em>Select <code>Box</code> under <code>Main</code> and check that both <strong>Size</strong> fields show <code>40.0 px</code>.</em></p>
+</li>
+<li><p>Select <code>Main</code> and attach a new script, <code>main.gd</code>.</p>
+</li>
 </ol>
 <p>Replace the script with this:</p>
 <pre><code class="language-gdscript">extends Node2D

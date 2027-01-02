@@ -246,6 +246,11 @@ Let's use all three. Make a second scene:
 2. Rename it to `Main`.
 3. Right-click `Main` → **Add Child Node**, search for `ColorRect`, and add it. Rename the `ColorRect` to `Box`. In the Inspector, find **Layout → Transform → Size** and set it to 40 by 40.
 4. Save as `main.tscn`.
+
+   [![Godot’s 2D workspace with Box selected beneath Main in the Scene dock. The Inspector shows Layout → Transform → Size with x and y both set to 40.0 px.](images/ch02-box-size.jpg)](images/ch02-box-size.jpg)
+
+   *Select `Box` under `Main` and check that both **Size** fields show `40.0 px`.*
+
 5. Select `Main` and attach a new script, `main.gd`.
 
 Replace the script with this:
